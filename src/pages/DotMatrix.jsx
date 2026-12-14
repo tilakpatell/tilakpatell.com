@@ -221,7 +221,7 @@ export default function DotMatrix() {
                 {KEYS.map(([k, what]) => (
                   <tr key={k}>
                     <th scope="row">
-                      <kbd>{k}</kbd>
+                      <kbd className="kbd">{k}</kbd>
                     </th>
                     <td>{what}</td>
                   </tr>

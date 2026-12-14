@@ -168,8 +168,9 @@
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-note] { white-space: normal; border-radius: var(--r-panel); }
   :root .universe-map[data-ship]:not(.galaxy-map):has(.universe-jump, .universe-wayin:not([hidden])) .universe-prompt { bottom: calc(var(--thumbs-over) + 52px); }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-key='J'] { display: none; }
-  /* (E's line, a thing's or a planet's near enough to act on, is a finger's: a tap does what E does) */
-  :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-key='E'] { padding-block: 0.6rem; border: 1px solid rgb(255 255 255 / 0.3); pointer-events: auto; cursor: pointer; }
+  /* (E's line, a thing's or a planet's near enough to act on, is a finger's: a tap does what E does, and it's 44 px
+     high at least, the padding round one line making it up, where 0.6rem round 0.8rem type was 42) */
+  :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-key='E'] { padding-block: 0.6rem; padding-block: max(0.6rem, calc((44px - 1lh) / 2 - 1px)); min-height: 44px; border: 1px solid rgb(255 255 255 / 0.3); pointer-events: auto; cursor: pointer; }
   /* what you've just earned: level with them, over the open part to their left */
   :root .universe-page:not(.galaxy-page):has(.universe-map[data-ship]:not(.galaxy-map)) .universe-earn {
     left: var(--hud-edge);
@@ -194,6 +195,29 @@
     translate: none;
     text-align: left;
   }
+  /* a dormant unique on the line picked (lane 2, slice 9): its name and why, beside the grid's left edge at the Weapon
+     button's height, over the open screen, clear of the reticle in the middle and of the rocker in the grid */
+  :root .universe-map .universe-thumbs > .universe-weapon-sleep {
+    position: absolute;
+    right: calc(100% + 10px);
+    bottom: calc(var(--touch-primary) + 8px);
+    display: grid;
+    justify-items: end;
+    gap: 1px;
+    width: max-content; /* (anchored by its right edge outside the grid, it would shrink to a word a line) */
+    max-width: 11rem;
+    padding: 4px 8px;
+    border-radius: var(--r-panel, 8px);
+    background: var(--hud-glass-ui);
+    color: var(--text);
+    font-size: var(--hud-fs-label);
+    line-height: 1.25;
+    text-align: right;
+    pointer-events: none;
+  }
+  :root .universe-map .universe-thumbs > .universe-weapon-sleep[hidden] { display: none; }
+  :root .universe-map .universe-thumbs > .universe-weapon-sleep > .universe-weapon-sleep-name { opacity: 0.7; }
+  :root .universe-map .universe-thumbs > .universe-weapon-sleep > .universe-weapon-sleep-why { color: #ffc070; }
 }
 
 /* (a tablet: with a button up, the line about it is a row over the grid's

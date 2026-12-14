@@ -123,7 +123,7 @@ export default function Place({ id, onClose, onQuiz, onRoy, onSewer, onWin, onTa
             </h2>
           </div>
           <button ref={back} type="button" className="rm-btn rm-btn-ghost" onClick={onClose}>
-            Back to the room <kbd>Esc</kbd>
+            Back to the room <kbd className="hud-cap rm-key">Esc</kbd>
           </button>
         </header>
       )}

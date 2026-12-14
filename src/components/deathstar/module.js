@@ -5,10 +5,11 @@
 // watchdog of its own. The page mounts the module with useWorld, in a box
 // held to the screen (its loop runs while that's on screen); each picture, made by its own
 // component as before, asks for the world that's up (`whenUp`), adds its
-// view and a tick, and draws through view.draw. Still 'glsl': its shaders
-// are GLSL, its post the classic EffectComposer, so the picture is the
-// classic renderer's own and the same as before, pixel for pixel; the port
-// to nodes is lane FL3's.
+// view and a tick, and draws through view.draw. 'nodes' (lane FL3): its
+// shaders are TSL (./nodes.js: the atmosphere and the stars), its lit
+// materials node ones in the house look (lib/three/houseNodes), its post the
+// runtime's node chain, so it draws on the node renderer, on WebGPU where
+// there is one and on WebGL 2 where there isn't.
 //
 // world: { views, renderer, tick(fn, { el }) → { start(last), stop(), on,
 //   dispose() }, level, stage(s) → off } with the runtime's step, draw,
@@ -197,7 +198,7 @@ export function makeWorld(rt, { createViews, doc = typeof document !== 'undefine
 
 export default {
   id: 'deathstar',
-  shading: 'glsl',
+  shading: 'nodes',
   mb: WORLD_MB['/deathstar'],
   label: 'The Death Star: the station and its superlaser over the page, and the trench run below it.',
   // (the sharpest a picture asks for: the trench's 1.75; each view draws at its own inside it)

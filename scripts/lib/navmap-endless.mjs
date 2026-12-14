@@ -8,14 +8,17 @@
 // and then stood still for three frames, a trip on the scene's clock and the
 // wall's. (Each is capped at five minutes at most: at low, on a desktop's
 // window, the page can stall for most of a minute as the map opens.)
-//   0. The core keeps its names: at home, at the neighbourhood four presses of
-//      + in (main's map opens 2.2 times wider since 3e884d67e: it was two), the hand-made names with the generated places held off
+//   0. The core keeps its names: at home, at the neighbourhood's widest, presses
+//      of − out from where the map opens, close in on the ship at a system's zoom
+//      (decisions/2026-11-30-the-nav-map-is-a-star-chart.md, “The map opens
+//      close in on the ship”; it opened at the universe's once), the hand-made names with the generated places held off
 //      (__universeDebug.charted.hold) and let in, each on the same side, in
 //      the same run, compared only while no live mark came or went.
 //   1. Generated places on the chart, by Ledex (E:1,0:0): a planet at the
 //      system level, the systems at the neighbourhood's, no more than
 //      CHARTED.max, their names apart.
-//   2. Traffic at the system level, and an event at the neighbourhood's.
+//   2. Traffic at the system level, brought on before the map (the menu freezes
+//      the game under it), and an event at the neighbourhood's.
 //   3. A generated system found by its name, picked, and timed.
 //   4. Gone to by the jump, from its mark on the chart.
 //   5. Known now: on the chart at the universe level, and found by name.
@@ -86,6 +89,20 @@ async function widen(page, most = 6) {
   }
   return n;
 }
+// (out to the neighbourhood's widest, where + from the universe's level brings the chart: come out to it
+// from the system level it opens at, its nearest names only the Core's middle; one − past it is the
+// universe's, and one + back)
+async function widest(page, most = 12) {
+  let n = 0;
+  while (n < most) {
+    n++;
+    if ((await zoom(page, () => page.keyboard.press('-'))) !== 'neighbourhood') {
+      await zoom(page, () => page.keyboard.press('+'));
+      break;
+    }
+  }
+  return n;
+}
 async function mapUp(page) {
   await page.keyboard.press('m');
   await page.waitForSelector('.navmap', SLOW);
@@ -131,9 +148,11 @@ export async function endlessMode({ open, check, click, jpg, namesClash, errors 
   await hold(true);
   await mapUp(page);
   const opened = await level(page);
-  check(opened === 'universe', `at home the map opens at the universe level (${opened})`);
-  const presses = await until(page, 'neighbourhood', () => page.keyboard.press('+'), 6);
-  check((await level(page)) === 'neighbourhood', `+ brings the neighbourhood round home (${times(presses, 'press')})`);
+  check(opened === 'system', `at home the map opens close in on the ship, at the system level (${opened})`);
+  const presses = await until(page, 'neighbourhood', () => page.keyboard.press('-'), 12);
+  check((await level(page)) === 'neighbourhood', `− brings the neighbourhood round home (${times(presses, 'press')})`);
+  const out0 = await widest(page);
+  check((await level(page)) === 'neighbourhood', `− takes it out to the neighbourhood’s widest (${times(out0, 'press')}, the last one back with +)`);
   let pair = null;
   let came = 0;
   let tries = 0;
@@ -153,7 +172,9 @@ export async function endlessMode({ open, check, click, jpg, namesClash, errors 
   if (came >= 10) check(Boolean(pair), `the chart held still between the two snapshots (${times(tries, 'try')})`);
   if (pair) {
     const { a, b } = pair;
-    check(a.names.length >= 5, `held off, the core names ${a.names.length} places at the neighbourhood round home`);
+    // (its parts of space's names: the Core and the neighbourhoods round it, each one name while it's small on the
+    // page, decisions/2026-12-05-the-nav-map-names-by-groups.md; five once, before the names went by groups)
+    check(a.names.length >= 3, `held off, the core names ${a.names.length} places at the neighbourhood round home (${a.names.map(([id]) => id).join(', ')})`);
     const after = new Map(b.names);
     const lost = a.names.filter(([id, side]) => after.get(id) !== side).map(([id, side]) => `${id} ${side} → ${after.get(id) ?? 'gone'}`);
     check(!lost.length, `with ${came} generated places in, every name of the core’s is still there, on its side${lost.length ? ` (${lost.join(', ')})` : ''}`);
@@ -166,6 +187,11 @@ export async function endlessMode({ open, check, click, jpg, namesClash, errors 
   // ── 1, 2. by Ledex: the generated places at each level, the traffic and an event ──
   const sys = await toSystem(page, 'E:1,0:0', SLOW);
   check(Boolean(sys.name), `the ship is by ${sys.name} (${sys.id}), ${Math.round(sys.span + 1500)} out from its star`);
+  // (the traffic brought on before the map: the menu freezes the game under it,
+  // decisions/2026-12-03-the-nav-map-is-the-menus-map-tab.md, so none comes while it's up)
+  await page.evaluate(() => window.__universeDebug.traffic?.soon());
+  const flying = await waitFor(page, () => (window.__universeDebug.traffic?.groups?.length ?? 0) > 0, null, 120000);
+  check(flying, `the traffic brought on flies by ${sys.name} (${await page.evaluate(() => window.__universeDebug.traffic?.groups?.length ?? 0)} groups)`);
   await mapUp(page);
   const c = await page.$eval('.navmap-chart', (e) => {
     const r = e.getBoundingClientRect();
@@ -176,7 +202,6 @@ export async function endlessMode({ open, check, click, jpg, namesClash, errors 
   check((await level(page)) === 'system', `the wheel zooms in to the system (${times(turns, 'turn')})`);
   const planet = await waitFor(page, (s) => Boolean(document.querySelector(s)), `.navmap-places > li[data-id^="${sys.id}:"]`, 60000);
   check(planet, `at the system level ${sys.name}’s planets are on the chart (${await countOf(page, `.navmap-places > li[data-id^="${sys.id}:"]`)})`);
-  await page.evaluate(() => window.__universeDebug.traffic?.soon());
   check(await waitFor(page, () => Boolean(document.querySelector('.navmap-traffic')), null, 60000), `the traffic close in is on the chart (${await countOf(page, '.navmap-traffic')})`);
   await jpg(page, '20-endless-system');
   const out1 = await until(page, 'neighbourhood', () => page.keyboard.press('-'), 12);
@@ -186,7 +211,14 @@ export async function endlessMode({ open, check, click, jpg, namesClash, errors 
   const wider = await widen(page);
   await waitFor(page, (s) => document.querySelectorAll(s).length > 10, STARS, 60000);
   const stars = await countOf(page, STARS);
-  check((await level(page)) === 'neighbourhood' && (await countOf(page, `.navmap-places > li[data-id="${sys.id}"]`)) === 1 && stars > 10 && stars <= MAX, `at the neighbourhood (${times(wider, 'press')} more of −) ${sys.name} is on the chart, among ${stars} generated systems (11 to ${MAX})`);
+  const lvl = await level(page);
+  // (its own mark, or, where a place named first is within 54 px of it on the page, left off it and listed
+  // with the places the chart has round the ship: decisions/2026-11-30-the-nav-map-is-a-star-chart.md, “A crowd
+  // of generated planets is not drawn”; a star of the next sector's, ranked with it, can be the one named)
+  const own = await countOf(page, `.navmap-places > li[data-id="${sys.id}"]`);
+  const listed = await page.evaluate((n) => [...document.querySelectorAll('.navmap-list button')].some((b) => b.querySelector('.navmap-list-name')?.firstChild?.textContent === n), sys.name);
+  const how = own === 1 ? 'its own mark' : listed ? 'crowded off the page, listed' : `${times(own, 'mark')} of its own, not listed`;
+  check(lvl === 'neighbourhood' && (own === 1 || (own === 0 && listed)) && stars > 10 && stars <= MAX, `at the neighbourhood (${times(wider, 'press')} more of −) ${sys.name} is on the chart, among ${stars} generated systems (11 to ${MAX}; ${how})`);
   const clash1 = await page.evaluate(namesClash);
   check(!clash1, `no two names meet by ${sys.name}${clash1 ? ` (${clash1})` : ''}`);
   // (an event forced: the flare, or the first kind that starts)

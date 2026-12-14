@@ -159,7 +159,8 @@ function shoreIn(w, h, ratio, [left, right]) {
 const FPS_GAP = 31; // ms between drawn frames
 
 export function create(canvas, ctx) {
-  const gl = createRenderer(canvas, { antialias: false, ratio: 0.5, onLost: ctx.onLost, onSlow: ctx.onSlow });
+  // (a view of the pages' world's renderer, where it draws there: runtime/usePageScene)
+  const gl = (ctx.createRenderer ?? createRenderer)(canvas, { antialias: false, ratio: 0.5, onLost: ctx.onLost, onSlow: ctx.onSlow });
   const { renderer } = gl;
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

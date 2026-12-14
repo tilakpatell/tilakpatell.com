@@ -21,7 +21,7 @@
 // --only desktop (or laptop, tablet) checks the one size; --only pad the
 // controller's stick clicks alone (materials-pad-aids.mjs, its own context);
 // --only ports a galaxy port of each other kind (materials-galaxy-ports.mjs); --only charted a station
-// the scan charts, known and flown to (materials-charted.mjs); --only pod the lost cargo pod found again (materials-pod.mjs).
+// the scan charts, known and flown to (materials-charted.mjs); --only pod the lost cargo pod found again (materials-pod.mjs); --only lone the rich lone rocks a scan graded, on the chart after a reload (materials-lone.mjs).
 // Shots in lab/materials. Exit 1 on any miss.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -38,6 +38,7 @@ import { checkGalaxyPorts } from './materials-galaxy-ports.mjs';
 import { checkShortage } from './materials-shortage.mjs';
 import { checkCharted } from './materials-charted.mjs';
 import { checkPod } from './materials-pod.mjs';
+import { checkLone } from './materials-lone.mjs';
 import { checkShockDocked, checkShockFlight } from './materials-shock.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -788,7 +789,7 @@ try {
   // (a controller's stick clicks, in a context of its own so the rest stays out of pad mode: materials-pad-aids.mjs)
   // (a galaxy port of every other kind than Tatooine's, its works: materials-galaxy-ports.mjs, --only ports alone)
   if (!BEFORE && (!args.only || args.only === 'ports')) await checkGalaxyPorts({ browser, base, root: ROOT, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
-  for (const [only, run] of [['charted', checkCharted], ['pod', checkPod]]) if (!BEFORE && (!args.only || args.only === only)) await run({ browser, base, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
+  for (const [only, run] of [['charted', checkCharted], ['pod', checkPod], ['lone', checkLone]]) if (!BEFORE && (!args.only || args.only === only)) await run({ browser, base, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
   if (!BEFORE && (!args.only || args.only === 'pad')) await checkPadAids({ browser, base, check, until, shot: (page, name) => page.screenshot({ path: join(OUT, `${name}.png`) }) });
 } catch (e) {
   fail(String(e.message ?? e));

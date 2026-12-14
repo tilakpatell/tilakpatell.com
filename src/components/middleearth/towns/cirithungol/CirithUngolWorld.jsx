@@ -806,7 +806,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           <div className="shire-side">
             <TownMenu chapter="cirith-ungol" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             <Travellers trav={trav} />
           </div>
@@ -828,7 +828,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
         </div>
       )}
@@ -917,10 +917,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           </p>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-ghost btn-sm cirith-big" onPointerDown={(e) => (e.preventDefault(), doDodge())}>
-              Dodge {!touch && <kbd>A</kbd>}
+              Dodge {!touch && <kbd className="hud-cap shire-key">A</kbd>}
             </button>
             <button type="button" className="btn btn-primary btn-sm cirith-big" onPointerDown={(e) => (e.preventDefault(), doStab())}>
-              Stab {!touch && <kbd>Space</kbd>}
+              Stab {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
             </button>
           </div>
         </div>
@@ -956,14 +956,14 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
               <p className="shire-panel-help">{touch ? 'Tap the crumbs on the cloak to brush them off. Tapping at nothing rustles, and he wakes the sooner.' : 'Click the crumbs, or move your hand with W A S D and brush with Space. Brushing at nothing rustles, and he wakes the sooner.'}</p>
               <div className="shire-panel-row">
                 <button type="button" className="btn btn-ghost btn-sm" onClick={leaveCrumbs}>
-                  Stop {!touch && <kbd>Esc</kbd>}
+                  Stop {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
                 </button>
               </div>
             </>
           ) : (
             <div className="shire-panel-row" data-pad-menu>
               <button type="button" className="btn btn-primary btn-sm" onClick={startCrumbs}>
-                Again {!touch && <kbd>R</kbd>}
+                Again {!touch && <kbd className="hud-cap shire-key">R</kbd>}
               </button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={leaveCrumbs}>
                 Back

@@ -38,7 +38,9 @@
 .rm-world-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; touch-action: pan-y; cursor: grab; }
 .rm-world-canvas:active { cursor: grabbing; }
 .rm-world-canvas[data-on] { opacity: 1; }
-.rm-world kbd, .rm-place kbd { display: inline-grid; place-items: center; min-width: 1.45em; margin-left: 0.4rem; padding: 0.1rem 0.32rem; border: 1.5px solid currentColor; border-radius: 5px; font: 700 0.7rem/1.2 var(--font-mono); opacity: 0.8; }
+/* a key: the house's cap (kbd.hud-cap) in C-137's hand, a thick line and round corners, set through its variables; its place and its quiet by its class alone */
+.rm-world, .rm-place { --hud-key-border: 1.5px; --hud-key-radius: 5px; --hud-key-weight: 700; }
+.rm-key { margin-left: 0.4rem; opacity: 0.8; }
 .rm-world .key-first { margin: 0 0.4rem 0 0; } /* (the key first in a prompt, as the guide writes it; by its class alone, so the house cap stays the one cap rule) */
 
 /* through a door: a fade to black; through the portal, to green */
@@ -88,7 +90,6 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
 .rm-map canvas { display: block; width: 184px; height: 124px; }
 .rm-map-open { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
 .rm-map-open:focus-visible { outline: 3px solid var(--rm-gold); outline-offset: -3px; }
-.rm-map figcaption kbd { margin-left: 0.4rem; }
 .rm-map figcaption { max-width: 184px; padding: 0.3rem 0.6rem 0.35rem; overflow: hidden; color: #fff; font: 700 0.74rem/1.2 var(--font-sans); text-overflow: ellipsis; white-space: nowrap; }
 .rm-chip { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0 0.75rem; border: 2px solid var(--rm-ink); border-radius: 10px; background: var(--rm-glass); color: #fff; font: 700 0.82rem/1 var(--font-sans); box-shadow: 0 3px 0 var(--rm-ink); cursor: pointer; transition: transform 0.12s ease, background-color 0.12s ease; }
 .rm-chip svg { width: 1.05rem; height: 1.05rem; color: var(--rm-lime); }
@@ -156,7 +157,7 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
 .rm-world-stage:has(.rm-list, .rm-dial-box) .rm-hint { display: none; }
 .rm-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 0.9rem; width: max-content; }
 .rm-keys span { white-space: nowrap; }
-.rm-keys kbd { margin: 0 0.15rem 0 0; }
+.rm-keys .rm-key { margin: 0 0.15rem 0 0; }
 
 .rm-back { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; padding: 0 0.8rem; border: 2px solid var(--rm-ink); border-radius: 10px; background: var(--rm-glass); color: #fff; font: 700 0.82rem/1 var(--font-sans); text-decoration: none; pointer-events: auto; }
 .rm-back:hover { background: rgba(43, 32, 56, 0.95); }
@@ -313,7 +314,7 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
   /* under the top row, measured (RmHud: the map and its chips, or the title
      and what to do, whichever is taller), however tall they run */
   .rm-toast { top: calc(var(--rm-under, 18.5rem) + 0.5rem); }
-  .rm-place-head .rm-btn kbd { display: none; }
+  .rm-place-head .rm-btn .rm-key { display: none; }
   .rm-quiz-options { grid-template-columns: 1fr; }
   .rm-cards { grid-template-columns: 1fr; }
 }
@@ -516,7 +517,6 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
 .rm-wheel { position: absolute; left: 50%; top: 50%; z-index: 5; width: 0; height: 0; }
 .rm-wheel-mid { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 92px; height: 92px; padding: 0.4rem; border: 2px solid var(--rm-ink); border-radius: 50%; background: var(--rm-glass); color: rgba(255, 255, 255, 0.78); font: 600 0.7rem/1.25 var(--font-sans); text-align: center; box-shadow: 0 3px 0 rgba(27, 20, 36, 0.6); transform: translate(-50%, -50%); cursor: pointer; animation: rm-wheel-in 0.14s ease-out both; }
 .rm-wheel-item { position: absolute; left: 0; top: 0; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0 0.85rem; border: 2px solid var(--rm-ink); border-radius: 999px; background: var(--rm-paper); color: var(--rm-ink); font: 400 1rem/1 'Luckiest Guy', var(--font-sans); letter-spacing: 0.03em; white-space: nowrap; box-shadow: 0 3px 0 var(--rm-ink); transform: translate(-50%, -50%) translate(var(--x), var(--y)); cursor: pointer; transition: background-color 0.1s ease, transform 0.1s ease; animation: rm-wheel-in 0.14s ease-out both; }
-.rm-wheel-item kbd { padding: 0.1rem 0.32rem; border: 1.5px solid var(--rm-ink); border-radius: 5px; font: 700 0.7rem/1 var(--font-mono); }
 .rm-wheel-item[data-on], .rm-wheel-item:hover { background: var(--rm-lime); }
 .rm-wheel-item:focus-visible, .rm-wheel-mid:focus-visible { outline: 3px solid var(--rm-gold); outline-offset: 2px; }
 @keyframes rm-wheel-in { from { opacity: 0; } }

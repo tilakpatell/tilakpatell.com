@@ -454,7 +454,7 @@ Every other ship and tier has 27.8 % of its trade or more. A shock that paid mor
 
 | picture | what it shows |
 | --- | --- |
-| `pod-respawn-*.jpg` | back flying after going down two sectors out: “Your hold went into a pod where you were shot down: Fly there from the Cargo tab, and press E beside it.” |
+| `pod-respawn-*.jpg` | back flying after going down two sectors out: “Your hold went into a pod where you were shot down: Fly there from the Cargo tab, and press E beside it.” (on touch, “… and tap its line beside it.”) |
 | `pod-tag-*.jpg` | home again: the pod tagged at the screen’s edge, “Cargo pod · 2388.3 km”, its name set in from the arrow’s side |
 | `pod-map-*.jpg` | the nav map at the Universe zoom: “Your cargo pod · 9 units” in gold, two sectors out (on the tablet’s smaller chart its gold ring shows, the name giving way to the regions’) |
 | `pod-cargo-*.jpg` | the Cargo tab: “Your cargo pod: 9 units, worth $192, 2 sectors off”, Fly there 98×44 px |
@@ -472,3 +472,57 @@ Three things the first run found and this one fixed:
 - The respawn note was overwritten by a sector’s word; it is now kept.
 - The map’s home-system zoom can’t show a pod two sectors out; the check opens the Universe view (and the chart, on a narrow screen).
 - The edge tag’s name ran off the side; it is now set in from the arrow’s side.
+
+## Materials in depth: a touch player takes back their pod
+
+2026-12-14. A touch screen had no way to take the pod: it was taken only by E on a keyboard, and no prompt came up by it. Now one does, “Take the cargo pod aboard · n units”, and a tap on it does what E does (a pad’s X, `PAD_ACT.cap`, the same `keyCap`). It is said after a note and before the landable line (`promptOrder.js`, tested). The respawn note names the control the same way.
+
+Three more lines named a key a touch player hasn’t got, each now tested against today’s touch text (`touchWords.test.js`):
+- docked, “H for the hangar and shop” is, on touch and a pad, “Hangar and shop on its card”;
+- a trader’s hail, “J to go” is, on touch, “tap Jump to go”, the button as it’s seen (aimed at a station it reads “Jump to …”), the station not said twice, and on a pad ↑;
+- the chart’s helm note, “W A S D to drive”, shown on touch at 1360 px wide and more (an iPad Pro’s landscape), is “Tap the chart to send the ship there” on a coarse pointer.
+
+**Found by the check.** Every E line on touch was 42 px high (0.6rem round 0.8rem type). It is now 44 px at least (`thumbs.css`).
+
+| picture | what it shows |
+| --- | --- |
+| `pod-prompt-laptop-touch.jpg`, `pod-prompt-tablet.jpg`, `pod-prompt-tablet-landscape.jpg` | flown to the pod by Fly there, tapped: “Take the cargo pod aboard · 9 units”, 296×44 px, no key named |
+| `pod-recovered-laptop-touch.jpg`, `pod-recovered-tablet.jpg`, `pod-recovered-tablet-landscape.jpg` | after the tap: “Pod recovered: 9 units. The insurer took back $96.” |
+| `pod-respawn-tablet-landscape.jpg` | the respawn note at 1133×744: “… and tap its line beside it.” |
+
+`scripts/materials-check.mjs --only pod`, 50 steps, all passed, at 1280×800, 1024×768 on touch, 744×1133 and 1133×744:
+- On touch, every press is a real one: the context has touch, a first tap tells the scene a finger is in use, and Fly there and the prompt are tapped on the touchscreen at their middle, not clicked.
+- The prompt is proved on the screen before the tap (its text as a person sees it, its box, shown and on top at its middle, no jump’s transition over it), and at least 44×44.
+- At each touch size the tap took all 9 units and repaid the 96; Fly there measured once the Cargo tab had settled, 98.3×44 and 79.5×44.
+
+## Materials in depth: the rich lone rocks a scan graded, kept
+
+2026-12-14. A pulse grades the lattice’s nearest 64 lone rocks and shards (`LONE_NEAREST`). Its rich lone rocks were marked on the nav map for the visit only (`createHeldOre`), because recording every lone rock a Mk III pulse reaches (some 5,800) would grow the save. Now the rich ones it grades with ore left are recorded (`explore/record.js`’s `markRock`), a bit each by the rock’s wonder index in the sector entry’s `r`. They are never paid, and the chart reads them back from the record (`cargo/richFields.js`). `createHeldOre` is gone.
+
+**What it costs the save.** Measured as bits in `tp-explore`’s words (`scanLog.js`), pulses at random lone rocks of three sectors, the nearest 64 each:
+
+| sector | rich of lone | 1 pulse | 10 pulses | 40 pulses | every rich lone rock |
+| --- | --- | --- | --- | --- | --- |
+| (1, 0, 0) | 862 of 5,784 | 79 B | 657 B | 2,070 B | 3,533 B |
+| (2, 0, 1) | 848 of 5,730 | 113 B | 895 B | 2,064 B | 3,487 B |
+| (−1, 0, 2) | 860 of 5,808 | 110 B | 779 B | 2,141 B | 3,563 B |
+
+Every lone rock graded, not just the rich ones, cost 200 B for a pulse and 3.6 KB for 40, and every lone rock of a sector cost 4.1 KB. The rich ones are about a seventh of the lattice, spread over all 8,000 slots, so a 32-bit word holds about three of them, and each word is about 15 B of JSON.
+
+**Its bound.** Only the 64 sectors last marked keep these marks (`LONE_KEEP`, pinned by a test, by the entry’s `rt`: stamped whenever a pulse grades a rich lone rock there, new or marked before, and saved only with `r`), so the home neighbourhood, charted first and pulsed again, keeps its own. An older entry loses just its `r` when the record is written, and keeps its charted, systems, things and Surveyed. At most that is about 64 × 3.5 KB ≈ 225 KB. An entry with no rich lone rock saves with no `r`, as before, so a saved v2 record loads and saves back byte for byte (`record.lone.test.js`, with a literal save).
+
+**No new pay.** `richFields.test.js` runs a real sector’s pulse twice at the same place:
+- the data bank equals a pulse over the same sector with no lattice;
+- the second pulse pays 0.
+
+`scripts/materials-check.mjs --only lone`, 10 steps, all passed, at 1280×800 and 744×1133:
+- Two sectors out, Z by a lone rock kept two rich lone rocks in the record (the data bank 61, the lists’ pay alone).
+- After a reload the record had the same two.
+- `richFields` read them back (“Vaeo · rich”, “Thanto · rich”).
+- The nav map marked “Vaeo · rich”, the other off the view at that zoom.
+
+| picture | what it shows |
+| --- | --- |
+| `lone-chart-desktop.jpg`, `lone-chart-tablet.jpg` | after the reload, put back by the rock: the nav map’s gold “Vaeo · rich”, from the record |
+
+**Storage full.** `runtime/saves.js`’s `set` wraps `localStorage.setItem` in a try and swallows a failure, with no log. The write is lost, the last save that landed stays, and the record in memory goes on. This is noted as open in the hand-off; nothing here changes it.

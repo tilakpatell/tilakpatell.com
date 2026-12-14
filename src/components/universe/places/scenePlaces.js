@@ -102,7 +102,7 @@ const len = (a, b) => {
 // near it takes the aim only where the nose is truer on it (a jump to one comes out at park.js's field edge)
 export const fieldTargets = (rows) => rows.filter((r) => FIELD_KINDS.has(r.src?.row?.kind) && r.at).map((r) => ({ id: r.id, at: r.at, reach: r.reach ?? null, gen: true }));
 
-export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name, fieldAim = () => false, isGone = null }) {
+export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name, fieldAim = () => false, isGone = null, hangarCap = () => 'H' }) {
   const still = (list) => (typeof isGone === 'function' ? list.filter((r) => !isGone(r)) : list);
   // (the list's cap is the far layer's own room, made at step 0, so it holds
   // whatever the disc layer draws at any step; the names come down with it)
@@ -377,7 +377,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
           const open = Boolean(opens && opens.id === r.id);
           if (open) opens = null;
           placeEvent('dock', r.id, { open });
-          note(PLACE.docked(r.name));
+          note(PLACE.docked(r.name, hangarCap())); // (H on the keys; with a pad or a finger, the card's button)
           break;
         }
       }

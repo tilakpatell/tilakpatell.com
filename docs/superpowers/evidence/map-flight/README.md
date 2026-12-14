@@ -398,3 +398,64 @@ Also `yardRows.test.js` (the row’s word). The model keeps its launcher’s loo
 **Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Five warmed pairs were run on one dev server, its checkout switched against `main` at `da488a41`, the order alternating: 28.8, 28.1, 26.5, 27.6 and 31.0 here against 26.5, 25.6, 26.8, 30.7 and 26.0 on `main`. That makes 28.4 against 27.1 on average, inside each side’s spread of 4 to 5 ms; the branch was the slower in four of the five. Nothing in this slice runs a frame: the armoury’s clock is read as it fires, and the live skills are worked out on a refit. The branch also carries slice 7 (#2347), not yet on `main` when these ran.
 
 The pictures: the Shipyard [on a desk](dormant-yard.jpg) and [on a tablet](dormant-tablet.jpg).
+
+## The dormant unique said on the weapon line (2026-12-14)
+
+Lane 2’s slice 9, the first of the coordinator’s order after slice 8. With a unique part dormant, the weapon line names what fires, the stock weapon, and beside it a dimmed mark names the part and why, in the Shipyard’s words from one place (`outfit.js`’s `DORMANT`).
+
+**The guard**, `weapons.dormant.test.js`, covers every ship and every unique, beside every other part with no skills and with all of them, plus a loadout per ship and unique that fills its reactor but for the unique. Every line is selected in turn: the name shown is the weapon the armoury fires, and a dormant unique’s mark is its part’s name and `DORMANT[why]`. All three states are met: live, dormant for its skill, dormant for power. On #2350’s head (0e7c9f32, slice 8) it fails on the mark (`expected [ undefined, undefined ] to deeply equal [ '', '' ]`, and no `DORMANT`); the name already matched what fires there, since `linesOf` falls back to the crew’s stock name. `cluster.test.js` and `flightHud.test.js` cover the two writers.
+
+**Found on the way: the quiet HUD’s guns and powers, cut away on a desk.** With a HUD skin on (`frames.css`, since 2026-12-07), the instruments’ strip wore its frame as a `clip-path` and a `mask` on the strip itself. The guns and the powers come out beside it for a fight, outside its box (the arms at 126–413 px, the strip at 422–858 px at 1280 wide), so they were clipped away. The fight’s data was right (`data-fight` set), but nothing was drawn. The frame is now a layer behind the strip (`::before`), the strip looking as it did; the pictures below show the guns and powers out beside it. The galaxy wears no skin and was not affected. Once drawn, the guns sat over the hold’s panel on a desk: at 1280 × 800 they ran 142–429 px against the hold’s 16–184; at 1024 × 768, 22–301. Their key hints, beside the name, made them that wide, mark or no mark; at 1440 × 900 they cleared it, from 222. The coordinator asked for that fixed here rather than shipped. The keys now go a row under the name, so the block is as wide as its name or its mark (about 190 px). Narrower than 1260 there is no room beside both the strip and the hold, so the block comes out over the hold at the screen’s left edge instead.
+
+`node scripts/dormant-check.mjs strip`, the guns in a fight with the mark in (their widest), is clear of the hold, the strip and the powers, and inside the screen:
+
+| desk | before | after |
+| --- | --- | --- |
+| 1280 × 800 | over the hold (142–429) | clear, beside the strip (238–429) |
+| 1440 × 900 | clear (222–509) | clear (318–509) |
+| 1024 × 768 | over the hold (22–301) | clear, over the hold’s top at the left edge (16–199 × 547–651, the hold from 686) |
+
+Before, 2 of 18 failed; after, 18 of 18. The galaxy, which has no hold, comes out at the same left edge under 1260 (16–172 at 1024 wide, seen in a picture). Pictures at 1280: [before](guns-desk-before.jpg), [after](guns-desk-after.jpg); [after at 1024](guns-desk-1024.jpg).
+
+**In a browser**, `node scripts/dormant-check.mjs hud galaxy-hud hud-tablet hud-portrait galaxy-hud-tablet` against a dev server at low, in software GL. Each run uses the tight loadout on the ordnance line, dormant first for its skill, then for power. On a desk a hit brings the quiet HUD’s guns out (the five runs re-run after the guns moved: 22 of 22 on the desks); by touch the rocker is out (A and D at Strafe):
+
+| run | the line’s name | the mark | seen | clear of |
+| --- | --- | --- | --- | --- |
+| universe, 1280 × 720 | Concussion missiles | Blue sky cluster · Needs its skill / · Needs power | yes, both | the reticle’s ring |
+| galaxy, 1280 × 720 | Proton torpedoes | the same | yes, both | the reticle’s ring |
+| universe, 1024 × 768, touch | Concussion missiles | the same | yes, both | the ring, the rocker, every button |
+| universe, 744 × 1133, touch | Concussion missiles | the same | yes, both | the ring, the rocker, every button |
+| galaxy, 1024 × 768, touch | Proton torpedoes | the same | yes, both | the ring, the rocker, every button |
+
+That is 67 of 67, no page errors. “Seen” is a box inside the screen, displayed and visible, opacity above 0.3 down its parents, and on top at its middle by `elementFromPoint`. Before `width: max-content` the touch mark wrapped a word a line; the pictures are after.
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame, on one dev server with its checkout switched against `main` at `a939da79`. Five alternated pairs first: 28.0, 26.5, 27.9, 27.0 and 30.0 here against 25.8, 24.7, 26.6, 25.4 and 26.9 on `main`, slower in all five. A cost was suspected in the strip’s frame, which now lies on a layer behind the strip and repaints with it each frame, so a round robin of four rounds followed, its order turned: `main`, this branch, and this branch with `frames.css` put back as on `main`. It gave 30.0, 26.1, 24.8 and 24.9 for `main` (26.5 on average); 27.8, 30.7, 24.8 and 24.3 for the branch (26.9); 25.7, 28.7, 26.5 and 26.3 for the branch without the frame’s move (26.8). The three are inside each other’s spread, and the slowest run follows the order and the machine’s drift, not the version.
+
+What carries to a real graphics chip is what is painted, so 300 frames were traced on each (Chromium’s timeline), calm and in a fight (a hit every 60 frames):
+
+| 300 frames | paints | paint ms | layer updates | raster tasks | raster ms |
+| --- | --- | --- | --- | --- | --- |
+| `main`, calm (two runs) | 602, 602 | 42.6, 42.4 | 1801, 1801 | 300, 300 | 127.6, 125.1 |
+| branch, calm (two runs) | 602, 602 | 45.0, 43.9 | 1501, 1501 | 300, 300 | 132.0, 143.1 |
+| `main`, in a fight | 698 | 84.5 | 1980 | 494 | 320.1 |
+| branch, in a fight | 707 | 88.5 | 1675 | 528 | 367.4 |
+
+Calm, the paints are the same and the paint time within 3 ms over 300 frames; the branch updates fewer layers. In a fight the branch paints 9 more times over the 300 frames, and rasters 0.16 ms a frame more: those are the guns and the powers, drawn now, which on `main` were laid out and clipped away.
+
+The pictures: [a desk, for its skill](mark-desk-skill.jpg), [a desk, for power](mark-desk-power.jpg), [a tablet, for its skill](mark-tablet-skill.jpg), [a tablet, for power](mark-tablet-power.jpg), [a tablet upright](mark-portrait-skill.jpg), [the galaxy on a tablet](mark-galaxy-tablet-power.jpg).
+
+## A hit’s side from the ship’s whole orientation (2026-12-14)
+
+Lane 2’s slice 10, the coordinator’s note on #2347: the arc round the reticle read where a hit came from by the ship’s heading alone, so a hit while the ship was banked or pitched showed the side it would have been on level. `incoming.js`’s `hitAngle` now takes the hit’s direction in the ship’s own frame, from its heading, pitch and bank (`lib/flight/orient.js`’s `fromAngles`, the nose and the right turned by it). Level flight gives the same numbers as before.
+
+**The tests**, `incoming.test.js`:
+
+- banked 90° to the right, a hit from the world’s above is at the ship’s left (−π/2), and banked to the left, at its right, whichever way it faces;
+- pitched 60° up, a hit from below and a little ahead on the map is behind (π), and one from above and a little behind is ahead (0), the opposite of what the heading alone said, while its right is still its right;
+- level, at 17 headings and five points about the ship, the numbers equal the old heading-only rule to nine places.
+
+**In a browser**, `node scripts/flight-probe.mjs banked-arc`: the ship is held rolled 90° to its right, and a TIE is kept straight over it on the map until a bolt lands. The arc is turned to −1.570 rad, and its red in the picture is centred 58 px left of the reticle, level with it. On slice 9’s head (4a1e279d) the same run fails: the arc is at −0.323 rad, its red 18 px left and 54 px up, near the top, where the heading alone puts a hit from overhead. `arc`, `galaxy-arc` and `tablet-arc` (level, from the left) still pass, the tablet’s arc over no control or panel.
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, against `main` at `6a45730f`, three alternated pairs: 28.1, 25.4 and 27.0 here against 26.5, 25.6 and 29.6 on `main`, so 26.8 against 27.2 ms on average, inside the spread. `hitAngle` runs only while a hit’s arc shows (`HIT_ARC`, 1.2 s after a hit), once a frame.
+
+The pictures: [banked, after](arc-banked.jpg), [banked, before](arc-banked-before.jpg).

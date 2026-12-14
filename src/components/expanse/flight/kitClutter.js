@@ -5,7 +5,10 @@
 // code-built shapes for those kinds. Until a kind's model is in, and on low,
 // and for a kind the planet has no model for, its rows stay with the
 // code-built pools: nothing is ever missing while a file loads, and a model
-// that won't load leaves its kind code-built for the flight, said once.
+// that won't load leaves its kind code-built for the flight, said once. Each
+// kind come in moves `epoch()` on, so the ground puts the clutter of leaves
+// already shown in again (./groundCore.js): a stand-in made before its model
+// was in doesn't stand for the leaf's life.
 //
 // A generated planet's trees and boulders wear its own colours
 // (lib/land/flight/floraLook.js): the kit is loaded with the look's
@@ -18,9 +21,12 @@
 //
 //   createKitClutter(root, { spec, tier, load, makePool, makePuff }) → {
 //     add(rows) → { key (null: none taken), rest (the rows it left), kitted },
-//     free(key), update(ship), stats() → { ready (kinds in), kinds (their names), items, drawn
-//     ([full, LOD1, puff]) }, kit(pack) → the kit it loaded for a pack (null:
-//     none; ./tuftField.js draws the cover's tufts from it), dispose() }
+//     free(key), update(ship), epoch() (a count, on by one as each kind comes in),
+//     extent(kindIndex) → { r, h } as the kit draws it (a row's scale 1) | null,
+//     settled (a promise: every kind in, or given up on; the flight's prepare waits on it, bounded),
+//     stats() → { ready (kinds in), kinds (their names), items, drawn ([full, LOD1, puff]) },
+//     kit(pack) → the kit it loaded for a pack (null: none; ./tuftField.js draws the cover's
+//     tufts from it), dispose() }
 //   rows: the worker's [x, y, z, yaw, scale, kindIndex] each
 
 import { createPool, loadKit } from '../../../lib/three/kit';
@@ -44,16 +50,18 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
   let gone = false;
   let warned = false;
   let next = 0;
+  let epoch = 0; // kinds come in, all told
   let last = null; // performance.now() at the last update
+  const waits = []; // each kind's loading, settled either way
 
   for (const [kind, row] of Object.entries(table)) {
     const index = CLUTTER_KINDS.indexOf(kind);
     if (index < 0) continue;
     if (!kits.has(row.kit)) kits.set(row.kit, load(row.kit, look?.tints[row.kit] ? { tint: look.tints[row.kit] } : {}));
     const kit = kits.get(row.kit);
-    const entry = { pool: null, size: row.size, ready: false };
+    const entry = { pool: null, size: row.size, ready: false, dims: null };
     kinds.set(index, entry);
-    Promise.resolve(kit.manifest)
+    const loading = Promise.resolve(kit.manifest)
       .then(() => {
         if (gone) return null;
         // (a tree's puff in the crown's tones, sized as the kit sizes its own: the model's row)
@@ -65,14 +73,21 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
         return entry.pool.ready;
       })
       .then(() => {
-        if (!gone && entry.pool) entry.ready = true;
+        if (gone || !entry.pool) return;
+        // (its footprint and height as drawn, a row's scale 1: the chase camera keeps over it)
+        const m = kit.info?.(row.name);
+        entry.dims = m && Number.isFinite(m.radius) && Number.isFinite(m.height) ? { r: m.radius * entry.size, h: m.height * entry.size } : null;
+        entry.ready = true;
+        epoch++;
       })
       .catch((e) => {
         if (warned || gone) return;
         warned = true;
         console.warn(`flight clutter: ${row.kit}/${row.name} won't load (${e?.message ?? e}); its kind stays code-built`);
       });
+    waits.push(loading);
   }
+  const settled = Promise.all(waits).then(() => undefined);
 
   return {
     kit: (pack) => (gone ? null : (kits.get(pack) ?? null)),
@@ -98,6 +113,13 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
     free(key) {
       for (const e of kinds.values()) e.pool?.free(key);
     },
+    epoch: () => epoch,
+    // a kind's footprint radius and height as the kit draws it, a row's scale 1; null while it's code-built
+    extent: (index) => {
+      const e = kinds.get(index);
+      return e?.ready ? e.dims : null;
+    },
+    settled,
     update(ship) {
       if (gone) return;
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();

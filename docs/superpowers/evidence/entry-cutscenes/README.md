@@ -35,3 +35,27 @@ Every run held the scene till the world had drawn, offered Skip only after it, a
 - **The frames are slow, and the scene slower.** The film’s frames and Hogwarts’ share one software graphics process: 0.5 to 0.7 s a frame once the world draws beside it. The scene’s clock moves by at most 50 ms a frame, so the dissolve came 45 to 73 s after the world had drawn. Nothing here says what a real chip does: [the hand-off](../../HANDOFF-entry-cutscenes.md) asks for that reading.
 - **The main thread’s longest tasks are Hogwarts building** (3.1 to 4.4 s). The film never waits on them, its thread is its own; the choice does, being the page’s to show and to hear. On a later visit, three runs out of three, the page heard the choice only with the branch, in one task: the worker posted them 2.9 s apart (timed inside it), while the page drew Hogwarts’ warm-up round the lawn, no task of its own over 600 ms. The towers played, as when nobody chooses; a later visit’s world, running under the scene rather than held on its arrival, also takes the film’s frames to a second. [The hand-off](../../HANDOFF-entry-cutscenes.md) has what to do if a real chip does the same.
 - **A tablet is asked before Hogwarts’ 39 MB loads**, and a world that asks plays no scene: the tablet ran as the visitor who said “Always load on this device”.
+
+## Back before the world is up (2026-12-14)
+
+Dive into Middle-earth from the map (the nav map, Middle-earth, “Skip the trip: straight in”), then press the browser’s Back within about a second of `/middle-earth/shire`. Measured on the production build (`npm run build`, `vite preview`), `quality=low`, at 1280 × 800 and at 1024 × 768 by touch, unless a row says otherwise.
+
+| | on main | after the fix |
+| --- | --- | --- |
+| the entry’s overlay | over the map at full opacity, then fading at +30 s (the hold’s cap) and gone by +45 s | gone within 3 s |
+| the map page | `data-leaving="dive"` for good | thawed (`leaving` null) |
+| the map’s clock over 3 s of wall time (dev server) | about 0.02 s: frozen | 0.40 s, as a fresh map’s (0.40 s) |
+| the ship, W held 2 s (dev server) | 0 units | 1.17 units, as a fresh map’s (1.20) |
+| a second dive | (the map frozen) | into `/middle-earth/shire`, the world drawn |
+| console errors | none | none |
+
+The pictures `quick-back-prod-{desktop,tablet}-after-back-{a,b}.webp` are two frames apart after the Back. The ship and the asteroids moved between them.
+
+`scripts/descent-check.mjs --quality low`, which goes back the moment the world’s address comes:
+
+| run | the result |
+| --- | --- |
+| main | stopped at its 2,700 s limit: E:1,0 never loaded, the map frozen behind it |
+| this fix | every step passed in 104 s, no errors |
+
+In one run before the planet-only pick, step 3’s rocky body was a small moon of the giant step 2 crashed into (`E:1,0:256:3:2`). Hit at the boost, the ship crossed the moon’s thin air between two frames and struck the moon: the map’s crash, not the dive. `entry.js`’s `entering()` reads where the ship is, not the way it came. That is the map’s rule, not this step’s, so the step now takes a planet. The finding is in [the hand-off](../../HANDOFF-entry-cutscenes.md).

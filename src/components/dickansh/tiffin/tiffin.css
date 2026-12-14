@@ -60,7 +60,7 @@
   pointer-events: none;
   font: 600 0.9rem / 1.35 var(--font-sans, sans-serif);
 }
-.tf-hud :is(.tf-prompt, .tf-btn) kbd { color: var(--tf-ink); }
+.tf-key { color: var(--tf-ink); } /* (a prompt's or a button's key, the house cap (.tf-hud is a .hud), in the button's ink) */
 .tf-hud > * { pointer-events: auto; }
 .tf-hud[data-job] { --tf-free-t: calc(var(--tf-e-t) + var(--tf-line-h) + var(--tf-gap)); }
 .tf-hud[data-at='station'] { --tf-free-r: calc(var(--tf-e-r) + var(--tf-col-w) + var(--tf-gap)); }
@@ -141,7 +141,7 @@
 .tf-btn:disabled { opacity: 0.45; cursor: default; }
 .tf-next { background: linear-gradient(180deg, #ffe066, #ffb81c); font: 400 1.05rem / 1 var(--tf-display); letter-spacing: 0.03em; }
 .tf-next:hover { background: linear-gradient(180deg, #ffe98a, #ffc63d); }
-.tf-next kbd { --hud-key-weight: 800; }
+.tf-next { --hud-key-weight: 800; }
 .tf-wide { width: 100%; }
 .tf-icon {
   display: grid;
@@ -675,7 +675,7 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
 .tf-manager-pad { margin: 0; color: var(--tf-muted); font-size: 0.75rem; font-weight: 800; }
 @media (pointer: coarse) { .tf-manager-pad { display: none; } } /* (a controller's word, not a tablet's) */
 .tf-manager .tf-btn { justify-content: flex-start; }
-.tf-manager .tf-btn kbd { margin-right: 0.1rem; }
+.tf-manager .tf-btn .tf-key { margin-right: 0.1rem; }
 .tf-manager .tf-btn svg:last-child:not(:first-child) { margin-left: auto; }
 .tf-shop { display: grid; gap: 0.4rem; padding: 0.6rem 0.7rem; pointer-events: auto; }
 :is(.tf-manager, .tf-summary) .tf-shop { width: auto; margin-top: 0.3rem; padding: 0.5rem 0 0; border-top: 2px dashed var(--tf-outline); text-align: left; }
