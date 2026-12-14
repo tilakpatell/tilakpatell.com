@@ -20,7 +20,6 @@
 // rewrite) are tested on stub shaders.
 
 import * as THREE from 'three';
-import { budget } from '../device';
 import { bufferCanvas, heightToNormal, tileFbm } from '../texture';
 import { sharpen } from './textures';
 
@@ -128,8 +127,10 @@ export function antiTileShader({ vertexShader, fragmentShader }, { axis = 'xz', 
 //   detail     { texture, scale, strength, range }: a tiling normal map
 //              (detailNormal()'s, or any) laid over at `scale` repeats per
 //              metre, `strength` (0..1) strong, fading out by `range` metres
-// Does nothing on the `low` tier, or when `enabled` is false.
-export function antiTile(material, { enabled = budget().tier !== 'low', ...opts } = {}) {
+// On every tier (it reads each tiled map a second time, and the detail
+// normal once: the maps' sizes are the tier's). Does nothing when `enabled`
+// is false.
+export function antiTile(material, { enabled = true, ...opts } = {}) {
   if (!material || !enabled) return material;
   const o = { ...DEFAULTS, ...opts };
   const detail = o.detail?.texture ? { scale: 1, strength: 0.5, range: 24, ...o.detail } : null;

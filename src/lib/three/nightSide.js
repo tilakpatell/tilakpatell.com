@@ -1,9 +1,12 @@
 // A world’s night side, lit by the sky alone. In space the side away from a
-// star takes no sunlight, and drawn so (the scene’s faint ambient, a share of
-// a hundredth or two of its colour) a planet seen from behind was a black disc
-// on black (the owner: “it looks like a black circle”). So the night side
-// takes a little starlight of its own, a cool tint at a seventh of the sun, its
-// ground’s own colours dim but there to read; and a world with its star right
+// star takes no sunlight. It was lifted to a seventh of the sun in a cool
+// tint (the owner, of a planet from behind: “it looks like a black circle”),
+// which read as a second, violet day; on the owner’s later word (2026-12-14,
+// “photorealistic”, “like astra”) it is dark as a camera exposed for the day
+// side sees it: a fiftieth of the sun, all but neutral, what Astra’s
+// generated worlds already took here (docs/decisions/2026-12-14-the-night-
+// side-is-dark.md). What shows there is what is lit: a city’s lights, the
+// air’s twilight at the terminator; and a world with its star right
 // behind it glows round its limb, its air lit from behind, so its edge is a
 // ring of light rather than a hole in the sky. The universe map’s planets
 // (universe/planetShading.js) and the generated worlds and the galaxy’s
@@ -25,7 +28,7 @@
 
 import { linearOf, luma } from '../colour';
 
-export const NIGHT = Object.freeze({ day: 0.12, deep: -0.35, share: 0.14, tint: '#b4c4ff', forward: 6, rim: 1.2 });
+export const NIGHT = Object.freeze({ day: 0.12, deep: -0.35, share: 0.02, tint: '#d3dcfb', forward: 6, rim: 1.2 });
 
 const ease = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));

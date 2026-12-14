@@ -588,7 +588,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
 
   // (three's sphere to the byte, made in typed arrays: lib/three/sphere.js, a tenth of the time as a system comes into view)
   const geo = sphereGeometry(r, ws, hs);
-  const airField = L.astra && (tier === 'high' || tier === 'ultra') ? astraOrbit(L.astra, tier, uniforms, load) : null;
+  const airField = L.astra ? astraOrbit(L.astra, tier, uniforms, load) : null; // (every level: astraOrbit.js's ASTRA_MAPS sizes it)
   const frag = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, fine: Boolean(orbit), hd: Boolean(orbit) && (tier === 'high' || tier === 'ultra') });
   const mat = new THREE.ShaderMaterial({ vertexShader: SURFACE_VERT, fragmentShader: airField ? astraFragment(frag, giantOf(L.astra)) : frag, uniforms, defines });
   const surface = new THREE.Mesh(geo, mat);

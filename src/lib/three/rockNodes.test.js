@@ -30,7 +30,7 @@ describe('rockNodes, the twin of rock', () => {
     nodes.ROCK_RELIEF.value = 1;
   });
 
-  it('the rock material: a node material, pitted on high and mid, flat on low, the same uniforms', () => {
+  it('the rock material: a node material, pitted on every tier, the same uniforms', () => {
     const o = glsl.rockMaterial({ tier: 'high', scale: 1.5 });
     const shader = {
       uniforms: {},
@@ -52,12 +52,14 @@ describe('rockNodes, the twin of rock', () => {
     expect(Object.hasOwn(n, 'setupVariants')).toBe(true); // (rougher in the pits)
     const low = nodes.rockMaterial({ tier: 'low' });
     expect(low.isMeshStandardNodeMaterial).toBe(true);
-    expect(low.flatShading).toBe(true);
+    expect(low.flatShading).toBe(glsl.rockMaterial({ tier: 'low' }).flatShading);
+    expect(low.flatShading).toBe(false);
     expect(low.roughness).toBe(0.92);
-    expect(low.userData.rock).toBeUndefined();
+    expect(Object.keys(low.userData.rock).sort()).toEqual(Object.keys(n.userData.rock).sort());
+    expect(low.userData.rock.uRockRelief).toBe(nodes.ROCK_RELIEF);
   });
 
-  it('pits a rock material of your own: its node twin, after the hook it has; low leaves it be', () => {
+  it('pits a rock material of your own: its node twin, after the hook it has, on low too', () => {
     const mat = new THREE.MeshStandardMaterial({
       flatShading: true,
       roughness: 0.95,
@@ -68,6 +70,8 @@ describe('rockNodes, the twin of rock', () => {
     expect(n.roughness).toBe(0.95);
     expect(n.userData.rock.uRockScale.value).toBe(4);
     const own = new THREE.MeshStandardMaterial();
-    expect(nodes.rockHook(own, { tier: 'low' })).toBe(own);
+    const lowOwn = nodes.rockHook(own, { tier: 'low' });
+    expect(lowOwn.isMeshStandardNodeMaterial).toBe(true);
+    expect(lowOwn.userData.rock.uRockScale.value).toBe(4);
   });
 });
