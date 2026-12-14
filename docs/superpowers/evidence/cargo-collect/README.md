@@ -602,7 +602,7 @@ Since its shape was brought inside its solid (above), a lone rock’s drawn face
 | the drawn surface off the camera at the park, at least: rock / ice | 16.48 / 59.09 | 4.92 / 4.73 |
 | the park off the ball over the 48 moments: rock / ice | 4 | −28.6 to −7.5 / −88.8 to −49.4 |
 
-The ice shard’s park is 7.07 off its face in the browser where the unit test holds 4 to 4.5: the page reads the face along the line from the ship, and the park is read a minute ahead along the line it parks on, so a lump that will turn round is what it keeps 4 off.
+A second run, after the face was read through the grid (`check.txt`’s run 2): the park 6.58 off the rock’s face and 8.13 off the ice’s, 10 s untouched and unmoved, the fly-in stopping 0.16 off the face; the still step’s clock isn’t pinned, so the moment, and the face at it, differs run to run. The ice shard’s park is 7.07 off its face in the browser where the unit test holds 4 to 4.5: the page reads the face along the line from the ship, and the park is read a minute ahead along the line it parks on, so a lump that will turn round is what it keeps 4 off.
 
 Pictures, the first moment of the pinned clock, nose on at the park (a big lone rock fills the view from either park; the ship at rest, E’s prompt up):
 - `lone-face/park-face-rock.jpg`, `park-face-rock-before.jpg`; `park-face-ice.jpg`, `park-face-ice-before.jpg`: desktop, 1280×800, after 10 s parked.
