@@ -812,20 +812,20 @@ function Game({ soft, fail, side }) {
           ) : (
             <>
               <span>
-                <kbd>←</kbd>
-                <kbd>→</kbd> steer
+                <kbd className="kbd g3-key">←</kbd>
+                <kbd className="kbd g3-key">→</kbd> steer
               </span>
               <span>
-                <kbd>Space</kbd> boost / jump
+                <kbd className="kbd g3-key">Space</kbd> boost / jump
               </span>
               <span>
-                <kbd>Shift</kbd> transform
+                <kbd className="kbd g3-key">Shift</kbd> transform
               </span>
               <span>
-                <kbd>Space</kbd> held through <kbd>Shift</kbd> leaps
+                <kbd className="kbd g3-key">Space</kbd> held through <kbd className="kbd g3-key">Shift</kbd> leaps
               </span>
               <span>
-                <kbd>P</kbd> pause
+                <kbd className="kbd g3-key">P</kbd> pause
               </span>
               <span>A gamepad works too: A boosts and jumps, X transforms, Start pauses</span>
             </>

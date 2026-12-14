@@ -14,9 +14,11 @@
 // ./landingNodes.js the same in TSL (a world on the node renderer: Hogwarts, the Shire). This file,
 // the rest, is the same on both and makes no shader of its own.
 //
-//   drawLandingWith(look, { scene, renderer, landing, outcome, ground, url, tier, ship, plan }) → {
+//   drawLandingWith(look, { scene, renderer, landing, outcome, ground, url, tier, ship, plan, across }) → {
 //     (ship false: no model of its own, the world drawing and posing its own ship, this the puffs and the
-//     furrow alone, `ready` at once; plan: the plan, made already, else landing.landingPlan(outcome))
+//     furrow alone, `ready` at once; plan: the plan, made already, else landing.landingPlan(outcome);
+//     across: the furrow's vertices across it, each on the ground (2: a flat world's; more where the
+//     ground's triangles fold under it, or the ground rises through it in notches))
 //     ready: Promise (the model in, posed on its first frame), ship (its root, once in),
 //     plan, walker: { at: [x, z], yaw } where you stand when it hands over,
 //     started, active, done, standing (you shown by the ship, as the camera comes round),
@@ -132,9 +134,10 @@ function puffsOf(count, look) {
 // the furrow: a ribbon of turned earth laid on the ground along the plough, shown as far as the ship
 // has got (its draw range); clods and streaks of a darker and a drier earth along it, its edges broken
 // into the grass, not a ruled line (the look’s); as wide as the ship’s scale makes it
-function furrowOf(points, ground, scale, look) {
+function furrowOf(points, ground, scale, look, across = 2) {
   if (points.length < 2) return null;
   const WIDE = 9 * scale;
+  const n = Math.max(2, Math.round(across));
   const pos = [];
   const uvs = [];
   const idx = [];
@@ -148,15 +151,19 @@ function furrowOf(points, ground, scale, look) {
     const l = Math.hypot(dx, dz) || 1;
     // (narrow where it first bites, full width a few metres on)
     const w = (WIDE / 2) * Math.min(1, 0.35 + i * 0.12);
-    for (const side of [-1, 1]) {
+    // (`n` vertices across, each on the ground: two for a flat world's, more where the ground folds
+    // under a strip that wide)
+    for (let c = 0; c < n; c++) {
+      const side = -1 + (2 * c) / (n - 1);
       const x = p.at[0] + (-dz / l) * w * side;
       const z = p.at[2] + (dx / l) * w * side;
       pos.push(x, ground(x, z) + 0.08, z);
-      uvs.push(along / scale, side < 0 ? 0 : 1);
+      uvs.push(along / scale, c / (n - 1));
     }
     if (i) {
-      const k = (i - 1) * 2;
-      idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); // (wound to face up: seen from above, not culled)
+      const k = (i - 1) * n;
+      // (wound to face up: seen from above, not culled)
+      for (let c = 0; c < n - 1; c++) idx.push(k + c, k + c + 1, k + c + n, k + c + 1, k + c + 1 + n, k + c + n);
     }
   });
   const geo = new THREE.BufferGeometry();
@@ -175,9 +182,9 @@ function furrowOf(points, ground, scale, look) {
   return {
     mesh,
     show(t) {
-      let n = 0;
-      while (n < points.length && points[n].t <= t) n++;
-      geo.setDrawRange(0, Math.max(0, n - 1) * 6);
+      let shown = 0;
+      while (shown < points.length && points[shown].t <= t) shown++;
+      geo.setDrawRange(0, Math.max(0, shown - 1) * (n - 1) * 6);
     },
     dispose() {
       geo.dispose();
@@ -188,7 +195,7 @@ function furrowOf(points, ground, scale, look) {
   };
 }
 
-export function drawLandingWith(look, { scene, renderer, landing, outcome, ground, url = FALCON_URL, tier = 'high', ship: own = true, plan: made = null }) {
+export function drawLandingWith(look, { scene, renderer, landing, outcome, ground, url = FALCON_URL, tier = 'high', ship: own = true, plan: made = null, across = 2 }) {
   const plan = made ?? landing.landingPlan(outcome);
   if (!plan) return null;
   const scale = landing.LIFT / FALCON.lift;
@@ -198,7 +205,7 @@ export function drawLandingWith(look, { scene, renderer, landing, outcome, groun
   let done = false;
   const puffs = puffsOf(PUFFS[tier] ?? 200, look);
   scene.add(puffs.mesh);
-  const furrow = furrowOf(landing.scarOf(plan), ground, scale, look);
+  const furrow = furrowOf(landing.scarOf(plan), ground, scale, look, across);
   if (furrow) scene.add(furrow.mesh);
 
   const pose = (at) => {

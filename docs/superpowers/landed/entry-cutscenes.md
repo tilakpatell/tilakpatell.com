@@ -44,4 +44,23 @@ What has landed in the entry cutscenes’ lane (a world come into on film from t
   - **The fixes.** `universe/flight.js`'s `backOnMap` decides the thaw, `universe/dive.js` undoes the dive (`scene.js`'s `undive()`), and `cutscene/returned.js` ends the entry, with the store keeping the page a scene was played from.
   - **The cap.** The hold's 30 s cap was never at fault: logged, it fired. It is pinned in `landingHold.test.js`.
   - **Measured.** After a quick Back, the map's clock ran 0.40 s in 3 s of wall time (0.40 on a fresh map), and W held 2 s moved the ship 1.17 units (1.20 fresh). A second dive went in. Production build, desktop and 1024 × 768 by touch: `evidence/entry-cutscenes/quick-back-*.webp`.
+- **Generated planets’ arrivals: the furrow in the ground’s colour, and no notches**, 2026-12-14, lane E2.
+  - **The notches were the strip’s cross-section.** The furrow had two vertices across, 9 m apart, and the finest leaf’s triangles are 8 m, so where the ground folded under it the ground rose through the middle. It was never a coarser leaf: under every point of the scar the ground was at depth 6, the finest, at the strike, at rest and 1, 5 and 30 s after the hand-over.
+  - **Found by a search.** The first notched run (Biamiale, `E:1,0:256:2`, struck at [816, −2340] after a hot dive) kept no address. So 1,500 spots on Biamiale were planned in Node, and the ground over a two-vertex strip measured on the planet’s field: 0.05 m at the median, 0.24 m at the 90th percentile, 1.39 m at the worst. The worst two spots were flown at 1,024 × 768 by touch.
+  - **Measured on the drawn ground**, sampling the strip’s triangles (`/fly/e:1,0:256:2?at=…&arrival=crash`, software GL):
 
+    | spot | before: the ground over the strip’s 0.08 m lift | after, nine across |
+    | --- | --- | --- |
+    | `35.1124,-93.3909,22.8764` | 415 of 954 points, up to 1.31 m | 8 of 8,400, up to 0.12 m |
+    | `27.1252,-71.4421,156.1101` | 244 of 1,017, up to 0.90 m | 10 of 8,960, up to 0.11 m |
+    | `49.1925,157.1699,1.1007` | 9 of 936, up to 0.15 m | 0 of 8,240 |
+    | Biadi, `e:1,0:82:0` | (not run) | 15 of 8,720, up to 0.13 m |
+
+  - **The fix.** `arrive/run.js` asks for nine vertices across (`FURROW_ACROSS`), each on the ground, through `lib/three/landing.js`’s new `across` (2 unless asked, so every other world’s furrow is as it was). In Node, five across still left 0.28 m; nine left 0.10 m at the same 0.08 m lift, so no float on flat ground. Laid once: the leaves under it never changed, so no refit.
+  - **The colour.** `look.js` gives the furrow its ground’s paint 0.3 of the way to black (`FURROW_DARK`), and `classicWith({ furrow })` bakes it, its foot 0.6 of its top. `CLASSIC`’s furrow is pinned by its bytes’ hash.
+  - Pictures: `evidence/generated-arrivals/furrow-*.webp`.
+- **Generated planets’ arrivals, part 4: the check**, 2026-12-14, lane E2. `scripts/fly-arrival-check.mjs`, its matrix and gates in `scripts/lib/fly-arrival.mjs` (pure, tested).
+  - **What it flies.** Two crashes (Biamiale’s worst slope for the furrow, Biadi among pines), a smooth arrival (Qaiquio) and a skim (Biadi’s open sea), on 1024 × 768, 744 × 1133 and 1133 × 744 by touch, and the slope’s crash on a 1280 × 800 desktop: 13 runs.
+  - **What fails a run.** The arrival given up; a hole before the hand-over; a hand-over more than a second after the plan’s own `still` or `T`; no wreck buttons or stick by touch; the ground over the furrow at more than 1 % of the points read on its triangles (the probe of the furrow’s fix above: 44 % before, 0.1 % after); a page error.
+  - **Measured** at mid, in software GL: 13 of 13 passed in 9 min 46 s. On `main` before #2379 it failed both crashes’ furrows (35.5 % and 15.4 %). The numbers and pictures: `evidence/generated-arrivals/README.md`, “Part 4”.
+- **Generated planets’ arrivals: a smooth arrival’s cloud is the cover**, 2026-12-14, lane E2. Decided, not built: the page’s cover fades over the arrival’s first second, and puffs of cloud under it would be a second cloud behind the first. Reversible. The reason and a picture of the fade mid-dive: [the design](../specs/2026-12-13-generated-arrivals-design.md), “The look”.
