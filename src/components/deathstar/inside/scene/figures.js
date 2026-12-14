@@ -56,7 +56,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createAnimator } from '../../../../lib/three/animator';
-import { createFigureBatch } from '../../../../lib/three/gpuFigures/batch';
+import { skinFigure } from '../../../../lib/three/gpuFigures/figure';
 import { RICK_HIPS, borrowClips, faceForward, heading, preload, retarget } from '../../../../lib/three/clipLibrary';
 import { loadGltf } from '../../../../lib/three/gltf';
 import { rigRagdoll } from '../../../../lib/three/ragdollPhysics';
@@ -183,125 +183,18 @@ function turnWorld(bone, axis, angle) {
 
 // ── its skin on the GPU (lane FL6) ──
 // (docs/superpowers/plans/2026-12-14-engine-floor-laneFL6-figures.md)
-// A figure's bones are 89% of the station's scene graph, and the frame used
-// to walk and recompose every one of them. Here its model stays where it is,
-// but the frame's walk stops at the model: its own world matrix is kept, its
-// bones' are made only when something asks (getWorldPosition and its kin
-// climb and make the chain, as the aim, the look, the hand and a ragdoll
-// do). The model itself isn't drawn; each of its skinned meshes is, by a
-// batch (lib/three/gpuFigures/batch.js) beside it, the model's own matrix its
-// instance's, skinned on the GPU from the bones as the animator left them.
-// A material the figure owns is drawn with as it is (its fade stays its
-// own); a shared one is cloned for the batch. A body's cut swapped onto its
-// bones (gameBody.js's swapBody) is drawn anew. A prop hung on a bone goes
-// through attach(). Every figure made here comes this way; a figure added
-// later must too. ?gpuskin=off draws them as before, to compare (and
-// FIGURE_SKIN.gpu, read as each figure is made, for a tool's two pictures).
+// A figure's bones were 89% of the station's scene graph, and the frame
+// walked and recomposed every one of them. lib/three/gpuFigures/figure.js's
+// skinFigure keeps the model where it is but stops the walk at it, its
+// bones' matrices made only when something asks (the aim, the look, the
+// hand, a ragdoll), and draws its skinned meshes by batches beside it (its
+// own materials patched in place, so its fade stays its own; a swapped cut
+// drawn anew). A prop hung on a bone goes through attach(). Every figure
+// made here comes this way; a figure added later must too. ?gpuskin=off
+// draws them as before, to compare (and FIGURE_SKIN.gpu, read as each
+// figure is made, for a tool's two pictures).
 export const FIGURE_SKIN = { gpu: typeof location === 'undefined' || !/[?&#]gpuskin=off\b/.test(`${location.search}${location.hash}`) };
-const _rn = new THREE.Matrix4();
-// a node's matrix relative to the model, from the locals up to it
-function relTo(model, node, out) {
-  out.identity();
-  for (let n = node; n && n !== model; n = n.parent) {
-    if (n.matrixAutoUpdate) n.updateMatrix();
-    out.premultiply(n.matrix);
-  }
-  return out;
-}
-
-function gpuSkin(model, owned) {
-  const holder = model.parent;
-  if (!FIGURE_SKIN.gpu || !holder) return null;
-  const found = [];
-  model.traverse((o) => o.isSkinnedMesh && found.push(o));
-  if (!found.length || found.some((m) => m.bindMode !== THREE.AttachedBindMode || m.morphTargetInfluences?.length)) return null;
-  // (the frame's walk stops here: the model's world, never its bones')
-  model.updateMatrixWorld = function (force) {
-    if (this.matrixAutoUpdate) this.updateMatrix();
-    if (this.matrixWorldNeedsUpdate || force) {
-      if (this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix);
-      else this.matrixWorld.copy(this.matrix);
-      this.matrixWorldNeedsUpdate = false;
-    }
-  };
-  model.visible = false;
-  let batches = [];
-  let tracked = [];
-  let clones = [];
-  const riders = [];
-  const build = () => {
-    for (const { b } of batches) {
-      b.mesh.removeFromParent();
-      b.dispose();
-    }
-    for (const c of clones) c.dispose();
-    batches = [];
-    clones = [];
-    tracked = [];
-    const mine = new Set(owned);
-    model.traverse((o) => o.isSkinnedMesh && tracked.push(o));
-    for (const m of tracked) {
-      const mats = [].concat(m.material).map((x) => {
-        if (mine.has(x)) return x;
-        const c = x.clone();
-        clones.push(c);
-        return c;
-      });
-      const b = createFigureBatch({ mesh: m, max: 1, material: Array.isArray(m.material) ? mats : mats[0], castShadow: m.castShadow, receiveShadow: m.receiveShadow });
-      b.mesh.name = `${m.name || 'skin'}-gpu`;
-      // (the batch's mesh where the skinned mesh was, and its instance the way back to the model: a
-      // transparent figure's parts are sorted, and so drawn, in the order they were)
-      const at = relTo(model, m, new THREE.Matrix4());
-      b.mesh.matrixAutoUpdate = false;
-      b.add(model, m, { matrix: at.clone().invert() });
-      // (the bounds three sorts a transparent part by: the skinned mesh's own, from its pose when it is
-      // first drawn, as three made them for it then; the bones walked once, for this)
-      b.mesh.boundingSphere = null;
-      b.mesh.computeBoundingSphere = () => {
-        THREE.Object3D.prototype.updateMatrixWorld.call(model, true);
-        m.skeleton.update();
-        m.computeBoundingSphere();
-        b.mesh.boundingSphere = m.boundingSphere.clone();
-      };
-      holder.add(b.mesh);
-      batches.push({ b, at });
-    }
-  };
-  build();
-  return {
-    attach(bone, object) {
-      const carrier = new THREE.Object3D();
-      carrier.matrixAutoUpdate = false;
-      carrier.name = `on-${bone.name}`;
-      carrier.add(object);
-      holder.add(carrier);
-      riders.push({ bone, carrier });
-      model.updateMatrix();
-      carrier.matrix.multiplyMatrices(model.matrix, relTo(model, bone, _rn)); // (where it is now, not a frame late)
-    },
-    draw() {
-      if (tracked.some((m) => !m.parent)) build(); // (a cut swapped onto the bones)
-      model.updateMatrix();
-      for (const e of batches) {
-        e.b.mesh.matrix.multiplyMatrices(model.matrix, e.at);
-        e.b.mesh.matrixWorldNeedsUpdate = true;
-        e.b.update();
-      }
-      for (const r of riders) {
-        r.carrier.matrix.multiplyMatrices(model.matrix, relTo(model, r.bone, _rn));
-        r.carrier.matrixWorldNeedsUpdate = true;
-      }
-    },
-    dispose() {
-      for (const { b } of batches) {
-        b.mesh.removeFromParent();
-        b.dispose();
-      }
-      for (const c of clones) c.dispose();
-      for (const r of riders) r.carrier.removeFromParent();
-    },
-  };
-}
+const gpuSkin = (model, owned) => (FIGURE_SKIN.gpu ? skinFigure(model, { owned }) : null);
 
 // ── a person ──
 

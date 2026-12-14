@@ -167,7 +167,7 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
       }
       return;
     }
-    if (fig.model?.getObjectByName('RightHand')?.isBone) t.gp = createGunplay({ model: fig.model, bones: fig.bones, sockets: fig.sockets, stance: fig.stance, aimAt: fig.aimAt }, kind, { unit: 1, who: s.kind });
+    if (fig.model?.getObjectByName('RightHand')?.isBone) t.gp = createGunplay({ model: fig.model, bones: fig.bones, sockets: fig.sockets, stance: fig.stance, aimAt: fig.aimAt, attach: fig.attach }, kind, { unit: 1, who: s.kind });
   };
 
   // a duellist's entrance, the game's own for its kind, on a device that loads the extras
