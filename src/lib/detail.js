@@ -5,10 +5,15 @@
 // every curve built in code and every model loaded scales the same way:
 //
 //   level   texture scale  ceiling  segments  model maps kept  LOD reach  clearcoat
-//   low     ½              512      ½         512              0.6        –
-//   mid     1              1024     ¾         1024             0.8        –
-//   high    1              4096     1         8192             1          –
+//   low     ½              512      ½         512              0.6        on
+//   mid     1              1024     ¾         1024             0.8        on
+//   high    1              4096     1         8192             1          on
 //   ultra   2              GPU      2         GPU              1.5        on
+//
+// The clearcoat is a look, not an amount: a lacquered hull has it on every
+// level (the owner, 2026-12-14: Low and Mid get the same picture, made to
+// run by size and count). It costs a second specular lobe on the hulls'
+// pixels alone, with no map of its own.
 //
 // So an RTX 5090 paints the ships' panel skins at four times the texels of a
 // desktop's, turns their engines and domes with twice the segments (no flat
@@ -48,9 +53,9 @@ const row = ({ texMax = Infinity, modelTex = Infinity, ...quality }) => ({
 });
 
 export const DETAIL = {
-  low: row({ tex: 0.5, texMax: 512, seg: 0.5, modelTex: 512, lod: 0.6, clearcoat: 0 }),
-  mid: row({ tex: 1, texMax: 1024, seg: 0.75, modelTex: 1024, lod: 0.8, clearcoat: 0 }),
-  high: row({ tex: 1, texMax: 4096, seg: 1, modelTex: 8192, lod: 1, clearcoat: 0 }),
+  low: row({ tex: 0.5, texMax: 512, seg: 0.5, modelTex: 512, lod: 0.6, clearcoat: 1 }),
+  mid: row({ tex: 1, texMax: 1024, seg: 0.75, modelTex: 1024, lod: 0.8, clearcoat: 1 }),
+  high: row({ tex: 1, texMax: 4096, seg: 1, modelTex: 8192, lod: 1, clearcoat: 1 }),
   ultra: row({ tex: 2, seg: 2, lod: 1.5, clearcoat: 1 }),
 };
 
