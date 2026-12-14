@@ -132,3 +132,46 @@ The proof:
 - `gunplay.stance.test.js`: a figure with no attach still has its gun on the socket; one with attach has it hung through it.
 
 `createGunplay`’s callers, checked: the universe’s on-foot places (`universe/footScene.js`, five calls) and other players’ figures (`galaxy/surface/peers.js`) pass figures with no `attach`, and keep today’s path. The surface’s `scene.js` and `missions/hvvScene.js` are looked at again with the surface’s own pull request.
+
+## The galaxy surface’s crew
+
+2026-12-14. The surface’s crew are drawn by `skinFigure` with the node renderer’s skin (`surface/crew.js`, `walk: 'frame'`; `surface/scene.js` marks its scene with `frameWalk`). `missions/hvvScene.js` passes the figure’s `attach` to gunplay; `surface/scene.js` hands gunplay the crew figure itself, which carries it. Off with `?gpuskin=off`, or for good by setting `crew.js`’s `const skin = …` (line 135) to `null`.
+
+**Unseen in the container: a dressed crew figure.** A figure in its game dress (a `*.recipes.json` from the bucket) can’t be loaded here: the recipes aren’t in the repository and the bucket isn’t reachable. The pictures are of the figures as they load in the repository, undressed.
+
+What the surface needed beyond the station:
+- **Skin after the morphs.** A hand’s grip is a morph target (`lib/three/grip.js`), so both skins now lay the skin where three’s own goes, after the morphs, and a batch of one shares its mesh’s morph weights. Twin parity’s `fl6-figures:morph` and `morph-nodes`: 63.3 dB, 0 % off.
+- **Drawn by the frame’s walk.** A gun’s arm is laid after the clips, so a figure is drawn as the renderer’s walk reaches it, after all the game’s posing.
+- **A batch drawn anew** when its mesh gets another material or geometry (a grip’s morphs). It is culled by its mesh’s bounds, and calls its mesh’s `onBeforeRender`.
+- **The gun’s grip.** `gunplay.js` closes the fingers when the gun hangs from the figure’s holder (`gun.parent === holder && !socket`), not only from the hand.
+
+### The figures, both ways
+
+`tools/crew-figures.mjs`: each figure drawn by three’s own skin and by the batch, each picture in a fresh page (a page that has made a figure draws the next one up to 19k px differently, `--same`). Pixels off of 172,800:
+
+| | stand | walk | gun | saber |
+| --- | --- | --- | --- | --- |
+| stormtrooper | 45 | 0 | 3 | 2 |
+| jedi | 0 | 0 | 0 | 5 (no saber) |
+| tusken | 0 | 2 | 3 | 1 (no saber) |
+
+`tools/ds-figures.mjs`, re-run with every change here: the Death Star’s twelve within 19 px, as before.
+
+### The world
+
+`node scripts/world-census.mjs --graph on --quality <low|high> --visits 1 --settle 60 /galaxy/coruscant/surface`, in software, main and the branch interleaved in the same run (main’s own Low has moved since the census, 36.1 → 36–51 ms). The first two tries were not faster. Each fix below came from one of them:
+1. **One walk of a figure’s bones for all its meshes** (`pose.js`’s `shareTree`). Each of a figure’s five meshes had walked its bones again.
+2. **Rows solved as a batch is drawn** (`figure.js`: `draw()` owes them, the batch’s `onBeforeRender` solves them). Before this, every figure was solved, those out of view too.
+3. **One program for every batch of a kind** (`skinNodes.js`). three’s node instancing puts a few instance matrices in a uniform buffer named by its own node, so each batch compiled its own program: 696 skinned shaders, 222 more programs than main, whose compiles fell inside the measure. Taken as an instanced attribute, there are 14 skinned shaders, and 1,113 unique shaders → 431.
+
+After all three, main `0e130dc8` against the branch, Low, four pairs:
+
+| | main | branch |
+| --- | --- | --- |
+| visible objects | 5,636–5,886 | 659–686 |
+| a frame (script) | 50.5, 48.8, 36.0, 50.8 ms (mean 46.5) | 39.8, 47.9, 46.4, 34.0 ms (mean 42.0) |
+| the graph’s walk, 5 s | 66–88 ms | 27–45 ms |
+
+At High a software frame takes 1.6 s in `readPixels`, so 5 s holds three frames: the script a frame is 1.3 and 1.0 ms on main, 1.3 and 2.3 on the branch (its second run has a late compile, 127 ms of `getProgramParameter`); the walk 18–20 ms against 5.
+
+`createGunplay`’s callers on the universe’s on-foot places (`universe/footScene.js`, `galaxy/surface/peers.js`) pass no `attach` and keep today’s path; `universe/footFigures.js` and `actors.js` aren’t touched.
