@@ -127,9 +127,23 @@ export function createShotsStep({ open, debug, until, pass, fail, numbers, OUT, 
   async function lumpShot() {
     const tag = before ? '-before' : '';
     const { ctx, page } = await open({ width: 1280, height: 800 });
-    await debug(page, (ms) => (Date.now = () => ms), T0);
-    // (the field drawn, and above the low tier its Meshy model loaded and swapped in, before the line is found)
+    // (the field drawn, and above the low tier its Meshy model loaded and swapped in, before the clock is pinned: a
+    // pinned clock holds the model's loading up, and the first run at mid found its line on the stone, the model
+    // swapping in between the line and the shot, 5.33 off the lump)
+    // (in the nearest field, where it's drawn close and its model swaps in: from the start it's seen from afar)
+    await debug(page, () => {
+      const d = window.__universeDebug;
+      const s = d.state.ship;
+      let best = null;
+      for (const sec of d.expanse.sectors().values())
+        for (const r of sec.extras?.field ?? []) {
+          const dd = Math.hypot(r.at[0] - s.x, r.at[1] - s.y, r.at[2] - s.z);
+          if (!best || dd < best.dd) best = { r, dd };
+        }
+      d.teleport(best.r.at[0], best.r.at[1], best.r.at[2] + best.r.size * 0.5, 0, 0);
+    });
     await modelIn(page);
+    await debug(page, (ms) => (Date.now = () => ms), T0);
     await page.waitForTimeout(2000);
     // (near the field first, so it's drawn, then the line)
     const line = await debug(page, async () => {
@@ -187,8 +201,22 @@ export function createShotsStep({ open, debug, until, pass, fail, numbers, OUT, 
           const along = m.dot(u);
           return m.lengthSq() - along * along > (ball + 1) ** 2 && h.distance > 20;
         });
-        if (ok) {
+        // (and on the field as drawn, every rock of it, the first thing the line meets is this lump: none in front)
+        const clear = () => {
+          if (!part) return true;
           ray.set(from, u);
+          ray.far = 80;
+          const mine = ray.intersectObject(mesh, false)[0];
+          const wo = part.parent.localToWorld(from.clone());
+          const wu = part.parent.localToWorld(from.clone().add(u)).sub(wo).normalize();
+          ray.set(wo, wu);
+          ray.far = 200;
+          const first = ray.intersectObject(part, false)[0];
+          return Boolean(mine && first) && part.parent.worldToLocal(first.point.clone()).distanceTo(mine.point) < 0.05;
+        };
+        if (ok && clear()) {
+          ray.set(from, u);
+          ray.far = 80;
           const h = ray.intersectObject(mesh, false)[0];
           found = { from: from.toArray(), u: u.toArray(), lump: h.point.toArray(), lumpOff: +(h.point.distanceTo(centre) / rock.drawn).toFixed(3) };
         }
