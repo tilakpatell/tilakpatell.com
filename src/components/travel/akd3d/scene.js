@@ -194,7 +194,8 @@ function look(p, eased) {
 }
 
 export function create(canvas, ctx) {
-  const gl = createRenderer(canvas, { antialias: false, ratio: 2, onLost: ctx.onLost, onSlow: ctx.onSlow });
+  // (a view of the pages' world's renderer, where it draws there: runtime/usePageScene)
+  const gl = (ctx.createRenderer ?? createRenderer)(canvas, { antialias: false, ratio: 2, onLost: ctx.onLost, onSlow: ctx.onSlow });
   const { renderer } = gl;
   // A photo costs one quad to draw, and it replaces an <img> the browser
   // draws at full sharpness, so it doesn't take the lower phone start that

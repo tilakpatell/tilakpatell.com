@@ -1,5 +1,5 @@
 import { PHOTOS } from '../../data/photos';
-import { useScene } from '../../lib/three/useScene';
+import { usePageScene } from '../../runtime/usePageScene';
 import './peace3d.css';
 
 // The Peace section's photo in WebGL: lamplight that flickers, a halo off
@@ -10,7 +10,7 @@ const load = () => import('./scene');
 
 export default function Lamplight({ id, water }) {
   const p = PHOTOS[id];
-  const { wrap, on } = useScene(load, {
+  const { wrap, on } = usePageScene(load, {
     enabled: !!p,
     id: `peace-${id}`,
     props: p && { src: `/photos/${id}-${p.widths[p.widths.length - 1]}.webp`, aspect: 1 / p.ratio, water },

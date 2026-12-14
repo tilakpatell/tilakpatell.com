@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { PLACES } from '../../../data/places';
-import { useScene } from '../../../lib/three/useScene';
+import { usePageScene } from '../../../runtime/usePageScene';
 import './globe3d.css';
 import '../../../styles/lazy/travel.css';
 
@@ -14,7 +14,7 @@ export default function Globe3D({ selected, onSelect, onHover, label, onStatus }
   const pin = useRef(null);
   // where the globe was looking, kept across a scene being let go and remade
   const memory = useRef({}).current;
-  const { wrap, status, on, view } = useScene(load, {
+  const { wrap, status, on, view } = usePageScene(load, {
     id: 'globe',
     props: { selected, onSelect, onHover, label, tip, pin, memory },
   });
