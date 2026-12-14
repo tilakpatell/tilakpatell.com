@@ -15,7 +15,7 @@
 //   wearScanSet('cc0' | 'bf2017'), scanSet() → the set worn
 //   scanOf(role) → the worn set's row, or null
 //   scanFiles(role, { xl }) → its files
-//   loadScan(role, { xl }) → its maps (lib/three/core's loadCore)
+//   loadScan(role, { xl, small }) → its maps (lib/three/core's loadCore; `small`: the 512 set where it is made)
 
 import SCANS from '../../../public/cc0/galaxy/index.json';
 import GAME from '../../../public/textures/galaxy/bf2017/index.json';
@@ -31,4 +31,4 @@ export const wearScanSet = (name) => {
 export const scanSet = () => worn;
 export const scanOf = (role) => SETS[worn].index[role] ?? null;
 export const scanFiles = (role, { xl = false } = {}) => coreFiles(role, { xl, ...SETS[worn] });
-export const loadScan = (role, { xl = false } = {}) => loadCore(role, { xl, ...SETS[worn] });
+export const loadScan = (role, { xl = false, small = false } = {}) => loadCore(role, { xl, small, ...SETS[worn] });

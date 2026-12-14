@@ -29,10 +29,14 @@
 //
 // material.userData.game = { family, features: [...], parallaxSteps, picture } says what
 // was wired, for the evidence and the tests (`picture`: the mip bias at every
-// sample and the specular anti-aliasing on the roughness, GPU-first lane N2). Tiers: ultra everything
-// (parallax 16 steps); high everything, parallax 8 steps (the detail a mip
-// under comes from the pack's sizes); mid the detail and the emissive; low
-// the GLB as it is.
+// sample and the specular anti-aliasing on the roughness, GPU-first lane N2). Tiers: every level draws
+// every feature (the owner, 2026-12-14: Low and Mid get High's picture, made
+// to run by amount). What a level changes is the parallax's steps (16, 8, 6,
+// 4: families.js) and the size of the maps, which is the loader's (the
+// pack's sizes, lib/detail's modelTex: 512 on low, 1,024 on mid). Low's
+// cost, as arithmetic and not measured on a GPU: up to some 18 samples of
+// 512² maps a pixel on the fullest recipe (the base's five, four detail
+// slices, the overlays' five, the parallax's four), on its 1× screen.
 
 import { biasedTexture, composeOverlays, overlayName, specularAA } from './compose.js';
 import { dsiColor, dsiMetal, dsiNodes, dsiRoughness } from './dsi.js';
@@ -67,15 +71,9 @@ const TRANSLUCENCY_WEIGHT = 0.25;
 // the most slices a detail array is sampled at (the characters' have 3)
 export const MAX_SLICES = 4;
 
-const ON_MID = new Set(['detail', 'detailArray', 'emissive']);
-// the recipe maps each tier draws, for the loader to fetch no more (low: none;
-// a variation's own colour and normal from mid up)
-export const TIER_MAPS = {
-  low: [],
-  mid: ['detail', 'aoSlice', 'emissive', 'color', 'normal', 'nea'],
-  high: null,
-  ultra: null,
-};
+// the recipe maps each tier draws, for the loader to fetch no more: all of
+// them (null) on every level, each at the level's size
+export const TIER_MAPS = { low: null, mid: null, high: null, ultra: null };
 
 // the DSI master's paint on a material, flat: no map, its own numbers
 function dsiFlat(m, p) {
@@ -88,8 +86,8 @@ function dsiFlat(m, p) {
   m.needsUpdate = true;
 }
 
-// the GLB's material as a node material of the same look (the low tier, and
-// the base every feature starts from)
+// the GLB's material as a node material of the same look (a mesh with no
+// recipe, and the base every feature starts from)
 export function fromGlb(THREE, glb, physical) {
   const m = physical ? new THREE.MeshPhysicalNodeMaterial() : new THREE.MeshStandardNodeMaterial();
   if (!glb) return m;
@@ -166,7 +164,7 @@ export function createGameMaterial(recipe, maps = {}, { tier = 'high', overlays 
   const features = [];
   const game = { family: recipe?.family ?? 'glb', features, parallaxSteps: 0, blink: null };
   if (variation?.name) game.variation = variation.name;
-  if (tier === 'low' || !recipe || recipe.family === 'glb') {
+  if (!recipe || recipe.family === 'glb') {
     const m = fromGlb(THREE, glb, false);
     m.userData.game = game;
     // (the Death Star interior's master has no colour map: its paint, flat)
@@ -177,8 +175,7 @@ export function createGameMaterial(recipe, maps = {}, { tier = 'high', overlays 
     overlays = [...overlays, Object.assign(snowOverlay(SNOW_FULL, three), { overlayName: 'snow' })];
     game.snow = true;
   }
-  const allow = (f) => tier !== 'mid' || ON_MID.has(f);
-  const want = (f, ok) => ok && allow(f) && (features.push(f), true);
+  const want = (f, ok) => ok && (features.push(f), true);
   const { uv, vec2, vec3, vec4, float, mix, max, dot, normalize, normalMap, normalWorld, positionWorld, positionViewDirection, saturate, step, fract, time, pow, Fn, Loop, If, mat3, positionView, normalViewGeometry } = tsl;
   // (every map sampled at the post chain's mip bias: GPU-first lane N2, compose.js)
   const texture = biasedTexture(tsl);
@@ -194,13 +191,13 @@ export function createGameMaterial(recipe, maps = {}, { tier = 'high', overlays 
   }
   // (physical only where a physical feature asks: the reflectance's
   // specularIntensity, or a caller's own, as a head's)
-  const m = fromGlb(THREE, glb, physical || (!!p.reflectance && allow('reflectance')));
+  const m = fromGlb(THREE, glb, physical || !!p.reflectance);
   m.userData.game = game;
   const uvSet = p.uvSet === 1 ? 1 : 0;
   let uv0 = uv(glb?.map?.channel ?? 0);
 
   // parallax occlusion over the height map: the view ray stepped in tangent
-  // space until it meets the surface (8 or 16 layers by tier)
+  // space until it meets the surface (4 to 16 layers by tier)
   const steps = PARALLAX_STEPS[tier] ?? 0;
   if (steps && want('parallax', !!(maps.height && p.parallax?.on))) {
     game.parallaxSteps = steps;
@@ -250,7 +247,7 @@ export function createGameMaterial(recipe, maps = {}, { tier = 'high', overlays 
   // ---- the Death Star interior's master: its own colours and masks (dsi.js)
   if (recipe.family === 'dsi') {
     dsiFlat(m, p);
-    const out = dsiNodes(tsl, maps, p, { uv0, uv1: uv(1), tier });
+    const out = dsiNodes(tsl, maps, p, { uv0, uv1: uv(1) });
     features.push(...out.features);
     if (!features.length) return m;
     m.colorNode = vec4(out.color, float(1));

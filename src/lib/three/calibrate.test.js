@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RETRY, calibrate, keptNext, pickLevel, recall, remember, startOf } from './calibrate';
+import { RETRY, calibrate, frameTime, keptNext, pickLevel, recall, remember, startOf } from './calibrate';
 
 const now = () => Promise.resolve();
 
@@ -59,6 +59,28 @@ describe('calibrate', () => {
     const tried = [];
     await calibrate({ renderer: { getContext: () => gl }, draw() {}, setLevel: (l) => tried.push((state.level = l)), frames: 2, frame: now, start: 2 });
     expect(tried).toEqual([2]);
+  });
+});
+
+// (a level that keeps its sharpness takes no calibrated step, but its frames
+// are still timed: lib/device's holdMeasured reads what the chip carries)
+describe('frameTime', () => {
+  it('is the typical frame of the picture as it is, and moves nothing', async () => {
+    const costs = [40, 38, 300, 42, 41]; // (the timed frames: the two before them are not asked)
+    let i = 0;
+    const gl = timedGl(() => costs[i++], {});
+    let drawn = 0;
+    const ms = await frameTime({ renderer: { getContext: () => gl }, draw: () => (drawn += 1), frames: 5, frame: now });
+    // (the first two draws are the warm-up, not timed; one hitch among the rest is not the pace)
+    expect(drawn).toBe(7);
+    expect(ms).toBe(41);
+  });
+
+  it('is null with nothing to time: no context, or stopped before a frame', async () => {
+    const lost = { getContext: () => { throw new Error('lost'); } };
+    expect(await frameTime({ renderer: lost, draw() {}, frame: now })).toBe(null);
+    const gl = timedGl(() => 5, {});
+    expect(await frameTime({ renderer: { getContext: () => gl }, draw() {}, frame: now, alive: () => false })).toBe(null);
   });
 });
 

@@ -691,3 +691,28 @@ describe('a planet’s turn', () => {
     vi.unstubAllGlobals();
   });
 });
+
+it('shares both gate hulls with the fleet cache and leaves other planet files alone', async () => {
+  const { loadModels } = await import('./planets');
+  const { imperialHull } = await import('../../lib/three/imperial');
+  const { clearGLTFCache } = await import('../../lib/three/gltfCache');
+  const loader = await import('../../lib/three/gltf');
+  const loadAsync = vi.fn(async () => ({ scene: new THREE.Group() }));
+  const mock = vi.spyOn(loader, 'gltfLoader').mockReturnValue({ loadAsync });
+  const receive = vi.fn();
+  try {
+    clearGLTFCache();
+    await loadModels(receive, ['starwars']);
+    await loadModels(receive, ['starwars']);
+    for (const [tier, slot] of [['ultra', 'fleetMaster'], ['far', 'fleet']]) {
+      const url = imperialHull('destroyer', tier).url;
+      expect(loadAsync.mock.calls.filter(([u]) => u === url)).toHaveLength(1);
+      const copies = receive.mock.calls.filter(([, , key]) => key === slot);
+      expect(copies).toHaveLength(2);
+      expect(copies[0][1]).not.toBe(copies[1][1]);
+    }
+  } finally {
+    mock.mockRestore();
+    clearGLTFCache();
+  }
+});
