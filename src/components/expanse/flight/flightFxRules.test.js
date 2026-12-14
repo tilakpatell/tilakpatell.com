@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUST, dustColourOf, dustRate, lensKick, puffAlpha, shakeOf, streakLook } from './flightFxRules';
+import { BURST, DUST, VAPOUR, burstOf, vapourRate, dustColourOf, dustRate, lensKick, puffAlpha, shakeOf, streakLook } from './flightFxRules';
 import { SHIP } from './flightRules';
 
 describe('the air’s streaks', () => {
@@ -54,5 +54,23 @@ describe('a mote’s shape', () => {
     expect(puffAlpha(0, 0.5)).toBe(0);
     expect(puffAlpha(0, 0)).toBe(0);
     expect(puffAlpha(0.5, 0.75)).toBeCloseTo(0.25, 9);
+  });
+});
+
+describe('setting down and coming down', () => {
+  it('throws its ring of dust once, the frame the ship is down', () => {
+    expect(burstOf('land', 'down')).toBe(BURST.count);
+    expect(burstOf('down', 'down')).toBe(0);
+    expect(burstOf('fly', 'land')).toBe(0);
+    expect(burstOf('arrive', 'down')).toBe(0);
+  });
+
+  it('tears cloud off the hull only arriving, by the planet’s deck and the speed', () => {
+    expect(vapourRate({ phase: 'arrive', speed: SHIP.speedMax, deck: 1 })).toBe(VAPOUR.rate);
+    expect(vapourRate({ phase: 'arrive', speed: SHIP.speedMax, deck: 0.5 })).toBeCloseTo(VAPOUR.rate / 2);
+    expect(vapourRate({ phase: 'arrive', speed: SHIP.speedMax, deck: 0 })).toBe(0);
+    expect(vapourRate({ phase: 'arrive', speed: 0, deck: 1 })).toBe(0);
+    expect(vapourRate({ phase: 'fly', speed: SHIP.speedMax, deck: 1 })).toBe(0);
+    expect(vapourRate({ phase: 'arrive', speed: SHIP.speedMax })).toBe(0);
   });
 });

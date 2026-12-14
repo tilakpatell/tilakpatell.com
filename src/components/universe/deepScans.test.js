@@ -82,7 +82,18 @@ describe('Astra scans on the authored deep worlds', () => {
     const m = add(pool, 'ember-1');
     pool.update(camera, .1);
     await finish();
-    expect(load).toHaveBeenCalledWith('/astra/explorer/assets/' + source + '.webp');
+    expect(load).toHaveBeenCalledWith('/textures/universe/scan-' + source + '.webp');
+    expect(m.uniforms.uScan.value).toBeTruthy();
+    pool.dispose();
+  });
+
+  it('reads the Wanderer’s scan from the measured Moon, not Astra’s file', async () => {
+    const load = vi.fn().mockResolvedValue(texture());
+    const pool = scans(load);
+    const m = add(pool, 'wanderer');
+    pool.update(camera, .1);
+    await finish();
+    expect(load.mock.calls).toEqual([['/textures/universe/scan-moon.webp']]);
     expect(m.uniforms.uScan.value).toBeTruthy();
     pool.dispose();
   });

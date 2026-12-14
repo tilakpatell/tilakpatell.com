@@ -50,7 +50,8 @@ import { createPayLedger } from '../components/universe/earnRules';
 import { pocketOf, registerPocket } from '../components/expanse/pocket';
 import { createRegistry } from '../components/worlds/registry';
 import { useTouring } from '../components/tour/useTouring';
-import { localSaves, worldStore } from '../runtime';
+import { localSaves, runtime, worldStore } from '../runtime';
+import { createDescent } from '../components/universe/landing/descent';
 import FlightBackdrop from '../components/universe/menu/FlightBackdrop';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
@@ -656,7 +657,27 @@ export default function Universe({ ask = false }) {
   // through, and a moment on (landPlan's) the route goes, with the planet's row and that cloud in its state. Should the scene
   // give up before the route was asked for (the page never went), the fade lifts and the ship flies on; once asked, the router is
   // on its way to the flight's page and the page stays covered till it comes. A turn-back from a giant is the scene's own line.
+  // The one-shot way down (universe/landing/descent.js): from the dive's first frame the flight's world is made behind it, the dive
+  // holding in its cloud till that is ready; then the world changes under the cloud and the route goes, the flight's page adopting
+  // a world already drawing. No loading card. Where it can't be (less motion, a touch screen, which keeps one world at a time, a
+  // handover that fails), the dive hands off as it always has, below.
+  const descentWith = useRef(null);
+  descentWith.current = { navigate, reduced };
+  const descent = useRef(null);
+  descent.current ??= createDescent({
+    runtime,
+    handle: () => map.current,
+    reduced: () => descentWith.current.reduced,
+    can: () => !window.matchMedia?.('(hover: none) and (pointer: coarse)').matches,
+    ahead: (to) => pageAhead(to),
+    go: (to, state) => {
+      asked.current = true;
+      descentWith.current.navigate(to, { state });
+    },
+  });
+  useEffect(() => () => descent.current?.stop(), []);
   const landed = (e) => {
+    descent.current.heard(e);
     setDiving((was) => divingNow(was, e));
     const a = landAction(e, { asked: asked.current });
     if (a?.leave && !leaving) {
