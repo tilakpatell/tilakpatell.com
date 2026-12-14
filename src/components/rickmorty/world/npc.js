@@ -46,6 +46,7 @@ import { seeded } from '../../../lib/seeded';
 import { STRIKE, aimFor, land, newDuel, strike as strikeAt } from './dimensions/duel';
 import { EYES, heard, lineHold, scanAt, stepMotion } from './living';
 import { PERSON_R, ownSolids, settle, solidGrid, solidsOf } from './solid';
+import { WAY, crossesWall, wayGrid, wayRound } from './wayRound';
 
 const SEARCH = 5; // seconds a hunter who's lost Morty looks about for him
 // the Pause Pellet: how far it's flicked, in metres, and how long the one it hits holds still (its
@@ -203,6 +204,44 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
   // a stop with Morty or someone else standing on it: near enough is there
   const taken = (x, z) => [crowd.morty, ...crowd.posts].some((b) => b && Math.hypot(b.at.x - x, b.at.z - z) < b.r + 0.6);
 
+  // A way round the walls (./wayRound.js) for a walker whose straight line to
+  // its stop crosses one: the steering goes round solids and people but walks
+  // into a wall, held there till STALLED gave up on the stop. The corners are
+  // laid once for the stop (the place's grid once, by the first who needs it),
+  // and steered to in turn; a line that crosses no wall is left as it was.
+  // → the next corner to steer to and how far it is round to the stop
+  // ({ x, z, left }), or null: straight for the stop
+  const walls = hard?.walls ?? [];
+  let floor = null;
+  const lay = (n, from, to, again = false) => {
+    floor ??= wayGrid(A, { colliders: grid.colliders, walls }, { r: PERSON_R });
+    const way = wayRound(floor, from, to);
+    n.way = way ? { i: n.i, corners: way.corners, k: 0, again } : { i: n.i, none: true, again };
+  };
+  const wayTo = (n, p, tx, tz) => {
+    if (!walls.length) return null;
+    if (n.way?.i !== n.i) {
+      n.way = null;
+      if (!crossesWall(p, { x: tx, z: tz }, walls)) return null;
+      lay(n, { x: p.x, z: p.z }, { x: tx, z: tz });
+    }
+    const w = n.way;
+    if (!w || w.none) return null;
+    const last = w.corners.length - 1;
+    while (w.k < last && Math.hypot(w.corners[w.k].x - p.x, w.corners[w.k].z - p.z) < WAY.near) w.k++;
+    if (w.k >= last) return null;
+    let left = Math.hypot(w.corners[w.k].x - p.x, w.corners[w.k].z - p.z);
+    for (let j = w.k; j < last; j++) left += Math.hypot(w.corners[j + 1].x - w.corners[j].x, w.corners[j + 1].z - w.corners[j].z);
+    return { x: w.corners[w.k].x, z: w.corners[w.k].z, left };
+  };
+  // (stalled on a way round: laid again once from where it is, before giving up on the stop)
+  const relay = (n, p, tx, tz) => {
+    if (!n.way || n.way.again || n.way.i !== n.i) return false;
+    lay(n, { x: p.x, z: p.z }, { x: tx, z: tz }, true);
+    n.best = null;
+    return true;
+  };
+
   // a walker no nearer its stop for a while (something in the way it can't
   // get round, someone standing on it): on to the next
   const stalled = (n, dist, t) => {
@@ -303,6 +342,9 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
     } else if (ai.wander?.length) {
       const [tx, tz] = ai.wander[n.i % ai.wander.length];
       const dist = Math.hypot(tx - g.position.x, tz - g.position.z);
+      // (a wall between it and its stop: the way round's next corner, and how far round it still is)
+      const via = wayTo(n, g.position, tx, tz);
+      const left = via ? via.left : dist;
       const sp = ai.speed ?? 1.1;
       const way = say?.mode === 'makeway' ? say : null;
       // (stood aside or talking, it isn't stuck: its wait for the stop starts again after)
@@ -330,14 +372,14 @@ export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, 
           n.cheerAt = null;
           c.react?.('win', {});
         }
-      } else if (dist < 0.3 || (dist < 1.6 && taken(tx, tz)) || stalled(n, dist, t)) {
+      } else if (dist < 0.3 || (dist < 1.6 && taken(tx, tz)) || (stalled(n, left, t) && !relay(n, g.position, tx, tz))) {
         n.i++;
         n.best = null;
         n.waitTill = t + (ai.pause ?? 1.5) * (0.6 + (0.8 * ((n.i * 7919) % 10)) / 10);
         // (a regular whose game went well)
         if (ai.cheer && (((n.i * 0.618034 + n.seed) % 1) + 1) % 1 < ai.cheer) n.cheerAt = t + 0.8 + ((n.i * 0.37) % 1) * 1.5;
       } else {
-        const went = steerTo(n, { x: tx, z: tz }, Math.min(sp, dist / Math.max(dt, 1e-3)), dt);
+        const went = steerTo(n, via ?? { x: tx, z: tz }, Math.min(sp, dist / Math.max(dt, 1e-3)), dt);
         move = went == null ? 0 : Math.min(0.5, sp / 2.4);
         if (went != null) turnTo(c, went, dt, 6);
         // (stuck a while against something: on to the next point)
