@@ -539,6 +539,14 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     const weave = 0.15 + g.flee * 0.5;
     for (const m of g.members) {
       if (!m.alive) continue;
+      // A long pass can outlast a full hull’s download. Hand over once
+      // the fleet has prepared it, without restarting the pass.
+      if (!m.model.model && fleet.loaded(m.kind)) {
+        m.model.group.removeFromParent();
+        drop(m.model);
+        m.model = take(m.kind);
+        parent.add(m.model.group);
+      }
       const o = m.offset;
       const gr = m.model.group;
       gr.position.set(P[0], P[1], P[2]).addScaledVector(right, o[0] * spread).addScaledVector(lift, o[1] * spread).addScaledVector(fwd, o[2] * spread);

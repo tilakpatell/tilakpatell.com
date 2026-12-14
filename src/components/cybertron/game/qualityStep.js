@@ -6,11 +6,15 @@
 //
 // A level is where to be, not a step down from where it was: worked out whole.
 //
-// sharpnessAt(level) → the post's sharpness, 1 at level 0
+// On a device that keeps its sharpness (`held`, lib/device's holdsSharp: High
+// and Ultra) it is 1 at every level.
+//
+// sharpnessAt(level, { held }) → the post's sharpness, 1 at level 0
 
 import { STEPS } from '../../../lib/three/pace';
 
-export function sharpnessAt(level) {
+export function sharpnessAt(level, { held = false } = {}) {
+  if (held) return 1;
   const l = Number.isFinite(level) ? Math.max(0, Math.floor(level)) : STEPS.length;
   return STEPS[Math.min(l, STEPS.length - 1)];
 }

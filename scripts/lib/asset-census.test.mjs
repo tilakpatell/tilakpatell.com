@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { trisTarget, flatIn, familyOf, topOfFamily, areaOf, capsIn, deficit, exrSize, fixFor, hdrSize, isCut, kindOf, ktx2Size, loadersOf, mapKind, mapsSummary, memMiB, refsIn, score, seenOf } from './asset-census.mjs';
+import { STYLES, styleOf, trisTarget, flatIn, familyOf, topOfFamily, areaOf, capsIn, deficit, exrSize, fixFor, hdrSize, isCut, kindOf, ktx2Size, loadersOf, mapKind, mapsSummary, memMiB, refsIn, score, seenOf } from './asset-census.mjs';
 
 describe('what the census reads', () => {
   it('takes models, pictures and skies, and leaves Battlefront and the classic page out', () => {
@@ -132,6 +132,18 @@ describe('where it is loaded, and what the loader does to it', () => {
     expect(flatIn('const house = createHouse(look); house.adopt(scene);')).toEqual(['house look']);
     expect(flatIn('new THREE.MeshLambertMaterial({ map })')).toEqual(['Lambert or toon']);
     expect(flatIn('new THREE.MeshStandardMaterial({ map, normalMap })')).toEqual([]);
+  });
+  it('marks each row with its world’s style, a drawn design never a pass', () => {
+    expect(styleOf('models/galaxy/venator.glb')).toBe('starwars');
+    expect(styleOf('models/imperial/tie-fighter.glb')).toBe('starwars');
+    expect(styleOf('games/meshy/gromflomite.glb', 'rickmorty')).toBe('rickmorty');
+    expect(styleOf('models/c137/rm/gazorp-ship.glb')).toBe('rickmorty');
+    expect(styleOf('games/meshy/rollout/vehicon.glb', 'cybertron')).toBe('photoreal');
+    expect(styleOf('models/mario64/king.glb')).toBe('owner');
+    expect(styleOf('models/middleearth/cast/gimli.glb', 'middleearth')).toBe('photoreal');
+    expect(styleOf('hq/sky/noon/env.hdr', 'avengers, mario64')).toBe('photoreal');
+    expect(styleOf('hq/tex/grass/color.webp', 'mario64')).toBe('owner');
+    expect(STYLES.rickmorty).toMatch(/full PBR maps/);
   });
   it('sums a model’s maps a slot at a time', () => {
     expect(mapsSummary([{ slot: 'baseColor', w: 256, h: 256 }, { slot: 'baseColor', w: 512, h: 256 }, { slot: 'normal', w: 128, h: 128 }])).toBe('baseColor 512 ×2, normal 128');

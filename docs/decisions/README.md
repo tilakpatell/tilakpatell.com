@@ -228,14 +228,28 @@ Why the site works the way it does.
 | 2026-12-14 | [Astra’s orbital and surface detail follows the established universe](2026-12-14-astra-space-and-world-assets.md) |
 | 2026-12-14 | [The sky follows the observer through the galaxy](2026-12-14-astra-observer-sky.md) |
 | 2026-12-14 | [Climate and terrain follow the generated world](2026-12-14-each-generated-world.md) |
+| 2026-12-14 | [One Imperial fleet across the site](2026-12-14-one-imperial-fleet.md) |
 | 2026-12-14 | [Ultra keeps native texture detail up to the device limit](2026-12-14-native-texture-detail.md) |
+| 2026-12-14 | [The Imperial fleet takes its cut from the detail level, and nothing else is drawn](2026-12-14-imperial-cuts-by-level.md) |
 | 2026-12-14 | [A generated planet is come down onto in one shot](2026-12-14-a-generated-planet-is-come-down-onto-in-one-shot.md) |
 | 2026-12-14 | [Auto follows the chip’s grade](2026-12-14-auto-follows-the-chips-grade.md) |
+| 2026-12-14 | [The universe map is shot on film: a filmic curve, a metered exposure, a glare where the film runs out](2026-12-14-the-map-is-shot-on-film.md) |
 | 2026-12-14 | [The map’s light is traced against the worlds as spheres first](2026-12-14-light-is-traced-against-the-worlds-as-spheres.md) |
 | 2026-12-14 | [The universe is photoreal](2026-12-14-the-universe-is-photoreal.md) |
+| 2026-12-14 | [One picture, every world](2026-12-14-one-picture-every-world.md) |
 | 2026-12-14 | [A star is Astra’s point, and the whole catalogue is drawn](2026-12-14-stars-are-astras-points.md) |
+| 2026-12-14 | [A generated forest is a stand of Astra’s eighteen trees, on every tier](2026-12-14-a-forest-is-a-stand-of-astras-eighteen.md) |
+| 2026-12-14 | [A measured chip may be raised to Ultra](2026-12-14-a-measured-chip-may-be-raised-to-ultra.md) |
+| 2026-12-14 | [Auto follows what the map measured, and the panel says what is drawn](2026-12-14-auto-follows-what-the-map-measured.md) |
+| 2026-12-14 | [The home system is seen, not drawn: no rays, no ghosts, a belt of small bodies](2026-12-14-the-home-system-is-seen-not-drawn.md) |
 | 2026-12-14 | [The planet flight’s fog is the depth of its air](2026-12-14-the-flights-fog-is-its-airs-depth.md) |
 | 2026-12-14 | [High and Ultra draw every pixel](2026-12-14-high-and-ultra-draw-every-pixel.md) |
 | 2026-12-14 | [Every tier draws the measured sky, and a far place is a point](2026-12-14-every-tier-draws-the-measured-sky.md) |
 | 2026-12-14 | [Far things are drawn at their true size](2026-12-14-far-things-at-their-true-size.md) |
 | 2026-12-14 | [The sky’s light is in Astra’s units, exactly](2026-12-14-the-skys-light-is-in-astras-units.md) |
+| 2026-12-14 | [One shedding order](2026-12-14-one-shedding-order.md) |
+| 2026-12-14 | [Low’s row has every feature](2026-12-14-lows-row-has-every-feature.md) |
+| 2026-12-14 | [A world’s night side is dark: a fiftieth of its day, where it was a seventh](2026-12-14-the-night-side-is-dark.md) |
+| 2026-12-14 | [The Curve is photographed, not drawn](2026-12-14-the-curve-is-photographed.md) |
+| 2026-12-14 | [The drawing buffer is the chip’s to limit](2026-12-14-the-drawing-buffer-is-the-chips-to-limit.md) |
+| 2026-12-14 | [Every level traces the worlds, a weaker one against fewer](2026-12-14-every-level-traces-the-worlds.md) |

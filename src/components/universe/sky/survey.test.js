@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeRenderer } from './fixtures/renderer';
+import { device } from '../../../lib/device';
 import { createBand } from './index';
 import { vantageAt, HEART, BAND_DRIFT } from './place';
-import { STAR_WIDTH, canSurvey, surveyGain, surveyPlan } from './survey';
+import { STAR_WIDTH, canSurvey, createSurvey, surveyGain, surveyPlan } from './survey';
 import { lookFrag } from './shaders';
 
-vi.mock('../../../lib/device', () => ({ device: () => ({}), budget: () => ({ aniso: 8 }) }));
+vi.mock('../../../lib/device', () => ({ device: vi.fn(() => ({})), budget: () => ({ aniso: 8 }) }));
 vi.mock('../../../lib/three/renderer', () => ({ precompile: vi.fn() }));
 afterEach(() => vi.restoreAllMocks());
 
@@ -58,6 +59,63 @@ describe('Astra’s Galactic survey', () => {
     band.setVantage(home);
     expect(spy.mock.calls.map(call => call[0])).toEqual(['/astra/sky/milky-way-4k.webp']);
     band.dispose();
+  });
+
+  it('loads the 8K sky on Ultra when RAM is unreported and tries 4K once if the image is missing', () => {
+    const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
+    const band = createBand({ renderer: renderer(), level: 'ultra' });
+    band.bake();
+    band.setVantage(home);
+    expect(spy.mock.calls[1][0]).toBe('/astra/sky/milky-way-8k.webp');
+    spy.mock.calls[1][3]();
+    expect(spy.mock.calls[2][0]).toBe('/astra/sky/milky-way-4k.webp');
+    const fallback = new THREE.Texture({ width: 4096, height: 2048 });
+    spy.mock.calls[2][1](fallback);
+    expect(band.mesh.material.uniforms.uAllSky.value).toBe(fallback);
+    band.dispose();
+  });
+
+  it('keeps the 4K plate at Ultra if the device reports limited memory', () => {
+    device.mockReturnValue({ memory: 4 });
+    const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
+    const band = createBand({ renderer: renderer(), level: 'ultra' });
+    band.bake();
+    band.setVantage(home);
+    expect(spy.mock.calls[1][0]).toBe('/astra/sky/milky-way-4k.webp');
+    band.dispose();
+    device.mockReset();
+  });
+
+  it('falls back from the 8K map to the 4K one on High too, when a proxy hands back another size', () => {
+    const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
+    const band = createBand({ renderer: renderer(), level: 'high' });
+    band.bake();
+    band.setVantage(home);
+    const wide = spy.mock.calls.find((call) => call[0] === '/astra/sky/milky-way-8k.webp');
+    const shrunk = new THREE.Texture({ width: 4096, height: 2048 });
+    const freed = vi.spyOn(shrunk, 'dispose');
+    wide[1](shrunk);
+    expect(freed).toHaveBeenCalledOnce();
+    expect(spy.mock.calls.at(-1)[0]).toBe('/astra/sky/milky-way-4k.webp');
+    const plain = new THREE.Texture({ width: 4096, height: 2048 });
+    spy.mock.calls.at(-1)[1](plain);
+    expect(band.mesh.material.uniforms.uAllSky.value).toBe(plain);
+    band.dispose();
+  });
+
+  it('counts a browser that does not report its memory as roomy, on a landing’s own tier too', () => {
+    const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
+    // (the map’s plan, and a landing, which hands createSurvey its tier: device() here reports no memory)
+    expect(surveyPlan(renderer(), false, 'ultra', { memory: null }).wide).toBe(8192);
+    const landing = createSurvey(renderer(), 'ultra');
+    landing.update(home);
+    expect(spy.mock.calls.map((call) => call[0])).toContain('/astra/sky/milky-way-8k.webp');
+    landing.dispose();
+    spy.mockClear();
+    const high = createSurvey(renderer(), 'high');
+    high.update(home);
+    expect(spy.mock.calls.map((call) => call[0])).toEqual(['/astra/galactic16.webp', '/astra/sky/milky-way-4k.webp']);
+    high.dispose();
   });
 
   it('yields to the model on the journey to the heart and stays out of other galaxies', () => {

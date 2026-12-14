@@ -47,8 +47,9 @@ export const METAL_CHANNEL = 'g';
 // per-slice vectors (Detail_Tiling, NormalDetail_Intensity…), whose fourth is
 // 0: the level that has no detail (skin). (Not the research's tenths in blue.)
 export const AOSLICE_LEVELS = [0, 105 / 255, 170 / 255, 1];
-// the tiers and what each draws (the spec's "Tiers")
-export const PARALLAX_STEPS = { ultra: 16, high: 8, mid: 0, low: 0 };
+// the parallax's layers by tier: every level steps the height map, in
+// fewer layers the lower it is (each layer one more sample of it a pixel)
+export const PARALLAX_STEPS = { ultra: 16, high: 8, mid: 6, low: 4 };
 
 // ---- the Death Star interior's master shader (SS_DSI_Master_*): no colour
 // map at all. Its colour is numbers (Color, AluminiumAnodizedAlbedo,

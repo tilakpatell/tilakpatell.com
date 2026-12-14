@@ -1,0 +1,32 @@
+{
+  "tie-fighter": {
+    "task": "01a27653-821a-752c-aff5-e1cf6831d10b",
+    "model": "meshy-7.5",
+    "settings": {
+      "geometry_resolution": "4k",
+      "should_remesh": false,
+      "texture_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true
+    },
+    "echo": {
+      "ai_model": null,
+      "credits": 40
+    },
+    "tris": {
+      "raw": 3311118,
+      "packed": 149998
+    }
+  },
+  "tie-interceptor-re": {
+    "task": "01a276b3-4bea-7531-8570-7c68e3335a41",
+    "mesh": "lab/sketchfab/92a477bf7373414bbbce3b75e6ebb1b8.glb",
+    "style": "lab/meshy/imperial/style-fighter.jpg",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    }
+  }
+}

@@ -27,6 +27,7 @@ import { sphereGeometry } from '../../lib/three/sphere';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { gltfLoader } from '../../lib/three/gltf';
+import { imperialHull } from '../../lib/three/imperial';
 import { RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { createRickPortalMaterial } from '../../lib/three/rickPortalMaterial';
 import { globeData } from '../travel/globe3d/data';
@@ -293,7 +294,7 @@ const BUILDERS = {
     // (the mouth flares for each ship that drops out of it, and for yours home through it, `flare`: emergeOutScene.js; on the portals' clock, `flow`, which the floor never parks)
     p.flare = (k) => (p.flared = k);
     p.tick.push((t, camera, flow = t) => {
-      fleet.update(flow);
+      fleet.update(flow, camera);
       gate.update(flow, camera, Math.max(fleet.flash(), p.flared ?? 0));
     });
 
@@ -303,11 +304,11 @@ const BUILDERS = {
     // about too, as traffic (traffic.js)
     const far = orbit(p.group, { radius: r * 2.85, tilt: 0.12, yaw: 0.8, speed: 0.07, phase: 4.1 });
     p.orbits.push(far);
-    // the Star Destroyers are the site owner's model, all of them the one
-    // (`take`: the fleet makes its own instances of it)
+    // Each cut can arrive first. The fleet fits both to the same lanes.
     p.slots = {
       cruiser: { holder: far.holder, size: r * 0.14, turn: [0, -Math.PI / 2, -0.1], sway: 0.08 },
       fleet: { take: (model, how) => fleet.mount(model, how) },
+      fleetMaster: { take: (model, how) => fleet.mountMaster(model, how) },
     };
   },
 
@@ -1540,7 +1541,8 @@ const MODELS = [
   ['gaming', '/models/universe/piranha.glb', 'plant'],
   ['caribbean', '/games/caribbean/pearl-far.glb'],
   ['starwars', '/models/universe/venator.glb', 'cruiser'],
-  ['starwars', '/models/universe/star-destroyer.glb', 'fleet'],
+  ['starwars', imperialHull('destroyer', 'far').url, 'fleet'],
+  ['starwars', imperialHull('destroyer').url, 'fleetMaster'],
 ];
 
 // the planets that have models of their own
@@ -1552,11 +1554,10 @@ export const MODEL_PLANETS = [...new Set(MODELS.map(([id]) => id))];
 export function loadModels(onModel, ids = null) {
   const loader = gltfLoader();
   return Promise.all(
-    MODELS.filter(([id]) => !ids || ids.includes(id)).map(([id, url, spot]) =>
-      loader
-        .loadAsync(url)
-        .then((g) => onModel(id, g.scene, spot))
-        .catch(() => {}),
-    ),
+    MODELS.filter(([id]) => !ids || ids.includes(id)).map(([id, url, spot]) => {
+      // The gate and a passing Destroyer share the page’s parse and maps.
+      const model = spot === 'fleet' || spot === 'fleetMaster' ? loadModel(url) : loader.loadAsync(url).then((g) => g.scene);
+      return model.then((root) => root && onModel(id, root, spot)).catch(() => {});
+    }),
   );
 }

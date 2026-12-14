@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ROCK_FILL, ROCK_RELIEF, rock, rockHook, rockMaterial } from './rock';
 
 describe('rock', () => {
-  it('the rock material has relief on high and none on low', () => {
+  it('the rock material has relief on every tier, low too', () => {
     const high = rockMaterial({ tier: 'high' });
     expect(high.customProgramCacheKey()).toBe('rock');
     expect(high.flatShading).toBe(false);
@@ -23,9 +23,13 @@ describe('rock', () => {
     expect(shader.fragmentShader).toMatch(/float rockGrain = smoothstep\(0\.6, 0\.2, rockPx \* 8\.3\) \* uRockRelief;/);
     expect(rockMaterial({ tier: 'mid' }).customProgramCacheKey()).toBe('rock');
     const low = rockMaterial({ tier: 'low' });
-    expect(low.onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
-    expect(low.flatShading).toBe(true);
+    expect(low.customProgramCacheKey()).toBe('rock');
+    expect(low.flatShading).toBe(false);
     expect(low.roughness).toBe(0.92);
+    const lowShader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    low.onBeforeCompile(lowShader);
+    expect(lowShader.fragmentShader).toBe(shader.fragmentShader);
+    expect(lowShader.uniforms.uRockRelief).toBe(ROCK_RELIEF);
   });
 
   it('gives stone flown up to its layers, ledges and rifts, a program of its own', () => {
@@ -42,8 +46,8 @@ describe('rock', () => {
     const plain = { uniforms: {}, defines: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     rockMaterial({ tier: 'mid' }).onBeforeCompile(plain);
     expect(plain.fragmentShader).not.toContain('#define ROCK_STONE');
-    // (and the low tier has no shader of its own at all: stone.js's grain is its stone)
-    expect(rockMaterial({ tier: 'low', stone: true }).onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+    // (and the low tier's stone is the same program)
+    expect(rockMaterial({ tier: 'low', stone: true }).customProgramCacheKey()).toBe('rock-stone');
   });
 
   it('keeps a moving rock’s grain on it when asked to be still (no instance offset, its own program)', () => {

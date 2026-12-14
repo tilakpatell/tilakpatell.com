@@ -9,10 +9,13 @@
 //
 // createPlaceTags(box, { onPick, doc = box.ownerDocument }) → { show(list,
 //   frame) → the places whose tags were shown, dispose() }
-//   list: [{ id, name, dist, x, y, r?, aim? }] in screen pixels, most important first
+//   list: [{ id, name, dist, x, y, r?, aim?, mark? }] in screen pixels, most important first
 //   (r: how far round its point no tag may cover, the highlight's ring round
 //   the one aimed at, sky/twinkle.js's RING_CLEAR; its own point's 4 else;
-//   aim: the one the nose is on, marked data-aim);
+//   aim: the one the nose is on, marked data-aim; mark: finding.js's markOf for it, { bracket, size, tick }:
+//   four corners `size` across round its point, as much of them as `bracket` says, and a tick of TICK.px
+//   on the point itself where the body is too small and faint to see. A mark is drawn whether or not its
+//   name found a clear side, takes no pointer, and is written only when it changes);
 //   frame: { w, h, rect?, obstacles? }, the scene's size in CSS pixels,
 //   its open part and any visible signs, names and the nose's reticle
 // farText(dist) → the distance as the tag says it, '' once it would read 0 (in its reach, parked at it)
@@ -21,6 +24,7 @@
 
 import { placeLabels } from '../chartLabels';
 import { shortDistance } from '../nav';
+import { TICK } from '../finding';
 
 // (the chip round the words, in pixels: hud.css's .universe-place-tag, kept in step. The owner, 2026-12-08: the
 // sky's labels were “too large and sometimes weird”: two lines 36 tall, now one 20 tall)
@@ -53,6 +57,38 @@ export function createPlaceTags(box, { onPick = () => {}, doc = box?.ownerDocume
     box.appendChild(el);
     pool.push(tag);
     return tag;
+  };
+  // the brackets and ticks (finding.js), a pool of their own: made only once a place is marked
+  const marks = []; // { el, at, size, alpha, tick, on }
+  const makeMark = () => {
+    const el = doc.createElement('span');
+    el.className = 'universe-place-mark';
+    for (let i = 0; i < 4; i++) el.appendChild(doc.createElement('i'));
+    const dot = doc.createElement('u');
+    dot.style.width = dot.style.height = `${TICK.px}px`;
+    el.appendChild(dot);
+    box.appendChild(el);
+    const mark = { el, at: null, size: null, alpha: null, tick: false, on: false };
+    marks.push(mark);
+    return mark;
+  };
+  const showMarks = (list) => {
+    let n = 0;
+    for (const p of list) {
+      const m = p.mark;
+      if (!m || !(m.bracket > 0 || m.tick)) continue;
+      const mark = marks[n++] ?? makeMark();
+      const size = Math.round(m.size);
+      if (mark.size !== size) mark.el.style.width = mark.el.style.height = `${(mark.size = size)}px`;
+      const at = `translate(${Math.round(p.x - size / 2)}px, ${Math.round(p.y - size / 2)}px)`;
+      if (mark.at !== at) mark.el.style.transform = mark.at = at;
+      const alpha = Math.round(m.bracket * 20) / 20;
+      if (mark.alpha !== alpha) mark.el.style.setProperty('--bracket', String((mark.alpha = alpha)));
+      const tick = Boolean(m.tick);
+      if (mark.tick !== tick) mark.el.toggleAttribute('data-tick', (mark.tick = tick));
+      if (!mark.on) mark.el.toggleAttribute('data-on', (mark.on = true));
+    }
+    for (let i = n; i < marks.length; i++) if (marks[i].on) marks[i].el.toggleAttribute('data-on', (marks[i].on = false));
   };
   let metrics;
   let sample;
@@ -88,6 +124,7 @@ export function createPlaceTags(box, { onPick = () => {}, doc = box?.ownerDocume
       const { x = 0, y = 0, w = frame.w, h = frame.h } = frame.rect ?? {};
       const spots = placeLabels(items, { box: { x0: x, y0: y, x1: x + w, y1: y + h }, obstacles: frame.obstacles });
       const visible = [];
+      showMarks(list);
       while (pool.length < list.length) make();
       for (let i = 0; i < pool.length; i++) {
         const tag = pool[i];
@@ -118,6 +155,8 @@ export function createPlaceTags(box, { onPick = () => {}, doc = box?.ownerDocume
       sample?.remove();
       for (const tag of pool) tag.el.remove();
       pool.length = 0;
+      for (const mark of marks) mark.el.remove();
+      marks.length = 0;
     },
   };
 }
