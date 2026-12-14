@@ -459,6 +459,8 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       await tiering;
       if (token !== seq) return null;
     }
+    // (the device's level, where Auto came to hold one under the last world: this one is built at it)
+    quality.follow?.();
     if (early) start(module);
     rt.host = host;
     assets.owner?.(module.id);

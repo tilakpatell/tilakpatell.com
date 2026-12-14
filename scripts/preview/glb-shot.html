@@ -92,7 +92,9 @@
         face: [[0.3, 0, 1], 0.8, [0, size.y * 0.39, 0]],
       };
       views.forEach((v, i) => {
-        const [dir, far, look] = at[v] ?? at.three;
+        // (@x_y_z_far_lx_ly_lz: a view of your own, the look-at in the model's sizes from its middle)
+        const own = v.startsWith('@') ? v.slice(1).split('_').map(Number) : null;
+        const [dir, far, look] = own ? [own.slice(0, 3), own[3] ?? 1.9, [(own[4] ?? 0) * size.x, (own[5] ?? 0) * size.y, (own[6] ?? 0) * size.z]] : (at[v] ?? at.three);
         cam.position.set(...dir).normalize().multiplyScalar(R * far);
         if (v === 'face') cam.position.y += look[1]; // level with the head it looks at
         cam.lookAt(...look);

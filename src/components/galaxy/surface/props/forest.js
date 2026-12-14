@@ -11,6 +11,7 @@ import { loft, trap8 } from '../../../universe/trafficKit';
 import { rng } from '../noise';
 import { insignia, scorch } from '../decals';
 import { buildGalaxyShip } from '../../fleet';
+import { surfaceShip } from '../ships';
 import { flameMaterial } from './generic';
 import { liftNormals, spherifyNormals } from '../../../../lib/three/foliageNormals';
 
@@ -2057,11 +2058,14 @@ const YAVIN = {
   // a starfighter set down (one of the galaxy's: an X-wing, a Y-wing, a
   // U-wing…), on its landing struts
   parked(k, { kind = 'xwing', metres = 12.5, lift = 1.1 } = {}) {
-    const m = buildGalaxyShip(kind);
+    const settle = ({ group, size }) => {
+      group.position.y = lift + (size.y * metres) / 2;
+    };
+    const m = surfaceShip(kind, { settle });
     k.own({ dispose: () => m.dispose() });
     m.group.scale.setScalar(metres);
     const size = m.size.clone().multiplyScalar(metres);
-    m.group.position.y = lift + size.y / 2;
+    settle(m);
     const object = new THREE.Group();
     object.add(m.group);
     const M = { color: '#4a4a46', to: 'metal' };

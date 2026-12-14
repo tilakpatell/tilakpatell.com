@@ -8,6 +8,7 @@
 //   familyOf(rel) → { stem, rung }; topOfFamily(rel, siblings) → no sibling on a higher rung
 //   mapKind(rel) → a loose map's slot: 'color' | 'normal' | 'roughness' | 'orm' | 'ao' | 'height' | 'mask' | 'env'
 //   seenOf(rel) → { cls, weight, target }: how close and large it is seen
+//   trisTarget(rel) → the triangles its class needs (a figure seen close 50,000, a hero ship 200,000)
 //   deficit(maxMap, target) → doublings short of the target (0 when met)
 //   score(row) → the rank: weight × (deficit + missing PBR)
 //   fixFor(row) → the fix group it falls in
@@ -87,6 +88,23 @@ const SEEN = [
   ['picture on the page', 1, 1024, /^(art|menu|kit|games\/[^/]+\/art|games)\/|\/disc[A-Z]/],
 ];
 
+// The triangles a model of each class needs for its silhouette and a close
+// look to hold, on High and Ultra (the owner, 2026-12-14: “I dont want it low
+// poly slop i want it so it looks high definition”). A model under it is
+// short whatever its maps: bigger textures on a coarse mesh are not a fix.
+const TRIS = {
+  'hero ship': 200000,
+  'station or capital ship': 200000,
+  'ship or landmark in space': 100000,
+  'building or set': 100000,
+  'character at talking distance': 50000,
+  'crowd at a distance': 20000,
+  prop: 20000,
+  'kit piece': 5000,
+};
+
+export const trisTarget = (rel) => TRIS[seenOf(rel).cls] ?? 0;
+
 export function seenOf(rel) {
   for (const [cls, weight, target, re] of SEEN) if (re.test(rel)) return { cls, weight, target };
   return { cls: 'other', weight: 1, target: 1024 };
@@ -100,8 +118,8 @@ export function deficit(maxMap, target) {
 
 // The rank. A cut or a file nothing loads ranks 0 (its full file or its
 // absence is what matters). A model seen at a person's height or closer
-// is charged for each PBR map it lacks; a sky, for being under a quarter
-// of its target.
+// is charged for each PBR map it lacks, and every model for the doublings
+// of triangles it is short of its class's (TRIS).
 export function score(row) {
   if (row.cut || row.clip || !row.loaders?.length) return 0;
   const { weight, target } = seenOf(row.file);
@@ -110,7 +128,9 @@ export function score(row) {
     if (!row.normal) s += 1;
     if (!row.mr) s += 0.5;
   }
-  if (row.kind === 'model' && weight >= 4 && row.tris > 0 && row.tris < 20000) s += 0.5;
+  // half a point for each doubling of triangles it is short, up to two
+  const want = trisTarget(row.file);
+  if (row.kind === 'model' && want > 0 && row.tris > 0 && row.tris < want) s += Math.min(2, 0.5 * Math.log2(want / row.tris));
   return Math.round(weight * s * 100) / 100;
 }
 
@@ -129,12 +149,13 @@ export function fixFor(row) {
     if (cls === 'picture on the page') return 'picture: a larger render';
     return 'texture: a larger source';
   }
-  if (row.maxMap >= target && row.normal && row.mr) return 'none needed';
+  const coarse = row.tris > 0 && row.tris < trisTarget(row.file);
+  if (row.maxMap >= target && row.normal && row.mr) return coarse ? 'model: made again in high definition (its mesh too coarse)' : 'none needed';
   // (whether a stylised cast keeps its style is the owner's decision: the
   // census says only what the file lacks)
-  if (row.maxMap >= target) return 'model: PBR maps added (enable_pbr)';
+  if (row.maxMap >= target && !coarse) return 'model: PBR maps added (enable_pbr)';
   if (row.maxMap > 0 && row.maxMap <= 64) return 'model: palette-coloured, made again with real maps';
-  return 'model: made again with PBR maps at a higher resolution';
+  return 'model: made again in high definition, with PBR maps at 4K';
 }
 
 // The runtime cuts a source file applies: a fixed cap passed to the fit,
