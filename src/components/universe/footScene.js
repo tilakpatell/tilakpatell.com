@@ -1159,7 +1159,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   shade.name = 'foot-shade';
   const shadeBall = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
   shadeBall.visible = false; // (never drawn: its bounds are all it is for)
-  shadeBall.scale.setScalar(shadeReach(device().detail) * METRE);
+  // (half the reach: the space light takes the ball of the box round it, which comes out about twice the size)
+  shadeBall.scale.setScalar((shadeReach(device().detail) * METRE) / 2);
   shade.add(shadeBall);
   root.add(shade);
   const shadowMapped = () => Boolean(renderer?.shadowMap?.enabled);
