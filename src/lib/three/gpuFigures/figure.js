@@ -30,7 +30,9 @@
 //     the frame's walk of a scene frameWalk() has marked does, and a walk the
 //     game asks for itself (updateMatrixWorld(true) on a holder) still makes
 //     the bones' matrices, as before
-//   draw(): once a frame, after the figure is posed: its rows and its place.
+//   draw(): once a frame, after the figure is posed: its place, and its
+//     rows owed: each batch solves them as the renderer draws it (a batch
+//     culled, or drawn by no shadow, solves nothing).
 //     On 'frame' it is drawn by the frame's walk itself (after everything
 //     the game poses, an arm laid on a gun after the clips among it, and
 //     before the shadows), and needs no call.
@@ -135,10 +137,19 @@ export function skinFigure(model, { owned = [], skin, walk = 'always' } = {}) {
           b.mesh.boundingSphere = m.boundingSphere.clone();
         };
       }
-      // (the mesh's own hook, as if it were drawn)
-      b.mesh.onBeforeRender = (renderer, scene, camera, geometry, material, group) => m.onBeforeRender(renderer, scene, camera, m.geometry, m.material, group);
+      const e = { b, at, owed: false };
+      b.update(); // (its instance, its place in the batch, written now: rows follow as it's drawn)
+      // (its rows solved as it's drawn, so a figure culled, or out of every
+      // shadow's reach, costs no pose; then the mesh's own hook, as if it were drawn)
+      b.mesh.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
+        if (e.owed) {
+          e.owed = false;
+          b.update();
+        }
+        m.onBeforeRender(renderer, scene, camera, m.geometry, m.material, group);
+      };
       holder.add(b.mesh);
-      batches.push({ b, at });
+      batches.push(e);
     }
   };
   build();
@@ -164,7 +175,7 @@ export function skinFigure(model, { owned = [], skin, walk = 'always' } = {}) {
       for (const e of batches) {
         e.b.mesh.matrix.multiplyMatrices(model.matrix, e.at);
         e.b.mesh.matrixWorldNeedsUpdate = true;
-        e.b.update();
+        e.owed = true;
       }
     },
     dispose() {

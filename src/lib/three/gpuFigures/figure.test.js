@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { bend, fixtureFigure } from './fixture';
 import { frameWalk, relTo, skinFigure } from './figure';
+import { ROW, flatten, solve } from './pose';
 
 const placed = () => {
   const scene = new THREE.Scene();
@@ -139,16 +140,30 @@ describe('skinFigure, as the galaxy surface’s crew needs it', () => {
 
 describe('skinFigure on frame', () => {
   it('is drawn by the frame’s walk, after whatever posed it, and not before', () => {
-    const { scene, holder, model, bones } = placed();
+    const { scene, holder, model, mesh, bones } = placed();
     const undo = frameWalk(scene);
-    skinFigure(model, { walk: 'frame' });
+    let palette = null;
+    skinFigure(model, { walk: 'frame', skin: (m, p) => ((palette = p), m) });
     const batch = holder.children.find((o) => o.isInstancedMesh);
-    expect(batch.count).toBe(0);
+    const rows = palette.data;
+    const draw = () => batch.onBeforeRender({}, scene, null, batch.geometry, batch.material, null);
+    const posed = () => Array.from(solve(flatten(model, mesh), new Float32Array(mesh.skeleton.bones.length * ROW)));
+    const ours = () => Array.from(rows.subarray(0, mesh.skeleton.bones.length * ROW));
+    expect(batch.count).toBe(1);
+    const first = ours();
+    bend(bones, 0.6);
     holder.updateMatrixWorld(true); // (the game's own walk: not the frame's)
-    expect(batch.count).toBe(0);
+    draw();
+    expect(ours()).toEqual(first); // (nothing owed: not drawn anew)
     bend(bones, 1.1); // (posed after the update, as an arm laid on a gun is)
     scene.updateMatrixWorld(); // (the frame's)
-    expect(batch.count).toBe(1);
+    expect(ours()).toEqual(first); // (owed, not yet solved: the batch isn't drawn yet)
+    draw();
+    expect(ours()).toEqual(posed());
+    const solved = ours();
+    bend(bones, 2.2);
+    draw(); // (a second pass, a shadow's, the same frame: solved once)
+    expect(ours()).toEqual(solved);
     undo();
   });
 
