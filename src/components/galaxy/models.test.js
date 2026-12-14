@@ -489,9 +489,9 @@ describe('the galaxy’s models', () => {
       models.dispose();
     });
 
-    it('draws every LOD in one shared vertex-coloured material', async () => {
+    it('draws the baked game LODs in one shared vertex-coloured material', async () => {
       const one = await loaded();
-      const two = await loaded(undefined, 'interceptor', one.models);
+      const two = await loaded(undefined, 'ywing', one.models);
       const mats = (slot) => {
         const m = new Set();
         lodIn(slot).levels[1].object.traverse((o) => o.isMesh && m.add(o.material));

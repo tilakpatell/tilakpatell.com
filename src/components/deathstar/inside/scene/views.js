@@ -35,6 +35,7 @@ import * as THREE from 'three';
 import { detailLevel, seg } from '../../../../lib/detail';
 import { seeded } from '../../../../lib/seeded';
 import { createExplosions } from '../../../../lib/three/explosions';
+import { imperialHull } from '../../../../lib/three/imperial';
 import { loadGltf } from '../../../../lib/three/gltf';
 import { NOISE } from '../../../../lib/three/noiseGlsl';
 import { sharpen } from '../../../../lib/three/textures';
@@ -250,8 +251,15 @@ const POLE = unit([0.35, 0.8, 0.45]); // the galaxy’s pole, so its band runs a
 // (after the room’s own opaque things, so its walls hide the sky before it is shaded)
 const ORDER = { stars: 900, band: 901, sun: 902, body: 910 };
 const PAINTERS = { planet: paintPlanet, giant: paintGiant };
-const FLEET_URLS = { moncal: '/models/galaxy/lod/moncal.glb', destroyer: '/models/galaxy/lod/destroyer.glb', executor: '/models/galaxy/lod/executor.glb', xwing: '/models/galaxy/lod/xwing.glb', tie: '/models/galaxy/lod/tie.glb' };
-const NOSE = { destroyer: Math.PI }; // the turn that brings a model’s nose to +z (the rest come that way)
+// At the back of the Emperor’s window each ship takes one instanced
+// draw. The coloured far cuts have their own turn and share the view’s sun.
+const FLEET_MODELS = {
+  moncal: { url: '/models/galaxy/lod/moncal.glb' },
+  destroyer: imperialHull('destroyer', 'far'),
+  executor: { url: '/models/galaxy/lod/executor.glb' },
+  xwing: { url: '/models/galaxy/lod/xwing.glb' },
+  tie: imperialHull('tie', 'far'),
+};
 const ENGINE = { moncal: [0.3, 0.7, 2], destroyer: [0.55, 0.8, 1.8], executor: [0.55, 0.75, 1.8], xwing: [2.6, 0.75, 0.5], tie: [1, 0.35, 0.3] };
 const HUE = { rebel: { core: [4, 0.35, 0.25], flash: [3, 0.7, 0.4] }, empire: { core: [0.35, 4, 0.45], flash: [0.8, 3, 0.8] } };
 const HIT = [3, 2.1, 1.2]; // a bolt striking a hull, whoever fired it
@@ -576,9 +584,9 @@ function shipOf(root, kind) {
   const size = box.getSize(new THREE.Vector3());
   const centre = box.getCenter(new THREE.Vector3());
   const k = 1 / Math.max(size.z, 1e-6);
-  const base = new THREE.Matrix4().makeRotationY(NOSE[kind] ?? 0);
+  const base = new THREE.Matrix4().makeRotationY(FLEET_MODELS[kind].nose ?? 0);
   base.multiply(new THREE.Matrix4().makeScale(k, k, k)).multiply(new THREE.Matrix4().makeTranslation(-centre.x, -centre.y, -centre.z)).multiply(mesh.matrixWorld);
-  return { geo, base };
+  return { geo, base, side: mesh.material.side };
 }
 
 // The battle: the fleets (one instanced draw a kind), the bolts (one), every
@@ -608,14 +616,20 @@ function makeBattle(group, plan, { level, load, renderer, u, owned, alive }) {
   const fleet = {}; // kind → { mesh, base, caps, figs }
   const m = new THREE.Matrix4();
   const ready = Promise.all(
-    Object.entries(FLEET_URLS).map(([kind, url]) =>
+    Object.entries(FLEET_MODELS).map(([kind, { url }]) =>
       Promise.resolve(load(url, { renderer }))
         .then((got) => {
           const ship = got && alive() ? shipOf(got.scene, kind) : null;
           if (!ship) return;
           const caps = plan.capitals.flatMap((s, i) => (s.model === kind ? [i] : []));
           const figs = plan.fighters.flatMap((s, i) => (s.model === kind ? [i] : []));
-          const mesh = new THREE.InstancedMesh(ship.geo, fleetMat, caps.length + figs.length);
+          // The destroyer’s thin plates are visible from above and below.
+          const mat = ship.side === THREE.DoubleSide ? sunlit(fleetMat.clone(), u) : fleetMat;
+          if (mat !== fleetMat) {
+            mat.side = ship.side;
+            owned.push(mat);
+          }
+          const mesh = new THREE.InstancedMesh(ship.geo, mat, caps.length + figs.length);
           mesh.name = `fleet:${kind}`;
           mesh.frustumCulled = false;
           // (the capital ships hold their places: set once)

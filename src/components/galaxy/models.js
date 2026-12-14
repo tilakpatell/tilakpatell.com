@@ -36,8 +36,12 @@ import { fitScale } from '../universe/shipFit';
 import { BUILT_KINDS } from '../universe/trafficModels';
 import { GALAXY_KINDS, buildGalaxyShip } from './fleet';
 import { createHulls } from './hulls';
+import { imperialHull } from '../../lib/three/imperial';
+import { freeImperial, imperialCuts, imperialModel } from './imperialFleet';
 import { drawnHull } from '../../lib/three/drawnHull';
 
+// Source rows for the game’s fleet and its offline hull and LOD tools.
+// In flight imperialCuts takes precedence over these rows at every range.
 // which way each loaded model's nose points as it comes (turned to +z): the
 // game's wherever Battlefront II (2017) has the ship, and the galaxy's own
 // from Sketchfab (scripts/sketchfab-galaxy.mjs) and Meshy where it has not,
@@ -311,6 +315,8 @@ export const lodUrl = (kind, models = MODELS) => (models[kind] && kind !== 'deat
 // that brings it nose to +z: the one it was baked with (a desktop's
 // fighter's `farNose`, the fleet file's), as fitLod turns it here.
 export const farCut = (kind) => {
+  const imperial = imperialHull(kind, 'far');
+  if (imperial) return imperial;
   const url = lodUrl(kind);
   return url && { url, nose: MODELS[kind].farNose ?? MODELS[kind].nose ?? 0 };
 };
@@ -405,7 +411,7 @@ function tinted(root, color) {
   const c = new THREE.Color(color);
   const swapped = new Map();
   root.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || o.userData.imperialExhaust) return;
     const swap = (m) => {
       if (!swapped.has(m)) {
         const n = m.clone();
@@ -437,14 +443,38 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
   const loading = new Map(); // kind → Promise
   const built = new Map(); // kind → { model (buildGalaxyShip's), holder, size }
   const slots = [];
-  const owned = []; // tinted materials, ours to free
   const queue = []; // kinds to build ahead (prebuild)
   let slice = 0; // the idle callback that builds the next
   let dead = false;
 
+  // Start with the small file so even a slow link can show a painted
+  // squadron. Each cut replaces the stand-in independently as it warms.
+  const loadImperial = (kind, cuts) => {
+    const levels = [];
+    const p = Promise.all(cuts.reverse().map(async (cut) => {
+      const model = await imperialModel(kind, cut, fetchModel).catch(() => null);
+      if (!model) return;
+      try {
+        if (!dead && prepare) await prepare(model.holder);
+      } catch {
+        freeImperial(model);
+        return;
+      }
+      if (dead) return freeImperial(model);
+      levels.push(model);
+      levels.sort((a, b) => a.distance - b.distance);
+      loaded.set(kind, { ...levels[0], levels });
+      for (const slot of slots) if (slot.kind === kind) fill(slot);
+    }));
+    loading.set(kind, p);
+    return p;
+  };
+
   const load = (kind) => {
     const def = MODELS[kind];
     if (!def || loading.has(kind)) return loading.get(kind);
+    const cuts = imperialCuts(kind, LOD_NEAR);
+    if (cuts.length) return loadImperial(kind, cuts);
     // (the parse is the page's, shared with the fleets and the planets' models: this
     // works on a copy of it, which tune and normalise change as they like)
     loadLod(kind);
@@ -532,15 +562,34 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     if (queue.length) slice = idle(buildNext);
   };
 
+  // Instance matrices, unlike the geometry, belong to the slot. Drop their
+  // buffers even on a progressive swap while the scene keeps drawing.
+  function releaseCopy(slot) {
+    if (slot.paint) for (const m of slot.paint) m.dispose();
+    slot.model?.traverse((o) => {
+      if (o.isInstancedMesh) o.dispose();
+    });
+  }
+
   // a slot's model: the loaded one's copy if it's here, else a copy of the
   // built stand-in (the kind's own built version, or STAND_IN's; else nothing yet)
   function fill(s) {
     const real = loaded.get(s.kind);
     const src = real ?? template(s.kind) ?? template(STAND_IN[s.kind]);
     if (!src) return;
-    if (s.model) s.inner.remove(s.model);
+    if (s.model) {
+      releaseCopy(s);
+      s.inner.remove(s.model);
+    }
     let copy = src.skinned ? cloneSkinned(src.holder) : src.holder.clone(true);
-    if (s.tint) owned.push(...tinted(copy, s.tint));
+    if (real?.levels) {
+      const lod = new THREE.LOD();
+      lod.addLevel(copy, 0);
+      for (const level of real.levels.slice(1)) lod.addLevel(level.holder.clone(true), level.distance * s.size);
+      lod.addLevel(new THREE.Object3D(), LOD_FAR * s.size);
+      copy = lod;
+    }
+    if (s.tint) s.paint = tinted(copy, s.tint);
     // (the loaded model near, its LOD farther, nothing past that)
     const far = real && !s.tint && !real.skinned ? lodReady.get(s.kind) : null;
     if (far) {
@@ -553,7 +602,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     }
     s.model = copy;
     s.real = Boolean(real);
-    s.lod = Boolean(far);
+    s.lod = Boolean(far || real?.levels);
     s.ready = true;
     s.inner.add(copy);
     if (prepare && !real) {
@@ -639,6 +688,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     loaded: (kind) => loaded.has(kind),
     // let a slot go (its holder off the scene; the shared parts stay)
     drop(s) {
+      releaseCopy(s);
       s.holder.removeFromParent();
       const i = slots.indexOf(s);
       if (i >= 0) slots.splice(i, 1);
@@ -657,7 +707,10 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       if (slice) unidle(slice);
       slice = 0;
       queue.length = 0;
-      for (const s of slots) s.holder.removeFromParent();
+      for (const s of slots) {
+        releaseCopy(s);
+        s.holder.removeFromParent();
+      }
       slots.length = 0;
       for (const b of built.values()) {
         b.model.dispose();
@@ -667,6 +720,10 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       // (a loaded model's geometry and textures are the page's cached ones, shared with
       // the fleets: freed with this scene, uploaded again if something draws them later)
       for (const l of loaded.values()) {
+        if (l.levels) {
+          l.levels.forEach(freeImperial);
+          continue;
+        }
         l.holder.traverse((o) => {
           if (!o.isMesh) return;
           o.geometry.dispose();
@@ -681,7 +738,6 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       lods.clear();
       lodReady.clear();
       lodMaterial.dispose();
-      for (const m of owned) m.dispose();
     },
   };
 }

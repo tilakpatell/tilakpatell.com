@@ -645,6 +645,9 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
     mesh,
     flames,
     add(kind, object, { list = null, size = null, aft = AFT, flame = true, style = null } = {}) {
+      // A fleet model with its own luminous nozzles needs no guessed
+      // plume. Its stand-in still takes the ordinary batch while loading.
+      if (object.userData?.ownExhaust && !list) list = [];
       // (`long`: the ship's own length in its units, for the cap on its flames)
       const aim = new THREE.Quaternion().setFromUnitVectors(AHEAD, new THREE.Vector3(...aft).normalize());
       const h = { kind, object, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, colour: null, aim, flame, long: size?.z ?? 1, style: flameStyle(style ?? KIND_STYLE[kind]), reach: 1, now: null, kick: 0 };

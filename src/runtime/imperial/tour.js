@@ -1,0 +1,229 @@
+import * as T from 'three';
+import { budget, device } from '../../lib/device';
+import { createPace, RUNTIME_STEPS, RUNTIME_WAIT } from '../../lib/three/pace';
+import { createRenderer, disposeTree, maxRatio } from '../../lib/three/renderer';
+import { destination, walk } from './rules';
+
+const rooms = {
+  exterior: [() => import('./exterior')],
+  bridge: [() => import('./bridge'), 'bridge-metal'],
+  corridor: [() => import('./corridor'), 'corridor-wear'],
+  hangar: [() => import('./hangar'), 'bridge-metal', 'corridor-wear'],
+  cockpit: [() => import('./cockpit'), 'bridge-metal', 'cockpit-bay'],
+};
+
+function release(room) {
+  if (!room) return;
+  room.dispose?.();
+  room.scene.traverse((o) => {
+    if (o.isReflector || o.isInstancedMesh) o.dispose();
+  });
+  room.scene.environment?.dispose();
+  disposeTree(room.scene, { keepShared: true });
+  // The projection shaders hold some maps in onBeforeCompile closures.
+  room.maps.forEach((map) => map.dispose());
+}
+
+export function create(canvas, ctx) {
+  const frame = createRenderer(canvas, { alpha: false, toneMapping: T.ACESFilmicToneMapping, onLost: ctx.onLost });
+  const pace = createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT });
+  const ratio = maxRatio();
+  const { invalidate, report, onLeave } = ctx;
+  const { aniso } = budget();
+  const small = device().saveData || frame.renderer.capabilities.maxTextureSize < 4096;
+  const signal = new AbortController();
+  const keys = new Set();
+  const stick = new T.Vector2(), look = new T.Vector3();
+  const vertical = new T.Vector3(0, 1, 0);
+  const clamp = T.MathUtils.clamp;
+  let current, busy = false, drag, active = true, door, entering, held, error;
+  let width = 1, height = 1;
+
+  function stop() {
+    keys.clear();
+    stick.set(0, 0);
+    drag = null;
+  }
+  function fit() {
+    const { camera, fov } = current;
+    camera.aspect = width / height;
+    if (current.id === 'exterior') {
+      const lens = Math.tan(T.MathUtils.degToRad(current.spots[current.spot].fov / 2));
+      const scale = T.MathUtils.clamp(camera.aspect / (current.spot ? 1.46 : 1.72), 0.22, 1);
+      camera.fov = Math.min(89, 2 * T.MathUtils.radToDeg(Math.atan(lens / scale)));
+    } else camera.fov = Math.min(96, fov * Math.max(1, 1.15 / camera.aspect));
+    camera.updateProjectionMatrix();
+  }
+  function inform() {
+    if (!active) return;
+    report({
+      busy, door, error, entering,
+      room: current?.id, spot: current?.spot,
+      spots: current?.spots.map((s) => s.name) ?? [],
+    });
+  }
+  function nearby() {
+    const { id, camera, berths } = current;
+    const { x, z } = camera.position;
+    return destination(id, x, z, camera.rotation.y, berths);
+  }
+  function place(index = 0, from) {
+    const { id, camera, spots } = current;
+    current.spot = index;
+    const view = spots[index];
+    camera.rotation.order = 'YXZ';
+    camera.position.fromArray(view.position);
+    camera.lookAt(...view.target);
+    current.select?.(view);
+    if (id === 'corridor' && from) {
+      camera.position.z = from === 'bridge' ? -14.8 : 14.8;
+      camera.rotation.y = from === 'bridge' ? Math.PI : 0;
+    }
+    if (from === 'cockpit' && id === 'hangar' && held) {
+      camera.position.copy(held);
+      camera.lookAt(0, 2, held.z - 4);
+    }
+    held = null;
+    fit();
+    door = nearby();
+    inform();
+    invalidate();
+  }
+  async function change(id, viaDoor = false) {
+    if (busy || !active) return;
+    stop();
+    if (current?.id === id) return place();
+    busy = true;
+    error = null;
+    entering = id;
+    door = null;
+    inform();
+    const [load, ...names] = rooms[id];
+    const loader = new T.TextureLoader();
+    const maps = new Map();
+    let cancelled = false;
+    try {
+      const [module] = await Promise.all([load(), ...names.map(async (name) => {
+        const prefix = import.meta.env.BASE_URL + 'models/imperial/interior/';
+        const tex = await loader.loadAsync(prefix + name + (small ? '-sm.webp' : '.webp'));
+        if (!active || cancelled) tex.dispose();
+        else maps.set(name, tex);
+      })]);
+      if (!active) return;
+      const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, invalidate, reduced: ctx.reduced });
+      if (!active) return release({ ...next, maps });
+      maps.forEach((map) => { map.anisotropy = aniso; });
+      const from = viaDoor && current?.id;
+      const berth = from === 'hangar' && id === 'cockpit' ? current.camera.position.clone() : null;
+      const initial = !current && id === ctx.entry.room && ctx.entry.spot;
+      const index = initial ? next.spots.findIndex((view) => view.name === initial) : 0;
+      release(current);
+      current = { ...next, id, maps, fov: next.camera.fov };
+      busy = false;
+      pace.reset();
+      frame.setRatio(ratio);
+      place(Math.max(0, index), from);
+      held = berth;
+    } catch (err) {
+      cancelled = true;
+      maps.forEach((map) => map.dispose());
+      busy = false;
+      if (active) {
+        if (import.meta.env.DEV) console.error('Interior unavailable', err);
+        error = true;
+        inform();
+      }
+    }
+  }
+  function enter() {
+    if (door) change(door, true);
+  }
+  function rotate(dx, dy) {
+    const rotation = current.camera.rotation;
+    rotation.y -= dx;
+    rotation.x = clamp(rotation.x - dy, -1.49, 1.49);
+    invalidate();
+  }
+  const listen = (el, event, fn) => el.addEventListener(event, fn, { signal: signal.signal });
+  listen(canvas, 'pointerdown', (e) => {
+    if (!current || busy || current.id === 'exterior' || drag || e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.focus({ preventScroll: true });
+    drag = e;
+  });
+  listen(canvas, 'pointermove', (e) => {
+    if (drag?.pointerId !== e.pointerId) return;
+    rotate((e.clientX - drag.clientX) * 0.004, (e.clientY - drag.clientY) * 0.004);
+    drag = e;
+  });
+  listen(canvas, 'lostpointercapture', (e) => { if (e.pointerId === drag?.pointerId) drag = null; });
+  listen(canvas, 'wheel', (e) => {
+    if (!current || current.id === 'exterior' || e.ctrlKey || document.activeElement !== canvas) return;
+    e.preventDefault();
+    const { camera } = current;
+    camera.fov = clamp(camera.fov + Math.sign(e.deltaY) * 3, 24, 96);
+    camera.updateProjectionMatrix();
+    invalidate();
+  });
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-label', 'Star Destroyer tour');
+  listen(window, 'blur', stop);
+  listen(window, 'keyup', (e) => keys.delete(e.code));
+  listen(window, 'keydown', (e) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select,dialog,[role="dialog"],[contenteditable]')) return;
+    if (document.querySelector('dialog[open],[aria-modal="true"]') || ctx.el.getBoundingClientRect().bottom < height / 2) return;
+    if (e.code === 'Escape') return onLeave();
+    if (!current || busy) return;
+    if (e.code === 'KeyE' && !e.repeat) return enter();
+    if (!/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) return;
+    keys.add(e.code);
+    e.preventDefault();
+    invalidate();
+  });
+  change(ctx.entry.room);
+
+  return {
+    change, enter, place,
+    move(x, z) { stick.set(x, z); invalidate(); },
+    resize(w, h) {
+      width = Math.max(w, 1);
+      height = Math.max(h, 1);
+      frame.setSize(width, height);
+      if (current) fit();
+    },
+    setVisible(on) { if (!on) stop(); },
+    render(ms, now) {
+      if (!current || busy) return false;
+      const { camera, scene, id } = current;
+      const key = (name) => Number(keys.has(name));
+      const scale = pace.frame(now);
+      if (scale) frame.setRatio(ratio * scale);
+      if (current.draw) return current.draw(key, ms / 1000);
+      const dx = key('ArrowRight') - key('ArrowLeft');
+      const dy = key('ArrowDown') - key('ArrowUp');
+      const dt = ms / 1000;
+      if (dx || dy) rotate(dx * dt * 1.7, dy * dt * 1.7);
+      const x = key('KeyD') - key('KeyA') + stick.x;
+      const z = key('KeyS') - key('KeyW') + stick.y;
+      const moving = id !== 'cockpit' && (x || z);
+      if (moving) {
+        const speed = (id === 'hangar' ? 5 : 2.7) * (key('ShiftLeft') || key('ShiftRight') ? 2.65 : 1);
+        look.set(x, 0, z).clampLength(0, 1).multiplyScalar(speed * dt).applyAxisAngle(vertical, camera.rotation.y);
+        walk(current, camera.position, look.x, look.z);
+      }
+      const next = nearby();
+      if (door !== next) {
+        door = next;
+        inform();
+      }
+      frame.renderer.render(scene, camera);
+      return Boolean(moving || dx || dy);
+    },
+    dispose() {
+      active = false;
+      signal.abort();
+      release(current);
+      frame.dispose();
+    },
+  };
+}

@@ -1,11 +1,6 @@
-// The ships that are models rather than built: the game's X-wing in its light
-// cut (Battlefront II (2017), lane V's import; lane S1 put it here over the
-// gen3d one); the game's TIE interceptor, Slave I, Y-wing, A-wing and TIE
-// bomber in the galaxy's far copies (lane C2 of the Battlefront-by-default
-// design, over a gen3d interceptor and the site owner's Meshy Slave I); and
-// the Star Wars models the owner sent for the map, a Star Destroyer and a
-// Corellian corvette (the Tantive IV) (scripts/build-universe.py cuts them
-// down for it). Each is loaded the
+// The map and the galaxy share the Imperial hulls. The map also flies
+// the game’s X-wing in its light cut, Slave I, Y-wing and A-wing in the
+// galaxy’s far copies and the owner’s corvette. Each is loaded the
 // first time it's wanted, then copied, sharing its geometry and textures,
 // for every ship of its kind; until it's come, the kind is built
 // (trafficModels.js: the X-wing, the interceptor, the Star Destroyer and the
@@ -40,6 +35,7 @@
 
 import * as THREE from 'three';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
+import { imperialHull, lightImperial } from '../../lib/three/imperial';
 import { farCut } from '../galaxy/shared/models';
 import { fitScale } from './shipFit';
 import { buildTraffic } from './trafficModels';
@@ -52,7 +48,7 @@ export const GLB = {
   // is a few pixels long, as its Y-wing and A-wing below are their far copies;
   // the galaxy flies the plain cut, galaxy/models.js)
   xwing: { url: '/models/galaxy/surface/xwing.lod1.glb', nose: 0, built: true },
-  destroyer: { url: '/models/universe/star-destroyer.glb', nose: Math.PI, built: true },
+  ...Object.fromEntries(['destroyer', 'tie', 'interceptor', 'tieadvanced', 'tiebomber'].map((kind) => [kind, { ...imperialHull(kind, 'ultra'), built: true }])),
   corvette: { url: '/models/universe/cr90.glb', nose: 0, built: true },
   // a Council of Ricks cruiser is Rick's own ship, so it's Rick's own model:
   // the saucer the cruiser you fly is made from (rickmorty's, 389 KB, the
@@ -63,14 +59,10 @@ export const GLB = {
   // (galaxy/models.js's farCut, lent through galaxy/shared/models.js: each
   // one mesh of about 1,500 triangles, its look baked into vertex colours,
   // 13 to 17 KB, `_source`: public/models/galaxy/lod/), with the turn each
-  // was baked with: a fighter on this map is a few pixels long. The
-  // interceptor and Slave I were a gen3d model (746 KB on a phone to 3.4 MB
-  // on a desktop) and the owner's Meshy one (477 KB) till lane C2.
+  // was baked with: a fighter on this map is often a few pixels long.
   slave1: { ...farCut('slave1'), built: false },
-  interceptor: { ...farCut('interceptor'), built: true },
   ywing: { ...farCut('ywing'), built: true },
   awing: { ...farCut('awing'), built: true },
-  tiebomber: { ...farCut('tiebomber'), built: true },
 };
 
 // (`build` makes a built one: the universe's own, unless another fleet's
@@ -108,14 +100,19 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
             turn.rotation.y = def.nose;
             turn.add(root);
             const box = new THREE.Box3().setFromObject(turn, true); // (precise: the vertices, as galaxy/models.js normalise measures)
+            // The light belongs to the nozzles in the file’s own frame.
+            // Measure the metal alone so exhaust cannot shift the ship.
+            const ownExhaust = Boolean(lightImperial(kind, root));
             root.position.sub(box.getCenter(new THREE.Vector3()).applyAxisAngle(new THREE.Vector3(0, 1, 0), -def.nose));
             const holder = new THREE.Group();
             holder.add(turn);
             const size = box.getSize(new THREE.Vector3());
             const k = fitScale(kind, size);
             holder.scale.setScalar(k);
-            root.traverse((o) => {
-              if (!o.isMesh || !o.material) return;
+            // The exported hulls already carry calibrated emissive
+            // strengths. Keep the old material adjustment for older files.
+            if (!ownExhaust) root.traverse((o) => {
+              if (!o.isMesh || !o.material || o.userData.imperialExhaust) return;
               const m = o.material;
               if ('roughness' in m) m.roughness = Math.min(m.roughness ?? 1, 0.7);
               // engines and lights: hot enough to bloom
@@ -127,7 +124,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
             dress?.(kind, holder);
             const ready = () => {
               if (dead) return;
-              templates[kind] = { holder, size: size.multiplyScalar(k) };
+              templates[kind] = { holder, ownExhaust, size: size.multiplyScalar(k) };
               // (the model's here: built stand-ins made ahead won't be wanted)
               for (const m of stocked[kind]?.splice(0) ?? []) m.dispose();
             };
@@ -148,7 +145,15 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
       if (t) {
         const group = new THREE.Group();
         group.add(t.holder.clone());
-        made = { group, size: t.size.clone(), model: true, update() {}, dispose() {} }; // shares its template's geometry and textures
+        if (t.ownExhaust) group.userData.ownExhaust = true;
+        // The hull and textures are shared. Cloning the Destroyer’s
+        // instanced detailing gives each copy its own matrix buffers.
+        made = {
+          group, size: t.size.clone(), model: true, update() {},
+          dispose() {
+            group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
+          },
+        };
       } else if (stocked[kind]?.length) {
         const ahead = fitted(kind, stocked[kind].pop()); // (made ahead, its shaders with it)
         taken?.(kind);
@@ -188,6 +193,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
       for (const t of Object.values(templates)) {
         t.holder.traverse((o) => {
           if (!o.isMesh) return;
+          if (o.isInstancedMesh) o.dispose();
           o.geometry.dispose();
           for (const value of Object.values(o.material)) if (value?.isTexture) value.dispose();
           o.material.dispose();

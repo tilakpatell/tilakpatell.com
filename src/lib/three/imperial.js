@@ -1,0 +1,141 @@
+// A ship is fitted on its hull alone. Add the engine light afterwards in
+// the original metre frame. Nothing here changes a game archive or a hit box.
+import * as THREE from 'three';
+import { prefersReducedMotion } from '../hooks';
+
+const models = {
+  destroyer: 'star-destroyer', tie: 'tie-fighter', interceptor: 'tie-interceptor',
+  tieadvanced: 'tie-advanced', tiebomber: 'tie-bomber', tiestriker: 'tie-striker',
+  tiedefender: 'tie-defender',
+};
+
+export function imperialHull(kind, tier = 'ultra') {
+  if (!Object.hasOwn(models, kind)) return null;
+  const capital = kind === 'destroyer';
+  const suffix = tier === 'far' ? (capital ? '-far' : '-lo') : (capital ? '-8k' : '');
+  return { url: '/models/imperial/' + models[kind] + suffix + '.glb', nose: capital ? Math.PI : 0 };
+}
+
+// The first three drives are on the centreline. The smaller four are
+// paired above and below it. Coordinates measured at the exported rims.
+const stern = [[0, 0, 800, 50], [-211, 0, 731, 50], [211, 0, 731, 50],
+  [-106, 39, 737, 29], [106, 39, 737, 29], [-106, -39, 737, 29], [106, -39, 737, 29]];
+const twin = (z) => [[-0.678, 0, z, 0.101], [0.678, 0, z, 0.101]];
+const fighter = twin(-0.985), deep = twin(-1.95);
+
+export function imperialEngines(kind) {
+  if (kind === 'destroyer') return stern;
+  if (!Object.hasOwn(models, kind)) return [];
+  return kind === 'tieadvanced' || kind === 'tiebomber' || kind === 'tiestriker' ? deep : fighter;
+}
+
+// A repeating band of turbulent plasma. The image moves along the jet,
+// while the core, falloff and warm or cool fringe stay fixed to the bell.
+function stream() {
+  const side = 128, pixels = new Uint8Array(side * side * 4);
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      const a = x * 2 * Math.PI / side, t = y * 2 * Math.PI / side;
+      const f = 185 + 29 * Math.cos(3 * t + Math.cos(a * 3)) +
+        18 * Math.cos(a * 13 + t * 4) + 16 * Math.cos(a * 23 - t + Math.sin(a * 4 + t * 5));
+      pixels.set([f, f, f, 255], 4 * (x + y * side));
+    }
+  }
+  const tex = new THREE.DataTexture(pixels, side, side);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Concentric layers keep a bright centre from behind and a soft edge
+// from the side. All the engines of a ship share a single transparent draw.
+function exhaustGeometry(kind) {
+  const positions = [], colours = [], indices = [], uvs = [];
+  const capital = kind === 'destroyer', direction = capital ? 1 : -1;
+  const cold = capital ? [0.18, 0.48, 1.2] : [1.4, 0.062, 0.018];
+  const hot = capital ? [1.28, 1.76, 2.3] : [2.1, 0.77, 0.48];
+  const segments = capital ? 40 : 20;
+  function shell(engine, phase, rows) {
+    const [x, y, z, r] = engine;
+    for (const [j, [radius, depth, alpha, colour]] of rows.entries()) {
+      for (let i = 0; i <= segments; i++) {
+        const u = i / segments, a = Math.PI * 2 * u;
+        const n = positions.length / 3;
+        positions.push(x + r * radius * Math.cos(a), y + r * radius * Math.sin(a), z + r * depth * direction);
+        colours.push(...colour, alpha);
+        uvs.push(u, phase + depth * 0.56 + radius * 0.08);
+        if (i && j) indices.push(n - segments - 2, n - 1, n, n - segments - 2, n, n - segments - 1);
+      }
+    }
+  }
+  for (const [i, engine] of imperialEngines(kind).entries()) {
+    const phase = i * 0.391, tail = capital ? 1.92 : 3.75;
+    shell(engine, phase, [[0, 0.016, 0.96, hot], [0.52, 0.02, 0.61, hot],
+      [0.96, 0.03, 0.33, cold], [1.21, 0.05, 0.13, cold], [1.87, 0.09, 0.039, cold], [2.91, 0.13, 0, cold]]);
+    for (let j = 0; j < 5; j++) {
+      const start = 0.15 + 0.18 * j;
+      const reach = tail * (1 - j * 0.117);
+      shell(engine, phase + j * 0.13, [[start, 0.015, 0.29, j < 3 ? hot : cold],
+        [start * 1.08, reach * 0.08, 0.167, cold], [start * 1.1, reach * 0.24, 0.069, cold],
+        [start * 1.21, reach * 0.57, 0.021, cold], [start * 1.37, reach, 0, cold]]);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setIndex(indices);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colours, 4));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.computeBoundingBox();
+  return g;
+}
+
+// Object3D.clone copies the mesh but not an assigned callback. A prototype
+// method survives instantiation on both the node and WebGL renderers.
+class EngineLight extends THREE.Mesh {
+  flicker(t) {
+    this.material.map.offset.y = -(t * 0.82 % 1);
+    this.material.opacity = (this.material.userData.rideFade ?? 1) * (0.87 + 0.055 * Math.sin(t * 6.7) + 0.034 * Math.sin(t * 12.3));
+  }
+
+  onBeforeRender(renderer) {
+    const frame = renderer.info.render.frame ?? renderer.info.frame;
+    if (frame != null && this.material.userData.litFrame === frame) return;
+    this.material.userData.litFrame = frame;
+    this.flicker(prefersReducedMotion() ? 0 : performance.now() * 0.001);
+  }
+}
+
+// A little cool reflected light in the recesses. The same paint map
+// modulates it so panel seams stay dark even on the unlit flank.
+function hullBounce(root) {
+  root.traverse((o) => {
+    const m = o.material;
+    if (!m?.map || !m.emissive) return;
+    if (m.name === 'Service galleries') m.emissive.setRGB(0.041, 0.054, 0.078);
+    else if (m.name === 'Painted alloy') m.emissive.setRGB(0.009, 0.012, 0.017);
+    else return;
+    m.emissiveMap = m.map;
+    m.needsUpdate = true;
+  });
+}
+
+export function lightImperial(kind, root) {
+  if (!Object.hasOwn(models, kind) || !root || ![root, ...root.children].some(o => /^Imperial/.test(o.name))) return null;
+  const found = root.children.find(o => o.userData.imperialExhaust);
+  if (found) return found;
+  if (kind === 'destroyer') hullBounce(root);
+  const mat = new THREE.MeshBasicMaterial({
+    map: stream(), vertexColors: true, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  mat.forceSinglePass = true;
+  const light = new EngineLight(exhaustGeometry(kind), mat);
+  light.name = 'Ion exhaust';
+  light.userData.imperialExhaust = true;
+  light.renderOrder = 2;
+  root.add(light);
+  return light;
+}

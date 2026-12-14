@@ -228,4 +228,5 @@ Why the site works the way it does.
 | 2026-12-14 | [Astra’s orbital and surface detail follows the established universe](2026-12-14-astra-space-and-world-assets.md) |
 | 2026-12-14 | [The sky follows the observer through the galaxy](2026-12-14-astra-observer-sky.md) |
 | 2026-12-14 | [Climate and terrain follow the generated world](2026-12-14-each-generated-world.md) |
+| 2026-12-14 | [One Imperial fleet across the site](2026-12-14-one-imperial-fleet.md) |
 | 2026-12-14 | [Ultra keeps native texture detail up to the device limit](2026-12-14-native-texture-detail.md) |

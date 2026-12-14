@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { destination, entryView, walk } from './rules';
+
+describe('the Star Destroyer tour', () => {
+  it('opens the requested section directly and falls back to the bridge', () => {
+    expect(entryView('engines')).toEqual({ room: 'exterior', spot: 'Engines' });
+    expect(entryView('exterior')).toEqual({ room: 'exterior' });
+    expect(entryView('cockpit')).toEqual({ room: 'cockpit' });
+    expect(entryView('constructor')).toEqual({ room: 'bridge' });
+    expect(entryView(null)).toEqual({ room: 'bridge' });
+  });
+  it('connects the ends of the passage to the aft doors', () => {
+    expect(destination('bridge', 0, 7, Math.PI)).toBe('corridor');
+    expect(destination('bridge', 0, 7, 0)).toBeNull();
+    expect(destination('corridor', 0, -16, 0)).toBe('bridge');
+    expect(destination('corridor', 0, 16, 0)).toBe('hangar');
+    expect(destination('hangar', 0, 30, Math.PI)).toBe('corridor');
+    expect(destination('hangar', 3, 30, Math.PI)).toBeNull();
+  });
+  it('boards from a berth and leaves from the pilot seat', () => {
+    const berths = [{ boarding: [7, 1.8, 16] }];
+    expect(destination('hangar', 7, 15, 0, berths)).toBe('cockpit');
+    expect(destination('hangar', 7, 6, 0, berths)).toBeNull();
+    expect(destination('cockpit', 0, 0, 0)).toBe('hangar');
+  });
+  it('slides past pits and stops at the bulkhead', () => {
+    const room = { bounds: [-1, 1, -3, 3], walkable: (x) => x < 0.3 || x > 0.6 };
+    const point = { x: 0, z: 0 };
+    walk(room, point, 1, 9);
+    expect(point.x).toBeLessThan(0.3);
+    expect(point.z).toBe(3);
+    walk(room, point, -4, -12);
+    expect(point).toEqual({ x: -1, z: -3 });
+  });
+});

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
+import { imperialHull } from '../../lib/three/imperial';
 import { farCut } from '../galaxy/shared/models';
 import { GLB, createFleet } from './glbFleet';
 
@@ -84,18 +85,62 @@ describe('the fleet’s models, fitted to their size', () => {
   });
 });
 
-// (lane C2 of the Battlefront-by-default design: the map's Star Wars fighters
-// are the game's, as the galaxy has them, never a gen3d or Meshy model)
 describe('the Star Wars fleet on the map', () => {
-  it('flies the game’s fighters in the galaxy’s far copies, lent through its face', () => {
-    for (const kind of ['interceptor', 'slave1', 'ywing', 'awing', 'tiebomber']) {
+  it('shares the Imperial cuts, keeping the built hulls till they are ready', async () => {
+    const kinds = ['destroyer', 'tie', 'interceptor', 'tieadvanced', 'tiebomber'];
+    for (const kind of kinds) {
+      expect(GLB[kind]).toEqual({ ...imperialHull(kind, 'ultra'), built: true });
+    }
+    const urls = [];
+    const fleet = createFleet({ load: async (url) => { urls.push(url); return wide(); }, build: built(1, 1) });
+    fleet.want(kinds);
+    fleet.want(kinds);
+    expect(urls).toEqual(kinds.map((k) => GLB[k].url));
+    expect(fleet.make('tie').model).toBeFalsy();
+    await settle();
+    for (const kind of kinds) {
+      const ship = fleet.make(kind);
+      expect(ship.model).toBe(true);
+      expect(ship.size.z).toBeCloseTo(1);
+      const nose = new THREE.Vector3(0, 0, kind === 'destroyer' ? -1 : 1);
+      const turn = ship.group.children[0].children[0];
+      expect(nose.applyQuaternion(turn.quaternion).z).toBeCloseTo(1);
+    }
+    fleet.dispose();
+  });
+
+  it('shares the lit hull but releases each ship’s own instance buffers', async () => {
+    const scene = new THREE.Group();
+    scene.name = 'Imperial_II';
+    const hull = new THREE.InstancedMesh(new THREE.BoxGeometry(800, 200, 1600), new THREE.MeshStandardMaterial(), 1);
+    scene.add(hull);
+    const fleet = createFleet({ load: async () => ({ scene }) });
+    fleet.want(['destroyer']);
+    await settle();
+    const a = fleet.make('destroyer');
+    const b = fleet.make('destroyer');
+    expect(a.size.z).toBeCloseTo(1);
+    expect(a.group.userData.ownExhaust).toBe(true);
+    const parts = a.group.getObjectByProperty('isInstancedMesh', true);
+    expect(parts.geometry).toBe(hull.geometry);
+    expect(parts.instanceMatrix).not.toBe(b.group.getObjectByProperty('isInstancedMesh', true).instanceMatrix);
+    let released = 0;
+    parts.addEventListener('dispose', () => released++);
+    a.dispose();
+    expect(released).toBe(1);
+    b.dispose();
+    fleet.dispose();
+  });
+
+  it('flies the other fighters in the galaxy’s far copies, lent through its face', () => {
+    for (const kind of ['slave1', 'ywing', 'awing']) {
       expect(GLB[kind], kind).toEqual({ ...farCut(kind), built: kind !== 'slave1' });
       expect(GLB[kind].url, kind).toBe(`/models/galaxy/lod/${kind}.glb`);
       expect(existsSync(new URL(`../../../public${GLB[kind].url}`, import.meta.url)), kind).toBe(true);
     }
-    // (the X-wing keeps the game's light cut; the Star Destroyer and the corvette stay the map's own)
+    // (the X-wing keeps the game's light cut; the corvette stays the map’s own)
     expect(GLB.xwing.url).toBe('/models/galaxy/surface/xwing.lod1.glb');
-    expect([GLB.destroyer.url, GLB.corvette.url]).toEqual(['/models/universe/star-destroyer.glb', '/models/universe/cr90.glb']);
+    expect(GLB.corvette.url).toBe('/models/universe/cr90.glb');
     for (const row of Object.values(GLB)) expect(row.url).not.toMatch(/gen3d|universe\/slave1/);
   });
 });

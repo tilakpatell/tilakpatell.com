@@ -125,6 +125,7 @@ import { FASTEST, STOCK_LOADOUT, dormantLines, liveFx, readLoadout, statsOf } fr
 import { readBuildWire, readTune, tuneKey, writeBuild } from '../universe/shipyard/build';
 import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { ARRIVAL, HUNTER_GLB, createModels } from './models';
+import { hunterModels } from './imperialFleet';
 import { createSky } from './sky';
 import { wildsSeen } from './skyBeacons';
 import { allWilds, wildsNear } from './wilds';
@@ -354,7 +355,7 @@ export async function create(canvas, ctx) {
   // the system's black hole, if it has one (holes.js): drawn and traced (holeDraw.js), and its hold on you (holeFlight.js)
   const holeDraw = createHoleDraw(scene, { post, small, tier });
   const holeFlight = createHoleFlight({ hum: wellSound });
-  const fleet = createFleet({ build: buildGalaxyShip, glb: HUNTER_GLB });
+  const fleet = createFleet({ build: buildGalaxyShip, glb: hunterModels(HUNTER_GLB) });
   fleet.prepare = (o) => warm(o);
   // (a black hole here takes them as it takes you: the map's wells, holes.js)
   const holeWell = (x, y, z) => (state.hole ? pullAt(x, y, z, state.hole.well) : null);

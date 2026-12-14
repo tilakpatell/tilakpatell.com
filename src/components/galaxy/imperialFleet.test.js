@@ -1,0 +1,107 @@
+import * as THREE from 'three';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { imperialHull } from '../../lib/three/imperial';
+import { hunterModels, imperialCuts } from './imperialFleet';
+import { HUNTER_GLB, LOD_FAR, LOD_NEAR, createModels, farCut } from './models';
+import { surfaceShip } from './surface/ships';
+
+const fake = () => {
+  const scene = new THREE.Group();
+  scene.name = 'Imperial_test';
+  const wing = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1, 4), new THREE.MeshStandardMaterial({ roughness: 0.9 }), 2);
+  wing.setMatrixAt(0, new THREE.Matrix4().makeTranslation(4, 0, 3));
+  wing.setMatrixAt(1, new THREE.Matrix4().makeTranslation(8, 0, 3));
+  scene.add(wing);
+  return { scene };
+};
+const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
+const hulls = { want() {}, dispose() {} };
+
+describe('Imperial ships in flight and over a landing', () => {
+  beforeEach(() => {
+    const ctx = new Proxy(function draw() {}, { get: (_, k) => (k === 'canvas' ? null : ctx), set: () => true, apply: () => ctx });
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('gives traffic, hunters and set pieces the same original hulls and preserves the extracted catalogue', () => {
+    const hunters = hunterModels(HUNTER_GLB);
+    for (const kind of ['destroyer', 'tie', 'interceptor', 'tieadvanced', 'tiebomber']) {
+      const master = imperialHull(kind, 'ultra');
+      expect(master.url).toMatch(/^\/models\/imperial\//);
+      expect(hunters[kind]).toMatchObject(master);
+      expect(HUNTER_GLB[kind].url).not.toBe(master.url);
+      expect(imperialCuts(kind, LOD_NEAR)[0]).toMatchObject({ ...master, distance: 0 });
+      expect(farCut(kind)).toEqual(imperialHull(kind, 'far'));
+    }
+    expect(hunters.xwing).toBe(HUNTER_GLB.xwing);
+    expect(imperialCuts('xwing', LOD_NEAR)).toEqual([]);
+  });
+
+  it('keeps instances, fits both cuts to length, shares draws and never paints a cached material', async () => {
+    const gltf = fake();
+    const load = vi.fn(async () => gltf);
+    const models = createModels({ load, hulls });
+    const a = models.slot('tie', 2);
+    const b = models.slot('tie', 2, { tint: '#995544' });
+    await wait();
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(a.model.levels.map((l) => l.distance)).toEqual([0, 2 * LOD_NEAR, 2 * LOD_FAR]);
+    for (const slot of [a, b]) {
+      slot.holder.updateMatrixWorld(true);
+      for (const { object } of slot.model.levels.slice(0, 2)) {
+        const mesh = object.getObjectByProperty('isInstancedMesh', true);
+        expect(mesh.count).toBe(2);
+        expect(mesh.geometry).toBe(gltf.scene.children[0].geometry);
+        expect(mesh.material).not.toBe(gltf.scene.children[0].material);
+        expect(mesh.material.roughness).toBeCloseTo(0.9);
+        const box = new THREE.Box3().setFromObject(mesh, true);
+        expect(box.getSize(new THREE.Vector3()).z).toBeCloseTo(2, 5);
+        expect(box.getCenter(new THREE.Vector3()).length()).toBeCloseTo(0, 5);
+      }
+    }
+    const near = a.model.levels[0].object.getObjectByName('Ion exhaust');
+    expect(near.userData.imperialExhaust).toBe(true);
+    expect(a.model.levels[1].object.getObjectByName('Ion exhaust')).toBeUndefined();
+    const release = vi.spyOn(near.material.map, 'dispose');
+    expect(gltf.scene.children).toHaveLength(1);
+    expect(gltf.scene.children[0].material.color.getHex()).toBe(0xffffff);
+    models.dispose();
+    expect(release).toHaveBeenCalledOnce();
+  });
+
+  it('retains the small cut when the master fails', async () => {
+    const load = async (url) => url === imperialHull('tie', 'far').url ? fake() : null;
+    const models = createModels({ load, hulls });
+    const slot = models.slot('tie', 1);
+    await wait();
+    expect(slot.real).toBe(true);
+    expect(slot.model.levels[0].distance).toBe(0);
+    models.dispose();
+  });
+
+  it('leaves parked engines cold and never swaps a model into a departed flight', async () => {
+    const settle = vi.fn();
+    const parked = surfaceShip('tie', { settle, load: async () => fake() });
+    const gone = surfaceShip('tie', { load: async () => fake() });
+    gone.dispose();
+    await wait();
+    expect(settle).toHaveBeenCalledWith(parked);
+    expect(parked.group.getObjectByName('Ion exhaust')).toBeUndefined();
+    expect(gone.group.getObjectByProperty('isInstancedMesh', true)).toBeUndefined();
+    parked.dispose();
+  });
+
+  it('keeps a skyship’s course and leaves fog enabled on the cached file', async () => {
+    const gltf = fake();
+    const ship = surfaceShip('destroyer', { sky: true, load: async () => gltf });
+    ship.group.position.set(30, 50, 80);
+    ship.group.scale.setScalar(1600);
+    await wait();
+    expect(ship.group.getObjectByProperty('isInstancedMesh', true).material.fog).toBe(false);
+    expect(gltf.scene.children[0].material.fog).toBe(true);
+    expect(ship.group.position.toArray()).toEqual([30, 50, 80]);
+    expect(ship.group.scale.z).toBe(1600);
+    ship.dispose();
+  });
+});
