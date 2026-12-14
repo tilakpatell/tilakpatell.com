@@ -65,10 +65,24 @@ describe('the detail level: the tier, graded by the graphics chip', () => {
     expect(classifyDevice({ ua: WINDOWS, memory: 16, cores: 16, renderer: RTX5090 })).toMatchObject({ tier: 'high', grade: 'ultra', detail: 'ultra' });
   });
 
-  it('gives Auto’s ultra to any laptop or desktop with a graphics chip, an ordinary card and a chip whose name says nothing included', () => {
-    expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)' })).toMatchObject({ tier: 'high', detail: 'ultra', auto: 'ultra' });
-    expect(classifyDevice({ ua: IPAD_DESKTOP, touchPoints: 0, screen: 1440, renderer: 'Apple GPU' })).toMatchObject({ tier: 'high', grade: null, detail: 'ultra' });
-    expect(classifyDevice({ ua: WINDOWS, memory: 16 })).toMatchObject({ tier: 'high', detail: 'ultra' });
+  // (the owner's word, 2026-12-14: Auto said Ultra on a weak work computer.
+  // Auto is the grade's level: Ultra is earned by the chip's name, never guessed)
+  it('gives Auto’s high, not ultra, to an ordinary card and to a chip whose name says nothing', () => {
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)' })).toMatchObject({ tier: 'high', grade: 'high', detail: 'high', auto: 'high' });
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti Direct3D11)' })).toMatchObject({ tier: 'high', grade: 'ultra', detail: 'ultra', auto: 'ultra' });
+    expect(classifyDevice({ ua: IPAD_DESKTOP, touchPoints: 0, screen: 1440, renderer: 'Apple GPU' })).toMatchObject({ tier: 'high', grade: null, detail: 'high' });
+    expect(classifyDevice({ ua: WINDOWS, memory: 16 })).toMatchObject({ tier: 'high', detail: 'high' });
+    // (a level picked by hand is still the visitor's)
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, override: 'ultra' })).toMatchObject({ detail: 'ultra', auto: 'high' });
+  });
+
+  it('never names a level over the chip’s grade', () => {
+    const level = { ultra: 'ultra', high: 'high', mid: 'low' };
+    for (const renderer of [RTX5090, UHD620, R740M, R780M, 'ANGLE (Intel, Intel(R) Graphics (0x00007D45) Direct3D11 vs_5_0 ps_5_0, D3D11)', 'ANGLE (NVIDIA, NVIDIA Quadro T1000 Direct3D11)', 'ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 Direct3D11)']) {
+      const d = classifyDevice({ ua: WINDOWS, memory: 16, cores: 8, renderer });
+      expect(d.grade, renderer).not.toBeNull();
+      expect(d.auto, renderer).toBe(level[d.grade]);
+    }
   });
 
   // (the owner's word, 2026-10-13: a weak chip, or none, is Low under Auto;
@@ -76,10 +90,12 @@ describe('the detail level: the tier, graded by the graphics chip', () => {
   it('puts a weak chip on low, leaving the tier alone, and a stronger one where it was', () => {
     expect(classifyDevice({ ua: WINDOWS, memory: 8, cores: 4, renderer: UHD620 })).toMatchObject({ tier: 'high', grade: 'mid', detail: 'low', auto: 'low' });
     expect(classifyDevice({ ua: WINDOWS, memory: 32, cores: 12, renderer: R740M })).toMatchObject({ tier: 'high', detail: 'low', auto: 'low' });
-    // (the 780M, 71, and the entry cards: Ultra as before, the probe and the pace after it)
-    expect(classifyDevice({ ua: WINDOWS, memory: 32, renderer: R780M })).toMatchObject({ tier: 'high', detail: 'ultra', auto: 'ultra' });
-    // (a GTX 1060, 100, and up: as before)
-    expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB Direct3D11)' }).detail).toBe('ultra');
+    // (a bare "Intel(R) Graphics", a late Core's built-in chip: weak too)
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, cores: 8, renderer: 'ANGLE (Intel, Intel(R) Graphics (0x00007D45) Direct3D11 vs_5_0 ps_5_0, D3D11)' })).toMatchObject({ tier: 'high', grade: 'mid', detail: 'low', auto: 'low' });
+    // (the 780M, 71, and the entry cards: High, the probe and the pace after it)
+    expect(classifyDevice({ ua: WINDOWS, memory: 32, renderer: R780M })).toMatchObject({ tier: 'high', detail: 'high', auto: 'high' });
+    // (a GTX 1060, 100: High, up to the grade's ultra line)
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB Direct3D11)' }).detail).toBe('high');
   });
 
   it('holds Auto at low for a chip the renderer tier kept as weak, slow or lost, never over a hand pick', () => {
@@ -93,7 +109,7 @@ describe('the detail level: the tier, graded by the graphics chip', () => {
     vi.stubGlobal('window', { location: { search: '', hash: '' }, navigator: { userAgent: WINDOWS, hardwareConcurrency: 8 }, matchMedia: () => ({ matches: false }), screen: { width: 1920, height: 1080 }, innerWidth: 1920, get localStorage() { throw new Error('denied'); } });
     try {
       resetDevice();
-      expect(device().detail).toBe('ultra');
+      expect(device().detail).toBe('high');
       holdAuto('low');
       expect(device().detail).toBe('low');
     } finally {
@@ -121,7 +137,7 @@ describe('the detail level: the tier, graded by the graphics chip', () => {
   });
 
   it('says what Auto would pick even when a level is pinned', () => {
-    expect(classifyDevice({ ua: WINDOWS, memory: 16, override: 'low' })).toMatchObject({ detail: 'low', auto: 'ultra' });
+    expect(classifyDevice({ ua: WINDOWS, memory: 16, override: 'low' })).toMatchObject({ detail: 'low', auto: 'high' });
   });
 
   it('never lifts a phone, a small computer or a weak device past its tier', () => {
@@ -260,13 +276,13 @@ describe('the quality mode the visitor chose', () => {
   });
 
   it('is Auto with nothing kept, at what Auto picks here', () => {
-    expect(quality()).toEqual({ mode: 'auto', level: 'ultra', auto: 'ultra', pinned: false });
+    expect(quality()).toEqual({ mode: 'auto', level: 'high', auto: 'high', pinned: false });
   });
 
   it('keeps a picked level, says so, and tells the page', () => {
     setQuality('mid');
     expect(store.get('tp-quality')).toBe('mid');
-    expect(quality()).toEqual({ mode: 'mid', level: 'mid', auto: 'ultra', pinned: false });
+    expect(quality()).toEqual({ mode: 'mid', level: 'mid', auto: 'high', pinned: false });
     expect(events.at(-1).type).toBe('tp:quality');
     expect(events.at(-1).detail).toBe('mid');
   });
@@ -276,7 +292,7 @@ describe('the quality mode the visitor chose', () => {
     setQuality('auto');
     expect(store.has('tp-quality')).toBe(false);
     expect(quality().mode).toBe('auto');
-    expect(events.at(-1).detail).toBe('ultra');
+    expect(events.at(-1).detail).toBe('high');
   });
 
   it('ignores a mode it doesn’t know', () => {
@@ -325,13 +341,13 @@ describe('an Apple silicon Mac (not a GeForce, but a strong chip)', () => {
   const MAC_CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36';
   it('is a laptop or desktop in every browser, graded by its chip where the browser names it', () => {
     // Chrome names the chip through ANGLE's Metal renderer
-    expect(classifyDevice({ ua: MAC_CHROME, memory: 8, cores: 8, screen: 1512, renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)' })).toMatchObject({ tier: 'high', phone: false, grade: 'high', detail: 'ultra' });
+    expect(classifyDevice({ ua: MAC_CHROME, memory: 8, cores: 8, screen: 1512, renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)' })).toMatchObject({ tier: 'high', phone: false, grade: 'high', detail: 'high' });
     expect(classifyDevice({ ua: MAC_CHROME, memory: 8, cores: 8, screen: 1512, renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Max, Unspecified Version)' })).toMatchObject({ tier: 'high', grade: 'ultra', detail: 'ultra' });
     // a plain M1 is a good chip, held at high
-    expect(classifyDevice({ ua: MAC_CHROME, memory: 8, cores: 8, screen: 1440, renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)' })).toMatchObject({ tier: 'high', grade: 'high', detail: 'ultra' });
+    expect(classifyDevice({ ua: MAC_CHROME, memory: 8, cores: 8, screen: 1440, renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)' })).toMatchObject({ tier: 'high', grade: 'high', detail: 'high' });
     // Safari says "Apple GPU" and no memory; Firefox rounds the name: a desktop either way
-    expect(classifyDevice({ ua: IPAD_DESKTOP, touchPoints: 0, screen: 1512, renderer: 'Apple GPU' })).toMatchObject({ tier: 'high', phone: false, detail: 'ultra' });
-    expect(classifyDevice({ ua: MAC_CHROME, screen: 1512, renderer: 'Apple M1, or similar' })).toMatchObject({ tier: 'high', grade: null, detail: 'ultra' });
+    expect(classifyDevice({ ua: IPAD_DESKTOP, touchPoints: 0, screen: 1512, renderer: 'Apple GPU' })).toMatchObject({ tier: 'high', phone: false, detail: 'high' });
+    expect(classifyDevice({ ua: MAC_CHROME, screen: 1512, renderer: 'Apple M1, or similar' })).toMatchObject({ tier: 'high', grade: null, detail: 'high' });
   });
 });
 
