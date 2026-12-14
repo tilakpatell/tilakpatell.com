@@ -276,7 +276,7 @@ import { createFriends } from '../../lib/combat/flight/friends';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { createMissileLock, homingId, stepLauncher, stepMissileLock, toneStep } from '../../lib/combat/flight/ordnance';
-import { SHAKEN_FOR, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
+import { HIT_ARC, SHAKEN_FOR, nearestOf, warnStep } from '../../lib/combat/flight/incoming';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, createTargetButton, dragAims, dragSteers, holdTap, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointStep, steerInput, targetMem, throttleMem, throttleOff } from './controls';
 import { contactPrompt, createFlightSocial } from '../../lib/ai/flightSocial';
 import { readPad } from '../games/pad';
@@ -1006,7 +1006,7 @@ export async function create(canvas, ctx) {
       return null;
     }
   };
-  const thingPlay = createThingPlay({ resting: (id) => Boolean(props.market?.isEmpty?.(id)), sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow, store: localStore(), reap, follow: (row, lead) => events.follow(row, lead), thrown: (row) => events.setCameFrom(row), trap: (row) => events.happen('derelict', state.ship, { force: true, at: row.at }), noteHeld: () => first.lineUp(), shown: () => spaceBudget.thingKinds?.rocks, cap: () => keyCap() });
+  const thingPlay = createThingPlay({ resting: (id) => Boolean(props.market?.isEmpty?.(id)), surface: (id, toward) => expanse.surface?.(id, toward) ?? null, sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow, store: localStore(), reap, follow: (row, lead) => events.follow(row, lead), thrown: (row) => events.setCameFrom(row), trap: (row) => events.happen('derelict', state.ship, { force: true, at: row.at }), noteHeld: () => first.lineUp(), shown: () => spaceBudget.thingKinds?.rocks, cap: () => keyCap() });
   // and the big things, the Maw and the big stars, as landmarks on the sky, upright in the world (landmarks.js)
   const landmarks = createLandmarks(map, { skyFar: SKY_FAR });
   await breathe();
@@ -3162,6 +3162,7 @@ export async function create(canvas, ctx) {
       state.flare = Math.max(state.flare, 3);
       state.kick = 1;
     }
+    if (mine && near) state.killMark = 1; // (the Citadel down, yours: the reticle's kill X)
     emit({ type: 'siege', what: 'down', mine: mine || siegeMine, near });
   };
   const popDir = new THREE.Vector3();
@@ -3223,6 +3224,7 @@ export async function create(canvas, ctx) {
     pops.hit({ point: h.at, normal, radius: h.glance ? 0.25 : h.size * 1.6 });
     if (!h.glance) burn(h.at, h.size);
     if (!h.glance) {
+      state.killMark = 1; // (the reticle's kill X: traffic too, lane 2's slice 7)
       emit({ type: 'kill', kind: h.kind, ...(ram ? { ram } : null) });
       state.heat += h.civil ? 1.5 : 1;
       deed(h.outlaw ? 'killPirate' : h.civil ? 'killCivil' : 'killPatrol'); // (an outlaw: a runner the law's after, events/playFights.js)
@@ -3261,6 +3263,7 @@ export async function create(canvas, ctx) {
     if (!r) return null;
     if (r.type === 'part' || r.type === 'bridge') {
       state.hitMark = 1;
+      if (r.down) state.killMark = 1; // (a shield part or the bridge gone: the reticle's kill X, lane 2's slice 7)
       if (capFight) capFight.hurt = true;
     } else if (r.type === 'shielded') capitalSay('shielded');
     return r;
@@ -3461,7 +3464,7 @@ export async function create(canvas, ctx) {
   const frame = createFrame();
   const flightPath = createFlightPath();
   const flightHud = createFlightHud({ distText }); // (the map's units, as the galaxy's: one unit for both)
-  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, shaken: false, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
+  const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, shaken: false, hitSide: null, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
   const podTag = { at: { x: 0, y: 0, z: 0 }, name: '' }; // (your cargo pod's tag in flight: frame.js's pod)
   const navIn = { at: null, reach: 0, way: false, name: '', text: null }; // (the way to go in flight)
@@ -3544,6 +3547,9 @@ export async function create(canvas, ctx) {
     v.missile = state.missile;
     v.incoming = state.incoming ?? null;
     v.shaken = state.clock < (state.shakenUntil ?? -1);
+    hitIn.from = state.hitFromAt == null ? null : hitFrom;
+    hitIn.age = state.clock - (state.hitFromAt ?? 0);
+    v.hitSide = hitIn;
     v.reduced = reduced;
     // (the ones coming at you that you can't see: any target on you, hunter, a character, a pilot whose shots have been landing)
     v.cands = sight.cands;
@@ -3779,13 +3785,25 @@ export async function create(canvas, ctx) {
   // scorch once they're low
   // (and what a hunter's shot does: the bucket, that mark, the shake, the ion hold, who hit you; struck.js, the
   // galaxy's too since lane 2's slice 6)
-  const struck = createStruck({ parent: map, flashes: powerFlashes, reduced, state, hurt: (n) => hurt(n), note: (text) => (state.note = { text, until: wall() + 2 }), scars: () => (hullScars ??= createHullScars({ texture: scarTexture() })) });
+  const struck = createStruck({ parent: map, flashes: powerFlashes, reduced, state, hurt: (n, from) => hurt(n, null, false, from), note: (text) => (state.note = { text, until: wall() + 2 }), scars: () => (hullScars ??= createHullScars({ texture: scarTexture() })) });
   const struckOn = struck.mark;
   const sliver = createSliver(); // (one saved sliver a fight, director.js's: in place of the director's old calm)
-  const hurt = (damage, by = null, rammed = false) => {
+  // (the last hit's side: where it came from, kept, and when; frame.js draws the arc for incoming.js's HIT_ARC)
+  const hitFrom = { x: 0, y: 0, z: 0 };
+  const hitIn = { from: null, age: 0 };
+  const hitFromOf = (p) => {
+    if (!p) return;
+    hitFrom.x = p.x;
+    hitFrom.y = p.y;
+    hitFrom.z = p.z;
+    state.hitFromAt = state.clock;
+  };
+  const hurt = (damage, by = null, rammed = false, from = null) => {
     if (state.crash || !state.ship) return;
     if (!by && powers.mods.ghost) return; // (Never tell me the odds: nothing of the game's lands)
     if (by && state.clock < state.safeUntil) return;
+    // where it came from, for the HUD's arc round the reticle (lane 2, slice 7): the point it's said to, else the pilot's
+    hitFromOf(from ?? (by ? pilots.at(by) : null));
     const before = state.shield;
     const loss = damage * state.stats.armor * (by ? 1 : state.stats.armorGame); // (less, with plating fitted; and the skill tree's against the game's own)
     state.shield = by ? Math.max(0, state.shield - loss) : sliver.take(state.shield, loss); // (another pilot's hit gets no sliver)
@@ -4050,6 +4068,7 @@ export async function create(canvas, ctx) {
       if (at) pops.hit({ point: at, normal: new THREE.Vector3(0, 1, 0), radius: 0.55 });
       if (e.by && e.by === net?.selfId) {
         const ram = state.clock - (pilotRammedAt.get(e.id) ?? -Infinity) <= GUARD.killWindow / 1000; // (yours by your ram: said as one)
+        state.killMark = 1; // (the reticle's kill X: a pilot too, as the galaxy's)
         emit({ type: 'kill', kind: 'pilot', ...(ram ? { ram } : null) });
         pay('killPilot');
         if (!reduced) state.shake = Math.max(state.shake, 0.2);
@@ -4366,7 +4385,7 @@ export async function create(canvas, ctx) {
         if (npcs.live.find((m) => m.n === e.n)?.npc.brain === 'trickster') deed('paidToll'); // (you held still for a pirate)
       } else if (e.type === 'laser') {
         state.hitByNpc = { id, at: state.clock }; // (first: if this is the one that downs you, it remembers, startDestroyed)
-        hurt(e.damage); // (a character's bolt that met you: npcRules.js, the level's damage in it)
+        hurt(e.damage, null, false, e.from); // (a character's bolt that met you: npcRules.js, the level's damage in it)
       }
       else if (e.type === 'shot' && e.hit && e.at !== 'you') {
         const got = hunters.damage(e.at, e.damage);
@@ -4417,7 +4436,7 @@ export async function create(canvas, ctx) {
       capitalSay('fired');
     } else if (e.type === 'hit') {
       if (!live) return;
-      hurt(e.damage);
+      hurt(e.damage, null, false, e.from); // (a turbolaser's bolt: capitalRules.js, where it met you)
       if (!reduced) state.shake = Math.max(state.shake, 0.45);
     } else if (e.type === 'part') {
       if (e.left > 0) capitalSay('dome');
@@ -4509,7 +4528,7 @@ export async function create(canvas, ctx) {
       busy = true;
       for (const e of meteors.update(dt, live)) {
         pops.hit({ point: e.at, normal: popDir.set(0, 1, 0), radius: e.size * 1.6 });
-        if (state.clock >= state.safeUntil) hurt(e.damage); // (just back: not even the rocks count)
+        if (state.clock >= state.safeUntil) hurt(e.damage, null, false, e.at); // (just back: not even the rocks count)
         if (!reduced) state.shake = Math.max(state.shake, 0.5);
       }
     }
@@ -4519,7 +4538,7 @@ export async function create(canvas, ctx) {
     for (const e of mines.update(dt, live)) {
       burn(e.at, e.size * 4);
       pops.hit({ point: e.at, normal: popDir.set(0, 1, 0), radius: e.size * 3 }); // (and on a low tier, where a blast is only this)
-      if (e.damage > 0 && state.clock >= state.safeUntil) hurt(e.damage);
+      if (e.damage > 0 && state.clock >= state.safeUntil) hurt(e.damage, null, false, e.at);
       if (e.damage > 0 && !reduced) state.shake = Math.max(state.shake, 0.4 + e.damage / 60);
     }
     // every event along its way (events/sceneEvents.js: the escort and the eclipse among them)
@@ -6797,7 +6816,7 @@ export async function create(canvas, ctx) {
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
     if (state.crash?.through) return true; // the crater glows on while the page washes out
     if (props.frozen) return false;
-    return !still() || (portalOn && portalTime > 0) || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulse.busy || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
+    return !still() || (portalOn && portalTime > 0) || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || state.clock - (state.hitFromAt ?? -Infinity) < HIT_ARC || state.clock < (state.shakenUntil ?? -1) || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulse.busy || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
   }
 
   // ── Keys, while flying ──

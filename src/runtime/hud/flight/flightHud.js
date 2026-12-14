@@ -72,6 +72,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       lockDist: q('.universe-lock-dist'),
       lead: q('.universe-lead'),
       incoming: q('.universe-incoming'),
+      arc: q('.universe-hitarc'),
       incomingDist: q('.universe-incoming-dist'),
       warn: q('.universe-warn'),
       nav: q('.universe-nav'),
@@ -226,6 +227,15 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
           flag(e.lock, 'data-tough', lock.tough);
           if (lock.tough) prop(e.lock, '--hp', Math.round(lock.hp * 1000), share);
         }
+      }
+    }
+    // where a hit came from (lane 2, slice 7): an arc round the reticle on that side, turned once a hit (its angle in
+    // thousandths of a radian, written only when it changes)
+    if (e.arc) {
+      flag(e.arc, 'data-on', f.arc.on);
+      if (f.arc.on) {
+        if (reticle.on) move(e.arc, tenths(reticle.x), tenths(reticle.y));
+        prop(e.arc, '--a', Math.round(f.arc.angle * 1000), rad);
       }
     }
     // a missile on you (lane 2, slice 6): its mark, or an arrow at the edge, and the warning with what to do about it
