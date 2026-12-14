@@ -52,6 +52,22 @@ describe('the flight’s HUD, landing', () => {
     expect(harvest.onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('offers the other one of the crew on X and the portal gun on F, on foot', () => {
+    const harvest = { onClick: vi.fn() };
+    const crew = { who: 'Rick', mate: 'Morty', armed: true };
+    expect(prompts(hud({ landing: land('walk', { in: false }, { crew }) }))).toEqual(['X Play Morty', 'F Fire the portal gun']);
+    expect(prompts(hud({ harvest, landing: land('walk', { in: true }, { ship: 'The Space Cruiser', crew }) }))).toEqual(['G Get back in the Space Cruiser', 'H Harvest', 'X Play Morty', 'F Fire the portal gun']);
+    // (a crew with no gun out here swaps and no more; one alone has neither)
+    expect(prompts(hud({ landing: land('walk', {}, { crew: { who: 'Chewie', mate: 'Han', armed: false } }) }))).toEqual(['X Play Han']);
+    expect(prompts(hud({ landing: land('walk', {}, { crew: { who: 'Walt', mate: null, armed: false } }) }))).toEqual([]);
+    expect(prompts(hud({ landing: land('down', { out: true, takeoff: true }, { crew: null }) }))).toEqual(['G Get out', 'T Take off']);
+    const onLanding = vi.fn();
+    const els = hud({ onLanding, landing: land('walk', {}, { crew }) });
+    els.find((e) => e.type === Prompt && e.props.k === 'X').props.onClick();
+    els.find((e) => e.type === Prompt && e.props.k === 'F').props.onClick();
+    expect(onLanding.mock.calls).toEqual([['swap'], ['fire']]);
+  });
+
   it('shows the way back to the ship while walking', () => {
     const els = hud({ landing: land('walk', {}, { ship: 'The Falcon', back: { dist: 1234 } }) });
     const line = els.filter((e) => e.type === Objective);
