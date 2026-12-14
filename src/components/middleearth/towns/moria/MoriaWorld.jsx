@@ -913,7 +913,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
           <div className="shire-side">
             <TownMenu chapter="moria" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             <Travellers trav={trav} />
           </div>
@@ -935,7 +935,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
         </div>
       )}
@@ -959,7 +959,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
           <p className="shire-panel-say">{hud.tumble.falling ? `The ${hud.tumble.falling} is falling…` : 'The dwarf on the well’s edge sways…'}</p>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-primary btn-sm moria-big" onPointerDown={(e) => (e.preventDefault(), doGrab())}>
-              Grab {!touch && <kbd>Space</kbd>}
+              Grab {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
             </button>
           </div>
         </div>
@@ -1025,10 +1025,10 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
           {hud.plank.state === 'fell' ? (
             <div className="shire-panel-row">
               <button type="button" className="btn btn-primary btn-sm" onClick={() => enter('plank')}>
-                Try again {!touch && <kbd>Space</kbd>}
+                Try again {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
               </button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={leavePlank}>
-                Leave it {!touch && <kbd>Esc</kbd>}
+                Leave it {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
               </button>
             </div>
           ) : touch ? (
@@ -1045,7 +1045,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
             </div>
           ) : (
             <p className="shire-panel-help">
-              Hold W or ↑ to walk. When the needle swings one way, lean the other: A or ←, D or →. <kbd>Esc</kbd> to step off.
+              Hold W or ↑ to walk. When the needle swings one way, lean the other: A or ←, D or →. <kbd className="hud-cap shire-key">Esc</kbd> to step off.
             </p>
           )}
         </div>

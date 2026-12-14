@@ -1235,28 +1235,28 @@ function World({ arrival, prog, done, complete, worked, gl, setGl, onLeave, leav
           <div className="shire-side">
             <canvas ref={map} className="shire-map" width="150" height="150" aria-hidden="true" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             {onHangar ? (
               <button type="button" className="shire-chip rm-hangar-btn" onClick={() => onHangar()} aria-haspopup="dialog" aria-keyshortcuts="H" aria-label="Hangar: the crew’s looks, and the cruiser’s arms, powers, skills and shipyard">
-                Hangar {!touch && <kbd>H</kbd>}
+                Hangar {!touch && <kbd className="hud-cap shire-key">H</kbd>}
               </button>
             ) : (
               <button type="button" className="shire-chip" onClick={() => setWardrobe(true)} aria-haspopup="dialog">
-                Wardrobe {!touch && <kbd>C</kbd>}
+                Wardrobe {!touch && <kbd className="hud-cap shire-key">C</kbd>}
               </button>
             )}
             {menu && (
               <button type="button" className="shire-chip" onClick={() => menu.openMenu()} aria-haspopup="dialog" aria-keyshortcuts="Escape" aria-label="Menu: your crew, your cargo and more">
-                Menu {!touch && <kbd>Esc</kbd>}
+                Menu {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
               </button>
             )}
             <button type="button" className="shire-chip citadel-emote-chip" onPointerDown={emoteDown} onPointerUp={emoteUp} onClick={(e) => e.detail === 0 && pickEmote(sim.current.wheel.choose(sim.current.wheel.last))} aria-haspopup="menu" aria-expanded={wheel.open} title={touch ? 'Tap to emote again; hold for the wheel' : 'Tap B to emote again; hold it for the wheel'}>
-              Emote {!touch && <kbd>B</kbd>}
+              Emote {!touch && <kbd className="hud-cap shire-key">B</kbd>}
             </button>
             {/* the view (V): it says the one it's in, and a press goes to the other */}
             <button type="button" className="shire-chip" onClick={turnView} aria-pressed={first} aria-keyshortcuts="V" aria-label={`View: ${VIEW_WORDS[first ? 'first' : 'third']}`}>
-              {VIEW_WORDS[first ? 'first' : 'third']} {!touch && <kbd>V</kbd>}
+              {VIEW_WORDS[first ? 'first' : 'third']} {!touch && <kbd className="hud-cap shire-key">V</kbd>}
             </button>
             <OtherRicks trav={trav} />
             {herding && (
@@ -1307,7 +1307,7 @@ function World({ arrival, prog, done, complete, worked, gl, setGl, onLeave, leav
             const a = wheelAngle(i);
             return (
               <button key={id} type="button" role="menuitem" className="citadel-wheel-slice" data-hover={wheel.hover === id || undefined} style={{ transform: `translate(calc(${Math.round(Math.sin(a) * WHEEL_R)}px - 50%), calc(${Math.round(-Math.cos(a) * WHEEL_R)}px - 50%))` }} onPointerUp={(e) => e.stopPropagation()} onClick={() => pickEmote(sim.current.wheel.choose(id))}>
-                {EMOTE_NAMES[id]} {!touch && <kbd>{i + 1}</kbd>}
+                {EMOTE_NAMES[id]} {!touch && <kbd className="hud-cap shire-key">{i + 1}</kbd>}
               </button>
             );
           })}
@@ -1318,7 +1318,7 @@ function World({ arrival, prog, done, complete, worked, gl, setGl, onLeave, leav
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
         </div>
       )}
@@ -1349,7 +1349,7 @@ function World({ arrival, prog, done, complete, worked, gl, setGl, onLeave, leav
               Drop
             </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={leaveRoom}>
-              Back to the concourse {!touch && <kbd>Esc</kbd>}
+              Back to the concourse {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
             </button>
           </div>
         </div>
@@ -1365,10 +1365,10 @@ function World({ arrival, prog, done, complete, worked, gl, setGl, onLeave, leav
           </p>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-primary btn-sm citadel-again" onClick={lineAgain}>
-              {!touch && <kbd className="key-first">E</kbd>} Work another shift
+              {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} Work another shift
             </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={leaveRoom}>
-              Back to the concourse {!touch && <kbd>Esc</kbd>}
+              Back to the concourse {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
             </button>
           </div>
         </div>

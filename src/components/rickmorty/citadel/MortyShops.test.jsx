@@ -14,7 +14,7 @@ describe('Mortytown’s two doors, drawn', () => {
     expect(h).toContain(`Crates left <b>${RESTOCK.crates}</b>`);
     for (const g of GOODS) expect(h).toContain(g.name);
     expect(h.match(/citadel-shelf/g)).toHaveLength(GOODS.length);
-    expect(h).toContain('<kbd>1</kbd>');
+    expect(h).toContain('<kbd class="hud-cap shire-key">1</kbd>');
     expect(h).toContain('Back to the street');
   });
 
@@ -30,8 +30,8 @@ describe('Mortytown’s two doors, drawn', () => {
   });
 
   it('shows no keys on a touch screen, and nothing for a room it doesn’t know', () => {
-    expect(html('mart', true)).not.toContain('<kbd>');
-    expect(html('club', true)).not.toContain('<kbd>');
+    expect(html('mart', true)).not.toContain('<kbd');
+    expect(html('club', true)).not.toContain('<kbd');
     expect(html('council')).toBe('');
   });
 });

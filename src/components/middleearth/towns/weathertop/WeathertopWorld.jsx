@@ -1079,11 +1079,11 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
             <TownMenu chapter="weathertop" />
             <canvas ref={map} className="shire-map" width="150" height="150" aria-hidden="true" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             <Travellers trav={trav} />
             <button type="button" className="shire-chip shire-ring-btn" data-on={hud.wearing || undefined} onClick={() => putRing(!sim.current.wearing)}>
-              {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd>R</kbd>}
+              {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd className="hud-cap shire-key">R</kbd>}
             </button>
             {hud.wearing && (
               <div className="shire-meter" role="meter" data-g="eye" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1}>
@@ -1114,7 +1114,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
         </div>
       )}
@@ -1168,7 +1168,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
           {hud.plant && (
             <div className="shire-panel-row">
               <button type="button" className="btn btn-primary btn-sm" onClick={doPick}>
-                {!touch && <kbd className="key-first">E</kbd>} Pick it
+                {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} Pick it
               </button>
             </div>
           )}
@@ -1284,14 +1284,14 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
             <div className="town-choices">
               {READINGS.map((r, i) => (
                 <button key={r.text} type="button" className="btn btn-ghost btn-sm town-choice" disabled={hud.mark.state === 'done'} onClick={() => doRead(i)}>
-                  {!touch && <kbd>{i + 1}</kbd>} {r.text}
+                  {!touch && <kbd className="hud-cap shire-key">{i + 1}</kbd>} {r.text}
                 </button>
               ))}
             </div>
           )}
           <div className="shire-panel-row">
             <button type="button" className="btn btn-ghost btn-sm" onClick={leaveMark}>
-              Leave it {!touch && <kbd>Esc</kbd>}
+              Leave it {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
             </button>
           </div>
         </div>
