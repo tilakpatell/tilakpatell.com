@@ -43,3 +43,41 @@ The frame, `main` then the branch, the median of sixty frames, each run twice on
 So no draw call and no triangle is added; the cost is in the ground’s pixels: the scan’s nine reads a projection (three of the noise that turns each cell, six of the pair). Software GL makes a texture read far dearer against the rest of a frame than a graphics chip does, so the 2.4 to 2.5 times on the closest view is an upper bound of a kind, not a forecast. High and Ultra are as they were (the same maps, the same range): not shot again.
 
 Not measured: any real chip. Owed: Low and Mid on an integrated chip and a tablet, walking, with `scripts/perf-probe.mjs`.
+
+## Astra’s erosion field in the flight’s ground (2026-12-14)
+
+`claude/flight-ground-erosion`. Each pair is one frame of one flight: above with the field held at nought, below as the branch draws it (`--without asErode.w`; the ship sinks a little between the two, so the lower frame sits a few pixels lower). The planet’s spot `@day`, 1280 × 720.
+
+```sh
+OUT=lab/ground LABEL=erosion QUALITY=high FREEZE=1765700000000 node scripts/flight-ground-shots.mjs e:1,0:0:4@day --views high,mid,low --without asErode.w
+```
+
+Taedixa (`e:1,0:0:4`, a rock world with no air), High, from 600 m: smooth dunes, then spurs and furrows across the middle distance.
+
+![Taedixa from 600 m on High: without the field, with it](erosion-600m-high.jpg)
+
+The same from 3,500 m, where the field is the land’s grain to the far edge:
+
+![Taedixa from 3,500 m on High: without, with](erosion-3500m-high.jpg)
+
+And from 70 m, where it has gone from under the ship (it comes in from 220 to 870 m, as in Astra) and shows on the far slopes only:
+
+![Taedixa from 70 m on High: without, with](erosion-70m-high.jpg)
+
+Selimo (`e:1,0:0:1`, a forest world, in rain), High, from 600 m:
+
+![Selimo from 600 m on High: without, with](erosion-600m-high-selimo.jpg)
+
+The frame, the branch as it draws (the field on), software GL:
+
+| view | draw calls | triangles | textures |
+| --- | --- | --- | --- |
+| Taedixa, High, 3,500 m | 54 | 1,661,738 | 37 |
+| Taedixa, High, 600 m | 76 | 1,839,436 | 37 |
+| Taedixa, High, 70 m | 88 | 1,950,958 | 37 |
+
+The field is a term in the ground’s own shader: it adds no draw call and no triangle (the two halves of a pair are the same draws), and one texture, which is the orbit view’s where that has already brought it in. The ground’s program reads 10 samplers (`gl.getProgramParameter`, the page’s own program) of the 16 WebGL2 guarantees. The field’s live values on Taedixa: radius 17,596 m, 1.432 tiles a radius (12,288 m a tile), 287 m.
+
+Tried first and dropped: the tile laid as the orbit view lays it (13.9 tiles a radius on Taedixa: a 1.26 km tile, 3.3 m of relief). From 600 and 3,500 m it was a streaky texture; [the decision](../../decisions/2026-12-14-the-grounds-erosion-keeps-astras-metres.md).
+
+Not measured: a frame’s time with and without the field (the two halves of a pair are one flight, a few seconds apart, in software GL), and any real chip. The field costs four reads a plane it reads, on one to three planes, in every ground pixel past 220 m.
