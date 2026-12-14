@@ -28,7 +28,8 @@
 //     (`sun`, the way to the sun as [x, y, z], or null: each leaf is asked with its own shade
 //     baked, ./horizon.js, from the tier it starts at, kept when the tier is lowered)
 //     heightUnder(x, z) → metres | NaN, depthUnder(x, z) → the finest leaf's depth | −1,
-//     topUnder(x, z, pad) → metres | NaN (the ground and every piece of clutter over it: the chase camera's floor),
+//     topUnder(x, z, pad, y) → metres | NaN (the ground and the top of every piece of clutter whose solid
+//     holds the point: the chase camera's floor),
 //     origin(at), setTier(tier), stats() →
 //     { leaves, flying, pending, clutter, failed, holes, under, stale (shown leaves whose
 //     clutter is older than the kit's last model) }, dispose() }
@@ -40,7 +41,7 @@
 //   wholeAnswer(answer, n) → whether a worker's answer can become a mesh
 //   sink: { add(leaf, answer) → mesh, show(mesh, on), remove(mesh),
 //     clutterAdd(rows, leaf) → slots, clutterFree(slots), moveTo(at), clutterEpoch?() → a count,
-//     extentOf?(kind) → { r, h } as drawn, a row's scale 1 | null }
+//     extentOf?(kind) → { r, h, b?, core? } as drawn, a row's scale 1 | null }
 
 import { MAX_DEPTH, keyOf, leafOf, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree.js';
 import { createLeafStream } from '../../../lib/land/flight/stream.js';
@@ -280,12 +281,16 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
       return NaN;
     },
 
-    // what a camera at (x, z) must keep over: the finest leaf shown there and
-    // the top of every piece of its clutter (and its eight neighbours') whose
-    // footprint, `pad` metres wider, covers the point, a rock as a tower: the
-    // sink's `extentOf(kind)` as drawn ({ r, h }, a row's scale 1), a city's
-    // towers as SOLID. NaN where nothing is shown
-    topUnder(x, z, pad = 0) {
+    // what a camera at (x, y, z) must keep over: the finest leaf shown there
+    // and the top of every piece of its clutter (and its eight neighbours')
+    // whose solid, `pad` metres wider all round, holds the point: the sink's
+    // `extentOf(kind)` as drawn, a row's scale 1 ({ r, h }, a rock, solid from
+    // its foot; a tree's { r, h, b, core, cone? }, solid within `core` of its
+    // middle from its foot and within `r` from `b` up, so a camera under its
+    // crown is under nothing, a `cone`'s top falling to nothing at `r`), a
+    // city's towers as SOLID. `y` left out: every top whose
+    // footprint covers (x, z). NaN where nothing is shown
+    topUnder(x, z, pad = 0, y = Infinity) {
       const extentOf = (kind) => SOLID_AT[kind] ?? sink.extentOf?.(kind) ?? null;
       for (let d = MAX_DEPTH; d >= 0; d--) {
         const s = sizeAt(d);
@@ -304,7 +309,14 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
               const sc = rows[r + 4];
               const reach = e.r * sc + pad;
               const ox = x - rows[r], oz = z - rows[r + 2];
-              if (ox * ox + oz * oz < reach * reach) h = Math.max(h, rows[r + 1] + e.h * sc);
+              const d2 = ox * ox + oz * oz;
+              if (d2 >= reach * reach) continue;
+              const core = e.core != null ? e.core * sc + pad : 0;
+              const inCore = d2 < core * core;
+              const foot = e.b && !inCore ? rows[r + 1] + e.b * sc - pad : -Infinity;
+              // (a cone's top falls to nothing at its rim, the pad out from it)
+              const fall = e.cone && !inCore ? Math.min(1, Math.max(0, (Math.sqrt(d2) - pad) / (e.r * sc))) : 0;
+              if (y >= foot) h = Math.max(h, rows[r + 1] + e.h * sc * (1 - fall));
             }
           }
         return h;

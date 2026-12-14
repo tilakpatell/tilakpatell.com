@@ -287,6 +287,48 @@ describe('the ground on the page', () => {
     // (nowhere shown: none)
     expect(core.topUnder(90000, 0)).toBeNaN();
   });
+
+  it('puts a camera under a tree’s crown under nothing, and one in its crown or its trunk over its top', async () => {
+    const pine = CLUTTER_KINDS.indexOf('trunk');
+    const workers = fakeWorkers({
+      answer: (m) => {
+        const a = answerFor(m);
+        if (m.leaf.d === MAX_DEPTH && m.leaf.ix === 0 && m.leaf.iz === 0) a.clutter = new Float32Array([128, 11, 128, 0, 1, pine]);
+        return a;
+      },
+    });
+    // (40 m tall, its crown 6 m round from 28 m up, its trunk 1 m round)
+    const sink = { ...fakeSink(), extentOf: (kind) => (kind === pine ? { r: 6, h: 40, b: 28, core: 1 } : null) };
+    const core = createGroundCore({ workers, sink, spec, tier: 'ultra' });
+    await settle(core, workers, { x: 10, z: 10 });
+    const ground = core.topUnder(133, 128, 0, 11 + 5);
+    expect(ground).toBeLessThan(11 + 28);
+    expect(core.topUnder(133, 128, 0, 11 + 30)).toBe(11 + 40);
+    expect(core.topUnder(128.5, 128, 0, 11 + 5)).toBe(11 + 40);
+    // (the pad reaches down from the crown's foot too)
+    expect(core.topUnder(133, 128, 2, 11 + 27)).toBe(11 + 40);
+    // (no height asked: every top whose footprint covers the point)
+    expect(core.topUnder(133, 128)).toBe(11 + 40);
+  });
+
+  it('falls a cone of a pine’s top to nothing at its rim', async () => {
+    const pine = CLUTTER_KINDS.indexOf('trunk');
+    const workers = fakeWorkers({
+      answer: (m) => {
+        const a = answerFor(m);
+        if (m.leaf.d === MAX_DEPTH && m.leaf.ix === 0 && m.leaf.iz === 0) a.clutter = new Float32Array([128, 11, 128, 0, 2, pine]);
+        return a;
+      },
+    });
+    // (a pine 20 m round and 40 m tall at scale 2, its crown to the ground)
+    const sink = { ...fakeSink(), extentOf: (kind) => (kind === pine ? { r: 10, h: 20, b: 0, core: 1, cone: true } : null) };
+    const core = createGroundCore({ workers, sink, spec, tier: 'ultra' });
+    await settle(core, workers, { x: 10, z: 10 });
+    expect(core.topUnder(128, 128, 0, 0)).toBe(11 + 40);
+    expect(core.topUnder(138, 128, 0, 0)).toBeCloseTo(11 + 20, 5);
+    // (the pad holds the rim's height out past it)
+    expect(core.topUnder(138, 128, 2, 0)).toBeCloseTo(11 + 24, 5);
+  });
 });
 
 describe('the ground’s own shade', () => {

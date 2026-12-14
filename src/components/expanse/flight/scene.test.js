@@ -95,6 +95,49 @@ describe('the flight’s camera', () => {
     view.dispose();
   });
 
+  it('comes in no nearer than the hull it wears reaches, and turns to the ship as it does', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    // (a ship 24 m long: 12 m from its place to its tail)
+    const big = new THREE.Mesh(new THREE.BoxGeometry(10, 4, 24));
+    view.wear(big);
+    view.place(ship, at, 0);
+    const s = view.ship.position.clone();
+    const ahead = new THREE.Vector3();
+    view.camera.getWorldDirection(ahead);
+    const off = (v) => ahead.angleTo(v.clone().sub(view.camera.position).normalize());
+    const freeAngle = off(s);
+    // (a rock over the boom right the way along it, 330 m tall)
+    view.setFloor((x, z, y) => (y > 330 ? NaN : 330));
+    for (let i = 0; i < 20; i++) view.place(ship, at, 1 / 30);
+    expect(view.camera.position.distanceTo(s)).toBeGreaterThanOrEqual(12 + 1 - 1e-6);
+    view.camera.getWorldDirection(ahead);
+    expect(off(s)).toBeLessThan(freeAngle);
+    view.dispose();
+  });
+
+  it('stays under a tree’s crown where the ship rests under it, not lifted over the tree', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.place(ship, at, 0);
+    const free = view.camera.position.clone();
+    // (a crown from 330 m to 345 m over everything round the ship: a point inside it is under its top)
+    view.setFloor((x, z, y) => (y >= 330 ? 345 : 280));
+    for (let i = 0; i < 5; i++) view.place(ship, at, 1 / 30);
+    expect(view.camera.position.distanceTo(free)).toBeLessThan(0.5);
+    view.dispose();
+  });
+
+  it('keeps the boom out where the ship rests inside a tree: no line from it is clear', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.place(ship, at, 0);
+    const free = view.camera.position.clone();
+    const s = view.ship.position.clone();
+    // (a tree 4 m round round the ship, 320 m tall; nothing anywhere else)
+    view.setFloor((x, z) => (Math.hypot(x - s.x, z - s.z) < 4 ? 320 : 280));
+    view.place(ship, at, 1 / 30);
+    expect(view.camera.position.distanceTo(free)).toBeLessThan(0.5);
+    view.dispose();
+  });
+
   it('takes a view’s own lens when it brings one, and gives the chase’s back with the chase', () => {
     const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
     view.place(ship, at, 0);

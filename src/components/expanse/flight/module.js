@@ -245,9 +245,9 @@ export default {
     };
     // the chase camera kept over the ground drawn and the rocks and trees on it, never inside one
     // (CAM_PAD wider than each, for the lens's own reach); where nothing is drawn, the field's ground
-    view.setFloor((x, z) => {
+    view.setFloor((x, z, y, pad = CAM_PAD) => {
       const at = rt.origin?.at ?? [0, 0, 0];
-      const top = ground.topUnder(x + at[0], z + at[2], CAM_PAD);
+      const top = ground.topUnder(x + at[0], z + at[2], pad, y + at[1]);
       return (Number.isFinite(top) ? top : groundAt(x + at[0], z + at[2])) - at[1];
     });
 
