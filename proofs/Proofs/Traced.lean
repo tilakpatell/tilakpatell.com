@@ -27,6 +27,14 @@ The reflection. A world's share `c` (`0 ≤ c ≤ 1`) of the lobe is laid over w
 * `mix_zero`, `mix_one`: none of the lobe on the world is the probe's, all of it the world's.
 
 The lobe's half-angle `ℓ + k · r²` (`lobeOf`): `lobe_mono`, the rougher the face, the wider.
+
+How many worlds a point is traced against (`castersFor`): the level's count less the pace's
+steps shed,
+held between one and the most the shader has, `C ≥ 1`, `max 1 (min C (n − s))`:
+
+* `count_pos`: never none, whatever the level, the touch or the pace;
+* `count_le`: never more than the shader holds;
+* `count_anti`: a step more of the pace never traces more.
 -/
 
 namespace Traced
@@ -106,6 +114,18 @@ theorem lobe_mono {l k r₁ r₂ : ℝ} (hk : 0 ≤ k) (h0 : 0 ≤ r₁) (h : r�
   unfold lobe
   have : r₁ ^ 2 ≤ r₂ ^ 2 := by nlinarith
   nlinarith
+
+/-- The worlds traced against: the level's `n` less the `s` steps shed, between one and `C`. -/
+def count (C n s : ℤ) : ℤ := max 1 (min C (n - s))
+
+theorem count_pos (C n s : ℤ) : 1 ≤ count C n s := le_max_left _ _
+
+theorem count_le {C n s : ℤ} (hC : 1 ≤ C) : count C n s ≤ C :=
+  max_le hC (min_le_left _ _)
+
+theorem count_anti {C n s₁ s₂ : ℤ} (h : s₁ ≤ s₂) : count C n s₂ ≤ count C n s₁ := by
+  unfold count
+  exact max_le_max le_rfl (min_le_min le_rfl (by omega))
 
 end
 

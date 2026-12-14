@@ -57,8 +57,8 @@
 //
 // `steady` (true, or a function asked each time) never softens: a device that keeps its sharpness under load
 // (lib/device's holdsSharp, High and Ultra) is drawn at its sharpest step
-// whatever the frames do, is never told it reached the floor, and takes no
-// calibrated step (`set`).
+// whatever the frames do: its level still walks the steps, so a scene sheds
+// its effects by it (lib/shed's order), but its scale is 1 at every one.
 //
 // createPace({ steady, steps, window, missed, settle, wait, longest, floorRuns, onFloor, climb, target, trim, strikes, over, room }) →
 //   { frame(now) → the new scale when it changes, else null, scale, level, steps, stuck, reset(), set(level), tune(opts) }
@@ -134,7 +134,7 @@ export function createPace({ steady = false, steps = STEPS, window = 20, missed 
 
   return {
     get scale() {
-      return steps[level];
+      return held() ? 1 : steps[level];
     },
     get level() {
       return level;
@@ -154,9 +154,6 @@ export function createPace({ steady = false, steps = STEPS, window = 20, missed 
       strike = 0;
     },
     set(l) {
-      // (a calibrated step is a softer picture all the same: not on a device
-      // that keeps its sharpness)
-      if (held()) return;
       level = Math.max(0, Math.min(steps.length - 1, l | 0));
       // (a pace that climbs to a target finds its own ceiling, a run with room at
       // a time: the calibrated step is where it starts, not a lid on it; one
@@ -212,7 +209,6 @@ export function createPace({ steady = false, steps = STEPS, window = 20, missed 
       runStart = now;
       if (share >= tooMany || slowMean) {
         clean = 0;
-        if (held()) return null;
         if (level >= steps.length - 1) {
           // as soft as it goes and still late: say so, once (lib/detail
           // holds a strong graphics card back at high next time)
@@ -235,7 +231,7 @@ export function createPace({ steady = false, steps = STEPS, window = 20, missed 
         if (now - upAt < 5000) hold = nextHold(hold, longest);
         level = softer(level, steps.length - 1);
         changedAt = now;
-        return steps[level];
+        return held() ? 1 : steps[level];
       }
       stuck = 0;
       strike = 0;
@@ -251,7 +247,7 @@ export function createPace({ steady = false, steps = STEPS, window = 20, missed 
       level = sharper(level, ceiling);
       clean = 0;
       changedAt = upAt = now;
-      return steps[level];
+      return held() ? 1 : steps[level];
     },
   };
 }
