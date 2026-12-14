@@ -321,6 +321,7 @@ import { flownInto, wayIn, worldName } from './landings/wayin';
 import { figureVoice } from './landings/voicelines';
 import { reserveLights } from './landings/lamps';
 import { daylit } from './landings/daylight';
+import { createSkyLight } from './landings/skyEnv';
 import { sayVoiced, stopVoiced } from '../../lib/voiced';
 import { ENTRY, LANDABLE, airTop, entryGuess } from './entry';
 import { createNearMaps } from './nearMaps';
@@ -6281,6 +6282,9 @@ export async function create(canvas, ctx) {
   // (what lit the last frame: the flares are drawn for its key and fill)
   let litBy = { key: null, fill: null };
   let envStar = null; // (the star the reflections' glow was made for)
+  // on foot by day, what everything reflects and is lit by is the sky it stands under,
+  // not space's star field (landings/skyEnv.js; space's back as the day goes or you leave)
+  const skyLight = createSkyLight({ renderer, scene, space: () => env.texture });
   // a world between the ship and the star that lights it: its shadow on the ship (keyShade.js)
   const keyShade = createKeyShade({ solids: SOLIDS, lights: LIGHTS.map((o) => o.id), airOf: (id) => (byId(id)?.airless ? null : (byId(id)?.air ?? null)), generated: () => expanse.bodies() });
   const shadeEye = [0, 0, 0];
@@ -6355,7 +6359,9 @@ export async function create(canvas, ctx) {
     // (dimmed by a moon across it: the eclipse)
     const covered = play.eclipse && l.key.id === play.eclipse.star.id ? 1 - ECLIPSE.dim * play.eclipseK : 1;
     keyFull.intensity += Math.max(-k, Math.min(k, l.key.strength * covered - keyFull.intensity));
-    fill.intensity += Math.max(-k, Math.min(k, l.fill.strength - fill.intensity));
+    // (under a day sky the fill, a star's from below and behind, gives way to the sky's own light)
+    const skyOn = skyLight.step(footOn() ? foot.sky : null, { key: keyFull.intensity, ground: foot.sky?.ground, dt });
+    fill.intensity += Math.max(-k, Math.min(k, l.fill.strength * (skyOn ? 1 - foot.sky.day : 1) - fill.intensity));
     // and a world between the ship and its star: its shadow, the key dimmed and
     // tinted at the ship (never quite nothing: bodyLight.js's fix divides by it),
     // not on foot, where the key is the ground's day
@@ -7557,7 +7563,8 @@ export async function create(canvas, ctx) {
       return b.key;
     } };
     window.__universeDebug.cast = { ledger: castLedger, space: spaceCast, flush: castFlush }; // (the living cast: lane C)
-    window.__universeDebug.planets = planetPlay.debug; // (the planet powers: cataclysm/play.js)
+    window.__universeDebug.skyLight = () => skyLight.state(); // (the sky as the light on foot: landings/skyEnv.js)
+    window.__universeDebug.planets = Object.assign([...planets], planetPlay.debug); // (the planets, as the landings' checks find one, and the planet powers: cataclysm/play.js)
     window.__universeDebug.gunner = (kind, aim = null, opts = null) => (kind !== undefined && ride.preview(kind, aim, opts), ctx.invalidate(), ride.debug()); // (a gun station from your own ship, ride/ride.js; null leaves it, { tail: true } a foe closing from behind; nothing reads it)
     window.__universe = () => ({
       diving: landing.diving(), t: state.spaceT, place: places.here()?.id ?? null, docked: places.docked(),
@@ -8255,6 +8262,7 @@ export async function create(canvas, ctx) {
       spaceLit.dispose();
       disposeTree(scene);
       post.dispose();
+      skyLight.dispose();
       env.dispose();
       envMaker.dispose();
       skyReflect?.dispose();
