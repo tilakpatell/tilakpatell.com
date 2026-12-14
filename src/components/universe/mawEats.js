@@ -19,16 +19,19 @@
 //   eaten([x, y, z]) → whether a body there is torn up now
 //   wrap(disturb) → a `disturb` for the expanse: `disturb`'s answer, and GONE (2) besides for a world
 //     the Maw has torn up, or whose star it has; star(system) `{ heat: 0, gone: true }` for a star it has;
-//     eaten(at) for a thing, a rogue, a wonder or a gargantuan there (expanse.js's and discs.js's).
+//     eaten(at, row) for a thing, a rogue, a wonder or a gargantuan there (expanse.js's and discs.js's;
+//     with its row, expanse.js's near things', its tearing is watched as a world's is).
 //     Every other member of `disturb` is passed through (null: the Maw alone)
 //   path() → [[x, y, z], …]: where it has been in the last EAT.wake, a sample every EAT.step, oldest
 //     first, ending where it is now (a copy: the nav map draws its wake by it, chart/wake.js)
 //   until([x, y, z]) → seconds on the worlds' clock till a body there is out of its wake and re-formed,
 //     by the newest stretch of the path within EAT.tear of it; 0 for one it hasn't torn up
-//   tears() → [{ id, at, r, torn }]: the built worlds its tear has reached (torn) or its wake has left
-//     (not) since last asked, as `wrap`'s place saw them: one array, emptied by the next call. A world's
-//     first sight says nothing (one built already torn up was torn before you came); one not seen for
-//     a minute is forgotten (universe/cataclysm/play.js's tear plays it)
+//   tears() → [{ id, at, r, torn, kind }]: the built worlds, the near stars and the near things its tear
+//     has reached (torn) or its wake has left (not) since last asked, as `wrap`'s place, star and eaten
+//     saw them (kind 'world', 'star' or 'thing'; r a world's radius, a star's size, a thing's reach; a
+//     star's `name` too, its system's, when it has one): one
+//     array, emptied by the next call. A first sight says nothing (one built already torn up was torn
+//     before you came); one not seen for a minute is forgotten (universe/cataclysm/play.js's tear plays it)
 // }
 
 import { mawAt as roamAt } from './deep';
@@ -147,14 +150,14 @@ export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
   const changed = [];
   const out2 = [];
   let forgetAt = -Infinity;
-  const note = (row, pos, torn) => {
+  const note = (row, pos, torn, r = row?.radius ?? 1, kind = 'world', name = null) => {
     const id = row?.id;
-    if (id == null) return;
+    if (id == null || !pos) return;
     const t = now();
     const was = seenTorn.get(id);
     if (!was) seenTorn.set(id, { torn, seen: t });
     else {
-      if (was.torn !== torn) changed.push({ id, at: [pos[0], pos[1], pos[2]], r: row.radius ?? 1, torn });
+      if (was.torn !== torn) changed.push(name ? { id, at: [pos[0], pos[1], pos[2]], r, torn, kind, name } : { id, at: [pos[0], pos[1], pos[2]], r, torn, kind });
       was.torn = torn;
       was.seen = t;
     }
@@ -182,9 +185,16 @@ export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
     out.star = (system) => {
       const was = disturb?.star ? disturb.star(system) : null;
       if (was?.gone) return was;
-      return eaten(starOf(system)) ? { heat: 0, gone: true } : was;
+      const torn = eaten(starOf(system));
+      note(system, starOf(system), torn, system?.star?.size ?? 1, 'star', system?.name ?? null);
+      return torn ? { heat: 0, gone: true } : was;
     };
-    out.eaten = (at) => Boolean(disturb?.eaten?.(at)) || eaten(at);
+    out.eaten = (at, row = null) => {
+      if (disturb?.eaten?.(at)) return true;
+      const torn = eaten(at);
+      if (row) note(row, at, torn, row.reach ?? row.size ?? 1, 'thing');
+      return torn;
+    };
     return out;
   };
   return { eaten, wrap, tears, path, until };
