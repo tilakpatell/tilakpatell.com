@@ -36,7 +36,8 @@ public section
 /-- `keyFix`: what undoes the shadow `g` at the ship, at most `M`. -/
 noncomputable def fix (g M : ℝ) : ℝ := 1 / max g (1 / M)
 
-/-- What a point gets of the key's whole light: the key as dimmed at the ship, fixed, its own shadow on. -/
+/-- What a point gets of the key's whole light: the key as dimmed at the ship, fixed,
+its own shadow on. -/
 noncomputable def lit (g M p : ℝ) : ℝ := g * fix g M * p
 
 theorem lit_eq {g M p : ℝ} (hM : 0 < M) (hg : 1 / M ≤ g) : lit g M p = p := by
@@ -87,9 +88,11 @@ theorem mix_between {e t c : ℝ} (c0 : 0 ≤ c) (c1 : c ≤ 1) :
   unfold mix
   rcases le_total e t with h | h
   · rw [min_eq_left h, max_eq_right h]
-    constructor <;> nlinarith [mul_nonneg (sub_nonneg.2 h) c0, mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 c1)]
+    constructor <;>
+      nlinarith [mul_nonneg (sub_nonneg.2 h) c0, mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 c1)]
   · rw [min_eq_right h, max_eq_left h]
-    constructor <;> nlinarith [mul_nonneg (sub_nonneg.2 h) c0, mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 c1)]
+    constructor <;>
+      nlinarith [mul_nonneg (sub_nonneg.2 h) c0, mul_nonneg (sub_nonneg.2 h) (sub_nonneg.2 c1)]
 
 theorem mix_zero (e t : ℝ) : mix e t 0 = e := by unfold mix; ring
 
