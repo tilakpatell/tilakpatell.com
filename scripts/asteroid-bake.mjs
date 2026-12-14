@@ -41,6 +41,159 @@ export const OUT = 'public/models/universe/rocks';
 export const REQUIREMENTS = ['spiceypy==8.4.0', 'numpy==2.5.5', 'scipy==1.18.1', 'fast-simplification==0.2.0', 'xatlas==0.0.11', 'embreex==4.4.0.post1', 'pillow==13.0.0'];
 const MODULES = 'spiceypy, numpy, scipy, fast_simplification, xatlas, embreex, PIL';
 
+// --- a generated rock: every seeded choice, drawn here ----------------------------
+
+// bake.py's generator changes shape: a new number here, and every generated
+// rock is a new rock
+export const GENERATOR_VERSION = 1;
+
+// What a generated rock is made with. Sizes are in mean radii. Where a
+// number is measured, the README says by whom.
+export const GENERATED = {
+  // 20 f^2 triangles: 2,048,000
+  frequency: 320,
+  // a fragment's proportions, a : b : c near 2 : 1.4 : 1
+  middleToLong: [0.6, 0.85],
+  shortToMiddle: [0.6, 0.9],
+  // the planes where pieces broke off: how many, how deep each cuts (the
+  // plane's distance from the centre, of the ball's radius), how worn the
+  // edge between two is (higher is sharper)
+  facets: [3, 6],
+  facetDistance: [0.5, 0.8],
+  facetSharpness: 14,
+  hollows: [1, 2],
+  hollowRadius: [0.5, 0.8],
+  hollowDepth: [0.08, 0.16],
+  // ridged noise on the body: its first frequency (cycles a mean radius), its
+  // first swing either side (so 8 % of the radius crest to hollow), each
+  // octave half the last
+  noise: { frequency: 1.3, amplitude: 0.07, octaves: 4 },
+  craters: 220,
+  craterIndex: 2.5,
+  craterDiameter: [0.02, 0.45],
+  craterDepth: [0.12, 0.15],
+  craterRim: 0.04,
+  boulders: 12000,
+  boulderIndex: 2.7,
+  boulderDiameter: [0.006, 0.07],
+  // one block a tenth of the body across, as Itokawa and Bennu each have
+  largestBoulder: 0.2,
+  boulderAspect: [0.55, 0.85],
+  boulderHeight: [0.5, 0.95],
+  boulderPatches: [3, 5],
+  // the grain, down to the mesh's own triangles
+  fine: { frequency: 20, amplitude: 0.003, octaves: 3 },
+};
+
+/** A seeded stream of numbers from 0 to 1 (mulberry32). `label` gives each
+ * part of a plan its own stream, so one more crater does not move a boulder. */
+export function stream(seed, label = '') {
+  let state = seed >>> 0;
+  for (const letter of label) state = Math.imul(state ^ letter.charCodeAt(0), 0x9e3779b1) >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** `count` sizes from the cumulative law N(>D) ∝ D^-index between `low` and
+ * `high`, largest first. One size is drawn from each equal share of the law
+ * rather than all from the whole of it, so a rock always has its few large
+ * craters and never, by a bad draw, none. */
+export function powerLawSizes(count, low, high, index, random) {
+  const floor = (low / high) ** index;
+  const sizes = Array.from({ length: count }, (_, i) => low * (1 - ((i + random()) / count) * (1 - floor)) ** (-1 / index));
+  return sizes.sort((a, b) => b - a);
+}
+
+const between = ([low, high], random) => low + (high - low) * random();
+const whole = ([low, high], random) => low + Math.floor(random() * (high - low + 1));
+// a ratio near the middle of its range more often than at an end (two draws, averaged)
+const typical = ([low, high], random) => low + (high - low) * (random() + random()) / 2;
+const direction = (random) => {
+  const z = 2 * random() - 1;
+  const around = 2 * Math.PI * random();
+  const flat = Math.sqrt(1 - z * z);
+  return [flat * Math.cos(around), flat * Math.sin(around), z];
+};
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const tidy = (value) => (Array.isArray(value) ? value.map(tidy) : Number(value.toFixed(6)));
+
+/** The plan of a generated rock: every choice the seed makes, as plain
+ * numbers for `bake.py generate` to carry out. The same seed and parameters
+ * are the same plan. */
+export function rockPlan(seed, parameters = GENERATED, meanRadiusM = 1) {
+  const p = parameters;
+  let random = stream(seed, 'body');
+  const middle = typical(p.middleToLong, random);
+  const short = middle * typical(p.shortToMiddle, random);
+  // the facets face well apart, or two of them are one facet
+  const facets = [];
+  const wanted = whole(p.facets, random);
+  for (let tries = 0; facets.length < wanted && tries < 200; tries++) {
+    const normal = direction(random);
+    if (facets.every((facet) => dot(facet.normal, normal) < 0.4)) facets.push({ normal: tidy(normal), distance: tidy(between(p.facetDistance, random)) });
+  }
+  const hollows = Array.from({ length: whole(p.hollows, random) }, () => ({ centre: tidy(direction(random)), radius: tidy(between(p.hollowRadius, random)), depth: tidy(between(p.hollowDepth, random)) }));
+  const octaves = ({ frequency, amplitude, octaves: count }) => Array.from({ length: count }, (_, i) => [frequency * 2 ** i, tidy(amplitude / 2 ** i)]);
+
+  random = stream(seed, 'craters');
+  const craters = powerLawSizes(p.craters, p.craterDiameter[0], p.craterDiameter[1], p.craterIndex, random).map((diameter) => ({
+    centre: tidy(direction(random)),
+    diameter: tidy(diameter),
+    // depth and rim height, of the diameter
+    depth: tidy(between(p.craterDepth, random)),
+    rim: p.craterRim,
+    // 0 fresh, 1 worn almost away
+    age: tidy(random()),
+  }));
+
+  random = stream(seed, 'boulders');
+  const patches = Array.from({ length: whole(p.boulderPatches, random) }, () => ({ centre: direction(random), radius: between([0.35, 0.6], random) }));
+  const sizes = [p.largestBoulder, ...powerLawSizes(p.boulders, p.boulderDiameter[0], p.boulderDiameter[1], p.boulderIndex, random)];
+  const boulders = [];
+  for (const diameter of sizes) {
+    let centre;
+    for (let tries = 0; tries < 50; tries++) {
+      centre = direction(random);
+      // crowded in a few patches, thin between them, and nearly none on the
+      // floor of a crater young enough to have cleared it
+      const crowded = patches.some((patch) => Math.acos(Math.min(1, dot(patch.centre, centre))) < patch.radius);
+      const cleared = craters.some((crater) => crater.age < 0.35 && crater.diameter > 4 * diameter && Math.acos(Math.min(1, dot(crater.centre, centre))) < 0.3 * crater.diameter);
+      if (random() < (crowded ? 1 : 0.25) * (cleared ? 0.15 : 1)) break;
+    }
+    boulders.push({
+      centre: tidy(centre),
+      diameter: tidy(diameter),
+      aspect: tidy(between(p.boulderAspect, random)),
+      angle: tidy(Math.PI * random()),
+      // of half its diameter: a block sits part buried
+      height: tidy(between(p.boulderHeight, random)),
+      // the flat that cuts its dome: how high, and which way it leans
+      top: tidy(between([0.5, 0.85], random)),
+      tilt: tidy([between([-0.5, 0.5], random), between([-0.5, 0.5], random)]),
+    });
+  }
+
+  return {
+    version: GENERATOR_VERSION,
+    seed,
+    meanRadiusM,
+    frequency: p.frequency,
+    axes: tidy([1, middle, short]),
+    facets,
+    facetSharpness: p.facetSharpness,
+    hollows,
+    noise: { seed: Math.floor(stream(seed, 'noise')() * 2 ** 31), octaves: octaves(p.noise) },
+    craters,
+    boulders,
+    fine: { seed: Math.floor(stream(seed, 'fine')() * 2 ** 31), octaves: octaves(p.fine) },
+  };
+}
+
 const NAIF_OREX = 'https://naif.jpl.nasa.gov/pub/naif/pds/pds4/orex/orex_spice/spice_kernels/dsk/';
 
 // A rock's source: the kernel the site's rock is baked from, and a small one
@@ -54,6 +207,30 @@ export const ROCKS = {
     licence: 'CC0-1.0 (NASA science data)',
     licenceUrl: 'https://science.data.nasa.gov/about/license',
     credit: 'Shape model: NASA/Goddard/University of Arizona (OSIRIS-REx), via NAIF',
+    credits: {
+      source: 'https://naif.jpl.nasa.gov/pub/naif/pds/pds4/orex/orex_spice/spice_kernels/dsk/bennu_g_00880mm_alt_obj_0000n00000_v021a.bds',
+      name: '101955 Bennu, the OSIRIS-REx global shape model at 0.88 m (3,145,728 plates), cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      authors: ['NASA/Goddard/University of Arizona (OSIRIS-REx), via NAIF'],
+      license: 'CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)',
+    },
+  },
+  // A rock nobody measured: a collisional fragment, an S-type a few hundred
+  // metres across, made by `bake.py generate` from the plan rockPlan() draws
+  // from this seed. Its size is a name for it, not a measurement.
+  'frag-a': {
+    name: 'Fragment A',
+    kind: 'generated',
+    seed: 20261214,
+    parameters: GENERATED,
+    meanRadiusM: 180,
+    licence: 'made for this site',
+    credit: 'Made for tilakpatell.com by scripts/asteroid-bake.mjs',
+    credits: {
+      source: 'scripts/asteroid-bake/bake.py generate',
+      name: 'Fragment A, a generated collisional fragment (an S-type rock about 360 m across): a broken body with craters and boulders stamped at measured size laws, built at 2 million triangles, cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      authors: ['Made for tilakpatell.com by scripts/asteroid-bake.mjs'],
+      license: 'the site’s own',
+    },
   },
 };
 
@@ -338,21 +515,34 @@ export function manifest({ id, rock, source, levels }) {
   return {
     id,
     name: rock.name,
-    source: {
-      file: source.file,
-      url: `${rock.source.url}${source.file}`,
-      bytes: source.bytes,
-      sha256: source.sha256,
-      plates: source.plates,
-      vertices: source.vertices,
-      units: source.units,
-      licence: rock.licence,
-      licenceUrl: rock.licenceUrl,
-      credit: rock.credit,
-    },
+    source: rock.kind === 'generated'
+      ? {
+        kind: 'generated',
+        seed: rock.seed,
+        parameters: rock.parameters,
+        generator: source.generator,
+        // of the generated mesh, as the rest of the bake read it
+        sha256: source.sha256,
+        plates: source.plates,
+        vertices: source.vertices,
+        licence: rock.licence,
+      }
+      : {
+        file: source.file,
+        url: `${rock.source.url}${source.file}`,
+        bytes: source.bytes,
+        sha256: source.sha256,
+        plates: source.plates,
+        vertices: source.vertices,
+        units: source.units,
+        licence: rock.licence,
+        licenceUrl: rock.licenceUrl,
+        credit: rock.credit,
+      },
     // the mesh is centred on the centroid of its volume and scaled so the
     // sphere of equal volume has radius 1; a size in metres is this times
-    // meanRadiusM. The body's spin pole (its +z) is the GLB's +y.
+    // meanRadiusM (measured, or for a generated rock the size it is given).
+    // The body's spin pole (its +z, a fragment's short axis) is the GLB's +y.
     meanRadiusM: round(source.meanRadiusM),
     boundingRadius: round(source.boundingRadius),
     extent: round(source.extent),
@@ -389,7 +579,9 @@ function ready({ id, dir, setup, fetch, small }) {
   const rock = ROCKS[id];
   const venv = path.resolve(dir, 'venv');
   const python = path.join(venv, 'bin', 'python');
-  const source = small ? rock.small : rock.source;
+  // a generated rock has no kernel to find: the venv is all it needs
+  const generated = rock.kind === 'generated';
+  const source = generated ? { file: '', url: '' } : small ? rock.small : rock.source;
   // each rock's downloads in a folder of their own, with no code beside them
   const file = path.resolve(dir, 'src', id, source.file);
   const commands = {
@@ -402,7 +594,7 @@ function ready({ id, dir, setup, fetch, small }) {
     if (!fs.existsSync(python)) run('python3', ['-m', 'venv', venv]);
     run(path.join(venv, 'bin', 'pip'), ['install', '--quiet', ...REQUIREMENTS]);
   }
-  if (!fs.existsSync(file) && fetch) {
+  if (!generated && !fs.existsSync(file) && fetch) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     // curl, not fetch(): it reads the proxy and the CA bundle from the
     // environment, and a kernel is data to be written to disk, never run
@@ -411,9 +603,9 @@ function ready({ id, dir, setup, fetch, small }) {
   }
   const missing = [];
   if (!works()) missing.push(`the worker's venv is missing or incomplete. Run with --setup, or:\n  ${commands.setup.join('\n  ')}`);
-  if (!fs.existsSync(file)) missing.push(`the source kernel is not at ${file}. Run with --fetch, or:\n  ${commands.fetch.join('\n  ')}`);
+  if (!generated && !fs.existsSync(file)) missing.push(`the source kernel is not at ${file}. Run with --fetch, or:\n  ${commands.fetch.join('\n  ')}`);
   if (missing.length) throw new Error(missing.join('\n'));
-  if (source.sha256 && sha256(file) !== source.sha256) throw new Error(`${file} is not the kernel this rock was baked from (sha256 differs): delete it and --fetch again`);
+  if (!generated && source.sha256 && sha256(file) !== source.sha256) throw new Error(`${file} is not the kernel this rock was baked from (sha256 differs): delete it and --fetch again`);
   return { rock, python, file };
 }
 
@@ -430,7 +622,12 @@ async function main(argv) {
   fs.mkdirSync(out, { recursive: true });
 
   let started = Date.now();
-  if (!options.assembleOnly) worker('source', '--dsk', file, '--work', work);
+  if (!options.assembleOnly && rock.kind === 'generated') {
+    // a trial is the same plan on a mesh a twenty-fifth the size
+    const plan = rockPlan(rock.seed, small ? { ...rock.parameters, frequency: 64 } : rock.parameters, rock.meanRadiusM);
+    fs.writeFileSync(path.join(work, 'plan.json'), `${JSON.stringify(plan)}\n`);
+    worker('generate', '--plan', path.join(work, 'plan.json'), '--work', work);
+  } else if (!options.assembleOnly) worker('source', '--dsk', file, '--work', work);
   const source = JSON.parse(fs.readFileSync(path.join(work, 'source.json'), 'utf8'));
   clock(`source, ${source.plates} plates`, started);
 
@@ -492,6 +689,13 @@ async function main(argv) {
 
   const record = manifest({ id, rock, source, levels });
   fs.writeFileSync(path.join(out, `${id}.json`), `${JSON.stringify(record, null, 2)}\n`);
+  if (!small) {
+    // the folder's credits, one entry a rock, this rock's written anew
+    const file = path.join(out, 'credits.json');
+    const credits = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+    credits[id] = rock.credits;
+    fs.writeFileSync(file, `${JSON.stringify(credits, null, 2)}\n`);
+  }
 
   // something to look at without a renderer: the first owned layout below
   // the top, its normal map and its occlusion, at 512

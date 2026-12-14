@@ -5,8 +5,10 @@ It never draws and never calls a service. The driver runs it from a private
 venv, one step at a time:
 
   source   a SPICE DSK shape kernel -> one normalised triangle mesh
+  generate a rock made from a plan of seeded numbers -> the same
   unwrap   the source cut to N triangles (quadric error) and unwrapped (xatlas)
   bake     one level's normal, occlusion and height maps, by rays to the source
+  render   one baked level lit by one far light, as a PNG to judge it by
   check    one level's numbers (is it closed, how much volume it kept), by hand
 
 A level lives in its own folder as raw little-endian buffers (positions.f32,
@@ -103,20 +105,21 @@ def solid_properties(vertices, faces):
     return volume, centroid, covariance
 
 
-def cmd_source(args):
-    started = time.time()
-    vertices, faces, descriptor = read_dsk(args.dsk)
+def write_source(work, vertices, faces, record, metres_per_unit=None, mean_radius_m=None):
+    """The common end of every kind of source: centre the solid on the
+    centroid of its volume, make the sphere of equal volume the unit sphere,
+    turn the body's z (the spin pole, the short axis) into glTF's y, and
+    write source.npz and source.json. Its size is either what its units say
+    (`metres_per_unit`) or one given outright (`mean_radius_m`)."""
     volume, centroid, _ = solid_properties(vertices, faces)
     flipped = bool(volume < 0)
     if flipped:
         # plates wound inwards would turn every normal and every ray round
         faces = faces[:, ::-1].copy()
         volume = -volume
-    mean_radius_km = (3 * volume / (4 * np.pi)) ** (1 / 3)
-    # centre on the centroid of the volume and make the sphere of equal
-    # volume the unit sphere; then the body's z (the spin pole) becomes
-    # glTF's y: (x, y, z) -> (x, z, -y), a turn, so winding holds
-    scaled = (vertices - centroid) / mean_radius_km
+    mean_radius = (3 * volume / (4 * np.pi)) ** (1 / 3)
+    # (x, y, z) -> (x, z, -y) is a turn, so winding holds
+    scaled = (vertices - centroid) / mean_radius
     positions = np.stack([scaled[:, 0], scaled[:, 2], -scaled[:, 1]], axis=1)
     _, _, covariance = solid_properties(positions, faces)
     # the principal axes of the solid, longest first, and its length along each
@@ -128,22 +131,17 @@ def cmd_source(args):
     extent = (positions.max(0) - positions.min(0)).tolist()
     radii = np.linalg.norm(positions, axis=1)
     edges = np.concatenate([positions[faces[:, 0]] - positions[faces[:, 1]], positions[faces[:, 1]] - positions[faces[:, 2]], positions[faces[:, 2]] - positions[faces[:, 0]]])
-    os.makedirs(args.work, exist_ok=True)
-    np.savez(os.path.join(args.work, 'source.npz'), positions=positions, faces=faces.astype(np.int32))
-    with open(args.dsk, 'rb') as source:
-        digest = hashlib.sha256(source.read()).hexdigest()
-    metres = mean_radius_km * 1000
-    write_json(os.path.join(args.work, 'source.json'), {
-        'file': os.path.basename(args.dsk),
-        'bytes': os.path.getsize(args.dsk),
-        'sha256': digest,
+    os.makedirs(work, exist_ok=True)
+    faces = faces.astype(np.int32)
+    np.savez(os.path.join(work, 'source.npz'), positions=positions, faces=faces)
+    metres = mean_radius * metres_per_unit if mean_radius_m is None else mean_radius_m
+    write_json(os.path.join(work, 'source.json'), {
+        **record,
         'plates': int(len(faces)),
         'vertices': int(len(vertices)),
-        'units': 'km',
-        'dsk': descriptor,
         'windingFlipped': flipped,
-        'volumeKm3': float(volume),
-        'centroidKm': centroid.tolist(),
+        'volume': float(volume),
+        'centroid': centroid.tolist(),
         'meanRadiusM': float(metres),
         'meanPlateEdgeM': float(np.linalg.norm(edges, axis=1).mean() * metres),
         'boundingRadius': float(radii.max()),
@@ -153,7 +151,257 @@ def cmd_source(args):
         'principalAxesM': [length * metres for length in principal],
         'principalDirections': axes.tolist(),
     })
+    return positions, faces, metres
+
+
+def cmd_source(args):
+    started = time.time()
+    vertices, faces, descriptor = read_dsk(args.dsk)
+    with open(args.dsk, 'rb') as source:
+        digest = hashlib.sha256(source.read()).hexdigest()
+    # a DSK is in kilometres
+    _, faces, metres = write_source(args.work, vertices, faces, {
+        'file': os.path.basename(args.dsk),
+        'bytes': os.path.getsize(args.dsk),
+        'sha256': digest,
+        'units': 'km',
+        'dsk': descriptor,
+    }, metres_per_unit=1000)
     log(f'source: {len(faces)} plates, {len(vertices)} vertices, mean radius {metres:.2f} m, {time.time() - started:.1f} s')
+
+
+# --- a generated rock -----------------------------------------------------------
+#
+# The driver draws the plan (scripts/asteroid-bake.mjs, rockPlan: every seeded
+# choice, as plain numbers) and this half only carries it out, so it needs no
+# random numbers of its own and the same plan is the same mesh.
+#
+# The body and its noise move a vertex only along the line from the centre,
+# so the surface stays one closed sheet that any ray from the centre crosses
+# once. A crater or a boulder pushes along the surface's own normal instead
+# (a bowl must sit square in a leaning facet), and only where the surface
+# faces that push, so the sheet is still never folded through itself.
+
+
+def icosphere(frequency):
+    """An icosahedron with each face cut into frequency squared triangles and
+    pushed out to the unit sphere: 10 f^2 + 2 directions, 20 f^2 faces."""
+    golden = (1 + 5 ** 0.5) / 2
+    corners = unit(np.array([[-1, golden, 0], [1, golden, 0], [-1, -golden, 0], [1, -golden, 0], [0, -1, golden], [0, 1, golden], [0, -1, -golden], [0, 1, -golden], [golden, 0, -1], [golden, 0, 1], [-golden, 0, -1], [-golden, 0, 1]], np.float64))
+    sides = np.array([[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]])
+    n = frequency
+    i, j = np.meshgrid(np.arange(n + 1), np.arange(n + 1), indexing='ij')
+    inside = (i + j) <= n
+    i, j = i[inside], j[inside]
+    local = np.full((n + 1, n + 1), -1, np.int64)
+    local[i, j] = np.arange(len(i))
+    ci, cj = np.meshgrid(np.arange(n), np.arange(n), indexing='ij')
+    up = (ci + cj) <= n - 1
+    down = (ci + cj) <= n - 2
+    cells = np.concatenate([
+        np.stack([local[ci[up], cj[up]], local[ci[up] + 1, cj[up]], local[ci[up], cj[up] + 1]], axis=1),
+        np.stack([local[ci[down] + 1, cj[down]], local[ci[down] + 1, cj[down] + 1], local[ci[down], cj[down] + 1]], axis=1),
+    ])
+    weights = np.stack([n - i - j, i, j], axis=1)
+    points, keys, faces = [], [], []
+    for number, side in enumerate(sides):
+        points.append(weights @ corners[side] / n)
+        # a point's name: the corners it leans on and by how much, so the
+        # same point reached from two faces is one vertex whatever the last
+        # bit of its coordinates says. A point inside a face leans on all three.
+        named = np.where(weights > 0, side[None, :], 12)
+        order = np.argsort(named, axis=1, kind='stable')
+        named = np.take_along_axis(named, order, axis=1)
+        lean = np.take_along_axis(weights, order, axis=1)
+        keys.append(((named[:, 0] * 13 + named[:, 1]) * 13 + named[:, 2]) * (n + 1) ** 2 + lean[:, 0] * (n + 1) + lean[:, 1])
+        faces.append(cells + number * len(i))
+    points, keys, faces = np.concatenate(points), np.concatenate(keys), np.concatenate(faces)
+    _, first, same = np.unique(keys, return_index=True, return_inverse=True)
+    return unit(points[first]), same.reshape(-1)[faces]
+
+
+# the twelve directions of Perlin's improved noise
+GRADIENTS = np.array([[1, 1, 0], [-1, 1, 0], [1, -1, 0], [-1, -1, 0], [1, 0, 1], [-1, 0, 1], [1, 0, -1], [-1, 0, -1], [0, 1, 1], [0, -1, 1], [0, 1, -1], [0, -1, -1]], np.float64)
+
+
+def gradient_noise(points, seed):
+    """Perlin's gradient noise at each point, within -1 to 1, its lattice
+    hashed from the seed with whole-number arithmetic only."""
+    base = np.floor(points)
+    part = points - base
+    base = base.astype(np.int64)
+    fade = part * part * part * (part * (part * 6 - 15) + 10)
+    total = np.zeros(len(points))
+    for dx in (0, 1):
+        for dy in (0, 1):
+            for dz in (0, 1):
+                h = ((base[:, 0] + dx) * 374761393 + (base[:, 1] + dy) * 668265263 + (base[:, 2] + dz) * 2147483647 + seed * 1442695041) & 0xFFFFFFFF
+                h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
+                h = h ^ (h >> 16)
+                gradient = GRADIENTS[h % 12]
+                offset = part - [dx, dy, dz]
+                weight = (fade[:, 0] if dx else 1 - fade[:, 0]) * (fade[:, 1] if dy else 1 - fade[:, 1]) * (fade[:, 2] if dz else 1 - fade[:, 2])
+                total += weight * np.einsum('ij,ij->i', gradient, offset)
+    return total
+
+
+# a turn between octaves, so no two lie on the same lattice
+TURN = np.array([[0.36, 0.48, -0.8], [-0.8, 0.6, 0.0], [0.48, 0.64, 0.6]])
+
+
+def ridged(points, seed, octaves):
+    """Ridged noise: each octave is 1 - 2 |noise|, sharp crests and round
+    hollows, as broken rock has and plain noise does not. `octaves` are
+    [frequency, amplitude] pairs."""
+    total = np.zeros(len(points))
+    for number, (frequency, amplitude) in enumerate(octaves):
+        points = points @ TURN.T
+        total += amplitude * (1 - 2 * np.abs(gradient_noise(points * frequency + 17.3 * number, seed + number)))
+    return total
+
+
+def crater_profile(x, depth, rim, age):
+    """The height of a crater at x radii from its centre: a parabolic bowl
+    `depth` deep, a crest `rim` high at the rim, falling away over half a
+    radius outside. Age wears the depth and the rim down and rounds the
+    crest into a plain dip."""
+    depth = depth * (1 - 0.55 * age)
+    rim = rim * (1 - 0.85 * age)
+    out = np.clip((x - 1) / 0.5, 0, 1)
+    fresh = np.where(x <= 1, -depth + (depth + rim) * x * x, rim * (1 - out) ** 2 * (1 + 2 * out))
+    worn = -depth * np.exp(-(x / 0.7) ** 2)
+    return (1 - age) * fresh + age * worn
+
+
+def boulder_profile(u, v, height, top, tilt):
+    """The height of a boulder over its footprint (u, v: -1 to 1 across it):
+    half an ellipsoid, cut by one tilted flat so it has a face and an edge
+    rather than a dome."""
+    dome = np.sqrt(np.clip(1 - u * u - v * v, 0, None))
+    flat = np.clip(top + tilt[0] * u + tilt[1] * v, 0, None)
+    return height * np.minimum(dome, flat)
+
+
+def cmd_generate(args):
+    from scipy.spatial import cKDTree
+
+    started = time.time()
+    plan = read_json(args.plan)
+    directions, faces = icosphere(plan['frequency'])
+
+    # the body, on the unit sphere first: what is left of a ball after each
+    # facet's plane has taken its slice. The blend of the planes is a soft
+    # minimum, so an edge between two breaks is a worn edge and not a knife.
+    sharp = plan['facetSharpness']
+    reach = np.ones(len(directions))
+    for facet in plan['facets']:
+        facing = directions @ np.array(facet['normal'])
+        to_plane = np.where(facing > 1e-6, facet['distance'] / np.maximum(facing, 1e-6), np.inf)
+        reach += np.where(np.isfinite(to_plane), to_plane ** -sharp, 0)
+    radius = reach ** (-1 / sharp)
+    # one or two wide shallow hollows, where a piece spalled off without a clean plane
+    for hollow in plan['hollows']:
+        angle = np.arccos(np.clip(directions @ np.array(hollow['centre']), -1, 1)) / hollow['radius']
+        radius -= hollow['depth'] * np.where(angle < 1, (1 - angle * angle) ** 2, 0)
+    # then the fragment's proportions: a stretch, which keeps a plane a plane
+    positions = directions * radius[:, None] * np.array(plan['axes'])
+    volume, _, _ = solid_properties(positions, faces)
+    mean_radius = (3 * volume / (4 * np.pi)) ** (1 / 3)
+    outward = unit(positions)
+    # the body's own roughness: ridged noise read at each point's place in
+    # space, not at its direction, so on a facet seen edge-on from the centre
+    # the pattern is still round and not drawn out into streaks
+    positions += outward * (mean_radius * ridged(positions / mean_radius, plan['noise']['seed'], plan['noise']['octaves']))[:, None]
+    shaped = time.time()
+
+    by_direction = cKDTree(outward)
+
+    def stamp_direction(normals, near, toward):
+        """Which way a stamp pushes: along the surface's mean normal under
+        it, so a bowl sits square in a facet however the facet leans from
+        the centre; but never more than 40 degrees off the line from the
+        centre. And how much each vertex takes of it: nothing where the
+        surface already faces away from that push, which is what keeps a
+        stamp from folding the sheet over itself."""
+        mean = unit(normals[near].sum(0))
+        lean = float(np.clip(mean @ toward, -1, 1))
+        if lean < np.cos(np.radians(40)):
+            across = unit(mean - lean * toward)
+            mean = np.cos(np.radians(40)) * toward + np.sin(np.radians(40)) * across
+        return mean, np.clip((normals[near] @ mean - 0.2) / 0.3, 0, 1)
+
+    # craters, the largest first, each measured across the surface as it was
+    # before any of them (a chord, which at these sizes is the arc)
+    craters = plan['craters']
+    if craters:
+        tree = cKDTree(positions)
+        normals, _ = smooth_normals(positions, faces, weld=False)
+        centre_directions = np.array([crater['centre'] for crater in craters])
+        centres = positions[by_direction.query(centre_directions)[1]]
+        radii = np.array([crater['diameter'] for crater in craters]) / 2 * mean_radius
+        moved = np.zeros_like(positions)
+        for crater, toward, centre, size, near in zip(craters, centre_directions, centres, radii, tree.query_ball_point(centres, 1.5 * radii)):
+            near = np.array(near, np.int64)
+            push, share = stamp_direction(normals, near, toward)
+            x = np.linalg.norm(positions[near] - centre, axis=1) / size
+            moved[near] += (share * crater_profile(x, crater['depth'] * 2 * size, crater['rim'] * 2 * size, crater['age']))[:, None] * push
+        positions = positions + moved
+    cratered = time.time()
+
+    # boulders, on the cratered surface. Where two overlap the taller one
+    # shows: they do not stack into towers.
+    boulders = plan['boulders']
+    if boulders:
+        tree = cKDTree(positions)
+        normals, _ = smooth_normals(positions, faces, weld=False)
+        centre_directions = np.array([boulder['centre'] for boulder in boulders])
+        centres = positions[by_direction.query(centre_directions)[1]]
+        radii = np.array([boulder['diameter'] for boulder in boulders]) / 2 * mean_radius
+        raised = np.zeros(len(positions))
+        moved = np.zeros_like(positions)
+        for boulder, toward, centre, size, near in zip(boulders, centre_directions, centres, radii, tree.query_ball_point(centres, radii)):
+            near = np.array(near, np.int64)
+            if not len(near):
+                continue
+            push, share = stamp_direction(normals, near, toward)
+            # two directions across the footprint, turned by the boulder's own angle
+            side = unit(np.cross(push, [0.0, 0.0, 1.0] if abs(push[2]) < 0.9 else [1.0, 0.0, 0.0]))
+            ahead = np.cross(push, side)
+            cos, sin = np.cos(boulder['angle']), np.sin(boulder['angle'])
+            offset = positions[near] - centre
+            u = offset @ (cos * side + sin * ahead) / size
+            v = offset @ (cos * ahead - sin * side) / (size * boulder['aspect'])
+            height = share * boulder_profile(u, v, boulder['height'] * size, boulder['top'], boulder['tilt'])
+            taller = height > raised[near]
+            raised[near[taller]] = height[taller]
+            moved[near[taller]] = height[taller, None] * push
+        positions = positions + moved
+    bouldered = time.time()
+
+    # the grain under everything, down to the mesh's own triangles: pushed
+    # along the surface's own normal, which at this size (a third of a per
+    # cent of the radius) cannot fold anything, and which keeps the grain
+    # even on a face that lies edge-on to the centre
+    normals, _ = smooth_normals(positions, faces, weld=False)
+    positions += normals * (mean_radius * ridged(positions / mean_radius, plan['fine']['seed'], plan['fine']['octaves']))[:, None]
+
+    # how many faces a ray from the centre would meet from behind: the
+    # undersides of boulders and rims pushed off the radial line. A report,
+    # not a fault: the bake's rays handle an overhang.
+    after = np.cross(positions[faces[:, 1]] - positions[faces[:, 0]], positions[faces[:, 2]] - positions[faces[:, 0]])
+    overhung = int((np.einsum('ij,ij->i', after, positions[faces[:, 0]]) <= 0).sum())
+
+    positions, faces, metres = write_source(args.work, positions, faces, {
+        'kind': 'generated',
+        'seed': plan['seed'],
+        'generator': plan['version'],
+        'units': 'mean radii',
+    }, mean_radius_m=plan['meanRadiusM'])
+    # the bytes the rest of the bake reads: the same plan must give the same ones
+    record = read_json(os.path.join(args.work, 'source.json'))
+    record['sha256'] = hashlib.sha256(positions.tobytes() + faces.tobytes()).hexdigest()
+    write_json(os.path.join(args.work, 'source.json'), record)
+    log(f'generate: {len(faces)} triangles, {len(positions)} vertices, {len(craters)} craters, {len(boulders)} boulders, {overhung} faces overhung; body {shaped - started:.1f} s, craters {cratered - shaped:.1f} s, boulders {bouldered - cratered:.1f} s, all {time.time() - started:.1f} s')
 
 
 def load_source(work):
@@ -577,6 +825,82 @@ def cmd_bake(args):
     log(f'bake {os.path.basename(args.level)} at {size} (x{fine}): {len(texels)} texels, {len(found)} samples, {missed} missed, raster {rastered - started:.1f} s, rays {time.time() - rastered:.1f} s')
 
 
+# --- a picture to judge by ------------------------------------------------------
+
+
+def cmd_render(args):
+    """One level drawn as the site would light it, with no renderer: a ray a
+    sample from a camera `distance` mean radii off, the baked normal map read
+    through the level's own tangents as three.js reads it, one far light at
+    `phase` degrees from the camera with a hard shadow, grey rock on black.
+    For looking at a bake; nothing ships from here."""
+    from PIL import Image
+
+    positions, uvs, indices = load_level(args.level)
+    normals = np.fromfile(os.path.join(args.level, 'normals.f32'), '<f4').reshape(-1, 3).astype(np.float64)
+    tangents = np.fromfile(os.path.join(args.level, 'tangents.f32'), '<f4').reshape(-1, 4).astype(np.float64)
+    picture = Image.open(os.path.join(args.level, 'normal.png'))
+    # two samples a pixel a side; a map much finer than that is read from a
+    # smaller copy, or it would sparkle
+    fine = 2
+    grid = args.size * fine
+    while picture.size[0] > grid:
+        picture = picture.resize((picture.size[0] // 2, picture.size[1] // 2), Image.BOX)
+    texels = np.asarray(picture).astype(np.float64) / 255 * 2 - 1
+
+    azimuth, elevation, phase = np.radians([args.azimuth, args.elevation, args.phase])
+    to_camera = np.array([np.cos(elevation) * np.sin(azimuth), np.sin(elevation), np.cos(elevation) * np.cos(azimuth)])
+    right = unit(np.cross([0.0, 1.0, 0.0], to_camera))
+    up = np.cross(to_camera, right)
+    # the light stands off to the camera's right by the phase angle
+    to_light = np.cos(phase) * to_camera + np.sin(phase) * right
+    eye = to_camera * args.distance
+    # the same window for every rock: 1.8 mean radii from the centre to the edge
+    half = 1.8 / args.distance
+    step = (np.arange(grid) + 0.5) / grid * 2 - 1
+    across, down = np.meshgrid(step * half, -step * half)
+    rays = unit(-to_camera[None, :] + across.reshape(-1, 1) * right[None, :] + down.reshape(-1, 1) * up[None, :])
+
+    scene = scene_of('level', positions, indices)
+    origins = np.ascontiguousarray(np.broadcast_to(eye, rays.shape), np.float32)
+    hit = scene.run(origins, np.ascontiguousarray(rays, np.float32), output=True)
+    seen = np.nonzero(hit['primID'] >= 0)[0]
+    corners = indices[hit['primID'][seen]]
+    weights = np.stack([1 - hit['u'][seen] - hit['v'][seen], hit['u'][seen], hit['v'][seen]], axis=1).astype(np.float64)
+
+    def blend(values):
+        return values[corners[:, 0]] * weights[:, 0:1] + values[corners[:, 1]] * weights[:, 1:2] + values[corners[:, 2]] * weights[:, 2:3]
+
+    where = blend(positions.astype(np.float64))
+    normal = unit(blend(normals))
+    tangent = unit(blend(tangents[:, :3]))
+    bitangent = unit(blend(np.cross(normals, tangents[:, :3]) * tangents[:, 3:4]))
+    uv = blend(uvs.astype(np.float64))
+    size = texels.shape[0]
+    mapped = texels[np.clip((uv[:, 1] * size).astype(int), 0, size - 1), np.clip((uv[:, 0] * size).astype(int), 0, size - 1)]
+    shaded = normal if args.no_map else unit(tangent * mapped[:, 0:1] + bitangent * mapped[:, 1:2] + normal * mapped[:, 2:3])
+
+    a, b, c = positions[indices[:, 0]].astype(np.float64), positions[indices[:, 1]].astype(np.float64), positions[indices[:, 2]].astype(np.float64)
+    flat = unit(np.cross(b - a, c - a))[hit['primID'][seen]]
+    lit = flat @ to_light > 0
+    shadow_from = np.ascontiguousarray(where + flat * EPSILON, np.float32)
+    lit &= scene.run(shadow_from, np.ascontiguousarray(np.broadcast_to(to_light, where.shape), np.float32), query='OCCLUDED') != 0
+    incidence = np.clip(shaded @ to_light, 0, None)
+    emission = np.clip(shaded @ to_camera, 1e-3, None)
+    if args.shading == 'lambert':
+        light = incidence
+    else:
+        # Lommel-Seeliger, the law of a dark dusty surface: no limb darkening
+        light = 2 * incidence / (incidence + emission)
+    image = np.zeros(grid * grid)
+    image[seen] = np.where(lit, light, 0) * args.albedo
+    image = image.reshape(args.size, fine, args.size, fine).mean(axis=(1, 3))
+    # (the display's curve, so half as much light looks it)
+    out = np.clip(image, 0, 1) ** (1 / 2.2)
+    Image.fromarray(np.rint(out * 255).astype(np.uint8), 'L').save(args.out)
+    log(f'render {args.out}: {len(seen)} samples on the rock, {int(lit.sum())} lit')
+
+
 def cmd_check(args):
     """A level's own numbers, printed as JSON: run by hand after a change to the cut."""
     positions, uvs, indices = load_level(args.level)
@@ -612,6 +936,11 @@ def main():
     source.add_argument('--work', required=True)
     source.set_defaults(run=cmd_source)
 
+    generate = commands.add_parser('generate')
+    generate.add_argument('--plan', required=True)
+    generate.add_argument('--work', required=True)
+    generate.set_defaults(run=cmd_generate)
+
     unwrap = commands.add_parser('unwrap')
     unwrap.add_argument('--work', required=True)
     unwrap.add_argument('--triangles', type=int, required=True)
@@ -630,6 +959,19 @@ def main():
     bake.add_argument('--supersample', type=int, default=1)
     bake.add_argument('--procs', type=int, default=max(1, (os.cpu_count() or 2)))
     bake.set_defaults(run=cmd_bake)
+
+    render = commands.add_parser('render')
+    render.add_argument('--level', required=True)
+    render.add_argument('--out', required=True)
+    render.add_argument('--phase', type=float, default=60)
+    render.add_argument('--distance', type=float, default=6)
+    render.add_argument('--azimuth', type=float, default=30)
+    render.add_argument('--elevation', type=float, default=15)
+    render.add_argument('--size', type=int, default=1024)
+    render.add_argument('--shading', choices=['ls', 'lambert'], default='ls')
+    render.add_argument('--albedo', type=float, default=0.75)
+    render.add_argument('--no-map', action='store_true')
+    render.set_defaults(run=cmd_render)
 
     check = commands.add_parser('check')
     check.add_argument('--level', required=True)
