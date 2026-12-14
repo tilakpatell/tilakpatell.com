@@ -50,6 +50,7 @@ import { fakeDurable } from './lib/fake-durable.mjs'; // planet flight
 import { flyCheck } from './lib/fly-check.mjs'; // planet flight
 import { stormCheck } from './lib/storm-check.mjs'; // planet flight
 import { partyCheck, viewOf } from './lib/party-check.mjs';
+import { crewCheck } from './lib/crew-check.mjs';
 import { duelCheck } from './lib/duel-check.mjs';
 import { GRID_WORLD, gridCheck } from './lib/grid-check.mjs';
 import { DEVICES } from './lib/devices.mjs';
@@ -71,7 +72,13 @@ const duel = args.includes('--duel');
 if (duel) args.splice(args.indexOf('--duel'), 1);
 const grid = args.includes('--grid');
 if (grid) args.splice(args.indexOf('--grid'), 1);
-let own = party || duel || grid;
+// or, two to a ship (--crew, ./lib/crew-check.mjs): Alpha seats Bravo on the gun, Bravo hits a hunter after Alpha,
+// then they swap; with --cruiser both fly cruisers, Alpha as Rick and Bravo as Morty
+const crew = args.includes('--crew');
+if (crew) args.splice(args.indexOf('--crew'), 1);
+const cruiser = crew && args.includes('--cruiser');
+if (cruiser) args.splice(args.indexOf('--cruiser'), 1);
+let own = party || duel || grid || crew;
 // planet flight: begin
 const fly = args.includes('--fly');
 if (fly) args.splice(args.indexOf('--fly'), 1);
@@ -239,7 +246,7 @@ async function warm(path, ready) {
   }
   console.log(`${up ? 'ok  ' : 'warn'} warmed ${path} in ${((Date.now() - t) / 1000).toFixed(0)} s${up ? '' : ' (never settled: the run may reload)'}`);
 }
-if (universe || ride || party) await warm('/universe', () => typeof window.__universe === 'function' && Boolean(window.__universe().ship));
+if (universe || ride || party || crew) await warm('/universe', () => typeof window.__universe === 'function' && Boolean(window.__universe().ship));
 else if (duel) await warm('/hogwarts', () => Boolean(document.querySelector('canvas')));
 else if (grid) await warm(GRID_WORLD, () => Boolean(document.querySelector('.mw')));
 else if (worlds[0]) await warm(worlds[0], () => Boolean(document.querySelector('canvas')));
@@ -253,8 +260,8 @@ const partyScreen = { viewport: { width: 640, height: 400 } };
 const tablet = DEVICES.find((d) => d.id === 'tablet-landscape');
 const tabletScreen = { viewport: { width: tablet.width, height: tablet.height }, hasTouch: tablet.touch, userAgent: tablet.ua };
 const bravoScreen = grid ? tabletScreen : universe ? { viewport: { width: 480, height: 320 } } : party ? partyScreen : undefined;
-const a = await visitor('Alpha', universe || ride || party ? 'xwing' : null, party ? partyScreen : undefined);
-const b = await visitor('Bravo', universe || ride || party ? 'falcon' : null, bravoScreen);
+const a = await visitor('Alpha', cruiser ? 'cruiser' : universe || ride || party || crew ? 'xwing' : null, party || crew ? partyScreen : undefined);
+const b = await visitor('Bravo', cruiser ? 'cruiser' : universe || ride || party || crew ? 'falcon' : null, crew ? partyScreen : bravoScreen);
 let failed = 0;
 const check = (ok, what) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
@@ -571,6 +578,18 @@ if (party) {
     failed++;
     console.log(`FAIL ${e.message}`);
     if (out) for (const [who, p] of [['Alpha', a], ['Bravo', b]]) await p.screenshot({ path: `${out}/fail-party-${who}.png` }).catch(() => {});
+  }
+}
+if (crew) {
+  try {
+    await Promise.all([a.goto(BASE + '/universe'), b.goto(BASE + '/universe')]);
+    for (const p of [a, b]) await p.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.net?.(), null, { timeout: 180000 });
+    await waitFor(() => a.evaluate(() => [...(window.__universeDebug.net()?.peers.values() ?? [])].some((p) => p.name === 'Bravo')), 120000, 'Alpha hears Bravo on the map');
+    console.log(`crew: ${JSON.stringify(await crewCheck({ a, b, check, waitFor, cruiser }))}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${e.message}`);
+    if (out) for (const [who, p] of [['Alpha', a], ['Bravo', b]]) await p.screenshot({ path: `${out}/fail-crew-${who}.png` }).catch(() => {});
   }
 }
 if (duel) {

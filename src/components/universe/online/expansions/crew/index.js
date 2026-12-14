@@ -9,7 +9,7 @@ export default defineExpansion({
   blurb: 'Two to a ship on the universe map: one of you flies, the other takes the guns, as the crew’s pair.',
   scope: 'mates',
   rate: [5, 10],
-  actions: ['kit', 'offer', 'ask', 'answer', 'aim', 'leave'],
+  actions: ['kit', 'offer', 'ask', 'answer', 'aim', 'swap', 'leave'], // (every act the rules take: a word left out here the link turns away)
   init,
   read,
   step,
