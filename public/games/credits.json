@@ -760,6 +760,15 @@
       "id": "01a1081a-85cc-75fd-876a-2c61acc7439b"
     }
   },
+  "meshy/cruiser-plasma": {
+    "source": "https://www.blender.org/",
+    "id": "cruiser-plasma",
+    "name": "Twin plasma exhausts for Rick’s Space Cruiser, built in Blender with layered gas, sparks and baked vertex colours",
+    "authors": [
+      "tilakpatell.com with OpenAI Codex"
+    ],
+    "license": "Original effect made for this site."
+  },
   "meshy/garage": {
     "source": "https://www.meshy.ai",
     "id": "01a1081a-f4eb-734e-97c7-a9745afea517",

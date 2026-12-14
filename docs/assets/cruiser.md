@@ -19,3 +19,13 @@ Each pair gives the colour and normal map widths in pixels before any device red
 ## Visual references
 
 The [open door in The Whirly Dirly Conspiracy](https://www.tvmaze.com/episodes/1264543/rick-and-morty-3x05-the-whirly-dirly-conspiracy) shows the slope of the skirt, the round lamps, the tyres and the seat height relative to the canopy rim. [Keep Summer Safe](https://www.adultswim.com/videos/rick-and-morty/keep-summer-safe) shows the worn upholstery and salvaged door fittings close up. [Rick Potion #9](https://www.tvmaze.com/episodes/14313/rick-and-morty-1x06-rick-potion-9) shows the driver on the viewer’s right when looking at the nose. These stills served as references only.
+
+## Exhaust and stills
+
+The file `public/games/meshy/cruiser-plasma.bin` is the gallery’s original 2,087,232-byte Blender export. Each bell has its own outer sheath, core and 149 sparks. The white centre, cyan filaments and purple ends come from the original per-vertex radiance. The shader in `src/components/rickmorty/cruiserPlasma.js` moves hot spots along the flow, varies the filament positions and advances each spark as a unit. The plasma shortens at idle and widens on boost. Zero engine power hides the whole group.
+
+Each of the six mesh records starts with three little-endian unsigned 32-bit values giving vertex count, index count and spark flag. A float32 gives the bell’s original horizontal position. Two float32 triples per vertex follow in separate arrays, first positions and then linear RGB radiance. Unsigned 16-bit triangle indices close each record. Keep values above one when exporting. The loader rebuilds the normals for the view-dependent brightness.
+
+`shipExhaust.js` mounts the jets in the pivot’s local coordinates after fitting the hull. The map and Curve use the mounted ship’s positive Z stern. The page flight and the ship on the street use the original negative Z stern. When the six layers are ready the shared flame gives way to the sculpted ones. A failed load leaves the ordinary flight effect in place. Switching ships disposes the old layers and ignores late arrivals. At Ultra in Chromium the lit ship with both seated actors took 69 draws and 372,725 triangles. With the six exhaust meshes it took 75 draws and 486,597 triangles. These are isolated scene measurements.
+
+The transparent landing cutout in `public/art/curve/ship-cruiser.webp` also covers the page while its 3D view starts. The rear view in `public/menu/ships/cruiser.webp` appears in the ship menu and loading card. Both use the same Blender scene. Preserve the forward direction of the cutout and the dark backing for the menu’s screen blend.

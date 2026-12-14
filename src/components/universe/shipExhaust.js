@@ -15,6 +15,7 @@ import { BUILT, LENGTH } from './shipModels';
 import { engineList } from './ships/looks';
 import { createTrail } from './trail';
 import { createExhaustSparks } from './exhaustSparks';
+import { cruiserPlasma } from '../rickmorty/shared/exhaust';
 import { themeFor } from './exhaustSparkRules';
 
 const WAKE = {
@@ -39,6 +40,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
   let kind = null;
   let main = null;
   let boosters = null;
+  let plasma = null;
   let glow = null;
   let tier = 1;
   let throttle = 0;
@@ -138,6 +140,8 @@ export function createShipExhaust({ parent, engines, small = false }) {
 
   return {
     mount(nextKind, nextModel) {
+      plasma?.dispose();
+      plasma = null;
       remove(main);
       remove(boosters);
       main = boosters = null;
@@ -160,6 +164,10 @@ export function createShipExhaust({ parent, engines, small = false }) {
           })
         : MOUNTED_ENGINES[kind];
       if (list) setNozzles(list);
+      plasma?.dispose();
+      plasma = kind === 'cruiser' && cans?.length === 2
+        ? cruiserPlasma(model.pivot, list.map((e) => e.at), BUILT / CRUISER_CAN.width, 1)
+        : null;
     },
     fit(modules) {
       remove(boosters);
@@ -189,6 +197,12 @@ export function createShipExhaust({ parent, engines, small = false }) {
       const lit = model.group.visible && model.pivot.visible ? power : 0;
       if (main) engines.set(main.handle, { throttle, boost, power: lit, reach: model.modules?.flame ?? 1 });
       if (boosters) engines.set(boosters.handle, { throttle: 1, boost, power: (main?.handle?.now?.boost ?? boost) * lit });
+      // Keep the normal flame until the six sculpted layers are in memory.
+      // The main bank still drives the engine glow, inertia and boost haze.
+      const drive = main?.handle?.now?.throttle ?? throttle;
+      const burn = main?.handle?.now?.boost ?? boost;
+      const sculpted = plasma?.update(dt, drive, burn, lit, model.modules?.flame ?? 1, glow);
+      if (plasma && main) main.handle.flame = !sculpted;
       if (!lit) {
         plume.k = 0;
         plume.heat = 0;
@@ -202,11 +216,9 @@ export function createShipExhaust({ parent, engines, small = false }) {
       local.multiplyMatrices(toParent, model.pivot.matrixWorld);
       eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(toParent);
       // (the wake goes by where the flames have got to, not the throttle: it grows with them)
-      const drive = main?.handle?.now?.throttle ?? throttle;
-      const burn = main?.handle?.now?.boost ?? boost;
       placePlume(burn * lit);
       plume.heat = main?.list?.length ? drive * (0.7 + 0.3 * burn) * lit : 0;
-      updateWake(main, dt, t, drive * (0.7 + 0.3 * burn) * lit, 1 + 1.3 * burn * (model.modules?.flame ?? 1));
+      updateWake(main, dt, t, (sculpted ? .08 : 1) * drive * (0.7 + 0.3 * burn) * lit, 1 + 1.3 * burn * (model.modules?.flame ?? 1));
       updateWake(boosters, dt, t, burn * lit, 1 + burn);
       // the ship's own motion, which its sparks are shed with (none across a jump)
       const shipLength = BUILT * stern.setFromMatrixColumn(local, 0).length();
@@ -217,7 +229,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
       else if (dt > 0) velocity.copy(nozzle).sub(was).divideScalar(dt);
       was.copy(nozzle);
       seen = true;
-      if (main) sparks.shed(main.sparks, dt, { local, throttle: drive, boost: burn, power: lit, lengths: main.handle.lengths, velocity, shipLength, rings: true });
+      if (main && !sculpted) sparks.shed(main.sparks, dt, { local, throttle: drive, boost: burn, power: lit, lengths: main.handle.lengths, velocity, shipLength, rings: true });
       if (boosters) sparks.shed(boosters.sparks, dt, { local, throttle: 1, boost: burn, power: burn * lit, lengths: boosters.handle.lengths, velocity, shipLength, rings: false });
       sparks.update(dt, t, camera);
     },
@@ -231,6 +243,8 @@ export function createShipExhaust({ parent, engines, small = false }) {
     },
     sparks,
     dispose() {
+      plasma?.dispose();
+      plasma = null;
       remove(main);
       remove(boosters);
       sparks.dispose();

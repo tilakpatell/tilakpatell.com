@@ -45,6 +45,7 @@ import { createGhosts } from '../../middleearth/towns/ghosts';
 import { groundWorld } from '../../../lib/three/groundwork';
 import { defaultLook } from '../wardrobe/looks';
 import { bodyAsset, bodyKind, dress, withWardrobe } from '../wardrobe/wear';
+import { cruiserPlasma } from '../cruiserPlasma';
 import { CANS, CREW, TALL, glassDome } from '../cruiser3d';
 import { ARCADE, AREAS, BUILDINGS, CEILING, CRUISER, FURNITURE, HOTSPOTS, LINKS, MORTY, OUTDOOR, ROAD, ROAD_Y, TREES, behindYaw, camBlocked, supportAt, wallsIn } from './rules';
 import { gentleRamp, kitMaterials } from './kit';
@@ -366,6 +367,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
   hull.position.y = -SAUCER / 2;
   cruiser.add(hull);
   let saucer = null;
+  let jets;
   // Morty at the wheel (where cruiser3d.js sits Rick), sat, as big as he'd be beside him
   const seatPilot = (l) => {
     const p = makeMorty(l);
@@ -530,6 +532,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
     if (saucer) {
       hull.add(saucer);
       glassDome(saucer);
+      jets = cruiserPlasma(hull, CANS.map((p) => p.map((v) => v * K)), 3.54 * K / 8.532, -1);
     } else hull.add(standInSaucer(mats));
     pilot = seatPilot(look);
     eyes = shipEyes(hull, saucer ? EYES : EYES_STANDIN);
@@ -856,6 +859,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
         glows[i].visible = !!state.flying;
         glows[i].scale.setScalar(0.5 + Math.sin(t * 13 + i * 2) * 0.05);
       }
+      jets?.update(dt, clamp(Math.abs(c.speed ?? 0) / CRUISER.top, 0, 1), 0, state.flying ? 1 : 0);
       const hy = cruiser.position.y;
       cruiserShadow.visible = true;
       cruiserShadow.position.set(c.x, Math.abs(c.z - ROAD.z) < ROAD.w / 2 ? ROAD_Y + 0.03 : 0.03, c.z);
@@ -1110,6 +1114,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
       fx.dispose();
       bolts?.dispose();
       glowMat.dispose();
+      jets?.dispose();
       saucer?.traverse((o) => o.userData.glass?.dispose());
       cast.dispose();
       mats.dispose();

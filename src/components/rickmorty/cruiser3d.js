@@ -19,7 +19,8 @@ import { inkHull } from '../../lib/three/ink';
 import { dress } from './wardrobe/wear';
 import { pixelRatio } from '../../lib/device';
 import { precompile, quiet, releaseContext } from '../../lib/three/renderer';
-import { SPAN, buildCruiserWith } from './cruiser3dCore';
+import { cruiserPlasma } from './cruiserPlasma';
+import { CANS, TALL, SPAN, buildCruiserWith } from './cruiser3dCore';
 import { glassDome } from './cruiserGlass';
 
 export { CANS, CREW, GLASS, TALL, crewLife } from './cruiser3dCore';
@@ -69,6 +70,9 @@ export async function createCruiser3D(canvas) {
     return null;
   }
   const ship = cruiser.group;
+  const bells = CANS.map(([x, y, z]) => [x, y - TALL / 2, z]);
+  const jets = cruiserPlasma(ship, bells, 3.54 / 8.532, -1);
+  let previous = 0;
   let lean = 0;
   let dive = 0; // (pose's v, for the crew)
   scene.add(ship);
@@ -102,10 +106,13 @@ export async function createCruiser3D(canvas) {
     },
     render(t) {
       cruiser.update(t, { dive, bank: lean });
+      jets.update(t - previous, .7 + .3 * dive, 0, 1);
+      previous = t;
       renderer.render(scene, camera);
     },
     fit,
     dispose() {
+      jets.dispose();
       cruiser.dispose();
       renderer.dispose();
       releaseContext(renderer); // (lib/three/renderer: once nothing is compiling)

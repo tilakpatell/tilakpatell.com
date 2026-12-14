@@ -143,7 +143,7 @@ These are the [cruiser](../../../assets/cruiser.md) and three figures on disk. T
 
 The previous `cruiser.glb` was 235,040 bytes. The previous `saucer.glb`, also used for the pilot’s ship, was 388,616 bytes. The new cruiser’s six [WebP maps](../../../assets/cruiser.md) would take **576 MiB** decoded as RGBA8 at full size and **18 MiB** in the lighter file. A full mip chain brings those estimates to about 768 and 24 MiB respectively. The calculation below assumes four bytes per texel before any device reduction. It excludes geometry, temporary copies, the crew and the rest of the scene.
 
-For a first visit on High, `WORLD_MB` in `src/components/worlds/worlds.js` estimates **22 MiB** for `/curve` and **40 MiB** for `/c-137`, including the detailed ship in each estimate. The full C-137 install list counts every quality level together. `listedBytes` in `scripts/pack-check.mjs` reports 282.62 MiB for the list in `src/components/rickmorty/pack.js`. An actual install selects files for one level with `src/lib/packLevels.js`.
+For a first visit on High, `WORLD_MB` in `src/components/worlds/worlds.js` estimates **24 MiB** for `/curve` and **42 MiB** for `/c-137`, including the detailed ship in each estimate. The full C-137 install list counts every quality level together. `listedBytes` in `scripts/pack-check.mjs` reports 284.76 MiB for the list in `src/components/rickmorty/pack.js`. An actual install selects files for one level with `src/lib/packLevels.js`.
 
 The 29 other full models listed below use 748,978 triangles and 16,537,868 bytes in total. To repeat the counts from the repository root, decode the files with the same reader the asset tests use.
 
