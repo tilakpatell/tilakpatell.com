@@ -18,8 +18,6 @@
 // moonAt(moon, planet, t) → [x, y, z]: the moon round its planet
 // bodiesAt(system, t) → [{ id, kind: 'star' | 'planet' | 'moon', at, r }]
 
-import { apoapsisPosition } from '../../../lib/space/kepler';
-
 export const ORBIT_CYCLE = 65536;
 export const REV_K = 4;
 // (whole turns a cycle would round a year past 1,900 out to one turn, and give
@@ -58,6 +56,23 @@ function rotate(v, n, theta) {
     v[0] * c + (n[1] * v[2] - n[2] * v[1]) * s + n[0] * d,
     v[1] * c + (n[2] * v[0] - n[0] * v[2]) * s + n[1] * d,
     v[2] * c + (n[0] * v[1] - n[1] * v[0]) * s + n[2] * d,
+  ];
+}
+
+// Solve Kepler's equation relative to apoapsis, where the saved orbit starts.
+// The outputs scale the original radial vector and its tangent. The outer
+// radius is one. Four steps reach floating-point accuracy for these orbits.
+function apoapsisPosition(turn, inwardShare) {
+  const eccentricity = inwardShare / (2 - inwardShare);
+  const major = 1 / (1 + eccentricity);
+  let anomaly = turn;
+  for (let i = 0; i < 4; i++) {
+    const cos = Math.cos(anomaly);
+    anomaly -= (anomaly + eccentricity * Math.sin(anomaly) - turn) / (1 + eccentricity * cos);
+  }
+  return [
+    major * (Math.cos(anomaly) + eccentricity),
+    major * Math.sqrt(1 - eccentricity * eccentricity) * Math.sin(anomaly),
   ];
 }
 
