@@ -30,4 +30,23 @@ What a hull’s shade is today, the median colour over a disc on it, as displaye
 
 On High the unlit belly is a neutral mid-grey at about three fifths of the lit side’s level; on Low it is a dim blue at about a quarter. Low has no probe round the ship, no shadow, no traced light and a different sky, so Low and High are two pictures today. Which term gives how much of the fill was not taken apart: the far-side fill and the ambient’s probe on both levels, and on High the probe round the ship (the sun and its glow as environment light) is the likely reason its shade is grey and not blue.
 
-What to look at: in `ship-unlit-before.jpg` the hull faces away from the star and is nearly as bright as a lit one. That is not light from anything in the scene, and it is what the change removes; what replaces it is the sky’s light and the lit sides of worlds near by.
+## After (2026-12-14)
+
+`node scripts/one-picture-map-shots.mjs after`, the same poses, with the change made and the traced-light lane’s #2496 under it (the probe levelled by the sky’s own light, the cube round the ship lighting reflections only).
+
+The pair to look at first is `station-unlit-before.jpg` and `station-unlit-after.jpg`: the home station with its sun in the frame. Before, the side turned from the sun is a light grey-blue, lit by the fill and the ambient; after, it is in shade and the sun’s side is the bright one.
+
+The middle of the frame, as displayed:
+
+| | High before | High after | Low before | Low after |
+| --- | --- | --- | --- | --- |
+| the ship’s unlit belly | 138, 131, 139 | 69, 64, 65 | 47, 52, 73 | 10, 11, 11 |
+| the ship’s lit top | 211, 191, 171 | 179, 161, 141 | 183, 169, 152 | 157, 137, 112 |
+| the station, back-lit | 131, 106, 94 | 103, 88, 81 | 88, 59, 51 | 48, 32, 30 |
+
+- `ship-unlit-before.jpg`, `ship-unlit-after.jpg`: the hull turned from the star falls to half of what it was on High and keeps its panels; it is neither black nor a flat tint.
+- `ship-lit-before.jpg`, `ship-lit-after.jpg`: the lit side loses about a sixth, the share the fill and the cube’s diffuse were adding to it as well.
+- `station-lit-before.jpg`, `station-lit-after.jpg`: the station from the sun’s side, lit obliquely, with its far faces now in shade.
+- The four `-low-` pairs: the same on Low.
+
+Worse after, and why: on Low the ship’s shade is near black (10, 11, 11) where High’s is 69, 64, 65. Low has no cube round the ship (`spaceLight.js`’s `PLAN.low.probe` is false), and that cube’s reflections are most of what High’s shade still takes; the sky’s own level is faint, as the Milky Way’s light is. Turning Low’s worlds’ light on was tried and changed nothing (11, 12, 12). Low needs the cube round the ship, smaller or less often, before its shade matches High’s: the space light’s plan is the traced-light lane’s, and is asked for there.
