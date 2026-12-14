@@ -27,8 +27,15 @@
 //     release(of, { fine, ultra }): one orbit(of)'s map no longer wanted (its body went before it came):
 //       once no ask waits on it, its bake is let go and its map settles null; with fine, one
 //       ask of its fine() the same way
+//     air(of) → the air it is come down through (lib/space/descentAir.js, from Astra's profile of its
+//       row): { airless, burn, deck, gust, glow, cloud }, what the map's dive plays; null with no row
 //     cover(of) → '#rrggbb': the colour of the clouds it wears from orbit, so the entry's cloud
-//       is the one you dove through
+//       is the one you dove through; with no air to wear any, its engines' braking glare (air's `cloud`)
+//     world(to, state, { reduced }) → Promise<{ module, props } | null>: the flight's world for a route
+//       of route()'s, for the page that makes it behind the dive (the runtime's handover): its module,
+//       and the props the flight's own page would give it (pages/Fly.jsx, which then adopts it). Null
+//       for a route it can't read. The flight's code is fetched at the first ask, never with the map's
+//     ahead(): that code asked for ahead, as the ship comes to a world it can land on
 //     route(of, { dir, track, sun, arrival }) → { to: '/fly/<id>?at=<lat>,<lon>,<bearing>[,<noon lat>,<noon
 //       lon>]', state: { from: 'universe', row, cover, arrival? } } | null. arrival, 'smooth' or
 //       'crash', is the way in the flight flies (a calm dive's, a hot one's), kept only when it is
@@ -45,6 +52,8 @@ import { hasFirstMap } from '../../../lib/land/flight/orbitMapSize.js';
 import { varietyOf } from '../../../lib/space/variety.js';
 import { familyOf } from '../../../lib/space/worldTables.js';
 import { parseSpaceId } from '../../../lib/space/address.js';
+import { astraOf } from '../../../lib/space/astra.js';
+import { descentAir } from '../../../lib/space/descentAir.js';
 
 const KEEP = 128;
 const GIANTS = new Set(['gas', 'ringed']);
@@ -101,7 +110,15 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
     return Boolean(row.parent) || !GIANTS.has(familyOf(row.type));
   }
 
-  const cover = (of) => varietyFor(of)?.sky.cloudColour ?? null;
+  // the air it is come down through (lib/space/descentAir.js, from Astra's profile of the same row the
+  // ground is made from): what the map's dive plays, and the colour the view goes to at its thickest
+  const air = (of) => {
+    const e = entry(of);
+    if (!e) return null;
+    e.air ??= descentAir(astraOf(e.row), { cloud: varietyFor(of)?.sky.cloudColour ?? null });
+    return e.air;
+  };
+  const cover = (of) => air(of)?.cloud ?? null;
 
   return {
     rowFor,
@@ -123,6 +140,11 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
       if (row) open.release(row, tier, ultra ? { ultra: true } : { first: !fine });
     },
     cover,
+    air,
+    world: flightWorld,
+    ahead() {
+      load().catch(() => {});
+    },
     route(of, { dir, track, sun = null, arrival = null } = {}) {
       const row = rowFor(of);
       if (!row || !Array.isArray(dir)) return null;
@@ -139,4 +161,25 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
       kept.clear();
     },
   };
+}
+
+// The flight's world for a route the link gave (route()'s `to` and `state`), for the page that makes it
+// behind the map's dive (pages/Universe.jsx, the runtime's handover): the module, and the props the
+// flight's own page would give it (pages/Fly.jsx's, which then adopts the world made). The flight's
+// code is fetched here, at the first ask, never with the map's (the link's world() and ahead()).
+const ARRIVALS = ['smooth', 'crash'];
+const COLOUR = /^#[0-9a-f]{6}$/i;
+let code = null;
+const load = () => (code ??= Promise.all([import('../flight/module.js'), import('../flight/planets.js')]).catch((e) => ((code = null), Promise.reject(e))));
+
+async function flightWorld(to, state = null, { reduced = false } = {}) {
+  const m = /^\/fly\/([^?#]+)(\?[^#]*)?$/.exec(typeof to === 'string' ? to : '');
+  if (!m) return null;
+  const [{ default: module }, { flightRoute }] = await load();
+  const row = state?.row ?? null;
+  const route = flightRoute(decodeURIComponent(m[1]), { search: m[2] ?? '', state: { row } });
+  if (!route) return null;
+  const cover = typeof state?.cover === 'string' && COLOUR.test(state.cover) ? state.cover : null;
+  const arrival = ARRIVALS.includes(state?.arrival) ? state.arrival : null;
+  return { module, props: { spec: route.spec, landing: route.landing, from: state?.from === 'universe' ? 'universe' : null, arrival, reduced, cover } };
 }
