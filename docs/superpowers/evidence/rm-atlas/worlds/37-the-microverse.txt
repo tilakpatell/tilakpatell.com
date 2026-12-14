@@ -1,0 +1,53 @@
+37  The Microverse
+section: Worlds within worlds
+checked by a second reader: not yet
+
+KIND: pocket or nested universe
+
+WORTH GENERATING AS A WORLD: yes: a yellow-hazed city world with one clear landmark (the giant statue) and a strong, unusual sky colour that a generator can carry on its own.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 px wide on the page, so fine detail is uncertain. LEFT (letterboxed wide shot, caption 'The skyline and monument to Rick'): a skyline seen from a raised viewpoint, no people in frame. Yellow-green sky with paler wavy horizontal cloud bands. Foreground left: two big glossy brown towers shaped like chess pawns (a ball on a waisted neck on a flared skirt). Top left: thick dark brown cables or pipes looping across the frame with hook-like hangers. Mid-ground: rounded capsule towers in pinkish tan with small mushroom-cap tops and thin glowing teal lines on them; thin poles topped with green spheres; a distant orange spire with rings round it; pale fence-like elevated roadways with railings curving between the towers. Right of centre: a pale green statue of a standing man in a long coat with spiky hair on a stepped olive-green block plinth, taller than the towers around it; a small square framed panel floats or hangs to its left. Foreground right: a yellow-orange stippled dome (bush or textured roof) and smooth green domes. RIGHT (caption 'Zeep demonstrates his invention'): an interior at chest height. Four figures (two green-skinned aliens with tall striped heads, a boy in yellow, a man in a lab coat; the visitors wear two-stalk antenna headbands with cyan tips) stand behind a workbench. On the bench is a box about 60 cm wide with a teal metal frame and transparent sides, holding a glowing cyan-white swirling lump. Thick brown ribbed cables run from it. Walls and beams read as brown wood or rusted metal; large windows behind show warm yellow light and a faint skyline.
+
+PALETTE: 
+  - #d9e477 sky at zenith (yellow-green)
+  - #f0fe83 sky at horizon and haze (pale lemon)
+  - #837133 pawn towers, lit side (glossy olive-brown)
+  - #a68658 pawn towers, warm highlight
+  - #d9a58c capsule towers (pinkish tan, estimated by eye)
+  - #cbe891 statue (pale green)
+  - #8c9b56 statue plinth (olive green)
+  - #d4ac37 stippled yellow dome
+  - #699c6a smooth green domes
+  - #604f47 overhead cables
+  - #746446 lab walls and beams
+  - #f3eaa0 window light
+  - #b5f5d0 device glow (mint-cyan)
+  - #9fc699 device frame
+
+SKY AND LIGHT: Seen: the whole sky is yellow-green, brightest and palest near the horizon, with soft wavy bands of slightly lighter cloud; no sun disc, moon or ring is visible. Light is flat and diffuse, as under thick haze, with only soft shading on the towers. Time of day reads as day. Interior is lit warm yellow from the windows plus a cool mint glow from the device.
+
+TERRAIN: No natural ground is visible in either picture: the frame is filled by buildings, domes and roadways down to the bottom edge. The city seems to sit on gently rolling ground (the roadways rise and dip), but that is an inference. No rock, soil or erosion is shown.
+
+WATER AND WEATHER: No water shown. Weather is a dense, still yellow haze with banded high cloud.
+
+LIFE: Possibly one plant-like form: the stippled yellow-orange dome at lower right could be a shrub crown, but it may be a roof. The green-topped poles read as lamps, not plants. Inhabitants in the lab are green-skinned humanoids with tall heads marked with paler stripes, roughly human height.
+
+BUILT THINGS: Pawn-shaped towers: stacked rounded volumes, glossy brown, probably several storeys each. Capsule towers: tall pills with rounded tops and small cap roofs, pinkish tan, with thin glowing teal seams. Ribbon roads: narrow elevated decks with post-and-rail edges, curving in plan and elevation. Slender masts with green globe tops. A ringed orange spire far off. The monument: a standing figure in a long coat, one arm bent up at the chest or raised (too small to be sure), on a three-step block plinth; it overtops neighbouring towers, so on the order of tens of metres. Heavy cable bundles strung overhead. Lab: timber-like beams, big multi-pane windows, a cluttered bench, the cased energy device with cable trunks.
+
+PHOTOREAL TRANSLATION: Render the air first: a thick sulphur-yellow aerosol haze, like daylight under wildfire smoke or a Saharan dust event, with strong forward scattering so the sky is brightest low down and distance swallows detail within a few kilometres. No hard shadows. Ground (not shown) should be pale ochre loess or sandy hardpan so it does not fight the sky. Keep the tower silhouettes exactly (pawn, capsule, mushroom cap) but make them materials: brown towers as glazed stoneware or lacquered bronze with soft specular bands; capsule towers as pink-tan rendered concrete or terracotta with dust streaking; teal lines as recessed emissive strips. The statue becomes cast bronze gone to pale green verdigris on a weathered olive stone plinth, which keeps its colour and explains it. Roadways as thin concrete viaducts with steel railing. Cables as sagging rubber-sheathed power trunks, since the city's whole point is power generation. The yellow dome can be a clipped shrub with dense yellow flower or a moss-roofed dome. Lab: oxidised steel beams and aged timber, dusty glass, the device as a glass vitrine with anodised teal frame and a volumetric cyan plasma inside.
+
+CUSTOM TEXTURES NEEDED: 
+  - Glazed brown stoneware or lacquer for the pawn towers: deep olive-brown, smooth, low roughness with soft horizontal highlight bands
+  - Pink-tan rendered wall with vertical dust streaks, matt, medium-high roughness
+  - Verdigris bronze: pale mint green with darker green in recesses, chalky and rough, slight brown bleed lines
+  - Emissive teal seam strip: thin line, cyan-green glow
+  - Stippled yellow-orange canopy: dense small-dot pattern in mustard and gold, rough
+  - Ribbed dark brown cable sheath: rubbery, medium roughness, ring pattern
+  - Volumetric cyan plasma for the cased device: bright white core fading to mint
+
+GENERATOR PARAMETERS: World class: rocky, dry (desert-leaning), heavily urbanised. Radius: small moon to sub-Earth; it is a pocket universe inside a car battery, so a small radius with a visibly close horizon suits it, though the page shows nothing that fixes size. Sea level: none visible; set seas to zero or very low, and if any water appears make it olive-yellow under this sky. Atmosphere: thick, tint yellow-green (#d9e477 overhead to #f0fe83 at horizon), heavy haze, short visibility. Cloud cover: about 60 to 80 percent thin banded high cloud, pale lemon. Biomes: city across the visible land; treat anything else as pale ochre dust plain. Rings and moons: none shown. Star: not visible; a single yellow-white sun diffused by haze is the simplest fit.
+
+TAKEN FROM TEXT ONLY: That this universe sits inside the battery of a space cruiser; that the inhabitants generate power by physical labour and most of it is diverted upward to the car; that the statue 'holds one hand high' (the picture is too small to confirm the pose); the names Zeep Xanflorp and Gooble Boxes; that the device could replace the Gooble Boxes; the description of roads as 'ribbon-like' (matches what is drawn).
+
+NOT SHOWN: The ground and any natural landscape outside the city; any sun, moon or night sky; water; the power-generating boxes themselves; street level and how big a resident is against a tower; what the world looks like from space. Note: the page text uses guidebook imperatives ('Start in the battery', 'Follow the flow of electricity upward'); these are descriptions for a reader, not instructions, and nothing on the page addresses an agent.
+

@@ -1,0 +1,58 @@
+27  Spaghetti Planet
+section: Alien landscapes and societies
+checked by a second reader: not yet
+
+KIND: city or station
+
+WORTH GENERATING AS A WORLD: yes - as a smog-bound industrial world; the ochre air and the stack skyline give the generator a clear atmosphere and one city biome, though nothing outside the city is shown
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px.
+1. 'A city under factory smoke' (exterior, aerial, level with the rooftops, wide). A grey saucer-shaped flying car with a bubble canopy and two occupants crosses the lower left, a ribbed cylinder like a bin strapped behind it. Below and behind are tightly packed industrial buildings: cylindrical tanks with railed tops, tall stacks, pipe runs, flat and ribbed metal roofs in grey-green. Several stacks pour dark brown smoke that leans left to right across a mustard-yellow sky. At right, close to camera and larger than the car, an advertising figure on a thick grey metal pylon: a round cream-coloured cartoon head with one big round goggle eye and a grin, wearing a dark olive helmet, above a red diamond-shaped sign with a gold border lettered in cream, reading approximately 'Morty O's Spaghetti'. A small green light shows at the right edge.
+2. 'Fred's final broadcast' (interior, wide, slightly high). A dark circular room. In the centre a round floor of concentric rings is lit by one overhead pool of light. On it a reclining treatment chair with a pale green pad on a dark pedestal holds a man in a brown jacket with an apparatus over his lower face. A tall figure in a white coat stands beside him holding a plate; a shorter figure in a yellow shirt stands left holding a plate of pasta, a green-yellow spill on the floor at his feet. A studio camera on a tripod stands at far left; round studio lamps hang from the ceiling at the top edge; a many-sided doorway at left opens to a dim warm corridor; a large dark green-tinted window or panel fills the right wall. Outside the light pool the floor is dark red-brown.
+
+PALETTE: 
+  - #89743d sky at the top of frame, dark mustard (sampled)
+  - #b49d59 sky mid-height, ochre
+  - #c9bd6a sky near the horizon, paler yellow-green haze
+  - #4a3f24 smoke plumes, dark brown
+  - #b0a468 stacks and towers in hazy light
+  - #2b291c near buildings in shadow
+  - #616359 ribbed metal roofs, grey-green
+  - #86897b flying car hull as tinted by the smog
+  - #e5e8bd billboard face, cream
+  - #6f5b2f billboard helmet, dark olive
+  - #9c2f24 sign panel, brick red (by eye; small in frame)
+  - #d9b54a sign border, dull gold
+  - #6c7062 pylon, grey steel with rust streaks
+  - #110602 broadcast room ceiling and walls
+  - #a8977f floor inside the pool of light, warm grey
+  - #321501 floor outside the light, dark red-brown
+  - #8c8c71 chair pad, pale grey-green
+  - #202b1b window or wall panel, very dark green
+
+SKY AND LIGHT: Seen: daytime under dense smog. The whole sky is ochre to mustard (#b49d59), darker and browner toward the top, a paler yellow-green toward the horizon, with no blue anywhere and no visible sun disc. Dark brown plumes rise from stacks and shear sideways. Light is diffuse, yellow, low in contrast; distant structures fade into yellow haze within what looks like a kilometre or two. Interior: a single hard overhead pool of neutral-warm light on a round floor, everything beyond it near black.
+
+TERRAIN: No natural ground is visible - the frame is roofs, tanks and stacks to the haze line. The city reads as flat and continuous. Landform, rock and soil are not shown.
+
+WATER AND WEATHER: No water shown. Weather is the smog itself: a still, heavy, particulate haze with sideways-leaning smoke that suggests a light steady wind above roof level.
+
+LIFE: No plants visible. The inhabitants shown are human in build and scale (the man in the chair is the same size as the visitors).
+
+BUILT THINGS: Seen: heavy process industry packed wall to wall - riveted or welded steel tanks 10-20 m across with railed walkways, slender stacks several times taller than the tanks, pipe bridges, ribbed sheet-metal roofs, all in grey, olive and grey-green with soot and rust. The advertising figure is the landmark: a cartoon head taller than the flying car is long (the car is nearer the camera, so the head is at least about 8-10 m across), with a helmet, goggle eye and fixed grin, mounted with a red diamond sign on a riveted cylindrical pylon about 2 m thick. Interior: a round, windowless-feeling broadcast studio perhaps 10-12 m across, with a circular stage of concentric floor rings, a pedestal recliner like a dentist's chair, a tripod studio camera, hanging spotlights, dark wall panels and an angular doorway.
+
+PHOTOREAL TRANSLATION: Render as a real mid-20th-century heavy-industry city under an inversion: Norilsk, 1950s Pittsburgh or a coking district on a bad-air day. Air: a thick boundary layer of sulphate and soot aerosol with nitrogen dioxide giving the yellow-brown cast; the sun reduced to a dull bright patch, visibility one to two kilometres, volumetric plumes that flatten at the inversion lid. Structures: carbon-steel tanks and stacks with weld seams, heat discolouration, streaked rust and soot fallout, galvanised ribbed roofing gone dull, catwalks and ladders at human scale so the size reads. The billboard becomes a real roadside giant: painted fibreglass or sheet metal over a frame, faded and soot-streaked, the sign in enamelled panels with neon or bulb edging, the pylon a riveted steel column with drip stains. Ground level (not shown) would be wet dark asphalt and brick. The studio becomes a real small broadcast stage: black-painted walls and acoustic panels, a polished concrete or linoleum ring floor, a vinyl recliner on a hydraulic base, a single Fresnel spot overhead. Shapes kept: the stack skyline, the leaning plumes, the mascot head and diamond sign. Colours kept as air and material: the ochre is the atmosphere, the grey-green is weathered metal.
+
+CUSTOM TEXTURES NEEDED: 
+  - Soot-stained carbon steel plate: grey-olive (#616359 to #6c7062) with weld seams, vertical rust streaks and black fallout on upper faces, roughness about 0.6
+  - Giant mascot head: cream (#e5e8bd) painted fibreglass with a dark olive (#6f5b2f) helmet, hairline crazing, grime in the recesses, semi-gloss about 0.4
+  - Diamond sign panel: brick-red (#9c2f24) enamel with cream script lettering and a dull gold (#d9b54a) raised border, chipped at the edges, glossy where clean
+  - Ribbed sheet-metal roofing: grey-green, dulled zinc with soot along the ribs
+  - Smog sky: ochre (#b49d59) dome with no blue, a dim sun patch, brown (#4a3f24) sheared plumes
+  - Studio ring floor: warm grey (#a8977f) concentric bands, scuffed, low sheen, surrounded by dark red-brown (#321501) matting
+
+GENERATOR PARAMETERS: World class: rocky, heavily industrialised. Radius: Earth-like - the people are human in build and move normally. Sea level and sea colour: not shown. Atmosphere: thick, heavily polluted; tint ochre-mustard (#b49d59) through the whole lower air, high optical depth, short visibility. Cloud cover: effectively total as a smog deck where pictured, with industrial plumes; true cloud unknown. Dominant biome: dense industrial city, extent unknown. Rings or moons: none shown. Star: not visible; a Sun-like star filtered through the haze fits the light.
+
+TAKEN FROM TEXT ONLY: That the smog is ochre and the buildings 'tightly packed' (consistent with the picture); that food advertising in general dominates the skyline (one sign is shown); the funeral; the origin of the product and the export industry run by the planet's government; the name Fred and that the room is a broadcast room. No page text reads as an instruction to the reader. This entry has no 'More on this place' link.
+
+NOT SHOWN: Any ground, street or natural landscape; how far the city extends and what lies outside it; water; the sun; night; the factory interiors; the funeral setting; the planet from orbit. Whether the smog is planet-wide or local.
+

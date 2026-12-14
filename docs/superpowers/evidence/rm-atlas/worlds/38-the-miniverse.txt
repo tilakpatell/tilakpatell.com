@@ -1,0 +1,49 @@
+38  The Miniverse
+section: Worlds within worlds
+checked by a second reader: not yet
+
+KIND: pocket or nested universe
+
+WORTH GENERATING AS A WORLD: yes: a clean pale-mountain and blue-sky world that contrasts with the yellow level above it, though the city the text describes is not pictured and would have to be designed.
+
+WHAT THE SCREENSHOTS SHOW: Two small pictures. LEFT (letterboxed, caption 'Zeep in his ceremonial disguise with Kyle'): four figures standing full-height on flat tan ground, seen from eye level, mountains behind. From left: a man in a lab coat; a figure in a shaggy maroon costume with a yellow mane, a rigid maroon mask frame round a green face and a headdress with red ear-like discs; a boy in a yellow shirt; and a smooth white figure with a round featureless head, two large pale green eyes and a lab coat, about the boy's height. The two visitors wear antenna headbands with cyan tips. Behind them are angular faceted mountains in very pale mint and white, with flat shading planes, under a pale blue sky that lightens downward. A grey metal shape (part of a vehicle) intrudes at top left. RIGHT (caption 'Kyle explains his own energy system'): a close interior. The white figure works a small red joystick on a console; a yellow cone of light projects a small line-drawn figure on a treadmill-like frame. Behind is a green-tinted screen set in dark grey panelled walls; at right, light consoles with teal rectangular buttons and a gauge. The other three figures crowd the frame edges.
+
+PALETTE: 
+  - #a8cfd8 sky at zenith (pale grey-blue)
+  - #bae9f1 sky at horizon (very pale cyan)
+  - #e4f9f7 mountains, lit faces (near white)
+  - #d0eac2 mountains, mint-green shaded faces
+  - #bdeaec far mountains (pale cyan)
+  - #c4b071 ground (flat tan)
+  - #fcfafd resident's body (white)
+  - #3a3a39 workspace wall panels (dark grey)
+  - #a4ae74 wall screen (dull green)
+  - #f8e1a0 hologram light (warm yellow)
+  - #83bbda console buttons (soft teal-blue)
+  - #8a2f45 visitor's costume (maroon, by eye)
+
+SKY AND LIGHT: Seen: a clear pale blue sky with a soft gradient, lighter toward the horizon, no clouds, sun, moon or ring in frame. Light is even, bright daylight from high up with almost no cast shadows drawn. The interior is dim, lit by the yellow projection and the green screen.
+
+TERRAIN: Seen: a level, featureless tan plain in the foreground, like packed sand or dry lakebed. Behind it a range of sharp, faceted peaks, pale mint and white, with ridge lines running diagonally; several ranks fade paler with distance. The peaks stand several times the figures' height in frame but are clearly far off, so they are large mountains. No vegetation, scree or water is drawn.
+
+WATER AND WEATHER: No water or weather shown; clear and dry.
+
+LIFE: No plants. Residents (one shown) are smooth, white, round-headed humanoids with large pale green eyes and no visible nose or hair, about 1.5 m tall against the boy.
+
+BUILT THINGS: Outdoors nothing built is in frame except the grey vehicle edge. Indoors: a compact control room of dark grey rectangular wall panels with raised borders, a large green display, a pale console bank with teal buttons and a dial, and a small floor or desk projector throwing a yellow light cone about 60 cm tall. The text's 'perforated towers and branching elevated structures' are not in either picture.
+
+PHOTOREAL TRANSLATION: A high, dry intermontane plateau: think the Altiplano or the Tibetan plateau edge. Ground is a tan playa of cracked silt and fine gravel with faint wind ripples. The mountains keep their sharp faceted silhouettes as young, glaciated peaks: pale limestone or marble with snow and ice, the mint tint carried by green-grey serpentinite or chlorite schist bands and by blue-green skylight in the shadows. Air is thin, clean and cold, so the sky is a pale washed blue with a bright horizon and distance shows as cool desaturation rather than haze. Sunlight high and hard, crisp shadows (the drawing omits them; a real render should have them). The city, when built, should be bone-white perforated towers reading as porous cast concrete or coral-limestone lattice, with thin branching skybridges, so the white residents and white architecture stay one family. Interior: brushed dark steel panels, a phosphor-green CRT-like display, a volumetric yellow projector beam with dust motes.
+
+CUSTOM TEXTURES NEEDED: 
+  - Tan playa ground: pale sand-buff silt with polygonal crack pattern and scattered fine gravel, matt, high roughness
+  - Pale mint-white mountain rock: near-white limestone with faint green-grey banding, sharp fracture faces, medium-high roughness
+  - White perforated tower wall: bone-white, regular round or oval holes, slightly chalky (design from text, not pictured)
+  - Dark grey panelled wall: charcoal brushed metal with raised frames and visible fasteners, medium roughness
+  - Phosphor-green display glass: dull olive-green glow with scan-line pattern, glossy
+
+GENERATOR PARAMETERS: World class: rocky, cold-dry. Radius: small (one level further down a nest of pocket universes, so smaller than its parent is a fair reading); nothing in frame fixes it. Sea level: none shown; low or zero, and any water should be pale glacial turquoise. Atmosphere: thin to moderate, tint pale blue (#a8cfd8 overhead, #bae9f1 at horizon), little haze. Cloud cover: 0 to 10 percent. Biomes: tan dry plains and playas in the lowlands, pale snow-and-rock mountain chains, no visible vegetation; one white city. Rings and moons: none shown. Star: not visible; a white-yellow sun at high elevation matches the neutral light.
+
+TAKEN FROM TEXT ONLY: The city of 'perforated towers and branching elevated structures'; that this world is inside Zeep's device in the Microverse; that its people regard Zeep as a visitor from beyond their world; the names Zeep and Kyle; that the schematic shows a figure 'generating electricity' (the picture shows a small figure on a frame in a light cone, purpose not legible).
+
+NOT SHOWN: The city itself, at any distance; any vegetation or water; the sun or night sky; more than one resident, so crowd look and clothing range are unknown; the outside of the workspace building; the surface of the ground up close.
+

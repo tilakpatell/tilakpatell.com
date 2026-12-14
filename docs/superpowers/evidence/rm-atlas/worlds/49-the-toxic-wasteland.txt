@@ -1,0 +1,62 @@
+49  The toxic wasteland
+section: Dreams, memories and simulations
+checked by a second reader: not yet
+
+KIND: pocket or nested universe
+
+WORTH GENERATING AS A WORLD: yes, but as a small enclosed pocket region (a fog-walled sludge swamp inside a tank), not as a full planet: the one tank picture gives a complete, recognisable landscape look; the spa suite in the other picture is interior only.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page (small; fine detail is soft).
+
+LEFT, captioned 'The polished treatment suite': eye-level view of a spa room. Two figures in pale aqua bathrobes and slippers stand left of centre holding drinks. Behind them is a large keyhole-shaped doorway (a circle on a short straight-sided stem), a little taller than the standing adult, roughly 2.3 to 2.5 m; it is filled with frosted pale-blue glass in two leaves split by a vertical seam, with a thick white frame and a thin cyan inner rim. The walls are pale grey bleached vertical boards with diagonal braces. The floor is glossy teal, cut into large irregular polygon slabs by thin pale seams, with soft reflections. At both frame edges stand tall blue-grey arch or drape forms with translucent pale-cyan edges, like ice or heavy curtains. Right of the door a mint-green long-necked attendant stands beside a domed cylinder about 0.8 m high, glass and chrome with a glowing cyan band. A subtitle is burned into the frame ('[gurgles] purifies your system.'); it is a caption from the episode, not an instruction.
+
+RIGHT, captioned 'The environment inside the tank': a close foreground figure, slime-coated and bright yellow-green, fills the left half. Behind it is a dim swamp interior: thick dark ropes hang in swags across the top of frame and drop as vertical trunks, all fringed with drip shapes; a murky olive pool with curved bank lines occupies the middle ground; lumpy growths (one olive-grey, one rusty red-brown, one pale green at the lower right) sit on the banks at about knee to waist height; a second small figure sits hunched on a mound at the right, roughly 8 to 10 m from camera. The back of the space is a paler green surface patterned with scalloped drip shapes, fading into haze. A dark magenta-purple patch sits in the bottom-left corner (small and unclear).
+
+PALETTE: 
+  - #364e1e tank haze, mid distance (the 'sky' of the tank)
+  - #17240c tank far darkness between the ropes
+  - #101602 hanging residue ropes, body
+  - #7f8f1e rope rims and drip highlights (estimated by eye, thin lines)
+  - #4b5417 pool surface
+  - #535611 pool highlight bands
+  - #6b6a1c bank mud (estimated)
+  - #4a4f2e olive-grey growth lump
+  - #6a3a22 rusty growth lump (estimated; small)
+  - #81ca4f slime coating in direct light (taken from the foreground figure)
+  - #44959b spa floor
+  - #63a0a7 spa floor reflection
+  - #92a39b spa wall boards
+  - #b3c6d0 frosted glass door
+  - #dee3ed door frame
+  - #6a8da5 spa arch or drape, body
+  - #bdebee spa arch translucent edge
+  - #79c6dc glowing band on the pedestal device
+
+SKY AND LIGHT: No sky in either picture. Inside the tank the light is a dim, even, yellow-green glow with no visible source; it reads as light filtering through a translucent wall and thick vapour. Brightness falls off fast: surfaces a few metres away are already about half as bright, and beyond roughly 10 to 15 m everything merges into green haze. The foreground figure is lit flat from the front. The spa suite is lit bright, cool and shadowless, like diffuse daylight through frosted glass, with the door panel the brightest surface.
+
+TERRAIN: Tank: a flat-bottomed swamp. Low dark banks, only a few tens of centimetres above the liquid, curve around a shallow pool some 4 to 6 m across. The ground is slick mud or sludge drawn with smooth contour lines, no stones. Mounds and lumps rise to knee or waist height. No horizon: vertical trunks and the slime-curtained wall close the view. Nothing is steep except the hanging material. Spa: a level polished floor.
+
+WATER AND WEATHER: Tank: stagnant, opaque olive liquid in a shallow pool with slow concentric bank lines; everything drips. Still air, heavy green vapour, no wind or rain shown. Spa: dry, clean, no weather.
+
+LIFE: Tank: no true plants. Rope-like strands hang like vines or aerial roots, as thick as an arm up to as thick as a seated person, dense enough to form a canopy across the top of frame with three or four vertical trunks in view. Misshapen blobby growths sit on the banks, a few per 10 square metres. Two slime-coated humanoid figures. Spa: one tall mint-green long-necked attendant with a bulbous head and stalk-like crest.
+
+BUILT THINGS: Spa suite (seen): keyhole door about 2.3 to 2.5 m tall in white frame with frosted glass; bleached timber plank walls with diagonal bracing; teal polished slab floor; blue-grey arches or drapes about 3 m tall framing the room; a 0.8 m domed glass-and-chrome device with a cyan light band. The detox machine itself is not clearly identifiable in the picture; the keyhole door may be its chamber. Tank (seen): nothing built is visible; every surface is coated residue.
+
+PHOTOREAL TRANSLATION: Treat the tank as a sealed, flooded sump that has grown its own swamp. Ground: anaerobic black-olive sludge and wet bitumen-like mud with an oily, slightly iridescent film, as in a tailings pond or a stagnant blackwater bog. Liquid: algae-thick, opaque olive water with duckweed-like scum bands where the drawing has highlight lines. Hanging ropes: keep the drawn shapes (catenary swags, vertical trunks, scalloped drip fringes) but make them real material: cables, pipes or roots sheathed in glossy bacterial biofilm, like the mucus-like 'snottite' colonies of sulphur caves or heavy Spanish moss soaked in slime, with stretched drips and strong subsurface scattering in yellow-green. Growths: fungal or bacterial mat mounds, wet, pitted, one iron-stained rust colour. Back wall: a curved tank wall running with sheet slime, seen only as a paler glow. Air: dense volumetric fog tinted yellow-green, visibility 10 to 15 m, with slow drifting vapour and falling drips as the only motion. Light: a soft green-filtered area light from above and behind, plus faint bounce off the pool; no hard shadows. The spa suite becomes a real high-end wet spa: bleached driftwood or limed-oak cladding, honed teal glass or epoxy terrazzo floor with knife-cut joints, acid-etched glass door in a powder-coated white steel frame with a cyan LED reveal, and the edge arches as cast frosted resin or ice-like glass.
+
+CUSTOM TEXTURES NEEDED: 
+  - Sludge bank: near-black olive (#1a2410 to #4b5417) wet mud, smooth and unstructured, very low roughness with an oily thin-film sheen, slow contour-line ripples
+  - Biofilm rope: glossy dark olive-black strand (#101602) with translucent yellow-green (#7f8f1e) rims and hanging drip fringes, wet, subsurface scattering, vertical streak normals
+  - Slime curtain wall: pale murky green (#364e1e to #51732d) sheet with repeating scalloped run-down drip pattern, semi-translucent, wet
+  - Algal pool surface: opaque olive (#4b5417) liquid with lighter scum bands (#535611), almost mirror-smooth, no waves
+  - Growth lump skin: pitted, blobby fungal mat in olive-grey (#4a4f2e) and a rust variant (#6a3a22), wet satin
+  - Spa floor: teal (#44959b) polished slab with thin pale irregular polygon joints, low roughness, soft reflections
+  - Bleached plank cladding: pale grey-green (#92a39b) vertical boards with fine dark joints, matte
+  - Frosted keyhole-door glass: pale blue (#b3c6d0), diffuse translucent, faint diagonal glare streaks
+
+GENERATOR PARAMETERS: Not a planet; a sealed chamber. If it must run through the planet generator: world class artificial (enclosed tank); radius the smallest the generator allows, since the picture shows a space only some tens of metres across with fog hiding the walls, and the playable area should be a fog-bounded patch about 50 to 150 m wide. Sea level high: shallow pools over roughly 40 to 50 percent of the floor, liquid colour #4b5417, opaque. Relief nearly flat, banks under 0.5 m, mounds to 1 m. Atmosphere: very thick, tint #364e1e, visibility 10 to 15 m, no sky dome visible. Cloud cover: none as clouds; total haze. One biome everywhere: sludge swamp with hanging-rope canopy at about one trunk per 3 to 4 m. No ring, no moons, no star: lighting is a diffuse emissive green ambient from above.
+
+TAKEN FROM TEXT ONLY: That the place is the inside of an alien spa's detoxifier and holds living versions of rejected traits; 'dark banks stretch into a green haze', 'ropes of residue', 'waste tank' (these match the picture but the words residue and tank are the text's reading); that the machine fits into a clean cool-blue corridor; that equipment is assembled from scraps inside; episode S03E06. No text on this page reads as an instruction to the reader.
+
+NOT SHOWN: The tank's real size, shape and walls; where its light comes from; the machine's exterior and how it sits in the spa; any ceiling; the scrap-built communication equipment the text mentions; any exterior of the spa building or its planet; whether the liquid is deep anywhere; any sound or motion cues. The magenta patch at the lower left of the tank picture is too small to identify.
+

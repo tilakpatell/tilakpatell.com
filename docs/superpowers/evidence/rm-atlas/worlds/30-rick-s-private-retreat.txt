@@ -1,0 +1,66 @@
+30  Rick's private retreat
+section: Strange terrain and living worlds
+checked by a second reader: not yet
+
+KIND: region of a planet
+
+WORTH GENERATING AS A WORLD: yes - the most scenic of these six: a turquoise river through banded tilted hills to a luminous crystal mountain under an aurora sky, shown by day and by night
+
+WHAT THE SCREENSHOTS SHOW: Two pictures. The left is about 580 x 318 px; the right is pillarboxed (dark bars either side), so its image is only about 424 px wide.
+1. 'The view from the seat' (exterior, from just behind and above a seated figure, wide, daytime). In the foreground the back of a figure with spiky pale blue hair and a white coat sits on a toilet with a pale pink-white porcelain cistern; a paper roll on a small stand is at lower left on an olive-brown platform edge. Beyond, the ground drops to a wide green valley. A bright turquoise river enters at lower right and winds away to the base of a huge pale, translucent mountain shaped like a cluster of crystal points at right-centre, with a glowing cyan gem-shaped light near its apex and white mist at its foot. Rows of sharp, tilted hills banded orange, red, olive and purple flank the river; red cliffs stand at far left; pale jagged peaks line the horizon. The sky is banded like an aurora - dark teal, green, magenta and a bright yellow glow near the horizon. At upper left hang a dark maroon planet with orange bands surrounded by small bodies in crossing lines, and below it a small blue-grey moon.
+2. 'The clearing at night' (exterior, medium-wide, low angle, night). The same figure stands with head bowed beside the toilet on a low stepped platform of blue-grey stone slabs; loose slabs lie as stepping stones at right. A thick dark tree trunk dotted with small blue lights stands at left over broad blue-violet leaves and a spiky magenta-violet flower. Behind are teal-green grass, a purple flat-topped cliff at right, a pale glow at the horizon, and an indigo sky with banded purple cloud and cyan streaks.
+
+PALETTE: 
+  - #283f45 day sky upper left, dark teal (sampled)
+  - #aabb92 aurora band, pale green
+  - #c44a9a aurora band, magenta-pink (by eye)
+  - #f4ee9c sky glow at the horizon, bright pale yellow (by eye)
+  - #adf0ae crystal mountain flanks, pale mint
+  - #6bfae2 gem light and crystal core, glowing cyan
+  - #51d7cc river, bright turquoise
+  - #7fa62e valley grass, fresh green (by eye)
+  - #958523 grass in warm light, olive-yellow
+  - #b5705b banded hills and left cliffs, red-orange
+  - #d98a3a banded hills, orange stripe (by eye)
+  - #8a6a9a banded hills, purple stripe (by eye)
+  - #d9d4ea far peaks, pale lavender-white (by eye)
+  - #3e243b ringed planet, dark maroon
+  - #7d81aa small moon, blue-grey
+  - #dccbe0 toilet porcelain in daylight, pink-white (by eye)
+  - #576592 night sky, indigo-blue
+  - #38335d night cloud bands, dark purple
+  - #4e4063 night cliff, purple
+  - #22454d night grass, dark teal
+  - #375392 stone platform at night, blue
+  - #1a206b broad leaves at night, deep blue
+  - #b23ac0 violet flower (by eye)
+  - #4fc3f0 glowing dots on the trunk (by eye)
+
+SKY AND LIGHT: Seen, day: not a plain blue sky but curtains and radial streaks of colour - dark teal at upper left, green and magenta bands across the top, and a strong pale yellow glow low at centre behind the mountain as if the light source sits there. No sun disc is visible; the crystal mountain and its cyan gem are themselves bright. Two bodies hang at upper left: a dark maroon planet with orange banding, about a twelfth of the frame width, ringed by a dozen or so small bodies arranged in crossing diagonal lines, and a smaller blue-grey moon with a tiny companion. Seen, night: indigo sky with horizontal bands of dark purple cloud, cyan streaks at the top, a pale blue glow at the horizon; cool blue ambient light with no hard shadows; small blue points of light on the tree.
+
+TERRAIN: Seen: the seat is on a high forested edge looking down into a wide river valley. The valley floor is a green plain cut by a meandering, partly braided river perhaps tens of metres wide near the foreground. On both sides rise ranks of sharp-crested hills with steeply tilted layers, striped lengthwise in orange, red, olive and purple - hogback ridges a few hundred metres high. Red flat-topped cliffs stand at the far left; at night a purple mesa with vertical fluted faces stands at the right. The far horizon is a line of pale jagged peaks. The dominant landform is a single enormous translucent massif of pointed, faceted spires like a quartz cluster, several times taller than the hills, pale mint to white, glowing from inside, with a gem-shaped cyan light set or floating near the top and mist at its base where the river appears to rise. The text calls this 'a luminous opening in the mountains'; in the picture it reads as a crystal peak rather than a gap.
+
+WATER AND WEATHER: A bright turquoise, opaque-looking river with paler shallows, braiding near the mountain and running toward the viewer; mist or spray at the mountain's foot. Clear air by day. Banded cloud at night. No rain or snow shown.
+
+LIFE: Valley: continuous short green grass, small rounded trees in scattered groups at left. Clearing (night picture): a large tree with a trunk about 1 m thick carrying small glowing blue dots, an understorey of very broad, drooping, blue-violet leaves up to about 1 m long, and at least one large magenta-violet flower with spiky radiating petals. The text adds violet flowers and broad leaves crowding the shade behind the seat. No animals in frame.
+
+BUILT THINGS: Seen: one white porcelain toilet with cistern, standing in the open on a low stepped platform of two or three courses of rough-cut stone slabs, roughly 3 m square and 40-50 cm high, with separate slabs as stepping stones; a paper roll on a short post or stand beside it. No walls or roof. The seat faces the valley with the forest behind it. Nothing else is built.
+
+PHOTOREAL TRANSLATION: Render as a glacial valley in painted-rock country under an active aurora. River: real glacial meltwater, milky turquoise from rock flour, braided over gravel bars as on Iceland's or New Zealand's braided rivers. Hills: the striped hogbacks of Zhangye Danxia or the painted hills of the Colorado Plateau - tilted sandstone and mudstone beds in iron reds, ochres, olive and manganese purple, with gullied flanks. Crystal mountain: keep the silhouette of clustered pointed spires but make it a material - either a massif of clear quartz or selenite with internal fractures and subsurface glow, or blue glacier ice with seracs; in both cases light scatters through it, and the gem at the apex is a bright cyan emissive point with a small halo. Sky: genuine aurora physics - green oxygen curtains with magenta-red lower fringes - bright enough to see in twilight, over a low sun hidden behind the massif that gives the yellow horizon glow. The ringed planet becomes a real neighbour or parent world with a tilted ring of moonlets, plus one small grey moon. Clearing: a cloud-forest edge with giant-leaved aroids (elephant ear, gunnera), violet bromeliads or passion flowers, and bioluminescent fungi on the trunk; at night, blue moonlight and aurora fill. The platform is rough-split slate or basalt flagstone, the toilet ordinary glazed vitreous china. Shapes kept: the winding river leading the eye to the spire cluster, the striped ridges, the bodies at upper left, the seat facing out.
+
+CUSTOM TEXTURES NEEDED: 
+  - Crystal massif: pale mint-white (#adf0ae) translucent faceted rock or ice with internal fracture planes and cyan (#6bfae2) subsurface glow, very low roughness on facets (about 0.1), frosted on weathered faces
+  - Glacial river water: opaque milky turquoise (#51d7cc) with paler gravel-bar shallows and fine ripple, low roughness
+  - Banded hogback strata: lengthwise stripes of red-orange (#b5705b), orange (#d98a3a), olive and purple (#8a6a9a) mudstone and sandstone, gullied, matte, roughness about 0.85
+  - Aurora sky: dark teal (#283f45) base with green (#aabb92) and magenta (#c44a9a) curtains, radial rays, and a pale yellow (#f4ee9c) horizon glow
+  - Ringed dark planet: maroon (#3e243b) sphere with thin orange bands and a sparse cross-shaped ring of small bright moonlets
+  - Giant understorey leaf: deep blue-violet (#1a206b) waxy blade with pale veins, satin sheen, plus a spiky magenta-violet (#b23ac0) flower
+  - Bioluminescent bark: dark blue-black trunk (#181e39) with scattered small cyan-blue (#4fc3f0) emissive dots
+  - Stone platform slab: blue-grey rough-split flagstone, chipped edges, damp, roughness about 0.7
+
+GENERATOR PARAMETERS: World class: rocky, lush and temperate. Radius: Earth-like guess - a human-shaped visitor walks and sits unprotected, and the mountains and river have Earth-like proportions; a large moon of the banded planet is equally consistent with the sky. Sea level and sea colour: no sea shown; rivers are turquoise (#51d7cc). Atmosphere: breathable, moderately thick, clear, with strong persistent aurora (green and magenta) and a yellow horizon glow; night tint indigo (#576592). Cloud cover: low by day, 30-40 percent banded stratiform at night. Dominant biomes: green river-valley grassland, banded badland ridges and red mesas along the valley, broad-leaved forest on the high ground, crystal or ice massifs as rare landmarks, pale high peaks beyond. Rings or moons: at least two bodies in the sky - a dark maroon banded planet with a ring of moonlets, and a small blue-grey moon. Star: not shown; a bright yellow-white source behind the massif is implied.
+
+TAKEN FROM TEXT ONLY: That the bright feature is 'a luminous opening in the mountains' (the picture shows a glowing crystal massif); that 'several' celestial bodies hang above the horizon (two groups are visible); broad leaves and violet flowers behind the seat (partly visible at night only); that there is no enclosure by design; that the setting hides surveillance and a projection system; that another visitor, Tony, finds the same clearing; that the planet is secluded. No page text reads as an instruction to the reader.
+
+NOT SHOWN: The sun; the forest behind the seat by day; the ship's landing spot and the path to the clearing; the crystal mountain up close and whether the cyan gem is natural, floating or built; the hidden surveillance and projection equipment; any animals; oceans or other regions; the planet from orbit; whether the aurora is permanent. The night picture is narrow and dark, so plant detail is limited.
+

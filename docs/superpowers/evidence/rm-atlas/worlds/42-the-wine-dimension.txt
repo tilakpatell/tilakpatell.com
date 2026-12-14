@@ -1,0 +1,55 @@
+42  The wine dimension
+section: Worlds within worlds
+checked by a second reader: not yet
+
+KIND: pocket or nested universe
+
+WORTH GENERATING AS A WORLD: yes: one Earth-like world shown at two ages (timber-and-stone, then neon megacity) gives the generator a natural era switch around a fixed landmark.
+
+WHAT THE SCREENSHOTS SHOW: Two small pictures of the same world at different ages. LEFT (caption 'A breach at the banquet'): seen from inside a hall, over a food-laden table and between two large foreground diners (furred, snouted humanoids with blue-teal hair; the right one holds a stemmed glass of red wine). The view runs through a tall round-arched doorway, one heavy plank door with iron strap hinges swung open at right, into a courtyard. Outside, a group of small armed and armoured creatures runs toward the hall led by one in a red cloak; there is a flaming brazier or torch on a post, dark smoke rising, and blocky stone or timber gate structures with what look like siege arms. The sky is golden yellow with brown cloud. Inside, the walls and posts are warm brown timber, with an emblem banner or shield on the right wall. Figures in the yard are about a third the height of the doorway. RIGHT (caption 'The same civilization centuries later'): a night city from street level. Three citizens in the foreground (one with a green dome-like headpiece and goggles, a small one with red hair, a large blue-skinned one with green hair buns and a mechanical eyepiece). Behind them a broad flight of monumental stairs with rails climbs to dark teal-black towers edged in cyan and red light strips; one tower has a domed top with a red beacon. A red and yellow illuminated sign at right centre shows a stylised face. A huge dark ring or arc with orange lights crosses the top right. The sky is dark red with heavier cloud. A broadcaster watermark sits at bottom right.
+
+PALETTE: 
+  - #f9e07e early-era sky glow (golden yellow)
+  - #957847 early-era sky cloud (brown-gold)
+  - #804c15 hall timber, lit (warm brown)
+  - #492710 hall posts, shade (dark brown)
+  - #5a350b plank door
+  - #8d6f38 hall floor and table light (ochre)
+  - #81624d courtyard ground (muddy brown)
+  - #4f2c22 smoke (dark red-brown)
+  - #6f2534 wine (deep red)
+  - #3a0a06 late-era sky (dark blood red)
+  - #1a2028 late-era sky, upper and ring structure (blue-black)
+  - #0c373f towers (dark teal)
+  - #3fe0d0 cyan light strips (by eye)
+  - #e83a2a red light strips and sign field (by eye)
+  - #e7e73e sign face (yellow)
+  - #44655d stairs (grey-teal)
+
+SKY AND LIGHT: Early era, seen: a low golden-yellow sky with brown cloud and smoke, like late afternoon or sunset; warm light pours through the doorway and rims the timber. No sun disc visible. Late era, seen: night, a dark red overcast sky; all light comes from the city, cyan and red strips, a yellow-red sign and a green-white glow at the left edge. No stars, moons or rings are visible in either picture (the arc at top right reads as a structure, not a planetary ring).
+
+TERRAIN: Little natural terrain is in frame. Early era: a flat, bare, brown courtyard that reads as trodden mud. Late era: fully built ground, with wide stairs implying the city climbs a slope or a raised platform. No hills, rock or coast are visible.
+
+WATER AND WEATHER: No water shown. Early era has smoke and broken cloud; late era has heavy red-lit overcast.
+
+LIFE: No plants in frame except the fruit and produce heaped on the table. Inhabitants are furred, snouted humanoids: the foreground diners are large and bulky; the attackers small. In the late era they vary in skin colour (green, blue) and wear tailored clothes and devices.
+
+BUILT THINGS: Early era: a timber-framed great hall with heavy posts, plank walls and a round-arched doorway about three times the yard figures' height; one iron-strapped plank door; a wall emblem; outside, a post-mounted fire basket and squat stone-and-timber defensive structures. Late era: dark tapered towers with banded light strips and domed or finned tops, tens of storeys tall against the foreground figures; a monumental stair many metres wide with handrails; a large illuminated portrait sign in red and yellow; an elevated ring or arc structure spanning overhead with orange marker lights.
+
+PHOTOREAL TRANSLATION: An Earth-like temperate world. Early era: a Central European medieval look, oak-framed hall with lime-washed infill, hand-forged iron door straps, rush-strewn flagstone floor, a churned mud bailey with cart ruts and puddles, rough granite or limestone curtain walls, beech and oak woodland beyond. Light is a real golden hour through wood smoke, with long shadows and warm rim light in the doorway. Late era: the same site as a dense vertical city at night under low cloud lit dull red from below by the city's own glow. Towers in dark anodised metal and basalt-grey composite with recessed cyan and red emissive bands, wet stone stairs reflecting the signs, light haze so strips bloom. Keep the tower silhouettes (taper, dome, beacon) and the stair as shapes. The portrait signs become large LED mosaics or backlit enamel panels. Keep one feature identical in both eras at the same spot, the doorway described in the text, as a plain rectangular opening, since it is the fixed landmark.
+
+CUSTOM TEXTURES NEEDED: 
+  - Aged oak framing: warm brown, adze marks, darkened joints, medium roughness
+  - Iron-strapped plank door: dark brown boards with black hammered straps and studs
+  - Churned courtyard mud: dark brown, wet ruts and hoof pocks, glossy in the puddles and rough elsewhere
+  - Rough-coursed pale stone for early defences, lichen-spotted, high roughness
+  - Dark teal-black tower cladding: fine panel seams, semi-gloss, with recessed cyan and red emissive bands
+  - Wet monumental stair stone: grey-teal, polished by wear, low roughness with coloured reflections
+  - Illuminated portrait sign: red field, yellow stylised face, pixel or enamel grain
+
+GENERATOR PARAMETERS: World class: rocky, temperate, Earth-like. Radius: Earth-like, because it carries woodland, weather and whole successive civilisations; nothing in frame fixes it more closely. Sea level: not shown; an Earth-like share of ocean in ordinary blue-grey is a safe default. Atmosphere: Earth-like thickness; early-era preset tinted warm gold at low sun (#f9e07e near the horizon), late-era preset a night side with dark red cloud glow (#3a0a06). Cloud cover: 40 to 60 percent, heavier in the late era. Biomes: temperate woodland and muddy clearings around stone settlements in the early era; continuous city lights on the night side in the late era. Rings and moons: none shown. Star: not visible; a yellow sun-like star fits the golden light. Useful extra: an era parameter switching settlement style and night-side emissive density.
+
+TAKEN FROM TEXT ONLY: That time runs much faster here than outside and the world is reached through a doorway in a garage; that the doorway is used to age wine; 'muddy paths, woodland and stone defenses' (only the bare yard and blocky defences are visible, no woodland); that later cities display portraits of Morty (the sign in the picture shows a stylised face too small to identify); that later societies build facilities to watch the doorway; the name Hoovy.
+
+NOT SHOWN: The doorway itself in either era; any natural landscape, woodland, coast or horizon; the sun, moons or stars; the outside of the hall; the city from a distance or from above; the stages between the two eras; the planet from space.
+

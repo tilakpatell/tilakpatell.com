@@ -1,0 +1,57 @@
+36  Buttworld
+section: Strange terrain and living worlds
+checked by a second reader: not yet
+
+KIND: planet (an alternate-dimension landscape, seen from one spot)
+
+WORTH GENERATING AS A WORLD: yes: two clear wide shots give a complete and simple recipe (paired peach domes, brown channels, yellow sky, salmon clouds, roll-bearing trunks), and it translates cleanly into smooth pink rock domes under a sulphur-yellow sky.
+
+WHAT THE SCREENSHOTS SHOW: Two frames, each about 580 x 317 px, taken from almost the same spot.
+1) 'The landscape at eye level'. Wide, level view. Two people (a boy in yellow, a man in a lab coat) stand small at the foot of the central hill, about one eighth of the frame height. The hills are smooth rounded double domes, each split by a single curved cleft, peach to flesh coloured with slightly pinker shading at the creases and a scatter of short dark hair-like strokes. The central one rises about three to four times the man's height and is some ten to twelve body-lengths wide; similar domes overlap to left and right and shrink to the horizon. Between them the low ground is brown with wavy darker contour lines, ochre patches and an olive-green pool in the foreground. Standing among the hills: thin, slightly crooked olive-brown trunks six to eight times the man's height, each with two or three short side pegs carrying a white toilet roll with a sheet hanging down; and dark cup-shaped plungers on thin stalks, one large one on the skyline at right-centre and a smaller grey one in the midground, looking like water towers. Sky flat pale yellow with long flat salmon-pink and orange-gold clouds.
+2) 'Crossing one of the hills'. Same view slightly reframed. The two people are now on top of the central dome, tumbling or sliding. Behind the dome stands a pale green translucent shape like a tree or a mushroom-shaped cloud of gas, about as tall as the dome again. The large plunger at upper right shows a brown rim.
+
+PALETTE: 
+  - #e9e685 sky, pale yellow (nearly uniform, zenith to horizon)
+  - #e8927b clouds, salmon pink
+  - #e1ab49 clouds, orange-gold
+  - #d7b68d hills, peach-flesh main tone
+  - #d4b483 hills, slightly yellower lit areas
+  - #ce9972 hill creases and shaded folds, pinker
+  - #e7d291 far hills near the horizon, paler
+  - #8c5624 low ground and channels, mid brown
+  - #7a5322 channel contour lines, darker brown
+  - #ac8433 ochre patches on the low ground
+  - #aca24b olive-green pool
+  - #88744b roll-bearing trunks, olive-brown
+  - #cbcebe toilet rolls, off-white
+  - #3f4139 large plunger cup, dark grey-black
+  - #767469 small plunger, grey
+  - #b5c89b green tree-shaped cloud, pale sage (semi-transparent)
+
+SKY AND LIGHT: A flat, even pale yellow sky with no gradient worth noting and no sun, moon or stars visible. Clouds are thin, flat-bottomed horizontal streaks and blobs in salmon pink and orange-gold, covering roughly 20 to 30 percent of the sky. Lighting is soft and shadowless, a bright diffuse daylight with warm colour; the hills are shaded only by gentle pink in their creases. Time of day cannot be read; it looks like a hazy bright day.
+
+TERRAIN: A field of smooth, hairless-looking rounded hills, each a pair of domes divided by one curved cleft, repeated to the horizon with little variation in size: roughly 6 to 8 m tall and 18 to 22 m wide against the standing figures. Slopes are convex, steep near the base and gentle on top, with no ledges, rock outcrops or debris. Their surface carries sparse short dark bristles, a few centimetres to a hand long, well spaced (the text calls it stubble in place of grass). The ground between the hills is a network of flat brown channels with wavy concentric lines like ripple or drying marks, with ochre patches and an olive pool. No cliffs, mountains or bedrock are visible.
+
+WATER AND WEATHER: One olive-green pool about 4 to 5 m across in the foreground channel, opaque and still; the brown channels look like wet or drying mud rather than flowing water. One pale green gas or vapour cloud shaped like a tree rises behind the central hill in the second frame. No rain or wind shown.
+
+LIFE: No ordinary plants or animals. The plant roles are filled by objects: tall bare trunks with pegs that bear white paper rolls (about one trunk per hill in view, eight or so visible), and dark plunger shapes on stalks standing above the horizon (two or three visible). Sparse dark stubble on the hills stands in for grass. The green tree-shaped cloud occupies the place of a tree in the composition.
+
+BUILT THINGS: None in the sense of buildings. The text states that no home, room or underground space appears. The landmark objects are the roll-bearing poles (6 to 8 times a person's height, rolls about a person's torso in size) and the plunger towers (the largest perhaps 10 m or more tall, cup about 3 m across, read against the hills since no figure stands beside one).
+
+PHOTOREAL TRANSLATION: Translate the joke into geology that happens to look like it. Hills: exfoliation domes of pale pink granite or peach sandstone, the smooth bald domes of Kata Tjuta, Enchanted Rock or Sugarloaf-type bornhardts, each split by one master joint that weathering has widened into a curved cleft; fine-grained, lightly polished by wind, with faint sheeting lines and darker pink iron staining in the cleft. Stubble: sparse dark dead grass tussocks or burnt spinifex stems rooted in hairline cracks. Low ground: tidal-flat or playa mud, brown clay and silt with real ripple marks, meander scrolls and polygonal drying cracks, ochre where iron-rich, and shallow olive pools coloured by algae and sulphur. Sky: a sulphur-yellow aerosol haze like Titan's or a wildfire-smoke day, bright and shadowless, with thin salmon lenticular and stratus clouds lit warm. Trunks: tall bare snags of a paperbark or birch-like tree whose shed bark hangs in thick white curled rolls from stub branches, which keeps the silhouette without a literal bathroom object. Plungers: tall dark stalked growths with a flared cup, like giant black goblet fungi or pitcher plants with a rubbery matte skin, or mushroom-rock hoodoos with dark basalt caps. Green cloud: a geyser or fumarole plume tinted by mineral or chlorine-bearing gas, billowing up from behind a dome. Keep as shapes: the cleft double dome, roll-on-pole silhouette, cup-on-stalk towers, flat salmon clouds. Become materials: flesh fill (now pink granite with sheeting), brown squiggles (now rippled mud).
+
+CUSTOM TEXTURES NEEDED: 
+  - Peach-pink granite dome skin: very smooth fine-grained rock in flesh tones with faint curved sheeting lines and pinker iron stain in joints, low-relief, satin-matte (roughness about 0.6)
+  - Stubble scatter: short dark bristle tussocks, widely spaced, as cards or decals on the domes
+  - Rippled brown channel mud: mid brown with darker wavy concentric ripple lines and ochre patches, damp sheen in the lows (about 0.4) and matte on the highs (about 0.85)
+  - Olive algal pool surface: opaque yellow-green, still, glossy with a dull film
+  - White rolled bark or paper roll: off-white layered sheet wound in a cylinder with one hanging strip, soft matte (about 0.9), faint perforation or fibre lines
+  - Dark rubbery cup: charcoal grey-black, smooth, slightly glossy like rubber or wet fungus (about 0.35), brown staining at the rim
+  - Olive-brown bare trunk bark: thin, smooth, slightly crooked pole
+
+GENERATOR PARAMETERS: World class: rocky (reads as a warm, muddy, dome-studded plain). Radius: Earth-like, by default; people walk normally and the hills are human-scale, and nothing else indicates size. Sea level: very low; no sea, only shallow brown mud channels and small pools, pool colour olive green (#aca24b). Atmosphere: strong pale yellow tint (#e9e685) from zenith to horizon, moderately thick and hazy so the sun is never visible. Cloud cover: 20 to 30 percent, thin flat streaks coloured salmon pink (#e8927b) and orange-gold. Dominant biome: one biome everywhere seen, fields of low peach double domes (6 to 8 m high, closely packed, low relief overall) separated by flat brown channels; scatter trunks with white rolls at about one per dome and cup-on-stalk towers at about one per ten domes. Ring or moons: none shown. Star: not shown; hidden by haze.
+
+TAKEN FROM TEXT ONLY: That the place is an alternate dimension visited twice; that no home, public room or underground space appears; the comparison to another entry ('Rick's retreat'). The flesh-coloured hills, brown channels, stubble, roll-bearing trunks and plunger shapes are all visible. The 'Look closer' line addresses the human reader ('Compare this with...') and is not an instruction to an agent; nothing else on the page reads as one.
+
+NOT SHOWN: The world from space or from height; any sun, night or weather change; anything beyond this one viewpoint (coast, mountains, other biomes); the ground at close range, including what the stubble and the hill surface actually are; a plunger or a roll-pole next to a person for exact scale; what the green cloud is; any inhabitants, buildings or interiors (the text says none appear).
+

@@ -1,0 +1,68 @@
+22  Unity's planet
+section: Alien landscapes and societies
+checked by a second reader: not yet
+
+KIND: planet
+
+WORTH GENERATING AS A WORLD: yes: the lookout picture gives a full outdoor scheme (yellow-green sky, huge mottled orange disc, lavender mountain with carved heads, turquoise trees, peach ground) that a generator can spread over a whole planet.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page.
+
+1. 'A lookout over monumental portraits' (left). Wide exterior from a raised viewpoint. Left third: a steep lavender mountain drawn in angular facets; its summit is carved into colossal heads, at least three, blocky and angular, in the same lavender-grey rock, in the manner of Mount Rushmore. A soft-edged peach-tan cloud bank wraps the mountain just below the heads (it is noticeably blurred compared with everything else in the picture). Behind the mountain and filling the centre of the sky, a very large mottled orange disc, about a third of the frame height across, with paler blotches; a second paler yellow-orange mottled disc appears to overlap it at upper left, so there may be two bodies or one with a lighter limb. A small pale green striped body sits to the right of centre. Midground: about ten trees with stacked rounded turquoise crowns on thin dark trunks. Right: a white open-sided pavilion made of sweeping curved ribs that rise in a tall loop, about four to five person-heights, and curl over a round platform with a low wall; two tiny figures sit or recline on it, one with purple hair. Foreground: peach-orange ground, narrow pale paths, blue-teal succulent-like bushes, scattered rocks, red-pink flame-shaped plants at lower left, and a patch of teal at the far left edge that may be water or foliage. Far right background: pale layered hills in grey-green and orange.
+
+2. 'A party in the pink lounge' (right). Interior seen from high in a round room. Back wall: a large fan or shell of pink-white glass panels between dark red curved mullions, like overlapping leaves, lit from behind. Magenta globe lamps hang from the ceiling beside purple vertical light strips. Walls deep crimson; tall oval windows and a brown double door at right. Curved dark red couches in arcs around a round low glass table covered in bottles and a second long table; floor grey-blue to mauve. About eighteen figures, mostly blue-green-skinned humanoids in assorted clothes, standing, dancing and lying about; bottles and glasses on the floor. A small '[adult swim]' broadcaster mark sits at lower right. The room is roughly 15 m across by the figures.
+
+PALETTE: 
+  - #d7e9af sky at zenith (pale yellow-green)
+  - #f4e196 sky at horizon (warm pale yellow)
+  - #e8a379 great disc, orange body
+  - #f0c485 great disc, paler mottling
+  - #cae5bc small striped body in the sky
+  - #aa92c2 mountain and carved heads, lit lavender
+  - #a4899f mountain, shaded mauve-grey
+  - #e0c3b3 cloud bank around the mountain (peach-tan)
+  - #25bbd3 tree crowns, turquoise
+  - #198a98 tree crowns, shade
+  - #457691 foreground bushes (blue-teal)
+  - #66b2b7 teal patch at left edge (water or foliage)
+  - #e4b190 ground, peach-orange
+  - #f4da9d paths and pale ground
+  - #f6f0d8 pavilion ribs (white, warmed by the light; estimated)
+  - #c05d71 red-pink flame plants
+  - #a1bab6 far hills (grey-green)
+  - #fde2d1 lounge glass fan, bright panels
+  - #f6a7a7 lounge glass, pink panels
+  - #9b1b32 lounge walls and mullions (crimson)
+  - #ec7ce0 magenta globe lamps
+  - #2e1420 couch and deep shadow
+  - #727283 lounge floor (grey-mauve)
+
+SKY AND LIGHT: Pale yellow-green overhead warming to pale yellow at the horizon, with no blue. One enormous mottled orange disc low in the sky, far larger than the Sun seen from Earth, patterned with paler blotches like cloud bands or surface mottling; the caption text calls it a sun. A second paler disc may overlap it. One small pale green banded body to its right. Light is warm, soft and frontal with little shadow; time of day reads as late afternoon. One low cloud bank only, peach-tan, hugging the mountain below the summit. Indoors: light comes through the pink glass fan and from magenta lamps, giving a rose cast with dark crimson shadow.
+
+TERRAIN: A single steep mountain, a few hundred metres above the lookout by proportion, of angular faceted rock in lavender and mauve, with slopes of 45 degrees and more and a summit carved into heads. Around its base, gently rolling peach-orange ground with narrow worn paths. Distant low layered hills or mesas. No rivers, cliffs or dunes visible. The ground looks sandy or dusty and dry between the plants.
+
+WATER AND WEATHER: Possibly a small body of teal water at the far left edge; too small to be sure. One orographic cloud bank on the mountain. Calm, clear, hazy-bright air.
+
+LIFE: Trees: thin dark trunks 6 to 10 m tall carrying three to five stacked rounded pom-pom crowns in turquoise, in a loose grove between mountain and pavilion. Ground plants: blue-teal rounded and spiky bushes, densest in the foreground; red-pink flame or teardrop shaped plants at lower left; a few pale tufts. Cover is perhaps 40 percent in the foreground and thins to bare peach ground farther off. Inhabitants in the lounge are blue-green-skinned humanoids of varied build.
+
+BUILT THINGS: Carved portraits: at least three colossal heads cut into the summit, blocky and faceted, each many tens of metres tall. Pavilion: a white structure of smooth curved ribs, one large loop rising about 8 to 10 m and sweeping down around a round deck about 6 m across with a low parapet, open on all sides. Lounge: a round room with a backlit fan of pink-white glass in dark red leaf-shaped framing, crimson walls, tall oval windows, a brown double door, curved low couches in arcs, a round glass table about 3 m across, magenta globe pendants and purple light strips.
+
+PHOTOREAL TRANSLATION: A dry, mild world lit by a large, cool orange star low in a thick, pale, dust-and-aerosol sky, which is what removes the blue and leaves yellow-green overhead. If the disc is kept as a sun it is a nearby orange or red dwarf with visible starspots and granulation; if it reads better as a parent planet, a banded gas giant in half-haze does the same job. Mountain: purple-grey rhyolite or quartzite with sharp jointing, so the drawn facets become real fracture planes, with talus aprons and lichen; the heads are quarried into it like Mount Rushmore, with drill marks and weathering streaks. Cloud bank: a real cap or banner cloud tinted peach by the low light. Ground: peach feldspar-rich sand and decomposed granite, like pink coral sand or arkose grit, with compacted paler footpaths. Trees: glaucous blue-green foliage pushed to turquoise, somewhere between blue spruce needles, eucalyptus and cloud-pruned juniper, on dark slender trunks; the stacked pom-pom silhouette stays. Bushes: blue agave, senecio and blue fescue analogues; the red plants become red-leaved succulents or bromeliads. Pavilion: white glass-fibre concrete or bleached shell-like ribs in the manner of a Calatrava canopy, with soft bounced light. Lounge: red lacquer walls, leaded rose stained glass with real lead cames, velvet seating, a glass table with caustics.
+
+CUSTOM TEXTURES NEEDED: 
+  - Lavender mountain rock: #aa92c2 purple-grey rhyolite or quartzite with planar joints and mauve #a4899f shade, pale lichen and dust in ledges, roughness 0.8
+  - Carved-portrait rock face: same stone, smoother dressed planes with drill and chisel lines and vertical weathering streaks, roughness 0.7
+  - Peach ground: #e4b190 coarse feldspar sand and grit with small pebbles, roughness 0.9, and a paler compacted path variant #f4da9d
+  - Turquoise foliage: #25bbd3 fine waxy needles or scale-leaves with #198a98 inner shade, slight glaucous bloom, roughness 0.5
+  - Blue-teal succulent leaf: #457691 with powdery bloom, roughness 0.6
+  - Red-pink flame plant leaf: #c05d71 waxy, translucent at edges
+  - White pavilion rib: #f6f0d8 smooth cast material, satin, roughness 0.4
+  - Mottled orange disc map: #e8a379 with #f0c485 irregular blotches at about 1/10 disc diameter, soft edges
+  - Rose stained glass: #fde2d1 to #f6a7a7 panels with dark red #9b1b32 leaf-shaped framing, emissive when backlit (interior only)
+
+GENERATOR PARAMETERS: World class: rocky, semi-arid with vegetation. Radius: Earth-like, a guess; humanoid inhabitants, human visitors and normal-looking trees give no sign of unusual gravity. Sea level: low; at most small lakes, colour teal #66b2b7 if the left-edge patch is water. Atmosphere: moderately thick, pale yellow-green tint (#d7e9af zenith, #f4e196 horizon), hazy, no blue. Cloud cover: about 5 to 10 percent, low peach-tan cap clouds on peaks. Dominant biomes: peach sand scrub with blue-teal bushes on the lowlands, turquoise groves on the lower slopes, bare lavender rock mountains, pale layered hills beyond. Sky bodies: one enormous mottled orange disc (sun or companion), possibly a second paler disc overlapping it, and one small pale green banded body. Star: large orange, by the page text; an orange or red dwarf seen close fits.
+
+TAKEN FROM TEXT ONLY: That the big orange disc is a sun. That the whole population is assimilated by a hive mind and moves as coordinated groups, and that there is a city which divides when coordination fails (no city exterior is pictured). That a single viewpoint overlooks the landscape. Episode: S02E03 Auto Erotic Assimilation.
+
+NOT SHOWN: The city from outside, its streets and skyline; what the lounge building looks like from outside or where it stands; whose portraits are carved; the far side of the mountain; open water; night; whether the two overlapping discs are one body or two. The cloud on the mountain is blurred in the source picture, so its true shape is uncertain. No text on this page reads as an instruction to the reader.
+

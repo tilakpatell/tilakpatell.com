@@ -1,0 +1,49 @@
+39  The Teenyverse
+section: Worlds within worlds
+checked by a second reader: not yet
+
+KIND: pocket or nested universe
+
+WORTH GENERATING AS A WORLD: yes: a dense rainforest world with a village clearing; the look is close to a real biome, so it translates to photoreal with little invention.
+
+WHAT THE SCREENSHOTS SHOW: Two small pictures. LEFT (caption 'Two stranded inventors among the trees'): a waist-up two-shot, a man in a lab coat shouting and the figure in the maroon shaggy costume with yellow mane and red-disc headdress, against dense forest. The background is layered dark green foliage masses with a few slim dark trunks and pale-edged leaf shapes; no sky is visible. A broadcaster watermark sits bottom right. RIGHT (caption 'The camp and improvised equipment'): a wide view across a village clearing from just behind a ring of onlookers. Bare tan-brown earth in the middle; angular grey-green boulders in the foreground centre and right, from knee to chest height against the figures. Left: lean-to shelters made of poles with broad leaf roofing. Centre: a rough pole-legged bench carrying glass vessels (a tall cylinder with pink contents, an orange tank, a small blue item) with the lab-coat man and the costumed figure working at it and the boy standing nearby. Around them, short stocky residents in tan and brown with feather or leaf headdresses, some with tusk-like shapes and round eyepieces; two in the near foreground are seen from behind. Right: large banana-like leaves and fan fronds. Behind: tall straight trunks receding into green haze, with shafts of lighter green. No sky.
+
+PALETTE: 
+  - #1b452a deep canopy shade (dark green)
+  - #284a35 mid foliage
+  - #405b41 distance haze between trunks (grey-green)
+  - #617846 sunlit broad leaves
+  - #716725 yellowing leaf and thatch
+  - #3f3d2b trunks in shade (dark olive-brown)
+  - #515238 trunks, lit
+  - #a08e4d clearing ground, lit (tan)
+  - #916f40 clearing ground, warm brown patches
+  - #626c5d boulders, lit (grey-green)
+  - #504f48 boulders, shade
+  - #43412e shelter poles
+
+SKY AND LIGHT: No sky is visible in either picture; the canopy closes it off. Light is soft green-filtered daylight coming down through the trees, brighter on the clearing floor than under the trunks, with a pale green haze in the depth of the forest. No sun, moon or cloud can be read.
+
+TERRAIN: Seen: flat to gently uneven forest floor; a trodden clearing of bare tan earth perhaps 15 to 20 m across; scattered angular boulders with flat faceted faces, up to chest height. Trunks are straight and tall, running out of the top of frame, so the canopy is well above 10 m. Undergrowth is thick at the clearing edge.
+
+WATER AND WEATHER: No water shown. Air looks humid and still, with green haze in the distance.
+
+LIFE: Plants: tall slim-trunked trees with dense dark crowns; broad banana-like leaves a metre or more long; fan and feather palm fronds; low leafy undergrowth; yellowed leaves mixed in. Density is high everywhere except the cleared ground. Residents: stocky tan-brown humanoids about the boy's height or shorter, with leaf or feather crowns, some with tusks and goggle-like eye rings (detail is too small to be sure of faces).
+
+BUILT THINGS: Lean-to and A-frame shelters of lashed poles roofed with overlapping broad leaves, a little taller than a resident. A central work table of rough poles holding improvised apparatus: a tall glass cylinder, a rounded orange tank, coils and tubing. No masonry, metal structures or paths beyond the worn clearing.
+
+PHOTOREAL TRANSLATION: A lowland tropical rainforest, Borneo or western Amazon: emergent trees with straight grey-brown boles, buttress roots, lianas and epiphytes; an understorey of wild banana, Heliconia and fan palms that matches the big leaf shapes drawn. Clearing floor is compacted lateritic clay, tan to red-brown, littered with leaf fall and damp at the edges. Boulders are andesite or basalt blocks, grey with green moss and lichen, keeping their angular drawn shape. Air is saturated: volumetric light shafts through gaps, green bounce light on everything, mist between trunks at 30 to 50 m. Shelters become real pole-and-palm-thatch lean-tos with fibre lashings. The apparatus becomes scavenged glass, copper coil and a dented orange pressure tank on a pole trestle. Keep the sky hidden from ground level; from orbit the world should be nearly unbroken canopy.
+
+CUSTOM TEXTURES NEEDED: 
+  - Compacted tan lateritic clay: buff to red-brown, fine cracks, scattered leaf litter, matt and rough with damp darker patches
+  - Angular mossy boulder: grey andesite with flat fracture planes, green moss in hollows, medium-high roughness
+  - Broad-leaf thatch: overlapping long leaves drying from green to yellow-brown, visible midribs, rough
+  - Tall rainforest bark: grey-brown, smooth with pale lichen blotches and vertical streaks, medium roughness
+  - Dense canopy card set: dark glossy green leaves with pale edges for layered depth
+
+GENERATOR PARAMETERS: World class: rocky, wet, fully vegetated. Radius: small moon to small planet; the text calls it the smallest of the three nested universes, so make it the smallest of the set. Sea level: not shown; a moderate setting with dark green-brown tannin-stained water would suit. Atmosphere: Earth-like thickness, humid, tint soft blue with heavy white-green haze near the ground. Cloud cover: high, 60 to 80 percent, convective. Biomes: tropical rainforest over nearly all land, with small bare clearings and rock outcrops. Rings and moons: none shown. Star: not visible; a sun-like yellow star is the neutral choice.
+
+TAKEN FROM TEXT ONLY: That Kyle created this universe and it is the smallest of the three; that the visitors lost their transport; the phrase 'tree community' for the residents; that Morty learns the language and gains a place among them; 'coils, containers and mechanical parts' is confirmed only loosely by the picture, where the bench items are small.
+
+NOT SHOWN: The sky, sun and horizon; any water; the canopy from above; what the trees' crowns look like; the residents' faces and dwellings in detail; anything beyond the one clearing; the look of the world from space.
+

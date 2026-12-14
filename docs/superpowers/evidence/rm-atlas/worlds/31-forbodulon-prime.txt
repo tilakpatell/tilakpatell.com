@@ -1,0 +1,55 @@
+31  Forbodulon Prime
+section: Strange terrain and living worlds
+checked by a second reader: not yet
+
+KIND: planet (one mining site on its surface is shown)
+
+WORTH GENERATING AS A WORLD: yes: a bleak grey-green rock world whose one landmark, glowing cyan crystal geodes scattered among dark spires, reads at any distance and suits a procedural scatter.
+
+WHAT THE SCREENSHOTS SHOW: Two frames, each about 580 x 317 px on the page, so fine detail is soft.
+1) 'A geode beside the landing site' (letterboxed, black bars top and bottom). Eye-level medium-wide shot. A boy in a yellow shirt stands at left; a man in a lab coat at right-centre leans toward a split boulder at the right frame edge and works at it with a long hand tool. The boulder is roughly 1.3 times the man's height, blue-black outside, broken open to show a bright cyan interior of faceted crystals with a near-white cyan rim. Behind: three or four receding rows of dark pointed hills and spires, greyer and paler with distance, under a flat grey-green sky. Left foreground: a cluster of thin, leafless grey-green sticks with pale tips and one squat knobbly brown plant with teal nodules, both about waist to chest high. A few small cyan shards lie on flat blue-grey dust.
+2) 'The exposed crystal seam'. Closer, slightly low camera. Centre: a dome-shaped open cavity about as tall as the kneeling man and about twice as wide (roughly 1.5 m by 2.5 to 3 m), packed with elongated cyan crystals pointing inward, pale cyan at the rim and deep blue in the core. In front of it a small wooden crate filled with crystal points; loose shards on pale blue-grey dust. The man kneels at left, the boy crouches at right picking up a shard. Around: dark rounded boulders, slate and brown-grey, and one pointed brown-grey rock at right. Sky: dark grey-green with many small dark rock fragments hanging in it, and part of a large dark disc (a planet or big moon) at upper left, cut off by the frame.
+
+PALETTE: 
+  - #2e3539 sky at zenith, dark grey-teal
+  - #4b554c sky near horizon, grey-green haze
+  - #5c6357 far hills, hazed
+  - #36474a near hills and spires
+  - #808796 lit ground dust, pale blue-grey
+  - #3e4855 ground in shade
+  - #262634 geode outer shell and darkest boulders, blue-black
+  - #4e4e4c brown-grey boulders
+  - #2ffdf7 crystal rim highlight, near-white cyan
+  - #1bbdf8 crystal bright face
+  - #268fcc crystal mid tone
+  - #0f5c88 crystal deep interior
+  - #84d7e4 pale cyan glow spill on nearby rock
+  - #506962 dead stick plants
+  - #4e4a3a knobbly brown plant
+  - #4a413a wooden crate
+  - #2d313a body in the sky (moon or planet), barely lighter than the sky
+
+SKY AND LIGHT: Flat, sunless overcast: dark grey-teal overhead grading to lighter grey-green at the horizon, with heavy distance haze that pales each ridge row. No sun disc, no cast shadows of note; light is dim, cool and diffuse. Dark rock fragments of mixed size are suspended across the upper sky in the second frame, and a large dark disc (planet or moon) sits partly in frame at upper left. The crystals are the brightest thing in both frames and behave as light sources, throwing a faint cyan wash on the nearest rock and ground. Time of day cannot be read.
+
+TERRAIN: A flat dusty plain of fine blue-grey material broken by loose dark boulders (knee to head high) and backed by ranks of steep, pointed hills and narrow spires, cone and fang shaped, tens to perhaps a few hundred metres tall (no figure stands near them, so scale is a guess). Slopes are steep, 45 degrees or more, with no visible vegetation cover or layering. The odd geology is the geodes: dark-shelled boulders and a seam in the bedrock that break open to cavities lined with inward-pointing cyan crystals, 10 to 40 cm long, plus loose hand-sized shards scattered on the ground around them.
+
+WATER AND WEATHER: No water, rain, snow or wind effects visible. Still, overcast, hazy air. The surface looks dry and dusty.
+
+LIFE: Very sparse. One small stand of leafless, twig-like grey-green stems with pale tips (dead or dormant looking), and one squat brown succulent-like plant with knobbly lobes and teal dots, both under 1.5 m. No animals. Coverage well under 1 percent of the ground in frame.
+
+BUILT THINGS: Nothing permanent. One small rough wooden crate (about 60 cm wide, plank sides) used to collect shards, and hand tools. The page text confirms there is no mine building or developed site.
+
+PHOTOREAL TRANSLATION: Render as a cold volcanic badland under a closed overcast: think the Icelandic highlands or the Atacama's darker lava fields on a dull day. Ground: fine basaltic ash and pumice dust in blue-grey, with scattered vesicular basalt and andesite boulders, slightly glossy where fractured. Hills: eroded volcanic plugs, tuff pinnacles and sharp aretes, kept as the drawn fang silhouettes but given real talus aprons, gullies and scree fans. Air: thick aerosol haze with a faint olive tint (volcanic or mineral dust), so ridges fade in clear aerial-perspective steps. Sky debris: a low-orbit rubble belt and a large companion body, rendered as dark silhouettes against the cloud-bright sky rather than rocks floating in air. Geodes: real geode anatomy scaled up, a dark chalcedony or basalt rind a hand thick, then a drusy lining of elongated prismatic crystals like celestine, blue apatite or aquamarine, with the scale of giant selenite cave crystals. The crystals become a transmissive, refractive material with internal fractures, strong blue absorption with depth and a weak cyan emission so they still mark the deposit from a distance; loose shards get sharp conchoidal faces. Plants become desert survivors: bleached dead shrub skeletons and a low cholla- or euphorbia-like succulent. Shapes to keep: spire skyline, split-boulder geode, dome-shaped seam. Things that become materials: the flat cyan fill (now refraction and glow), the flat grey ground (now ash with footprints and pebbles).
+
+CUSTOM TEXTURES NEEDED: 
+  - Geode crystal lining: densely packed prismatic crystals pointing inward, cyan to deep blue, glossy and translucent (roughness about 0.05 to 0.15), with emissive cyan and internal fracture planes
+  - Geode rind cross-section: blue-black outer shell grading through a thin banded grey-blue agate layer to the crystal base, semi-matte (roughness about 0.5)
+  - Loose crystal shard scatter decal or mesh set: hand-sized cyan splinters with sharp faces, glossy
+  - Blue-grey volcanic ash ground with sparse dark pebbles, matte (roughness about 0.9), slightly lighter where scuffed
+
+GENERATOR PARAMETERS: World class: rocky, barren. Radius: Earth-like or slightly smaller; the figures stand and work at ordinary gravity without suits, but the world reads as dead and cold, so a small Earth-like body is the safe guess. Sea level: none visible; treat as dry (0 percent ocean). Atmosphere: breathable-looking, grey-green tint (about #4b554c at the horizon), fairly thick haze with short visibility. Cloud cover: 90 to 100 percent uniform high overcast, no cloud shapes. Dominant biome: bare rock and ash desert with fields of sharp pinnacles everywhere seen; crystal geodes as a rare emissive scatter on plains and at spire feet; vegetation density near zero. Ring or moons: a belt of rock fragments visible in the sky plus one large dark companion body (moon or neighbouring planet). Star: not shown; a dim orange dwarf or simply a sun hidden by overcast would both fit the light.
+
+TAKEN FROM TEXT ONLY: That the sky is 'filled with rocky fragments' as a general condition (only the second frame shows them clearly); that the blue shards are visible 'from a distance'; that there is no mine or building; the name, the episode and what the crystals do. Nothing on the page reads as an instruction to a reader or agent.
+
+NOT SHOWN: The planet from orbit; whether the sky debris is a ring, a broken moon or loose asteroids; any sun; any water; how far the spire fields extend; the landing site itself beyond one geode; night appearance of the crystals; whether deposits occur underground in caves; any wider range of plants.
+

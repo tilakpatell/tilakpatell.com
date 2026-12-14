@@ -1,0 +1,61 @@
+35  The Sun's kingdom
+section: Strange terrain and living worlds
+checked by a second reader: not yet
+
+KIND: city or station (a castle court set on the Sun)
+
+WORTH GENERATING AS A WORLD: yes, with a caveat: as a star-surface world carrying one castle landmark; the sky of looping flares is unlike any other entry, but only one terrace and one hall are pictured, so the 'world' is mostly the star and the castle is a single placed structure.
+
+WHAT THE SCREENSHOTS SHOW: Two frames, each about 580 x 317 px.
+1) 'A duel on the solar terrace'. Eye-level view across an open stone terrace. Left foreground, from behind: a large man in a brown fur-collared cloak and crown raising a broad pale sword. Centre: a boy in a yellow shirt holding a sword upright. Right background: two armoured men, one thin in a mail coif and orange tabard, one stout with a red beard. The terrace floor is broad orange-tan flagstone. It is bounded by a low crenellated parapet (square merlons about waist to chest high) in dark orange-brown stone, with a cone-roofed turret top showing beyond it. A string of small red and orange triangular pennants sags across the scene above head height. Left wall: a large circular sunburst window or relief, about 3 m across, in concentric orange and yellow rings. Right: a tall block-built wall or tower in orange stone. Beyond the parapet the whole sky is deep red, with several huge bright yellow loops and arcs with orange edges rising from a glowing orange-yellow horizon.
+2) 'The royal regalia and sunburst window'. Interior close-up. A boy wears a gold crown with one large red stone and small green ones, and a cream fur mantle with brown spots clasped by a gold sun-disc medallion. A hand at left offers him a dark rust-brown jagged blade with a spiked, gear-like guard. A man in a lab coat stands at right before a red hanging banner with a yellow sun emblem and gold border. Behind: a wall-filling round stained-glass window in yellow, orange and red, made of concentric rings, circles and petal shapes outlined in darker leading, set in orange block masonry.
+
+PALETTE: 
+  - #6d180a sky, deep red (the dominant sky colour)
+  - #ab2104 sky nearer the flares, brighter red
+  - #ea4802 glow at the horizon, red-orange
+  - #f4a101 flare body, orange-yellow
+  - #fddb07 flare core, bright yellow
+  - #ed7410 masonry in full light, orange
+  - #e2941d masonry highlight, golden orange
+  - #a54214 masonry in shade, burnt orange
+  - #471e0a parapet in silhouette, dark brown
+  - #bf681c terrace flagstones, lit
+  - #a84114 terrace flagstones, shaded
+  - #951f05 pennants, red
+  - #f4a309 stained glass, yellow-orange panes
+  - #e56407 stained glass, orange panes
+  - #d34305 stained glass, red panes
+  - #aa180c banner red
+  - #7b0000 banner fold shadow, dark red
+  - #cc9a2c gold trim, crown and medallion
+  - #efd591 cream fur
+  - #764536 dark rusty blade
+
+SKY AND LIGHT: The sky is not air but the star: a deep red field from top to horizon, brightening to red-orange and yellow at the horizon line, with at least four giant looping flares (closed arcs and S-curves) in bright yellow with orange rims, each rising many times the height of the castle. No separate sun disc, since the viewer stands on it; no moons, clouds or stars. Light is intense, warm and comes from below the parapet and from all around: stone faces toward the horizon are orange-gold, faces turned away fall to burnt orange and brown, and nothing in frame is cool or neutral. Indoors the stained glass is the light source, casting yellow-orange.
+
+TERRAIN: None in the usual sense. The only ground pictured is the castle's own paving. Beyond the parapet there is a glowing horizon but no visible surface detail, no rock, no land. Text only says the knights live on 'the Sun itself'.
+
+WATER AND WEATHER: No water. The 'weather' is the flares: slow looping arcs of bright plasma that stand in the sky behind the terrace. No wind, smoke or heat shimmer is drawn.
+
+LIFE: No plants or animals. People only: armoured knights and a king in medieval dress (fur-trimmed cloaks, mail, tabards with sun emblems).
+
+BUILT THINGS: A medieval-style stronghold in orange stone. Terrace: broad flagstone floor perhaps 15 to 20 m across, low crenellated parapet with square merlons about 1 to 1.3 m high, a cone-roofed turret beyond, tall block-masonry walls and a tower at the sides, lines of small triangular pennants strung overhead. Decoration: a large circular sunburst rosette on the terrace wall. Hall: round stained-glass window several metres across in yellow, orange and red with concentric ring, disc and petal motifs; long red banners with a yellow rayed-sun emblem and gold borders; gold trim. Regalia repeat the motif: gold crown with red and green stones, cream spotted fur mantle, gold sun medallion, and a dark jagged ceremonial blade with a spiked guard. Masonry blocks are roughly 40 to 60 cm, regular coursed.
+
+PHOTOREAL TRANSLATION: A castle cannot stand on real plasma, so make the physically honest version: a fortress on a slab of dark refractory rock or an engineered platform riding just above the photosphere (or, more conservatively, on a scorched airless rock in very close orbit), so the star fills the whole lower sky and prominences arc overhead. The sky is then real solar imagery: the deep red of hydrogen-alpha chromosphere, a boiling granulated surface of convection cells below the wall, spicules along the limb, and prominences as glowing plasma threaded along magnetic loops, slowly rising and draining. That keeps the drawn red field and yellow loops exactly. The castle becomes real stone: golden Jaisalmer or red Agra sandstone, hand-dressed ashlar with tool marks, lime mortar, soot-darkened upper courses and heat-spalled edges, glowing in the warm light; with a heat-shimmer layer above every surface. The window becomes real leaded stained glass, thick mouth-blown panes in amber, orange and ruby with lead cames and a stone tracery rose. Banners are heavy dyed wool or silk with gold-thread embroidery; pennants are scorched cloth. Gold is real gilt with wear. Exposure must be handled like a furnace mouth: the flares are far brighter than the stone and should bloom. Keep as shapes: crenellations, turret cone, pennant strings, rose window, flare loops. Become materials: flat orange walls (now sandstone ashlar), flat yellow loops (now emissive volumetric plasma).
+
+CUSTOM TEXTURES NEEDED: 
+  - Solar surface: granulation cells in bright yellow-orange with darker orange lanes, fully emissive, animated, no roughness
+  - Prominence plasma: filamentary glowing strands in yellow-white cores and orange-red edges along looped paths, volumetric and emissive
+  - Chromosphere sky field: deep red with faint mottling and spicule fringe at the horizon, emissive
+  - Orange sandstone ashlar: regular coursed blocks 40 to 60 cm, golden orange to burnt orange, matte (roughness about 0.85), with mortar lines and soot staining
+  - Sunburst stained glass: concentric rings, discs and petals in amber, orange and ruby panes with dark lead lines, glossy and transmissive (about 0.1)
+  - Sun banner: deep red woven cloth with a yellow rayed-sun emblem and gold embroidered border, fabric sheen (about 0.6)
+  - Sunburst wall rosette: carved concentric stone relief with gilded and painted rays
+
+GENERATOR PARAMETERS: World class: not a planet. Closest fits are lava (as an emissive molten surface) or artificial (a platform over a star); ideally a dedicated star-surface class. Radius: far larger than any planet, the horizon should look almost flat and extremely distant; the text says it is the Sun of the Solar System. Sea level and colour: the whole surface is the 'sea', a bright yellow-orange photosphere (#fddb07 to #f4a101). Atmosphere: no blue sky; a thick emissive red envelope (#6d180a) standing in for chromosphere and corona. Cloud cover: none; replace with prominence loops as the sky feature, at least four large ones visible from the terrace. Dominant biomes: none; one castle as a placed landmark. Ring or moons: none shown; the planets it supposedly governs are not visible. Star type: G-type main-sequence (the Sun), and the world is the star.
+
+TAKEN FROM TEXT ONLY: That the place is on the Sun itself and that the star is treated as the seat of government for the Solar System; that the knights recruit on Earth; that the star motif runs through all the ceremonial spaces. The crenellated terrace, looping flares, orange masonry, triangular banners, round stained glass, red banners, gold trim and the sun at the king's throat are all visible. Nothing on the page reads as an instruction to a reader or agent.
+
+NOT SHOWN: What the castle stands on and how it meets the star; the castle's exterior as a whole, its size, gates and towers; any view of the Sun from outside with the castle on it; any surface detail of the star beyond the glow; the rest of the court (throne room, halls, corridors) apart from one window and one banner; the planets or space; how arrivals get there.
+

@@ -1,0 +1,62 @@
+10  The Citadel of Ricks
+section: Cities, stations and crossings
+checked by a second reader: yes
+
+KIND: city or station
+
+WORTH GENERATING AS A WORLD: yes: as an artificial station orbiting a planet in an amber nebula; the exterior silhouette (central disk, three satellite disks on arms, hanging spires) is distinct and the planet below gives the generator a body to make.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 317 px.
+
+LEFT, 'The station above a planet': an exterior view in space from slightly above and to one side of the station, which fills most of the frame. A broad, shallow, domed central disk, ribbed radially like a parasol or a scallop shell with a raised hub ring, is joined by narrow arms to three smaller disks: one large in the left foreground (lit, pale sage), one at lower right (in shadow, dark green), and one beyond at upper left (small, on a short pylon). The disk surfaces between the ribs are covered in fine pale-green blocky marks that read as a city seen under glazed dome segments (or as city texture on the surface; it cannot be settled at this size); right of the hub a darker cut-out shows tower shapes inside, edged by a pale yellow zig-zag line. At upper right a separate flat, tilted, four-sided panel hangs from two thin struts that run out of the top of the frame, with a small Y-shaped aerial beside it. From the underside of the central disk hangs a cluster of long tapering blade-like spires, the longest about two-thirds as long as the disk is wide in this view and reaching down to the planet's limb, with a turquoise glow among them. The right-hand arm carries bright green angular glowing lines like circuit traces where it meets the central disk; the left arm carries small magenta and blue lights and a row of blue windows. Tiny dark craft with teal lights sit near the arms and against the spires. The background is not black: it is dark brown at the top with amber-brown haze below, a gold glow at lower left along the planet's limb, dusky rose-brown at lower right, pale yellow cloud-like wisps at mid-left, and a few faint specks at upper right. Along the bottom is the curved limb of a planet, slate grey-blue mottled with darker indigo patches, tan-gold patches near the lit limb and a few tiny turquoise specks. No figure is in frame for scale.
+
+RIGHT, 'The Council's chamber': an interior view from near floor level at the back of a hall, looking at a tall faceted bench. Six seated figures in white suits with gold trim, differing only in hair, sit in a row on high-backed gold chairs on top of the bench. In front, with backs to the camera, stand an adult in a white coat and a child-sized figure in a yellow shirt, flanked by two guards in white coats, black boots and cross-belts who point pistols at them from left and right. At far left stands a group of two more adults and three child-sized figures in yellow shirts. The bench's top edge is about 1.5 adult heights above the floor; the seated figures' heads are about 2 to 2.5 adult heights up (estimates through strong perspective). The bench front carries a large thin-lined circular emblem with small sage discs, mostly hidden by the standing figures, and stepped plinths at its two lower corners. The wall behind is bright cream-yellow between two tall, curved, dark olive buttress or arch forms that rise out of frame; they are jointed like masonry blocks, and the right one has an arched door outline at its foot.
+
+PALETTE: 
+  - #200f03 space background at its darkest (deep brown, not black)
+  - #734820 nebula haze (amber-brown), darker #4f2f09 at upper right, dusky rose-brown #6d4533 at lower right
+  - #bf9434 gold glow along the planet's limb at lower left
+  - #bcc587 station hull, lit panels (pale khaki-green), up to cream-yellow #dcd984 on the central disk
+  - #8b7c46 hull mid-tone (olive-gold)
+  - #35321a hull in shadow
+  - #2d3c2c shadowed satellite disk and arm (dark green)
+  - #47bfad underside glow among the spires (turquoise)
+  - #59e06a glowing trace lines on the right arm (bright green; eyeballed, thin lines)
+  - #565c57 planet surface below (slate grey-green-blue), darker patches #4d5a62, tan patches #80704c
+  - #fbf4ac chamber wall (bright cream-yellow)
+  - #decc44 council bench faces (gold-yellow), highlights #edfd7b
+  - #635c1f chamber buttress forms (dark olive), mid #726426
+  - #b9ca48 chamber floor (yellow-green) with pale lit panels near #effa90
+  - #988837 chair backs (dull gold)
+
+SKY AND LIGHT: Exterior: the surrounding space is a warm amber-brown nebular haze with no sun disc and only a few faint specks for stars; pale yellow cloud-like wisps hang in it at mid-left. The station is lit from the upper left by a warm yellowish source (upper surfaces of the central and left disks are bright, the right disk is in shadow), with a secondary turquoise glow from its own underside and small self-lit accents. The planet's limb has a gold glow that is strongest at lower left. Interior: very bright, warm yellow-green light apparently from high behind the bench, drawn as broad diagonal shafts crossing the bench front; floor figures cast short shadows toward the camera.
+
+TERRAIN: No natural terrain on the station in these pictures. The planet below shows a curved limb with an irregular mottling of slate-blue, darker indigo and tan patches; whether these are cloud over ocean or land and sea cannot be told, and no relief can be made out.
+
+WATER AND WEATHER: None visible on the station. The planet below shows irregular light and dark patches that may be broken cloud; they are patches, not long bands, and that is the only weather information.
+
+LIFE: No plants or animals visible. Occupants: crowds of near-identical humans in two sizes (tall adults in white coats or white suits with pale blue hair; shorter children in yellow shirts).
+
+BUILT THINGS: Seen, exterior: central disk with about 8 to 12 radial ribs, a stepped rim and a raised central hub ring; three satellite disks of the same ribbed design (about 8 ribs each) at roughly one-third to one-half the central disk's diameter, the two large ones each on a slender slightly arched arm about one central-disk radius long and the far one on a short pylon; a separate flat tilted panel hanging on thin struts at upper right, with an aerial; an underside cluster of about five to seven long blade-like towers of unequal length, cream-ochre with turquoise light between them; panel lines, window rows and small lights across all surfaces; fine city-like texture on the disk tops. Size is not given; if the hanging spires are tower-sized, the central disk is several kilometres across (an inference).
+
+Seen, interior: a symmetrical hall with a faceted bench shaped like an inverted trapezoid under a flat top slab, about 2.5 to 3 m high and 6 to 7 m wide at the top, six high-backed chairs about 2 m tall on it, a circular emblem on its front, stepped plinths at its foot, tall curved block-jointed buttress or arch forms on both sides, and a polished floor inlaid with pale geometric panels.
+
+From text only: street-level towers and transit routes; classrooms, police precincts, a wafer factory.
+
+PHOTOREAL TRANSLATION: Render the exterior as a believable large orbital structure: hull plating in anodised brass-olive and pale khaki ceramic composite, with real panel seams, heat discolouration, micrometeoroid pitting, docking lights and thousands of small window points to sell kilometre scale. The parasol ribs of each disk become structural spines, with glazed or semi-transparent pressure panels between them and city blocks visible beneath, lit from within; the arms become trussed spines with enclosed transit tubes; the underside spires become hanging tower blocks and radiator or antenna masts, with the turquoise glow as an emissive reactor or habitat light volume scattering in thin vented gas. Keep the silhouette exactly: one big disk, three small ones, long teeth below. The amber background becomes a real emission and dust nebula (hydrogen-alpha reds and dusty browns, like the Carina or Orion dust lanes) with a hard key light from one star; let shadows be near-black with a slight amber fill. The planet becomes a real body seen close: broken cloud over a dark slate-blue surface, with a warm gold terminator glow along the limb. Interior: gilt and brass-clad architecture, the bench as faceted polished brass or gold-anodised panels, tall curved buttress ribs in olive stone or patinated bronze cladding with visible block joints, a polished yellow-green stone floor with paler inlaid panels, and bright volumetric shafts from high clerestory openings behind the bench through slightly hazy air.
+
+CUSTOM TEXTURES NEEDED: 
+  - Citadel hull plating: olive-gold to pale khaki (#8b7c46 to #bcc587) radial panels, each tapering toward the hub, fine seams, sparse rivet rows, soot and heat tinting near seams; metalness about 0.6, roughness 0.45
+  - Glazed dome segment over city: pale sage-green tinted glass between the ribs with a fine grid of tiny blocky city shapes and window lights beneath; low roughness, partly reflective
+  - Glowing trace lines: emissive bright green angular circuit-like channels a few metres wide set into dark green hull
+  - Underside spire cladding: ochre-gold ribbed vertical panels with recessed turquoise emissive strips (#47bfad)
+  - Council bench: faceted gold-yellow (#decc44) panels with sharp bevels, polished, roughness 0.2, clear reflections of the light shafts
+  - Olive buttress cladding: #635c1f to #726426, large curved blocks with thin dark joints, satin stone or patinated bronze, roughness 0.5
+  - Mottled cloud and surface map for the planet below: slate grey-blue-green (#565c57) with darker indigo and tan patches, irregular soft-edged shapes rather than bands
+
+GENERATOR PARAMETERS: Two bodies. (1) The station: world class artificial; size far below a small moon (central disk a few kilometres across is a reasonable guess from the tower-like spires; nothing on the page gives a number); no sea, no natural atmosphere, no clouds; surface is hull and domed city. (2) The planet beneath: world class uncertain from one limb view; the mottled slate-blue surface with darker and tan patches fits a rocky or ocean world under broken cloud better than a banded gas giant, but this is weak; radius guess Earth-like by default, because the camera distance is unknown and the limb curvature alone cannot give a size; sea level unknown (no surface feature can be identified; if a sea is used, dark slate-blue); atmosphere visible only as a thin gold glow at the lit limb, tint grey-blue; cloud cover roughly half, in irregular patches, not zonal bands; biomes none visible; no ring or moon visible. Star: not in frame; the key light is warm yellow-white, consistent with a G or K star. Background: dense amber-brown nebula rather than a black starfield.
+
+TAKEN FROM TEXT ONLY: That it was built by many versions of one man from many universes and is reached by portal; that several incarnations of the station exist across the series (so this silhouette is only one of them); street-level towers and transit routes dwarfing crowds; classrooms, police precincts and the wafer factory; that the chamber is 'gold' and 'symmetrical' (the picture agrees, but the symmetry is only half visible). The page's note about bench height versus the standing child is a comment on the picture and matches what is seen.
+
+NOT SHOWN: Any street-level exterior, skyline or transit view; the top-down plan of the station; true size or any scale reference outside; which star or planet it orbits; the planet's surface; the other incarnations of the station; what the separate panel at upper right hangs from; the chamber's ceiling, entrance and side walls; night or artificial lighting inside the city. No text on this page reads as an instruction to an automated reader; 'Look at the height of the Council bench' addresses a viewer.
+

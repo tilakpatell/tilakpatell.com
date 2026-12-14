@@ -1,0 +1,57 @@
+26  Snake Planet
+section: Alien landscapes and societies
+checked by a second reader: not yet
+
+KIND: city or station
+
+WORTH GENERATING AS A WORLD: yes, but only as a temperate Earth-twin with one landmark - the page shows a 1985 university campus and a classroom, nothing of the planet's own terrain, so the world is a stock Earth-like globe and the interest is the campus
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px.
+1. 'Snake M.I.T. in 1985' (exterior, street level, daytime, wide). A burned-in white caption reads 'SNAKE M.I.T., 1985' at lower left. At left, set back across a lawn, a pale stone neoclassical building: a low saucer dome on a stepped drum above a portico of roughly ten tall columns, with flat-roofed wings of regular windows either side. Small snake figures move on the lawn and paths. Large dark green broadleaf trees with thick trunks stand mid-frame and right. In the foreground a grey asphalt street with a zebra crossing, a red wedge-shaped 1980s convertible with snakes in it, and the front of a yellow-orange car at bottom right. Two large snake people fill the right foreground: one grey-green with a neon green spiked mohawk, pink sunglasses, black blazer and pink tie; one tan with a teal bow and a pink and yellow top. Sky pale cyan with white-cream cumulus.
+2. 'The laboratory classroom' (interior, wide, eye level). A room of olive-khaki painted block walls, a tan ceiling with long fluorescent light panels, and a pale beige tiled floor. Green metal wall cabinets and green lab benches with black tops, a sink, a porthole-shaped green-glass window or door, a wall poster, small signs lettered 'SSSS', a rack of grey electronic equipment with dials, and a large round arched doorway at the right. Two human visitors stand inside tall snake costumes (olive green with brown diamond markings, cream belly), faces showing through the open mouths; the costume heads nearly touch the ceiling. A grey machine sits on a bench at lower right.
+
+PALETTE: 
+  - #bbe9ea sky at zenith, pale cyan (sampled)
+  - #dbf4f1 cumulus cloud, white with a green-cream cast
+  - #d6d8cf building stone, pale warm grey
+  - #beb2a7 dome and shaded stone, beige-grey
+  - #a79a8c column shadow and recesses
+  - #2f5c1a tree canopy in light
+  - #12340a tree canopy in shade
+  - #36362e tree trunks
+  - #615f53 asphalt road
+  - #a8a59b crosswalk paint, worn off-white
+  - #b5262b red sports car (by eye; the sample point fell in its shadow)
+  - #8fe04a neon green mohawk
+  - #806b41 classroom block wall, olive-khaki
+  - #9a7231 classroom ceiling, tan
+  - #bab6a2 classroom floor tile, pale beige
+  - #325536 green lab cabinets
+  - #558b6b snake costume skin, olive green
+  - #cac997 snake belly scales, cream
+
+SKY AND LIGHT: Seen: clear temperate midday. Pale cyan sky, slightly greener than Earth's, with soft white-cream fair-weather cumulus low on the left. Sun not in frame; light is high and neutral white, short soft shadows under cars and trees. Interior: flat, even, slightly green-yellow fluorescent light from ceiling panels, no window light of note.
+
+TERRAIN: Seen: flat, landscaped urban ground only - lawn, paved paths, a level street. No natural landform, rock or soil is visible. Nothing indicates relief, coast or geology.
+
+WATER AND WEATHER: No water shown. Fair weather, light cumulus, dry pavement.
+
+LIFE: Earth-like broadleaf shade trees, 15-20 m, dense rounded crowns (oak or maple habit), on mown lawn. The inhabitants are snakes of roughly human mass that hold the front third of the body upright to about human head height, with no arms visible in these frames; scaled skin in grey-green, tan and yellow-green, wearing hair, glasses and tailored 1980s clothes on the raised part of the body. Small snakes on the lawn give the building scale: the portico columns are about four to five raised-snake heights tall, roughly 10-12 m.
+
+BUILT THINGS: Seen: a neoclassical domed hall in pale stone - low saucer dome on a stepped drum, colonnaded portico, long symmetrical wings with regular rectangular windows - facing a lawn court, in the manner of a 1910s American university building. An asphalt street with painted crossing and kerbs; 1980s cars (a low red wedge convertible, a yellow-orange saloon). The page text says the columns twist like paired snakes; at this picture size the columns read only as dark, slightly irregular shafts and the twist cannot be confirmed by eye. Interior: a mid-century concrete-block teaching lab, about 3 m ceiling (the costumes almost reach it), steel cabinets and benches in green enamel with black resin tops, rack electronics, and round or porthole-shaped doors and windows suited to a body without shoulders.
+
+PHOTOREAL TRANSLATION: This is a parallel Earth, so render it as one: a temperate, humid-continental planet with real oak and maple, real mown turf, Indiana-limestone or pale granite ashlar, asphalt with tar seams and worn thermoplastic crossing paint, period cars in real paint and chrome. What keeps it recognisable is the architecture adapted to snakes: Solomonic (spiral) columns carved as two intertwined serpents, ramps and shallow curved troughs in place of stairs, round and arched door openings, low-set handles and plates worn smooth by scales, furniture as coiling posts and rails rather than chairs. Scales become real reptile skin - keeled, overlapping, slightly iridescent where light grazes. The classroom is painted concrete block with real fluorescent tubes behind prismatic diffusers, enamelled steel casework with chips at the edges, vinyl composite floor tile. Shapes kept: the low dome, the colonnade, the round doorways. Colours kept: pale stone, deep green trees, cyan sky, institutional green and khaki inside.
+
+CUSTOM TEXTURES NEEDED: 
+  - Twin-serpent column shaft: pale warm-grey limestone (#d6d8cf) carved as two intertwined snakes with fine scale relief, soot in the grooves, matte, roughness about 0.7
+  - Snake skin, three colourways (grey-green, tan, olive with brown diamonds): overlapping keeled scales, cream (#cac997) broad belly plates, semi-gloss with roughness about 0.35 and a faint sheen
+  - Institutional green enamelled steel (#325536) with edge chips and black resin bench tops, low roughness about 0.3
+  - Painted concrete block wall, olive-khaki (#806b41), stretcher bond visible through thick paint, roughness about 0.6
+  - Signage in the local script: rows of 'S' glyphs, white on dark or dark on white, flat printed card
+
+GENERATOR PARAMETERS: World class: rocky, Earth-twin. Radius: Earth-like - the text calls it a parallel history and the trees, cars and building proportions match Earth gravity. Sea level and sea colour: not shown; assume Earth-like ocean fraction and blue sea as a default, flagged as an assumption. Atmosphere: Earth-like thickness, pale cyan tint (#bbe9ea), clear. Cloud cover: light, 20-30 percent fair-weather cumulus where pictured. Dominant biome: temperate broadleaf with a city and campus; the rest of the globe is not shown. Rings or moons: none shown. Star: Sun-like yellow-white, by the neutral daylight.
+
+TAKEN FROM TEXT ONLY: That the columns twist like paired snakes; chalkboards in the classroom (none is clearly visible in the frame); coiled officials at podiums directing research; the time-travel history and the reason the date matters; the astronaut and the bite in space. The date and place label is burned into the picture itself as a caption, not part of the scene. No page text reads as an instruction to the reader.
+
+NOT SHOWN: The planet from space; any natural terrain, coast, climate zones or night side; the rest of the city or campus plan; the back and sides of the domed hall; whether the columns are really twisted; the 'elsewhere' rooms with podiums; how snakes use doors, benches and vehicles; other time periods of the same world.
+

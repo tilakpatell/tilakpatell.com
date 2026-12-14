@@ -1,0 +1,55 @@
+18  Nuptia 4
+section: Cities, stations and crossings
+checked by a second reader: not yet
+
+KIND: city or station
+
+WORTH GENERATING AS A WORLD: interior only: the pictures show one arrival doorway and one lab, no sky or landscape, and the text says the episode gives little about the rest of the planet.
+
+WHAT THE SCREENSHOTS SHOW: 1) 'Arrival at the institute': an eye-level medium shot outdoors or in an open forecourt. Two slim blue-skinned, yellow-eyed aliens in white robes with rust-orange stoles and hem bands stand at left in front of a large circular doorway built of concentric peach and cream rings with orange scroll ornament. A third alien in a peach-and-rust robe gestures at an oval violet-pink screen in a pink frame. A man in a green polo and a blonde woman in a red top stand at right. Behind them a tall narrow dark-green cypress-like tree; at right a rounded green shrub with red-orange flowers or berries, cream steps and a curved butter-yellow wall. The main wall is coral-salmon with small white dash ornaments. Floor is cream with fine line pattern. The doorway is about 3 m across, taller than the 1.7 m aliens.
+2) 'The projection chamber': a wide interior. Dark navy-teal panelled back wall; two tall glass cylinders glowing violet-magenta, the left holding a dark many-legged insect-like monster with red bulbs, the right a pink worm-like creature; a cluster of large pink-magenta crystals between them; a grey machine head above the right cylinder; curved cream-tan console desks with cyan screens and yellow and purple keys; cream-tan floor with inlaid panels; an orange-brown curved arch at right. Robed staff wearing goggles stand at left, centre and right; the couple stand centre; a small green wheeled device sits on the floor. The cylinders are about 2.5 adult heights, roughly 4 to 5 m.
+
+PALETTE: 
+  - #d3735a exterior wall, coral-salmon
+  - #e9a877 doorway rings, peach (estimate; sampled shadow #b9703b)
+  - #f6cc78 curved side wall, butter yellow
+  - #ddc19a forecourt floor, cream
+  - #657832 cypress foliage, olive green
+  - #506829 shrub foliage, dark green
+  - #bad1bb alien skin, pale blue-green
+  - #f3f3f1 robes, white
+  - #b5532f robe trim, rust orange (estimate)
+  - #65418b containment chamber glow, violet
+  - #e675e9 crystals, pink-magenta
+  - #234363 lab back wall, dark navy-teal
+  - #caac83 lab floor, cream-tan
+  - #e6a959 console surfaces, warm tan-orange
+  - #a3624a lab arch, orange-brown
+
+SKY AND LIGHT: No sky visible in either picture. The arrival shot is evenly lit, warm and shadowless, like bright shade. The lab is lit by violet-magenta glow from the cylinders and crystals plus warm ambient on the cream surfaces.
+
+TERRAIN: None shown. The only ground is a cream paved forecourt with shallow steps.
+
+WATER AND WEATHER: None shown.
+
+LIFE: One tall columnar dark-green conifer like an Italian cypress, about 5 m or more (top cropped); one rounded shrub about 1 m high with small red-orange flowers or fruit. Inhabitants: slim pale blue-green humanoids with large yellow eyes. Two contained creatures in the lab: a black-purple arthropod-like form about 3 m tall and a pink worm-like form about 2 m.
+
+BUILT THINGS: Architecture of broad curves: circular doorways framed by stacked concentric mouldings, rounded wall ends, scroll and dash ornament, shallow steps, all in coral, peach, cream and yellow. Lab: glass containment cylinders about 2 m wide and 4 to 5 m tall on bases, sweeping kidney-shaped consoles with inset screens, a ceiling-mounted machine, crystal clusters up to about 2 m tall used as fittings or emitters.
+
+PHOTOREAL TRANSLATION: Read the campus as a warm, dry-climate retreat: lime-washed stucco or rammed earth in coral and terracotta, carved peach sandstone ring mouldings around the round doors, honed travertine or cream limestone paving, real Italian cypress and a flowering shrub such as lantana or pomegranate, soft warm bounce light as in a shaded courtyard in strong sun. Lab: dark blue-teal lacquered wall panels, thick laminated glass cylinders with real refraction and reflections, violet volumetric glow inside them, crystals as real kunzite, rose quartz or fluorite clusters with internal fractures and subsurface light, consoles in cream solid-surface with brass-toned trim. Stay as shapes: circular doorways with concentric rings, the tall cylinders, the crystal cluster, the curved consoles. Become materials: the flat coral and peach fills (plaster texture, soft edge wear).
+
+CUSTOM TEXTURES NEEDED: 
+  - Coral-salmon lime-wash stucco, soft trowel texture, matte, with small inset white dash tiles
+  - Peach sandstone carved ring moulding, fine grain, matte
+  - Cream honed limestone paving with fine incised line pattern, low gloss
+  - Butter-yellow smooth plaster, matte
+  - Pink-magenta translucent crystal (kunzite-like), glossy faces, internal fractures, subsurface glow
+  - Dark navy-teal lacquered wall panelling with seams, semi-gloss
+  - Violet emissive volume inside glass cylinders
+
+GENERATOR PARAMETERS: Not enough for a generator target. If a host world is wanted it would be a guess: world class rocky, warm and dry-temperate; radius Earth-like only because humans stand and breathe unaided beside an ordinary-looking tree; sea, sea colour, atmosphere tint, cloud cover, biomes, moons and star are all not shown. The '4' in the name suggests a fourth planet of a system, which is inference from the name only.
+
+TAKEN FROM TEXT ONLY: That it is an off-world couples' counselling institute; that the creatures in the chambers are physical forms of the couple's mental pictures of each other; that they escape; that the episode stays on campus.
+
+NOT SHOWN: Any sky, horizon, landscape or orbital view; the campus as a whole or its size; the building's exterior massing beyond one doorway; climate; whether the arrival area is outdoors or a covered court. No text on this page reads as an instruction to the reader.
+

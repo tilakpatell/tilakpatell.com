@@ -1,0 +1,54 @@
+40  Anatomy Park
+section: Worlds within worlds
+checked by a second reader: not yet
+
+KIND: interior
+
+WORTH GENERATING AS A WORLD: interior only: it is an enclosed cavity inside a human body with no sky, sea or horizon, so a planet generator has nothing to work with; build it as a cavern scene.
+
+WHAT THE SCREENSHOTS SHOW: Two small, busy pictures. LEFT (caption 'The main entrance'): seen from behind a boy with a backpack who stands small at bottom centre on a dark red path, so the entrance pavilion is roughly five to six times his height. Ahead is a yellow dome-shaped entrance tent with red booth-like turnstiles in a row. Above it hangs a big circular sign with a yellow rim and red-orange field carrying a black skeletal silhouette, with a red banner reading 'ANATOMY PARK' in cream block letters. Left of the entrance: a white bone-shaped tower on a pale teal base, a green roller-coaster track with loops at top left, tall dark masts, a pale teal-silver train or monorail at lower left, a small hut and a pink oval sign. Right: orange flame-shaped growths, a teal ride structure, and a round yellow sign with small text I cannot read reliably. Enclosing everything: dark red and maroon fleshy walls and thick columns that arch overhead, with a dark teal-green hollow behind the park at left crossed by thin green vein-like tendrils. RIGHT (caption 'Rides beneath a living ceiling'): a closer view of a group of five (a big bare-chested man, a man in khaki, a pale blue translucent figure, a boy and a blonde girl; faint clear bubble helmets seem to surround their heads) standing in a lilac boat-shaped ride car. Overhead a thick salmon-pink tube curves across the frame, marked with dark maroon arrows outlined in yellow. Small blue-purple helper figures carry buckets of yellow lumps; a cable line carries hanging teal buckets of the same. At right is a bulbous yellow structure with a round hatch, set among mint-green rounded mounds. Background is very dark maroon; the ground at the bottom is olive-yellow and grainy.
+
+PALETTE: 
+  - #370819 cavity background (near-black maroon)
+  - #441a1c arching tissue walls in shade
+  - #7e2e34 path and tissue floor, lit (deep red)
+  - #1b483a far hollow behind the park (dark teal-green)
+  - #2f6b4a vein tendrils (green, by eye)
+  - #e8756f overhead tube (salmon pink, by eye)
+  - #bf4521 sign field and banner (red-orange)
+  - #e8c23a entrance tent and sign rim (yellow, by eye)
+  - #c6571e orange flame growths and lamp glow
+  - #a0ddcd bone tower base, train and ride steel (pale teal)
+  - #f2efe2 bone tower (off-white, by eye)
+  - #b97bd6 ride car (lilac)
+  - #f7d360 bulbous yellow structure
+  - #78e9a4 mint-green mounds
+  - #b3ab5a grainy floor in the second picture (olive-yellow)
+
+SKY AND LIGHT: There is no sky. The 'ceiling' is living tissue: dark red arches and, in the second picture, a pink tube. All light is artificial and local: warm yellow-orange from the entrance tent, signs and lamps, with the cavity falling off to near black a short distance away. No time of day applies.
+
+TERRAIN: Seen: a cavern with soft, rounded, organic forms instead of rock. Floor is dark red and smooth in the first picture, olive-yellow and granular in the second. Walls rise as thick rounded columns and folds that merge into an arched roof several tens of metres up against the boy's height. The space opens into a deeper dark teal hollow on the left. Thin branching tendrils run across the far surface like veins.
+
+WATER AND WEATHER: No open water or weather. Surfaces are drawn matt, but the setting implies everything is wet.
+
+LIFE: The enclosure itself is the living thing: red tissue walls, branching green vein-like tendrils, a pink tube overhead, mint-green rounded nodules, and orange flame-shaped frond clusters near the entrance. Small blue-purple helper figures about half the visitors' height work the ride area.
+
+BUILT THINGS: A fairground built to visitor scale inside the cavity. Entrance: yellow dome tent about 8 to 10 m tall against the boy, with a row of red turnstile booths. Suspended logo disc and banner above it, wider than the tent. Bone-shaped white tower on a teal plinth, taller than the entrance. Green steel coaster track with loops. A low pale-teal train on a rail. Signs on posts. Second picture: a lilac boat-style ride car big enough for five, a cable conveyor with hanging teal buckets, a yellow bulbous kiosk or machine with a porthole hatch, green counter units with curled yellow ornament.
+
+PHOTOREAL TRANSLATION: Treat it as a show cave whose rock is tissue. Walls and roof are wet mucosa: deep red to maroon with strong subsurface scattering where lamps hit, a fine branching capillary net, and sharp wet specular highlights, as in endoscope footage. The green tendrils become larger vessels or nerve bundles under a thin translucent membrane, kept as their drawn branching shapes. The overhead tube is a real loop of intestine: pale salmon, glistening, with visible vascular tracery; the arrows become painted wayfinding on a clear ride tube running alongside it rather than on the tissue. Floors: one zone of dark red muscle-like sheet, one of yellow granular fat-like deposit. Air is warm and humid with fine mist, so lamp beams show as volumes. Park structures keep their silhouettes but become painted steel, fibreglass and canvas with fairground bulbs, slightly stained by the damp. Light only from the park's own lamps, falling off fast into black, which is what sells the scale.
+
+CUSTOM TEXTURES NEEDED: 
+  - Wet mucosa wall: deep red to maroon, fine branching capillary pattern, very low roughness on the wet film, strong subsurface glow
+  - Vein and nerve tendril under membrane: dark green-teal branching cords, slightly raised, glossy
+  - Intestinal tube skin: salmon pink with faint darker vascular lines and soft transverse folds, wet and glossy
+  - Granular yellow floor: olive-yellow, lumpy fine-grain surface like fat lobules, semi-gloss
+  - Mint-green nodules: smooth rounded mounds, pale green, waxy, low-medium roughness
+  - Fairground paint on fibreglass: saturated yellow, red and lilac with chips and damp staining, medium roughness
+  - Printed logo disc and banner: yellow rim, red-orange field, black skeletal silhouette, cream block lettering
+
+GENERATOR PARAMETERS: Not a planet. If the generator must hold it, use an 'artificial' or enclosed-cavern class with no sky, no sea level, no atmosphere scattering and no clouds. Scene scale: a main chamber roughly 100 to 200 m across and several tens of metres high against a 1.5 m figure, with side passages following organ shapes. Fog: warm, thin, lit only by emissive park lights. Ground cover zones: red tissue floor, yellow granular floor, green nodule clusters. No star, moons or rings.
+
+TAKEN FROM TEXT ONLY: That the park is inside a man named Ruben and the visitor was shrunk to enter; that it is Christmas in the story; the Haunted Liver and other organ-themed attractions; staff vehicles and service routes; disease exhibits and their enclosures failing; that the host's health governs the park's safety. The 'red arch above the midway' and 'veined surface enclosing the entire space' are both visible.
+
+NOT SHOWN: Any attraction other than the entrance and one ride area; the overall map and how organs connect; the true size of the cavity; any exhibit enclosure; what the walls look like close up; any view from outside the body; the unreadable small signs.
+

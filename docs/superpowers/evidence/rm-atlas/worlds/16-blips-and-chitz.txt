@@ -1,0 +1,52 @@
+16  Blips and Chitz
+section: Cities, stations and crossings
+checked by a second reader: not yet
+
+KIND: interior
+
+WORTH GENERATING AS A WORLD: interior only: both pictures are inside the arcade and the page states the episodes give it no address, so there is no planet or exterior to generate.
+
+WHAT THE SCREENSHOTS SHOW: 1) 'A wall of games beneath the sign': a high wide view down into a multi-level atrium. Centre: a giant orange ringed-planet sign with swirled bands, wrapped by a brown banner with yellow letters reading 'BLIPS AND CHITZ', standing on a turquoise pedestal column with small coloured balls (pink, blue, yellow) on orbit arms; a mirrored or second sign reads faintly behind it. Large diagonal girders studded with yellow marquee bulbs and edged in red cross the frame like a giant X or hexagon. Purple-pink walls, banks of cyan-framed screens, upper balconies with shelves of prizes, a yellow sign at left reading about '1 COUPON'. The floor is crowded with tiny alien patrons, round cyan-topped tables and a round booth at the column's base. Figures are about one twenty-fifth of the frame height, so the atrium reads as roughly 30 to 40 m tall and the sign sphere about 10 to 15 m across (rough).
+2) 'On the gaming floor': pillarboxed mid shot at eye level. A boy in yellow, a tall man in a lab coat holding an orange-red toy mallet, a translucent lavender slug-like alien with magenta lips at right, and a yellow-orange one-eyed alien behind. Background: a dark teal-green hall, glowing yellow-green ring lights hovering overhead, teal cylindrical stools and tables with glowing cyan tops, game cabinets with yellow screens at right.
+
+PALETTE: 
+  - #f47c53 planet sign, orange
+  - #ae7248 sign banner, brown
+  - #f2d24a banner lettering and marquee bulbs, yellow (estimate)
+  - #6af8c9 pedestal column glow, turquoise
+  - #4bbfae screens and neon frames, cyan-teal
+  - #8a5aa8 atrium walls, purple (estimate)
+  - #c0304a girder edges, red (estimate)
+  - #846d59 atrium floor, dusty brown-tan
+  - #072b2d gaming floor background, very dark teal
+  - #0c5241 gaming floor ceiling, dark green
+  - #b6e85a hovering ring lights, yellow-green (estimate)
+  - #b27ce0 translucent alien, lavender
+  - #a39675 gaming floor, khaki
+
+SKY AND LIGHT: No sky. All light is artificial: marquee bulbs, cyan and pink neon, emissive screens and green halo-shaped ring fixtures in a dark hall. The atrium is bright and saturated; the gaming floor is dim with pools of green and cyan light.
+
+TERRAIN: None. Flat interior floors on several levels with balconies.
+
+WATER AND WEATHER: None shown.
+
+LIFE: No plants. A dense crowd of varied alien patrons, mostly too small to describe in the wide shot; close up, one translucent lavender slug-like being about adult human height and one yellow-orange one-eyed being.
+
+BUILT THINGS: A tall atrium with crossed light-studded girders, a central pedestal carrying a ringed-planet sign, walls tiled with square game screens and cabinets on several balcony levels, round stools and tables with glowing tops, ring-shaped ceiling lights, a round booth at the pedestal base. The lifetime-simulation game with padded chair and headset mentioned in the text is not visible in these two frames.
+
+PHOTOREAL TRANSLATION: Render as a real large casino or arcade atrium: painted steel box girders with rows of warm incandescent-style marquee lamps, glass-tube neon in cyan and pink with real glow falloff, glossy moulded cabinet plastics, patterned commercial carpet and polished terrazzo walkways, haze in the air so beams and neon bloom naturally. The planet sign as a large internally lit fibreglass sphere with a channel-letter banner. The ring lights as suspended LED halos. Stay as shapes: the ringed-planet sign, the crossed girders, the wall of square screens, the halo lights. Become materials: flat neon colours (make them emissive with reflections on glossy floors).
+
+CUSTOM TEXTURES NEEDED: 
+  - Arcade carpet, dark teal with small bright geometric flecks, rough
+  - Painted steel girder, red edge with rows of yellow lamp sockets, semi-gloss
+  - Internally lit orange fibreglass with swirled darker orange bands, glossy
+  - Purple-pink lacquered wall panel, glossy
+  - Cyan emissive tabletop and stool top, frosted acrylic
+  - Game screen atlas: cyan and green pixel-style displays, emissive
+
+GENERATOR PARAMETERS: Not a generator target: no exterior, sky, ground or host body is shown, and the text says the location is unspecified. World class, radius, sea, atmosphere, clouds, biomes, moons and star are all unknown.
+
+TAKEN FROM TEXT ONLY: That patrons come from many species (partly visible); that some games use handheld controls and others a padded chair and headset; that one machine contains 'Roy's world' and a few minutes there is a lifetime; that no address is given.
+
+NOT SHOWN: Any exterior, what planet or station it is on, the entrance from outside, the simulation-game cabinets, the full floor plan. No text on this page reads as an instruction to the reader.
+

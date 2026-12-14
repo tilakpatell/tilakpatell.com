@@ -1,0 +1,54 @@
+34  The Warden's rainforest
+section: Strange terrain and living worlds
+checked by a second reader: not yet
+
+KIND: region of a planet (forest floor only)
+
+WORTH GENERATING AS A WORLD: yes, as a jungle biome rather than a whole globe: only one close view exists, but dense blue-green giant-leaf forest with purple flowers and amber hanging pods is a distinct, buildable biome; the prison beneath is not pictured.
+
+WHAT THE SCREENSHOTS SHOW: One frame, about 657 x 369 px, 'Searching the canopy for sap'. Medium shot at chest height inside dense jungle. A man in a lab coat stands centre holding a short broad blade that glows blue with a pale cyan edge (yellow-green and grey grip) in one hand and a small dark handheld device with a short antenna in the other; a boy in a yellow shirt stands in front of him at left. A cyan streak of light crosses the air at upper left of the man. They are walled in by leaves: very large, broad, heart- to shield-shaped blades with scalloped or toothed edges, each 1 to 2 m long (wider than the man's torso), bright emerald where lit and deep teal in shade. Foreground leaves at the bottom are near-black teal with regular lighter blue-green stripes along the veins. Left: one tall narrow flower, a magenta-purple tube about half a metre long that glows brighter magenta at its base, topped by a lavender-blue star of pointed petals. Top left and top centre: two golden-amber teardrop pods hanging from above, each roughly the size of a head. Background: dark blue-teal haze with faint trunk and frond silhouettes; a dark trunk at the right edge. No sky and no ground are visible.
+
+PALETTE: 
+  - #04ab58 brightest lit leaf, emerald
+  - #27754c mid-tone leaf
+  - #045626 leaf in half shade
+  - #0d2e2d dark teal leaf
+  - #083730 foreground leaf body between stripes
+  - #2f5643 lighter vein stripes on dark leaves
+  - #146669 misty blue-teal background
+  - #0a2125 deep background shade
+  - #010d07 deepest shadow, green-black
+  - #131a14 trunk bark in shade
+  - #b22bce flower tube, purple-magenta
+  - #ec28f7 flower base glow, hot magenta
+  - #707bcb flower petals, lavender-blue
+  - #dbc470 hanging pod, lit golden side
+  - #735025 hanging pod, shaded amber-brown side
+  - #018ceb blade core, blue (a carried tool, not part of the place)
+  - #1efcfa cyan light streak (tool effect, not part of the place)
+
+SKY AND LIGHT: No sky in frame. Light is deep-shade forest light: dim, green-filtered, coming mostly from above and the right, bright enough on a few leaves to read emerald while most of the frame sits in dark teal. The background is a cool blue-teal mist. The magenta flower base looks self-lit. Time of day cannot be read; daytime under a closed canopy is the plain reading.
+
+TERRAIN: Not visible. The frame is filled with foliage from top to bottom; no soil, rock, slope or root is shown. The page text describes a hollow under the ground around the roots, which implies a thick soil and root layer over a cavity, but that is text only.
+
+WATER AND WEATHER: No water or rain shown. The blue-teal haze behind the figures suggests humid, misty air.
+
+LIFE: Dense understory of giant broadleaf plants: overlapping heart- and shield-shaped leaves 1 to 2 m long with toothed margins, in at least two kinds, one plain bright green and one dark teal with pale striped veins (prayer-plant-like patterning). Tall narrow purple tube flowers with a lavender star cap, sparse (one in frame). Golden-amber teardrop pods or fruits hanging on stalks from overhead, sparse (two in frame). Dark tree trunks behind. Leaf cover is effectively 100 percent of the view. No animals visible. The text says the main tree is intelligent and very large; the tree itself is not identifiable in the picture.
+
+BUILT THINGS: None in the picture. The text mentions an underground habitable hollow and a later biodome; neither is shown.
+
+PHOTOREAL TRANSLATION: A lowland equatorial rainforest understory, like Borneo or the Amazon floor, pushed slightly toward blue-green. Plants: real giant aroids and gingers as the model, elephant-ear Alocasia and Colocasia, Philodendron, and Calathea or Maranta for the striped dark leaves, with waxy cuticles, drip tips, insect holes, water beading and translucent backlit veins; the blue-green cast comes from a glaucous wax bloom and from sky light filtered through many leaf layers. Flowers: a heliconia- or bromeliad-like inflorescence in magenta with a lavender corolla; its glow becomes strong saturated translucency plus, optionally, faint bioluminescence at dusk. Pods: amber resin drops or cacao-like fruit hanging on long stalks, glossy and semi-translucent, which also suits the sap in the caption. Ground (unseen, so designed): dark wet leaf litter over red-brown clay with buttress roots, moss and standing puddles. Air: saturated humidity, thin mist between trunks, light shafts where the canopy breaks, light levels a hundredth of open sun. The great tree should be an emergent of kapok or strangler-fig build, with buttresses the height of a house, seen only in parts through the leaves. Keep as shapes: oversized toothed heart leaves, the striped dark leaf, the tube-and-star flower, the teardrop pods. Become materials: the flat greens (now layered translucent leaf with wax and wet sheen).
+
+CUSTOM TEXTURES NEEDED: 
+  - Giant heart leaf, bright: emerald with paler midrib and side veins, scalloped edge, waxy satin (roughness about 0.35), translucent when backlit
+  - Striped dark leaf: near-black teal with evenly spaced light blue-green bands following the side veins, satin (about 0.4)
+  - Tube flower: magenta-purple fleshy tube with a hot magenta translucent base and lavender-blue pointed petals, soft satin (about 0.5), optional weak emission
+  - Hanging amber pod: golden to amber-brown teardrop, glossy and semi-translucent like resin (about 0.15), with a darker stalk cap
+  - Wet forest floor (not pictured, needed): dark leaf litter, red-brown clay, moss and exposed roots, mixed gloss from standing water
+
+GENERATOR PARAMETERS: World class: rocky, habitable. Radius: Earth-like; the only evidence is ordinary human movement and Earth-like plant forms, so this is a default rather than a reading. Sea level and sea colour: not shown; a wet world with substantial oceans is implied by rainforest, assume Earth-like coverage and dark blue-green water. Atmosphere: Earth-like, humid, tint not visible from under the canopy. Cloud cover: high, 60 to 80 percent, convective, as a rainforest climate needs. Dominant biomes: dense broadleaf rainforest in the visited region; the page says nothing about the rest of the planet beyond 'remote'. Ring or moons: not shown. Star: not shown; assume a sun-like star giving green-filtered daylight.
+
+TAKEN FROM TEXT ONLY: That the planet is remote; that the tree is intelligent and acts as warden; the underground hollow around the roots, the prisoners cycling through new bodies and the later biodome; that the canopy hides the size of the organism. The leaves being 'blue-green', the 'narrow purple flowers' and the 'hanging growths' are confirmed by the picture. Nothing on the page reads as an instruction to a reader or agent.
+
+NOT SHOWN: Almost everything beyond one square of understory: the sky, the ground, the canopy from above or outside, the planet from space, the warden tree itself (trunk, crown, scale), the roots, the underground hollow, the prisoners' habitat and the biodome. No second picture exists for this entry, and no 'more on this place' link appears on the page.
+

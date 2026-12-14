@@ -1,0 +1,60 @@
+32  Gaia
+section: Strange terrain and living worlds
+checked by a second reader: not yet
+
+KIND: planet
+
+WORTH GENERATING AS A WORLD: yes: an Earth-like ochre and red-rock world with a clear two-stage look (empty plain with an erupting fissure, then a plain covered by a uniform block city under one huge angular tower).
+
+WHAT THE SCREENSHOTS SHOW: Two frames, each about 580 x 317 px.
+1) 'Clay people erupt from the ground'. Daylight, eye level, from among five people standing on an orange-red rock ledge; two face the camera, three are seen from behind with large hiking packs. Beyond them a tall column of pale beige human-shaped figures, limbs splayed, is being thrown into the air and rises out of the top of the frame; each figure is about person-sized, and the column is perhaps 20 to 40 m tall and a few metres wide (its base is hidden behind the people). Midground: ochre plain with orange and yellow shrubs; background: low pale rolling hills. Sky bright blue with white cumulus.
+2) 'The new city at sunset'. High, wide view down a broad avenue packed with a crowd of thousands of tiny tan figures. Either side: rows of identical low slab-sided blocks with sloping walls and flat tops, beige-grey, one to three storeys, with small dark openings and a few green patches. Left: a very tall angular structure, dark bronze-grey metal, with four or more long hinged fins splayed outward around a cylindrical core carrying pale green lit strips; a cable runs from its top out of frame. It stands perhaps 15 to 25 times the height of the blocks. Right foreground: a black steel scissor-lift platform with a lattice railing and a cyan light strip, two people standing on it holding glasses, about 6 to 8 m above the crowd. Centre horizon: a low yellow-white sun with drawn rays; purple mountains at left; layered pink and lavender cloud bands.
+
+PALETTE: 
+  - #a1c2f2 day sky at zenith
+  - #caecf8 day sky near horizon
+  - #faf8f6 cumulus cloud
+  - #da7f3f red-orange rock ledge, lit
+  - #e3a466 rock ledge highlight
+  - #c8a865 ochre plain
+  - #e7bb73 dry grass and shrub, golden
+  - #bfd4d4 far hills, pale blue-grey haze
+  - #b9a98a clay figures, beige
+  - #7786a3 sunset sky at zenith, slate lavender
+  - #d5b29b sunset cloud bands, peach
+  - #a38f95 sunset cloud undersides, mauve
+  - #f9d584 glow around the sun
+  - #fae390 sun disc
+  - #a5736f distant mountains, dusty rose
+  - #766656 city blocks, lit face
+  - #3f281e city blocks, shadow side
+  - #83655a tower metal, bronze-grey
+  - #878d60 tower light strips, pale green
+  - #705f45 crowd mass
+  - #201f1d scissor-lift steel
+  - #2eafaf lift light strip, cyan
+
+SKY AND LIGHT: Frame 1: clear midday or mid-afternoon, saturated blue zenith paling toward the horizon, scattered white fair-weather cumulus at roughly 30 to 40 percent cover, hard warm sunlight from the upper right with crisp shadows. Frame 2: sunset, a single yellow-white sun on the horizon about the apparent size of ours, with broad drawn rays; sky slate-lavender above grading through peach to pale yellow at the sun; long flat stratocumulus bands lit peach on top and mauve beneath; everything on the ground warm, low-contrast and backlit. One sun, no moons or rings visible.
+
+TERRAIN: A wide, nearly flat ochre plain with low pale rolling hills on the horizon and a rose-purple mountain range far off. The foreground in frame 1 is a ledge of orange-red layered rock with cracks and blocky joints, like the lip of a low mesa or the edge of the fissure the text describes; the fissure itself is hidden behind the figures. Slopes are gentle apart from that ledge. Ground reads as dry clay and sandstone with soil thin enough for shrubs.
+
+WATER AND WEATHER: No water visible in either frame. Fair weather: scattered cumulus by day, banded cloud at sunset, no rain or wind effects shown.
+
+LIFE: Plants: scattered low shrubs and small trees in orange, yellow and tan across the plain in frame 1 (savanna or autumn scrub density, perhaps 20 to 30 percent cover), and a few small green patches between or on the city blocks in frame 2. Inhabitants: clay people, human-shaped, human-sized, smooth and featureless at this resolution, pale beige when thrown from the ground and tan to brown en masse in the city crowd. No animals seen.
+
+BUILT THINGS: A city of identical low blocks: trapezoid sections with battered (inward-sloping) walls and flat roofs, beige-grey, set in straight rows along a main avenue 30 to 40 m wide; they read as cast or rammed material rather than framed buildings. At the head of the avenue a huge angular tower of dark bronze-grey metal, a cylindrical core with tall hinged fins spread like an opening seed pod, lit by pale green strips, tethered by a cable from its top; height several hundred metres if the blocks are about 6 to 10 m. A black steel scissor lift with a railed platform and cyan strip light serves as a raised control stand. The text also mentions an industrial sorting system and an abandoned spacecraft with a cabin; neither interior is pictured (the tower may or may not be that craft, the page does not say).
+
+PHOTOREAL TRANSLATION: An Earth-twin in a dry warm belt: the Colorado Plateau or the Australian red centre. Ground: iron-rich Navajo-type sandstone ledges in orange-red with real cross-bedding, desert varnish and blocky jointing, opening onto a plain of ochre silt and cracked clay pan. Plants: dry bunch grasses, sagebrush and small drought-deciduous trees in gold and rust. Air: clear, low-humidity, with fair-weather cumulus and long Rayleigh-and-dust sunsets. The fissure becomes a real fault-line vent, part mud volcano, part geyser, with wet grey-beige clay slurry, steam and mud spatter around a raised rim; the clay people stay as shapes (human silhouettes) but become a material: wet kaolin or unfired terracotta with fingerprint-smooth surfaces, drying paler and cracking at the joints. The block city becomes rammed earth or cast-in-place earth-concrete in the local ochre, with visible lift lines, sharp arrises softened by dust, and real foot-worn avenues; its uniformity is the feature to keep. The tower becomes weathered structural steel and titanium with scorched panels, hydraulic fin hinges and practical green signal lighting. The lift is ordinary painted steel with LED strip. Keep: the erupting column silhouette, the grid of identical blocks, the single splayed tower on the axis, the sunset straight down the avenue.
+
+CUSTOM TEXTURES NEEDED: 
+  - Wet-to-dry clay skin for the clay people: beige to tan, smooth with fine drying cracks at joints, satin when wet (roughness about 0.4) and chalky when dry (about 0.85)
+  - Rammed-earth block wall: ochre-beige with horizontal compaction bands every 10 to 15 cm, small aggregate, matte (about 0.9), dust-streaked at the base
+  - Mud-vent apron: grey-beige slurry with flow lobes, spatter rings and polygonal drying cracks, glossy where wet
+  - Tower hull panel: dark bronze-grey metal with heat tint, panel seams and rivet lines, medium roughness (about 0.45) with dust in recesses
+
+GENERATOR PARAMETERS: World class: rocky, Earth-like and habitable. Radius: Earth-like; blue sky, cumulus, normal human movement and Earth-like vegetation all point that way. Sea level: no sea is shown; assume oceans exist elsewhere but set the pictured region well inland (low sea coverage, colour unknown, default deep blue). Atmosphere: Earth-like blue (#a1c2f2 zenith), moderate thickness, clear air with warm dusty sunsets. Cloud cover: 30 to 40 percent cumulus by day, banded stratocumulus at dusk. Dominant biomes: ochre dry savanna and red-rock mesa country where seen; pale hills and a far mountain range; treat this as the mid-latitude default and leave poles and coasts to the generator. Ring or moons: none shown. Star: one yellow-white sun, G-type.
+
+TAKEN FROM TEXT ONLY: That the eruption comes from a fissure; that the planet is alive and the clay beings are her children; that the population is run through an industrial sorting system with elevated controls overlooking lines of people; that an abandoned spacecraft with a cabin exists elsewhere; that the angular structure 'stands at the end of the main avenue' (the picture agrees, but its purpose is not stated). Nothing on the page reads as an instruction to a reader or agent.
+
+NOT SHOWN: The planet from space (the text calls the planet herself a character, but no view of the whole body is on the page); the fissure's actual shape, width and depth; any sea, river or coast; the interior of the sorting system and of the spacecraft; the tower's base and what holds its cable; the city's extent and edge; night lighting; the clay people at close range (faces, surface detail).
+

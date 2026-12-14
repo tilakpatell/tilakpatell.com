@@ -1,0 +1,58 @@
+50  Morty's memory vault
+section: Dreams, memories and simulations
+checked by a second reader: not yet
+
+KIND: interior
+
+WORTH GENERATING AS A WORLD: interior only: the page text itself says there is no planetary exterior; it is one round underground room under a house on Earth.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page.
+
+LEFT, captioned 'The circular archive': a wide view across a round room from just inside it, camera at about chest height. The far wall is a continuous curve of shelving, four tiers high, split into bays by vertical struts; every shelf carries a dense single row of small upright capsule-shaped vials in red, cyan and violet, leaning slightly, with a thin cyan light strip under each shelf lip. The ceiling is a shallow dome of dark teal concentric rings with radial ribs and, at its centre, a round fixture of about eight pale-green wedge panels around a hub. In the middle of the floor stands a contoured reclining chair, mint-green padded segments in a pale grey shell on a single pedestal, about 1.5 m long. Right of it is a waist-high wheeled cart in grey-teal with a white helmet and a row of red vials on top. At the far right two figures stand in a tall arched doorway lit warm beige from behind; the doorway is about 1.3 times the adult's height (roughly 2.4 m). The whole bottom third of the frame is filled with out-of-focus foreground vials on round bases, red, cyan and a few violet, some with paper tags. From the figures, the room is roughly 9 to 10 m across and 3.5 to 4 m high.
+
+RIGHT, captioned 'The playback headset': a close two-shot. A seated figure in the mint chair wears a white hard-shell helmet with dark ribbed ear pieces and small green indicator lights; a standing figure holds a cyan vial about 10 to 12 cm long between both hands. Behind them are four shelf tiers of vials seen flat-on: teal shelf faces, near-black gaps between tiers, vials grouped in threes and fours, mostly cyan and red with violet-pink and one or two green or yellow.
+
+PALETTE: 
+  - #20626e ceiling rings
+  - #042b33 deepest shadow in walls and ceiling recesses
+  - #107280 shelf faces
+  - #011c28 dark gap between shelf tiers
+  - #346d77 floor
+  - #2b7b83 floor highlight
+  - #c8f0c0 central ceiling light panels (estimated; the lit panels are small)
+  - #83ceb9 chair padding
+  - #628e90 wheeled console body
+  - #ee4b41 red vials
+  - #3bdcea cyan vials
+  - #c294da violet vials (reads pinker, #e095eb, in the close-up)
+  - #77d7b3 rare green vial
+  - #8c9295 helmet shell in shade (white in light)
+  - #e4d8c6 warm light in the doorway
+
+SKY AND LIGHT: No sky. The room is dark teal overall. Light comes from three things: the round ceiling fixture (pale green-white, soft), thin cyan strips under each shelf lip, and the vials themselves, which glow. The doorway is the only warm light, a beige rectangle with an arched top. Shadows are soft; the floor shows faint reflections of the shelf lights.
+
+TERRAIN: None. A flat, smooth, slightly reflective floor with faint inlaid panel lines and a round plinth under the chair.
+
+WATER AND WEATHER: None. Still, dry interior air; no vapour or dust is drawn.
+
+LIFE: None.
+
+BUILT THINGS: A circular chamber about 9 to 10 m in diameter and 3.5 to 4 m high. Walls: curved shelving, four tiers in the main view (more implied above and to the sides), bays about 2.5 m wide between vertical struts, each shelf slightly tilted toward the room, holding one row of vials. Ceiling: shallow dome of concentric dark rings and radial ribs with a central segmented round luminaire about 1.5 m across. Centre: a pedestal recliner, mint padding on a grey-white shell, sized for one person. Beside it: a wheeled cart about 0.9 m high and 1 m long with rounded corners, vents and a drawer, carrying a helmet and a rack of red vials. Vials: capsule-shaped glass tubes with domed tops on round bases, about 10 to 12 cm tall on the shelves; the foreground ones look larger but are simply near the lens, and some carry hand-written paper tags. Entrance: one tall arched doorway on the right. Shelving continues around both sides of the frame, so the wall is shelved nearly all the way round.
+
+PHOTOREAL TRANSLATION: Render it as a real cold archive, a cross between a biobank, a pharmacy store and a clinic. Shelving: dark teal powder-coated steel or anodised aluminium, curved to the wall radius, with a machined groove holding each vial and a recessed cyan LED strip under each lip. Vials: borosilicate glass ampoules on turned metal bases, filled with a luminous liquid; make them the real light source (emissive volume with a soft bloom, like chemiluminescent or UV-fluorescent fluid), so colour spills onto shelf and floor. Keep the three-colour rule visible: mostly cyan and red, some violet, a rare green. Ceiling: ribbed dark metal dome with an opal-glass segmented luminaire. Floor: dark teal polished epoxy or honed stone with blurred reflections. Chair: a medical or dental recliner in mint vinyl with stitched segment seams on a moulded grey shell and a steel pedestal. Cart: lab trolley in painted steel with rubber castors. Helmet: white moulded shell with dark ribbed ear cups, like a research EEG or MEG headset. Doorway: plain concrete or plaster arch with warm tungsten light beyond, the only warm note. Slight haze in the air is acceptable to show the light cones, but keep it faint.
+
+CUSTOM TEXTURES NEEDED: 
+  - Dark teal shelf metal (#107280 face, #011c28 underside): satin powder-coat, fine horizontal brushing, medium-low roughness
+  - Ribbed ceiling metal (#20626e): concentric ring panels with radial seams, satin, slightly lighter at edges
+  - Glowing vial liquid in three colours (#ee4b41, #3bdcea, #c294da): emissive, translucent, brighter at the core, inside smooth clear glass with a domed top
+  - Mint recliner vinyl (#83ceb9): smooth padded segments with stitched seams, soft sheen
+  - Opal ceiling light panel (#c8f0c0): diffuse emissive wedge panels separated by dark dividers
+  - Teal polished floor (#346d77): very smooth, low roughness, faint inlaid panel lines
+  - Paper vial tag: off-white matte paper with small dark hand lettering (lettering not legible on the page)
+
+GENERATOR PARAMETERS: Not a planet and not suited to the planet generator. Build as a room: cylinder of about 5 m radius and 3.5 to 4 m height with a shallow domed ceiling, one arched door about 2.4 m tall, shelving on nearly the full circumference in at least four tiers, one central chair, one cart. If a host world is required, it sits under a suburban house on an Earth-like world: use the atlas's Earth entries (01 to 03) for the outside; class rocky, Earth-like radius, blue sea, normal air, one moon, yellow star. None of that is shown on this page.
+
+TAKEN FROM TEXT ONLY: That the room is hidden beneath the Smith home and stores memories removed from Morty's mind; that the entrance is nondescript and the chamber unexpectedly deep; that the vial colours are a filing system; that the 'worlds beyond it' are individual recordings; episode S03E08. No text on this page reads as an instruction to the reader.
+
+NOT SHOWN: The entrance from the house side and the shaft or stairs down; the full circumference of the room and how many shelf tiers exist in total; the floor under the foreground vials (whether they stand on the floor, on low racks or on a table edge); the text on the vial tags; what a vial shows when played; the house above. The 'unexpectedly deep chamber' is stated in the text but the depth is not pictured.
+
