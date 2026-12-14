@@ -18,8 +18,8 @@
 //
 // Pure: runs in Node and in the flight's terrain worker.
 //
-//   TUFT: { cell, chunk, near, keepFar, fade, full } (metres, the share)
-//   tuftRadius(tier, touch) → metres (0: none)
+//   TUFT: { cell, chunk, near, keepFar, fade } (metres, the share)
+//   tuftRadius(tier, touch) → metres (0: none), tuftFull(tier, touch) → metres
 //   tuftBase(spec, tier, touch) → 0…1, the share of cells with a tuft at the eye (0: none)
 //   tuftRow(spec) → the cover's row (debris, `dry`) | null: none for a grass (TUFT_COVERS)
 //   tuftsFor(spec, chunk { ix, iz }, { field, tier, n, touch }) → Float32Array
@@ -31,18 +31,25 @@ import { DENSITY } from './leafMesh.js';
 import { coverOf } from './landmarkTables.js';
 import { MAX_DEPTH, sizeAt } from './quadtree.js';
 
-export const TUFT = { cell: 3, chunk: 30, near: 25, keepFar: 0.25, fade: 9, full: 20 };
+export const TUFT = { cell: 3, chunk: 30, near: 25, keepFar: 0.25, fade: 9 };
+// (Mid's and a touch screen's are lighter: half as thick, to 30 m, the full model to 10 m, within a
+// software frame's budget; High's and Ultra's the whole field)
+const LIGHT = 0.5;
 // (how much of a family's ground is tufted at the eye, before its flora's own density: a desert's a scrub)
 export const TUFT_FAMILY = { forest: 1, temperate: 1, ocean: 0.8, desert: 0.25 };
 // (the leafMesh rules the sparse cover keeps, the same numbers)
 const STEEP = 0.7;
 const DRY = 0.3;
 
+const whole = (tier, touch) => !touch && (tier === 'high' || tier === 'ultra');
+
 export function tuftRadius(tier, touch = false) {
   if (tier === 'low') return 0;
-  if (touch) return 60;
-  return tier === 'high' || tier === 'ultra' ? 90 : 60;
+  return whole(tier, touch) ? 90 : 30;
 }
+
+// the distance within which a tuft is its full model, its LOD1 beyond
+export const tuftFull = (tier, touch = false) => (whole(tier, touch) ? 20 : 10);
 
 // (the covers whose leaves are cut out of their maps, `Leaves`: the plants, ferns and clover. The
 // grasses are opaque, and thick round the eye they cost a software frame half again whatever their
@@ -58,7 +65,7 @@ export function tuftRow(spec) {
 export function tuftBase(spec, tier, touch = false) {
   if (!tuftRadius(tier, touch) || !tuftRow(spec)) return 0;
   const family = TUFT_FAMILY[spec.flora?.family] ?? 0;
-  const base = family * Math.min(1, spec.flora?.density ?? 1) * (DENSITY[tier] ?? DENSITY.mid) * (touch ? 0.5 : 1);
+  const base = family * Math.min(1, spec.flora?.density ?? 1) * (DENSITY[tier] ?? DENSITY.mid) * (whole(tier, touch) ? 1 : LIGHT) * (touch ? 0.5 : 1);
   return Math.round(base * 1000) / 1000;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TUFT, TUFT_COVERS, appearOf, fadeOf, tuftBase, tuftRadius, tuftRow, tuftsFor } from './tufts';
+import { TUFT, TUFT_COVERS, appearOf, fadeOf, tuftBase, tuftFull, tuftRadius, tuftRow, tuftsFor } from './tufts';
 import { COVER_KIT, coverOf } from './landmarkTables';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -37,10 +37,13 @@ describe('tufts', () => {
   it('grows on a generated world with cover only, never on low, none on the fifty', () => {
     expect(specs.length).toBeGreaterThan(10);
     expect(tuftRadius('low')).toBe(0);
-    expect(tuftRadius('mid')).toBe(60);
+    expect(tuftRadius('mid')).toBe(30);
     expect(tuftRadius('high')).toBe(90);
     expect(tuftRadius('ultra')).toBe(90);
-    expect(tuftRadius('high', true)).toBe(60);
+    expect(tuftRadius('high', true)).toBe(30);
+    expect([tuftFull('high'), tuftFull('ultra'), tuftFull('mid'), tuftFull('high', true)]).toEqual([20, 20, 10, 10]);
+    // (Mid's half as thick as High's, before the tier's own density)
+    expect(tuftBase(wet, 'mid') / tuftBase(wet, 'high')).toBeCloseTo(0.5 * 0.7, 2);
     expect(tuftBase(wet, 'low')).toBe(0);
     expect(tuftsFor(wet, { ix: 0, iz: 0 }, { field, tier: 'low' }).length).toBe(0);
     expect(tuftBase(wet, 'mid', true)).toBeCloseTo(tuftBase(wet, 'mid') / 2, 2);
@@ -84,7 +87,7 @@ describe('tufts', () => {
 
   it('thins by each cell’s own threshold: a tuft shown at a distance shows at every nearer one, and fades in', () => {
     const base = 0.8;
-    for (const radius of [60, 90])
+    for (const radius of [30, 90])
       for (let u = 0; u < 1; u += 0.013) {
         const appear = appearOf(u, base, radius);
         if (u >= base) {

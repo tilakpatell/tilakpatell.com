@@ -10,6 +10,7 @@
 //                             sea looking in; from the land higher up, the shore running past a kilometre; over the spot itself, looking down ahead: a bank, a reef, no shore sought;
 //                             low over the spot, looking ahead along the ground: what grows on it; the nearest
 //                             plant of the ground cover, close by the ship's side; eye: there, out of the cockpit at a walker's 1.7 m)
+//   TUFTS=off …               (the ground cover's tufts hidden: a before on the same page)
 //   CRUISE=<m/s> …           (the frames timed flown east, 4 m over the ground, at that speed: the cost of streaming)
 //   POSE=x,z,ground …         (the plant and eye views' place, fixed: the same before and after)
 //   QUALITY=low|mid|high …    (the device tier; mid by default)
@@ -164,6 +165,8 @@ for (const arg of process.argv.slice(2)) {
       const settled = await page.waitForFunction(() => { const s = window.__FLIGHT__.stats(); return s.flying === 0 && s.pending === 0 && (s.tufts?.waiting ?? 0) === 0; }, null, { timeout: SETTLE_MS, polling: 250 }).then(() => true, () => false);
       if (!settled) console.log(`note ${arg} ${v}: the ground still streaming after ${SETTLE_MS / 1000} s; shot as it stands`);
       const file = `${out}/${id.replace(/[:,]/g, '_')}${name ? `-${name}` : ''}${label}-${v}-${quality}${process.env.TOUCH ? '-touch' : ''}.png`;
+      // (TUFTS=off: the tufts hidden before the shot and the frames, the same page's ground without them, a fair before)
+      if (process.env.TUFTS === 'off') await page.evaluate(() => window.__FLIGHT__.scene.traverse((o) => { if (o.name === 'flight-tufts') o.visible = false; }));
       await page.screenshot({ path: file, timeout: 180000 });
       const frame = await page.evaluate(([n, cruise]) => new Promise((done) => {
         const gaps = [];

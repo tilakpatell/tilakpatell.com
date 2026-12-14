@@ -1,7 +1,7 @@
 // A generated world's ground cover thick round the eye (lib/land/flight/tufts.js):
 // the cover's own model, the kit's (./kitClutter.js loaded it, recoloured),
-// a tuft a 3 m cell within 60 m on Mid and a touch screen and 90 m on High
-// and Ultra, thinning toward the edge, none on Low. Made a 30 m chunk at a
+// a tuft a 3 m cell within 90 m on High and Ultra, half as thick within
+// 30 m on Mid and a touch screen, thinning toward the edge, none on Low. Made a 30 m chunk at a
 // time by the terrain worker under groundCore's WORKER, asked behind every
 // leaf, cover and map raster (TUFT_PRIORITY), one at a time: the pool never
 // stops a job it has started, so a leaf asked waits one short tuft job at
@@ -12,7 +12,7 @@
 // None while the eye is higher over the ground than the radius (nothing
 // would be in it) or faster than TUFT_FAST (a tuft would be a smear):
 // nothing is asked or drawn then. Drawn in two instanced levels: the full model within
-// TUFT.full, its LOD1 beyond, each tuft scaled in over the last metres
+// tuftFull (20 m, Mid's 10), its LOD1 beyond, each tuft scaled in over the last metres
 // before its own `appear` (none blinks into place). They take the ground's
 // shadows and cast none, and are no solids: nothing stands on them.
 //
@@ -27,7 +27,7 @@
 
 import * as THREE from 'three';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
-import { TUFT, fadeOf, tuftBase, tuftRadius } from '../../../lib/land/flight/tufts';
+import { TUFT, fadeOf, tuftBase, tuftFull, tuftRadius } from '../../../lib/land/flight/tufts';
 import { WORKER } from './groundCore';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
 
@@ -43,6 +43,7 @@ const keyOf = (ix, iz) => `tuft:${ix}:${iz}`;
 
 export function createTuftField(root, { workers, spec, tier = 'mid', touch = false, n = 33, kitOf = () => null, depthUnder = () => MAX_DEPTH, heightUnder = () => NaN } = {}) {
   const radius = tuftRadius(tier, touch);
+  const full = tuftFull(tier, touch);
   const base = tuftBase(spec, tier, touch);
   const row = base > 0 ? clutterKitOf(spec)?.debris : null;
   const kit = row ? kitOf(row.kit) : null;
@@ -174,7 +175,7 @@ export function createTuftField(root, { workers, spec, tier = 'mid', touch = fal
         const d = Math.hypot(r[i] - x, r[i + 2] - z);
         const f = fadeOf(d, r[i + 5]);
         if (f <= 0) continue;
-        list[d < TUFT.full ? 0 : 1].push(i, c);
+        list[d < full ? 0 : 1].push(i, c);
       }
     }
     grow(Math.max(list[0].length, list[1].length) / 2);
