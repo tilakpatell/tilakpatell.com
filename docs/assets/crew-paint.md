@@ -12,7 +12,7 @@ A costume part is a material of the hero’s GLB. A part whose colour map is 2,0
 | Luke Skywalker | body (`mat_body`), vest (`m_vest`) | |
 | Leia Organa | body (`Leia_body_m`) | |
 | Chewbacca | bag and bandolier (`M_Bag`, 4,096 only) | |
-| Boba Fett | body (`mat_body`), backpack (`mat_backpack`) | |
+| Boba Fett | body (`mat_body`), backpack (`mat_backpack`, 4,096 only) | |
 | Obi-Wan Kenobi | body (`M_body`) | the boots, belt and under-tunic, red in the shipped map, are brown |
 | Lando Calrissian | body (`mat_body`), cape (`Cape_mat`, 4,096 only) | |
 | Darth Maul | body (`m_body`) | |
@@ -22,6 +22,27 @@ A costume part is a material of the hero’s GLB. A part whose colour map is 2,0
 | Count Dooku | body (`mat_body`), cape (`mat_cape`) | |
 
 Not painted: skin, hair, beards, hands and Chewbacca’s fur. The game’s own material draws them (skin scattering, hair’s lobes, alpha-tested cards), which a plain physical material would lose. Parts whose colour map is under 1,024 (Leia’s and Boba Fett’s gloves, Palpatine’s under-tunic) and cloth with no colour map of its own or an alpha-tested one (Maul’s skirt, a flat colour over a 512 normal map; Boba Fett’s cape) are left too. The other outfits of a hero (`lukehoth`, `obiwan2`, …) are other files and are not painted.
+
+## Sizes
+
+105 files, 340 MiB in all (249 MiB of 8,192 cuts, 91 MiB of 4,096 cuts, 0.2 MiB of eye maps); the largest is Luke’s `body-normal.8k.webp`, 18.7 MiB, under the 25 MiB a static file may be. What a visit fetches is one hero’s one cut, and only when that hero is on screen:
+
+| Hero | Ultra (8,192 cuts, and 4,096 where a part has no larger) | High (4,096 cuts) |
+| --- | --- | --- |
+| Han Solo | 18.6 MiB | 5.5 MiB |
+| Luke Skywalker | 34.1 MiB | 10.7 MiB |
+| Leia Organa | 29.6 MiB | 8.1 MiB |
+| Chewbacca | 4.8 MiB | 4.8 MiB |
+| Boba Fett | 18.4 MiB | 9.7 MiB |
+| Obi-Wan Kenobi | 23.1 MiB | 6.7 MiB |
+| Lando Calrissian | 26.9 MiB | 12.4 MiB |
+| Darth Maul | 14.9 MiB | 4.7 MiB |
+| Palpatine | 16.0 MiB | 4.4 MiB |
+| Anakin Skywalker | 23.1 MiB | 8.4 MiB |
+| Bossk | 27.0 MiB | 7.9 MiB |
+| Count Dooku | 26.9 MiB | 7.7 MiB |
+
+They replace nothing in the models: Mid and Low fetch none of them but an eye map (10 to 43 KiB). A colour and a normal map at 8,192 are about 340 MiB of texture memory each with their mips, so a hero at Ultra holds up to 0.8 GiB while it is on screen; that has not been measured on a real card ([the hand-off](../superpowers/HANDOFF-galaxy.md)). [Before and after, a pair a hero](../superpowers/evidence/hero-paint/README.md).
 
 ## The eyes
 

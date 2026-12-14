@@ -60,7 +60,7 @@ export const PAINT = {
   luke: costume('luke', { mat_body: ['body', BIG], m_vest: ['vest', BIG] }),
   leia: costume('leia', { Leia_body_m: ['body', BIG] }),
   chewie: costume('chewie', { M_Bag: ['bag', SMALL] }),
-  bobafett: costume('bobafett', { mat_body: ['body', BIG], mat_backpack: ['backpack', BIG] }),
+  bobafett: costume('bobafett', { mat_body: ['body', BIG], mat_backpack: ['backpack', SMALL] }),
   obiwan: costume('obiwan', { M_body: ['body', BIG] }),
   lando: costume('lando', { mat_body: ['body', BIG], Cape_mat: ['cape', SMALL] }),
   maul: costume('maul', { m_body: ['body', BIG] }),
