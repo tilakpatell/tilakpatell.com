@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RICK_PORTAL_GLSL, RICK_PORTAL_KEY, RICK_PORTAL_LIGHT, RICK_PORTAL_LIGHT_DISPLAY, RICK_PORTAL_LIGHT_GLSL, RICK_PORTAL_NOISE } from './rickPortal';
-import { exposureOf } from './filmTone';
+import { RICK_PORTAL_CEILING, RICK_PORTAL_GLSL, RICK_PORTAL_KEY, RICK_PORTAL_LIGHT, RICK_PORTAL_LIGHT_DISPLAY, RICK_PORTAL_LIGHT_GLSL, RICK_PORTAL_NOISE } from './rickPortal';
+import { METER, exposureOf, film, glareLine } from './filmTone';
 
 // the lines that say where the lip is: a ship meets the portal there, and the crossing takes the face up there
 const LIP = [
@@ -29,8 +29,30 @@ describe('Rick’s portal as light', () => {
 
   it('is light and not paint: no ink, no flat tone, no transfer of its own', () => {
     expect(RICK_PORTAL_LIGHT).not.toMatch(/rf_paint|RF_PIT|RF_ARM|RF_BODY|colorspace_fragment/);
-    // (and its core is far past what a picture holds: the lens burns it out)
-    expect(RICK_PORTAL_LIGHT).toMatch(/exp\(-eye \* eye\) \* 10\.0/);
+  });
+
+  it('holds its arms however near the lens comes: the gas under a ceiling the film draws short of white', () => {
+    expect(RICK_PORTAL_LIGHT).toContain(`#define RF_CEILING ${RICK_PORTAL_CEILING.toFixed(2)}`);
+    const eased = RICK_PORTAL_LIGHT.indexOf('light *= RF_CEILING * (1.0 - exp(-peak / RF_CEILING)) / max(peak, 1e-4);');
+    expect(eased).toBeGreaterThan(0);
+    // (at the maps' exposure the ceiling is a pale green with room over it, and no part of the gas is glare)
+    const exposure = exposureOf(RICK_PORTAL_KEY);
+    const shown = film(RICK_PORTAL_CEILING * exposure);
+    expect(shown).toBeLessThan(METER.white - 0.02);
+    expect(shown).toBeGreaterThan(0.8);
+    expect(RICK_PORTAL_CEILING).toBeLessThan(glareLine(exposure));
+    // every part of the gas is under it: the arms, the lip, the ring that runs out, the bolts' own light
+    for (const part of ['1.45 * heat', 'exp(-ld * ld) * 3.0', 'shock * 9.0', 'halo * 1.4']) {
+      const at = RICK_PORTAL_LIGHT.indexOf(part);
+      expect(at, part).toBeGreaterThan(0);
+      expect(at, part).toBeLessThan(eased);
+    }
+    // only a point of light at the bottom and the bolts' threads pass it, added after: a glare, never a field
+    const core = RICK_PORTAL_LIGHT.indexOf('exp(-eye * eye) * 6.0');
+    expect(core).toBeGreaterThan(eased);
+    expect(RICK_PORTAL_LIGHT.indexOf('bolt * 8.0 * arc')).toBeGreaterThan(eased);
+    expect(6 * 0.8).toBeGreaterThan(glareLine(exposure));
+    expect(RICK_PORTAL_LIGHT).toContain('float eye = d / (0.05 * (1.0 + surge * 0.55));');
   });
 
   it('comes with its noise, or without for a shader that has it', () => {

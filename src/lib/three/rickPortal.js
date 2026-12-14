@@ -210,10 +210,14 @@ vec4 rickPortalDisplay(vec4 c) {
 //   RICK_PORTAL_NOISE (or RICK_PORTAL_GLSL); RICK_PORTAL_LIGHT_GLSL: with it
 // vec4 rickPortalLightFace(o, t, seed, reach, burp, spinAngle, surge, arc, strike)
 // vec4 rickPortalLight(p, t)
+// The most the gas of the light face gives, in scene units: at the maps' exposure the film draws it as a pale
+// green that still holds its arms (its test), so the vortex never clips to a white field close to.
+export const RICK_PORTAL_CEILING = 1.3;
 export const RICK_PORTAL_LIGHT = /* glsl */ `
 #ifndef EMBERS
 #define EMBERS 7
 #endif
+#define RF_CEILING ${RICK_PORTAL_CEILING.toFixed(2)}
 vec4 rf_light(vec2 o, float t, float seed, float reach, float burp, float spinAngle, float surge, float arc, float strike) {
   float r = length(o);
   float a = r > 0.0 ? atan(o.y, o.x) : 0.0;
@@ -245,9 +249,8 @@ vec4 rf_light(vec2 o, float t, float seed, float reach, float burp, float spinAn
   vec3 hot = vec3(0.72, 1.0, 0.42);
   vec3 c = mix(mix(cool, warm, smoothstep(0.0, 0.45, heat)), hot, smoothstep(0.45, 1.5, heat));
   vec3 light = c * (0.03 + 1.45 * heat);
-  // the light at the bottom, opening in a surge: past anything the picture holds
-  float eye = d / (0.12 * (1.0 + surge * 0.55));
-  light += vec3(0.8, 1.0, 0.58) * exp(-eye * eye) * 10.0 + warm * exp(-d * d / 0.07) * 0.8 * (1.0 + surge);
+  // the glow of what lies further down, wider in a surge
+  light += warm * exp(-d * d / 0.07) * 0.8 * (1.0 + surge);
 
   // embers riding in with the swirl, drawn out along the way they go
   vec2 g = w * 14.0;
@@ -258,8 +261,8 @@ vec4 rf_light(vec2 o, float t, float seed, float reach, float burp, float spinAn
   light += hot * exp(-fl * fl * 60.0) * step(0.8, rf_hash(id + seed)) * smoothstep(0.3, 0.9, d) * 2.0;
 
   // lightning (the cel's own bolts): threads of white-green, each in its own light
+  float bolt = 0.0;
   if (arc > 0.0) {
-    float bolt = 0.0;
     float halo = 0.0;
     for (int i = 0; i < 3; i++) {
       float fi = float(i);
@@ -271,7 +274,7 @@ vec4 rf_light(vec2 o, float t, float seed, float reach, float burp, float spinAn
       bolt = max(bolt, exp(-da * da * 9000.0) * on);
       halo = max(halo, exp(-da * da * 500.0) * on);
     }
-    light += (warm * halo * 1.4 + vec3(0.85, 1.0, 0.8) * bolt * 22.0) * arc;
+    light += warm * halo * 1.4 * arc;
   }
 
   // a ring of light runs out from the eye with whatever came out, over the lip and off
@@ -283,6 +286,14 @@ vec4 rf_light(vec2 o, float t, float seed, float reach, float burp, float spinAn
   float ld = (d - 0.962) / 0.034;
   float threads = 0.45 + 1.1 * rf_fbm(ring * 9.0 + vec2(t * 0.7, seed)) * rf_fbm(ring * 23.0 - vec2(t * 1.1, seed));
   light += mix(warm, hot, 0.45) * exp(-ld * ld) * 3.0 * threads * (1.0 + surge * 0.8);
+  // the gas holds its detail however near the lens comes: all it gives is eased under RICK_PORTAL_CEILING,
+  // which the film still draws as green, never as a white field
+  float peak = max(light.r, max(light.g, light.b));
+  light *= RF_CEILING * (1.0 - exp(-peak / RF_CEILING)) / max(peak, 1e-4);
+  // past the ceiling, only what is small enough to be a glare and not a field: the light at the bottom (a point,
+  // opening a little in a surge) and the bolts' threads
+  float eye = d / (0.05 * (1.0 + surge * 0.55));
+  light += vec3(0.8, 1.0, 0.58) * exp(-eye * eye) * 6.0 + vec3(0.85, 1.0, 0.8) * bolt * 8.0 * arc;
   float inside = rf_fall(1.012, 0.994, d);
 
   // outside it: a close fall of its own light, torn a little, and the embers it throws, cooling as they go
