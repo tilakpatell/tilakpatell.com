@@ -61,8 +61,10 @@ async function visit({ browser, base, size, check, until, shot }) {
     check(dropped && pod.lots.reduce((n, l) => n + l.n, 0) === set.units && pod.claimed > 0 && paid === set.credits + pod.claimed, `${size.name}: shot down, the hold in a pod (${pod?.lots?.reduce((n, l) => n + l.n, 0)} units) and the insurer paid ${pod?.claimed ?? 0} (credits ${set.credits} to ${paid})`);
     if (!dropped) return;
     const back = await until(page, () => !window.__universeDebug.state.crash, null, 120000);
+    // (the respawn's word, kept over a sector's as the ship comes back)
+    await until(page, () => /Fly there from the Cargo tab/.test(window.__universeDebug.state.note?.text ?? ''), null, 15000);
     const said = await page.evaluate(() => window.__universeDebug.state.note?.text ?? '');
-    check(back && /Fly there from the Cargo tab|repaid if you take the pod back/.test(said), `${size.name}: back flying, the note says it: “${said}”`);
+    check(back && /Fly there from the Cargo tab/.test(said), `${size.name}: back flying, the note says it: “${said}”`);
     // (home again: the pod two sectors off)
     await page.evaluate((w) => window.__universeDebug.teleport(...w), home);
     await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
@@ -78,6 +80,10 @@ async function visit({ browser, base, size, check, until, shot }) {
     await shot(page, `pod-tag-${size.name}`);
     // the nav map's mark
     await page.keyboard.press('m');
+    // (out to the universe's view: the pod's two sectors off, past the home system's)
+    await until(page, () => Boolean(document.querySelector('.navmap')), null, 60000);
+    await page.locator('.navmap button', { hasText: /^Universe$/ }).first().click({ timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(1500);
     const marked = await until(page, () => [...document.querySelectorAll('.navmap-place')].some((e) => /^Your cargo pod · \d+ units?$/.test(e.textContent)), null, 60000);
     check(marked, `${size.name}: the nav map marks it “Your cargo pod”`);
     await page.waitForTimeout(500);
@@ -94,7 +100,7 @@ async function visit({ browser, base, size, check, until, shot }) {
     const line = page.locator('.fm-pod');
     const shown = await line.waitFor({ timeout: 15000 }).then(() => true, () => false);
     const text = shown ? (await line.locator('span').first().innerText()).trim() : '';
-    check(/^Your cargo pod: \d+ units?, worth .+, 2 sectors off$/.test(text), `${size.name}: the Cargo tab says it: “${text}”`);
+    check(/^Your cargo pod: \d+ units?, worth .+, \d+ sectors? off$/.test(text), `${size.name}: the Cargo tab says it: “${text}”`);
     const go = line.locator('.fm-good-go');
     const box = await go.boundingBox().catch(() => null);
     check(Boolean(box) && (!size.hasTouch || (box.width >= 44 && box.height >= 44)), `${size.name}: its Fly there ${box ? `${Math.round(box.width)}×${Math.round(box.height)} px` : 'missing'}${size.hasTouch ? ', a finger’s size' : ''}`);

@@ -318,6 +318,8 @@
 /* your cargo pod: a gold tag where it is, or an arrow at the edge, its name and distance by it */
 :where(.universe-hud) .universe-pod { color: #ffd166; }
 :where(.universe-hud) .universe-pod-name { font-size: var(--hud-fs-label); white-space: nowrap; }
+.universe-hud > span.universe-pod[data-off][data-right] .universe-pod-name { left: auto; right: 0; translate: 0 0; }
+.universe-hud > span.universe-pod[data-off][data-left] .universe-pod-name { left: 0; translate: 0 0; }
 
 @media (max-width: 767px) {
   :where(.universe-hud) .universe-lock-name,

@@ -4781,7 +4781,7 @@ export async function create(canvas, ctx) {
       crashFx.arrive({ point: new THREE.Vector3(at.x, state.ship.y, at.z), kind: state.kind, heading: at.heading });
       emit({ type: 'respawn' });
       const pod = props.market?.pod();
-      if (pod?.crew === state.kind) state.note = { text: SIGNS.podLeft(podSpace(pod, podHere()) ? null : (pod.spaceName ?? (pod.space ? 'a pocket universe' : 'the universe'))), until: wall() + 6 };
+      if (pod?.crew === state.kind) state.note = { text: SIGNS.podLeft(podSpace(pod, podHere()) ? null : (pod.spaceName ?? (pod.space ? 'a pocket universe' : 'the universe'))), until: wall() + 6, keep: true }; // (kept over a sector's word as the ship comes back: scene's onSector)
       retarget(CRASH_CAM.back, gently);
     }
     if (c.back) {

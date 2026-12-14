@@ -270,6 +270,10 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       if (f.pod.on) {
         text(e.podName, f.pod.name);
         mark(e.pod, f.pod, f.rect, false);
+        // (at the edge, its name, longer than a callsign, kept on the screen: set in from the side the arrow's on)
+        const off = !onScreen(f.pod, f.rect);
+        flag(e.pod, 'data-right', off && Boolean(f.rect) && edge.x > f.rect.x + f.rect.w / 2);
+        flag(e.pod, 'data-left', off && Boolean(f.rect) && edge.x <= f.rect.x + f.rect.w / 2);
       }
     }
     if (e.lead) {
