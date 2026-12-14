@@ -10,13 +10,16 @@
 //   levelsOf(url, { lighter, simd }) → { from?, upTo?, simd? }
 //     lighter: lib/three/lighterCuts.js's LIGHTER (a plain file with a
 //     lighter cut is fetched from high, its .lo.glb up to mid); simd: url →
-//     whether that Rapier build is the SIMD one
+//     whether that Rapier build is the SIMD one; the Falcon's whole hull is
+//     fetched from high and its small cut up to mid, as lib/heroFile.js chooses
 //   wanted(file, { level, simd }) → whether an install at that level fetches it
 //     (no level: every file)
 //   bytesAt(files) → { low, mid, high, ultra, scalar }: an install's bytes at
 //     each level in a browser with SIMD, and what one without it adds
 //   packBytes(entry, { level, simd }) → an index entry's bytes on this device
 //     (its whole `bytes` where the build wrote no `at`, or no level is known)
+
+import { FULL, SMALL } from './heroFile.js';
 
 export const LEVELS = ['low', 'mid', 'high', 'ultra'];
 const rank = (l) => LEVELS.indexOf(l);
@@ -30,6 +33,10 @@ export function levelsOf(url, { lighter = null, simd = null } = {}) {
   if (simd?.has(url)) return { simd: simd.get(url) };
   if (/\.ultra\.|-ultra\.|-xl\./.test(url)) return { from: 'ultra' };
   if (/\.hq\.|-hq\./.test(url)) return { from: 'high' };
+  // (the Falcon's two sizes, one a device: lib/heroFile.js's heroFile)
+  const path = `/${url.replace(/^\//, '')}`;
+  if (path === FULL) return { from: 'high' };
+  if (path === SMALL) return { upTo: 'mid' };
   const cut = lighterOf(url, lighter);
   if (cut === 'plain') return { from: 'high' };
   if (cut === 'lo') return { upTo: 'mid' };

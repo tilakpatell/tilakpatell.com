@@ -77,6 +77,19 @@ describe('watchdog', () => {
     expect(seen.slow).toBe(0);
   });
 
+  it('keeps its ratio on a device that keeps its sharpness, after the scene has shed what it had', () => {
+    const steps = [];
+    let shed = 0;
+    const dog = watchdog({ ratio: 2, set: (r) => steps.push(r), steady: true, shed: () => (shed += 1) < 3 });
+    let now = 1000;
+    for (let i = 0; i < 1200; i++) {
+      dog.watch(now);
+      now += 40;
+    }
+    expect(steps).toEqual([]);
+    expect(shed).toBeGreaterThan(2);
+  });
+
   it('steps from a ratio its owner set, not from the sharper one it began at', () => {
     const steps = [];
     const dog = watchdog({ ratio: 2, set: (r) => steps.push(r) });

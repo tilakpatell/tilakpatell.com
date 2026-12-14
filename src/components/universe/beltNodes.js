@@ -21,13 +21,14 @@
 
 import * as THREE from 'three';
 import { PointsNodeMaterial } from 'three/webgpu';
-import { clamp, context, floor, highpModelViewMatrix, instancedBufferAttribute, length, positionView, screenDPR, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { clamp, context, dot, floor, highpModelViewMatrix, instancedBufferAttribute, length, max, positionView, screenDPR, smoothstep, sqrt, uniform, uv, vec3 } from 'three/tsl';
 import { drawBelt } from './beltCells';
 import { beltSurfaces } from './beltDetail';
 import { DUST_BOX, flightDust } from './flightDust';
 import { BELT } from './layout';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rockNodes';
 import { smoothRock } from '../../lib/three/stone';
+import { PHASE } from '../../lib/three/phase';
 
 export const rock = (seed, options) => smoothRock(shape(seed, options));
 
@@ -105,6 +106,11 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
 const mod = (a, b) => a.sub(b.mul(floor(a.div(b))));
 // (GLSL’s smoothstep with its edges reversed, as nodes: WGSL’s is undefined there)
 const fall = (a, b, x) => smoothstep(b, a, x).oneMinus();
+// PHASE_GLSL's phaseLift, as nodes (g a number, weight a node)
+const lift = (c, g, weight) => {
+  const k = c.mul(-2 * g).add(1 + g * g);
+  return weight.mul(k.mul(sqrt(k)).reciprocal().mul(1 - g * g).sub(1)).add(1);
+};
 
 // DUST_VERT and DUST_FRAG, as nodes: `position` the speck’s place, an instance attribute
 function dustMaterial(u, position, aSize) {
@@ -113,13 +119,16 @@ function dustMaterial(u, position, aSize) {
   const half = vec3(u.uBox.mul(0.5));
   const p = mod(position.sub(u.uCam).add(half), vec3(u.uBox)).sub(half);
   const vFade = smoothstep(u.uBox.mul(0.28), u.uBox.mul(0.5), length(p)).oneMinus().toVarying('vFade');
+  const vDir = p.toVarying('vDir');
   material.positionNode = p;
   // Form the camera-relative matrix on the CPU before the translation is rounded.
   material.contextNode = context({ modelViewMatrix: highpModelViewMatrix });
   // gl_PointSize, in the drawing buffer’s pixels (three’s sprite multiplies by the DPR again)
   material.sizeNode = clamp(aSize.mul(u.uDpr).mul(positionView.z.negate().reciprocal().mul(6)), 1, u.uDpr.mul(3)).div(screenDPR);
   const d = length(uv().sub(0.5));
-  const a = fall(0.5, 0.15, d).mul(vFade).mul(u.uAmount);
+  // (towards the key star brighter, lib/three/phase.js's phaseLift: uSun the way to it, as long as its light is strong (to 1), or nothing for none)
+  const c = dot(vDir.div(max(length(vDir), 1e-4)), u.uSun);
+  const a = fall(0.5, 0.15, d).mul(vFade).mul(u.uAmount).mul(lift(c, PHASE.dust.g, length(u.uSun).mul(PHASE.dust.weight)));
   material.colorNode = vec3(0.75, 0.82, 1.0).mul(a).mul(0.6);
   material.uniforms = u;
   return material;
@@ -134,7 +143,7 @@ export function createDust({ small = false } = {}) {
     pos.set([(rand() - 0.5) * DUST_BOX, (rand() - 0.5) * DUST_BOX * 0.6, (rand() - 0.5) * DUST_BOX], i * 3);
     size[i] = 0.6 + rand() * 1.4;
   }
-  const u = { uCam: uniform(new THREE.Vector3()), uBox: uniform(DUST_BOX), uDpr: uniform(1), uAmount: uniform(0) };
+  const u = { uCam: uniform(new THREE.Vector3()), uBox: uniform(DUST_BOX), uDpr: uniform(1), uAmount: uniform(0), uSun: uniform(new THREE.Vector3()) };
   const mat = dustMaterial(u, instancedBufferAttribute(new THREE.InstancedBufferAttribute(pos, 3)), instancedBufferAttribute(new THREE.InstancedBufferAttribute(size, 1)));
   const points = new THREE.Sprite(mat);
   points.count = N;
