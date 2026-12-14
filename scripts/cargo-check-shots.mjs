@@ -23,6 +23,28 @@ const HOLD = 10000;
 const T0 = Date.UTC(2026, 11, 13, 12);
 
 export function createShotsStep({ open, debug, until, pass, fail, numbers, OUT, before = false, tier = 'low' }) {
+  // (the field drawn, and above the low tier till its geometry is no longer the stone's 320 triangles: Meshy's
+  // asteroidlo swapped in, meshyProps.js's upgradePart) → the drawn geometry's triangles
+  const modelIn = async (page) => {
+    await until(page, () => Boolean(window.__universeDebug.scene.getObjectByName('things:field:rocks')), null, 30000);
+    const swapped =
+      tier === 'low' ||
+      (await until(
+        page,
+        () => {
+          const g = window.__universeDebug.scene.getObjectByName('things:field:rocks')?.geometry;
+          return Boolean(g) && (g.index ? g.index.count : g.attributes.position.count) / 3 !== 320;
+        },
+        null,
+        120000,
+      ));
+    if (!swapped) fail('the field’s Meshy model never swapped in above the low tier');
+    return debug(page, () => {
+      const g = window.__universeDebug.scene.getObjectByName('things:field:rocks')?.geometry;
+      return g ? (g.index ? g.index.count : g.attributes.position.count) / 3 : null;
+    });
+  };
+
   async function shotsCost() {
     const { ctx, page } = await open({ width: 1280, height: 800 });
     const spot = await debug(page, async () => {
@@ -42,6 +64,7 @@ export function createShotsStep({ open, debug, until, pass, fail, numbers, OUT, 
       d.teleport(rock.at[0], rock.at[1], rock.at[2] + rock.r * 1.5 + 30, 0, 0);
       return { id: row.id, size: +rock.r.toFixed(1) };
     });
+    const triangles = await modelIn(page);
     await page.waitForTimeout(3000);
     const read = await debug(
       page,
@@ -91,8 +114,8 @@ export function createShotsStep({ open, debug, until, pass, fail, numbers, OUT, 
       [HOLD, before],
     );
     await page.screenshot({ path: join(OUT, `shots${before ? '-before' : ''}.png`) });
-    numbers[before ? 'shotsBefore' : 'shots'] = { field: spot.id, rock: spot.size, ...read };
-    const line = `the trigger held 10 s in ${spot.id}, nose on a rock ${spot.size} across: ${read.frames} frames (median ${read.frameMs} ms), ${read.calls} calls of the hit test, ${read.hits} hits, ${read.hitMsPerFrame} ms a frame in it (${read.hitMsPerCall} ms a call), ${read.rays} narrow raycasts (${read.raysPerFrame} a frame, ${read.trianglesPerFrame} triangles, ${read.narrowMsPerFrame} ms a frame of the hit test's time)`;
+    numbers[before ? 'shotsBefore' : 'shots'] = { field: spot.id, rock: spot.size, triangles, ...read };
+    const line = `the trigger held 10 s in ${spot.id}, nose on a rock ${spot.size} across (drawn with ${triangles} triangles): ${read.frames} frames (median ${read.frameMs} ms), ${read.calls} calls of the hit test, ${read.hits} hits, ${read.hitMsPerFrame} ms a frame in it (${read.hitMsPerCall} ms a call), ${read.rays} narrow raycasts (${read.raysPerFrame} a frame, ${read.trianglesPerFrame} triangles, ${read.narrowMsPerFrame} ms a frame of the hit test's time)`;
     if (before) console.log(`note on main, ${line}`);
     // (the bar is what the narrow test adds, a frame: software GL's slow frames each carry many bolts, so the whole hit
     // test's time a frame rides on the frame rate; it's main's, and the hand-off's item)
@@ -106,20 +129,7 @@ export function createShotsStep({ open, debug, until, pass, fail, numbers, OUT, 
     const { ctx, page } = await open({ width: 1280, height: 800 });
     await debug(page, (ms) => (Date.now = () => ms), T0);
     // (the field drawn, and above the low tier its Meshy model loaded and swapped in, before the line is found)
-    await until(page, () => Boolean(window.__universeDebug.scene.getObjectByName('things:field:rocks')), null, 30000);
-    // (above the low tier, till the drawn geometry is no longer the stone's 320 triangles: Meshy's swapped in)
-    const swapped =
-      tier === 'low' ||
-      (await until(
-        page,
-        () => {
-          const g = window.__universeDebug.scene.getObjectByName('things:field:rocks')?.geometry;
-          return Boolean(g) && (g.index ? g.index.count : g.attributes.position.count) / 3 !== 320;
-        },
-        null,
-        120000,
-      ));
-    if (!swapped) fail('the field’s Meshy model never swapped in above the low tier');
+    await modelIn(page);
     await page.waitForTimeout(2000);
     // (near the field first, so it's drawn, then the line)
     const line = await debug(page, async () => {
