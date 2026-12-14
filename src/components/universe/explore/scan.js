@@ -18,7 +18,9 @@
 //   5,800 of them: grading every one cost 2.3 ms a pulse). Each { id, name, grade, kind, at }: kind
 //   the thing's ('field', 'icefield', 'rock', 'ice'), an ice shard's and an ice field's grade null
 //   stations: the generated stations of the systems in reach, scanned before or not, each { id, label,
-//   sector } (the market's to know as charted: market/store.js's see)
+//   sector } (the market's to know as charted: market/store.js's see). A rich lone rock with ore left the
+//   pulse graded is marked in the record (record.js's markRock: never paid), for the nav map across visits
+// slotIndex(things) → Int32Array: a sector's lattice slot → its index in the ThingSet, or −1 (made once a set)
 // oreName(ore) → how the readout names it: its name, “· rich” for a rich one (never “· lean”), “· ice” for
 //   a lone ice shard
 // LONE_NEAREST: the lone rocks and shards nearest the ship a pulse grades
@@ -52,9 +54,12 @@ export function sweep(options) {
   const stations = [];
   // (the sectors read twice, the lists' and the lattice's: the scanner hands an iterator, a Map's values())
   const sectors = [...(options.sectors ?? [])];
-  const run = () => scanLoaded({ ...options, sectors }, out, ore, stations);
+  const run = () => {
+    const done = scanLoaded({ ...options, sectors }, out, ore, stations);
+    loneOre({ ...options, sectors }, ore); // (in the batch: its rich ones marked in the record, one save)
+    return done;
+  };
   const result = record.batch ? record.batch(run) : run();
-  loneOre({ ...options, sectors }, ore);
   return { ...result, ore: ore.sort((a, b) => richFirst(a) - richFirst(b) || fieldFirst(a) - fieldFirst(b) || a.d - b.d).slice(0, ORE_SHOWN).map(({ id, name, grade, kind, at: p }) => ({ id, name, grade, kind, at: p })), stations };
 }
 
@@ -65,7 +70,7 @@ export function sweep(options) {
 // shard has no grade, as an ice field has none)
 const CELL = SECTOR / THING_CELLS;
 const slots = new WeakMap(); // a sector's ThingSet → slot → its index, or −1
-function slotIndex(th) {
+export function slotIndex(th) {
   let index = slots.get(th);
   if (!index) {
     index = new Int32Array(THING_CELLS ** 3).fill(-1);
@@ -74,7 +79,7 @@ function slotIndex(th) {
   }
   return index;
 }
-function loneOre({ sectors, at, reach, left = () => true }, ore) {
+function loneOre({ sectors, at, reach, left = () => true, record }, ore) {
   const here = sectorAt(...at);
   const whole = !Number.isFinite(reach);
   if (reach < 0) return;
@@ -114,7 +119,10 @@ function loneOre({ sectors, at, reach, left = () => true }, ore) {
     if (!row?.id || !left(row.id)) continue;
     const kind = THING_KINDS[s.things.kind[i]].kind;
     const p = [s.origin[0] + s.things.at[i * 3], s.origin[1] + s.things.at[i * 3 + 1], s.origin[2] + s.things.at[i * 3 + 2]];
-    ore.push({ id: row.id, name: row.name ?? row.id, grade: kind === 'rock' ? gradeOf('field', row.id) : null, kind, at: p, d });
+    const grade = kind === 'rock' ? gradeOf('field', row.id) : null;
+    ore.push({ id: row.id, name: row.name ?? row.id, grade, kind, at: p, d });
+    // (a rich one kept in the record, for the nav map across visits: never paid, record.js's markRock)
+    if (grade === 'rich') record?.markRock?.([s.sx, s.sy, s.sz], row.id);
   }
 }
 

@@ -13,11 +13,13 @@
 //                                  hunters' `incoming`), from the ship `s`
 //   WARN_TONE, warnStep(mem, dist, dt) → Hz | 0   the warning's beat: a beep now and then, quicker as it closes
 //   hitAngle(s, at) → radians   where a hit came from, round the reticle in the ship's own frame: 0 ahead (the
-//                                  top), growing clockwise, π/2 its right, π behind (the foot); level, the ship's heading
-//                                  (a hit from straight above or below: ahead). HIT_ARC: how long the arc shows
+//                                  top), growing clockwise, π/2 its right, π behind (the foot); its heading, pitch
+//                                  and bank (orient.js), so banked, a hit from above is at its side (a hit from
+//                                  straight over or under the ship's own back or belly: ahead). HIT_ARC: how long the arc shows
 //   INCOMING   the HUD's words: the warning, what to do about it now (a warning someone can't act on is noise), and
 //              the word once it's thrown off, said in the warning's place for SHAKEN_FOR seconds
 
+import { NOSE, RIGHT, fromAngles, rotate } from '../../flight/orient';
 import { ORDNANCE } from './ordnance';
 
 export const SEEKER = { grace: ORDNANCE.grace };
@@ -26,12 +28,15 @@ export const SEEKER = { grace: ORDNANCE.grace };
 // docs/superpowers/evidence/map-flight/README.md, “A missile on you”)
 export const INCOMING = { warn: 'Missile', act: 'Boost away: it burns out', shaken: 'Missile shaken off' };
 export const HIT_ARC = 1.2; // seconds the arc round the reticle shows a hit's side (K/frame.js)
+// (in the ship's whole orientation, its heading, pitch and bank, lib/flight/orient.js's: banked or pitched, a hit is on
+// the side it is to the ship, not to its heading alone, lane 2's slice 10; level, the heading's numbers exactly)
 export function hitAngle(s, at) {
-  const dx = at.x - s.x;
-  const dz = at.z - s.z;
-  const h = s.heading || 0;
-  const ahead = -Math.sin(h) * dx - Math.cos(h) * dz; // (the nose along −z at heading 0, its right +x: universe/ship.js's frame)
-  const right = Math.cos(h) * dx - Math.sin(h) * dz;
+  const q = fromAngles(s.heading || 0, s.pitch || 0, s.bank || 0);
+  const d = [at.x - s.x, at.y - s.y, at.z - s.z];
+  const nose = rotate(q, NOSE);
+  const side = rotate(q, RIGHT);
+  const ahead = d[0] * nose[0] + d[1] * nose[1] + d[2] * nose[2];
+  const right = d[0] * side[0] + d[1] * side[1] + d[2] * side[2];
   return Math.abs(ahead) + Math.abs(right) < 1e-9 ? 0 : Math.atan2(right, ahead);
 }
 export const SHAKEN_FOR = 2; // seconds the HUD's warning says it's shaken off, in its place (not a note another can cover)
