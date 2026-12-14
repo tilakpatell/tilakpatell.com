@@ -100,6 +100,14 @@ The orbit lane’s frame, three ways (the site on High before, the site after, A
 
 What still differs from Astra after this, by eye on that frame: Astra’s soft blue-grey haze behind the stars away from home (its regional sky’s level against the site’s), and everything that is not this lane’s (landmark glares, the suns’ coronas, the nebula ellipsoids, bloom).
 
+## The sky beside Astra’s own, no planet filling the frame (`claude/astra-star-power`)
+
+![the site on Ultra, and Astra’s build](sky-site-beside-astra.jpg)
+
+Left, the site on Ultra from the home system (`side`), with Astra’s star intensity of 1.55 on the catalogue and the neighbours. Right, Astra’s bundled build (`public/astra/explorer/`) at its defaults (stars 1.55, exposure 0.84), 900 radii off its start world, which is the dot in the middle. They are not the same place or direction: Astra’s frame is a generated system’s sky, the site’s is home’s. What to compare is the kind of picture: both are a near-black with fine unequal points. What the site’s frame has that Astra’s has not is not the stars: the nebula ellipsoids, the landmark’s blue glare, the bodies’ white discs and the gate, other lanes’ all. Astra’s faint brown-grey haze is its regional sky; the site draws the same shader away from home and the survey at home.
+
+Low on the real plates: with #2493, Low and a small screen take the observer sky and the survey wherever the survey applies and the regional sky elsewhere; the baked band is reachable only by a caller with no level (`sky/survey.test.js`, “gives every level and a small screen the observer sky”). On `main` before #2493, Low still bakes.
+
 ## What is left
 
 `lib/three/starLookNodes.js` to Astra’s profile and decode; the film tone’s reference levels; generated stars by magnitude at their real distance (with the real Milky Way’s frame); a far disc for the six wonders with no body; the landing’s night sky as Astra’s `exposedSky`; then the step past Astra (a flux-true star law, Tycho-2’s stars).
