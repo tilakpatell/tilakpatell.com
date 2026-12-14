@@ -12,6 +12,10 @@
 //   mesh: a SkinnedMesh of the body (any copy: its geometry is shared)
 //   material: what the batch draws with, patched in place (one, or an array
 //     for the geometry's groups); left out, a clone of mesh's
+//   skin: how a material is skinned, (material, palette) → material: the
+//     classic renderer's (./skin.js's withSkin) unless given; on the node
+//     renderer, ./skinNodes.js's withSkinNodes (a node material made from it),
+//     passed in so a classic world never loads the node renderer
 // batch.mesh: the InstancedMesh, for the scene
 // batch.add(model, skinned = the SkinnedMesh under model with mesh's geometry, { matrix }) → id
 //   matrix: a Matrix4 the caller keeps up, where the figure is drawn (in
@@ -42,20 +46,21 @@ const skinnedOf = (model, geometry) => {
 
 const cloneOf = (m) => (Array.isArray(m) ? m.map((x) => x.clone()) : m.clone());
 
-export function createFigureBatch({ mesh, max = 64, material: given = null, castShadow = false, receiveShadow = false }) {
+export function createFigureBatch({ mesh, max = 64, material: given = null, skin = withSkin, castShadow = false, receiveShadow = false }) {
   if (!mesh?.isSkinnedMesh) throw new Error('createFigureBatch: not a SkinnedMesh');
   const bones = mesh.skeleton.bones.length;
   const palette = createPalette({ bones, max });
   const owned = !given; // (a clone the batch made is the batch's to free)
   const chosen = given ?? cloneOf(mesh.material);
-  const material = Array.isArray(chosen) ? chosen.map((m) => withSkin(m, palette)) : withSkin(chosen, palette);
+  const material = Array.isArray(chosen) ? chosen.map((m) => skin(m, palette)) : skin(chosen, palette);
+  const nodes = skin !== withSkin; // (the node renderer's skin: its shadows skinned by the material itself)
   const im = new THREE.InstancedMesh(mesh.geometry, material, max);
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   im.count = 0;
   im.frustumCulled = false; // (its copies are anywhere: the world culls a figure, by show())
   im.castShadow = castShadow;
   im.receiveShadow = receiveShadow;
-  if (castShadow) {
+  if (castShadow && !nodes) {
     im.customDepthMaterial = withSkin(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), palette);
     im.customDistanceMaterial = withSkin(new THREE.MeshDistanceMaterial(), palette);
   }
@@ -127,7 +132,7 @@ export function createFigureBatch({ mesh, max = 64, material: given = null, cast
     },
     dispose() {
       palette.dispose();
-      if (owned) for (const m of [].concat(material)) m.dispose();
+      if (owned || nodes) for (const m of [].concat(material)) m.dispose(); // (a node material made here is the batch's)
       im.customDepthMaterial?.dispose();
       im.customDistanceMaterial?.dispose();
       im.dispose?.();

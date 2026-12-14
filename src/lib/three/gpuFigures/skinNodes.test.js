@@ -1,0 +1,40 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { createFigureBatch } from './batch';
+import { fixtureFigure } from './fixture';
+import { createPalette } from './palette';
+import { toNodeMaterial, withSkinNodes } from './skinNodes';
+
+describe('toNodeMaterial', () => {
+  it('makes the node material of the same kind, with its values and its own type', () => {
+    const m = new THREE.MeshStandardMaterial({ color: 0x336699, roughness: 0.3, metalness: 0.5, transparent: true, opacity: 0.4 });
+    const n = toNodeMaterial(m);
+    expect(n.isNodeMaterial).toBe(true);
+    expect(n.type).toBe('MeshStandardNodeMaterial');
+    expect(n.color.getHex()).toBe(0x336699);
+    expect([n.roughness, n.metalness, n.transparent, n.opacity]).toEqual([0.3, 0.5, true, 0.4]);
+    expect(toNodeMaterial(n)).toBe(n);
+  });
+
+  it('refuses a kind it has no node material for', () => {
+    expect(() => toNodeMaterial(new THREE.ShaderMaterial())).toThrow();
+  });
+});
+
+describe('withSkinNodes', () => {
+  it('skins in setupPosition, before three’s own (and so before the instancing)', () => {
+    const palette = createPalette({ bones: 3, max: 2 });
+    const n = withSkinNodes(new THREE.MeshLambertMaterial(), palette);
+    expect(n.isNodeMaterial).toBe(true);
+    expect(Object.hasOwn(n, 'setupPosition')).toBe(true);
+    expect(n.positionNode).toBe(null); // (not the positionNode: that comes after the instancing)
+  });
+
+  it('is a batch’s skin on the node renderer, its shadows the material’s own', () => {
+    const { mesh } = fixtureFigure({ segments: 2 });
+    const batch = createFigureBatch({ mesh, max: 2, skin: withSkinNodes, castShadow: true });
+    expect(batch.mesh.material.isNodeMaterial).toBe(true);
+    expect(batch.mesh.customDepthMaterial).toBeUndefined();
+    batch.dispose();
+  });
+});
