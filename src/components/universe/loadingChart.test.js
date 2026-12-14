@@ -8,7 +8,8 @@ import { WONDERS } from './deep';
 import { neighbourhoodById } from './neighbourhoods';
 import { UNIVERSE, hash64, leadSystems } from '../expanse/shared/gen';
 
-const FANDOMS = UNIVERSES.filter((u) => u.kind === 'fandom').map((u) => u.id);
+// (the worlds out in the neighbourhoods: every fandom's but Earth, the travel world, which is home itself and drawn as home)
+const FANDOMS = UNIVERSES.filter((u) => u.kind === 'fandom' && u.id !== 'travel').map((u) => u.id);
 
 describe('the loading page’s chart', () => {
   it('has the home system’s six stations on a ring in the middle', () => {

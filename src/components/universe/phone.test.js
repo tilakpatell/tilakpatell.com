@@ -61,7 +61,8 @@ describe('the phone in the Vault, a short flight out of the home system', () => 
   it('is off every way out to the worlds and the wonders, so no trip goes through it', () => {
     // (the straight line from the home system's middle out to each, past its edge: a thousand and more clear of
     // it, with its reach to spare; the nearest way, Glacia's, is twenty degrees off)
-    for (const p of PLACES.filter((q) => q.kind !== 'station' && q.id !== PHONE.id)) {
+    // (Earth is the middle itself: there is no way out to it)
+    for (const p of PLACES.filter((q) => q.kind !== 'station' && q.id !== PHONE.id && q.id !== 'travel')) {
       const len = Math.hypot(p.at[0], p.at[2]);
       const [ux, uz] = [p.at[0] / len, p.at[2] / len];
       const along = Math.max(0, Math.min(len, x * ux + z * uz));
