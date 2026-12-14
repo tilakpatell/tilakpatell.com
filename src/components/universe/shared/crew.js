@@ -13,3 +13,6 @@
 export { PARTY, built as builtFigure } from '../footFigures';
 export { loadCrewFigure } from '../plainCrew';
 export { SHIP_KEY, parseShip } from '../crews';
+// (the gun in a figure's hand, held and aimed as the map's landings hold it, and one alone for a
+// view out of their eyes: gunplay.js's, no toon ramp in it)
+export { buildGun, createGunplay } from '../gunplay';
