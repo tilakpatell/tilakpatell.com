@@ -96,4 +96,5 @@ public import Proofs.BeltFines
 public import Proofs.Aerial
 public import Proofs.Traced
 public import Proofs.Erosion
+public import Proofs.FlightDay
 public import Proofs.SystemLaw
