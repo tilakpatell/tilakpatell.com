@@ -206,6 +206,7 @@
 .universe-place-tag-measure { display: flex; width: max-content; visibility: hidden; pointer-events: none; }
 .universe-place-tag b { font-weight: 600; }
 .universe-place-tag small { font-size: 1em; color: #9fd8ff; opacity: 0.7; }
+.universe-place-tag small:empty { display: none; } /* (no distance once it would read 0: the gap goes with it, placeTags.js's farText) */
 
 /* The hold's gauge (cargo/gauge.js, written by the scene): the kit's glass
    block, label and bar, bottom left while you fly, so the cluster's row
