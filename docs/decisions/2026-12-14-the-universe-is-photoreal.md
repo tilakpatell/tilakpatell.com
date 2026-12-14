@@ -3,6 +3,7 @@
 ## Context
 
 The owner, 2026-12-14, comparing the site with Astra: “I dont like this house look … I just want it like astra”; “get rid of budgets … and dropping res under load unless the … laptop is shit”; “make sure u communicate this to all sessions that we want it photorealistic”; “photorealistic with amazing 4k-8k quality it should aim to work for apple m chip macs but also 5090 rtx and scale it properly but it should be photorealisitc regardless. It shouldnt look … like 2010 game”. And of Battlefront: “just exclude battlefront engine and stuff”, but “anything thats not battlefront but uses battlefront assets it includes”.
+ He gave the modern Grand Theft Auto games as the reference for how it should read, and asked that the universe “use NASA maps and stuff to make it look amazing and incredibly high res”.
 
 Three things stood against it. The house look ([its decision](2026-12-06-the-house-style.md), [its design](../superpowers/specs/2026-10-07-house-look-design.md)) replaced shade with a colour, made a Lambert by default and mapped tone with Neutral, after illustrated sites. The budget table (`src/lib/budgets.js`) capped High at 3,000,000 triangles, 700 draw calls, 60 MB of models and 400 MB a visit, and Ultra at 1,500 calls, 240 MB and 1,200 MB. And `src/lib/three/pace.js` and the shared renderer’s watchdog drew a busy scene softer on every device, the runtime’s down to 0.67 of its ratio.
 
