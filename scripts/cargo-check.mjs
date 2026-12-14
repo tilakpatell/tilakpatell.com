@@ -684,10 +684,12 @@ try {
     const w = await open({ width: 1280, height: 800 });
     await ringDust(w.page, { before: BEFORE });
     await w.ctx.close();
-    // (and on a 744×1133 tablet, by touch)
-    const tab = await open({ width: 744, height: 1133 }, true);
-    await ringDust(tab.page, { before: BEFORE, tag: '-tablet' });
-    await tab.ctx.close();
+    // (and on a 744×1133 tablet, by touch; RING_TABLET=0 leaves it out, for frame-time pairs)
+    if (process.env.RING_TABLET !== '0') {
+      const tab = await open({ width: 744, height: 1133 }, true);
+      await ringDust(tab.page, { before: BEFORE, tag: '-tablet' });
+      await tab.ctx.close();
+    }
   }
   // the scan finds the lone rocks: named, a course that parks in E's reach, a mark on the map, a pulse's time
   if (!BEFORE && (!ONLY || ONLY === 'lone-scan')) await loneScan();

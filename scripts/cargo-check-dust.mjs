@@ -1,82 +1,120 @@
 /* global window */
-// Whether the band's dust reads as dust (scripts/cargo-check-steps.mjs's ring step calls it): in a picture, the lit
-// motes on the screen within a quarter of the screen's width of the hull, each one's size in pixels (the dust's own,
-// draw.js's moteLook) and how bright it is at its own place against the stars' median, the stars found in the same
-// picture with the dust's points shrunk to nothing (bright local peaks, the HUD's panels left out).
+// Whether the band's dust reads as dust (scripts/cargo-check-steps.mjs's ring step calls it): by parallax, the cue
+// that tells a mote from a star. Two frames, the ship moved `step` along the ring between them and its turn held, so
+// a star at infinity moves under a pixel; the lit motes near the hull (within a quarter of the screen's height of it)
+// and not behind it (a ray from the camera to the mote meets the hull first) are counted, and how far each moved on
+// the screen. Then a picture of the two frames side by side, each counted mote's motion a line from its first place.
 //
-// readsAsDust(page, debug, frames, sharp, zoom) → { near, sized, bright, starMedian, moteMedian, margin }; zoom: a file
-// for the picture's middle round the hull, half its width, at twice the size
+// parallaxOf(page, { debug, frames, sharp, step, out }) → { near, moved, least, stars, lines } | null
+//   moved: the counted motes that moved MOVE px or more; stars: the most a point at infinity ahead moved, in px
+// atSpeed(page, { path, seconds }) → the ship's speed as the plain picture at speed is taken (the throttle held, W)
 
-const LUM = (d, i) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+import { writeFile } from 'node:fs/promises';
 
-export async function readsAsDust(page, debug, frames, sharp, zoom = null) {
-  // (each lit mote's place on the screen and its size, and the hull's place)
-  const motes = await debug(page, () => {
-    const d = window.__universeDebug;
-    const dust = d.scene.getObjectByName('cargo-dust');
-    if (!dust?.visible) return null;
-    const now = d.cargo.debug.dust?.() ?? null;
-    const pos = dust.geometry.attributes.position;
-    const col = dust.geometry.attributes.color;
-    const size = dust.geometry.attributes.dSize;
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const px = (v) => [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
-    const s = d.state.ship;
-    const hull = px(dust.parent.localToWorld(new d.THREE.Vector3(s.x, s.y, s.z)).project(d.camera));
-    const out = [];
-    for (let i = 0; i < pos.count; i++) {
-      const a = col.itemSize === 4 ? col.getW(i) : col.getX(i) + col.getY(i) + col.getZ(i);
-      if (!(a > 0)) continue;
-      const v = new d.THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(dust.matrixWorld).project(d.camera);
-      if (v.z >= 1 || Math.abs(v.x) >= 1 || Math.abs(v.y) >= 1) continue;
-      const [x, y] = px(v);
-      out.push({ x: Math.round(x), y: Math.round(y), size: size ? size.getX(i) * dust.material.size : dust.material.size, hull: Math.hypot(x - hull[0], y - hull[1]) / W });
-    }
-    return { motes: out, hull: hull.map(Math.round), W, H, lit: now?.lit.length ?? null };
-  });
-  if (!motes) return null;
-  const grab = async () => sharp(await page.screenshot()).raw().toBuffer({ resolveWithObject: true });
-  const shown = await grab();
-  if (zoom) {
-    const w = Math.round(shown.info.width / 2);
-    const h = Math.round(shown.info.height / 2);
-    const left = Math.min(shown.info.width - w, Math.max(0, motes.hull[0] - w / 2));
-    const top = Math.min(shown.info.height - h, Math.max(0, motes.hull[1] - h * 0.7));
-    await sharp(shown.data, { raw: shown.info }).extract({ left: Math.round(left), top: Math.round(top), width: w, height: h }).resize(w * 2, h * 2, { kernel: 'nearest' }).jpeg({ quality: 85 }).toFile(zoom);
+export const MOVE = 8;
+
+// (each lit mote's place in the world and on the screen, whether the hull hides it, the hull's place, and where a
+// point at infinity straight ahead falls)
+const read = (page, debug, world) =>
+  debug(
+    page,
+    (world) => {
+      const d = window.__universeDebug;
+      const T = d.THREE;
+      const dust = d.scene.getObjectByName('cargo-dust');
+      if (!dust?.visible) return null;
+      dust.updateMatrixWorld(true);
+      d.camera.updateMatrixWorld(true);
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const px = (v) => [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H];
+      const cam = d.camera.getWorldPosition(new T.Vector3());
+      const s = d.state.ship;
+      const hull = px(dust.parent.localToWorld(new T.Vector3(s.x, s.y, s.z)).project(d.camera));
+      const pos = dust.geometry.attributes.position;
+      const col = dust.geometry.attributes.color;
+      const lit = (i) => (col.itemSize === 4 ? col.getW(i) : col.getX(i) + col.getY(i) + col.getZ(i)) > 0;
+      const places = world ?? Array.from({ length: pos.count }, (_, i) => (lit(i) ? new T.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(dust.matrixWorld).toArray() : null));
+      const hullMeshes = [];
+      d.state.model?.group?.traverse((o) => o.isMesh && o.visible && hullMeshes.push(o));
+      const ray = new T.Raycaster();
+      const out = places.map((w) => {
+        if (!w) return null;
+        const p = new T.Vector3(...w);
+        const v = p.clone().project(d.camera);
+        if (v.z >= 1 || Math.abs(v.x) >= 1 || Math.abs(v.y) >= 1) return { on: false };
+        ray.set(cam, p.clone().sub(cam).normalize());
+        ray.far = cam.distanceTo(p);
+        const behind = hullMeshes.length > 0 && ray.intersectObjects(hullMeshes, false).length > 0;
+        const [x, y] = px(v);
+        return { on: true, x, y, behind, fromHull: Math.hypot(x - hull[0], y - hull[1]) / H };
+      });
+      const ahead = new T.Vector3(0, 0, -1).applyQuaternion(d.camera.getWorldQuaternion(new T.Quaternion())).multiplyScalar(1e7).add(cam);
+      return { places, out, hull, sky: px(ahead.project(d.camera)), W, H, hullMeshes: hullMeshes.length };
+    },
+    world,
+  );
+
+export async function parallaxOf(page, { debug, frames, sharp, step = 2, out = null }) {
+  await frames(page, 3);
+  const a = await read(page, debug, null);
+  if (!a) return null;
+  const shotA = await page.screenshot();
+  // (on along the ship's nose by `step`, its turn held: the heading and pitch as they are)
+  await debug(
+    page,
+    (step) => {
+      const d = window.__universeDebug;
+      const s = d.state.ship;
+      const f = new d.THREE.Vector3(0, 0, -1).applyEuler(new d.THREE.Euler(s.pitch ?? 0, s.heading ?? 0, 0, 'YXZ'));
+      d.teleport(s.x + f.x * step, s.y + f.y * step, s.z + f.z * step, s.heading, s.pitch ?? 0);
+    },
+    step,
+  );
+  await page.waitForTimeout(600);
+  await frames(page, 4);
+  const b = await read(page, debug, a.places);
+  const shotB = await page.screenshot();
+  const lines = [];
+  let near = 0;
+  let moved = 0;
+  for (let i = 0; i < a.out.length; i++) {
+    const p = a.out[i];
+    const q = b.out[i];
+    if (!p?.on || p.behind || p.fromHull > 0.25) continue;
+    near++;
+    const by = q?.on ? Math.hypot(q.x - p.x, q.y - p.y) : Infinity;
+    if (by >= MOVE) moved++;
+    if (q?.on) lines.push([p.x, p.y, q.x, q.y, Math.round(by)]);
   }
-  const was = await debug(page, () => {
-    const m = window.__universeDebug.scene.getObjectByName('cargo-dust').material;
-    const w = m.size;
-    m.size = 0.0001;
-    return w;
-  });
-  await frames(page, 3);
-  const hidden = await grab();
-  await debug(page, (w) => (window.__universeDebug.scene.getObjectByName('cargo-dust').material.size = w), was);
-  await frames(page, 3);
-  const { width: W, height: H, channels: ch } = shown.info;
-  const lum = (img, x, y) => LUM(img.data, (Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))) * ch);
-  // (the stars: a pixel brighter than all eight round it and than the ground round it by 30, in the picture without
-  // the dust, outside the HUD's panels at the corners and along the foot)
-  const stars = [];
-  for (let y = 60; y < H - 160; y += 1)
-    for (let x = 20; x < W - 20; x += 1) {
-      const c = lum(hidden, x, y);
-      if (c < 40) continue;
-      let peak = true;
-      for (let dy = -1; dy <= 1 && peak; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && lum(hidden, x + dx, y + dy) >= c) peak = false;
-      if (!peak) continue;
-      const ground = (lum(hidden, x - 4, y) + lum(hidden, x + 4, y) + lum(hidden, x, y - 4) + lum(hidden, x, y + 4)) / 4;
-      if (c - ground >= 30) stars.push(c);
-    }
-  stars.sort((a, b) => a - b);
-  const starMedian = stars.length ? Math.round(stars[Math.floor(stars.length / 2)]) : null;
-  const near = motes.motes.filter((m) => m.hull <= 0.25);
-  const sized = near.filter((m) => m.size >= 3);
-  const moteLums = sized.map((m) => Math.round(lum(shown, m.x, m.y)));
-  const margin = 30;
-  const bright = starMedian == null ? 0 : moteLums.filter((l) => l >= starMedian + margin).length;
-  const sorted = [...moteLums].sort((a, b) => a - b);
-  return { onScreen: motes.motes.length, near: near.length, sized: sized.length, bright, starMedian, stars: stars.length, moteMedian: sorted.length ? sorted[Math.floor(sorted.length / 2)] : null, margin };
+  const stars = +Math.hypot(b.sky[0] - a.sky[0], b.sky[1] - a.sky[1]).toFixed(2);
+  if (out) {
+    const { width: W, height: H } = await sharp(shotA).metadata();
+    const svg = (dx) =>
+      lines
+        .map(([x0, y0, x1, y1]) => `<line x1="${x0 + dx}" y1="${y0}" x2="${x1 + dx}" y2="${y1}" stroke="#33e0ff" stroke-width="2"/><circle cx="${x0 + dx}" cy="${y0}" r="5" fill="none" stroke="#33e0ff" stroke-width="1.5"/>`)
+        .join('');
+    const overlay = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W * 2}" height="${H}">${svg(0)}${svg(W)}</svg>`);
+    const both = await sharp({ create: { width: W * 2, height: H, channels: 3, background: '#000' } })
+      .composite([
+        { input: shotA, left: 0, top: 0 },
+        { input: shotB, left: W, top: 0 },
+        { input: overlay, left: 0, top: 0 },
+      ])
+      .jpeg({ quality: 82 })
+      .toBuffer();
+    await writeFile(out, both);
+  }
+  return { near, moved, least: lines.length ? Math.min(...lines.map((l) => l[4])) : null, stars, lines: lines.length, hull: a.hullMeshes };
+}
+
+// a plain frame at speed, unmarked: the ship flown on a few seconds, the throttle held, the picture taken while it
+// moves (the dust's trail is the ship's motion on the screen)
+export async function atSpeed(page, { path, seconds = 8 }) {
+  await page.keyboard.down('w');
+  await page.waitForTimeout(seconds * 1000); // (software GL runs the game's clock slow: the ship takes its time to speed up)
+  const speed = await page.evaluate(() => +(window.__universeDebug.state.ship.speed ?? 0).toFixed(1));
+  await page.screenshot({ path, type: 'jpeg', quality: 85 });
+  await page.keyboard.up('w');
+  return speed;
 }
