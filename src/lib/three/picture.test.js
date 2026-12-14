@@ -237,17 +237,19 @@ describe('a ramped material on the picture', () => {
     scene.add(sun);
     return { scene, sun };
   };
-  it('is a standard one, its lights stepped by its ramp and still in the air', () => {
+  it('is a standard one, its direct diffuse stepped by its ramp, its specular three’s, still in the air', () => {
     const { scene, sun } = world();
     const picture = joinPicture({ renderer: fakeRenderer(), scene, sun, shadows: false });
     const m = picture.material({ ramp: [0.1, 0.5, 1], color: 0xff8844 });
     expect(m.isMeshStandardMaterial).toBe(true);
-    expect(m.userData.pictureRamp.uPictureRampN.value).toBe(3);
+    expect(Array.from(m.userData.pictureRamp).map((v) => +v.toFixed(3))).toEqual([0.1, 0.5, 1]);
     const sh = compiled(m, 'meshphysical');
-    expect(sh.fragmentShader).toContain('#define getDirectionalLightInfo');
+    expect(sh.fragmentShader).toContain('float pictureRamp( float nl )');
+    expect(sh.fragmentShader).toContain('pictureRamp( dot( geometryNormal, directLight.direction ) ) * directLight.color');
+    expect(sh.fragmentShader).toContain('reflectedLight.directSpecular += irradiance * specularBRDF');
     expect(sh.fragmentShader).toContain('pictureAir(');
-    expect(sh.uniforms.uPictureRamp.value.slice(0, 3).map((v) => +v.toFixed(3))).toEqual([0.1, 0.5, 1]);
-    expect(m.customProgramCacheKey()).toMatch(/\|ramp.*\|picture/);
+    expect(m.customProgramCacheKey()).toMatch(/\|ramp:0\.1\d*,0\.5,1.*\|picture/);
+    expect(picture.material({ ramp: [0.2, 1] }).customProgramCacheKey()).not.toBe(m.customProgramCacheKey());
     picture.dispose();
   });
   it('is as it was with no ramp', () => {
@@ -255,7 +257,7 @@ describe('a ramped material on the picture', () => {
     const picture = joinPicture({ renderer: fakeRenderer(), scene, sun, shadows: false });
     const m = picture.material({ color: 0xff8844 });
     expect(m.userData.pictureRamp).toBeUndefined();
-    expect(compiled(m, 'meshphysical').fragmentShader).not.toContain('pictureRampScale');
+    expect(compiled(m, 'meshphysical').fragmentShader).not.toContain('pictureRamp');
     picture.dispose();
   });
 });

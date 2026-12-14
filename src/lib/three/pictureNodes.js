@@ -145,12 +145,13 @@ const STANDARD = { roughness: 0.6, metalness: 0 };
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial || m.isMeshStandardNodeMaterial || m.isMeshLambertNodeMaterial || m.isMeshPhongNodeMaterial || m.isMeshToonNodeMaterial));
 const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
 
-// picture.js's ramp, as nodes (./pictureRamp.js): each direct light's colour scaled by ramp(n·l) / n·l at
-// the normal three's physical model lights by (normalView), so what it adds is ramp(n·l) times the colour;
-// the levels are the material's own, baked into its program (its cache key says which)
+// picture.js's ramp, as nodes (./pictureRamp.js): three's own direct term run with its diffuse sent to a
+// variable of its own, the specular to the material's as ever, and that diffuse (n·l × the light's colour
+// × the rest) added back as ramp(n·l) × the colour × the rest; the levels baked into the program (its
+// cache key says which), read at 0.5 + 0.5·n·l as three's toon reads a gradientMap
 const rampStep = (levels) => (nl) => {
   const n = levels.length;
-  const i = min(nl, 1).mul(n).floor().min(n - 1);
+  const i = min(nl, 1).mul(0.5).add(0.5).mul(n).floor().min(n - 1);
   let level = float(levels[0]);
   for (let k = 1; k < n; k++) level = select(i.greaterThanEqual(k), float(levels[k]), level);
   return select(nl.lessThanEqual(0), float(0), level);
@@ -162,7 +163,10 @@ function rampOn(m, ramp) {
     m,
     (input, call) => {
       const nl = normalView.dot(input.lightDirection);
-      return call({ ...input, lightColor: input.lightColor.mul(step(nl).div(max(nl, RAMP_EPS))) });
+      const diffuse = vec3(0).toVar();
+      const out = call({ ...input, reflectedLight: { ...input.reflectedLight, directDiffuse: diffuse } });
+      input.reflectedLight.directDiffuse.addAssign(diffuse.mul(step(nl).div(max(nl, RAMP_EPS))));
+      return out;
     },
     `ramp:${levels.join(',')}`,
   );

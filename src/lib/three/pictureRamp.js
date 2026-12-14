@@ -4,29 +4,34 @@
 // draws it) and still takes what a standard material takes under the
 // picture, the sky's light in the shade, a reflection and the key's
 // shadow. three lights a toon material by the key alone, so under the
-// picture its shade went black (docs/superpowers/HANDOFF-one-picture.md,
-// step 6).
+// picture its shade took nothing of the sky
+// (docs/superpowers/HANDOFF-one-picture.md, step 6).
 //
-// The direct light of a standard material is n·l times the light's colour;
-// each direct light's colour is scaled by ramp(n·l) / n·l, so what reaches
-// the surface is ramp(n·l) times the colour: stepped. Its shadow is in the
-// light's colour already; the environment, the specular's shape and the
-// reflection are left as they are.
+// Only the diffuse share of each direct light is stepped: three's
+// n·l × colour becomes ramp(n·l) × colour there, and the specular, the
+// environment, the reflection and the shadow are three's own (a glint
+// stepped with the light would vanish low on a ball and jump where it
+// crosses a band).
 //
-//   RAMP: the default, three bands from the shade to the lit, [0, 0.45, 1]
-//   rampOf(ramp) → Float32Array of levels (an array as given; a gradient
-//     texture's red channel, as three's toon gradientMap)
-//   rampLevel(nl, levels) → the stepped light at a cosine (0 at or below 0;
-//     the level of the band n·l falls in, the bands evenly over 0 to 1)
-//   rampScale(nl, levels) → what a light's colour is scaled by: rampLevel / max(n·l, EPS)
-//   RAMP_GLSL: `float pictureRamp(float nl)` and `pictureRampScale(nl)`, over a uniform
-//     `uPictureRamp[MAX]` and its count `uPictureRampN`
-//   rampLights(lightsParsBegin) → three's lights chunk with each direct light's info (sun,
-//     directional, point, spot) scaled by pictureRampScale(n·l) at the fragment's normal
+// The levels are a toon gradient's texels, read as three reads a toon
+// material's gradientMap: at 0.5 + 0.5·n·l, the texels spread over n·l
+// from −1 to 1, the nearest texel's (a gradientMap is drawn nearest). A
+// cast's own map so puts its bands at the angles it put them at as a toon
+// material. Past the terminator (n·l at or below 0) the key gives nothing:
+// that side is the sky's.
+//
+//   RAMP: the default, six texels whose lit half is three bands, nothing below n·l = 1/3, 0.45 to 2/3, 1
+//   rampOf(ramp) → Float32Array of levels (an array as given, each held to 0 … 1, at most MAX; a
+//     gradient texture's red channel, a texel a level; `true` or nothing: RAMP)
+//   rampLevel(nl, levels) → the stepped light at a cosine
+//   rampGlsl(levels) → `float pictureRamp( float nl )`, the levels baked in as constants
+//   rampDiffuse(chunk, levels) → three's physical lights chunk with RE_Direct_Physical's diffuse
+//     line lit by pictureRamp(n·l) × the light's colour (null if three's line is not there)
 
-export const RAMP = Object.freeze([0, 0.45, 1]);
-export const MAX = 8;
-export const EPS = 1e-3;
+export const RAMP = Object.freeze([0, 0, 0, 0, 0.45, 1]);
+export const MAX = 16;
+// (the node side divides three's n·l back out of its diffuse; below this nothing is lit there anyway)
+export const EPS = 1e-6;
 
 export function rampOf(ramp = RAMP) {
   if (ramp?.isTexture) {
@@ -39,52 +44,37 @@ export function rampOf(ramp = RAMP) {
     return Float32Array.from({ length: n }, (_, i) => data[Math.floor((i * img.width) / n) * ch] / max);
   }
   const a = Array.isArray(ramp) || ArrayBuffer.isView(ramp) ? Array.from(ramp) : RAMP;
-  return Float32Array.from(a.slice(0, MAX).map((v) => Math.max(0, Math.min(1, Number(v) || 0))));
+  const out = a.slice(0, MAX).map((v) => Math.max(0, Math.min(1, Number(v) || 0)));
+  return Float32Array.from(out.length ? out : RAMP);
 }
 
+// (the texel three's toon reads at this cosine, nearest; nothing on the side away from the light)
+export const rampIndex = (nl, n) => Math.min(n - 1, Math.floor((0.5 + 0.5 * Math.min(1, nl)) * n));
 export function rampLevel(nl, levels = RAMP) {
   if (!(nl > 0)) return 0;
+  return levels[rampIndex(nl, levels.length)];
+}
+
+const lit = (v) => {
+  const s = Number(v).toFixed(6);
+  return s.includes('.') ? s : `${s}.0`;
+};
+export function rampGlsl(levels = RAMP) {
   const n = levels.length;
-  if (!n) return nl;
-  const i = Math.min(n - 1, Math.floor(Math.min(1, nl) * n));
-  return levels[i];
+  return /* glsl */ `
+const float PICTURE_RAMP[${n}] = float[${n}]( ${Array.from(levels, lit).join(', ')} );
+float pictureRamp( float nl ) {
+  if ( nl <= 0.0 ) return 0.0;
+  int i = min( ${n - 1}, int( floor( ( 0.5 + 0.5 * min( nl, 1.0 ) ) * ${lit(n)} ) ) );
+  return PICTURE_RAMP[ i ];
+}`;
 }
 
-export const rampScale = (nl, levels = RAMP) => rampLevel(nl, levels) / Math.max(nl, EPS);
-
-export const RAMP_GLSL = /* glsl */ `
-uniform float uPictureRamp[${MAX}];
-uniform int uPictureRampN;
-float pictureRamp(float nl) {
-  if (nl <= 0.0) return 0.0;
-  int i = int(floor(min(nl, 1.0) * float(uPictureRampN)));
-  i = min(i, uPictureRampN - 1);
-  float level = 0.0;
-  for (int k = 0; k < ${MAX}; k++) if (k == i) level = uPictureRamp[k];
-  return level;
-}
-float pictureRampScale(float nl) { return pictureRamp(nl) / max(nl, ${EPS.toFixed(3)}); }`;
-
-// Each kind of direct light's info, scaled as it's read: a wrapper a kind, and a macro sending three's
-// own call in the light loop to it with the fragment's normal (`geometryNormal`, which three declares in
-// its lights' chunk before the loops). The macros come after three's functions, which they wrap.
-// (each behind its own guard, as three's function is: a scene with none of a kind has no such function)
-const KINDS = [
-  ['getSunLightInfo', 'SunLight', false, 'NUM_SUN_LIGHTS'],
-  ['getDirectionalLightInfo', 'DirectionalLight', false, 'NUM_DIR_LIGHTS'],
-  ['getPointLightInfo', 'PointLight', true, 'NUM_POINT_LIGHTS'],
-  ['getSpotLightInfo', 'SpotLight', true, 'NUM_SPOT_LIGHTS'],
-];
-export function rampLights(chunk) {
-  let out = `${chunk}\n${RAMP_GLSL}\n`;
-  for (const [fn, type, at, count] of KINDS) {
-    if (!chunk.includes(`void ${fn}(`)) continue;
-    const w = `picture_${fn}`;
-    out += `#if ${count} > 0\n`;
-    out += at
-      ? `void ${w}( const in ${type} l, const in vec3 p, const in vec3 n, out IncidentLight il ) { ${fn}( l, p, il ); il.color *= pictureRampScale( dot( n, il.direction ) ); }\n#define ${fn}( l, p, il ) ${w}( l, p, geometryNormal, il )\n`
-      : `void ${w}( const in ${type} l, const in vec3 n, out IncidentLight il ) { ${fn}( l, il ); il.color *= pictureRampScale( dot( n, il.direction ) ); }\n#define ${fn}( l, il ) ${w}( l, geometryNormal, il )\n`;
-    out += '#endif\n';
-  }
-  return out;
+// three r186's diffuse line in RE_Direct_Physical (lights_physical_pars_fragment); its irradiance is
+// dotNL × the light's colour, which the specular above it keeps
+export const DIFFUSE_LINE = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );';
+const RAMPED_LINE = 'reflectedLight.directDiffuse += pictureRamp( dot( geometryNormal, directLight.direction ) ) * directLight.color * BRDF_Lambert( material.diffuseContribution ) * ( 1.0 - F );';
+export function rampDiffuse(chunk, levels = RAMP) {
+  if (typeof chunk !== 'string' || chunk.split(DIFFUSE_LINE).length !== 2) return null;
+  return `${rampGlsl(levels)}\n${chunk.replace(DIFFUSE_LINE, RAMPED_LINE)}`;
 }
