@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Texture } from 'three';
 import { FLORA_TRUNKS } from '../../../lib/land/flight/landmarkTables';
-import { astraCoverKit, astraTreeKit, coverFormFor, treeFormFor } from './astraTrees';
+import { astraCoverKit, astraFormKit, astraTreeKit, barkCut, coverFormFor, treeFormFor } from './astraTrees';
+import { TREE_FORMS } from './woodlandRules';
 
 function treeScene() {
   const root = new Group();
@@ -61,6 +62,53 @@ describe('Astra woodland', () => {
     const coming = late.model('Pine_1');
     late.dispose();
     await expect(coming).resolves.toMatchObject({ parts: [] });
+  });
+
+  it('draws a form at its own height and spread, in its own bark with the scan’s occlusion and roughness, swaying', async () => {
+    const cedar = TREE_FORMS.find((f) => f.slug === 'cedar');
+    const oak = TREE_FORMS.find((f) => f.slug === 'red-oak');
+    for (const [form, tier, files] of [
+      [cedar, 'ultra', ['/astra/bark/metasequoia_bark_diff.webp', '/astra/bark/metasequoia_bark_nor_gl.webp', '/astra/bark/metasequoia_bark_arm.webp']],
+      [cedar, 'mid', ['/astra/bark/metasequoia_bark_diff.2k.webp', '/astra/bark/metasequoia_bark_nor_gl.2k.webp', '/astra/bark/metasequoia_bark_arm.2k.webp']],
+      [oak, 'high', ['/astra/woodland/bark.webp', '/astra/woodland/barknormal.webp', '/astra/bark/bark_brown_01_arm.webp']],
+      [oak, 'low', ['/astra/bark/bark_brown_01_diff.1k.webp', '/astra/bark/bark_brown_01_nor_gl.1k.webp', '/astra/bark/bark_brown_01_arm.1k.webp']],
+    ]) {
+      const scene = treeScene();
+      for (const mesh of scene.scene.children) mesh.name = mesh.name.replace('pine', form.leaf);
+      const file = vi.fn(async () => scene);
+      const image = vi.fn(async () => new Texture());
+      const time = { value: 0 };
+      const proto = astraFormKit({ pack: 'astra/woodland' }, form, row.tones, { scale: 4, tier, wind: { time, strength: 1.5 }, loaders: { file, image } });
+      expect(proto.info(form.slug)).toMatchObject({ radius: form.r * 4, height: form.h * 4, trunk: form.trunk * 4 });
+      const [full, mid] = await Promise.all([proto.model(form.slug), proto.lod1(form.slug)]);
+      expect(file).toHaveBeenCalledWith(`/astra/woodland/${form.slug}.glb`);
+      expect(image.mock.calls.map(([url]) => url)).toEqual([files[0], files[1], `/astra/woodland/${form.leaf}.webp`, files[2]]);
+      const fit = full.parts[0].local.elements;
+      expect([fit[0], fit[5], fit[10]]).toEqual([form.r * 4, form.h * 4, form.r * 4].map((v) => expect.closeTo(v, 4)));
+      const bark = full.parts[0].material, leaves = full.parts[1].material;
+      expect(bark.aoMap).toBe(bark.roughnessMap);
+      expect(bark.aoMap).toBeTruthy();
+      expect(bark.roughness).toBe(1);
+      expect(leaves.aoMap).toBeNull();
+      expect(mid).toHaveLength(2);
+      // (bark and leaves bend by the one clock, a storm further)
+      for (const m of [bark, leaves]) {
+        expect(m.userData.wind.uWindTime).toBe(time);
+        expect(m.userData.wind.uWindStrength.value).toBeCloseTo(0.026 * 1.5, 6);
+        const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '' };
+        m.onBeforeCompile(sh);
+        expect(sh.vertexShader).toContain('uWindTime');
+      }
+      proto.dispose();
+    }
+    expect(['ultra', 'high', 'mid', 'low', 'other'].map(barkCut)).toEqual(['', '', '.2k', '.1k', '.2k']);
+  });
+
+  it('leaves a form that won’t load to whatever drew its trees before: no kit tree stands in at its size', async () => {
+    const form = TREE_FORMS[0];
+    const proto = astraFormKit({ pack: 'astra/woodland' }, form, row.tones, { loaders: { file: async () => null, image: async () => new Texture() } });
+    await expect(proto.model(form.slug)).rejects.toThrow(/did not load/);
+    await expect(proto.lod1(form.slug)).rejects.toThrow(/did not load/);
   });
 
   it('loads the vertex-coloured meadow once for dense tufts and scattered plants without any scan', async () => {

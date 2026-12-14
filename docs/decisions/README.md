@@ -231,3 +231,4 @@ Why the site works the way it does.
 | 2026-12-14 | [Ultra keeps native texture detail up to the device limit](2026-12-14-native-texture-detail.md) |
 | 2026-12-14 | [Auto follows the chip’s grade](2026-12-14-auto-follows-the-chips-grade.md) |
 | 2026-12-14 | [The universe is photoreal](2026-12-14-the-universe-is-photoreal.md) |
+| 2026-12-14 | [A generated forest is a stand of Astra’s eighteen trees, on every tier](2026-12-14-a-forest-is-a-stand-of-astras-eighteen.md) |
