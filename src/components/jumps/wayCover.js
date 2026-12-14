@@ -18,6 +18,7 @@
 //   wayCover() → { colour, id, taken, arrival } | null
 //   onWayCover(fn) → off()
 //   liftNow({ now, taken, arrived, drawing }) → whether it goes now (pure)
+//   carriesOn({ now, arrived, drawing }) → whether its colour carries on into the world's own loading veil (pure)
 //   DRAWING: the selector of a world on the page that hasn't drawn its first frame (what the cover
 //     waits on; the entry cutscene's overlay asks the same, so the two never disagree on a world's
 //     being ready)
@@ -81,4 +82,13 @@ export function liftNow({ now: t, taken, arrived = null, drawing = false, hold =
   if (arrived == null) return false;
   const up = t - arrived;
   return (!drawing && up >= Math.max(COVER.settle, hold)) || up >= COVER.wait;
+}
+
+// Whether a cover that goes now leaves its colour on in the next page's
+// loading veil: it went because the world was slow (up COVER.wait and still
+// drawing), not because the page was ready, so the veil comes up in the
+// colour the way was taken in rather than in its own dark, till the world has
+// drawn (WayCover.jsx, wayCover.css's [data-way-carried]).
+export function carriesOn({ now: t, arrived = null, drawing = false }) {
+  return Boolean(drawing) && arrived != null && t - arrived >= COVER.wait;
 }

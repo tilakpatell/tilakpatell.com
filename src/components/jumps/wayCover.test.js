@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { COVER, coverWay, liftNow, liftWay, onWayCover, wayCover } from './wayCover';
+import { COVER, carriesOn, coverWay, liftNow, liftWay, onWayCover, wayCover } from './wayCover';
 
 describe('the colour a page leaves in, held over the change', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -114,5 +114,19 @@ describe('when a cover goes', () => {
   it('waits no longer for a world than it holds at most, and settles before it waits', () => {
     expect(COVER.settle).toBeLessThan(COVER.wait);
     expect(COVER.wait).toBeLessThan(COVER.most);
+  });
+});
+
+describe('a cover gone for a slow world', () => {
+  it('leaves its colour on in the world’s loading veil, gone because the world was slow', () => {
+    expect(carriesOn({ now: 1000 + COVER.wait, arrived: 1000, drawing: true })).toBe(true);
+    expect(liftNow({ now: 1000 + COVER.wait, taken: 900, arrived: 1000, drawing: true })).toBe(true);
+  });
+
+  it('leaves nothing when it went because the page was ready, or before the page came', () => {
+    expect(carriesOn({ now: 1000 + COVER.settle, arrived: 1000, drawing: false })).toBe(false);
+    expect(carriesOn({ now: 1000 + COVER.wait, arrived: 1000, drawing: false })).toBe(false);
+    expect(carriesOn({ now: 1000 + COVER.wait - 1, arrived: 1000, drawing: true })).toBe(false);
+    expect(carriesOn({ now: 900 + COVER.most, arrived: null, drawing: true })).toBe(false);
   });
 });
