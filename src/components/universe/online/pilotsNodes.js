@@ -63,6 +63,7 @@ import { writeBuild } from '../shipyard/build';
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { disposeTree } from '../../../lib/three/renderer';
+import { heroFile } from '../heroModel';
 import { SHIP_MODELS, buildShip } from '../shipModelsNodes';
 import { paintById } from '../paint';
 import { PARTS_SLOTS, STOCK, STOCK_LOADOUT, partById } from '../outfit';
@@ -87,7 +88,7 @@ import { quipEl, quipLine, setQuip } from './quipBubble';
 import { RANKS } from '../../galaxy/ranks';
 import { gltfLoader } from '../../../lib/three/gltf';
 
-const MODELS = { ...SHIP_MODELS, cruiser: '/games/meshy/saucer.glb' }; // (the cruiser the C-137 planet flies; your own is the page's, crew aboard)
+const MODELS = { ...SHIP_MODELS, cruiser: '/games/meshy/cruiser.lo.glb' }; // (a pilot is drawn only when near, pilotsRules.js: the cruiser you fly yourself, its lighter cut at every level, no crew aboard)
 export const SIZE = 0.3; // across, for the guns, for hits and for a ram (contact.js's size)
 const HIT_R = 0.22; // how close a bolt must pass to hit
 const BOLTS = 24;
@@ -188,7 +189,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     const model = buildShip(kind, T, { build: hull });
     model.group.visible = false;
     parent.add(model.group);
-    const url = hull ? null : MODELS[kind]; // (a garage build is whole as it is)
+    const url = hull ? null : heroFile(kind, MODELS[kind]); // (a garage build is whole as it is; a Falcon drawn as a ship is near, so the size this device flies)
     if (url) {
       modelFor(url).then((scene) => {
         const sh = ships.get(id);

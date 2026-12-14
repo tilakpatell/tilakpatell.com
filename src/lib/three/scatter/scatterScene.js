@@ -160,7 +160,7 @@ export function createScatterScene({ scene, json, mask, load, tier = 'high', gro
       picks.push(slot, it, f);
     }
     for (const draw of draws.values()) {
-      put(draw.lod0, tier !== 'low');
+      put(draw.lod0, true);
       put(draw.lod1, false);
       draw.lod0.written = 0;
       if (draw.lod1) draw.lod1.written = 0;

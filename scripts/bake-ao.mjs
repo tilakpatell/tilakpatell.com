@@ -22,14 +22,10 @@ import fs from 'node:fs';
 import { REACH, RAYS, aoLevel, bakeOcclusion, buildBVH } from '../src/lib/three/light/aoBake.js';
 
 export const MODELS = [
-  'public/models/galaxy/falcon.glb',
-  'public/models/universe/falcon.glb',
   'public/models/universe/rv-wings.glb',
   'public/models/universe/slave1.glb',
   'public/models/universe/xwing-traffic.glb',
-  'public/models/universe/tie-interceptor.glb',
   'public/models/universe/cr90.glb',
-  'public/models/universe/star-destroyer.glb',
   'public/models/universe/venator.glb',
   'public/models/universe/breakingbad.glb',
   'public/models/universe/gaming.glb',

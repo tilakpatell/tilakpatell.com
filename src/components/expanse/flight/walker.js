@@ -35,6 +35,14 @@
 // here is, looking level, since nothing on foot tilts the look; the figure
 // isn't drawn once the blend is past where the camera would see it.
 //
+// Either of the crew can be played: X (./module.js) swaps to the other one
+// who came in the ship, their figure loaded the first time, the stand-in
+// walking till it's in. The cruiser's two carry Rick's portal gun out here
+// (the universe's own, gunplay.js's, held and aimed as the map's landings
+// hold it): lowered as they walk, brought up for a shot (F) or a harvest
+// (H), and, out of their own eyes, a second one at the bottom right of the
+// view. What comes out of it is ./walkerArms.js's.
+//
 // How far the ship is, whether it's near and whose it is are the landing's
 // (./landing.js's info, which the HUD is told): this draws, and says none.
 // Where the walker is, `p`, is the landing's too (its step's `place`): handed
@@ -44,7 +52,9 @@
 //   GROUND_CLEAR → m
 //   createWalker(root, { footing, load, warm }) → { kind (null until the crew face is in),
 //     begin() (out of the ship: shown), update(dt, w, at, p?), view(dt, w, at, p?, first?) → { pos, look, up }
-//     less `at`, end(), dispose() }   (p: footing.at(w), worked out here when it isn't handed in)
+//     less `at`, end(), dispose(), crew() → { who, mate, armed }, swap() → the name now played | null,
+//     fire(shot) → whether a shot's on its way (shot({ from, dir, flat }) as it leaves), harvest(),
+//     muzzle(w, at, p?) → { from, dir, flat } | null }   (p: footing.at(w), worked out here when it isn't handed in)
 //   noWalker() → the same, where nobody gets out (a named world, a deck of cloud): it makes,
 //     readies and draws nothing, and its kind is null
 
@@ -58,6 +68,14 @@ const STAND_IN = { tall: 1.8, r: 0.3 };
 const PITCH = 0.22; // rad: the camera a little over the walker, looking down on the ground ahead
 const EYES_PITCH = 0.05; // rad: out of their eyes, the look all but level
 const EASE = 12; // a second
+
+// who carries the portal gun out here (the cruiser's two), how long it stays up after a shot or a
+// harvest and how long it takes to come level (s), and where it sits out of their own eyes (m)
+const ARMED = new Set(['rick', 'morty']);
+const AIM_HOLD = 1.1;
+const RAISE = 0.24;
+const HAND = { ahead: 0.36, right: 0.16, down: 0.17 };
+const basis = new THREE.Matrix4();
 
 const less = (p, at) => [p[0] - at[0], p[1] - at[1], p[2] - at[2]];
 
@@ -73,15 +91,22 @@ export function createWalker(root, { footing, load = () => import('../../univers
   warm(holder);
 
   let kind = null;
-  let lead = null;
-  let fig = null;
-  let body = null; // the figure's holder, in the map's units scaled to metres
+  let crew = []; // who came in the ship, the one played first
+  let cur = 0; // which of them is played
+  const figs = new Map(); // by who: { fig, body, gp, spec } once theirs is in, 'asked' before
   let asked = false;
   let gone = false;
   let prevF = null;
   let prev = null;
   let out = false; // out of the ship
   let eyes = NaN; // the blend to their eyes (lib/viewMode's: 0 behind, 1 at them), none yet
+  let face = null;
+  // the gun: brought up for AIM_HOLD seconds by a shot or a harvest, the shot leaving once it's up
+  let aim = 0;
+  let pending = 0;
+  let onShot = null;
+  let hand = null; // the gun out of their own eyes: { gun, muzzle, kick }
+  const cam = { pos: null, f: new THREE.Vector3(), u: new THREE.Vector3(), r: new THREE.Vector3() };
   // which way the walker faces (footing.yaw's), kept for the walker it was worked out for
   let faced = null;
   let facing = 0;
@@ -94,19 +119,50 @@ export function createWalker(root, { footing, load = () => import('../../univers
   };
   const up = new THREE.Vector3(0, 1, 0);
   const forward = new THREE.Vector3();
+  const me = () => figs.get(crew[cur]?.id) ?? null;
+  const mine = () => (typeof me() === 'object' ? me() : null);
+  const armed = (spec) => ARMED.has(spec?.id);
 
+  // a figure of the crew's, in its holder (the map's units scaled to metres), hidden till its
+  // shaders are ready; with the portal gun in its hand, for the two who carry one
+  const placeFigure = async (spec, got) => {
+    const body = new THREE.Group();
+    body.name = 'flight-walker-figure';
+    body.scale.setScalar(1 / METRE);
+    body.add(got.model);
+    body.visible = false;
+    holder.add(body);
+    let gp = null;
+    try {
+      holder.updateMatrixWorld(true);
+      gp = armed(spec) ? (face.createGunplay?.(got, 'portal', { unit: 1, who: spec.id }) ?? null) : null;
+    } catch {
+      gp = null; // (no gun in this hand: they walk without)
+    }
+    const entry = { fig: got, body, gp, spec, ready: false };
+    figs.set(spec.id, entry);
+    await Promise.resolve(warm(body)).catch(() => {});
+    entry.ready = true;
+    return entry;
+  };
+  const show = () => {
+    const m = mine();
+    for (const e of figs.values()) if (typeof e === 'object') e.body.visible = e === m && e.ready;
+    stand.visible = !(m && m.ready);
+  };
   // the crew face, then the lead's figure; a figure that comes after dispose is freed as it comes
   const fetchFigure = async () => {
     try {
-      const face = await load();
+      face = await load();
       if (gone) return;
       kind = face.parseShip(local.get(face.SHIP_KEY)) ?? 'falcon';
-      lead = face.PARTY[kind]?.[0] ?? null;
+      const party = face.PARTY[kind] ?? [];
+      let lead = party[0] ?? null;
       if (!lead) return;
       // the lead's own figure; where it can't be had, whoever else of the crew can be (the
       // Falcon's Han for its Chewie), and only then one built in code, dressed as the lead
       let got = null;
-      for (const who of [lead, ...face.PARTY[kind].filter((c) => c !== lead && !c.src?.built)]) {
+      for (const who of [lead, ...party.filter((c) => c !== lead && !c.src?.built)]) {
         const loaded = await face.loadCrewFigure(who).catch(() => null);
         if (!loaded?.model) continue;
         got = loaded;
@@ -119,33 +175,100 @@ export function createWalker(root, { footing, load = () => import('../../univers
         got.dispose?.();
         return;
       }
-      fig = got;
-      body = new THREE.Group();
-      body.name = 'flight-walker-figure';
-      body.scale.setScalar(1 / METRE);
-      body.add(fig.model);
-      // (hidden till its shaders are ready: posed meanwhile, behind the stand-in)
-      body.visible = false;
-      holder.add(body);
-      await Promise.resolve(warm(body)).catch(() => {});
+      crew = [lead, ...party.filter((c) => c !== lead)];
+      cur = 0;
+      await placeFigure(lead, got);
       if (gone) return;
-      body.visible = true;
-      stand.visible = false;
+      show();
     } catch {
       // (no figure: the stand-in walks on)
     }
   };
-  const tall = () => lead?.tall ?? STAND_IN.tall;
+  // the other one's, the first time they're played: their own, else one built in code
+  const fetchMate = async (spec) => {
+    if (figs.has(spec.id)) return;
+    figs.set(spec.id, 'asked');
+    try {
+      const got = (await face.loadCrewFigure(spec).catch(() => null)) ?? face.builtFigure({ ...spec, src: { built: spec.id } });
+      if (!got?.model || gone) {
+        got?.dispose?.();
+        figs.delete(spec.id);
+        return;
+      }
+      await placeFigure(spec, got);
+      if (!gone) show();
+    } catch {
+      figs.delete(spec.id); // (asked again at the next swap)
+    }
+  };
+  const tall = () => crew[cur]?.tall ?? STAND_IN.tall;
   // (lifted to GROUND_CLEAR over the ground under it: never into a rise behind)
   const over = (p) => {
     p[1] = Math.max(p[1], footing.floor(p[0], p[2]) + GROUND_CLEAR);
     return p;
+  };
+  // the gun out of their own eyes: a second one, at the bottom right of the view, made when first wanted
+  const handGun = () => {
+    if (hand || !face?.buildGun) return hand;
+    const owned = [];
+    const gun = face.buildGun('portal', owned);
+    gun.name = 'flight-walker-hand-gun';
+    gun.visible = false;
+    root.add(gun);
+    warm(gun);
+    hand = { gun, owned, muzzle: gun.getObjectByName('muzzle'), kick: 0 };
+    return hand;
+  };
+  // where a shot leaves from and along what line, in metres: the gun in the hand's, or the one out of their eyes
+  const muzzleOf = (w, at, p) => {
+    const m = mine();
+    const f = footing.frame(w, tall(), p, yawOf(w)).f;
+    const flat = Math.hypot(f[0], f[2]) || 1;
+    const line = { flat: [f[0] / flat, f[2] / flat], dir: [f[0], f[1], f[2]] };
+    const from = new THREE.Vector3();
+    if (hand?.gun.visible) hand.muzzle.getWorldPosition(from);
+    else if (m?.gp) m.gp.gun.getObjectByName('muzzle')?.getWorldPosition(from);
+    else return null;
+    return { ...line, from: [from.x + at[0], from.y + at[1], from.z + at[2]] };
   };
 
   return {
     get kind() {
       return kind;
     },
+    // who's played, who else came, and whether there's a gun in their hand
+    crew() {
+      const who = crew[cur] ?? null;
+      const mate = crew.length > 1 ? crew[(cur + 1) % crew.length] : null;
+      return { who: who?.name ?? null, mate: mate?.name ?? null, armed: armed(who) && Boolean(mine()?.gp) };
+    },
+    // X: play the other one (theirs loaded the first time, the stand-in walking meanwhile)
+    swap() {
+      if (!out || crew.length < 2) return null;
+      cur = (cur + 1) % crew.length;
+      prevF = null;
+      aim = 0;
+      pending = 0;
+      fetchMate(crew[cur]);
+      show();
+      return crew[cur].name;
+    },
+    // F: the gun up, and the shot as it comes level (`shot`: told { from, dir } then); false with no gun
+    fire(shot) {
+      if (!out || !armed(crew[cur]) || !mine()?.gp || pending > 0) return false;
+      onShot = shot;
+      pending = hand?.gun.visible ? 0.02 : RAISE;
+      aim = AIM_HOLD;
+      return true;
+    },
+    // the gun brought up and held on the ground ahead, while it harvests
+    harvest() {
+      if (!out || !mine()?.gp) return false;
+      aim = Math.max(aim, AIM_HOLD);
+      for (const g of [mine().gp.gun, hand?.gun]) g?.userData.portalGun?.harvest(true);
+      return true;
+    },
+    muzzle: (w, at, p = footing.at(w)) => muzzleOf(w, at, p),
     begin() {
       holder.visible = true;
       out = true;
@@ -161,16 +284,39 @@ export function createWalker(root, { footing, load = () => import('../../univers
       holder.position.set(p[0] - at[0], p[1] - at[1], p[2] - at[2]);
       // (a figure faces +z; the flight's yaw faces −sin yaw, −cos yaw)
       holder.rotation.set(0, yawOf(w) + Math.PI, 0);
-      if (!fig) return;
+      const m = mine();
+      if (!m) return;
+      const { fig, body, gp } = m;
       const { move, motion } = motionOf(w, prevF, dt);
       prevF = w.f;
       fig.update(dt, move, motion);
       holder.updateMatrixWorld(true);
       const f = footing.frame(w, tall(), p, yawOf(w)).f;
-      fig.after?.(dt, motion, { forward: forward.set(f[0], f[1], f[2]), up });
+      const frame = { forward: forward.set(f[0], f[1], f[2]), up };
+      fig.after?.(dt, motion, frame);
       // (its stride's drop, in the map's units: the figure's holder is scaled to metres)
       const drop = fig.loco?.drop ?? 0;
       body.position.y = drop > 1e-7 ? -drop / METRE : 0;
+      // the gun: lowered as they walk, up for a shot or a harvest
+      const was = aim;
+      aim = Math.max(0, aim - dt);
+      if (was > 0 && aim <= 0) for (const g of [gp?.gun, hand?.gun]) g?.userData.portalGun?.harvest(false);
+      gp?.set(dt, { aim: aim > 0 ? 1 : 0, forward: frame.forward, up, move });
+      if (pending > 0) {
+        pending -= dt;
+        if (pending <= 0) {
+          pending = 0;
+          gp?.fire();
+          gp?.gun.userData.portalGun?.fire();
+          if (hand) {
+            hand.kick = 1;
+            hand.gun.userData.portalGun?.fire();
+          }
+          const from = muzzleOf(w, at, p);
+          if (from) onShot?.(from);
+          onShot = null;
+        }
+      }
     },
     view(dt, w, at, p = footing.at(w), first = false) {
       // (stepping out in first person there is nothing to blend from: at their eyes at once)
@@ -181,24 +327,61 @@ export function createWalker(root, { footing, load = () => import('../../univers
       prev = easeView(prev, want, dt, EASE);
       // (and the eased one: eased between two points over a ridge, it could dip under it)
       over(prev.pos);
-      return { pos: less(prev.pos, at), look: less(prev.look, at), up: [...prev.up] };
+      const pos = less(prev.pos, at);
+      const look = less(prev.look, at);
+      // out of their eyes, the gun they carry is at the bottom right of the view, its muzzle on the look's line
+      const carried = out && hidden(eyes) && armed(crew[cur]) && Boolean(mine()?.gp);
+      const h = carried ? handGun() : hand;
+      if (h) {
+        h.gun.visible = carried;
+        if (carried) {
+          h.kick = Math.max(0, h.kick - dt * 5);
+          cam.f.set(look[0] - pos[0], look[1] - pos[1], look[2] - pos[2]).normalize();
+          cam.u.set(...prev.up).normalize();
+          cam.r.crossVectors(cam.f, cam.u).normalize();
+          cam.u.crossVectors(cam.r, cam.f);
+          const sway = Math.sin(performance.now() / 420) * 0.004;
+          h.gun.position
+            .set(pos[0], pos[1], pos[2])
+            .addScaledVector(cam.f, HAND.ahead - h.kick * 0.05)
+            .addScaledVector(cam.r, HAND.right)
+            .addScaledVector(cam.u, -HAND.down + sway + h.kick * 0.012);
+          // (its +z down the look's line, its sights up: a basis of the view's right, up and forward)
+          h.gun.quaternion.setFromRotationMatrix(basis.makeBasis(cam.r.clone().negate(), cam.u, cam.f));
+          h.gun.rotateX(-h.kick * 0.22);
+        }
+      }
+      return { pos, look, up: [...prev.up] };
     },
     end() {
       out = false;
       holder.visible = false;
+      if (hand) hand.gun.visible = false;
+      aim = 0;
+      pending = 0;
     },
     dispose() {
       gone = true;
       holder.removeFromParent();
       stand.geometry.dispose();
       stand.material.dispose();
-      fig?.dispose?.();
-      fig = null;
+      for (const e of figs.values()) {
+        if (typeof e !== 'object') continue;
+        e.gp?.dispose?.();
+        e.fig.dispose?.();
+      }
+      figs.clear();
+      if (hand) {
+        hand.gun.removeFromParent();
+        for (const o of hand.owned) o.dispose?.();
+        hand = null;
+      }
     },
   };
 }
 
 export function noWalker() {
   const none = () => {};
-  return { kind: null, begin: none, update: none, view: () => null, end: none, dispose: none };
+  const no = () => null;
+  return { kind: null, crew: () => ({ who: null, mate: null, armed: false }), swap: no, fire: () => false, harvest: () => false, muzzle: no, begin: none, update: none, view: no, end: none, dispose: none };
 }

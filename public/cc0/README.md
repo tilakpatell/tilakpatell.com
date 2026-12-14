@@ -2,6 +2,10 @@
 
 Everything in this folder is CC0 (public domain): free to use, no credit required.
 
+- The Star Destroyer tour in `../models/imperial/interior/` uses Rob Tuytel’s [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) from Poly Haven and [Metal 038](https://ambientcg.com/a/Metal038) from ambientCG. Both scans are CC0. The [fleet notes](../models/imperial/README.md) describe the files.
+- The wear on the Millennium Falcon’s deck plates uses [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) from Poly Haven, baked into the hull’s colour, normal and roughness maps. The hull itself is CC BY 4.0 and credited in `src/data/modelCredits.json`.
+- `../falcon/cockpit/` and `../falcon/hold/` are the Falcon explorer’s scans, all Poly Haven’s: Rob Tuytel’s [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) and [Fabric Leather 01](https://polyhaven.com/a/fabric_leather_01) and Dimitrios Savva and Dario Barresi’s [Scuffed Cement](https://polyhaven.com/a/scuffed_cement) in the cockpit (4K colour, 1K normal and roughness); Rob Tuytel’s [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) (4K colour, 2K normal and roughness) and [Leather White](https://polyhaven.com/a/leather_white) (2K) and Amal Kumar’s [Rusty Metal 05](https://polyhaven.com/a/rusty_metal_05) (1K) in the hold. [Sources and licences](../../docs/assets/millennium-falcon.md).
+
 - `../astra/woodland/bark.webp` and `barknormal.webp` are Rob Tuytel’s Bark Brown 01 colour and OpenGL normal maps, reduced from Astra’s 4K masters for the two tree species on a generated forest flight. [Poly Haven](https://polyhaven.com/a/bark_brown_01) · [Forest asset sources and licences](../../docs/assets/astra-woodland.md).
 
 - `lab.exr`, `workshop.exr`, `studio.exr`: HDRIs from [Poly Haven](https://polyhaven.com/hdris), resized to 512x256 and DWAB-compressed by [@pmndrs/assets](https://github.com/pmndrs/assets) 1.7.0. Used as image-based lighting and reflections in the 3D games.
@@ -81,3 +85,5 @@ In `../models/sketchfab/`. Each is its author's, used under [CC BY 4.0](https://
 Megatron's own change on that page uses two models the site owner made with Meshy for Roll out (`../games/meshy/rollout/seeker.glb`, the jet, and `megatron.glb` with `megatron-idle.glb`, rigged): `src/components/cybertron/transform3d.js` animates between them, and builds his fusion cannon.
 
 The optional [Astra explorer](../astra/explorer/index.html) includes its own [data and software notices](../astra/explorer/credits.txt). Those sources have individual terms, including the Copernicus licence, the Open Font License and the Three.js MIT notice.
+
+- `../textures/universe/earth{,-sm,-hq,-8k}.webp`, `earth-night{,-sm,-hq,-8k}.webp`, `earth-normal-{4k,8k}.webp`, `earth-rough{,-4k}.webp` and `scan-{moon,mars,mercury}.webp`: the universe map’s Earth and three deep worlds’ scans, baked by `scripts/real-maps.mjs` from United States government data: NASA’s Blue Marble Next Generation and Black Marble 2016, NOAA’s ETOPO 2022, NASA SVS’s CGI Moon Kit and USGS Astrogeology’s Mars (public domain) and Mercury (“Please cite authors”) mosaics. [Sources, sizes and checksums](../../docs/assets/real-bodies.md).

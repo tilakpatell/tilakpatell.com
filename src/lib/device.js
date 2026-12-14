@@ -20,7 +20,9 @@
 //             Auto gives a laptop or desktop with a graphics chip the level
 //             its name earns (lib/gpuGrade's score, AUTO_BY_SCORE): a
 //             strong one 'ultra', a good one 'high', a weak one 'low', and
-//             'high' where the name doesn't say; a phone or a small computer its tier, software WebGL
+//             'high' where the name doesn't say, or 'ultra' there once the
+//             chip has measurably run High's picture with room to spare
+//             (lib/headroom: Safari's "Apple GPU" on a strong Mac); a phone or a small computer its tier, software WebGL
 //             'low'; and 'low' for a chip the renderer tier kept as weak,
 //             slow or lost (lib/gpuProbe's tierHold: the owner's word on
 //             2026-10-13, a weak chip or none is Low under Auto).
@@ -29,6 +31,10 @@
 //             'ultra': every check of the tier stays as it was.
 //   auto      the level Auto picks here, whatever the visitor pinned (the
 //             settings panel labels Auto with it)
+//   autoWhy   why Auto is under the level the chip's name earns, for the
+//             panel to say: 'measured' (the map's own measure as it loaded,
+//             `holdMeasured`), 'struggled' (a strong card kept late at
+//             ultra, `capDetail`), 'tier' (the renderer tier's hold), or null
 //
 // `budget()` turns the tier into numbers a renderer uses: the sharpest pixel
 // ratio, multisampling, shadows, bloom, texture filtering; at the ultra
@@ -36,7 +42,11 @@
 // monitor's pixels, so edges and fine texture come out clean). The
 // renderers' own watchdogs still step down from there when frames run long,
 // and a strong card that struggles anyway is held at high from then on
-// (`capDetail`, kept for that chip only).
+// (`capDetail`, kept for that chip only). A name is a guess: what the map
+// measures as it loads (lib/three/calibrate's frameTime, its typical frame
+// at the level's own pixels) is truer, so Auto is held at the level that
+// frame earns (`measuredAuto`, `holdMeasured`), for that chip, for
+// MEASURED_DAYS.
 //
 // The visitor picks a mode in the settings panel (components/settings): Auto,
 // or a level, kept as localStorage 'tp-quality' (`setQuality`, which tells
@@ -45,6 +55,7 @@
 // address pins one for that visit, over what is kept.
 
 import { GRADE_AT, gpuGrade, gpuScore } from './gpuGrade';
+import { raises, readHeadroom, screenKey } from './headroom';
 import { readTier, tierHold, TIER_KEY } from './gpuProbe';
 import { anisotropyOf, read as readVideo, resolve as resolveVideo, samplesFor } from './video.js';
 
@@ -65,11 +76,16 @@ const MOBILE_UA = /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i;
 // ultra, and a quarter more at high (Active Theory's `getDPR` does the same,
 // max(1.25, dpr) on most desktops), smoothing every edge and every highlight,
 // as long as the frames keep up: each renderer's watchdog drops it when not.
+// No row leaves a feature out (the owner, 2026-12-14: "Give low everything
+// too just make it work"; docs/health/RULES.md, "Photoreal"): Low has its
+// edges smoothed, its shadows and its bloom, each at the least amount (two
+// samples, a 512 map, a quarter of the glow), and is made to run by its
+// resolution and its counts.
 export const BUDGETS = {
   ultra: { tier: 'high', ratio: 2, minRatio: 1.5, antialias: true, samples: 8, shadows: true, shadowMap: 4096, bloom: 1, aniso: 16, stars: 1 },
   high: { tier: 'high', ratio: 2, minRatio: 1.25, antialias: true, samples: 4, shadows: true, shadowMap: 2048, bloom: 1, aniso: 16, stars: 1 },
   mid: { tier: 'mid', ratio: 1.5, antialias: true, samples: 2, shadows: true, shadowMap: 1024, bloom: 0.5, aniso: 4, stars: 0.6 },
-  low: { tier: 'low', ratio: 1, antialias: false, samples: 0, shadows: false, shadowMap: 512, bloom: 0, aniso: 1, stars: 0.35 },
+  low: { tier: 'low', ratio: 1, antialias: true, samples: 2, shadows: true, shadowMap: 512, bloom: 0.25, aniso: 1, stars: 0.35 },
 };
 
 // Auto by the chip's score where its name gives one (lib/gpuGrade, a GTX
@@ -84,24 +100,70 @@ export const BUDGETS = {
 const AUTO_BY_SCORE = [[GRADE_AT.high, 'low'], [GRADE_AT.ultra, 'high']];
 // A chip whose name gives no score (Firefox's rounded names, Safari's
 // "Apple GPU", a built-in chip with no model): High, never Ultra on a guess.
+// Ultra once it is measured: lib/headroom's raise, the chip's own frames of
+// High's picture under its line (`room`)
+// (docs/decisions/2026-12-14-a-measured-chip-may-be-raised-to-ultra.md).
 const AUTO_UNGRADED = 'high';
+const AUTO_MEASURED = 'ultra';
 
 // What Auto picks from the tier and the chip: a laptop or desktop with a
 // graphics chip the level its score earns (AUTO_BY_SCORE), High where the
 // name gives none; anything else its tier. A hold from the renderer tier
 // (lib/gpuProbe's tierHold) and a cap (`{ renderer, level }`, kept when
 // this chip struggled at ultra) hold it down, the cap for that chip only.
-const lower = (a, b) => (LEVELS.indexOf(b) < LEVELS.indexOf(a) ? b : a);
-function detailOf(tier, score, renderer, cap, hold) {
+// `why` is what holds it under the level the name earns, the last to lower
+// it: 'tier', 'measured' or 'struggled'; null where nothing does.
+const under = (a, b) => LEVELS.indexOf(b) < LEVELS.indexOf(a);
+function detailOf(tier, score, renderer, cap, hold, room = false) {
   let detail = tier;
-  if (tier === 'high') detail = Number.isFinite(score) ? (AUTO_BY_SCORE.find(([under]) => score < under)?.[1] ?? 'ultra') : AUTO_UNGRADED;
-  if (LEVELS.includes(hold)) detail = lower(detail, hold);
-  if (cap && cap.renderer === renderer && LEVELS.includes(cap.level)) detail = lower(detail, cap.level);
-  return detail;
+  let why = null;
+  if (tier === 'high') detail = Number.isFinite(score) ? (AUTO_BY_SCORE.find(([line]) => score < line)?.[1] ?? 'ultra') : room ? AUTO_MEASURED : AUTO_UNGRADED;
+  if (LEVELS.includes(hold) && under(detail, hold)) {
+    detail = hold;
+    why = 'tier';
+  }
+  if (cap && cap.renderer === renderer && LEVELS.includes(cap.level) && under(detail, cap.level)) {
+    detail = cap.level;
+    why = cap.why === 'measured' ? 'measured' : 'struggled';
+  }
+  return { detail, why };
+}
+
+// The level a measured frame earns under Auto. `ms` is the map's typical
+// frame at the level's own pixels, timed as it loaded (lib/three/calibrate's
+// frameTime: High and Ultra take no calibrated step and are never drawn
+// softer, so a chip its name flattered would only lose frames there). A
+// frame that keeps up carries the level. High that cannot hold about 45 a
+// second is Medium, and Low where it cannot hold 30: a weak chip, whatever
+// its name said (the owner, 2026-12-14: a laptop's built-in chip was told
+// High; and the same day, no softening "unless the laptop is shit", which
+// this is how the site learns). Ultra goes to High, a level at a time.
+// Medium and Low are a device's tier, not a name's guess, and soften by
+// themselves: left alone. null: nothing to hold, or nothing timed.
+// _source: lib/three/pace.js, whose late frame is one "slower than about 45
+// a second"; 30 a second is half a 60 Hz screen's beat, the rate the
+// runtime's cadence falls back to (runtime/cadence.js).
+export const MEASURED_MS = { mid: 1000 / 45, low: 1000 / 30 };
+export function measuredAuto(detail, ms) {
+  if (!Number.isFinite(ms) || ms <= MEASURED_MS.mid) return null;
+  if (detail === 'ultra') return 'high';
+  if (detail === 'high') return ms > MEASURED_MS.low ? 'low' : 'mid';
+  return null;
+}
+
+// How long a measured hold stands before the chip is measured again: one
+// slow load (a busy machine, a driver warming up) must not hold it for good.
+// _source: lib/gpuProbe's SLOW_DAYS, the same rule for the probe's slow chip.
+export const MEASURED_DAYS = 30;
+const DAY_MS = 86400000;
+export function capStands(cap, now = Date.now()) {
+  if (!cap || typeof cap.renderer !== 'string' || !LEVELS.includes(cap.level)) return false;
+  if (cap.why !== 'measured') return true;
+  return Number.isFinite(cap.at) && now - cap.at < MEASURED_DAYS * DAY_MS;
 }
 
 // The tier from what the browser tells us. Pure, so it can be tested.
-export function classifyDevice({ ua = '', touchPoints = 0, coarse = false, screen = 1920, memory = null, cores = null, saveData = false, net = '', renderer = '', software = false, override = null, cap = null, hold = null } = {}) {
+export function classifyDevice({ ua = '', touchPoints = 0, coarse = false, screen = 1920, memory = null, cores = null, saveData = false, net = '', renderer = '', software = false, override = null, cap = null, hold = null, room = false } = {}) {
   const phone = MOBILE_UA.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1) || (coarse && screen < 900);
   const lowData = Boolean(saveData) || /(^|-)2g$/.test(net);
   const why = [];
@@ -117,14 +179,14 @@ export function classifyDevice({ ua = '', touchPoints = 0, coarse = false, scree
     if (why.length) tier = 'mid';
   }
   const grade = phone ? null : gpuGrade(renderer);
-  const auto = detailOf(tier, phone ? null : gpuScore(renderer), renderer, cap, hold);
+  const { detail: auto, why: autoWhy } = detailOf(tier, phone ? null : gpuScore(renderer), renderer, cap, hold, Boolean(room) && !phone);
   let detail = auto;
   // (a level picked by hand: never capped)
   if (LEVELS.includes(override)) {
     tier = override === 'ultra' ? 'high' : override;
     detail = override;
   }
-  return { tier, phone, saveData: lowData, memory: memory ?? null, why, grade, detail, auto };
+  return { tier, phone, saveData: lowData, memory: memory ?? null, why, grade, detail, auto, autoWhy };
 }
 
 function readUrlLevel() {
@@ -155,11 +217,12 @@ const readKey = (key) => {
   }
 };
 
-// The cap a chip earned by struggling at ultra (see `capDetail`).
+// The cap a chip earned by struggling at ultra (see `capDetail`), or by
+// what the map measured (`holdMeasured`), while it stands (`capStands`).
 function readCap() {
   try {
     const kept = JSON.parse(window.localStorage.getItem(CAP_KEY) ?? 'null');
-    return kept && typeof kept.renderer === 'string' && LEVELS.includes(kept.level) ? kept : null;
+    return capStands(kept) ? kept : null;
   } catch {
     return null;
   }
@@ -183,14 +246,17 @@ export function signals(gpuInfo = {}) {
     renderer: gpuInfo.renderer ?? '',
     software: Boolean(gpuInfo.software),
     override: readOverride(),
-    cap: readCap(),
+    cap: readCap() ?? pageCap,
     hold: tierHold(readKey(TIER_KEY)) ?? pageHold,
+    // (lib/headroom: this chip's measured runs on this screen)
+    room: raises(readHeadroom(), { chip: gpuInfo.renderer ?? '', screen: screenKey(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1) }),
   };
 }
 
 let cached = null;
 let gpuLook = null;
 let pageHold = null; // (holdAuto's: this page's hold, where storage keeps none)
+let pageCap = null; // (a cap this page earned, where storage keeps none)
 
 // The device, looked at once. lib/gpu hands over its look at the graphics
 // chip when it makes one, which can sharpen the answer (a weak phone chip,
@@ -224,9 +290,11 @@ export function resetDevice() {
 // The mode the visitor chose ('auto' or a level; the address's ?quality=
 // counts as chosen, and `pinned` says it's the address's, which a pick in
 // the panel can't override), the level in force, and what Auto would pick.
+// `why` is what holds Auto under the level the chip's name earns (the
+// device's `autoWhy`), for the panel to say.
 export function quality() {
   const d = device();
-  return { mode: readOverride() ?? 'auto', level: d.detail, auto: d.auto, pinned: readUrlLevel() != null };
+  return { mode: readOverride() ?? 'auto', level: d.detail, auto: d.auto, pinned: readUrlLevel() != null, why: d.autoWhy ?? null };
 }
 
 // Keep a mode ('auto' forgets the pick) and tell the page: a 'tp:quality'
@@ -285,13 +353,53 @@ export function rendererTier() {
 // the new level.
 export function capDetail(level = 'high') {
   if (!LEVELS.includes(level)) return;
-  try {
-    window.localStorage.setItem(CAP_KEY, JSON.stringify({ renderer: gpuLook?.renderer ?? '', level }));
-  } catch {
-    /* storage unavailable: it lasts for this page */
-  }
-  cached = classifyDevice({ ...signals(gpuLook ?? {}), cap: { renderer: gpuLook?.renderer ?? '', level } });
+  keepCap({ renderer: gpuLook?.renderer ?? '', level });
 }
+
+function keepCap(cap) {
+  try {
+    window.localStorage.setItem(CAP_KEY, JSON.stringify(cap));
+    pageCap = null;
+  } catch {
+    pageCap = cap; // (storage unavailable: it lasts for this page)
+  }
+  cached = classifyDevice({ ...signals(gpuLook ?? {}), cap });
+  videoCache = null;
+}
+
+// Hold Auto at what the map measured (universe/scene.js, once its frames
+// at High or Ultra are timed behind the loading screen: `ms`, the typical
+// one): `measuredAuto`'s level, kept with the chip's name and the day, so the
+// panel's Quality row names the level this machine draws rather than the
+// one its chip's name earned. Only where Auto read the level off a name: a
+// laptop or desktop, with nothing picked in the panel or the address (a
+// picked level is the visitor's, never moved). Returns the level held, or
+// null. As with `capDetail`, the scene that is up keeps what it was built
+// with; the next is built to the level, and the panel offers the reload.
+// Whether a measure could move Auto here, so the map only times its frames
+// where it could: Auto on a laptop or desktop, at a level read off the
+// chip's name (High or Ultra).
+export function measuresAuto() {
+  if (typeof window === 'undefined' || readOverride()) return false;
+  const d = device();
+  return !d.phone && d.tier === 'high' && holdsSharp(d);
+}
+
+export function holdMeasured(ms, { now = Date.now() } = {}) {
+  if (!measuresAuto()) return null;
+  const d = device();
+  const level = measuredAuto(d.detail, ms);
+  if (!level) return null;
+  keepCap({ renderer: gpuLook?.renderer ?? '', level, why: 'measured', at: now });
+  return level;
+}
+
+// Whether this device keeps its sharpness whatever the frames do: any that
+// draws at High or Ultra (the owner, 2026-12-14: no dropping the resolution
+// under load unless the machine is weak). A weak chip is Low by Auto's own
+// lines, and a hold or a cap puts a struggling one there, so Low and Mid
+// still soften (docs/decisions/2026-12-14-the-universe-is-photoreal.md).
+export const holdsSharp = (d = device()) => d.detail === 'high' || d.detail === 'ultra';
 
 // The renderer's numbers. With no tier given, this device's: the ultra row
 // for a strong card, otherwise its level's.

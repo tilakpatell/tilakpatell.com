@@ -55,7 +55,12 @@
 // wait, as before. Only late frames ever count towards `stuck` and the floor:
 // a mean a little over the target is no reason to shed a scene's effects.
 //
-// createPace({ steps, window, missed, settle, wait, longest, floorRuns, onFloor, climb, target, trim, strikes, over, room }) →
+// `steady` (true, or a function asked each time) never softens: a device that keeps its sharpness under load
+// (lib/device's holdsSharp, High and Ultra) is drawn at its sharpest step
+// whatever the frames do: its level still walks the steps, so a scene sheds
+// its effects by it (lib/shed's order), but its scale is 1 at every one.
+//
+// createPace({ steady, steps, window, missed, settle, wait, longest, floorRuns, onFloor, climb, target, trim, strikes, over, room }) →
 //   { frame(now) → the new scale when it changes, else null, scale, level, steps, stuck, reset(), set(level), tune(opts) }
 // `tune(opts)` sets `target`, `trim`, `strikes`, `over`, `room`, `climb`, `window` and `missed` for the scene
 // that follows (the runtime's, as it starts each world, from the module's `pace`); `tune(null)` puts back the
@@ -88,7 +93,7 @@ export const climbs = ({ climb, level, ceiling, clean, hold }) => Boolean(climb)
 export const softer = (level, last) => Math.min(level + 1, last);
 export const sharper = (level, ceiling) => Math.max(level - 1, ceiling);
 
-export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle = 600, wait = 4000, longest = 60000, floorRuns = 5, onFloor = strained, climb = true, target = 0, trim = 2, strikes = 1, over = 1.06, room = 0.85 } = {}) {
+export function createPace({ steady = false, steps = STEPS, window = 20, missed = 0.25, settle = 600, wait = 4000, longest = 60000, floorRuns = 5, onFloor = strained, climb = true, target = 0, trim = 2, strikes = 1, over = 1.06, room = 0.85 } = {}) {
   const made = { window, missed, climb, target, trim, strikes, over, room };
   let tuned = { ...made };
   let stuck = 0; // runs in a row at the last step with frames still late
@@ -107,6 +112,7 @@ export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle =
   let changedAt = -Infinity;
   let upAt = -Infinity;
   let hold = wait; // ms of clean running before going back up a step
+  const held = () => Boolean(typeof steady === 'function' ? steady() : steady);
 
   // (it used to keep the level and the waits, so a scene after a struggling
   // one went straight to wherever that one had got to, the next step past it)
@@ -128,7 +134,7 @@ export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle =
 
   return {
     get scale() {
-      return steps[level];
+      return held() ? 1 : steps[level];
     },
     get level() {
       return level;
@@ -225,7 +231,7 @@ export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle =
         if (now - upAt < 5000) hold = nextHold(hold, longest);
         level = softer(level, steps.length - 1);
         changedAt = now;
-        return steps[level];
+        return held() ? 1 : steps[level];
       }
       stuck = 0;
       strike = 0;
@@ -241,7 +247,7 @@ export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle =
       level = sharper(level, ceiling);
       clean = 0;
       changedAt = upAt = now;
-      return steps[level];
+      return held() ? 1 : steps[level];
     },
   };
 }

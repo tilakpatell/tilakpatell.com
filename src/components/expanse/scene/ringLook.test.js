@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PHASE } from '../../../lib/three/phase';
 import { RING, RING_FRAG, RING_VERT, createRingMaterial } from './ringLook';
 
 describe('a generated planet’s ring', () => {
@@ -32,5 +33,11 @@ describe('a generated planet’s ring', () => {
     // (and takes no side: its star is in its own plane, and the sign of which face it lights was noise, drawn as dashes)
     expect(RING_FRAG).not.toContain('step(0.0, dot(');
     expect(RING_VERT).not.toContain('vUp');
+  });
+  it('brightens towards its star and dims with it behind, by the phase’s lobe; a belt’s dust by the way to its middle', () => {
+    expect(RING_FRAG).toContain('float hgPhase(float c, float g)');
+    expect(RING_FRAG).toContain(`phaseLift(dot(-v, toSun), ${PHASE.ring.g}, ${PHASE.ring.weight} * ${RING.scatter} * (1.0 - 0.6 * b))`);
+    expect(RING_FRAG).toContain('dot(uSun, uSun) > 0.0 ? uSun : normalize(vMid - vW');
+    expect(RING_FRAG).not.toContain('pow(max(dot(-v, uSun)');
   });
 });

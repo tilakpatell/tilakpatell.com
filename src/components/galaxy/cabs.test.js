@@ -11,8 +11,8 @@ describe('the cockpit each ship shows', () => {
       const game = await import('../cockpit/vehicles/game');
       expect(typeof mod.build).toBe('function');
       expect(game.COCKPITS[kind], kind).toMatch(/cockpit\.glb$/);
-      // (the ship flown is the game's too: the cockpit matches its hull)
-      expect(SHIP_MODELS[kind], kind).toMatch(/^\/models\/galaxy\//);
+      // The game’s cockpit still fits the Falcon’s new exterior.
+      expect(SHIP_MODELS[kind], kind).toBe(kind === 'falcon' ? '/models/universe/arrivals/falcon-sm.glb' : '/models/galaxy/surface/xwing.glb');
     }
     for (const kind of ['rv', 'cruiser']) {
       const mod = await CABS[kind]();

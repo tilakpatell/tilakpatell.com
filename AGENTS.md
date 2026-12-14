@@ -15,6 +15,8 @@ These steps are not advice. They bind every session in this repository: Claude C
 
 Phones use the Classic site in both orientations. For any Universe change, read the device support rule in `docs/health/RULES.md` before working from older specs or hand-offs. Test touch gameplay on a supported tablet.
 
+The site is photoreal. For anything drawn, read “Photoreal” under the owner’s standing rules in `docs/health/RULES.md` before working from an older spec, hand-off or look.
+
 ## Where to look
 
 | you want | read |

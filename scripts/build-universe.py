@@ -27,10 +27,6 @@ and these Star Wars models the site owner sent (from Sketchfab: who made
 each, and its licence, are in src/data/modelCredits.json, which the map's
 panel shows), cut to what they're seen at:
 
-  star-destroyer   the Star Destroyers (traffic, the one that jumps in, the
-                   fleet at the Death Star): 11k triangles, 512 px
-  tie-interceptor  the TIE interceptors (traffic and hunters, several at once):
-                   gltfpack's aggressive simplifier first, to 3.6k, 256 px
   cr90             the Corellian corvettes (the Tantive IV): 650k triangles as it
                    came, mostly greebles, so gltfpack first, to 12k, 256 px
   death-star       the Death Star (the Star Wars planet, and the one out in deep
@@ -71,11 +67,9 @@ NAMES = ['gaming', 'marvel', 'breakingbad']
 # simplified by gltfpack first (aggressively, for the ships: they're
 # thousands of small parts that glTF Transform's simplifier won't merge):
 # name: (ratio, keep names, aggressively)
-PACK = {'tie-interceptor': (0.2, False, True), 'cr90': (0.06, False, True), 'trench': (0.25, True, False)}
+PACK = {'cr90': (0.06, False, True), 'trench': (0.25, True, False)}
 # name: (texture px, simplify ratio or None, how far the simplifier may move the surface)
 OPTIONS = {
-    'star-destroyer': (512, 0.5, 0.005),
-    'tie-interceptor': (256, None),
     'cr90': (256, None),
     'death-star': (2048, None),
     'trench': (512, None),

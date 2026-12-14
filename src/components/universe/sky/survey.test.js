@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeRenderer } from './fixtures/renderer';
+import { device } from '../../../lib/device';
 import { createBand } from './index';
 import { vantageAt, HEART, BAND_DRIFT } from './place';
 import { canSurvey, surveyGain, STAR_WIDTH } from './survey';
 
-vi.mock('../../../lib/device', () => ({ device: () => ({}), budget: () => ({ aniso: 8 }) }));
+vi.mock('../../../lib/device', () => ({ device: vi.fn(() => ({})), budget: () => ({ aniso: 8 }) }));
 vi.mock('../../../lib/three/renderer', () => ({ precompile: vi.fn() }));
 afterEach(() => vi.restoreAllMocks());
 
@@ -33,6 +34,31 @@ describe('Astra’s Galactic survey', () => {
     band.setVantage(home);
     expect(spy.mock.calls.map(call => call[0])).toEqual(['/astra/sky/milky-way-4k.webp']);
     band.dispose();
+  });
+
+  it('loads the 8K sky on Ultra when RAM is unreported and tries 4K once if the image is missing', () => {
+    const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
+    const band = createBand({ renderer: renderer(), level: 'ultra' });
+    band.bake();
+    band.setVantage(home);
+    expect(spy.mock.calls[1][0]).toBe('/astra/sky/milky-way-8k.webp');
+    spy.mock.calls[1][3]();
+    expect(spy.mock.calls[2][0]).toBe('/astra/sky/milky-way-4k.webp');
+    const fallback = new THREE.Texture({ width: 4096, height: 2048 });
+    spy.mock.calls[2][1](fallback);
+    expect(band.mesh.material.uniforms.uAllSky.value).toBe(fallback);
+    band.dispose();
+  });
+
+  it('keeps the 4K plate at Ultra if the device reports limited memory', () => {
+    device.mockReturnValue({ memory: 4 });
+    const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
+    const band = createBand({ renderer: renderer(), level: 'ultra' });
+    band.bake();
+    band.setVantage(home);
+    expect(spy.mock.calls[1][0]).toBe('/astra/sky/milky-way-4k.webp');
+    band.dispose();
+    device.mockReset();
   });
 
   it('yields to the model on the journey to the heart and stays out of other galaxies', () => {
