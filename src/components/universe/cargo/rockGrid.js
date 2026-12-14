@@ -60,38 +60,62 @@ let tried = 0;
 export const gridTried = () => tried;
 
 export function gridHit(grid, from, to, narrow = null) {
-  const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
-  const L = Math.hypot(d[0], d[1], d[2]);
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const dz = to[2] - from[2];
+  const L = Math.hypot(dx, dy, dz);
   if (!(L > 0)) return null;
-  const u = [d[0] / L, d[1] / L, d[2] / L];
-  const { size, cells, rocks, stamp } = grid;
+  const u = [dx / L, dy / L, dz / L];
+  const { size, cells, rocks, stamp, always } = grid;
   // (each rock tried once a shot: its stamp)
   grid.shot = (grid.shot + 1) | 0 || 1;
   const shot = grid.shot;
   tried = 0;
   let best = null;
-  const tryRock = (i) => {
-    if (stamp[i] === shot) return;
+  for (let k = 0; k < always.length; k++) {
+    const i = always[k];
     stamp[i] = shot;
     tried++;
     const h = meetRock(rocks[i], from, u, L, best ? best.t : L, narrow);
     if (h && nearer(h.t, i, best)) best = asHit(rocks[i], i, h, from, u);
-  };
-  for (const i of grid.always) tryRock(i);
+  }
   // (the walk: the cell the shot starts in, then each it crosses into, nearest first, to the shot's end)
-  const cell = [0, 1, 2].map((a) => Math.floor(from[a] / size));
-  const step = [0, 1, 2].map((a) => (u[a] > 0 ? 1 : u[a] < 0 ? -1 : 0));
-  const next = [0, 1, 2].map((a) => (step[a] ? ((cell[a] + (step[a] > 0 ? 1 : 0)) * size - from[a]) / u[a] : Infinity));
-  const delta = [0, 1, 2].map((a) => (step[a] ? size / Math.abs(u[a]) : Infinity));
+  let cx = Math.floor(from[0] / size);
+  let cy = Math.floor(from[1] / size);
+  let cz = Math.floor(from[2] / size);
+  const sx = u[0] > 0 ? 1 : u[0] < 0 ? -1 : 0;
+  const sy = u[1] > 0 ? 1 : u[1] < 0 ? -1 : 0;
+  const sz = u[2] > 0 ? 1 : u[2] < 0 ? -1 : 0;
+  let nx = sx ? ((cx + (sx > 0 ? 1 : 0)) * size - from[0]) / u[0] : Infinity;
+  let ny = sy ? ((cy + (sy > 0 ? 1 : 0)) * size - from[1]) / u[1] : Infinity;
+  let nz = sz ? ((cz + (sz > 0 ? 1 : 0)) * size - from[2]) / u[2] : Infinity;
+  const ddx = sx ? size / Math.abs(u[0]) : Infinity;
+  const ddy = sy ? size / Math.abs(u[1]) : Infinity;
+  const ddz = sz ? size / Math.abs(u[2]) : Infinity;
   for (;;) {
-    const list = cells.get(keyOf(cell[0], cell[1], cell[2]));
-    if (list) for (const i of list) tryRock(i);
+    const list = cells.get(keyOf(cx, cy, cz));
+    if (list)
+      for (let k = 0; k < list.length; k++) {
+        const i = list[k];
+        if (stamp[i] === shot) continue;
+        stamp[i] = shot;
+        tried++;
+        const h = meetRock(rocks[i], from, u, L, best ? best.t : L, narrow);
+        if (h && nearer(h.t, i, best)) best = asHit(rocks[i], i, h, from, u);
+      }
     // (where the shot leaves this cell: a meeting before it is final, every rock it could be tried already)
-    const out = Math.min(next[0], next[1], next[2]);
+    const out = nx < ny ? (nx < nz ? nx : nz) : ny < nz ? ny : nz;
     if ((best && best.t <= out) || out > L) break;
-    const a = next[0] === out ? 0 : next[1] === out ? 1 : 2;
-    cell[a] += step[a];
-    next[a] += delta[a];
+    if (nx === out) {
+      cx += sx;
+      nx += ddx;
+    } else if (ny === out) {
+      cy += sy;
+      ny += ddy;
+    } else {
+      cz += sz;
+      nz += ddz;
+    }
   }
   return best;
 }
