@@ -144,7 +144,7 @@ import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
 import { alignInput, paceOf } from '../../lib/flight/jump';
-import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createStruck, createUniqueArms, difficultyOf, fan, picksFor, shotLook } from '../universe/shared/flying';
+import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createStruck, createUniqueArms, difficultyOf, fan, nextBarrel, picksFor, shotLook } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
 import { effectsFor } from './warEffects';
@@ -1195,8 +1195,7 @@ export async function create(canvas, ctx) {
     const mods = state.model?.modules;
     const mouths = mods?.muzzlesFor?.(arm.line) ?? mods?.muzzles;
     if (mouths?.length) {
-      state.barrel = ((state.barrel ?? 0) + 1) % mouths.length;
-      state.model.pivot.localToWorld(shotAt.set(...mouths[state.barrel]));
+      state.model.pivot.localToWorld(shotAt.set(...mouths[nextBarrel((state.barrels ??= {}), arm.line, mouths.length)])); // (each line its own next mouth: weapons.js's nextBarrel)
       mods.fire(arm.line);
     } else {
       const side = state.kind === 'xwing' ? (state.side = -state.side) * 0.12 : 0;

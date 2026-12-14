@@ -286,7 +286,7 @@ import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
 import { byId } from './universes';
 import { SIZE as PILOT_SIZE, createPilots } from './online/pilots';
-import { arsenalOf, createArmory, fan } from './weapons';
+import { arsenalOf, createArmory, fan, nextBarrel } from './weapons';
 import { CADENCE, createGuns, pace, shotPunch } from '../../lib/combat/flight/guns';
 import { createTrips } from './trips';
 import { CORE, GENS, citadelGeometry, createSiege, segmentSphere } from './siege';
@@ -1627,7 +1627,7 @@ export async function create(canvas, ctx) {
     lastInput: performance.now(),
     idleSaid: false,
     side: 1, // which wing the X-wing fires from next
-    barrel: 0, // and which of the fitted guns' barrels
+    barrels: {}, // and which of each line's mouths fired last (weapons.js's nextBarrel: a count a line)
     loadout: STOCK_LOADOUT, // what's fitted in the hangar (outfit.js)
     build: null, // the garage build flown in place of the stock hull (shipyard/), or null
     tune: {}, // the crew's own ship tuned with modules ({ slot: module id }); applies while the hull is the stock one
@@ -2486,7 +2486,7 @@ export async function create(canvas, ctx) {
     restat();
     if (!state.kind || !state.model) return;
     dressed.outfit(state.loadout, state.tiers); // (the parts and their plumes: ./shipDress.js)
-    state.barrel = 0;
+    state.barrels = {};
   };
   const setLoadout = (raw) => {
     const next = readLoadout(raw);
@@ -2707,7 +2707,7 @@ export async function create(canvas, ctx) {
     }
     state.model = dressed.model;
     restat();
-    state.barrel = 0;
+    state.barrels = {};
     rounds.setColor(arsenalOf(kind).heavy);
     // its shaders (and its exhaust's) made now, off the main thread, not on
     // its first frame: it may be set under the intro's cockpit, before the
@@ -3012,8 +3012,7 @@ export async function create(canvas, ctx) {
     const mods = state.model?.modules;
     const mouths = mods?.muzzlesFor?.(arm.line) ?? mods?.muzzles;
     if (mouths?.length) {
-      state.barrel = (state.barrel + 1) % mouths.length;
-      map.worldToLocal(state.model.pivot.localToWorld(shotAt.set(...mouths[state.barrel])));
+      map.worldToLocal(state.model.pivot.localToWorld(shotAt.set(...mouths[nextBarrel(state.barrels, arm.line, mouths.length)])));
       mods.fire(arm.line);
     } else {
       const side = state.kind === 'xwing' ? (state.side = -state.side) * 0.12 : 0;
