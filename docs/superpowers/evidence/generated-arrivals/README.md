@@ -148,3 +148,11 @@ Flown at 1,024 × 768 by touch on the dev server, software GL, `?arrival=crash`.
 | `part4-crash-slope-1024x768-touch-2-strike.webp` | the strike, the furrow begun in the snow's own grey |
 | `part4-crash-slope-1024x768-touch-3-handover.webp` | a second after the hand-over: the wreck's buttons by touch |
 | `part4-crash-slope-1024x768-touch-4-after.webp` | five seconds on, the camera's glide round onto the wreck |
+
+## A smooth arrival’s cloud is the cover (2026-12-14)
+
+`smooth-dissolve-1024x768-touch.webp`: a calm dive into Biamiale (`E:1,0:256:2`) from the map, 1024 × 768 by touch, the dev server, software GL. The page’s cover, in the deck’s colour (`rgb(242, 244, 246)`), at 41 % at the arrival’s 0.84 s, the ship 700 m up. The picture was taken with the page’s animations paused at that moment (DevTools’ `Animation.setPlaybackRate` 0), since a screenshot in software GL takes longer than the 0.8 s fade. Unpaused, the cover read 1 at 0.54 s, 0.42 at 0.81 s, 0.09 at 1.07 s and 0 at 1.33 s. Why a smooth arrival has no cloud of its own: [the design](../../specs/2026-12-13-generated-arrivals-design.md), “The look”.
+
+## The HUD over an arrival (2026-12-14)
+
+`hud-over-smooth-1024x768-touch.webp`: a smooth arrival into Qaiquio at its 3 s, 384 m up and falling at 47 m/s, from `scripts/fly-arrival-check.mjs`'s `smooth` case at 1024 × 768 by touch. The brand, the map (top right) and the gauge (bottom left) show while it flies; the stick does not. The HUD is the planet-flying lane’s (`FlightHud.jsx`), which was asked about it.
