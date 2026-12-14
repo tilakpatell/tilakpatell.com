@@ -21,6 +21,7 @@
 //   TUFT: { cell, chunk, near, keepFar, fade } (metres, the share)
 //   tuftRadius(tier, touch) → metres (0: none), tuftFull(tier, touch) → metres
 //   tuftBase(spec, tier, touch) → 0…1, the share of cells with a tuft at the eye (0: none)
+//   tuftKindOn(coverName, tier, touch) → whether that kind is tufted there (TUFT_WHERE)
 //   tuftRow(spec) → the cover's row (debris, `dry`) | null: none for a grass (TUFT_COVERS)
 //   tuftsFor(spec, chunk { ix, iz }, { field, tier, n, touch }) → Float32Array
 //     rows [x, y, z, yaw, scale, appear] each (world metres; scale times the row's size)
@@ -62,8 +63,16 @@ export function tuftRow(spec) {
   return row && TUFT_COVERS.test(coverOf(spec)?.name ?? '') ? row : null;
 }
 
+// (where each kind is tufted, by its name's head: a fern or a plant on every tier but Low; clover on High
+// and Ultra only, its small sprigs too thin to read at Mid's density and its frame's tail over budget there)
+export const TUFT_WHERE = { Plant: 'all', Fern: 'all', Clover: 'whole' };
+export const tuftKindOn = (name, tier, touch = false) => {
+  const where = TUFT_WHERE[String(name).split('_')[0]];
+  return where === 'all' || (where === 'whole' && whole(tier, touch));
+};
+
 export function tuftBase(spec, tier, touch = false) {
-  if (!tuftRadius(tier, touch) || !tuftRow(spec)) return 0;
+  if (!tuftRadius(tier, touch) || !tuftRow(spec) || !tuftKindOn(coverOf(spec)?.name, tier, touch)) return 0;
   const family = TUFT_FAMILY[spec.flora?.family] ?? 0;
   const base = family * Math.min(1, spec.flora?.density ?? 1) * (DENSITY[tier] ?? DENSITY.mid) * (whole(tier, touch) ? 1 : LIGHT) * (touch ? 0.5 : 1);
   return Math.round(base * 1000) / 1000;

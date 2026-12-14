@@ -18,7 +18,7 @@
 //
 //   createKitClutter(root, { spec, tier, load, makePool, makePuff }) → {
 //     add(rows) → { key (null: none taken), rest (the rows it left), kitted },
-//     free(key), update(ship), stats() → { ready (kinds in), items, drawn
+//     free(key), update(ship), stats() → { ready (kinds in), kinds (their names), items, drawn
 //     ([full, LOD1, puff]) }, kit(pack) → the kit it loaded for a pack (null:
 //     none; ./tuftField.js draws the cover's tufts from it), dispose() }
 //   rows: the worker's [x, y, z, yaw, scale, kindIndex] each
@@ -107,7 +107,8 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
       for (const e of kinds.values()) e.pool?.update(camera, dt);
     },
     stats() {
-      const out = { ready: 0, items: 0, drawn: [0, 0, 0] };
+      // (`kinds`, the kinds the kit draws: a code-built one of them still drawn once they're in is a stand-in)
+      const out = { ready: 0, kinds: [...kinds.keys()].map((i) => CLUTTER_KINDS[i]), items: 0, drawn: [0, 0, 0] };
       for (const e of kinds.values()) {
         if (e.ready) out.ready++;
         out.items += e.pool?.stats?.total ?? 0;

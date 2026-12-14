@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TUFT, TUFT_COVERS, appearOf, fadeOf, tuftBase, tuftFull, tuftRadius, tuftRow, tuftsFor } from './tufts';
+import { TUFT, TUFT_COVERS, TUFT_WHERE, appearOf, fadeOf, tuftBase, tuftFull, tuftKindOn, tuftRadius, tuftRow, tuftsFor } from './tufts';
 import { COVER_KIT, coverOf } from './landmarkTables';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -68,6 +68,34 @@ describe('tufts', () => {
     expect(grass.length).toBeGreaterThan(0);
     for (const s of grass) expect(tuftRow(s)).toBe(null);
     for (const s of specs) expect(TUFT_COVERS.test(coverOf(s).name)).toBe(true);
+  });
+
+  it('gates each kind by tier: a fern or a plant on every tier but Low, clover on High and Ultra only', () => {
+    expect(Object.keys(TUFT_WHERE).sort()).toEqual(['Clover', 'Fern', 'Plant']);
+    for (const name of ['Fern_1', 'Fern_2', 'Plant_4', 'Plant_1_Big']) {
+      for (const tier of ['mid', 'high', 'ultra']) expect(tuftKindOn(name, tier), `${name} ${tier}`).toBe(true);
+      expect(tuftKindOn(name, 'mid', true)).toBe(true);
+    }
+    expect([tuftKindOn('Clover_1', 'high'), tuftKindOn('Clover_1', 'ultra')]).toEqual([true, true]);
+    expect([tuftKindOn('Clover_1', 'mid'), tuftKindOn('Clover_1', 'high', true), tuftKindOn('Grass_Common_Short', 'high')]).toEqual([false, false, false]);
+    // (by the world's cover, whatever the world: a clover world has none on Mid, a fern world has)
+    const many = randomSystems(1500, 11).flat();
+    const more = lookupOf(many);
+    const find = (re) => {
+      for (const r of many) {
+        const s = generatedSpecOf(r.id, { expanse: more });
+        if (s && tuftRow(s) && re.test(coverOf(s).name)) return s;
+      }
+      return null;
+    };
+    const clover = find(/^Clover_/);
+    const fern = find(/^Fern_/);
+    expect(clover && fern).toBeTruthy();
+    expect(tuftBase(clover, 'mid')).toBe(0);
+    expect(tuftBase(clover, 'high', true)).toBe(0);
+    expect(tuftBase(clover, 'high')).toBeGreaterThan(0);
+    expect(tuftsFor(clover, { ix: 0, iz: 0 }, { field: planetField(clover), tier: 'mid' }).length).toBe(0);
+    expect(tuftBase(fern, 'mid')).toBeGreaterThan(0);
   });
 
   it('is the same on every load, one a cell at most, each in its own cell and chunk', () => {

@@ -67,7 +67,15 @@ for (const arg of process.argv.slice(2)) {
     await page.waitForFunction(() => window.__FLIGHT__ && window.__RUNTIME__?.status === 'on' && Number.isFinite(window.__FLIGHT__.groundUnder()), null, { timeout: 600000 });
     await page.waitForFunction(() => window.__FLIGHT__.stats().leaves > 60, null, { timeout: 180000 }).catch(() => {});
     await page.waitForFunction(() => !document.body.innerText.includes('Coming down over'), null, { timeout: 180000 }).catch(() => {});
+    // (every kit model in before the ship moves: a leaf made before its kind's model is in keeps the code-built
+    // stand-in for its life, a tree as a cone, and a shot must never show one)
+    const t0 = Date.now();
+    await page.waitForFunction(() => { const k = window.__FLIGHT__.stats().kit; return !k || k.ready === k.kinds.length; }, null, { timeout: 300000, polling: 500 }).catch(() => console.log(`note ${arg}: the kit's models not all in after 300 s`));
     await page.waitForTimeout(3000);
+    // (the code-built stand-ins drawn for kinds the kit draws, once its models are in: none, or the shot says so)
+    const standIns = () => page.evaluate(() => { const k = window.__FLIGHT__.stats().kit; let n = 0; if (k) window.__FLIGHT__.scene.traverse((o) => { if (o.isInstancedMesh && k.kinds.some((kind) => o.name === `flight-${kind}`) && o.visible) n += o.count; }); return n; });
+    // (what a player sees where they came down: the stand-ins left on the leaves made before the kit was in)
+    console.log(`kit ${arg}: in ${Math.round((Date.now() - t0) / 100) / 10} s after the first leaves, ${await standIns()} stand-ins round the landing`);
     for (const v of views) {
       const plan = await page.evaluate(([v]) => {
         const f = window.__FLIGHT__;
@@ -168,6 +176,11 @@ for (const arg of process.argv.slice(2)) {
       const file = `${out}/${id.replace(/[:,]/g, '_')}${name ? `-${name}` : ''}${label}-${v}-${quality}${process.env.TOUCH ? '-touch' : ''}.png`;
       // (TUFTS=off: the tufts hidden before the shot and the frames, the same page's ground without them, a fair before)
       if (process.env.TUFTS === 'off') await page.evaluate(() => window.__FLIGHT__.scene.traverse((o) => { if (o.name === 'flight-tufts') o.visible = false; }));
+      const stood = await standIns();
+      if (stood) {
+        failed++;
+        console.log(`FAIL ${arg} ${v}: ${stood} stand-ins drawn for the kit's kinds`);
+      }
       await page.screenshot({ path: file, timeout: 180000 });
       // (CRUISE: risen off the ground first (S), so the flight, not the landing, owns the ship)
       if (Number(process.env.CRUISE ?? 0)) {
@@ -205,6 +218,7 @@ for (const arg of process.argv.slice(2)) {
         requestAnimationFrame(tick);
       }), [frames, Number(process.env.CRUISE ?? 0)]);
       if (plan.cockpit) await page.keyboard.press('v');
+      frame.standIns = stood;
       console.log(file, JSON.stringify(plan), JSON.stringify(frame));
     }
   } catch (e) {
