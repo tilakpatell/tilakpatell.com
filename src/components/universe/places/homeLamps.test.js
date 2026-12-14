@@ -108,6 +108,16 @@ describe('a home station’s lamps, drawn', () => {
     expect(strip.material.color.r).toBe(1);
   });
 
+  it('the spot that casts has its map drawn once before anyone throws a shadow, so its receivers never sample an empty one', () => {
+    const lamps = createHomeLamps('experience', { tier: 'high' });
+    const caster = lightsIn(lamps.pool).find((l) => l.castShadow);
+    // (no one near a spot: it throws nothing, so it is not drawn each frame, but its first draw is still due)
+    lamps.update(0.016, null);
+    expect(caster.shadow.autoUpdate).toBe(false);
+    expect(caster.shadow.needsUpdate).toBe(true);
+    lamps.dispose();
+  });
+
   it('on high your lead casts and the rooms take shadows; on mid neither', () => {
     const make = () => {
       const rooms = new THREE.Group();
