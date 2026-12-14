@@ -25,6 +25,7 @@ import { cutsToLoad, faceAlongZ, loadWalrusBody, loadWalrusPacks, packUrls, rich
 import { createCutter, cutUrl } from '../../lib/three/walrusCuts';
 import { withStance } from '../../lib/three/walrusStance';
 import { createAdditiveLayer } from '../../lib/three/additiveLayer';
+import { capeOf } from '../../lib/three/capeCloth';
 import { loadOwnRigBody } from '../../lib/three/ownRig';
 import { OWN_RIGS } from '../../lib/three/walrusClips';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
@@ -109,7 +110,12 @@ export const seedFor = (name) => {
 // (lib/three/figureCalls.js's animatorCalls: the clip library's clips, on
 // the Meshy skeleton these all stand on). `key`: the figure's template (its file, for
 // the library's copies), `seed`: its clocks; `up` (in the space its hips
-// turn in) and `hipsY`, for the library's clips made for it.
+// turn in) and `hipsY`, for the library's clips made for it. A figure with a
+// cape (the game's Vader: a mesh under a …cape_mesh node) has it hung on
+// cloth (lib/three/capeCloth.js), stepped by `after`, once the frame's pose
+// is laid and the figure placed; `cape` is null for anyone else. A caller
+// that poses the body after `after` (a lit blade's arms) may set cape.late
+// and call cape.step(dt, { up, moving }) itself, once its own pose is on.
 const SOLE = 0.05; // (a sole's depth under the toes' joint, at most, as a share of the height: the 2017 game's is under 2%)
 export function rigged(model, clips, tall, owned, { seed = seedFor('rigged'), key = null, up = null, hipsY = null, library = true } = {}) {
   const bones = {};
@@ -140,6 +146,8 @@ export function rigged(model, clips, tall, owned, { seed = seedFor('rigged'), ke
   const anim = createAnimator(model, { clips: own, bones, hipsY, up, unit: METRE, seed, key: key == null ? null : `${key}:${tall}`, library });
   const additive = Object.keys(adds).length ? createAdditiveLayer(model, adds) : null;
   if (additive) anim.post((step) => additive.apply(step));
+  const cape = capeOf(model, { level: detailLevel(), metre: METRE });
+  let moving = false;
   const act = Object.fromEntries(['idle', 'walk', 'run'].filter((n) => anim.actions[n]).map((n) => [n, anim.actions[n]]));
   // (library: false, and the calls too play only the figure's own: a 2017
   // figure never takes a library clip, nor reacts with one)
@@ -152,11 +160,17 @@ export function rigged(model, clips, tall, owned, { seed = seedFor('rigged'), ke
     act,
     anim,
     update(dt, move, motion) {
+      // (walking or turning: what the cape learns its ground by)
+      moving = motion ? Math.hypot(motion.speed ?? 0, motion.side ?? 0) > 0.05 * METRE || Math.abs(motion.turn ?? 0) > 0.05 : move > 0.05;
       calls.tick(dt, motion ? Math.hypot(motion.speed ?? 0, motion.side ?? 0) > 0.05 * METRE : move > 0.05);
       anim.locomote(motion ? { move, ...motion } : { move });
       anim.update(dt);
     },
-    after: (dt, motion, frame) => anim.after(dt, motion, frame),
+    after: (dt, motion, frame) => {
+      anim.after(dt, motion, frame);
+      if (cape && !cape.late) cape.step(dt, { up: frame?.up, moving });
+    },
+    cape,
     play: calls.play,
     stop: calls.stop,
     base: calls.base,
@@ -172,6 +186,7 @@ export function rigged(model, clips, tall, owned, { seed = seedFor('rigged'), ke
       return true;
     },
     dispose() {
+      cape?.dispose();
       anim.dispose();
       for (const o of owned) o?.dispose?.();
     },
