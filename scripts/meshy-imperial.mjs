@@ -122,7 +122,8 @@ async function fetchAll(names) {
   }
 }
 
-const [step, ...names] = process.argv.slice(2);
+const main = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+const [step, ...names] = main ? process.argv.slice(2) : [];
 if (step === 'balance') console.log((await api('GET', '/balance')).balance);
 else if (step === 'make') await make(names);
 else if (step === 'fetch') await fetchAll(names);

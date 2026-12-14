@@ -8643,5 +8643,15 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "models/imperial-hd/tie-fighter": {
+    "source": "https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36",
+    "id": "722a39247ee84ed892bdc01e22bfbc36",
+    "name": "TIE Fighter, its materials renamed, decimated to 117k triangles and its maps packed at 2,048 by scripts/sketchfab-imperial.mjs",
+    "authors": [
+      "Cristianolop"
+    ],
+    "license": "CC BY 4.0, http://creativecommons.org/licenses/by/4.0/",
+    "as": "the Imperial TIE fighter, high definition"
   }
 }
