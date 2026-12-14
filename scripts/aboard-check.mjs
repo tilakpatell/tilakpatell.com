@@ -163,6 +163,27 @@ try {
       return [...seen.values()];
     });
     console.log(JSON.stringify({ lead: wears }));
+    // (and the deck's baked corners: how many of its points carry occlusion, and their mean; none till the bake is in)
+    const corners = await page.evaluate(() => {
+      const deck = window.__universeDebug.scene.getObjectByName('ship-inside');
+      let points = 0;
+      let shut = 0;
+      let sum = 0;
+      deck?.traverse((o) => {
+        const ao = o.isMesh && o.geometry.attributes._ao;
+        if (!ao) return;
+        for (let i = 0; i < ao.count; i++) {
+          const v = ao.array[i];
+          points++;
+          sum += v;
+          if (v > 0.02) shut++;
+        }
+      });
+      const lights = [];
+      deck?.traverse((o) => o.isRectAreaLight && o.intensity > 0 && lights.push(+o.intensity.toFixed(1)));
+      return { points, shut, mean: points ? +(sum / points).toFixed(3) : null, panelsLit: lights.length };
+    });
+    console.log(JSON.stringify({ deck: corners }));
     for (const [name, a] of [['front', Math.PI], ['left', Math.PI / 2], ['right', -Math.PI / 2]]) {
       await page.evaluate((a) => window.__universeDebug.dock.orbit(a), a);
       await page.waitForTimeout(900);

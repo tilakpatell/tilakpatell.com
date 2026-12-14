@@ -275,7 +275,7 @@ import { createLaw } from './law';
 import { readBuildWire, readTune, tuneKey, writeBuild } from './shipyard/build';
 import { readLooks } from '../rickmorty/wardrobe/looks';
 import { BUILT_KINDS, buildTraffic } from './trafficModels';
-import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSound, missileLockSound, missileWarnSound, ringSound, shipEngine, wellSound } from './sounds';
+import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSound, missileLockSound, missileWarnSound, ringSound, saberSound, shipEngine, wellSound } from './sounds';
 import { createRingPasses } from './ringScene';
 import { AIM, aimHand, nose, sideOf as sideToYou } from './targeting';
 import { createFriends } from '../../lib/combat/flight/friends';
@@ -1191,7 +1191,7 @@ export async function create(canvas, ctx) {
   // E there runs the ship in through its mouth, the lift takes it down, and
   // you walk its rooms; the map hidden meanwhile, the ship lent from it
   const dockCode = createLazy(
-    () => import('./places/dockScene').then(({ createDock }) => createDock({ scene, map, renderer, prepare: (roots, alive) => prepareLanding(roots, alive), tier, reduced, inside: { batch: renderer.extensions?.has?.('WEBGL_multi_draw') ?? false } })), // (the renderer for the hangar's reflections: places/insideLight.js)
+    () => import('./places/dockScene').then(({ createDock }) => createDock({ scene, map, renderer, prepare: (roots, alive) => prepareLanding(roots, alive), tier, reduced, saberSound, inside: { batch: renderer.extensions?.has?.('WEBGL_multi_draw') ?? false } })), // (the renderer for the hangar's reflections: places/insideLight.js)
     (d) => d.dispose(),
   );
   const dock = standIn(dockCode, { props: { phase: null } });

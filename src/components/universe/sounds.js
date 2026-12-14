@@ -10,6 +10,7 @@
 // the rest. (The skill tree's unique weapons' are uniqueSounds.js's.)
 
 import { audioContext, loadBuffer, output, voiceOutput, voicesOn } from '../../lib/audio';
+import { createSaberSynth } from '../../lib/saberSynth';
 import { playClip } from '../../lib/clips';
 import { speech } from '../../lib/speech';
 import { CANNON, FLYBY, artooPhrase } from './recordings';
@@ -520,6 +521,15 @@ function tieScream() {
 }
 
 // A ship shot down: a small, sharp blast
+// A lightsaber's sounds, aboard your own ship (places/dockScene.js's blade): lib/saberSynth.js's hum, snap-hiss and
+// whoosh on the page's output. saberSound() → (what) => void, or a no-op with no audio; its `stop` puts the hum out
+export function saberSound() {
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!ac || !out) return Object.assign(() => {}, { stop: () => {} });
+  return createSaberSynth(ac, out);
+}
+
 export function popSound() {
   whoosh(0.6, 2000, 200, 0.22);
   tones([[90, 0, 0.25]], { type: 'sine', gain: 0.18 });
