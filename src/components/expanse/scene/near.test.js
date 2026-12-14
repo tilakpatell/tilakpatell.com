@@ -436,6 +436,14 @@ describe('the nearest systems, built whole', () => {
     expect(near.stars().some((s) => s.id === A.id)).toBe(false);
     expect(near.solids().some((s) => s.id === A.id)).toBe(false);
     expect(body.suns[0].color.r).toBeLessThan(lit * 0.2);
+    // (back: it swells to its size over FORM seconds, as a world does)
+    look.gone = false;
+    near.update(SECTOR.systems, cam, 4, null, FORM / 2);
+    expect(star.visible).toBe(true);
+    expect(star.scale.x).toBeGreaterThan(0);
+    expect(star.scale.x).toBeLessThan(150);
+    near.update(SECTOR.systems, cam, 5, null, FORM);
+    expect(star.scale.x).toBe(150);
   });
 
   it('takes a gone star’s companions with it: none drawn, none a solid, and back with it', async () => {

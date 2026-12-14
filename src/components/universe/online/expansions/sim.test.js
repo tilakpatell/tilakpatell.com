@@ -203,3 +203,28 @@ describe('the packs, between three pilots', () => {
     expect(view(b, 'ready').active).toBe(false);
   });
 });
+
+// (two browsers on the fake relays, online-check.mjs --crew: the gunner's
+// ask for the controls was turned away by the link, the pack's manifest
+// leaving `swap` out of its actions, so neither C nor a check could swap)
+describe('two to a ship, through the whole client', () => {
+  it('seats a mate on the gun, and changes seats when the gunner asks for the controls', async () => {
+    const bus = createBus();
+    let t = 1000;
+    const [a, b] = [['Han', HAN], ['Rick', RICK]].map(([name, id]) => createClient({ name, where: '/universe', load: bus.load(id), now: () => t, party: createPartyStore() }));
+    await flush();
+    bus.meet();
+    a.party.invite(RICK);
+    b.party.accept(HAN);
+    const seat = (client) => client.snapshot().x.find((x) => x.id === 'crew').view.seat;
+    for (const [client, kind] of [[a, 'falcon'], [b, 'cruiser']]) client.x.act('crew', 'kit', { flying: true, kind });
+    expect(a.x.act('crew', 'offer', RICK)).toBe(true);
+    expect(b.x.act('crew', 'answer', true)).toBe(true);
+    expect([seat(a).role, seat(b).role]).toEqual(['pilot', 'gunner']);
+    // the gunner asks for the controls; the pilot hands over
+    expect(b.x.act('crew', 'swap')).toBe(true);
+    expect(seat(a).swap).toBe('asked');
+    expect(a.x.act('crew', 'swap', true)).toBe(true);
+    expect([seat(a)?.role, seat(b)?.role]).toEqual(['gunner', 'pilot']);
+  });
+});

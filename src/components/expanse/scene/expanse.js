@@ -171,10 +171,11 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
   const nearSectors = [];
   const nearSystems = [];
   const giants = []; // (the gargantuans of the 3 × 3 × 3)
-  // (the near things but those something has eaten, in place: universe/mawEats.js's `eaten`)
+  // (the near things but those something has eaten, in place: universe/mawEats.js's `eaten`, handed each
+  // row, so its tearing one up near you, or its wake leaving one, is seen: cataclysm/play.js's tear)
   const uneaten = (rows) => {
     let k = 0;
-    for (const r of rows) if (!disturb.eaten(r.at)) rows[k++] = r;
+    for (const r of rows) if (!disturb.eaten(r.at, r)) rows[k++] = r;
     rows.length = k;
   };
   let nearRows = []; // (the near things drawn, lent: things())

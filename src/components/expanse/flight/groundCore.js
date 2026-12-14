@@ -104,7 +104,7 @@ const finite = (a) => {
 export function wholeAnswer(a, n) {
   if (!a || a.n !== n) return false;
   const verts = n * n + 4 * n - 4;
-  const { positions, normals, indices, heights, clutter, tints = null, light = null } = a;
+  const { positions, normals, indices, heights, clutter, tints = null, climate = null, light = null } = a;
   if (!(positions instanceof Float32Array) || positions.length !== verts * 3) return false;
   if (!(normals instanceof Float32Array) || normals.length !== verts * 3) return false;
   if (!(indices instanceof Uint32Array) || indices.length !== ((n - 1) * (n - 1) + 4 * n - 4) * 6) return false;
@@ -112,6 +112,7 @@ export function wholeAnswer(a, n) {
   if (!(clutter instanceof Float32Array) || clutter.length % 6) return false;
   // (a round planet's leaf: its biomes' tints, four bytes a vertex)
   if (tints !== null && (!(tints instanceof Uint8Array) || tints.length !== verts * 4)) return false;
+  if (climate !== null && (!(climate instanceof Uint8Array) || climate.length !== verts * 4)) return false;
   // (on High and Ultra: the ground's own shade, two bytes a vertex, ./horizon.js)
   if (light !== null && (!(light instanceof Uint8Array) || light.length !== verts * 2)) return false;
   for (let i = 0; i < indices.length; i++) if (indices[i] >= verts) return false;
@@ -348,7 +349,7 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
     // city's towers as SOLID. `y` left out: every top whose
     // footprint covers (x, z). NaN where nothing is shown
     topUnder(x, z, pad = 0, y = Infinity) {
-      const extentOf = (kind) => SOLID_AT[kind] ?? sink.extentOf?.(kind) ?? null;
+      const extentOf = (kind, x, z) => SOLID_AT[kind] ?? sink.extentOf?.(kind, x, z) ?? null;
       for (let d = MAX_DEPTH; d >= 0; d--) {
         const s = sizeAt(d);
         const ix = Math.floor(x / s), iz = Math.floor(z / s);
@@ -361,7 +362,7 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
             const rows = k?.shown ? rowsOf(k) : null;
             if (!rows) continue;
             for (let r = 0; r < rows.length; r += 6) {
-              const e = extentOf(rows[r + 5]);
+              const e = extentOf(rows[r + 5], rows[r], rows[r + 2]);
               if (!e) continue;
               const sc = rows[r + 4];
               const reach = e.r * sc + pad;

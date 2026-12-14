@@ -11,12 +11,9 @@
 // 120,000), each neighbourhood bunched loosely round a landmark, with the
 // generated systems all round and between them. The jump gets you there.
 //
-// Round a star, a neighbourhood's worlds are a system: each at its own
-// distance from it, a thousand and more apart (Hero Reach's 4,100, 5,700 and
-// 7,500 from Ember; Earthside's 4,100 to 8,200 from Halcyon), so the nearest
-// is in more of its light and the farthest in less (lighting.js's
-// worldShare, systems.js; laid so on 2026-12-05: till then all sat about
-// 5,700 out). A neighbourhood lit by a glow has no star to be a system of.
+// A neighbourhood can hold several systems. Each named planet takes one
+// outer orbit around its own sun, leaving the inner orbits to the seed.
+// Their bands keep clear of the earlier middle layer and of one another.
 //
 // Each centre sits where the Expanse's old middle layer (expanse/gen's
 // makeSector, fingerprinted and never moved) left the most room in that
@@ -39,31 +36,28 @@ export const NEIGHBOURHOODS = Object.freeze([
   {
     id: 'heroes',
     name: 'Hero Reach',
-    about: 'Capes and robots round a red giant.',
-    // (2,500 further from its sector's face than it was laid, Ember and its worlds together, 2026-12-06: so
-    // Cybertron's ring round Ember, 7,445 out, keeps a keep's width inside the face; till then it was held)
+    about: 'Capes and robots under the suns of Ember, Brio and Volt.',
+    // Each world keeps a separate sun and room for its own inner planets.
     centre: [188500, 300, -152000],
-    members: { marvel: [-3750, 215, 1730], invincible: [3800, -250, 4200], transformers: [1560, 585, -7280] },
-    landmarks: { ember: [0, 0, 0] },
+    members: { marvel: [-3750, 215, 1730], invincible: [3277, -250, 5360], transformers: [2475, 585, -13416] },
+    landmarks: { ember: [0, 0, 0], brio: [1601, -325, 9080], volt: [3077, 510, -17451] },
   },
   {
     id: 'oldroads',
     name: 'The Old Roads',
     about: 'Wizards and rings, in the light of the Veil.',
     centre: [-274000, -250, 126000],
-    members: { middleearth: [-7800, -200, 2600], potter: [5600, 350, 6600] },
-    // (Vesper, the young star at the Veil's edge that lights them: out of its gas, between its two worlds.
-    // The Veil drifted off the way it lay from Vesper, 2026-12-06, to 15,000 from it: its gas, 5,500 across
-    // its middle, was in the way of both worlds' rings round Vesper, so they were held)
-    landmarks: { veil: [1200, 0, -6800], vesper: [-1500, 250, 7900] },
+    members: { middleearth: [-7800, -200, 2600], potter: [9534, -125, -8984] },
+    // The Veil lies clear of the orbits around both Vesper and Auryn.
+    landmarks: { veil: [1200, 0, -6800], vesper: [-1500, 250, 7900], auryn: [10532, -200, -12940] },
   },
   {
     id: 'earthside',
     name: 'Earthside',
-    about: 'The worlds most like home, round a warm sun.',
+    about: 'Four nearby suns and the worlds most like home.',
     centre: [124000, -125, 232000],
-    members: { breakingbad: [-3600, 150, -1950], office: [-1200, -300, 5400], caribbean: [6500, 175, 2090], travel: [3640, 560, -7280] },
-    landmarks: { halcyon: [0, 0, 0] },
+    members: { breakingbad: [-14739, 150, 695], office: [-10133, -300, 8471], caribbean: [10656, 175, 7700], travel: [3640, 560, -7280] },
+    landmarks: { halcyon: [0, 0, 0], laurel: [-13991, -375, 9797], maris: [13084, 100, 10979], solano: [-18709, 75, 1637] },
   },
   {
     id: 'stage',

@@ -33,7 +33,8 @@
 //   supernova(at, { size, color }): the map's far supernova (universe/supernova.js), for a blue giant blown;
 //   emit(e): the comms' { type: 'cataclysm', what, why, crew }; note(text, secs); shake(k);
 //   ship: { x, y, z }; nose: [x, y, z] (unit); root: the power bar; sightRoot: AttackSight's element;
-//   tear(e): universe/mawEats.js's tears() one: a world it tore up near the ship shattered (none with motion reduced)
+//   tear(e): universe/mawEats.js's tears() one: a world, a star or a thing it tore up near the ship broken up
+//     (none with motion reduced)
 
 import * as THREE from 'three';
 import { PLANET_KEPT, PLANET_POWERS, armsView, clockWords, createArms, endArms, planetPowerOf, pressArms, readArmsKept, tickArms, writeArmsKept } from './arms';
@@ -56,6 +57,7 @@ const DENIED_FOR = 2000;
 const LOSE_AFTER = 0.6; // (seconds the vaporiser's nose may be off its world before the beam stops)
 const NOSE_OUT = 1.2; // (the payload leaves this far ahead of the ship's middle)
 const FAR = 30000; // (a blow further than this is neither seen nor heard)
+const THING_MOST = 400; // (the biggest a thing the Maw tears up breaks at: a field's or a gargantuan's reach is far wider than its rock)
 const AIM_SAID = 90; // (seconds between the crew's words as the sight opens)
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -515,16 +517,24 @@ export function createPlanetPlay({ parent, universe, tier = 'mid', reduced = fal
       return Boolean(act) || sightOpen || busyRays || busyBursts || busyNovae || moving;
     },
     // a world the Maw's tear reached as you watched (universe/mawEats.js's tears): it breaks as a world
-    // shattered does, heard and felt by how near, with no crew's word (theirs was not the blow)
+    // shattered does, heard and felt by how near, with no crew's word (theirs was not the blow). A star it
+    // tears up goes as a star blown does, in its gold (bursts.js's vapour, nova), and is named; a thing, a
+    // rogue, a wonder or a gargantuan breaks as a world does, at its reach (no bigger than THING_MOST), unnamed.
+    // A star coming back swells to its size as a world does (expanse/scene/near.js's FORM); a thing is just there
     tear(e) {
       if (!e.torn || reduced || !last.ship) return;
       const d = len(sub(e.at, shipAt(last.ship)));
       if (d > FAR) return;
-      bursts.shatter({ centre: e.at, r: e.r, colour: colourOf(e.id) });
-      const f = feel(d, e.r, true);
-      sounds.shatter({ k: f.k });
+      const kind = e.kind ?? 'world';
+      const r = kind === 'thing' ? Math.min(e.r, THING_MOST) : e.r;
+      if (kind === 'star') bursts.vapour({ centre: e.at, r, nova: true });
+      else bursts.shatter({ centre: e.at, r, colour: kind === 'world' ? colourOf(e.id) : null });
+      const f = feel(d, r, true);
+      if (kind === 'star') sounds.vapour({ k: f.k });
+      else sounds.shatter({ k: f.k });
       shake(f.shake);
-      if (e.r > 5) note(`${nameOf(e.id)} was torn up by the Maw`, 3);
+      if (kind === 'star') note(`${e.name ?? 'A star'} was torn up by the Maw`, 3);
+      else if (kind === 'world' && e.r > 5) note(`${nameOf(e.id)} was torn up by the Maw`, 3);
     },
     // a power in progress stopped: a held world let go on the path it has, the beam off, a payload dropped
     cancel() {

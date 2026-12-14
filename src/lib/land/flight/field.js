@@ -42,8 +42,16 @@ function roundField(spec) {
     heightAt: (x, z) => f.heightAt(chart.toDir(x, z)),
     biomeAt: (x, z) => f.biomeAt(chart.toDir(x, z)),
     tintAt: (x, z, grain = 0) => paintAt(spec, chart.toDir(x, z), grain),
-    groundAt: (x, z, grain = 0) => {
+    groundAt: (x, z, grain = 0, climate = null, offset = 0) => {
       const g = f.groundAt(chart.toDir(x, z), grain);
+      // Only the streamed surface asks for this. Reuse the climate and
+      // deposits that set the vertex height, including its pad and shore.
+      if (climate) {
+        climate[offset] = Math.round(255 * (g.warm ?? 0.5));
+        climate[offset + 1] = Math.round(255 * (g.moist ?? 0.5));
+        climate[offset + 2] = Math.round(255 * Math.min(1, Math.max(0, g.rock)));
+        climate[offset + 3] = Math.round(255 * Math.min(1, Math.max(0, g.sed)));
+      }
       return { h: g.h, tint: paintOf(spec, g.w, g.rock, g.sed) };
     },
   };

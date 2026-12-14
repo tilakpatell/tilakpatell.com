@@ -31,6 +31,7 @@ import { placeOf } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
 import { traitsOf } from '../gen/catalogue.js';
 import { parseSpaceId, sameSpaceId } from '../../../lib/space/address.js';
+import { systemAtNumber } from '../../../lib/space/families';
 import { canonicalId } from '../../../lib/land/flight/expanse';
 import { planetSpecOf as specWith, planetsOf } from '../../../lib/land/flight/planetSpec';
 import { lifeFor } from '../../../lib/land/flight/lifeTables';
@@ -59,7 +60,7 @@ export function expanseRow(id) {
   }
   const place = placeOf(UNIVERSE, a.moon === undefined ? canon : canon.slice(0, canon.lastIndexOf(':')));
   if (place?.kind !== 'planet') return null;
-  const s = place.sector.systems[a.system];
+  const s = systemAtNumber(place.sector, a.system);
   return a.moon === undefined ? rowOf(place.row, s) : moonRowOf(place.row, systemRowOf(s), a.moon);
 }
 

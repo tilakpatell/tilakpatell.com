@@ -42,11 +42,17 @@ describe('the hand-made worlds’ systems', () => {
 
   it('puts each fandom round its neighbourhood’s star, where it has one', () => {
     const by = Object.fromEntries(SYSTEMS.map((s) => [s.star, s.worlds]));
-    expect([...by.ember].sort()).toEqual(['invincible', 'marvel', 'transformers']);
-    expect([...by.halcyon].sort()).toEqual(['breakingbad', 'caribbean', 'office', 'travel']);
+    expect(by.ember).toEqual(['marvel']);
+    expect(by.brio).toEqual(['invincible']);
+    expect(by.volt).toEqual(['transformers']);
+    expect(by.halcyon).toEqual(['travel']);
+    expect(by.laurel).toEqual(['office']);
+    expect(by.maris).toEqual(['caribbean']);
+    expect(by.solano).toEqual(['breakingbad']);
     expect(by.twins).toEqual(['gaming']);
     // and the neighbourhoods that had only a glow have a sun of their own now
-    expect(by.vesper).toEqual(['potter', 'middleearth']);
+    expect(by.vesper).toEqual(['middleearth']);
+    expect(by.auryn).toEqual(['potter']);
     expect(by.chorus).toEqual(['music']);
     expect(by.schism).toEqual(['rickmorty']);
     // and the gate, lit by a glare with nothing at its source till 2026-12-06, goes round the sun it came from
@@ -60,16 +66,12 @@ describe('the hand-made worlds’ systems', () => {
       const outs = worlds.map((id) => systemOf(id).out);
       expect([...outs].sort((a, b) => a - b), star).toEqual(outs);
     }
-    // a fandom's star has a near world, a middle one and a far one, each plainly dimmer than the last
-    for (const star of ['ember', 'halcyon']) {
-      const rows = SYSTEMS.find((s) => s.star === star).worlds.map(systemOf);
-      for (let i = 1; i < rows.length; i++) {
-        expect(rows[i].out - rows[i - 1].out, `${star} ${rows[i].id}`).toBeGreaterThan(1000);
-        expect(rows[i].share, `${star} ${rows[i].id}`).toBeLessThan(rows[i - 1].share * 0.85);
-      }
-      expect(rows[0].share).toBeGreaterThan(1.2);
-      expect(rows.at(-1).share).toBeLessThan(0.7);
-    }
+    // Equal-radius orbits at different stars retain distinct light levels.
+    const heroes = ['marvel', 'invincible', 'transformers'].map(systemOf);
+    expect(heroes[0].share).toBeGreaterThan(1.2);
+    expect(heroes[1].share).toBeLessThan(heroes[0].share * 0.85);
+    expect(heroes[2].share).toBeLessThan(heroes[1].share * 0.85);
+    expect(heroes[2].share).toBeLessThan(0.7);
     // and no world's share is outside what the picture can show
     for (const id of WORLD_IDS) {
       const { share, star } = systemOf(id);
@@ -114,7 +116,7 @@ describe('the hand-made worlds’ systems', () => {
     // (a world that goes round has its year too; one held still has none to say)
     expect(systemLine('marvel')).toBe('In Ember’s system, 4,100 out from its star, a year of 1.6 days.');
     expect(systemLine('travel')).toBe('In Halcyon’s system, 8,200 out from its star, a year of 4.4 days.');
-    expect(systemLine('transformers')).toBe('In Ember’s system, 7,500 out from its star, a year of 3.7 days.');
+    expect(systemLine('transformers')).toBe('In Volt’s system, 4,100 out from its star, a year of 1.6 days.');
     expect(systemLine('middleearth')).toBe('In Vesper’s system, 8,200 out from its star, a year of 4.4 days.');
     expect(systemLine('music')).toBe('In Chorus’ system, 4,000 out from its star, a year of 1.5 days.');
     expect(systemLine('aurelia')).toBe('In the home sun’s system, 21,600 out from its star, a year of 16 days.');
@@ -154,7 +156,7 @@ describe('the hand-made worlds’ systems', () => {
     expect(WORLD_CYCLE / 1674 / 60).toBeCloseTo(41.8, 1);
     expect((2 * Math.PI * RING) / (WORLD_CYCLE / 1674)).toBeCloseTo(0.717, 3);
     expect(systemOf('marvel').year).toBeGreaterThan(3600);
-    expect(systemOf('transformers').year).toBeGreaterThan(systemOf('marvel').year * 2);
+    expect(systemOf('travel').year).toBeGreaterThan(systemOf('marvel').year * 2);
   });
 
   it('knows where each world with a star would be on the shared clock: on its ring, where it was laid at the cycle’s start, the same for all', () => {

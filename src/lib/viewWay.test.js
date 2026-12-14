@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { WAY, afterWay, crossing, endWay, glideFrom, hostWays, keepScroll, liftAt, mayFetchMap, onViewWay, scrollFor, setWayPhase, takeWay, viewWay, wayLine, wayView } from './viewWay';
+import { WAY, afterWay, crossing, endWay, glideFrom, goAcross, hostWays, keepScroll, liftAt, mayFetchMap, onViewWay, scrollFor, setWayPhase, takeWay, viewWay, wayLine, wayView } from './viewWay';
 
 const rect = (left, top, width = 160, height = 34) => ({ left, top, width, height, right: left + width, bottom: top + height });
 const screen = { width: 1280, height: 800 };
@@ -178,5 +178,51 @@ describe('a way, one at a time', () => {
     takeWay({ view: 'classic', to: '/home', from: '/universe', now: 0 });
     hostWays(null);
     expect(viewWay()).toBeNull();
+  });
+});
+
+describe('a move made in code (the tour’s)', () => {
+  const router = () => {
+    const went = [];
+    const navigate = (to, options) => went.push(options ? [to, options] : [to]);
+    return { went, navigate };
+  };
+
+  it('takes the way across the views, and leaves the router to the way’s host', () => {
+    hostWays(() => true);
+    const { went, navigate } = router();
+    expect(goAcross(navigate, '/universe/projects', undefined, { from: '/projects', at: 7 })).toBe(true);
+    expect(went).toEqual([]);
+    expect(viewWay()).toMatchObject({ view: 'universe', to: '/universe/projects', from: '/projects', started: 7, phase: 'cover' });
+  });
+
+  it('takes it for a place given as a path and a query, from an address with one', () => {
+    hostWays(() => true);
+    const { went, navigate } = router();
+    goAcross(navigate, { pathname: '/home', search: '?tour=x' }, undefined, { from: '/universe?at=1', at: 0 });
+    expect(went).toEqual([]);
+    expect(viewWay()).toMatchObject({ view: 'classic', to: '/home?tour=x', from: '/universe' });
+  });
+
+  it('tells the router at once inside one view, a world, or where no way may play', () => {
+    hostWays(() => true);
+    const { went, navigate } = router();
+    goAcross(navigate, '/travel', { replace: true }, { from: '/home', at: 0 });
+    goAcross(navigate, '/universe/home', undefined, { from: '/universe', at: 0 });
+    goAcross(navigate, '/tatooine', undefined, { from: '/home', at: 0 });
+    expect(viewWay()).toBeNull();
+    hostWays(() => false); // (a phone, or less motion)
+    goAcross(navigate, '/universe', undefined, { from: '/home', at: 0 });
+    expect(viewWay()).toBeNull();
+    expect(went).toEqual([['/travel', { replace: true }], ['/universe/home'], ['/tatooine'], ['/universe']]);
+  });
+
+  it('lets a move across go while another way plays, as a second press is', () => {
+    hostWays(() => true);
+    const { went, navigate } = router();
+    takeWay({ view: 'universe', to: '/universe', from: '/home', now: 0 });
+    expect(goAcross(navigate, '/projects', undefined, { from: '/universe', at: 1 })).toBe(true);
+    expect(went).toEqual([]);
+    expect(viewWay()).toMatchObject({ to: '/universe', from: '/home' });
   });
 });

@@ -14,7 +14,7 @@
 // Message in: { key, spec, width, height } or { key, row, width, height };
 // out: { key, width, height, rgba, biome, relief }, or { key, width, height, rgba: null }
 
-import { bakeOrbitMap } from './orbitMap.js';
+import { bakeOrbitMap, bakeOrbitStrip } from './orbitMap.js';
 import { planetSpecOf } from './planetSpec.js';
 
 const specOfRow = (row) => {
@@ -25,15 +25,21 @@ const specOfRow = (row) => {
   }
 };
 
+// Reuse one spec per worker while it visits several latitudes of a 4K
+// body. This worker group is closed as soon as the globe is ready.
+let active = null;
 self.onmessage = (e) => {
   const msg = e.data;
   if (!msg || msg.type === 'cancel') return;
   const { key, width, height } = msg;
-  const spec = 'row' in msg ? specOfRow(msg.row) : msg.spec;
+  const strip = msg.rows > 0;
+  const same = strip && active && active.id === msg.row?.id && active.seed === msg.row?.seed;
+  const spec = same ? active.spec : 'row' in msg ? specOfRow(msg.row) : msg.spec;
   if (!spec) {
     self.postMessage({ key, width, height, rgba: null }, []);
     return;
   }
-  const { rgba, biome, relief } = bakeOrbitMap(spec, { width, height });
-  self.postMessage({ key, width, height, rgba, biome, relief }, [rgba.buffer, biome.buffer, relief.buffer]);
+  if (strip && msg.row) active = { id: msg.row.id, seed: msg.row.seed, spec };
+  const map = strip ? bakeOrbitStrip(spec, msg) : bakeOrbitMap(spec, { width, height });
+  self.postMessage({ key, ...map }, [map.rgba.buffer, map.biome.buffer, map.relief.buffer]);
 };
