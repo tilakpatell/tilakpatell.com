@@ -77,16 +77,15 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // where the flying one's are p68 and p222 as the finding has them, and
 // bf2017-fleet.mjs leaves the landmark's legs out of the drawing. The two are modelled in one
 // frame (their meshes' boxes are the same along x and z).
+// (The Star Destroyer and the TIEs are not here, nor in CAPITAL_KITS: the
+// galaxy draws the site's own, public/models/imperial/, so each has a site
+// hull made from that model.)
 export const FIGHTER_PHYSICS = {
   xwing: 'XWing_T65/Vehicle_Air_XWing_T65_Physics_Win32.glb',
   xwing65: 'XWing_T65/Vehicle_Air_XWing_T65_Physics_Win32.glb',
   awing: 'AWing/Vehicle_Air_AWing_Physics_Win32.glb',
   ywing: 'Ywing/Vehicle_Air_YWing_Physics_Win32.glb',
   uwing: 'Uwing/Vehicle_Air_UWing_Gunship_Physics_Win32.glb',
-  tie: 'TieFighter/Vehicle_Air_TieFighter_Physics_Win32.glb',
-  interceptor: 'TieInterceptor/Vehicle_Air_TieInterceptor_Physics_Win32.glb',
-  tiebomber: 'TieBomber/Vehicle_Air_TieBomber_Physics_Win32.glb',
-  tieadvanced: 'TieAdvancedX1/Vehicle_Air_TieAdvancedX1_Physics_Win32.glb',
   vulture: 'VultureDroid/Vehicle_Air_VultureDroid_Physics_Win32.glb',
   trifighter: 'DroidTriFighter/Vehicle_Air_DroidTriFighter_Physics_Win32.glb',
   arc170: 'ARC170/Vehicle_Air_ARC170_Physics_Win32.glb',
@@ -113,7 +112,6 @@ export const RENDER_MODEL = {
 // same shapes, in its own file's frame)
 const NEBULON = 'Objects/Props/Landmarks/_RebelAlliance/BD_FrigateNebulonB_01/FrigateNebulonB_01_Physics_Win32';
 export const CAPITAL_KITS = {
-  destroyer: { space: 'endor', model: 'endor-isd' },
   moncal: { space: 'endor', model: 'endor-mc80' },
   corvette: { space: 'endor', model: 'corvettecr90-01' },
   venator: { space: 'kamino', model: 'kamino-venator' },
@@ -129,7 +127,6 @@ export const CAPITAL_KITS = {
 // (measured by the CLI each run, its numbers in the kind's row); the part's
 // property is still the game's (its parts' most common)
 export const SITE_OVER_GAME = {
-  interceptor: "the game's bolt shapes stop short of the forward wing tips the galaxy draws",
   lightcruiser: "the game's Arquitens has no shape over its command bridge (the module has no physics; only the campaign's prefab places a bridge's), which the galaxy draws",
   lucrehulk: "the game's forward control tower reaches higher than the galaxy's cut of the Lucrehulk draws it (the fleet's 24,000-triangle cut stops 703 m up, where the tower and the space level's own cut reach 816 m)",
   'hq/nebulon': "the game's Nebulon-B has no shape over its engine block (a model of its own with no physics), which the close-up draws",
