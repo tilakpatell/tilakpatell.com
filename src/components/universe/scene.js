@@ -103,14 +103,14 @@ import { createSeatProbe, createSeatSky, seatProbeLevel } from './seatProbe';
 import { audioContext } from '../../lib/audio';
 import { clamp01, disposeTree, easeOut, fitRatio, maxSide, precompile, precompilePasses, singlePass, texturesUnder, uploadTextures } from '../../lib/three/renderer';
 import { prepareScene, uploadSlices } from '../../lib/three/gpuWork';
-import { calibrate, calibrationKey, recall, remember } from '../../lib/three/calibrate';
+import { calibrate, calibrationKey, frameTime, recall, remember } from '../../lib/three/calibrate';
 import { prepFrame, readingIn } from './prepFrame';
 import { breather } from '../../lib/breathe';
 import { foreground } from '../../lib/foreground';
 import { forgetShip, shipMounted, shipPending } from '../../lib/shipReady';
 import { setJumpShip } from '../../lib/jumpShip';
 import { settle as settleWithin } from '../../lib/settle';
-import { device, holdMeasured, pixelRatio, quality as qualityNow } from '../../lib/device';
+import { device, holdMeasured, measuresAuto, pixelRatio, quality as qualityNow } from '../../lib/device';
 import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
 import { DIVE_MS, FOV, camFollowK, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
@@ -7645,6 +7645,19 @@ export async function create(canvas, ctx) {
   // buffers 64 across and one pixel of the canvas; it's what's sent that
   // counts, not the picture, and the first real frame sizes them back up.
   let calibrated = null; // (the level the prepare found, till the first frame has it)
+  // (timed at the size it will be drawn at: the runtime sizes the canvas
+  // after the world is made, where useScene had sized it before its
+  // prepare; its box, or the window while the box isn't laid out yet)
+  const sizeToBox = () => {
+    const box = (ctx.rt.host ?? ctx.el)?.getBoundingClientRect?.();
+    if (box?.width > 0 && box?.height > 0) {
+      size.w = box.width;
+      size.h = box.height;
+    } else if (typeof window !== 'undefined' && size.w <= 1) {
+      size.w = window.innerWidth;
+      size.h = window.innerHeight;
+    }
+  };
   const prepare = async (onProgress, { alive = () => true } = {}) => {
     // (the models of the planets near where the map opens: the rest come as
     // each comes near, nearby.js. Once the shaders are made the bar tells
@@ -7691,7 +7704,27 @@ export async function create(canvas, ctx) {
     });
     if (!alive() || disposed) return;
     if (videoValues !== ctx.rt?.video) handle.onVideo(ctx.rt?.video);
-    if (video.fixedResolution) return;
+    // (a level that keeps its sharpness takes no calibrated step, but under Auto its frames are timed
+    // all the same, at its own pixels and nothing softened: a chip its name flattered is held lower
+    // from the next load, and the panel says so, lib/device's holdMeasured. Not while the cockpit
+    // draws over the map, the chip's time being the cockpit's too)
+    if (video.fixedResolution) {
+      if (!measuresAuto()) return;
+      onProgress?.(0.97, 'tune');
+      sizeToBox();
+      let shared = Boolean(foreground());
+      const ms = await frameTime({
+        renderer,
+        draw: () => borrowed.during(() => post.render(size.w, size.h)),
+        frame: () => {
+          shared ||= Boolean(foreground());
+          return prepFrame();
+        },
+        alive: () => alive() && !disposed,
+      });
+      if (alive() && !disposed && !(shared || foreground())) holdMeasured(ms);
+      return;
+    }
     // how sharp this machine can afford it, found now rather than see-sawed
     // into while flying (lib/three/calibrate): the runtime's quality level
     // from here, its ceiling (module.js's `calibrate: false`: the runtime's
@@ -7701,17 +7734,7 @@ export async function create(canvas, ctx) {
     // the map times its passes, as it always has, a frame or, under the
     // intro, an idle moment apart)
     onProgress?.(0.97, 'tune');
-    // (timed at the size it will be drawn at: the runtime sizes the canvas
-    // after the world is made, where useScene had sized it before its
-    // prepare; its box, or the window while the box isn't laid out yet)
-    const box = (ctx.rt.host ?? ctx.el)?.getBoundingClientRect?.();
-    if (box?.width > 0 && box?.height > 0) {
-      size.w = box.width;
-      size.h = box.height;
-    } else if (typeof window !== 'undefined' && size.w <= 1) {
-      size.w = window.innerWidth;
-      size.h = window.innerHeight;
-    }
+    sizeToBox();
     // Recalibrate when the requested ratio changes or after the lens update.
     const ratio = mostRatio();
     const key = calibrationKey(renderer, `universe-clear-${ratio}`, size.w, size.h);

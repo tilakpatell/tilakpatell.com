@@ -10,7 +10,7 @@ describe('what the Quality row says of Auto', () => {
   });
 
   it('says what holds it under the level the chip’s name earns', () => {
-    expect(autoHint({ auto: 'low', why: 'measured' })).toMatch(/^Auto picks Low on this machine: .*measured.*again in a month.*never held down\.$/);
+    expect(autoHint({ auto: 'low', why: 'measured' })).toMatch(/^Auto picks Low on this machine: .*timed its frames.*again in a month.*never held down\.$/);
     expect(autoHint({ auto: 'mid', why: 'measured' })).toContain('Auto picks Medium on this machine');
     expect(autoHint({ auto: 'high', why: 'struggled' })).toMatch(/Auto picks High.*struggled.*never held down/);
     expect(autoHint({ auto: 'low', why: 'tier' })).toMatch(/Auto picks Low.*graphics chip.*never held down/);

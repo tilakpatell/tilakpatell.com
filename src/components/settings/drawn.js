@@ -21,7 +21,7 @@
 const LABEL = { low: 'Low', mid: 'Medium', high: 'High', ultra: 'Ultra' };
 const KEPT = ' A level you pick yourself is never held down.';
 const HELD = {
-  measured: (l) => `: the map measured how much this chip can draw as it loaded, and ${l} is what it carries. It is measured again in a month.${KEPT}`,
+  measured: (l) => `: the map timed its frames on this chip as it loaded, and ${l} is what it carries. It is timed again in a month.${KEPT}`,
   struggled: () => `, held there after it struggled at Ultra.${KEPT}`,
   tier: () => `: its graphics chip is a weak one, or was slow or lost in the renderer’s own test.${KEPT}`,
 };

@@ -41,9 +41,10 @@
 // renderers' own watchdogs still step down from there when frames run long,
 // and a strong card that struggles anyway is held at high from then on
 // (`capDetail`, kept for that chip only). A name is a guess: what the map
-// measures as it loads (lib/three/calibrate, the step its picture had to be
-// softened to) is truer, so Auto is held at the level that step earns
-// (`measuredAuto`, `holdMeasured`), for that chip, for MEASURED_DAYS.
+// measures as it loads (lib/three/calibrate's frameTime, its typical frame
+// at the level's own pixels) is truer, so Auto is held at the level that
+// frame earns (`measuredAuto`, `holdMeasured`), for that chip, for
+// MEASURED_DAYS.
 //
 // The visitor picks a mode in the settings panel (components/settings): Auto,
 // or a level, kept as localStorage 'tp-quality' (`setQuality`, which tells
@@ -116,23 +117,25 @@ function detailOf(tier, score, renderer, cap, hold) {
   return { detail, why };
 }
 
-// The level a calibrated step earns under Auto. `step` is the pace's step
-// the map's picture had to be softened to before a frame fitted (lib/three/
-// calibrate: 0 the sharpest, `last` the softest, which is also where it
-// lands when nothing fitted). The two sharpest carry the level. Past them
-// High is Medium, and Low at its last step, where the picture is half its
-// pixels a side with its detail shed: a weak chip, whatever its name said
-// (the owner, 2026-12-14: a laptop's built-in chip was told High). Ultra
-// goes to High, a level at a time. Medium and Low are a device's tier, not
-// a name's guess, and are left alone. null: nothing to hold.
-// _source: universe/qualityStep.js (from step 2 the blasts are pops, from 3
-// the rocks' relief and the planets' air go) and lib/three/pace's STEPS
-// (0.72 of the pixels a side at step 2, 0.5 at the last).
-export const MEASURED_FROM = 2;
-export function measuredAuto(detail, step, last = 4) {
-  if (!Number.isFinite(step) || step < MEASURED_FROM) return null;
+// The level a measured frame earns under Auto. `ms` is the map's typical
+// frame at the level's own pixels, timed as it loaded (lib/three/calibrate's
+// frameTime: High and Ultra take no calibrated step and are never drawn
+// softer, so a chip its name flattered would only lose frames there). A
+// frame that keeps up carries the level. High that cannot hold about 45 a
+// second is Medium, and Low where it cannot hold 30: a weak chip, whatever
+// its name said (the owner, 2026-12-14: a laptop's built-in chip was told
+// High; and the same day, no softening "unless the laptop is shit", which
+// this is how the site learns). Ultra goes to High, a level at a time.
+// Medium and Low are a device's tier, not a name's guess, and soften by
+// themselves: left alone. null: nothing to hold, or nothing timed.
+// _source: lib/three/pace.js, whose late frame is one "slower than about 45
+// a second"; 30 a second is half a 60 Hz screen's beat, the rate the
+// runtime's cadence falls back to (runtime/cadence.js).
+export const MEASURED_MS = { mid: 1000 / 45, low: 1000 / 30 };
+export function measuredAuto(detail, ms) {
+  if (!Number.isFinite(ms) || ms <= MEASURED_MS.mid) return null;
   if (detail === 'ultra') return 'high';
-  if (detail === 'high') return step >= last ? 'low' : 'mid';
+  if (detail === 'high') return ms > MEASURED_MS.low ? 'low' : 'mid';
   return null;
 }
 
@@ -350,20 +353,28 @@ function keepCap(cap) {
   videoCache = null;
 }
 
-// Hold Auto at what the map measured (universe/scene.js, once its
-// calibration has walked to `step` of the pace's steps, `last` the softest):
-// `measuredAuto`'s level, kept with the chip's name and the day, so the
+// Hold Auto at what the map measured (universe/scene.js, once its frames
+// at High or Ultra are timed behind the loading screen: `ms`, the typical
+// one): `measuredAuto`'s level, kept with the chip's name and the day, so the
 // panel's Quality row names the level this machine draws rather than the
 // one its chip's name earned. Only where Auto read the level off a name: a
 // laptop or desktop, with nothing picked in the panel or the address (a
 // picked level is the visitor's, never moved). Returns the level held, or
 // null. As with `capDetail`, the scene that is up keeps what it was built
 // with; the next is built to the level, and the panel offers the reload.
-export function holdMeasured(step, { last = 4, now = Date.now() } = {}) {
-  if (typeof window === 'undefined' || readOverride()) return null;
+// Whether a measure could move Auto here, so the map only times its frames
+// where it could: Auto on a laptop or desktop, at a level read off the
+// chip's name (High or Ultra).
+export function measuresAuto() {
+  if (typeof window === 'undefined' || readOverride()) return false;
   const d = device();
-  if (d.phone || d.tier !== 'high') return null;
-  const level = measuredAuto(d.detail, step, last);
+  return !d.phone && d.tier === 'high' && holdsSharp(d);
+}
+
+export function holdMeasured(ms, { now = Date.now() } = {}) {
+  if (!measuresAuto()) return null;
+  const d = device();
+  const level = measuredAuto(d.detail, ms);
   if (!level) return null;
   keepCap({ renderer: gpuLook?.renderer ?? '', level, why: 'measured', at: now });
   return level;

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUDGETS, MEASURED_DAYS, budget, capStands, classifyDevice, device, holdAuto, holdMeasured, holdsSharp, measuredAuto, noteGpu, pixelRatio, quality, rendererTier, resetDevice, setQuality, setSharpness, sharpness, signals, worldCheck } from './device';
+import { BUDGETS, MEASURED_DAYS, MEASURED_MS, budget, capStands, classifyDevice, device, holdAuto, holdMeasured, holdsSharp, measuredAuto, measuresAuto, noteGpu, pixelRatio, quality, rendererTier, resetDevice, setQuality, setSharpness, sharpness, signals, worldCheck } from './device';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const PIXEL = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
@@ -381,20 +381,22 @@ describe('Auto held by what the map measured', () => {
   const NAMELESS = 'ANGLE (Vendor, Some Chip Nobody Scored Direct3D11 vs_5_0 ps_5_0, D3D11)';
   const DAY = 86400000;
 
-  it('says which level a calibrated step earns', () => {
-    // (the two sharpest steps carry the level)
-    for (const detail of ['low', 'mid', 'high', 'ultra']) for (const step of [0, 1]) expect(measuredAuto(detail, step), `${detail} ${step}`).toBe(null);
-    // (High softened part of the way is Medium; at its last step, Low)
-    expect(measuredAuto('high', 2)).toBe('mid');
-    expect(measuredAuto('high', 3)).toBe('mid');
-    expect(measuredAuto('high', 4)).toBe('low');
-    expect(measuredAuto('high', 2, 2)).toBe('low');
+  it('says which level a typical frame at High or Ultra earns', () => {
+    // (a frame that keeps up, to about 45 a second, carries the level)
+    for (const detail of ['low', 'mid', 'high', 'ultra']) for (const ms of [4, 16.7, MEASURED_MS.mid]) expect(measuredAuto(detail, ms), `${detail} ${ms}`).toBe(null);
+    // (High that cannot hold 45 a second is Medium; that cannot hold 30, Low)
+    expect(measuredAuto('high', 25)).toBe('mid');
+    expect(measuredAuto('high', MEASURED_MS.low)).toBe('mid');
+    expect(measuredAuto('high', 34)).toBe('low');
+    expect(measuredAuto('high', 400)).toBe('low');
     // (a strong card's name is believed a level at a time)
-    for (const step of [2, 3, 4]) expect(measuredAuto('ultra', step)).toBe('high');
+    for (const ms of [25, 34, 400]) expect(measuredAuto('ultra', ms)).toBe('high');
     // (Medium and Low are a tier's, not a name's guess: left alone)
-    for (const step of [2, 3, 4]) for (const detail of ['low', 'mid']) expect(measuredAuto(detail, step)).toBe(null);
-    expect(measuredAuto('high', Number.NaN)).toBe(null);
-    expect(measuredAuto('high', null)).toBe(null);
+    for (const ms of [25, 34, 400]) for (const detail of ['low', 'mid']) expect(measuredAuto(detail, ms)).toBe(null);
+    // (nothing timed says nothing)
+    for (const ms of [Number.NaN, null, undefined, 0, -3]) expect(measuredAuto('high', ms)).toBe(null);
+    expect(MEASURED_MS.mid).toBeCloseTo(1000 / 45);
+    expect(MEASURED_MS.low).toBeCloseTo(1000 / 30);
   });
 
   it('holds Auto there for that chip, says why, and never over a hand pick', () => {
@@ -444,10 +446,10 @@ describe('Auto held by what the map measured', () => {
       resetDevice();
     });
 
-    it('keeps the level the map’s last step earned, for this chip, and the panel hears why', () => {
+    it('keeps the level the map’s frame earned, for this chip, and the panel hears why', () => {
       expect(quality()).toMatchObject({ mode: 'auto', level: 'high', auto: 'high', why: null });
       const now = Date.now();
-      expect(holdMeasured(4, { now })).toBe('low');
+      expect(holdMeasured(120, { now })).toBe('low');
       expect(JSON.parse(store.get('tp-detail-cap'))).toEqual({ renderer: NAMELESS, level: 'low', why: 'measured', at: now });
       expect(quality()).toMatchObject({ mode: 'auto', level: 'low', auto: 'low', why: 'measured' });
       expect(holdsSharp()).toBe(false);
@@ -456,25 +458,29 @@ describe('Auto held by what the map measured', () => {
       expect(device()).toMatchObject({ detail: 'low', autoWhy: 'measured' });
     });
 
-    it('steps High to Medium for a middle step, and leaves a chip that carries its level alone', () => {
-      expect(holdMeasured(1)).toBe(null);
+    it('steps High to Medium for a frame between the lines, and leaves a chip that carries its level alone', () => {
+      expect(holdMeasured(12)).toBe(null);
+      expect(holdMeasured(null)).toBe(null);
       expect(store.has('tp-detail-cap')).toBe(false);
-      expect(holdMeasured(3)).toBe('mid');
+      expect(holdMeasured(28)).toBe('mid');
       expect(quality()).toMatchObject({ level: 'mid', auto: 'mid', why: 'measured' });
-      // (Medium is not a guess from a name: measured there, it stays)
-      expect(holdMeasured(4)).toBe(null);
+      // (Medium is not a guess from a name: nothing is timed there, and it stays)
+      expect(measuresAuto()).toBe(false);
+      expect(holdMeasured(400)).toBe(null);
       expect(quality().level).toBe('mid');
     });
 
     it('never moves a level the visitor picked, in the panel or in the address', () => {
+      expect(measuresAuto()).toBe(true);
       setQuality('high');
-      expect(holdMeasured(4)).toBe(null);
+      expect(measuresAuto()).toBe(false);
+      expect(holdMeasured(400)).toBe(null);
       expect(store.has('tp-detail-cap')).toBe(false);
       expect(quality()).toMatchObject({ mode: 'high', level: 'high', auto: 'high' });
       setQuality('auto');
       page('?quality=high');
       noteGpu({ renderer: NAMELESS, software: false });
-      expect(holdMeasured(4)).toBe(null);
+      expect(holdMeasured(400)).toBe(null);
       expect(store.has('tp-detail-cap')).toBe(false);
     });
 
