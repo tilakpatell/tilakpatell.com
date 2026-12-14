@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { boxAt } from '../chartLabels';
 import { shortDistance } from '../nav';
-import { TAG, createPlaceTags, tagSize } from './placeTags';
+import { TAG, createPlaceTags, farText, tagSize } from './placeTags';
 
 // a document of plain objects, counting every text and transform written; the
 // box has no getBoundingClientRect at all, so a layout read would throw
@@ -55,7 +55,7 @@ const frame = { w: 1280, h: 720 };
 const on = (box) => box.children.filter((c) => c.hasAttribute('data-on'));
 const xy = (el) => el.style.transform.match(/-?\d+/g).map(Number);
 const corner = (side, p) => {
-  const [w, h] = tagSize(p.name, shortDistance(p.dist));
+  const [w, h] = tagSize(p.name, farText(p.dist));
   const [dx, dy] = boxAt(side, w, h, 4, 3);
   return [Math.round(p.x + dx), Math.round(p.y + dy)];
 };
@@ -84,6 +84,20 @@ describe('the generated places’ name tags', () => {
     tags.show([{ ...low, x: 20, y: 15 }], { w: 40, h: 30 });
     expect(on(box)).toHaveLength(0);
   });
+  it('says no distance once it would read 0: parked at a place or in its reach, a 0 read as a fault', () => {
+    const { doc, box } = fakeDoc();
+    const tags = createPlaceTags(box, { doc });
+    tags.show([{ id: 'E:1,0:w70', name: 'Alosiselia', dist: 0, x: 300, y: 200 }], frame);
+    expect(box.children[0].children[0].textContent).toBe('Alosiselia');
+    expect(box.children[0].children[1].textContent).toBe('');
+    expect(farText(0)).toBe('');
+    expect(farText(1200)).toBe(shortDistance(1200));
+    // (its chip as wide as the name alone, no gap for a distance it doesn't say)
+    expect(tagSize('Alosiselia', '')).toEqual([2 * (TAG.pad + TAG.border) + TAG.advance * 10, TAG.h]);
+    tags.show([{ id: 'E:1,0:w70', name: 'Alosiselia', dist: 5000, x: 300, y: 200 }], frame);
+    expect(box.children[0].children[1].textContent).toBe(shortDistance(5000));
+  });
+
   it('writes nothing when nothing changed, and two on one point never cover each other, the first beside it', () => {
     const { doc, box, writes } = fakeDoc();
     const tags = createPlaceTags(box, { doc });
