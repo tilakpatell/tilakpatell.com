@@ -12,6 +12,11 @@ export const START_KEY = 'tp-start';
 
 export const isMapPath = (pathname) => pathname === '/' || pathname === '/universe' || pathname.startsWith('/universe/');
 
+// The router's address as the window has it now, under its hash ('#/universe?q' → '/universe'),
+// null with none: read where React's location may lag, as a Back taken while a lazy page is still
+// coming (the router's change is a transition, and the old location stays till it commits)
+export const addressNow = (hash = globalThis.location?.hash ?? '') => (typeof hash === 'string' && hash.startsWith('#/') ? hash.slice(1).replace(/[?#].*$/, '') : null);
+
 const CLASSIC = /^\/(home|experience|projects|resume|contact|travel|terminal|changes|worlds)(\/|$)/;
 
 // The view a page is in: 'universe' (the map), 'classic' for the pages,

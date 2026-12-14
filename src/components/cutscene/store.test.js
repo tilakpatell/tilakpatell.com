@@ -32,4 +32,17 @@ describe('the cutscene playing', () => {
     endCutscene(b); // (harmless with none)
     expect(cutscene()).toBeNull();
   });
+
+  it('keeps the page a scene is played from: the router’s address as it is, under the hash, unless given', () => {
+    const was = globalThis.location;
+    globalThis.location = { hash: '#/universe?quality=low' };
+    try {
+      playCutscene(scene());
+      expect(cutscene().from).toBe('/universe');
+    } finally {
+      globalThis.location = was;
+    }
+    playCutscene({ ...scene(), from: '/somewhere' });
+    expect(cutscene().from).toBe('/somewhere');
+  });
 });
