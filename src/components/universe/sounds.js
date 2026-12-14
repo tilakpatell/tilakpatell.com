@@ -11,6 +11,7 @@
 
 import { audioContext, loadBuffer, output, voiceOutput, voicesOn } from '../../lib/audio';
 import { playClip } from '../../lib/clips';
+import { rickSound } from '../../lib/rickSounds';
 import { speech } from '../../lib/speech';
 import { CANNON, FLYBY, artooPhrase } from './recordings';
 import { blip, burst, noise, tones, whoosh } from './synth';
@@ -191,10 +192,13 @@ function growl(ac, out, t) {
   });
 }
 
-// A portal opening: the show's own swirl (the portal gun's sound past its
-// shot), or the rising swirl made for it
+// A portal opening: the designed one (lib/rickSounds.js: a splat, then the
+// swirl widening over its low bed), over the clip it had before, over the
+// rising swirl made for it
 export function portalSound() {
-  playClip('portalOpen', { gain: 0.25 }).then((h) => h || madePortal()); // (about a fly-by's level: portals open all round you)
+  rickSound('portal-open')
+    .then((h) => h || playClip('portalOpen', { gain: 0.25 })) // (about a fly-by's level: portals open all round you)
+    .then((h) => h || madePortal());
 }
 function madePortal() {
   whoosh(0.8, 250, 1800, 0.14);
@@ -324,7 +328,7 @@ export function boostSound(kind, first) {
 export function fireSound(kind) {
   if (kind === 'falcon') playClip(CANNON.falcon, { gain: 0.75 }).then((h) => h || playClip('dl44', { gain: 0.8 }));
   else if (kind === 'xwing') playClip(CANNON.xwing, { gain: 0.7 }).then((h) => h || laser());
-  else if (kind === 'cruiser') playClip('portalGun', { gain: 0.8, duration: 1.4 });
+  else if (kind === 'cruiser') rickSound('gun').then((h) => h || playClip('portalGun', { gain: 0.8, duration: 1.4 }));
   else {
     const ac = audioContext();
     const out = ac ? output() : null;
