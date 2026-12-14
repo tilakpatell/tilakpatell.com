@@ -4,7 +4,8 @@ export const PACK = {
   pages: ['src/pages/DeathStarInside.jsx'], // page modules: the build adds their JS/CSS chunks
   src: ['src/components/deathstar/inside', 'src/pages/DeathStarInside.jsx'], // where its source is (files or folders, repo-relative): pack-check scans these
   urls: [
-    '/models/universe/falcon.glb',
+    '/models/universe/arrivals/falcon.glb',
+    '/models/universe/arrivals/falcon-sm.glb',
     '/models/galaxy/surface/lambda.glb',
     '/models/galaxy/crew/luke.glb',
     '/models/galaxy/crew/han.glb',

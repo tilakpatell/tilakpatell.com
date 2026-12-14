@@ -1,9 +1,7 @@
-// Lane W's `ships` job: the flown ships' maps cut again at 2,048 from the
-// export's masters, where the GLB the site serves holds a smaller copy. The
-// Falcon’s three maps are 1,024 (its colour and normal as WebP, its details
-// as KTX2), drawn a hand’s width from the chase camera; the RV’s one map is
-// already 2,048, and the X-wing’s GLB is served from the bucket, not the
-// repository, so a fresh checkout has none to cut (the plan says so).
+// Lane W's `ships` job cuts the game’s own export at 2,048 from its masters.
+// The optional Falcon export (bf2017-fleet.mjs) lives on the bucket. Only
+// process it when rebuilt locally. The Falcon now flown has its own maps
+// prepared by scripts/falcon-hull.mjs, outside this job.
 //
 // On the owner's desktop, for each image of each ship's GLB:
 //
@@ -70,7 +68,7 @@ async function openGlb(file) {
 
 export const spec = {
   job: 'ships',
-  title: "The flown ships' maps at 2,048",
+  title: 'The game’s exported ship maps at 2,048',
   vram: 0,
   columns: ['name', 'glb', 'bytes'],
   needs: (d) => [
