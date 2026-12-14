@@ -1,7 +1,8 @@
 // A generated planet's arrival, in its own colours (./plan.js says where everything is; this, what it
 // looks like): the cloud it comes out of is the deck the ship dove through on the map (the page came
 // in under it); the dust it throws up is its ground's paint where it strikes, a little paler; the
-// spray off a skim is its water's; the smoke is a burnt dark, warmed by its sky. Its weather and its
+// spray off a skim is its water's; the smoke is a burnt dark lifted toward grey, a little of its
+// sky in it. Its weather and its
 // sky are the flight's own, already round the camera (../weather.js, ../skyLook.js), so the arrival
 // falls through them and draws none of its own.
 // Pure.
@@ -21,6 +22,7 @@ const colour = (...hexes) => hexes.find((h) => typeof h === 'string' && HEX.test
 
 export const DUST_PALE = 0.25; // of the way to white: dust thrown up is paler than the ground it was
 export const SMOKE = '#2e2925';
+export const SMOKE_GREY = '#9a9894'; // (what a column of smoke reads as from a way off: grey, not a hole in the ground)
 
 export function lookOf(spec, { cover = null, ground = null } = {}) {
   const palette = spec?.palette ?? {};
@@ -29,7 +31,10 @@ export function lookOf(spec, { cover = null, ground = null } = {}) {
   const low = colour(palette.low, palette.rock) ?? '#8a7a66';
   const dust = hexOf(mix(painted ?? rgbOf(low), [255, 255, 255], DUST_PALE));
   const sky = colour(palette.skyLow, palette.skyHigh);
-  const smoke = sky ? hexOf(mix(rgbOf(SMOKE), rgbOf(sky), 0.12)) : SMOKE;
+  // (a burnt dark lifted toward grey, a little of the sky in it: on pale sand a black smoke read as
+  // a hole in the ground)
+  const grey = mix(rgbOf(SMOKE), rgbOf(SMOKE_GREY), 0.55);
+  const smoke = hexOf(sky ? mix(grey, rgbOf(sky), 0.2) : grey);
   const spray = colour(spec?.water?.colour) ? hexOf(mix(rgbOf(spec.water.colour), [255, 255, 255], 0.6)) : '#e4ecef';
   return { cloud, dust, smoke, spray };
 }

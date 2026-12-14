@@ -12,7 +12,7 @@
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
 //
-//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings|lone|lone-scan]
+//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings|lone|lone-scan|ring]
 //
 // --only grade: the ore grades' step alone (the scan's readout and its course to a rich field, the
 // autopilot there, a rich and a lean field's prompt, haul and tag, the course's size on a tablet)
@@ -21,6 +21,7 @@
 // --only workings: a mined-out moon's workings alone (where a press's pieces break loose, their speed, the draws
 // and triangles before and after: it runs on main's checkout too, with --url)
 // --only lone-scan: the scan finds a rich lone rock at Mk I, its course parks in E's reach, its mark on the map, a pulse's time
+// --only ring: the band's dust in its ring: lit motes inside it, none over it, the draws and triangles at both (on main too)
 // --only lone: a lone rock flown at nose-on, the ship stopped at its drawn skin, and a picture from just off it
 // --before: on a checkout without the cargo (main's), only the park, its
 // numbers, E's press and its picture: the pictures before.
@@ -274,7 +275,7 @@ async function tiers() {
   await tab.ctx.close();
 }
 
-const { gradedSpot, navmap, workings, loneRock, loneScan } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
+const { gradedSpot, navmap, workings, loneRock, loneScan, ringDust } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
 
 async function grades() {
   const { ctx, page } = await open({ width: 1280, height: 800 });
@@ -666,6 +667,12 @@ try {
   if (ONLY === 'workings') {
     const w = await open({ width: 1280, height: 800 });
     await workings(w.page);
+    await w.ctx.close();
+  }
+  // the band's dust in the ring: lit inside it, none over it, and the draws and triangles at both (run on main too)
+  if (!ONLY || ONLY === 'ring') {
+    const w = await open({ width: 1280, height: 800 });
+    await ringDust(w.page, { before: BEFORE });
     await w.ctx.close();
   }
   // the scan finds the lone rocks: named, a course that parks in E's reach, a mark on the map, a pulse's time

@@ -31,3 +31,6 @@ What has landed in the entry cutscenes’ lane (a world come into on film from t
   - `expanse/shared/flight.js`’s `route()` keeps `arrival` (`'smooth'` or `'crash'`) in the history state.
   - Giants, pocket universes and anything the flight won’t land keep the map’s crash.
   - Re-pinned, with the reason: `sceneLanding.dive.test.js`’s hot entry, and `scripts/descent-check.mjs`’s third step and `descent-motion.mjs`’s rock run, which had held the crater.
+- **Generated planets’ arrivals, part 2: the flight draws it**, 2026-12-13, lane E2 ([the design](../specs/2026-12-13-generated-arrivals-design.md)).
+  - **The files.** `expanse/flight/arrive/run.js` (new); `landing.js`’s phase `'arrive'`, `parkAt` and `can.take`; `module.js`’s `prepare` and step; `Fly.jsx`’s `arrival` prop (`?arrival=` in development); `FlightHud.jsx`’s thumbs; `scene.js`’s `look()` lens; `lib/three/landing.js`’s `{ ship: false, plan }`; `landingClassic.js`’s `classicWith`.
+  - **Seen in software GL** at 1024 × 768 and 744 × 1133 ([the evidence](../evidence/generated-arrivals/README.md)). A crash strikes at 3.99 s and rests at 9.15 to 9.26 s, and the thumbs come at its rest. A smooth arrival comes out 931 m up and levels onto the flight’s start at 6 s. No holes from its first pose. No console error.

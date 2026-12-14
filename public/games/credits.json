@@ -6869,6 +6869,146 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/universe/home/projects/translator": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27191-85e2-71a4-a663-966a47139f01",
+    "files": [
+      "public/models/universe/home/projects/translatorhq.glb",
+      "public/models/universe/home/projects/translator.glb",
+      "public/models/universe/home/projects/translatorlo.glb"
+    ],
+    "name": "A book scanner on the Swaminarayan Translator’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/devspace": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27192-96c9-7470-bd72-60472a7ae343",
+    "files": [
+      "public/models/universe/home/projects/devspacehq.glb",
+      "public/models/universe/home/projects/devspace.glb",
+      "public/models/universe/home/projects/devspacelo.glb"
+    ],
+    "name": "A small GPU board in its cradle with a screen of two cursors, on DevSpace’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/copilot": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27193-a6e2-7550-8f96-ca5d293b5efb",
+    "files": [
+      "public/models/universe/home/projects/copilothq.glb",
+      "public/models/universe/home/projects/copilot.glb",
+      "public/models/universe/home/projects/copilotlo.glb"
+    ],
+    "name": "A co-pilot’s console with its recovery handle, on github/awesome-copilot’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/fusefs": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27194-b680-7603-938e-25f0dac81df2",
+    "files": [
+      "public/models/universe/home/projects/fusefshq.glb",
+      "public/models/universe/home/projects/fusefs.glb",
+      "public/models/universe/home/projects/fusefslo.glb"
+    ],
+    "name": "A block of file drawers cut away to show its tree, on the FUSE file system’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/shell": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27196-3ec2-70f6-81ca-ec1d57588e4f",
+    "files": [
+      "public/models/universe/home/projects/shellhq.glb",
+      "public/models/universe/home/projects/shell.glb",
+      "public/models/universe/home/projects/shelllo.glb"
+    ],
+    "name": "A teletype with its roll of paper, on the Unix shell’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/finance": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27197-3af8-71aa-959a-b090172fb635",
+    "files": [
+      "public/models/universe/home/projects/financehq.glb",
+      "public/models/universe/home/projects/finance.glb",
+      "public/models/universe/home/projects/financelo.glb"
+    ],
+    "name": "A small vault door with its ledger drum, on the Finance Platform’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/summarizer": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27198-7296-7548-ae1a-676a1e2b441e",
+    "files": [
+      "public/models/universe/home/projects/summarizerhq.glb",
+      "public/models/universe/home/projects/summarizer.glb",
+      "public/models/universe/home/projects/summarizerlo.glb"
+    ],
+    "name": "A press that takes a stack of pages to one card, on the Smart Summarizer’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/gpu": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27199-fa42-71b3-8634-5711c8ac2978",
+    "files": [
+      "public/models/universe/home/projects/gpuhq.glb",
+      "public/models/universe/home/projects/gpu.glb",
+      "public/models/universe/home/projects/gpulo.glb"
+    ],
+    "name": "A graphics card in a freeze-frame case, on GPU checkpoint-restart’s bench, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/arcadecab": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2719b-094d-723a-b945-f62b228d9023",
+    "files": [
+      "public/models/universe/home/projects/arcadecabhq.glb",
+      "public/models/universe/home/projects/arcadecab.glb",
+      "public/models/universe/home/projects/arcadecablo.glb"
+    ],
+    "name": "The arcade’s upright cabinet that plays the Game Boy emulator’s game, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/home/projects/keepsake": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2719b-c79a-7739-8ff2-d8f957017aef",
+    "files": [
+      "public/models/universe/home/projects/keepsakehq.glb",
+      "public/models/universe/home/projects/keepsake.glb",
+      "public/models/universe/home/projects/keepsakelo.glb"
+    ],
+    "name": "The fabricator’s keepsake, a small printed rocket on its stand, in the Projects station’s foundry (its high-detail cut, its full one and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-home-projects.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "meshy/universe/home/bay": {
     "source": "https://www.meshy.ai",
     "id": "01a26430-9a07-7772-b85a-2fe63dfa4ef4",
@@ -8138,6 +8278,258 @@
     "source": "https://www.meshy.ai",
     "id": "01a270e3-3e09-77a9-a644-ab9aebc28f41",
     "name": "a heavy pendulum: a long slender dark bronze rod with a pivot bracket at its top and a large lens-shaped stone bob banded in gold at its foot, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-lift-car": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27152-c9e2-72e6-91fa-f7dbc13ee2c3",
+    "name": "an open Gothic lift car: a square stone floor with a chunky gilded brass cage of pointed arches on three sides under a domed canopy, open at the front, empty, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-lift-gate": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27152-d02e-772d-8512-ca5d28927387",
+    "name": "a closed folding lattice gate of dark gilded brass, criss-cross bars between two upright posts under a pointed-arch tracery header, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-study": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27152-d798-74bf-b23b-8cc39c927572",
+    "name": "the shell of a small grand Gothic study seen as a cutaway: a floor, two walls and a coffered ceiling, one wall a huge pointed-arch window frame of gold tracery with no glass, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-fireplace": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27152-e1b5-7621-821d-6700eac69a68",
+    "name": "a grand Gothic fireplace of black stone, a tall carved hood, a pointed-arch firebox with an empty iron grate, and gold inlay along the mantel, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-desk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27152-e7ac-7060-8ce0-371a579f0fc7",
+    "name": "a large heavy writing desk of carved black stone, a polished empty top with a gold inlaid edge, Gothic panelled sides and drawers with brass pulls, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-chair": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27152-ee55-73d7-bd65-825bfedff1b6",
+    "name": "a high-backed armchair with a frame of carved black stone and gilded brass and deep cushions of dark charcoal velvet, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-curio-a": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27152-f435-75b0-93f6-670110c3d67a",
+    "name": "an ornate hourglass, twisted brass columns round clear glass bulbs of pale sand, on a black stone base, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-curio-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27152-fc32-7432-8f80-a6d84596f649",
+    "name": "an antique brass astrolabe standing upright on a small black stone stand, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-curio-c": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-0437-7179-a6a5-3b2430aa784b",
+    "name": "an antique brass navigator’s sextant resting on its frame, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-curio-d": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-0aae-7695-88fb-a352887a6044",
+    "name": "an armillary sphere of brass and gold rings round a small central ball, on a black stone stand, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-curio-e": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-116a-7229-84f9-571298d8a2ee",
+    "name": "a neat stack of old yellowed loose pages tied with a dark ribbon, faint ruled lines and no writing, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-curio-f": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-1918-75ee-bac5-4d89aa3e42f5",
+    "name": "a small brass hand bell with a turned black stone handle, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-clock-base": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-206a-7061-a602-9357fea54f6f",
+    "name": "the frame and movement of a tall standing clock with no dial: a tower of brass and gold gears in an open frame of black stone and Gothic tracery, an empty round mount at the top, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-clock-dial": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-278c-7651-a814-1a48070cb3ee",
+    "name": "a round clock dial, black enamel face with a gold rim, twelve gold radial hour marks and no numerals, a hole at the centre, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-clock-hand": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-2fd3-701c-a28a-8e57d510fd9a",
+    "name": "a single long ornate clock hand of gilded brass, pierced filigree, a ring at its pivot end, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-clock-arm-a": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-36e5-744c-9550-80b2e84bc2df",
+    "name": "a long gently curved arm of gilded brass filigree, a hub ring at one end and a cup at the other to hold a globe, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-clock-arm-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-3d7a-7175-b938-73aacd6d44f6",
+    "name": "a long arm of gilded brass filigree curving the other way, a hub ring at one end and a cup at the other to hold a globe, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-clock-globe-here": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-4431-777c-8d78-9ad23dbc1f1d",
+    "name": "a small globe of the Earth, blue oceans, green and brown continents and white cloud, with no stand, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-clock-globe-other": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-4bca-72bc-8faa-b57121d448e9",
+    "name": "a small globe of another Earth: unfamiliar continents in different shapes, deep teal oceans, golden-brown land, faint cloud, no stand, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-ruin-wall-a": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-51cf-70b4-90dd-2e179c666b3e",
+    "name": "a fallen section of a Gothic stone wall with a broken pointed-arch window frame, a jagged collapsed top edge and cracks, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-ruin-wall-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-59f0-7618-8ff7-a07c52bbd2f1",
+    "name": "a broken Gothic buttress and wall corner, sheared off at different heights, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-ruin-wall-c": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-612a-72ed-9665-765ea0959cfb",
+    "name": "a broken Gothic arcade, two pointed arches on faceted columns, one arch fallen half away, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-ruin-stair": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-68cc-75b2-89f4-fb69e562462b",
+    "name": "a broken monumental stone staircase climbing up, steps cracked and missing, one side collapsed, ending in a small landing at the top, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-throne": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-71ca-77f7-9d1f-1da4732aa40c",
+    "name": "an empty grand throne of gold with a tall pointed Gothic back of tracery and branching vein-like ornament, on a stepped dais of black stone, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-rubble-a": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-78fa-706a-86dd-64477d9c1e79",
+    "name": "a broken chunk of carved black stone, a fragment of moulding with a gold inlay line, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-rubble-b": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-804b-746e-a0a2-695071772e53",
+    "name": "a broken short drum of a faceted stone column, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-rubble-c": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-872b-723d-83a4-5e64754c4f61",
+    "name": "a flat broken slab of black stone with a cracked corner, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "gen3d/mv-rubble-d": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27153-8ed7-74af-9f54-4eeddfa98f0c",
+    "name": "a large fallen block of black masonry carrying part of a pointed arch, generated for this site with Meshy AI, its cuts by the site's pipeline (scripts/meshy-citadel.mjs, scripts/gen3d)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],

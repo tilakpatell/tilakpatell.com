@@ -36,7 +36,7 @@ const GEN = [
   'COMET_PERIOD', 'pathAt', 'pathSpeed', 'rowAt', 'tailOf', 'companionsOf', 'companionsReach', 'companionAt', 'NEBULA_SHOW', 'wormholeExit',
   'GARGANTUAN_FORMS', 'GARGANTUAN', 'gargantuanSectors', 'formOf', 'gargantuanKeeps', 'gargantuanStand', 'ARRIVAL_BASE', 'ARRIVAL_MAX', 'ARRIVAL_GARGANTUANS', 'checkGargantuan',
   'CATALOGUE', 'solidOf', 'rowSolids', 'fleetLayout', 'discRadius', 'PLANET_SIZE', 'EXTRA_HIGH', 'EXTRA_LISTS', 'kindsIn', 'nearestOfKind',
-  'sectorJob', 'withMoons', 'rngOf', 'clearOfKeepOuts', 'workingsOf',
+  'sectorJob', 'withMoons', 'rngOf', 'clearOfKeepOuts', 'workingsOf', 'WORKINGS',
   'ARRIVAL_GIANT', 'ARRIVAL_SIGHT', 'arrivalClearings', 'HOME_KEEP',
   'KEEP_OUTS', 'keepGap',
   'MOON_PARK', 'moonParkOff', 'moonKeepOff',

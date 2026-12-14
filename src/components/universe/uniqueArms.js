@@ -32,6 +32,7 @@ import * as THREE from 'three';
 import { SHIP_FX, burstDirs, chain, dropAt, firstFor, inRing, jagged, pierce, punchAfter } from '../../lib/arms/behaviours';
 import { shotRadius } from '../../lib/combat/contact';
 import { AIM, dirTo, intercept } from './targeting';
+import { homingId } from '../../lib/combat/flight/ordnance';
 import { isObjective, shotAt } from './shipPowers';
 import { createUniqueFx } from './uniqueFx';
 import { fan, steer } from './weapons';
@@ -82,7 +83,9 @@ export function createUniqueArms({ parent, foes, bolts, flashes, state, emit, st
       return [dir[0] * speed, dir[1] * speed, dir[2] * speed];
     }
     if (id === 'crystal') {
-      const lock = foes().includes(state.lockTarget) ? state.lockTarget : null;
+      // (homing on a full missile lock only, as every ordnance round: lib/combat/flight/ordnance.js; straight without)
+      const held = foes().includes(state.lockTarget) ? state.lockTarget : null;
+      const lock = held && (!state.missile || homingId(state.missile, held.id) === held.id) ? held : null;
       run.rounds.push({ ...o, v: [dir[0] * speed, dir[1] * speed, dir[2] * speed], life: AIM.life * w.life, age: 0, punch, homing: w.homing ?? 0, target: lock });
       return [dir[0] * speed, dir[1] * speed, dir[2] * speed];
     }

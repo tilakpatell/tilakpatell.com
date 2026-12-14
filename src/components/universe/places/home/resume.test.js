@@ -7,7 +7,7 @@ import { homeInteriorOf, homeThingsOf } from '../homePlan';
 import { homeCards } from '../homeWords';
 import { castOf } from '../homeCast';
 import { checkRows } from '../homeDo';
-import resume, { ARCHIVE, ASKS, CASE, SECTIONS, archiveOf, bookcasesOf, sealsOf, trailOf } from './resume';
+import resume, { ARCHIVE, ASKS, CASE, RELIQUARY, SECTIONS, VAULT_FLAG, archiveOf, bookcasesOf, sealsOf, trailOf } from './resume';
 
 // The archive’s own rules (Résumé’s inside): big, two decks, the way to the screen as straight and as short as it was.
 const plan = homeInteriorOf('resume');
@@ -83,16 +83,15 @@ describe('the archive', () => {
     expect(things.spots.filter((s) => s.kind === 'read').map((s) => s.slot).sort()).toEqual(['catalogue', 'enquiry', 'globe', 'lectern', 'press', 'roles', 'school', 'skills', 'vault', 'work']);
   });
 
-  it('keeps its regulars on the ground deck, clear of everything, off the nave, and the walker’s round a way it can walk', () => {
+  it('keeps its regulars on a floor of their room, clear of everything, off the nave, and the walker’s round a way it can walk', () => {
     const { solids: kit } = kitOf(layout, { seed: plan.seed, family: 'own', tier: 'high' });
-    const solid = [...kit, ...things.solids].filter((s) => s.room === 'hall' && s.box && s.box.y0 < 1.8);
     const folk = castOf(resume, plan, things, { tier: 'high' });
-    expect(folk.map((p) => p.who)).toEqual(['quill', 'dumbledore', 'hermione', 'galadriel', 'elrond', 'lupin', 'flitwick', 'astromech']);
-    const ground = (x, z) => layout.floorAt('hall', x, z) === 0 && !solid.some((s) => x > s.box.x0 - 0.3 && x < s.box.x1 + 0.3 && z > s.box.z0 - 0.3 && z < s.box.z1 + 0.3);
+    expect(folk.map((p) => p.who)).toEqual(['quill', 'dumbledore', 'hermione', 'galadriel', 'elrond', 'lupin', 'flitwick', 'astromech', 'legolas', 'harry', 'mousedroid', 'mcgonagall', 'gonk']);
+    const clear = (room, x, z, y) => layout.floorAt(room, x, z) === y && ![...kit, ...things.solids].some((s) => s.room === room && s.box && s.box.y0 < y + 1.8 && s.box.y1 > y + 0.1 && x > s.box.x0 - 0.3 && x < s.box.x1 + 0.3 && z > s.box.z0 - 0.3 && z < s.box.z1 + 0.3);
+    const ground = (x, z) => clear('hall', x, z, 0);
     for (const p of folk) {
-      expect(p.room, p.who).toBe('hall');
-      expect(ground(p.x, p.z), p.who).toBe(true);
-      expect(Math.abs(p.x), p.who).toBeGreaterThan(1.6);
+      expect(clear(p.room, p.x, p.z, p.y), p.who).toBe(true);
+      if (p.room === 'hall') expect(Math.abs(p.x), p.who).toBeGreaterThan(1.6);
       for (const s of p.stops ?? []) expect(ground(s.x, s.z), `${p.who}’s round`).toBe(true);
     }
     // (the walker’s round, leg by leg, on the ground: the rooms library’s way, never up a stair)
@@ -147,5 +146,44 @@ describe('the archive', () => {
     for (let i = 1; i < marks.length; i++) expect(Math.hypot(marks[i].x - marks[i - 1].x, marks[i].z - marks[i - 1].z)).toBeCloseTo(1, 5);
     expect(trailOf([{ x: 0, z: 0, room: 'hall' }], 1)).toEqual([]);
     expect(trailOf(null, 1)).toEqual([]);
+  });
+
+  it('keeps the vault shut until the four seals are in: its door locked by their flag', () => {
+    expect(layout.doors.get('stacks-vault').lock).toBe(`flag:${VAULT_FLAG}`);
+    for (const id of ['hall-stacks', 'hall-print']) expect(layout.doors.get(id).lock, id).toBeUndefined();
+  });
+
+  it('asks the archivist from across the desk, facing him; reads the desk’s card from its corner', () => {
+    const folk = castOf(resume, plan, things, { tier: 'high' });
+    const quill = folk.find((p) => p.who === 'quill');
+    const ask = things.spots.find((s) => s.kind === 'use' && s.use === 'ask');
+    // (facing him: what the spot looks at is on the line from where you stand to him)
+    const [ux, uz] = [quill.x - ask.x, quill.z - ask.z];
+    const [vx, vz] = [ask.px - ask.x, ask.pz - ask.z];
+    expect((ux * vx + uz * vz) / (Math.hypot(ux, uz) * Math.hypot(vx, vz))).toBeGreaterThan(0.99);
+    const card = things.spots.find((s) => s.kind === 'read' && s.slot === 'enquiry');
+    expect(Math.hypot(card.x - ask.x, card.z - ask.z)).toBeGreaterThan(1.2);
+  });
+
+  it('leaves the case in the vault to the scene to draw, its glass its own; its box and its card stay', () => {
+    expect(things.props.some((p) => p.piece === 'resume/reliquary')).toBe(false);
+    const V = boxes.vault;
+    const [vx, vz] = [(V.x0 + V.x1) / 2, (V.z0 + V.z1) / 2];
+    expect(things.solids.some((s) => s.room === 'vault' && s.box && s.box.x0 < vx && s.box.x1 > vx && s.box.z0 < vz && s.box.z1 > vz)).toBe(true);
+    expect(things.spots.some((s) => s.slot === 'vault')).toBe(true);
+    expect(RELIQUARY.glass).toBeGreaterThan(0.4);
+    expect(RELIQUARY.glass).toBeLessThan(0.7);
+  });
+
+  it('stands someone on the floor of the deck they are put on: the ground, a gallery, a wing a deck up', () => {
+    const H = boxes.hall;
+    const S = boxes.stacks;
+    const rows = [
+      { who: 'gandalf', at: [0, (H.z0 + H.z1) / 2] },
+      { who: 'legolas', at: [-15.5, (H.z0 + H.z1) / 2 + 2] },
+      { who: 'bilbo', room: 'stacks', at: [(S.x0 + S.x1) / 2, (S.z0 + S.z1) / 2] },
+    ];
+    const folk = castOf({ ...resume, cast: rows }, plan, things, { tier: 'high' });
+    expect(folk.map((p) => [p.who, p.y])).toEqual([['gandalf', 0], ['legolas', ARCHIVE.DECK], ['bilbo', ARCHIVE.DECK]]);
   });
 });

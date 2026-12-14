@@ -141,3 +141,16 @@ describe('a target’s side', () => {
   });
 });
 
+
+describe('the missile lock’s ring', () => {
+  const acquiring = (fill) => ({ id: 'h1', state: 'acquiring', fill });
+  it('fills as it acquires, whole once locked, nothing for another target or none', () => {
+    expect(fill({ lock: LOCK, missile: acquiring(0.37) }).lock).toMatchObject({ missile: 'acquiring', acq: 0.37 });
+    expect(fill({ lock: LOCK, missile: { id: 'h1', state: 'locked', fill: 1 } }).lock).toMatchObject({ missile: 'locked', acq: 1 });
+    expect(fill({ lock: LOCK, missile: { ...acquiring(0.5), id: 'h2' } }).lock).toMatchObject({ missile: 'none', acq: 0 });
+    expect(fill({ lock: LOCK, missile: null }).lock).toMatchObject({ missile: 'none', acq: 0 });
+  });
+  it('goes in quarters with motion reduced, read without watching it move', () => {
+    expect([0.1, 0.3, 0.62, 0.99].map((k) => fill({ lock: LOCK, missile: acquiring(k), reduced: true }).lock.acq)).toEqual([0, 0.25, 0.5, 0.75]);
+  });
+});
