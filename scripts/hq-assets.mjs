@@ -278,6 +278,19 @@ function writeHDR({ w, h, data }) {
   return Buffer.concat(chunks);
 }
 
+// Scale down every texel brighter than `limit` to it (a sun disc taken out).
+function clipAbove({ w, h, data }, limit) {
+  for (let i = 0; i < w * h; i++) {
+    const L = lum(data, i * 3);
+    if (L > limit) {
+      const k = limit / L;
+      data[i * 3] *= k;
+      data[i * 3 + 1] *= k;
+      data[i * 3 + 2] *= k;
+    }
+  }
+}
+
 function downsample({ w, h, data }, tw) {
   const k = w / tw;
   const th = Math.round(h / k);
@@ -342,6 +355,7 @@ async function sky(name, spec) {
   const median = sorted[Math.floor(sorted.length / 2)];
   const p99 = sorted[Math.floor(sorted.length * 0.995)];
   let sun = null;
+  let discLimit = null; // (a hard sun disc's cut, in the HDR's units: the -hq copy takes the same)
   const env = downsample(full, spec.env ?? 512);
   if (best > median * 25 && !spec.noSun) {
     const cx = at % full.w;
@@ -377,6 +391,7 @@ async function sky(name, spec) {
       disc: best > median * 200,
     };
     // a hard disc comes out of the lighting map
+    if (sun.disc) discLimit = limit;
     if (sun.disc)
       for (let i = 0; i < env.w * env.h; i++) {
       const L = lum(env.data, i * 3);
@@ -391,6 +406,20 @@ async function sky(name, spec) {
   const outDir = outPath('sky', name);
   await ensureDir(outDir);
   await writeFile(`${outDir}/env.hdr`, writeHDR(env));
+  // High's and Ultra's light: `envHq` texels round (2,048), from the 4K
+  // source, its sun disc taken out at the same cut. PMREM makes a cube a
+  // quarter of the map's width, so a 2,048 map gives 512 a face: chrome and
+  // glass reflect the sky sharp, where the 512 map's 128 blurred it. A 4K
+  // map (a 1,024 face) is 18.7 MB a sky to download, four times the 2K's.
+  let hqBytes = 0;
+  if (spec.envHq) {
+    const res4 = files.hdri['4k'] ? '4k' : res;
+    const big = res4 === res ? full : readHDR(await readFile(await fetchTo(files.hdri[res4].hdr.url, `${dir}/${id}_${res4}.hdr`)));
+    const hq = downsample(big, spec.envHq);
+    if (discLimit != null) clipAbove(hq, discLimit);
+    await writeFile(`${outDir}/env-hq.hdr`, writeHDR(hq));
+    hqBytes = (await stat(`${outDir}/env-hq.hdr`)).size;
+  }
   let skyBytes = 0;
   if (spec.sky) {
     const jpg = await fetchTo(files.tonemapped.url, `${dir}/${id}_tonemapped.jpg`);
@@ -417,6 +446,7 @@ async function sky(name, spec) {
     horizon: [hr / hn, hg / hn, hb / hn].map((v) => Number(v.toFixed(4))),
     sky: !!spec.sky,
     bytes: envBytes + skyBytes,
+    ...(hqBytes ? { hq: spec.envHq, hqBytes } : {}),
   };
   credits.push({ kind: 'Sky', name, src: `polyhaven:${id}`, source: 'Poly Haven', url: `https://polyhaven.com/a/${id}`, authors: Object.keys(info.authors ?? {}).join(', ') });
   console.log(`sky     ${name.padEnd(18)} ${id.padEnd(34)} env ${kb(envBytes)} sky ${kb(skyBytes)} sun ${sun ? sun.dir.join(',') : 'none'}`);

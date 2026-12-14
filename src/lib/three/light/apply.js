@@ -160,7 +160,8 @@ export async function applyGameLight(scene, renderer, entry, { tier = 'high', ca
   const was = { shadows: renderer.shadowMap?.enabled, shadowType: renderer.shadowMap?.type, environment: scene.environment, environmentIntensity: scene.environmentIntensity, fogNode: scene.fogNode };
   // (the video settings, lib/video.js: each reader takes its field over the tier's)
   let vid = video;
-  if (renderer.shadowMap) renderer.shadowMap.enabled = vid?.shadows ? vid.shadows !== 'off' : tier !== 'low';
+  // (every level casts: sun.js's cascades by tier; only the visitor's Off turns the map off)
+  if (renderer.shadowMap) renderer.shadowMap.enabled = vid?.shadows !== 'off';
 
   // The interiors (inside.js): each patch folded into the weather's record by
   // its visibility at the view, the meter's sky cut by what of it the view
@@ -197,10 +198,11 @@ export async function applyGameLight(scene, renderer, entry, { tier = 'high', ca
   let toneNow = litOf(entry)?.record?.TonemapComponentData?.[0] ?? {};
   const rays = post && tier === 'ultra';
 
-  // the sun's soft shadow by tier (shadows.js): PCSS on ultra and high, PCF on mid
-  const soft = forced === 'pcf' && tier !== 'low' ? { kind: 'pcf' } : filterFor(tier, readPcss(entry), { video: vid });
+  // the sun's soft shadow by tier (shadows.js): PCSS on every level, its samples by the level
+  const soft = forced === 'pcf' ? { kind: 'pcf' } : filterFor(tier, readPcss(entry), { video: vid });
   const filter = soft.kind === 'pcss' ? await pcssFilter(soft) : null;
-  const cloudsOn = vid?.cloudShadows ? vid.cloudShadows === 'on' : tier !== 'low';
+  // (the clouds' shadow is one texture read on the sun's term: every level has it)
+  const cloudsOn = vid?.cloudShadows ? vid.cloudShadows === 'on' : true;
   const clouds = cloudsOn ? await cloudShadowNode(entry, null, tex.cloudShadow ? { texture: tex.cloudShadow, offset: pic.cloudShadow.offset, rgbm: pic.cloudShadow.rgbm } : {}) : null;
   const sun = await createSun(entry, { tier, rays, filter, cloud: clouds?.node ?? null, cadence, farShadow: farCache?.node ?? null, video: vid });
   // (the far cache's march follows the sun's shadow direction, the one vector)
