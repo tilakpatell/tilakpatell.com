@@ -11,6 +11,7 @@ import { isMate } from '../components/universe/online/mates';
 import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import { wayOut } from '../components/worlds/worlds';
 import LoadingVeil from '../components/worlds/LoadingVeil';
+import Wisps from '../components/jumps/Wisps';
 import FlightHud from '../components/expanse/flight/FlightHud';
 import { paintHud } from '../components/expanse/flight/hudNumbers';
 import flightModule from '../components/expanse/flight/module';
@@ -34,6 +35,12 @@ const NEXT = NEXT_IDS.map((id) => PLANETS.find((p) => p.id === id));
 // sector is made to find it, and the cloud so the page comes in under it.
 // It may ask for the way in flown (`arrival`, 'smooth' or 'crash'): the
 // flight readies it under that cover, and the ship comes out of the cloud.
+// The universe makes this world behind its dive where it can (the one-shot
+// way down: universe/landing/descent.js), and the page then adopts a world
+// already drawing: no cover, nothing waited for. Where it couldn't (a touch
+// screen, less motion, a handover that failed), the world is made here under
+// the cloud, which goes on falling by; no loading card stands over a way down,
+// only a line once the wait has been a long one.
 //
 // On a generated planet the ship lands, you get out and walk, and take off
 // again: the module tells the page what the HUD offers ('landing') and when
@@ -175,15 +182,27 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
     return () => clearTimeout(go);
   }, [leaving, reduced, navigate, pathname]);
 
+  // in from the universe with the world still on its way: under the cloud dived through
+  const down = from === 'universe' && meant && status !== 'on';
+
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="fly-stage">
         {/* (in from the universe, the cloud you dove through until the world is on, and only while it's
             coming: one that failed, was lost or can't be drawn here leaves the page under it seen; up
             again as you leave) */}
-        <div className="fly-cover" aria-hidden="true" style={{ background: cover ?? spec.palette.skyHigh ?? spec.palette.high }} data-on={(from === 'universe' && meant && status !== 'on') || leaving ? '' : undefined} />
-        {/* (the veil every world waits under, while this one is on its way; the line alone where it is not coming) */}
-        <LoadingVeil className="fly-veil" shown={meant && status !== 'on'} progress={progress?.value} step={progress?.step} title={`Coming down over ${spec.name}`} />
+        <div className="fly-cover" aria-hidden="true" style={{ background: cover ?? spec.palette.skyHigh ?? spec.palette.high }} data-on={down || leaving ? '' : undefined}>
+          {down && !reduced && <Wisps />}
+        </div>
+        {/* (come down from the universe, no card stands over the cloud: where it is said for a screen reader
+            from the start, and for the eye only once the wait has been a long one, flight.css's fly-down) */}
+        {down && (
+          <p className="fly-down" role="status">
+            Coming down over {spec.name}
+          </p>
+        )}
+        {/* (the veil every other way in waits under, while the world is on its way; the line alone where it is not coming) */}
+        <LoadingVeil className="fly-veil" shown={meant && status !== 'on' && !down} progress={progress?.value} step={progress?.step} title={`Coming down over ${spec.name}`} />
         {!meant && status !== 'on' && <p className="fly-loading">Coming down over {spec.name}…</p>}
         <FlightHud
           name={spec.name}

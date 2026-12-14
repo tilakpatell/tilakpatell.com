@@ -8099,6 +8099,12 @@ export async function create(canvas, ctx) {
       if (!state.kind) return null;
       return { kind: state.kind, build: state.build ?? null, loadout: state.loadout, tiers: state.tiers ?? null, looks: ['cruiser', 'rv'].includes(state.kind) ? crewLooks() : undefined, level: smallMaps ? 'mid' : detailLevel() };
     },
+    // the one-shot way down onto a generated planet (landing/sceneLanding.js's hold, release and free,
+    // and the flight's world for the dive's route; pages/Universe.jsx makes that world behind the dive)
+    landHold: (id) => landing.hold(id),
+    landRelease: (id) => landing.release(id),
+    landFree: (id) => landing.free(id),
+    landWorld: (to, st, o) => landing.world(to, st, o),
     // fly into a planet; the page fades to it and goes after `ms`
     dive(id) {
       // (already on its way down, the landing's dive: flown in, the page's way in follows it)
