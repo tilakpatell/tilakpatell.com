@@ -1,0 +1,10 @@
+# the lump: branch, then main (--before)
+ok   a bolt along a line that meets a lump of E:1,0:w20073's rock 29 (drawn 12.72, the lump 1.119 of it out, the line past its old 0.9 ball by a unit or more; nose along it 1): 24 calls of the hit test, 2 hits, the first 0.00 from the lump
+note on main, a bolt along a line that meets a lump of E:1,0:w20073's rock 29 (drawn 12.72, the lump 1.119 of it out, the line past its old 0.9 ball by a unit or more; nose along it 1): 32 calls of the hit test, 0 hits
+# shots, mid: branch, then main (--before)
+ok   the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across: 62 frames (median 216.6 ms), 397 calls of the hit test, 29 hits, 0.1952 ms a frame in it (0.0305 ms a call), 79 narrow raycasts (1.27 a frame, 408 triangles)
+note on main, the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across: 77 frames (median 216.6 ms), 485 calls of the hit test, 35 hits, 0.2065 ms a frame in it (0.0328 ms a call), 0 narrow raycasts (0 a frame, 0 triangles)
+# shots, low, in the whole cargo check (the gate then the whole hit test's time a frame: failed; now the narrow test's own)
+FAIL the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across: 28 frames (median 350 ms), 352 calls of the hit test, 23 hits, 0.3214 ms a frame in it (0.0256 ms a call), 94 narrow raycasts (3.36 a frame, 1074 triangles)
+# shots, low, the narrow test's own time (run beside the five checks)
+ok   the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across: 27 frames (median 383.3 ms), 316 calls of the hit test, 22 hits, 0.5593 ms a frame in it (0.0478 ms a call), 68 narrow raycasts (2.52 a frame, 806 triangles, 0.1259 ms a frame of the hit test's time)

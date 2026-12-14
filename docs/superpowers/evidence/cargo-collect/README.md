@@ -608,3 +608,31 @@ Pictures, the first moment of the pinned clock, nose on at the park (a big lone 
 - `lone-face/park-face-rock.jpg`, `park-face-rock-before.jpg`; `park-face-ice.jpg`, `park-face-ice-before.jpg`: desktop, 1280×800, after 10 s parked.
 - `lone-face/park-face-rock-tablet.jpg`, `park-face-rock-tablet-before.jpg`: a 744×1133 tablet, by touch.
 - `lone-face/park-rock-park.jpg`, `park-ice-park.jpg` and their `-before`: the park step’s pose at the same park.
+
+## A bolt meets a rock where it’s drawn
+
+A field rock was hit at a ball 0.9 of its drawn radius, while its lumps reach 1.37 of it (a shard’s 1.61): 1.52 and 1.79 times the ball. A bolt could pass through a lump it was seen to strike, and could hit the air in a hollow the ball covered. A lone rock was hit at its whole ball, though it is drawn inside it.
+
+**The test now** (`cargo/rocks.js`’s `rayHit`, with a narrow test from `cargo/rockShape.js`):
+- **The broad pass** is each rock’s outer ball, its lumps’ furthest (`OUTER`, read off the shape).
+- **The narrow pass** runs only for a bolt that crosses that ball: a ray against that one rock’s own triangles. They are turned and sized as `things/drawers.js` puts them (a field rock, 320 triangles) or as `expanse/shared/loneShape.js` turns a lone rock (1,280), by the scene’s `spaceT`.
+- **E** still mines a field rock at its 0.9 ball. The look is unchanged.
+
+**Held:**
+- `cargo/rockShape.test.js`: 300 shots for each of a field rock, a shard, a lone rock and a lone ice shard, against three’s raycaster on `drawers.js`’s own instance matrices. Read with a field rock turned at time 0, it fails. A lump past the old ball is hit, and air inside it is missed, both seen.
+- `things/index.test.js`, “mines a field rock from its 0.9 ball”: E mines in `ROCKS.reach` of the 0.9 ball, and not 0.05 past it; every field rock’s ball is 0.9 of its drawn radius. With the ball grown to the drawn radius, it fails.
+
+**The lump, pictured** (`cargo-check.mjs --only lump`, on main with `--before`). The clock is pinned, so the rock is turned the same on both. A line is found in the page that meets a lump of a field rock 1.119 of its drawn radius out, and a bundle of lines a gun’s width apart all miss the old ball by a unit or more. The ship sits on the line, nose along it, and the trigger is held a moment.
+- On the branch, the first hit is on the lump, 0.00 from it: `shots/lump.jpg`, the spark on the lump above the reticle.
+- On main, the bolts go through it, 0 hits: `shots/lump-before.jpg`.
+
+**The cost, against main** (`cargo-check.mjs --only shots`, the trigger held 10 s in a field, nose on a rock; `shots/check.txt`):
+
+| | main | this branch |
+| --- | --- | --- |
+| the hit test, a call (mid) | 0.0328 ms | 0.0305 ms |
+| the hit test, a frame (mid, about 6 bolts in flight) | 0.207 ms | 0.195 ms |
+| narrow raycasts a frame (mid) | 0 | 1.27 (408 triangles) |
+| node bench, 60 bolts a frame among 520 rocks | 0.31 to 0.39 ms | 0.04 to 0.07 ms more (4.2 raycasts) |
+
+The step holds the narrow test’s own time a frame under 0.3 ms, what this change adds, not the whole hit test’s. At the low tier, software GL draws a frame every 350 ms, each carrying a dozen bolts, so the whole test came to 0.32 ms a frame there (0.0256 ms a call, as cheap as main’s), and the step failed on that first gate. The whole test’s broad pass is main’s: its dense cost, over 0.3 ms already, is an item in the cargo lane’s hand-off.
