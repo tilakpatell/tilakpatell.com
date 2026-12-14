@@ -55,6 +55,8 @@ The dice come from `seedOf(spec, start)`, a hash of the planet’s seed and the 
 - **The spray:** the water’s colour, paler.
 - **The weather and the sky:** the flight’s own, already round the camera.
 
+**A smooth arrival has no cloud of its own** (decided 2026-12-14, and reversible). The cloud it comes out of is the page’s cover, in the deck’s colour, which fades over its first second (0.8 s, `.fly-cover` in `flight.css`). A calm dive into Biamiale on the map, at 1024 × 768 by touch, shows the cover at 41 % at 0.84 s, the ship 700 m up and falling ([the picture](../evidence/generated-arrivals/smooth-dissolve-1024x768-touch.webp)). Puffs of cloud under the cover would be a second cloud behind the first, fading out as it did. A crash keeps its own cloud: it comes out 170 m over the ground, close enough for the cloud to stand round the camera after the cover has gone.
+
 ### Readied under the cover (`arrive/prepare.js`)
 
 `readyArrival(steps)` runs the steps the module waits on, in order, all of them within one time, `WITHIN` (4 s), not a time each:
