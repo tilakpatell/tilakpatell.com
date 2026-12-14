@@ -105,7 +105,8 @@ export function rideLook(ship, { frame = new THREE.Quaternion() } = {}) {
       if (gone) return null;
       // (and a second sun's star where the page has one, as bright beside the first as its light is)
       const twin = second ? { light: second.position.clone(), colour: second.color.toArray(), strength: second.intensity / key.intensity } : null;
-      const target = maker.make({ light: key ? key.position.clone() : undefined, second: twin });
+      // (both stars tinted by their lights' colours, as the map and the galaxy's systems tint every sun)
+      const target = maker.make({ light: key ? key.position.clone() : undefined, colour: key ? key.color.toArray() : null, second: twin });
       made.push(target);
       return target.texture;
     },
