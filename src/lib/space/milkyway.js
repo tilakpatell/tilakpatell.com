@@ -14,8 +14,7 @@
 // THE MAP. Map units are parsecs times U, everywhere outside a system, with
 // no curve: 20,000,000 to the parsec, so a system that is flown (orbits out
 // to a few million units) is a tenth of the way to the nearest star at the
-// most and no two systems meet. A sector (address.js's SECTOR) is SECTOR_PC
-// parsecs a side at that scale.
+// most and no two systems meet.
 //
 // THE LAW. A system cannot be flown at its true proportions (Earth's orbit
 // is 23,455 Earth radii), so inside one every length, a radius or an orbit,
@@ -25,7 +24,7 @@
 // undoes it, and a planet outside its star in truth is outside it as drawn).
 // Nothing is sized by hand.
 //
-// U, PC_LY, AU_PC, SECTOR_PC, POWER, EARTH_R, EARTH_ORBIT, SUNS (a sun in Earth radii)
+// U, PC_LY, AU_PC, POWER, EARTH_R, EARTH_ORBIT, SUNS (a sun in Earth radii)
 // plateOf(raDeg, decDeg, pc) → [x, y, z] parsecs in the frame
 // mapOf([x, y, z] pc, sunAt = [0, 0, 0]) → map units; pcOf(map, sunAt) → parsecs back
 // bodyRadius(earthRadii) → u; earthRadiiOf(u) → back
@@ -33,13 +32,12 @@
 // orbitOf(au) → u from its star; auOf(u) → back
 // moonOrbitOf(planetRadiusU, orbitInPlanetRadii) → u from its planet
 // holeShadow(suns) → u: a black hole's shadow (SHADOW Schwarzschild radii), on the body's law
-// spanOf(r, d) → the angle a body's radius takes at a distance, radians; isDisc(r, d, pxPerRadian) → a disc or a point
+// (how big and how bright a far body is drawn is not here: that law is lib/space/apparent.js, the star field's)
 // IN_SYSTEM_JUMP, jumpSeconds(lightYears) → how long the jump's tunnel is between stars
 
 export const PC_LY = 3.26156;
 export const AU_PC = 1 / 206264.806;
 export const U = 20_000_000;
-export const SECTOR_PC = 6;
 
 export const POWER = 0.6;
 export const EARTH_R = 86;
@@ -74,11 +72,6 @@ export const moonOrbitOf = (planetRadius, orbitInRadii) => planetRadius * orbitI
 // a hole's shadow is SHADOW of its Schwarzschild radii across (2.95325 km to a sun's mass)
 export const SHADOW = 2.6;
 export const holeShadow = (suns) => bodyRadius((SHADOW * 2.95325 * suns) / EARTH_KM);
-
-export const spanOf = (r, d) => Math.atan2(r, d);
-// (Astra's companions.js: a body is a disc from about half a pixel of radius)
-export const DISC_PX = 0.46;
-export const isDisc = (r, d, pxPerRadian) => spanOf(r, d) * pxPerRadian >= DISC_PX;
 
 // The jump between stars: its tunnel grows with the logarithm of the way, as
 // Astra's courses do, between a least and a most. Inside a system it is the

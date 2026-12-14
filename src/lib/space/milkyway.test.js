@@ -6,24 +6,20 @@ import {
   IN_SYSTEM_JUMP,
   JUMP,
   PC_LY,
-  SECTOR_PC,
   SUNS,
   U,
   auOf,
   bodyRadius,
   earthRadiiOf,
   holeShadow,
-  isDisc,
   jumpSeconds,
   mapOf,
   moonOrbitOf,
   orbitOf,
   pcOf,
   plateOf,
-  spanOf,
   starRadius,
 } from './milkyway';
-import { SECTOR } from './address';
 
 const len = (v) => Math.hypot(...v);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -71,12 +67,6 @@ describe('the map', () => {
     expect(at[0]).toBe(8178 * U);
     expect(at[0] + 0.001).not.toBe(at[0]);
     expect(Number.isSafeInteger(at[0])).toBe(true);
-  });
-
-  it('makes a sector of the address six parsecs a side once the address is restated on it', () => {
-    // (address.js's SECTOR is still the old 120,000 until the generated systems move: this holds the
-    // number it becomes, a thousand times that)
-    expect(SECTOR_PC * U).toBe(SECTOR * 1000);
   });
 });
 
@@ -130,10 +120,10 @@ describe('the law inside a system', () => {
 
   it('shows the Sun from the stations as a small disc, and a planet as a point until it is flown at', () => {
     const deg = (rad) => (rad * 180) / Math.PI;
-    expect(deg(spanOf(starRadius(1), EARTH_ORBIT))).toBeCloseTo(0.549, 2);
+    expect(deg(Math.atan2(starRadius(1), EARTH_ORBIT))).toBeCloseTo(0.549, 2);
     // Jupiter at its nearest, and Mars
-    expect(deg(spanOf(bodyRadius(10.973), orbitOf(5.203) - EARTH_ORBIT))).toBeLessThan(0.1);
-    expect(deg(spanOf(bodyRadius(0.532), orbitOf(1.524) - EARTH_ORBIT))).toBeLessThan(0.1);
+    expect(deg(Math.atan2(bodyRadius(10.973), orbitOf(5.203) - EARTH_ORBIT))).toBeLessThan(0.1);
+    expect(deg(Math.atan2(bodyRadius(0.532), orbitOf(1.524) - EARTH_ORBIT))).toBeLessThan(0.1);
   });
 
   it('keeps every system clear of its neighbours: the home system out to its gate is a tenth of the way to Proxima', () => {
@@ -145,22 +135,24 @@ describe('the law inside a system', () => {
   });
 });
 
-describe('what is a disc', () => {
-  // a 1080-pixel-high view of 60°: about 1,031 pixels to the radian
+describe('what could be seen', () => {
+  // a 1080-pixel-high view of 60°: about 1,031 pixels to the radian (the law that draws a far body is
+  // lib/space/apparent.js's; this holds only that the places and sizes leave it nothing to draw)
   const px = 1080 / ((60 * Math.PI) / 180);
+  const across = (r, d) => 2 * Math.atan2(r, d) * px;
 
-  it('is a planet only inside its own system: Tau Ceti’s world from Earth is no disc, nor is its star', () => {
+  it('is a planet only inside its own system: Tau Ceti’s world from Earth is a hundredth of a pixel, and its star too', () => {
     const away = 3.60304 * U;
-    expect(isDisc(bodyRadius(1.81), away, px)).toBe(false);
-    expect(isDisc(starRadius(0.83), away, px)).toBe(false);
-    expect(isDisc(bodyRadius(1.81), 20000, px)).toBe(true);
+    expect(across(bodyRadius(1.81), away)).toBeLessThan(0.01);
+    expect(across(starRadius(0.83), away)).toBeLessThan(0.05);
+    expect(across(bodyRadius(1.81), 20000)).toBeGreaterThan(10);
   });
 
   it('is the Maw only from its own neighbourhood', () => {
     const r = holeShadow(4.3e6);
     expect(Math.round(r / 100) * 100).toBe(14600);
-    expect(isDisc(r, 8178 * U, px)).toBe(false);
-    expect(isDisc(r, 0.5 * U, px)).toBe(true);
+    expect(across(r, 8178 * U)).toBeLessThan(0.001);
+    expect(across(r, 0.5 * U)).toBeGreaterThan(1);
     // a star's hole on the same law is smaller than a station
     expect(holeShadow(21)).toBeLessThan(16);
   });
