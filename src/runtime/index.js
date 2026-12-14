@@ -15,6 +15,9 @@ import { createQuality } from './quality';
 import { readFps } from './cadence';
 import { RUNTIME_STEPS, RUNTIME_WAIT, createPace } from '../lib/three/pace';
 import { createGpuTime } from '../lib/three/gpuTime';
+import { caughtUp } from '../lib/three/caughtUp';
+import { createSampler, keepHeadroom, noteRun, readHeadroom, screenKey, wanted } from '../lib/headroom';
+import { gpuScore } from '../lib/gpuGrade';
 import { localSaves, universeStore, worldStore, winOf } from './local';
 import { createAssets } from './assets';
 import { createAudioBus } from './audio';
@@ -109,6 +112,34 @@ function followDevice() {
 // panel's readout reads its renderer's counts).
 export const peekRuntime = () => instance;
 
+// The frames timed for a raise (lib/headroom): on Auto's own High with a
+// chip of no score, the universe map's and the flight's, to the chip having
+// caught up; a run is kept for the chip and the screen.
+function measureRoom(rt, win) {
+  if (!rt?.quality?.frame || !win) return;
+  // (asked once, and again when the level changes: not every frame)
+  let want = null;
+  const wants = () => {
+    if (want === null) {
+      const d = device();
+      want = wanted({ mode: quality().mode, tier: d.tier, phone: d.phone, detail: d.detail, score: gpuScore(gpu().renderer) });
+    }
+    return want;
+  };
+  win.addEventListener('tp:quality', () => (want = null));
+  const sampler = createSampler({
+    wait: () => caughtUp(rt.gfx?.renderer ?? null),
+    onRun: ({ world, ms }) => keepHeadroom(noteRun(readHeadroom(), { chip: gpu().renderer ?? '', screen: screenKey(win.innerWidth, win.innerHeight, win.devicePixelRatio || 1), world, ms })),
+  });
+  // (the runtime asks the quality for its level at the start of each frame's
+  // work, before the draw: the sampler's clock starts there)
+  const frame = rt.quality.frame.bind(rt.quality);
+  rt.quality.frame = (t) => {
+    if (!sampler.done || sampler.world !== (rt.current?.module?.id ?? null)) sampler.frame(t, { world: rt.current?.module?.id ?? null, ok: !rt.loading && rt.status === 'on' && wants() });
+    return frame(t);
+  };
+}
+
 export function runtime() {
   if (instance) return instance;
   const win = winOf();
@@ -187,6 +218,11 @@ export function runtime() {
     gpuClock: (renderer) => createGpuTime(renderer),
     onPark: keep,
   });
+  // (a chip whose name says nothing, drawn at High because Auto would not
+  // guess: a few frames of the universe map or the flight timed to the chip
+  // having caught up, kept for the chip and the screen. Two runs with room
+  // and the next visit's Auto is Ultra: lib/headroom, lib/device's `room`)
+  measureRoom(instance, win);
   // a world's install (install.js): the same one the gate and /worlds use
   instance.install = installer();
   setCurrentRuntime(instance);
