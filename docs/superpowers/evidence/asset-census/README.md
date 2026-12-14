@@ -67,3 +67,12 @@ The figures are counted at the top of each family, with no cuts or clip-only fil
 - **A cap applied away from the loader.** `caps` reads only the source files that name the asset. A cut made in a shared module two calls away is not shown. That is why the code fixes in this pull request were found by reading the loaders. See the note's "Thrown away in code".
 - **A texture painted in code.** The census reads files. A generated planet's orbit map and its detail maps, the stations' painted plates and the skins painted on a canvas are drawn in the browser, so they are not in it. The audit counts the orbit map as 512 × 256 (`src/lib/land/flight/orbitMapSize.js`). A census of those needs the page, not the disk.
 - **How large a thing is on screen.** The class comes from the path, not from a measured screen size. A prop at the end of a corridor and a prop in the hand score alike.
+
+## 2026-12-14: the keepsakes before and after, and the space-first list
+
+#2453 gave High and Ultra the archive's keepsakes as their full models, where they had taken the `.lo.glb` on every level. The keepsakes stand on the archive's upper galleries, 4.4 m up, where `scripts/home-inside-check.mjs` does not stand its camera. So each pair is the file on its own at one pose and light (`skies/model.html`: the hall sky's 2,048 light and a key light), the cut High fetched before against the model it fetches now. They were made with `skies/model-shot.mjs` in SwiftShader, 1280 × 720:
+
+- `keepsake-sorting-hat-before.jpg` (5,999 triangles, 512 maps) and `keepsake-sorting-hat-after.jpg` (20,000, 1,024). The folds and the brim's edge are rounder. The change is slight at this size.
+- `keepsake-owl-before.jpg` (1,400 triangles, 512) and `keepsake-owl-after.jpg` (4,000, 1,024). The head is faceted before and round after, and the feathers' pattern is sharper.
+
+`space-first-2026-12-14.json` lists the census rows in space that miss the bar, in the owner's order of the day ("work on universe and pocket dimensions and the exterior first"; "Dont do custom planets yet"): 107 models and 3,770 credits at `scripts/lib/meshy-spec.mjs`'s floor. The six Imperial TIEs come first and are not rows here. The twenty home stations are left out, because the exteriors lane is rebuilding them in code. So are the cockpit's seated figures, which their folder files as ships. Nothing has been generated.
