@@ -323,6 +323,7 @@ import { figureVoice } from './landings/voicelines';
 import { reserveLights } from './landings/lamps';
 import { daylit } from './landings/daylight';
 import { createSkyLight } from './landings/skyEnv';
+import { setToonSky } from '../../lib/three/toonSky';
 import { sayVoiced, stopVoiced } from '../../lib/voiced';
 import { ENTRY, LANDABLE, airTop, entryGuess } from './entry';
 import { createNearMaps } from './nearMaps';
@@ -6365,6 +6366,7 @@ export async function create(canvas, ctx) {
     keyFull.intensity += Math.max(-k, Math.min(k, l.key.strength * covered - keyFull.intensity));
     // (under a day sky the fill, a star's from below and behind, gives way to the sky's own light)
     const skyOn = skyLight.step(footOn() ? foot.sky : null, { key: keyFull.intensity, ground: foot.sky?.ground, dt });
+    setToonSky(scene, skyOn); // (and in a drawn figure's shade: lib/three/toonSky.js; nought off the ground, where the probe lights it)
     fill.intensity += Math.max(-k, Math.min(k, l.fill.strength * (skyOn ? 1 - foot.sky.day : 1) - fill.intensity));
     // and a world between the ship and its star: its shadow, the key dimmed and
     // tinted at the ship (never quite nothing: bodyLight.js's fix divides by it),
@@ -8297,6 +8299,7 @@ export async function create(canvas, ctx) {
       disposeTree(scene);
       post.dispose();
       skyLight.dispose();
+      setToonSky(null);
       env.dispose();
       envMaker.dispose();
       skyReflect?.dispose();
