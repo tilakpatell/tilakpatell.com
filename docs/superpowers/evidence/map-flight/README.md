@@ -300,14 +300,17 @@ So the warning says “Boost away: it burns out”. The grace makes a late, hard
 
 No galaxy faction flies an ion ship, so the ion hold changes nothing there today. The missiles’ warning, and the grace, make the two factions with missile boats (the empire’s and the navy’s) easier to fly against, by as much as the pilot boosts away. The shake and the mark change how a hit feels, not what it takes.
 
-**Checked** in the browser (`node scripts/flight-probe.mjs incoming` and `galaxy-incoming`, software GL), six lines on each map. With a missile boat’s pack after a ship at rest:
+**Checked** as a player sees it (`node scripts/incoming-check.mjs`, software GL), 25 of 25: the universe map at 1280 × 720, the galaxy at 1440 × 900, and the universe map on a tablet at 1024 × 768 with touch and its controls showing. A missile boat’s pack comes after a ship at rest. Once its missile is on you the fight is held still (the hunters’ clock stopped) and the missile is put ahead (its mark on the screen) or, on the tablet, behind (its arrow at the edge). “Seen” means a box inside the screen, shown (display, visibility, opacity down the tree), and what’s on top at its middle (`elementFromPoint`, the HUD let take touches for the asking). On each:
 
-- its missile away: the warning shows, with what to do (“Missile Boost away: it burns out”);
-- its mark: an arrow at the edge, the missile coming from behind;
-- the ship put behind the missile, out of its sight: past the grace the missile has lost you, its seeker off, and it is out of the hunters’ incoming (8 frames on the map, 230 in the galaxy at this machine’s rate);
-- with no other on you, the warning clears (in the galaxy run a second missile was already on its way);
-- the pack gone, its missiles with it: the warning and the mark clear;
+- the warning is seen, under the reticle wherever the map has it, with what to do (“MISSILE Boost away: it burns out”);
+- the missile’s mark is seen (on the tablet, the arrow at the edge), and its range: 9.4 on the map and in the galaxy, 9.8 on the tablet;
+- on the tablet: the controls are showing, and neither the warning nor the arrow and its range lie over any of them or the HUD’s panels;
+- the fight let go and the missile turned away from the ship: past its grace it has lost you, still flying, and the scene was told (5 frames on the map and the tablet, 9 in the galaxy);
+- “Missile shaken off” is seen, in the warning’s place, and its picture is taken while it’s up;
+- the pack gone, its missiles with it: the missile’s warning and its mark go;
 - no page errors.
+
+The review found the first round’s map picture showed no warning: the missile had landed between the probe reading `data-on` and the picture, which is why the check now holds the fight still and asks what is seen, not what is marked. It found two more on the way. “Missile shaken off” was a note on the prompt line, where a place’s word covered it; it is now the warning’s own place for 2 s (`SHAKEN_FOR`). And the old probe’s “lost you” moved the ship through the missile, which hit it, and read its reused slot as shaken. The range of an arrow by the bottom edge now sits above it (`data-low`), not cut off. jsdom has no layout, so what’s seen is this script’s; what the HUD writes (the mark, the arrow, `data-low`, the warning at the reticle, the shaken word) is `K/flightHud.test.js`’s.
 
 In Node: `incoming.test.js` (the seeker’s grace, yours; back on you inside it, lost for good past it; the nearest; the warning’s beat), `hunterRules.missile.test.js` (a missile boat’s missile in `incoming` and its launch event; turned out of its sight past the grace, shaken once, out of `incoming`, flying straight; inside the grace, back on you), `struck.test.js` (the bucket, the difficulty’s scale, who hit you, the shake and none with motion reduced, the ion hold), `K/frame.test.js` and `K/flightHud.test.js` (the mark, the arrow, the range and the warning).
 
@@ -315,4 +318,4 @@ On the way, the galaxy stopped drawing: its scene made `struck` before its `stat
 
 **Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Five pairs were run on one dev server, its checkout switched between this branch and `main` at `35543eee`, each measured run after a warm one. With the branch first in a pair: 30.3, 31.8 and 29.8 here against 28.9, 27.7 and 30.8. With `main` first: 27.7 and 30.6 here against 31.3 and 32.4. That makes 30.0 against 30.2 on average, the second of a pair the slower whichever it is. The change a frame is a pass over the hunters’ shots (28) for the missiles after you, the nearest of a handful, and two of the HUD’s marks. The galaxy has no figure (slice 4’s section).
 
-The pictures: the warning on [the universe map](incoming-warn.jpg) and [in the galaxy](galaxy-incoming-warn.jpg); [shaken off](incoming-shaken.jpg) and [in the galaxy](galaxy-incoming-shaken.jpg).
+The pictures: the warning and the mark on [the universe map](incoming-universe-warn.jpg) and [in the galaxy](incoming-galaxy-warn.jpg), and on [a tablet](incoming-tablet-warn.jpg) with the arrow at the edge and the controls showing; “Missile shaken off” on [the map](incoming-universe-shaken.jpg), [in the galaxy](incoming-galaxy-shaken.jpg) and [on the tablet](incoming-tablet-shaken.jpg).
