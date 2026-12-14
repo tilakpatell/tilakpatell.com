@@ -69,7 +69,8 @@ export async function hullMaterials({ renderer = null, level = 'high', load = lo
       const m = s.plain
         ? new THREE.MeshStandardMaterial({ map, normalMap, metalness: 0, roughness: 0.94 })
         : new THREE.MeshStandardMaterial({ map, normalMap, aoMap: arm, roughnessMap: arm, metalnessMap: arm, metalness: s.metalness, roughness: s.roughness, vertexColors: true });
-      m.normalScale.setScalar(s.normal);
+      // (stone's relief is eased at 1,024, where its fine normals glitter under a low star)
+      m.normalScale.setScalar(s.plain && level === 'low' ? s.normal * 0.6 : s.normal);
       if (slot === 'bay') {
         m.lightMap = whiteTexel();
         m.lightMapIntensity = BAY_LIGHT;
