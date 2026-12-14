@@ -436,6 +436,13 @@ describe('what moves, drawn, and the core over the generated places', () => {
     expect(renderToStaticMarkup(<NavChart view={close} frame={frame} marks={marks} />)).not.toContain('data-id="traffic:1"');
     expect(tags(renderToStaticMarkup(<NavChart view={view} frame={frame} marks={marks} />), 'navmap-traffic')).toHaveLength(0);
   });
+  it('draws the hunters after you as red chevrons close in, with no name and no button, and none from far out', () => {
+    const marks = liveMarks({ ship, hunters: [{ id: 7, x: 300, y: 0, z: 0, faction: 'pirates' }, { id: 8, x: -400, y: 0, z: 200 }] });
+    const near = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={marks} />);
+    expect(tags(near, 'navmap-hunter')).toHaveLength(2);
+    expect(near).not.toContain('data-id="hunter:7"');
+    expect(tags(renderToStaticMarkup(<NavChart view={stageView({ range: 3e6 })} frame={frame} marks={marks} />), 'navmap-hunter')).toHaveLength(0);
+  });
   it('names an event going on, but it is no place to pick', () => {
     const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={liveMarks({ ship, events: [{ id: 'flare:1', kind: 'flare', name: 'Solar flare', x: 3000, y: 0, z: 0, big: true }] })} />);
     expect(li(html, 'event:flare:1')).toContain('data-kind="event"');
