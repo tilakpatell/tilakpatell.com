@@ -175,3 +175,14 @@ Flown at 1,024 × 768 by touch on the dev server, software GL, `?arrival=crash`.
   | this change (5 m, spray) | 83 / 200 / 267 ms | 50 / 117 to 133 / 150 to 167 ms |
 
   Low’s longest frame is one or two frames longer. Software GL, so comparable run to run, not a chip’s.
+## A crash cleared of clutter (2026-12-14)
+
+`scripts/fly-arrival-check.mjs`’s `crash-wood` case (Biadi, among pines), 5 s after the hand-over, 1024 × 768 by touch, the dev server, software GL.
+
+| picture | what it shows |
+| --- | --- |
+| `clearing-before-1024x768-touch.webp` | `main`: the wreck at rest inside a pine’s crown; the check’s “ship in frame at rest” fails, both the arrival’s camera (44.3 m off) and the chase (23.2 m) blocked |
+| `clearing-after-1024x768-touch.webp` | this change: its plough and rest cleared; in frame from both, nothing between |
+
+`--cases crash-wood,crash-slope` on the three tablets: 6 of 6 passed, the wreck at the middle of the frame from the arrival’s camera (14.6 to 46.0 m off) and from the chase (19.4 m).
+

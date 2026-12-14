@@ -39,6 +39,7 @@ The dice come from `seedOf(spec, start)`, a hash of the planet’s seed and the 
 - The camera chases, falls behind and watches the plough from a seeded side, then comes round onto the flight’s view of the parked ship (behind it and over it, by `view`).
 - It is planned twice: the first run gives the rest’s heading, which that last view sits behind.
 - Its end is the flight’s `'down'` phase, the ship level on its rest.
+- Its plough and its rest are cleared of clutter for the visit (`clearingOf`, 2026-12-14): on Biadi the wreck came to rest inside a pine’s crown, where no camera place could see it.
 - Beats: `out`, `fall`, `strike`, `plough`, `rest`, `down`.
 
 **Skim.** A crash with no dry strike in reach (a sea or lava world) is the smooth path flown down to 5 m over the surface, along it, and up onto `ARRIVE`: about 13 s whole. Its `still` is the bottom of the skim, about 5 s in, level and low. Any input from there hands the stick over, flying on from where it is. Only with no input does it fly the pull-up itself.

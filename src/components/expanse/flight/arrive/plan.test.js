@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARRIVE, arrivalShip } from '../../../../lib/land/flight/arrival.js';
-import { ARRIVE_IN, HANDS_BY, PLOUGH, arrivalOf, seedOf, smoothPath, strikeSpot } from './plan.js';
+import { ARRIVE_IN, CLEARING, HANDS_BY, PLOUGH, arrivalOf, clearingOf, seedOf, smoothPath, strikeSpot } from './plan.js';
 
 // rolling hills, all dry
 const hills = (x, z) => 40 * Math.sin(x / 300) * Math.cos(z / 250) + 60;
@@ -262,3 +262,41 @@ describe('the smooth path on its own', () => {
     expect(p.T).toBeGreaterThan(ARRIVE_IN.skim.T1);
   });
 });
+
+describe('what a crash clears of clutter', () => {
+  // (a point's distance to a capsule)
+  const inside = (x, z, { a, b = a, r }) => {
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const l = dx * dx + dz * dz;
+    const k = l ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / l)) : 0;
+    return Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k) <= r;
+  };
+  const crash = arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: hills });
+
+  it('covers the hull’s width along the plough, strike to rest, and round the wreck', () => {
+    const shapes = clearingOf(crash);
+    expect(shapes.length).toBeGreaterThan(2);
+    const covered = (x, z) => shapes.some((s) => inside(x, z, s));
+    expect(covered(crash.hit[0], crash.hit[1])).toBe(true);
+    for (const p of crash.landing.scarOf(crash.plan)) expect(covered(p.at[0], p.at[2])).toBe(true);
+    const rest = crash.plan.rest.at;
+    // (the hull's own reach round its rest, every way)
+    for (let k = 0; k < 16; k++) {
+      const w = (k / 16) * Math.PI * 2;
+      expect(covered(rest[0] + Math.cos(w) * crash.landing.LONG, rest[2] + Math.sin(w) * crash.landing.LONG)).toBe(true);
+    }
+    // (and no more than that: a capsule no wider than the hull's half-width and a margin)
+    for (const s of shapes.slice(0, -1)) expect(s.r).toBe(crash.landing.SPAN + CLEARING.plough);
+    expect(shapes.at(-1).r).toBe(crash.landing.LONG + CLEARING.rest);
+    expect(covered(rest[0] + crash.landing.LONG + CLEARING.rest + 30, rest[2])).toBe(false);
+  });
+
+  it('clears nothing for a smooth arrival or a skim, and is the same for the same crash', () => {
+    expect(clearingOf(arrivalOf({ outcome: 'smooth', landing: LANDING, spec: SPEC, groundAt: hills }))).toEqual([]);
+    expect(clearingOf(arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: sea, water: WATER }))).toEqual([]);
+    expect(clearingOf(null)).toEqual([]);
+    expect(clearingOf(crash)).toEqual(clearingOf(arrivalOf({ outcome: 'crash', landing: LANDING, spec: SPEC, groundAt: hills })));
+  });
+});
+
