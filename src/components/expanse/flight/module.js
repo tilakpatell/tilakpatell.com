@@ -50,6 +50,7 @@
 
 import * as THREE from 'three';
 import { PHYSICAL, houseOn } from '../../../lib/three/house';
+import { FADE, aerialOf, aerialUniforms } from './aerial';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
@@ -72,9 +73,10 @@ import { netKeyOf } from './flightProtocol';
 import { inputOf } from './keys';
 import { contactPrompt, createFlightSocial } from '../../../lib/ai/flightSocial';
 import { createFlightPadGate } from './padGate';
-import { createFlightLanding } from './landing';
+import { WALK_KEYS, createFlightLanding, pressed } from './landing';
 import { createFooting } from './footing';
 import { createWalker, noWalker } from './walker';
+import { ARMS, createWalkerArms } from './walkerArms';
 import { firstNow, listen as onView, setFirst, turn as turnView } from './viewNews';
 import { SEAT_WORDS, VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
 import { createFlownShip } from './flownShip';
@@ -95,6 +97,7 @@ const HUD_EVERY = 0.1; // s
 const CAM_PAD = 1.5; // m wider than a rock's footprint the chase camera keeps over it
 const KIT_WAIT = 8000; // ms prepare waits for the kit's models at most (one slower comes in as you fly; P1 timed High at 5.6–6.7 s)
 // said once a flight, the first time the lift jets take the ship
+export const PORTAL_WORDS = 'Through the portal: back by the ship.';
 export const HOVER_WORDS = 'Hovering: W and S sink and rise, A and D slide, Q and E turn. Let down on flat ground to land.';
 // the HUD's mode: hovering once the jets hold most of it, burning past the top speed
 export const modeOf = (ship) => (burning(ship) ? 'burn' : hoverOf(ship.speed) > 0.5 ? 'hover' : 'fly');
@@ -252,11 +255,14 @@ export default {
     });
 
     // (declared before the models' fetches above resolve; assigned here)
-    house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, ...PHYSICAL } });
+    house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, air: true, ...PHYSICAL } });
     // (the ground's and the clutter's materials, on no leaf yet: in the look before their first draw)
     for (const m of [...ground.materials, ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
     // (the fog's sky is the dome's: the planet's two colours, or a generated planet's hour, ./sky.js)
     house.sky(view.air);
+    // the air between the eye and the ground (./aerial.js): the planet's own, thinning with height; the
+    // fog's far as it stands now is the clear day's, and anything nearer the weather's or an event's haze
+    house.air({ ...aerialUniforms(aerialOf(spec, view.scene.fog.far)), fade: FADE, clear: view.scene.fog.far });
     // the meter: bright ground (snow, salt) held under the tone map's shoulder, every tier; then
     // on High and Ultra the sun's shadows and the sky as the light (./flightLight.js)
     meterOf({ renderer, view, palette: siteOf(spec).ground.palette });
@@ -283,8 +289,14 @@ export default {
     // the weather round the camera, over the ground relative to the origin
     const fall = (at, dt) => {
       clock += dt;
+      // (the air thins from where the eye is: the camera's height over the datum)
+      house.air({ eye: view.camera.position.y + at[1] });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
-      if (climate) view.climate?.(climate, dt, view.eventLight);
+      if (climate && view.climate) {
+        view.climate(climate, dt, view.eventLight);
+        // (the horizon under the weather's cloud is the fog's too: ./weathering.js's overcastLow)
+        house.sky({ low: view.air.low });
+      }
     };
     const tell = (type, data) => rt.events?.emit(type, data);
     // landing and walking: a generated planet with ground lands; a generated place has an orbit to go back to
@@ -301,7 +313,22 @@ export default {
     // (the streaks, the dust and the jets' wash round the ship: ./flightFx.js)
     const fx = createFlightFx(view.scene, { spec, tier });
     let hinted = false;
-    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null });
+    // (what the portal gun does out here: its bolt, the portal it opens, the harvest's beam: ./walkerArms.js)
+    const arms = walkable ? createWalkerArms(view.scene, { footing }) : null;
+    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null, crew: () => walker.crew() });
+    // on foot: X plays the other one of the crew, F fires the portal gun (a portal where the shot
+    // lands: through it is the way back to the ship), and the page's harvest is shown by its beam
+    const swap = () => {
+      const who = landing.phase === 'walk' ? walker.swap() : null;
+      if (who) tell('toast', { text: `Playing ${who}.` });
+      return Boolean(who);
+    };
+    const fire = () => landing.phase === 'walk' && walker.fire((shot) => arms?.shoot(shot.from, shot.dir));
+    const harvest = () => {
+      if (landing.phase !== 'walk' || !walker.harvest()) return false;
+      arms?.harvest();
+      return true;
+    };
     // the way in flown, when the universe's dive asked for one (props.arrival: ./arrive/run.js); none, the old start
     const run = walkable ? createArrivalRun({ want: props.arrival, spec, landing: props.landing, ground, groundAt, flown, renderer, scene: view.scene, tier, reduced: Boolean(props.reduced), cover: props.cover ?? null, compile: (o) => rt.gfx?.compile?.(o, view.camera, view.scene) }) : null;
     // the view, behind at every start; a turn of it (V, or the Menu's item) said in the toast,
@@ -310,6 +337,7 @@ export default {
     const unView = onView(() => tell('toast', { text: (landing.phase === 'walk' ? VIEW_WORDS : SEAT_WORDS)[firstNow() ? 'first' : 'third'] }));
     // the keys bound for the phase, the walker shown or put away, as the phase changes
     let phase = null;
+    let outAt = null; // where they got out, this time out: the portal's other end
     const sync = () => {
       if (landing.phase === phase) return;
       const was = phase;
@@ -318,7 +346,10 @@ export default {
       rt.input.bind(keys, { axes });
       // (a respawn asked for in one phase never fires in the next)
       down = false;
-      if (phase === 'walk') walker.begin();
+      if (phase === 'walk') {
+        outAt = null;
+        walker.begin();
+      }
       else if (was === 'walk') {
         walker.end();
         view.look(null);
@@ -392,6 +423,12 @@ export default {
         out: () => act(landing.out()),
         board: () => act(landing.board()),
         takeoff: () => act(landing.takeoff()),
+        swap,
+        fire,
+        harvest,
+        // (the checks': who's out, and the portal that's open)
+        crew: () => walker.crew(),
+        portal: () => arms?.portal() ?? null,
         spot: props.landing?.start ?? null,
         first,
         // (the arrival's, for the checks: its moment while it flies, and what was readied or why not)
@@ -483,6 +520,8 @@ export default {
         if (snap?.pressed?.has?.(VIEW_CODE) || snap?.tapped?.r3) turnView();
         if (snap?.pressed?.has?.('KeyY')) quake();
         if (landing.phase === 'walk' && snap?.tapped?.up) tell('pad-harvest', {});
+        if (landing.phase === 'walk' && (pressed(snap, WALK_KEYS.swap) || snap?.tapped?.y)) swap();
+        if (landing.phase === 'walk' && (pressed(snap, WALK_KEYS.shoot) || snap?.tapped?.rt)) fire();
         view.seat(firstNow());
         // after a crash, back up 200 m over the ground drawn, never under it:
         // where that isn't in yet, the ship holds still a frame and asks again
@@ -548,7 +587,16 @@ export default {
         if (w) {
           walker.update(dt, w, at, me);
           view.look(walker.view(dt, w, at, me, firstNow()));
+          // (into the open portal: out by the parked ship, where they first got out)
+          outAt ??= [me[0], me[2]];
+          const gate = arms?.portal();
+          if (gate && Math.hypot(me[0] - gate.x, me[2] - gate.z) < ARMS.enter) {
+            arms.close();
+            landing.teleport(outAt[0], outAt[1]);
+            tell('toast', { text: PORTAL_WORDS });
+          }
         }
+        arms?.step(dt, at, w && arms.harvesting ? walker.muzzle(w, at, me) : null);
         flown.step(dt, ship, landing.phase);
         wonders.update(out ? { x: foot.x, y: foot.y, z: foot.z } : ship, dt);
         // (an arrival holds the camera while it gives one; let go, the chase is put straight where it sits)
@@ -624,6 +672,7 @@ export default {
         unView();
         rt.input.unbind();
         walker.dispose();
+        arms?.dispose();
         fx.dispose();
         run?.dispose();
         wonders.dispose();
