@@ -29,24 +29,26 @@ import { creased, grain } from '../../../../lib/three/grain';
 import { partsOf } from '../insideDress';
 import { BOOTH, DISH, beamTurn, boothsOf, dishTurn, listenDesk, tubesOf } from './contact';
 import { outbox } from './contactPost';
+import { cutAt } from './cuts';
 
-// something of each world’s for its booth: [the model, metres along its longest side]
+// something of each world’s for its booth: [the model, metres along its longest side, whether it has a lighter
+// cut that mid and low take (./cuts.js)]
 const EMBLEMS = Object.freeze({
   starwars: ['/models/galaxy/surface/mousedroid.glb', 0.75],
   music: ['/models/music/sm/sitar.glb', 1.15],
-  transformers: ['/models/cybertron/matrix.lo.glb', 0.6],
+  transformers: ['/models/cybertron/matrix.glb', 0.6, true],
   breakingbad: ['/models/albuquerque/world/rv.glb', 1.05],
   office: ['/models/office/clock.glb', 0.6],
   rickmorty: ['/models/wardrobe/portalgun.glb', 0.62],
   gaming: ['/models/mario64/star.glb', 0.6],
   travel: ['/models/c137/rm/curioglobe.glb', 0.7],
   caribbean: ['/models/universe/props/doubloon.glb', 0.55],
-  potter: ['/models/hogwarts/hall/sorting-hat.lo.glb', 0.7],
+  potter: ['/models/hogwarts/hall/sorting-hat.glb', 0.7, true],
 });
 // (the three worlds with nothing small in the repository: a keepsake each, made on Meshy, the station’s own)
 const KEEPSAKES = Object.freeze({ middleearth: ['crest-ring', 0.7], marvel: ['crest-shield', 0.7], invincible: ['crest-cape', 0.75] });
 const DRONE = '/models/galaxy/surface/probe.glb';
-const OWL = '/models/hogwarts/props/owl.lo.glb';
+const OWL = '/models/hogwarts/props/owl.glb';
 // the station’s own CC0 pieces (scripts/home-contact-models.mjs), a cut a quality level as homeDress.js’s homeUrl
 const OWN_CUT = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
 const own = (name, tier) => `/models/universe/home/contact/${name}${OWN_CUT[tier] ?? ''}.glb`;
@@ -391,7 +393,7 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
         return;
       }
       rowReady.push(
-        load(em[0])
+        load(em[2] ? cutAt(em[0], tier) : em[0])
           .then((gltf) => {
             const got = gltf && partsOf(gltf.scene);
             if (!got) return;
@@ -568,7 +570,7 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
             }
         })
         .catch(() => null),
-      load(OWL)
+      load(cutAt(OWL, tier))
         .then((gltf) => {
           const got = gltf && partsOf(gltf.scene);
           if (!got) return;
