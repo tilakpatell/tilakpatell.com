@@ -92,7 +92,7 @@ describe('the fleets on the game’s ships', () => {
     const crafts = Object.entries(VEHICLES)
       .filter(([k, r]) => r.from.includes('/vehicles/air/') && !k.endsWith('cockpit') && !k.startsWith('parked'))
       .map(([k]) => k);
-    expect(crafts.filter((k) => !Object.values(ofKind).includes(k))).toEqual(['snowspeeder', 'laat']);
+    expect(crafts.filter((k) => !Object.values(ofKind).includes(k))).toEqual(['snowspeeder', 'awing', 'laat']); // (the A-wing is the owner's own since 2026-12-14: docs/assets/awing.md)
   });
 
   it('turns a file so its row’s nose brings it back to +z', () => {
