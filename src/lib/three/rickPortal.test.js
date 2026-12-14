@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RICK_PORTAL_GLSL, RICK_PORTAL_KEY, RICK_PORTAL_LIGHT, RICK_PORTAL_LIGHT_DISPLAY, RICK_PORTAL_LIGHT_GLSL, RICK_PORTAL_NOISE } from './rickPortal';
 import { exposureOf } from './filmTone';
-import { KEY as MAP_KEY } from '../../components/universe/lighting';
-import { KEY as CURVE_KEY } from '../../components/curve/look';
 
 // the lines that say where the lip is: a ship meets the portal there, and the crossing takes the face up there
 const LIP = [
@@ -41,9 +39,9 @@ describe('Rick’s portal as light', () => {
     expect(RICK_PORTAL_LIGHT).not.toContain('float rf_hash(vec2 p)');
   });
 
-  it('is shown on a raw canvas at the exposure of the maps it stands in', () => {
-    expect(RICK_PORTAL_KEY).toBe(MAP_KEY);
-    expect(RICK_PORTAL_KEY).toBe(CURVE_KEY);
-    expect(RICK_PORTAL_LIGHT_DISPLAY).toContain(`film(c.rgb * ${exposureOf(MAP_KEY).toFixed(6)})`);
+  it('is shown on a raw canvas through the film, at the exposure of its key', () => {
+    // (that its key is the universe map's and the Curve's is held where they are: curve/draw.test.js)
+    expect(RICK_PORTAL_LIGHT_DISPLAY).toContain(`film(c.rgb * ${exposureOf(RICK_PORTAL_KEY).toFixed(6)})`);
+    expect(RICK_PORTAL_LIGHT_DISPLAY).toContain('vec3 film(vec3 x)');
   });
 });

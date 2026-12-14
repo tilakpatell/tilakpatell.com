@@ -7,6 +7,7 @@ import { createPortalDraw } from './portalDraw';
 import { bubbles } from './bubbles';
 import { EXPOSURE, KEY, LOOK } from './look';
 import { KEY as MAP_KEY } from '../universe/lighting';
+import { RICK_PORTAL_KEY } from '../../lib/three/rickPortal';
 
 // what a builder made, and whether each geometry and material was let go
 function watch(group) {
@@ -37,6 +38,11 @@ describe('the Curve’s look', () => {
     expect(KEY).toBe(MAP_KEY);
     // (a white face square to the sun sends back KEY / π, and lands on Astra’s 0.84)
     expect((EXPOSURE * KEY) / Math.PI).toBeCloseTo(0.84, 12);
+  });
+  it('shares its key with the portal’s light on a raw canvas, as the universe map does', () => {
+    // (the crossing’s overlay shows Rick’s portal as these two maps expose it: lib/three/rickPortal.js)
+    expect(RICK_PORTAL_KEY).toBe(KEY);
+    expect(RICK_PORTAL_KEY).toBe(MAP_KEY);
   });
   it('gives its sun a colour that is a light’s: its brightest channel whole', () => {
     expect(Math.max(...SUN_COLOUR)).toBe(1);
