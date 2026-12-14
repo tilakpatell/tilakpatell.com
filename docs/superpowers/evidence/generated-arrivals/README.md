@@ -96,3 +96,19 @@ The map at `quality=mid`, the ship taken to generated space E:1,0 (`__universeDe
 Seen and left for later ([the hand-off](../../HANDOFF-entry-cutscenes.md)):
 - The furrow is always the earth’s brown, even on a snow world.
 - On a slope the ground cuts through it (`part3-1024x768-touch-7-flight-down.webp`).
+
+**`scripts/descent-check.mjs`, before and after the Middle-earth fix** (2026-12-14, the dev server, software GL):
+
+| run | step 1, Middle-earth’s page | E:1,0 loaded |
+| --- | --- | --- |
+| this branch, before the fix, `quality=mid` | FAIL: `/middle-earth/shire`, want `/middle-earth` | FAIL |
+| this branch, after the fix, `quality=mid` | ok: `/middle-earth/shire`, want `/middle-earth/shire` | FAIL |
+| this branch, after the fix, `--quality low` | ok | FAIL |
+| `main` at `3afa8a38`, `--quality low` | FAIL: `/middle-earth/shire`, want `/middle-earth` | FAIL |
+
+In every full run, E:1,0 did not load. The script waits 600 s for it, after Middle-earth’s world had come up in the same page, and the whole run stopped at its 2,700 s limit. It does so on `main` too, so it is not this branch’s; steps 2 and 3 never ran in a full run here.
+
+The third step alone (the same steps on a fresh page, `quality=low`) loaded E:1,0 and passed every check:
+- the dive into Liasero (`E:1,0:256:0`) out of hand, with no crash on the map;
+- `#/fly/…` with `{ arrival: 'crash', from: 'universe' }`;
+- no console error.
