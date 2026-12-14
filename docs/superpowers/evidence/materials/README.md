@@ -494,3 +494,35 @@ Three more lines named a key a touch player hasn’t got, each now tested agains
 - On touch, every press is a real one: the context has touch, a first tap tells the scene a finger is in use, and Fly there and the prompt are tapped on the touchscreen at their middle, not clicked.
 - The prompt is proved on the screen before the tap (its text as a person sees it, its box, shown and on top at its middle, no jump’s transition over it), and at least 44×44.
 - At each touch size the tap took all 9 units and repaid the 96; Fly there measured once the Cargo tab had settled, 98.3×44 and 79.5×44.
+
+## Materials in depth: the rich lone rocks a scan graded, kept
+
+2026-12-14. A pulse grades the lattice’s nearest 64 lone rocks and shards (`LONE_NEAREST`). Its rich lone rocks were marked on the nav map for the visit only (`createHeldOre`), because recording every lone rock a Mk III pulse reaches (some 5,800) would grow the save. Now the rich ones it grades with ore left are recorded (`explore/record.js`’s `markRock`), a bit each by the rock’s wonder index in the sector entry’s `r`. They are never paid, and the chart reads them back from the record (`cargo/richFields.js`). `createHeldOre` is gone.
+
+**What it costs the save.** Measured as bits in `tp-explore`’s words (`scanLog.js`), pulses at random lone rocks of three sectors, the nearest 64 each:
+
+| sector | rich of lone | 1 pulse | 10 pulses | 40 pulses | every rich lone rock |
+| --- | --- | --- | --- | --- | --- |
+| (1, 0, 0) | 862 of 5,784 | 79 B | 657 B | 2,070 B | 3,533 B |
+| (2, 0, 1) | 848 of 5,730 | 113 B | 895 B | 2,064 B | 3,487 B |
+| (−1, 0, 2) | 860 of 5,808 | 110 B | 779 B | 2,141 B | 3,563 B |
+
+Every lone rock graded, not just the rich ones, cost 200 B for a pulse and 3.6 KB for 40, and every lone rock of a sector cost 4.1 KB. The rich ones are about a seventh of the lattice, spread over all 8,000 slots, so a 32-bit word holds about three of them, and each word is about 15 B of JSON.
+
+**Its bound.** Only the newest 64 sectors keep these marks (`LONE_KEEP`, by the entry’s `t`, when the sector was first charted; pinned by a test). An older entry loses just its `r` when the record is written, and keeps its charted, systems, things and Surveyed. At most that is about 64 × 3.5 KB ≈ 225 KB. An entry with no rich lone rock saves with no `r`, as before, so a saved v2 record loads and saves back byte for byte (`record.lone.test.js`, with a literal save).
+
+**No new pay.** `richFields.test.js` runs a real sector’s pulse twice at the same place:
+- the data bank equals a pulse over the same sector with no lattice;
+- the second pulse pays 0.
+
+`scripts/materials-check.mjs --only lone`, 10 steps, all passed, at 1280×800 and 744×1133:
+- Two sectors out, Z by a lone rock kept two rich lone rocks in the record (the data bank 61, the lists’ pay alone).
+- After a reload the record had the same two.
+- `richFields` read them back (“Vaeo · rich”, “Thanto · rich”).
+- The nav map marked “Vaeo · rich”, the other off the view at that zoom.
+
+| picture | what it shows |
+| --- | --- |
+| `lone-chart-desktop.jpg`, `lone-chart-tablet.jpg` | after the reload, put back by the rock: the nav map’s gold “Vaeo · rich”, from the record |
+
+**Storage full.** `runtime/saves.js`’s `set` wraps `localStorage.setItem` in a try and swallows a failure, with no log. The write is lost, the last save that landed stays, and the record in memory goes on. This is noted as open in the hand-off; nothing here changes it.
