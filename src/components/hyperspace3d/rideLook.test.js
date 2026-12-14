@@ -31,4 +31,22 @@ describe('a page’s suns, for what the ride ship reflects', () => {
     const { key, second } = sunsOf([a, b, new THREE.DirectionalLight('#8497e6', 0.36)]);
     expect([key, second]).toEqual([a, b]);
   });
+
+  it('takes the suns a page says it has, before any brighter light it doesn’t', () => {
+    const told = (intensity) => ({ intensity, userData: { sun: true } });
+    const a = told(2.2);
+    const b = told(0.4); // (0.18 of the key: under the line, but said to be a sun)
+    const lamp = sun(3);
+    expect(sunsOf([lamp, b, a])).toEqual({ key: a, second: b });
+  });
+
+  it('has no second where the page’s second sun is out (a one-sun system’s keys[1] at 0)', () => {
+    const a = { intensity: 2.2, userData: { sun: true } };
+    expect(sunsOf([a, { intensity: 0, userData: { sun: true } }, sun(1.5)])).toEqual({ key: a, second: null });
+  });
+
+  it('goes by strength where no light is said to be a sun', () => {
+    const key = sun(2.35);
+    expect(sunsOf([key, { intensity: 0.36, userData: {} }])).toEqual({ key, second: null });
+  });
 });
