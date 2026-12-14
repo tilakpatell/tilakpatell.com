@@ -83,6 +83,18 @@ Headless Chromium 1243 on software WebGL (textures to 8,192, 16 GB), 1280 × 720
 
 Before, on `main` at High: `earth.jpg` 4,565,076, `earth_nightmap.webp` 885,302, `topo.jpg` 413,118 and `earth-clouds-4k` 3,134,130 near, 8,997,626 bytes, two textures at 8,192 × 4,096. Seen side by side at the same pose, the Blue Marble’s seas and forests are darker than Solar System Scope’s painted blue and green: it is the ground’s measured colour with the air taken out, and nothing here brightens it. The 16,384 file was not drawn: software WebGL stops at 8,192.
 
+## What is left
+
+Most wanted first:
+
+1. `earth-16k.ktx2` is wired (`real16.json`) but not committed and never drawn on a graphics chip: bake it with `--16k` on the owner’s machine, look at Earth from orbit at `?quality=ultra`, then publish it with the site or on the bucket.
+2. The day side is darker than the painted map it replaced. Lift it with the air over the day side, not by repainting the map.
+3. The clouds are still INOVE’s: NASA’s layer answered only at 2,048 × 1,024.
+4. The seas’ mask reads land under sea level as sea and misses lakes: a measured water mask (MODIS MOD44W) would mend it.
+5. The scans are High’s and Ultra’s alone: Mid and Low want a 1,024 copy and `deepScans.js`’s gate opened.
+6. Jupiter’s, Saturn’s, Venus’s, Uranus’s and Neptune’s scans have no public-domain measured map at 4,096 ([the inventory](../research/2026-12-14-real-bodies-inventory.md)).
+7. The sky wears 8K of NASA’s 64K Deep Star Maps.
+
 ## Verification
 
 ```sh
