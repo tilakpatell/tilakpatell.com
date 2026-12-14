@@ -56,6 +56,7 @@
 
 import { GRADE_AT, gpuGrade, gpuScore } from './gpuGrade';
 import { raises, readHeadroom, screenKey } from './headroom';
+import { ultraRatio } from './resolution';
 import { readTier, tierHold, TIER_KEY } from './gpuProbe';
 import { anisotropyOf, read as readVideo, resolve as resolveVideo, samplesFor } from './video.js';
 
@@ -433,6 +434,12 @@ if (typeof window !== 'undefined') window.addEventListener('tp:video', resetVide
 export function pixelRatio(cap = 2, tier) {
   const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
   const b = budget(tier);
+  // (Ultra: Astra's rule where that is more than the row's, lib/resolution)
+  const level = tier ?? device().detail;
+  if (level === 'ultra' && typeof window !== 'undefined') {
+    const u = ultraRatio({ w: window.innerWidth, h: window.innerHeight, dpr, renderer: gpuLook?.renderer ?? '', row: b });
+    return Math.min(cap, Math.max(b.ratio, u), Math.max(dpr, u) * sharpness());
+  }
   return Math.min(cap, b.ratio, Math.max(dpr, b.minRatio ?? 0) * sharpness());
 }
 
