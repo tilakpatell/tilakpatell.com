@@ -7,10 +7,11 @@
 // counted: before, the plane's own; after, the runtime's).
 //
 // `--scene cartridges` does the same with the projects page's cartridges;
-// `--scene motifs` the experience page's six motifs, the page scrolled top to
-// bottom over the seconds measured, so each comes into view and draws.
+// `--scene motifs` the experience page's six motifs: the first brought into
+// view for its first frame, then the page scrolled top to bottom over the
+// seconds measured, so each comes into view and draws.
 //
-//   node probe.mjs [--root <checkout>] [--tiers low,high] [--seconds 10] [--built] [--scene plane|cartridges]
+//   node probe.mjs [--root <checkout>] [--tiers low,high] [--seconds 10] [--built] [--scene plane|cartridges|motifs]
 // (`--built`: the checkout's built site, its dist/, served as the deploy serves it)
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,7 +56,16 @@ try {
     }, tier);
     const t0 = Date.now();
     await page.goto(`${base}/?quality=${tier}&calibrate=off#${scene.route}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
-    await page.waitForFunction((box) => document.querySelector(box)?.dataset.gl === 'on', scene.box, { timeout: 180000, polling: 100 });
+    // (a scene below the fold is brought into view at once, and waited for there)
+    await page.waitForFunction(
+      ([box, scroll]) => {
+        const b = document.querySelector(box);
+        if (scroll) b?.scrollIntoView({ block: 'center' });
+        return b?.dataset.gl === 'on';
+      },
+      [scene.box, Boolean(scene.scroll)],
+      { timeout: 180000, polling: 100 },
+    );
     const ready = Date.now() - t0;
     const gaps = await page.evaluate(
       ([ms, scroll]) =>
@@ -65,6 +75,7 @@ try {
           const start = performance.now();
           const end = start + ms;
           const height = document.documentElement.scrollHeight - window.innerHeight;
+          if (scroll) window.scrollTo(0, 0);
           const beat = (now) => {
             if (last) out.push(now - last);
             last = now;
