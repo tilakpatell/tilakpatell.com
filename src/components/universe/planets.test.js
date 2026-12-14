@@ -59,8 +59,9 @@ describe('the sun a planet is lit from', () => {
     vi.stubGlobal('document', { createElement: () => canvas });
     const { buildPlanet } = await import('./planets');
     const { byId } = await import('./universes');
-    // (the halo, as on low; the real air's sun is the same vector: below)
+    // (the halo, as the pace's last step has it; the real air's sun is the same vector: below)
     const p = buildPlanet(byId('middleearth'), {}, { sun: [0, 0, 1], tier: 'low' });
+    p.setAir('halo');
     expect(p.air.material.uniforms.uLight.value.toArray()).toEqual([0, 0, 1]);
     expect(p.body.material.userData.air.uSunW.value.toArray()).toEqual([0, 0, 1]);
     // (one vector the scene turns with the map, the air and the rim reading the same)
@@ -85,7 +86,9 @@ describe('the air round a planet', () => {
     expect(high.air.material.defines.STEPS).toBe(8);
     expect(buildPlanet(byId('middleearth'), {}, { sun: [0, 0, 1], tier: 'mid' }).air.material.defines.STEPS).toBe(5);
     const low = buildPlanet(byId('middleearth'), {}, { sun: [0, 0, 1], tier: 'low' });
-    expect(low.air.material.fragmentShader).not.toContain('inscatter');
+    // (Low takes the same shell at its fewest steps, never a halo in its place)
+    expect(low.air.material.fragmentShader).toContain('inscatter');
+    expect(low.air.material.defines.STEPS).toBe(4);
     // (its sun the planet's own vector, turned with the map)
     expect(high.air.material.uniforms.uSunDir.value[0]).toBe(high.sun);
     // and back to the halo when the pace steps right down
@@ -277,8 +280,8 @@ describe('the ground follows the pace', () => {
     const { buildPlanet, styleFor } = await import('./planets');
     const { byId } = await import('./universes');
     const T = { 'caribbean-clouds': new THREE.Texture(), caribbean: new THREE.Texture() };
-    // (no clouds' shadows at all on low)
-    expect(styleFor(byId('caribbean'), T, { tier: 'low' }).clouds).toBeNull();
+    // (the clouds and their shadows on every level)
+    expect(styleFor(byId('caribbean'), T, { tier: 'low' }).clouds).toBe(T['caribbean-clouds']);
     const p = buildPlanet(byId('caribbean'), T, { tier: 'high' });
     const g = p.body.material.userData.ground;
     p.near(1.5);

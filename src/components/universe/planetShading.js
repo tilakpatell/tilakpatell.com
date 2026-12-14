@@ -225,7 +225,7 @@ export function cloudShade(mat, sun = LIGHT) {
 export const takesDusk = (u) => Boolean(u.air && !u.air.flat && !FLAT.has(u.id));
 export function styleFor(u, T = {}, { tier = 'high' } = {}) {
   const [name, alpha] = CLOUDS[u.id] ?? [null, false];
-  return { clouds: (name && tier !== 'low' && T[name]) || null, alpha, rough: T[ROUGH[u.id] ?? `${u.id}-rough`] ?? null, detail: u.kind !== 'core' && !u.portal && !FLAT.has(u.id) && tier !== 'low' };
+  return { clouds: (name && T[name]) || null, alpha, rough: T[ROUGH[u.id] ?? `${u.id}-rough`] ?? null, detail: u.kind !== 'core' && !u.portal && !FLAT.has(u.id) && tier !== 'low' };
 }
 
 // A fine noise tile, made once, for the ground's detail coming up close
@@ -254,11 +254,12 @@ function detailTile() {
 // height, bumped by its screen-space slope: DETAIL_BUMP, so the relief the
 // maps run out of carries on in the light, where the normal maps were pushed
 // past 1 to fake it), and a floor on how glossy it can be (GLOSS_FLOOR: a
-// sea's glint, small and bright, not a white disc; the baked roughness first
+// sea's glint a broad sheen, as a sea from orbit has, not a point that blooms into a star; the baked roughness first
 // raised to GLOSS_POW, so the seas the bakers left at 0.23 come down to it).
 export const DETAIL_BUMP = 1.6;
-export const GLOSS_FLOOR = 0.16;
-// (the baked roughness raised to this: a sea at 0.23 goes to the floor, its glint small and bright; land at 0.9 stays 0.85)
+export const GLOSS_FLOOR = 0.34;
+// (the baked roughness raised to this: a sea at 0.23 goes to the floor; land at 0.9 stays 0.85. The floor was
+// 0.16: the sun on a sea was a point twenty times as bright, which the lens made a star on the water)
 export const GLOSS_POW = 1.5;
 export function groundHooks(mat, { clouds, alpha, detail, rough }) {
   if (!clouds && !detail && !rough) return null;

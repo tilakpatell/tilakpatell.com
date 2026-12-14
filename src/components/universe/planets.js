@@ -1237,6 +1237,8 @@ export { orbitSolids } from './heldSolids';
 // the ship, given back to a world still in its own star's light (universe/keyShade.js).
 // (its air's sun by luminance: the shell's own white sun, atmosphere.js's, at a share of 1)
 const AIR_SUN = 1.2;
+// how much of a world's asked height of air its shell is drawn to (planetShading.js has the look's other numbers)
+export const AIR_THIN = 0.4;
 export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, share = null, fix = null } = {}) {
   const core = u.kind === 'core';
   // the way to the star that lights it, in the world's axes (lighting.js's
@@ -1263,9 +1265,13 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   const sys = key && !core ? systemOf(u.id) : null;
   const hue = sys ? hueOf(sys.light) : null;
   const airSun = new THREE.Color(...(hue ?? [1, 1, 1])).multiplyScalar(AIR_SUN * (sys ? sys.share : 1));
+  // (every level takes the scattering shell, Low at its fewest steps: Low wore a fresnel halo in its place,
+  // another picture; the owner's levels' rule, docs/health/RULES.md. Its top is AIR_THIN of what a world
+  // asks: a limb a few pixels wide from orbit, as Astra's and a photograph's, where it stood a twentieth of
+  // the radius off the ground, a wide pale band)
   const shell =
-    haloMesh && u.air && tier !== 'low'
-      ? createAtmosphere({ radius: u.size, top: u.air.top, colour: u.air.colour, density: u.air.density, sunset: u.air.sunset, segments: T.small ? [64, 40] : [96, 64], steps: stepsFor(tier, 8), inner: Math.cos(Math.PI / seg[1]), flat: Boolean(u.air.flat), scatter: true, uniforms: { uSunDir: { value: [sunW, new THREE.Vector3(0, 1, 0)] }, ...(sys ? { uSunCol: { value: [airSun, new THREE.Color(0, 0, 0)] } } : {}) } })
+    haloMesh && u.air
+      ? createAtmosphere({ radius: u.size, top: 1 + (u.air.top - 1) * AIR_THIN, colour: u.air.colour, density: u.air.density, sunset: u.air.sunset, segments: T.small ? [64, 40] : [96, 64], steps: stepsFor(tier, 8), inner: Math.cos(Math.PI / seg[1]), flat: Boolean(u.air.flat), scatter: true, uniforms: { uSunDir: { value: [sunW, new THREE.Vector3(0, 1, 0)] }, ...(sys ? { uSunCol: { value: [airSun, new THREE.Color(0, 0, 0)] } } : {}) } })
       : null;
   if (shell) shell.mesh.renderOrder = 2;
   let air = shell ? shell.mesh : haloMesh;

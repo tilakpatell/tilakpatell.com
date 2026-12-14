@@ -92,7 +92,9 @@ describe('the faces answer the light', () => {
     mat.onBeforeCompile(shader);
     expect(shader.fragmentShader).toContain(`max(pow(roughnessFactor, ${GLOSS_POW.toFixed(2)}), ${GLOSS_FLOOR.toFixed(2)})`);
     expect(shader.fragmentShader).toContain(`* ${DETAIL_BUMP.toFixed(2)} * k`);
-    expect(GLOSS_FLOOR).toBeLessThan(0.22);
+    // (a broad sheen: rough enough that the sun on a sea is no point, smooth enough to shine)
+    expect(GLOSS_FLOOR).toBeGreaterThan(0.25);
+    expect(GLOSS_FLOOR).toBeLessThan(0.45);
     // (none without the detail)
     const flat = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });
     groundHooks(flat, { clouds: null, alpha: false, detail: false, rough: new THREE.Texture() });
