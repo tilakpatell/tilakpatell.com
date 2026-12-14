@@ -26,6 +26,7 @@ import { CAPPING, lossHolds, lostTwice, noteLoss, TIER_KEY } from '../lib/gpuPro
 import { gpu } from '../lib/gpu';
 import { read as readVideo, resolve as resolveVideo } from '../lib/video';
 import { installer } from './install';
+import { bindPhoto } from './photograph';
 import { setCurrentRuntime } from './current';
 import { PARK, letGoWhy, readPark } from './park';
 import './runtime.css';
@@ -201,6 +202,8 @@ export function runtime() {
       if (instance.requality(e.detail) === 'reload') win.dispatchEvent(new CustomEvent('tp:quality-reload', { detail: { level: e.detail, world: instance.current?.module?.id ?? null } }));
     });
     win.addEventListener('tp:world-reload', () => instance.reload());
+    // (key I on the universe map and in the flight: the view at 3840 × 2160, saved: ./photograph.js)
+    bindPhoto(instance, win);
     win.addEventListener('tp:sharpness', (e) => instance.sharpen(e.detail));
     // (a video control turned: the world that's up turns it, or is offered a reload)
     win.addEventListener('tp:video', () => {
