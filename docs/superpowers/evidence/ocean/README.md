@@ -1,6 +1,6 @@
 # The sea: before and after
 
-2026-12-14. The pictures behind [the sea’s hand-off](../../HANDOFF-ocean.md): `main`’s sea against the spectral sea held on branch `claude/photoreal-ocean`. Every picture is software-drawn (Chromium on SwiftShader, 1280 × 720): the frame times say which of two pictures costs more and nothing of a real chip.
+2026-12-14. The pictures behind [the sea’s hand-off](../../HANDOFF-ocean.md): `main`’s sea before the spectral sea, and after it. Every picture is software-drawn (Chromium on SwiftShader, 1280 × 720): the frame times say which of two pictures costs more and nothing of a real chip.
 
 Made by `scripts/flight-sea-shot.mjs`, the before from a checkout of `main` on one dev server and the after from the branch on another, alternated, the page’s clock pinned (`FREEZE=1797163200000`):
 
@@ -13,11 +13,12 @@ The planet is Sturkskudro (`e:2,3:7:0`), an ocean world. A file is `<spot>-<view
 
 ## What to look at
 
-- **Low, open sea** (`noon-open-eye-low`, `noon-open-low-low`, `dusk-…-low`): before, a flat sheet with no waves at all; after, a sea with waves, whitecaps and the sun’s path broken by them.
-- **High, open sea**: before, three sine swells near the hull, maroon troughs and a dark disc under the ship; after, waves to the horizon with foam where they break. The maroon is less but not gone (the sea is still lit as a matte surface).
-- **The beach**: after, the sea breaks toward the sand, but on Low there is still no foam band at the waterline, and waves do not yet lie down in the shallows.
+- **Scarif** (`scarif-open-eye-high`, `scarif-open-low-high`, and `-low`): an authored world. Before, a flat sheet on every level; after, a clear sea with waves to the horizon.
+- **Open sea at noon** (`noon-open-eye`, `noon-open-low`, High and Low): before, on Low a flat sheet, on High three sine swells, red in the troughs and a dark disc under the ship; after, waves to the horizon, foam only where it breaks, no red.
+- **The beach** (`beach-shore-eye`, `beach-shore-low`): the sea breaking toward the sand in the gale the planet’s weather gives that coast, the shore’s foam band now on Low too.
+- **Dusk** (`dusk-open-eye`, `dusk-open-low`): shot before the last changes to the foam and the light, so the afters there show the earlier foam.
 
-The weather is the planet’s own and differs between the two servers’ runs (a storm arrives by the page’s own clock), so a pair’s sky is not always the same sky.
+The weather is the planet’s own and runs on the page’s clock, so a pair’s sky is not always the same sky.
 
 ## Astra’s own sea, beside them
 
@@ -44,6 +45,7 @@ The sea’s state in the afters, by the planet’s own weather as the sea reads 
 
 ## What is wrong in the afters
 
-- On High at the beach the lingering foam lies in broad flat sheets with hard edges, more like floes than foam: the wind there is a whole gale and the foam’s lace is too coarse for it.
-- Thin maroon lines in the troughs near the hull on High (the look’s shade colour on a surface lit as matte; `main` has them wider).
-- The waterline against the sand is a hard edge, and waves do not lie down in the shallows.
+- Beside Astra’s own sea this one is still flatter: its crests do not stand against the horizon as Astra’s do (no sideways push of the water), and the sky it reflects is two colours.
+- At the beach in a gale the foam is heavy and grey; the weather gives that coast 21 to 23 m/s on an ordinary day (the weather lane has the lines).
+- The bed and the shoaling stop where the 128 m contact chart ends.
+- The numbers above were taken before the last changes to the foam and the light; the draws and triangles are as they are, the frame means within the run’s noise.
