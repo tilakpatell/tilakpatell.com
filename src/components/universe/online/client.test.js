@@ -540,6 +540,74 @@ describe('createClient', () => {
     expect(b.peers.get('A').ally).toBe('got');
   });
 
+  // (an ask kept on the row went with it when its pilot was swept: Alpha
+  // swept a Bravo frozen 50 s, five runs in five, and the ask was either
+  // never sent or its 'sent' lost, so Bravo's yes was turned away: allyAsks.js)
+  describe('an alliance asked for, through a pilot swept and back', () => {
+    const asking = async () => {
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      const r = await pair();
+      r.beat = (n = 1) => {
+        for (let i = 0; i < n; i++) {
+          r.tick(15000);
+          vi.advanceTimersByTime(15000);
+        }
+      };
+      return r;
+    };
+    const wants = (list) => feeds(list).filter((t) => /wants to be allies/.test(t)).length;
+
+    it('one asked while their row was gone goes once they’re back, and reads as asked', async () => {
+      const { a, b, beat } = await asking();
+      a.peers.delete('B'); // (swept)
+      a.ally('B', 'ask');
+      expect(b.peers.get('A').ally).toBe('none'); // (nothing to send it from)
+      beat(2);
+      expect(a.peers.get('B').ally).toBe('sent');
+      expect(b.peers.get('A').ally).toBe('got');
+    });
+
+    it('one outlives its row, so the yes that comes after makes allies', async () => {
+      const { a, b, beat } = await asking();
+      a.ally('B', 'ask');
+      expect(b.peers.get('A').ally).toBe('got');
+      a.peers.delete('B');
+      beat(1);
+      expect(a.peers.get('B').ally).toBe('sent');
+      b.ally('A', 'accept');
+      expect(a.peers.get('B').ally).toBe('ally');
+      expect(b.peers.get('A').ally).toBe('ally');
+    });
+
+    it('said again at the heartbeat, is still one prompt', async () => {
+      const { a, b, seen, beat } = await asking();
+      a.ally('B', 'ask');
+      beat(3);
+      expect(b.peers.get('A').ally).toBe('got');
+      expect(wants(seen.b)).toBe(1);
+    });
+
+    it('unanswered, is let go of once INVITE_MS is up, and said so', async () => {
+      const { a, seen, beat } = await asking();
+      a.ally('B', 'ask');
+      beat(8); // (two minutes: still waiting)
+      expect(a.peers.get('B').ally).toBe('sent');
+      beat(1);
+      expect(a.peers.get('B').ally).toBe('none');
+      expect(feeds(seen.a)).toContain('Rick didn’t answer');
+    });
+
+    it('turned down, isn’t said again', async () => {
+      const { a, b, seen, beat } = await asking();
+      a.ally('B', 'ask');
+      b.ally('A', 'decline');
+      expect(a.peers.get('B').ally).toBe('none');
+      beat(3);
+      expect(b.peers.get('A').ally).toBe('none');
+      expect(wants(seen.b)).toBe(1);
+    });
+  });
+
   it('keeps a pilot who sits still, and drops one who goes quiet', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const { a, b, seen, tick } = await pair();

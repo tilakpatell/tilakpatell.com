@@ -36,6 +36,12 @@
 //   the furrow   the ground over the furrow's 0.08 m lift at ≤ 1 % of the points read on its
 //                triangles, a second after the hand-over (the probe of landed/entry-cutscenes.md's
 //                "the furrow in the ground's colour": 44 % on this slope before the fix, 0.1 % after)
+//   in frame    a crash's wreck seen at rest, a second after the hand-over and five on: the
+//                flight's sight() (expanse/flight/scene.js) has the ship's place within ±0.9 of
+//                the picture's middle, in front of the camera, and nothing the ground holds (the
+//                ground, a rock, a tree) on the line between them past the hull. crash-wood fails
+//                it (2026-12-14, #2391): its wreck rests inside a pine's crown (sight()'s `buried`),
+//                so no camera sees it whole until the crash clears what it ploughs into
 //   no page error
 // Reported, not gated: frame times while it arrives (software GL: comparable run to run, not a
 // chip's), and the leaves' depths under the furrow.
@@ -177,9 +183,12 @@ async function fly(c, size, tier) {
   }
   await page.waitForTimeout(1000);
   await shot('3-handover');
+  const sight = () => page.evaluate(() => window.__FLIGHT__.sight?.() ?? null);
+  const sights = [await sight()];
   const furrow = c.kind === 'crash' ? await page.evaluate(FURROW) : null;
   await page.waitForTimeout(4000);
   await shot('4-after');
+  sights.push(await sight());
   const s = await page.evaluate(() => {
     const x = window.__ARRIVAL_CHECK__;
     x.done = true;
@@ -198,6 +207,7 @@ async function fly(c, size, tier) {
       takeAt: s.takeAt,
       buttons: { getOut: s.getOutAt != null, thumbs: s.thumbsAt != null },
       furrow,
+      sights: c.kind === 'crash' ? sights : null,
       errors,
     },
     frames: summary(s.frames),
@@ -213,7 +223,7 @@ for (const tier of tiers) {
     const gates = judge(r.run, c, size);
     const bad = gates.filter((g) => !g.ok);
     failed += bad.length ? 1 : 0;
-    report.push({ tag: r.tag, ok: !bad.length, gates, frames: r.frames, pageOn: r.pageOn, wall: r.wall, beats: r.beats, furrow: r.run.furrow, arrival: r.run.arrival });
+    report.push({ tag: r.tag, ok: !bad.length, gates, frames: r.frames, pageOn: r.pageOn, wall: r.wall, beats: r.beats, furrow: r.run.furrow, sights: r.run.sights, arrival: r.run.arrival });
     console.log(`${bad.length ? 'FAIL' : 'ok  '} ${r.tag}  page on ${r.pageOn?.toFixed(1) ?? '?'} s, run ${r.wall?.toFixed(0) ?? '?'} s, frames ${r.frames ? `p50 ${r.frames.p50} p95 ${r.frames.p95} max ${r.frames.max} ms (${r.frames.n})` : 'none'}`);
     for (const g of gates) console.log(`     ${g.ok ? '·' : '✗'} ${g.gate}: ${g.got} (want ${g.want})`);
     if (r.run.furrow) console.log(`     furrow: worst ${r.run.furrow.worst} m, depths ${JSON.stringify(r.run.furrow.depths)}`);
