@@ -252,7 +252,7 @@
       "Greg Zaal"
     ],
     "license": "CC0 1.0",
-    "size": "512 × 256"
+    "size": "512 × 256; 2048 × 1024 for High and Ultra"
   },
   "hdri/mission": {
     "source": "https://polyhaven.com/a/modern_buildings_night",
@@ -262,7 +262,7 @@
       "Greg Zaal"
     ],
     "license": "CC0 1.0",
-    "size": "512 × 256"
+    "size": "512 × 256; 2048 × 1024 for High and Ultra"
   },
   "hdri/kaon": {
     "source": "https://polyhaven.com/a/abandoned_tank_farm_05",
@@ -272,7 +272,7 @@
       "Sergej Majboroda"
     ],
     "license": "CC0 1.0",
-    "size": "512 × 256"
+    "size": "512 × 256; 2048 × 1024 for High and Ultra"
   },
   "tex/desert-sand": {
     "source": "https://polyhaven.com/a/gravelly_sand",

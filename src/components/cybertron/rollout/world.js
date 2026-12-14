@@ -28,6 +28,8 @@ import { tuftGeometry, tuftMaterial } from './flora';
 import { gateGeometry, gateTrimGeometry, kaonMetal, megaGeometry } from './kaon';
 import { loadTexture } from '../../../lib/three/textures';
 import { envLevel } from '../../../lib/three/house';
+import { detailLevel } from '../../../lib/detail';
+import { hdriFile } from './hdriFile';
 
 // sky: the photographed sky (u and elevation: where its own sun is, as
 // `npm run cc0` prints it), how bright, its tint, the sun drawn over it, how
@@ -96,25 +98,25 @@ function loadHdri(name, stage) {
   const cache = HDRI.get(renderer);
   if (cache.has(name)) return cache.get(name);
   const p = new Promise((resolve) => {
-    new HDRLoader().load(
-      `/games/hdri/${name}.hdr`,
-      (tex) => {
-        if (stage.disposed) {
-          tex.dispose();
-          resolve(null);
-          return;
-        }
-        const pm = new THREE.PMREMGenerator(renderer);
-        const env = pm.fromEquirectangular(tex).texture;
-        // (its mean light, for the house look: the PMREM has no pixels to read)
-        env.userData.level = envLevel(tex);
-        pm.dispose();
+    // (High's and Ultra's 2,048 copy, ./hdriFile.js; the 512 file if that one fails)
+    const sharp = hdriFile(name, detailLevel());
+    const plain = hdriFile(name, 'low');
+    const got = (tex) => {
+      if (stage.disposed) {
         tex.dispose();
-        resolve(env);
-      },
-      undefined,
-      () => resolve(null), // no HDRI: the lights still light it
-    );
+        resolve(null);
+        return;
+      }
+      const pm = new THREE.PMREMGenerator(renderer);
+      const env = pm.fromEquirectangular(tex).texture;
+      // (its mean light, for the house look: the PMREM has no pixels to read)
+      env.userData.level = envLevel(tex);
+      pm.dispose();
+      tex.dispose();
+      resolve(env);
+    };
+    const none = () => resolve(null); // no HDRI: the lights still light it
+    new HDRLoader().load(sharp, got, undefined, () => (sharp === plain ? none() : new HDRLoader().load(plain, got, undefined, none)));
   });
   cache.set(name, p);
   return p;
