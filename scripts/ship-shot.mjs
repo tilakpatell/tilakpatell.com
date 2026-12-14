@@ -77,7 +77,7 @@ await page.waitForFunction(() => !window.__galaxy().jump, null, { timeout: 30000
 // (and the loading veil gone: it stays up while everything goes to the graphics chip)
 await page.waitForFunction(() => (!window.__RUNTIME__ || window.__RUNTIME__.status === 'on') && !/Plotting a course/.test(document.body.innerText), null, { timeout: 1200000, polling: 2000 });
 stage('the veil is gone');
-await page.evaluate(() => {
+await page.evaluate((unlit) => {
   const { state, pin } = window.__galaxyDebug;
   const r = state.world?.body?.radius ?? 30;
   const sun = state.sys.suns[0].dir;
@@ -87,7 +87,7 @@ await page.evaluate(() => {
   // (turned a little off the sun behind it, so the ship in front is lit from
   // the camera's side and a little across; or round, into it: its shade)
   pin({ x: sx * d, y: d * 0.12, z: sz * d, heading: Math.atan2(sx, sz) + 0.45 + (unlit ? Math.PI : 0), pitch: -Math.atan(0.12), bank: 0 });
-}, null);
+}, unlit);
 // (the chase camera eases round to the pinned ship: placed while it moves, the A-wing lands off screen)
 await page.waitForFunction(
   () => {
