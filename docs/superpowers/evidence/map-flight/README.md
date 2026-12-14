@@ -520,7 +520,10 @@ The coordinator’s picks from the report above, the first of three changes:
 
 - **The nose’s two buttons stand apart**, 8 px between them (the touch rule: 44 × 44, 8 px between targets), each a row tall (`quiet.css`). They are no longer one pill whose lower half lay over the upper one’s foot.
 - **The missile’s warning sits 76 px under the reticle** (`flight.css`), clear of the 66 px ring that a hit’s arc and the lock’s ring are drawn on, and of every control, at all three sizes.
-- **The way home by touch is a 44 px button beside the top row**, with the other ways out. `FlightHud.jsx` measures the row and sets `--home-x` and `--home-y` on it, and `quiet.css` places it there; its name stays its label. It is not over the galaxy’s reticle, which stays where it was (the aim and the feel of the flight are the reticle’s), and not in the thumbs’ grid, where a thumb mid-fight would find it. Measured in the galaxy at 1024 × 768, 744 × 1133 and 1133 × 744: 44 × 44 at 323–367 × 16–60, 8 px after the top row (16–315), clear of the jump button.
+- **The way home by touch is a pill beside the top row, its glyph and its word**, with the other ways out: 44 px tall, as wide as the word, 8 px after the row and level with it. `FlightHud.jsx` measures the row and sets `--home-x` and `--home-y` on it, and `quiet.css` places it there. It is not over the galaxy’s reticle, which stays where it was (the aim and the feel of the flight are the reticle’s), and not in the thumbs’ grid, where a thumb mid-fight would find it.
+  - Measured in the galaxy just after it opens and 25 s on, with everything on the page it might meet listed: at 744 × 1133 and 1133 × 744, “Home”, 77 × 44 at 315–392 × 16–60, 8 px after the row (to 307), meeting nothing.
+  - At 1024 × 768 the war’s banner at the top centre (`galaxy-warhud`, 389–747 × 14–65 in the ambush) reached 3 px back over the pill. So on a tablet on its side under 1100 px wide, while the banner is up, the button is its glyph alone, 44 × 44 at 315–359 (`galaxy.css`), its word still its label, meeting nothing. Upright the banner is lower, and at 1133 wide it starts at 466.
+  - (A first version was the glyph alone at every size; the coordinator asked that it keep its word, a bare glyph being a guess for someone who hasn’t seen it.)
 
 `hud-overlap-check.mjs` now also measures the nose’s gap, and it leaves the names on the sky out. They are the scene’s, and a name under a control giving way is the next change.
 
@@ -538,4 +541,4 @@ The pictures, the ring dashed where it is drawn:
 | the nose, 1024 × 768 | [before](fix-nose-before.jpg) | [after](fix-nose-after.jpg) |
 | the warning, 1024 × 768 | [before](fix-warn-before.jpg) | [after](fix-warn-after.jpg) |
 | the warning, 744 × 1133 | [before](fix-portrait-before.jpg) | [after](fix-portrait-after.jpg) |
-| the way home, the galaxy at 1024 × 768 | [before](fix-home-before.jpg) | [after](fix-home-after.jpg) |
+| the way home, the galaxy | [before, 1024 × 768](fix-home-before.jpg) | [after, 1133 × 744, its word](fix-home-after.jpg); [1024 × 768 with the war’s banner up, its glyph](fix-home-after-1024.jpg) |

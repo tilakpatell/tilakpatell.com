@@ -183,12 +183,12 @@
 }
 
 /* The way home on a touch screen (FlightHud's `home`: the galaxy's gate, the
-   Curve's portal): a round button 44 px to the finger, its glyph alone (its
-   name its label), with the other ways out: beside the top row, 8 px on from
-   it, level with it (FlightHud measures the row: --home-x, --home-y). Not over
-   the reticle, which the galaxy draws high, nor in the thumbs' grid, where a
-   thumb mid-fight would find it. Before it's measured, at the top, centred.
-   On glass, in the colour of where it goes. */
+   Curve's portal): a pill, its glyph and its short word, 44 px tall to the
+   finger and as wide as the word, with the other ways out: beside the top row,
+   8 px on from it, level with it (FlightHud measures the row: --home-x,
+   --home-y). Not over the reticle, which the galaxy draws high, nor in the
+   thumbs' grid, where a thumb mid-fight would find it. Before it's measured, at
+   the top, centred. On glass, in the colour of where it goes. */
 @media (pointer: coarse), (max-width: 767px) {
   .fc-home-touch {
     position: absolute;
@@ -198,10 +198,9 @@
     translate: var(--home-shift, -50% 0);
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    padding: 0;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 14px 0 10px;
     border: 1px solid color-mix(in srgb, var(--star, #ffd27a) 55%, transparent);
     border-radius: var(--hud-pill);
     background: var(--hud-glass-ui);
@@ -211,5 +210,4 @@
     white-space: nowrap;
   }
   .fc-home-touch:active { background: color-mix(in srgb, var(--star, #ffd27a) 24%, rgb(3 6 14)); }
-  .fc-home-touch > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* (its name for a screen reader: aria-label says it whole) */
 }
