@@ -16,12 +16,24 @@
 //   off: nothing pulls (mid-jump, crashed): its grip let go, its hum dying
 //   events: { type: 'event', id: hole.id } the first time it has you hard;
 //     { type: 'breakFree', kind } as you tear loose (escape.js's kinds)
+//
+// And a jump fired in its grip, as the map plays it (escape.js's strainFor,
+// strainFeel): the drive strains against it first, its pull still on you, then
+// it's torn out. strainStart(k) → { k, age, secs } | null (held too weakly to
+// strain); strainStep(strain, dt) → { feel: { fov, shake, flare }, done }
 
-import { captured, createEscape, pullAt } from '../universe/shared/holes';
+import { captured, createEscape, pullAt, strainFeel, strainFor } from '../universe/shared/holes';
 
 export const HELD = { said: 0.3, shake: [0.2, 0.55] }; // (the map's: said once it has you this hard; the shake from here, this much at its worst)
 
 const NONE = { set() {}, stop() {} };
+
+export const STRAIN = 'The hyperdrive’s fighting the well…'; // (the crew's note as it strains: the map's words.js's SIGNS.strain)
+export const strainStart = (k) => (strainFor(k) > 0 ? { k, age: 0, secs: strainFor(k) } : null);
+export function strainStep(strain, dt) {
+  strain.age += dt;
+  return { feel: strainFeel(strain.k, strain.age), done: strain.age >= strain.secs };
+}
 
 export function createHoleFlight({ hum = () => NONE } = {}) {
   let hole = null;

@@ -15,8 +15,12 @@ What has landed here is recorded in [`landed/entry-cutscenes.md`](landed/entry-c
 ## Left
 
 - **Generated planets’ arrivals, parts 2 to 4** ([the design](specs/2026-12-13-generated-arrivals-design.md), lane E2). The pure plan, look and give-up path are in `expanse/flight/arrive/`. Still to come:
-  - **Part 2, the flight draws it:** `Fly.jsx`’s `arrival` prop, `landing.js`’s phase `'arrive'` and `parkAt`, `module.js`’s `prepare`, and `lib/three/landing.js`’s `{ ship: false }`. This waits on the planet-flying lane’s yes.
   - **Part 3, a hot entry’s crash from the map:** `sceneLanding.js`’s `generated()` and `route()`’s `arrival`. This waits on lane F1’s yes.
+  - **Smaller things seen in part 2:**
+    - A smooth arrival comes out of the cloud with no cloud puffs of its own: the cover’s dissolve is its cloud.
+    - A skim throws no spray.
+    - The furrow, laid on a slope, reads as stepped slabs from the chase.
+    - The HUD’s gauge and map show while the arrival flies.
   - **Part 4, the check:** a browser check of its own (to be written: fly-arrival-check, under scripts), with holes in the descent, frame times per tier, both tablets, and pictures.
 - **Other ships into Hogwarts, the Shire and Dot Matrix.** Only the factory Falcon comes down in any of them (`wayIn.js`’s `LIVE`); a garage build, the cruiser and the X-wing take the way cover there. Each wants its model, its gear and its size in the shared landing (`lib/landing.js`’s `FALCON`, `lib/three/landing.js`’s model), and its crash’s rest site checked clear as each world’s tests hold the Falcon’s.
 - **The Shire’s landing on a real chip and a supported tablet.** Seen only in software GL, frame by frame (`lab/tools/shire-landing.mjs`, not committed: it holds `window.__SHIRE__.sim.held` and sets `landingT`). There the woods past the walk’s edge draw black, and the crash’s first seconds look down on them. They are painted with a matcap (`towns/grounded.js`’s `matcap`, `lib/three/matcapNodes.js`’s `bakeMatcap`, every Middle-earth town’s far things), and read back with `readRenderTargetPixelsAsync` its picture holds the lit sphere straight after the bake and is all zeros once the world is up: the same WebGL texture, no lost context, and nothing disposes it, resizes it, draws into it or bumps its version afterwards, with mipmaps or without. Something clears it in place between the bake and the first frames: find it (the stage’s prepare and the post chain next), or bake it again once the world is up. Look on a real chip first: if the woods are lit there, it is software GL’s.

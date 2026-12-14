@@ -17,7 +17,7 @@ const el = () => {
   return e;
 };
 const setUp = () => {
-  const $ = Object.fromEntries(['reticle', 'flight-path', 'lock', 'lock-name', 'lock-dist', 'lead', 'nav', 'nav-name', 'nav-dist'].map((c) => [c, el()]));
+  const $ = Object.fromEntries(['reticle', 'flight-path', 'lock', 'lock-name', 'lock-dist', 'lead', 'incoming', 'incoming-dist', 'warn', 'nav', 'nav-name', 'nav-dist'].map((c) => [c, el()]));
   const threats = [el(), el(), el()];
   const mates = [1, 2, 3, 4].map(() => Object.assign(el(), { firstChild: el() }));
   const root = Object.assign(el(), { querySelector: (c) => $[c.slice(10)], querySelectorAll: (c) => (c === '.universe-threat' ? threats : mates) });
@@ -53,6 +53,27 @@ describe('the flight HUD’s writer', () => {
     Object.assign(f.lock, { missile: 'none', acq: 0 });
     again();
     expect([$.lock.at['data-acquiring'], $.lock.at['data-missile']]).toEqual([false, false]);
+  });
+  it('shows a missile on you: its mark (an arrow at the edge off the screen), its range, and the warning', () => {
+    const { $, f, again } = setUp();
+    expect($.incoming.at['data-on']).toBe(false);
+    expect($.warn.at['data-on']).toBe(false);
+    Object.assign(f.incoming, { on: true, x: 600, y: 300, z: 20, dist: 14.2 });
+    again();
+    expect([$.incoming.at['data-on'], $.incoming.at['data-off'], $.incoming.at.transform, $['incoming-dist'].at.text, $.warn.at['data-on']]).toEqual([true, false, 'translate3d(600.0px, 300.0px, 0)', '14', true]);
+    expect($.warn.at.transform).toBe('translate3d(720.0px, 450.0px, 0)'); // (at the reticle: flight.css puts it under)
+    Object.assign(f.incoming, { x: 2000, y: 300 }); // (off the screen to the right: an arrow at the edge)
+    again();
+    expect([$.incoming.at['data-off'], $.incoming.at['data-low']]).toEqual([true, false]);
+    Object.assign(f.incoming, { x: 700, y: 5000 }); // (below the screen: the arrow at the bottom edge, its range above it)
+    again();
+    expect([$.incoming.at['data-off'], $.incoming.at['data-low']]).toEqual([true, true]);
+    f.incoming.on = false;
+    again();
+    expect([$.incoming.at['data-on'], $.warn.at['data-on']]).toEqual([false, false]);
+    f.incoming.shaken = true; // (one thrown off: the warning's place says so)
+    again();
+    expect([$.incoming.at['data-on'], $.warn.at['data-on'], $.warn.at['data-shaken']]).toEqual([false, true, true]);
   });
   it('moves the flight path and restores its normal marker once clear of danger', () => {
     const { $, f, again } = setUp();

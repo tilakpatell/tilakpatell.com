@@ -32,6 +32,8 @@ const NEXT = NEXT_IDS.map((id) => PLANETS.find((p) => p.id === id));
 // one when you dive into a planet, with the planet's row and the colour of the
 // cloud you dove through in the history's state (never stored): the row so no
 // sector is made to find it, and the cloud so the page comes in under it.
+// It may ask for the way in flown (`arrival`, 'smooth' or 'crash'): the
+// flight readies it under that cover, and the ship comes out of the cloud.
 //
 // On a generated planet the ship lands, you get out and walk, and take off
 // again: the module tells the page what the HUD offers ('landing') and when
@@ -48,17 +50,24 @@ export default function Fly() {
   if (!route) return <NotFound />;
   // (a colour, or none: a state edited by hand is no style)
   const cover = typeof state?.cover === 'string' && COLOUR.test(state.cover) ? state.cover : null;
+  // the way in flown that the dive asked for (none: the old start); in development a check may ask by
+  // the address (?arrival=crash), as if dived into from the universe
+  const asked = import.meta.env.DEV ? new URLSearchParams(search).get('arrival') : null;
+  const arrival = ARRIVALS.includes(state?.arrival) ? state.arrival : ARRIVALS.includes(asked) ? asked : null;
+  const from = state?.from === 'universe' || (arrival && !state?.arrival) ? 'universe' : null;
   // (a new planet, or a new spot on one, is a new world: the key builds it again)
-  return <Flight key={`${route.spec.id}${search}`} spec={route.spec} landing={route.landing} from={state?.from === 'universe' ? 'universe' : null} cover={cover} row={row} />;
+  return <Flight key={`${route.spec.id}${search}`} spec={route.spec} landing={route.landing} from={from} cover={cover} row={row} arrival={arrival} />;
 }
 
 const COLOUR = /^#[0-9a-f]{6}$/i;
+const ARRIVALS = ['smooth', 'crash'];
 
 // `spec` is the one the page flies and shows (charted where it lands: the
 // map's places are where the ground's are), `landing` where it starts, `from`
 // where it was entered from and `cover` the colour it comes in under; `row`, a generated planet's
-// (from the universe), what a walk on it harvests (useGroundHarvest: the one market)
-function Flight({ spec, landing, from, cover, row = null }) {
+// (from the universe), what a walk on it harvests (useGroundHarvest: the one market); `arrival`,
+// 'smooth' or 'crash', the way in flown (expanse/flight/arrive/), or null
+function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
   useDocumentTitle(`${spec.name} · Planet flight`);
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -66,11 +75,11 @@ function Flight({ spec, landing, from, cover, row = null }) {
   const [toast, setToast] = useState(null);
   const [contact, setContact] = useState(null);
   const numbers = useRef({});
-  const [props] = useState(() => ({ spec, landing, from }));
+  const reduced = useReducedMotion();
+  const [props] = useState(() => ({ spec, landing, from, arrival, reduced, cover }));
   // (the cover comes up as you leave, then the page goes, LEAVE_FADE seconds on: at once with
   // motion calmed, on the site or the system, as the universe's landing reads it)
   const [leaving, setLeaving] = useState(false);
-  const reduced = useReducedMotion();
   // what the landing offers the HUD (module.js's 'landing'), set only when it changes
   const [offer, setOffer] = useState(null);
   const [mapOpen, setMapOpen] = useState(false);

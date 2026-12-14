@@ -29,6 +29,15 @@ describe('a scan pulse', () => {
     expect(sweep({ sectors: [sector], at: o, reach: 10000, record, areaOf: area }).paid).toBe(0);
   });
 
+  it('lists the stations of the systems in reach, on every pulse, for the market to know as charted', () => {
+    const record = createRecord();
+    const charted = { ...sector, stations: [{ i: 0, id: 'E:2,1:w10000', name: 'Kerrow Station' }] };
+    const r = sweep({ sectors: [charted], at: o, reach: 10000, record, areaOf: area });
+    expect(r.stations).toEqual([{ id: 'E:2,1:w10000', label: 'Kerrow Station', sector: [2, 0, 1] }]);
+    expect(sweep({ sectors: [charted], at: o, reach: 10000, record, areaOf: area }).stations).toEqual(r.stations); // (scanned again: listed again)
+    expect(sweep({ sectors: [charted], at: [o[0] + 40000, 0, o[2]], reach: 1000, record, areaOf: area }).stations).toEqual([]); // (out of reach)
+  });
+
   it('scans the whole sector at Mk III, a gargantuan among it, and surveys it', () => {
     const record = createRecord();
     const r = sweep({ sectors: [sector, { ...sector, id: 'E:9,9' }], at: o, reach: Infinity, record, areaOf: area });

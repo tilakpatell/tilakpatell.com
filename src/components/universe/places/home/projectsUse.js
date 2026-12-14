@@ -42,6 +42,33 @@ export function dressUse(bag, glow, spots, { COL, LIT }) {
   }
 }
 
+// the station’s own pieces the scene stands (scripts/meshy-home-projects.mjs, from Meshy): the cabinet that
+// plays, and the keepsake on the printer’s bed, shown once one has been printed
+//   standOwn({ cut, modelIn, setAll, put, cabinet: [x, z, yaw], bed: [x, y, z] }) → { loads, show(on) }
+export function standOwn({ cut, modelIn, setAll, put, cabinet, bed }) {
+  let keepsake = null;
+  let on = false;
+  const apply = () => keepsake?.meshes.forEach((m) => (m.visible = on));
+  const own = (piece) => `/models/universe/home/projects/${piece}${cut}.glb`;
+  const loads = [
+    modelIn('arcade', own('arcadecab'), 1, 'cabinet-own').then((m) => m && setAll(m, 0, put(cabinet[0], 0, cabinet[1], cabinet[2], 2.05 / m.size[1]))),
+    modelIn('fab', own('keepsake'), 1, 'keepsake').then((m) => {
+      if (!m) return;
+      setAll(m, 0, put(bed[0], bed[1], bed[2]));
+      keepsake = m;
+      apply();
+    }),
+  ];
+  return {
+    loads,
+    show(v) {
+      if (v === on) return;
+      on = v;
+      apply();
+    },
+  };
+}
+
 export function createUse({ doing, inRoom, keep, at }) {
   const seen = (id) => Boolean(doing?.seen('use', id));
   const jammed = () => !seen('mend-start');

@@ -15,6 +15,9 @@
 //   keep(id, groups, storage) → writes the groups' live values there
 //   debugPanel({ title, groups, code, id }) → { open(groups, { title, id, code }),
 //     close(), dispose() }
+//   ownKey(id, held) → the store key a panel opened with `id` keeps its
+//     values under, while panels holding `held` are open   (pure)
+//   placeOf(i) → where the i-th open panel sits from the corner   (pure)
 //
 // A group is { name, items: [{ key, label, type: 'range' | 'colour' | 'bool'
 // | 'select', min, max, step, options, get(), set(v) }] }; a colour's value
@@ -23,6 +26,11 @@
 // they're set, and put back when the panel opens, so a reload keeps them
 // while tuning; nothing outlives the tab. One panel serves worlds in turn:
 // open() shows another's groups in the same box, close() takes it away.
+// Several open at once (a page of stages, each with its own: lib/stage3d's
+// stageTune, keyed by the page's route) stand side by side leftwards from
+// the top-right corner, in the order they opened, closing up as one goes;
+// and one opened with an id another open panel holds keeps its values
+// under the next free one (id-2, id-3, …), so a stage never takes another's.
 
 export function debugOn(loc = typeof window !== 'undefined' ? window.location : null) {
   if (!loc) return false;
@@ -42,6 +50,25 @@ const print = (it) => {
 };
 
 const KEY = (id) => `tp-tune-${id}`;
+
+export function ownKey(id, held = []) {
+  if (id == null || !held.includes(id)) return id;
+  let n = 2;
+  while (held.includes(`${id}-${n}`)) n += 1;
+  return `${id}-${n}`;
+}
+
+const WIDE = 282; // (a panel's 260 px, with its padding and border either side, as STYLE has them, at most)
+export const placeOf = (i) => ({ top: 12, right: 12 + i * (WIDE + 8) });
+
+// the panels open now, in the order they opened: { box, key }
+const standing = [];
+const lineUp = () =>
+  standing.forEach((p, i) => {
+    const at = placeOf(i);
+    p.box.style.top = `${at.top}px`;
+    p.box.style.right = `${at.right}px`;
+  });
 const session = () => {
   try {
     return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
@@ -164,11 +191,17 @@ export function debugPanel({ title = 'Tuning', groups = [], code = toCode, id = 
   let style = null;
   let box = null;
   const close = () => {
+    const i = standing.findIndex((p) => p.box === box);
+    if (i >= 0) {
+      standing.splice(i, 1);
+      lineUp();
+    }
     box?.remove();
     box = null;
   };
-  const open = (gs = [], { title: t = title, id: key = null, code: print = code } = {}) => {
+  const show = (gs = [], { title: t = title, id = null, code: print = code } = {}) => {
     close();
+    const key = ownKey(id, standing.map((p) => p.key));
     restore(key, gs);
     if (!style) {
       style = document.createElement('style');
@@ -200,11 +233,13 @@ export function debugPanel({ title = 'Tuning', groups = [], code = toCode, id = 
     // (keys typed into the panel stay in the panel, not the world's controls)
     box.addEventListener('keydown', (e) => e.stopPropagation());
     document.body.append(box);
+    standing.push({ box, key });
+    lineUp();
   };
   // (made with groups, it opens at once, as the scenes that make their own expect)
-  if (groups.length) open(groups, { title, id, code });
+  if (groups.length) show(groups, { title, id, code });
   return {
-    open,
+    open: show,
     close,
     dispose() {
       close();

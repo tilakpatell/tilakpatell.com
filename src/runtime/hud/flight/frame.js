@@ -10,6 +10,8 @@
 //       reticle: { on, x, y, hot, hit, kill, crit (the hit was on a weak spot: lib/combat/zones.js) },
 //       lock:    { on, x, y, z, r, hot, name, dist, text, tough, hp, side, missile ('none' | 'acquiring' | 'locked'), acq (0–1) },
 //       lead:    { on, x, y, hot },
+//       incoming: { on, x, y, z, dist, shaken }: the nearest missile on you (lane 2, slice 6), its mark or its arrow;
+//         shaken: one just thrown off, none on you now (the warning says so in its place)
 //       path:    { on, x, y, danger },
 //       threats: { n, at: [{ x, y, z } × 3] } | null (on foot: left as it was),
 //       mates:   { n, at: [{ x, y, z, name } × 4] } | null (likewise),
@@ -28,6 +30,8 @@
 //          distance in the map's unit), bracket ({ k, min, max }: BRACKET by default),
 //          lead ({ x, y, z, t } | null), life (a shot's seconds: the pip's reach), missile (the scene's missile
 //          lock, lib/combat/flight/ordnance.js's record, or null), reduced (motion reduced: the ring's fill in steps),
+//          incoming ({ at: { x, y, z }, dist } | null: the nearest missile after you, incoming.js's nearestOf),
+//          shaken (a missile thrown off a moment ago),
 //          cands (this frame's targets: each with a threat gets an arrow), mates (list | null),
 //          to ({ id, name, at } | null: the pilot flown to), goal ({ at: [x, y, z], reach, way,
 //          name, text, dist? } | null), navMin (34 by default), navMax }
@@ -55,6 +59,7 @@ export function createFrame() {
     path: { on: false, x: 0, y: 0, danger: false },
     lock: { on: false, x: 0, y: 0, z: 0, r: 0, hot: false, name: '', dist: 0, text: null, tough: null, hp: 0, side: 'foe', missile: 'none', acq: 0 },
     lead: { on: false, x: 0, y: 0, hot: false },
+    incoming: { on: false, x: 0, y: 0, z: 0, dist: 0, shaken: false },
     threats: { n: 0, at: Array.from({ length: THREATS }, () => ({ x: 0, y: 0, z: 0 })) },
     mates: { n: 0, at: Array.from({ length: MATES }, () => ({ x: 0, y: 0, z: 0, name: '' })) },
     nav: { on: false, x: 0, y: 0, z: 0, r: 0, way: false, name: '', dist: 0, text: null },
@@ -228,6 +233,18 @@ export function fillFlight(frame, v, project) {
     lead.x = pt.x;
     lead.y = pt.y;
     lead.hot = v.hot;
+  }
+  // the nearest missile on you: its mark where it is, or an arrow at the edge the way it's coming from
+  const m = v.on ? v.incoming : null;
+  const inc = frame.incoming;
+  inc.on = Boolean(m?.at);
+  inc.shaken = Boolean(v.on && v.shaken && !inc.on);
+  if (inc.on) {
+    project(m.at.x, m.at.y, m.at.z, pt);
+    inc.x = pt.x;
+    inc.y = pt.y;
+    inc.z = pt.z;
+    inc.dist = m.dist;
   }
   // the way to go
   const g = v.on ? v.goal : null;
