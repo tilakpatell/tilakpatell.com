@@ -32,9 +32,9 @@ import { coverOf } from './landmarkTables.js';
 import { MAX_DEPTH, sizeAt } from './quadtree.js';
 
 export const TUFT = { cell: 3, chunk: 30, near: 25, keepFar: 0.25, fade: 9 };
-// (Mid's and a touch screen's are lighter: half as thick, to 30 m, the full model to 10 m, within a
+// (Mid's and a touch screen's are lighter: 0.4 as thick, to 30 m, the full model to 10 m, within a
 // software frame's budget; High's and Ultra's the whole field)
-const LIGHT = 0.5;
+const LIGHT = 0.4;
 // (how much of a family's ground is tufted at the eye, before its flora's own density: a desert's a scrub)
 export const TUFT_FAMILY = { forest: 1, temperate: 1, ocean: 0.8, desert: 0.25 };
 // (the leafMesh rules the sparse cover keeps, the same numbers)

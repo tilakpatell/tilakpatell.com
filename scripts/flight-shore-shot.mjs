@@ -12,7 +12,7 @@
 //                             plant of the ground cover, close by the ship's side; eye: there, out of the cockpit at a walker's 1.7 m)
 //   TUFTS=off …               (the ground cover's tufts hidden: a before on the same page)
 //   CRUISE=<m/s> …           (risen, the frames timed flown on at that speed 4 m over the ground: the cost of
-//                             streaming; `spikes`, frames over 50 ms as a tuft chunk came in, and `flown`, metres)
+//                             streaming; `landing`, the frames a tuft chunk came in on against the rest, and `flown`, metres)
 //   POSE=x,z,ground …         (the plant and eye views' place, fixed: the same before and after)
 //   QUALITY=low|mid|high …    (the device tier; mid by default)
 //   WIDTH=1024 HEIGHT=768 TOUCH=1 …   (a tablet's screen, by touch)
@@ -176,8 +176,11 @@ for (const arg of process.argv.slice(2)) {
       }
       const frame = await page.evaluate(([n, cruise]) => new Promise((done) => {
         const gaps = [];
-        const run = { spikes: 0, landed: null, start: null, at: null };
+        const run = { on: [], off: [], landed: null, start: null, at: null };
         let last = 0;
+        // (the frames a tuft chunk came in against the rest: their mean, and how many of them went over the p95)
+        const mean = (a) => (a.length ? Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 10) / 10 : null);
+        const landing = (r, p95) => ({ flown: Math.round(Math.hypot(r.at[0] - r.start[0], r.at[1] - r.start[1])), landing: { frames: r.on.length, mean: mean(r.on), others: mean(r.off), overP95: r.on.filter((g) => g > p95).length } });
         const tick = (t) => {
           if (last) gaps.push(t - last);
           // (CRUISE: flown on at that speed, held 4 m over the ground drawn, the ground and the tufts streaming;
@@ -187,7 +190,7 @@ for (const arg of process.argv.slice(2)) {
             const g = f.groundUnder();
             f.ship = { speed: cruise, pitch: 0, roll: 0, ...(Number.isFinite(g) ? { y: g + 4 } : {}) };
             const landed = f.stats().tufts?.landed ?? 0;
-            if (last && t - last > 50 && landed !== run.landed) run.spikes++;
+            if (last) (landed !== run.landed ? run.on : run.off).push(t - last);
             run.landed = landed;
             run.start ??= [f.ship.x, f.ship.z];
             run.at = [f.ship.x, f.ship.z];
@@ -197,7 +200,7 @@ for (const arg of process.argv.slice(2)) {
           const i = window.__RUNTIME__?.gfx?.renderer?.info?.render;
           const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
           gaps.sort((a, b) => a - b);
-          done({ calls: i?.drawCalls ?? i?.calls, tris: i?.triangles, mean: Math.round(mean * 10) / 10, median: Math.round(gaps[Math.floor(n / 2)]), p95: Math.round(gaps[Math.min(n - 1, Math.floor(n * 0.95))]), worst: Math.round(gaps[n - 1]), tufts: window.__FLIGHT__.stats().tufts ?? null, ...(cruise ? { spikes: run.spikes, flown: Math.round(Math.hypot(run.at[0] - run.start[0], run.at[1] - run.start[1])) } : {}) });
+          done({ calls: i?.drawCalls ?? i?.calls, tris: i?.triangles, mean: Math.round(mean * 10) / 10, median: Math.round(gaps[Math.floor(n / 2)]), p95: Math.round(gaps[Math.min(n - 1, Math.floor(n * 0.95))]), worst: Math.round(gaps[n - 1]), tufts: window.__FLIGHT__.stats().tufts ?? null, ...(cruise ? landing(run, gaps[Math.min(n - 1, Math.floor(n * 0.95))]) : {}) });
         };
         requestAnimationFrame(tick);
       }), [frames, Number(process.env.CRUISE ?? 0)]);

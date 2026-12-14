@@ -42,8 +42,8 @@ describe('tufts', () => {
     expect(tuftRadius('ultra')).toBe(90);
     expect(tuftRadius('high', true)).toBe(30);
     expect([tuftFull('high'), tuftFull('ultra'), tuftFull('mid'), tuftFull('high', true)]).toEqual([20, 20, 10, 10]);
-    // (Mid's half as thick as High's, before the tier's own density)
-    expect(tuftBase(wet, 'mid') / tuftBase(wet, 'high')).toBeCloseTo(0.5 * 0.7, 2);
+    // (Mid's 0.4 as thick as High's, before the tier's own density)
+    expect(tuftBase(wet, 'mid') / tuftBase(wet, 'high')).toBeCloseTo(0.4 * 0.7, 2);
     expect(tuftBase(wet, 'low')).toBe(0);
     expect(tuftsFor(wet, { ix: 0, iz: 0 }, { field, tier: 'low' }).length).toBe(0);
     expect(tuftBase(wet, 'mid', true)).toBeCloseTo(tuftBase(wet, 'mid') / 2, 2);

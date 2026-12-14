@@ -1,6 +1,6 @@
 // A generated world's ground cover thick round the eye (lib/land/flight/tufts.js):
 // the cover's own model, the kit's (./kitClutter.js loaded it, recoloured),
-// a tuft a 3 m cell within 90 m on High and Ultra, half as thick within
+// a tuft a 3 m cell within 90 m on High and Ultra, 0.4 as thick within
 // 30 m on Mid and a touch screen, thinning toward the edge, none on Low. Made a 30 m chunk at a
 // time by the terrain worker under groundCore's WORKER, asked behind every
 // leaf, cover and map raster (TUFT_PRIORITY), one at a time: the pool never
