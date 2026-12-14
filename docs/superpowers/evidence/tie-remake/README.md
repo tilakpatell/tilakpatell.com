@@ -60,7 +60,7 @@ The same search for a Republic attack cruiser found three CC-BY candidates; none
 
 The orchestrator's gate: the fighter under the light it flies in, beside the ship it flies with, lit side and shade side, on High and on Low, and a wireframe. A viewer was given the galaxy flight's light from `src/components/galaxy/scene.js`: one white key at 2.2, ambient `#9fb0d8` at 0.32, its `systemEnvironment` for reflections, and Neutral tone mapping. It put the fighter close, with today's Star Destroyer behind it at true scale. `gate-sheet.jpg` shows today's fighter on the left and the new one on the right. Its rows are: lit, shade, close lit (`g-close-before.jpg`, `g-close-after.jpg`), close shade (`g-close-shade-*.jpg`), and Low beside the wireframe.
 
-The first pack failed the light half of the bar. Its maps were not chrome (metalness 0.13 to 0.26), but the author's roughness averaged 0.30. Under the galaxy's dark sky that mirrored black, so the hull and struts went near black on the shade side. The glass was matte black. `scripts/sketchfab-imperial.mjs --rough 0.45,0.9` now remaps roughness to 0.45 + 0.45 × the author's, which averages 0.59 and keeps its wear and metalness. The glass becomes dark, smooth, non-metal glass (`painted` in `scripts/lib/imperial-hull.mjs`, tested). The file is still 117,033 triangles and 4.7 MB.
+The first pack failed the light half of the bar. Its maps were not chrome (metalness 0.13 to 0.26), but the author's roughness averaged 0.30. Under the galaxy's dark sky that mirrored black, so the hull and struts went near black on the shade side. The glass was matte black. `scripts/sketchfab-imperial.mjs --rough 0.45,0.9 --lamps` now remaps roughness to 0.45 + 0.45 × the author's, which averages 0.59 and keeps its wear and metalness. The glass becomes dark, smooth, non-metal glass (`painted` in `scripts/lib/imperial-hull.mjs`, tested). The file is still 117,033 triangles and 4.7 MB.
 
 **After the correction:**
 
@@ -85,3 +85,40 @@ Cristianolop's [Tie Fighter](https://sketchfab.com/3d-models/tie-fighter-722a392
 
 `src/data/modelCredits.test.js` credits only a file the site's code draws. So the credit goes into `src/data/modelCredits.json` and `CREDITS.md` with the fleet lane's wiring pull request, the one that draws it:
 `"imperial-hd-tie-fighter": { "title": "Tie Fighter", "author": "Cristianolop", "authorUrl": "https://sketchfab.com/Cristianolop", "license": "CC-BY-4.0", "licenseUrl": "http://creativecommons.org/licenses/by/4.0/", "source": "https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36", "where": "galaxy", "as": "the TIE fighters", "file": "<its path once wired>" }`.
+
+## 2026-12-14: the other five TIE classes, found first
+
+The orchestrator agreed the order: found models first, each judged at its class gate under the galaxy's light, beside what it flies with. Meshy is used only where nothing found passes. `scripts/sketchfab-scout.mjs` was run for each class. `classes-found.jpg` shows the best of each, wide and close, under the galaxy's light.
+
+| class | found, judged | verdict |
+| --- | --- | --- |
+| Advanced x1 | mariusaskvik ("Mimmus"), [Darth Vader's TIE Advanced x1](https://sketchfab.com/3d-models/darth-vaders-tie-advanced-x1-83654f360e1e4c72b716a2a60ed09031), CC BY 4.0, published 2021-05-29, made in Cinema 4D and Substance Painter (its page) | **accepted**, with the paint corrected |
+| Advanced x1 | DanielAndersson's (126,891 faces) | accurate, but flat colour and no maps |
+| Interceptor | DanielAndersson's (112,133 faces) | accurate, but flat colour and no maps |
+| Interceptor | Stym's (60,080 faces, CC BY-NC-SA, maps to 4,096) | **out**: its textures are numbered DDS files (`Tex_0157_2.dds`), the mark of maps pulled from a game |
+| Interceptor | SWU's | **out**: "Original Model: Kehlan", someone else's work re-uploaded |
+| Interceptor | stefan.lengyel1's | **out**: a whole squadron in one file, no maps |
+| Interceptor | blackpantherkali's | **out**: the red Royal Guard variant |
+| Bomber, Defender | DanielAndersson's (88,130 and 89,276 faces) | accurate, but flat colour and no maps |
+| Striker | Mannerberg's (45,616 faces) | **out**: too simple, no maps |
+
+DanielAndersson's series is the films' shapes, modelled in detail. Each page links an ArtStation entry and a YouTube turnaround, so they are his own work. But each is flat colour with no maps. Close up, under the galaxy's light, they read as clean CG beside the weathered, mapped fighter. As they are, they fail the coherence half of the bar.
+
+The fleet's CC0 painted-metal set (ambientCG PaintedMetal004, as grey) was tried on the Interceptor's own UVs. Those UVs are not laid out for a tiled surface, so it read as pebbles. It was dropped, and nothing of it is kept.
+
+### The Advanced x1, accepted
+
+The Advanced x1 has the films' flattened rear hull, the bent wings and the round window. Today's has a fighter's ball and pylons with bent wings. Its glTF archive holds three map sets (`front1`, `back2`, `wings`) of colour, normal and metal-roughness at 2,048, plus an emissive map on the front. Two faults were in the author's maps, not the viewer:
+
+- **Bare metal:** metalness was 1.0 over the front, where the films have paint.
+- **Pale paint:** base colour averaged 0.77 to 0.84, against the fighter's 0.47.
+
+`scripts/sketchfab-imperial.mjs ... --rough 0.45,0.9 --metal 0.2 --grey 0.47` corrects both in the pack step. Roughness is remapped as for the fighter, metalness is multiplied by 0.2 (about the fighter's 0.13 to 0.26), and each colour map is scaled to a mean of 0.47, keeping its variation (`painted` in `scripts/lib/imperial-hull.mjs`, tested). `--lamps` is off for it: its emissive map is on the main front hull, which stays `hull`.
+
+It is `public/models/imperial-hd/tie-advanced.glb`: 82,792 triangles, maps at the author's 2,048, 3.2 MB, 5.79 × 3.37 × 5.16 m in the fleet's frame. Its materials are `hull` (×2) and `solar`. `advanced-sheet.jpg` shows today's and the new one, lit, shade and close, under the galaxy's light. Its paint is matte, in the fighter's and the Star Destroyer's grey. Close by it is cleaner than the fighter, with less wear, but not plain.
+
+Its credit goes in with the fleet lane's wiring: "Darth Vader's TIE Advanced x1" by Mimmus (https://sketchfab.com/mariusaskvik), CC-BY-4.0, https://sketchfab.com/3d-models/darth-vaders-tie-advanced-x1-83654f360e1e4c72b716a2a60ed09031. The archive's own `license.txt` gives the same.
+
+### The Interceptor, Bomber, Defender and Striker: made from the found meshes
+
+Nothing found passes for these four, so the next step is Meshy, at the floor `scripts/lib/meshy-spec.mjs` holds. Generating from pictures is what crumpled the fighter's wings. So the first try is `/retexture` on DanielAndersson's accurate Interceptor mesh instead (15 credits at 8K, Meshy's own UVs). Its style picture is the accepted fighter's close-up, so the paint matches the fleet. That is `node scripts/meshy-imperial.mjs retexture <name> <mesh.glb> <style.jpg>`, and the task is kept in `scripts/meshy-imperial-tasks.json`. `/retexture` takes only `meshy-7` (or `latest`) for 4K and 8K with PBR, so `retextureBody` now sends that as its `ai_model` (docs.meshy.ai, read 2026-12-14). The Bomber and Defender follow only if the Interceptor passes its gate.

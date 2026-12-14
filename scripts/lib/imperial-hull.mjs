@@ -46,14 +46,18 @@ export function shape(doc, nodeName, name, { yaw = 0 } = {}) {
 // A found hull's material response put right for the galaxy's light, in
 // place: every metal-roughness map's roughness (green) remapped to
 // lo + (hi − lo) × g, so a glossy author's map reads as the films' matte
-// paint and keeps its wear; metalness (blue) is left as it is. The glass
-// (`viewport`) becomes dark, smooth, see-through glass; a part with its own
-// emissive map is named `lamps`, one with no colour map `trim`.
+// paint and keeps its wear; metalness (blue) is left as it is unless `metal`. The glass
+// (`viewport`) becomes dark, smooth, see-through glass; with `lamps` a part
+// with its own emissive map is named `lamps`; one with no colour map `trim`.
 //   rough(g, lo, hi) → the remapped byte
-//   painted(doc, sharp, { lo, hi }) → the number of maps remapped
+//   painted(doc, sharp, { lo, hi, lamps }) → the number of maps remapped
+//       (lamps: a part with its own emissive map is a lamp, not the hull;
+//       metal: metalness (blue) multiplied, for an author's bare metal where
+//       the films have paint; grey: each colour map scaled to that mean, the
+//       fleet's paint, keeping its variation)
 export const rough = (g, lo, hi) => Math.round(255 * (lo + (hi - lo) * (g / 255)));
 
-export async function painted(doc, sharp, { lo, hi }) {
+export async function painted(doc, sharp, { lo, hi, lamps = false, metal = 1, grey = 0 }) {
   const seen = new Set();
   for (const m of doc.getRoot().listMaterials()) {
     if (m.getName() === 'viewport') {
@@ -62,13 +66,26 @@ export async function painted(doc, sharp, { lo, hi }) {
     }
     // (a hull part with lamps of its own keeps them: the fleet's fill lights
     // every "hull" from its colour map; a part with no colour map is trim)
-    if (m.getEmissiveTexture()) m.setName('lamps');
+    if (lamps && m.getEmissiveTexture()) m.setName('lamps');
     else if (!m.getBaseColorTexture() && !['hull', 'solar'].includes(m.getName())) m.setName('trim');
+    const c = m.getBaseColorTexture();
+    if (grey && c && !seen.has(c)) {
+      seen.add(c);
+      const { data, info } = await sharp(Buffer.from(c.getImage())).raw().toBuffer({ resolveWithObject: true });
+      let sum = 0, n = 0;
+      for (let i = 0; i < data.length; i += info.channels) { sum += data[i] + data[i + 1] + data[i + 2]; n += 3; }
+      const k = (grey * 255) / (sum / n);
+      for (let i = 0; i < data.length; i += info.channels) for (let j = 0; j < 3; j++) data[i + j] = Math.min(255, Math.round(data[i + j] * k));
+      c.setImage(new Uint8Array(await sharp(data, { raw: info }).png().toBuffer())).setMimeType('image/png');
+    }
     const t = m.getMetallicRoughnessTexture();
     if (!t || seen.has(t)) continue;
     seen.add(t);
     const { data, info } = await sharp(Buffer.from(t.getImage())).raw().toBuffer({ resolveWithObject: true });
-    for (let i = 1; i < data.length; i += info.channels) data[i] = rough(data[i], lo, hi);
+    for (let i = 1; i < data.length; i += info.channels) {
+      data[i] = rough(data[i], lo, hi);
+      data[i + 1] = Math.round(data[i + 1] * metal);
+    }
     t.setImage(new Uint8Array(await sharp(data, { raw: info }).png().toBuffer())).setMimeType('image/png');
   }
   return seen.size;

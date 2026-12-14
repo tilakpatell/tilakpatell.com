@@ -26,7 +26,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { credits, modelBody } from './lib/meshy-spec.mjs';
+import { credits, modelBody, retextureBody } from './lib/meshy-spec.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TASKS = join(ROOT, 'scripts', 'meshy-imperial-tasks.json');
@@ -122,9 +122,43 @@ async function fetchAll(names) {
   }
 }
 
+// A found hull whose shape is right but whose surface is flat colour, given
+// Meshy's PBR texture from its own mesh (/retexture, 15 credits at 8K) in the
+// style of a picture (the accepted fighter's hull, so the fleet's paint
+// matches); the result is downloaded raw, to pack with
+// scripts/sketchfab-imperial.mjs and its paint correction
+async function retexture(name, mesh, style) {
+  const s = await load();
+  if (!s[`${name}-re`]?.task) {
+    const { balance } = await api('GET', '/balance');
+    console.log(`balance ${balance}, this step ${credits({ retexture: true, close: true })}`);
+    const body = retextureBody({ model_url: `data:application/octet-stream;base64,${(await readFile(mesh)).toString('base64')}`, image_style_url: `data:image/jpeg;base64,${(await readFile(style)).toString('base64')}`, close: true, enable_original_uv: false });
+    const { result } = await api('POST', '/retexture', body);
+    s[`${name}-re`] = { task: result, mesh, style, settings: { ai_model: body.ai_model, texture_resolution: body.texture_resolution, enable_pbr: body.enable_pbr, enable_original_uv: body.enable_original_uv } };
+    await save(s);
+  }
+  const id = s[`${name}-re`].task;
+  console.log(`${name}: retexture ${id}`);
+  let t;
+  for (;;) {
+    t = await api('GET', `/retexture/${id}`);
+    if (t.status === 'SUCCEEDED') break;
+    if (t.status === 'FAILED' || t.status === 'CANCELED') throw new Error(`task ${id}: ${t.status} ${JSON.stringify(t.task_error ?? {})}`);
+    process.stdout.write(`  ${t.status} ${t.progress ?? 0}%\r`);
+    await new Promise((r) => setTimeout(r, 15000));
+  }
+  s[`${name}-re`].echo = { credits: t.consumed_credits ?? null };
+  await save(s);
+  const raw = join(LAB, 'raw', `${name}-re.glb`);
+  await mkdir(dirname(raw), { recursive: true });
+  await writeFile(raw, Buffer.from(await (await fetch(t.model_urls.glb)).arrayBuffer()));
+  console.log(`${name}: ${raw}`);
+}
+
 const main = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 const [step, ...names] = main ? process.argv.slice(2) : [];
 if (step === 'balance') console.log((await api('GET', '/balance')).balance);
 else if (step === 'make') await make(names);
 else if (step === 'fetch') await fetchAll(names);
-else if (step) throw new Error(`no step ${step}: views (by hand), make, fetch, balance`);
+else if (step === 'retexture') await retexture(...names);
+else if (step) throw new Error(`no step ${step}: views (by hand), make, fetch, retexture <name> <mesh.glb> <style.jpg>, balance`);

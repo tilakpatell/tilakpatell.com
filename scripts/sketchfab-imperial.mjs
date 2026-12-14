@@ -8,7 +8,7 @@
 // public/models/imperial-hd/<name>.glb. The fleet lane wires it in and
 // credits it.
 //
-//   node scripts/sketchfab-imperial.mjs <scene.gltf> <name> --rename Wings=solar,Cockpit=hull,Glass=viewport [--yaw 0] [--tris 300000] [--tex 4096] [--rough 0.45,0.9]
+//   node scripts/sketchfab-imperial.mjs <scene.gltf> <name> --rename Wings=solar,Cockpit=hull,Glass=viewport [--yaw 0] [--tris 300000] [--tex 4096] [--rough 0.45,0.9] [--lamps] [--metal 0.2] [--grey 0.47]
 //
 // Nothing here talks to Sketchfab: the download is made by hand or with the
 // site's token (scripts/sketchfab-scout.mjs finds the candidates).
@@ -31,7 +31,7 @@ const { size } = shape(doc, HULLS[name].name, name, { yaw: Number(opt('yaw', 0))
 // (--rough lo,hi: the author's roughness remapped so the paint reads matte
 // under the galaxy's light, ./lib/imperial-hull.mjs's painted)
 const [lo, hi] = (opt('rough', '') || '').split(',').map(Number);
-if (hi) console.log(`roughness ${lo}–${hi} on ${await painted(doc, sharp, { lo, hi })} maps`);
+if (hi) console.log(`roughness ${lo}–${hi} on ${await painted(doc, sharp, { lo, hi, lamps: rest.includes('--lamps'), metal: Number(opt('metal', 1)), grey: Number(opt('grey', 0)) })} maps`);
 const tex = Number(opt('tex', 4096));
 // (webReady writes the data maps at half `tex`, and only ever shrinks a map:
 // at 4,096 a 2,048 normal map keeps its full size)

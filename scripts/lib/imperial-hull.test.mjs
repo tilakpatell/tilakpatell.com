@@ -32,9 +32,25 @@ describe('a generated hull in the fleet’s frame', () => {
     const doc = box(1, 1, 1);
     const lit = doc.createMaterial('hull').setEmissiveTexture(doc.createTexture('e'));
     const stray = doc.createMaterial('Material.001');
-    await painted(doc, sharp, { lo: 0.45, hi: 0.9 });
+    await painted(doc, sharp, { lo: 0.45, hi: 0.9, lamps: true });
     expect(lit.getName()).toBe('lamps');
     expect(stray.getName()).toBe('trim');
+    const front = doc.createMaterial('hull').setEmissiveTexture(doc.createTexture('f'));
+    await painted(doc, sharp, { lo: 0.45, hi: 0.9 });
+    expect(front.getName()).toBe('hull');
+  });
+  it('paints bare bright metal the fleet’s grey', async () => {
+    const doc = box(1, 1, 1);
+    const raw = (px) => sharp(Buffer.from(px), { raw: { width: 2, height: 1, channels: 3 } }).png().toBuffer();
+    const col = doc.createTexture('c').setImage(new Uint8Array(await raw([200, 200, 200, 220, 220, 220]))).setMimeType('image/png');
+    const mr = doc.createTexture('mr').setImage(new Uint8Array(await raw([255, 128, 255, 255, 128, 200]))).setMimeType('image/png');
+    doc.getRoot().listMaterials()[0].setName('hull').setBaseColorTexture(col).setMetallicRoughnessTexture(mr);
+    await painted(doc, sharp, { lo: 0.45, hi: 0.9, metal: 0.2, grey: 0.47 });
+    const c = [...(await sharp(Buffer.from(col.getImage())).raw().toBuffer())];
+    expect((c[0] + c[3]) / 2).toBeCloseTo(0.47 * 255, -1);
+    expect(c[3]).toBeGreaterThan(c[0]);
+    const m = [...(await sharp(Buffer.from(mr.getImage())).raw().toBuffer())];
+    expect([m[2], m[5]]).toEqual([51, 40]);
   });
   it('makes a glossy map matte, keeping its wear and its metalness, and the glass smooth', async () => {
     expect(rough(0, 0.45, 0.9)).toBe(115);
