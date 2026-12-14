@@ -271,6 +271,22 @@ describe('joinRoom over Nostr relays', () => {
     await until(() => b.got.some((m) => m.ns === 'hi' && m.data.n === 'Still me'));
   });
 
+  it('an hour-old event from a pilot never heard, played back first, is dropped', async () => {
+    const net = createRelays(URLS);
+    const b = join(net);
+    await b.ready;
+    // (their newest starts from their first word: so a first word an hour old must never be one, SKEW_S's to turn away)
+    const { secretKey, publicKey } = schnorr.keygen();
+    const x = hex(publicKey);
+    const tags = [['x', 'test-app/room-1']];
+    const t = Math.floor(Date.now() / 1000);
+    net.inject(URLS[0], await signEvent(secretKey, x, { tags, content: JSON.stringify([['hi', { n: 'An hour ago' }]]), created_at: t - 3600 }));
+    net.inject(URLS[0], await signEvent(secretKey, x, { tags, content: JSON.stringify([['hi', { n: 'An hour ago, later' }]]), created_at: t - 3590 }));
+    await settle();
+    expect(b.got).toEqual([]);
+    expect(b.joined).toEqual([]);
+  });
+
   it('an event from a past visit, played back first, is dropped', async () => {
     const net = createRelays(URLS);
     const b = join(net);
