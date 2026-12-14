@@ -113,8 +113,9 @@ export function wholeAnswer(a, n) {
   // (a round planet's leaf: its biomes' tints, four bytes a vertex)
   if (tints !== null && (!(tints instanceof Uint8Array) || tints.length !== verts * 4)) return false;
   if (climate !== null && (!(climate instanceof Uint8Array) || climate.length !== verts * 4)) return false;
-  // (on High and Ultra: the ground's own shade, two bytes a vertex, ./horizon.js)
-  if (light !== null && (!(light instanceof Uint8Array) || light.length !== verts * 2)) return false;
+  // (on High and Ultra: the ground's own shade, two bytes a vertex, or under a sun that moves its
+  // horizon, three, ./horizon.js)
+  if (light !== null && (!(light instanceof Uint8Array) || (light.length !== verts * 2 && light.length !== verts * 3))) return false;
   for (let i = 0; i < indices.length; i++) if (indices[i] >= verts) return false;
   return finite(positions) && finite(normals) && finite(heights) && finite(clutter);
 }
