@@ -8,7 +8,7 @@
 // clean windows; it stays 3D. Only a lost context goes back to 2D.
 
 import * as THREE from 'three';
-import { pixelRatio } from '../../lib/device';
+import { holdsSharp, pixelRatio } from '../../lib/device';
 import { stageSizing } from '../../lib/stage3d';
 import { createLadder, stageRungs } from '../../lib/three/stageLadder';
 import { guard } from '../../lib/three/frameGuard';
@@ -110,7 +110,7 @@ export function createStage(canvas, { onLost, onSlow, fov = 50, antialias = true
     }
   };
   const makeLadder = () => {
-    rungs = stageRungs({ full, occlusion: !!passes.occlusion, bloom: !!passes.bloom, shadows: renderer.shadowMap.enabled });
+    rungs = stageRungs({ full, occlusion: !!passes.occlusion, bloom: !!passes.bloom, shadows: renderer.shadowMap.enabled, steady: holdsSharp() });
     ladder = createLadder({ rungs, slow: slowMs, room: slowMs * 0.75 });
   };
   makeLadder();

@@ -24,7 +24,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRenderer, disposeTree, precompile } from '../../lib/three/renderer';
 import { createGhosts } from '../middleearth/towns/ghosts';
-import { device } from '../../lib/device';
+import { device, holdsSharp } from '../../lib/device';
 import { H as SCREEN_H, W as SCREEN_W } from '../../stages/gb/font';
 import { newConsole, renderConsole, stepConsole } from '../../stages/gb/console';
 import { createArrival } from './arrival';
@@ -1332,6 +1332,14 @@ export function createDotMatrix(canvas, { onLost, landing = null } = {}) {
     if (perf.n < 150) return;
     const avg = perf.acc / perf.n;
     perf.acc = perf.n = 0;
+    if (avg > 34 && holdsSharp()) {
+      // (a device that keeps its sharpness, High and Ultra: the shadows go, the pixels stay)
+      if (renderer.shadowMap.enabled) {
+        renderer.shadowMap.enabled = false;
+        scene.traverse((o) => o.material && [].concat(o.material).forEach((m) => (m.needsUpdate = true)));
+      }
+      return;
+    }
     if (avg > 34 && coarser < 3) {
       coarser += 1;
       if (coarser >= 2 && renderer.shadowMap.enabled) {

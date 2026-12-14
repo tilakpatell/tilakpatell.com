@@ -292,6 +292,59 @@ export function diveHeldFx(t) {
   return { ...fx, white: fx.white + (1 - fx.white) * smooth(DIVE.hand, DIVE.hand + DIVE.thicken, t) };
 }
 
+// The way down flown in one shot: a generated planet's dive whose ground is made behind it (the
+// world it lands in, built while the map still draws: pages/Universe.jsx), so the ship is never
+// put behind a loading card. Till the hand-off it's the dive's own show, in the planet's air (`air`,
+// lib/space/descentAir.js: how hot, how much cloud, how rough; none of either where there is no air).
+// From the hand-off it holds in the cloud for as long as the ground takes: the puffs still rushing
+// by, space and the ground gone into the murk behind the ship (`murk`: veils the show stands behind
+// it, reentry.js, so the ship is seen and what is past it is not), a thinner veil over the lens
+// thinning and thickening as cloud does, the air still shaking it. Let go (`release`, the time the ground was ready), the view goes whole
+// over DIVE.thicken, and the world under it changes behind that. With no air there is nothing to
+// hold in: the ship stands off over the ground on its engines, and the view goes to their braking
+// glare over the same DIVE.thicken as it is let go.
+//   HOLD.white: how thick the veil over the lens is held; breathe and period: how far it thins and
+//     thickens, and how often (s); murk: how much of what is behind the ship is gone; settle: s from
+//     the hand-off to the hold; shake: the air's, held
+export const HOLD = { white: 0.36, breathe: 0.09, period: 2.7, murk: 0.95, settle: 0.6, shake: 0.24 };
+
+export function descentFx(t, { air = null, release = null } = {}) {
+  const burnK = air ? air.burn : 1;
+  const deck = air ? air.deck : 1;
+  const gust = air ? air.gust : 0.5;
+  // (a thin deck is still fallen through: a veil's worth at the least, where there is air at all)
+  const thick = air?.airless ? 0 : 0.35 + 0.65 * deck;
+  const base = diveFx(Math.min(t, DIVE.hand));
+  const rough = 0.7 + 0.6 * gust;
+  let burn = base.burn * burnK;
+  let cloud = base.cloud * thick;
+  let white = base.white * thick;
+  // (the murk comes up with the cloud: by the deck's thickest, most of what is past the ship has gone)
+  let murk = air && !air.airless ? HOLD.murk * base.cloud : 0;
+  let shake = Math.min(1, (burn * 0.6 + cloud * 0.25) * rough);
+  // (the hold runs from the hand-off till it is let go, and what it had come to then is kept under
+  // the view going whole: let go at the hand-off itself, there is no hold, and it's the dive's show)
+  const th = release != null ? Math.min(t, release) : t;
+  if (th > DIVE.hand) {
+    const k = smooth(DIVE.hand, DIVE.hand + HOLD.settle, th);
+    const held = th - DIVE.hand;
+    // (two slow waves out of step: cloud thinning and thickening, never a pulse)
+    const wave = 0.6 * Math.sin((held * 2 * Math.PI) / HOLD.period) + 0.4 * Math.sin((held * 2 * Math.PI) / (HOLD.period * 0.37) + 1.3);
+    cloud += (thick - cloud) * k;
+    white += ((HOLD.white + HOLD.breathe * wave) * thick - white) * k;
+    if (air && !air.airless) murk += (HOLD.murk - murk) * k;
+    burn *= 1 - k;
+    const gusting = 0.65 + 0.35 * Math.sin(held * 1.9 + 0.7) * Math.sin(held * 0.63);
+    shake += (HOLD.shake * rough * gusting * (air?.airless ? 0.35 : 1) - shake) * k;
+  }
+  if (release != null && t > release) white += (1 - white) * smooth(release, release + DIVE.thicken, t);
+  // (a body with no air of its own given, a fandom planet's, plays the show as it always was: no murk)
+  return { ...base, burn, cloud, white, shake: Math.max(0, Math.min(1, shake)), ...(air ? { murk } : null) };
+}
+
+// Whether a descent let go at `release` has gone whole by t
+export const descentWhole = (t, release) => release != null && t >= release + DIVE.thicken;
+
 // The fandom planets whose world brings a ship come in too fast down itself, a crash inside the world
 // (Hogwarts’ world/landing.js, Hobbiton’s shire/landing.js, Dot Matrix’s beach, dotmatrix/landing.js;
 // cutscene/wayIn.js’s LIVE, its test keeping the two the same): flown into hot, the dive goes on all
@@ -301,8 +354,13 @@ export const LIVE_CRASH = new Set(['potter', 'middleearth', 'gaming']);
 
 // The show come in too fast: diveHeldFx’s, its fire hotter and on longer, the air shaking it hard
 export function roughFx(t) {
-  const fx = diveHeldFx(t);
-  const burn = Math.min(1, fx.burn * 1.35 + 0.25 * smooth(0, 0.3, t) * (1 - smooth(1.2, 1.8, t)));
+  return roughen(diveHeldFx(t), t);
+}
+
+// (a show's numbers at t, come in too fast: the one-shot way down's too, descentFx's. `k`: how much
+// there is to burn in, the air's own burn, 1 where the show is the full one)
+export function roughen(fx, t, k = 1) {
+  const burn = Math.min(1, fx.burn * 1.35 + 0.25 * k * smooth(0, 0.3, t) * (1 - smooth(1.2, 1.8, t)));
   return { ...fx, burn, shake: Math.min(1, fx.shake * 1.8 + 0.35 * smooth(0, 0.4, t)) };
 }
 

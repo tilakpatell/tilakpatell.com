@@ -40,6 +40,7 @@ import * as THREE from 'three';
 import { createRenderer, maxRatio, precompile } from '../../lib/three/renderer';
 import { uploadSlices, warmDraw } from '../../lib/three/gpuWork';
 import { setScreenCover, setScreenOpaque } from '../../lib/screenCover';
+import { holdsSharp } from '../../lib/device';
 import { jumpShip } from '../../lib/jumpShip';
 import { emerge, expectEmerge } from '../../lib/emerge';
 import { rideShip } from './rideShip';
@@ -452,8 +453,9 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
   stage.onLost = fail;
   resetStage(stage, entry);
   document.body.appendChild(canvas);
-  // (a crossing, long, steps its sharpness down while its frames run slow: pace.js)
-  const pace = createPace(gl.ratio, { on: Boolean(crossing) });
+  // (a crossing, long, steps its sharpness down while its frames run slow:
+  // pace.js; not on a device that keeps its sharpness, High and Ultra)
+  const pace = createPace(gl.ratio, { on: Boolean(crossing) && !holdsSharp() });
   // (a crossing’s traffic comes from further off: crossing.js’s FAR)
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, crossing ? 700 : 400);
 

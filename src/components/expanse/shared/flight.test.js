@@ -14,6 +14,8 @@ import { ORBIT_WORKER } from '../../../lib/land/flight/orbitMaps';
 import { dirOfLatLon, frameAt } from '../../../lib/land/flight/sphere';
 import { planetLook, planetRowOf } from '../../../lib/space/planetLook';
 import { varietyOf } from '../../../lib/space/variety';
+import { astraOf } from '../../../lib/space/astra';
+import { GLARE, descentAir } from '../../../lib/space/descentAir';
 import * as face from './flight';
 import { createFlightLink } from './flight';
 
@@ -117,7 +119,7 @@ describe('the flight’s face for the universe', () => {
     await settle();
     expect(pool.request).toHaveBeenCalledTimes(1);
     expect(pool.request.mock.calls[0][1]).toMatchObject({ row: rogueRowOf(rock.row, 'rock'), width: 256, height: 128 });
-    expect(link.cover(rock)).toBe(varietyOf(link.rowFor(rock)).sky.cloudColour);
+    expect(link.cover(rock)).toBe(link.air(rock).airless ? GLARE : varietyOf(link.rowFor(rock)).sky.cloudColour);
     expect(link.cover(rock)).toMatch(/^#[0-9a-f]{6}$/);
     const r = link.route(rock, { dir: dirOfLatLon(-20, 135), track: frameAt(dirOfLatLon(-20, 135)).north });
     expect(r.to).toBe(`/fly/${rock.id.toLowerCase()}?at=-20.0000,135.0000,0.0000`);
@@ -236,10 +238,25 @@ describe('the flight’s face for the universe', () => {
     const twenty = PLANETS.slice(0, 20);
     expect(twenty.filter((o) => /^E:1,0:[0-2]:\d$/.test(o.id)).length).toBeGreaterThanOrEqual(SEEDED);
     for (const o of twenty) {
-      const want = planetLook(planetRowOf(o.row)).clouds?.color ?? varietyOf(link.rowFor(o)).sky.cloudColour;
+      // (a world with no air wears no cloud: its dive ends in its engines' glare, lib/space/descentAir.js)
+      const want = link.air(o).airless ? GLARE : (planetLook(planetRowOf(o.row)).clouds?.color ?? varietyOf(link.rowFor(o)).sky.cloudColour);
       expect(link.cover(o), o.id).toBe(want);
       expect(link.cover(o)).toMatch(/^#[0-9a-f]{6}$/);
     }
+  });
+
+  it('plays the dive in the air Astra gives the same row the ground is made from', () => {
+    const link = createFlightLink({});
+    let bare = 0;
+    for (const o of PLANETS.slice(0, 40)) {
+      const row = link.rowFor(o);
+      const air = link.air(o);
+      expect(air, o.id).toEqual(descentAir(astraOf(row), { cloud: varietyOf(row).sky.cloudColour }));
+      expect(link.air(o)).toBe(air); // (kept with its row: one profile a body)
+      if (air.airless) bare++;
+    }
+    expect(link.air({ id: 7 })).toBeNull();
+    expect(bare).toBeLessThan(40);
   });
 
   it('writes the route to the spot it was given', () => {
@@ -355,10 +372,48 @@ describe('the face stays light', () => {
       'src/lib/land/flight/spot.js',
       'src/lib/seeded.js',
       'src/lib/space/address.js',
+      'src/lib/space/astra.js',
+      'src/lib/space/descentAir.js',
       'src/lib/space/hash64.js',
       'src/lib/space/planetIds.js',
       'src/lib/space/variety.js',
       'src/lib/space/worldTables.js',
     ]);
   });
+});
+
+describe('the flight’s world, for the page that makes it behind the dive', () => {
+  it('is the module and the props the flight’s own page would give it', async () => {
+    const link = createFlightLink({});
+    const of = PLANETS.find((o) => link.landable(o));
+    const { to, state } = link.route(of, { dir: [0, 0, 1], track: [1, 0, 0], arrival: 'smooth' });
+    const made = await link.world(to, state, { reduced: false });
+    expect(made.module.id).toBe('flight');
+    expect(made.props).toMatchObject({ from: 'universe', arrival: 'smooth', reduced: false, cover: state.cover });
+    expect(made.props.spec.id).toBe(state.row.id);
+    expect(made.props.landing).toBeTruthy();
+    const { flightRoute } = await import('../flight/planets');
+    const [path, query] = to.split('?');
+    const page = flightRoute(decodeURIComponent(path.slice('/fly/'.length)), { search: `?${query}`, state: { row: state.row } });
+    expect(made.props.spec).toEqual(page.spec);
+    expect(made.props.landing).toEqual(page.landing);
+  }, 30000);
+
+  it('comes down through the same Astra air the ground is made from', async () => {
+    const link = createFlightLink({});
+    const of = PLANETS.find((o) => link.landable(o));
+    const { to, state } = link.route(of, { dir: [0, 0, 1], track: [1, 0, 0], arrival: 'smooth' });
+    const made = await link.world(to, state, { reduced: false });
+    // (one profile: the dive's burn, deck and gusts are read off what the flight's sky, weather and
+    // plates are built on)
+    expect(made.props.spec.astra).toEqual(astraOf(state.row));
+    expect(link.air(of)).toEqual(descentAir(made.props.spec.astra, { cloud: link.air(of).airless ? undefined : link.cover(of) }));
+  }, 30000);
+
+  it('gives nothing for a route it cannot read', async () => {
+    const link = createFlightLink({});
+    expect(await link.world('/hogwarts', null)).toBeNull();
+    expect(await link.world(null, null)).toBeNull();
+    expect(await link.world('/fly/nowhere-at-all', null)).toBeNull();
+  }, 30000);
 });
