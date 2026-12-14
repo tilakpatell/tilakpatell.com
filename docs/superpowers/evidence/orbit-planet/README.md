@@ -26,6 +26,8 @@ High does not change: its pairs are here to show that. Low is the change. Before
 
 ## The rows
 
+On Low the ringed giant’s lit side is darker and its bands lower in contrast than the old look’s: it is now High’s deck, which reads the same way on `main`. The giants’ pull request takes that up.
+
 Draw calls and triangles of the frame and the textures the renderer holds, `main` then the branch. The frame’s counts move with the traffic passing, by a few calls between two runs of one pose.
 
 | view | level | calls | triangles | textures |
@@ -36,6 +38,12 @@ Draw calls and triangles of the frame and the textures the renderer holds, `main
 | giant, half | High | 56 → 52 | 1,256,872 → 1,253,018 | 304 → 302 |
 | ocean, full | High | 53 → 54 | 1,266,894 → 1,269,628 | 305 → 304 |
 | ocean, half | High | 78 → 61 | 1,331,358 → 1,309,272 | 327 → 312 |
+| rocky, full | Low | 48 → 44 | 198,169 → 155,545 | 101 → 100 |
+| rocky, half | Low | 50 → 50 | 207,161 → 207,161 | 107 → 107 |
+| giant, full | Low | 40 → 43 | 149,285 → 164,293 | 107 → 108 |
+| giant, half | Low | 43 → 44 | 158,313 → 164,329 | 108 → 108 |
+
+The ocean world’s Low rows are added when its after is shot.
 
 The downloads a level makes for a world large on the frame, from `scripts/astra-assets.mjs`: High and Ultra `weather.webp` 4,851,764 bytes and `relief.webp` 25,465,182, as before; Mid `weather-sm.webp` 2,160,364 and `relief-sm.webp` 7,991,664; Low `weather-sm.webp` and `relief-xs.webp` 2,176,018. Mid and Low fetched neither before.
 
