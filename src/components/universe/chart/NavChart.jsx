@@ -387,6 +387,8 @@ export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRA
         <canvas ref={canvas} className="navmap-canvas" aria-hidden="true" />
         <svg className="navmap-svg" viewBox={`0 0 ${frame.w} ${frame.h}`} preserveAspectRatio="none" aria-hidden="true">
           {courseAt && <line x1={shipAt.x} y1={shipAt.y} x2={courseAt.x} y2={courseAt.y} className="navmap-course" data-drive={course.drive ?? 'plot'} />}
+          {/* (the point the helm is flying itself to, clicked on the open chart: a ring where its course ends) */}
+          {courseAt && course.drive === 'helm' && <circle cx={courseAt.x} cy={courseAt.y} r="6" className="navmap-helm-goal" />}
           {/* a name set off from a crowd: its leader, from its place to it, in the place's colour */}
           {placed
             .filter((p) => p.lead && p.side === 'lead' && !p.under)
