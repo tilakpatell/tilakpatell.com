@@ -26,3 +26,7 @@ Three of the owner’s reference station’s own renders, beside these: `referen
 ## What is wrong in the before pictures
 
 Flat, even light with no source you can see and no shadow under anything; walls that are one flat colour above the first row of kit pieces; a pad whose markings are a blur; no reflection in any floor; nothing that glows lights anything.
+
+## The conversion, first picture (2026-12-14)
+
+`port-hangar-reference-left-site-right.jpg`: the reference’s hangar stop at its High preset. Left, the reference itself on three r170 (its own code, rendered here); right, the site’s conversion of it on three r186, classic renderer, staged alone (not yet in the dock), under the reference’s own post chain. Mean light 59.5 against 60.4 of 255; 18.5% of pixels differ by more than 16 in 255 (the film grain, the shadows’ filter, which r186 changed from PCF soft to PCF, and a painted height blurred in code where the reference used the canvas’s filter). Two things r186 changed that the conversion answers: its bloom no longer multiplies the glow by its own alpha, so the reference’s strength of 0.22 is its square here; and its occlusion pass’s hook for leaving things out was renamed. Software rendering only.
