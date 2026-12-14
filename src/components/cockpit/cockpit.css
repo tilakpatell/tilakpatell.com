@@ -160,7 +160,7 @@
   .cockpit-eyebrow,
   .cockpit-crew { display: none; }
   .cockpit-name { font-size: 0.95rem; }
-  .cockpit-skip { min-height: 34px; padding: 0 12px; }
+  .cockpit-skip { min-height: 36px; padding: 0 12px; }
   .cockpit-pick { flex-wrap: nowrap; gap: 4px; }
   .cockpit-chip { min-height: 36px; padding: 0 10px; font-size: 0.78rem; }
   .cockpit-go { min-width: 170px; min-height: 46px; font-size: 0.95rem; }
@@ -182,6 +182,13 @@
   .cockpit-line { margin-bottom: 8px; }
   .cockpit-line-in { font-size: 0.85rem; }
   .cockpit-name { font-size: 1.05rem; }
+}
+
+/* by touch, Skip and the chips are a thumb's 44 px at any size of window
+   (after the short and narrow windows', which would draw them smaller) */
+@media (pointer: coarse) {
+  .cockpit-skip,
+  .cockpit-chip { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

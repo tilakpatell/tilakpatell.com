@@ -61,9 +61,9 @@ function fakePlaces() {
     }),
   };
 }
-function make({ store = fresh(), shared = true, places = fakePlaces(), workers = fakePool(), giants = 0, rim = 0, isGone = null } = {}) {
+function make({ store = fresh(), shared = true, places = fakePlaces(), workers = fakePool(), giants = 0, rim = 0, isGone = null, torn = null } = {}) {
   let now = 0;
-  const chart = createSceneChart({ places: () => places, sectors: () => loaded, workers, universe: UNIVERSE, shared, store, t: () => 0, clock: () => now, giants, rim, isGone });
+  const chart = createSceneChart({ places: () => places, sectors: () => loaded, workers, universe: UNIVERSE, shared, store, t: () => 0, clock: () => now, giants, rim, isGone, torn });
   return { chart, places, workers, store, later: (s) => (now += s) };
 }
 const ask = (focus, level, range, search = false) => ({ focus, level, range, search, key: `${level}|${focus}|${range}${search ? '|search' : ''}` });
@@ -149,6 +149,23 @@ describe('the scene’s chart', () => {
     out.clear();
     later(CHARTED.every);
     expect(chart.rows(q).rows.map((r) => r.id)).toEqual(all.map((r) => r.id));
+  });
+
+  it('keeps what the Maw has torn up apart, with how long till it re-forms, and draws none of it', () => {
+    const out = new Set();
+    const isGone = (row) => out.has(parseSpaceId(row.id).system);
+    const { chart, later } = make({ isGone, torn: (row) => (isGone(row) ? 3600.4 : 0) });
+    const q = ask(mid, 'neighbourhood', 200000);
+    const all = chart.rows(q).rows;
+    expect(chart.rows(q).torn).toEqual([]);
+    const sys = all.find((r) => r.place === 'system');
+    out.add(parseSpaceId(sys.id).system);
+    later(CHARTED.every);
+    const a = chart.rows(q);
+    expect(a.rows.some((r) => r.id === sys.id)).toBe(false);
+    const torn = a.torn.find((r) => r.id === sys.id);
+    expect(torn).toMatchObject({ id: sys.id, name: sys.name, torn: { back: 3600 } });
+    expect(new Set(a.torn.map((r) => r.id)).size).toBe(a.torn.length);
   });
 
   it('previews a remote region’s central systems once without recording a discovery', async () => {

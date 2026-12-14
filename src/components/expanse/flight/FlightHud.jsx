@@ -31,6 +31,12 @@ import { TOUCH_WORDS } from './landing';
 // touch the prompts are the buttons; parked, + lifts off and flies on, and
 // on foot the stick walks (named so) and the throttle is put away.
 //
+// A generated planet's way in (phase 'arrive', ./arrive/) holds the stick and,
+// a crash, the camera: till the hand-over (the stick may be had, `can.take`, or
+// the phase moves on) the thumbs are gone and the gauge and the map put away
+// (`data-arriving` on the HUD, flight.css), back in 0.3 s; the brand and the
+// Menu stay.
+//
 // The view (V: the chase or the cockpit, on foot over the shoulder or out of
 // their eyes) is the Menu's too, for a phone: the world and the item turn
 // the one store (./viewNews.js), read in a part of its own (ViewSwitch) so
@@ -63,9 +69,13 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, co
     prompt = can.in ? press('G', FOOT_WORDS.in(landing.ship), 'board', reap) : reap;
   }
   const back = phase === 'walk' && landing?.back ? FOOT_WORDS.back(landing.ship, far(landing.back.dist)) : null;
+  // (while the way in flies itself nothing on the gauge or the map is the pilot's: both put away till
+  // the hand-over, `data-arriving`, flight.css; the brand and the Menu, the way out, stay)
+  const arriving = phase === 'arrive' && !can.take;
   return (
     <Hud
       className="fly-hud"
+      data-arriving={arriving || undefined}
       touch={touch}
       brand={
         <div className="fly-brand">
@@ -111,7 +121,7 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, co
       thumbs={
         // (none while the way in flies itself: they come as the stick may be had, `can.take`, a touch of
         // them handing it over)
-        phase === 'arrive' && !can.take ? null : (
+        arriving ? null : (
         <div className="fly-thumbs">
           <Stick className="fly-stick" label={phase === 'walk' ? FOOT_WORDS.walk : 'Fly'} onMove={onStick} />
           {/* (gone on foot: a button held as you step out lets go as it goes) */}

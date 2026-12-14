@@ -18,6 +18,7 @@
 //
 //   createGround(scene, { rt, spec, tier, palette, sun, warn, touch }) → { update(ship),
 //     heightUnder(x, z), depthUnder(x, z), clear(shapes) (./groundCore.js's: no clutter in a crash's way),
+//     onClear(fn) → off (another layer told the same shapes, at once with those held),
 //     topUnder(x, z, pad, y) (the ground and its clutter's tops:
 //     ./groundCore.js's), setTime(t, at), kitsIn() → a promise (the kit's
 //     models in or given up on: ./kitClutter.js's settled), stats() (groundCore's, and `geometries`: made and
@@ -452,6 +453,9 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
   rt.workers.define(WORKER, () => new Worker(new URL('./terrain.worker.js', import.meta.url), { type: 'module' }));
   const sink = three(scene, spec, tier, palette, kits, sun, touch);
   const core = createGroundCore({ workers: rt.workers, sink, spec, tier, sun, warn });
+  // the clearings (clear()), held for the visit, and every other layer that clears by them (onClear)
+  let held = [];
+  const clearers = new Set();
   core.origin(rt.origin?.at ?? [0, 0, 0]);
   // a generated world's cover thick round the eye, from the kit's own model (./tuftField.js)
   const tufts = createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: touch === undefined ? touchScreen() : Boolean(touch), n: gridFor(tier), kitOf: sink.kitOf, depthUnder: (x, z) => core.depthUnder(x, z), heightUnder: (x, z) => core.heightUnder(x, z) });
@@ -465,7 +469,19 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
     },
     heightUnder: (x, z) => core.heightUnder(x, z),
     topUnder: (x, z, pad, y) => core.topUnder(x, z, pad, y),
-    clear: (shapes) => core.clear(shapes),
+    // a crash's way: the clutter's (./groundCore.js's clear) and every layer's that asked (onClear)
+    clear(shapes = []) {
+      held = shapes.map(({ a, b = a, r }) => ({ a: [a[0], a[1]], b: [b[0], b[1]], r }));
+      core.clear(held);
+      for (const fn of clearers) fn(held);
+    },
+    // another layer (a grass's tufts) cleared by the same shapes: called with each set, at once with
+    // the one held if there is one; groundCore's inClearing(x, z, shapes) is the one test → off()
+    onClear(fn) {
+      clearers.add(fn);
+      if (held.length) fn(held);
+      return () => clearers.delete(fn);
+    },
     depthUnder: (x, z) => core.depthUnder(x, z),
     origin: (at) => core.origin(at),
     // the scene's time and the origin, once a frame, for the shore's foam (none: nothing to do)

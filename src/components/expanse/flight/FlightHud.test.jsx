@@ -106,4 +106,14 @@ describe('the flight’s HUD, landing', () => {
     expect(still.some((e) => e.type === Stick)).toBe(true);
     expect(still.filter((e) => e.type === TouchButton).every((e) => e.props.size >= 44)).toBe(true);
   });
+
+  it('puts the gauge and the map away while the way in flies itself, and back at the hand-over', () => {
+    const root = (landing) => FlightHud({ name: 'Quxiai', planets: [], numbers: { current: {} }, onLanding: vi.fn(), touch: true, landing });
+    expect(root(land('arrive')).props['data-arriving']).toBe(true);
+    // (a skim's stick to be had, a crash at rest, a smooth arrival flown on, no landing at all)
+    expect(root(land('arrive', { take: true })).props['data-arriving']).toBeUndefined();
+    expect(root(land('down')).props['data-arriving']).toBeUndefined();
+    expect(root(land('fly')).props['data-arriving']).toBeUndefined();
+    expect(root(null).props['data-arriving']).toBeUndefined();
+  });
 });

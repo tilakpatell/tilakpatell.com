@@ -39,6 +39,7 @@ import { checkPod } from './materials-pod.mjs';
 import { checkLone } from './materials-lone.mjs';
 import { auditTouch } from './touch-audit.mjs';
 import { checkShockDocked, checkShockFlight } from './materials-shock.mjs';
+import { checkPanelEnd } from './materials-panel-end.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -493,8 +494,7 @@ try {
         const works = market.locator('.universe-market-works');
         await works.scrollIntoViewIfNeeded();
         // (a count for what the hold feeds, and what's missing for what it can't)
-        const count = await works.locator('li[data-recipe="scrap-components"] .universe-market-count').count();
-        check(count === 1, `${size.name}: the scrap's recipe has a count to choose`);
+        check((await works.locator('li[data-recipe="scrap-components"] .universe-market-count').count()) === 1, `${size.name}: the scrap's recipe has a count to choose`);
         const short = await works.locator('li[data-recipe="plating"] .universe-market-recipe-short').innerText().catch(() => '');
         check(/^Needs 1 more alloy$/.test(short.trim()), `${size.name}: the plating's recipe says what's missing: ${short}`);
         await works.locator('li[data-recipe="plating"]').scrollIntoViewIfNeeded().catch(() => {});
@@ -502,8 +502,8 @@ try {
         await works.locator('li[data-recipe="scrap-components"] button[data-all]').click();
         const comps = await page.evaluate(() => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).count('components'));
         check(comps === 3, `${size.name}: the works made 4 scrap into 2 components (${comps} aboard)`);
-        await page.waitForTimeout(300);
-        await page.screenshot({ path: join(OUT, `works-${size.name}-made.png`) });
+        await page.waitForTimeout(300).then(() => page.screenshot({ path: join(OUT, `works-${size.name}-made.png`) }));
+        await checkPanelEnd({ page, size, check, shot: (name) => page.screenshot({ path: join(OUT, `${name}.png`) }) }); // (its last button clear of the exits bar)
         // (the panel's ground opaque: nothing behind it reads through)
         const alpha = await page.evaluate(() => {
           const el = document.querySelector('.universe-panel:has(.universe-market)');

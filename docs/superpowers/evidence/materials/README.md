@@ -548,3 +548,43 @@ Every lone rock graded, not just the rich ones, cost 200 B for a pulse and 3.6 K
 | `wants-tablet-landscape.webp` | the station’s wants and the bulk sales |
 | `orders-tablet-landscape.webp` | the Cargo tab’s orders at stations you know, Take it and Fly there |
 
+## A market row at one moment
+
+2026-12-14. The materials check’s shock step missed once in the run at four sizes: “the shock over, the row as it was”. The step was meant to see a row’s “Dearer here” badge go and its Buy come back together. It saw the Buy back while the badge stayed up.
+
+**The cause, measured.** A scratch run sampled the row every 100 ms, docked at the Core’s exchange at 1024 × 768: 12 shocks, with and without the page’s clock installed. In one, the shock’s end had passed and the row read “Buy · $36” with no badge. The two halves of the row came from different moments:
+- the prices were read from a board made when the market last changed (`useMemo` on `version`);
+- the badges were read at each render (`Date.now()`), which the tab’s 5 s tick gives it.
+
+**The fix.**
+- `trade.js`’s `boardOf` carries a row’s badges, `short` and `dear`, at the same t as its prices.
+- `MarketTab.jsx` reads one `now` for all it shows (its rows, tips, works, jobs and the way to another station), taken again as the market changes or on the tick. `WorksPanel` reads it too.
+- `boardBadges.test.js` tests either side of a shock’s end. `MarketTab.moment.test.jsx` renders the tab with no DOM (`renderToStaticMarkup`), with the clock stepping a millisecond each time it’s read across the end. Both fail before the fix.
+- Checked for the same shape and found sound: the bar’s talk, the Cargo tab, its orders, and a shock’s note line.
+
+**A second fault the step met: two shocks merged.** In 20 runs of the step, runs 5 and 6 started with medicine already dearer: a live battle near the Core had it ×1.4 for 15 minutes. The store extends a shock still on rather than starting another, so the step’s 8 s shock ended at the battle’s end. The row was right; the step’s setup was wrong. It now starts on a good no live event has shocked, and reads the end from the store.
+
+The same merge made the note line wrong. `eventShock` returned the end it asked for, not the one the station held, so a shorter event over a longer one said prices eased sooner than they did. It now returns the station’s, tested with a storm front over a battle.
+
+**The step, 20 runs at a time at 1024 × 768, docked once:**
+
+| head | the page’s clock | clean |
+| --- | --- | --- |
+| the one-moment fix | installed (the check’s) | 17 of 20, then 20 of 20 |
+| the final, with the store’s end | installed | 16 of 20, then 20 of 20 |
+| the final | its own | 20 of 20 |
+
+**Still open, on the final head.** In each of the four misses, the whole tab showed an earlier moment for over 8 s while the model had none of those shocks: badges from earlier runs on several goods, their Buys with them. The row agreed with itself. The tab had not been drawn again, through `market.changed()` and at least one tick. It was seen only with Playwright’s installed clock, which fakes the `performance.now` that React’s scheduler reads, and never without it, but that isn’t proved.
+
+## The works’ count a finger’s size
+
+2026-12-14. The touch audit read the works’ count, − and +, at 32 × 44, within 8 px of each other and of the count (portrait and landscape, the works and the order). The coarse-pointer floor (`market.css`, 44 px each way) lost to the works’ own `min-width: 2rem`, which outweighs it. On touch it is now 44 px too, with 8 px between the count’s parts and the make.
+
+`scripts/materials-check.mjs --only tablet --audit`: 98 of 98, the audit reading no chip under 44 on the works, the order and the market at 744 × 1133. The dock panel scrolled to its end (`materials-panel-end.mjs`): its last button, “Take it”, ends at 1,066 px, the exits bar from 1,086, so no CSS for the bar.
+
+| picture | what it shows, at 744 × 1133 |
+| --- | --- |
+| `works-stepper-before-tablet.webp` | the works, before: − and + 32 px wide, close on the count |
+| `works-stepper-after-tablet.webp` | after: 44 px each, 8 px apart |
+| `panel-end-tablet.webp` | the dock panel scrolled to its end: “Take it” clear of “Classic site · Start over” |
+

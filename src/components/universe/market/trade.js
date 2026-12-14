@@ -7,7 +7,8 @@
 //   station's trade from its place row (its id seeds its type); HOME the Core's
 //   exchange, on the Home station
 // boardOf({ market, economy, station, crew, room, t, deals? }) → [{ id, name, have,
-//   sell, buy, quote, canSell, canBuy }]: what it sells, and whatever's in the hold; quote, the
+//   sell, buy, quote, canSell, canBuy, short, dear }]: short and dear, the badges (shortAt's, dearAt's: a Buy's
+//   alone), at the same t as the prices, so a row never says a shock its price has left or misses one it has; what it sells, and whatever's in the hold; quote, the
 //   board's own prices for a stall's vendor to work from ({ buy: { buy, sell, base } | null, sell:
 //   { sell, buy } }, haggle.js); given deals (good → { kind, level, k } | null), a stall's: sell and
 //   buy are its vendor's after the counters so far
@@ -94,7 +95,7 @@ export function boardOf({ market, economy, station, crew, room, t, deals = null 
     const deal = deals?.(id) ?? null;
     const buy = sold ? (deal ? stallBuy(quote.buy, deal) : here.buy) : null;
     const sell = deal ? stallSell(quote.sell, deal) : p.sell;
-    return { id, name: GOODS[id].name, have, sell, buy, quote, canSell: Boolean(economy) && have > 0, canBuy: Boolean(economy) && sold && hold.free > 0 && economy.credits >= buy };
+    return { id, name: GOODS[id].name, have, sell, buy, quote, canSell: Boolean(economy) && have > 0, canBuy: Boolean(economy) && sold && hold.free > 0 && economy.credits >= buy, short: shortAt(market, station, id, t), dear: sold ? dearAt(market, station, id, t) : null };
   });
 }
 
