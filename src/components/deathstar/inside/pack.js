@@ -4,7 +4,7 @@ export const PACK = {
   pages: ['src/pages/DeathStarInside.jsx'], // page modules: the build adds their JS/CSS chunks
   src: ['src/runtime/imperial', 'src/components/deathstar/inside', 'src/pages/DeathStarInside.jsx'], // where its source is (files or folders, repo-relative): pack-check scans these
   urls: [
-    '/models/imperial/star-destroyer-8k.glb',
+    '/models/imperial/star-destroyer.glb',
     '/models/imperial/orbit.png',
     '/models/universe/falcon.glb',
     '/models/galaxy/surface/lambda.glb',
@@ -26,12 +26,13 @@ export const PACK = {
     '/models/galaxy/surface/r5.glb',
     // what the windows show (scene/views.js): the fleet at Endor, the stations from outside
     '/models/galaxy/lod/moncal.glb',
-    '/models/imperial/star-destroyer-far.glb',
+    '/models/imperial/star-destroyer.far.glb',
     '/models/galaxy/lod/executor.glb',
     '/models/galaxy/lod/xwing.glb',
-    '/models/imperial/tie-fighter-lo.glb',
+    '/models/imperial/tie-fighter.far.glb',
     '/models/imperial/tie-fighter.glb', // full-size fighters on the launch racks
     '/models/imperial/tie-advanced.glb',
+    '/models/imperial/tie-advanced.far.glb', // Low and Mid draw the single mesh (lib/three/imperial.js)
     '/models/universe/death-star.glb',
     '/models/universe/death-star.hq.glb',
     '/models/galaxy/deathstar2.glb',

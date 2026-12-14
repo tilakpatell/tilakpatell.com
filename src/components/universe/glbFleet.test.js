@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
 import { imperialHull } from '../../lib/three/imperial';
 import { farCut } from '../galaxy/shared/models';
-import { GLB, createFleet } from './glbFleet';
+import { GLB, IMPERIAL_KINDS, createFleet } from './glbFleet';
 
 // a model as GLTFLoader gives one: twice as wide as it is long, off centre
 const wide = () => {
@@ -86,19 +86,32 @@ describe('the fleet’s models, fitted to their size', () => {
 });
 
 describe('the Star Wars fleet on the map', () => {
-  it('shares the Imperial cuts, keeping the built hulls till they are ready', async () => {
-    const kinds = ['destroyer', 'tie', 'interceptor', 'tieadvanced', 'tiebomber'];
-    for (const kind of kinds) {
-      expect(GLB[kind]).toEqual({ ...imperialHull(kind, 'ultra'), built: true });
-    }
+  it('shares the Imperial cuts, and flies none built in code while its file is coming', async () => {
+    expect(IMPERIAL_KINDS).toEqual(['destroyer', 'tie', 'interceptor', 'tieadvanced', 'tiebomber', 'tiestriker', 'tiedefender']);
+    for (const kind of IMPERIAL_KINDS) expect(GLB[kind]).toEqual({ ...imperialHull(kind), built: false });
     const urls = [];
-    const fleet = createFleet({ load: async (url) => { urls.push(url); return wide(); }, build: built(1, 1) });
-    fleet.want(kinds);
-    fleet.want(kinds);
-    expect(urls).toEqual(kinds.map((k) => GLB[k].url));
-    expect(fleet.make('tie').model).toBeFalsy();
+    const build = vi.fn(built(1, 1));
+    const fleet = createFleet({ load: async (url) => { urls.push(url); return wide(); }, build });
+    fleet.want(IMPERIAL_KINDS);
+    fleet.want(IMPERIAL_KINDS);
+    expect(urls).toEqual(IMPERIAL_KINDS.map((k) => GLB[k].url));
+    // (asked for early: a place with nothing drawn in it, and no stand-in taken on to the stock)
+    const early = fleet.make('tie');
+    expect(early.model).toBeFalsy();
+    expect(early.waiting).toBe(true);
+    let meshes = 0;
+    early.group.traverse((o) => (meshes += o.isMesh ? 1 : 0));
+    expect(meshes).toBe(0);
+    expect(fleet.has('tie')).toBe(false);
+    expect(fleet.builds('tie')).toBe(false);
+    expect(fleet.builds('xwing')).toBe(true);
+    const spare = { group: new THREE.Group(), dispose: vi.fn() };
+    fleet.stock('tie', spare);
+    expect(spare.dispose).toHaveBeenCalled();
+    expect(fleet.stocked('tie')).toBe(0);
+    expect(build).not.toHaveBeenCalled();
     await settle();
-    for (const kind of kinds) {
+    for (const kind of IMPERIAL_KINDS) {
       const ship = fleet.make(kind);
       expect(ship.model).toBe(true);
       expect(ship.size.z).toBeCloseTo(1);
@@ -106,6 +119,20 @@ describe('the Star Wars fleet on the map', () => {
       const turn = ship.group.children[0].children[0];
       expect(nose.applyQuaternion(turn.quaternion).z).toBeCloseTo(1);
     }
+    expect(build).not.toHaveBeenCalled();
+    fleet.dispose();
+  });
+
+  it('flies the built one only when an Imperial file never comes', async () => {
+    const build = vi.fn(built(1, 1));
+    const fleet = createFleet({ load: async () => null, build });
+    fleet.want(['tie']);
+    expect(fleet.make('tie').waiting).toBe(true);
+    await settle();
+    expect(fleet.has('tie')).toBe(true);
+    expect(fleet.builds('tie')).toBe(true);
+    expect(fleet.make('tie').waiting).toBeUndefined();
+    expect(build).toHaveBeenCalledWith('tie');
     fleet.dispose();
   });
 

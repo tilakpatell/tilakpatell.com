@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { destination, entryView, walk } from './rules';
+import { destination, entryView, smallScans, walk } from './rules';
 
 describe('the Star Destroyer tour', () => {
   it('opens the requested section directly and falls back to the bridge', () => {
@@ -31,5 +31,13 @@ describe('the Star Destroyer tour', () => {
     expect(point.z).toBe(3);
     walk(room, point, -4, -12);
     expect(point).toEqual({ x: -1, z: -3 });
+  });
+  it('gives Low, Mid, data saving and a small chip the 1,024 px room scans', () => {
+    expect(smallScans({ cap: 512, maxTexture: 16384 })).toBe(true);
+    expect(smallScans({ cap: 1024, maxTexture: 16384 })).toBe(true);
+    expect(smallScans({ cap: 8192, maxTexture: 16384 })).toBe(false);
+    expect(smallScans({ cap: 16384, maxTexture: 16384 })).toBe(false);
+    expect(smallScans({ cap: 8192, maxTexture: 2048 })).toBe(true);
+    expect(smallScans({ cap: 8192, maxTexture: 16384, saveData: true })).toBe(true);
   });
 });

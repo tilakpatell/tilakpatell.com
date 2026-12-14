@@ -40,6 +40,8 @@ import { farCut } from '../galaxy/shared/models';
 import { fitScale } from './shipFit';
 import { buildTraffic } from './trafficModels';
 
+export const IMPERIAL_KINDS = ['destroyer', 'tie', 'interceptor', 'tieadvanced', 'tiebomber', 'tiestriker', 'tiedefender'];
+
 // which way each one's nose points as it comes (turned to +z), and whether
 // there's a built one to fly until it's here
 export const GLB = {
@@ -48,7 +50,11 @@ export const GLB = {
   // is a few pixels long, as its Y-wing and A-wing below are their far copies;
   // the galaxy flies the plain cut, galaxy/models.js)
   xwing: { url: '/models/galaxy/surface/xwing.lod1.glb', nose: 0, built: true },
-  ...Object.fromEntries(['destroyer', 'tie', 'interceptor', 'tieadvanced', 'tiebomber'].map((kind) => [kind, { ...imperialHull(kind, 'ultra'), built: true }])),
+  // The Imperial hulls at this device’s cut (lib/three/imperial.js). None is
+  // flown built in code while its file is on its way (`built: false`): a
+  // kind asked for early is an empty holder until it comes, and only a file
+  // that never comes leaves the built one to fly (`lost` below).
+  ...Object.fromEntries(IMPERIAL_KINDS.map((kind) => [kind, { ...imperialHull(kind), built: false }])),
   corvette: { url: '/models/universe/cr90.glb', nose: 0, built: true },
   // a Council of Ricks cruiser is Rick's own ship, so it's Rick's own model:
   // the saucer the cruiser you fly is made from (rickmorty's, 389 KB, the
@@ -65,6 +71,16 @@ export const GLB = {
   awing: { ...farCut('awing'), built: true },
 };
 
+
+// What flies in an Imperial ship’s place until its file is here: nothing to
+// draw, the size of a ship one long, so whoever flies it has its place and
+// swaps the model in when it comes, as it would for a built one.
+function unseen() {
+  const group = new THREE.Group();
+  group.add(new THREE.Group());
+  return { group, length: 1, size: new THREE.Vector3(0.6, 0.4, 1), waiting: true, update() {}, dispose() {} };
+}
+
 // (`build` makes a built one: the universe's own, unless another fleet's
 // builder is given, as the galaxy gives its own, galaxy/fleet.js; `glb` is
 // which are models, GLB's unless another fleet has more, as the galaxy's
@@ -74,6 +90,8 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
   const templates = {};
   const stocked = {}; // kind → built ones made ahead, handed out first
   const loading = new Set();
+  const lost = new Set(); // Imperial kinds whose file never came: the built one flies
+  const waits = (kind) => IMPERIAL_KINDS.includes(kind) && Boolean(glb[kind]) && !glb[kind].built && !templates[kind] && !lost.has(kind);
   let dead = false;
   // (every model handed out says how it's fitted to its size, so whatever flies
   // it scales a ship by its length and the rest by their biggest side)
@@ -92,6 +110,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
         // models; the roughness clamp and the rest are done on this fleet's copy of it)
         load(def.url)
           .then((gltf) => {
+            if (!gltf) lost.add(kind);
             if (dead || !gltf) return;
             const root = cloneScene(gltf);
             // centred, nose to +z, 1 long nose to tail (or 1 at its biggest
@@ -130,7 +149,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
             };
             return prepare ? prepare(holder).then(ready) : ready();
           })
-          .catch(() => {});
+          .catch(() => lost.add(kind));
       }
     },
     // its model is here
@@ -138,7 +157,9 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
     // it's one of the models (here or not): a kind that's only ever built is never loaded
     isModel: (kind) => Boolean(glb[kind]),
     // it can fly now (it's here, or it has a built stand-in, or it was never a model)
-    has: (kind) => !glb[kind] || Boolean(templates[kind]) || glb[kind].built,
+    has: (kind) => !glb[kind] || Boolean(templates[kind]) || glb[kind].built || lost.has(kind),
+    // a built one of it may fly (never an Imperial ship whose file is still coming)
+    builds: (kind) => !waits(kind),
     make(kind) {
       const t = templates[kind];
       let made;
@@ -154,6 +175,8 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
             group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
           },
         };
+      } else if (waits(kind)) {
+        return fitted(kind, unseen());
       } else if (stocked[kind]?.length) {
         const ahead = fitted(kind, stocked[kind].pop()); // (made ahead, its shaders with it)
         taken?.(kind);
@@ -176,7 +199,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
     },
     // a built one made ahead, its shaders made too: the next make(kind) has it
     stock(kind, model) {
-      if (dead || templates[kind]) model.dispose();
+      if (dead || templates[kind] || waits(kind)) model.dispose();
       else (stocked[kind] ??= []).push(model);
     },
     stocked: (kind) => stocked[kind]?.length ?? 0,

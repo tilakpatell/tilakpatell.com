@@ -39,7 +39,9 @@ export const PACK = {
     '/audio/clips/its-a-trap.mp3',
     '/audio/clips/do-or-do-not.mp3',
     '/models/imperial/tie-fighter.glb',
+    '/models/imperial/tie-fighter.far.glb',
     '/models/imperial/tie-advanced.glb',
+    '/models/imperial/tie-advanced.far.glb', // Low and Mid draw the single mesh (lib/three/imperial.js)
     '/audio/clips/chewie-roar.mp3',
     '/audio/clips/r2-whistle.mp3',
     '/audio/clips/r2-scream.mp3',

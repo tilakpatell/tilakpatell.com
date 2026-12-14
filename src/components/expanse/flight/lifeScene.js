@@ -133,6 +133,9 @@ export function modelGeometry(model, row = {}, air = false) {
   let built = null; // (a ship's builder, which frees its own kit)
   let fit = null;
   if (FIG.has(model)) object = buildFigure(model)?.model;
+  // An Imperial craft is its own mesh or nothing: an empty draw that
+  // imperialFar fills. No canvas, no fetch: a test still measures the built one.
+  else if (air && !row.built && typeof window !== 'undefined' && imperialHull(model, 'far')) return emptyGeometry();
   else if (SHIPS.has(model) && air) {
     // (a builder that can't paint its panels, with no canvas to paint on, gives way to the stand-in)
     try {
@@ -164,29 +167,50 @@ export function modelGeometry(model, row = {}, air = false) {
   return g;
 }
 
+const emptyGeometry = () => {
+  const g = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'color']) g.setAttribute(name, new THREE.Float32BufferAttribute([], 3));
+  return g;
+};
+
+// An Imperial craft’s far mesh, one draw with its colours in the vertices,
+// fitted and facing as modelGeometry fits a ship. `set` is handed it once it
+// is here, or the built one if the file never comes. Returns a way to stop waiting.
+export function imperialFar(kind, row, set) {
+  const far = imperialHull(kind, 'far');
+  if (!far || typeof window === 'undefined') return null;
+  let dead = false;
+  loadGLTF(far.url)
+    .then((file) => {
+      if (dead) return;
+      // Unpack quantised positions before centring them, and keep the page
+      // cache's index and vertex colours independent of this draw's disposal.
+      const mesh = file && unpackMesh(file.scene);
+      if (!mesh?.geometry.attributes.color) return set(modelGeometry(kind, { ...row, built: true }, true));
+      const g = mesh.geometry.clone().rotateY(far.nose).center();
+      for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(name)) g.deleteAttribute(name);
+      const size = g.boundingBox.getSize(new THREE.Vector3());
+      const scale = (LENGTH[kind] ?? FIGHTER) / Math.max(size.x, size.y, size.z);
+      set(g.scale(scale, scale, scale));
+    })
+    .catch(() => {});
+  return () => (dead = true);
+}
+
 // Keep the air row's original span and facing. A distant patrol stays one
 // draw. Within the galaxy's forty-five ship lengths, reuse a small pool of
 // whole fighters so the glass, panel maps and exhaust can keep their materials.
 function patrol(kind, root, draw) {
-  const far = imperialHull(kind, 'far');
-  if (!far || typeof window === 'undefined') return null;
   let dead = false;
   let requested = false;
   let template;
   let used = 0;
   const copies = [];
-  loadGLTF(far.url).then((file) => {
-    if (!file || dead) return;
-    // Unpack quantised positions before centring them, and keep the page
-    // cache's index and vertex colours independent of this draw's disposal.
-    const mesh = unpackMesh(file.scene);
-    if (!mesh?.geometry.attributes.color) return;
-    const g = mesh.geometry.clone().rotateY(far.nose).center();
-    const size = g.boundingBox.getSize(new THREE.Vector3());
-    const scale = FIGHTER / Math.max(size.x, size.y, size.z);
+  const stop = imperialFar(kind, {}, (g) => {
     draw.geometry.dispose();
-    draw.geometry = draw.mesh.geometry = g.scale(scale, scale, scale);
+    draw.geometry = draw.mesh.geometry = g;
   });
+  if (!stop) return null;
   return {
     begin() {
       while (used) copies[--used].visible = false;
@@ -204,7 +228,7 @@ function patrol(kind, root, draw) {
           ship.position.copy(box.getCenter(new THREE.Vector3())).negate();
           lightImperial(kind, ship);
           template = new THREE.Group();
-          template.scale.setScalar(FIGHTER / Math.max(size.x, size.y, size.z));
+          template.scale.setScalar((LENGTH[kind] ?? FIGHTER) / Math.max(size.x, size.y, size.z));
           template.add(ship);
         });
       }
@@ -225,6 +249,7 @@ function patrol(kind, root, draw) {
     count: () => used,
     dispose() {
       dead = true;
+      stop();
       template?.traverse((o) => {
         if (o.userData.imperialExhaust) {
           o.material.map.dispose();
@@ -260,7 +285,7 @@ function createDraws(scene) {
       d = { geometry: make(), cap: 16, n: 0 };
       d.mesh = meshOf(d, d.cap);
       root.add(d.mesh);
-      if (kind === 'tie' || kind === 'interceptor') d.patrol = patrol(kind, root, d);
+      d.patrol = kind ? patrol(kind, root, d) : null; // (an Imperial kind’s: null for every other)
       draws.set(key, d);
     }
     return d;

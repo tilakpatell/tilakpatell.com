@@ -31,10 +31,10 @@ import { clamp, ease } from './timeline';
 
 // each kind’s file, and the turn that brings its nose to +z (glbFleet.js’s)
 export const TRAFFIC_MODELS = Object.freeze({
-  destroyer: imperialHull('destroyer', 'ultra'),
+  destroyer: imperialHull('destroyer'),
   corvette: { url: '/models/universe/cr90.glb', nose: 0 },
   xwing: { url: '/models/universe/xwing-traffic.glb', nose: 0 },
-  interceptor: imperialHull('interceptor', 'ultra'),
+  interceptor: imperialHull('interceptor'),
   saucer: { url: '/games/meshy/saucer.glb', nose: 0 },
 });
 // their metal, at most: less than the ride ship’s (rideShip.js’s

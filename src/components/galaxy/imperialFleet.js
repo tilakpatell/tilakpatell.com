@@ -6,12 +6,14 @@ import * as THREE from 'three';
 import { imperialHull, lightImperial } from '../../lib/three/imperial';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 
-// Close ships always use the same master. The small file is for glints
-// beyond forty-five ship lengths and remains if the master cannot load.
-export function imperialCuts(kind, farDistance) {
-  const full = imperialHull(kind, 'ultra');
+// Close ships use the cut of this device’s level (lib/three/imperial.js):
+// the master on High and Ultra. The small file is for glints beyond
+// forty-five ship lengths and remains if the close one cannot load. Where
+// the level’s close cut is that small file, it is the only one.
+export function imperialCuts(kind, farDistance, level = undefined) {
+  const full = imperialHull(kind, 'near', level);
   if (!full) return [];
-  const far = imperialHull(kind, 'far');
+  const far = imperialHull(kind, 'far', level);
   const cuts = [{ ...full, distance: 0 }];
   if (far && far.url !== full.url) cuts.push({ ...far, distance: farDistance });
   return cuts;
@@ -19,9 +21,9 @@ export function imperialCuts(kind, farDistance) {
 
 export function hunterModels(catalogue) {
   const models = { ...catalogue };
-  for (const [kind, spec] of Object.entries(models)) {
-    const hull = imperialHull(kind, 'ultra');
-    if (hull) models[kind] = { ...hull, built: spec.built };
+  for (const kind of Object.keys(models)) {
+    const hull = imperialHull(kind);
+    if (hull) models[kind] = { ...hull, built: false }; // (never the built one while its file is coming: universe/glbFleet.js)
   }
   return models;
 }

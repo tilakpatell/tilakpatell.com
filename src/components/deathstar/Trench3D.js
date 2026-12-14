@@ -353,6 +353,7 @@ function mountTie(t, model, box) {
   model.scale.setScalar(k);
   model.position.copy(built.getCenter(new THREE.Vector3())).sub(box.getCenter(new THREE.Vector3()).multiplyScalar(k));
   for (const c of hull) c.visible = false;
+  model.userData.imperial = true;
   t.add(model);
 }
 
@@ -623,8 +624,12 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   }
   // The same close-up fighters as the galaxy, once a kind. Measure the
   // hull before adding its engine light so the trail never shifts its centre.
+  // Until then a fighter is not drawn: the built hull keeps its place and its
+  // guns, out of sight, and is shown only if the file never comes.
+  const builtHull = (t) => t.children.filter((c) => !(t.userData.guns ?? []).includes(c) && !c.userData.imperial);
   const swapTies = (kind, ships) => {
-    const { url, nose } = imperialHull(kind, 'high');
+    const { url, nose } = imperialHull(kind);
+    for (const t of ships) for (const c of builtHull(t)) c.visible = false;
     return loadGltfFile(url)
       .then(async ({ scene: root }) => {
         if (disposed || lost) return disposeModel(root);
@@ -632,14 +637,19 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
         model.rotation.y = nose;
         model.add(root);
         const box = new THREE.Box3().setFromObject(model, true);
-        if (box.isEmpty()) return disposeModel(model);
+        if (box.isEmpty()) {
+          disposeModel(model);
+          throw new Error('an empty hull');
+        }
         lightImperial(kind, root);
         house?.adopt(model);
         await linkModel(model);
         if (disposed || lost) return disposeModel(model);
         for (const t of ships) mountTie(t, model.clone(), box);
       })
-      .catch(() => {}); // the built ones stay
+      .catch(() => {
+        for (const t of ships) for (const c of builtHull(t)) c.visible = true;
+      });
   };
   swapTies('tie', [...ties, ...wingmen]);
   swapTies('tieadvanced', [vaderShip]);

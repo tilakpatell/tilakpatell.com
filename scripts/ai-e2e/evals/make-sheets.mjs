@@ -26,17 +26,17 @@ const VIEWS = ['three', 'front', 'side', 'top'];
 // the sheets: [file name, model]
 export const SHEETS = [
   ['x-wing.webp', M('gen3d/x-wing.glb')],
-  ['tie-fighter.webp', M('gen3d/tie-fighter.glb')],
-  ['tie-interceptor.webp', M('gen3d/tie-interceptor.glb')],
+  ['tie-fighter.webp', M('imperial/tie-fighter.glb')],
+  ['tie-interceptor.webp', M('imperial/tie-interceptor.glb')],
   ['falcon.webp', M('universe/falcon.glb')],
   ['slave1.webp', M('universe/slave1.glb')],
-  ['star-destroyer.webp', M('universe/star-destroyer.glb')],
+  ['star-destroyer.webp', M('imperial/star-destroyer.lo.glb')],
   ['cr90.webp', M('universe/cr90.glb')],
   ['venator.webp', M('universe/venator.glb')],
   ['sitar.webp', M('sketchfab/sitar.glb')],
   ['rv.webp', M('sketchfab/rv.glb')],
   // the deliberate wrongs (labels.json asks the wrong question of the first three)
-  ['tie-as-x-wing.webp', M('gen3d/tie-fighter.glb')],
+  ['tie-as-x-wing.webp', M('imperial/tie-fighter.glb')],
   ['x-wing-as-tie.webp', M('gen3d/x-wing.glb')],
   ['falcon-as-star-destroyer.webp', M('universe/falcon.glb')],
   ['sitar-as-guitar.webp', M('sketchfab/sitar.glb')],
@@ -46,11 +46,11 @@ export const SHEETS = [
 
 // the pick sets: [set, the thing asked for's candidate first, then the others]
 export const PICKS = {
-  'x-wing': [M('gen3d/x-wing.glb'), M('gen3d/tie-fighter.glb'), M('universe/falcon.glb'), join(WORK, 'box.glb')],
-  'tie-fighter': [M('gen3d/tie-fighter.glb'), M('gen3d/x-wing.glb'), M('universe/slave1.glb'), M('universe/cr90.glb')],
-  falcon: [M('universe/falcon.glb'), M('gen3d/tie-interceptor.glb'), M('universe/star-destroyer.glb'), M('sketchfab/rv.glb')],
+  'x-wing': [M('gen3d/x-wing.glb'), M('imperial/tie-fighter.glb'), M('universe/falcon.glb'), join(WORK, 'box.glb')],
+  'tie-fighter': [M('imperial/tie-fighter.glb'), M('gen3d/x-wing.glb'), M('universe/slave1.glb'), M('universe/cr90.glb')],
+  falcon: [M('universe/falcon.glb'), M('imperial/tie-interceptor.glb'), M('imperial/star-destroyer.lo.glb'), M('sketchfab/rv.glb')],
   sitar: [M('sketchfab/sitar.glb'), M('sketchfab/rv.glb'), M('gen3d/x-wing.glb'), join(WORK, 'box.glb')],
-  'star-destroyer': [M('universe/star-destroyer.glb'), M('universe/venator.glb'), M('universe/cr90.glb'), M('universe/falcon.glb')],
+  'star-destroyer': [M('imperial/star-destroyer.lo.glb'), M('universe/venator.glb'), M('universe/cr90.glb'), M('universe/falcon.glb')],
 };
 
 async function work() {

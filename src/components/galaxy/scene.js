@@ -2613,7 +2613,7 @@ export async function create(canvas, ctx) {
     const want = Object.entries(AHEAD[f] ?? {});
     const next = () => {
       if (disposed) return;
-      const job = want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k));
+      const job = want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k) && fleet.builds(k));
       if (!job) return;
       const model = buildGalaxyShip(job[0]);
       singlePass(model.group);
@@ -3225,6 +3225,7 @@ export async function create(canvas, ctx) {
   const stock = [];
   if (!reduced) {
     for (const k of Object.values(AHEAD[start.faction] ?? {}).length ? Object.keys(AHEAD[start.faction]) : []) {
+      if (!fleet.builds(k)) continue;
       const made = buildGalaxyShip(k);
       spares.add(made.group);
       stock.push([k, made]);

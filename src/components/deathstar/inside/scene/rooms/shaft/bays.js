@@ -255,18 +255,24 @@ export function buildTiebay(kit, room, layout, { renderer = null, track = null, 
   // The fighter nearest the field is Vader’s. The two types can arrive
   // independently, each replacing just its own stand-ins.
   const jobs = rows.filter((r) => r.places.length).map(({ kind, places, standIns }) => {
-    const { url, nose } = imperialHull(kind, 'high');
+    const { url, nose } = imperialHull(kind);
+    // A rack stands empty until its fighters come. The built ones are
+    // shown only when the file never does.
+    standIns.visible = false;
+    const fallBack = () => {
+      if (!gone) standIns.visible = true;
+    };
     return load(url, { renderer })
       .then((got) => {
-        if (!got || gone) return;
-        const batch = rackFighters(got.scene, kind, nose, places, bay.reflection.envMap);
-        if (!batch) return;
+        if (gone) return;
+        const batch = got && rackFighters(got.scene, kind, nose, places, bay.reflection.envMap);
+        if (!batch) return fallBack();
         ships.push(batch);
         standIns.removeFromParent();
         kit.free(standIns);
         bay.group.add(...batch.fleet);
       })
-      .catch(() => {}); // the built fighters stay
+      .catch(fallBack);
   });
   track?.(Promise.all(jobs));
   return bay;

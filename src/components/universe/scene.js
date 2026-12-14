@@ -2814,7 +2814,7 @@ export async function create(canvas, ctx) {
     if (again) refilling = true;
     const want = Object.entries(AHEAD_OF(side));
     const next = () => {
-      const job = disposed ? null : want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k));
+      const job = disposed ? null : want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k) && fleet.builds(k));
       if (!job) {
         if (again) refilling = false;
         return;
@@ -7448,6 +7448,7 @@ export async function create(canvas, ctx) {
   if (!reduced) {
     const kinds = new Set([...Object.values(FACTIONS).flatMap((f) => [...f.kinds.map(([k]) => k), f.ace].filter(Boolean)), ...BUILT_KINDS, ...Object.keys(GLB).filter((k) => GLB[k].built)]);
     for (const k of kinds) {
+      if (!fleet.builds(k)) continue; // (an Imperial ship waits for its file: glbFleet.js)
       const made = buildTrafficShip(k);
       spares.add(made.group);
       stock.push([k, made]);

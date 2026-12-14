@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { imperialHull } from '../../lib/three/imperial';
 import { hunterModels, imperialCuts } from './imperialFleet';
-import { HUNTER_GLB, LOD_FAR, LOD_NEAR, createModels, farCut } from './models';
+import { HUNTER_GLB, LOD_FAR, LOD_NEAR, MODELS, createModels, farCut } from './models';
 import { surfaceShip } from './surface/ships';
 
 const fake = () => {
@@ -24,14 +24,18 @@ describe('Imperial ships in flight and over a landing', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('gives traffic, hunters and set pieces the same original hulls and preserves the extracted catalogue', () => {
+  it('gives traffic, hunters and set pieces the same original hulls, each level its cut', () => {
     const hunters = hunterModels(HUNTER_GLB);
     for (const kind of ['destroyer', 'tie', 'interceptor', 'tieadvanced', 'tiebomber']) {
-      const master = imperialHull(kind, 'ultra');
+      const master = imperialHull(kind, 'near', 'ultra');
       expect(master.url).toMatch(/^\/models\/imperial\//);
-      expect(hunters[kind]).toMatchObject(master);
-      expect(HUNTER_GLB[kind].url).not.toBe(master.url);
-      expect(imperialCuts(kind, LOD_NEAR)[0]).toMatchObject({ ...master, distance: 0 });
+      // (never the built one while its file is coming: universe/glbFleet.js)
+      expect(hunters[kind]).toEqual({ ...imperialHull(kind), built: false });
+      expect(MODELS[kind]).toEqual(master);
+      expect(imperialCuts(kind, LOD_NEAR, 'ultra')).toEqual([{ ...master, distance: 0 }, { ...imperialHull(kind, 'far'), distance: LOD_NEAR }]);
+      // (Low draws the far mesh close too, so it is the one cut; Mid keeps the Star Destroyer’s own mesh and the fighters’ far one)
+      expect(imperialCuts(kind, LOD_NEAR, 'low')).toEqual([{ ...imperialHull(kind, 'far'), distance: 0 }]);
+      expect(imperialCuts(kind, LOD_NEAR, 'mid')).toHaveLength(kind === 'destroyer' ? 2 : 1);
       expect(farCut(kind)).toEqual(imperialHull(kind, 'far'));
     }
     expect(hunters.xwing).toBe(HUNTER_GLB.xwing);

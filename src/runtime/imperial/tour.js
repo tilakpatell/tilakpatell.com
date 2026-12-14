@@ -2,7 +2,8 @@ import * as T from 'three';
 import { budget, device } from '../../lib/device';
 import { createPace, RUNTIME_STEPS, RUNTIME_WAIT } from '../../lib/three/pace';
 import { createRenderer, disposeTree, maxRatio } from '../../lib/three/renderer';
-import { destination, walk } from './rules';
+import { modelTexCap } from '../../lib/detail';
+import { destination, smallScans, walk } from './rules';
 
 const rooms = {
   exterior: [() => import('./exterior')],
@@ -30,7 +31,7 @@ export function create(canvas, ctx) {
   const ratio = maxRatio();
   const { invalidate, report, onLeave } = ctx;
   const { aniso } = budget();
-  const small = device().saveData || frame.renderer.capabilities.maxTextureSize < 4096;
+  const small = smallScans({ saveData: device().saveData, maxTexture: frame.renderer.capabilities.maxTextureSize, cap: modelTexCap() });
   const signal = new AbortController();
   const keys = new Set();
   const stick = new T.Vector2(), look = new T.Vector3();

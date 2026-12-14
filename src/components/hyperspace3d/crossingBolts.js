@@ -62,7 +62,7 @@ export function warmFoes(look, load = () => import('../universe/shared/foes'), l
     })
     .catch(() => {}); // the rest of the crossing can still fly
   const tie = kind === 'tie' && !fighter && loadModel
-    ? Promise.resolve().then(() => loadModel(imperialHull(kind, 'ultra').url))
+    ? Promise.resolve().then(() => loadModel(imperialHull(kind).url))
         .then((gltf) => { if (gltf?.scene) fighter = gltf.scene; })
         .catch(() => {}) // keep the stand-in
     : null;

@@ -230,3 +230,4 @@ Why the site works the way it does.
 | 2026-12-14 | [Climate and terrain follow the generated world](2026-12-14-each-generated-world.md) |
 | 2026-12-14 | [One Imperial fleet across the site](2026-12-14-one-imperial-fleet.md) |
 | 2026-12-14 | [Ultra keeps native texture detail up to the device limit](2026-12-14-native-texture-detail.md) |
+| 2026-12-14 | [The Imperial fleet takes its cut from the detail level, and nothing else is drawn](2026-12-14-imperial-cuts-by-level.md) |

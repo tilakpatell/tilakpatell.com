@@ -218,7 +218,7 @@ export async function exterior(_, { renderer, invalidate, reduced }) {
     if (!o.isMesh || o.material.emissiveIntensity > 1) return;
     o.castShadow = o.receiveShadow = true;
   });
-  lightImperial('destroyer', model);
+  lightImperial('destroyer', model, { studio: true }); // (this room has its own sun, rim, bounce and sky)
   halos(model);
   const sun = new T.DirectionalLight(0xfff5e8, 5.15);
   sun.position.set(830, 1020, -1190);

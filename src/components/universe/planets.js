@@ -1542,7 +1542,7 @@ const MODELS = [
   ['caribbean', '/games/caribbean/pearl-far.glb'],
   ['starwars', '/models/universe/venator.glb', 'cruiser'],
   ['starwars', imperialHull('destroyer', 'far').url, 'fleet'],
-  ['starwars', imperialHull('destroyer', 'ultra').url, 'fleetMaster'],
+  ['starwars', imperialHull('destroyer').url, 'fleetMaster'],
 ];
 
 // the planets that have models of their own

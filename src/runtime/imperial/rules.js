@@ -25,3 +25,8 @@ export function walk({ bounds: [left, right, front, rear], walkable }, p, dx, dz
     if (!walkable || walkable(p.x, z)) p.z = z;
   }
 }
+
+// Which scans a room takes: the 1,024 px `-sm` files where the detail level
+// keeps no map over 1,024 (Low and Mid: lib/detail), on data saving, or on a
+// chip that cannot hold the 4,096 px originals.
+export const smallScans = ({ saveData = false, maxTexture = Infinity, cap = Infinity } = {}) => Boolean(saveData) || maxTexture < 4096 || cap <= 1024;

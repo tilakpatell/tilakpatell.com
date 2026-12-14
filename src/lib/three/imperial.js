@@ -1,6 +1,7 @@
 // A ship is fitted on its hull alone. Add the engine light afterwards in
 // the original metre frame. Nothing here changes a game archive or a hit box.
 import * as THREE from 'three';
+import { detailLevel } from '../detail';
 import { prefersReducedMotion } from '../hooks';
 
 const models = {
@@ -9,11 +10,17 @@ const models = {
   tiedefender: 'tie-defender',
 };
 
-export function imperialHull(kind, tier = 'ultra') {
+// Which file a ship is drawn from. Range 'far' is the single mesh with no
+// maps, for a formation of glints. Close by, High and Ultra take the master.
+// Mid takes the destroyer's own mesh with 1,024-texel maps (the shared loader
+// swaps in star-destroyer.lo.glb, ./lighter.js) and the fighters' far mesh.
+// Low takes the far mesh of every ship, so neither level fetches a master.
+export function imperialHull(kind, range = 'near', level = detailLevel()) {
   if (!Object.hasOwn(models, kind)) return null;
   const capital = kind === 'destroyer';
-  const suffix = tier === 'far' ? (capital ? '-far' : '-lo') : (capital ? '-8k' : '');
-  return { url: '/models/imperial/' + models[kind] + suffix + '.glb', nose: capital ? Math.PI : 0 };
+  const light = level === 'low' || (level === 'mid' && !capital);
+  const cut = range === 'far' || light ? '.far' : '';
+  return { url: '/models/imperial/' + models[kind] + cut + '.glb', nose: capital ? Math.PI : 0 };
 }
 
 // The first three drives are on the centreline. The smaller four are
@@ -108,25 +115,34 @@ class EngineLight extends THREE.Mesh {
   }
 }
 
-// A little cool reflected light in the recesses. The same paint map
-// modulates it so panel seams stay dark even on the unlit flank.
-function hullBounce(root) {
+// Light the hull carries with it. The viewer stands the ship under a strong
+// sun with a rim, a bounce and a sky. A flight scene has one key and a faint
+// ambient, so every face turned from the key went black. The paint map
+// modulates the fill, so panel seams stay dark on the unlit flank. `studio`
+// keeps the viewer's own small amount: its lights do the rest.
+const FILL = {
+  'Painted alloy': [0.079, 0.096, 0.12, 0.009, 0.012, 0.017],
+  'Service galleries': [0.13, 0.155, 0.195, 0.041, 0.054, 0.078],
+  'Drive casings': [0.079, 0.096, 0.12, 0, 0, 0],
+  hull: [0.03, 0.036, 0.045, 0, 0, 0],
+  solar: [0.03, 0.036, 0.045, 0, 0, 0],
+};
+function hullFill(root, studio) {
   root.traverse((o) => {
     const m = o.material;
-    if (!m?.map || !m.emissive) return;
-    if (m.name === 'Service galleries') m.emissive.setRGB(0.041, 0.054, 0.078);
-    else if (m.name === 'Painted alloy') m.emissive.setRGB(0.009, 0.012, 0.017);
-    else return;
+    const fill = m?.map && m.emissive && FILL[m.name];
+    if (!fill) return;
+    m.emissive.setRGB(...(studio ? fill.slice(3) : fill.slice(0, 3)));
     m.emissiveMap = m.map;
     m.needsUpdate = true;
   });
 }
 
-export function lightImperial(kind, root) {
+export function lightImperial(kind, root, { studio = false } = {}) {
   if (!Object.hasOwn(models, kind) || !root || ![root, ...root.children].some(o => /^Imperial/.test(o.name))) return null;
   const found = root.children.find(o => o.userData.imperialExhaust);
   if (found) return found;
-  if (kind === 'destroyer') hullBounce(root);
+  hullFill(root, studio);
   const mat = new THREE.MeshBasicMaterial({
     map: stream(), vertexColors: true, side: THREE.DoubleSide,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
