@@ -478,7 +478,7 @@ Three things the first run found and this one fixed:
 2026-12-14. A touch screen had no way to take the pod: it was taken only by E on a keyboard, and no prompt came up by it. Now one does, “Take the cargo pod aboard · n units”, and a tap on it does what E does (a pad’s X, `PAD_ACT.cap`, the same `keyCap`). It is said after a note and before the landable line (`promptOrder.js`, tested). The respawn note names the control the same way.
 
 Three more lines named a key a touch player hasn’t got, each now tested against today’s touch text (`touchWords.test.js`):
-- docked, “H for the hangar and shop” is, on touch and a pad, “Hangar on its card”;
+- docked, “H for the hangar and shop” is, on touch and a pad, “Hangar and shop on its card”;
 - a trader’s hail, “J to go” is, on touch, the Jump button’s own label (`jumpLabel.js`), and on a pad ↑;
 - the chart’s helm note, “W A S D to drive”, shown on touch at 1360 px wide and more (an iPad Pro’s landscape), is “Tap the chart to send the ship there” on a coarse pointer.
 
