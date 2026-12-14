@@ -74,7 +74,14 @@ export const MODELS = {
   tie: { url: '/models/galaxy/tie.glb', nose: 0 },
   tiebomber: { url: '/models/galaxy/tiebomber.glb', nose: 0 },
   tieadvanced: { url: '/models/galaxy/tieadvanced.glb', nose: 0 },
-  awing: { url: '/models/galaxy/awing.glb', nose: 0 },
+  // the A-wing: the owner's own (his Meshy model of 2026-12-14, cut by
+  // scripts/awing-hero.mjs: 300,000 triangles, its 8,192 colour map beside it
+  // and 4,096 normal and metal-roughness maps inside), nose to -x as it came;
+  // mid and low fetch its 40,000-triangle light cut, awing.lo.glb (lib/three/
+  // lighter.js), and every tier's far copy is baked from it. `asMade`: its
+  // maps say how rough and how metal each texel is, so tune() leaves its
+  // factors at the export's (docs/assets/awing.md)
+  awing: { url: '/models/galaxy/hero/awing.glb', nose: Math.PI / 2, asMade: true },
   ywing: { url: '/models/galaxy/ywing.glb', nose: 0 },
   uwing: { url: '/models/galaxy/uwing.glb', nose: Math.PI },
   n1: { url: '/models/galaxy/n1.glb', nose: 0 },
@@ -188,7 +195,7 @@ const LIGHT_DETAILS = new Set(['low', 'mid']);
 // fighter's 2,152 KB against the fleet's 669; the Y-wing's 3,692 against
 // 1,476) and the catalog's `tex: 1024`.
 export const HIGH_CUTS = Object.fromEntries(
-  Object.entries({ tie: 'tiefighter', tiebomber: 'tiebomber', tieadvanced: 'tieadvanced', awing: 'awing', ywing: 'ywing', uwing: 'uwing', n1: 'n1fighter', arc170: 'arc170', vulture: 'vulture', trifighter: 'trifighter', cloudcar: 'cloudcar', vwing: 'vwing', hyena: 'hyena', xwing65: 'xwing' }).map(([kind, file]) => [kind, { url: `/models/galaxy/surface/${file}.glb`, nose: 0 }]),
+  Object.entries({ tie: 'tiefighter', tiebomber: 'tiebomber', tieadvanced: 'tieadvanced', ywing: 'ywing', uwing: 'uwing', n1: 'n1fighter', arc170: 'arc170', vulture: 'vulture', trifighter: 'trifighter', cloudcar: 'cloudcar', vwing: 'vwing', hyena: 'hyena', xwing65: 'xwing' }).map(([kind, file]) => [kind, { url: `/models/galaxy/surface/${file}.glb`, nose: 0 }]),
 );
 
 // The Nebulon-B's close-up cut: the game's own frigate at its first LOD
@@ -352,8 +359,10 @@ export const HULL = new THREE.Color(0x6b6f76);
 const bare = (m) => !m.map && !m.emissiveMap && m.color?.getHex() === 0xffffff;
 
 // a model's materials tuned to the scene's light: engines and lights hot
-// enough to bloom, nothing mirror-shiny, a bare hull grey
-function tune(root) {
+// enough to bloom, nothing mirror-shiny, a bare hull grey (a row that is
+// `asMade` keeps its roughness: its map is the truth, and the clamp would
+// scale every texel of it)
+function tune(root, { asMade = false } = {}) {
   root.traverse((o) => {
     if (!o.isMesh || !o.material) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -362,7 +371,7 @@ function tune(root) {
         if ('metalness' in m) m.metalness = Math.max(m.metalness, 0.45);
         if ('roughness' in m) m.roughness = Math.min(m.roughness, 0.6);
       }
-      if ('roughness' in m) m.roughness = Math.min(Math.max(m.roughness ?? 1, 0.35), 0.75);
+      if ('roughness' in m && !(asMade && m.roughnessMap)) m.roughness = Math.min(Math.max(m.roughness ?? 1, 0.35), 0.75);
       if (/glow|light|engine/i.test(m.name) && m.emissive) {
         if (m.emissive.getHex() === 0) m.emissive.copy(m.color);
         m.emissiveIntensity = 3.2;
@@ -452,7 +461,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       .then((gltf) => (gltf && !dead ? cloneScene(gltf) : null))
       .then(async (root) => {
         if (!root) return;
-        tune(root);
+        tune(root, def);
         const n = normalise(root, def.nose, kind);
         // (a skinned one's copies need bones of their own: SkeletonUtils)
         root.traverse((o) => o.isSkinnedMesh && (n.skinned = true));
