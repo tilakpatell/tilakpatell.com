@@ -74,3 +74,30 @@ describe('a 2017 figure’s gun at ease', () => {
     expect(lineOf(fig).angleTo(dir)).toBeLessThan(0.08);
   });
 });
+
+// (lane FL6: a figure drawn by lib/three/gpuFigures hangs what it holds
+// through its attach; any other, on the bone as ever)
+describe('where the gun hangs', () => {
+  it('goes on the socket itself for a figure with no attach', () => {
+    const fig = duelist();
+    const gp = createGunplay(fig, 'blaster');
+    expect(gp.gun.parent).toBe(fig.sockets.weapon);
+    expect(gp.holder).toBe(fig.sockets.weapon);
+  });
+
+  it('goes through attach for a figure that has one, on the bone it would have gone on', () => {
+    const fig = duelist();
+    const hung = [];
+    fig.attach = (bone, object) => {
+      const carrier = new THREE.Group();
+      carrier.add(object);
+      hung.push([bone, object]);
+    };
+    const gp = createGunplay(fig, 'blaster');
+    expect(hung).toHaveLength(1);
+    expect(hung[0][0]).toBe(fig.sockets.weapon);
+    expect(hung[0][1]).toBe(gp.gun);
+    expect(gp.gun.parent).not.toBe(fig.sockets.weapon);
+    expect(gp.holder).toBe(gp.gun.parent);
+  });
+});

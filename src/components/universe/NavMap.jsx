@@ -21,6 +21,8 @@ import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
 import { useStageFrame } from './chart/useStageFrame';
 import { useHelm } from './chart/useHelm';
+import { KEPT_KEY, keptTurn, withTurn } from './chart/kept';
+import { berthsOf } from './chart/helm';
 import { whereKey } from './chart/whereKey';
 import { regionOf } from './regionOf';
 import { SHIP_KEY, parseShip } from './crews';
@@ -157,13 +159,15 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const search = useRef(null);
   // (it opens close in on the ship, at the map's own scale, so the ship is a ship among what's round it and not
   // a giant over a small map: chart/marks.js's navOpen; the Universe chip is the way out to everything)
-  const [open] = useState(() => navOpen(now?.ship));
+  // (close in on the ship, turned and tilted as it was last left: chart/kept.js)
+  const [open] = useState(() => withTurn(navOpen(now?.ship), local.get(KEPT_KEY)));
   const { frame, covers } = useStageFrame(box, mode, wide);
   // the helm: the ship driven across the chart, put by the scene where it comes to rest (and its card up, parked at a place)
   const viewRef = useRef(open);
   const frameRef = useRef(frame);
   frameRef.current = frame;
   const realSector = sectorOfShip(now?.ship);
+  const chartedRows = useRef([]); // (the generated places the chart has, for the helm to stop beside: set below, once they're had)
   const helm = useHelm({
     boxRef: box,
     viewRef,
@@ -171,7 +175,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     now,
     // (the other sector of the map is the portal's to reach: the helm stops at the Curve's edge)
     fence: (x, z) => mapSectorOf(x, now?.ship?.y ?? 0, z) === realSector,
-    places: () => BERTHS.filter((d) => d.sector === realSector),
+    // (the hand-made places, and the generated ones the chart has: helm.js's berthsOf, never a system)
+    places: () => [...BERTHS.filter((d) => d.sector === realSector), ...berthsOf(chartedRows.current, realSector, mapSectorOf)],
     berth: (id, from) => parkFor(id, from, lookRef.current),
     onMove: (pose, id) => {
       if (!onHelm?.(pose)) return false;
@@ -183,6 +188,20 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // (the ship the chart draws and follows: the helm's while it's driven, where()'s otherwise)
   const shipNow = helm.ship ?? now?.ship ?? null;
   const chart = useChartView(box, { open, ship: shipNow, frame });
+  // (its turn and tilt kept, a moment after they last changed: not each frame of a drag)
+  const turnYaw = chart.view.yaw;
+  const turnPitch = chart.view.pitch;
+  useEffect(() => {
+    const t = setTimeout(() => local.set(KEPT_KEY, keptTurn({ yaw: turnYaw, pitch: turnPitch })), 400);
+    return () => clearTimeout(t);
+  }, [turnYaw, turnPitch]);
+  // (and as the map closes, the last of a turn not yet kept with it)
+  const turnNow = useRef(null);
+  turnNow.current = { yaw: turnYaw, pitch: turnPitch };
+  useEffect(() => {
+    const latest = turnNow;
+    return () => local.set(KEPT_KEY, keptTurn(latest.current));
+  }, []);
   viewRef.current = chart.view;
   // (the ship as it's fitted: its crew's hull or the garage build, the paint and the parts; none without a scene)
   const fitBuild = fit?.build ?? null;
@@ -200,6 +219,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // the generated places: those in view, the ones you know, the nearest you know past the range
   const searching = query.trim() !== '';
   const charted = useCharted({ chart: sceneChart, view: chart.view, ship: now?.ship ?? null, search: searching, preview });
+  chartedRows.current = charted.rows;
   const { more } = charted;
   // (a spot picked on the open plane is a light row of its own till the scene has found its system: chart/spot.js)
   const [spot, setSpot] = useState(null);
