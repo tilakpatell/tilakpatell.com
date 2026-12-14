@@ -128,6 +128,57 @@ Six scenes of their own made six renderers and contexts. As views they share the
 
 Run with more rounds, the way back sometimes left the first motif undrawn, on `main` as on the branch. Back on the page, `restoreScroll` put the scroll back in the very frame `useScene`’s on-screen observer worked out its first entry. The entry came stale, and Chromium never worked it out again. #2353 fixed that in `useScene` before this group landed (`landed/runtime.md`, “A scene seen again on the way back to its page”).
 
+## The fourth group: the travel page’s scenes
+
+Pull request #2369, 2026-12-14, against `main` at `8a572198`. All four are on `/travel`:
+- the mist over the hero and over the band (`mist/Mist.jsx`);
+- the globe (`travel/globe3d/Globe3D.jsx`);
+- the lamplight (`peace/Lamplight.jsx`);
+- Akshardham (`travel/akd3d/AkdStage.jsx`).
+
+Each draws through `usePageScene`, and its `scene.js` calls `ctx.createRenderer`.
+
+The move found one gap in `viewRenderer`. Outside a draw, a view’s renderer passed `getDrawingBufferSize` through to the world’s whole canvas. The mist sizes its shader from it as it is resized, and Akshardham its freeze picture. It now says the view’s buffer, as `views.js` does while the view draws (`pageWorld.test.js`, which fails on `main`).
+
+Akshardham sets its own pixel ratio at create (`setPixelRatio`), which a view ignores. On `main`, `createRenderer`’s first `setSize` put the ratio back, so nothing changes.
+
+### The pictures
+
+`tools/pages-shots.mjs --scenes travel`. The tool now brings each travel box into view, since below the fold a scene isn’t made. It skips the picture of a box that never drew, because the globe’s is hidden until it draws.
+
+| scene | Low, Low still, High, High still | phone on, phone auto |
+| --- | --- | --- |
+| the globe | 0 px off | 0 px off |
+| the lamplight | 0 px off; once, Low in flight 92,737 px off by up to 5, and 0 in the next run | 0 px off |
+| Akshardham | Low 0 px off; High 364,321 px off by up to 73, at edges only | 0 px off |
+| the mist over the hero | 407,740 to 470,584 px off, by up to 76 | 0 px off |
+| the mist over the band | 343,630 to 347,988 px off, by up to 60 | 0 px off |
+
+Each difference was run down:
+
+- **Akshardham at High.** This is `main`’s own rounding, as with the cartridges. Its box is 631 CSS pixels tall, 788.75 at 1.25: the buffer is floored to 788, and three’s viewport is rounded to 789. With `main`’s rounded viewport put on the view for a run, both High shots were 0 px off.
+- **The mist’s clock.** The mist starts at `40 + Math.random() * 200` s, and the pages’ world draws on `Math.random` before the mist is made. The shots’ seeded random therefore gives the branch another start. With the start pinned in both checkouts for a run, the hero’s mist and the lamplight were 0 px off, Low, High and Low still.
+- **The band’s copy.** With the start pinned, the band’s mist was still 77,364 to 77,399 px off, by up to 3, ±1 a channel. That stayed with the mist’s dither pinned, and with it taken out. The band isn’t the world’s lead: it is shown by `views.js`’s copy into its own canvas, a 2D `drawImage`, which rounds the mist’s half-transparent pixels. The hero, which leads, goes through no copy and is 0 px off.
+
+On the branch, each box but the band’s holds 2 canvases (the scene’s and the world’s); on `main`, 1.
+
+### Pointing, the handover and the probe
+
+**Pointing.** On `/travel` at High, the element at the globe’s centre is its own canvas, as on `main`. The world’s canvas takes no pointer events. A drag turns the globe, the wheel zooms it, the canvas takes focus, and two arrow keys turn it, on `main` and the branch alike, with no page error.
+
+**The handover.** `tools/handover.mjs --scene travel`: Travel, the Death Star, Travel, twice over, two runs. Every stop drew: the globe in 1.4 to 2.6 s (`main` 1.1 to 2.5), the Death Star in 3.8 to 5.2 s, with no page error.
+
+**The probe.** `tools/probe.mjs --built --scene travel`: the hero’s mist first, then the page scrolled top to bottom over 10 s. Three runs each, `main` and the branch interleaved, and three more on Low over 4 s:
+
+| | first frame, Low (ms) | first frame, High (ms) | frames a second, Low | frames a second, High | p50, Low (ms) | WebGL contexts | scenes drawn |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| main | 987, 964, 989; 1090, 958, 1018 | 1423, 1859, 1383 | 28.0–29.0 | 21.5–23.1 | 33.3 | 8 | 5 |
+| branch | 1594, 1278, 1113; 1360, 1152, 1153 | 1524, 1772, 1373 | 32.8–36.4 | 22.4–27.1 | 16.7 | 3 | 5 |
+
+- The page holds 3 WebGL contexts in place of 8, and the scroll runs faster.
+- On High, the first frame is the same: 1556 ms averaged against 1555.
+- On Low, the hero’s mist draws its first frame about 0.3 s later on a fresh load: 1275 ms averaged against 1001. Its box is on screen from the start, so the pages’ world is made before it draws, where `main`’s mist made a small renderer of its own. The CSS fog is there meanwhile, and the page isn’t held.
+
 ## Left
 
-The rest of the page scenes, a pull request a group: the travel scenes (the mist, the globe, the lamplight, Akshardham), the ambience last. Each opts in with `usePageScene` and `ctx.createRenderer`. Phones are the owner’s ruling.
+The rest of the page scenes, a pull request a group: the ambience last. A scene in view as its page loads waits for the pages’ world to be made (the travel page’s mist, 0.3 s on Low): the world could be asked for as such a page opens. Each opts in with `usePageScene` and `ctx.createRenderer`. Phones are the owner’s ruling.

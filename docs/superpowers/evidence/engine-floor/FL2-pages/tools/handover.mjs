@@ -11,7 +11,7 @@
 // `--scene cartridges` does the same with the projects page's cartridges,
 // `--scene motifs` with the experience page's first motif (scrolled to).
 //
-//   node handover.mjs [--root <checkout>] [--rounds 2] [--scene plane|cartridges|motifs]
+//   node handover.mjs [--root <checkout>] [--rounds 2] [--scene plane|cartridges|motifs|travel]
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -39,7 +39,7 @@ await page.addInitScript(() => {
 
 let bad = 0;
 // a scene: its page, and its box (useScene's wrap, which carries data-gl)
-const SCENES = { plane: { route: '/contact', box: '.paper-plane', name: 'the plane' }, cartridges: { route: '/projects', box: '.cartridges-stage', name: 'the cartridges' }, motifs: { route: '/experience', box: '.motif-3d', name: 'the first motif' } };
+const SCENES = { plane: { route: '/contact', box: '.paper-plane', name: 'the plane' }, cartridges: { route: '/projects', box: '.cartridges-stage', name: 'the cartridges' }, motifs: { route: '/experience', box: '.motif-3d', name: 'the first motif' }, travel: { route: '/travel', box: '.globe3d', name: 'the globe' } };
 const scene = SCENES[arg('scene', 'plane')];
 const stop = async (route, test, what) => {
   const t0 = Date.now();

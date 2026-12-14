@@ -34,3 +34,14 @@ What has landed in the entry cutscenes’ lane (a world come into on film from t
 - **Generated planets’ arrivals, part 2: the flight draws it**, 2026-12-13, lane E2 ([the design](../specs/2026-12-13-generated-arrivals-design.md)).
   - **The files.** `expanse/flight/arrive/run.js` (new); `landing.js`’s phase `'arrive'`, `parkAt` and `can.take`; `module.js`’s `prepare` and step; `Fly.jsx`’s `arrival` prop (`?arrival=` in development); `FlightHud.jsx`’s thumbs; `scene.js`’s `look()` lens; `lib/three/landing.js`’s `{ ship: false, plan }`; `landingClassic.js`’s `classicWith`.
   - **Seen in software GL** at 1024 × 768 and 744 × 1133 ([the evidence](../evidence/generated-arrivals/README.md)). A crash strikes at 3.99 s and rests at 9.15 to 9.26 s, and the thumbs come at its rest. A smooth arrival comes out 931 m up and levels onto the flight’s start at 6 s. No holes from its first pose. No console error.
+- **Back before the world is up: the map thawed, the entry ended, the scene's dive let go**, 2026-12-14, lane E2. Found while timing `scripts/descent-check.mjs`, whose E:1,0 step had timed out on main.
+  - **The bug, on a production build.** Dive into Middle-earth from the map and press Back within about 6 s: the entry's overlay covered the map for 30 s, then the map was frozen for good, with no flight and no sectors.
+  - **Three causes.**
+    - `pages/Universe.jsx`'s `leaving` froze the map, whose page stays mounted under a world not up yet, and nothing cleared it.
+    - The scene's own dive (`scene.js`'s `dive()`) was never let go.
+    - The overlay learnt its page only once mounted, which could be after the Back.
+  - **What React saw.** Its location never showed the world's address: the router's change to a lazy world is a transition that never committed. So the fixes read the window's own address (`lib/view.js`'s `addressNow()`) and its step back (`popstate`).
+  - **The fixes.** `universe/flight.js`'s `backOnMap` decides the thaw, `universe/dive.js` undoes the dive (`scene.js`'s `undive()`), and `cutscene/returned.js` ends the entry, with the store keeping the page a scene was played from.
+  - **The cap.** The hold's 30 s cap was never at fault: logged, it fired. It is pinned in `landingHold.test.js`.
+  - **Measured.** After a quick Back, the map's clock ran 0.40 s in 3 s of wall time (0.40 on a fresh map), and W held 2 s moved the ship 1.17 units (1.20 fresh). A second dive went in. Production build, desktop and 1024 × 768 by touch: `evidence/entry-cutscenes/quick-back-*.webp`.
+

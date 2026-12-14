@@ -878,11 +878,11 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
             <TownMenu chapter="rivendell" />
             <canvas ref={map} className="shire-map" width="150" height="150" aria-hidden="true" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             <Travellers trav={trav} />
             <button type="button" className="shire-chip shire-ring-btn" data-on={hud.wearing || undefined} onClick={() => putRing(!sim.current.wearing)}>
-              {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd>R</kbd>}
+              {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd className="hud-cap shire-key">R</kbd>}
             </button>
             {hud.wearing && (
               <div className="shire-meter" role="meter" data-g="eye" aria-label="The Eye" aria-valuemin={0} aria-valuemax={1}>
@@ -913,7 +913,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
         </div>
       )}
@@ -930,7 +930,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
             {hud.shards.order.map((piece, i) => (
               <button key={i} type="button" role="listitem" className="riv-shard" data-held={hud.shards.held === i || undefined} data-right={piece === i || undefined} style={{ flexGrow: SHARD_W[piece] }} onClick={() => doShard(i)} aria-label={`Place ${i + 1}: ${piece === 0 ? 'the hilt' : `blade piece ${piece}`}${hud.shards.held === i ? ', picked up' : ''}`}>
                 <svg viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">{shardPath(piece)}</svg>
-                {!touch && <kbd>{i + 1}</kbd>}
+                {!touch && <kbd className="hud-cap shire-key">{i + 1}</kbd>}
               </button>
             ))}
           </div>
@@ -953,7 +953,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
           {!hud.stood && (
             <div className="shire-panel-row">
               <button type="button" className="btn btn-primary btn-sm riv-big" onClick={doStand}>
-                {hud.council.spoken ? 'Louder: “I will take it!”' : 'Stand: “I will take it”'} {!touch && <kbd>Space</kbd>}
+                {hud.council.spoken ? 'Louder: “I will take it!”' : 'Stand: “I will take it”'} {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
               </button>
             </div>
           )}
@@ -972,7 +972,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
           </div>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-primary btn-sm riv-big" onPointerDown={(e) => (e.preventDefault(), doClose())}>
-              Close your hand {!touch && <kbd>Space</kbd>}
+              Close your hand {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
             </button>
           </div>
         </div>
@@ -1040,14 +1040,14 @@ function RiddlePanel({ game, hud, touch, onAnswer, onLeave }) {
         <div className="town-choices riv-answers">
           {q.shown.map((a, i) => (
             <button key={a} type="button" className="btn btn-ghost btn-sm town-choice" onClick={() => onAnswer(i)}>
-              {!touch && <kbd>{i + 1}</kbd>} {a}
+              {!touch && <kbd className="hud-cap shire-key">{i + 1}</kbd>} {a}
             </button>
           ))}
         </div>
       )}
       <div className="shire-panel-row">
         <button type="button" className="btn btn-ghost btn-sm" onClick={onLeave}>
-          {over ? 'Back out' : 'Enough riddles'} {!touch && <kbd>Esc</kbd>}
+          {over ? 'Back out' : 'Enough riddles'} {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
         </button>
       </div>
     </div>

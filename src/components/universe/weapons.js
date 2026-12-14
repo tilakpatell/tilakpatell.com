@@ -17,7 +17,7 @@
 // `cadence` is the ship's own seconds between blaster shots (outfit.js and
 // lib/combat/flight/guns.js's CADENCE); each weapon fires at a multiple of it.
 
-import { STOCK, STOCK_LOADOUT, partById } from './outfit';
+import { DORMANT, STOCK, STOCK_LOADOUT, partById } from './outfit';
 import { WEAPONS } from './weaponTable';
 
 export { WEAPONS, burstOf, byCode, rackOf } from './weaponTable';
@@ -176,8 +176,13 @@ export function createArmory(kind, loadout = STOCK_LOADOUT, fx = NO_FX) {
 // What the HUD kit's arms block shows of an armoury (runtime/hud/cluster.js's
 // ArmsView): the line picked, its name, and the ordnance rack, whichever
 // line is picked (it's the one count of the rounds left). Fills `out`, so a
-// frame loop makes nothing.
-export function armsView(a, out = { name: '', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0 }) {
+// frame loop makes nothing. `asleep` (outfit.js's dormantLines): a dormant
+// unique on the line picked is named beside it, and why (`sleep`, `why`; ''
+// with none), the line's own name staying what fires, stock's (lane 2, slice 9).
+export function armsView(a, out = { name: '', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0, sleep: '', why: '' }, asleep = null) {
+  const z = asleep?.get(a.line) ?? null;
+  out.sleep = z ? z.name : '';
+  out.why = z ? (DORMANT[z.why] ?? DORMANT.skill) : '';
   out.name = a.name;
   out.line = a.line;
   out.index = a.index;

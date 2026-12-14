@@ -87,7 +87,7 @@ ok(to === want, `${planet}: and on into its world's page (${to}, want ${want})`)
 await open();
 await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
 ok(await until(() => window.__universeDebug.expanse.sector() === 'E:1,0' && window.__universeDebug.expanse.loaded().length >= 27, null, 600000), 'E:1,0 loaded');
-const { findBody } = bodyFinder({ page, until });
+const { findBody, intoSystem } = bodyFinder({ page, until });
 
 // 2. The nearest giant, flown at: down into its clouds to its crash
 const gas = (await findBody('gas')).found;
@@ -115,7 +115,14 @@ if (gas) {
 
 // planet flight: begin (scripts/flight-island.mjs removes this block: with no flight, a rocky body hit at the boost is the map's crash)
 // 3. The nearest rocky body, at the boost: the hot dive, and on into its flight to crash there
-const rock = (await findBody('rock')).found;
+// (a planet, not a moon: a small moon's air is so thin that a ship at the boost can cross it between two
+// frames and strike the moon itself, the map's crash, entry.js's entering() reading where the ship is,
+// not the way it came, which is the map's rule and not this step's to test)
+let rock = null;
+for (let k = 0; k < 5 && !rock; k++) {
+  const { found } = await intoSystem(k, 'rock');
+  if (found && found.split(':').length === 4) rock = found;
+}
 ok(Boolean(rock), `a rocky body found (${rock})`);
 if (rock) {
   // (the boost held first: put in at 20, over what the drive allows, the ship is pulled down
@@ -127,7 +134,7 @@ if (rock) {
   const hit = await until(() => Boolean(window.__universeDebug.state.crash) || Boolean(window.__universe().diving));
   await page.keyboard.up('Shift');
   await page.keyboard.up('w');
-  const c = await page.evaluate(() => ({ diving: window.__universe().diving, crash: Boolean(window.__universeDebug.state.crash) }));
+  const c = await page.evaluate(() => ({ diving: window.__universe().diving, crash: Boolean(window.__universeDebug.state.crash), crashed: window.__universeDebug.state.crash ? { id: window.__universeDebug.state.crash.id, kind: window.__universeDebug.state.crash.kind } : null }));
   ok(hit && c.diving === rock && !c.crash, `${rock}: at the boost, the dive out of hand, no crash on the map (${JSON.stringify(c)})`);
   await shot('rock-hot-dive');
   ok(await until(() => /#\/fly\//.test(window.location.hash)), `${rock}: on into its flight`);

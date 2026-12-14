@@ -72,7 +72,7 @@ export function Convo({ title, name, node, onPick, onNext, onLeave = null, touch
           <div className="town-choices">
             {node.choices.map((c, i) => (
               <button key={c.text} type="button" className="btn btn-ghost btn-sm town-choice" onClick={() => onPick(i)}>
-                {!touch && <kbd>{i + 1}</kbd>} {c.text}
+                {!touch && <kbd className="hud-cap shire-key">{i + 1}</kbd>} {c.text}
               </button>
             ))}
           </div>
@@ -81,7 +81,7 @@ export function Convo({ title, name, node, onPick, onNext, onLeave = null, touch
       ) : (
         <div className="shire-panel-row">
           <button type="button" className="btn btn-primary btn-sm" onClick={onNext}>
-            {node.end ? 'Go on' : 'Next'} {!touch && <kbd>Space</kbd>}
+            {node.end ? 'Go on' : 'Next'} {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
           </button>
           {leave}
         </div>

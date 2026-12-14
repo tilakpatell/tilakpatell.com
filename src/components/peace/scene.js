@@ -82,7 +82,8 @@ const fragmentShader = /* glsl */ `
 
 export async function create(canvas, ctx) {
   const { src, aspect, water = 0.52 } = ctx;
-  const gl = createRenderer(canvas, { alpha: false, antialias: false, ratio: 1, onLost: ctx.onLost, onSlow: ctx.onSlow });
+  // (a view of the pages' world's renderer, where it draws there: runtime/usePageScene)
+  const gl = (ctx.createRenderer ?? createRenderer)(canvas, { alpha: false, antialias: false, ratio: 1, onLost: ctx.onLost, onSlow: ctx.onSlow });
   const { renderer } = gl;
 
   // the photo, decoded before the first frame so the swap from the <img> is

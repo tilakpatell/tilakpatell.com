@@ -150,7 +150,7 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     };
   };
   // (the cluster's blocks, the kit's vitals and arms, and the parts round it: the altitude, the wanted strip, the radar)
-  const PARTS = ['.hud-vitals', '.hud-vitals-n', '.hud-arms', '.hud-arms-name', '.fc-speed', '.fc-speed-n', '.fc-kills-n', '.fc-target', '.fc-target-name', '.fc-target-dist', '.fc-target-hp', '.fc-target-side', '.universe-alt', '.universe-wanted', '.universe-wanted-word', '.universe-wanted-bounty', '.fc-radar'];
+  const PARTS = ['.hud-vitals', '.hud-vitals-n', '.hud-arms', '.hud-arms-name', '.fc-speed', '.fc-speed-n', '.fc-kills-n', '.fc-target', '.fc-target-name', '.fc-target-dist', '.fc-target-hp', '.fc-target-side', '.universe-alt', '.universe-wanted', '.universe-wanted-word', '.universe-wanted-bounty', '.fc-radar', '.universe-weapon-sleep', '.universe-weapon-sleep-name', '.universe-weapon-sleep-why'];
   const MANY = { '.hud-arms-line': 3, '.hud-arms-pip': 8, '.universe-wanted-stars i': 5 };
   // (the map: the overlay's parent, holding the cluster, which is itself here)
   const clusterDom = () => {
@@ -265,6 +265,16 @@ describe('the cluster’s parts (moved from galaxy/cluster.test.js)', () => {
     expect(root.querySelector('.hud-arms-name').textContent).toBe('Laser cannons');
     expect(root.many['.hud-arms-line'].map((l) => l.hasAttribute('data-on'))).toEqual([true, false, false]);
     expect(root.many['.hud-arms-pip'].every((p) => p.hidden)).toBe(true);
+  });
+  it('names a dormant unique by touch, beside the thumbs, while the cluster shows (lane 2, slice 9)', () => {
+    const { root, place } = setUpCluster();
+    const sleep = root.querySelector('.universe-weapon-sleep');
+    place();
+    expect(sleep.hasAttribute('hidden')).toBe(true);
+    place({ arms: { ...laser, line: 'ordnance', index: 2, name: 'Proton torpedoes', sleep: 'Blue sky cluster', why: 'Needs power' } });
+    expect([sleep.hasAttribute('hidden'), root.querySelector('.universe-weapon-sleep-name').textContent, root.querySelector('.universe-weapon-sleep-why').textContent]).toEqual([false, 'Blue sky cluster', 'Needs power']);
+    place({ on: false, arms: { ...laser, line: 'ordnance', index: 2, name: 'Proton torpedoes', sleep: 'Blue sky cluster', why: 'Needs power' } });
+    expect(sleep.hasAttribute('hidden')).toBe(true);
   });
   it('shows no hull bar for a one-hit fighter', () => {
     const { root, place } = setUpCluster();

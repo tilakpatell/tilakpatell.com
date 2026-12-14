@@ -812,7 +812,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           <div className="shire-side">
             <TownMenu chapter="dead-marshes" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             <Travellers trav={trav} />
           </div>
@@ -834,7 +834,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
         </div>
       )}
@@ -896,7 +896,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           </div>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-primary btn-sm marshes-big" onPointerDown={(e) => (e.preventDefault(), doPounce())}>
-              Grab him {!touch && <kbd>Space</kbd>}
+              Grab him {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
             </button>
           </div>
         </div>
@@ -927,7 +927,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           {W.phase === 'show' ? null : W.state === 'across' ? (
             <div className="shire-panel-row" data-pad-menu>
               <button type="button" className="btn btn-primary btn-sm" onClick={startWay}>
-                Again {!touch && <kbd>R</kbd>}
+                Again {!touch && <kbd className="hud-cap shire-key">R</kbd>}
               </button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={leaveWay}>
                 Back to the path
@@ -942,13 +942,13 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
                   [1, '↗', 'Hop right', 'D'],
                 ].map(([dir, arrow, label, key]) => (
                   <button key={dir} type="button" className="btn btn-ghost btn-sm marshes-big" aria-label={label} disabled={W.phase !== 'play'} onPointerDown={(e) => (e.preventDefault(), hop(dir))} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), hop(dir))}>
-                    {arrow} {!touch && <kbd>{key}</kbd>}
+                    {arrow} {!touch && <kbd className="hud-cap shire-key">{key}</kbd>}
                   </button>
                 ))}
               </div>
               <div className="shire-panel-row">
                 <button type="button" className="btn btn-ghost btn-sm" onClick={leaveWay}>
-                  Back to the path {!touch && <kbd>Esc</kbd>}
+                  Back to the path {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
                 </button>
               </div>
             </>

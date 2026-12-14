@@ -85,7 +85,7 @@ export default function Summary({ s, act, pic, shelf = null }) {
           Day {s.day + 1} <RiArrowRightLine aria-hidden="true" />
         </button>
         <button type="button" className="tf-btn" data-pad-back onClick={() => act('summary')}>
-          Done <kbd className="hud-cap">Esc</kbd>
+          Done <kbd className="hud-cap tf-key">Esc</kbd>
         </button>
       </div>
     </div>

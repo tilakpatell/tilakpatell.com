@@ -110,7 +110,7 @@ export default function HomeDo({ station, card = null, used = null, todo = null,
         <button type="button" className="home-do-chip" aria-expanded={open} aria-keyshortcuts="L" onClick={() => setOpen((o) => !o)}>
           <span className="home-do-chip-label">{HOME_WORDS.todo}</span>
           <span className="home-do-chip-count">{HOME_WORDS.todoCount(count.done, count.all)}</span>
-          <kbd className="hud-kbd home-do-chip-key" aria-hidden="true">
+          <kbd className="hud-cap map-key home-do-chip-key" aria-hidden="true">
             L
           </kbd>
         </button>
