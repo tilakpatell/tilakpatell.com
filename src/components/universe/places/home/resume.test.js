@@ -80,7 +80,7 @@ describe('the archive', () => {
     const words = homeCards('resume');
     for (const s of things.spots.filter((x) => x.kind === 'read')) expect(words[s.slot]?.card?.title, s.slot).toBeTruthy();
     for (const p of things.panels.filter((x) => x.style === 'paper')) expect(words[p.slot]?.panel?.title, p.slot).toBeTruthy();
-    expect(things.spots.filter((s) => s.kind === 'read').map((s) => s.slot).sort()).toEqual(['catalogue', 'enquiry', 'globe', 'lectern', 'press', 'roles', 'school', 'skills', 'vault', 'work']);
+    expect(things.spots.filter((s) => s.kind === 'read').map((s) => s.slot).sort()).toEqual(['catalogue', 'directory', 'enquiry', 'globe', 'lectern', 'press', 'roles', 'school', 'skills', 'vault', 'work']);
   });
 
   it('keeps its regulars on a floor of their room, clear of everything, off the nave, and the walker’s round a way it can walk', () => {

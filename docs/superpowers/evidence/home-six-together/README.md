@@ -100,3 +100,13 @@ Each 800 px wide, cut from the walks’ own (`lab/z/`), mid unless named:
 - Résumé: `resume-1-archive-mid.jpg`; `resume-2-stacks-mid.jpg`; `resume-3-print-room-camera-in-the-paper.jpg`.
 - Contact: `contact-1-embassy-row-mid.jpg`; `contact-2-listening-post-mid.jpg`; `contact-3-lounge-camera-at-the-lead.jpg`.
 - The Terminal: `terminal-1-core-mid.jpg`; `terminal-2-den-mid.jpg`; `terminal-3-plant-from-its-aisle-mid.jpg`.
+
+## Part two: what the walks called for
+
+Measured the same way, in software GL, on the second part’s branch (main with #2358 and this lane’s fixes):
+
+- **Someone alive drawn twice**, fixed in `homeFolk.js` (an alive figure’s still copy past its mesh’s count). Home’s cantina at its worst view on low (`--station home --quality low --rooms cantina --at "-25.5,-16,1.5708"`), Rick, Tikk and Saul alive both times: 460,082 triangles before, 342,004 after, in each of two runs (half low’s row 400,000); 119 calls → 113. Contact’s embassy row on mid from its south end: 776,848 → 658,690 (750,000).
+- **A figure in its rig’s T**, fixed in `homeFolk.js` (stepped once as it wakes): pinned by `homeFolk.test.js` (each animator’s first update is a full step, before the budget’s).
+- **The bay and the lobby on high** draw with the caster’s map drawn once (`fix-1-home-bay-high.jpg`, `fix-2-home-lobby-high.jpg`: shot with this branch’s own line for it, the same as #2358’s, which `main` took first), and the things-to-do chip stands left of Home’s side panel.
+- **A directory in every lobby**: the spine’s, on the lobby’s west wall where a station hangs none of its own (`fix-3-projects-lobby-directory.jpg`, Projects’ lobby on mid: the panel on the left).
+- **The bubble’s “fi”**: no common ligatures in it; **an empty `add`**: none at any station or level (`homeLamps.test.js`); **Projects’ stand-ins**: 24 files, 3,991,636 bytes, gone with their rows and credits.

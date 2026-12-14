@@ -194,6 +194,9 @@
 .home-do[data-all] .home-do-chip-count::after { content: ' ✓'; }
 @media (pointer: coarse) { .home-do-chip { min-height: 44px; } .home-do-chip-key { display: none; } }
 .home-do .home-do-list { right: var(--hud-pad-r); }
+/* (beside the side panel where it is up as you walk: Home has a market, so its panel stays open, and the chip sat
+   on the panel's top row; lane Z) */
+.universe-page:not([data-tucked]):has(.universe-panel:not([data-tucked])) .home-do { --hud-pad-r: calc(var(--panel-w, 0px) + max(16px, env(safe-area-inset-right, 0px))); }
 .home-do .home-do-toast { top: calc(var(--nav-h, 68px) + 16px); }
 
 /* ── a thing played or operated (HomeUse.jsx): the counter's sheet, the station's own body in it ── */

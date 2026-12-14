@@ -40,15 +40,8 @@ const FINE = new Set(['books', 'laptop', 'instrument', 'drawers', 'multimeter', 
 // name in the station → [Poly Haven id, metres, along ('w' its widest side on the floor, 'h' its height),
 // triangle budget, a quarter turn or more about y so its front faces +z (radians)]
 export const MODELS = {
-  // ── a project a model, on its bench ──
-  books: ['book_encyclopedia_set_01', 1.5, 'w', 5000, 0], // the Swaminarayan Translator: a shelf of bound volumes
-  laptop: ['classic_laptop', 1.25, 'w', 5000, 0], // DevSpace: the cloud IDE
-  instrument: ['vintage_spacecraft_instrument', 1.0, 'h', 5000, 0], // github/awesome-copilot: a co-pilot’s instrument
-  drawers: ['vintage_wooden_drawer_01', 1.05, 'h', 4000, 0], // the FUSE file system: files in their drawers
-  multimeter: ['retro_multimeter', 1.1, 'h', 4000, 0], // the Unix shell: the meter on the bench
-  register: ['CashRegister_01', 1.1, 'h', 6000, 0], // the Finance Platform API
-  stapler: ['vintage_stapler', 1.3, 'w', 4000, 0], // the Smart Summarizer: many pages made a few
-  board: ['circuit_board', 1.5, 'w', 6000, 0], // GPU checkpoint-restart: the board itself
+  // (a project's model on its bench was a stand-in here until its Meshy piece came, scripts/meshy-home-projects.mjs:
+  // books, laptop, instrument, drawers, multimeter, register, stapler and board, removed by lane Z, 2026-12-14)
   // ── the foundry floor ──
   desk: ['metal_office_desk', 2.4, 'w', 3000, 0], // a project’s bench
   drillpress: ['drill_press_01', 1.9, 'h', 6000, 0],
