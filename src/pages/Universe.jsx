@@ -5,7 +5,7 @@ import { audioContext } from '../lib/audio';
 import { byId } from '../components/universe/universes';
 import { arrivalOf } from '../components/universe/playAs';
 import { parseId } from '../components/universe/layout';
-import { DIVE_MS, beyondPlan, crashPlan, divingNow, enterPlan, landAction, landPlan } from '../components/universe/flight';
+import { DIVE_MS, backOnMap, beyondPlan, crashPlan, divingNow, enterPlan, landAction, landPlan } from '../components/universe/flight';
 import { beyondOf, parseWonder } from '../components/universe/deep';
 import { DRIVE_KEY, destinationById, distanceTo, parseDrive, tourFrom } from '../components/universe/nav';
 import { FLY_PAST } from '../components/universe/words';
@@ -14,7 +14,7 @@ import { cardRow } from '../components/universe/places/pageCard';
 import { SHIP_KEY, crewById, parseShip } from '../components/universe/crews';
 import { useShipyardPage } from '../components/universe/shipyard/useShipyardPage';
 import { useAchievements } from '../components/Achievements';
-import { VIEW_EVENT, saveStart } from '../lib/view';
+import { VIEW_EVENT, addressNow, isMapPath, saveStart } from '../lib/view';
 import { useView } from '../components/ViewSwitch';
 import { portalSound } from '../components/universe/sounds';
 import { handJumpTill, holdFor, holdJump, letHandedGo } from '../components/hyperspace3d/timeline';
@@ -326,6 +326,21 @@ export default function Universe({ ask = false }) {
   const timer = useRef(0);
   const asked = useRef(false); // (a dive's route asked of the router: past that, a give-up leaves the page covered)
   const trip = useRef(null); // a jump out (jumps/jumpOut.js): this page gone first, its dark coming late changes nothing
+  // Back on the map before the world went up (flight.js's backOnMap): this page, still mounted under
+  // a world not up yet, thaws, its leave's timer let go so the route it asked for can't go after all
+  // (read off the window's own address, and on its step back: React's location may never have shown the world's)
+  useEffect(() => {
+    const look = () => {
+      if (!backOnMap({ leaving, asked: asked.current, map: isMapPath(addressNow() ?? pathname) })) return;
+      clearTimeout(timer.current);
+      asked.current = false;
+      setLeaving(null);
+      map.current?.undive?.(); // (and the scene's own dive let go: its camera back where it began, the ship flying again)
+    };
+    look();
+    window.addEventListener('popstate', look);
+    return () => window.removeEventListener('popstate', look);
+  }, [leaving, pathname]);
   useEffect(
     () => () => {
       clearTimeout(timer.current);
@@ -1022,7 +1037,7 @@ export default function Universe({ ask = false }) {
             {FLY_PAST.pill(touring.i + 1, touring.n, touring.next)}
           </span>
           <button type="button" onClick={stopTour}>
-            Stop <kbd>Esc</kbd>
+            Stop <kbd className="hud-cap map-key">Esc</kbd>
           </button>
         </div>
       )}

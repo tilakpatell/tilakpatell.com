@@ -1,0 +1,34 @@
+# Hand-off: gathering cargo with the ship
+
+Gathering cargo with the ship on the universe map, lane `claude/cargo-collect` (2026-12-05 on): mining, salvage and a kill’s drop break loose as pieces gathered with the ship (`cargo/`); what landed is in [the record](landed/universe.md). It split from [the universe’s hand-off](HANDOFF-universe.md) on 2026-12-14, when that page passed one read; the universe’s rules and checks hold here too.
+
+## The designs
+
+- [The evidence](evidence/cargo-collect/README.md): every round’s pictures and numbers, taken by `scripts/cargo-check.mjs`.
+- [Mining is paced by the ship’s tier](../decisions/2026-12-13-mining-paced-by-the-ships-tier.md): J to fields, the rich-only pace at Mk I–III, a lone rock’s presses.
+- [The menu in every world](specs/2026-12-06-menu-in-every-world-design.md): the Cargo tab the hold is read from.
+
+## Landed
+
+What has landed here is recorded in [`landed/universe.md`](landed/universe.md), with the universe’s, an entry a change, the newest at its end: search it for `cargo/` or “cargo” rather than read it whole. A session that lands work here moves its line from “Left” to the end of that record, in the same pull request.
+
+## Left
+
+- Not yet seen on a real chip: the glints’ size and the beams’ colour under the bloom, and the stone’s layers. The sounds of gathering are only counted in the check, which runs muted: listen to them on a real machine.
+- Two meshes still overhang what reads them: a meteor hits at `SHIP_R` (0.3) + its size while its lumps stand 37% past that (`meteors.js`, `stone(4242)`: 0.49 to 1.37 of its radius), and a field rock’s hit sphere is 0.9 of its drawn radius (`cargo/rocks.js`’s `BODY`) while its lumps reach 1.37 (1.52× the sphere; an ice field’s shards 1.61, 1.79×); neither puts a camera inside, but a shot can graze a lump the hit test doesn’t count.
+- A lone rock’s and an ice shard’s drawing is inside its solid (`expanse/scene/nearThings.js`’s `withinSolid`), and the ship meets it, and a course parks off it, at the face it’s drawn with (`expanse/shared/loneShape.js`; since 2026-12-14): E’s reach is still from its middle, the ship now nearer it. The face is read off the rock’s turn on the shared clock, as it’s drawn: a change to how a lone rock is turned or shaped goes through `loneShape.js`, or the solid and the drawing part.
+- The stone’s layers (`rock.js`’s `ROCK_STONE`) are GLSL only: `rockNodes.js`, the node twin, draws the pits alone, as it already did without the cracks and grit, so FL4’s port takes them with the rest. The low tier’s stone is its facets and the grain on its corners, no shader.
+- A mined-out moon’s workings shed at the struck rig or hulk, carrying the moon’s spin (`cargo/rigs.js`); the band’s dust is laid in the moon’s ring of tailings, and reads as dust by parallax (near motes soft blobs that slide past and trail at speed); seen in software GL only, so its size and trail want a look on a real chip.
+- The cargo pods on the hull are not drawn: the ships’ attachments are the “Exhaust placement and attachments” session’s (the coordinator’s call); the HUD’s gauge stands for them.
+- An asteroid field’s ore grade (`market/yields.js`’s `gradeOf`) is in E’s prompt, the scan’s readout (a rich one with a course of its own, a lean one by its name alone) and, once scanned, a rich field’s tag in flight and its gold mark on the nav map. The scan lists the lattice’s lone rocks and ice shards too, among the nearest 64 to the ship, a rich rock with its course and its mark on the nav map for the visit (`explore/scan.js`’s `loneOre`, `cargo/richFields.js`’s `createHeldOre`).
+- Mining is paced by tier ([the decision](../decisions/2026-12-13-mining-paced-by-the-ships-tier.md)); J to fields (`state.jumpToFields`) stays off, rich-only past 3× at Mk I–III; an ice field has none (its cometwater is the ice area’s alone), and a lone rock of the lattice is graded as a field by its own id. A lone rock or ice shard gives 2 presses a visit (`things/rules.js`’s `LONE_CAP`), down from 5, found by the scan or by eye: parked in E’s reach, it would pass 3× the rest at Mk I–III at 3; one constant, reversible.
+- A planet’s harvest from orbit and a cache opened still go straight into the hold (`market/harvest.js`, `events/playSignals.js`’s `stowCache`): from orbit there is nothing to fly through. A chip on a rock is kept for the visit, not across a reload, and clears when its rock’s rest ends (`cargo/heal.js`). Scavenger’s pickups on foot (“One arsenal on foot” in [the universe’s hand-off](HANDOFF-universe.md)) are not these.
+
+## Checks
+
+- `node scripts/cargo-check.mjs` (headless software GL; `--quality` for the tier, `--only <step>` for one step): a rock mined, the spill drawn in to the hold and the gauge, the draw calls and frame time; its steps in `scripts/cargo-check-steps.mjs` (the nav map’s rich fields, a moon’s workings, the lone rocks, the ring’s dust by `scripts/cargo-check-dust.mjs`), `scripts/cargo-check-park.mjs` (the camera outside what it parks by) and `scripts/cargo-check-heal.mjs` (chips cleared at a rock’s rest’s end).
+- `npx vitest run src/components/universe/cargo`: the pieces, their drift, the tractor, the gauge, the rigs, the rich fields, the chips’ heal.
+
+## The owner’s rules
+
+- The universe’s hold here ([its hand-off](HANDOFF-universe.md), “The owner’s rules”): nothing a visitor can do is lost, pure first, a changed picture is on purpose with its before shots, draw calls no higher at any checked route.

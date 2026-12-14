@@ -50,9 +50,10 @@
 //     block ends with, after them: a player's (a waylay's { type: 'arrived',
 //     id, done: false }) or the jump's own { type: 'jumped', id },
 //   setStep(step, floor): the events cap by the pace's quality step,
-//   clear(): every player cleared and a held event dropped (wherever the
+//   clear({ jumped }): every player cleared and a held event dropped (wherever the
 //     scene ends what's going on: a jump, the rift, a portal, the ship
-//     change, the Maw, a crash, a held pose), dispose(),
+//     change, the Maw, a crash, a held pose); a jump's own (`jumped`) keeps
+//     a hail held over the hops (HOPS_HOLD), dispose(),
 //   debug: { kinds(), running(), here(), life(), zones(), director, soon(id, o),
 //     clear(), spotFor(kind) → { x, y, z, heading, side, out } | null, cameFrom(),
 //     markJump() → whether a player took it: the next jump to spool is a
@@ -99,7 +100,8 @@
 // `setHolder(h)` (whose space changed), `jumping()`, `atStation()`,
 // `inGate()`, `hurtNow()`, `spaceT()`, `diff()`, `standing`, `litKey()` (the
 // star lighting you, found among the Expanse's stars(): lighting's and the
-// generated ones), `travelling(ship)`, `solids()` (the frame's).
+// generated ones), `travelling(ship)`, `solids()` (the frame's), `hopping()`
+// (a long jump's route of hops under way: trips.js's state.hop).
 
 import { sectorAt, sectorKey } from '../../../lib/space/address.js';
 import { bodiesAt, nearestOfKind, rowAt } from '../../expanse/shared/gen';
@@ -132,10 +134,18 @@ const farFrom = (a, ship) => Math.hypot(a[0] - ship.x, (a[1] ?? 0) - (ship.y ?? 
 const nothing = () => {};
 const NONE = Object.freeze([]); // (what's going on while nothing is: no list made)
 
+// What the director picks while a long jump goes in hops and is only worth saying after: a trader's hail,
+// whose line says the Jump to go there, while the Jump button stops the hops. It waits till the hops are
+// done and the last jump is out (then it's hailed from a station near where you came out, its line naming
+// the Jump as it is then), at most the deal's own most (`lasts`), past which the deal has gone and the
+// director gives something else its turn (refused). Seconds of the step's clock.
+export const HOPS_HOLD = Object.freeze({ trader: EVENTS.trader.lasts[1] });
+
 export function createSceneEvents(deps) {
   const { play = null, players = [], hunters = null, expanse = null, places = null, device = {}, small = false, rand = Math.random, standing = null } = deps;
   const { state, side: sideNow, busyElse = () => false, setHolder = nothing, jumping = () => null, atStation = () => false, inGate = () => false } = deps;
   const { hurtNow = () => 0, spaceT = () => 0, diff = () => ({ pace: 1 }), litKey = () => null, travelling = () => false, solids = () => [] } = deps;
+  const { hopping = () => false } = deps;
   const all = [play, ...players].filter(Boolean);
   // (the director picks only what a player here plays: a kind waits for its player)
   const played = new Set(all.flatMap((p) => p.kinds));
@@ -153,6 +163,7 @@ export function createSceneEvents(deps) {
   let last = null; // (the live ship the last step had)
   let came = null; // { id, name, at, key }: where you last came in from far away
   let spooled = null; // (the jump the players were last told of)
+  let hopHeld = null; // { id, left }: what the director picked in the hops, waiting for them (HOPS_HOLD)
 
   // what's round the ship, and whose space it is
   const refresh = (at) => {
@@ -392,6 +403,17 @@ export function createSceneEvents(deps) {
         held = null;
         startOn(id, live, o);
       }
+      if (hopHeld) {
+        hopHeld.left -= dt;
+        if (hopHeld.left < 0) {
+          director.refused(hopHeld.id); // (the deal's gone: something else's turn)
+          hopHeld = null;
+        } else if (!hopping() && !jumping() && !busyNow(live)) {
+          const { id } = hopHeld;
+          hopHeld = null;
+          if (!startOn(id, live, {})) director.refused(id);
+        }
+      }
       const st = state();
       const side = sideNow();
       const where = whereNow(live, side);
@@ -411,7 +433,10 @@ export function createSceneEvents(deps) {
         hazard: here.system?.hazard ?? null,
         near: where.near,
       });
-      if (id && !startOn(id, live, {})) director.refused(id);
+      if (id && id in HOPS_HOLD && hopping()) {
+        if (hopHeld) director.refused(id);
+        else hopHeld = { id, left: HOPS_HOLD[id] };
+      } else if (id && !startOn(id, live, {})) director.refused(id);
     },
     happen,
     arrive: () => director.arrive(),
@@ -499,9 +524,10 @@ export function createSceneEvents(deps) {
     setStep(step, floor) {
       budget = universeBudget(device, step, floor);
     },
-    clear() {
+    clear({ jumped = false } = {}) {
       for (const p of all) p.clear();
       held = null;
+      if (!jumped) hopHeld = null; // (a hop's own jump out keeps it; anything else ending what's going on drops it)
       runs = null;
     },
     dispose() {
