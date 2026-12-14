@@ -27,4 +27,4 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 ## The owner’s rules
 
 - “Look really good and high-definition on the web”, not a web game of the 2010s (the audit’s ask, 2026-12-13).
-- The 4,096 px maps stay ultra’s alone: 2K at most on desktop with a `-sm` copy (`health/RULES.md`, textures).
+- The [site’s native texture rule](../decisions/2026-12-14-native-texture-detail.md) applies to the home worlds too. Keep the best source maps for capable desktops and offer smaller versions for lower settings.

@@ -34,7 +34,7 @@
 
 const PREFIX = 'tp-pack-';
 const INDEX_TTL = 5 * 60 * 1000;
-const POSSIBLE = /^\/(assets|models|textures|audio|hdri|hq|cc0|mc|n64|games|eagler|albuquerque|kit)\//;
+const POSSIBLE = /^\/(assets|models|textures|audio|hdri|hq|cc0|mc|n64|games|eagler|albuquerque|kit|art\/curve)\//;
 
 const BASE = (new URL(self.location.href).searchParams.get('base') || '').replace(/\/+$/, '');
 // (the site's hashed copies: /h/<hash12>/ then the path a pack keeps it under)

@@ -119,7 +119,7 @@ export function dressShip({ kind, T, build = null, loadout, tiers = null, looks,
     if (!r?.made) return r ?? null;
     const { made } = r;
     const cruiser = kind === 'cruiser';
-    const extra = cruiser ? { update: made.update, dispose: made.dispose, ownGlow: true, tint: made.tint, setLooks: made.setLooks } : undefined;
+    const extra = cruiser ? { update: made.update, drive: made.drive, dispose: made.dispose, ownGlow: true, tint: made.tint, setLooks: made.setLooks } : undefined;
     if (gone || !wanted() || !model.mount(shipRoot(kind, made), extra)) {
       goneShip(made);
       return null;
