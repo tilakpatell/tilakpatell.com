@@ -15,7 +15,7 @@
 // as it comes, so what you see last is the page as it opens. Any walking
 // key takes the walk back (the screen is still there to walk to).
 //
-//   buildHome(station, { tier, inside }) → { layout, inside, dress, lamps, reflect, spots, solids, ready } | null
+//   buildHome(station, { tier, inside, renderer?, scene? }) → { layout, inside, dress, lamps, reflect, spots, solids, ready } | null
 //     lamps: its light, homeLamps.js's (its looks under the rooms; its pool of real lights the dock's to put in
 //     the scene); reflect: its reflections' room's colours where it names any (homeLights.js's reflectOf)
 //     station: homeBays.js’s homeBerth station (home: its id, colour: its light); inside: createInside’s
@@ -56,16 +56,18 @@ export const CUT = Object.freeze({ out: 0.2, hold: 0.12, in: 0.42 });
 const TURN = 7; // the yaw’s ease, a second, while your lead is walked
 const OVER = 1.01; // the screen a hair past the view’s edges at the end, so no frame shows
 
-export function buildHome(station, { tier = 'high', inside: opts = {} } = {}) {
+export function buildHome(station, { tier = 'high', inside: opts = {}, renderer = null, scene = null } = {}) {
   const plan = homeInteriorOf(station?.home);
   if (!plan) return null;
   const layout = buildLayout(plan);
   const glow = station.colour ?? '#cfe8ff';
-  const inside = createInside(layout, { family: 'own', tier, seed: plan.seed, ...opts, look: { glow } });
-  const dress = createHomeDress(station.home, { tier, accent: glow });
+  // (a station that stages its own rooms, home/index.js’s `staged`: the shell and its kit are not built under it)
+  const staged = Boolean(stationOf(station.home)?.staged);
+  const inside = createInside(layout, { family: 'own', tier, seed: plan.seed, ...opts, look: { glow }, shell: !staged });
+  const things = homeThingsOf(station.home, plan);
+  const dress = createHomeDress(station.home, { tier, accent: glow, things, stage: { renderer, scene } });
   inside.root.add(dress.root);
   dress.shows((r) => inside.shows(r));
-  const things = homeThingsOf(station.home, plan);
   const lamps = createHomeLamps(station.home, { tier, glow, plan, things });
   inside.root.add(lamps.root);
   const reflect = stationOf(station.home)?.grade?.reflect ? reflectOf(station.home, glow) : null;

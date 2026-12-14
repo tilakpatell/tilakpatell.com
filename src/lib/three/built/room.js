@@ -26,6 +26,8 @@
 //       time), any other standard one patched where it is
 //     localize() → every mesh under its group given the room’s material
 //     setEnv(texture) → the room’s cube on every material of its own
+//     place(matrix) → the room stood elsewhere in the world: its box and its cube’s point, as read, moved;
+//       probeAt: where its cube is taken from, in the world
 //   }
 //   A material’s userData says what it takes (./library.js): planar (the mirror), detail ([scale, lean,
 //   rough]; false for none; the default by its tile and whether it is a floor), envI (its own factor on
@@ -136,6 +138,8 @@ function patch(material, zone) {
     material.defines.USE_DETAIL = '';
     material.userData.detail ||= GRAIN_OF({ floor: material.userData.planar }, material.userData.tile || 1);
   }
+  // (its cube is its room’s own: nothing that hands out another environment may take it away)
+  material.userData.keepEnv = true;
   ZONE_OF.set(material, zone);
   material.onBeforeCompile = compileHook;
   return material;
@@ -188,7 +192,17 @@ export function createZone(name, min, max, probe, opts = {}) {
       }
     },
   };
-  zone.u = { uBoxMin: { value: zone.min }, uBoxMax: { value: zone.max }, uProbePos: { value: zone.probe } };
+  zone.u = { uBoxMin: { value: zone.min.clone() }, uBoxMax: { value: zone.max.clone() }, uProbePos: { value: zone.probe.clone() } };
+  zone.probeAt = zone.u.uProbePos.value;
+  // the room stood somewhere else in the world (a turn about the upright by quarter turns, and a move): its
+  // box and its cube’s point as the materials read them, in the world; min, max and probe stay its own
+  zone.place = (matrix) => {
+    const a = zone.min.clone().applyMatrix4(matrix);
+    const b = zone.max.clone().applyMatrix4(matrix);
+    zone.u.uBoxMin.value.copy(a).min(b);
+    zone.u.uBoxMax.value.copy(a).max(b);
+    zone.u.uProbePos.value.copy(zone.probe).applyMatrix4(matrix);
+  };
   zone.group.name = name;
   return zone;
 }

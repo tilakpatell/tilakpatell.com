@@ -8,6 +8,7 @@
 // film in place of ACES) to see what changes.
 //   ?view=<a stop’s id: hangar|gpu|gameboy|devspace|oss|deck|ext, or a role’s>  or  @x,y,z,yaw,pitch  or  %az,el,r
 //   &tier=low|mid|high|ultra  &w=&h=  &settle=<frames>  &tex=<texels>&deck=<texels> (the painted maps’ size, over the level’s)
+//   &turn=1  the station turned half round and moved, as the dock stands it
 //   &tone=aces|film  &bloom=three|r170|off  &ao=on|off  &grade=on|off  &ship=<a GLB’s address>|none
 // window.__STATION__ = { ready, calls, triangles, textures, painted, ms, zone, heap }
 import * as THREE from 'three';
@@ -151,7 +152,15 @@ async function start() {
               rej,
             ),
           );
-  const stage = await createStation({ renderer, scene, level, ship, act: { role() {}, stop() {}, fly() {} }, now: () => performance.now(), step: () => new Promise((r) => setTimeout(r, 0)) });
+  // (&turn=1: the station staged turned half round and moved, as the dock stands it; the picture is the same)
+  const root = new THREE.Group();
+  if (opt('turn', '0') === '1') {
+    root.rotation.y = Math.PI;
+    root.position.set(0, 0, 30);
+  }
+  scene.add(root);
+  root.updateMatrixWorld(true);
+  const stage = await createStation({ renderer, scene, root, level, ship, act: { role() {}, stop() {}, fly() {} }, now: () => performance.now(), step: () => new Promise((r) => setTimeout(r, 0)) });
   ms.build = Math.round(performance.now() - t0);
   ms.paint = stage.maps.painted().reduce((s, p) => s + p.ms, 0);
   stage.resize(W, H);
@@ -239,6 +248,10 @@ async function start() {
     const [yaw, pitch] = lookAngles(camera.position, v3(look));
     camera.rotation.set(pitch, yaw, 0);
   }
+  // (the camera’s place is the station’s own: turned and moved with it)
+  camera.updateMatrix();
+  camera.matrix.premultiply(root.matrixWorld);
+  camera.matrix.decompose(camera.position, camera.quaternion, camera.scale);
   camera.updateMatrixWorld();
 
   // ── frames: the markers as the reference’s focus leaves them with nothing in focus, then the picture ──
@@ -252,7 +265,7 @@ async function start() {
     zone = now.zone;
     renderer.toneMappingExposure = now.exposure;
     if (film) film.uniforms.uExposure.value = now.exposure;
-    const here = (stage.zoneAt(camera.position) ?? stage.zones.hangar).name;
+    const here = (stage.zoneAt(stage.local(camera.position)) ?? stage.zones.hangar).name;
     for (const h of stage.ctx.hots) {
       const hot = h.userData.hot;
       const m = hot.marker;

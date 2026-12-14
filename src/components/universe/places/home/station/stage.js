@@ -7,13 +7,15 @@
 // kit’s check, scripts/fixtures/station-classic.js).
 //
 //   ZONES: the rooms’ names in the order the eye is looked for in them
-//   createStation({ renderer, scene, level, act, ship, step, now }) → Promise<{
+//   createStation({ renderer, scene, root, level, act, ship, step, now }) → Promise<{
 //     ctx, zones, pool, planar, maps,
 //     zoneAt(point) → the room a point stands in, or null
 //     resize(width, height): the drawn size (the mirror’s is a share of it)
 //     frame(dt, time, camera, { outside }) → { zone, exposure }: the pool handed on, the rooms’ own
 //       clocks, the shadows’ turn, the mirror drawn; the caller draws the picture after it
 //     dispose() }>
+//     scene: the three scene it is drawn in; root: what its things stand under (the scene, or a group turned
+//       and moved in it: a point given to zoneAt is in the station’s own frame, `local(point)`)
 //     level: lib/three/built/roomRules.js’s row (tex, deck, cube, mirror, sun, shadow, …)
 //     act: { role(id), stop(id), fly(point, look) }: what a use asks of whoever holds the camera
 //     ship(ctx) → Promise: stands the ship in the hangar (ctx.ship, ctx.noProbe, ctx.blocks) or nothing
@@ -35,8 +37,12 @@ import { buildHangarControls, buildMarkers } from './interact';
 
 export const ZONES = ['bayA', 'bayB', 'bayC', 'bayD', 'deck', 'hangar', 'prom'];
 
-export async function createStation({ renderer, scene, level, act = {}, ship = null, step = async () => {}, now = () => 0 }) {
-  const ctx = { floors: [], noAO: [], noProbe: [], blocks: [], hots: [], act, zones: {}, scene };
+export async function createStation({ renderer, scene, root = scene, level, act = {}, ship = null, step = async () => {}, now = () => 0 }) {
+  // (everything the station makes stands under `root`: the scene itself, or a group whoever stages it has
+  // turned and moved; `ctx.turn` is that turn, for what follows the eye, the sky)
+  root.updateWorldMatrix(true, false);
+  const turn = new THREE.Matrix4().extractRotation(root.matrixWorld);
+  const ctx = { floors: [], noAO: [], noProbe: [], blocks: [], hots: [], act, zones: {}, scene: root, turn };
   const pool = { spots: [], points: [], sun: null, k: 1, target: null, applied: null };
   setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 
@@ -60,7 +66,10 @@ export async function createStation({ renderer, scene, level, act = {}, ship = n
   Z.deck = createZone('deck', [74, 0, -2], [100, 8, 26], [87, 4, 12], { exposure: 1.1 });
   Z.ext = createZone('ext', [-600, -600, -600], [600, 600, 600], [0, 70, -110], { exposure: 0.8, envIntensity: 2.4 });
   Z.ext.contains = () => false;
-  for (const z of Object.values(Z)) scene.add(z.group);
+  for (const z of Object.values(Z)) {
+    root.add(z.group);
+    z.place(root.matrixWorld);
+  }
   Z.bayB.sunDyn = true;
   Z.deck.sunDyn = true;
   buildSky(ctx);
@@ -99,7 +108,7 @@ export async function createStation({ renderer, scene, level, act = {}, ship = n
     const c = new THREE.Vector3(39, 8, -3);
     sun.position.copy(c).addScaledVector(SUN, 160);
     sun.target.position.copy(c);
-    scene.add(sun, sun.target);
+    root.add(sun, sun.target);
     sun.castShadow = true;
     sun.shadow.mapSize.set(level.sun, level.sun);
     sun.shadow.bias = -0.0004;
@@ -132,10 +141,10 @@ export async function createStation({ renderer, scene, level, act = {}, ship = n
     s.shadow.normalBias = 0.03;
     s.shadow.camera.near = 0.6;
     s.shadow.autoUpdate = false;
-    scene.add(s, s.target);
+    root.add(s, s.target);
     pool.spots.push(s);
     const p = new THREE.PointLight(0xffffff, 0, 12, 2);
-    scene.add(p);
+    root.add(p);
     pool.points.push(p);
   }
   const setPoolK = (k) => {
@@ -177,6 +186,20 @@ export async function createStation({ renderer, scene, level, act = {}, ship = n
   planar.hide = ctx.floors;
 
   // ── the rooms’ cubes: each from its own point with its own lamps on, twice over (one bounce) ──
+  // (the station alone in the picture while a cube is taken: where it is staged in a scene that holds other
+  // things, they and their lights are out of it, and whatever holds the station is shown)
+  const alone = () => {
+    if (root === scene) return () => {};
+    const was = [];
+    for (let o = root; o.parent; o = o.parent) {
+      was.push([o, o.visible]);
+      o.visible = true;
+      for (const other of o.parent.children) if (other !== o) (was.push([other, other.visible]), (other.visible = false));
+    }
+    return () => {
+      for (const [o, v] of was) o.visible = v;
+    };
+  };
   const zs = Object.values(Z);
   let taken = 0;
   await bakeRooms(renderer, scene, zs, {
@@ -187,11 +210,12 @@ export async function createStation({ renderer, scene, level, act = {}, ship = n
       pool.k = 1;
       applyRig(z);
       pool.sun.shadow.needsUpdate = pass === 0 && z === zs[0];
-      if (z.name !== 'ext') return null;
+      const back = alone();
       // (the hull’s cube is the sky alone)
-      for (const o of zs) o.group.visible = false;
+      if (z.name === 'ext') for (const o of zs) o.group.visible = false;
       return () => {
-        for (const o of zs) o.group.visible = true;
+        if (z.name === 'ext') for (const o of zs) o.group.visible = true;
+        back();
       };
     },
     step: () => step(0.68 + (++taken / (zs.length * 2)) * 0.24, 'Baking reflection probes'),
@@ -207,6 +231,7 @@ export async function createStation({ renderer, scene, level, act = {}, ship = n
   };
   let exposure = 1;
   let frames = 0;
+  const eye = new THREE.Vector3();
   return {
     ctx,
     zones: Z,
@@ -215,13 +240,17 @@ export async function createStation({ renderer, scene, level, act = {}, ship = n
     maps,
     zoneAt,
     applyRig,
+    root,
+    // a point of the world, in the station’s own frame
+    local: (p) => root.worldToLocal(p.clone()),
     resize(width, height) {
       planar.setSize(width, height);
       if (ctx.dust) ctx.dust.material.uniforms.uPx.value = height / 900;
     },
     frame(dt, time, camera, { outside = false } = {}) {
       frames += 1;
-      const cp = camera.position;
+      // (the eye, in the station’s own frame)
+      const cp = root.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
       const z = zoneAt(cp) || (outside ? Z.ext : pool.applied === Z.ext ? Z.hangar : pool.applied);
       if (z !== pool.target) pool.target = z;
       if (pool.target !== pool.applied) {

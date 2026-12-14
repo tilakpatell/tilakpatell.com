@@ -95,12 +95,17 @@ export function buildSky(ctx) {
   const g = new THREE.Group();
   g.name = 'sky';
   ctx.scene.add(g);
+  const turn = ctx.turn ?? new THREE.Matrix4();
+  const at = new THREE.Vector3();
   const follow = (m, off) => {
     m.frustumCulled = false;
     m.matrixAutoUpdate = false;
+    // (round the eye, wherever it is; turned as the station is turned, where whoever stages it has turned it:
+    // ctx.turn, the station’s own frame in the world, a rotation)
     m.onBeforeRender = function (r, s, cam) {
       const e = cam.matrixWorld.elements;
-      this.matrixWorld.makeTranslation(e[12] + off.x, e[13] + off.y, e[14] + off.z);
+      at.copy(off).applyMatrix4(turn);
+      this.matrixWorld.copy(turn).setPosition(e[12] + at.x, e[13] + at.y, e[14] + at.z);
     };
     ctx.noAO.push(m);
     g.add(m);
@@ -109,7 +114,7 @@ export function buildSky(ctx) {
   const farVS = /* glsl */ `
     varying vec3 vP; varying vec3 vW;
     void main() { vP = position; vec4 w = modelMatrix * vec4( position, 1.0 ); vW = w.xyz; gl_Position = ( projectionMatrix * viewMatrix * w ).xyww; }`;
-  const uni = { uSun: { value: SUN }, uTime: { value: 0 }, uPC: { value: PLANET_DIR.clone().multiplyScalar(PLANET_D) }, uPR: { value: PLANET_R } };
+  const uni = { uSun: { value: SUN }, uTime: { value: 0 }, uPC: { value: PLANET_DIR.clone().multiplyScalar(PLANET_D) }, uPR: { value: PLANET_R }, uTurn: { value: new THREE.Matrix3().setFromMatrix4(turn).transpose() } };
   ctx.skyU = uni;
 
   // star dome + sun disc
@@ -158,10 +163,10 @@ export function buildSky(ctx) {
         uniforms: uni,
         vertexShader: farVS,
         fragmentShader: /* glsl */ `
-      uniform vec3 uSun; uniform float uTime; varying vec3 vP; varying vec3 vW;
+      uniform vec3 uSun; uniform float uTime; uniform mat3 uTurn; varying vec3 vP; varying vec3 vW;
       ${NOISE_GLSL}
       void main() {
-        vec3 n = normalize( vP ), V = normalize( cameraPosition - vW );
+        vec3 n = normalize( vP ), V = uTurn * normalize( cameraPosition - vW );
         vec3 q = n * 2.3 + vec3( 3.1, 1.7, 5.3 );
         vec3 warp = vec3( fbm3( q * 1.4 ), fbm3( q * 1.4 + 4.2 ), fbm3( q * 1.4 + 8.1 ) );
         float h = fbm( q + warp * 0.9 );
@@ -209,9 +214,9 @@ export function buildSky(ctx) {
         uniforms: uni,
         vertexShader: farVS,
         fragmentShader: /* glsl */ `
-      uniform vec3 uSun; uniform vec3 uPC; uniform float uPR; varying vec3 vW;
+      uniform vec3 uSun; uniform vec3 uPC; uniform float uPR; uniform mat3 uTurn; varying vec3 vW;
       void main() {
-        vec3 v = normalize( vW - cameraPosition );
+        vec3 v = uTurn * normalize( vW - cameraPosition );
         float b = dot( v, uPC ), d2 = dot( uPC, uPC ) - b * b;
         if ( d2 < uPR * uPR || b < 0.0 ) discard;
         float alt = ( sqrt( d2 ) - uPR ) / uPR;

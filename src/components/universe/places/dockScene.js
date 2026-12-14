@@ -313,13 +313,22 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   // a home station's: its rooms, its things, the kit in its own light; the lift holding for them as for a trader's kit
   const buildHomeInside = (station, mine) => {
     try {
-      const home = buildHome(station, { tier, inside: insideOpts });
+      const home = buildHome(station, { tier, inside: insideOpts, renderer, scene });
       if (!home) return send('fail');
       const { layout, inside, dress, lamps } = home;
       scene.add(inside.root, inside.lift, lamps.pool); // (lane F3: the lamps' real lights, in the scene while the map is hidden)
       built = { layout, inside, dress, lamps, doors: createDoors(layout), look: { ...LOOKS.own, glow: station.colour ?? LOOKS.own.glow }, ship: null, spots: home.spots, goods: null, goodsRooms: [], crates: home.solids, nav: createNav(layout), haul: createHaul(), sleds: null, home: station.home };
       makeIndoor(built.look.glow, home.reflect);
-      readyBuild(home.ready, mine, () => lamps.adopt([inside.root], holder));
+      readyBuild(home.ready, mine, () => {
+        lamps.adopt([inside.root], holder);
+        // (a station that took its own bay’s cube: what is lent into it, the ship and who walks, reflects that)
+        const cube = dress.cube?.();
+        if (cube) {
+          envOut();
+          indoor?.dispose();
+          indoor = { texture: cube, dispose() {} };
+        }
+      });
     } catch {
       send('fail');
     }
@@ -848,6 +857,8 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       return true;
     },
     blinkAt(camera) {
+      // (a station’s own scene that draws by the frame’s camera, its floor’s mirror: once the camera has its place)
+      if (s?.phase === 'inside' && built?.dress?.view) built.dress.view(camera);
       blink.place(camera);
     },
     launchFrom({ station, mouth: m, ship, model: md, kind: k, moves: mv = null }) {

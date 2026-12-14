@@ -147,6 +147,9 @@ export function buildMarkers(ctx) {
     }
     s.scale.setScalar(0.2);
     s.renderOrder = 5;
+    // (found in the world; kept where the station is)
+    ctx.scene.updateWorldMatrix(true, false);
+    ctx.scene.worldToLocal(s.position);
     ctx.scene.add(s);
     ctx.noAO.push(s);
     ctx.noProbe.push(s);
