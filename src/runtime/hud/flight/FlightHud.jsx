@@ -138,6 +138,10 @@ export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }
       <span className="universe-mate">
         <b className="universe-mate-name" />
       </span>
+      {/* your cargo pod, where you went down: its tag, or an arrow at the edge (the universe's, frame.js's pod) */}
+      <span className="universe-pod">
+        <b className="universe-pod-name" />
+      </span>
       <span className="universe-lead" />
       {/* a missile on you (lane 2, slice 6): its mark where it is, or an arrow at the edge, and the warning with what to
           do about it now (flightHud.js shows both while one is after you: lib/combat/flight/incoming.js) */}

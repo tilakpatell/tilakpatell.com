@@ -165,7 +165,7 @@ import { takeBack } from '../../lib/homeLanded';
 import { GOODS, goodName } from './market/goods';
 import { createScanner } from './explore/scanner';
 import { PATROL, inspect, labEvery, labStep, patrolScan, portalReady, r2Patch, rangeOf } from './signatures';
-import { dropPod, nearPod, recoverInto } from './signatures/pod';
+import { dropPod, nearPod, podSpace, recoverInto, settlePod } from './signatures/pod';
 import { worthOf } from './explore/values';
 import { placeMarket, stationFor } from './market/trade';
 import { parseSectorKey, parseSpaceId, sectorAt } from '../../lib/space/address.js';
@@ -299,6 +299,7 @@ import { createSteady } from '../../runtime/hud/steady';
 import { createAbilitiesWriter } from '../../runtime/hud/cluster.js';
 import { createRadar, radarHz } from '../../lib/combat/flight/radar';
 import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/frame.js';
+import { distText as tagDist } from './online/tagRules';
 import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { clusterView } from './clusterView';
 import { createRiftFeed } from './riftFeed';
@@ -853,37 +854,50 @@ export async function create(canvas, ctx) {
   podMark.name = 'cargo-pod';
   map.add(podMark);
   upgrade(podMark, 'canister', { tier, free: true }); // (Meshy's canister, from mid up: meshyProps.js)
+  // (the space a pod goes down in: null for the shared universe, a pocket's seed and its name)
+  const podHere = () => (universe === UNIVERSE ? null : String(universe));
+  // (this crew's pod, in this space: the one a course, a mark or a tag is for)
+  const podMine = () => {
+    const pod = props.market?.pod();
+    return pod && pod.crew === state.kind && podSpace(pod, podHere()) ? pod : null;
+  };
   const showPod = () => {
     const pod = props.market?.pod();
-    podMark.visible = Boolean(pod && pod.crew === state.kind);
+    podMark.visible = Boolean(pod && pod.crew === state.kind && podSpace(pod, podHere()));
     if (podMark.visible) podMark.position.set(...pod.at);
   };
   const podDrop = () => {
     const hold = crewHold();
     if (!hold || !state.ship) return;
     const lots = hold.lots.map((l) => ({ ...l, from: { ...l.from } }));
-    const { pod, keep } = dropPod({ crew: state.kind, room: state.core.hold, lots, at: [state.ship.x, state.ship.y, state.ship.z], sector: null, t: Date.now() });
+    const { pod, keep } = dropPod({ crew: state.kind, room: state.core.hold, lots, at: [state.ship.x, state.ship.y, state.ship.z], sector: sectorAt(state.ship.x, state.ship.y ?? 0, state.ship.z), t: Date.now(), space: podHere(), spaceName: props.pocketName ?? null });
     if (!pod) return;
     hold.lots.splice(0, hold.lots.length, ...keep);
-    props.market.setPod(pod);
-    // (an insured hold: the insurer pays a share of what went into the pod, market/sinks.js)
+    // (an insured hold: the insurer pays a share of what went into the pod, market/sinks.js, kept on it to repay if it's taken back)
+    let back = 0;
     if (props.wallet && props.market.insuredOf(state.kind) > 0) {
-      const back = payout(props.market.claim(state.kind), holdWorth(pod.lots));
-      if (back > 0) {
-        props.wallet.credit(back, 'insurance');
-        state.note = { text: HOLD.insuredPaid(back), until: wall() + 5 };
-      }
+      back = payout(props.market.claim(state.kind), holdWorth(pod.lots));
+      if (back > 0) props.wallet.credit(back, 'insurance');
     }
+    props.market.setPod(back > 0 ? { ...pod, claimed: back } : pod);
+    if (back > 0) state.note = { text: HOLD.insuredPaid(back), until: wall() + 5 };
     showPod();
     emit({ type: 'pod', at: pod.at });
   };
   const podTake = () => {
     const pod = props.market?.pod();
     if (!pod || pod.crew !== state.kind || !nearPod(pod, state.ship)) return false;
-    const r = recoverInto(pod, crewHold());
-    props.market.setPod(r.pod);
+    const hold = crewHold();
+    const r = recoverInto(pod, hold);
+    // (a pod taken back is no loss: the claim paid for it repaid as its goods come back, the credits first)
+    const s = settlePod({ pod, lots: r.lots, left: r.pod, credits: props.wallet?.credits ?? 0 });
+    if (s.repay > 0) props.wallet.spend(s.repay);
+    for (const l of s.back) hold.remove(l.good, l.n);
+    props.market.setPod(r.pod ? { ...r.pod, ...(s.claimed > 0 ? { claimed: s.claimed } : { claimed: 0 }) } : null);
+    props.market.changed();
     showPod();
-    state.note = { text: r.got ? SIGNS.podTaken(r.got, Boolean(r.pod)) : HOLD.full, until: wall() + 3 };
+    const took = s.repay + s.back.reduce((n, l) => n + l.n * (GOODS[l.good]?.base ?? 0), 0);
+    state.note = { text: r.got ? SIGNS.podTaken(r.got, Boolean(r.pod), took) : HOLD.full, until: wall() + 4 };
     return true;
   };
   // the explorer's record (props.record, made beside the wallet): a generated sector charted the first time
@@ -2255,6 +2269,7 @@ export async function create(canvas, ctx) {
       camQOn = false;
     },
     resolve: (id) => places.resolve(id), fetch: (id) => places.fetch(id), missing: (id) => places.missing(id),
+    pod: () => podMine(), // (a course to your cargo pod: trips.js's toPod)
     range: () => rangeOf(state.core), // (the hyperdrive's reach into generated space, R2's sector more: explore/route.js, signatures/)
     // (the cruiser's portal gun: straight to a charted sector past the range, every few minutes)
     portal: (sector) => {
@@ -3448,6 +3463,7 @@ export async function create(canvas, ctx) {
   const flightHud = createFlightHud({ distText }); // (the map's units, as the galaxy's: one unit for both)
   const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, missile: null, reduced: false, incoming: null, shaken: false, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
+  const podTag = { at: { x: 0, y: 0, z: 0 }, name: '' }; // (your cargo pod's tag in flight: frame.js's pod)
   const navIn = { at: null, reach: 0, way: false, name: '', text: null }; // (the way to go in flight)
   const footBack = { at: [0, 0, 0], reach: 0, way: false, name: '', text: '', dist: 0 }; // (on foot, the way back to the ship)
   // where you're going: the autopilot's goal, the picked place you're not
@@ -3533,6 +3549,15 @@ export async function create(canvas, ctx) {
     v.cands = sight.cands;
     // (your allies off the screen, and the pilot you're flying to, ally or not)
     v.mates = pilots.count ? pilots.mates : null;
+    // (your cargo pod, where you went down: a tag, or an arrow at the edge, with how far: one record kept)
+    const pod = on ? podMine() : null;
+    if (pod && state.ship) {
+      podTag.at.x = pod.at[0];
+      podTag.at.y = pod.at[1];
+      podTag.at.z = pod.at[2];
+      podTag.name = HOLD.podTag(tagDist(Math.hypot(pod.at[0] - state.ship.x, pod.at[1] - state.ship.y, pod.at[2] - state.ship.z)));
+      v.pod = podTag;
+    } else v.pod = null;
     v.to = null;
     if (on && pilots.count && state.auto?.pilot) {
       const at = pilots.at(state.auto.pilot);
@@ -4755,7 +4780,8 @@ export async function create(canvas, ctx) {
       m.pivot.rotation.set(0, 0, 0);
       crashFx.arrive({ point: new THREE.Vector3(at.x, state.ship.y, at.z), kind: state.kind, heading: at.heading });
       emit({ type: 'respawn' });
-      if (props.market?.pod()?.crew === state.kind) state.note = { text: SIGNS.podLeft, until: wall() + 5 };
+      const pod = props.market?.pod();
+      if (pod?.crew === state.kind) state.note = { text: SIGNS.podLeft(podSpace(pod, podHere()) ? null : (pod.spaceName ?? (pod.space ? 'a pocket universe' : 'the universe'))), until: wall() + 6 };
       retarget(CRASH_CAM.back, gently);
     }
     if (c.back) {
@@ -7949,7 +7975,7 @@ export async function create(canvas, ctx) {
       return true;
     },
     ...places.handle, chart: (q) => charted.rows(q), // (the generated places: one found, or null and a 'found' event when its sector lands; one fetched; those round the ship; lane 3's lookup, which never fetches; and what the nav map's chart shows)
-    where: createWhere({ state, wall, onFoot, pilots, traffic, places, events, holder: () => holderNow, label: fightLabel, generated: () => planetsAround(expanse.sectors().values(), state.ship, state.spaceT, { surveyed: new Set(thingPlay.surveys()) }), ore: () => richFields(expanse.sectors().values(), { record: props.record, left: (id) => !props.market?.isEmpty?.(id), ship: state.ship, t: state.spaceT, rowAt, held: heldOre.list() }), law: () => lawWhere() }), // (what the nav map reads, four times a second: whereNow.js; the planets round the ship, places/genMarks.js; the rich fields scanned, cargo/richFields.js)
+    where: createWhere({ state, wall, onFoot, pilots, traffic, places, events, holder: () => holderNow, label: fightLabel, generated: () => planetsAround(expanse.sectors().values(), state.ship, state.spaceT, { surveyed: new Set(thingPlay.surveys()) }), ore: () => richFields(expanse.sectors().values(), { record: props.record, left: (id) => !props.market?.isEmpty?.(id), ship: state.ship, t: state.spaceT, rowAt, held: heldOre.list() }), law: () => lawWhere(), pod: () => { const p = podMine(); return p && { at: [...p.at], units: p.lots.reduce((n, l) => n + l.n, 0) }; } }), // (what the nav map reads, four times a second: whereNow.js; the planets round the ship, places/genMarks.js; the rich fields scanned, cargo/richFields.js)
     // the whole map: the view pulls out while you keep the ship (false
     // without one; the page clears the selection instead)
     whole() {

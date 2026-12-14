@@ -167,7 +167,8 @@
 :where(.universe-hud) .universe-lock-dist,
 :where(.universe-hud) .universe-nav-name,
 :where(.universe-hud) .universe-nav-dist,
-:where(.universe-hud) .universe-mate-name {
+:where(.universe-hud) .universe-mate-name,
+:where(.universe-hud) .universe-pod-name {
   position: absolute;
   left: 50%;
   translate: -50% 0;
@@ -239,7 +240,8 @@
 .universe-hud > span.universe-lock[data-off][data-neutral] { outline: 0; }
 .universe-hud > span[data-off] .universe-lock-name,
 .universe-hud > span[data-off] .universe-nav-name,
-.universe-hud > span[data-off] .universe-mate-name { top: calc(50% + 14px); bottom: auto; }
+.universe-hud > span[data-off] .universe-mate-name,
+.universe-hud > span[data-off] .universe-pod-name { top: calc(50% + 14px); bottom: auto; }
 .universe-hud > span[data-off] .universe-lock-dist,
 .universe-hud > span[data-off] .universe-nav-dist { top: calc(50% + 27px); bottom: auto; }
 /* a tough one's bracket shows what it has left: a bar under its name */
@@ -313,6 +315,9 @@
    (as typed: no capitals forced on it) */
 :where(.universe-hud) .universe-mate { color: #8dffad; }
 :where(.universe-hud) .universe-mate-name { font-size: var(--hud-fs-label); }
+/* your cargo pod: a gold tag where it is, or an arrow at the edge, its name and distance by it */
+:where(.universe-hud) .universe-pod { color: #ffd166; }
+:where(.universe-hud) .universe-pod-name { font-size: var(--hud-fs-label); white-space: nowrap; }
 
 @media (max-width: 767px) {
   :where(.universe-hud) .universe-lock-name,
