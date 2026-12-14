@@ -131,6 +131,63 @@ describe('footFigures, the crews’ figures without the ground', () => {
     hung.dispose?.();
   });
 
+  it('hangs a figure’s cape on cloth, stepped once it is posed and placed, and leaves anyone else alone', () => {
+    // a cape as the game's files have one: a skinned mesh under a node named …cape_mesh, here on the collar and a leg
+    const caped = (node) => {
+      const r = meshyRig();
+      const bones = [r.bones.Spine, r.bones.LeftUpLeg];
+      const geometry = new THREE.PlaneGeometry(0.6, 1.4, 2, 6).translate(0, 0.8, -0.2);
+      const n = geometry.attributes.position.count;
+      const skinIndex = [];
+      const skinWeight = [];
+      for (let v = 0; v < n; v++) {
+        skinIndex.push(geometry.attributes.position.getY(v) > 1.2 ? 0 : 1, 0, 0, 0);
+        skinWeight.push(1, 0, 0, 0);
+      }
+      geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndex, 4));
+      geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeight, 4));
+      const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshStandardMaterial({ name: 'mat_cape' }));
+      const under = Object.assign(new THREE.Group(), { name: node });
+      under.add(mesh);
+      r.model.add(under);
+      r.model.updateMatrixWorld(true);
+      mesh.bind(new THREE.Skeleton(bones));
+      return { ...r, mesh, geometry };
+    };
+    const plain = caped('hero_01_mesh');
+    const none = figures.rigged(plain.model, {}, 1.8, [], { library: false });
+    expect(none.cape).toBeNull();
+    const vader = caped('darthvader_01_cape_mesh');
+    const fig = figures.rigged(vader.model, {}, 2.02, [], { library: false });
+    expect(fig.cape).toBeTruthy();
+    const holder = new THREE.Group();
+    holder.add(fig.model);
+    const frame = { forward: new THREE.Vector3(0, 0, 1), up: new THREE.Vector3(0, 1, 0) };
+    const step = () => {
+      fig.update(1 / 60, 0);
+      holder.updateMatrixWorld(true);
+      fig.after(1 / 60, null, frame);
+    };
+    step();
+    // (hung: the mesh is the same one, wearing what it wore, on a geometry of the cloth's own)
+    expect(fig.cape.mesh).toBe(vader.mesh);
+    expect(vader.mesh.material.name).toBe('mat_cape');
+    expect(vader.mesh.geometry).not.toBe(vader.geometry);
+    // (and simulated in metres, whatever the map's units)
+    expect(fig.cape.unit).toBeCloseTo(METRE, 9);
+    // a caller that poses after `after` steps it itself
+    const was = [...vader.mesh.geometry.attributes.position.array];
+    fig.cape.late = true;
+    holder.position.x += 0.5 * METRE;
+    step();
+    expect([...vader.mesh.geometry.attributes.position.array]).toEqual(was);
+    fig.cape.step(1 / 60, frame);
+    expect([...vader.mesh.geometry.attributes.position.array]).not.toEqual(was);
+    fig.dispose();
+    expect(vader.mesh.geometry).toBe(vader.geometry);
+    none.dispose();
+  });
+
   it('builds a person from shapes the height asked, standing on the ground', () => {
     const fig = figures.built({ id: 'han', tall: 1.85, src: { built: 'han' } });
     fig.update(1 / 60, 0);
