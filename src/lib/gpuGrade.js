@@ -9,9 +9,13 @@
 //   gpuGrade(renderer) → 'ultra' | 'high' | 'mid' | null
 //
 // null means the name doesn't say: Firefox rounds names off ("…, or
-// similar"), Safari calls every Mac's chip "Apple GPU", some built-in chips
-// give no model at all, and software WebGL is the tier's business. A chip
-// that can't be graded is drawn as a desktop always was.
+// similar"), Safari calls every Mac's chip "Apple GPU", and software WebGL
+// is the tier's business. A chip that can't be graded is drawn as a desktop
+// always was. A built-in chip whose name gives no model is not one of
+// those: "AMD Radeon(TM) Graphics" is a Ryzen's own chip whichever Ryzen
+// it is, and any Intel name that is not an Arc is a processor's own, so
+// each is scored by its kind, under `high` (BUILT_IN; the owner, 2026-12-14:
+// a weak laptop with built-in graphics was told High).
 //
 // The scores are each chip's place among the others (from 3DMark Time Spy
 // graphics scores, a desktop GTX 1060 at 4,100 being 100), not a promise
@@ -26,6 +30,12 @@
 // the chips that already work hard at a desktop's settings (older built-in
 // Intel and AMD graphics, the entry GeForces).
 export const GRADE_AT = { ultra: 280, high: 50 };
+
+// A processor's own chip named without a model, by its kind: a Ryzen's
+// (Vega 6 to 8 on most, two compute units on a desktop Ryzen), an Intel
+// name the lines above it do not know (the Express chipsets, a Graphics
+// Media Accelerator), a Windows laptop's Adreno (the 8cx's 680 and 690).
+const BUILT_IN = { ryzen: 25, intel: 8, adreno: 20 };
 
 const ROUNDED = /or similar/i; // Firefox's rounded names
 const SOFTWARE = /swiftshader|llvmpipe|softpipe|software|basic render|mesa offscreen|gdi generic/i;
@@ -119,8 +129,10 @@ function amd(s) {
   if ((m = s.match(/Radeon\s*Pro\s*W(\d{4})/i))) return { 7900: 550, 7800: 450, 7700: 350, 6800: 350, 6600: 200, 5700: 200 }[m[1]] ?? 200;
   if ((m = s.match(/Radeon\s*Pro\s*(\d{3,4})(M|X)?/i))) return { 5600: 150, 5500: 110, 5300: 85, 580: 100, 570: 85, 560: 55, 555: 45 }[m[1]] ?? null;
   if ((m = s.match(/Radeon\s*(?:\(TM\)\s*)?(\d{3})M\b/i))) return { 890: 100, 880: 90, 780: 71, 760: 58, 740: 40, 680: 60, 660: 40, 610: 15 }[m[1]] ?? 50;
-  if ((m = s.match(/Radeon\s*R(\d)\s/i))) return { 9: 60, 7: 20, 5: 10 }[m[1]] ?? 15;
-  if (/Radeon\s*HD\s*\d{4}/i.test(s)) return 15;
+  if ((m = s.match(/Radeon\s*(?:\(TM\)\s*)?R(\d)\b/i))) return { 9: 60, 7: 20, 5: 10 }[m[1]] ?? 15;
+  if (/Radeon\s*(?:\(TM\)\s*)?HD\s*\d{4}/i.test(s)) return 15;
+  // (no model at all: a Ryzen's own chip, as Windows and Mesa both name it)
+  if (/Radeon\s*(?:\(TM\)\s*)?Graphics/i.test(s)) return BUILT_IN.ryzen;
   return null;
 }
 
@@ -129,8 +141,10 @@ function intel(s) {
   if (m) return ({ A310: 70, A380: 95, A580: 190, A750: 230, A770: 250, B570: 260, B580: 300 }[`${m[1].toUpperCase()}${m[2]}`] ?? (m[1].toUpperCase() === 'B' ? 280 : 150)) * (m[3] ? LAPTOP : 1);
   if (/Arc\s*(?:\(TM\)\s*)?1[34]0V/i.test(s)) return 90;
   if (/Arc\s*(?:\(TM\)\s*)?Graphics/i.test(s)) return 85;
-  if ((m = s.match(/Iris\s*(?:\(R\)\s*)?Xe\s*(MAX)?/i))) return m[1] ? 50 : 40;
-  if (/Iris\s*(?:\(R\)\s*)?(?:Plus|Pro)/i.test(s)) return 22;
+  if ((m = s.match(/Iris\s*(?:\((?:R|TM)\)\s*)?Xe\s*(MAX)?/i))) return m[1] ? 50 : 40;
+  // (Iris, Iris Plus and Iris Pro, with whichever mark the driver writes: macOS writes (TM))
+  if (/\bIris\b/i.test(s)) return 22;
+  if (/\bXe\s*Graphics/i.test(s)) return 40;
   if ((m = s.match(/UHD\s*Graphics\s*(\d)?/i))) return m[1] === '7' ? 20 : m[1] === '6' ? 11 : 12;
   // (HD Graphics by its generation, the number after it: Kaby Lake's 6xx
   // about a UHD 6xx, Skylake's 5xx a little under, then Broadwell's
@@ -150,6 +164,8 @@ function intel(s) {
   // (a bare "Intel(R) Graphics": the built-in chip of a Core Ultra or a
   // late Core with no Arc name, about an Iris Xe)
   if (/Intel(?:\(R\))?\s*Graphics/i.test(s)) return 40;
+  // (any other Intel name: every Intel chip that is not an Arc is a processor's own)
+  if (/\bIntel\b/i.test(s)) return BUILT_IN.intel;
   return null;
 }
 
@@ -165,8 +181,10 @@ function qualcomm(s) {
   // a Snapdragon laptop's chip; a phone's Adreno (three digits) is the
   // device tier's business
   const m = s.match(/Adreno\s*(?:\(TM\)\s*)?X(\d)-(\d{2})/i);
-  if (!m) return null;
-  return { 'X1-85': 55, 'X1-45': 35 }[`X${m[1]}-${m[2]}`] ?? (m[1] === '1' ? 45 : 100);
+  if (m) return { 'X1-85': 55, 'X1-45': 35 }[`X${m[1]}-${m[2]}`] ?? (m[1] === '1' ? 45 : 100);
+  // (three digits in a laptop: the 8cx's chips. lib/device never asks for a phone's)
+  if (/Adreno\s*(?:\(TM\)\s*)?\d{3}/i.test(s)) return BUILT_IN.adreno;
+  return null;
 }
 
 export function gpuScore(renderer) {
