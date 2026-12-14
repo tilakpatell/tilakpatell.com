@@ -237,6 +237,7 @@ Why the site works the way it does.
 | 2026-12-14 | [The map’s light is traced against the worlds as spheres first](2026-12-14-light-is-traced-against-the-worlds-as-spheres.md) |
 | 2026-12-14 | [The universe is photoreal](2026-12-14-the-universe-is-photoreal.md) |
 | 2026-12-14 | [One picture, every world](2026-12-14-one-picture-every-world.md) |
+| 2026-12-14 | [A star is Astra’s point, and the whole catalogue is drawn](2026-12-14-stars-are-astras-points.md) |
 | 2026-12-14 | [A measured chip may be raised to Ultra](2026-12-14-a-measured-chip-may-be-raised-to-ultra.md) |
 | 2026-12-14 | [Auto follows what the map measured, and the panel says what is drawn](2026-12-14-auto-follows-what-the-map-measured.md) |
 | 2026-12-14 | [The home system is seen, not drawn: no rays, no ghosts, a belt of small bodies](2026-12-14-the-home-system-is-seen-not-drawn.md) |
