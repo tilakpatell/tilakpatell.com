@@ -40,6 +40,11 @@ describe('the chart’s marks', () => {
     ]);
     expect(liveMarks(null)).toEqual([]);
   });
+  it('makes a live, unnamed mark of each hunter after you, close in only', () => {
+    const marks = liveMarks({ ship: { x: 0, y: 0, z: 0 }, hunters: [{ id: 7, x: 30, y: 5, z: -40, faction: 'pirates' }, { id: 7, x: 1, y: 0, z: 1 }, { id: 9, x: NaN, z: 0 }] });
+    expect(marks).toEqual([expect.objectContaining({ id: 'hunter:7', kind: 'hunter', name: '', at: [30, 5, -40], shape: 'hunter', pickable: false, levels: ['system', 'neighbourhood'] })]);
+    expect(isLive(marks[0])).toBe(true);
+  });
   it('names every neighbourhood, and zooms in on it when its name is picked', () => {
     for (const n of NEIGHBOURHOODS) {
       expect(markById(`chart:${n.id}`)).toMatchObject({ name: n.name, at: n.centre, pickable: false });

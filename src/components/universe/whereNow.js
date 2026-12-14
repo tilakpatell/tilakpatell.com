@@ -8,7 +8,7 @@
 // Out of scene.js, and pure: it reads what the scene hands it.
 //
 // createWhere({ state, wall, onFoot, pilots, traffic, places, events,
-//   holder, label, generated, ore, law, pod, wake }) → () → Where
+//   holder, label, generated, ore, law, pod, wake, hunters }) → () → Where
 //   state: the scene's own (ship, at, jump, auto, then, crash, interdicted,
 //     hyperAt, stats, fights, spaceT), read at each ask
 //   wall() → seconds, the hyperdrive's clock; onFoot() → boolean
@@ -24,6 +24,8 @@
 //     none (the scene passes places/planetsAround.js's, which reaches the
 //     generator: places/genMarks.js makes them marks)
 //   pod() → your cargo pod in this space, { at, units }, or null (signatures/pod.js: the scene's podMine)
+//   hunters() → the hunters still after you ([{ id, at, faction }], hunters.js's targets), drawn on
+//     the nav map at their heights (chart/marks.js), or none
 //   wake() → the Maw's wake, { path: [[x, y, z], …], r }: where it has been in the last day, oldest
 //     first, and how far each side of it it tears up (mawEats.js's path, EAT.tear), or null
 //   ore() → the rich fields scanned round the ship with ore left (the scene
@@ -41,7 +43,18 @@
 
 import { HYPER, hyperState } from './nav';
 
-export function createWhere({ state, wall, onFoot, pilots, traffic = null, places = null, events = null, holder = () => null, label = () => '', generated = () => [], ore = () => [], law = () => null, pod = () => null, wake = () => null }) {
+// (each hunter where it is, its place hunterRules.js's { x, y, z }, or an array; none with no place)
+const huntersAt = (list) => {
+  const out = [];
+  for (const h of list ?? []) {
+    const a = h?.at;
+    const [x, y, z] = Array.isArray(a) ? a : [a?.x, a?.y, a?.z];
+    if (h?.id != null && Number.isFinite(x) && Number.isFinite(z)) out.push({ id: h.id, x, y: Number.isFinite(y) ? y : 0, z, faction: h.faction ?? null });
+  }
+  return out;
+};
+
+export function createWhere({ state, wall, onFoot, pilots, traffic = null, places = null, events = null, holder = () => null, label = () => '', generated = () => [], ore = () => [], law = () => null, pod = () => null, wake = () => null, hunters = () => [] }) {
   return function where() {
     const s = state.ship;
     const leg = state.jump ? { id: state.jump.id, drive: 'hyper' } : state.auto ? { id: state.auto.id, drive: (state.auto.od ?? 1) > 1 ? 'super' : 'cruise' } : null;
@@ -71,6 +84,7 @@ export function createWhere({ state, wall, onFoot, pilots, traffic = null, place
       ore: ore() ?? [], // (the rich fields scanned round the ship: cargo/richFields.js)
       pod: pod() ?? null, // (your cargo pod, where you went down: signatures/pod.js)
       wake: wake() ?? null, // (the Maw's wake, drawn on the nav map: chart/wake.js)
+      hunters: huntersAt(hunters()), // (the hunters after you, at { x, y, z } or [x, y, z]: chart/marks.js)
       law: law() ?? null, // (the stars and the bounty known in this sector, and the bounties elsewhere: wanted.js)
     };
   };
