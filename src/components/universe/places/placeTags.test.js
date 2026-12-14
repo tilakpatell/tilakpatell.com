@@ -6,7 +6,7 @@ import { TAG, createPlaceTags, farText, tagSize } from './placeTags';
 // a document of plain objects, counting every text and transform written; the
 // box has no getBoundingClientRect at all, so a layout read would throw
 function fakeDoc() {
-  const writes = { text: 0, transform: 0 };
+  const writes = { text: 0, transform: 0, prop: 0 };
   const node = (tag) => {
     const attrs = new Set();
     let text = '';
@@ -23,6 +23,11 @@ function fakeDoc() {
         set transform(v) {
           writes.transform++;
           transform = v;
+        },
+        props: {},
+        setProperty(k, v) {
+          writes.prop++;
+          this.props[k] = v;
         },
       },
       get textContent() {
@@ -171,6 +176,63 @@ describe('the generated places’ name tags', () => {
     expect([box.children.length, on(box).length]).toEqual([3, 3]);
     box.children[1].listeners.click();
     expect(onPick).toHaveBeenCalledWith('E:1,0:1');
+    tags.dispose();
+    expect(box.children).toEqual([]);
+  });
+});
+
+describe('the marks that find a place', () => {
+  const marksOf = (box) => box.children.filter((c) => c.className === 'universe-place-mark');
+  const shown = (box) => marksOf(box).filter((c) => c.hasAttribute('data-on'));
+  const p = { id: 'ember', name: 'Ember', dist: 9000, x: 400, y: 300 };
+
+  it('makes none until a place is marked, so a sky with no route has no brackets in it', () => {
+    const { doc, box } = fakeDoc();
+    const tags = createPlaceTags(box, { doc });
+    tags.show([p, { ...p, id: 'b', x: 900, mark: { bracket: 0, size: 22, tick: false } }], frame);
+    expect(marksOf(box)).toHaveLength(0);
+  });
+
+  it('draws four corners round the place’s true spot, as big as the mark says and as much as it shows', () => {
+    const { doc, box } = fakeDoc();
+    const tags = createPlaceTags(box, { doc });
+    tags.show([{ ...p, mark: { bracket: 1, size: 30, tick: false } }], frame);
+    const [mark] = shown(box);
+    expect(mark.children.filter((c) => c.tag === 'i')).toHaveLength(4);
+    expect(xy(mark)).toEqual([400 - 15, 300 - 15]);
+    expect([mark.style.width, mark.style.height]).toEqual(['30px', '30px']);
+    expect(mark.style.props['--bracket']).toBe('1');
+    expect(mark.hasAttribute('data-tick')).toBe(false);
+    // (fading as its body passes 24 pixels: finding.js)
+    tags.show([{ ...p, mark: { bracket: 0.42, size: 44, tick: false } }], frame);
+    expect(mark.style.props['--bracket']).toBe('0.4');
+    expect(xy(mark)).toEqual([400 - 22, 300 - 22]);
+  });
+
+  it('puts a three-pixel tick on a target too small and faint to see', () => {
+    const { doc, box } = fakeDoc();
+    const tags = createPlaceTags(box, { doc });
+    tags.show([{ ...p, mark: { bracket: 1, size: 22, tick: true } }], frame);
+    const [mark] = shown(box);
+    expect(mark.hasAttribute('data-tick')).toBe(true);
+    const dot = mark.children.find((c) => c.tag === 'u');
+    expect([dot.style.width, dot.style.height]).toEqual(['3px', '3px']);
+  });
+
+  it('marks a place whose name found no clear side, writes nothing when nothing changed, and puts a mark away', () => {
+    const { doc, box, writes } = fakeDoc();
+    const tags = createPlaceTags(box, { doc });
+    const tight = { w: 40, h: 30 };
+    const m = { ...p, x: 20, y: 15, mark: { bracket: 1, size: 22, tick: false } };
+    tags.show([m], tight);
+    expect(on(box).filter((c) => c.className === 'universe-place-tag')).toHaveLength(0);
+    expect(shown(box)).toHaveLength(1);
+    const was = { ...writes };
+    tags.show([m], tight);
+    expect(writes).toEqual(was);
+    tags.show([{ ...m, mark: { bracket: 0, size: 22, tick: false } }], tight);
+    expect(shown(box)).toHaveLength(0);
+    expect(marksOf(box)).toHaveLength(1);
     tags.dispose();
     expect(box.children).toEqual([]);
   });
