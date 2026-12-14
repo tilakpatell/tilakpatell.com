@@ -57,7 +57,8 @@
 //
 // `steady` (true, or a function asked each time) never softens: a device that keeps its sharpness under load
 // (lib/device's holdsSharp, High and Ultra) is drawn at its sharpest step
-// whatever the frames do, and is never told it reached the floor.
+// whatever the frames do, is never told it reached the floor, and takes no
+// calibrated step (`set`).
 //
 // createPace({ steady, steps, window, missed, settle, wait, longest, floorRuns, onFloor, climb, target, trim, strikes, over, room }) →
 //   { frame(now) → the new scale when it changes, else null, scale, level, steps, stuck, reset(), set(level), tune(opts) }
@@ -111,6 +112,7 @@ export function createPace({ steady = false, steps = STEPS, window = 20, missed 
   let changedAt = -Infinity;
   let upAt = -Infinity;
   let hold = wait; // ms of clean running before going back up a step
+  const held = () => Boolean(typeof steady === 'function' ? steady() : steady);
 
   // (it used to keep the level and the waits, so a scene after a struggling
   // one went straight to wherever that one had got to, the next step past it)
@@ -152,6 +154,9 @@ export function createPace({ steady = false, steps = STEPS, window = 20, missed 
       strike = 0;
     },
     set(l) {
+      // (a calibrated step is a softer picture all the same: not on a device
+      // that keeps its sharpness)
+      if (held()) return;
       level = Math.max(0, Math.min(steps.length - 1, l | 0));
       // (a pace that climbs to a target finds its own ceiling, a run with room at
       // a time: the calibrated step is where it starts, not a lid on it; one
@@ -207,7 +212,7 @@ export function createPace({ steady = false, steps = STEPS, window = 20, missed 
       runStart = now;
       if (share >= tooMany || slowMean) {
         clean = 0;
-        if (typeof steady === 'function' ? steady() : steady) return null;
+        if (held()) return null;
         if (level >= steps.length - 1) {
           // as soft as it goes and still late: say so, once (lib/detail
           // holds a strong graphics card back at high next time)

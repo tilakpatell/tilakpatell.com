@@ -45,7 +45,6 @@ export const FLEET = [
   ['tie', 0, 'galaxy-tie', { kind: 'tiefighter' }],
   ['tiebomber', 0, 'galaxy-tiebomber', { kind: 'tiebomber' }],
   ['tieadvanced', 0, 'galaxy-tieadvanced', { kind: 'tieadvanced' }],
-  ['awing', 0, 'galaxy-awing', { kind: 'awing' }],
   ['ywing', 0, 'galaxy-ywing', { kind: 'ywing' }],
   ['uwing', Math.PI, 'galaxy-uwing', { kind: 'uwing' }],
   ['n1', 0, 'galaxy-n1', { kind: 'n1fighter' }],

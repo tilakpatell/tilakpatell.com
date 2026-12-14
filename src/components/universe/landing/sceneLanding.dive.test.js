@@ -146,7 +146,8 @@ describe('the scene’s landings: down into a generated planet', () => {
     const at = [1000, 0, 0];
     w.put(ROCK, at);
     w.landing.air(inAir(at));
-    expect(w.of('begin')).toEqual([{ type: 'land', what: 'begin', id: ROCK.id }]);
+    // (with its route, known from here: the page may make the flight's world behind the dive, sceneLanding.hold.test.js)
+    expect(w.of('begin')).toEqual([{ type: 'land', what: 'begin', id: ROCK.id, to: '/to/' + ROCK.id, state: { row: ROCK.row } }]);
     w.landing.air(inAir(at));
     expect(w.of('begin')).toHaveLength(1);
     const still = world({ reduced: true });
@@ -579,7 +580,7 @@ describe('the scene’s landings: down into a generated planet', () => {
     w.put(GAS, gas);
     expect(w.landing.debug.nearest('rock')).toBe(ROCK.id);
     expect(w.landing.debug.nearest('gas')).toBe(GAS.id);
-    expect(w.landing.debug.state()).toEqual({ diving: false, id: null, how: null, tau: 0, handed: false, crushed: null, to: null });
+    expect(w.landing.debug.state()).toEqual({ diving: false, id: null, how: null, tau: 0, handed: false, held: false, released: null, whole: false, air: null, crushed: null, to: null });
     expect(w.landing.debug.diveAt(ROCK.id)).toBe(true);
     const s = w.d.state.ship;
     expect(apart(s, rock)).toBeCloseTo(airTop({ r: R }) + 0.6, 9);

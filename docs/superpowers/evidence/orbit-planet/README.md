@@ -42,8 +42,8 @@ Draw calls and triangles of the frame and the textures the renderer holds, `main
 | rocky, half | Low | 50 → 50 | 207,161 → 207,161 | 107 → 107 |
 | giant, full | Low | 40 → 43 | 149,285 → 164,293 | 107 → 108 |
 | giant, half | Low | 43 → 44 | 158,313 → 164,329 | 108 → 108 |
-
-The ocean world’s Low rows are added when its after is shot.
+| ocean, full | Low | 40 → 44 | 155,059 → 157,987 | 103 → 106 |
+| ocean, half | Low | 47 → 43 | 191,705 → 152,895 | 118 → 109 |
 
 The downloads a level makes for a world large on the frame, from `scripts/astra-assets.mjs`: High and Ultra `weather.webp` 4,851,764 bytes and `relief.webp` 25,465,182, as before; Mid `weather-sm.webp` 2,160,364 and `relief-sm.webp` 7,991,664; Low `weather-sm.webp` and `relief-xs.webp` 2,176,018. Mid and Low fetched neither before.
 
