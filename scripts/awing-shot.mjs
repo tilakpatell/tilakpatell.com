@@ -3,8 +3,8 @@
 // the moon on its sun side (scripts/galaxy-check.mjs's pose), and one A-wing
 // put close in front of the camera through the galaxy's own slots
 // (galaxy/models.js's `slot`, as a battle places one), lit by the system's
-// sun, sky and environment. Two poses, a three-quarter view from the front
-// and one from behind; one PNG each, and a line of numbers: the ship's own
+// sun, sky and environment. Two poses, a three-quarter view of its stern
+// and one along its flank; one PNG each, and a line of numbers: the ship's own
 // draws, triangles and maps (its colour, normal and metal-roughness, each
 // with its mips at four bytes a texel, the upload three makes of a WebP),
 // and which of its LOD's levels the camera is at (0: the model).
@@ -27,8 +27,8 @@ const name = args.name ?? 'shot';
 const base = process.env.BASE ?? 'http://127.0.0.1:5188';
 const chrome = process.env.CHROME ?? '/opt/pw-browsers/chromium';
 const POSES = [
-  { id: 'front', yaw: 2.4, dist: 1.1, side: 0.15, rise: 0.05 },
-  { id: 'back', yaw: -0.7, dist: 1.0, side: -0.2, rise: 0.1 },
+  { id: 'stern', yaw: 2.4, dist: 1.1, side: 0.15, rise: 0.05 },
+  { id: 'flank', yaw: -0.7, dist: 1.0, side: -0.2, rise: 0.1 },
 ];
 
 mkdirSync(out, { recursive: true });
@@ -60,10 +60,14 @@ await page.addInitScript(() => {
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 await page.goto(`${base}/?quality=${quality}&calibrate=off#/galaxy/endor`, { waitUntil: 'domcontentloaded' });
+const t0 = Date.now();
+const stage = (what) => console.log(`(${Math.round((Date.now() - t0) / 1000)} s) ${what}`);
 await page.waitForFunction(() => typeof window.__galaxy === 'function' && Boolean(window.__galaxy().system), null, { timeout: 600000, polling: 1000 });
+stage('the system is up');
 await page.waitForFunction(() => !window.__galaxy().jump, null, { timeout: 300000, polling: 1000 }).catch(() => {});
 // (and the loading veil gone: it stays up while everything goes to the graphics chip)
 await page.waitForFunction(() => (!window.__RUNTIME__ || window.__RUNTIME__.status === 'on') && !/Plotting a course/.test(document.body.innerText), null, { timeout: 1200000, polling: 2000 });
+stage('the veil is gone');
 await page.evaluate(() => {
   const { state, pin } = window.__galaxyDebug;
   const r = state.world?.body?.radius ?? 30;
@@ -71,10 +75,23 @@ await page.evaluate(() => {
   const l = Math.hypot(sun[0], sun[2]) || 1;
   const [sx, sz] = [sun[0] / l, sun[2] / l];
   const d = r * 3.2 + 26;
-  // (turned a quarter off the sun, so the A-wing in front is lit from its side)
-  pin({ x: sx * d, y: d * 0.12, z: sz * d, heading: Math.atan2(sx, sz) + 1.2, pitch: -Math.atan(0.12), bank: 0 });
+  // (turned a little off the sun behind it, so the A-wing in front is lit from the camera's side and a little across)
+  pin({ x: sx * d, y: d * 0.12, z: sz * d, heading: Math.atan2(sx, sz) + 0.45, pitch: -Math.atan(0.12), bank: 0 });
 });
-await page.waitForTimeout(3000);
+// (the chase camera eases round to the pinned ship: placed while it moves, the A-wing lands off screen)
+await page.waitForFunction(
+  () => {
+    const { camera, THREE } = window.__galaxyDebug;
+    window.__RUNTIME__?.invalidate();
+    const eye = camera.getWorldPosition(new THREE.Vector3());
+    const was = window.__awingEye;
+    window.__awingEye = eye;
+    return Boolean(was) && eye.distanceTo(was) < 1e-4;
+  },
+  null,
+  { timeout: 600000, polling: 3000 },
+);
+stage('the camera is still');
 
 const rows = [];
 for (const pose of POSES) {
@@ -82,19 +99,28 @@ for (const pose of POSES) {
     const { models, scene, camera, THREE } = window.__galaxyDebug;
     window.__awingSlot?.holder.removeFromParent();
     const slot = models.slot('awing', 0.3);
-    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
-    slot.holder.position.copy(camera.position).addScaledVector(fwd, dist).addScaledVector(right, side).addScaledVector(up, rise);
-    slot.holder.lookAt(camera.position);
+    // (the camera rides the flight rig: where it is and which way it looks are its world ones)
+    camera.updateMatrixWorld(true);
+    const eye = camera.getWorldPosition(new THREE.Vector3());
+    const turn = camera.getWorldQuaternion(new THREE.Quaternion());
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(turn);
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(turn);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(turn);
+    slot.holder.position.copy(eye).addScaledVector(fwd, dist).addScaledVector(right, side).addScaledVector(up, rise);
+    slot.holder.lookAt(eye);
     slot.holder.rotateY(yaw);
     scene.add(slot.holder);
     window.__awingSlot = slot;
   }, pose);
   await page.waitForFunction(() => window.__awingSlot.real, null, { timeout: 600000, polling: 1000 });
+  stage(`${pose.id}: the A-wing is here`);
   // (the frame guard holds a draw back till its shader links: frames till it holds nothing)
   for (let i = 0; i < 600 && (await page.evaluate(() => (window.__RUNTIME__?.invalidate(), window.__tpGuardPending?.() ?? 0))); i++) await page.waitForTimeout(1000);
-  await page.waitForTimeout(4000);
+  // (and a few frames drawn with it where it is, twelve renders, a frame being several: a software GL frame at ultra takes seconds)
+  const from = await page.evaluate(() => window.__galaxyDebug.renderer.info.render.frame);
+  await page.waitForFunction((f) => (window.__RUNTIME__?.invalidate(), window.__galaxyDebug.renderer.info.render.frame >= f + 12), from, { timeout: 600000, polling: 1000 });
+  const ndc = await page.evaluate(() => window.__awingSlot.holder.getWorldPosition(new window.__galaxyDebug.THREE.Vector3()).project(window.__galaxyDebug.camera).toArray());
+  stage(`${pose.id}: on screen at ${ndc.map((v) => v.toFixed(2)).join(', ')}`);
   const numbers = await page.evaluate(() => {
     const slot = window.__awingSlot;
     const near = slot.inner.children.find((c) => c.isLOD)?.levels[0].object ?? slot.inner;

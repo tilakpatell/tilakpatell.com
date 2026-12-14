@@ -1,6 +1,6 @@
 # The A-wing
 
-The galaxy’s A-wings are the owner’s own model, generated with Meshy on 2026-12-14. It replaces the 5,820-triangle fleet file with its 512 colour map, which phones and laptops drew, and the game’s surface cut, which desktops drew. The battles, the traffic, the hunters and the wingmen who fly beside you all use it, as does Starfighter Assault’s kit, which flies the galaxy’s `awing` (`galaxy/models.js`, `HUNTER_GLB`; `surface/missions/starfighterKits.js`’s `SIM`). The universe map’s fleet flies its far copy (`universe/glbFleet.js`, through `farCut`).
+The galaxy’s A-wings are the owner’s own model, generated with Meshy on 2026-12-14. It replaces the 5,820-triangle fleet file with its 512 colour map, which phones and laptops drew, and the game’s surface cut, which desktops drew. The battles, the traffic, the hunters and the wingmen who fly beside you all use it, as does Starfighter Assault’s kit, which flies the galaxy’s `awing` (`galaxy/models.js`, `HUNTER_GLB`; `surface/missions/starfighterKits.js`’s `SIM`). The universe map’s fleet flies its far copy (`universe/glbFleet.js`, through `farCut`). The fleet’s game file, `public/models/galaxy/awing.glb`, and its credit are retired (`scripts/bf2017-fleet.mjs` no longer writes it). The surfaces’ parked A-wing and the A-wing’s cockpit are still the game’s (`surface/catalog/bf2017-vehicles.js`).
 
 | File | Triangles | Maps | Bytes | Loaded at |
 | --- | --- | --- | --- | --- |
