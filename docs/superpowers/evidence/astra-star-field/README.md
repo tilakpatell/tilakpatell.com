@@ -1,0 +1,36 @@
+# Astra’s star field: before and after
+
+The pictures for [a star is Astra’s point, and the whole catalogue is drawn](../../decisions/2026-12-14-stars-are-astras-points.md) (2026-12-14, PR #2463). Software GL (SwiftShader), High, 1280 × 720, the canvas itself at JPEG quality 88. The before is `main` at 96fa4710; the after is `claude/astra-star-field`. Both are the same place above the home system (1110, 380, 531) turned four ways:
+
+```
+node scripts/star-sky-shots.mjs <out> --quality high [--root <a checkout of main>]
+```
+
+| view | before | after | look at |
+| --- | --- | --- | --- |
+| `home`: the sun and a planet in the frame | ![before](home-before.jpg) | ![after](home-after.jpg) | the catalogue’s stars are points where they were round dots three pixels wide; the band’s dust lanes are finer (the 8192 survey) |
+| `core`: along the galactic plane, toward the heart’s bearing | ![before](core-before.jpg) | ![after](core-after.jpg) | many more faint stars (109,400 where there were 15,167), none of them fattened |
+| `anti`: along the plane, away from the heart | ![before](anti-before.jpg) | ![after](anti-after.jpg) | the same, over the thinner side of the sky |
+| `pole`: up out of the plane | ![before](pole-before.jpg) | ![after](pole-after.jpg) | the dark sky: points on black, the brightest still the brightest |
+
+## What the page asked for
+
+| | before | after |
+| --- | --- | --- |
+| stars | `hyg-high.bin` (15,167) | `hyg-ultra.bin` (109,400) |
+| galaxies | `ngc-high.bin` (1,731) | `ngc-ultra.bin` (10,008) |
+| all-sky survey | `milky-way-4k.webp` (4096 × 2048) | `milky-way-8k.webp` (8192 × 4096) |
+| midplane strip | `galactic16.webp` | `galactic16.webp` |
+
+The headless browser reported an 8192 texture limit and 16 GB.
+
+## What these do not show
+
+- Nothing here was measured on a real chip: no frame time, no memory, no look at a Retina screen’s two pixels a point. SwiftShader draws the same shaders, so what is drawn is what a chip draws; how fast is not known.
+- Steadiness as the ship turns is worked out, not filmed: an unresolved star’s summed light moves by 3% at most as it crosses a pixel (`lib/three/starLook.test.js`).
+- The big lights with a glare or a cross in every picture are `farStars.js`’s places (worlds and suns as beacons), which this change stills but does not redraw. They are the next pull request.
+- Mid and Low were not shot. Mid’s survey and both tiers’ catalogue are held by tests (`sky/survey.test.js`, `sky/catalogSky.test.js`).
+
+## What is left
+
+Low on the observer sky with the real survey; 384 neighbours a cell on High (`sky/starNeighbours.js`); `sky/galaxyField.js`’s march on every tier; `farStars.js` and `lib/three/starLookNodes.js` to Astra’s profile; the film tone’s reference levels.
