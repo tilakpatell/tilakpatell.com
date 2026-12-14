@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { PHOTOS } from '../../../data/photos';
-import { useScene } from '../../../lib/three/useScene';
+import { usePageScene } from '../../../runtime/usePageScene';
 import './akd3d.css';
 import '../../../styles/lazy/travel.css';
 
@@ -20,6 +20,6 @@ function elapsed(el) {
 // aside; if 3D is off, fails or is lost, they come back as they were.
 export default function AkdStage({ place, day, index, scrub, rang }) {
   const photos = useMemo(() => day.map((d) => ({ id: d.id, pos: d.pos, ratio: PHOTOS[d.id]?.ratio, widths: PHOTOS[d.id]?.widths })), [day]);
-  const { wrap } = useScene(load, { id: 'akd', props: { place, photos, index, scrub, rang, elapsed } });
+  const { wrap } = usePageScene(load, { id: 'akd', props: { place, photos, index, scrub, rang, elapsed } });
   return <div ref={wrap} className="akd-gl" aria-hidden="true" />;
 }
