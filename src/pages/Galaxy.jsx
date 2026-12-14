@@ -526,7 +526,7 @@ export default function Galaxy() {
         return;
       }
       if (e.type === 'jumpCover') {
-        window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak }));
+        window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak, strain: e.strain }));
         return;
       }
       if (e.type === 'jump') {
@@ -544,7 +544,7 @@ export default function Galaxy() {
           jumpHold.current = holdJump();
           // (a crew door's, or a hyperspace ship's launch, covered at its flash: jumpCover, above)
           if (e.shot || e.launch) warmCrewJump(crewById(e.kind)?.jump);
-          else window.dispatchEvent(new Event('tp:hyperspace'));
+          else window.dispatchEvent(e.strain ? jumpEvent('hyper', { strain: e.strain }) : new Event('tp:hyperspace')); // (torn out of a hole's grip: the hole carried on over it, jumps/strain.js)
           // (through a black hole, the crew's had their word as it took them: galaxy/holes.js)
           if (e.why !== 'hole') comms.current?.handle({ type: 'event', id: 'jump' });
         } else if (e.phase === 'out' || e.phase === 'cancel') letGo();
