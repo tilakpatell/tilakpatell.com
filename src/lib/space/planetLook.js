@@ -7,10 +7,8 @@
 // giant's bands, turbulence and storm are seeded here. The shader's noise is
 // offset by the look's name, the planet's id, so no two share a pattern.
 //
-// Each family keeps the atmosphere and clouds its old fixed look had
-// (near.js's TYPE_LOOK), so a planet draws the calls it drew before, and its
-// flags come from a short list a family (FLAG_SETS), so the shader variants
-// stay few enough to warm.
+// Each world's gas column decides whether to show clouds and atmosphere.
+// Family flags stay limited to the prewarmed variants in FLAG_SETS.
 //
 // Pure: plain data, no three.js; runs in Node and in a worker.
 //
@@ -405,7 +403,16 @@ export function planetLook(row) {
   }
   if (!look.clouds) delete look.clouds;
   if (!look.atmo) delete look.atmo;
-  climateLook(look, astraOf(row));
+  const profile = astraOf(row);
+  if (!profile.air) {
+    delete look.atmo;
+    delete look.clouds;
+  } else if (!look.atmo) {
+    // Some icy moons retain enough gas to scatter light at the limb.
+    look.atmo = atmo;
+    if (profile.cloud > .025) look.clouds = cloud(profile.cloud);
+  }
+  climateLook(look, profile);
   look.swatch = swatchOf(look);
   if (memo.size >= MEMO) memo.delete(memo.keys().next().value);
   memo.set(key, look);

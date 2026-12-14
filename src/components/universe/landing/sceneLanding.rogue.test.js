@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { UNIVERSE, fullSector, thingRow, traitsOf } from '../../expanse/shared/gen';
+import { UNIVERSE, WONDER_DRAWN, fullSector, thingRow, traitsOf } from '../../expanse/shared/gen';
 import { CRUSH, DIVE, airTop, divePath, diveSpot, entering, velocityOf } from '../entry';
 import { SHIP, headingTo, spawn } from '../ship';
 import { LAND_WORDS } from '../words';
@@ -20,7 +20,7 @@ const GAS = rogue('gas');
 // as the expanse lends a near thing: where it is in the map's frame, its size and its row
 const near = (row, at) => ({ id: row.id, kind: row.kind, at, size: row.size, row });
 const AT = { rock: [2000, 0, 0], gas: [-2000, 0, 0] };
-// (with them, what isn't landed on: a lattice rock, and a legacy wonder's rogue, which has no row)
+// (with them, what isn't landed on: a lattice rock, and an incomplete legacy entry with no source wonder)
 const LENT = [near(ROCK, AT.rock), near(GAS, AT.gas), near(ROWS.find((r) => r.kind === 'rock'), [0, 0, 3000]), { id: 'E:1,0:w3', kind: 'rogue', at: [0, 0, -3000], size: 150, legacy: true }];
 
 // whether the scene's landing still makes the flight's own link when it's handed none (it does
@@ -124,7 +124,7 @@ describe('the scene’s landings: rogue worlds', () => {
     expect(g.landing.crashOf(ROCK.id)).toEqual({ giant: false, colour: null, surface: null });
   });
 
-  it.each(LINKS)('takes no lattice rock and no legacy rogue for one (%s)', (_, link) => {
+  it.each(LINKS)('ignores lattice rocks and incomplete legacy entries (%s)', (_, link) => {
     const w = world({ link });
     const held = w.d.state.ship;
     for (const t of LENT.slice(2)) {
@@ -133,6 +133,22 @@ describe('the scene’s landings: rogue worlds', () => {
     }
     expect(w.d.begin).not.toHaveBeenCalled();
     expect(w.said()).toEqual([]);
+  });
+
+  it('can find and enter a legacy rogue before its near body finishes loading', () => {
+    if (!FLOWN) return;
+    const wonder = fullSector(UNIVERSE, 2, 0, 0, { things: false }).wonders[0];
+    const { id, kind, at } = wonder;
+    const size = wonder.size * WONDER_DRAWN.rogue;
+    const w = world({ things: () => [{ id, kind, at, size, legacy: true, wonder }] });
+    expect(w.landing.debug.nearest('rogue')).toBe(id);
+    expect(w.landing.debug.ball(id)).toEqual({ id, at, r: size });
+    expect(w.landing.air(inAir(at, size))).toBe(true);
+    for (let i = 1; i <= 30; i++) {
+      w.clock.now = i * 0.1;
+      w.landing.ride(0.05, i);
+    }
+    expect(w.of('hand')[0].state.row).toMatchObject({ id: id.toLowerCase(), name: wonder.name, seed: String(wonder.seed), radius: size, type: 'rock', rogue: true });
   });
 
   it('rides on where it last was once the expanse lends it no more', () => {

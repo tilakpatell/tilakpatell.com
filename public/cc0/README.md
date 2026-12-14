@@ -79,3 +79,5 @@ In `../models/sketchfab/`. Each is its author's, used under [CC BY 4.0](https://
 - `optimus-transform.glb`: [Bumblebee - Optimus Prime Transform Animation](https://sketchfab.com/models/35f9cb09b1b248c7bd6b12912ac8cd3a) by dioiiiii2. Optimus's truck, his robot, and the whole change between them, on the Cybertron page.
 
 Megatron's own change on that page uses two models the site owner made with Meshy for Roll out (`../games/meshy/rollout/seeker.glb`, the jet, and `megatron.glb` with `megatron-idle.glb`, rigged): `src/components/cybertron/transform3d.js` animates between them, and builds his fusion cannon.
+
+The optional [Astra explorer](../astra/explorer/index.html) includes its own [data and software notices](../astra/explorer/credits.txt). Those sources have individual terms, including the Copernicus licence, the Open Font License and the Three.js MIT notice.

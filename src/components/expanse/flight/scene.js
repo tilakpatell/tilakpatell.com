@@ -18,7 +18,7 @@
 //   createFlightScene({ spec, palette, tier }) → { scene, camera, sun, hemi, ship
 //     (the Object3D), sky (the dome), envSky (the dome's material as the light bakes it),
 //     air (the fog's sky: { low, high, sunDir, below?, halo? }),
-//     skyLook (a generated planet's sky as numbers, ./skyLook.js; null on the fifty), place(ship, at, dt), look(view | null) (view: { pos, look, up, fov?, near? }),
+//     skyLook (a generated planet’s sky as numbers, ./skyLook.js; null on authored worlds), place(ship, at, dt), look(view | null) (view: { pos, look, up, fov?, near? }),
 //     sight() → { boom, ndc, clear, buried, chase, aim } (the checks': the camera against the ship),
 //     setFloor(fn) (the chase camera kept CAM_CLEAR over fn(x, z, y, pad?), the scene's metres: the ground and
 //     what stands on it, and brought in along its boom where they stand between it and the ship, boomIn,
@@ -42,6 +42,9 @@ import { SKY_R, skyDome, sunDirOf } from './dome';
 import { createSky, shownOf } from './sky';
 import { skyLookOf } from './skyLook';
 import { moonsSeen } from './moonsSeen';
+import { terrainView } from '../../../lib/land/flight/quadtree';
+import { touchScreen } from './water';
+import { localClimate, visibility } from './weathering';
 import { starOf, starPlace } from './star';
 import { nightChart } from './astraNight';
 import { FOOT_FOV } from '../../universe/shared/foot';
@@ -134,18 +137,16 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   // (a galaxy world's own suns, as its ground has them: drawn in the sky, and lighting it)
   const suns = spec.suns?.length ? spec.suns : null;
   // a generated planet's own sky, at the hour of the spot it is charted round (./skyLook.js,
-  // drawn by ./sky.js): its air, its light and its fog are that look's. The fifty keep the
+  // drawn by ./sky.js): its air, its light and its fog are that look's. Authored worlds keep the
   // dome, the light and the fog they always had
   const source = starPlace(spec);
-  const alternateSky = spec.astra && (spec.gasSky ?? spec.astraSky);
-  const skySpec = !spec.sky && alternateSky ? { ...spec, sky: alternateSky } : spec;
-  const skyLook = skyLookOf(skySpec, { star: starOf(spec,source), moons: moonsSeen(spec) });
+  const skyLook = skyLookOf(spec, { star: starOf(spec, source), moons: moonsSeen(spec) });
   const chart = skyLook && tier !== 'low' ? nightChart(spec, source) : null;
   const own = skyLook ? createSky(skyLook, { tier, renderer, chart }) : null;
   const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null);
   scene.add(sky);
   // the sky as ./flightLight.js bakes it into the light: a generated planet's without its sun's
-  // disc; the fifty's gradient without its suns, on the dome's own colours (an occurrence's tint
+  // disc; the authored gradient without its suns, on the dome's own colours (an occurrence's tint
   // reaches both)
   const plain = own ? null : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3]);
   plain?.geometry.dispose();
@@ -153,7 +154,9 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   if (!own) Object.assign(envSky.uniforms, { uLow: sky.material.uniforms.uLow, uHigh: sky.material.uniforms.uHigh });
   // (a planet may have its own haze: Coruscant's dusk closes in sooner)
   const reach = skyLook?.reach ?? 1;
-  scene.fog = new THREE.Fog(new THREE.Color(skyLook ? skyLook.low : (p.skyLow ?? p.low)), (spec.fog?.near ?? FOG.near) * reach, (spec.fog?.far ?? FOG.far) * reach);
+  const range = terrainView(spec.round ? spec : null, tier, touchScreen());
+  const sight = visibility(spec, reach, Math.min(38000, range * .93), range > 24576);
+  scene.fog = new THREE.Fog(new THREE.Color(skyLook ? skyLook.low : (p.skyLow ?? p.low)), sight.near, sight.far);
   const hemi = skyLook
     ? new THREE.HemisphereLight(new THREE.Color(skyLook.light.sky), new THREE.Color(skyLook.light.ground), skyLook.light.skyStrength)
     : new THREE.HemisphereLight(new THREE.Color(p.skyHigh ?? palette[3]).lerp(new THREE.Color('#ffffff'), 0.4), new THREE.Color(p.rock), 1.7);
@@ -167,9 +170,9 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   // generated planet, where its hour puts it, the moons' light by night)
   const sunDir = skyLook ? new THREE.Vector3(...skyLook.light.dir) : suns ? sunDirOf(suns[0]) : new THREE.Vector3(0.55, 0.45, -0.7).normalize();
   // what the house skyLook's fog takes for its sky (module.js hands it on): the dome's own
-  // numbers on a generated planet, the planet's two colours on the fifty. Both in the screen's
+  // numbers on a generated planet, the planet's two colours on authored worlds. Both in the screen's
   // numbers, since the fog mixes after the tone map: handed the scene's, the far ground fogged
-  // darker than the dome it met, a band along the fifty's horizon
+  // darker than the dome it met, a band along the horizon
   const air = own
     ? { ...own.air, sunDir: own.sunDir }
     : { low: shownOf(p.skyLow ?? p.low), high: shownOf(p.skyHigh ?? palette[3]), sunDir };
@@ -227,6 +230,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
     ship,
     sky,
     envSky,
+    fronts: own?.fronts,
+    climate: localClimate(skyLook, sky, scene.fog, sun),
     sunDir,
     // the sky as the fog sees it; on a generated planet `skyLook` is its whole sky (./skyLook.js)
     air,

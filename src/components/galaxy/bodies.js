@@ -12,7 +12,7 @@
 //   close: detailScans) } }; the families and their slots and
 //   params are FAMILIES below
 // buildBody(look, { r = 40, small = false, tier, load, orbit }) → { group, radius, reach,
-//   update(t, camera, step), setSuns([{ dir, color }]), setDetail(k), set(name, value), orbitIn(), dispose() }
+//   update(t, camera, step), setSuns([{ dir, color, disc? }]), setDetail(k), set(name, value), orbitIn(), dispose() }
 //   look: an id (or a LOOKS entry); radius: the solid sphere, = r; reach:
 //   how far it shows (atmosphere, shield); setDetail: how many octaves of
 //   noise the ground is worked to, 0…1 from 4 up to all it was built with (9,
@@ -44,6 +44,7 @@ import { anisotropyFor, forgetTexture, loadTexture } from '../../lib/three/textu
 import PLANET_SKINS from '../../data/planetSkins.json';
 import { ORBIT_SKIN, skinBytes, skinFile, skinMixAt, skinRelief } from './bodySkin';
 import { CHARTED_LOOKS } from './charted/looks';
+import { wildLook } from './wildLook';
 
 // each family's colour slots (uPal, in order) and params (uP0, uP1)
 export const FAMILIES = {
@@ -362,8 +363,8 @@ const params = (look) => {
   return [new THREE.Vector4(...v.slice(0, 4)), new THREE.Vector4(...v.slice(4, 8))];
 };
 
-// A look by its name, as it is; or one made from another (wilds.js's
-// uncharted worlds: { base, hue, sat, light }), its colours turned round the
+// A look by name, a generated body, or a known atlas world made from
+// another ({ base, hue, sat, light }), its colours turned round the
 // wheel by `hue` (a share of a turn) and scaled in colour and light, and
 // without the game's skin (that's the base world's own surface)
 const shifted = (hex, { hue = 0, sat = 1, light = 1 }) => {
@@ -375,6 +376,7 @@ const shifted = (hex, { hue = 0, sat = 1, light = 1 }) => {
 const MADE = new Map();
 export function lookOf(look) {
   if (typeof look === 'string') return LOOKS[look] ?? null;
+  if (look?.wild) return wildLook(look);
   if (!look?.base) return look ?? null;
   const key = `${look.base} ${look.hue} ${look.sat} ${look.light}`;
   if (MADE.has(key)) return MADE.get(key);
@@ -692,6 +694,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
       for (let i = 0; i < 2; i++) {
         const s = list[i];
         shared.uSunDir.value[i].copy((s ?? list[0]).dir).normalize();
+        if (airField) uniforms.uAstraDisc.value.setComponent(i, s?.disc ?? 0);
         if (s) shared.uSunCol.value[i].copy(s.color);
         else shared.uSunCol.value[i].setRGB(0, 0, 0);
       }

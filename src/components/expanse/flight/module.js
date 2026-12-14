@@ -190,7 +190,7 @@ export default {
     // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
     // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
     const plan = shadowPlan(budget(), { coarse: touchScreen() });
-    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: plan ? view.sunDir.toArray() : null });
+    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: plan ? view.sunDir.toArray() : null, fronts: view.fronts });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = createWater(view.scene, spec, { tier });
@@ -283,7 +283,8 @@ export default {
     // the weather round the camera, over the ground relative to the origin
     const fall = (at, dt) => {
       clock += dt;
-      weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight);
+      const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
+      if (climate) view.climate?.(climate, dt, view.eventLight);
     };
     const tell = (type, data) => rt.events?.emit(type, data);
     // landing and walking: a generated planet with ground lands; a generated place has an orbit to go back to
@@ -563,7 +564,7 @@ export default {
         }
         fx.update(dt, { ship, at, camera: view.camera, phase: landing.phase, under: Number.isFinite(g) ? g : groundAt(ship.x, ship.z), water: spec.water?.level ?? null });
         fall(at, dt);
-        water?.place(ship, at, clock);
+        water?.place(ship, at, clock, view.skyLook?.weathering);
         ground.setTime(clock, at, view.skyLook);
         hudIn -= dt;
         if (hudIn <= 0) {

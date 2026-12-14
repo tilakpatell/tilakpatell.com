@@ -63,7 +63,7 @@ describe('planetSpecOf', () => {
   });
 
 
-  it('gives every world a ground look, every Expanse type its template’s', () => {
+  it('gives every world a ground look, including the seeded roster', () => {
     for (const p of PLANETS) expect(planetSpecOf(p.id).ground?.palette, p.id).toBeTruthy();
   });
 
@@ -99,12 +99,12 @@ describe('planetSpecOf', () => {
     expect(planetSpecOf('tatooine').pits[0]).toMatchObject({ at: [2800, -1900], r: 90, depth: 40 });
   });
 
-  it('builds an Expanse planet from its sector, either case, with no POIs', () => {
+  it('builds an Expanse planet from its sector, with the same POIs in either case', () => {
     const id = PLANETS[40].id;
     const s = planetSpecOf(id);
     expect(s.id).toBe(id);
     expect(s.biomes.length).toBeGreaterThan(0);
-    expect(s.pois).toEqual([]);
+    expect(s.pois).toEqual(planetSpecOf(id.toUpperCase()).pois);
     expect(planetSpecOf(id.toUpperCase())).toEqual(s);
     expect(planetSpecOf(PLANETS[40].id)).toEqual(planetSpecOf(PLANETS[40].id));
   });
@@ -140,7 +140,7 @@ describe('planetSpecOf', () => {
 // (3: the generated planets' ground, which this hash does not read: the fifty's is as it was)
 // (4: the generated planets' biomes and climate their own; the fifty's ground as version 2's)
 // (5: Astra's generated relief. The seeded thirteen keep the same plane as well.)
-const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901' };
+const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc' };
 function groundHash() {
   let h = 0x811c9dc5;
   const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id)).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
@@ -167,14 +167,14 @@ describe('TERRAIN_VERSION', () => {
   });
 });
 
-// The fifty as the endless universe found them (its spec, section E: “The 50
-// roster planets keep their plane ground exactly as it is”): every field the
-// flight read then, the ground under five points, their life and clutter kits.
-const ROSTER_LOCK = '707fb49f';
+// Measured on the 37 authored worlds before routing the thirteen seeded
+// worlds through the spherical generator. Includes five ground samples,
+// the original fields, life and clutter kits for each handcrafted map.
+const ROSTER_LOCK = '081c4df7';
 const ROSTER_KEYS = ['id', 'name', 'seed', 'type', 'climate', 'biomes', 'pois', 'pits', 'palette', 'clutter', 'step', 'soft', 'ground', 'water', 'fog', 'landmarks', 'hero'];
 const ROSTER_POINTS = [[0, 0], [1234.5, -987.25], [-15000, 8000], [30000, 30000], [-4321, -27000]];
 function rosterHash() {
-  const text = JSON.stringify(PLANETS.map(({ id }) => {
+  const text = JSON.stringify(WORLDS.map(({ id }) => {
     const s = planetSpecOf(id);
     const f = planetField(s);
     return [ROSTER_KEYS.map((k) => s[k] ?? null), ROSTER_POINTS.map(([x, z]) => f.heightAt(x, z).toFixed(4)), lifeFor(s), clutterKitOf(s)];
@@ -185,7 +185,7 @@ function rosterHash() {
 }
 
 describe('the roster', () => {
-  it('is as it was: the fifty’s fields, ground, life and kits', () => {
+  it('preserves every authored world’s fields, ground, life and kits', () => {
     expect(rosterHash()).toBe(ROSTER_LOCK);
   });
 });
@@ -223,26 +223,36 @@ describe('ids, moons and the build flag', () => {
     expect(SEEDED_EXPANSE).toEqual(EXPANSE.map((r) => [r.id, r.type]));
   });
 
-  it('gives the seeded Expanse its own atmosphere while retaining each buildable plane', () => {
-    expect(TERRAIN_VERSION).toBeGreaterThan(4);
+  it('generates an individual surface or a coloured cloud deck for every seeded roster world', () => {
+    expect(TERRAIN_VERSION).toBeGreaterThanOrEqual(7);
+    const looks = new Set();
     let solids = 0;
     for (const row of EXPANSE) {
       const s = planetSpecOf(row.id);
       expect(s.astra).toEqual(astraOf(row));
-      expect(s).toMatchObject({ id: row.id, buildable: true, round: null, sky: null });
-      if (s.soft) expect(s.gasSky.cloudColour).toMatch(/^#[0-9a-f]{6}$/i);
-      else {
+      expect(s).toMatchObject({ id: row.id, buildable: true, kind: 'planet' });
+      expect(s.sky.cloudColour).toMatch(/^#[0-9a-f]{6}$/i);
+      expect(s.weather).toBeTruthy();
+      expect(s.seed).toBe(PLANETS.find(p => p.id === row.id).seed);
+      looks.add(JSON.stringify([s.character, s.ground.palette, s.sky]));
+      if (s.soft) {
+        expect(row.type).toBe('gas');
+        expect(s.round).toBeNull();
+      } else {
         solids++;
-        expect(s.astraSky.cloudColour).toMatch(/^#[0-9a-f]{6}$/i);
-        expect(s.gasSky).toBeUndefined();
+        expect(s.character.kind).toBeTruthy();
+        expect(s.round.radius).toBeGreaterThan(0);
+        expect(Math.hypot(...s.round.at)).toBeCloseTo(1);
       }
     }
     expect(solids).toBe(11);
+    expect(looks.size).toBe(13);
     for (const { id } of WORLDS) expect(planetSpecOf(id).astra).toBeUndefined();
   });
 
-  it('lets the fifty be built on, and gives them nothing new', () => {
-    for (const p of PLANETS) expect(Object.fromEntries(Object.keys(ROSTER_EXTRA).map((k) => [k, planetSpecOf(p.id)[k]])), p.id).toEqual(ROSTER_EXTRA);
+  it('keeps the same buildable addresses and the authored world defaults', () => {
+    for (const { id } of PLANETS) expect(planetSpecOf(id).buildable, id).toBe(true);
+    for (const { id } of WORLDS) expect(planetSpecOf(id), id).toMatchObject(ROSTER_EXTRA);
   });
 
   it('lands a moon from its row: rocky as rock, icy as ice, its planet named, not to be built on', () => {

@@ -4,6 +4,7 @@
 
 import { RICK_PORTAL_GLSL, RICK_PORTAL_OUTPUT } from '../../lib/three/rickPortal';
 import { NOISE_GLSL } from './sun';
+import { ASTRA_CORONA, ASTRA_FUSION } from '../../lib/three/astraFusion';
 import { PLASMA_FLOW } from '../../lib/three/plasmaFlow';
 import { UPRIGHT_GLSL } from '../../lib/three/upright';
 
@@ -30,8 +31,11 @@ vec3 bumped(vec3 n, vec3 pos, float h) {
   return l > 1e-20 ? b / l : n;
 }
 // an equirectangular lookup that doesn't seam where the longitude wraps
+vec2 globeUv(vec3 p) {
+  return vec2(atan(p.z, p.x + 1e-7) * 0.15915494 + 0.5, asin(clamp(p.y, -1.0, 1.0)) * 0.31830989 + 0.5);
+}
 vec4 globe(sampler2D map, vec3 p) {
-  vec2 uv = vec2(atan(p.z, p.x + 1e-7) * 0.15915494 + 0.5, asin(clamp(p.y, -1.0, 1.0)) * 0.31830989 + 0.5);
+  vec2 uv = globeUv(p);
   vec2 gx = dFdx(uv);
   vec2 gy = dFdy(uv);
   gx.x -= floor(gx.x + 0.5);
@@ -103,6 +107,22 @@ varying vec3 vCentre;
 varying vec3 vAxis;
 ${COMMON}
 ${NOISE_GLSL}
+#ifdef ASTRA_SCAN
+uniform sampler2D uScan;
+uniform vec2 uScanMix;
+#ifdef ICE
+uniform sampler2D uHazeScan;
+#endif
+// Extract resolved texture against a 32×16 local average. The original
+// world's large features, colours and spin still set its identity.
+float scanField(sampler2D chart, vec3 p) {
+  vec3 luma = vec3(.2126, .7152, .0722);
+  float value = dot(globe(chart, p).rgb, luma);
+  float lod = textureSize(chart, 0).x > 4096 ? 8. : 7.;
+  float broad = dot(textureLod(chart, globeUv(p), lod).rgb, luma);
+  return clamp((value - broad) / max(.15, broad), -.48, .48);
+}
+#endif
 void main() {
   vec3 p = nrm(vObj);
   vec3 N = nrm(vNW);
@@ -136,6 +156,21 @@ void main() {
   albedo = texture2D(uBands, vec2(0.5, sat(y * 0.5 + 0.5))).rgb;
   float grain = uTurb * 25.0;
   albedo *= 1.0 + (0.08 * n2 + 0.09 * n3) * grain;
+  #ifdef ASTRA_SCAN
+  if (uScanMix.x > 0.) {
+    vec3 wind = nrm(vec3(q.x, y, q.z));
+    float eddies = scanField(uScan, wind) * uScanMix.x;
+    #ifdef ICE
+    // Glacia's paler, upper cloud deck drifts independently of its storms.
+    if (uScanMix.y > 0.) {
+      float angle = .7 * tt + .43 * wind.y;
+      wind.xz = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * wind.xz;
+      eddies += .81 * scanField(uHazeScan, wind) * uScanMix.y;
+    }
+    #endif
+    albedo *= 1. + clamp(1.8 * eddies, -.41, .53) * (1. - .65 * inStorm);
+  }
+  #endif
   // a chain of small white ovals along one band, carried round with it
   float lon = atan(q.z, q.x + 1e-6) * 1.9099;
   float cellX = fract(lon) - 0.5;
@@ -161,7 +196,15 @@ void main() {
   float n2 = snoise(p * 9.0 - uSeed);
   albedo = uBase * (0.8 + 0.2 * n1 + 0.08 * n2) * mix(1.0, 0.62, tx.g) * (0.7 + 0.55 * tx.r);
   albedo = mix(albedo, uAccent, smoothstep(0.3, 0.8, n1) * 0.35);
-  N = bumped(N, vW, tx.r * uRadius * 0.07);
+  float relief = tx.r * .07;
+  #ifdef ASTRA_SCAN
+  if (uScanMix.x > 0.) {
+    float stone = scanField(uScan, nrm(p + .015 * vec3(n1, n2, n1 - n2))) * uScanMix.x;
+    albedo *= 1. + .93 * stone;
+    relief += .0009 * stone;
+  }
+  #endif
+  N = bumped(N, vW, relief * uRadius);
   limb = 0.12;
 #elif defined(OCEAN)
   float c1 = snoise(p * 1.6 + uSeed);
@@ -177,6 +220,14 @@ void main() {
   albedo = mix(sea, ground, land);
   albedo = mix(albedo, vec3(0.88, 0.92, 0.96), ice);
   float cl = snoise(vec3(p.x * 3.2, p.y * 9.0, p.z * 3.2) + vec3(uTime * 0.008, uSeed, c2 * 0.4));
+  #ifdef ASTRA_SCAN
+  if (uScanMix.x > 0.) {
+    vec3 cloudRay = nrm(p + .04 * vec3(c1, cl, c2));
+    float angle = uTime * .003 + .33 * cloudRay.y;
+    cloudRay.xz = mat2(cos(angle), sin(angle), -sin(angle), cos(angle)) * cloudRay.xz;
+    cl += 2.1 * scanField(uScan, cloudRay) * uScanMix.x;
+  }
+  #endif
   float cloud = smoothstep(0.25, 0.85, cl * 0.62 + c3 * 0.25 + c1 * 0.2);
   albedo = mix(albedo, vec3(0.9), cloud * 0.8);
   gloss = (1.0 - land) * (1.0 - cloud) * (1.0 - ice) * 0.35;
@@ -309,54 +360,27 @@ void main() {
 // ── Stars ──
 
 export const STAR_FRAG = `
-#define STAR_HEAT 1.6
 uniform float uTime;
 uniform vec3 uColor;
 uniform float uSeed;
 varying vec3 vObj;
 varying vec3 vW;
 varying vec3 vNW;
-varying vec3 vCentre;
-varying vec3 vAxis;
-${COMMON}
-${NOISE_GLSL}
 ${PLASMA_FLOW}
+${ASTRA_FUSION}
 void main() {
-  vec3 n = nrm(vObj);
-  vec3 p = plasmaPoint(n, plasmaTurn(n.y, uTime + uSeed)) * 2.4;
-  float t = uTime * 0.05;
-  float w = snoise(p * 0.9 + vec3(uSeed, t, 0.0));
-  vec3 q = p + vec3(w, -w, w * 0.5) * 0.22;
-  float cells = snoise(q * 3.0 + t * 1.3);
-  // the granules, fine as rice: gone where they'd be smaller than a pixel
-  float gran = snoise(q * 17.0 - t * 4.0) * (1.0 - smoothstep(0.35, 0.9, length(fwidth(q)) * 17.0));
-  // granules: bright cells in its own colour with dark lanes between them,
-  // kept near 1 so the colour survives the tone map close up, and hot spots
-  // where it boils over (they bloom); darker and redder toward the edge
-  float mu = sat(dot(nrm(vNW), nrm(cameraPosition - vW)));
-  float heat = sat(0.2 + 0.4 * (0.5 + 0.5 * cells) + 0.45 * smoothstep(-0.45, 0.55, gran));
-  // (the lanes six tenths of the granules, not a third: a photosphere is even, and a face of dark lanes read as a grey ball)
-  vec3 lanes = uColor * vec3(0.85, 0.65, 0.6) * 0.7;
-  // (a warm star's granules run toward yellow, a blue one's toward white)
-  vec3 toward = mix(vec3(1.0, 0.97, 0.95), vec3(1.0, 0.75, 0.4), step(uColor.b, uColor.r));
-  vec3 granules = mix(uColor, toward, 0.3) * 1.15;
-  vec3 hot = mix(uColor, vec3(1.0, 0.95, 0.85), 0.6) * 2.6;
-  vec3 col = mix(lanes, granules, heat);
-  col = mix(col, hot, smoothstep(0.6, 1.05, cells + gran * 0.3) * 0.55);
-  col *= 0.82 + 0.3 * (w * 0.5 + 0.5);
-  col *= 0.45 + 0.55 * sqrt(mu);
-  col *= mix(vec3(1.0, 0.62, 0.45), vec3(1.0), smoothstep(0.0, 0.55, mu));
-  // the disc is the brightest thing on the frame, brighter than the light round it (STAR_HEAT: it was 1, under
-  // its own corona); from far off it burns brighter still, so the whole disc blooms
+  vec3 n = normalize(vObj);
+  vec3 p = plasmaPoint(n, plasmaTurn(n.y, uTime + uSeed));
+  float foot = max(length(dFdx(p)), length(dFdy(p)));
+  float mu = clamp(dot(normalize(vNW), normalize(cameraPosition - vW)), 0.0, 1.0);
+  vec3 disc = astraFusion(p, mu, foot, uTime, vec3(uSeed, 0.0, 0.0), uColor, -1.0);
   float far = smoothstep(600.0, 3500.0, length(cameraPosition - vW));
-  col *= STAR_HEAT + 0.7 * far;
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(mix(disc * 1.5, uColor * 2.3, far), 1.0);
   #include <colorspace_fragment>
 }`;
 
-// the corona close in (a thin rim and faint streamers that slowly turn and change: a real corona is a
-// millionth of its disc, so it is kept well under the disc, universe/sun.js's rule) and a wide glow, a
-// trace close in and stronger from further off, where the star is a point and the glow is a lens's
+// Astra's compact rim and three extended falloffs. The billboard accounts
+// for the silhouette at close range. The authored tint is already linear.
 export const GLOW_FRAG = `
 uniform float uTime;
 uniform vec3 uColor;
@@ -364,28 +388,15 @@ uniform float uSeed;
 uniform float uReach;
 varying vec2 vC;
 varying float vSil;
-varying float vDist;
-${COMMON}
-${NOISE_GLSL}
+${ASTRA_CORONA}
 void main() {
   float l = length(vC);
   float r = l / vSil;
-  float d = max(r - 1.0, 0.0);
-  float corona = 0.0;
-  if (r > 0.9 && d < 3.0) {
-    vec2 ring = vC / max(l, 1e-4);
-    float rays = snoise(vec3(ring * 1.3, uTime * 0.04 + uSeed)) * 0.65 + snoise(vec3(ring * 3.2, uTime * 0.07 + uSeed + 3.0)) * 0.35;
-    float inner = exp(-d * 12.0);
-    float outer = exp(-d * (3.4 - 1.4 * sat(rays)));
-    corona = inner * 0.9 + outer * (0.05 + 0.2 * smoothstep(-0.1, 0.8, rays));
-    corona *= 1.0 - smoothstep(2.2, 3.0, d);
-  }
-  float far = smoothstep(750.0, 4500.0, vDist);
-  float halo = (0.015 + 0.195 * far) / (1.0 + d * d * (0.9 - 0.6 * far)) + exp(-d * 1.6) * (0.03 + 0.09 * far);
-  halo *= 1.0 - smoothstep(uReach * 0.55, uReach, r);
-  vec3 white = mix(uColor, vec3(1.0, 0.94, 0.86), 0.5);
-  vec3 col = mix(uColor, white, exp(-d * 6.0)) * corona * 1.4 + uColor * halo;
-  gl_FragColor = vec4(col, 1.0);
+  if (r < .97 || r >= uReach) discard;
+  vec3 n = vec3(vC / l, 0.);
+  vec3 col = astraCorona(n, max(0., r - 1.), uColor, uTime + uSeed);
+  col *= 1. - smoothstep(uReach * .55, uReach, r);
+  gl_FragColor = vec4(col, 1.);
   #include <colorspace_fragment>
 }`;
 

@@ -5,9 +5,12 @@ import * as T from 'three';
 
 const N = 256, WIDTH = 128, STEP = WIDTH / N;
 const PAD = WIDTH / 2 + 4;
-export function liquidContact(scene, level) {
-  const data = new Uint8Array(N * N);
-  const texture = new T.DataTexture(data, N, N, T.RedFormat);
+export const BED_LIMIT = 12; // metres. Below this the deep pigment dominates.
+
+export function liquidContact(scene, level, { depth = false } = {}) {
+  const stride = depth ? 2 : 1;
+  const data = new Uint8Array(stride * N * N);
+  const texture = new T.DataTexture(data, N, N, depth ? T.RGFormat : T.RedFormat);
   texture.minFilter = texture.magFilter = T.LinearFilter;
   texture.name = 'flight-liquid-contact';
   const centre = new T.Vector2();
@@ -29,7 +32,7 @@ export function liquidContact(scene, level) {
     for (let j = bottom; j <= top; j++) for (let i = left; i <= right; i++) {
       const t = Math.max(0, Math.min(1, ((i - x) * dx + (j - y) * dy) * inv));
       const d = (i - x - t * dx) ** 2 + (j - y - t * dy) ** 2;
-      const k = j * N + i;
+      const k = (j * N + i) * stride;
       data[k] = Math.max(data[k], 255 * (1 - d / (r * r)));
     }
   }
@@ -37,6 +40,30 @@ export function liquidContact(scene, level) {
     p.lerpVectors(u, v, (level - u.y) / (v.y - u.y));
     q.lerpVectors(u, w, (level - u.y) / (w.y - u.y));
     stamp(p, q);
+  }
+  // Rasterise only the part of a visible terrain triangle inside the
+  // contact texture. Green goes from 255 at the waterline to 1 at depth.
+  // Zero means no terrain yet. At tile overlaps retain the upper surface.
+  function bed(area) {
+    const left = Math.max(0, Math.ceil((Math.min(a.x, b.x, c.x) - centre.x) / STEP + (N - 1) / 2));
+    const right = Math.min(N - 1, Math.floor((Math.max(a.x, b.x, c.x) - centre.x) / STEP + (N - 1) / 2));
+    if (right < left) return;
+    const bottom = Math.max(0, Math.ceil((Math.min(a.z, b.z, c.z) - centre.y) / STEP + (N - 1) / 2));
+    const top = Math.min(N - 1, Math.floor((Math.max(a.z, b.z, c.z) - centre.y) / STEP + (N - 1) / 2));
+    if (top < bottom) return;
+    const dx = centre.x + (left - (N - 1) / 2) * STEP - a.x;
+    const ux = (c.z - a.z) / area, uz = (a.x - c.x) / area;
+    const vx = (a.z - b.z) / area, vz = (b.x - a.x) / area;
+    for (let j = bottom; j <= top; j++) {
+      const dz = centre.y + (j - (N - 1) / 2) * STEP - a.z;
+      let u = dx * ux + dz * uz, v = dx * vx + dz * vz;
+      for (let i = left; i <= right; i++, u += STEP * ux, v += STEP * vx) {
+        if (u < -1e-7 || v < -1e-7 || u + v > 1.0000001) continue;
+        const h = a.y + u * (b.y - a.y) + v * (c.y - a.y);
+        const k = 2 * (j * N + i) + 1;
+        data[k] = Math.max(data[k], 1, 255 - Math.round(254 * Math.max(0, level - h) / BED_LIMIT));
+      }
+    }
   }
   function slice(g, rock) {
     const pos = g.attributes.position, index = g.index;
@@ -46,8 +73,12 @@ export function liquidContact(scene, level) {
       b.fromBufferAttribute(pos, index ? index.getX(i + 1) : i + 1).applyMatrix4(matrix);
       c.fromBufferAttribute(pos, index ? index.getX(i + 2) : i + 2).applyMatrix4(matrix);
       const x = a.y > level, y = b.y > level, z = c.y > level;
+      if (!rock && !(x && y && z)) {
+        const area = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z);
+        if (area === 0) continue;
+        if (depth) bed(area);
+      }
       if (x === y && y === z) continue;
-      if (!rock && (b.x - a.x) * (c.z - a.z) === (c.x - a.x) * (b.z - a.z)) continue;
       if (x === y) cut(c, a, b);
       else if (x === z) cut(b, a, c);
       else cut(a, b, c);
@@ -80,7 +111,7 @@ export function liquidContact(scene, level) {
         } else {
           if (o.material?.name !== 'flight-ground') continue;
           const box = o.geometry.boundingBox;
-          if (!box || box.min.y > level || box.max.y < level ||
+          if (!box || o.position.y + box.min.y > level || (!depth && o.position.y + box.max.y < level) ||
             o.position.x + box.max.x < cx - PAD || o.position.x + box.min.x > cx + PAD ||
             o.position.z + box.max.z < cz - PAD || o.position.z + box.min.z > cz + PAD) continue;
           key += '/' + o.id;

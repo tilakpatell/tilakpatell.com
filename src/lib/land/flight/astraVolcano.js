@@ -4,6 +4,9 @@
 // https://volcanoes.usgs.gov/vsc/glossary/stratovolcano.html
 // https://www.nps.gov/articles/000/lava-flow-surface-features.htm
 //
+import { chartOf } from './sphere.js';
+import { seeded } from '../../seeded.js';
+
 const { sin, cos, asin, atan2, floor, max, min, abs, hypot, imul } = Math;
 const TAU = 2 * Math.PI;
 const smooth = (a, b, x) => {
@@ -99,10 +102,39 @@ export function ventRupture(spec, n, random) {
   const fissure = vcType(v.style) === 2;
   const x = fissure ? .8 * (random()-.5) : radius*cos(angle);
   const y = fissure ? vcRift(x) : radius*sin(angle);
+  return ventDirection(v, H, x, y);
+}
+
+function ventDirection(v, H, x, y) {
   const longitude = TAU * (5/12 + (v.col + (v.east+v.scale*(x*cos(v.angle)+y*sin(v.angle)))/12)/v.cols);
   const latitude = H * (12*v.row + v.north + v.scale*(y*cos(v.angle)-x*sin(v.angle)));
   return [cos(longitude)*cos(latitude), sin(latitude), sin(longitude)*cos(latitude)];
 }
+
+// The event, its map marker and every outlet use the terrain's own vent
+// coordinates. A fissure follows the sinuous rift, a caldera a broken ring.
+const outletCounts = [4, 1, 24, 9, 3];
+export function eruptionVent(spec, at) {
+  if (!spec.astra || !spec.round || spec.water?.kind !== 'lava') return null;
+  const chart = chartOf(spec.round.at, spec.round.radius);
+  const H = min(.024, 1200 / chart.radius);
+  const v = vent(...chart.toDir(...at), spec.astra.seed, H, true);
+  if (!v) return null;
+  const point = (x, y) => chart.toChart(ventDirection(v, H, x, y));
+  const centre = point(0, 0);
+  if (hypot(centre[0] - at[0], centre[1] - at[1]) > 4000) return null;
+  const family = vcType(v.style);
+  const count = outletCounts[family];
+  const rand = seeded(cell(v.row, v.col, spec.astra.seed));
+  const outlets = Array.from({ length: count }, (_, i) => {
+    const a = TAU * (i + .17 * rand()) / count;
+    const d = vcLake(v.style) * (family === 3 ? .47 + .25 * rand() : i === 0 ? 0 : .18 + .35 * rand());
+    const x = family === 2 ? .814 * ((i + .5) / count - .5) : d * cos(a);
+    return point(x, family === 2 ? vcRift(x) : d * sin(a));
+  });
+  return { at: centre, outlets, family, scale: v.scale };
+}
+
 export function volcanicHeight([x, y, z], seed, noise, H, h) {
   const site = vent(x, y, z, seed, H);
   if (!site) return 0;

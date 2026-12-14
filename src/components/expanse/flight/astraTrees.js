@@ -19,7 +19,11 @@ export function treeFormFor(name, spec) {
   const candidates = pine ? (wet ? wetConifers : conifers) : (wet ? wetHardwoods : hardwoods);
   const variant = Number(name.split('_')[1]) || 0;
   const tree = candidates[((spec.astra.seed + variant) >>> 0) % candidates.length];
-  return { tree, leaf: pine ? 'pine' : oakLeaves.includes(tree) ? 'oak' : 'ash' };
+  // The two models on a world share one bark pair even in a mixed stand.
+  // Anchor the choice to its climate, never a passing storm.
+  const temp = spec.astra.temp;
+  const bark = wet ? (temp >= 295 ? 'metasequoia_bark' : 'bark_willow') : temp < 283 ? 'pine_bark' : null;
+  return { tree, bark, leaf: pine ? 'pine' : oakLeaves.includes(tree) ? 'oak' : 'ash' };
 }
 
 export function astraTreeKit(kit, name, spec, tones, loaders) {
@@ -51,16 +55,17 @@ export function astraCoverKit(kit, name, spec, loaders) {
   return woodlandKit(kit, name, { tree: coverFormFor(name, spec) }, null, loaders);
 }
 
-function woodlandKit(kit, name, { tree, leaf }, tones, { file = loadGltf, image = loadTexture } = {}) {
+function woodlandKit(kit, name, { tree, leaf, bark: scan }, tones, { file = loadGltf, image = loadTexture } = {}) {
   let ready, tuftScale, gone = false;
   const materials = [];
 
   async function load() {
+    const base = scan ? '/astra/bark/' + scan : null;
     const [model, map, normalMap, leaves] = await Promise.all([
       file(wood + tree + '.glb'),
-      ...(leaf ? [image(wood + 'bark.webp', { color: true, wrap: true, aniso: 4 }),
-        image(wood + 'barknormal.webp', { color: false, wrap: true, aniso: 4 }),
-        image(wood + leaf + '.webp', { color: true, aniso: 4 })] : []),
+      ...(leaf ? [image(base ? base + '_diff.webp' : wood + 'bark.webp', { color: true, wrap: true }),
+        image(base ? base + '_nor_gl.webp' : wood + 'barknormal.webp', { color: false, wrap: true }),
+        image(wood + leaf + '.webp', { color: true })] : []),
     ]);
     if (gone || !model?.scene || (leaf && (!map || !normalMap || !leaves))) return null;
     const levels = { near: [], mid: [] };

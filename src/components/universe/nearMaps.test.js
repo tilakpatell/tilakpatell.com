@@ -44,6 +44,31 @@ describe('the resident budget', () => {
 });
 
 describe('the near maps, loaded and swapped', () => {
+  it('loads native sources at their own URLs, retries local maps and frees only the installed URLs', async () => {
+    const { load, calls } = loader();
+    const forget = vi.fn();
+    const near = createNearMaps({ level: 'high', maxTextureSize: 8192, load, forget });
+    const earth = planet('travel', 3);
+    earth.nearSet = vi.fn(() => [
+      { name: 'earth', file: '/astra/explorer/assets/earth.jpg', fallback: 'earth-hq.webp', colour: true },
+      { name: 'earth-bump', file: '/astra/explorer/assets/topo.jpg', colour: false },
+    ]);
+    near.update([0, 0, 0], [earth]);
+    expect(earth.nearSet).toHaveBeenCalledWith('high', { maxTextureSize: 8192 });
+    expect(calls.map((c) => c.url)).toEqual(['/astra/explorer/assets/earth.jpg', '/astra/explorer/assets/topo.jpg']);
+    calls[0].reject();
+    calls[1].resolve();
+    await flush();
+    expect(calls[2].url).toBe('/textures/universe/earth-hq.webp');
+    calls[2].resolve();
+    await flush();
+    const installed = earth.swapMaps.mock.calls[0][0];
+    near.dispose();
+    expect(installed['earth-bump'].disposed).toBe(true);
+    expect(installed.earth.disposed).toBe(true);
+    expect(forget.mock.calls.flat().sort()).toEqual(['/astra/explorer/assets/topo.jpg', '/textures/universe/earth-hq.webp']);
+  });
+
   it('wraps a near cloud map round before it goes up, as the far one does', async () => {
     const { load, calls } = loader();
     const near = createNearMaps({ level: 'high', load });

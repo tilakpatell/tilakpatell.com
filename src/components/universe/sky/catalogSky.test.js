@@ -49,8 +49,8 @@ it('loads each plate only at home, honours the travelled frame and disposes in-f
   const sky = createCatalogSky('high');
   sky.update(vantageAt(HEART), 1);
   expect(fetch).not.toHaveBeenCalled();
-  sky.update(home, 1);
-  sky.update(home, 1);
+  expect(sky.update(home, 1)).toBe(0);
+  expect(sky.update(home, 1)).toBe(0);
   expect(fetch).toHaveBeenCalledTimes(2);
   open[0].resolve({ ok: true, arrayBuffer: async () => read('hyg-high.bin') });
   await vi.waitFor(() => expect(sky.group.children).toHaveLength(1));
@@ -67,4 +67,15 @@ it('loads each plate only at home, honours the travelled frame and disposes in-f
   open[1].resolve({ ok: true, arrayBuffer: async () => read('ngc-high.bin') });
   await new Promise((resolve) => setTimeout(resolve));
   expect(sky.group.children).toHaveLength(0);
+});
+
+it('keeps the simulated foreground when HYG fails even if NGC arrives', async () => {
+  vi.stubGlobal('fetch', async (url) => url.includes('hyg')
+    ? { ok: false }
+    : { ok: true, arrayBuffer: async () => read('ngc-high.bin') });
+  const sky = createCatalogSky('high');
+  expect(sky.update(home, 1)).toBe(0);
+  await vi.waitFor(() => expect(sky.group.children).toHaveLength(1));
+  expect(sky.update(home, 1)).toBe(0);
+  sky.dispose();
 });

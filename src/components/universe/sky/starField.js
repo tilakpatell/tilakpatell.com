@@ -8,13 +8,13 @@
 // (`ask`, the Expanse's worker pool), a few hundred sectors an ask, and
 // each answer goes into its own blocks alone.
 //
-// How a star looks is every sky's (lib/three/starLook.js): a small round
-// light with a soft edge, a halo and spikes on the biggest, a slow waver of
-// its own, and the one the nose is on brighter and beating.
+// Each system keeps the same light and focus beat on all tiers. High and
+// Ultra use Astra’s optical profile and add its faint travelling neighbours
+// beyond the local HYG survey (./starNeighbours.js).
 //
 // starCount({ small, level }) → how many stars the book holds a tier
 // createStarField({ small, level, universe, ask }) → { points, count, book,
-//   setRatio(r), setPlace([x, y, z], centre = the same) (where the ship is; `centre`, where its stars are asked
+//   setVantage(vantage, catalogGain), setRatio(r), setPlace([x, y, z], centre = the same) (where the ship is; `centre`, where its stars are asked
 //   for: a jump's far end, while its tunnel plays), setTime(t, live = true), focus(id | null),
 //   targets(point, opts) (the book's), tintOf(id) → its tint ([r, g, b], linear) | null, settled(),
 //   setOut(test), stepOut(dt) (a star `test({ id, at })` calls gone has its light put out, looked at each second),
@@ -27,6 +27,7 @@ import { STAR_FRAG, STAR_OUT, STAR_UNIFORMS, starDefines, starUniforms } from '.
 import { SECTOR, sectorAt } from '../../../lib/space/address';
 import { LEAD, UNIVERSE } from '../../expanse/shared/gen';
 import { skyMaterial } from './shaders';
+import { LIVE_STAR_FRAG, createNeighbours } from './starNeighbours';
 import { STAR_SKY, createStarBook, starReach } from './stars';
 
 const SKY_R = 5200 * 0.98; // (just inside the band's sphere: galaxy/sky.js's stars' own)
@@ -55,6 +56,7 @@ void main() {
 }`;
 
 export function createStarField({ small = false, level = null, universe = UNIVERSE, ask = null } = {}) {
+  const detailed = !small && (level === 'high' || level === 'ultra');
   const book = createStarBook({ reach: starReach({ small, level }), most: LEAD });
   const geometry = new THREE.BufferGeometry();
   const attrs = { position: new THREE.BufferAttribute(book.at, 3), aCell: new THREE.BufferAttribute(book.cell, 3), aLook: new THREE.BufferAttribute(book.look, 4) };
@@ -65,7 +67,7 @@ export function createStarField({ small = false, level = null, universe = UNIVER
   const material = skyMaterial({
     name: 'sky.stars',
     vertexShader: STAR_VERT,
-    fragmentShader: STAR_FRAG,
+    fragmentShader: detailed ? LIVE_STAR_FRAG : STAR_FRAG,
     defines: { ...starDefines(SKY_R), STAR_LIGHT: glsl(STAR_SKY.light), STAR_NEAR0: glsl(STAR_SKY.near[0]), STAR_NEAR1: glsl(STAR_SKY.near[1]), STAR_FAR0: glsl(book.far * STAR_SKY.edge), STAR_FAR1: glsl(book.far) },
     uniforms: { ...starUniforms(), uCamCell: { value: new THREE.Vector3() }, uCamOff: { value: new THREE.Vector3() } },
     blending: THREE.AdditiveBlending,
@@ -76,6 +78,8 @@ export function createStarField({ small = false, level = null, universe = UNIVER
   points.frustumCulled = false;
   points.renderOrder = -19;
   const u = material.uniforms;
+  const neighbours = detailed ? createNeighbours(level, universe, u.uDpr) : null;
+  if (neighbours) points.add(neighbours.points);
   let gone = false;
   let flying = false; // an ask out
   let serial = 0;
@@ -176,6 +180,9 @@ export function createStarField({ small = false, level = null, universe = UNIVER
     points,
     count: book.verts,
     book,
+    setVantage(vantage, catalogGain) {
+      if (!gone) neighbours?.update(vantage, catalogGain);
+    },
     setRatio(r) {
       u.uDpr.value = r;
     },
@@ -219,6 +226,7 @@ export function createStarField({ small = false, level = null, universe = UNIVER
     dispose() {
       if (gone) return;
       gone = true;
+      neighbours?.dispose();
       geometry.dispose();
       material.dispose();
     },

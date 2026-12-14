@@ -84,6 +84,21 @@ describe('the planet flight’s water', () => {
     }
   });
 
+  it('reaches past the 38 km fog on high and ultra Astra flights, keeping a 40 m wave tile', () => {
+    const spec = { ...generated[0], astra: { gravity: 10 } };
+    for (const [tier, touch, size] of [['high', false, 80000], ['ultra', false, 80000], ['mid', false, 60000], ['high', true, 60000]]) {
+      const w = createWater(new THREE.Scene(), spec, { tier, touch });
+      const { geometry, material } = w.mesh;
+      expect(geometry.parameters.width).toBe(size);
+      expect(geometry.parameters.height).toBe(size);
+      if (!touch) expect(material.normalMap.repeat.x * TILE).toBe(size);
+      w.dispose();
+    }
+    const scarif = createWater(new THREE.Scene(), rosterSpecOf('scarif'), { tier: 'high', touch: false });
+    expect(scarif.mesh.geometry.parameters.width).toBe(60000);
+    scarif.dispose();
+  });
+
   it('drifts the swell by the scene’s time alone, wrapped', () => {
     const scene = new THREE.Scene();
     const w = createWater(scene, generated[0], { tier: 'mid' });

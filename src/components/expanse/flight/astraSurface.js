@@ -5,6 +5,7 @@ import { Vector4 } from 'three';
 import { loadTexture } from '../../../lib/three/textures';
 import { surfaceFunctions, surfaceLighting, surfacePatch } from './astraStone';
 import { modAir } from './astraAir';
+import { iceFrame } from './astraGlacier';
 
 export function scanFor(spec, tier, touch) {
   if (!spec.astra || spec.soft || touch || (tier !== 'high' && tier !== 'ultra')) return null;
@@ -20,28 +21,38 @@ export const localPhase = modAir;
 const profiles = { desert: 'DUNES', forest: 'FOREST', ice: 'ICE', lava: 'LAVA', ocean: 'COAST', rock: 'ROCK' };
 const clamp = (k) => Math.max(0, Math.min(1, k));
 
-export function astraSurface(material, spec, { tier, scans, load = loadTexture }) {
+export function astraSurface(material, spec, { tier, scans, fronts, load = loadTexture }) {
   if (!spec.astra || spec.soft || tier === 'low') return null;
   const p = spec.astra;
   const weather = spec.weather;
   const rain = p.air && weather?.kind === 'rain' ? clamp(weather.amount ?? 0) : 0;
   const snow = p.air && weather?.kind === 'snow' ? clamp(weather.amount ?? 0) : 0;
+  const dust = p.air && (weather?.kind === 'dust' || weather?.kind === 'ash') ? clamp(weather.amount ?? 0) : 0;
   const cold = clamp((288 - p.temp) / 36);
   const salt = p.seed % 251;
   const origin = new Vector4(0, 0, salt, 0);
+  const ice = scans && iceFrame(p);
   const uniforms = {
+    ...fronts,
+    ...(ice ? { asIce: { value: new Vector4(...ice) } } : {}),
     asChart: { value: origin },
-    asClimate: { value: new Vector4(cold, rain, snow, spec.water?.level ?? -10000) },
+    asClimate: { value: new Vector4(cold, p.temp - 273.15, 0, spec.water?.level ?? -10000) },
+    asDeposit: { value: new Vector4(rain, snow, 0, dust) },
     asWeather: { value: new Vector4(0, 0, 0, 0) },
-    asShadow: { value: new Vector4(0, 0, 0, 0) },
+    asShadow: { value: new Vector4(0, 0, 0, rain) },
     asScan: { value: null },
     asFinish: { value: null },
   };
   const mode = profiles[spec.type] ?? 'ROCK';
   const before = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + ':astra-' + mode + (scans ? '-scan' : '');
-  material.defines = { ...material.defines, ['AS_' + mode]: 1, ...(scans ? { AS_SCANNED: 1 } : {}) };
+  material.customProgramCacheKey = () => key + ':astra-' + mode + (scans ? '-scan' : '') + (fronts ? '-fronts' : '') + (ice ? '-ice' : '');
+  material.defines = {
+    ...material.defines, ['AS_' + mode]: 1,
+    ...(scans ? { AS_SCANNED: 1 } : {}),
+    ...(fronts ? { AS_FRONTS: 1 } : {}),
+    ...(ice ? { AS_GLACIER: 1 } : {}),
+  };
   material.onBeforeCompile = (sh, renderer) => {
     before.call(material, sh, renderer);
     Object.assign(sh.uniforms, uniforms);
@@ -61,7 +72,7 @@ export function astraSurface(material, spec, { tier, scans, load = loadTexture }
 
   let alive = true, installed = false, start = -1;
   const ready = scans && (load !== loadTexture || typeof document !== 'undefined')
-    ? Promise.all(scans.map((name) => load('/astra/' + name + '.webp', { color: false, wrap: true, aniso: 4 }))).then(([base, finish]) => {
+    ? Promise.all(scans.map((name) => load('/astra/' + name + '.webp', { color: false, wrap: true }))).then(([base, finish]) => {
         if (!alive || !base || !finish) return;
         uniforms.asScan.value = base;
         uniforms.asFinish.value = finish;
@@ -78,13 +89,19 @@ export function astraSurface(material, spec, { tier, scans, load = loadTexture }
       if (!installed || start < 0) start = t;
       if (installed && origin.w < 1) origin.w = clamp((t - start) * 1.8);
       uniforms.asWeather.value.x = t;
+      const w = p.air && sky?.weathering;
+      if (w) {
+        uniforms.asDeposit.value.set(clamp(w.wet ?? 0), clamp(w.snow ?? 0), clamp(w.runoff ?? 0), clamp(w.dust ?? 0));
+        uniforms.asClimate.value.y = w.temp ?? p.temp - 273.15;
+        uniforms.asClimate.value.z = clamp(w.wind ?? 0);
+      }
       if (p.air && sky?.sun) {
         const [x,y,z] = sky.sun.dir;
         const k = Math.max(.18,y);
         const cover = sky.clouds.cover*.82 + .18*p.cloud;
         uniforms.asWeather.value.set(t, sky.clouds.drift, p.seed, cover);
-        uniforms.asShadow.value.set(x/k, z/k, clamp(y*4), 1460+390*cover);
-      }
+        uniforms.asShadow.value.set(x/k, z/k, clamp(y*4), w ? clamp(w.rain ?? 0) : rain);
+      } else uniforms.asShadow.value.set(0, 0, 0, w ? clamp(w.rain ?? 0) : rain);
     },
     dispose() { alive = false; },
   };

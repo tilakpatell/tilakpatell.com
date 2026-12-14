@@ -123,7 +123,7 @@ function createAtmosphere(view) {
   };
   const restore = () => {
     if (!looked) return;
-    looked = false;
+    looked = view.eventLight = false;
     if (fog) {
       fog.near = base.near;
       fog.far = base.far;
@@ -142,7 +142,7 @@ function createAtmosphere(view) {
     apply(look, k) {
       if (!look || k <= 0) return restore();
       if (!looked) find();
-      looked = true;
+      looked = view.eventLight = true;
       if (fog && look.vis) {
         fog.far = base.far + (look.vis - base.far) * k;
         fog.near = base.near + (Math.min(base.near, look.vis * 0.08) - base.near) * k;

@@ -24,7 +24,7 @@
 // its ground stays drawn (stream.js's rule), so a broken leaf is never a
 // hole.
 //
-//   createGroundCore({ workers, sink, spec, tier, sun, warn }) → { update(ship, { uploads }),
+//   createGroundCore({ workers, sink, spec, tier, touch, sun, warn }) → { update(ship, { uploads }),
 //     (`sun`, the way to the sun as [x, y, z], or null: each leaf is asked with its own shade
 //     baked, ./horizon.js, from the tier it starts at, kept when the tier is lowered)
 //     heightUnder(x, z) → metres | NaN, depthUnder(x, z) → the finest leaf's depth | −1,
@@ -47,7 +47,7 @@
 //     clutterAdd(rows, leaf) → slots, clutterFree(slots), moveTo(at), clutterEpoch?() → a count,
 //     extentOf?(kind) → { r, h, b?, core? } as drawn, a row's scale 1 | null }
 
-import { MAX_DEPTH, keyOf, leafOf, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree.js';
+import { MAX_DEPTH, SPLIT, keyOf, leafOf, leavesFor, sizeAt, terrainSplit, terrainView } from '../../../lib/land/flight/quadtree.js';
 import { createLeafStream } from '../../../lib/land/flight/stream.js';
 import { heightOn } from '../../../lib/land/flight/sample.js';
 import { CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh.js';
@@ -119,10 +119,14 @@ export function wholeAnswer(a, n) {
   return finite(positions) && finite(normals) && finite(heights) && finite(clutter);
 }
 
-export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null, warn = (...a) => console.warn(...a) }) {
+export function createGroundCore({ workers, sink, spec, tier = 'mid', touch = false, sun = null, warn = (...a) => console.warn(...a) }) {
   // (ground nothing has covered yet, on arrival or after a jump, covered coarse first: COVER's leaves,
   // stream.js's covers, drawn a moment and never stood on)
-  const stream = createLeafStream({ inFlight: IN_FLIGHT, keep: 2, cover: COVER });
+  // Keep the streaming radius fixed to the camera's fog even if the pace
+  // eases the detail later. A gas giant's invisible deck only steers flight.
+  const view = terrainView(spec.round ? spec : null, tier, touch);
+  const wide = terrainSplit(spec, tier, touch) > SPLIT;
+  const stream = createLeafStream({ inFlight: IN_FLIGHT, keep: 2, cover: COVER, covers: wide ? 3 : 2 });
   const n = gridFor(tier);
   let uploads = UPLOADS_PER_FRAME[tier] ?? 2;
   let leafTier = tier;
@@ -257,7 +261,8 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
       const k = `${cx},${cz}`;
       if (k !== cellKey) {
         cellKey = k;
-        leaves = leavesFor((cx + 0.5) * CELL, (cz + 0.5) * CELL);
+        const split = terrainSplit(spec, leafTier, touch);
+        leaves = leavesFor((cx + 0.5) * CELL, (cz + 0.5) * CELL, { view, split, circular: wide });
         // the ship's own ground, asked ahead of everything: its cell's leaf first, then the rest of the
         // squares a depth up that it and the eight round it lie in (whole squares, so the covers round
         // them fit), nearest first; only those the ground wants at that depth
@@ -399,6 +404,7 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
     // clutter on the leaves asked from now on (the grid stays: a change
     // there would mean asking for everything again)
     setTier(t) {
+      if (terrainSplit(spec, leafTier, touch) !== terrainSplit(spec, t, touch)) cellKey = null;
       leafTier = t;
       uploads = UPLOADS_PER_FRAME[t] ?? uploads;
     },

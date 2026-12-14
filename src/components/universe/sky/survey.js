@@ -8,7 +8,7 @@ import { HOME_GALAXY } from './place';
 export const STAR_WIDTH = 0.98; // Gaussian e-folding radius in pixels
 
 export function canSurvey(renderer, small, level, signals) {
-  if (small || (level !== 'high' && level !== 'ultra') || !(renderer?.capabilities?.maxTextureSize >= 8192)) return false;
+  if (small || (level !== 'high' && level !== 'ultra') || !(renderer?.capabilities?.maxTextureSize >= 4096)) return false;
   const dev = signals ?? device();
   return !dev.phone && !dev.saveData && (dev.memory == null || dev.memory >= 4);
 }
@@ -22,11 +22,12 @@ export function surveyGain({ galaxy, drift, band = 1 }) {
 
 export function createSurvey(renderer, level) {
   const uniforms = { uSurvey: { value: null }, uSurveyGain: { value: 0 }, uAllSky: { value: null }, uAllSkyGain: { value: 0 } };
-  const wide = level === 'ultra' && device().memory >= 8 ? 8192 : 4096;
+  const atlas = renderer.capabilities.maxTextureSize >= 8192;
+  const wide = atlas && level === 'ultra' && device().memory >= 8 ? 8192 : 4096;
   const plates = [
-    { name: '/astra/galactic16.webp', w: 8192, h: 5504, slot: uniforms.uSurvey, gain: uniforms.uSurveyGain, wrap: THREE.ClampToEdgeWrapping },
+    atlas && { name: '/astra/galactic16.webp', w: 8192, h: 5504, slot: uniforms.uSurvey, gain: uniforms.uSurveyGain, wrap: THREE.ClampToEdgeWrapping },
     { name: '/astra/sky/milky-way-' + (wide === 8192 ? '8k' : '4k') + '.webp', w: wide, h: wide / 2, slot: uniforms.uAllSky, gain: uniforms.uAllSkyGain, wrap: THREE.RepeatWrapping },
-  ];
+  ].filter(Boolean);
   let asked = false;
   let gone = false;
   return {

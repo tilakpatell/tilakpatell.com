@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astra — Universe Explorer</title>
+<link rel="icon" href="data:,">
+<style>
+    body{margin:0;background:#05080d;color:#f5f6f8;font:16px/1.6 system-ui}
+    #entry{position:absolute;inset:0;display:grid;place-content:center;padding:24px;text-align:center}
+    #entry h1{letter-spacing:.25em;font-size:22px}#entry p{max-width:40ch}
+    #entry button,#entry a{padding:12px 18px;font:inherit;border:0;cursor:pointer}
+    #entry button{background:#e9c28d;color:#090d12;border-radius:24px}#entry a{color:#e9c28d}
+    #leave{display:none}
+    #load:not([hidden]) + #leave{display:inline-flex;position:fixed;bottom:7%;left:50%;transform:translateX(-50%);z-index:21;
+      align-items:center;min-height:44px;color:#e9c28d;padding:0 1em;background:#05080de0;border-radius:24px}
+  </style>
+</head>
+<body>
+<section id="entry">
+  <h1>ASTRA</h1>
+  <p>Preparing the explorer…</p>
+  <button hidden>Continue</button>
+  <a href="/#/universe">Return to Universe</a>
+</section>
+<template id="viewer">
+<canvas id="universe" aria-label="Interactive three-dimensional universe"></canvas>
+<div id="shade"></div><canvas id="chart"></canvas><div id="veil"></div>
+<div id="hud"></div>
+<button id="return" hidden>Show controls · H</button>
+<div id="backdrop" hidden><section id="dialog" role="dialog" aria-modal="true" aria-labelledby="title">
+<div class="dialoghead"><h2 id="title"></h2><button id="x" class="iconBtn" aria-label="Close"></button></div>
+<div id="query" hidden></div><div id="panel"></div>
+</section></div>
+<div id="toast" hidden role="status"></div>
+<div id="load">ASTRA</div>
+
+<a id="leave" href="/#/universe">← Return to Universe</a>
+</template>
+<script type="module">
+  import { handheld } from '/phone.js';
+  const entry = document.getElementById('entry');
+  const message = entry.querySelector('p');
+  async function start() {
+    entry.querySelector('button').hidden = true;
+    message.textContent = 'Preparing the explorer…';
+    const style = document.createElement('link');
+    style.rel = 'stylesheet';
+    style.href = './explorer.css';
+    const styled = new Promise((ok, fail) => { style.onload = ok; style.onerror = fail; });
+    document.head.append(style);
+    const licenses = document.createElement('pre');
+    licenses.hidden = true;
+    licenses.id = 'licenses';
+    const [, credits] = await Promise.all([styled, fetch('./credits.txt')]);
+    if (!credits.ok) throw Error('Missing credits');
+    licenses.textContent = await credits.text();
+    document.body.append(licenses, document.getElementById('viewer').content);
+    await import('./explorer.mjs');
+    entry.remove();
+  }
+  function failed() {
+    document.getElementById('load')?.remove();
+    message.textContent = 'Astra could not load. Refresh to try again.';
+  }
+  if (handheld()) {
+    location.replace('/#/universe');
+  } else {
+    try {
+      const { device, storageFree, worldCheck } = await import('./device.mjs');
+      const dev = device();
+      window.astraGrid = dev.tier === 'high' ? 16384 : dev.tier === 'mid' ? 8192 : 4096;
+      if (worldCheck(155, dev, await storageFree()).ask) {
+        message.textContent = 'The explorer can download up to 155 MB of maps, star catalogues and terrain.';
+        const proceed = entry.querySelector('button');
+        proceed.hidden = false;
+        proceed.onclick = () => start().catch(failed);
+      } else await start();
+    } catch { failed(); }
+  }
+</script>
+</body></html>

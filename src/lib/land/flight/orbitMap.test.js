@@ -6,10 +6,10 @@ import { SLOPE_STEP, sphereField } from './sphereField';
 import { dirOfUv, uvOfDir } from './sphere';
 import { planetSpecOf as specWith } from './planetSpec';
 import { MOONS, lookupOf, randomDirs, randomSystems } from './fixtures/generated';
-import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
+import { EXPANSE, PLANETS, planetSpecOf } from './fixtures/expanse.js';
 
-// the fifty's orbit maps, recorded on the code before the biomes' tints ('tints nothing on the fifty')
-const FIFTY_ORBIT = 'ef4f74fa';
+// Recorded before moving the 13 Expanse worlds to generated terrain.
+const AUTHORED_ORBIT = '758ef9b6';
 
 const rows = randomSystems(40, 6).flat();
 const lookup = lookupOf(rows);
@@ -55,13 +55,13 @@ describe('bakeOrbitMap', () => {
 
   // (its twin: the universe's budget.test.js, 'holds the numbers the lanes read', pins its
   // planetMap to the same literal; neither imports the other, across the island's edge)
-  it('is 256 × 128 RGBA unless asked, and 1,024 × 512 on high and up, 512 × 256 first', () => {
+  it('is 256 × 128 RGBA unless asked, and 2,048 × 1,024 on high and up, 512 × 256 first', () => {
     const m = bakeOrbitMap(round[0], { width: 32, height: 16 });
     expect(m.rgba).toHaveLength(32 * 16 * 4);
     expect(m.biome).toHaveLength(32 * 16);
-    expect(ORBIT_MAP_SIZE).toEqual({ low: [256, 128], mid: [256, 128], high: [1024, 512], ultra: [1024, 512] });
+    expect(ORBIT_MAP_SIZE).toEqual({ low: [256, 128], mid: [256, 128], high: [2048, 1024], ultra: [2048, 1024] });
     expect(ORBIT_MAP_FIRST).toEqual({ high: [512, 256], ultra: [512, 256] });
-    expect(orbitMapSize('high')).toEqual({ width: 1024, height: 512 });
+    expect(orbitMapSize('high')).toEqual({ width: 2048, height: 1024 });
     expect(orbitMapSize('nonsense')).toEqual({ width: 256, height: 128 });
     // (the first picture as quick as it was: the map the tier had; a tier with no first, its own)
     expect(orbitMapSize('ultra', { first: true })).toEqual({ width: 512, height: 256 });
@@ -157,16 +157,28 @@ describe('bakeOrbitMap', () => {
     }
   });
 
-  // The fifty's bakes as they were before the biomes' tints (FNV-1a over every byte of each
-  // planet's colour, biome and relief, 16 × 8): their specs have no round ground, so no tint
-  it('tints nothing on the fifty', () => {
+  // FNV-1a over every colour, biome and relief byte of each 16 × 8 map.
+  it('keeps the 37 authored orbit maps byte-identical', () => {
     let h = 0x811c9dc5;
-    for (const { id } of PLANETS) {
+    const authored = PLANETS.filter(({ id }) => !id.startsWith('e:'));
+    for (const { id } of authored) {
       const m = bakeOrbitMap(planetSpecOf(id), { width: 16, height: 8 });
       for (const bytes of [m.rgba, m.biome, m.relief]) for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 0x01000193);
     }
-    expect(PLANETS).toHaveLength(50);
-    expect((h >>> 0).toString(16).padStart(8, '0')).toBe(FIFTY_ORBIT);
+    expect(authored).toHaveLength(37);
+    expect((h >>> 0).toString(16).padStart(8, '0')).toBe(AUTHORED_ORBIT);
+  });
+
+  it('bakes unique colours for all thirteen Expanse worlds and distinct relief for every solid world', () => {
+    const colour = new Set(), relief = new Set();
+    for (const { id } of EXPANSE) {
+      const spec = planetSpecOf(id);
+      const map = bakeOrbitMap(spec, { width: 32, height: 16 });
+      colour.add(map.rgba.join(','));
+      if (!spec.soft) relief.add(map.relief.join(','));
+    }
+    expect(colour.size).toBe(13);
+    expect(relief.size).toBe(11);
   });
 
   it('shows sea where an ocean world has it, and land too', () => {

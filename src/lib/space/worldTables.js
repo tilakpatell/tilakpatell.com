@@ -22,7 +22,7 @@ export const TERRAIN = {
 };
 
 // the thirteen Expanse planets the roster flies (fixtures/expanse.json's, in order): their
-// ground is a plane of their type's template, held as it was (the endless universe's spec, E)
+// addresses retain build rights even though each planet now has its own generated surface
 export const SEEDED_EXPANSE = [
   ['e:1,0:0:0', 'gas'], ['e:1,0:0:1', 'forest'], ['e:1,0:0:2', 'lava'], ['e:1,0:0:3', 'ice'], ['e:1,0:0:4', 'rock'], ['e:1,0:0:5', 'ice'], ['e:1,0:0:6', 'desert'],
   ['e:1,0:1:0', 'desert'], ['e:1,0:1:1', 'ocean'], ['e:1,0:1:2', 'rock'],

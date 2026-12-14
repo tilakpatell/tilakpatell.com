@@ -60,6 +60,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DEEP, MAW_ROAM, WONDERS, binaryAt, planetAt, reachOf } from './deep';
+import { createDeepScans } from './deepScans';
 import { systemOf } from './systems';
 import { WORLD_LIGHT } from './lighting';
 import { spaceSuns } from '../../lib/space/starlight';
@@ -67,6 +68,7 @@ import { TILT } from './maw';
 import { blackHoleParts, fadeLight } from './blackHole';
 import { rng } from './kit';
 import { ROCK_SCALE } from './scale';
+import { starNoise } from '../../lib/three/astraFusion';
 import { NOISE_GLSL } from './sun';
 import { PULSAR_FRAG } from './supernova';
 import { parts } from './kit';
@@ -474,6 +476,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   };
   const ticks = []; // per-frame work: (t, dt, cam) => void
   const orbits = []; // where what goes round is: (orbitT) => void, on the worlds' clock (deep.js)
+  const scans = createDeepScans({ tier, renderer });
   const uTime = { value: 0 };
   const uPlasmaTime = { value: 0 };
   const homeW = { value: new THREE.Vector3() }; // the home sun, in world space
@@ -573,6 +576,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
       ringSpan,
     });
     const body = mesh(new THREE.SphereGeometry(w.r, seg(128, 72), seg(96, 48)), mat, tilt);
+    scans.add(w.id, mat, w.at);
     halo(tilt, w.r, ice ? '#7fd8ff' : '#ffd3a0', homeW, { reach: ice ? 1.07 : 1.045, strength: ice ? 0.75 : 0.42 });
     ring(tilt, w.r, ringSpan, ringTex, homeW, ice ? 0.6 : 0.95);
     // turned so the storm starts on the side toward home, just round the morning edge
@@ -585,15 +589,18 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
 
   // ── the suns and their worlds ──
   const rockTex = own(craterTexture(seg(512, 256), seg(256, 128), 'rock'));
-  const starMaterial = (color, seed) => shader(WORLD_VERT, STAR_FRAG, { uTime: uPlasmaTime, uColor: { value: color }, uSeed: { value: seed } });
+  const starMaterial = (color, seed) => shader(WORLD_VERT, STAR_FRAG, { uTime: uPlasmaTime, uTerrainNoise: { value: starNoise() }, uColor: { value: color }, uSeed: { value: seed } });
+  const starGlow = (parent, radius, color, reach) => facingQuad(radius * reach, GLOW_FRAG, {
+    uTime: uPlasmaTime, uTerrainNoise: { value: starNoise() },
+    uR: { value: radius }, uColor: { value: color }, uSeed: { value: radius }, uReach: { value: reach },
+  }, parent);
   const sun = (w) => {
     const g = place(w);
     const color = new THREE.Color(w.color);
     const light = { value: new THREE.Vector3() };
     lightOf.set(w.id, light);
     const surface = mesh(new THREE.SphereGeometry(w.r, seg(96, 56), seg(64, 36)), starMaterial(color, w.r * 0.37), g);
-    const reach = 13;
-    facingQuad(w.r * reach, GLOW_FRAG, { uR: { value: w.r }, uColor: { value: color }, uSeed: { value: w.r }, uReach: { value: reach } }, g);
+    starGlow(g, w.r, color, 13);
     // the light it gives its planets: its colour, toward white
     const lightColor = color.clone().lerp(new THREE.Color(1, 1, 1), 0.55).multiplyScalar(1.6);
     w.planets.forEach((pl, i) => {
@@ -613,6 +620,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
         GAS: { bands: own(bandTexture([pl.color, `#${base.clone().multiplyScalar(0.62).getHexString()}`, `#${base.clone().lerp(new THREE.Color(1, 1, 1), 0.45).getHexString()}`], `${w.id}-${i}`)), accent: `#${base.clone().lerp(new THREE.Color(1, 1, 1), 0.6).getHexString()}`, rim: pl.color, rimStrength: 0.7, storm: storm(0.7, 0.3, 0.65, 0.12), turb: 0.06 },
       }[kind];
       const body = mesh(new THREE.SphereGeometry(pl.r, seg(72, 44), seg(48, 28)), world(kind, { light, lightColor, radius: pl.r, seed: i * 5.3 + w.r, dusk: '#ff8f66', ...look }), holder);
+      scans.add(`${w.id}-${i + 1}`, body.material, now);
       const spin = 0.02 + i * 0.012;
       ticks.push((t) => (body.rotation.y = t * spin + i));
     });
@@ -942,8 +950,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
       g.add(holder);
       holders.push([holder, sn.which]);
       const surface = mesh(new THREE.SphereGeometry(sn.r, seg(72, 44), seg(48, 28)), starMaterial(c, sn.seed), holder);
-      const reach = 11;
-      facingQuad(sn.r * reach, GLOW_FRAG, { uR: { value: sn.r }, uColor: { value: c }, uSeed: { value: sn.r }, uReach: { value: reach } }, holder);
+      starGlow(holder, sn.r, c, 11);
       ticks.push((t) => (surface.rotation.y = t * 0.03 + sn.seed));
     }
     const bridgeMat = shader(UV_VERT, BRIDGE_FRAG, { uColor: { value: new THREE.Color(w.color).lerp(new THREE.Color(w.pair.color), 0.4) } }, { ...additive, side: THREE.DoubleSide });
@@ -980,6 +987,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     const lightColor = caught ? HOME_LIGHT.clone().multiplyScalar(giantShare(w.id)) : new THREE.Color(...spaceSuns().key).multiplyScalar(ROGUE_LIFT);
     const mat = world('ROCK', { light: homeW, lightColor, radius: w.r, base: w.colors[0], accent: w.colors[1], tex: rockTex, rim: w.colors[2], rimStrength: 1.2, dusk: '#2a3a60', seed: 5.5 });
     const body = mesh(new THREE.SphereGeometry(w.r, seg(96, 56), seg(64, 36)), mat, tilt);
+    scans.add(w.id, mat, w.at);
     halo(tilt, w.r, w.colors[2], homeW, { reach: 1.06, strength: 0.5 });
     // (an auroral oval over each pole, hanging just off the cap, as one reads from orbit)
     const inner = w.r * 0.45;
@@ -1002,8 +1010,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     const light = { value: new THREE.Vector3() };
     lightOf.set(w.id, light);
     const dwarf = mesh(new THREE.SphereGeometry(w.r, seg(48, 28), seg(32, 20)), starMaterial(c.clone().multiplyScalar(1.3), 2.7), g);
-    const reach = 9;
-    facingQuad(w.r * reach, GLOW_FRAG, { uR: { value: w.r }, uColor: { value: c }, uSeed: { value: w.r }, uReach: { value: reach } }, g);
+    starGlow(g, w.r, c, 9);
     const field = new THREE.Group();
     g.add(field);
     const metal = own(new THREE.MeshStandardMaterial({ color: '#3a3d45', roughness: 0.62, metalness: 0.55 })); // (smooth: its hulls are round, not faceted)
@@ -1207,6 +1214,7 @@ mat3 tumble(float id) {
       for (const [id, light] of lightOf) light.value.copy(wonderGroups[id].position).applyMatrix4(group.matrixWorld);
       for (const tick of ticks) tick(t, dt, cam);
       for (const o of orbits) o(orbitT);
+      scans.update(cam, dt);
       nebulae.update(camera, t);
       if (cam) {
         // names: out of the home system, and well clear of the wonder
@@ -1234,6 +1242,7 @@ mat3 tumble(float id) {
       showHole(1 - take);
     },
     dispose() {
+      scans.dispose();
       nebulae.dispose();
       for (const f of fleets) f.dispose();
       group.traverse((o) => {

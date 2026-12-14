@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { traitsOf } from '../gen/catalogue';
+import { WONDER_DRAWN } from '../gen/tables';
 import { planetLook, rogueLookRow, rogueTypeOf } from '../../../lib/space/planetLook';
 import { ROGUE_LIGHT, createRogues, rogueLight, rogueOf } from './rogues';
 import { spaceSuns } from '../../../lib/space/starlight';
@@ -10,7 +11,8 @@ const entry = (r, at) => ({ id: r.id, kind: 'rogue', at, size: r.size, row: r })
 const A = row('E:3,0:w4001', 11n);
 const B = row('E:3,0:w4002', 12n, 60);
 const C = row('E:3,0:w4003', 13n);
-const WONDER = { id: 'E:3,0:w2', kind: 'rogue', seed: 99n, at: [0, 0, 0], size: 50 };
+const WONDER = { id: 'E:3,0:w2', name: 'Miara', kind: 'rogue', seed: 99n, at: [0, 0, 0], size: 150 };
+const LEGACY = { id: WONDER.id, kind: 'rogue', at: WONDER.at, size: WONDER.size * WONDER_DRAWN.rogue, legacy: true, wonder: WONDER };
 
 const fakeMake = () => {
   const made = [];
@@ -31,9 +33,10 @@ describe('what a rogue world is made from', () => {
     expect(r).toEqual({ thing: A, type, of: { id: A.id, row: A, rogue: true, type } });
   });
 
-  it('reads a wonder’s: its type from its seed, and no landing', () => {
-    const r = rogueOf({ id: WONDER.id, kind: 'rogue', at: WONDER.at, size: WONDER.size, wonder: WONDER });
-    expect(r).toEqual({ thing: { id: WONDER.id, seed: WONDER.seed, size: WONDER.size }, type: rogueTypeOf(WONDER.seed), of: null });
+  it('reads a wonder’s type from its seed and its landing radius from the near body', () => {
+    const thing = { ...WONDER, size: LEGACY.size };
+    const type = rogueTypeOf(WONDER.seed);
+    expect(rogueOf(LEGACY)).toEqual({ thing, type, of: { id: WONDER.id, row: thing, rogue: true, type } });
   });
 
   it('makes nothing of a row with no seed', () => {
@@ -178,12 +181,15 @@ describe('rogue worlds, near', () => {
     expect(made[0].setDetail).toHaveBeenLastCalledWith(0.5);
   });
 
-  it('wears a wonder’s rogue in its look and hands it to no landing', () => {
+  it('builds a middle-layer rogue with its own orbital look and matching landing context', () => {
     const group = new THREE.Group();
     const { made, make } = fakeMake();
-    createRogues(group, { make }).update([{ id: WONDER.id, kind: 'rogue', at: [0, 0, 0], size: WONDER.size, wonder: WONDER }], camera, 0);
-    expect(made[0].look).toEqual(planetLook(rogueLookRow({ id: WONDER.id, seed: WONDER.seed, size: WONDER.size }, rogueTypeOf(WONDER.seed))));
-    expect('of' in made[0].opts).toBe(false);
+    createRogues(group, { make }).update([LEGACY], camera, 0);
+    const { row, type } = made[0].opts.of;
+    expect(made[0].opts.r).toBe(LEGACY.size);
+    expect(row).toEqual({ ...WONDER, size: LEGACY.size });
+    expect(type).toBe(rogueTypeOf(WONDER.seed));
+    expect(made[0].look).toEqual(planetLook(rogueLookRow(row, type)));
   });
 
   it('lets go a body left behind, and everything at the end', () => {

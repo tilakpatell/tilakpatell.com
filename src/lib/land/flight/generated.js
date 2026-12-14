@@ -1,4 +1,4 @@
-// A generated planet's or moon's spec: every one that isn't among the fifty.
+// A generated planet's or moon's spec, including the roster's thirteen.
 // It is the roster's shape (the same seventeen fields and the same extras),
 // filled from the planet's own variety (./variety.js): a round ground on its
 // sphere (./sphereField.js) for a rocky, icy, desert, forest, lava or ocean
@@ -120,6 +120,10 @@ function clutterOf(family, v, biomes = []) {
   return rows;
 }
 
+// A sparse survey keeps colour selection cheap even on worlds with
+// detailed ridges. Every fourth direction still spans both hemispheres.
+const PALETTE_DIRS = FIB_512.filter((_, i) => i % 4 === 2);
+
 // the colour band over the land's own heights (its tenth to its ninetieth part), so lowland and
 // highland read apart from orbit; rock where it is steep, from a per-planet threshold
 function groundLookOf(family, v, water, field = null, seed = 0) {
@@ -130,7 +134,7 @@ function groundLookOf(family, v, water, field = null, seed = 0) {
   const keepAccent = family === 'ocean' || family === 'lava';
   const palette = { ...g.palette, low: v.palette.low, high: v.palette.high, rock: v.palette.rock, accent: keepAccent ? g.palette.accent : v.palette.accent, deep: v.palette.deep };
   if (v.character && field) {
-    const hs = FIB_512.map((d) => field.heightAt(d)).filter((h) => !water || h >= water.level).sort((a, b) => a - b);
+    const hs = PALETTE_DIRS.map((d) => field.heightAt(d)).filter((h) => !water || h >= water.level).sort((a, b) => a - b);
     const q = (t) => (hs.length ? hs[Math.min(hs.length - 1, Math.floor(t * hs.length))] : 0);
     palette.hLow = Math.round(Math.max(q(0.1), (water?.level ?? -Infinity) + 2));
     palette.hHigh = Math.round(Math.max(palette.hLow + 40, q(0.9)));
@@ -204,7 +208,10 @@ export function generatedSpecOf(row, family) {
   const biomes = set?.biomes ?? roundBiomes(family);
   const spec0 = { ...common, climate, biomes, pois: [], character: v.character, round: { radius, at: [0, 1, 0] }, water };
   const { pois, at } = placesOf(spec0, v.poiKinds);
-  const ground = groundLookOf(family, v, water, sphereField(spec0), seed);
+  // Keep the surveyed landing positions, then measure the colours against
+  // the actual Astra terrain, including its raised islands and level pads.
+  const field = sphereField({ ...spec0, ...extra, palette: v.palette, pois, round: { radius, at } });
+  const ground = groundLookOf(family, v, water, field, seed);
   // (each biome's lean pushed clear of the world's ground, now its palette is known)
   const leaned = set ? settleLeans(biomes, ground.palette) : biomes;
   return {

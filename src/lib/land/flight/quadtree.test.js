@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_DEPTH, ROOT, SPLIT, keyOf, leafOf, leavesFor, sizeAt } from './quadtree';
+import { MAX_DEPTH, ROOT, SPLIT, keyOf, leafOf, leavesFor, sizeAt, terrainSplit, terrainView } from './quadtree';
 
 const inside = (l, x, z) => x >= l.x0 && x < l.x0 + l.size && z >= l.z0 && z < l.z0 + l.size;
 
@@ -26,6 +26,33 @@ describe('the quadtree', () => {
     expect([ROOT, MAX_DEPTH, SPLIT]).toEqual([16384, 6, 1.6]);
     expect(sizeAt(MAX_DEPTH)).toBe(256);
     expect(leafOf(2, -1, 3)).toEqual({ key: '2:-1:3', d: 2, ix: -1, iz: 3, size: 4096, x0: -4096, z0: 12288 });
+  });
+
+  it('covers the wider Astra horizon and refines more ground without changing the finest cell', () => {
+    const spec = { astra: {}, round: { radius: 15000 } };
+    const x = -22987, z = 9275;
+    let fine = 0;
+    for (const [tier, distance] of [['mid', 24576], ['high', 32768], ['ultra', 40960]]) {
+      const view = terrainView(spec, tier);
+      const split = terrainSplit(spec, tier);
+      expect(view).toBe(distance);
+      expect(view).toBeLessThan(Math.PI * spec.round.radius);
+      const leaves = leavesFor(x, z, { view, split, circular: true });
+      tiles(leaves);
+      expect(leaves.size).toBeLessThan(320);
+      const list = [...leaves.values()];
+      for (let i = 0; i < 64; i++) {
+        const a = i * Math.PI / 32;
+        expect(list.some((l) => inside(l, x + view * Math.cos(a), z + view * Math.sin(a)))).toBe(true);
+      }
+      const n = list.filter((l) => l.d === MAX_DEPTH).length;
+      expect(n).toBeGreaterThan(fine);
+      fine = n;
+    }
+    for (const [body, tier, touch] of [[{}, 'ultra', false], [spec, 'ultra', true], [spec, 'low', false]]) {
+      expect(terrainView(body, tier, touch)).toBe(24576);
+      expect(terrainSplit(body, tier, touch)).toBe(SPLIT);
+    }
   });
 
   it('puts the finest leaf under the camera', () => {

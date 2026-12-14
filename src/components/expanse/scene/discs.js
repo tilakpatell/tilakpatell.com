@@ -27,14 +27,17 @@
 //   where near.js builds the system. A gargantuan is giants.js's discs, at its true angular size
 //   out to 400,000, outside the room (there's one in every 3 × 3 × 3), and never a pop.
 
-import { discRadius, lookOf, traitsOf } from '../gen/catalogue';
+import { discRadius, lookOf } from '../gen/catalogue';
 import { companionAt, companionsOf } from '../gen/companions';
 import { rowAt } from '../gen/paths';
 import { THING_KINDS, THING_NEAR } from '../gen/things';
 import { giantK, giantParts } from './giants';
 import { orbitAt } from '../gen/orbits';
 import { FAR, levelWeights, planetShown } from './levels';
-import { planetSwatch, rogueSwatch, rogueTypeOf } from '../../../lib/space/planetLook';
+import { planetLook, planetRowOf, planetSwatch, rogueLookRow, rogueSwatch } from '../../../lib/space/planetLook';
+import { giantTracks } from '../../../lib/space/giantWeather';
+import { WONDER_DRAWN } from '../gen/tables';
+import { rogueContext } from '../shared/rogues';
 import { MESH_NEAR, THING_DISC, latticeRow, thingsAround } from './nearThings';
 import { fullOf, lightShare } from '../../../lib/space/starlight';
 
@@ -42,20 +45,10 @@ import { fullOf, lightShare } from '../../../lib/space/starlight';
 // small bright ball, a derelict or a rogue world a dark one); a nebula is
 // lane 1's, never a disc
 const WONDER = {
-  pulsar: { color: '#b8f4ff', r: 0.15, glow: true },
-  derelict: { color: '#2a2d33', r: 0.12 },
-  rogue: { color: '#1e1a18', r: 0.5 },
+  pulsar: { color: '#b8f4ff', r: WONDER_DRAWN.pulsar, glow: true },
+  derelict: { color: '#2a2d33', r: WONDER_DRAWN.derelict },
+  rogue: { color: '#1e1a18', r: WONDER_DRAWN.rogue },
 };
-// a rogue world's disc in its own look's colour (rogues.js builds it near in that look), kept by
-// its row: the lattice's, with its traits' type, or a wonder's, its type from its seed
-const rogueColours = new WeakMap();
-const rogueColour = (row, type) => {
-  let c = rogueColours.get(row);
-  if (!c) rogueColours.set(row, (c = rogueSwatch(row.id, row.seed, type(row))));
-  return c;
-};
-const latticeType = (row) => traitsOf(row).type ?? 'rock';
-const wonderType = (row) => rogueTypeOf(row.seed);
 const LUMPY = new Set(['rock', 'ice', 'derelict', 'outpost', 'relay', 'monolith', 'debris', 'rig', 'shipyard', 'fleet']);
 const STAR_LIFT = 2.2; // (a star's disc as bright as its speck's core)
 const THING_LIFT = 1.2;
@@ -81,17 +74,46 @@ export function pickDiscs(xyzr, n, cam, { far, max }) {
   return Int32Array.from(kept);
 }
 
-// (a colour as three numbers, kept: there are few)
+// Keep the finite palette of stars and things here. Each generated world's
+// own colour and weather can go when its sector goes.
+const readRgb = (hex) => {
+  const v = parseInt(hex.slice(1), 16);
+  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+};
 const rgbs = new Map();
 const rgb = (hex) => {
   let c = rgbs.get(hex);
-  if (!c) {
-    const v = parseInt(hex.slice(1), 16);
-    c = [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
-    rgbs.set(hex, c);
-  }
+  if (!c) rgbs.set(hex, (c = readRgb(hex)));
   return c;
 };
+
+const worlds = new WeakMap();
+function worldDisc(row, kind) {
+  let disc = worlds.get(row);
+  if (disc) return disc;
+  const rogue = kind === 'planet' ? null : rogueContext(kind === 'wonder' ? { wonder: row } : { row });
+  const type = rogue?.type ?? row.type;
+  const giant = type === 'gas' || type === 'ringed' ? planetLook(rogue ? rogueLookRow(rogue.row, type) : planetRowOf(row)) : null;
+  const swatch = giant?.swatch ?? (rogue ? rogueSwatch(row.id, row.seed, type) : planetSwatch(row));
+  disc = { colour: readRgb(swatch), weather: null };
+  if (giant) {
+    // The broad belts and primary oval are all that resolve at this distance.
+    // Use the orbital deck's seed, jet rate and first track at rest. A negative
+    // frequency identifies an ice giant in the far layer.
+    const { astra } = giant;
+    const [storm] = giantTracks(astra);
+    disc.weather = {
+      seed: astra.seed,
+      longitude: storm.longitude,
+      y: Math.sin(storm.latitude),
+      r: storm.radius / astra.radiusKm,
+      bands: (astra.k === 4 ? -34 : 56) * astra.jet,
+    };
+  }
+  worlds.set(row, disc);
+  return disc;
+}
+
 // (FNV-1a over an id: a stable number for it, nothing made)
 const keyOf = (id) => {
   let h = 0x811c9dc5;
@@ -238,6 +260,7 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
         const reach = w.kind === 'extra' ? THING_NEAR * w.row.size : 0;
         const alpha = levelWeights(dist, { reach, far: w.kind === 'thing' ? THING_DISC : far }).disc * w.shown * jumpK;
         let c;
+        let weather = null;
         let lx = 0;
         let ly = 0;
         let lz = 0;
@@ -245,7 +268,8 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
         if (w.kind === 'thing' || w.kind === 'extra') {
           const kind = w.kind === 'thing' ? THING_KINDS[w.row.things.kind[w.star]].kind : w.row.kind;
           const l = lookOf(kind);
-          c = rgb(w.kind === 'thing' && kind === 'rogue' ? rogueColour(latticeRow(w.row, w.star), latticeType) : l.color);
+          if (w.kind === 'thing' && kind === 'rogue') ({ colour: c, weather } = worldDisc(latticeRow(w.row, w.star), w.kind));
+          else c = rgb(l.color);
           if (kind === 'rogue') lift = ROGUE_DISC; // (no star: as dim as the body it gives way to, rogues.js)
           if (l.lit) {
             lx = -x;
@@ -259,7 +283,7 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
           c = rgb(w.row.star.color);
           lift = STAR_LIFT;
         } else if (w.kind === 'planet') {
-          c = rgb(planetSwatch(w.row)); // (the look it's built with, near.js's, from far off)
+          ({ colour: c, weather } = worldDisc(w.row, w.kind));
           lx = w.star.at[0] - x;
           ly = w.star.at[1] - y;
           lz = w.star.at[2] - z;
@@ -268,7 +292,8 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
           lift = Math.max(DISC_LEAST, lightShare(Math.hypot(lx, ly, lz), fullOf(w.star.star)));
         } else {
           const look = WONDER[w.row.kind];
-          c = rgb(w.row.kind === 'rogue' && w.row.seed != null ? rogueColour(w.row, wonderType) : look.color);
+          if (w.row.kind === 'rogue' && w.row.seed != null) ({ colour: c, weather } = worldDisc(w.row, w.kind));
+          else c = rgb(look.color);
           if (look.glow) lift = STAR_LIFT;
           else {
             if (w.row.kind === 'rogue') lift = ROGUE_DISC; // (no star: as dim as the body it gives way to, rogues.js)
@@ -281,7 +306,7 @@ export function createDiscs(writer, { budget, far = FAR, keyed = false, disturb 
         const lumpy = (w.kind === 'thing' && LUMPY.has(THING_KINDS[w.row.things.kind[w.star]].kind)) || (w.kind === 'extra' && LUMPY.has(w.row.kind)) || (w.kind === 'wonder' && w.row.kind === 'derelict');
         const rough = lumpy ? 0.05 + 0.95 * (((Math.abs(x * 0.0137 + z * 0.0291 + y * 0.0071) % 1) + 1) % 1) : 0;
         const id = w.kind === 'companion' ? `${w.star.id}:c${w.row.k}` : w.row.id;
-        writer.push(x, y, z, r, c[0] * lift, c[1] * lift, c[2] * lift, lx, ly, lz, alpha, keyed ? (w.kind === 'thing' ? (keyOf(w.row.id) ^ Math.imul(w.row.things.slot[w.star] + 1, 0x9e3779b1)) >>> 0 : keyOf(id)) : -1, rough);
+        writer.push(x, y, z, r, c[0] * lift, c[1] * lift, c[2] * lift, lx, ly, lz, alpha, keyed ? (w.kind === 'thing' ? (keyOf(w.row.id) ^ Math.imul(w.row.things.slot[w.star] + 1, 0x9e3779b1)) >>> 0 : keyOf(id)) : -1, rough, weather);
       }
       // (the gargantuans: no key, so a sector coming in doesn't count them as pops; they're huge
       // and on the sky from 400,000, eased in with the sector's specks)

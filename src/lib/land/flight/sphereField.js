@@ -130,7 +130,7 @@ function build(spec) {
   const sea = spec.water ? spec.water.level : null;
   // generated.js surveys the bare spec before assigning its palette and
   // places. Preserve that survey and every pad's original centre height.
-  const terrain = spec.astra && spec.palette ? astraGroundOf(spec, SHORE) : null;
+  const terrain = spec.astra && spec.palette ? astraGroundOf(spec, SHORE, climateAt) : null;
   const islandRadius2 = terrain && spec.water ? (ISLAND / R) ** 2 : 0;
   const weightsOf = (dir) => weightsAt(biomes, ...climateAt(dir));
   // the land at dir before its places, and into `g` what it was made of (its rock and silt)
@@ -153,7 +153,7 @@ function build(spec) {
     const reach = (p.r + edge + (terrain ? APPROACH : 0)) / R;
     return { dir: p.dir, r: p.r, edge, reach, h: raw(p.dir) };
   });
-  if (terrain && !pads.length && spec.buildable === false) {
+  if (terrain && !pads.length) {
     // Keep the unmarked landing's original slope and ground cover too.
     pads.push({ dir: landingOfSurvey(spec), r: 0, edge: 0, reach: APPROACH / R });
   }

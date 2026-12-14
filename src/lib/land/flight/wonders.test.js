@@ -3,7 +3,7 @@ import { CELL, SEAT, WONDER_KINDS, hasWonders, seatOf, solidsOf, wondersIn, wond
 import { planetField } from './field';
 import { planetSpecOf } from './planetSpec';
 import { lookupOf, randomSystems } from './fixtures/generated';
-import { planetSpecOf as rosterSpecOf } from './fixtures/expanse.js';
+import { EXPANSE, planetSpecOf as rosterSpecOf } from './fixtures/expanse.js';
 
 const rows = randomSystems(40, 3).flat();
 const lookup = lookupOf(rows);
@@ -12,9 +12,14 @@ const landable = specs.filter((s) => !s.soft);
 const giants = specs.filter((s) => s.soft);
 
 describe('a generated planet’s wonders', () => {
-  it('belong to generated planets only: the fifty keep their own look', () => {
+  it('belong to generated planets, including the thirteen buildable ones', () => {
     expect(hasWonders(rosterSpecOf('hoth'))).toBe(false);
     expect(wondersOf(rosterSpecOf('tatooine'))).toBeNull();
+    for (const { id } of EXPANSE) {
+      const spec = rosterSpecOf(id);
+      expect(hasWonders(spec), id).toBe(true);
+      if (!spec.soft) expect(wondersOf(spec).kinds.length, id).toBeGreaterThanOrEqual(3);
+    }
     expect(landable.length).toBeGreaterThan(5);
     for (const s of landable) expect(hasWonders(s), s.id).toBe(true);
   });

@@ -2,12 +2,11 @@
 // and uses the site's planet frame, projected footprint and stellar lights.
 // Both texture objects live for the lifetime of the visible set, not per star.
 import * as T from 'three';
-import { forgetTexture } from '../../lib/three/textures';
+import { takeAstraMap } from './shared/astraMaps';
 import { giantTracks, placeGiantTracks } from '../../lib/space/giantWeather';
 import { giantDeck } from './astraGiantDeck';
 import { atmosphere, light, minerals } from './astraShell';
 
-const shared = new Map();
 let turbulence = null;
 let giantUsers = 0;
 
@@ -33,31 +32,6 @@ function giantNoise() {
   return turbulence;
 }
 
-function take(url, load) {
-  let entry = shared.get(url);
-  if (!entry) {
-    const ready = load(url, { color: false, wrap: true, aniso: 4 }).then(t => {
-      if (!t) return null;
-      t.wrapS = T.RepeatWrapping;
-      t.wrapT = url.includes('weather') ? T.ClampToEdgeWrapping : T.RepeatWrapping;
-      t.needsUpdate = true;
-      return t;
-    }).catch(() => null);
-    entry = { ready, refs: 0 };
-    shared.set(url, entry);
-  }
-  entry.refs++;
-  return {
-    ready: entry.ready,
-    dispose() {
-      if (--entry.refs > 0) return;
-      shared.delete(url);
-      forgetTexture(url);
-      entry.ready.then(t => t?.dispose());
-    },
-  };
-}
-
 export function orbitGrade(px) {
   const t = T.MathUtils.clamp((px - 110) / 655, 0, 1);
   return t * t * (3 - 2 * t);
@@ -79,6 +53,7 @@ export function astraOrbit(profile, tier, uniforms, load) {
     uAstraWorld: { value: new T.Vector4(profile.seed, profile.k, profile.radiusKm, profile.temp) },
     uAstraAir: { value: new T.Vector4(profile.air, profile.haze, profile.cloud, profile.jet) },
     uAstraRay: { value: new T.Vector3(...ray) },
+    uAstraDisc: { value: new T.Vector2() },
     uAstraDetail: { value: state },
     uWeatherVolume: { value: null },
     uRockField: { value: null },
@@ -94,7 +69,7 @@ export function astraOrbit(profile, tier, uniforms, load) {
   }
   let gone = false, seenAir = false, seenRock = false, giantTime = -Infinity;
   const read = (name, slot) => {
-    const ref = take('/astra/' + name + '.webp', load);
+    const ref = takeAstraMap(name, load);
     bindings.push(ref);
     ref.ready.then(t => { if (t && !gone) slot.value = t; });
   };
@@ -143,19 +118,31 @@ export function astraFragment(frag, gas = false) {
   const clouds = gas
     ? 'if (uAstraDetail.y > 0.) astraGiantDeck(P, eyeDir, s, Gt);'
     : 'astraClouds(P, eyeDir, s, thick);';
-  return frag
+  // Replace the complete light loop, including bodySkin's point-source glint.
+  // Keep its wet shore / sea / ice masks even as the orbit map fades in.
+  const start = frag.indexOf('  vec3 ccol = vec3(0.0);');
+  const end = frag.indexOf('  vec3 nightSky = NIGHT_LIGHT *', start);
+  if (start < 0 || end < 0) throw new Error('Astra orbital light loop has moved');
+  const finish = frag.includes('float gGloss =') ? 'gGloss, gRough' : '0., .5';
+  const direct = `  vec3 ccol = vec3(0.);
+  float variance = min(.18, .32 * (dot(dFdx(N),dFdx(N)) + dot(dFdy(N),dFdy(N))));
+  for (int i = 0; i < 2; i++) {
+    if (dot(uSunCol[i], uSunCol[i]) == 0.) continue;
+    vec3 L = uSunDir[i];
+    float mu = dot(Ng, L);
+    float disc = max(.004, uAstraDisc[i]);
+    float lit = smoothstep(-disc, disc, mu);
+    vec3 source = uSunCol[i] * astraSun(max(mu, 0.) + .35 * max(0., disc - abs(mu)));
+    col += astraSurfaceLight(s, N, V, L, nv, mu, disc, variance, ${finish}, source * lit, uSunCol[i]);
+    ccol += astraCloudLight * source * smoothstep(-.15, .45, mu) * (.4 + .6 * smoothstep(-.05, .7, mu));
+  }
+`;
+  return (frag.slice(0, start) + direct + frag.slice(end))
     .replace('void main() {', atmosphere + minerals + light + (gas ? giantDeck : '') + '\nvoid main() {')
     .replace('  vec3 N = normalize(R * normalize(P - Gt));', `  vec3 eyeDir = normalize(transpose(R) * (cameraPosition - vWorld));
   astraRelief(P, Gt, s);
   ${clouds}
   vec3 N = normalize(R * normalize(P - Gt));`)
-    .replace('  vec3 ccol = vec3(0.0);', `  vec3 ccol = vec3(0.0);
-  float variance = min(.18, .32 * (dot(dFdx(N),dFdx(N)) + dot(dFdy(N),dFdy(N))));
-  float cloudScatter = astraCloudLight;`)
-    .replace('    float lit = smoothstep(-0.05, 0.12, mu);', `    float lit = smoothstep(-.022, .054, mu);
-    sunC *= astraSun(mu);`)
-    .replace(/ {4}float spec = [^;]+;/, '    float spec = astraGlint(nh, nv, ndl, dot(V,H), variance);')
-    .replace('    ccol += sunC *', '    ccol += cloudScatter * sunC *')
     .replace('  vec3 nightSky = NIGHT_LIGHT *', '  vec3 nightSky = .155 * NIGHT_LIGHT *')
     .replace('0.018 + nightSky', '0.0024 + nightSky')
     .replace('+ 0.012 + nightSky', '+ 0.002 + nightSky');

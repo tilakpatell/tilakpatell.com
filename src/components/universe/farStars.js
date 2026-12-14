@@ -52,10 +52,11 @@
 //   are where they are however far out (a speck's own numbers are within a sector).
 //   A speck is drawn past the far plane only (expanse/scene/levels.js): nearer, it's a disc.
 // - `discs` bodies drawn as discs of their true size within the far plane:
-//   discs.begin(), push(x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key?, rough?) in the map's
+//   discs.begin(), push(x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key?, rough?, weather?) in the map's
 //   space (l: the way to its light, or nought for a star's own light; rough, 0 … 1: a rock's
 //   own lumps, from its seed, or 0 for a smooth ball; under nought, a giant's cloud bands
-//   across its turning, their seed the number's size), end(); sorted
+//   across its turning, their seed the number's size). A generated giant instead
+//   has weather { seed, longitude, y, r, bands } from Astra's orbital profile. end(); sorted
 //   far to near, the nearest kept past capacity, written from the camera as last updated
 //   (so after update() in the frame). Nothing is made a frame.
 // - pops() → { count, px }: the discs that came from nothing to over half in one frame
@@ -227,6 +228,12 @@ const VERT = /* glsl */ `
       bright = aBright; // (a disc's: how rough it is, its seed, or nought)
       vLight = length(aLight) > 0.0 ? normalize((viewMatrix * modelMatrix * vec4(aLight, 0.0)).xyz) : vec3(0.0);
       vUp = normalize((viewMatrix * modelMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); // (the map's up: a giant's bands lie across it)
+      if (bright < -1.0) {
+        // Project the storm once per point. It can pass behind the limb.
+        float ring = sqrt(max(0.0, 1.0 - aBall2.y * aBall2.y));
+        vec3 cell = vec3(cos(aBall2.x) * ring, aBall2.y, sin(aBall2.x) * ring);
+        vTone = normalize((viewMatrix * modelMatrix * vec4(cell, 0.0)).xyz);
+      }
       // a sun (its own light, drawn as hot as a star's disc is) has a corona:
       // its sprite wider than its body, by less as the body grows and by
       // nothing past 240 pixels (a point's size has a top, and a sun that big
@@ -348,7 +355,33 @@ const FRAG = /* glsl */ `
         lit = 0.04 + 0.96 * max(dot(n, vLight), 0.0);
         // (a world's, not a rock's: rocks keep their dark sides, as the near ones do)
         if (vBright <= 0.0) sky = NIGHT_LIGHT * nightOf(dot(n, vLight));
-        if (vBright < 0.0) {
+        if (vBright < -1.0) {
+          // A generated gas or ice giant. Resolve the large jets first, then
+          // the ripples and the primary vortex as its disc grows.
+          if (px > 8.0) {
+            float seed = fract((-vBright - 2.0) * 0.071) * 39.0;
+            float lat = dot(n, vUp);
+            float east = dot(n.xy, vec2(vUp.y, -vUp.x));
+            float frequency = abs(vTone2.w);
+            float phase = asin(clamp(lat, -1.0, 1.0)) * frequency + 0.27 * seed;
+            float deck = smoothstep(8.0, 32.0, px);
+            // At a pole or on a small disc the close belts merge.
+            float span = px * sqrt(max(0.0, 1.0 - lat * lat)) / frequency;
+            float wave = vn(vec2(east * 7.0 + seed, lat * 9.0)) - 0.5;
+            float jet = sin(phase + 2.4 * wave) + 0.47 * smoothstep(1.25, 3.5, span) * cos(2.51 * phase - 1.7 * wave);
+            bool ice = vTone2.w < 0.0;
+            col *= 1.0 + deck * ((ice ? 0.1 : 0.19) * jet * smoothstep(0.45, 1.5, span)
+                               + 0.28 * wave + 0.08 * sin(14.5 * lat + wave + 0.46 * seed));
+            vec3 eye = (n - vTone) / vTone2.z;
+            float north = dot(eye, vUp);
+            float radius2 = dot(eye, eye) + 1.35 * north * north + 0.24 * wave;
+            float oval = (1.0 - smoothstep(0.12, 1.64, radius2)) * smoothstep(28.0, 72.0, px);
+            float rim = 1.0 - smoothstep(0.0, 0.71, abs(radius2 - 1.18));
+            col = mix(col, vColor * (ice ? vec3(0.28, 0.41, 0.59) : vec3(1.18, 0.45, 0.21)), oval * 0.86);
+            col += vColor * rim * 0.23 * smoothstep(48.0, 97.0, px);
+            col += vColor * pow(1.0 - n.z, 3.0) * 0.23 * deck;
+          }
+        } else if (vBright < 0.0) {
           // a giant's bands of cloud across the map's up, as its mesh has them (seeded by -vBright)
           float lat = dot(n, vUp);
           float ph = -vBright * 6.2831853;
@@ -541,15 +574,17 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
   const pushed = new Float64Array(Math.max(1, discCap * 2) * D);
   const order = new Int32Array(Math.max(1, discCap * 2));
   const dist2 = new Float64Array(Math.max(1, discCap * 2));
+  const weather = new Array(order.length); // references into the sector's cached disc looks
   let nPushed = 0;
   let nDiscs = 0;
   const seen = new Map(); // key → alpha last frame (for pops)
   const seenNow = new Map();
   const discs = {
     begin() {
+      weather.fill(null, 0, nPushed);
       nPushed = 0;
     },
-    push(x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key = -1, rough = 0) {
+    push(x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key = -1, rough = 0, deck = null) {
       if (nPushed >= order.length || !(alpha > 0)) return;
       const o = nPushed * D;
       pushed[o] = x;
@@ -565,6 +600,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
       pushed[o + 10] = alpha;
       pushed[o + 11] = key;
       pushed[o + 12] = rough;
+      weather[nPushed] = deck;
       const dx = x - camAt.x;
       const dy = y - camAt.y;
       const dz = z - camAt.z;
@@ -586,6 +622,8 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
       const skip = Math.max(0, nPushed - discCap);
       nDiscs = nPushed - skip;
       seenNow.clear();
+      let firstDeck = total;
+      let lastDeck = -1;
       for (let i = 0; i < nDiscs; i++) {
         const o = order[skip + i] * D;
         const v = discBase + i;
@@ -594,7 +632,16 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
         A.aColor.setXYZ(v, pushed[o + 4], pushed[o + 5], pushed[o + 6]);
         A.aLight.setXYZ(v, pushed[o + 7], pushed[o + 8], pushed[o + 9]);
         A.aK.setX(v, pushed[o + 10]);
-        A.aBright.setX(v, pushed[o + 12]);
+        // aBall2 is otherwise only used by the authored places, in their
+        // own slots. Values below -1 keep the generated decks separate from
+        // the supergiant's roughness and from any previous disc in this slot.
+        const deck = weather[order[skip + i]];
+        A.aBright.setX(v, deck ? -2 - deck.seed : pushed[o + 12]);
+        if (deck) {
+          A.aBall2.setXYZW(v, deck.longitude, deck.y, deck.r, deck.bands);
+          firstDeck = Math.min(firstDeck, v);
+          lastDeck = v;
+        }
         const key = pushed[o + 11];
         if (key >= 0) {
           seenNow.set(key, pushed[o + 10]);
@@ -603,6 +650,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
       }
       seen.clear();
       for (const [k, a] of seenNow) seen.set(k, a);
+      if (lastDeck >= firstDeck) range(A.aBall2, firstDeck, lastDeck - firstDeck + 1);
       if (nDiscs) for (const a of [A.position, A.aR, A.aColor, A.aLight, A.aK, A.aBright]) range(a, discBase, nDiscs);
     },
     count: () => nDiscs,
