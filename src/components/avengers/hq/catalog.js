@@ -283,7 +283,9 @@ export const SKIES = {
    1.1385
   ],
   "sky": true,
-  "bytes": 599183
+  "bytes": 599183,
+  "hq": 2048,
+  "hqBytes": 5014609
  },
  "dusk": {
   "sun": {
@@ -306,7 +308,9 @@ export const SKIES = {
    0.8493
   ],
   "sky": true,
-  "bytes": 541104
+  "bytes": 541104,
+  "hq": 2048,
+  "hqBytes": 4517856
  },
  "hall": {
   "sun": null,
@@ -316,7 +320,9 @@ export const SKIES = {
    0.6964
   ],
   "sky": false,
-  "bytes": 424021
+  "bytes": 424021,
+  "hq": 2048,
+  "hqBytes": 6565373
  },
  "midtown": {
   "sun": {
@@ -339,7 +345,9 @@ export const SKIES = {
    0.6184
   ],
   "sky": true,
-  "bytes": 902435
+  "bytes": 902435,
+  "hq": 2048,
+  "hqBytes": 5998254
  },
  "night": {
   "sun": null,
@@ -372,7 +380,9 @@ export const SKIES = {
    0.5973
   ],
   "sky": true,
-  "bytes": 632662
+  "bytes": 632662,
+  "hq": 2048,
+  "hqBytes": 5423757
  },
  "pines": {
   "sun": null,
@@ -382,7 +392,9 @@ export const SKIES = {
    0.6949
   ],
   "sky": true,
-  "bytes": 2083554
+  "bytes": 2083554,
+  "hq": 2048,
+  "hqBytes": 7043885
  },
  "storm": {
   "sun": null,
@@ -392,7 +404,9 @@ export const SKIES = {
    0.3358
   ],
   "sky": true,
-  "bytes": 507933
+  "bytes": 507933,
+  "hq": 2048,
+  "hqBytes": 5040152
  }
 };
 
