@@ -119,3 +119,16 @@ The owner settled the Rick and Morty worlds the same day: photoreal, themed by s
 - `keepsake-owl-before.jpg` (1,400 triangles, 512) and `keepsake-owl-after.jpg` (4,000, 1,024). The head is faceted before and round after, and the feathers' pattern is sharper.
 
 `space-first-2026-12-14.json` lists the census rows in space that miss the bar, in the owner's order of the day ("work on universe and pocket dimensions and the exterior first"; "Dont do custom planets yet"): 107 models and 3,770 credits at `scripts/lib/meshy-spec.mjs`'s floor. The six Imperial TIEs come first and are not rows here. The twenty home stations are left out, because the exteriors lane is rebuilding them in code. So are the cockpit's seated figures, which their folder files as ships. Nothing has been generated.
+
+## 2026-12-14: each row's style
+
+The owner's ruling on art style: "Cartoon planets stay the same remember we keep the art style for Star Wars (realistic like movies etc) and art style for Rick and Morty (a cartoon show BUT the universe and other parts are realistic, cartoon doesn't mean there isn't proper PBR textures or lighting)". The census now has a `style` column, set from the world that loads each file (`styleOf` in `scripts/lib/asset-census.mjs`, tested), so a remake asks for the right thing:
+
+| key | what a remake asks for | rows short of target |
+| --- | --- | ---: |
+| `starwars` | realistic, judged against the films | 462 |
+| `rickmorty` | the show's drawn design, with full PBR maps and correct material response under real light | 333 |
+| `photoreal` | photoreal | 849 |
+| `owner` | Mario 64, Minecraft and the Dot Matrix: the owner's to decide | 58 |
+
+A drawn design is never a pass on the model bar. Every style still wants the triangles, the full PBR maps and no lighting painted into the colour. A file shared by a world that is the owner's to decide and one that is not (the noon sky, which the Avengers HQ and Mario 64 both use) takes the other world's style. The table was written again with the column (1,702 rows short). The cartoon planets stay as they are.
