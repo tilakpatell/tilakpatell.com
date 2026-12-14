@@ -68,3 +68,31 @@ These later runs served the page from a second checkout, a git worktree whose `n
 - **A chase that fell behind.** The arrival flies on the wall clock, but the chase eased by the frame’s capped seconds, so at software GL’s pace it fell 80 to 135 m behind and the ship was a speck. It now eases by the arrival’s own seconds.
 - **The wreck’s smoke filled the parked chase.** The parked chase sits behind the wreck, inside its smoke. The planet-coloured puffs now thin out within 4 to 26 m of the eye.
 - **The review (2026-12-13).** A crash now hands over parked the moment it is at rest, so touch has the wreck’s buttons at once. The crash’s climb reaches the HUD. The smoke is a grey with a little of the sky in it, its foot not far under its top. The puffs and the furrow are let go 100 s after the hand-over, or once the ship is 5 km off.
+
+## Part 3: a hot dive from the map (2026-12-14)
+
+The map at `quality=mid`, the ship taken to generated space E:1,0 (`__universeDebug.teleport`), the nearest rocky body found as `scripts/descent-check.mjs` finds it, and the ship put just off its air at the boost (`landing.diveAt(id, 20)`, W and Shift held). It was a throw-away probe, not committed; `descent-check.mjs`’s third step checks the same, without the pictures.
+
+**On desktop, 1280 × 800** (`part3-1280x800-*.webp`):
+- Into Biamiale (`E:1,0:256:2`), the line was “Too fast to land: going into Biamiale hard”.
+- The dive was out of hand, with `roughFx`’s burn, then the white-out, and no crash on the map.
+- `#/fly/…` came up with `history.state.usr` `{ arrival: 'crash', from: 'universe' }`.
+- In the flight, the crash was readied with nothing given up. The fall came at 1.24 s, the strike at 4.02 s and the plough at 6.09 s, and it was `down` at 9.37 s with Get out, Rise and Take off.
+- No console error.
+
+**By touch, 1024 × 768** (`part3-1024x768-touch-*.webp`): the same body.
+- The flight was `down` at 9.80 s, with the wreck’s three buttons and the thumbs.
+- No console error.
+
+| step | pictures |
+| --- | --- |
+| the map, just off the planet | `*-1-map` |
+| the entry: the burn, the line said | `*-2-entry-burn` |
+| the white-out | `*-3-entry-cloud` |
+| the flight: out of the cloud, the fall | `*-4-flight-*` |
+| the strike and the plough | `*-5-*`, `*-6-*` |
+| the rest, parked | `*-7-flight-down` |
+
+Seen and left for later ([the hand-off](../../HANDOFF-entry-cutscenes.md)):
+- The furrow is always the earth’s brown, even on a snow world.
+- On a slope the ground cuts through it (`part3-1024x768-touch-7-flight-down.webp`).
