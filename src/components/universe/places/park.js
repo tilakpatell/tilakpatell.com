@@ -60,14 +60,17 @@
 //   facing in, on the best way in as any place's (the way the ship comes from first). So a trip
 //   there, the autopilot's or a jump's (trips.js's outOfJump comes out at this park), stops at the
 //   field's edge, the field in front of it and no rock within PARK_GAP.deep of the ship
-// A lone rock or ice shard of the lattice (LONE_KINDS) is parked PARK_GAP.near off the skin it's drawn and
-//   solid at (its card's r, twice its size): inside E's reach (things/rules.js's near, 2.3 sizes, and
-//   cargo/rocks.js's ROCKS.reach past it), so the course arrives ready to mine, not a few units short
+// A lone rock or ice shard of the lattice (LONE_KINDS) is parked PARK_GAP.near off the face it's drawn with, the
+//   way the ship parks from its middle (expanse/shared/loneShape.js's faceSoon: the most that face stands out over
+//   the next minute, as it turns): the face its solid meets the ship at (ship.js's step), inside its card's r
+//   (twice its size), so the course arrives ready to mine, inside E's reach (things/rules.js's near, 2.3 sizes,
+//   and cargo/rocks.js's ROCKS.reach past it), and never in a lump. parkDistance is r + PARK_GAP.near, the most it can be
 // placeSpace(space, dest) → space with the place among its goals ({ id, at,
 //   r, reach }, at its own copy of where it is, which a trip moves in place);
 //   every other goal as it was, as pilotGoal.js's pilotSpace has it
 
 import { PARK_GAP, SHIP, clearOf, headingTo } from '../ship';
+import { faceRadius, faceSoon } from '../../expanse/shared/loneShape';
 import { extentOf } from '../../expanse/shared/orbits';
 import { atTime } from './ids';
 
@@ -152,15 +155,37 @@ export function parkPlace(dest, from, t) {
   let best = null;
   for (let i = 0; i < WAYS; i++) {
     const [dx, dz] = way(i);
-    const o = offsetOf([dx, dz], d, dest.deep);
+    // (a lone rock parks off its face, nearer than d: where a part's ring is near, it's scored there)
+    const o = offsetOf([dx, dz], rings.length && loneOf(dest) ? loneGap(dest, at, { dx, dz }, t, true) : d, dest.deep);
     const day = star ? (dx * (star[0] - at[0]) + dz * (star[2] - at[2])) / sl : 0;
     const score = dx * ax + dz * az + (star && day >= -1e-9 ? 3 : 0) + (clearOfMoons(o, moons) ? 6 : 0) + (rings.length && !ringing(parkAt(at, o), rings) ? 20 : 0);
     if (!best || score > best.score) best = { score, dx, dz };
   }
-  const [ox, oy, oz] = offsetOf([best.dx, best.dz], d, dest.deep);
+  const [ox, oy, oz] = offsetOf([best.dx, best.dz], loneOf(dest) ? loneGap(dest, at, best, t) : d, dest.deep);
   const { x, y, z, heading } = outOfSolids({ x: at[0] + ox, y: at[1] + oy, z: at[2] + oz, heading: headingTo(-best.dx, -best.dz) }, at, solids);
   // (the offset as the park less the place, so the park is the place plus it exactly)
   return { x, y, z, heading, offset: [x - mid[0], y - mid[1], z - mid[2]] };
+}
+
+// (a lone rock's park along the way chosen: its face that way, at its most over the next minute, and the gap past it;
+// read again on the line to the park it gives, which tips up with it, and moved out, never in, till that line is clear.
+// `now`, scoring the ways: the face at that moment alone, a look a way, not sixty)
+const LONE_LOOKS = 6;
+function loneGap(dest, at, { dx, dz }, t, now = false) {
+  const h = offsetOf([0, 0], 0, dest.deep)[1];
+  const kind = dest.src.row.kind;
+  const face = (g) => {
+    const l = Math.hypot(g, h);
+    const dir = [(dx * g) / l, h / l, (dz * g) / l];
+    return dest.r * (now ? faceRadius(kind, at, t ?? 0, dir) : faceSoon(kind, at, t ?? 0, dir));
+  };
+  let g = face(dest.r) + PARK_GAP.near;
+  for (let i = 0; i < LONE_LOOKS && !now; i++) {
+    const f = face(g);
+    if (Math.hypot(g, h) - f >= PARK_GAP.near) break;
+    g = Math.min(dest.r + PARK_GAP.near, f + PARK_GAP.near + 1e-6);
+  }
+  return g;
 }
 
 export function parkZone(dest) {

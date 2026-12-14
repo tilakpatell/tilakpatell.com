@@ -2,7 +2,7 @@
 
 A generated planet’s way in, flown in the planet flight ([the design](../../specs/2026-12-13-generated-arrivals-design.md), [the decision](../../../decisions/2026-12-13-a-generated-planet-is-arrived-at-by-one-seeded-flight.md)).
 
-Measured in this container: Chromium in software GL (SwiftShader through ANGLE), the Vite dev server, `quality=mid`. Software GL is slow, so the times are long but comparable with each other. A reading on a real chip is part 4’s.
+Measured in this container: Chromium in software GL (SwiftShader through ANGLE), the Vite dev server, `quality=mid`. Software GL is slow, so the times are long but comparable with each other. A reading on a real chip is still to come: `scripts/fly-arrival-check.mjs` run on a machine with a graphics chip.
 
 ## Part 2: the flight draws it (2026-12-13)
 
@@ -126,3 +126,33 @@ Flown at 1,024 × 768 by touch on the dev server, software GL, `?arrival=crash`.
 
 - The leaves under the scar were at depth 6, the finest, in every run and at every moment.
 - The `before` picture's furrow was already tinted: the tint and the fix were made in the same run of work.
+
+## Part 4: the check (2026-12-14)
+
+`scripts/fly-arrival-check.mjs`, all 13 runs at `quality=mid`, the dev server, software GL: 13 of 13 passed, in 9 min 46 s.
+
+| case | sizes | hand-over (the arrival's seconds) | the furrow over the ground | frames while arriving, p50 / p95 |
+| --- | --- | --- | --- | --- |
+| crash, Biamiale's slope | the three tablets and the desktop | `down` at 8.33 to 8.63 s, its rest due by 9.83 | 8 of 8,400 points (0.10 %), at most 0.12 m, depth 6 throughout | 217 to 283 / 284 to 350 ms |
+| crash, Biadi's pines | the three tablets | `down` at 8.88 to 8.95 s, due by 10.10 | 15 of 8,720 (0.17 %), at most 0.13 m | 200 to 217 / 283 to 350 ms |
+| smooth, Qaiquio | the three tablets | `fly` at 5.60 to 5.98 s, due by 7.00 | (none) | 217 to 267 / 250 to 317 ms |
+| skim, Biadi's sea | the three tablets | the stick back at 5.17 to 5.39 s, due by 6.00 | (none) | 100 / 183 to 217 ms |
+
+- No hole in the ground before any hand-over. No page error. By touch the wreck's Get out showed at each crash's rest, and the stick at each smooth arrival's end and each skim's bottom.
+- On `main` before the furrow's nine across (#2379), the same check failed both crashes at 1024 × 768: 373 of 1,050 points (35.5 %) on the slope, 168 of 1,090 (15.4 %) among the pines.
+- The hand-over's times are the last moment read while it still arrived, sampled every 100 ms in frames of 200 to 350 ms, so they read a little early.
+
+| picture | what it shows |
+| --- | --- |
+| `part4-crash-slope-1024x768-touch-1-out.webp` | half a second out of the cloud, smoking |
+| `part4-crash-slope-1024x768-touch-2-strike.webp` | the strike, the furrow begun in the snow's own grey |
+| `part4-crash-slope-1024x768-touch-3-handover.webp` | a second after the hand-over: the wreck's buttons by touch |
+| `part4-crash-slope-1024x768-touch-4-after.webp` | five seconds on, the camera's glide round onto the wreck |
+
+## A smooth arrival’s cloud is the cover (2026-12-14)
+
+`smooth-dissolve-1024x768-touch.webp`: a calm dive into Biamiale (`E:1,0:256:2`) from the map, 1024 × 768 by touch, the dev server, software GL. The page’s cover, in the deck’s colour (`rgb(242, 244, 246)`), at 41 % at the arrival’s 0.84 s, the ship 700 m up. The picture was taken with the page’s animations paused at that moment (DevTools’ `Animation.setPlaybackRate` 0), since a screenshot in software GL takes longer than the 0.8 s fade. Unpaused, the cover read 1 at 0.54 s, 0.42 at 0.81 s, 0.09 at 1.07 s and 0 at 1.33 s. Why a smooth arrival has no cloud of its own: [the design](../../specs/2026-12-13-generated-arrivals-design.md), “The look”.
+
+## The HUD over an arrival (2026-12-14)
+
+`hud-over-smooth-1024x768-touch.webp`: a smooth arrival into Qaiquio at its 3 s, 384 m up and falling at 47 m/s, from `scripts/fly-arrival-check.mjs`'s `smooth` case at 1024 × 768 by touch. The brand, the map (top right) and the gauge (bottom left) show while it flies; the stick does not. The HUD is the planet-flying lane’s (`FlightHud.jsx`), which was asked about it.

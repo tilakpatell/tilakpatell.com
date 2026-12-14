@@ -30,18 +30,19 @@
 //   nearest `max` by the share of their reach, and every gargantuan within its mesh reach
 // latticeRow(sector, i) → a lattice thing's generator row (things.js's thingRow), kept with its sector
 // createNearThings(group, { drawers = {}, prepare = null, tier }) → { update(rows, camera, t, surfaceTime),
-//   warmLattice() for the launch pass, solids() → [{ id, at, r, reach }], surface(id, toward) → { at, out } | null (the drawn surface of a
+//   warmLattice() for the launch pass, solids() → [{ id, at, r, reach, face? }] (a lone rock's or shard's face(dir), how far its drawn face is from its middle that way: shared/loneShape.js), surface(id, toward) → { at, out } | null (the drawn surface of a
 //   rock or shard facing `toward`: what breaks off it breaks off there), dispose() }
 
 import * as THREE from 'three';
 import { SECTOR } from '../../../lib/space/address.js';
-import { grained, rockMaterial, stone } from '../../../lib/three/rock';
+import { grained, rockMaterial } from '../../../lib/three/rock';
 import { KINDS, lookOf, rowSolids } from '../gen/catalogue';
 import { gargantuanKeeps } from '../gen/gargantuans';
 import { rowAt } from '../gen/paths';
 import { WONDER_DRAWN } from '../gen/tables';
 import { THING_BASE, THING_CELLS, THING_KINDS, THING_NEAR, thingRow } from '../gen/things';
 import { GIANT } from './giants';
+import { LONE_SHAPES, faceRadius, loneShape, loneTurn, withinSolid } from '../shared/loneShape';
 import { THING_DISC } from './levels';
 
 export const MESH_NEAR = 30;
@@ -172,24 +173,12 @@ export function pickNear(sectorAt, sectors, cam, { max, t = 0, giants = [] }) {
 // catalogue's body, so the ship meets the skin it sees), a derelict at its size, the rest at twice it
 export const drawnScale = (kind) => (kind === 'rock' || kind === 'ice' ? KINDS[kind].body : kind === 'derelict' ? 1 : 2);
 
-// (a lumpy shape brought inside the unit sphere, so drawn at its solid's radius not a lump stands past the solid:
-// stone()'s lumps reach 1.37 of its radius, an ice shard's 1.65, and a ship parked 4 off the solid sat inside one,
-// the camera with it, and saw the sky through the rock's outward faces)
-export function withinSolid(geo) {
-  geo.computeBoundingSphere();
-  const pos = geo.attributes.position;
-  let most = 0;
-  for (let i = 0; i < pos.count; i++) most = Math.max(most, Math.hypot(pos.getX(i), pos.getY(i), pos.getZ(i)));
-  if (most > 1) geo.scale(1 / most, 1 / most, 1 / most);
-  geo.computeBoundingSphere();
-  return geo;
-}
+export { withinSolid }; // (loneShape.js's, where the shape is made once for the drawing, the solid's face and the park)
 
 // a kind's shape: rocks and ice lumpy, a derelict a broken hull, a rogue world a ball, a pulsar a bright one
 const shapeOf = (kind) => {
   // (a lone rock or ice shard is flown up to and mined, and fills the view: stone()'s finer silhouette and grain)
-  if (kind === 'rock') return withinSolid(stone(7, { detail: 7 }));
-  if (kind === 'ice') return withinSolid(stone(19, { detail: 7, ice: true }));
+  if (LONE_SHAPES.has(kind)) return loneShape(kind).clone();
   if (kind === 'derelict') {
     const hull = new THREE.CylinderGeometry(0.22, 0.32, 1.6, 7, 1).rotateZ(Math.PI / 2);
     return hull;
@@ -214,7 +203,6 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
   const byKind = new Map();
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
-  const e = new THREE.Euler();
   const p = new THREE.Vector3();
   const s = new THREE.Vector3();
   const colour = new THREE.Color();
@@ -264,11 +252,10 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
           const m = meshFor(kind, list[0].look);
           list.forEach((r, i) => {
             if (i >= max) return;
-            // (each turned its own way, from its place, and turning slowly)
+            // (each turned its own way, from its place, and turning slowly: loneShape.js's loneTurn, the park's too)
+            loneTurn(r.at, t, q);
             const h = Math.sin(r.at[0] * 12.9898 + r.at[2] * 78.233) * 43758.5453;
             const f = h - Math.floor(h);
-            e.set(f * 6.283, f * 17.3 + t * 0.02 * (f - 0.5), f * 3.1);
-            q.setFromEuler(e);
             s.setScalar(r.size * drawnScale(kind));
             m.setMatrixAt(i, m4.compose(p.set(r.at[0], r.at[1], r.at[2]), q, s));
             if (kind === 'rock') m.setColorAt(i, colour.set(r.look.color).offsetHSL(0, 0, (f - 0.5) * 0.12));
@@ -282,7 +269,17 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
         for (const r of list) {
           if (!r.row) solidList.push({ id: r.id, at: r.at, r: r.size, reach: r.size * 1.2 }); // (a legacy wonder: lane 2's)
           else if (r.row.gargantuan) for (const k of gargantuanKeeps(r.row)) solidList.push({ id: r.id, at: k.at, r: k.r, reach: k.r * 1.2 });
-          else for (const so of rowSolids(r.row, r.at)) solidList.push(so);
+          else
+            for (const so of rowSolids(r.row, r.at)) {
+              // (a lone rock's or shard's face where it's drawn, the way a ship is from its middle: ship.js's step meets
+              // the rock it sees, and a ship parked off that face sits clear of it)
+              if (LONE_SHAPES.has(r.kind)) {
+                const at = r.at;
+                const kind = r.kind;
+                so.face = (dir) => so.r * faceRadius(kind, at, t, dir);
+              }
+              solidList.push(so);
+            }
         }
       }
     },
