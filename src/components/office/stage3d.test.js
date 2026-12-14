@@ -175,7 +175,7 @@ describe('the office stage’s ladder', () => {
       stage.resize(800, 600);
       stage.render();
       log.length = 0;
-      for (let i = 0; i < 400; i++) stage.render(60);
+      for (let i = 0; i < 600; i++) stage.render(60);
       expect(bloom.enabled).toBe(false);
       expect(stage.renderer.shadowMap.enabled).toBe(false);
       expect(stage.info().rung).toBe('shadows');

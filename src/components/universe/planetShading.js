@@ -94,9 +94,10 @@ export function halo(radius, color, seg, light = LIGHT) {
 // cities' lights on the night side: both follow the sun. The rim lights up
 // round the whole limb as the sun comes round behind the planet (its air lit
 // from behind), and the night side takes the sky's light: its ground's own
-// colours, a seventh of the full sun's (the key's over π, as three's Lambert
-// has it) in a cool tint, so a planet seen from its dark side is a dim world,
-// not a black disc. Not under Dot Matrix's four greens (ditherShade, already
+// colours at a fiftieth of the full sun's (the key's over π, as three's Lambert
+// has it), all but neutral: dark, as a camera exposed for the day side has it
+// (lib/three/nightSide.js). The rim keeps a thirtieth of itself on the night
+// side, the air's own glow, where it kept a fifth. Not under Dot Matrix's four greens (ditherShade, already
 // on it): its dark side is the darkest green, as a Game Boy draws it.
 export const NIGHT_LIGHT = nightLight(KEY / Math.PI);
 // (`lift`: false where the light on its night side is its ground's own, lib/three/bodyLight.js's `night`)
@@ -128,7 +129,7 @@ export function airGlow(mat, color, { night = null, sun = LIGHT, lift = !mat.use
           float day = dot(nonPerturbedNormal, sunV);
           float rim = pow(1.0 - saturate(dot(nonPerturbedNormal, normalize(vViewPosition))), 3.0);
           float behind = backlitOf(dot(-normalize(vViewPosition), sunV));
-          totalEmissiveRadiance += uRimColor * rim * uRimStrength * (0.2 + 0.8 * smoothstep(-0.3, 0.6, day) + ${NIGHT.rim.toFixed(2)} * behind);
+          totalEmissiveRadiance += uRimColor * rim * uRimStrength * (0.03 + 0.97 * smoothstep(-0.3, 0.6, day) + ${NIGHT.rim.toFixed(2)} * behind);
           ${lift ? 'totalEmissiveRadiance += diffuseColor.rgb * uNightLight * nightOf(day);' : ''}
           ${night ? 'totalEmissiveRadiance += texture2D(uNight, vMapUv).rgb * 1.5 * smoothstep(0.12, -0.3, day);' : ''}
         }`,

@@ -28,7 +28,7 @@
 //     tune, ratio, size, lost, disposed, quality, shadows }
 
 import * as THREE from 'three';
-import { budget, pixelRatio } from '../../lib/device';
+import { budget, holdsSharp, pixelRatio } from '../../lib/device';
 import { debugOn, debugPanel } from '../../lib/debugPanel';
 import { prepareScene, warmDraw } from '../../lib/three/gpuWork';
 import { precompile as compileFor, precompilePasses } from '../../lib/three/renderer';
@@ -255,7 +255,8 @@ export function createStage(rt, { soft = false, bloom = BLOOM, exposure = LOOK.e
   const setLevel = (name) => {
     const was = hold();
     level = Math.max(level, LADDER.indexOf(name));
-    if (level >= LADDER.indexOf('ratio') && ratio > 1) ratio = 1;
+    // (the two sharpness rungs are a weak device's: High and Ultra keep their ratio)
+    if (level >= LADDER.indexOf('ratio') && ratio > 1 && !holdsSharp()) ratio = 1;
     if (level >= LADDER.indexOf('shadows') && renderer.shadowMap.enabled) {
       renderer.shadowMap.enabled = false;
       scene.traverse((o) => {
@@ -271,7 +272,7 @@ export function createStage(rt, { soft = false, bloom = BLOOM, exposure = LOOK.e
         t.dispose();
       }
     }
-    if (level >= LADDER.indexOf('low') && ratio > 0.75) ratio = 0.75;
+    if (level >= LADDER.indexOf('low') && ratio > 0.75 && !holdsSharp()) ratio = 0.75;
     if (was) giveBack();
   };
   if (soft || !fit.bloom) setLevel('bloom');
