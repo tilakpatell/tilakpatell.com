@@ -2,8 +2,8 @@
 // that load (Battlefront II (2017)'s where the game has the ship, lane S1 of
 // the galaxy-in-space design: the capitals from the space levels' kits
 // (scripts/bf2017-fleet.mjs), every fighter the game has (at every tier,
-// far copies too), the Falcon and Slave I as lane V imported them
-// (surface/), the Death Star, and the galaxy's own from
+// far copies too), Slave I as lane V imported it (surface/), the Death Star,
+// the pilot’s smaller Falcon and the galaxy's own from
 // Sketchfab and Meshy for what the game has no model of: the Executor, the
 // Acclamator, the Gozanti, the Lambda shuttle, the Coreship, the B-wing, the
 // Ghost, the IG-2000, the Delta-7, the Nubian, the Munificent, the
@@ -30,6 +30,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { device } from '../../lib/device';
+import { FLEET_FALCON, heroFile } from '../../lib/heroFile';
 import { gen3dUrl } from '../../lib/three/gen3d';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { fitScale } from '../universe/shipFit';
@@ -55,7 +56,7 @@ export const MODELS = {
   // Slave I stands as it lands, the way it flies here (shipFit.js's BY_SPAN)
   xwing: { url: '/models/galaxy/surface/xwing.glb', nose: 0 },
   interceptor: { url: '/models/galaxy/surface/tieinterceptor.glb', nose: 0 },
-  falcon: { url: '/models/galaxy/falcon.glb', nose: 0 }, // (the game's landmark Falcon with its legs left out, in flight: scripts/bf2017-fleet.mjs)
+  falcon: { url: FLEET_FALCON, nose: 0 },
   slave1: { url: '/models/galaxy/surface/slave1.glb', nose: 0 },
   scimitar: { url: '/models/galaxy/surface/scimitar.glb', nose: 0 },
   tiestriker: { url: '/models/galaxy/surface/tiestriker.glb', nose: 0 },
@@ -245,6 +246,8 @@ export const withHq = (models, detail) =>
         ...Object.fromEntries(Object.entries(HQ).filter(([k]) => models[k]).map(([k, d]) => [k, { url: d.url, nose: d.nose, hq: true }])),
         ...Object.fromEntries(Object.entries(HIGH_CUTS).filter(([k]) => models[k]).map(([k, d]) => [k, { ...models[k], url: d.url, nose: d.nose, farNose: models[k].nose }])),
         ...over(models, ULTRA),
+        // (the whole Falcon near the camera, the one you fly: lib/heroFile.js; its far copy is the small cut’s on every tier)
+        ...over(models, { falcon: heroFile('falcon', FLEET_FALCON, detail) }),
         ...(detail === 'ultra' ? over(models, HD_MAPS) : {}),
       }
     : LIGHT_DETAILS.has(detail)

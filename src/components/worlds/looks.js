@@ -47,6 +47,7 @@ export const LOOK_FOLDERS = [
   { folder: 'deathstar/inside', routes: ['/deathstar/inside'] },
   { folder: 'cockpit', routes: ['/galaxy'] },
   { folder: 'hyperspace3d', routes: ['/galaxy'] },
+  { folder: 'falcon', routes: ['/falcon/'] }, // (the Falcon explorer: a document of its own, opened from the Shipyard)
   { folder: 'middleearth', routes: ['/middle-earth'] },
   { folder: 'middleearth/shire', routes: ['/middle-earth/shire'] },
   { folder: 'middleearth/towns', routes: ['/middle-earth/bree'] },
