@@ -4,7 +4,8 @@
 // edge: its light is brightest under the focus and it runs out to a glow
 // along its horizon, its grid (the squares, a finer one under them) fading
 // with the distance; the focus's sector lit and named in its corner; the
-// rings round the home system, the belt and the Curve; a small needle for
+// rings round the home system, the belt and the Curve, and the Maw's wake as a
+// faint band (its discs, wake.js, filled as one: `regions`' 'wake'); a small needle for
 // north; then every place: its stem and the foot it stands on, and the place
 // itself as a light of its own kind (a world a lit bead, a station a
 // diamond, a system a star with its reach round it, a nebula a cloud, a
@@ -339,6 +340,19 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
 
   // the rings round the home system, the belt and the Curve
   for (const r of regions) {
+    if (r.id === 'wake') {
+      // (the Maw's wake: its discs as one shape, each the same way round, so where they overlap it's no deeper: chart/wake.js)
+      g.beginPath();
+      for (const d of r.discs) {
+        if (d.length < 3) continue;
+        g.moveTo(d[0][0], d[0][1]);
+        for (let i = 1; i < d.length; i++) g.lineTo(d[i][0], d[i][1]);
+        g.closePath();
+      }
+      g.fillStyle = 'rgba(255, 140, 80, 0.075)';
+      g.fill();
+      continue;
+    }
     if (!poly(g, r.points, true)) continue;
     if (r.id === 'home') {
       g.fillStyle = 'rgba(255, 200, 120, 0.055)';
@@ -670,8 +684,16 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor, captions = null
       g.beginPath();
       g.arc(x, y, r * 0.55, 0.4, 0.4 + Math.PI * 1.2);
       g.stroke();
-    } else if (mark.kind === 'area') {
-      continue; // (a major area of the Expanse: its wash on the plane and its name are the mark)
+    } else if (shape === 'torn') {
+      // (a place the Maw has torn up, picked: a hollow ring where it was, no light: NavMap.jsx)
+      g.strokeStyle = tint(mark.color, 0.7);
+      g.setLineDash([3, 3]);
+      g.beginPath();
+      g.arc(x, y, 7 * k, 0, TAU);
+      g.stroke();
+      g.setLineDash([]);
+    } else if (mark.kind === 'area' || mark.kind === 'wake') {
+      continue; // (a major area of the Expanse: its wash on the plane and its name are the mark; the Maw's wake: its band and its name)
     } else if (mark.kind === 'region') {
       // (a part of space's name: a small tick where it stands, its words the mark; no words, no tick)
       // (nor under a caption: an open part of space is its places, its name over them)
