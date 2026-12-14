@@ -191,3 +191,13 @@ All three are CC-BY-4.0. Spent: 45 credits (B-wing 15, Lambda 15 twice).
 ### Where the files went
 
 The fleet lane's #2525 wires all five TIEs. It takes the masters from this lane's branch into `public/models/imperial/tie-<class>.glb`, makes their `.lo` and `.far` with its own `scripts/imperial-cuts.mjs`, credits them, and removes `public/models/imperial-hd/`. So the Bomber, Interceptor and Defender masters and the `imperial-hd` cuts above were taken out of this lane's pull request before it landed. Its scripts and this evidence stay.
+
+### The three put in place
+
+Every model under `public/models/` must be credited (`scripts/ai-e2e/assets/credits.test.mjs`), and only a file the site draws may be (`src/data/modelCredits.test.js`). So the three went in place of the files they replace, in the same frames, and not into folders of their own.
+
+- **Lambda:** `public/models/galaxy/shuttle.glb`. Its credit stays DanielAndersson's: the mesh is his, retextured.
+- **B-wing:** `public/models/galaxy/bwing.glb`. The credit moves from DanielAndersson's B-wing to DrEgguin's, whose mesh it now is.
+- **X-wing traffic:** `public/models/universe/xwing-traffic.glb`. Its first credit is Heataker's, and it leaves `allow-uncredited.json`.
+
+The Lambda and B-wing get their Low cut from `node scripts/galaxy-lod.mjs shuttle bwing` (`public/models/galaxy/lod/`, as every galaxy ship's is). All three get their Mid cut from `scripts/lighter-cuts.mjs` (`<name>.lo.glb`, in `src/lib/three/lighterCuts.js`). No code names their nodes, so nothing else changes.

@@ -123,7 +123,6 @@
   "public/models/universe/gaming.glb",
   "public/models/universe/marvel.glb",
   "public/models/universe/piranha.glb",
-  "public/models/universe/venator.glb",
-  "public/models/universe/xwing-traffic.glb"
+  "public/models/universe/venator.glb"
  ]
 }
