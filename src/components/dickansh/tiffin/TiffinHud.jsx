@@ -275,7 +275,7 @@ export default function TiffinHud({ party, onBusy }) {
         <div className="tf-foot">
           {r && !byManager && (
             <button type="button" className="tf-prompt" data-wait={r.wait || undefined} aria-disabled={r.wait || undefined} onClick={() => !r.wait && act('near')}>
-              {!r.wait && <kbd>F</kbd>}
+              {!r.wait && <kbd className="hud-cap tf-key">F</kbd>}
               {r.icon && <StationIcon kind={r.icon} />}
               <span>{r.verb}</span>
               {r.thing && <span className="tf-prompt-thing">{r.thing}</span>}

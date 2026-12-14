@@ -1016,12 +1016,12 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
             <TownMenu chapter="shire" />
             <canvas ref={map} className="shire-map" width="150" height="150" aria-hidden="true" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{count}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{count}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             <Travellers trav={trav} />
             {prog.hasRing && (
               <button type="button" className="shire-chip shire-ring-btn" data-on={hud.wearing || undefined} data-tempt={(hud.rider?.phase === 'sniff' && hud.rider.tempted) || undefined} onClick={() => putRing(!sim.current.wearing)}>
-                {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd>R</kbd>}
+                {hud.wearing ? 'Take it off' : 'The Ring'} {!touch && <kbd className="hud-cap shire-key">R</kbd>}
               </button>
             )}
             {hud.wearing && (
@@ -1051,7 +1051,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
         </div>
       )}
@@ -1088,7 +1088,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
               </button>
             )}
             <button type="button" className="btn btn-ghost btn-sm" onClick={leave}>
-              Get up {!touch && <kbd>Esc</kbd>}
+              Get up {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
             </button>
           </div>
         </div>
@@ -1131,7 +1131,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
               </button>
             )}
             <button type="button" className="btn btn-ghost btn-sm" onClick={leave}>
-              Back to the party {!touch && <kbd>Esc</kbd>}
+              Back to the party {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
             </button>
           </div>
         </div>
@@ -1146,12 +1146,12 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave, onBook
           <p className="shire-panel-say">{inside?.say}</p>
           {inside?.act && (
             <button type="button" className="btn btn-primary btn-sm" disabled={!hud.ready} onClick={() => act()}>
-              {!touch && hud.step === 'book' && <kbd className="key-first">E</kbd>} {inside.act}
+              {!touch && hud.step === 'book' && <kbd className="hud-cap shire-key key-first">E</kbd>} {inside.act}
             </button>
           )}
           {inside?.out && (
             <button type="button" className="btn btn-ghost btn-sm" onClick={leave}>
-              {inside.out} {!touch && <kbd>Esc</kbd>}
+              {inside.out} {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
             </button>
           )}
         </div>

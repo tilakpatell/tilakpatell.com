@@ -1,5 +1,5 @@
-import { useScene } from '../../lib/three/useScene';
 import { PHOTOS } from '../../data/photos';
+import { usePageScene } from '../../runtime/usePageScene';
 import './mist.css';
 
 // Where the water meets the far shore in each photo that has mist over it:
@@ -21,7 +21,7 @@ export default function Mist({ photo, clear = 0 }) {
   const shore = SHORE[photo];
   const ratio = PHOTOS[photo]?.ratio;
   const ok = !!shore && !!ratio;
-  const { wrap, on } = useScene(load, { enabled: ok, id: `mist-${photo}`, props: { shore, ratio, clear } });
+  const { wrap, on } = usePageScene(load, { enabled: ok, id: `mist-${photo}`, props: { shore, ratio, clear } });
   if (!ok) return null;
   return <div ref={wrap} className="mist-3d" data-on={on || undefined} aria-hidden="true" />;
 }
