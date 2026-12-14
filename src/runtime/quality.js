@@ -18,16 +18,18 @@
 // lib/device's `sharpness()`) scales the screen's ratio instead, still
 // under the budget's: a sharpness they picked is taken as given, so the
 // least applies only to the one picked for them; a quality level picked
-// while a world is up swaps the budget (`retune`).
+// while a world is up swaps the budget (`retune`); one Auto came to hold
+// while a world was up is taken before the next world is made (`follow()`,
+// the runtime's build: the world that is up keeps the budget it was made with).
 //
 // The budget row is the level's (lib/device's detail: an ultra desktop
 // starts on the ultra row, more samples and a bigger shadow map), the tier
 // still the tier.
 //
-// createQuality({ tier, detail, pace, floorAfter, dpr, minRatio, sharp }) → { tier,
+// createQuality({ tier, detail, pace, floorAfter, dpr, minRatio, sharp }) → { tier, detail,
 //   budget, level, scale, ratio, ratioUnder(cap, { unscaled, screen }), on(fn) → undo,
 //   frame(now) → the new level or null, reset(), hold(ms), retune(level),
-//   setSharpness(k), setLevel(step), tune(pace) }
+//   setSharpness(k), setLevel(step), tune(pace), follow() }
 // (`tune`: the pace's own settings for the world that follows, a module's
 // `pace` (lib/three/pace's tune: a frame time to hold, and climbing back),
 // or null for the ones it was made with)
@@ -92,7 +94,7 @@ export function headroomAt(level = 0, { tier = null } = {}) {
 // high tier with a strong card)
 const tierOf = (level) => (level === 'ultra' || !BUDGETS[level] ? 'high' : level);
 
-export function createQuality({ tier, detail, pace = createPace(), floorAfter = 2500, dpr = Infinity, minRatio = null, sharp = sharpness(), source: asked = 'cpu', gpuTime = null, fps = null } = {}) {
+export function createQuality({ tier, detail, pace = createPace(), floorAfter = 2500, dpr = Infinity, minRatio = null, sharp = sharpness(), source: asked = 'cpu', gpuTime = null, fps = null, follow: level_ = null } = {}) {
   // (a tier given alone is its own level: the tests, a forced tier; a
   // level given alone, or the device's, is its own tier, ultra being the
   // high tier: a laptop Auto holds at Low is drawn on the low tier)
@@ -142,12 +144,23 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
     bias();
   };
   setSource(asked, { gpuTime, fps });
+  const retune = (level) => {
+    budget = BUDGETS[level] ?? BUDGETS.high;
+    // (the level stepsAt reads, and whether it keeps its sharpness; and the
+    // tier a world built from here reads for its chain, its cut and its boot)
+    detail = level;
+    tier = tierOf(level);
+  };
   return {
     get tier() {
       return tier;
     },
     get budget() {
       return budget;
+    },
+    // (the quality level its budget is: the one made with, or the last retuned to)
+    get detail() {
+      return detail;
     },
     get level() {
       return level;
@@ -180,13 +193,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
       const r = own ? Math.min(cap ?? Infinity, budget.ratio, dpr) : sharpest(cap);
       return r * (unscaled ? 1 : scale);
     },
-    retune(level) {
-      budget = BUDGETS[level] ?? BUDGETS.high;
-      // (the level stepsAt reads, and whether it keeps its sharpness; and the
-      // tier a world built from here reads for its chain, its cut and its boot)
-      detail = level;
-      tier = tierOf(level);
-    },
+    retune,
     setSharpness(next) {
       k = Number.isFinite(next) ? Math.min(2, Math.max(0.5, next)) : 1;
     },
@@ -247,6 +254,13 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
       scale = pace.scale ?? steps[level];
       atLastSince = null;
       tell(level);
+    },
+    // (the device's level now, asked as the runtime is about to make a world:
+    // one Auto came to hold while a world was up, lib/device's holdMeasured,
+    // is the next world's, never the budget of the one that was built before it)
+    follow() {
+      const now = level_?.();
+      if (BUDGETS[now] && now !== detail) retune(now);
     },
     reset() {
       pace.reset();
