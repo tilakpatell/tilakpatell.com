@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROLS, DEAD, DEFAULTS, KEY_EASE, POINT, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, PAD_CAPS, PAD_PRESSES, padActive, padAxes, padPresses, padSticks, pointStep, readControls, stickInput } from './controls';
+import { CONTROLS, DEAD, DEFAULTS, KEY_EASE, MARKERS, POINT, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, PAD_CAPS, PAD_PRESSES, padActive, padAxes, padPresses, padSticks, pointStep, readControls, stickInput } from './controls';
 import { OPEN_SPACE, noseOf, spawn, step } from './ship';
 
 describe('the flying settings', () => {
+  it('keeps which places wear a bracket: the route by default, and nothing it does not know', () => {
+    expect(DEFAULTS.markers).toBe('route');
+    expect(MARKERS).toEqual(['route', 'all', 'off']);
+    for (const m of MARKERS) expect(readControls({ markers: m }).markers).toBe(m);
+    expect(readControls({ markers: 'loud' }).markers).toBe('route');
+    expect(readControls({ markers: 3 }).markers).toBe('route');
+  });
+
   it('start as they come, and come back that way from anything unreadable', () => {
     expect(readControls(null)).toEqual(DEFAULTS);
     expect(readControls('nonsense')).toEqual(DEFAULTS);
