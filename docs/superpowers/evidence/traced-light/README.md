@@ -78,3 +78,7 @@ Each pair is one session’s same frame with the trace held off (`<view>-before.
 | high | station | transformers, marvel, invincible | 109 → 107 | 117.95 → 117.03 |
 | high | middleearth-limb | middleearth, potter, rickmorty | 50 → 50 | 58.20 → 57.55 |
 | high | falcon-sun | transformers, marvel, invincible | 105 → 105 | 100.32 → 100.29 |
+
+## On the edge of Middle-earth’s shadow (#2474)
+
+`poses.js`’s `middleearth-edge`: the Falcon parked one radius off the axis of Middle-earth’s shadow from its own star, the camera close on the hull (`middleearth-edge-before.jpg` / `-after.jpg`, High; `middleearth-edge-low-…`, Low). The trace finds the ship’s middle in the penumbra, about a quarter of the star still showing (`fix` 3.75, 4.16, 4.40: red, green, blue), and the pair is all but the same picture (mean 36.67 → 36.72 on High, 41.70 → 41.56 on Low). That is right, and it is the limit of what the home map can show: that star is big enough from there that the penumbra is far wider than the ship, so every point of the hull is in the same part-shade the single number at the ship already gave it. What the trace adds shows only where a shadow’s edge is narrower than the thing it falls on (a station near a moon, a capital ship crossing a terminator), and the hand-made map has no such pair; it is owed in a generated system, where a moon can sit close by a station.

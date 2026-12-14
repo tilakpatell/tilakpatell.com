@@ -332,6 +332,7 @@ describe('the traced light’s pose', () => {
     expect(along).toBeLessThan(0); // (behind it)
     const across = Math.sqrt(Math.max(0, dot(off, off) - along * along));
     expect(across).toBeCloseTo(byId('middleearth').size, 6);
-    expect(me.look).toEqual(planet);
+    expect(me.look).toEqual(me.at); // (on the hull, close)
+    expect(len(sub(me.eye, me.at))).toBeLessThan(1.5);
   });
 });

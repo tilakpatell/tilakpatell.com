@@ -149,7 +149,7 @@ export const NIGHT_POSE_NAMES = Object.keys(NIGHT_POSES);
 // shadow from its own star, so the edge crosses the hull, half of it in the shadow and half in the sun
 // (`edge`: the turn off the sunward line that puts the ship's middle one radius off the shadow's axis)
 export const TRACE_POSES = {
-  'middleearth-edge': { planet: 'middleearth', dist: 1, edge: true, own: true },
+  'middleearth-edge': { planet: 'middleearth', dist: 1, edge: true, own: true, close: { back: 0.9, rise: 0.3 } },
 };
 export const TRACE_POSE_NAMES = Object.keys(TRACE_POSES);
 
@@ -290,7 +290,9 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
     const toSun = turnY(unit([way[0], 0, way[2]]), off);
     const at = add(c, toSun, p.dist * reach[p.planet]);
     const heading = headingOf([-toSun[0], 0, -toSun[2]]);
-    return { name, planet: p.planet, dist: p.dist, foot: p.foot ?? null, at, heading, ...chase(at, heading, { back: 2.4, rise: 0.25, look: c }) };
+    // (`close`: the camera near the ship and on it, the world behind: a look at the hull itself)
+    const eye = p.close ? chase(at, heading, { ...p.close, look: at }) : chase(at, heading, { back: 2.4, rise: 0.25, look: c });
+    return { name, planet: p.planet, dist: p.dist, foot: p.foot ?? null, at, heading, ...eye };
   }
   if (p.view === 'map') return { name, view: 'map', at: p.at, heading: p.heading, eye: null, look: null };
   if (p.sunward) {
