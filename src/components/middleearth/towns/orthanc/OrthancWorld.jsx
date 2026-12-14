@@ -789,7 +789,7 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
           <div className="shire-side">
             <TownMenu chapter="orthanc" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             {hud.zone === 'hall' && <Travellers trav={trav} />}
           </div>
@@ -811,7 +811,7 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
         </div>
       )}
@@ -857,10 +857,10 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
           </p>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-ghost btn-sm orthanc-big" data-next={D.blockable || undefined} onPointerDown={(e) => (e.preventDefault(), doBlock())}>
-              Block {!touch && <kbd>A</kbd>}
+              Block {!touch && <kbd className="hud-cap shire-key">A</kbd>}
             </button>
             <button type="button" className="btn btn-primary btn-sm orthanc-big" data-next={D.phase === 'open' || undefined} onPointerDown={(e) => (e.preventDefault(), doPush())}>
-              Push {!touch && <kbd>Space</kbd>}
+              Push {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
             </button>
           </div>
         </div>
@@ -917,7 +917,7 @@ function World({ prog, complete, gl, setGl, onLeave, again }) {
           <p className="shire-panel-title">{L.under ? 'Now! Jump!' : L.coming ? 'He’s coming round…' : 'Wait for him to come round…'}</p>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-primary btn-sm orthanc-big" data-next={L.under || undefined} onPointerDown={(e) => (e.preventDefault(), doLeap())}>
-              Jump {!touch && <kbd>Space</kbd>}
+              Jump {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
             </button>
           </div>
         </div>

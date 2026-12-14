@@ -19,7 +19,7 @@
 // (places/homeCast.js’s id), shoots their prompt, presses E and shoots their
 // line; --follow stands you by one who walks for 560 frames and says how far
 // they went and through which rooms; --eyes looks through your own eyes, your lead out of the picture; a
-// row says how many are in the station and how many alive (`folk`);
+// row says how many are in the station and how many alive, and who (`folk`);
 // --use stands you at each of the station’s use spots named (homePlan.js’s `usable` ids), facing it,
 // shoots its prompt, presses E and shoots what follows, with what is done (homeDo.js’s save); an
 // `@<spot id>` among them stands you at that spot and shoots it, E not pressed; `>x:z:yaw:secs` stands
@@ -119,10 +119,12 @@ async function visit(id) {
   // the body's bytes as served, for WORLD_MB)
   const fetched = { map: 0, visit: 0, files: {} };
   let phase = 'map';
+  let lastAsset = Date.now();
   page.on('requestfinished', async (req) => {
     const url = new URL(req.url());
     if (url.host !== `127.0.0.1:${port}` || !ASSET.test(url.pathname) || /^\/(src|node_modules|@)/.test(url.pathname)) return;
     const was = phase;
+    lastAsset = Date.now();
     const n = (await req.sizes().catch(() => null))?.responseBodySize ?? 0;
     fetched[was] += n;
     if (was === 'visit') fetched.files[url.pathname] = n;
@@ -136,7 +138,7 @@ async function visit(id) {
     const row = { station: id, name, ...(await frame(page)), ...extra, shot: `${id}-${name}.jpg` };
     // (who is in the station, and how many of them are alive now: places/homeFolk.js)
     const folk = await page.evaluate(() => window.__universeDebug.dock.now().me?.folk ?? null);
-    if (folk) row.folk = { people: folk.people.length, alive: folk.live.length };
+    if (folk) row.folk = { people: folk.people.length, alive: folk.live.length, who: folk.people.filter((p) => p.alive).map((p) => `${p.who}@${p.room}`) };
     await page.screenshot({ path: join(out, row.shot), type: 'jpeg', quality: 84, timeout: 120000 });
     row.over = row.triangles > half.tris || row.calls > half.calls;
     rows.push(row);
@@ -148,18 +150,23 @@ async function visit(id) {
     await page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded' });
     if (!(await until(() => window.__universeDebug?.state?.model && document.querySelector('.universe-map')?.dataset.gl === 'on', null, 600000))) throw new Error('the map never came');
     // the ship beside the station, still, till the map says it is there (the stations go round the sun: put again as it moves on)
-    const parked = await until(
-      (id) => {
-        const d = window.__universeDebug;
-        if (d.state.at === id) return true;
-        const at = d.home.at(id);
-        if (at && d.state.ship) d.teleport(at[0] + 6, at[1], at[2] + 6);
-        return false;
-      },
-      id,
-      120000,
-    );
-    if (!parked) throw new Error('never parked by the station');
+    const park = () =>
+      until(
+        (id) => {
+          const d = window.__universeDebug;
+          if (d.state.at === id) return true;
+          const at = d.home.at(id);
+          if (at && d.state.ship) d.teleport(at[0] + 6, at[1], at[2] + 6);
+          return false;
+        },
+        id,
+        120000,
+      );
+    if (!(await park())) throw new Error('never parked by the station');
+    // (the map's own fetches done before the press, so the visit's are the station's alone: none for eight seconds, a
+    // minute and a half at most)
+    for (let t = 0; t < 90 && Date.now() - lastAsset < 8000; t++) await page.waitForTimeout(1000);
+    if (!(await park())) throw new Error('never parked by the station again');
     phase = 'visit';
     // E: its code may still be coming (the first press says so), so press till it runs in
     const ran = await until(
