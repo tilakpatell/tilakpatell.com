@@ -13,6 +13,17 @@
 //   cutOf(sizes, most) → the largest of `sizes` a `most`-texel limit holds, or null
 //   paintPlan(kind, tier, most) → [{ material, set, orm, cut, coat, look }] (none: [])
 //   paintCrew(model, kind, { renderer, tier, most, loadTexture, cache }) → Promise<materials swapped>
+//
+// A hero's face is mended on every tier (scripts/crew-paint/eyes.py draws the
+// maps): the game's heroes share one grey 256 eye map that its shader tints,
+// so here each has an iris of its own colour on a shaded white, glossy enough
+// to catch a light; an eye that rests rolled under its lid is turned to look
+// ahead; Chewbacca's eyes, which come with no texture coordinates, are given
+// them; and teeth, a flat white with no map, are ivory.
+//   FACES: hero → { iris, aim (radians down, of the eyeball joints), uv (true: the eye mesh has none) }
+//   faceOf(kind) → the face of the hero a kind is (an outfit is its hero's: 'hanhoth' → han's), or null
+//   facePlan(kind, tier, most) → { iris, cut, aim, uv } | null
+//   wearsPaint(kind, tier) → whether paintCrew would change anything
 
 import * as THREE from 'three';
 import { withFallback } from '../../../lib/assetBase.js';
@@ -59,6 +70,28 @@ export const PAINT = {
   dooku: costume('dooku', { mat_body: ['body', BIG], mat_cape: ['cape', BIG] }),
 };
 
+export const FACES = {
+  han: { iris: 'hazel' },
+  luke: { iris: 'blue' },
+  leia: { iris: 'brown', aim: 0.14 },
+  lando: { iris: 'dark', aim: 0.42 },
+  obiwan: { iris: 'steel' },
+  anakin: { iris: 'blue' },
+  palpatine: { iris: 'sith', aim: 0.42 },
+  dooku: { iris: 'brown' },
+  chewie: { iris: 'blue', uv: true },
+};
+const EYES_DIR = '/models/galaxy/paint/eyes/';
+const EYE_CUTS = { 1024: '1k', 512: '512' };
+const EYE = /^(mat|m)_eyes$/;
+const TEETH = /^(mat|m)_teeth$/;
+const IVORY = [0.56, 0.5, 0.4];
+const HEROES_BY_LENGTH = Object.keys(FACES).sort((a, b) => b.length - a.length);
+export const faceOf = (kind) => {
+  const hero = HEROES_BY_LENGTH.find((h) => typeof kind === 'string' && kind.startsWith(h));
+  return hero ? FACES[hero] : null;
+};
+
 export const cutOf = (sizes, most) => sizes.filter((s) => s <= most).sort((a, b) => b - a)[0] ?? null;
 
 // (Low and Mid keep the model's own maps: their limits are under the smallest cut)
@@ -69,6 +102,13 @@ export function paintPlan(kind, tier, most = DETAIL[tier]?.texMax ?? 0) {
     .map(([material, p]) => ({ material, set: p.set, orm: p.orm ?? p.set, cut: cutOf(p.sizes, most), coat: p.coat, look: p.look }))
     .filter((p) => p.cut);
 }
+
+export function facePlan(kind, tier, most = DETAIL[tier]?.texMax ?? 0) {
+  const face = faceOf(kind);
+  const cut = face && cutOf([1024, 512], most);
+  return cut ? { iris: face.iris, cut, aim: face.aim ?? 0, uv: !!face.uv } : null;
+}
+export const wearsPaint = (kind, tier) => paintPlan(kind, tier).length > 0 || !!facePlan(kind, tier);
 
 const textures = new Map();
 ledger.register('crew-paint', (url) => textures.delete(url));
@@ -107,9 +147,120 @@ async function painted(old, plan, dir, { tier, loadTexture }) {
   return m;
 }
 
+// An eye mesh without texture coordinates (Chewbacca's): each eyeball's front
+// laid on the map as the other heroes' is, a disc about the way it looks
+// (from its eyeball joint to its pupil joint, as the skin was bound).
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+const bindPoint = (mesh, name, out) => {
+  const i = mesh.skeleton?.bones.findIndex((b) => b.name === name) ?? -1;
+  if (i < 0) return null;
+  // (the joint as the skin was bound, in the geometry's own frame)
+  _m.copy(mesh.skeleton.boneInverses[i]).invert().premultiply(mesh.bindMatrixInverse);
+  return out.setFromMatrixPosition(_m);
+};
+export function eyeUv(mesh) {
+  const g = mesh.geometry;
+  if (g.userData.eyeUv || !g.attributes.position) return false;
+  const L = bindPoint(mesh, 'FACIAL_LOD1_L_Eyeball', new THREE.Vector3());
+  const R = bindPoint(mesh, 'FACIAL_LOD1_R_Eyeball', new THREE.Vector3());
+  const pupil = bindPoint(mesh, 'FACIAL_LOD1_L_Pupil', new THREE.Vector3());
+  if (!L || !R || !pupil) return false;
+  const across = R.clone().sub(L);
+  const middle = L.clone().add(R).multiplyScalar(0.5);
+  const ahead = pupil.sub(L);
+  ahead.addScaledVector(across, -ahead.dot(across) / across.lengthSq()).normalize();
+  across.normalize();
+  const up = new THREE.Vector3().crossVectors(ahead, across);
+  const p = g.attributes.position;
+  // (each eyeball's own middle and radius, from its half of the mesh)
+  const box = [new THREE.Box3(), new THREE.Box3()];
+  const side = (i) => (_a.fromBufferAttribute(p, i).sub(middle).dot(across) < 0 ? 0 : 1);
+  for (let i = 0; i < p.count; i++) box[side(i)].expandByPoint(_a.fromBufferAttribute(p, i));
+  const centre = box.map((b) => b.getCenter(new THREE.Vector3()));
+  const radius = box.map((b) => Math.max(...b.getSize(_b).toArray()) / 2 || 1);
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const s = side(i);
+    _a.fromBufferAttribute(p, i).sub(centre[s]).divideScalar(radius[s]);
+    uv[i * 2] = 0.5 + 0.46 * _a.dot(across);
+    uv[i * 2 + 1] = 0.5 + 0.46 * _a.dot(up);
+  }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.userData.eyeUv = true;
+  return true;
+}
+
+// An eye that rests rolled under its lid: both eyeball joints turned down
+// about the line between them, once a figure.
+const _q = new THREE.Quaternion();
+const _w = new THREE.Quaternion();
+const _p = new THREE.Quaternion();
+export function aimEyes(model, down) {
+  if (!down) return false;
+  const L = model.getObjectByName('FACIAL_LOD1_L_Eyeball');
+  const R = model.getObjectByName('FACIAL_LOD1_R_Eyeball');
+  if (!L || !R || L.userData.aimed) return false;
+  model.updateWorldMatrix(true, true);
+  const axis = L.getWorldPosition(new THREE.Vector3()).sub(R.getWorldPosition(_a)).normalize();
+  _q.setFromAxisAngle(axis, down);
+  for (const bone of [L, R]) {
+    bone.getWorldQuaternion(_w).premultiply(_q);
+    bone.parent.getWorldQuaternion(_p).invert();
+    bone.quaternion.copy(_p.multiply(_w));
+    bone.userData.aimed = true;
+  }
+  return true;
+}
+
+async function face(model, plan, { loadTexture, cache }) {
+  const eyes = [];
+  const teeth = [];
+  model.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material) || o.material?.userData?.painted) return;
+    if (EYE.test(o.material?.name)) eyes.push(o);
+    else if (TEETH.test(o.material?.name)) teeth.push(o);
+  });
+  let swapped = 0;
+  for (const mesh of teeth) {
+    const old = mesh.material;
+    if (!cache.has(old)) {
+      const m = old.clone();
+      m.color.setRGB(...IVORY);
+      m.roughness = 0.35;
+      m.userData.painted = true;
+      cache.set(old, Promise.resolve(m));
+    }
+    mesh.material = await cache.get(old);
+    swapped++;
+  }
+  if (!eyes.length) return swapped;
+  const map = await loadTexture(`${EYES_DIR}${plan.iris}.${EYE_CUTS[plan.cut]}.webp`, true);
+  // (the map that did not come: the eyes stay as they were, and are not turned)
+  if (!map) return swapped;
+  for (const mesh of eyes) {
+    const old = mesh.material;
+    if (plan.uv && mesh.isSkinnedMesh) eyeUv(mesh);
+    if (!cache.has(old)) {
+      const m = new THREE.MeshStandardMaterial({ name: old.name, side: old.side, map, roughness: 0.06, metalness: 0, envMapIntensity: 0.7 });
+      m.userData.painted = true;
+      cache.set(old, Promise.resolve(m));
+    }
+    const next = await cache.get(old);
+    if (mesh.material === old) {
+      mesh.material = next;
+      swapped++;
+    }
+  }
+  aimEyes(model, plan.aim);
+  return swapped;
+}
+
 export async function paintCrew(model, kind, { renderer = null, tier, most, loadTexture = loadTextureFor(renderer, tier), cache = null }) {
   const plan = new Map(paintPlan(kind, tier, most).map((p) => [p.material, p]));
-  if (!plan.size) return 0;
+  const looks = facePlan(kind, tier, most);
+  if (!plan.size && !looks) return 0;
   if (!cache) {
     if (!shared.has(tier)) shared.set(tier, new WeakMap());
     cache = shared.get(tier);
@@ -118,7 +269,7 @@ export async function paintCrew(model, kind, { renderer = null, tier, most, load
   model.traverse((o) => {
     if (o.isMesh && !Array.isArray(o.material) && !o.material?.userData?.painted && plan.has(o.material?.name)) meshes.push(o);
   });
-  let swapped = 0;
+  let swapped = looks ? await face(model, looks, { loadTexture, cache }) : 0;
   await Promise.all(
     meshes.map(async (mesh) => {
       const old = mesh.material;

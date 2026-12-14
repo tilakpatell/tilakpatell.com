@@ -15,8 +15,11 @@ material. A part whose colour map is 2048 is baked at 8192 and 4096; a 1024 one 
 of their compression blocks, the contact shadow baked from the mesh, and fine detail
 drawn for that size's texels by what the gloss map says each texel is: a weave on
 cloth (rough), a grain on leather (between), hairlines on metal. An orm is half its
-cut's size. heroes.json may set, a part: cloth (the weave's strength, 0 to 1), tone
-(a darkening of what is not metal) and recolour (a band of hue moved to another).
+cut's size. The colour is graded a little deeper (gamma 1.12, saturation 1.15): the
+game grades its picture and the site's light does not, and ungraded the costumes read
+faded. heroes.json may set, a part: cloth (the weave's strength, 0 to 1), tone (a
+darkening of what is not metal), gamma and saturation (the grade) and recolour (a
+band of hue moved to another).
 """
 import json
 import os
@@ -71,6 +74,13 @@ def recolour(col, rule):
     return col * (1 - w[:, :, None]) + cv2.cvtColor(moved, cv2.COLOR_HSV2RGB) * w[:, :, None]
 
 
+def grade(col, gamma, saturation):
+    """Deepens the mid tones and the dye: the game grades its picture, and the site's light does not."""
+    hsv = cv2.cvtColor(col.clip(0, 1), cv2.COLOR_RGB2HSV)
+    hsv[:, :, 1] = (hsv[:, :, 1] * saturation).clip(0, 1)
+    return cv2.cvtColor(hsv, cv2.COLOR_HSV2RGB) ** gamma
+
+
 def part(name, spec, S):
     k = S / 4096
     mat = spec['material']
@@ -112,6 +122,7 @@ def part(name, spec, S):
     del nrm, wx, wy, gx, gy, sx, sy
     if 'recolour' in spec:
         col = recolour(col, spec['recolour'])
+    col = grade(col, spec.get('gamma', 1.12), spec.get('saturation', 1.15))
     tone = 1 - (1 - spec.get('tone', 1)) * (1 - metal)
     shade = tone * (0.8 + 0.2 * contact) * (1 + 0.10 * (w - 0.5) * cloth + 0.10 * (gr - 0.5) * leather)
     save(f'{name}-color', col * shade[:, :, None], S, 92)
