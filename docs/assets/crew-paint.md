@@ -13,15 +13,15 @@ A costume part is a material of the hero’s GLB. A part whose colour map is 2,0
 | Leia Organa | body (`Leia_body_m`) | |
 | Chewbacca | bag and bandolier (`M_Bag`, 4,096 only) | |
 | Boba Fett | body (`mat_body`), backpack (`mat_backpack`) | |
-| Obi-Wan Kenobi | body (`M_body`) | the boots, red in the shipped map, are brown leather |
+| Obi-Wan Kenobi | body (`M_body`) | the boots, belt and under-tunic, red in the shipped map, are brown |
 | Lando Calrissian | body (`mat_body`), cape (`Cape_mat`, 4,096 only) | |
-| Darth Maul | body (`m_body`) | the robes, grey in the shipped map, are black |
+| Darth Maul | body (`m_body`) | |
 | Palpatine | robe (`geo_robe_sim_Quads6_blinn`) | |
 | Anakin Skywalker | body (`M_body`), glove (`M_Glove`) | |
 | Bossk | body (`M_body`) | |
 | Count Dooku | body (`mat_body`), cape (`mat_cape`) | |
 
-Not painted: faces, hair, beards, hands, eyes and teeth, and Chewbacca’s fur. The game’s own material draws them (skin scattering, hair’s lobes, alpha-tested cards), which a plain physical material would lose. Parts whose colour map is under 1,024 (Leia’s and Boba Fett’s gloves, Palpatine’s under-tunic) and alpha-tested cloth (Boba Fett’s cape, Maul’s sash) are left too. The other outfits of a hero (`lukehoth`, `obiwan2`, …) are other files and are not painted.
+Not painted: faces, hair, beards, hands, eyes and teeth, and Chewbacca’s fur. The game’s own material draws them (skin scattering, hair’s lobes, alpha-tested cards), which a plain physical material would lose. Parts whose colour map is under 1,024 (Leia’s and Boba Fett’s gloves, Palpatine’s under-tunic) and cloth with no colour map of its own or an alpha-tested one (Maul’s skirt, a flat colour over a 512 normal map; Boba Fett’s cape) are left too. The other outfits of a hero (`lukehoth`, `obiwan2`, …) are other files and are not painted.
 
 ## How they are made
 
@@ -30,7 +30,7 @@ Not painted: faces, hair, beards, hands, eyes and teeth, and Chewbacca’s fur. 
 1. `node scripts/crew-paint/dump.mjs <hero>.ultra.glb <dump>` writes the model’s maps as PNG and its meshes as raw buffers, in headless Chromium with three’s loaders (the maps are KTX2 and the buffers meshopt).
 2. `upscale.py <weights> <dump> <x4> <material>.map…` enlarges each colour map four times with Real-ESRGAN on the CPU. The heroes use `realesr-general-x4v3.pth`, about a minute a 2,048 map; the weights are from [xinntao/Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD-3-Clause), a tool here and not shipped.
 3. `occlusion.py <dump> <ao> 4096 32 <material>…` builds the whole figure in Blender (`bpy`) and bakes each named material’s contact shadow with Cycles, so a collar shades the neck and a holster the thigh.
-4. `paint.py <hero> <dump> <x4> <ao> <out>` writes every cut of the parts `heroes.json` lists for the hero. Each cut is baked at its own size: the enlarged colour, the shipped normal and gloss maps cleaned of their compression blocks and carrying the GLB’s own factors, the contact shadow, and fine detail drawn for that size’s texels by what the gloss map says each texel is (a twill on cloth, a grain on leather, hairlines on metal). `heroes.json` can set a part’s `cloth` (the weave’s strength), `tone` (Maul’s black) and `recolour` (Obi-Wan’s boots). `maps.py` holds what the bakers share.
+4. `paint.py <hero> <dump> <x4> <ao> <out>` writes every cut of the parts `heroes.json` lists for the hero. Each cut is baked at its own size: the enlarged colour, the shipped normal and gloss maps cleaned of their compression blocks and carrying the GLB’s own factors, the contact shadow, and fine detail drawn for that size’s texels by what the gloss map says each texel is (a twill on cloth, a grain on leather, hairlines on metal). `heroes.json` can set a part’s `cloth` (the weave’s strength), `tone` (a darkening of what is not metal; no hero uses it) and `recolour` (Obi-Wan’s boots). `maps.py` holds what the bakers share.
 
 A new hero or outfit is a row in `heroes.json`, the four steps, and a row in `PAINT`; `crewPaint.test.js` fails if the two lists or the files disagree.
 
