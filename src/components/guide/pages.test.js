@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PAGES, SHORTCUTS, SITE, guideFor } from './pages';
+import { HOME_STATION_KEYS, HOME_STATION_PAD, HOME_STATION_TOUCH, PAGES, SHORTCUTS, SITE, guideFor } from './pages';
+import { FOOT_PRESSES } from '../universe/footInput';
 import { GUIDES, guideMeta } from './routes';
 import { keyTokens } from './keys';
 import { WORLDS } from '../worlds/worlds';
@@ -12,6 +13,30 @@ import { EPISODES } from '../rickmorty/adventure/episodes';
 // controls of their own (what once had basics on arrival; the planet
 // flight's is the flight's own, on its island)
 const WORLD_PAGES = ['/galaxy', '/galaxy/surface', '/deathstar', '/deathstar/inside', '/caribbean', '/invincible', '/hogwarts', '/middle-earth', '/middle-earth/place', '/middle-earth/road', '/avengers', '/avengers/compound', '/scranton', '/cybertron', '/albuquerque', '/c-137', '/curve', '/c-137/citadel', '/dot-matrix', '/dot-matrix/64', '/dot-matrix/minecraft', '/earth', '/music'];
+
+describe('a home station’s keys', () => {
+  it('are a group of the universe’s guide, on the keys, a controller and a touch screen', () => {
+    const g = guideFor('/universe');
+    expect(g.keys.find((grp) => grp.label === 'In a home station').rows).toBe(HOME_STATION_KEYS);
+    expect(g.pad.find((grp) => grp.label === 'In a home station').rows).toBe(HOME_STATION_PAD);
+    expect(g.touch.find((grp) => grp.label === 'In a home station').rows).toBe(HOME_STATION_TOUCH);
+    expect(g.pad.every((grp) => grp.label)).toBe(true);
+  });
+
+  it('name E at an exhibit, a use spot and the screen, R, and L for the list', () => {
+    const what = (k) => HOME_STATION_KEYS.find(([keys]) => keyTokens(keys).some((t) => t.key === k))?.[1] ?? '';
+    expect(what('E')).toMatch(/exhibit/);
+    expect(what('E')).toMatch(/use/);
+    expect(what('E')).toMatch(/screen/);
+    expect(what('R')).toMatch(/screen/);
+    expect(what('L')).toMatch(/things to do/);
+  });
+
+  it('give the controller’s list the button the scene gives it', () => {
+    const [button] = Object.entries(FOOT_PRESSES).find(([, does]) => does === 'todo');
+    expect(HOME_STATION_PAD.find(([cap]) => cap === button.toUpperCase())?.[1]).toMatch(/things to do/);
+  });
+});
 
 describe('which guide a page gets', () => {
   it('finds a page by its own path', () => {

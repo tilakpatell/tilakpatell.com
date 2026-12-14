@@ -11,17 +11,18 @@ import './home.css';
 // tick by each one done and how far along the rest are), a toast and three
 // notes as one is done, the prize handed to the wallet once, and the sheet of a thing played
 // or operated (HomeUse.jsx). L, the chip, or E at the board in the lobby
-// opens the list (a controller's X at the board; a tap on the chip);
-// Esc, L again or its Close shuts it.
+// opens the list (a controller's B anywhere, or X at the board; a tap on the chip);
+// Esc, L or B again, or its Close shuts it.
 //
 // What happened comes from the scene through the page: an exhibit's card
 // opened (`card`: read), E at a use spot (`used`: what the station's own
 // scene said of it). Anything else that reports (a sheet, a station's
 // scene, the visitors) does so to the store itself, and this hears it.
 //
-//   <HomeDo station={{ id, colour }} card used hands quiet onHold onEarn />
+//   <HomeDo station={{ id, colour }} card used todo hands quiet onHold onEarn />
 //     card: { id, slot } | null, the exhibit's card open; used: { id, spot, did, at } | null, the last
-//     E at a use spot (at: when, so the same spot twice is two); quiet: nothing shown but a sheet (a
+//     E at a use spot (at: when, so the same spot twice is two); todo: { id, at } | null, the last
+//     controller's B (footInput.js's FOOT_PRESSES), the list opened or shut; quiet: nothing shown but a sheet (a
 //     card open, the walk to the screen); onHold(held): the walk held while a sheet is up;
 //     onEarn(n): the wallet's homeDone, n times
 // What a station's scene may say of E at its spot (home/<id>Scene.js's use(spot, me)):
@@ -32,7 +33,7 @@ import './home.css';
 
 const HomeUse = lazy(() => import('./HomeUse.jsx'));
 
-export default function HomeDo({ station, card = null, used = null, hands = 'keys', quiet = false, onHold, onEarn }) {
+export default function HomeDo({ station, card = null, used = null, todo = null, hands = 'keys', quiet = false, onHold, onEarn }) {
   const id = station.id;
   const doing = homeDo.at(id);
   useSyncExternalStore(homeDo.on, homeDo.state, homeDo.state);
@@ -76,6 +77,13 @@ export default function HomeDo({ station, card = null, used = null, hands = 'key
     if (next) setSheet({ id, sheet: next });
   }, [used, id]);
   const closeSheet = useCallback(() => setSheet(null), []);
+  // a controller's B: the list, open and shut, as L is (not under a sheet or a card)
+  const listed = useRef(todo);
+  useEffect(() => {
+    if (todo === listed.current) return;
+    listed.current = todo;
+    if (todo?.id === id && !quiet && !sheet) setOpen((o) => !o);
+  }, [todo, id, quiet, sheet]);
   // the walk held under a sheet; L for the list (not while something else has the keys)
   const held = Boolean(sheet);
   useEffect(() => {

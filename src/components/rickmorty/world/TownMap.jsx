@@ -88,7 +88,7 @@ export default function TownMap({ sim, done = [], onClose }) {
             <h2 id="rm-townmap-title">The town map</h2>
           </div>
           <button ref={close} type="button" className="rm-btn rm-btn-ghost rm-townmap-close" onClick={onClose}>
-            <RiCloseLine aria-hidden="true" /> Close <kbd>N</kbd>
+            <RiCloseLine aria-hidden="true" /> Close <kbd className="hud-cap rm-key">N</kbd>
           </button>
         </header>
         <p className="rm-townmap-lede">
