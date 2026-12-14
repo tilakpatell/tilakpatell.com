@@ -25,9 +25,9 @@ A cut keeps the site’s suffixes: `<name>.glb` is the master, `<name>.lo.glb` t
 | `tie-interceptor.glb` | 5,984,432 | 108,834 | colour at 4,096, normal and metal-roughness at 2,048 | close, on High and Ultra |
 | `tie-interceptor.lo.glb` | 1,016,000 | 23,928 | the same maps at 1,024 | close, on Low and Mid |
 | `tie-interceptor.far.glb` | 183,312 | 12,000 | none | far off |
-| `tie-advanced.glb` | 3,170,604 | 82,792 | colour, normal and metal-roughness at 2,048, an emissive for its cannon | close, on High and Ultra |
-| `tie-advanced.lo.glb` | 2,045,544 | 43,523 | the same maps at 1,024 | close, on Low and Mid |
-| `tie-advanced.far.glb` | 217,280 | 15,589 | none | far off |
+| `tie-advanced.glb` | 3,093,860 | 82,792 | colour, normal and metal-roughness at 2,048, an emissive for its cannon | close, on High and Ultra |
+| `tie-advanced.lo.glb` | 2,018,144 | 43,523 | the same maps at 1,024 | close, on Low and Mid |
+| `tie-advanced.far.glb` | 213,204 | 15,589 | none | far off |
 | `tie-bomber.glb` | 4,895,200 | 87,309 | colour at 4,096, normal and metal-roughness at 2,048 | close, on High and Ultra |
 | `tie-bomber.lo.glb` | 873,724 | 19,268 | the same maps at 1,024 | close, on Low and Mid |
 | `tie-bomber.far.glb` | 185,148 | 11,987 | none | far off |
@@ -38,7 +38,7 @@ A cut keeps the site’s suffixes: `<name>.glb` is the master, `<name>.lo.glb` t
 | `tie-striker.far.glb` | 30,100 | 2,304 | none | far off; close on Low and Mid |
 
 - The Star Destroyer is the 1,600 m Imperial II, bow along −Z. Its service galleries, ports and machinery are glTF mesh instances (46,967 of them), so the triangles drawn are many times the count above.
-- Those five fighters’ paint was lifted once in their own colour maps (`scripts/imperial-cuts.mjs <name> --lift 1.3`, 0.6 for the Advanced): as they came they were a mid grey that read as dark iron under a flight scene’s one key light, where a TIE is a pale blue-grey. The lift is in the committed masters; running it again lifts again. The fighter’s far mesh has a dark ball inside its hull (`--core 0.92`), which shows as the window and hatch the simplifier pruned.
+- Those five fighters’ paint was lifted once in their own colour maps (`scripts/imperial-cuts.mjs <name> --lift 1.3`, 0.2 for the Advanced, whose hull came lighter than the others’ and read near white at 0.6 beside the fighter): as they came they were a mid grey that read as dark iron under a flight scene’s one key light, where a TIE is a pale blue-grey. The lift is in the committed masters; running it again lifts again. The fighter’s far mesh has a dark ball inside its hull (`--core 0.92`), which shows as the window and hatch the simplifier pruned.
 - Those five fighters’ lower levels are made from their masters by `node scripts/imperial-cuts.mjs <name>`, so Low and Mid draw the same ship. Each `.lo.glb` carries `scripts/lighter-cuts.mjs`’s stamp so that script lists it; do not run that script with `--force` over this folder, which would write the master’s mesh back.
 - The fighters point along +Z. The glass, seat, controls, solar panels and rear engine lights are part of each master.
 - The flight code fits each mesh to its own bounds. Moving exhaust is drawn by the renderer at the engine centres in `src/lib/three/imperial.js`, which are checked again whenever a hull is re-exported.

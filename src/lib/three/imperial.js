@@ -37,11 +37,22 @@ const twin = (z) => [[-0.678, 0, z, 0.101], [0.678, 0, z, 0.101]];
 const fighter = twin(-0.985), deep = twin(-1.95);
 // The TIE fighter's two ports, read from its emissive map: smaller and wider apart.
 const ln = [[-0.751, 0, -0.795, 0.06], [0.751, 0, -0.795, 0.06]];
+// The other remade hulls' ports, each measured on its rear face (the first
+// fleet's centres sat inside these hulls): beside the interceptor's and the
+// defender's hatch, on the Advanced's twin rear block, at the middle of each
+// of the bomber's pods.
+const PORTS = {
+  interceptor: [[-0.55, 0, -2.5, 0.08], [0.55, 0, -2.5, 0.08]],
+  tiedefender: [[-0.34, 0.1, -2.25, 0.09], [0.34, 0.1, -2.25, 0.09]],
+  tieadvanced: [[-0.22, 0, -2.38, 0.1], [0.22, 0, -2.38, 0.1]],
+  tiebomber: [[-1, 0, -1.544, 0.16], [1, 0, -1.544, 0.16]],
+};
 
 export function imperialEngines(kind) {
   if (kind === 'destroyer') return stern;
   if (!Object.hasOwn(models, kind)) return [];
   if (kind === 'tie') return ln;
+  if (PORTS[kind]) return PORTS[kind];
   return kind === 'tieadvanced' || kind === 'tiebomber' || kind === 'tiestriker' ? deep : fighter;
 }
 

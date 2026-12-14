@@ -56,8 +56,14 @@ describe('The Imperial fleet outside Battlefront', () => {
 
   it('puts the TIE fighter’s two ports where its hull has them', () => {
     expect(imperialEngines('tie')).toEqual([[-0.751, 0, -0.795, 0.06], [0.751, 0, -0.795, 0.06]]);
-    expect(imperialEngines('interceptor')).toHaveLength(2);
-    expect(imperialEngines('interceptor')[0][2]).toBe(-0.985);
+    // (and the four other remade hulls' on their rear faces, a pair each, mirrored, behind the hull's middle)
+    for (const kind of ['interceptor', 'tiedefender', 'tieadvanced', 'tiebomber']) {
+      const [left, right] = imperialEngines(kind);
+      expect(left[0], kind).toBe(-right[0]);
+      expect(left.slice(1), kind).toEqual(right.slice(1));
+      expect(left[2], kind).toBeLessThan(-1.5);
+    }
+    expect(imperialEngines('tiestriker')[0][2]).toBe(-1.95); // (the first fleet's, still)
   });
 
   it('ships every file it names, none over 25 MiB, with maps that fit the level', async () => {
