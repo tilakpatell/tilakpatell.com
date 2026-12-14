@@ -236,13 +236,8 @@ const VERT = /* glsl */ `
         vec3 cell = vec3(cos(aBall2.x) * ring, aBall2.y, sin(aBall2.x) * ring);
         vTone = normalize((viewMatrix * modelMatrix * vec4(cell, 0.0)).xyz);
       }
-      // a sun (its own light, drawn as hot as a star's disc is) has a corona:
-      // its sprite wider than its body, by less as the body grows and by
-      // nothing past 240 pixels (a point's size has a top, and a sun that big
-      // has the lens's own glare)
-      float sun = length(aLight) > 0.0 ? 0.0 : smoothstep(1.7, 2.1, max(aColor.r, max(aColor.g, aColor.b)));
-      vHalo = 1.0 + 1.6 * sun * (1.0 - smoothstep(90.0, 240.0, size * uDpr));
-      size *= vHalo;
+      // (a sun is its body's true disc and no wider: it had a corona, its sprite 2.6 times its body, a glow
+      // held round every far sun; docs/decisions/2026-12-14-landmarks-at-their-true-size.md)
     }
     // its twinkle, as the Star Wars galaxy's stars waver (lib/three/starLook.js's: two slow sines of its own,
     // its colour leaning red and blue by turns), on a place or a speck; a disc is a body, and keeps still
@@ -335,17 +330,7 @@ const FRAG = /* glsl */ `
         edge = 0.82 + 0.18 * vn(vec2(atan(qd.y, qd.x) * 1.3, vBright * 11.0) * 2.0);
         bend = vec3(vn(s) - 0.5, vn(s + 5.2) - 0.5, 0.0) * 1.1;
       }
-      // a sun's corona, past its limb: its own colour, falling off fast, gone by the sprite's edge
-      vec3 corona = vec3(0.0);
-      if (vHalo > 1.001) {
-        float t = max(rd - 1.0, 0.0) / (vHalo - 1.0);
-        corona = vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 1e-4) * exp(-t * 4.5) * (1.0 - t) * 0.5 * (vHalo - 1.0) / 1.6 * vK;
-      }
-      if (rd > edge) {
-        if (vHalo <= 1.001) discard;
-        gl_FragColor = vec4(corona, 0.0);
-        return;
-      }
+      if (rd > edge) discard;
       float cover = clamp((edge - rd) * px * 0.5, 0.0, 1.0) * vK;
       float rr = rd / edge;
       vec3 n = normalize(vec3(qd.x / edge, -qd.y / edge, sqrt(max(0.0, 1.0 - rr * rr))) + bend);
@@ -403,7 +388,7 @@ const FRAG = /* glsl */ `
         lit = 0.4 + 0.6 * n.z;
         col = mix(col * vec3(1.0, 0.78, 0.6), col + vec3(0.3) * max(col.r, max(col.g, col.b)), n.z * n.z);
       }
-      gl_FragColor = vec4(col * (lit + sky) * cover + corona * (1.0 - cover), cover);
+      gl_FragColor = vec4(col * (lit + sky) * cover, cover);
       return;
     }
     if (vBall > 0.0) {

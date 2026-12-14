@@ -168,6 +168,9 @@ describe('the twinkle', () => {
     expect(m.fragmentShader).toContain('return astraSkyLight(vColor * starProfile(q * vPx * 0.5, vAcross) * vLum * vTw);');
     // (none bigger or brighter for being aimed at)
     expect(m.vertexShader).toContain('float pulse = 1.0;');
+    // (and a far sun is its body's disc and no wider: no corona round it, its sprite never grown)
+    expect(m.fragmentShader).not.toContain('corona');
+    expect(m.vertexShader).not.toContain('size *= vHalo');
     const starOf = m.fragmentShader.slice(m.fragmentShader.indexOf('vec3 starOf'), m.fragmentShader.indexOf('void main()'));
     expect(starOf).not.toMatch(/beaconLight|spikes|glow|core/);
     // (the quad alone is held wide enough for the narrowest core; a disc and a ball are their true size)
