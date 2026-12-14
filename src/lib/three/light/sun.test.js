@@ -17,7 +17,7 @@ describe('readShadowRecord', () => {
 });
 
 describe('cascadesFor', () => {
-  it('four on ultra and high, two on mid, none on low; the far from the record, ultra the site’s own', () => {
+  it('four on ultra and high, two on mid and on low (a 512 map); the far from the record, ultra the site’s own', () => {
     const v = readShadowRecord(hoth.sunny).viewDistance;
     expect(cascadesFor('ultra', v)).toEqual({ n: 4, far: ULTRA_SHADOW_FAR, map: 2048 });
     expect(ULTRA_SHADOW_FAR).toBe(140);
@@ -26,7 +26,9 @@ describe('cascadesFor', () => {
     // (fewer when asked, never more, the map kept)
     expect(cascadesFor('high', v, { cascades: 2 })).toEqual({ n: 2, far: 30, map: 2048 });
     expect(cascadesFor('mid', v, { cascades: 3 })).toEqual({ n: 2, far: 30, map: 1024 });
-    expect(cascadesFor('low', v)).toEqual({ n: 0, far: 0, map: 0 });
+    expect(cascadesFor('low', v)).toEqual({ n: 2, far: 30, map: 512 });
+    // (only the visitor's Off casts none)
+    expect(cascadesFor('low', v, { shadows: 'off' })).toEqual({ n: 0, far: 0, map: 0 });
     // (no record: Hoth's)
     expect(cascadesFor('high').far).toBe(30);
   });
@@ -137,11 +139,17 @@ describe('createSun', () => {
     csm.breaks.forEach((b, i) => expect(b * ULTRA_SHADOW_FAR).toBeCloseTo(s[i + 1], 6));
     sun.dispose();
   });
-  it('a record without a shadow sun casts along the light; mid two cascades; low none; rays when asked', async () => {
+  it('a record without a shadow sun casts along the light; mid two cascades; low two, its far one cached; rays when asked', async () => {
     const one = await createSun({ sky: { suns: [{ az: 90, el: 30 }] } }, { tier: 'mid' });
     expect(one.light.shadow.shadowNode.cascades).toBe(2);
     expect(one.shadowDir.y).toBeCloseTo(0.5);
-    expect((await createSun({}, { tier: 'low' })).light.castShadow).toBe(false);
+    const low = await createSun({}, { tier: 'low' });
+    expect(low.light.castShadow).toBe(true);
+    expect(low.light.shadow.shadowNode.cascades).toBe(2);
+    expect(low.light.shadow.mapSize.x).toBe(512);
+    expect(low.cadence).toEqual({ near: 1, far: 4, split: 1 });
+    expect(one.cadence).toBe(null);
+    expect((await createSun({}, { tier: 'low', video: { shadows: 'off' } })).light.castShadow).toBe(false);
     // lane V's god rays never read the cascades (they have no single map): the rays helper or nothing
     expect(one.light.shadow.shadowNode.isCSMShadowNode).toBe(true);
     expect(raysLight(one)).toBe(null);
@@ -202,8 +210,11 @@ describe('castCascades', () => {
     expect(light.shadow.shadowNode).toBe(null);
   });
 
-  it('none on low; along the light where the record has no shadow sun, following it', async () => {
-    expect(await castCascades(new THREE.DirectionalLight(), {}, { tier: 'low' })).toBe(null);
+  it('two on low, none with the shadows off; along the light where the record has no shadow sun, following it', async () => {
+    const low = await castCascades(new THREE.DirectionalLight(), {}, { tier: 'low' });
+    expect(low.csm.cascades).toBe(2);
+    expect(low.csm.cadence).toEqual({ near: 1, far: 4, split: 1 });
+    expect(await castCascades(new THREE.DirectionalLight(), {}, { tier: 'low', video: { shadows: 'off' } })).toBe(null);
     const light = new THREE.DirectionalLight();
     light.position.set(0, 1, 0);
     const c = await castCascades(light, {}, { tier: 'mid' });
@@ -222,7 +233,8 @@ describe('cascadesFor with the video settings (lane V1)', () => {
     expect(cascadesFor('ultra', undefined, { shadows: 'off' })).toEqual({ n: 0, far: 0, map: 0 });
     expect(cascadesFor('high', undefined, { shadowDistance: 100 }).far).toBe(100);
     expect(cascadesFor('high', undefined, { shadows: 'nonsense', shadowDistance: -3 })).toEqual(cascadesFor('high'));
-    expect(Object.keys(SHADOWS)).toEqual(['off', 'low', 'medium', 'high', 'ultra']);
+    expect(Object.keys(SHADOWS)).toEqual(['off', 'least', 'low', 'medium', 'high', 'ultra']);
+    expect(cascadesFor('high', undefined, { shadows: 'least' })).toMatchObject({ n: 2, map: 512 });
   });
 });
 

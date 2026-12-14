@@ -67,3 +67,13 @@ export function floraLookOf(spec) {
   if (!looks.has(spec)) looks.set(spec, make(spec));
   return looks.get(spec);
 }
+
+// Sunlit blades are warmer than the shaded canopy. Use the same green
+// in the blade geometry and in distant pixels containing many plants.
+const SPRING = linearOf('#91b740');
+export function bladeColour(spec) {
+  const look = floraLookOf(spec);
+  if (!look) return null;
+  const leaf = linearOf(look.cover);
+  return hexOf(leaf.map((v, i) => v + .30 * (SPRING[i] - v)));
+}
