@@ -21,4 +21,23 @@ The weather is the planet’s own and differs between the two servers’ runs (a
 
 ## The numbers
 
-Filled in by the run; see the table in the pull request that carries these pictures.
+Draw calls / triangles, and the mean of the frames after the shot in milliseconds (12 frames on Low, 3 on High), before → after. Software GL: the times rank two pictures and say nothing of a real chip.
+
+| view | Low: draws / triangles | Low: mean ms | High: draws / triangles | High: mean ms |
+| --- | --- | --- | --- | --- |
+| noon, a walker’s eye | 88 / 763,984 → 92 / 837,716 | 96 → 128 | 71 / 1,507,080 → 75 / 1,856,016 | 2,378 → 2,867 |
+| noon, 35 m up | 97 / 871,457 → 101 / 945,189 | 117 → 161 | 98 / 2,276,151 → 102 / 2,643,797 | 3,100 → 3,633 |
+| dusk, a walker’s eye | 77 / 738,006 → 80 / 811,738 | 96 → 122 | 65 / 1,438,944 → 62 / 1,735,656 | 1,917 → 2,355 |
+| dusk, 35 m up | 83 / 840,871 → 86 / 914,603 | 186 → 160 | 77 / 2,089,561 → 81 / 2,447,201 | 2,589 → 3,233 |
+| the beach, at the waterline | 69 / 797,846 → 69 / 871,644 | 71 → 107 | 56 / 1,513,840 → 55 / 1,837,956 | 2,961 → 3,483 |
+| the beach, 12 m up | 94 / 944,487 → 95 / 1,020,589 | 83 → 260 | 104 / 2,435,151 → 103 / 2,745,239 | 2,955 → 3,217 |
+
+The sheet is 193 × 193 vertices on Low (74,000 triangles more than the old two) and 449 × 449 on High (about 350,000 more than the old 163 × 163). The three draws more are the wave tiles. On High in software the sea costs about half a second a frame more, a fifth of the frame.
+
+The sea’s state in the afters, by the planet’s own weather as the sea reads it: noon 5.6 m/s and 0.9 m significant height; dusk 18 to 20 m/s and 2.3 to 2.6 m; the beach 21 to 23 m/s and 2.8 to 3.2 m.
+
+## What is wrong in the afters
+
+- On High at the beach the lingering foam lies in broad flat sheets with hard edges, more like floes than foam: the wind there is a whole gale and the foam’s lace is too coarse for it.
+- Thin maroon lines in the troughs near the hull on High (the look’s shade colour on a surface lit as matte; `main` has them wider).
+- The waterline against the sand is a hard edge, and waves do not lie down in the shallows.
