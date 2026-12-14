@@ -7,7 +7,7 @@ venv, one step at a time:
   source   a SPICE DSK shape kernel -> one normalised triangle mesh
   unwrap   the source cut to N triangles (quadric error) and unwrapped (xatlas)
   bake     one level's normal, occlusion and height maps, by rays to the source
-  check    one level's numbers, for the driver's report
+  check    one level's numbers (is it closed, how much volume it kept), by hand
 
 A level lives in its own folder as raw little-endian buffers (positions.f32,
 uvs.f32, indices.u32, and after its bake normals.f32, tangents.f32) beside
@@ -34,7 +34,8 @@ REACH = 0.25
 # a ray leaves its surface by this much (mean radii) so it does not meet the
 # triangle it starts on: 2.5 cm on Bennu, a small part of a 0.9 m plate
 EPSILON = 1e-4
-# texels a task: about four million occlusion rays, some 150 MB of arrays
+# samples a task: at 128 rays each about eight million occlusion rays, some
+# 300 MB of arrays, in each of the pool's processes
 CHUNK = 65536
 
 
@@ -577,7 +578,7 @@ def cmd_bake(args):
 
 
 def cmd_check(args):
-    """A level's own numbers, printed as JSON for the driver's report."""
+    """A level's own numbers, printed as JSON: run by hand after a change to the cut."""
     positions, uvs, indices = load_level(args.level)
     welded, group = np.unique(positions, axis=0, return_inverse=True)
     group = group.reshape(-1)

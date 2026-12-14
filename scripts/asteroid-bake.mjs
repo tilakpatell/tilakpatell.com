@@ -17,7 +17,7 @@
 //
 // Nothing is fetched unless --fetch is given, and nothing is installed unless
 // --setup is: without them a missing piece prints the command that makes it.
-// --small bakes the 12.6 m model instead, in seconds, and leaves its GLBs in
+// --small bakes the 12.6 m model instead, in two minutes, and leaves its GLBs in
 // the work folder: it is for trying a change, never for the site.
 // scripts/asteroid-bake/README.md has the tools, the licences and the credit.
 

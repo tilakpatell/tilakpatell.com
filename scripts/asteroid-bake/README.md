@@ -11,7 +11,7 @@ node scripts/asteroid-bake.mjs bennu --setup --fetch
 - `--setup` makes the worker’s venv and installs its pinned tools. Without it, a missing venv prints the two commands that make it.
 - `--fetch` downloads the source kernel (108 MB) with `curl`. Without it, a missing kernel prints the command. Nothing else ever touches the network.
 - `--dir <folder>` is where the venv, the download and the work files live: `scripts/.cache/asteroid-bake` unless given, or `ASTEROID_BAKE_DIR`. It is not committed. The layout is `venv/`, `src/<id>/` (downloads only, no code beside them) and `work/<id>/`.
-- `--small` bakes the 12.6 m model (12,288 plates) in a few seconds and leaves its GLBs in `work/<id>-small/out/`. It is for trying a change, never for the site.
+- `--small` bakes the 12.6 m model (12,288 plates) in about two minutes and leaves its GLBs in `work/<id>-small/out/`. It is for trying a change, never for the site.
 - `--assemble-only` packs the GLBs again from the work folder’s baked maps, for a change of `--quality` (WebP, 90 unless given).
 - `--ao-samples <n>` is the occlusion rays a sample over its hemisphere, 128 unless given.
 

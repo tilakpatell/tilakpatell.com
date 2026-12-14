@@ -37,7 +37,7 @@
       "target": 150000,
       "triangles": 149870,
       "vertices": 77068,
-      "bytes": 8851692,
+      "bytes": 8150540,
       "uv": "own",
       "charts": 10,
       "textures": {
@@ -50,14 +50,14 @@
         "scale": 0.0119632,
         "offset": -0.00548276
       },
-      "occlusionMean": 0.886309
+      "occlusionMean": 0.886285
     },
     {
       "file": "bennu-30000.glb",
       "target": 30000,
       "triangles": 29974,
       "vertices": 15847,
-      "bytes": 3030372,
+      "bytes": 2542452,
       "uv": "own",
       "charts": 12,
       "textures": {
@@ -67,17 +67,17 @@
         "height": 2048
       },
       "height": {
-        "scale": 0.0252597,
-        "offset": -0.0103883
+        "scale": 0.0246324,
+        "offset": -0.0100325
       },
-      "occlusionMean": 0.887932
+      "occlusionMean": 0.887927
     },
     {
       "file": "bennu-6000.glb",
       "target": 6000,
       "triangles": 5746,
       "vertices": 3416,
-      "bytes": 968584,
+      "bytes": 755952,
       "uv": "shared with 30000",
       "charts": 12,
       "textures": {
@@ -87,17 +87,17 @@
         "height": 1024
       },
       "height": {
-        "scale": 0.0343913,
-        "offset": -0.013604
+        "scale": 0.0328006,
+        "offset": -0.0130457
       },
-      "occlusionMean": 0.890521
+      "occlusionMean": 0.890519
     },
     {
       "file": "bennu-1200.glb",
       "target": 1200,
       "triangles": 1162,
       "vertices": 785,
-      "bytes": 277692,
+      "bytes": 198076,
       "uv": "shared with 30000",
       "charts": 12,
       "textures": {
@@ -107,17 +107,17 @@
         "height": 512
       },
       "height": {
-        "scale": 0.062045,
-        "offset": -0.0248898
+        "scale": 0.0594298,
+        "offset": -0.0244215
       },
-      "occlusionMean": 0.890704
+      "occlusionMean": 0.890745
     },
     {
       "file": "bennu-250.glb",
       "target": 250,
       "triangles": 246,
       "vertices": 208,
-      "bytes": 238708,
+      "bytes": 163632,
       "uv": "shared with 30000",
       "charts": 12,
       "textures": {
@@ -127,10 +127,10 @@
         "height": 512
       },
       "height": {
-        "scale": 0.12803,
-        "offset": -0.0506662
+        "scale": 0.124772,
+        "offset": -0.0480935
       },
-      "occlusionMean": 0.890854
+      "occlusionMean": 0.89089
     }
   ]
 }
