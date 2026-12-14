@@ -10,7 +10,9 @@
 // missile on you (a missile boat's, held still ahead, its warning up). In each state, measured:
 //   - nothing over the reticle's ring: no control and no panel meets the circle round the reticle that a hit's arc
 //     and the missile lock's ring are drawn on (68 px, its outer edge);
-//   - no two controls overlap: every button on the map (the touch grid's, the powers', the top row's), seen, apart.
+//   - no two controls overlap: every button on the map (the touch grid's, the powers', the top row's, the way home's),
+//     seen, apart; and the nose's two buttons 8 px apart or more, the touch rule's. The names on the sky are the
+//     scene's, not the HUD's, and are left out.
 // Each finding is a line, `ok   …` or `FAIL …`; the exit code is how many FAILs.
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -63,8 +65,11 @@ function measure({ ring, panels }) {
     return { l: r.left, t: r.top, r: r.right, b: r.bottom };
   };
   const map = document.querySelector('.universe-map') ?? document.body;
+  // (the names on the sky, the galaxy's places and the map's labels, are the scene's, moving with the view: not the HUD's
+  // layout, and left out here; a name under a control giving way is its own change, in the hand-off)
+  const sky = (el) => el.closest('.universe-label, .galaxy-star, .universe-labels');
   const controls = [...map.querySelectorAll('button, [role="button"]'), ...document.querySelectorAll('.universe-toprow button')]
-    .filter((el, i, all) => all.indexOf(el) === i && shown(el))
+    .filter((el, i, all) => all.indexOf(el) === i && shown(el) && !sky(el))
     .filter((el, _, all) => !all.some((o) => o !== el && o.contains(el)))
     .map((el) => ({ name: name(el), at: box(el) }));
   const blocks = panels.flatMap((s) => [...document.querySelectorAll(s)]).filter(shown).map((el) => ({ name: name(el), at: box(el) }));
@@ -79,8 +84,11 @@ function measure({ ring, panels }) {
   const pairs = [];
   for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) if (meets(controls[i].at, controls[j].at)) pairs.push(`${controls[i].name} × ${controls[j].name}`);
   const fight = document.querySelector('.hud-cluster')?.hasAttribute('data-fight') ?? false;
+  // (the nose's two buttons: the gap between them, the touch rule's 8 px or more)
+  const climbs = [...document.querySelectorAll('.universe-climb')].filter(shown).map((el) => el.getBoundingClientRect());
+  const noseGap = climbs.length === 2 ? Math.round(Math.abs(climbs[1].top - climbs[0].bottom)) : null;
   const planet = Boolean(document.querySelector('.hud-power[data-slot="planet"]'));
-  return { centre: c && `${Math.round(c.x)}, ${Math.round(c.y)}`, reticle: Boolean(c), controls: controls.length, panels: blocks.length, onRing, pairs, fight, planet, warn: Boolean(document.querySelector('.universe-warn[data-on], .universe-warn:not([hidden])')) };
+  return { noseGap, centre: c && `${Math.round(c.x)}, ${Math.round(c.y)}`, reticle: Boolean(c), controls: controls.length, panels: blocks.length, onRing, pairs, fight, planet, warn: Boolean(document.querySelector('.universe-warn[data-on], .universe-warn:not([hidden])')) };
 }
 
 async function run(name) {
@@ -102,6 +110,7 @@ async function run(name) {
     say(m.reticle, `${at}: the reticle drawn (${m.controls} controls, ${m.panels} panels${m.planet ? ', the planet power’s tile out' : ''}${state === 'a fight' ? `, the fight’s HUD ${m.fight ? 'out' : 'not out'}` : ''})`);
     say(m.onRing.length === 0, `${at}: nothing over the reticle’s ring${m.onRing.length ? ` (the reticle at ${m.centre}: ${m.onRing.join(', ')})` : ''}`);
     say(m.pairs.length === 0, `${at}: no two controls overlap${m.pairs.length ? ` (${m.pairs.join('; ')})` : ''}`);
+    if (m.noseGap !== null) say(m.noseGap >= 8, `${at}: the nose’s two buttons 8 px apart or more (${m.noseGap} px)`);
     return m;
   };
   try {

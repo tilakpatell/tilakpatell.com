@@ -183,6 +183,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
   const pad = usePad();
   const clusterEl = useRef(null);
   const thumbsEl = useRef(null);
+  const homeEl = useRef(null);
   const fitted = useRef(onThumbsFit);
   fitted.current = onThumbsFit;
   const touchy = Boolean(controls);
@@ -242,6 +243,28 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
       page?.style.removeProperty('--hud-cluster-h');
     };
   }, [flying, foot]);
+  // the way home by touch, beside the top row (the menu's chip and the ways out): 8 px on from the row's right edge, level
+  // with it, in the button's own frame (--home-x, --home-y; quiet.css), measured again as the row or the window changes
+  const homeOn = Boolean(home) && !foot;
+  useEffect(() => {
+    const btn = homeEl.current;
+    const frame = btn?.offsetParent;
+    const row = btn?.ownerDocument?.querySelector('.universe-toprow');
+    if (!btn || !frame || !row || typeof ResizeObserver !== 'function') return undefined;
+    const fit = () => {
+      const f = frame.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      if (!(r.width > 0)) return;
+      btn.style.setProperty('--home-x', `${Math.round(r.right - f.left + 8)}px`);
+      btn.style.setProperty('--home-y', `${Math.round(r.top - f.top + (r.height - 44) / 2)}px`);
+      btn.style.setProperty('--home-shift', '0 0');
+    };
+    const watch = new ResizeObserver(fit);
+    watch.observe(row);
+    watch.observe(frame);
+    fit();
+    return () => watch.disconnect();
+  }, [homeOn]);
   // the thumbs' size (--thumbs-h, --thumbs-w) on the page, for what sits over them on a touch screen (the prompt, the jump, the
   // way in, what you've just earned) and the first-flight hint beside them; nothing on a desktop, where the grid has no box
   useEffect(() => {
@@ -358,7 +381,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
           )}
           {/* the way home, on a touch screen (no U there, and no strip to hold its mark): a small button of its own */}
           {home && !foot && (
-            <button type="button" className="fc-home-touch" style={home.accent ? { '--star': home.accent } : undefined} onClick={home.onPress} aria-label={home.label}>
+            <button ref={homeEl} type="button" className="fc-home-touch" style={home.accent ? { '--star': home.accent } : undefined} onClick={home.onPress} aria-label={home.label}>
               {HOME_GLYPH}
               <span>{home.wide ?? home.name}</span>
             </button>
