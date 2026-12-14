@@ -33,7 +33,14 @@ import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer
 import sharp from 'sharp';
 import { FLEET_FALCON } from '../src/lib/heroFile.js';
 
-const FIGHTERS = new Set(['tiedefender', 'tiestriker', 'vwing', 'eta2', 'hyena', 'fang', 'xwing', 'interceptor', 'awing', 'ywing', 'bwing', 'uwing', 'vulture', 'trifighter', 'delta7', 'arc170', 'n1', 'slave1', 'tie', 'tiebomber', 'tieadvanced']);
+// (the X-wing is not one since the hero-ship lane: its hull's engines and
+// foils went at 1,500 triangles, and it bakes whole at the 4,000 of the rest)
+const FIGHTERS = new Set(['tiedefender', 'tiestriker', 'vwing', 'eta2', 'hyena', 'fang', 'interceptor', 'awing', 'ywing', 'bwing', 'uwing', 'vulture', 'trifighter', 'delta7', 'arc170', 'n1', 'slave1', 'tie', 'tiebomber', 'tieadvanced']);
+// the kinds baked from their light cut (galaxy/models.js's `mid`), not their
+// model: the X-wing's 620,145 triangles in 27 parts baked to a shape with no
+// engines; its light cut, the cockpit's insides and the small pieces gone,
+// bakes to an X-wing (the hero-ship lane, 2026-12-14)
+const FROM_LIGHT = new Set(['xwing', 'xwing65']);
 const TARGET = { fighter: 1500, other: 4000, space: 6000 };
 const OUT = 'public/models/galaxy/lod';
 const SAMPLE = 256; // textures are read at this size: a far ship's colour is the average of a patch, not one texel
@@ -47,7 +54,8 @@ function kinds() {
   const models = readFileSync('src/components/galaxy/models.js', 'utf8');
   const at = models.indexOf('export const HQ = {');
   for (const text of [readFileSync('src/components/universe/glbFleet.js', 'utf8'), at < 0 ? models : models.slice(0, at)]) {
-    for (const m of text.matchAll(/^\s+(\w+): \{ url: '([^']+\.glb)'/gm)) list.set(m[1], m[2]);
+    // (FROM_LIGHT's from their row's `mid`, the light cut)
+    for (const m of text.matchAll(/^\s+(\w+): \{ url: '([^']+\.glb)'(?:[^\n]*?mid: '([^']+\.glb)')?/gm)) list.set(m[1], (FROM_LIGHT.has(m[1]) && m[3]) || m[2]);
   }
   // The Falcon shares its URL with the ship you fly, outside the literal rows.
   list.set('falcon', FLEET_FALCON);

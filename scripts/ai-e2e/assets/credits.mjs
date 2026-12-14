@@ -23,8 +23,10 @@ export const tracked = (root, dir = 'public') => String(execFileSync('git', ['-C
 
 // a file as its credit names it: no cut suffix, no extension
 export const stem = (f) => f.replace(/\.(hq|lo|lod1|far|ultra)\.glb$/, '.glb').replace(/\.[^./]+$/, '');
-// a smaller copy in lod/ or sm/ is credited as the original one folder up
-const original = (f) => f.replace(/\/(lod|sm)\/([^/]+)$/, '/$2');
+// a smaller copy in lod/ or sm/ is credited as the original one folder up;
+// and a hero cut in hero/ (galaxy/models.js's hero ships: its far copy is
+// lod/<kind>.glb beside it, docs/assets/hero-ships.md) is that original too
+const original = (f) => f.replace(/\/(lod|sm|hero)\/([^/]+)$/, '/$2');
 
 export function credits(root) {
   const json = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));

@@ -3544,15 +3544,6 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
-  "meshy/eta2": {
-    "source": "https://www.meshy.ai",
-    "id": "01a114e3-e1f6-7722-9c47-01738b2d8a30",
-    "name": "the Eta-2 interceptor, generated for this site with Meshy AI (scripts/meshy-galaxy-library.mjs, from Wookieepedia’s picture of it)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
   "meshy/fang": {
     "source": "https://www.meshy.ai",
     "id": "01a114e3-efb9-7292-bbad-3a224aec32aa",

@@ -11,8 +11,10 @@ describe('the cockpit each ship shows', () => {
       const game = await import('../cockpit/vehicles/game');
       expect(typeof mod.build).toBe('function');
       expect(game.COCKPITS[kind], kind).toMatch(/cockpit\.glb$/);
-      // The game’s cockpit still fits the Falcon’s new exterior.
-      expect(SHIP_MODELS[kind], kind).toBe(kind === 'falcon' ? '/models/universe/arrivals/falcon-sm.glb' : '/models/galaxy/surface/xwing.glb');
+      // The game’s cockpit still fits the Falcon’s new exterior, and the
+      // full-resolution X-wing’s (the hero-ship lane: its own cockpit is
+      // drawn from outside; the seat keeps the game’s, docs/assets/hero-ships.md).
+      expect(SHIP_MODELS[kind], kind).toBe(kind === 'falcon' ? '/models/universe/arrivals/falcon-sm.glb' : '/models/galaxy/hero/xwing.glb');
     }
     for (const kind of ['rv', 'cruiser']) {
       const mod = await CABS[kind]();

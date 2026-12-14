@@ -6318,21 +6318,6 @@
     ],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
-  "galaxy-xwing65": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/xwing_t65/vehicle_air_xwing_t65_static_donotuse_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "xwing65",
-    "file": "/models/galaxy/xwing65.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "level-endor-deathstar": {
     "title": "Star Wars Battlefront II (2017): levels/mp/deathstar02_01 (deathstar)",
     "author": "EA DICE",
@@ -6840,6 +6825,48 @@
     "file": "/models/imperial/tie-defender.glb",
     "also": [
       "universe"
+    ]
+  },
+  "galaxy-xwinghd": {
+    "title": "High Poly X-Wing Fighter",
+    "author": "charles.woods",
+    "authorUrl": "https://sketchfab.com/charles.woods",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/high-poly-x-wing-fighter-f2170d4a3ee04e8588c0ad29d4f91767",
+    "where": "universe",
+    "as": "the X-wing you fly, and the galaxy's X-wings",
+    "file": "/models/galaxy/hero/xwing.glb",
+    "also": [
+      "galaxy"
+    ]
+  },
+  "galaxy-eta2hd": {
+    "title": "Jedi Star Fighter",
+    "author": "Petri Liuhto",
+    "authorUrl": "https://sketchfab.com/petri.liuhto",
+    "license": "CC-BY-NC-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "source": "https://sketchfab.com/3d-models/jedi-star-fighter-0b641c2f2b854f1f9ae7f2a731e44dbd",
+    "where": "galaxy",
+    "as": "the Jedi starfighters (Eta-2)",
+    "file": "/models/galaxy/hero/eta2.glb",
+    "also": [
+      "galaxy"
+    ]
+  },
+  "galaxy-xwing65hd": {
+    "title": "High Poly X-Wing Fighter",
+    "author": "charles.woods",
+    "authorUrl": "https://sketchfab.com/charles.woods",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/high-poly-x-wing-fighter-f2170d4a3ee04e8588c0ad29d4f91767",
+    "where": "galaxy",
+    "as": "Starfighter Assault's X-wings, far off",
+    "file": "/models/galaxy/lod/xwing65.glb",
+    "also": [
+      "galaxy"
     ]
   }
 }
