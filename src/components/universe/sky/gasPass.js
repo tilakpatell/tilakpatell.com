@@ -59,7 +59,7 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
   const list = (make) => Array.from({ length: GAS_MOST }, make);
   const uniforms = {
     uVolume: { value: volume },
-    ...nurseryTexture?.uniforms,
+    ...(nurseryTexture && { uNurseryNoise: { value: volume }, uNurseryReady: { value: 0 } }),
     ...formUniforms(),
     uTime: { value: 0 }, // (no clock: the same place is the same sky)
     uEmit: { value: EMIT * LIGHT },
@@ -82,16 +82,18 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
   let from = 0; // the cube eased from
   let mix = 1;
   let shown = null; // the key of the sky in the front cube
+  let shownNeedsNoise = false;
   let wanted = null; // gasFor's answer, the latest asked for
   let making = null; // { gas, face, part }: the back cube, part made
   let drew = false; // the last step drew a face
 
   const load = (gas) => {
     const n = Math.min(GAS_MOST, gas.bodies.length);
+    let nursery = false;
     uniforms.uCount.value = n;
     for (let i = 0; i < n; i++) {
       const b = gas.bodies[i];
-      if (b.form === 'nursery') nurseryTexture?.load();
+      if (b.form === 'nursery') nursery = true;
       uniforms.uBody.value[i].set(b.centre[0], b.centre[1], b.centre[2], b.r);
       const s = seedOf(b.seed);
       uniforms.uKind.value[i].set(s[0], s[1], s[2], FORM_INDEX[b.form] ?? 0);
@@ -100,8 +102,15 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
       uniforms.uC1.value[i].set(b.colours[1]);
       uniforms.uC2.value[i].set(b.colours[2]);
     }
+    if (!nursery || !nurseryTexture) return false;
+    nurseryTexture.load();
+    // A cube takes up to 126 strips. Keep every face on the same noise field.
+    uniforms.uNurseryNoise.value = nurseryTexture.uniforms.uNurseryNoise.value;
+    uniforms.uNurseryReady.value = nurseryTexture.uniforms.uNurseryReady.value;
+    return !uniforms.uNurseryReady.value;
   };
-  const pending = () => Boolean(wanted) && wanted.key !== shown && wanted.key !== making?.gas.key;
+  const pending = () => Boolean(wanted) && wanted.key !== making?.gas.key
+    && (wanted.key !== shown || (shownNeedsNoise && nurseryTexture.uniforms.uNurseryReady.value));
   const face = (r, whole) => {
     // (the uniforms are the making's own: nothing else draws with them between its faces)
     if (whole || parts === 1) {
@@ -123,12 +132,12 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
     front = 1 - front;
     mix = eased ? 0 : 1;
     shown = making.gas.key;
+    shownNeedsNoise = making.needsNoise;
     making = null;
   };
   const start = () => {
     parts = base * slow; // (only ever changed between skies: a strip's place is by this)
-    making = { gas: wanted, face: 0, part: 0 };
-    load(wanted);
+    making = { gas: wanted, face: 0, part: 0, needsNoise: load(wanted) };
   };
 
   return {

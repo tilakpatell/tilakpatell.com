@@ -13,9 +13,9 @@ Give gas giants the same four-cell weather generator and cloud materials as Astr
 ## Consequences
 
 - The observer’s bearing turns the whole sky. Position changes the foreground star field and fades the near survey at distance. The catalog contains background sources and the map’s selectable places come from the saved universe.
-- The old orbit position acts as apoapsis. The shared clock retains its cycle, and the clearance of the preceding planet limits the inward excursion. The inner orbit and old flight roster have established clearances.
+- The old orbit position acts as apoapsis. The shared clock retains its cycle, and the clearance of the preceding planet limits the inward excursion. System parking and belt limits reserve the full band from periapsis to apoapsis. The inner orbit and old flight roster have established clearances.
 - Terrain version 6 allows previously saved structures to settle to the new terrain. Each new basin meets the existing lava level, and established pads still take their original elevations.
-- The aperture and the asset streamer use the device tier and projected footprint. Coarse trees and procedural fallbacks cover the distances where a scan adds little.
+- The aperture and the asset streamer use the device tier and projected footprint. Coarse trees and procedural fallbacks cover the distances where a scan adds little. Each nursery sky cube uses one noise field across all faces and refreshes when the volume worker finishes.
 
 ## Revisit when
 
