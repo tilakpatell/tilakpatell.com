@@ -1,8 +1,7 @@
 // The Space Cruiser in 3D for the flight down the Rick and Morty page
-// (./CruiserFlight.jsx): the Meshy model of the classic saucer with Rick at
+// (./CruiserFlight.jsx): the detailed cruiser with Rick at
 // the wheel and Morty beside him, both sat in their seats (Meshy's seated
-// clip) under the glass dome, toon-shaded and
-// inked like Portal panic, on a small see-through canvas that the page moves
+// clip) under the glass dome on a small see-through canvas that the page moves
 // about. Here it only turns: pose() points the nose the way it's flying
 // (swinging round through facing you as it swoops from one side to the
 // other), dips it as it drops, banks it and rolls it into a portal. The
@@ -20,7 +19,8 @@ import { inkHull } from '../../lib/three/ink';
 import { dress } from './wardrobe/wear';
 import { pixelRatio } from '../../lib/device';
 import { precompile, quiet, releaseContext } from '../../lib/three/renderer';
-import { SPAN, buildCruiserWith } from './cruiser3dCore';
+import { cruiserPlasma } from './cruiserPlasma';
+import { CANS, TALL, SPAN, buildCruiserWith } from './cruiser3dCore';
 import { glassDome } from './cruiserGlass';
 
 export { CANS, CREW, GLASS, TALL, crewLife } from './cruiser3dCore';
@@ -70,6 +70,10 @@ export async function createCruiser3D(canvas) {
     return null;
   }
   const ship = cruiser.group;
+  const bells = CANS.map(([x, y, z]) => [x, y - TALL / 2, z]);
+  const jets = cruiserPlasma(ship, bells, 3.54 / 8.532, -1);
+  let previous = 0;
+  let lean = 0;
   let dive = 0; // (pose's v, for the crew)
   scene.add(ship);
 
@@ -93,18 +97,22 @@ export async function createCruiser3D(canvas) {
     // h: how much it's heading right (-1 left … 1 right), v: down (0 … 1),
     // bank and roll in radians
     pose({ h = 1, v = 0, bank = 0, roll = 0 }) {
-      dive = v; // (how steeply it's going down: Morty's nerves)
+      dive = v;
+      lean = bank; // (how steeply it's going down: Morty's nerves)
       // the nose's angle from screen-right round towards you: always a little
       // towards you, so you see who's flying
       const a = 0.4 + ((1 - h) / 2) * (Math.PI - 0.8);
       ship.rotation.set(v * 0.26, Math.PI / 2 - a, bank + roll);
     },
     render(t) {
-      cruiser.update(t, { dive });
+      cruiser.update(t, { dive, bank: lean });
+      jets.update(t - previous, .7 + .3 * dive, 0, 1);
+      previous = t;
       renderer.render(scene, camera);
     },
     fit,
     dispose() {
+      jets.dispose();
       cruiser.dispose();
       renderer.dispose();
       releaseContext(renderer); // (lib/three/renderer: once nothing is compiling)

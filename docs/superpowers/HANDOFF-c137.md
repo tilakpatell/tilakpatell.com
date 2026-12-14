@@ -46,6 +46,7 @@ What has landed here is recorded in [`landed/c137.md`](landed/c137.md), an entry
 
 ## Checks
 
+- After changing the base Rick or Morty model, [rebuild the guest bodies](../architecture/rickmorty.md#rick-and-morty). Run `npx vitest run scripts/guest-rig.test.mjs scripts/pack-size.test.mjs src/components/rickmorty/wardrobe` to check the files against their sources, the install size and the wardrobe. Check a change of outfit in the cruiser too. Hat brims and hair should stay inside the canopy as the crew move.
 - `npx vitest run src/components/rickmorty src/components/curve`: the pure rules of C-137, the places, the Citadel, the adventure, the cruiser and the Curve.
 - `node scripts/rm-story-check.mjs` (dev server up): the adventure played through in a browser, scenario by scenario, through the dev hooks (`window.__C137__`).
 - `node scripts/curve-check.mjs` (dev server up): the Curve opened, flown to its wall and back, a portal to Bird World and the portal home.

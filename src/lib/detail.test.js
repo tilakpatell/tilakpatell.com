@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DETAIL, detail, lodScale, modelTexCap, seg, texScale } from './detail';
+import * as graphics from './gpu';
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('how finely to paint a texture at each level', () => {
   it('paints at the design size on a desktop and a phone, half on a weak device, twice at ultra', () => {
@@ -10,12 +13,31 @@ describe('how finely to paint a texture at each level', () => {
   });
 
   it('keeps under each level’s ceiling, halving until it fits', () => {
-    // (a 1024 design is 2048 at ultra, a 2048 one stays 4096 at most)
+    // Without a reported limit, Ultra allows 8K paint and 16K model maps.
     expect(texScale(1024, { level: 'ultra' })).toBe(2);
-    expect(texScale(4096, { level: 'ultra' })).toBe(1);
+    expect(texScale(4096, { level: 'ultra' })).toBe(2);
+    expect(texScale(8192, { level: 'ultra' })).toBe(1);
+    expect(modelTexCap('ultra')).toBe(16384);
+    expect(texScale(4096, { level: 'high' })).toBe(1);
+    expect(texScale(8192, { level: 'high' })).toBe(0.5);
+    expect(modelTexCap('high')).toBe(8192);
     expect(texScale(2048, { level: 'mid' })).toBe(0.5);
     expect(texScale(1024, { level: 'low' })).toBe(0.5);
     expect(texScale(2048, { level: 'low' })).toBe(0.25);
+  });
+
+  it('follows the reported chip limit at Ultra, including a change of chip', () => {
+    const probe = vi.spyOn(graphics, 'gpu');
+    for (const maxTextureSize of [8192, 32768, 16384, 2048]) {
+      probe.mockReturnValue({ maxTextureSize });
+      expect(modelTexCap('ultra')).toBe(maxTextureSize);
+      expect(texScale(maxTextureSize / 2, { level: 'ultra' })).toBe(2);
+      expect(texScale(maxTextureSize * 2, { level: 'ultra' })).toBe(0.5);
+      expect(texScale(8192, { level: 'high' })).toBe(Math.min(4096, maxTextureSize) / 8192);
+      expect(modelTexCap('high')).toBe(Math.min(8192, maxTextureSize));
+      expect(modelTexCap('mid')).toBe(1024);
+      expect(modelTexCap('low')).toBe(512);
+    }
   });
 
   it('takes a caller’s own ceiling, and never paints smaller than a few texels', () => {
