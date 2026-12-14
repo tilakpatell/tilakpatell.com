@@ -38,6 +38,14 @@ const masters = {
   'strata-sm.webp': [512, 512, 126414, 'a50b2e9d51a45dbf5d11bb578a3c6d7fefd3af60abcc4a8eacdc0da68ae434be'],
   'stratanormal-md.webp': [1024, 1024, 594078, '7d1a39034274d5f4374a917d8fb658f730292e3603b0a0265957b793f2155dc8'],
   'stratanormal-sm.webp': [512, 512, 143174, '40a1b90334b2a5e6766166da1e1740d18d09ae921b8a8c5b7db831b82ef13ee5'],
+  // The scans' measured heights, for the relief the ground draws per pixel
+  // (scripts/astra-scan-heights.mjs: Poly Haven's displacement, lossless).
+  'forestheight.webp': [4096, 4096, 4991470, 'e1099bad1b60dba9b2244101e1b191d7ac2875aa8f8f60c3afd3596ee9c7bff9'],
+  'forestheight-md.webp': [1024, 1024, 529720, 'a8b7a81865a7fffad6e6f42e3eae798e042dda9cc88a17caad8b1a0c3ec47d8a'],
+  'forestheight-sm.webp': [512, 512, 148038, '45b8f574246b2c2c600f9caaacc977eeae376c5cc23d2c6e27a55d5b8554d39f'],
+  'strataheight.webp': [4096, 4096, 2369400, '3e2e254f36c0ddffb881d6e136533e11cacd5c9c27e355d79cc38120ff498f37'],
+  'strataheight-md.webp': [1024, 1024, 243958, '93e4cc79601a26c3e6b310660e5064a81768503da6b42aafc9a35512719c267a'],
+  'strataheight-sm.webp': [512, 512, 77194, 'f44f6832ec6dfa2d33bc1bb64b39bbb386594942bc45fdba1dd0702f55f50487'],
 };
 
 function check(ok, message) {
@@ -138,7 +146,7 @@ async function audit() {
       check(m.width === w && m.height === h, 'expected ' + w + 'x' + h + ', found ' + m.width + 'x' + m.height);
       check(m.channels === 3 && m.depth === 'uchar' && !m.hasProfile && (m.orientation ?? 1) === 1,
         'expected unprofiled, upright RGB8');
-      if (name.startsWith('relief') || name === 'galaxy-turbulence.webp' || name.startsWith('weather')) {
+      if (name.startsWith('relief') || name.includes('height') || name === 'galaxy-turbulence.webp' || name.startsWith('weather')) {
         check(file.toString('ascii', 12, 16) === 'VP8L', 'expected lossless packed WebP');
       }
       const data = await image.raw().toBuffer();
