@@ -42,7 +42,8 @@ export const WORLD_MB = {
   // the game's own, natively, at their light cut since lane V; Middle-earth 11.2, Geonosis 10.8, Mustafar 7.8, Yavin 7.5, Lothal 7.4, Tatooine 5.9,
   // the rest 5.2 or less, an Expanse planet 1.5 at most: expanse/flight/landmarkFiles.test.js); and its wonders' models, 2.4 MB if a planet had all five (expanse/flight/wonderModels.js)
   // The 4K strata pair adds at most 11.93 MB for close rocks and landmarks on High and Ultra.
-  // Planets already using it on the ground share those files. Mid and touch keep the lighter set.
+  // Planets already using it on the ground share those files. Mid and touch draw the same pair at 1024 (1.11 to 1.31 MB),
+  // in place of the galaxy's scan it wore, and Low at 512 (0.27 to 0.31 MB): scripts/astra-ground-copies.mjs.
   '/fly': 24,
   // planet flight: end
   '/deathstar/inside': 6, // aboard the station: the first room's kit and textures at phone size, and the cast it starts with (people, guns, the borrowed clips) (3.8 MB measured 2026-10-21 at a phone's mid, lane C3, the cast on the game's bodies: 2.7 before; a Rebel's story start, the Falcon's crew on the heroes' light cuts, fetches 16.7 MB of models where it was 5.4, past this row's first room)

@@ -11,16 +11,29 @@
 // the ship's sector.
 //
 // TAGGED → [{ id, name, at, reach, sector }]: every wonder but the portals, a row each (its `at` the wonder's
-//   own, followed as the worlds go round: deep.js's WONDERS move theirs)
+//   own, followed as the worlds go round: deep.js's WONDERS move theirs). A sun's name lists the worlds that
+//   go round it (finding.js's sunName, by systems.js): a far world is a point or nothing now, so its sun is
+//   where it is looked for
+// WORLDS_OF → { sun id: [the names of its worlds, as each world is called (universes.js: `world`, else `label`)] }
 // wonderTags(out, { sector, cam: [x, y, z], focus: [id | null], named(id, at) → bool, home }, list = TAGGED)
 //   → out, emptied and filled with the rows to name, in list's order: read the same frame, kept for none
 
 import { DEEP, WONDERS, reachOf } from './deep';
+import { sunName } from './finding';
+import { systemOf } from './systems';
+import { UNIVERSES } from './universes';
 
 const UNNAMED = new Set(['portal']); // (named in the sky still: deepspace.js)
 const CLEAR = 1.5; // (of its reach: nearer, it's a place you're at, not a name on the sky)
 
-export const TAGGED = WONDERS.filter((w) => !UNNAMED.has(w.kind)).map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w), sector: w.sector ?? 'main', w }));
+export const WORLDS_OF = Object.freeze(
+  UNIVERSES.reduce((by, u) => {
+    const star = u.kind === 'core' ? null : systemOf(u.id)?.star;
+    if (star && star !== 'sun') (by[star] ??= []).push(u.world ?? u.label);
+    return by;
+  }, {}),
+);
+export const TAGGED = WONDERS.filter((w) => !UNNAMED.has(w.kind)).map((w) => ({ id: w.id, name: sunName(w.name, WORLDS_OF[w.id]), at: w.at, reach: reachOf(w), sector: w.sector ?? 'main', w }));
 
 export function wonderTags(out, { sector = 'main', cam, focus = [], named = () => false, home = DEEP.system } = {}, list = TAGGED) {
   out.length = 0;

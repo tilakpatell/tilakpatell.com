@@ -15,6 +15,7 @@
 // pointInput, pointStep: the nose comes round by the angle the pointer
 // moved, and stops).
 
+import { MARKERS as MARKER_MODES } from './finding';
 import { DEFAULT as DEFAULT_DIFFICULTY, LEVELS } from './difficulty';
 import { PAD_CAPS } from '../../lib/padInUse';
 
@@ -44,7 +45,9 @@ export const LONG_JUMPS = ['direct', 'hops'];
 export const THROTTLES = ['hold', 'set'];
 // how hard the fight is (difficulty.js): the hunters' skill, how hard they hit, and the law's search
 export const DIFFICULTIES = LEVELS;
-export const DEFAULTS = { flightAssist: 1, turn: 1, pitch: 1, roll: 1, ease: 1, level: 1, drag: 1, assist: 1, track: 1, camera: 1, invert: false, dragUp: 'auto', ad: 'roll', throttle: 'hold', longJump: 'direct', difficulty: DEFAULT_DIFFICULTY };
+// the marks on the glass that find a place (finding.js): a bracket on the route, on every named place, or none
+export { MARKERS } from './finding';
+export const DEFAULTS = { flightAssist: 1, turn: 1, pitch: 1, roll: 1, ease: 1, level: 1, drag: 1, assist: 1, track: 1, camera: 1, invert: false, dragUp: 'auto', ad: 'roll', throttle: 'hold', longJump: 'direct', difficulty: DEFAULT_DIFFICULTY, markers: 'route' };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // inside the dead zone nothing; past it rescaled, so the stick's length is still full
@@ -62,6 +65,7 @@ export function readControls(raw) {
   if (AD.includes(raw.ad)) c.ad = raw.ad;
   if (THROTTLES.includes(raw.throttle)) c.throttle = raw.throttle;
   if (LEVELS.includes(raw.difficulty)) c.difficulty = raw.difficulty;
+  if (MARKER_MODES.includes(raw.markers)) c.markers = raw.markers;
   return c;
 }
 
