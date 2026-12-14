@@ -18,7 +18,8 @@ import { gen3dUrlChecked } from '../../lib/three/gen3d';
 import { TRENCH, portZ } from './trench';
 import { CAMERA_BACK, createTieLife, vaderFlight } from './ties';
 import { paintGasGiant, paintPlating, starSprite } from './plating';
-import { device, pixelRatio } from '../../lib/device';
+import { imperialHull, lightImperial } from '../../lib/three/imperial';
+import { holdsSharp, pixelRatio } from '../../lib/device';
 import { createHouse, houseOn } from '../../lib/three/houseNodes';
 import { loadGltfFile } from '../../lib/three/gltf';
 import { sharpen } from '../../lib/three/textures';
@@ -328,10 +329,10 @@ function buildTieAdvanced(P) {
   return g;
 }
 
-// The game's TIE in place of a built one: nose +z as both are (galaxy/models.js),
+// The full TIE in place of a built one, both facing +z,
 // as big as the built one at its biggest side and where it was, the built
 // hull hidden and its guns' flashes kept (Vader's has none to flash)
-function mountTie(t, model) {
+function mountTie(t, model, box) {
   const guns = t.userData.guns ?? [];
   const hull = t.children.filter((c) => !guns.includes(c));
   // (measured in the ship's own space: where it flies and how it's turned set aside)
@@ -346,13 +347,13 @@ function mountTie(t, model) {
   t.quaternion.copy(held[1]);
   t.scale.copy(held[2]);
   t.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(model);
   const size = box.getSize(new THREE.Vector3());
   const want = built.getSize(new THREE.Vector3());
   const k = Math.max(want.x, want.y, want.z) / Math.max(size.x, size.y, size.z, 1e-6);
   model.scale.setScalar(k);
   model.position.copy(built.getCenter(new THREE.Vector3())).sub(box.getCenter(new THREE.Vector3()).multiplyScalar(k));
   for (const c of hull) c.visible = false;
+  model.userData.imperial = true;
   t.add(model);
 }
 
@@ -621,23 +622,37 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
     m.visible = false;
     scene.add(m);
   }
-  // the game's own TIEs (Battlefront II (2017)'s, as the galaxy flies them:
-  // galaxy/models.js), each in place of its built hull once it comes: its
-  // shaders made first, a copy a ship, sharing its geometry; the low tier
-  // takes the far copies
-  const far = device().tier === 'low';
-  const swapTies = (url, ships) =>
-    loadGltfFile(url)
-      .then(async ({ scene: model }) => {
-        if (disposed || lost) return disposeModel(model);
+  // The same close-up fighters as the galaxy, once a kind. Measure the
+  // hull before adding its engine light so the trail never shifts its centre.
+  // Until then a fighter is not drawn: the built hull keeps its place and its
+  // guns, out of sight, and is shown only if the file never comes.
+  const builtHull = (t) => t.children.filter((c) => !(t.userData.guns ?? []).includes(c) && !c.userData.imperial);
+  const swapTies = (kind, ships) => {
+    const { url, nose } = imperialHull(kind);
+    for (const t of ships) for (const c of builtHull(t)) c.visible = false;
+    return loadGltfFile(url)
+      .then(async ({ scene: root }) => {
+        if (disposed || lost) return disposeModel(root);
+        const model = new THREE.Group();
+        model.rotation.y = nose;
+        model.add(root);
+        const box = new THREE.Box3().setFromObject(model, true);
+        if (box.isEmpty()) {
+          disposeModel(model);
+          throw new Error('an empty hull');
+        }
+        lightImperial(kind, root);
         house?.adopt(model);
         await linkModel(model);
         if (disposed || lost) return disposeModel(model);
-        for (const t of ships) mountTie(t, model.clone());
+        for (const t of ships) mountTie(t, model.clone(), box);
       })
-      .catch(() => {}); // the built ones stay
-  swapTies(far ? '/models/galaxy/lod/tie.glb' : '/models/galaxy/tie.glb', [...ties, ...wingmen]);
-  swapTies(far ? '/models/galaxy/lod/tieadvanced.glb' : '/models/galaxy/tieadvanced.glb', [vaderShip]);
+      .catch(() => {
+        for (const t of ships) for (const c of builtHull(t)) c.visible = true;
+      });
+  };
+  swapTies('tie', [...ties, ...wingmen]);
+  swapTies('tieadvanced', [vaderShip]);
   let tieLife = createTieLife();
   let run = null; // the run drawn last, and its time then
   let runT = 0;
@@ -828,7 +843,8 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
   // Frames that really can't keep up (the runtime's governor, ./module.js's
   // lowerQuality): the pixel ratio first, then bloom, as its own watchdog had it
   const setLevel = (level) => {
-    const r = level >= 1 ? Math.min(1, maxRatio) : maxRatio;
+    // (a device that keeps its sharpness, High and Ultra, sheds the bloom alone)
+    const r = level >= 1 && !holdsSharp() ? Math.min(1, maxRatio) : maxRatio;
     post.setBloom(level < 2);
     if (r !== ratio) {
       ratio = r;

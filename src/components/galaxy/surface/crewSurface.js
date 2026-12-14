@@ -5,12 +5,14 @@
 // replaced by the game material over it: a character's detail array with
 // every slice drawn where its AOSlice map names it, the weathering mask,
 // hair's melanin and lobes, a head's scattering. The classic renderer, the
-// low tier and a kind without recipes keep the GLB's materials.
+// low tier and a kind without recipes keep the GLB's materials. A kind with
+// repainted maps (crewPaint.js) wears those first, on either renderer, and a
+// painted material is not dressed again.
 //
 //   watchCrew(model, kind, { dress, tierOf }) → model: dressed the first
 //     time the node renderer draws it (its meshes' onBeforeRender, so the
 //     scene that places it need not say which renderer it is)
-//   dressCrew(model, kind, { renderer, tier, cache, fetchJson, loadTexture, make }) → Promise<materials swapped>
+//   dressCrew(model, kind, { renderer, tier, cache, fetchJson, loadTexture, make, paint }) → Promise<materials swapped>
 //     (cache: GLB material → its game material, so the figures of a kind
 //     that share one share the other)
 
@@ -21,6 +23,7 @@ import { recipeMaps, sharpenPack } from './level/levelGltf.js';
 import { tierTexture } from './level/levelPack.js';
 import { gameWordOf } from './level/levelGltf.js';
 import { ledger } from '../../../lib/cacheLedger';
+import { paintCrew, paintPlan } from './crewPaint.js';
 
 const DIR = '/models/galaxy/bf2017/crew/';
 
@@ -57,10 +60,12 @@ const makeMaterial = async () => {
 };
 const shared = new Map(); // tier → WeakMap(GLB material → Promise<game material>)
 
-export async function dressCrew(model, kind, { renderer = null, tier, cache = null, fetchJson: getJson = fetchJson, loadTexture = loadTextureFor(renderer, tier), make = null }) {
-  if (tier === 'low') return 0;
+export async function dressCrew(model, kind, { renderer = null, tier, cache = null, fetchJson: getJson = fetchJson, loadTexture = loadTextureFor(renderer, tier), make = null, paint = paintCrew }) {
+  const wears = await paint(model, kind, { renderer, tier });
+  // (the classic renderer has no game material: the paint is all it takes)
+  if (tier === 'low' || (renderer && !renderer.isWebGPURenderer)) return wears;
   const json = await getJson(`${DIR}${kind}.recipes.json`);
-  if (!json?.materials) return 0;
+  if (!json?.materials) return wears;
   const [{ TIER_MAPS }, build] = await Promise.all([import('../../../lib/three/surface/gameMaterial.js'), make ? Promise.resolve(make) : makeMaterial()]);
   if (!cache) {
     if (!shared.has(tier)) shared.set(tier, new WeakMap());
@@ -69,11 +74,11 @@ export async function dressCrew(model, kind, { renderer = null, tier, cache = nu
   const meshes = [];
   model.traverse((o) => {
     // (a mesh already in its game material is left: it keeps the GLB's name)
-    if (o.isMesh && !Array.isArray(o.material) && !o.material?.userData?.game && json.materials[o.material?.name]?.family && json.materials[o.material.name].family !== 'glb') meshes.push(o);
+    if (o.isMesh && !Array.isArray(o.material) && !o.material?.userData?.game && !o.material?.userData?.painted && json.materials[o.material?.name]?.family && json.materials[o.material.name].family !== 'glb') meshes.push(o);
   });
   // (each map read as the game reads it where the recipes' tex row says: levelGltf.js's gameWordOf)
   const texture = (p) => loadTexture(tierTexture(`${DIR}${p}`, tier, json.tex)).then((t) => gameWordOf(t, json.tex, p));
-  let swapped = 0;
+  let swapped = wears;
   await Promise.all(
     meshes.map(async (mesh) => {
       const glb = mesh.material;
@@ -135,8 +140,9 @@ export function watchCrew(model, kind, { dress = dressCrew, tierOf = detailLevel
       if (asked || !renderer) return;
       asked = true;
       unhook();
-      if (!renderer.isWebGPURenderer) return;
       const tier = tierOf();
+      // (the classic renderer draws a kind as its GLB has it, unless it has paint for this tier)
+      if (!renderer.isWebGPURenderer && !paintPlan(kind, tier).length) return;
       dress(model, kind, { renderer, tier });
       if (tier !== 'low') follow(renderer, tier);
     };

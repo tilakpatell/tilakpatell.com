@@ -11,6 +11,9 @@ A lane of the universe map (`src/components/universe/`) and of the shared light 
 - `../decisions/2026-12-12-a-ship-in-space-takes-the-light-round-it.md`: the rule the ship’s light keeps.
 - `evidence/dust-light/README.md`: the shafts off and on at three poses, with their numbers.
 - `evidence/dust-phase/README.md`: the dust and the rings by the phase, before and after, and a generated star’s flare and shafts.
+- `../research/2026-12-14-what-a-browser-can-trace.md`: what a browser can ray trace in 2026 (no hardware ray tracing: the depth buffer, analytic shapes, a tree in a texture), what the site traces and where, and the order to trace more.
+- `../decisions/2026-12-14-light-is-traced-against-the-worlds-as-spheres.md`: why the worlds as spheres first, in the finish, before the screen’s rays and a tree.
+- `evidence/traced-light/README.md`: the traced light off and on at five poses, with their numbers.
 
 ## Landed
 
@@ -19,8 +22,11 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 ## Left
 
 - **The shafts on a real chip, and a small star.** They have been seen in software GL only, where a frame time means nothing: time the pass at `high` and `ultra` on the owner’s machine and on a supported tablet, and set `SHAFTS.taps` and `SHAFTS.scale` by it; then `DUST.strength` and `DUST.clear` by the owner’s eye. The rule is at its best where a star is small on the frame and things cross it (a far star through a rock field): no pose of the home system has that, since its sun is so big. Look at it by a deep-space star (`deep.js`’s stars are in `starOf`) and add the pose.
-- **A world’s shadow where things are.** `keyShade.js` works the eclipse out once, at the ship, and dims the one key light: a station in full sun dims with you as you pass behind a moon, and a moon in a planet’s shadow stays lit. Work `worldShadow.js`’s share out for each lit thing (an object on `mid`, a fragment on `high`), for stations, rocks, other ships and moons. The rule and its proof are there (`eclipse.js`’s `cover`, `proofs/Proofs/Shadow.lean`); what is missing is carrying the casters to the materials (two or three spheres a place, as uniforms on `lib/three/light/finish.js`’s finish).
-- **A ring’s shadow on its planet.** A deep-space giant with a ring has it (`deepspaceShaders.js`’s `RING_SHADOW`: one ray against the ring’s plane and one read of its strip); the home map’s ringed worlds do not. Check too whether each ring takes its planet’s shadow.
+- **A world’s shadow on the worlds and the belt.** Each lit thing the finish teaches now works out its own eclipse (`lib/three/light/traced.js`, [the decision](../decisions/2026-12-14-light-is-traced-against-the-worlds-as-spheres.md)); what draws in a shader of its own does not: a moon in a planet’s shadow (`lib/three/bodyLight.js`, `planets.js`) and the belt’s instanced rocks (`belt.js`, `beltNodes.js`). Give each the same `slEclipse` (the GLSL is `TRACE_PARS`, the uniforms `TRACED`) and its node twin. `planets.js` is held by #2442 as of 2026-12-14: wait for it.
+- **The screen’s rays on the map: SSR and contact shadows.** The map’s HDR target has a depth texture and no normals. Write the view normals beside the colour (a second target on the same pass) or rebuild them from the depth, then march the depth along a hull’s reflected ray (falling back to the probe and to `slTraced`’s worlds where it leaves the screen, roughness-blurred, faded at the edges) and toward the key a few texels for contact shadows where hull meets hull. A pass of `post.js`, High and Ultra, its taps and scale in one table; [the research](../research/2026-12-14-what-a-browser-can-trace.md)’s item 4.
+- **The traced light on a real chip.** Seen in software GL only: time High and Ultra with and without it (`__universeDebug.light.parts({ trace })`) on the owner’s machine with `scripts/perf-probe.mjs`, and set `TRACE.casters` and `TRACE.rough` by it. Look too at a pose where a station stands in a moon’s shadow: none of the fixed poses has one.
+- **A hull against itself, traced.** A hero ship’s self-reflection and self-shadow against a tree of its own triangles (`three-mesh-bvh`), on Ultra, behind its stack page and a decision; only once the two above are in and timed.
+- **A ring’s shadow on its planet.** (The home map’s ringed worlds are built in `planets.js`, held by #2442 as of 2026-12-14.) A deep-space giant with a ring has it (`deepspaceShaders.js`’s `RING_SHADOW`: one ray against the ring’s plane and one read of its strip); the home map’s ringed worlds do not. Check too whether each ring takes its planet’s shadow.
 - **The stars’ look on a real chip.** The home sun, the hand-made deep-space stars, a generated system’s star and the Falcon’s and X-wing’s suns were set in software GL ([the decision](../decisions/2026-12-13-a-star-is-lit-as-a-lens-sees-it.md), which names each number): judge them on the owner’s machine. The bloom’s glare still has a threshold; without one (Jimenez’s way) the coronas could go, but every engine and bolt changes with it. The galaxy’s suns (`galaxy/`) and the RV’s sky sun were not looked at.
 - **The star as a disc.** Generated planets now use the star’s apparent radius in the High and Ultra classic orbital shaders. Stations and authored worlds still take it as a point. From the home stations the sun is some 45° across: widen the lobe by the star’s angular size (Frostbite’s course notes, §4.6), and soften the terminator on worlds close to a star by the same angle.
 - **Specular shimmer on small ships.** Widen roughness by the normal’s screen-space rate of turn (Tokuyoshi and Kaplanyan) in the finish, so far ships’ glints stop crawling; MSAA does not touch it.
@@ -31,12 +37,14 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 
 ## Checks
 
-- `npx vitest run src/lib/three/light src/components/universe/dustLight.test.js`: the shafts’ and the dust’s rules.
-- `cd proofs && lake build`: `Proofs/Shafts.lean` with the rest, ending “Build completed successfully” with no warning.
+- `npx vitest run src/lib/three/light src/components/universe/dustLight.test.js src/components/universe/spaceLight.test.js`: the shafts’, the dust’s and the trace’s rules.
+- `node scripts/traced-light-shots.mjs --quality high --poses falcon-sun,belt,station,middleearth-limb,middleearth-night`: each pose with the trace off and on; fails on a page error or a shader that does not compile.
+- `cd proofs && lake build`: `Proofs/Shafts.lean` and `Proofs/Traced.lean` with the rest, ending “Build completed successfully” with no warning.
 - `node scripts/dust-light-shots.mjs --quality high --full`: each pose with the shafts off, on and at a belt’s strength, side by side, the pace held at its whole picture; it fails on a page error or a shader that does not compile.
 - `node scripts/universe-check.mjs --quality <tier> --poses falcon-sun,belt,station --level 0`: the map still draws at every level of detail, with its draw calls. Without `--level 0` a chip that draws in software calibrates to the pace’s last step, where much of the light (and all of the shafts) is off: a picture taken so is not the map’s.
 
 ## The owner’s rules
 
+- 2026-12-14: “Add proper ray tracing and lighting detection. … add proper reflection and lighting.”
 - 2026-12-13: “research games and engines and make the best possible lighting we can in the universe”.
 - 2026-12-11: “improve the physically based rendering (PBR), global illumination, and real-time reflections … Make the lighting very fast but also very good”.

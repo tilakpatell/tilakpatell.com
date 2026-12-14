@@ -4,7 +4,7 @@
 
 The owner asked for the nebulae to match Astra and go past it (2026-12-14: “fix all of those gaps so it matches astra and goes beyond”), on every level (“Give low everything too just make it work ... just increase performance or lower draw distance”). Astra marches a nursery in up to 146 steps, packed about the cloud’s heart (`nebula.js` in `tilakpatell/astra-universe`). The map marched 12, 20 and 32 even steps (Low, Mid, High; Ultra read High’s row), in the frame’s own pixels, and Low drew a plainer gas with no ionisation fronts.
 
-The map’s dearest pose was already the nebulae’s: in software GL, hiding them saved 740 of about 1,150 ms a frame ([the hand-off](../superpowers/HANDOFF-universe.md), “Nebulae, what’s left”). Raising 32 steps to 146 in the frame’s pixels would cost four and a half times that, and High and Ultra no longer lower anything under load (`docs/health/RULES.md`, “Every scene starts from `lib/device`’s tier”). No GPU was at hand to time it on.
+The map’s dearest pose was already the nebulae’s: in software GL, hiding them saved 740 of about 1,150 ms a frame ([the hand-off](../superpowers/HANDOFF-universe-space.md), “Nebulae, what’s left”). Raising 32 steps to 146 in the frame’s pixels would cost four and a half times that, and High and Ultra no longer lower anything under load (`docs/health/RULES.md`, “Every scene starts from `lib/device`’s tier”). No GPU was at hand to time it on.
 
 Three ways were open: march in the frame and trust the chip; march fewer steps a frame and gather them over frames; or march the near clouds at a share of the frame’s pixels.
 

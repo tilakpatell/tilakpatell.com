@@ -9,18 +9,20 @@
 // of the ledges and a few lamps, as the station has it (`dark`).
 //
 // The TIE bay: TIE fighters hung in rows from overhead racks, noses to the
-// launch field, on a glossy deck under white light grids; each a ball
-// cockpit with its round window, two pylons out to hexagonal wings ribbed
-// with solar panels, drawn here in parts as big as rules/furnish.js gives.
+// launch field, on a glossy deck under white light grids. Full hulls
+// share one draw a part across all the racks. Their stand-ins stay until
+// they arrive, both fitted to the same places (rules/furnish.js).
 //
 //   BAY_PROPS: { tie, pedestal, anchor }   (prop) → local parts
 //   buildChasm, buildTiebay   (kit, room, layout, { renderer }) → { group, lamps, update(t, dt, ctx), dispose() }
 
 import * as THREE from 'three';
+import { loadGltf } from '../../../../../../lib/three/gltf';
+import { imperialHull } from '../../../../../../lib/three/imperial';
 import { furnish } from '../../../rules/furnish';
-import { box, cyl, drawWith, finish, onProp, plate } from '../deep/parts';
+import { at, box, cyl, drawWith, finish, onProp, plate, turnOf } from '../deep/parts';
 import { deepWalls, hazeOf, lips, slab } from './depths';
-import { approach, bridgePlan, bridgeSpans, flagOn, hazeLayers, openEdges, rackSlots } from './plan';
+import { approach, bridgePlan, bridgeSpans, flagOn, hazeLayers, openEdges, rackSlots, vaderOf } from './plan';
 
 const COOL = 0xdfe8ff;
 const DOWN = { high: 60, small: 30 }; // metres the chasm’s walls go on under its ledges
@@ -157,19 +159,75 @@ export function buildChasm(kit, room, layout, { renderer = null } = {}) {
 
 // ── the TIE bay ──
 
-export function buildTiebay(kit, room, layout, { renderer = null } = {}) {
+// The racks keep their cold engines off. Fit each hull about its cockpit,
+// including the model’s own transforms, so the cradles meet the hatch.
+function rackFighters(root, kind, nose, ties, envMap) {
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root, true);
+  if (box.isEmpty()) return null;
+  const c = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const mounts = ties.map((p) => {
+    const k = Math.min(p.w / size.x, p.h / size.y, p.d / size.z);
+    return at(p.x, p.y + p.h / 2, p.z, turnOf(p.yaw) + nose)
+      .multiply(new THREE.Matrix4().makeScale(k, k, k))
+      .multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
+  });
+  const materials = new Map();
+  const own = (mat) => {
+    if (!materials.has(mat)) {
+      const copy = mat.clone();
+      if (envMap && 'envMap' in copy) copy.envMap = envMap;
+      materials.set(mat, copy);
+    }
+    return materials.get(mat);
+  };
+  const fleet = [];
+  root.traverseVisible((part) => {
+    if (!part.isMesh) return;
+    const mat = Array.isArray(part.material) ? part.material.map(own) : own(part.material);
+    const mesh = new THREE.InstancedMesh(part.geometry, mat, ties.length);
+    mesh.name = 'rack:' + kind;
+    const matrix = new THREE.Matrix4();
+    mounts.forEach((mount, i) => mesh.setMatrixAt(i, matrix.multiplyMatrices(mount, part.matrixWorld)));
+    fleet.push(mesh);
+  });
+  if (!fleet.length) return null;
+  return {
+    fleet,
+    dispose() {
+      // The loader owns the geometry and textures. Remove them before the
+      // room frees the geometry which the kit made for it.
+      for (const mesh of fleet) {
+        mesh.removeFromParent();
+        mesh.dispose();
+      }
+      for (const mat of materials.values()) mat.dispose();
+    },
+  };
+}
+
+export function buildTiebay(kit, room, layout, { renderer = null, track = null, load = loadGltf } = {}) {
   const { props } = furnish(room, layout.station);
   const parts = kit.shell(room, layout, { bay: 2.6, rib: 0.4, ribDepth: 0.24, kick: 0.4, band: 0.6, tall: 2.6, lights: true, every: 5, seed: 4 });
   const ties = props.filter((p) => p.kind === 'tie');
-  for (const p of ties) parts.push(...drawWith(BAY_PROPS, p));
+  const lead = vaderOf(ties, layout.doors.get('tiebay-field'));
+  const rows = ['tie', 'tieadvanced'].map((kind) => {
+    const places = ties.filter((_, i) => (i === lead) === (kind === 'tieadvanced'));
+    const standIns = kit.merge(places.flatMap((p) => drawWith(BAY_PROPS, p)));
+    standIns.name = 'rack:stand-ins';
+    return { kind, places, standIns };
+  });
   // each rack a gantry across the bay, its cradles down to the fighters it holds, its ends into the walls
   for (const rack of props.filter((p) => p.kind === 'tie-rack')) {
     const local = [box(rack.w, rack.h * 0.5, rack.d * 0.5, 0, rack.h * 0.75, 0, 'trim'), box(rack.w, 0.08, rack.d, 0, rack.h * 0.5, 0, 'rail'), box(rack.w - 0.4, 0.03, 0.04, 0, rack.h * 0.47, rack.d / 2 - 0.05, 'strip')];
     parts.push(...onProp(rack, local));
     for (const slot of rackSlots(rack, ties)) {
       const t = slot.tie === null ? null : ties[slot.tie];
-      const foot = t ? t.y + t.h / 2 + 0.95 : rack.y - 1.2;
-      parts.push(cyl(0.12, 0.12, rack.y - foot, slot.x, (rack.y + foot) / 2, slot.z, 'rail', { sides: 8 }));
+      // The standard fighter’s taller wings leave a smaller cockpit on the
+      // same rack. Its hatch sits 81 cm above centre, the Advanced’s 97 cm.
+      const foot = t ? t.y + t.h / 2 + (slot.tie === lead ? 0.95 : 0.79) : rack.y - 1.2;
+      parts.push(cyl(0.12, 0.12, rack.y - foot, slot.x, (rack.y + foot) / 2, slot.z, 'rail', { sides: 16 }));
       parts.push(box(0.6, 0.18, 0.6, slot.x, foot + 0.09, slot.z, 'trim'));
     }
   }
@@ -182,5 +240,40 @@ export function buildTiebay(kit, room, layout, { renderer = null } = {}) {
     { x: room.x - 10, y: top - 1, z: room.z - 10, color: COOL, intensity: 60, distance: 20 },
     { x: room.x + 10, y: top - 1, z: room.z + 8, color: COOL, intensity: 60, distance: 20 },
   ];
-  return finish(kit, room, parts, { lamps, renderer, probeAt: { x: room.x, y: room.y + 2, z: room.z + 6 } });
+  let gone = false;
+  const ships = [];
+  const bay = finish(kit, room, parts, {
+    lamps,
+    renderer,
+    extra: rows.map((r) => r.standIns),
+    probeAt: { x: room.x, y: room.y + 2, z: room.z + 6 },
+    dispose() {
+      gone = true;
+      for (const batch of ships) batch.dispose();
+    },
+  });
+  // The fighter nearest the field is Vader’s. The two types can arrive
+  // independently, each replacing just its own stand-ins.
+  const jobs = rows.filter((r) => r.places.length).map(({ kind, places, standIns }) => {
+    const { url, nose } = imperialHull(kind);
+    // A rack stands empty until its fighters come. The built ones are
+    // shown only when the file never does.
+    standIns.visible = false;
+    const fallBack = () => {
+      if (!gone) standIns.visible = true;
+    };
+    return load(url, { renderer })
+      .then((got) => {
+        if (gone) return;
+        const batch = got && rackFighters(got.scene, kind, nose, places, bay.reflection.envMap);
+        if (!batch) return fallBack();
+        ships.push(batch);
+        standIns.removeFromParent();
+        kit.free(standIns);
+        bay.group.add(...batch.fleet);
+      })
+      .catch(fallBack);
+  });
+  track?.(Promise.all(jobs));
+  return bay;
 }

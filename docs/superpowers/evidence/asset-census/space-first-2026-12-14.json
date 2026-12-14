@@ -1,0 +1,1080 @@
+{
+ "made": "the census of 2026-12-14 (triangle targets), its rows in space that miss the bar, highest score first; the twenty home stations left out (rebuilt in code by the exteriors lane); custom planets and the Rick and Morty figures left out at the owner's word",
+ "credits": "at scripts/lib/meshy-spec.mjs's floor: 35 a model (4K maps, ultra geometry), 40 a hero ship at 8K; the six Imperial TIEs (#2442) come first, 6 x 40 = 240, and are not rows here",
+ "total": {
+  "models": 107,
+  "credits": 3770
+ },
+ "rows": [
+  {
+   "file": "models/galaxy/pickups.glb",
+   "score": 38,
+   "seen": "ship or landmark in space",
+   "tris": 4708,
+   "target": 100000,
+   "maps": "baseColor 32",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/shuttle.glb",
+   "score": 36.12,
+   "seen": "ship or landmark in space",
+   "tris": 11998,
+   "target": 100000,
+   "maps": "none (vertex colours or plain materials)",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/gunboat.glb",
+   "score": 35.66,
+   "seen": "ship or landmark in space",
+   "tris": 14043,
+   "target": 100000,
+   "maps": "none (vertex colours or plain materials)",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/bwing.glb",
+   "score": 35.64,
+   "seen": "ship or landmark in space",
+   "tris": 14174,
+   "target": 100000,
+   "maps": "none (vertex colours or plain materials)",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "games/meshy/saucer.glb",
+   "score": 29.75,
+   "seen": "hero ship",
+   "tris": 26816,
+   "target": 200000,
+   "maps": "baseColor 512 ×2",
+   "credits": 40,
+   "group": "hero ship"
+  },
+  {
+   "file": "models/galaxy/lightcruiser.glb",
+   "score": 28.53,
+   "seen": "station or capital ship",
+   "tris": 18804,
+   "target": 200000,
+   "maps": "baseColor 256 ×7, normal 128 ×7, metallicRoughness 128 ×12, occlusion 128 ×10",
+   "credits": 35,
+   "group": "station or capital ship"
+  },
+  {
+   "file": "models/galaxy/moncal.glb",
+   "score": 28.32,
+   "seen": "station or capital ship",
+   "tris": 19892,
+   "target": 200000,
+   "maps": "baseColor 256 ×10, normal 128 ×10, metallicRoughness 128",
+   "credits": 35,
+   "group": "station or capital ship"
+  },
+  {
+   "file": "models/galaxy/venator.glb",
+   "score": 27.64,
+   "seen": "station or capital ship",
+   "tris": 24038,
+   "target": 200000,
+   "maps": "baseColor 256 ×10, normal 128 ×11, metallicRoughness 128",
+   "credits": 35,
+   "group": "station or capital ship"
+  },
+  {
+   "file": "models/cockpit/rv-wing.glb",
+   "score": 27.5,
+   "seen": "hero ship",
+   "tris": 4803,
+   "target": 200000,
+   "maps": "baseColor 1024",
+   "credits": 40,
+   "group": "hero ship"
+  },
+  {
+   "file": "models/universe/xwing-traffic.glb",
+   "score": 26,
+   "seen": "ship or landmark in space",
+   "tris": 4999,
+   "target": 100000,
+   "maps": "baseColor 256",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/gaming.glb",
+   "score": 25.55,
+   "seen": "ship or landmark in space",
+   "tris": 7314,
+   "target": 100000,
+   "maps": "baseColor 256",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/breakingbad.glb",
+   "score": 25.43,
+   "seen": "ship or landmark in space",
+   "tris": 7610,
+   "target": 100000,
+   "maps": "baseColor 256",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/marvel.glb",
+   "score": 25.18,
+   "seen": "ship or landmark in space",
+   "tris": 8312,
+   "target": 100000,
+   "maps": "baseColor 256",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/tie-interceptor.glb",
+   "score": 24,
+   "seen": "ship or landmark in space",
+   "tris": 3572,
+   "target": 100000,
+   "maps": "baseColor 256 ×2, metallicRoughness 256 ×2",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/rv-wings.glb",
+   "score": 22.27,
+   "seen": "hero ship",
+   "tris": 13306,
+   "target": 200000,
+   "maps": "baseColor 2048",
+   "credits": 40,
+   "group": "hero ship"
+  },
+  {
+   "file": "models/universe/cr90.glb",
+   "score": 22.09,
+   "seen": "ship or landmark in space",
+   "tris": 12120,
+   "target": 100000,
+   "maps": "baseColor 256 ×2, metallicRoughness 256 ×2",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/piranha.glb",
+   "score": 22,
+   "seen": "ship or landmark in space",
+   "tris": 6000,
+   "target": 100000,
+   "maps": "baseColor 512",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/mario.glb",
+   "score": 21.29,
+   "seen": "ship or landmark in space",
+   "tris": 8000,
+   "target": 100000,
+   "maps": "baseColor 512",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/corvette.glb",
+   "score": 20.13,
+   "seen": "ship or landmark in space",
+   "tris": 11937,
+   "target": 100000,
+   "maps": "baseColor 256 ×2, normal 128 ×2",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/naboocruiser.glb",
+   "score": 19.12,
+   "seen": "station or capital ship",
+   "tris": 15936,
+   "target": 200000,
+   "maps": "baseColor 1024, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "station or capital ship"
+  },
+  {
+   "file": "models/galaxy/coreship.glb",
+   "score": 18.64,
+   "seen": "ship or landmark in space",
+   "tris": 19998,
+   "target": 100000,
+   "maps": "baseColor 512",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/providence.glb",
+   "score": 18.28,
+   "seen": "ship or landmark in space",
+   "tris": 22690,
+   "target": 100000,
+   "maps": "baseColor 256, normal 128",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/star-destroyer.glb",
+   "score": 16.88,
+   "seen": "ship or landmark in space",
+   "tris": 9211,
+   "target": 100000,
+   "maps": "baseColor 512 ×7, normal 512 ×6, emissive 512 ×6",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/transport.glb",
+   "score": 16.65,
+   "seen": "ship or landmark in space",
+   "tris": 19924,
+   "target": 100000,
+   "maps": "baseColor 512 ×4, metallicRoughness 512 ×4",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/freighter.glb",
+   "score": 16.64,
+   "seen": "ship or landmark in space",
+   "tris": 19997,
+   "target": 100000,
+   "maps": "baseColor 512 ×3, metallicRoughness 512 ×3",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/trench.glb",
+   "score": 16.51,
+   "seen": "ship or landmark in space",
+   "tris": 41923,
+   "target": 100000,
+   "maps": "baseColor 512 ×5",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/lucrehulk.glb",
+   "score": 16.32,
+   "seen": "ship or landmark in space",
+   "tris": 22385,
+   "target": 100000,
+   "maps": "baseColor 256 ×14, normal 128 ×15, metallicRoughness 128 ×17, occlusion 128 ×7",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/munificent.glb",
+   "score": 16.19,
+   "seen": "station or capital ship",
+   "tris": 15999,
+   "target": 200000,
+   "maps": "baseColor 1536, normal 768, metallicRoughness 768",
+   "credits": 35,
+   "group": "station or capital ship"
+  },
+  {
+   "file": "models/galaxy/destroyer.glb",
+   "score": 16.08,
+   "seen": "ship or landmark in space",
+   "tris": 24300,
+   "target": 100000,
+   "maps": "baseColor 256 ×24, normal 128 ×25, metallicRoughness 128",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/arc170.glb",
+   "score": 16,
+   "seen": "ship or landmark in space",
+   "tris": 3729,
+   "target": 100000,
+   "maps": "baseColor 512 ×3, normal 256 ×3, metallicRoughness 256 ×3, occlusion 256 ×3",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/n1.glb",
+   "score": 16,
+   "seen": "ship or landmark in space",
+   "tris": 4285,
+   "target": 100000,
+   "maps": "baseColor 512 ×2, normal 256 ×2, metallicRoughness 256 ×2, occlusion 256 ×2",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/tieadvanced.glb",
+   "score": 16,
+   "seen": "ship or landmark in space",
+   "tris": 6159,
+   "target": 100000,
+   "maps": "baseColor 512 ×2, normal 256 ×2, metallicRoughness 256 ×2, occlusion 256 ×2",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/hyena.glb",
+   "score": 16,
+   "seen": "ship or landmark in space",
+   "tris": 3980,
+   "target": 100000,
+   "maps": "baseColor 512 ×2, normal 256 ×2, metallicRoughness 256 ×2, occlusion 256 ×2",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/awing.glb",
+   "score": 16,
+   "seen": "ship or landmark in space",
+   "tris": 5820,
+   "target": 100000,
+   "maps": "baseColor 512, normal 256, metallicRoughness 256, occlusion 256",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/tiebomber.glb",
+   "score": 16,
+   "seen": "ship or landmark in space",
+   "tris": 4702,
+   "target": 100000,
+   "maps": "baseColor 512, normal 256, metallicRoughness 256, occlusion 256",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/vulture.glb",
+   "score": 16,
+   "seen": "ship or landmark in space",
+   "tris": 3276,
+   "target": 100000,
+   "maps": "baseColor 512, normal 256, metallicRoughness 256, occlusion 256",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/cloudcar.glb",
+   "score": 16,
+   "seen": "ship or landmark in space",
+   "tris": 3694,
+   "target": 100000,
+   "maps": "baseColor 512, normal 256, metallicRoughness 256, occlusion 256",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/props/jelly.glb",
+   "score": 16,
+   "seen": "prop",
+   "tris": 915,
+   "target": 20000,
+   "maps": "none (vertex colours or plain materials)",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/skitter.glb",
+   "score": 16,
+   "seen": "prop",
+   "tris": 470,
+   "target": 20000,
+   "maps": "none (vertex colours or plain materials)",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/galaxy/trifighter.glb",
+   "score": 15.93,
+   "seen": "ship or landmark in space",
+   "tris": 6397,
+   "target": 100000,
+   "maps": "baseColor 512, normal 256, metallicRoughness 256, occlusion 256, emissive 512",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/vwing.glb",
+   "score": 15.92,
+   "seen": "ship or landmark in space",
+   "tris": 6422,
+   "target": 100000,
+   "maps": "baseColor 512 ×2, normal 256 ×2, metallicRoughness 256 ×2, occlusion 256 ×2",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/uwing.glb",
+   "score": 15.84,
+   "seen": "ship or landmark in space",
+   "tris": 6609,
+   "target": 100000,
+   "maps": "baseColor 512 ×2, normal 256 ×2, metallicRoughness 256 ×2, occlusion 256 ×2",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/props/gem.glb",
+   "score": 15.74,
+   "seen": "prop",
+   "tris": 1500,
+   "target": 20000,
+   "maps": "none (vertex colours or plain materials)",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/galaxy/ywing.glb",
+   "score": 15.71,
+   "seen": "ship or landmark in space",
+   "tris": 6913,
+   "target": 100000,
+   "maps": "baseColor 512 ×4, normal 256 ×4, metallicRoughness 256 ×4, occlusion 256 ×2",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/xwing65.glb",
+   "score": 15.71,
+   "seen": "ship or landmark in space",
+   "tris": 6918,
+   "target": 100000,
+   "maps": "baseColor 512 ×3, normal 256 ×3, metallicRoughness 256 ×3, occlusion 256 ×3",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/ig2000.glb",
+   "score": 15.69,
+   "seen": "ship or landmark in space",
+   "tris": 13937,
+   "target": 100000,
+   "maps": "baseColor 1024 ×4",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/venator.glb",
+   "score": 15.66,
+   "seen": "ship or landmark in space",
+   "tris": 14079,
+   "target": 100000,
+   "maps": "baseColor 1024",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/interdictor.glb",
+   "score": 15.38,
+   "seen": "station or capital ship",
+   "tris": 19999,
+   "target": 200000,
+   "maps": "baseColor 1536, normal 768, metallicRoughness 768",
+   "credits": 35,
+   "group": "station or capital ship"
+  },
+  {
+   "file": "models/universe/props/ray.glb",
+   "score": 15.32,
+   "seen": "prop",
+   "tris": 1999,
+   "target": 20000,
+   "maps": "none (vertex colours or plain materials)",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/galaxy/gozanti.glb",
+   "score": 15.04,
+   "seen": "ship or landmark in space",
+   "tris": 17443,
+   "target": 100000,
+   "maps": "baseColor 512, normal 512",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/props/purrgil.glb",
+   "score": 14.44,
+   "seen": "prop",
+   "tris": 3674,
+   "target": 20000,
+   "maps": "none (vertex colours or plain materials)",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/galaxy/executor.glb",
+   "score": 14.15,
+   "seen": "ship or landmark in space",
+   "tris": 47461,
+   "target": 100000,
+   "maps": "baseColor 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/delta7.glb",
+   "score": 14.15,
+   "seen": "ship or landmark in space",
+   "tris": 11869,
+   "target": 100000,
+   "maps": "baseColor 512 ×3, normal 256, metallicRoughness 256",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/acclamator.glb",
+   "score": 13.51,
+   "seen": "ship or landmark in space",
+   "tris": 29628,
+   "target": 100000,
+   "maps": "baseColor 1024 ×3",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/nebulon.glb",
+   "score": 12,
+   "seen": "ship or landmark in space",
+   "tris": 3942,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 1024 ×2, metallicRoughness 1024",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/tie.glb",
+   "score": 12,
+   "seen": "ship or landmark in space",
+   "tris": 2558,
+   "target": 100000,
+   "maps": "baseColor 1024 ×3, normal 256 ×2, metallicRoughness 256 ×2, occlusion 256 ×2",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/slave1.glb",
+   "score": 11.77,
+   "seen": "ship or landmark in space",
+   "tris": 12014,
+   "target": 100000,
+   "maps": "baseColor 768, normal 384, metallicRoughness 384",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/death-star.hq.glb",
+   "score": 11.09,
+   "seen": "hero ship",
+   "tris": 18466,
+   "target": 200000,
+   "maps": "baseColor 4096 ×2, normal 4096 ×2, emissive 4096",
+   "credits": 40,
+   "group": "hero ship"
+  },
+  {
+   "file": "models/galaxy/sentinel.glb",
+   "score": 9.57,
+   "seen": "ship or landmark in space",
+   "tris": 14501,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/houndstooth.glb",
+   "score": 9.49,
+   "seen": "ship or landmark in space",
+   "tris": 14892,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/war/superlab.glb",
+   "score": 9.48,
+   "seen": "station or capital ship",
+   "tris": 57826,
+   "target": 200000,
+   "maps": "baseColor 2048, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/war/councildread.glb",
+   "score": 9.41,
+   "seen": "station or capital ship",
+   "tris": 58959,
+   "target": 200000,
+   "maps": "baseColor 2048, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/galaxy/eta2.glb",
+   "score": 9.41,
+   "seen": "ship or landmark in space",
+   "tris": 15322,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/tiedefender.glb",
+   "score": 9.41,
+   "seen": "ship or landmark in space",
+   "tris": 15336,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/punishingone.glb",
+   "score": 9.41,
+   "seen": "ship or landmark in space",
+   "tris": 15322,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/zeta.glb",
+   "score": 9.39,
+   "seen": "ship or landmark in space",
+   "tris": 15459,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/fang.glb",
+   "score": 9.39,
+   "seen": "ship or landmark in space",
+   "tris": 15426,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/war/fedbattleship.glb",
+   "score": 9.3,
+   "seen": "station or capital ship",
+   "tris": 60788,
+   "target": 200000,
+   "maps": "baseColor 2048, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/war/hacienda.glb",
+   "score": 9.29,
+   "seen": "station or capital ship",
+   "tris": 60857,
+   "target": 200000,
+   "maps": "baseColor 2048, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/galaxy/hammerhead.glb",
+   "score": 9.29,
+   "seen": "ship or landmark in space",
+   "tris": 16000,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/gauntlet.glb",
+   "score": 9.29,
+   "seen": "ship or landmark in space",
+   "tris": 16000,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/twilight.glb",
+   "score": 9.29,
+   "seen": "ship or landmark in space",
+   "tris": 15982,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/dickansh/gate/bell.glb",
+   "score": 9,
+   "seen": "building or set",
+   "tris": 6000,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "building or set"
+  },
+  {
+   "file": "models/galaxy/nubian.glb",
+   "score": 8.64,
+   "seen": "ship or landmark in space",
+   "tris": 19997,
+   "target": 100000,
+   "maps": "baseColor 1024 ×2, metallicRoughness 512 ×2, normal 512",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/dickansh/gate/banana.glb",
+   "score": 8.47,
+   "seen": "building or set",
+   "tris": 8000,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "building or set"
+  },
+  {
+   "file": "models/dickansh/gate/mast.glb",
+   "score": 8.21,
+   "seen": "building or set",
+   "tris": 8999,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "building or set"
+  },
+  {
+   "file": "models/galaxy/surface/nevarrogate.glb",
+   "score": 7.99,
+   "seen": "building or set",
+   "tris": 9959,
+   "target": 100000,
+   "maps": "baseColor 1024, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "building or set"
+  },
+  {
+   "file": "models/galaxy/ghost.glb",
+   "score": 7.56,
+   "seen": "ship or landmark in space",
+   "tris": 29140,
+   "target": 100000,
+   "maps": "baseColor 1024 ×5, normal 512 ×5, metallicRoughness 512 ×5, emissive 1024 ×5",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/galaxy/deathstar2.hq.glb",
+   "score": 6.07,
+   "seen": "ship or landmark in space",
+   "tris": 12214,
+   "target": 100000,
+   "maps": "baseColor 4096 ×6, normal 2048 ×2, metallicRoughness 1024 ×6, occlusion 1024 ×4, emissive 2048",
+   "credits": 35,
+   "group": "ship or landmark in space"
+  },
+  {
+   "file": "models/universe/props/doubloon.glb",
+   "score": 6,
+   "seen": "prop",
+   "tris": 692,
+   "target": 20000,
+   "maps": "baseColor 512, normal 256, metallicRoughness 256",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/energon.glb",
+   "score": 6,
+   "seen": "prop",
+   "tris": 900,
+   "target": 20000,
+   "maps": "baseColor 512, normal 256, metallicRoughness 256",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/blueshard.glb",
+   "score": 6,
+   "seen": "prop",
+   "tris": 800,
+   "target": 20000,
+   "maps": "baseColor 512, normal 256, metallicRoughness 256",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/note.glb",
+   "score": 6,
+   "seen": "prop",
+   "tris": 1200,
+   "target": 20000,
+   "maps": "baseColor 512, normal 256, metallicRoughness 256",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/concrete.glb",
+   "score": 5.84,
+   "seen": "prop",
+   "tris": 1400,
+   "target": 20000,
+   "maps": "baseColor 512, normal 256, metallicRoughness 256",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/dickansh/gate/cart.glb",
+   "score": 4.68,
+   "seen": "building or set",
+   "tris": 11487,
+   "target": 100000,
+   "maps": "baseColor 2048, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "building or set"
+  },
+  {
+   "file": "models/universe/props/shard.glb",
+   "score": 4,
+   "seen": "prop",
+   "tris": 1200,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/plate.glb",
+   "score": 3.75,
+   "seen": "prop",
+   "tris": 1490,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/chunk.glb",
+   "score": 3.64,
+   "seen": "prop",
+   "tris": 1600,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/slab.glb",
+   "score": 3.64,
+   "seen": "prop",
+   "tris": 1599,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/home/beaconhq.glb",
+   "score": 3.32,
+   "seen": "prop",
+   "tris": 2000,
+   "target": 20000,
+   "maps": "baseColor 2048, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "prop"
+  },
+  {
+   "file": "models/universe/props/ice.glb",
+   "score": 3,
+   "seen": "prop",
+   "tris": 2500,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/asteroid.glb",
+   "score": 3,
+   "seen": "prop",
+   "tris": 2500,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/ore.glb",
+   "score": 2.74,
+   "seen": "prop",
+   "tris": 2999,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/mine.glb",
+   "score": 2.74,
+   "seen": "prop",
+   "tris": 3000,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/crystal.glb",
+   "score": 2.74,
+   "seen": "prop",
+   "tris": 3000,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/comet.glb",
+   "score": 2.74,
+   "seen": "prop",
+   "tris": 3000,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/grazer.glb",
+   "score": 2.67,
+   "seen": "prop",
+   "tris": 3142,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/galaxy/surface/calodangate.glb",
+   "score": 2.61,
+   "seen": "building or set",
+   "tris": 30000,
+   "target": 100000,
+   "maps": "baseColor 2048, normal 2048, metallicRoughness 2048",
+   "credits": 35,
+   "group": "building or set"
+  },
+  {
+   "file": "models/universe/props/canister.glb",
+   "score": 2.32,
+   "seen": "prop",
+   "tris": 4000,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/beacon.glb",
+   "score": 2.32,
+   "seen": "prop",
+   "tris": 4000,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/rig.glb",
+   "score": 2.06,
+   "seen": "prop",
+   "tris": 4796,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/hauler.glb",
+   "score": 2,
+   "seen": "prop",
+   "tris": 5000,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/creature.glb",
+   "score": 2,
+   "seen": "prop",
+   "tris": 5000,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/gen3d/x-wing.hq.glb",
+   "score": 1.84,
+   "seen": "hero ship",
+   "tris": 119999,
+   "target": 200000,
+   "maps": "baseColor 4096, normal 2048, metallicRoughness 2048",
+   "credits": 40,
+   "group": "hero ship"
+  },
+  {
+   "file": "models/universe/props/relay.glb",
+   "score": 1.74,
+   "seen": "prop",
+   "tris": 6000,
+   "target": 20000,
+   "maps": "baseColor 1024, normal 512, metallicRoughness 512",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/outpost.glb",
+   "score": 1.32,
+   "seen": "prop",
+   "tris": 8000,
+   "target": 20000,
+   "maps": "baseColor 2048, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "space props and the war set"
+  },
+  {
+   "file": "models/universe/props/derelict.glb",
+   "score": 0.74,
+   "seen": "prop",
+   "tris": 12000,
+   "target": 20000,
+   "maps": "baseColor 2048, normal 1024, metallicRoughness 1024",
+   "credits": 35,
+   "group": "space props and the war set"
+  }
+ ]
+}
