@@ -56,13 +56,25 @@ describe('paintCrew', () => {
     expect(wears(model, 'mat_eyes')).toBe(eyes);
   });
 
-  it('paints without the clear coat where the tier has none', async () => {
+  it('paints the clear coat on every level, on the parts that are lacquered', async () => {
+    for (const tier of ['low', 'mid', 'high', 'ultra']) {
+      const model = vader();
+      await paintCrew(model, 'vader', { tier, most: 4096, loadTexture: load(), cache: new Map() });
+      const helmet = wears(model, 'mat_helmet');
+      expect(helmet.map.url).toBe('/models/galaxy/paint/vader/helmet-color.4k.webp');
+      expect(helmet.clearcoat).toBe(1);
+      expect(helmet.clearcoatRoughness).toBe(0.06);
+      expect(helmet.clearcoatMap.url).toBe('/models/galaxy/paint/vader/helmet-coat.4k.webp');
+      expect(wears(model, 'mat_body').clearcoat).toBe(0.5);
+      expect(wears(model, 'mat_body').clearcoatMap.url).toBe('/models/galaxy/paint/vader/body-coat.4k.webp');
+      expect(wears(model, 'mat_glove').clearcoat).toBe(0);
+      expect(wears(model, 'mat_glove').clearcoatMap).toBe(null);
+    }
+    // High by its own limit, no `most` handed in
     const model = vader();
     await paintCrew(model, 'vader', { tier: 'high', loadTexture: load(), cache: new Map() });
-    const helmet = wears(model, 'mat_helmet');
-    expect(helmet.map.url).toBe('/models/galaxy/paint/vader/helmet-color.4k.webp');
-    expect(helmet.clearcoat).toBe(0);
-    expect(helmet.clearcoatMap).toBe(null);
+    expect(wears(model, 'mat_helmet').clearcoat).toBe(1);
+    expect(wears(model, 'mat_helmet').clearcoatMap.url).toBe('/models/galaxy/paint/vader/helmet-coat.4k.webp');
   });
 
   it('keeps the lamps’ glow', async () => {
