@@ -127,7 +127,7 @@ describe('the builder', () => {
     expect(parent.children.length).toBe(0);
     const made = b.finish();
     expect(made.length).toBe(2);
-    expect(parent.children).toEqual(made);
+    made.forEach((m, i) => expect(parent.children[i]).toBe(m));
     const lit = made.find((m) => m.material === hull);
     const glow = made.find((m) => m.material === lamp);
     expect([lit.castShadow, lit.receiveShadow]).toEqual([true, true]);
@@ -232,7 +232,7 @@ describe('the builder', () => {
     const hull = steel();
     const parent = new THREE.Group();
     const m = mesh(parent, boxGeo(1, 2, 3).toNonIndexed(), hull, 5, 6, 7, o);
-    expect(parent.children).toEqual([m]);
+    expect(parent.children[0]).toBe(m);
     expect([m.position.toArray(), m.rotation.order, m.scale.toArray()]).toEqual([[5, 6, 7], 'YXZ', [1.5, 1.5, 1.5]]);
     expect([m.castShadow, m.receiveShadow]).toEqual([true, true]);
     const lamp = mesh(parent, new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 0, 0, 0, { recv: true });

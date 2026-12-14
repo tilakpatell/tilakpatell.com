@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { createDock } from './dockScene';
+import { BERTH } from './home/station/plan';
+
+// The Projects station lands its ships in its own hangar (hangarRun.js): played through the dock with no
+// renderer, so the station’s own scene is not built and only the dock’s part is held here.
+const station = { id: 'projects', name: 'Projects', size: 'middle', seed: 7, type: 'home', family: 'own', home: 'projects', colour: '#6fd3ff' };
+const yaw = 0.6;
+const mouth = { at: [40, -20, 90], face: [Math.sin(yaw), 0, Math.cos(yaw)], r: 3.1, deck: 2.3, room: 7 };
+const face = { PARTY: { falcon: [{ id: 'han', src: { built: 'han' } }] }, loadCrewFigure: async () => null, builtFigure: () => null };
+
+function rig(speed = 0) {
+  const scene = new THREE.Scene();
+  const map = new THREE.Group();
+  scene.add(map);
+  const group = new THREE.Group();
+  group.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.26)));
+  const ship = { x: mouth.at[0] + mouth.face[0] * 14 + 2, y: mouth.at[1] + 1, z: mouth.at[2] + mouth.face[2] * 14, heading: 2, pitch: 0, bank: 0, speed };
+  group.position.set(ship.x, ship.y, ship.z);
+  map.add(group);
+  const model = { group, update: () => {}, park: () => {} };
+  const dock = createDock({ scene, map, load: async () => face, reduced: true, inside: { load: () => null, forget: () => {}, sky: false } });
+  // (a frame as the scene steps it: the ship posed in the map’s units where the dock flies it)
+  const tick = (dt = 1 / 30) => {
+    if (dock.owns()) {
+      const s = dock.shipStep(dt);
+      if (s && dock.owns()) group.position.set(s.x, s.y, s.z);
+    } else dock.frame(dt, {});
+    return dock.view(dt);
+  };
+  return { scene, map, model, dock, ship, tick };
+}
+const flush = async () => {
+  for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));
+};
+
+describe('a landing in the Projects station’s own hangar', () => {
+  it('holds the ship at the door’s field until the inside is ready, then draws the landing in the station’s space', async () => {
+    const { scene, map, model, dock, ship, tick } = rig();
+    expect(dock.start({ station, mouth, ship, model, kind: 'falcon' })).toBe(true);
+    // (nothing is ready yet: it comes up to the field and waits short of it, on the map, where the stick still takes it back)
+    for (let i = 0; i < 600; i++) tick();
+    expect(dock.phase).toBe('runIn');
+    expect(dock.info().field).toBe(false);
+    expect(map.visible).toBe(true);
+    expect(dock.indoors()).toBe(false);
+    const waiting = model.group.position.clone();
+    for (let i = 0; i < 30; i++) tick();
+    expect(model.group.position.distanceTo(waiting)).toBeLessThan(1e-6);
+    // (the inside built: in it goes, the map hidden, the ship under the group that carries the map’s space)
+    await flush();
+    let view = null;
+    for (let i = 0; i < 400 && !dock.indoors(); i++) {
+      view = tick();
+      if (i % 10 === 0) await flush();
+    }
+    expect(dock.info().field).toBe(true);
+    expect(dock.indoors()).toBe(true);
+    expect(dock.hides()).toBe(false);
+    expect(map.visible).toBe(false);
+    expect(model.group.parent).toBe(scene.getObjectByName('dock-flight'));
+    view = tick();
+    expect(view.map).toBeFalsy();
+    // (the camera is in metres, about the hangar: no further than a few hundred from its door)
+    expect(Math.hypot(view.pos[0] - BERTH.door[0], view.pos[2] - BERTH.door[2])).toBeLessThan(400);
+    // (and it lands: inside at once, no doors and no lift, the ship left on pad 01 where it stopped)
+    for (let i = 0; i < 2000 && dock.phase === 'runIn'; i++) tick();
+    expect(dock.phase).toBe('inside');
+    tick();
+    const at = model.group.getWorldPosition(new THREE.Vector3());
+    expect(at.x).toBeCloseTo(BERTH.pad.x, 1);
+    expect(at.z).toBeCloseTo(BERTH.pad.z, 1);
+    expect(model.group.getWorldScale(new THREE.Vector3()).x).toBeCloseTo(1 / 0.027, 3);
+    expect(dock.info().near).toBe(true);
+  });
+
+  it('launches from where it lay, in the station’s space, and gives the ship back to the map past the field', async () => {
+    const { map, model, dock, ship, tick } = rig(12);
+    dock.start({ station, mouth, ship, model, kind: 'falcon' });
+    await flush();
+    for (let i = 0; i < 3000 && dock.phase === 'runIn'; i++) {
+      tick();
+      if (i % 10 === 0) await flush();
+    }
+    expect(dock.phase).toBe('inside');
+    tick();
+    // (a crash: past the pad, toward the back wall, and askew)
+    const at = model.group.getWorldPosition(new THREE.Vector3());
+    expect(BERTH.door[2] - at.z).toBeGreaterThan(BERTH.lands.fast.stop);
+    expect(BERTH.door[2] - at.z).toBeLessThanOrEqual(BERTH.room + 1e-6);
+    expect(dock.board()).toBe(true);
+    tick();
+    expect(dock.phase).toBe('launch');
+    expect(dock.indoors()).toBe(true);
+    expect(map.visible).toBe(false);
+    let out = null;
+    for (let i = 0; i < 3000 && dock.phase === 'launch'; i++) out = tick() ?? out;
+    expect(out.map).toBeFalsy();
+    expect(dock.phase).toBeNull();
+    expect(map.visible).toBe(true);
+    expect(model.group.parent).toBe(map);
+    expect(model.group.scale.x).toBe(1);
+  });
+});

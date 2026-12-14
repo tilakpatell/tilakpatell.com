@@ -13,8 +13,8 @@
 // The owner’s reference station’s (its kit.js’s compileHook and Zone), sum
 // for sum: one onBeforeCompile, here in the fragment shader alone (the point
 // shaded is found from the view, not carried from the vertex shader), so
-// the depth a material draws is what it was. ./roomNodes.js is its twin on
-// the node renderer; ./roomRules.js holds the numbers both read.
+// the depth a material draws is what it was. It has no twin on the node
+// renderer yet; ./roomRules.js holds the numbers both are to read.
 //
 //   PLANAR_U: { tPlanar, uPlanarMatrix, uPlanarStrength }: the mirror’s, one a page (./mirror.js sets them)
 //   DETAIL_U: { tDetail }: the fine grain, one a page
@@ -168,10 +168,17 @@ export function createZone(name, min, max, probe, opts = {}) {
     own(m) {
       if (!m || !m.isMeshStandardMaterial) return m;
       if (ZONE_OF.has(m)) return m;
+      // (one made its own after the room’s cube was taken wears it at once)
+      const wear = (x) => {
+        if (!zone.env) return x;
+        x.envMap = zone.env;
+        x.envMapIntensity = (x.userData.envI ?? 1) * zone.envIntensity;
+        return x;
+      };
       if (!m.userData.shared) {
         patch(m, zone);
         zone.mats.set(m, m);
-        return m;
+        return wear(m);
       }
       let c = zone.mats.get(m);
       if (!c) {
@@ -179,6 +186,7 @@ export function createZone(name, min, max, probe, opts = {}) {
         c.userData.shared = false;
         patch(c, zone);
         zone.mats.set(m, c);
+        wear(c);
       }
       return c;
     },

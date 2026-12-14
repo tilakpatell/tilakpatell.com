@@ -5,7 +5,7 @@
 // picture of some other place. Taken twice over all the rooms, so the second
 // time a wall is lit by what the first found bounced (one bounce: a floor’s
 // glow on a ceiling). The method is the owner’s reference station’s (its
-// main.js’s captureProbes). ./probeNodes.js is its twin on the node renderer.
+// main.js’s captureProbes). It has no twin on the node renderer yet.
 //
 //   createProbe(renderer, { size, near, far }) → {
 //     take(scene, at) → a prefiltered cube (a render target: its `texture` is the environment; yours to dispose)

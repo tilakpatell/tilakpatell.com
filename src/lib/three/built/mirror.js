@@ -6,7 +6,7 @@
 // blurs it by. The method is the owner’s reference station’s (its kit.js’s
 // Planar, itself after three’s Reflector), for one level plane.
 //
-// The node renderer’s is three’s own reflector node (./roomNodes.js).
+// The node renderer’s is to be three’s own reflector node; that twin is not written yet.
 //
 //   mirrorPose(eye, forward, up, y) → { eye, look, up }: the camera turned over in the plane at height y (pure)
 //   createMirror({ y, scale, every, uniforms? }) → {

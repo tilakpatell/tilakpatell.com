@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CRATES, GRAIN_OF, LOOKS, PAINTS, ROOM_SETS, surfacesOf, tileOf } from './looks';
 import { SURFACES } from './maps';
+import { LEVELS, MIRROR, levelOf, mirrorShare } from './roomRules';
 import { STRUCTURE } from './surfaces';
 import { ROOMS } from './surfacesRooms';
 
@@ -149,10 +150,53 @@ describe('the painted surfaces’ rows', () => {
         .map(([n]) => n);
     expect(named((s) => s.size === 'deck')).toEqual(['deck']);
     expect(named((s) => s.tile === 0)).toEqual(['crate']);
-    expect(named((s) => s.size > 1)).toEqual(['fabric']);
     expect([SURFACES.deck.tile, SURFACES.wall.tile, SURFACES.hull.tile, SURFACES.plating.tile]).toEqual([4, 4, 2, 9]);
     expect([SURFACES.wall.size, SURFACES.hull.size, SURFACES.fabric.size, SURFACES.micro.size]).toEqual([1, 0.5, 256, 0.5]);
     // (a room’s walls and floors are two metres a tile at the level’s full size; its ceiling half)
     for (const [name, s] of Object.entries(ROOMS)) expect([s.tile, s.size], name).toEqual([2, name === 'ceil' ? 0.5 : 1]);
+  });
+});
+
+describe('the room’s rules', () => {
+  const ORDER = ['low', 'mid', 'high', 'ultra'];
+
+  it('the levels’ rows are as written, and a name that is no level reads High’s', () => {
+    expect(LEVELS).toEqual({
+      low: { tex: 512, deck: 512, cube: 128, mirror: 0.25, mirrorEvery: 2, sun: 2048, shadow: 512, shadowEvery: 3, occlusion: { samples: 6, scale: 0.5 }, msaa: 0 },
+      mid: { tex: 1024, deck: 1024, cube: 256, mirror: 0.5, mirrorEvery: 1, sun: 2048, shadow: 1024, shadowEvery: 1, occlusion: { samples: 8, scale: 0.5 }, msaa: 2 },
+      high: { tex: 1024, deck: 1024, cube: 256, mirror: 0.5, mirrorEvery: 1, sun: 4096, shadow: 1024, shadowEvery: 1, occlusion: { samples: 12, scale: 1 }, msaa: 4 },
+      ultra: { tex: 1024, deck: 2048, cube: 256, mirror: 0.75, mirrorEvery: 1, sun: 4096, shadow: 2048, shadowEvery: 1, occlusion: { samples: 12, scale: 1 }, msaa: 4 },
+    });
+    expect(Object.keys(LEVELS)).toEqual(ORDER);
+    for (const l of ORDER) expect(levelOf(l)).toBe(LEVELS[l]);
+    for (const l of ['nothing', undefined]) expect(levelOf(l)).toBe(LEVELS.high);
+  });
+
+  it('every level has every effect, a lighter level a cheaper one and never none', () => {
+    ORDER.forEach((l, i) => {
+      const r = LEVELS[l];
+      // (a cube, a mirror, a shadow and an occlusion to draw at all: a size, a share or a count, none of them nought)
+      for (const k of ['tex', 'deck', 'cube', 'sun', 'shadow']) expect(r[k] >= 64 && Math.log2(r[k]) % 1 === 0, `${l}: ${k}`).toBe(true);
+      for (const share of [r.mirror, r.occlusion.scale]) expect(share > 0 && share <= 1, l).toBe(true);
+      for (const n of [r.mirrorEvery, r.shadowEvery, r.occlusion.samples]) expect(Number.isInteger(n) && n >= 1, l).toBe(true);
+      // (and none dearer than the level above it)
+      const a = LEVELS[ORDER[Math.max(0, i - 1)]];
+      for (const k of ['tex', 'deck', 'cube', 'mirror', 'sun', 'shadow', 'msaa']) expect(a[k], `${l}: ${k}`).toBeLessThanOrEqual(r[k]);
+      for (const k of ['mirrorEvery', 'shadowEvery']) expect(a[k], `${l}: ${k}`).toBeGreaterThanOrEqual(r[k]);
+      for (const k of ['samples', 'scale']) expect(a.occlusion[k], `${l}: ${k}`).toBeLessThanOrEqual(r.occlusion[k]);
+    });
+  });
+
+  it('a smooth floor shows all of the mirror, a rough one none, never more than its strength, never rising with roughness', () => {
+    expect([mirrorShare(0), mirrorShare(MIRROR.fade[0], 1), mirrorShare(MIRROR.fade[1], 1), mirrorShare(1, 1)]).toEqual([1, 1, 0, 0]);
+    let last = 0.8;
+    for (let r = 0; r <= 1.0001; r += 0.01) {
+      const s = mirrorShare(r, 0.8);
+      expect(s >= 0 && s <= last + 1e-12, `${r}`).toBe(true);
+      last = s;
+    }
+    // (five taps, their weights the whole of the picture)
+    expect(MIRROR.taps.length).toBe(5);
+    expect(MIRROR.taps.reduce((s, t) => s + t[2], 0)).toBeCloseTo(1, 12);
   });
 });

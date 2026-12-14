@@ -4,7 +4,7 @@
 // a room’s file.
 //
 //   createBuilder, boxGeo, mesh (./builder.js);  glow, screenMat (./library.js)
-//   canvasTex, wrapText, paintDecal, FONT_D, FONT_M (./signs.js);  seeded (./paint.js)
+//   canvasTex, wrapText, paintDecal, fontsReady, FONT_D, FONT_M (./signs.js);  seeded (./paint.js)
 //   hot(ctx, zone, parent, size, pos, label, fn, range = 9, markOff = null) → an unseen box that makes
 //     something usable: label the prompt (or a function that says it), fn what using it does
 //   TAU, clamp, lerp, smooth
@@ -13,7 +13,7 @@ import * as THREE from 'three';
 
 export { createBuilder, boxGeo, mesh } from './builder';
 export { glow, screenMat } from './library';
-export { canvasTex, wrapText, paintDecal, FONT_D, FONT_M } from './signs';
+export { canvasTex, wrapText, paintDecal, fontsReady, FONT_D, FONT_M } from './signs';
 export { seeded } from './paint';
 
 const PROXY = new THREE.MeshBasicMaterial({ visible: false });

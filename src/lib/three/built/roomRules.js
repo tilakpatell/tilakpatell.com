@@ -4,8 +4,8 @@
 // every one of them, the lighter levels a cheaper one (a smaller cube, a
 // mirror at fewer pixels drawn every other frame, fewer taps), never none:
 // the owner, 2026-12-14, “Give low everything too just make it work”.
-// Pure; ./room.js (classic) and ./roomNodes.js (the node renderer) read the
-// same rows, so the two cannot drift.
+// Pure; ./room.js (classic) reads these rows, and the node renderer’s twin, not
+// written yet, is to read the same, so the two cannot drift.
 //
 //   MIRROR: how a floor reads the mirror’s picture
 //     lean: how far the surface’s own normal (its x and z, in the world) slides the picture, so a plate’s

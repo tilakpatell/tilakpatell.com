@@ -127,7 +127,7 @@ import { SHOT, approachView, chaseOut, dockPath, dockShipAt, doorsShot, fieldOf,
 import { launchOut, launchPose, launchStep, launchWay, liftRest, restOf, scrapeAt, wrecked } from './bayEntry';
 import { SHIP, headingTo } from '../ship';
 import { SINK } from '../gunPull';
-import { SEAL, VENT, bayAt, docking, dockStep, launching, liftGoes, liftLamps, liftTime, venting } from './dockStates';
+import { LIFT, SEAL, VENT, bayAt, docking, dockStep, launching, liftGoes, liftLamps, liftTime, venting } from './dockStates';
 import { REST } from './homeBays';
 import { HOIST, createBayFx } from './bayFx';
 import { interiorOf, sizeOfStation } from './interior';
@@ -198,6 +198,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let staging = false;
   let entering = false;
   let pace = 1;
+  let held = 0;
   let stood = null;
   const flight = new THREE.Group();
   flight.name = 'dock-flight';
@@ -334,15 +335,28 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       scene.add(inside.root, inside.lift, lamps.pool); // (lane F3: the lamps' real lights, in the scene while the map is hidden)
       built = { layout, inside, dress, lamps, doors: createDoors(layout), look: { ...LOOKS.own, glow: station.colour ?? LOOKS.own.glow }, ship: null, spots: home.spots, goods: null, goodsRooms: [], crates: home.solids, nav: createNav(layout), haul: createHaul(), sleds: null, home: station.home };
       makeIndoor(built.look.glow, home.reflect);
+      // (a station that took its own bay’s cube: what is lent into it, the ship and who walks, reflects that)
+      const wearOwn = () => {
+        const cube = mine === wanted && !gone ? dress.cube?.() : null;
+        if (!cube || indoor?.texture === cube) return;
+        envOut();
+        indoor?.dispose();
+        indoor = { texture: cube, dispose() {} };
+      };
+      // (its things stood, however long that took: the lift goes on without them after KIT_WAIT, but a ship is
+      // not let into a station’s own hangar before the hangar is there)
+      built.made = false;
+      Promise.resolve(home.ready).then(
+        () => {
+          if (mine !== wanted || gone || !built) return;
+          built.made = true;
+          wearOwn();
+        },
+        () => null,
+      );
       readyBuild(home.ready, mine, () => {
         lamps.adopt([inside.root], holder);
-        // (a station that took its own bay’s cube: what is lent into it, the ship and who walks, reflects that)
-        const cube = dress.cube?.();
-        if (cube) {
-          envOut();
-          indoor?.dispose();
-          indoor = { texture: cube, dispose() {} };
-        }
+        wearOwn();
       });
     } catch {
       send('fail');
@@ -881,6 +895,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       staging = false;
       entering = false;
       pace = 1;
+      held = 0;
       stood = null;
       if (berth) station = { ...station, hangar: true };
       moves = typeof mv === 'function' ? mv : null;
@@ -965,8 +980,14 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         if (stage && way === 'walk') {
           // (its own hangar: slowed to a stop at the door's field until the inside is ready to be drawn, then on in;
           // and from the field on, drawn in the station's own space, through a blink)
-          const can = Boolean(s.ready && built);
+          const can = Boolean(s.ready && built && built.made !== false);
           const wait = !staging && !can && runT >= path.field - HOLD;
+          // (held too long, an inside that never came: the ship is given back where it waits, as a lift gives up)
+          held = wait ? held + dt : 0;
+          if (held > LIFT.hold) {
+            send('fail');
+            return null;
+          }
           pace += ((wait ? 0 : 1) - pace) * Math.min(1, dt * 5);
           runT = staging || can ? runT + dt * pace : Math.min(path.field, runT + dt * pace);
           if (s.field && can && !staging && !entering) {

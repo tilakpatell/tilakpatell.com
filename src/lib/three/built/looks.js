@@ -2,9 +2,9 @@
 // (./maps.js’s SURFACES) or a plain metal or plastic over the shared
 // micro-roughness, with how it is laid and what it takes of its room (the
 // floor’s mirror, the fine grain, how strongly it reads the room’s cube).
-// One table for both renderers: ./library.js makes these for the classic
-// renderer and ./libraryNodes.js for the node renderer, so the two cannot
-// drift. The owner’s reference station’s (its kit.js’s makeLib), its numbers
+// One table for either renderer: ./library.js makes these for the classic
+// renderer, and a twin for the node renderer, not written yet, is to read the
+// same rows so the two cannot drift. The owner’s reference station’s (its kit.js’s makeLib), its numbers
 // kept. Pure.
 //
 //   LOOKS: { [name]: look }

@@ -27,7 +27,7 @@ import { createMaps } from '../../../../../lib/three/built/maps';
 import { createMirror } from '../../../../../lib/three/built/mirror';
 import { bakeRooms } from '../../../../../lib/three/built/probe';
 import { DETAIL_U, PLANAR_U, createZone } from '../../../../../lib/three/built/room';
-import { setAniso } from '../../../../../lib/three/built/signs';
+import { fontsReady, setAniso } from '../../../../../lib/three/built/signs';
 import { lerp } from '../../../../../lib/three/built/kit';
 import { BAYS, SUN, buildBay, buildDeck, buildHangar, buildPromenade, buildSky } from './world';
 import { exDeck, exDevspace, exGPU, exGameBoy, exOpenSource } from './exhibits';
@@ -46,6 +46,7 @@ export async function createStation({ renderer, scene, root = scene, level, act 
   const pool = { spots: [], points: [], sun: null, k: 1, target: null, applied: null };
   setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 
+  await fontsReady(); // (the signs are painted on canvases: in the page’s own faces, once it has them)
   await step(0.1, 'Rolling steel: generating surface textures');
   const maps = createMaps({ tex: level.tex, deck: level.deck, grain: 512, renderer, now });
   DETAIL_U.tDetail.value = maps.grain();

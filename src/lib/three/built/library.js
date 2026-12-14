@@ -4,8 +4,8 @@
 // every room of the place (a room takes its own copy as it is worn:
 // ./room.js). The owner’s reference station’s library (its kit.js’s
 // makeLib), name for name, so a room written for it reads `L.deck`,
-// `L.pYellow`, `L.rm.bayA.wall` here unchanged. ./libraryNodes.js is its
-// twin on the node renderer.
+// `L.pYellow`, `L.rm.bayA.wall` here unchanged. The classic renderer’s; it
+// has no twin on the node renderer yet.
 //
 // A lamp you can see is not a lit material: glow() is unlit, its colour
 // times its strength written past white into the picture, so the bloom finds
@@ -73,7 +73,7 @@ export function createLibrary(maps, { coat = true } = {}) {
     const m = physical ? new THREE.MeshPhysicalMaterial(o) : new THREE.MeshStandardMaterial(o);
     m.name = name;
     Object.assign(m.userData, { shared: true, tile, worldUV: Boolean(look.world), planar: Boolean(look.floor) });
-    if (look.grain) m.userData.detail = look.grain;
+    if (look.grain !== undefined) m.userData.detail = look.grain; // (false: none, room.js’s patch)
     if (look.env) m.userData.envI = look.env;
     return m;
   };

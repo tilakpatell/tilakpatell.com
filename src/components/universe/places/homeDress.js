@@ -68,6 +68,7 @@ const VIEW = 10 / 16; // the screen’s height for its width
 
 const loadImage = (src) =>
   new Promise((resolve) => {
+    if (typeof Image === 'undefined') return void resolve(null); // (no page: no picture, and nothing fails for it)
     const img = new Image();
     img.decoding = 'async';
     img.onload = () => resolve(img);
@@ -310,7 +311,7 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
     }),
   );
   const pictures = Promise.all([
-    loadImage(screenUrl(id, tier, document.documentElement.dataset.mode)).then((img) => {
+    loadImage(screenUrl(id, tier, typeof document === 'undefined' ? 'light' : document.documentElement.dataset.mode)).then((img) => {
       if (!img || gone) return;
       const t = keep(new THREE.Texture(img));
       t.colorSpace = THREE.SRGBColorSpace;

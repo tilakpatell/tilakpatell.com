@@ -3,7 +3,7 @@
 // edges worn. The owner’s reference station’s (its tex.js’s signage
 // helpers), as they were.
 //
-//   FONT_D, FONT_M: the display face and the mono, as canvas font stacks
+//   FONT_D, FONT_M: the display face and the mono, as canvas font stacks; fontsReady() → a promise, once the page has them
 //   canvasTex(w, h, draw, { mips }) → a colour texture drawn once: draw(ctx, w, h)
 //   wrapText(ctx, text, x, y, maxW, lineHeight) → the y after its last line
 //   paintDecal(w, h, draw, wear = 0.55, seed = 5) → a texture of paint worn through by a seeded noise
@@ -12,8 +12,16 @@ import * as THREE from 'three';
 import { makeCanvas } from '../../canvas';
 import { noiseField } from './paint';
 
-export const FONT_D = '"Chakra Petch", "Eurostile", "Segoe UI", sans-serif';
-export const FONT_M = '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
+// (the reference’s two faces first, for a page that has them, its own check among them; then the site’s own, which
+// the site ships with itself: nothing is fetched from a font service)
+export const FONT_D = '"Chakra Petch", "Archivo Variable", Archivo, "Segoe UI", system-ui, sans-serif';
+export const FONT_M = '"IBM Plex Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
+// (a canvas paints with a face only once the page has it: asked for before the first sign is drawn)
+export function fontsReady() {
+  const fonts = typeof document === 'undefined' ? null : document.fonts;
+  if (!fonts?.load) return Promise.resolve();
+  return Promise.all([`700 40px ${FONT_D}`, `500 40px ${FONT_D}`, `500 28px ${FONT_M}`].map((f) => fonts.load(f).catch(() => null))).then(() => null);
+}
 
 let aniso = 8;
 export const setAniso = (n) => {
