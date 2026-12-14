@@ -29,7 +29,9 @@
 //   PICTURE_AIR_GLSL: the air's uniforms and `vec3 pictureAir(vec3 dir)`, for a world's own shader
 //   joinPicture({ renderer, scene, tier, sun, dome, ground, visibility, cover, sunDir, shadows, span, space, toneMap }) → {
 //     exposure, film, uniforms,
-//     adopt(root) → how many lit materials took the air, material(opts) → a standard one in it,
+//     adopt(root) → how many lit materials took the air, material(opts) → a standard one in it
+//       (`ramp`: its direct light stepped as a toon gradient steps it, levels or a gradient texture, or
+//       true for three bands: the sky's light, reflections and the shadow still taken, ./pictureRamp.js),
 //     cast(root), receive(root): what throws the key's shadow, and what only takes it,
 //     set({ sunDir, cover, visibility, ground, dome }): the world's state, whenever it changes,
 //     follow(focus, { value, now, force }): once a frame; `value` is what the sky moves by (the
@@ -49,6 +51,7 @@ import { guardOf } from './frameGuard';
 import { BACK, createKey } from './pictureKey';
 import { EXPOSURE, LOBE, MEASURE, airSigma, envSize, groundLight, keyLevel, shadowPlan, skyMeasure } from './pictureRules';
 import { skyEnvDue } from './skyEnv';
+import { MAX as RAMP_MAX, rampLights, rampOf } from './pictureRamp';
 
 // ── the film ──
 const IDENTITY = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
@@ -173,6 +176,23 @@ export function pictureShader({ fragmentShader }) {
 }
 
 const STANDARD = { roughness: 0.6, metalness: 0 };
+
+// A standard material's direct light stepped by a ramp (./pictureRamp.js): its lights' chunk with each
+// direct light's info scaled by ramp(n·l) / n·l, the levels a uniform array
+function rampOn(m, ramp) {
+  const levels = rampOf(ramp === true ? undefined : ramp);
+  const uniforms = { uPictureRamp: { value: Array.from({ length: RAMP_MAX }, (_, i) => levels[i] ?? 0) }, uPictureRampN: { value: levels.length } };
+  const before = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    before?.call(m, sh, r);
+    Object.assign(sh.uniforms, uniforms);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_pars_begin>', rampLights(THREE.ShaderChunk.lights_pars_begin));
+  };
+  const keyOf = m.customProgramCacheKey;
+  m.customProgramCacheKey = () => `${keyOf ? keyOf.call(m) : ''}|ramp`;
+  Object.defineProperty(m.userData, 'pictureRamp', { value: uniforms, enumerable: false, configurable: true });
+  return m;
+}
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial));
 const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
 
@@ -245,8 +265,9 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
     film,
     uniforms,
     adopt,
-    material(opts = {}) {
+    material({ ramp = null, ...opts } = {}) {
       const m = new THREE.MeshStandardMaterial({ ...STANDARD, ...opts });
+      if (ramp) rampOn(m, ramp);
       patch(m);
       return m;
     },

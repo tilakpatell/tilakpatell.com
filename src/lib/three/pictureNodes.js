@@ -19,16 +19,18 @@
 //   filmNode(colour, exposure) → the film as nodes; filmOn(renderer) → whether the library took it
 //   pictureLight(c) → a sky's display colour as light, as nodes
 //   joinPicture({ renderer, scene, tier, sun, dome, ground, visibility, cover, sunDir, shadows, span, space, toneMap }) → {
-//     exposure, film, uniforms, adopt(root), material(opts), cast(root), receive(root),
+//     exposure, film, uniforms, adopt(root), material(opts) (`ramp`, as picture.js's), cast(root), receive(root),
 //     set({ sunDir, cover, visibility, ground, dome }), follow(focus, { value, now, force }), info(), dispose() }
 
 import * as THREE from 'three';
 import { CubeRenderTarget, MeshBasicNodeMaterial, MeshStandardNodeMaterial, QuadMesh } from 'three/webgpu';
-import { Fn, cameraPosition, clamp, cos, cubeTexture, dot, exp, float, fog, length, max, min, mix, normalize, positionLocal, positionWorld, pow, renderGroup, select, sin, smoothstep, sqrt, uniform, uv, vec3, vec4 } from 'three/tsl';
+import { Fn, cameraPosition, clamp, cos, cubeTexture, dot, exp, float, fog, length, max, min, mix, normalView, normalize, positionLocal, positionWorld, pow, renderGroup, select, sin, smoothstep, sqrt, uniform, uv, vec3, vec4 } from 'three/tsl';
 import { FILM } from './filmTone';
 import { BACK, createKey } from './pictureKey';
 import { EXPOSURE, LOBE, MEASURE, airSigma, envSize, groundLight, keyLevel, shadowPlan, skyMeasure } from './pictureRules';
 import { skyEnvDue } from './skyEnv';
+import { onDirect } from './hookNodes';
+import { EPS as RAMP_EPS, rampOf } from './pictureRamp';
 
 // ── the film ──
 export const filmNode = /*@__PURE__*/ Fn(([colour, exposure]) => {
@@ -143,6 +145,30 @@ const STANDARD = { roughness: 0.6, metalness: 0 };
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial || m.isMeshStandardNodeMaterial || m.isMeshLambertNodeMaterial || m.isMeshPhongNodeMaterial || m.isMeshToonNodeMaterial));
 const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
 
+// picture.js's ramp, as nodes (./pictureRamp.js): each direct light's colour scaled by ramp(n·l) / n·l at
+// the normal three's physical model lights by (normalView), so what it adds is ramp(n·l) times the colour;
+// the levels are the material's own, baked into its program (its cache key says which)
+const rampStep = (levels) => (nl) => {
+  const n = levels.length;
+  const i = min(nl, 1).mul(n).floor().min(n - 1);
+  let level = float(levels[0]);
+  for (let k = 1; k < n; k++) level = select(i.greaterThanEqual(k), float(levels[k]), level);
+  return select(nl.lessThanEqual(0), float(0), level);
+};
+function rampOn(m, ramp) {
+  const levels = Array.from(rampOf(ramp === true ? undefined : ramp));
+  const step = rampStep(levels);
+  onDirect(
+    m,
+    (input, call) => {
+      const nl = normalView.dot(input.lightDirection);
+      return call({ ...input, lightColor: input.lightColor.mul(step(nl).div(max(nl, RAMP_EPS))) });
+    },
+    `ramp:${levels.join(',')}`,
+  );
+  return m;
+}
+
 export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome = null, ground = 0x4a4438, visibility = Infinity, cover = 0, sunDir = null, shadows = true, span = null, space = false, toneMap = true } = {}) {
   const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, environment: scene.environment, intensity: scene.environmentIntensity, fogNode: scene.fogNode, sun: sun?.intensity };
   // (`toneMap: false`: a scene whose own last pass maps tone through the film, the map's post; the
@@ -219,8 +245,9 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
     film,
     uniforms,
     adopt,
-    material(opts = {}) {
+    material({ ramp = null, ...opts } = {}) {
       const m = new MeshStandardNodeMaterial({ ...STANDARD, ...opts });
+      if (ramp) rampOn(m, ramp);
       met.add(m);
       materials += 1;
       return m;

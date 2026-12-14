@@ -229,3 +229,33 @@ describe('joining the picture', () => {
     expect(renderer.toneMappingExposure).toBe(0.5);
   });
 });
+
+describe('a ramped material on the picture', () => {
+  const world = () => {
+    const scene = new THREE.Scene();
+    const sun = new THREE.DirectionalLight(0xffffff, 3);
+    scene.add(sun);
+    return { scene, sun };
+  };
+  it('is a standard one, its lights stepped by its ramp and still in the air', () => {
+    const { scene, sun } = world();
+    const picture = joinPicture({ renderer: fakeRenderer(), scene, sun, shadows: false });
+    const m = picture.material({ ramp: [0.1, 0.5, 1], color: 0xff8844 });
+    expect(m.isMeshStandardMaterial).toBe(true);
+    expect(m.userData.pictureRamp.uPictureRampN.value).toBe(3);
+    const sh = compiled(m, 'meshphysical');
+    expect(sh.fragmentShader).toContain('#define getDirectionalLightInfo');
+    expect(sh.fragmentShader).toContain('pictureAir(');
+    expect(sh.uniforms.uPictureRamp.value.slice(0, 3).map((v) => +v.toFixed(3))).toEqual([0.1, 0.5, 1]);
+    expect(m.customProgramCacheKey()).toMatch(/\|ramp.*\|picture/);
+    picture.dispose();
+  });
+  it('is as it was with no ramp', () => {
+    const { scene, sun } = world();
+    const picture = joinPicture({ renderer: fakeRenderer(), scene, sun, shadows: false });
+    const m = picture.material({ color: 0xff8844 });
+    expect(m.userData.pictureRamp).toBeUndefined();
+    expect(compiled(m, 'meshphysical').fragmentShader).not.toContain('pictureRampScale');
+    picture.dispose();
+  });
+});

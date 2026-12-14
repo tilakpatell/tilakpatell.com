@@ -38,3 +38,13 @@ Before and after, the same scene and camera. Before is the old way: the house lo
 - `far-before.jpg`, `far-after.jpg`: the two walls far off. Look at the wall 4 km away: as sharp as the near one before, taken by the air after.
 
 Worse after: the picture is darker overall than the house look’s, whose hemisphere light of 1 and exposure of 1.4 lit everything from every side. That is the lift the lane removes.
+
+## The ramped standard material (2026-12-14, `claude/epic-planck-qi89fm`)
+
+A figure (a capsule, a head, a cap of hair) and a floor under `joinPicture` with a painted day sky and the key casting, 256 × 256 on the classic renderer, scaled to 512. Before: `MeshToonMaterial` with a three-band gradient (40, 120 and 255 of 255), C-137’s way today. After: `picture.material({ ramp })` with the same gradient, colours and pose.
+
+- `ramp-lit-before.jpg`, `ramp-lit-after.jpg`: from the key’s side. Look at the terminator, as hard after as before, and the shadow, tinted by the sky after.
+- `ramp-unlit-before.jpg`, `ramp-unlit-after.jpg`: from the shaded side. Look at the shaded faces: the key’s lowest band and nothing else before, the sky’s blue after. The body there read (33, 73, 104) before and (44, 107, 194) after, the same as a plain standard material’s.
+
+Worse after: the floor and the skin lose some of their warmth to the sky’s blue, as a plain standard material’s do under the same sky; the toon material took no sky at all. This sky is brighter at its horizon than step 5 of the hand-off holds a dome to.
+
