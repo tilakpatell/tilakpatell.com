@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { familyOf, topOfFamily, areaOf, capsIn, deficit, exrSize, fixFor, hdrSize, isCut, kindOf, ktx2Size, loadersOf, mapKind, mapsSummary, memMiB, refsIn, score, seenOf } from './asset-census.mjs';
+import { flatIn, familyOf, topOfFamily, areaOf, capsIn, deficit, exrSize, fixFor, hdrSize, isCut, kindOf, ktx2Size, loadersOf, mapKind, mapsSummary, memMiB, refsIn, score, seenOf } from './asset-census.mjs';
 
 describe('what the census reads', () => {
   it('takes models, pictures and skies, and leaves Battlefront and the classic page out', () => {
@@ -76,7 +76,7 @@ describe('how close it is seen, and how far short it falls', () => {
   });
   it('sorts each into the fix it wants', () => {
     const r = (o) => fixFor({ kind: 'model', normal: false, mr: false, loaders: ['x'], caps: [], ...o });
-    expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 1024 })).toMatch(/remake/);
+    expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 1024 })).toMatch(/same style, made again with PBR maps/);
     expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 4096 })).toMatch(/enable_pbr/);
     expect(r({ file: 'models/middleearth/cast/gimli.glb', maxMap: 4096, normal: true, mr: true })).toBe('none needed');
     expect(r({ file: 'kit/space/planet.glb', maxMap: 32 })).toMatch(/palette/);
@@ -118,6 +118,11 @@ describe('where it is loaded, and what the loader does to it', () => {
     expect(capsIn('t.magFilter = THREE.NearestFilter; t.anisotropy = 1;')).toEqual([]);
     expect(capsIn('o.material = new THREE.MeshStandardMaterial({ map: src.map ?? null, color: 1 })')).toEqual(['material swap keeps colour only']);
     expect(capsIn('new THREE.MeshStandardMaterial({ map: m.map, normalMap: m.normalMap })')).toEqual([]);
+  });
+  it('names what flattens a model’s light in code', () => {
+    expect(flatIn('const house = createHouse(look); house.adopt(scene);')).toEqual(['house look']);
+    expect(flatIn('new THREE.MeshLambertMaterial({ map })')).toEqual(['Lambert or toon']);
+    expect(flatIn('new THREE.MeshStandardMaterial({ map, normalMap })')).toEqual([]);
   });
   it('sums a model’s maps a slot at a time', () => {
     expect(mapsSummary([{ slot: 'baseColor', w: 256, h: 256 }, { slot: 'baseColor', w: 512, h: 256 }, { slot: 'normal', w: 128, h: 128 }])).toBe('baseColor 512 ×2, normal 128');

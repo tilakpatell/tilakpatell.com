@@ -17,7 +17,7 @@ import { join, relative, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { inspect } from './ai-e2e/assets/glb.mjs';
-import { topOfFamily, mapsSummary, capsIn, exrSize, fixFor, hdrSize, isCut, kindOf, ktx2Size, loadersOf, mapKind, memMiB, refsIn, score, seenOf, areaOf } from './lib/asset-census.mjs';
+import { flatIn, topOfFamily, mapsSummary, capsIn, exrSize, fixFor, hdrSize, isCut, kindOf, ktx2Size, loadersOf, mapKind, memMiB, refsIn, score, seenOf, areaOf } from './lib/asset-census.mjs';
 import { LIGHTER } from '../src/lib/three/lighterCuts.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -118,6 +118,12 @@ async function rowOf(abs, idx) {
   if (!row.normal && !row.mr) caps.delete('material swap keeps colour only');
   if (kind === 'model' && lighter.has(rel)) caps.add('Mid and Low fetch the .lo cut (1,024)');
   row.caps = [...caps];
+  const flat = new Set();
+  for (const f of loaders) {
+    if (idx.flatAreas.has(areaOf(f))) flat.add(`house look (${areaOf(f)})`);
+    if (flatIn(idx.text.get(f) ?? '').includes('Lambert or toon')) flat.add('Lambert or toon in its loader');
+  }
+  row.flattened = [...flat];
   row.seen = seenOf(rel).cls;
   row.score = score(row);
   row.fix = fixFor({ ...row, caps: row.caps.filter((c) => !c.startsWith('Mid and Low')) });
@@ -134,7 +140,11 @@ async function main() {
     if (!siblings.has(d)) siblings.set(d, []);
     siblings.get(d).push(posix.basename(rel));
   }
-  const idx = { index, text, siblings };
+  // the worlds that wear the house look, and the files that make a Lambert
+  const flatAreas = new Map();
+  // (a world's own files: src/lib defines the look and wears none of it)
+  for (const [file, t] of text) if (file.startsWith('src/components/')) for (const f of flatIn(t)) if (f === 'house look') flatAreas.set(areaOf(file), f);
+  const idx = { index, text, siblings, flatAreas };
   const rows = [];
   const queue = [...files];
   const work = Array.from({ length: 6 }, async () => {
@@ -146,9 +156,12 @@ async function main() {
   });
   await Promise.all(work);
   rows.sort((a, b) => b.score - a.score || b.bytes - a.bytes || a.file.localeCompare(b.file));
-  const cols = ['score', 'file', 'kind', 'clip', 'cut', 'seen', 'tris', 'maps', 'maxMap', 'normal', 'mr', 'bytes', 'memMiB', 'areas', 'caps', 'fix', 'loaders'];
+  const cols = ['score', 'file', 'kind', 'clip', 'cut', 'seen', 'tris', 'maps', 'maxMap', 'normal', 'mr', 'bytes', 'memMiB', 'areas', 'caps', 'flattened', 'fix', 'loaders'];
   const cell = (r, c) => {
     const v = r[c];
+    // (a cut's and a clip file's loaders are its full file's: left out, so the table stays under 1 MB)
+    if (c === 'loaders' && (r.cut || r.clip)) return '';
+    if (c === 'loaders' && v.length > 2) return `${v.slice(0, 2).join('; ')}; +${v.length - 2} more`;
     if (Array.isArray(v)) return v.join('; ');
     if (typeof v === 'boolean') return v ? 'yes' : 'no';
     return String(v ?? '');

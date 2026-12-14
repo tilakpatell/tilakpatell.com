@@ -19,15 +19,16 @@ The script took 80 seconds in the container. `scripts/asset-census.mjs` reads ea
 | `score` | the rank: how close and how large the thing is seen (`seen`'s weight) times how far it falls short. That is the doublings its largest colour map is short of the target for its class, plus 1 for a missing normal map and 0.5 for a missing metal-roughness map on a model seen at room scale or closer. A cut, a file of animation clips only, or a file nothing loads scores 0. |
 | `file` | the path under `public/` |
 | `kind` | `model`, `texture` or `env` (an HDR or EXR sky) |
-| `clip` | a GLB with no mesh and no map: animation clips only |
+| `clip` | a GLB with no mesh and no map: animation clips only (its `loaders` are left out, as a cut's are: its full file's) |
 | `cut` | a lighter or tiered copy of a fuller file beside it (`.lo.glb`, `-sm`, `-mid`, `-high` under an `-ultra`, a plain file under its `.hq.glb`) |
 | `seen` | the class it is seen as, from its path: sky (weight 6), hero ship, station or capital ship, planet from orbit, ground and walls (5 each), character at talking distance, ship or landmark in space (4), building or set, crowd (3), prop, kit piece (2), picture on the page, light probe (1) |
 | `tris`, `maps`, `maxMap` | triangles; each slot's largest size and how many there are; the largest colour map's longer side |
-| `normal`, `mr` | whether it has a normal map and a metal-roughness map (for a loose picture: whether its set has one beside it) |
+| `normal`, `mr` | whether it has a normal map and a metal-roughness map. glTF packs roughness in green and metalness in blue of one map, so `mr` answers for both. For a loose picture it says whether its set has one beside it. |
 | `bytes`, `memMiB` | the file's size; its maps' memory on the chip, about 4/3 × w × h × 4 bytes for RGBA8, 1 byte a texel for KTX2 (BC7 or ASTC), 8 for a half-float sky |
 | `areas`, `loaders` | the source files that name it (an exact path, or the longest template or folder prefix it falls under), and the world each belongs to |
 | `caps` | a runtime cut on top: the lighter cut Mid and Low fetch, a fixed fit cap, anisotropy pinned at 1 without pixel art, a material swap that keeps only the colour map of a model that has more |
-| `fix` | the group the research note reads it by |
+| `flattened` | what flattens its light in code: the house look of the world that loads it (`houseOn` or `adopt`), or a Lambert or toon material in its loader. `scripts/flatten-glb.mjs` leaves no mark in a file, so it is not seen here. |
+| `fix` | the group the research note reads it by; a stylised cast keeps its style, and what it lacks is PBR maps and resolution |
 
 ### The numbers
 
@@ -38,7 +39,7 @@ The script took 80 seconds in the container. `scripts/asset-census.mjs` reads ea
 | skies (HDR, EXR) | 27 | 5.3 MiB |
 | scored above 0 | 1,497 | |
 
-By fix: 941 models want making again from a better source; 146 have large enough colour maps but no PBR maps; 28 are coloured from a 32 or 64 px palette; 297 loose maps want a 4K CC0 surface set; 33 planet maps and 21 page pictures want larger sources; 13 skies are 512 × 256. A further 1,233 files are cuts, 772 hold clips only, 144 are named by nothing in `src/` or a manifest, and 428 already meet their target.
+884 of the 1,042 models that fall short are loaded by a world that wears the house look. By fix: 941 models want making again in their own style with PBR maps at a higher resolution; 146 have large enough colour maps but no PBR maps; 28 are coloured from a 32 or 64 px palette; 297 loose maps want a 4K CC0 surface set; 33 planet maps and 21 page pictures want larger sources; 13 skies are 512 × 256. A further 1,233 files are cuts, 772 hold clips only, 144 are named by nothing in `src/` or a manifest, and 428 already meet their target.
 
 The figures are counted at the top of each family, with no cuts or clip-only files:
 

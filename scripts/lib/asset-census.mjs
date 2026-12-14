@@ -12,6 +12,7 @@
 //   score(row) → the rank: weight × (deficit + missing PBR)
 //   fixFor(row) → the fix group it falls in
 //   mapsSummary(maps) → `baseColor 1024 ×3, normal 512 ×3`
+//   flatIn(text) → what flattens a model's light: the house look, a Lambert or toon
 //   capsIn(text) → the runtime cuts a source file applies to what it loads
 //   refsIn(text) → the asset paths and path prefixes a source file names
 //   loadersOf(rel, index) → the source files that load `rel`
@@ -129,9 +130,10 @@ export function fixFor(row) {
     return 'texture: a larger source';
   }
   if (row.maxMap >= target && row.normal && row.mr) return 'none needed';
-  if (row.maxMap >= target) return 'model: PBR maps from a remake (enable_pbr)';
-  if (row.maxMap > 0 && row.maxMap <= 64) return 'model: palette-coloured, a remake with real maps';
-  return 'model: remake from a better source';
+  // (a stylised cast keeps its style: what it lacks is maps and resolution)
+  if (row.maxMap >= target) return 'model: same style, PBR maps added (enable_pbr)';
+  if (row.maxMap > 0 && row.maxMap <= 64) return 'model: palette-coloured, made again with real maps';
+  return 'model: same style, made again with PBR maps at a higher resolution';
 }
 
 // The runtime cuts a source file applies: a fixed cap passed to the fit,
@@ -147,6 +149,20 @@ const CAPS = [
 // (a pixel-art texture drawn with NearestFilter keeps anisotropy 1 on purpose)
 export function capsIn(text) {
   return CAPS.filter(([, re]) => re.test(text)).map(([name]) => name);
+}
+
+// What flattens a model's light in code: the house look, which patches every
+// material of a world's scene (lib/three/house's houseOn and adopt: shade
+// replaced by a colour, its normal map and highlights gone where the sun is
+// not), and a Lambert made in the loader (no specular, no roughness map).
+// `scripts/flatten-glb.mjs` repaints a file's atlas in flat colours and
+// leaves no mark in it: such a model shows here as one whose world wears
+// the house look.
+export function flatIn(text) {
+  const out = [];
+  if (/houseOn\(|house\.adopt\(|createHouse\(/.test(text)) out.push('house look');
+  if (/Mesh(Lambert|Toon)(Node)?Material\(/.test(text)) out.push('Lambert or toon');
+  return out;
 }
 
 // Every asset path a file names, as public/ has it (no leading slash): the

@@ -13,7 +13,8 @@ Detail cannot be invented. A 256-pixel map scaled up is still 256 pixels of info
 3. **The skies that light the worlds are 512 × 256.** The thirteen loaded HDR and EXR skies are all 512 × 256: the Avengers HQ's seven (`public/hq/sky/*/env.hdr`), Cybertron's and the cockpit's three (`public/games/hdri/`), Scranton's (`public/hdri/office.hdr`), and Albuquerque's two (`public/cc0/lab.exr`, `public/cc0/workshop.exr`). A further two, `hq/sky/night` and `cc0/studio.exr`, are loaded by nothing. Twelve source files still start from three's `RoomEnvironment`: `src/lib/hdri.js` before its EXR arrives, two in Cybertron, the Death Star's, three in Dickansh, two in the Projects cartridges, the cockpit cabin and two Albuquerque interiors. Glass and metal reflect a blur.
 4. **The tiling surfaces are 1K, with 512 ARM maps.** 102 surface sets fall short. They are the Avengers HQ's and Mario's `hq/tex/` (37 sets, 1,024), the planet flight's and Middle-earth's `cc0/galaxy/` (22 sets, 1,024 colour and 512 ARM), Cybertron's and the music world's `games/tex/` (17, 1,024), Albuquerque's `cc0/materials/` (8), Hogwarts' `cc0/castle/` (512, and a 128-pixel `masonry.png`), Hogsmeade's 512 boards and stone, and Scranton's office (256 to 512).
 5. **The stations and the home props are closest.** All 20 station models and 111 of the 119 home props have colour, normal and metal-roughness maps at 2,048 and 1,024 (a step short each), so they gain only from a larger texture size.
-6. **The largest files would not fit if loaded together.** 108 files carry a map of 4,096 or more. The twelve galaxy-surface `.ultra.glb` buildings each hold an 8,192 colour map and two 4,096 maps as WebP. Decoded, each takes about 512 MiB on the chip, and the planet flight names eleven of them. The cruiser's set is about 768 MiB. At 8K, file size says nothing about memory: an 8,192² RGBA8 map with mips is 341 MiB however small its WebP.
+6. **Most of the cast is flattened in code as well.** 884 of the 1,042 models that fall short are loaded by a world that wears the house look (`src/lib/three/house.js`'s `houseOn` and `adopt`). The look replaces a shaded pixel with its colour times the shadow colour, so in shade a normal map, an occlusion map and the sky's light count for nothing (the audit's point 1). Six more get a Lambert or a toon material in their loader. `scripts/flatten-glb.mjs` repaints an atlas in flat colours and leaves no mark in the file, so the census cannot tell such a model from the rest. A new PBR map earns its bytes only once its world is lit physically. That is another lane's work (the house's `PHYSICAL` look, which the photoreal decision brings).
+7. **The largest files would not fit if loaded together.** 108 files carry a map of 4,096 or more. The twelve galaxy-surface `.ultra.glb` buildings each hold an 8,192 colour map and two 4,096 maps as WebP. Decoded, each takes about 512 MiB on the chip, and the planet flight names eleven of them. The cruiser's set is about 768 MiB. At 8K, file size says nothing about memory: an 8,192² RGBA8 map with mips is 341 MiB however small its WebP.
 
 ## Thrown away in code
 
@@ -28,8 +29,7 @@ Nothing else was found. The fixed fit caps (`fitTextures(root, n)`) are gone. Th
 
 A loose texture set (colour, normal, ARM) is one entry. The score is the census's.
 
-
-### model: palette-coloured, a remake with real maps (4)
+### model: palette-coloured, made again with real maps (4)
 
 | score | file | seen as | triangles | maps | where |
 | ---: | --- | --- | ---: | --- | --- |
@@ -38,7 +38,7 @@ A loose texture set (colour, normal, ARM) is one entry. The score is the census'
 | 30 | `models/cybertron/truck-tfp.glb` | character at talking distance | 25000 | baseColor 64 | cybertron |
 | 30 | `models/cybertron/vehicon.glb` | character at talking distance | 11991 | baseColor 64, metallicRoughness 64, emissive 64 | cybertron |
 
-### model: remake from a better source (36)
+### model: same style, made again with PBR maps at a higher resolution (36)
 
 | score | file | seen as | triangles | maps | where |
 | ---: | --- | --- | ---: | --- | --- |
@@ -107,7 +107,7 @@ The next 355 entries over 10 are, in order: the remaining characters at 1,024 wi
 | --- | ---: | --- | --- |
 | skies | 13 | the 4K source of each from Poly Haven (CC0), prefiltered for High and Ultra, with a 1K cut for Mid and Low; `RoomEnvironment` replaced where it is still the light | a session: the network reaches `dl.polyhaven.org` |
 | surfaces | 102 sets | CC0 4K PBR sets (Poly Haven, ambientCG), each with a 1K cut, credited | a session |
-| characters, ships, buildings | 941 | made again with `enable_pbr: true` at 4K, or retextured where the mesh is good | the owner: credits |
+| characters, ships, buildings | 941 | made again in their own style (a stylised cast stays stylised) with `enable_pbr: true` at 4K, or retextured where the mesh is good | the owner: credits |
 | PBR maps only | 146 | Meshy's retexture on the same mesh with `enable_pbr: true`, its maps moved onto the shipped rig | the owner: credits |
 | palette models | 28 | made again with real maps (Cybertron's G1 cast, the galaxy's pickups) | the owner |
 | planets and page pictures | 54 | larger renders from their own scripts (`scripts/build-fandom-planets.mjs --ultra`, the arrival art) | a session, or the owner's desktop for 8K |
