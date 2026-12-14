@@ -16,7 +16,7 @@
 // back. What's on its far side (`beyond`) is a friend's universe, their own
 // site, and the page goes on to it (Universe.jsx).
 
-import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SUN, inSector } from './layout';
+import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SUN, inSector, mapSectorOf } from './layout';
 import { byId } from './universes';
 import { memberAt } from './neighbourhoods';
 import { HOLE_SCALE, SPREAD, STAR_SCALE } from './scale';
@@ -408,13 +408,17 @@ const far = PLACES.filter((p) => p.kind !== 'station'); // (the stations are the
 
 // every star on the map: the home sun, and the suns out among the wonders
 // (each { id, at, r, color }: what a solar flare (director.js) comes from)
-export const STARS = [{ id: 'sun', at: SUN.at, r: SUN.r, color: '#ffcf6a' }, ...WONDERS.filter((w) => w.kind === 'star').map((w) => ({ id: w.id, at: w.at, r: w.r, color: w.color }))];
+export const STARS = [{ id: 'sun', at: SUN.at, r: SUN.r, color: '#ffcf6a' }, ...WONDERS.filter((w) => w.kind === 'star').map((w) => ({ id: w.id, at: w.at, r: w.r, color: w.color, sector: w.sector ?? 'main' }))];
 
 // the star nearest (x, y, z), and how far its middle is
+// (a star of the map's own space only where the ship is in it: the Curve's sun is in a walled pocket, another
+// universe's, and no star of home's though it lies nearer the stations than the Sun does)
 export function nearestStar(x, y, z) {
+  const sector = mapSectorOf(x, y, z);
   let star = STARS[0];
   let dist = Infinity;
   for (const s of STARS) {
+    if ((s.sector ?? 'main') !== sector) continue;
     const d = Math.hypot(x - s.at[0], y - s.at[1], z - s.at[2]);
     if (d < dist) {
       dist = d;
