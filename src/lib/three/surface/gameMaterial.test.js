@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadThree } from '../light/three.js';
-import { createGameMaterial, createSunUniforms } from './gameMaterial.js';
+import { createGameMaterial, createSunUniforms, TIER_MAPS } from './gameMaterial.js';
 
 // recipes as scripts/lib/bf2017-recipes.mjs writes them for the five
 // fixture rows (scripts/fixtures/bf2017/materials/), trimmed to what the
@@ -70,18 +70,30 @@ const make = (recipe, extra = {}, opts = {}) => {
 const features = (m) => [...m.userData.game.features].sort();
 
 describe('createGameMaterial', () => {
-  it('low tier draws the GLB as it is: no features, its maps and factors', () => {
-    for (const r of [PROPS, VEHICLE, CHARACTER, VEGETATION, EMISSIVE]) {
-      const g = glb();
-      const m = createGameMaterial(r, { glb: g, detail: tex() }, { tier: 'low', three });
-      expect(m.userData.game.features).toEqual([]);
-      expect(m.isNodeMaterial).toBe(true);
-      expect(m.map).toBe(g.map);
-      expect(m.normalMap).toBe(g.normalMap);
-      expect(m.color.getHex()).toBe(0xff8800);
-      expect(m.roughness).toBe(0.6);
-      expect(m.colorNode).toBeNull();
+  it('every level draws every feature: low and mid turn on what ultra does, recipe by recipe', () => {
+    for (const r of [PROPS, VEHICLE, CHARACTER, VEGETATION, EMISSIVE, DSI]) {
+      const full = features(make(r));
+      expect(full.length).toBeGreaterThan(0);
+      for (const tier of ['low', 'mid', 'high']) {
+        const m = make(r, {}, { tier });
+        expect(features(m), `${r.family} on ${tier}`).toEqual(full);
+        expect(m.colorNode, `${r.family} on ${tier}`).not.toBeNull();
+      }
     }
+    // (the loader fetches every recipe map on every level)
+    expect(TIER_MAPS).toEqual({ low: null, mid: null, high: null, ultra: null });
+  });
+
+  it('a mesh with no recipe draws the GLB as it is, on any level', () => {
+    const g = glb();
+    const m = createGameMaterial(null, { glb: g }, { tier: 'low', three });
+    expect(m.userData.game.features).toEqual([]);
+    expect(m.isNodeMaterial).toBe(true);
+    expect(m.map).toBe(g.map);
+    expect(m.normalMap).toBe(g.normalMap);
+    expect(m.color.getHex()).toBe(0xff8800);
+    expect(m.roughness).toBe(0.6);
+    expect(m.colorNode).toBeNull();
   });
 
   it('ultra: each fixture recipe turns on its features', () => {
@@ -95,20 +107,13 @@ describe('createGameMaterial', () => {
     expect(features(make(GLB))).toEqual([]);
   });
 
-  it('mid draws the detail and the emissive only', () => {
-    // (a wreck's embers are its scorch's, which mid leaves out)
-    expect(features(make(VEHICLE, {}, { tier: 'mid' }))).toEqual(['detail']);
-    expect(features(make(EMISSIVE, {}, { tier: 'mid' }))).toEqual(['emissive']);
-    expect(features(make(VEGETATION, {}, { tier: 'mid' }))).toEqual([]);
-  });
-
-  it('the DSI master: its paint flat on low, its masks by tier', () => {
-    const low = createGameMaterial(DSI, { glb: glb() }, { tier: 'low', three });
-    expect(low.map).toBeNull();
-    expect(low.color.toArray().map((c) => +c.toFixed(3))).toEqual([0.117, 0.117, 0.117]);
-    expect(low.metalness).toBe(0);
-    expect(low.colorNode).toBeNull();
-    expect(features(make(DSI, {}, { tier: 'mid' }))).toEqual(['dsiNormal', 'emissive']);
+  it('the DSI master: its paint under its masks, on every level', () => {
+    // (no maps at all: the paint, flat)
+    const bare = createGameMaterial({ ...DSI, maps: {} }, { glb: glb() }, { tier: 'low', three });
+    expect(bare.map).toBeNull();
+    expect(bare.color.toArray().map((c) => +c.toFixed(3))).toEqual([0.117, 0.117, 0.117]);
+    expect(bare.metalness).toBe(0);
+    expect(features(make(DSI, {}, { tier: 'low' }))).toEqual(['dsiNormal', 'dsiWear', 'emissive']);
     const ultra = make(DSI);
     expect(features(ultra)).toEqual(['dsiNormal', 'dsiWear', 'emissive']);
     expect(ultra.colorNode).not.toBeNull();
@@ -214,11 +219,13 @@ describe('createGameMaterial', () => {
     expect(make(EMISSIVE).emissiveNode).toBeTruthy();
   });
 
-  it('parallax by tier: 16 steps on ultra, 8 on high, none below', () => {
+  it('parallax by tier: 16 steps on ultra, 8 on high, 6 on mid, 4 on low, never none', () => {
     const r = { family: 'props', maps: { height: 'T_H' }, params: { parallax: { on: true, scale: 0.02 }, alphaTest: false, doubleSided: false } };
     expect(make(r).userData.game.parallaxSteps).toBe(16);
     expect(make(r, {}, { tier: 'high' }).userData.game.parallaxSteps).toBe(8);
-    expect(features(make(r, {}, { tier: 'mid' }))).toEqual([]);
+    expect(make(r, {}, { tier: 'mid' }).userData.game.parallaxSteps).toBe(6);
+    expect(make(r, {}, { tier: 'low' }).userData.game.parallaxSteps).toBe(4);
+    expect(features(make(r, {}, { tier: 'low' }))).toEqual(['parallax']);
     expect(features(make({ ...r, params: { ...r.params, parallax: { on: false, scale: 0.02 } } }))).toEqual([]);
   });
 
@@ -263,10 +270,10 @@ describe('createGameMaterial', () => {
     expect(seen).toHaveLength(2);
     for (const k of ['uv', 'uv1', 'worldNormal', 'worldPosition', 'viewDir', 'skyVisibility', 'params', 'maps', 'color', 'roughness', 'metalness', 'normal', 'emissive']) expect(seen[0][k], k).toBeTruthy();
     expect(seen[0].params).toBe(PROPS.params);
-    // (low draws the GLB: no overlay runs)
+    // (low runs the overlays too)
     seen.length = 0;
     make(PROPS, {}, { tier: 'low', overlays: [snowOverlay] });
-    expect(seen).toHaveLength(0);
+    expect(seen).toHaveLength(1);
   });
 
   // ---- lane colour: a mesh's variation (variations.json) over its recipe
@@ -317,7 +324,8 @@ describe('the picture’s two nodes in the game material (lane N2)', () => {
     const m = make(VEHICLE);
     expect(m.userData.game.picture).toEqual({ mipBias: true, specularAA: true });
     expect(m.roughnessNode.isNode).toBe(true);
-    // (the low tier and a bare GLB keep three's own roughness: no change there)
-    expect(createGameMaterial(VEHICLE, { glb: glb() }, { tier: 'low', three }).roughnessNode).toBeNull();
+    // (low the same; a bare GLB keeps three's own roughness: no change there)
+    expect(make(VEHICLE, {}, { tier: 'low' }).roughnessNode.isNode).toBe(true);
+    expect(createGameMaterial(null, { glb: glb() }, { tier: 'low', three }).roughnessNode).toBeNull();
   });
 });
