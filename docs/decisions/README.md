@@ -235,3 +235,4 @@ Why the site works the way it does.
 | 2026-12-14 | [The universe is photoreal](2026-12-14-the-universe-is-photoreal.md) |
 | 2026-12-14 | [A star is Astra’s point, and the whole catalogue is drawn](2026-12-14-stars-are-astras-points.md) |
 | 2026-12-14 | [High and Ultra draw every pixel](2026-12-14-high-and-ultra-draw-every-pixel.md) |
+| 2026-12-14 | [Every tier draws the measured sky, and a far place is a point](2026-12-14-every-tier-draws-the-measured-sky.md) |

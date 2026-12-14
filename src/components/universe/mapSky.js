@@ -1,5 +1,5 @@
 // The observer's sky follows the ship. Astra integrates the stellar disc
-// along each view ray on Mid and above. The small-device and Low fallback
+// along each view ray on every tier. The small-screen fallback
 // bakes two shape cubes behind a jump, or a strip at a time on a cruise.
 // Both paths share the regions' gas, navigable stars, other galaxies and
 // deep field. Their positions come from the same vantage as the band.

@@ -16,15 +16,19 @@ export function canSurvey(renderer, small, level, signals) {
 }
 
 // The map's sky, which holds little else. Astra samples the 8192 survey on
-// every machine: High and Ultra take it and the 16K midplane strip wherever
-// the card holds an 8192 texture (about 420 MB with mips, so a browser that
-// reports under 8 GB keeps the 4096 survey), and Mid takes the 4096 survey.
-// → null | { wide: 4096 | 8192, strip: whether the midplane strip is loaded }
+// every machine, and every tier here draws the measured sky, made to fit:
+// High and Ultra take the 8192 map and the 16K midplane strip wherever the
+// card holds an 8192 texture (about 420 MB with mips, so a browser that
+// reports under 8 GB keeps the 4096 map); Mid takes the 4096 map; Low, and
+// any browser that reports under 4 GB or a card under 4096, takes the same
+// file drawn down to 2048 (11 MB with mips). Data saver alone goes without.
+// → null | { wide: the file's width, strip: whether the midplane strip is loaded, fit?: the width it is drawn down to }
 export function surveyPlan(renderer, small, level, signals) {
   const most = renderer?.capabilities?.maxTextureSize;
-  if (small || !['mid', 'high', 'ultra'].includes(level) || !(most >= 4096)) return null;
+  if (small || !['low', 'mid', 'high', 'ultra'].includes(level) || !(most >= 2048)) return null;
   const dev = signals ?? device();
-  if (!roomy(dev)) return null;
+  if (dev.phone || dev.saveData) return null;
+  if (level === 'low' || most < 4096 || (dev.memory != null && dev.memory < 4)) return { wide: 4096, strip: false, fit: 2048 };
   const full = level !== 'mid' && most >= 8192;
   return { wide: full && (dev.memory == null || dev.memory >= 8) ? 8192 : 4096, strip: full };
 }
@@ -43,7 +47,7 @@ export function createSurvey(renderer, plan) {
   const { strip: atlas, wide } = typeof plan === 'object' ? plan : { strip: most, wide: most && plan === 'ultra' && device().memory >= 8 ? 8192 : 4096 };
   const plates = [
     atlas && { name: '/astra/galactic16.webp', w: 8192, h: 5504, slot: uniforms.uSurvey, gain: uniforms.uSurveyGain, wrap: THREE.ClampToEdgeWrapping },
-    { name: '/astra/sky/milky-way-' + (wide === 8192 ? '8k' : '4k') + '.webp', w: wide, h: wide / 2, slot: uniforms.uAllSky, gain: uniforms.uAllSkyGain, wrap: THREE.RepeatWrapping },
+    { name: '/astra/sky/milky-way-' + (wide === 8192 ? '8k' : '4k') + '.webp', w: wide, h: wide / 2, slot: uniforms.uAllSky, gain: uniforms.uAllSkyGain, wrap: THREE.RepeatWrapping, fit: plan?.fit },
   ].filter(Boolean);
   let asked = false;
   let gone = false;
@@ -59,6 +63,15 @@ export function createSurvey(renderer, plan) {
           if (gone || t.image.width !== plate.w || t.image.height !== plate.h) {
             t.dispose();
             return;
+          }
+          if (plate.fit && t.image.width > plate.fit && typeof document !== 'undefined') {
+            // The same sky on a smaller map: drawn down once, the full image let go.
+            const small = document.createElement('canvas');
+            small.width = plate.fit;
+            small.height = plate.fit / 2;
+            small.getContext('2d').drawImage(t.image, 0, 0, small.width, small.height);
+            t.dispose();
+            t = new THREE.CanvasTexture(small);
           }
           t.wrapS = plate.wrap;
           t.wrapT = THREE.ClampToEdgeWrapping;

@@ -2,13 +2,12 @@
 // systems are only stars in the sky; here, every world, moon and wonder past
 // where it's real (realAt: twenty of its reaches, never under 1,500) is a
 // star on the sky along its true direction, at skyFar (deepspace.js's
-// SKY_FAR, where the background galaxies ride): a tight white-hot core in a
-// glare of its own colour (its swatch, a quarter of the way to white) with a
-// cross of spikes, the Star Wars galaxy's beacon (lib/three/beaconLook.js). Its
-// waver is worded by lib/space/starSky.js's SHIMMER, which is 0 since
-// 2026-12-14: a star in a vacuum is steady, so it and a generated speck hold
-// still (the sums stay, should a sky with air want them). A speck's thin
-// spikes are on only the very brightest. Nearer is brighter and bigger
+// SKY_FAR, where the background galaxies ride): Astra's point, as every star
+// on this sky is (lib/three/starLook.js's profile), in its own colour (its
+// swatch, a quarter of the way to white), steady: no glare, no spikes, no
+// waver (lib/space/starSky.js's SHIMMER is 0; the sums stay, should a sky
+// with air want them). That it is a place is the interface's to say.
+// Nearer is brighter and bigger
 // (brightness: 7 to 20 px sprites), and the one you're aimed at or going to
 // (`focus`) steadily brighter, sky/twinkle.js twinkling over it as the
 // galaxy's picked beacon does. Its real mesh is hidden
@@ -71,7 +70,7 @@ import { MOONS, UNIVERSES } from './universes';
 import { LANDMARK_IDS } from './landmarks';
 import { NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
 import { SHIMMER } from '../../lib/space/starSky';
-import { BEACON_GLSL } from '../../lib/three/beaconLook';
+import { STAR_PROFILE, starQuad } from '../../lib/three/starLook';
 
 const REAL_REACHES = 20; // a place is real within this many of its reaches
 const REAL_LEAST = 1500; // and never less
@@ -173,6 +172,7 @@ const VERT = /* glsl */ `
   varying float vSeed;
   varying float vTw;
   varying float vBeacon;
+  varying float vAcross;
   void main() {
     vec3 p = position;
     vBall = 0.0;
@@ -256,7 +256,11 @@ const VERT = /* glsl */ `
     // footScene's far(), which the stars are well past)
     gl_Position.z = min(gl_Position.z, gl_Position.w * 0.999999);
     float pulse = 1.0 + aFocus * 0.25 * (1.0 - vBall); // (the one you're aimed at a touch bigger, steady: sky/twinkle.js throbs over it; a ball is its own size)
-    gl_PointSize = k > 0.0 ? size * uDpr * pulse : 0.0;
+    // (a star's own width, and its quad: wide enough for the narrowest core the pixels carry, lib/three/starLook.js;
+    // a disc and a ball are their true size)
+    vAcross = size * uDpr * pulse / vStarQ;
+    float quad = vDisc > 0.5 || vBall > 0.0 ? size * uDpr * pulse : ${starQuad('vAcross')};
+    gl_PointSize = k > 0.0 ? quad : 0.0;
     if (k <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // (nothing to draw: off the frame)
     vPx = gl_PointSize;
     vColor = color;
@@ -266,14 +270,13 @@ const VERT = /* glsl */ `
     vFocus = aFocus;
   }
 `;
-// (galaxy/sky.js's beacon: a hot core, a glow in its colour, a cross of
-// spikes, brighter for the brighter stars and the one in focus; a disc a
-// ball lit from one side, or all over for a star's own)
+// (a star: Astra's point, by its light; a disc a ball lit from one side, or
+// all over for a star's own)
 const FRAG = /* glsl */ `
   // (a world's night side lit by the sky, as it is up close: lib/three/nightSide.js; its full sun here is 1)
   ${NIGHT_GLSL}
   const vec3 NIGHT_LIGHT = vec3(${FAR_NIGHT});
-  ${BEACON_GLSL}
+  ${STAR_PROFILE}
   float hsh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p) {
     vec2 i = floor(p);
@@ -299,21 +302,17 @@ const FRAG = /* glsl */ `
   varying float vSeed;
   varying float vTw;
   varying float vBeacon;
-  // a place as the Star Wars galaxy draws another system: its beacon, a hot
-  // point in a glare with a cross of spikes (lib/three/beaconLook.js), its
-  // light twinkling; the aimed-at one brighter, its spikes not turned up
-  // (sky/twinkle.js draws its ring and its star over it). A speck as a lens
-  // sees a star: a tight white-hot core, a soft halo of its colour falling
-  // off fast, and only the very brightest with faint, thin spikes
+  varying float vAcross;
+  // A far place and a speck are Astra's point (lib/three/starLook.js's
+  // starProfile): two Gaussians across the sprite, in the star's own colour,
+  // by its light, with no glare, no white core and no spikes. A place's
+  // amplitude is Astra's most for a star (2.1) by how near it is; the
+  // aimed-at one is a little brighter, and that it is a place is the
+  // interface's to say (sky/twinkle.js draws its ring over it).
   vec3 starOf(vec2 q) {
-    float r = length(q);
-    if (r > 1.0) return vec3(0.0);
-    if (vBeacon > 0.5) return beaconLight(q, vColor, 0.0) * vLum * vTw * (1.0 + vFocus * 0.3);
-    float core = smoothstep(0.12, 0.0, r);
-    float glow = exp(-r * 8.0) * 0.55 + exp(-r * 3.0) * 0.08;
-    float spikes = (exp(-abs(q.x) * 90.0) + exp(-abs(q.y) * 90.0)) * (1.0 - r) * (1.0 - r) * smoothstep(0.85, 1.0, vBright) * 0.3;
-    vec3 c = (vColor * (glow + spikes) + vec3(1.5 + vFocus * 0.6) * core) * vLum * vTw * (1.0 + vFocus * 0.3);
-    return c * smoothstep(1.0, 0.75, r);
+    if (length(q) > 1.0) return vec3(0.0);
+    float amp = vBeacon > 0.5 ? 2.1 : 1.0;
+    return vColor * starProfile(q * vPx * 0.5, vAcross) * amp * vLum * vTw * (1.0 + vFocus * 0.3);
   }
   void main() {
     if (vK <= 0.0) discard;
@@ -427,7 +426,7 @@ const FRAG = /* glsl */ `
         vec3 sky = dot(vLight, vLight) > 0.0 ? NIGHT_LIGHT * nightOf(sun) : vec3(0.0);
         ball = tone * (0.04 + 0.96 * max(sun, 0.0) + sky) + vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 1e-4) * air * 0.3;
       }
-      gl_FragColor = vec4(ball * cover + starOf(q * vStarQ) * (1.0 - vBall) * vK, cover);
+      gl_FragColor = vec4(ball * cover + starOf(q) * (1.0 - vBall) * vK, cover);
       return;
     }
     gl_FragColor = vec4(starOf(q) * vK, 0.0);

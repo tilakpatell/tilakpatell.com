@@ -1,11 +1,14 @@
-// Astra's observer sky is evaluated along camera rays. Unlike the low
-// tier's baked sky, it needs no new band cubes when crossing a sector.
+// Astra's observer sky is evaluated along camera rays. Unlike a small
+// screen's baked sky, it needs no new band cubes when crossing a sector.
 import * as THREE from 'three';
 import { starNoise } from '../../../lib/three/astraFusion';
 import { SKY_VERT, skyMaterial } from './shaders';
 import { discWays } from './galaxies';
 import { createSurvey, surveyPlan } from './survey';
 import { ASTRA_BAND } from './astraBandShader';
+
+// (samples through the disc where the survey does not apply: fewer on a weaker chip, the same sky)
+const STEPS = { low: 3, mid: 5 };
 
 export function createAstraBand({ renderer, level, universe = 0n }) {
   const plan = surveyPlan(renderer, false, level);
@@ -31,7 +34,7 @@ export function createAstraBand({ renderer, level, universe = 0n }) {
   }
   const material = skyMaterial({
     name: 'sky.astra', vertexShader: SKY_VERT, fragmentShader: ASTRA_BAND, uniforms: u,
-    defines: { DISC_STEPS: level === 'mid' ? 5 : 10, ...(survey && { SKY_SURVEY: 1 }) },
+    defines: { DISC_STEPS: STEPS[level] ?? 10, ...(survey && { SKY_SURVEY: 1 }) },
     side: THREE.BackSide, depthTest: true,
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(5200, 48, 24), material);

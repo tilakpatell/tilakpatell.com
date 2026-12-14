@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FAR_STARS, SPECK_LOOK, STATION_REAL, WORLD_HOLD, brightness, createFarStars, realAt, speckLook, starK, starPx, twinkleSeed } from './farStars';
 import { SHIMMER, shimmerAt } from '../../lib/space/starSky';
-import { BEACON_GLSL } from '../../lib/three/beaconLook';
+import { STAR_PROFILE, starQuad } from '../../lib/three/starLook';
 import { MOONS, UNIVERSES } from './universes';
 import { SUN } from './layout';
 
@@ -160,12 +160,17 @@ describe('drawn', () => {
 });
 
 describe('the twinkle', () => {
-  it('draws a far place as the Star Wars galaxy draws another system: its beacon, a cross of spikes in a glare', () => {
+  it('draws a far place and a speck as Astra’s point: no glare, no white core, no spikes', () => {
     const stars = createFarStars(new THREE.Group(), { places: [], skyFar: 24000 });
     const m = stars.points.material;
-    expect(m.fragmentShader).toContain(BEACON_GLSL);
-    // (a place's light is the beacon's, twinkling; the aimed-at one brighter, its spikes not turned up: the page's twinkle is over it)
-    expect(m.fragmentShader).toContain('if (vBeacon > 0.5) return beaconLight(q, vColor, 0.0) * vLum * vTw * (1.0 + vFocus * 0.3);');
+    expect(m.fragmentShader).toContain(STAR_PROFILE);
+    // (in its own colour by its light; a place at Astra’s most for a star, the aimed-at one a little brighter)
+    expect(m.fragmentShader).toContain('return vColor * starProfile(q * vPx * 0.5, vAcross) * amp * vLum * vTw * (1.0 + vFocus * 0.3);');
+    expect(m.fragmentShader).toContain('float amp = vBeacon > 0.5 ? 2.1 : 1.0;');
+    const starOf = m.fragmentShader.slice(m.fragmentShader.indexOf('vec3 starOf'), m.fragmentShader.indexOf('void main()'));
+    expect(starOf).not.toMatch(/beaconLight|spikes|glow|core/);
+    // (the quad alone is held wide enough for the narrowest core; a disc and a ball are their true size)
+    expect(m.vertexShader).toContain(`vDisc > 0.5 || vBall > 0.0 ? size * uDpr * pulse : ${starQuad('vAcross')}`);
     expect(m.vertexShader).toContain('vBeacon = aKind < 0.5 ? 1.0 : 0.0;');
     stars.dispose();
   });
@@ -401,11 +406,11 @@ describe('the far layer of the endless space', () => {
     // (a near giant at full strength, eight pixels across)
     expect(speckLook(1, 1)).toEqual({ lum: 1, px: SPECK_LOOK.px[1] });
     expect(speckLook(1, 0).lum).toBe(SPECK_LOOK.least);
-    // (and the shader draws it by the same numbers, its light and its core by lum)
+    // (and the shader draws it by the same numbers, its light by lum)
     const m = make().points.material;
     expect(m.vertexShader).toContain(`lum = bright * (${SPECK_LOOK.least.toFixed(2)} + ${(1 - SPECK_LOOK.least).toFixed(2)} * m * m * m)`);
     expect(m.vertexShader).toContain(`size = ${SPECK_LOOK.px[0].toFixed(1)} + ${(SPECK_LOOK.px[1] - SPECK_LOOK.px[0]).toFixed(1)} * sqrt(lum)`);
-    expect(m.fragmentShader).toContain('* core) * vLum');
+    expect(m.fragmentShader).toContain('* amp * vLum');
   });
 
   it('adds a star’s light and draws a disc over, by premultiplied blending, from the same rules', () => {

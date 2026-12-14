@@ -10,8 +10,8 @@
 // galactic plane, toward the heart's bearing and away), `pole` (up out of
 // it). Each is the canvas itself, read after a drawn frame (a page
 // screenshot of a software-drawn canvas can catch half a frame), written as
-// <view>.jpg at quality 88. It prints which survey and catalogue files the
-// page asked for. Headless Chromium draws in software here: the pictures
+// <view>.jpg at quality 88. It prints each view's time a frame over ten
+// frames and which survey and catalogue files the page asked for. Headless Chromium draws in software here: the pictures
 // show what is drawn, and say nothing of a real chip's frame time.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -65,7 +65,13 @@ for (const [name, [bx, bz, pitch]] of Object.entries(VIEWS)) {
     return [c.width, c.height, c.toDataURL('image/jpeg', 0.88)];
   });
   writeFileSync(join(OUT, `${name}.jpg`), Buffer.from(url.split(',')[1], 'base64'));
-  console.log(`${name}: ${w} × ${h}`);
+  // (ten drawn frames, timed: software GL here, so the number compares two runs and says nothing of a real chip)
+  const ms = await page.evaluate(async () => {
+    const t = performance.now();
+    await window.__universe().frames(10);
+    return (performance.now() - t) / 10;
+  });
+  console.log(`${name}: ${w} × ${h}, ${ms.toFixed(0)} ms a frame`);
 }
 console.log(`asked for:\n${asked.join('\n')}`);
 if (errors.length) console.log(`errors:\n${errors.slice(0, 8).join('\n')}`);
