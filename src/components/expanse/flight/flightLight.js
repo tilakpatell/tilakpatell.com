@@ -29,9 +29,10 @@
 // once a bake) so a face turned up takes what the sky light gave it, up to
 // a gain of 2; past that (a near-black dome, Mustafar's) the sky light
 // keeps the rest (lightRules.js's envShare), and under the horizon the bake's ground is the sky
-// light's ground colour. The sun never moves over a flight, so the sky is
-// baked once, and again only when an occurrence tints it (checked once a
-// second, at most once every three).
+// light's ground colour. The sky is baked once, and again when its colours
+// change: an occurrence tints it, or a generated planet's day turns it
+// (`relight`, as ./module.js asks the sky again); checked once a second,
+// at most once every three.
 //
 // Shed before sharpness: a ladder (lib/three/stageLadder's watchdog, two
 // rungs) stops the shadow map being drawn and clears it when the frames
@@ -41,6 +42,7 @@
 //
 //   createFlightLight({ renderer, view, plan, tier }) → {
 //     on (whether High's light is here), cast(root), receive(root), teach(material),
+//     relight() (the hour has moved: the shadow map's frame to the sun, the sky light's share kept),
 //     follow(ship, dt, ground) (`ground`: the height under the ship), level(n), info(),
 //     pin(on) (the checks: the shadows drawn whatever the frames, software GL being slow), dispose() }
 //   meterOf({ renderer, view, palette }) → the exposure it set
@@ -92,7 +94,7 @@ function measureSky(renderer, material) {
 export function createFlightLight({ renderer, view, plan, tier }) {
   const on = Boolean(plan);
   const nothing = () => {};
-  if (!on) return { on, cast: nothing, receive: nothing, teach: nothing, follow: nothing, level: nothing, pin: nothing, info: () => ({ shadows: false, env: false }), dispose: nothing };
+  if (!on) return { on, cast: nothing, receive: nothing, teach: nothing, follow: nothing, relight: nothing, level: nothing, pin: nothing, info: () => ({ shadows: false, env: false }), dispose: nothing };
   const { scene, sun, hemi } = view;
 
   // ── the sun's shadows ──
@@ -110,10 +112,16 @@ export function createFlightLight({ renderer, view, plan, tier }) {
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.05;
   sun.shadow.radius = plan.size >= 4096 ? 4 : 3;
-  const key = view.sunDir.clone().normalize();
-  const frame = new THREE.Matrix4().lookAt(key, new THREE.Vector3(), new THREE.Vector3(0, 1, 0));
-  const right = new THREE.Vector3().setFromMatrixColumn(frame, 0);
-  const up = new THREE.Vector3().setFromMatrixColumn(frame, 1);
+  // the light's own frame, by the way to the sun (again as the day turns it: relight)
+  const key = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
+  const frame = new THREE.Matrix4(), ORIGIN = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const aim = () => {
+    key.copy(view.sunDir).normalize();
+    frame.lookAt(key, ORIGIN, UP);
+    right.setFromMatrixColumn(frame, 0);
+    up.setFromMatrixColumn(frame, 1);
+  };
+  aim();
   const centre = new THREE.Vector3();
   const texel = texelOf(plan.span, plan.size);
   let drawn = true;
@@ -143,8 +151,9 @@ export function createFlightLight({ renderer, view, plan, tier }) {
 
   // ── the sky ──
   const env = createSkyEnv(renderer, { size: tier === 'ultra' ? 256 : 128, near: 1, far: 4000, step: 0.01, minMs: 3000 });
-  const hemiI = hemi.intensity;
-  const hemiUp = lum(hemi.color) * hemiI;
+  let hemiI = hemi.intensity;
+  let hemiUp = lum(hemi.color) * hemiI;
+  let kept = 1; // the share of the sky light the last bake left it
   const under = new THREE.Color();
   const tintOf = () => {
     const u = view.envSky?.uniforms;
@@ -163,6 +172,7 @@ export function createFlightLight({ renderer, view, plan, tier }) {
       scene.environment = env.bake(view.envSky, { ground: under, value, now });
       scene.environmentIntensity = gain;
       hemi.intensity = hemiI * rest;
+      kept = rest;
       envOn = true;
     } catch {
       // (a chip that can't read the measure back: the sky light stays as it was)
@@ -225,6 +235,15 @@ export function createFlightLight({ renderer, view, plan, tier }) {
         since = 0;
         bake();
       }
+    },
+    // the hour has moved (./scene.js's relook has just set the sun's way and the sky light as the
+    // hour has them): the shadow map's frame turns to the sun, the sky light keeps the share the
+    // last bake left it, and the dome is baked again when it is next due
+    relight() {
+      aim();
+      hemiI = hemi.intensity;
+      hemiUp = lum(hemi.color) * hemiI;
+      if (envOn) hemi.intensity = hemiI * kept;
     },
     // the runtime's pace: from its first step on, no shadows; back at 0, the ladder's say
     level(n) {
