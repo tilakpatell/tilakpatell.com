@@ -54,7 +54,7 @@ export const FINES = Object.freeze({
   ref: 4.5, // …held out to this many of the band's mean radius
   max: 56, // a point is drawn no bigger than this many pixels, and fades toward it
   light: 2.4, // a sunlit face at the middle of the band, before its colour
-  ambient: 0.012, // and what its night side keeps: the sky's light
+  ambient: 0, // its night side keeps nothing: one sun, no fill (the owner, 2026-12-14)
   decay: 1.4, // the sun's fall across the band (the map's sun light's)
 });
 
