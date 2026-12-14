@@ -447,3 +447,28 @@ In three earlier runs without the clock pinned, the draws were 36 in the ring an
 - `ring/in.jpg` and `ring/in-before.jpg`: in the ring at the pinned moment, looking round it, a little out and down across it; this branch, then main.
 - `ring/in-marked.jpg` and `ring/in-before-marked.jpg`: the same two, each lit mote on the screen circled from its own projected place.
 - `ring/over.jpg` and `ring/over-before.jpg`: 31 over the ring, looking down and in toward the moon. Here there is no dust round the ship; on main, the box.
+- `ring/in.jpg`: in the ring, looking round it, a little out and down across it. The motes are the ring’s thin sheet round the ship.
+- `ring/over.jpg`: 31 over the ring, looking down and in toward the moon. The tailings are below and there is no dust round the ship.
+- `ring/in-before.jpg`, `ring/over-before.jpg`: the same poses on `main`, with the box of dust round the ship in both.
+
+## The chips heal with their rock’s rest
+
+The chips where ore broke off a rock stayed for the whole visit, even once the rock’s two-hour rest had ended and it could be mined again. Each chip now keeps its rock’s id (`work.js`’s spill carries it; `draw.js`’s `chip`). Every `HEAL_EVERY` (3 s of the game’s clock) the cargo asks `heal.js` which rocks seen resting (`market/store.js`’s `isEmpty`) no longer are, and clears their chips (`draw.js`’s `heal`). A rock pressed and left before it was mined out keeps its chips for the visit, as before. There is no new save key: the chips are the visit’s, as they were. The draw is the same one, gone with the last chip.
+
+**Held in tests.** `heal.test.js` checks four things:
+- a rock’s chips clear when its rest ends, once;
+- a rock never mined out keeps them;
+- of two rocks, only the one whose rest ended heals;
+- a rock whose chips went another way (pushed out by newer ones) isn’t healed twice.
+
+`draw.test.js`: `heal` clears only that rock’s chips, and the draw goes with the last of them. `work.test.js`: a press’s spill carries its rock’s id.
+
+**In the browser** (`node scripts/cargo-check.mjs --only heal`, 1280×800, mid, Mk III, software GL). The step finds the nearest big lone rock with ore left, E:1,0:w3844 (Alosiselia), and parks 18 off its drawn skin, nose on, with the rock square in the picture (inside E’s reach). It mines the rock out in 2 presses (`LONE_CAP`): the rock is resting and its chips are on its face. It waits for a look made while the rock rests, `HEAL_EVERY` of the game’s clock (`state.clock`; in play a rest is two hours, so one is always made). Without that wait, one run of five ended the rest before any look had seen it, and its chips stayed: the step’s timing, not the game’s. It then ends the rest through the debug hook (the press that mined it out set back past `EMPTY_FOR`, `market().empty(id, now − EMPTY_FOR − 1 s)`). The chips cleared 17.4 to 22.3 s later by the wall clock (3 s of the game’s, slowed in software GL), and the rock is mined again: the prompt reads “Mine · Alosiselia”.
+
+- `heal/fresh.jpg`: 18 off the rock with ore left. It fills the frame, its edge on the right.
+- `heal/rest.jpg`: mined out, with its chips (the pale rubble) and the press’s burst against its face.
+- `heal/healed.jpg`: its rest ended, its face clean again.
+
+**A rock drawn but not seen, from 4 off.** At first the step parked 4 off the skin, and in some pictures the sky showed where the rock stood. The cause, found since: `stone()`’s lumps stand up to 37% past a lone rock’s solid (65% for an ice shard), and as the rock turns, one comes round over a ship parked there and its camera is inside it. That is fixed apart, in “A lone rock never drawn past its solid”; the step parks 18 off, with the rock square in view.
+
+**The presses come back with the rock.** A press is held by two counts for the visit: the ledger’s (`things/rules.js`’s `createLedger`, which pays a rock at most its cap) and the hold’s (`work.js`’s `worked`, the press each yield is rolled for). Neither started again when the rest ended. A healed rock’s next press was paid nothing by the ledger, so `stow` rested it again with nothing given and said “mined out”. Both now start again on one rule, `things/rules.js`’s `startsAgain` (all its presses made, and the store says the rest has ended). The ledger reads it through `createThingPlay`’s `resting`, the market’s `isEmpty`, before the press. `things/index.test.js` holds it through the press, `act` then `stow` with a real store: a lone rock and a field mined out give nothing while they rest, then their full 2 and 5 again, goods each time, then rest again. The test fails on the first round of this PR at a lone rock’s third press. The browser step presses again after the heal: 2 presses, each breaking something loose (2 spills), then resting again (“Ore: 2 titanium.”). Mining per minute doesn’t move (`ships/pacing.js`’s `mining` counts a field’s presses and the jump to the next, never a visit’s count). `pacing.test.js` passes; the worst mining against three times the least other play is still a rich field for the RV at Mk III, 0.986.

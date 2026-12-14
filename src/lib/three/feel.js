@@ -1,5 +1,5 @@
 // Game feel (moved down from the HQ games, which still import it through
-// avengers/hq/feel.js): trauma-based camera shake (shake goes with the
+// avengers/hq/feel.js; every other world imports it from here): trauma-based camera shake (shake goes with the
 // square of trauma, so small knocks barely move the camera and big ones snap
 // it), hitstop (the game slows for a moment on a heavy hit, the camera and
 // effects don't), and a field-of-view punch. With `calm` (reduced motion) the
@@ -11,10 +11,12 @@
 // (or multiplies its dt by `feel.timeScale(dt)`, the same thing), once a
 // frame; else hitstop does nothing.
 //
-//   createFeel({ seed, calm = prefersReducedMotion(), baseFov, offset })
+//   createFeel({ seed, calm = prefersReducedMotion(), baseFov, offset, offsetY })
+//     (offset: how far off-centre at full trauma, across and, unless
+//     offsetY says otherwise, up and down)
 //     → { trauma(k), hitstop(ms), punch(deg), setBaseFov(v), scale(dt),
 //         timeScale(dt), step(dt) → dt × timeScale(dt), update(dt, camera),
-//         set({ decay, offset, roll, punchTau, stopScale }), values(), state() }
+//         set({ decay, offset, offsetY, roll, punchTau, stopScale }), values(), state() }
 //   feelGroups(feel) → the ?debug panel’s groups (lib/debugPanel)
 
 import { prefersReducedMotion } from '../hooks';
@@ -30,9 +32,9 @@ const noise = (t, seed) => {
   return (x - Math.floor(x)) * 2 - 1;
 };
 
-export function createFeel({ seed = 1, calm = prefersReducedMotion(), baseFov = 60, offset = MAX_OFFSET } = {}) {
-  // the numbers the panel can set
-  const o = { decay: DECAY, offset, roll: MAX_ROLL, punchTau: PUNCH_TAU, stopScale: STOP_SCALE };
+export function createFeel({ seed = 1, calm = prefersReducedMotion(), baseFov = 60, offset = MAX_OFFSET, offsetY = null } = {}) {
+  // the numbers the panel can set (offsetY null: the same as offset, and moving with it)
+  const o = { decay: DECAY, offset, offsetY: Number.isFinite(offsetY) ? offsetY : null, roll: MAX_ROLL, punchTau: PUNCH_TAU, stopScale: STOP_SCALE };
   let trauma = 0;
   let time = 0;
   let stop = 0;
@@ -80,7 +82,7 @@ export function createFeel({ seed = 1, calm = prefersReducedMotion(), baseFov = 
         const s = trauma * trauma;
         const t = time * 26;
         camera.position.x += o.offset * s * shake(t, seed);
-        camera.position.y += o.offset * s * shake(t, seed + 1);
+        camera.position.y += (o.offsetY ?? o.offset) * s * shake(t, seed + 1);
         camera.rotation.z += o.roll * s * shake(t, seed + 2);
       }
       const want = base + fov;
@@ -92,7 +94,7 @@ export function createFeel({ seed = 1, calm = prefersReducedMotion(), baseFov = 
     set(next = {}) {
       for (const k of Object.keys(o)) if (Number.isFinite(next[k])) o[k] = next[k];
     },
-    values: () => ({ ...o }),
+    values: () => ({ ...o, offsetY: o.offsetY ?? o.offset }),
     state: () => ({ trauma, stop, fov }),
   };
 }
@@ -105,6 +107,7 @@ export function feelGroups(feel) {
       items: [
         item('decay', 'trauma decay /s', 0, 4, 0.05),
         item('offset', 'shake offset', 0, 1, 0.005),
+        item('offsetY', 'shake offset y', 0, 1, 0.005),
         item('roll', 'shake roll', 0, 0.2, 0.005),
         item('punchTau', 'punch τ (s)', 0.05, 0.6, 0.01),
         item('stopScale', 'hitstop scale', 0, 0.5, 0.01),
