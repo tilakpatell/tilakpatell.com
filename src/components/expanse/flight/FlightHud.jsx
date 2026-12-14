@@ -44,8 +44,9 @@ import { TOUCH_WORDS } from './landing';
 //
 //   <FlightHud name way planets onPlanet toast numbers touch onStick onThrottle map shared onShared online landing onLanding />
 //   shared: { build, unbuild, others, allies } | null; onShared('build' | 'unbuild'); online: { on, onJoin }
-//   landing: { phase, can: { land, out, in, takeoff, leave }, back: { dist } | null, ship } | null;
-//   onLanding('land' | 'out' | 'board' | 'takeoff');
+//   landing: { phase, can: { land, out, in, takeoff, leave }, back: { dist } | null, ship,
+//     crew: { who, mate, armed } | null (on foot: X Play the other one, F Fire the portal gun) } | null;
+//   onLanding('land' | 'out' | 'board' | 'takeoff' | 'swap' | 'fire');
 //   harvest: { onClick } | null, walking a generated planet: H Harvest, beside boarding (the
 //   ships session's: the page's useGroundHarvest, the one market)
 function ViewSwitch({ walking }) {
@@ -65,7 +66,11 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, co
     prompt = can.land && !(shared?.build && shared?.unbuild) ? press('L', FOOT_WORDS.land, 'land', build(null) ?? take) : own;
   } else if (phase === 'down') prompt = press('G', FOOT_WORDS.out, 'out', can.rise ? press('S', TOUCH_WORDS.rise, 'rise', press('T', FOOT_WORDS.takeoff, 'takeoff')) : press('T', FOOT_WORDS.takeoff, 'takeoff'));
   else if (phase === 'walk') {
-    const reap = harvest ? <Prompt k="H" verb={FOOT_WORDS.harvest} thing={name} touch={touch} onClick={harvest.onClick} /> : null;
+    // (each the next one's `alt`: boarding first when the ship's near, then the harvest, the swap, the gun)
+    const crew = landing?.crew;
+    const shoot = crew?.armed ? press('F', FOOT_WORDS.fire, 'fire') : null;
+    const other = crew?.mate ? press('X', FOOT_WORDS.swap(crew.mate), 'swap', shoot) : shoot;
+    const reap = harvest ? <Prompt k="H" verb={FOOT_WORDS.harvest} thing={name} touch={touch} onClick={harvest.onClick} alt={other} /> : other;
     prompt = can.in ? press('G', FOOT_WORDS.in(landing.ship), 'board', reap) : reap;
   }
   const back = phase === 'walk' && landing?.back ? FOOT_WORDS.back(landing.ship, far(landing.back.dist)) : null;

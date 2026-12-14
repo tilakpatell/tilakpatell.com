@@ -13,15 +13,15 @@ import { smooth } from '../timeline';
 import { TAU, V3 } from './rvNodesKit';
 
 // ── the wings ──
-// Walt's home-made wings, the site owner's Meshy models (scripts/meshy-rv.mjs):
+// Walt's home-made wings, built here (scripts/build-rv.mjs, which prints these numbers):
 // one wing as it came, a right one (its root at +z, its tip at −z, its
 // leading edge at −x, the jet hanging under it), mirrored for the left; and
 // the whole RV with a pair of them, for the last look at it from outside (its
 // cab at −x, its wings along z). Raw: where things are on the models as they
 // came, in their own units.
 const WINGS = { x: 1.22, y: 0.45, z: 0.1, span: 5.2, stow: 1.52, rise: 0.05 };
-const WING_RAW = { span: 1.9, top: 0.18, jet: [0.235, -0.14, 0.374], tip: [-0.1, 0.15, -0.955] };
-const FLYER = { length: 8.5, jet: [-0.15, -0.27, 0.5], tip: [-0.2, -0.19, 0.955] };
+const WING_RAW = { span: 1.9, top: 0.111, jet: [0.3, -0.066, 0.1325], tip: [-0.049, 0.171, -0.935] };
+const FLYER = { length: 9.7, jet: [-0.012, -0.138, 0.51], tip: [-0.154, -0.041, 0.944] };
 // the RV from outside: where it is (from your eye) and how it's turned, `u`
 // of the way from the cut to the peak; off ahead and to the right, banking
 // away and climbing, so its side and both wings show
