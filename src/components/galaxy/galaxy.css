@@ -837,10 +837,10 @@ html:not([data-mode='dark']) :is(.galaxy-warhud-line, .galaxy-warhud-stage) { ba
 .galaxy-sfhud-abilities .game-icon { width: 2rem; height: 2rem; fill: currentColor; }
 .galaxy-sfhud-downed { right: var(--hud-pad, 1rem); top: 9rem; font-family: var(--font-bf-hud, inherit); font-size: 0.85rem; letter-spacing: 0.05em; text-transform: uppercase; text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); }
 .galaxy-warhud[data-sf] { top: calc(var(--sfhud-top, 4.2rem) + 12vh); }
-/* (the way home by touch, beside the top row, says its word; but a tablet on its side under 1100 px wide has the war's
-   banner at the top centre reaching back over it, so while the banner is up there it's its glyph alone, 44 px square,
-   its word still its label: hud-overlap-check.mjs, the evidence's “the way home”) */
-@media (pointer: coarse) and (orientation: landscape) and (max-width: 1099px) {
+/* (the way home by touch, beside the top row, says its word; but on a tablet on its side the war's banner at the top
+   centre, as wide as its stage's words, reaches back over it, so while the banner is up there it's its glyph alone, 44 px
+   square, its word still its label: hud-overlap-check.mjs, the evidence's “the way home”) */
+@media (pointer: coarse) and (orientation: landscape) {
   .galaxy-page:has(.galaxy-warhud) .fc-home-touch { width: 44px; padding: 0; justify-content: center; }
   .galaxy-page:has(.galaxy-warhud) .fc-home-touch > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

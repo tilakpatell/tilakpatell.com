@@ -437,3 +437,10 @@
 @media (pointer: coarse) {
   :root .universe-page:not(.galaxy-page) .universe-tour kbd { display: none; }
 }
+
+/* the crew's line, by touch on either map, kept to the left of the ring round the reticle (the middle of the screen):
+   upright, a line that wraps grows down, never across the ring a hit's arc and the lock's are drawn on
+   (hud-overlap-check.mjs) */
+@media (pointer: coarse) {
+  :root .universe-page .universe-line { max-width: min(440px, calc(50vw - 92px)); }
+}

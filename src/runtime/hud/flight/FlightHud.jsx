@@ -379,11 +379,13 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
               <span className="universe-jump-label">{jump.label ?? `Jump to ${jump.name}`}</span>
             </button>
           )}
-          {/* the way home, on a touch screen (no U there, and no strip to hold its mark): a small button of its own */}
+          {/* the way home, on a touch screen (no U there, and no strip to hold its mark): a small button of its own, its short word
+              from the start (the longer words of a visit's first moments, 180 px, met the galaxy's war banner on a tablet on its side:
+              hud-overlap-check.mjs); `wide` is the desk strip's */}
           {home && !foot && (
             <button ref={homeEl} type="button" className="fc-home-touch" style={home.accent ? { '--star': home.accent } : undefined} onClick={home.onPress} aria-label={home.label}>
               {HOME_GLYPH}
-              <span>{home.wide ?? home.name}</span>
+              <span>{home.name}</span>
             </button>
           )}
           {/* the thumbs: every touch button in one grid in the right thumb's corner (thumbs.css lays it out, wider and lower with
