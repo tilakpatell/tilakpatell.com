@@ -456,4 +456,6 @@ Lane 2’s slice 10, the coordinator’s note on #2347: the arc round the reticl
 
 **In a browser**, `node scripts/flight-probe.mjs banked-arc`: the ship is held rolled 90° to its right, and a TIE is kept straight over it on the map until a bolt lands. The arc is turned to −1.570 rad, and its red in the picture is centred 58 px left of the reticle, level with it. On slice 9’s head (4a1e279d) the same run fails: the arc is at −0.323 rad, its red 18 px left and 54 px up, near the top, where the heading alone puts a hit from overhead. `arc`, `galaxy-arc` and `tablet-arc` (level, from the left) still pass, the tablet’s arc over no control or panel.
 
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, against `main` at `6a45730f`, three alternated pairs: 28.1, 25.4 and 27.0 here against 26.5, 25.6 and 29.6 on `main`, so 26.8 against 27.2 ms on average, inside the spread. `hitAngle` runs only while a hit’s arc shows (`HIT_ARC`, 1.2 s after a hit), once a frame.
+
 The pictures: [banked, after](arc-banked.jpg), [banked, before](arc-banked-before.jpg).
