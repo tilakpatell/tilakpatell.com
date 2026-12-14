@@ -201,3 +201,5 @@ Every model under `public/models/` must be credited (`scripts/ai-e2e/assets/cred
 - **X-wing traffic:** `public/models/universe/xwing-traffic.glb`. Its first credit is Heataker's, and it leaves `allow-uncredited.json`.
 
 The Lambda and B-wing get their Low cut from `node scripts/galaxy-lod.mjs shuttle bwing` (`public/models/galaxy/lod/`, as every galaxy ship's is). All three get their Mid cut from `scripts/lighter-cuts.mjs` (`<name>.lo.glb`, in `src/lib/three/lighterCuts.js`). No code names their nodes, so nothing else changes.
+
+The X-wing traffic is seen crossing at a distance. At 145,764 triangles its weight was mesh, not maps, so its Mid cut stayed at 1.6 MB. It was repacked at 50,042 triangles (`--tris 50000`). The master is now 1.0 MB and its `.lo` 0.9 MB, against today's 95 kB with 256 maps, and it still plainly beats today's close up (`three-gate.jpg`). The Lambda is 2.5 MB at High and 0.74 MB at Mid; the B-wing 1.1 MB and 0.49 MB.
