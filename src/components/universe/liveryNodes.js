@@ -67,8 +67,12 @@ function teach(material, uniforms) {
     m,
     (input, call) => {
       if (!isSun(input.lightNode)) return call();
-      const k = select(dot(input.lightDirection, rimV()).greaterThan(0.9999), u.uFillScale, 1);
-      return call({ ...input, lightColor: input.lightColor.mul(k) });
+      const isFill = dot(input.lightDirection, rimV()).greaterThan(0.9999);
+      const k = select(isFill, u.uFillScale, 1);
+      // (greyed as livery.js's: its colour toward its own brightness, by uFillGrey, the fill only)
+      const grey = select(isFill, u.uFillGrey, 0);
+      const c = input.lightColor;
+      return call({ ...input, lightColor: mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), grey).mul(k) });
     },
     'paint:fill',
   );
