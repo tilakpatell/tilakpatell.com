@@ -15,7 +15,8 @@ describe('what the space light keeps as the pace steps down', () => {
     expect(shed(high, 1)).toEqual({ probe: false, shadow: 2048, lights: 4, trace: 2 });
     expect(shed(high, 2)).toEqual({ probe: false, shadow: 1024, lights: 4, trace: 1 });
     expect(shed(high, 3)).toEqual({ probe: false, shadow: 1024, lights: 0, trace: 1 });
-    expect(shed(PLAN.low, 0)).toEqual({ probe: false, shadow: 0, lights: 0, trace: 1 });
+    expect(shed(PLAN.low, 0)).toEqual({ probe: false, shadow: 1024, lights: 0, trace: 1 });
+    expect(shed(PLAN.low, 2).shadow).toBe(512);
     expect(shed(PLAN.low, 3).trace).toBe(1);
     expect(shed(PLAN.mid, 0).trace).toBe(2);
   });
@@ -197,10 +198,11 @@ describe('the space light on the map', () => {
     light.dispose();
   });
 
-  it('turns no shadow, no lights and no probe on at low; at mid the ship’s shadow, two lights and the probe', () => {
+  it('turns the ship’s shadow on at low, with no lights and no probe; at mid the shadow, two lights and the probe', () => {
     const low = setUp('low');
-    expect(low.renderer.shadowMap.enabled).toBe(false);
-    expect(low.key.castShadow).toBe(false);
+    expect(low.renderer.shadowMap.enabled).toBe(true);
+    expect(low.key.shadow.mapSize.x).toBe(1024);
+    expect(low.map.children.filter((o) => o.isPointLight)).toHaveLength(0);
     low.light.frame({ yaw: 0 });
     low.light.draw(() => 'drawn');
     expect(low.cube.step).not.toHaveBeenCalled();

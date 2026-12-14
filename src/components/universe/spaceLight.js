@@ -11,7 +11,7 @@
 // D, E. Every material the house look takes on is taught the finish
 //    (lib/three/light/finish.js), with its model's baked occlusion and lift
 //    (the `_ao` and `aoMean` scripts/bake-ao.mjs writes into the GLB).
-// C. The key's shadow from the ship you fly, on itself (mid and up): the
+// C. The key's shadow from the ship you fly, on itself (every level): the
 //    renderer's shadow map turned on once, here, before anything is
 //    compiled (borrow.js puts it back when the map goes).
 // B. The probe round the ship (./skyReflect.js: the map drawn into a cube
@@ -68,7 +68,7 @@ import { WORLD_SHADOW } from './worldShadow';
 
 // what each level of detail draws
 export const PLAN = {
-  low: { worlds: false, shadow: 0, probe: false, lights: 0, trace: TRACE.tier.low },
+  low: { worlds: false, shadow: 1024, probe: false, lights: 0, trace: TRACE.tier.low }, // (the ship's shadow on every level: the owner's "give low everything")
   mid: { worlds: true, shadow: 1024, probe: true, lights: 2, trace: TRACE.tier.mid },
   high: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: TRACE.tier.high },
   ultra: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: TRACE.tier.ultra },
