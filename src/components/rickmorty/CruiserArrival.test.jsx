@@ -18,6 +18,10 @@ describe('the arrival on a Rick and Morty world', () => {
     }
   });
 
+  it.each(['cruiser', 'xwing', 'falcon', 'rv'])('matches the landing exhaust to the pilot’s %s', (ship) => {
+    expect(shot({ ship })).toContain(`data-ship="${ship}"`);
+  });
+
   it.each(['cruiser', 'xwing', 'falcon', 'rv'])('shows the pilot’s %s on a disabled approach', (ship) => {
     const html = shot({ ship, crash: true });
     expect(html).toContain('data-arrival="crash"');

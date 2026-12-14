@@ -160,7 +160,7 @@ export function create(canvas, ctx) {
   const shipIn = takeShip(KIND)
     .then((c) => {
       if (!c?.group) return;
-      if (disposed || !model.mount(c.group, { update: c.update, dispose: c.dispose, ownGlow: true, tint: c.tint })) c.dispose?.();
+      if (disposed || !model.mount(c.group, { update: c.update, drive: c.drive, dispose: c.dispose, ownGlow: true, tint: c.tint })) c.dispose?.();
       else exhaust.mounted(c.engines);
       ctx.invalidate();
     })

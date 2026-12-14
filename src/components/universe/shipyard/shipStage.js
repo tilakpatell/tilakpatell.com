@@ -60,7 +60,7 @@ export function mountHero(shown, kind, build, { still, mounted }) {
       .then((mod) => mod.buildCruiser({ ink: LENGTH / 2.7, crewInk: CREW_INK, fine: true }))
       .then((c) => {
         if (!c) return;
-        if (!still() || !shown.mount(c.group, { update: c.update, dispose: c.dispose, ownGlow: true, tint: c.tint, setLooks: c.setLooks })) {
+        if (!still() || !shown.mount(c.group, { update: c.update, drive: c.drive, dispose: c.dispose, ownGlow: true, tint: c.tint, setLooks: c.setLooks })) {
           c.dispose();
           disposeTree(c.group);
           return;

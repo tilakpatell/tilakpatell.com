@@ -6,10 +6,9 @@
 // cruiser3d.js's own account.
 //
 // The Space Cruiser in 3D for the flight down the Rick and Morty page
-// (./CruiserFlight.jsx): the Meshy model of the classic saucer with Rick at
+// (./CruiserFlight.jsx): the detailed cruiser with Rick at
 // the wheel and Morty beside him, both sat in their seats (Meshy's seated
-// clip) under the glass dome, toon-shaded and
-// inked like Portal panic, on a small see-through canvas that the page moves
+// clip) under the glass dome on a small see-through canvas that the page moves
 // about. Here it only turns: pose() points the nose the way it's flying
 // (swinging round through facing you as it swoops from one side to the
 // other), dips it as it drops, banks it and rolls it into a portal. The
@@ -25,23 +24,24 @@ import { sharpen } from '../../lib/three/textures';
 import { glowMap } from '../../lib/three/glowMaps';
 import { seeded } from '../../lib/seeded';
 import { domeOf, fitScale } from './seatFit';
+import { crewLean } from './crewLean';
 import { makeCanvas } from '../../lib/canvas';
 
 const INK = 0x1b1424;
 // (the saucer's measurements are shared with the C-137 world, which draws it bigger: scale them by its height over TALL)
-export const TALL = 1.7; // the saucer's height, in the scene's units (it's 2.7 across)
+export const TALL = 1.7; // the saucer's height, in the scene's units (it's 3.54 across)
 export const SPAN = 2.4; // half the canvas's width, in the same units
-export const GLASS = 0.69; // the share of the saucer's height where the hull stops and the dome starts
+export const GLASS = 0.4775; // the share of the saucer's height where the hull stops and the dome starts
 // how tall Rick and Morty would stand, and where they sit: across (Rick on
 // the right as you look at the nose, as in the show; their heads over it),
 // forward, the height of their feet, sat, and of their hips on the seats
 // (the saucer's units, nose +z)
-export const CREW = { rick: [1.1, 0.22], morty: [0.92, -0.22], z: 0.05, y: 0.82, hips: 1.09 };
+export const CREW = { rick: [1.86, 0.34], morty: [1.48, -0.34], z: -0.044, y: 0.112, hips: 0.62 };
 // how far inside the glass every bit of them stays, sat (the saucer's units):
 // the width of their ink, and room for Rick's flask and Morty's fright
 const SEAT_ROOM = 0.05;
 // the backs of the two exhaust cans
-export const CANS = [[0.87, 1.0, -1.3], [-0.87, 1.0, -1.3]];
+export const CANS = [[1.486, 0.854, -0.692], [-1.486, 0.854, -0.692]];
 // Rick's flask, every so often (s); a dive steep enough to frighten Morty
 // (how far down the nose is, 0…1), and not again for a while (s)
 const FLASK = [14, 34];
@@ -78,11 +78,12 @@ function glassPoints(body, frame) {
   const m = new THREE.Matrix4();
   const v = new THREE.Vector3();
   const pts = [];
+  const bubble = body.getObjectByName('Bubble');
   body.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || (bubble && o !== bubble)) return;
     o.geometry.computeBoundingBox();
     const { min, max } = o.geometry.boundingBox;
-    const rim = min.y + (max.y - min.y) * GLASS;
+    const rim = bubble ? min.y : min.y + (max.y - min.y) * GLASS;
     m.multiplyMatrices(into, o.matrixWorld);
     const pos = o.geometry.attributes.position;
     for (let i = 0; i < pos.count; i++) {
@@ -178,9 +179,15 @@ function sitUnder(c, x, dome, frame) {
     for (let i = 0; i < pts.length; i += 3) [x0, x1] = [Math.min(x0, pts[i]), Math.max(x1, pts[i])];
     from = (x0 + x1) / 2;
   }
-  const move = new THREE.Vector3(from == null ? 0 : x - from, hips ? CREW.hips - hips.y : 0, 0);
+  // The seated clip moves the hips back from the feet. Anchor all three axes
+  // before fitting the hair to the glass so the torso clears the backrest.
+  const move = new THREE.Vector3(from == null ? 0 : x - from, hips ? CREW.hips - hips.y : 0, hips ? CREW.z - hips.z : 0);
   c.group.position.add(move);
-  for (let i = 0; i < pts.length; i += 3) [pts[i], pts[i + 1]] = [pts[i] + move.x, pts[i + 1] + move.y];
+  for (let i = 0; i < pts.length; i += 3) {
+    pts[i] += move.x;
+    pts[i + 1] += move.y;
+    pts[i + 2] += move.z;
+  }
   const at = hips ? hips.add(move) : c.group.position.clone();
   const fit = pts.length ? fitScale(pts, at.toArray(), dome, { margin: SEAT_ROOM }) : 1;
   return { fit, at, pos: c.group.position.clone(), scale: c.group.scale.x };
@@ -196,17 +203,17 @@ function sitUnder(c, x, dome, frame) {
 // sky's colour, not the sun's), and the cans' mouths small and no brighter
 // than the lit hull (the map's rule for every engine, universe/engines.js's
 // ENGINE_CAP: the ship is the brightest thing in its own picture).
-const FINE = { line: 0.015, glow: 0.36, hot: [0.4, 0.95, 0.34] };
-const LINE = 0.036; // the hull's line, in the saucer's units (it's 2.7 across)
+const FINE = { line: 0.015, glow: 0.52, hot: [0.21, 0.86, 1] };
+const LINE = 0.036; // the hull's line, in the saucer's units (it's 3.54 across)
 
 // a soft round glow, for the thruster
 function glowTexture() {
   const c = makeCanvas(64, 64);
   const x = c.getContext('2d');
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(235, 255, 200, 1)');
-  g.addColorStop(0.3, 'rgba(150, 255, 110, 0.7)');
-  g.addColorStop(1, 'rgba(90, 230, 70, 0)');
+  g.addColorStop(0, 'rgba(225, 252, 255, 1)');
+  g.addColorStop(0.3, 'rgba(90, 205, 255, 0.7)');
+  g.addColorStop(1, 'rgba(96, 70, 240, 0)');
   x.fillStyle = g;
   x.fillRect(0, 0, 64, 64);
   const t = new THREE.CanvasTexture(c);
@@ -254,9 +261,9 @@ const castFor = (createMeshyCast) => {
 async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.get(LOOK_KEY)), keep = false, fine = false } = {}, { createMeshyCast, inkHull, glassDome, dress, fineLight = null }) {
   const cast = keep ? castFor(createMeshyCast) : createMeshyCast(withWardrobe());
   // the walk only to turn the seated clip to face ahead (see meshyCast)
-  const have = new Set(['saucer', 'rick', 'morty', bodyAsset(looks.rick), bodyAsset(looks.morty)]); // (the models loaded: a cast loads one again if asked)
+  const have = new Set(['cruiser', 'rick', 'morty', bodyAsset(looks.rick), bodyAsset(looks.morty)]); // (the models loaded: a cast loads one again if asked)
   await cast.load(null, [...have], { clips: ['sit', 'walk'] });
-  const body = cast.prop('saucer', TALL);
+  const body = cast.prop('cruiser', TALL);
   if (!body) {
     if (!keep) cast.dispose(); // (a kept one stays: the next cruiser asks for the saucer again)
     return null;
@@ -267,6 +274,7 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
   hull.add(body);
   // the glass they sit under, in the hull's frame
   const dome = domeOf(glassPoints(body, hull));
+  const detailed = !!body.getObjectByName('Bubble');
   // Rick at the wheel, Morty beside him, sat looking ahead, as the wardrobe
   // has them: each { c (the figure), look, fit (sitUnder's, once he's sat),
   // off (takes his look and ink off) }
@@ -296,7 +304,7 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
     c.group.position.set(x, CREW.y, CREW.z);
     const undress = dress(c, look);
     c.group.traverse((o) => (o.userData.noPaint = true)); // (a paint job on the universe map's cruiser is the hull's, not theirs)
-    const inkMat = inkHull(c.group, crewInk * ink, { color: INK });
+    const inkMat = detailed ? null : inkHull(c.group, crewInk * ink, { color: INK });
     hull.add(c.group);
     c.group.visible = false; // (till he's sat)
     const s = {
@@ -305,7 +313,7 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
       fit: null,
       off() {
         undress();
-        inkMat.dispose();
+        inkMat?.dispose();
         c.release?.(); // (what the cast made for him alone: the cast lasts the page, so it isn't freed with it)
         // his skeleton, its bone texture (he's out of the tree before any disposeTree of it reaches him)
         const bones = new Set();
@@ -334,6 +342,8 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
   const crew = () => Object.values(seats).filter(Boolean).map((s) => s.c);
   let life = {}; // (crewLife's: the flask's clock, the last fright)
   let lastT = null;
+  let motion = {};
+  let lean;
   const rand = seeded(0xf1a5);
   let latest = looks; // (the newest looks asked for: an older ask still loading gives way)
   // the dome is glass: everything above the rim, in the mesh's own units
@@ -341,7 +351,7 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
   // (its own copy of the hull's paint, glassDome's: the cast's stays on its one step)
   // (the look's own: the three steps are the toon look's to give, ./cruiser3d.js)
   if (fine && fineLight) body.traverse((o) => o.userData.glass && fineLight(o.userData.glass));
-  const hullInk = inkHull(body, (fine ? FINE.line : LINE) * ink, { clipY: glassY, color: INK });
+  const hullInk = detailed ? null : inkHull(body, (fine ? FINE.line : LINE) * ink, { clipY: glassY, color: INK });
   // the exhaust cans' glow
   const glowTex = fine ? glowMap() : glowTexture();
   const glowMat = new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
@@ -360,7 +370,7 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
   return {
     group: ship,
     engines: glows, // the exhaust cans, for a scene that draws their exhaust
-    // the cans' glow in another colour (a paint job's), or its own green with null
+    // the cans' glow in another colour (a paint job's), or its own blue with null
     tint(color) {
       if (!fine) return void glowMat.color.set(color ?? '#ffffff');
       if (color == null) glowMat.color.setRGB(...FINE.hot);
@@ -392,7 +402,10 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
       }
     },
     // t: seconds; dive: how steeply it's going down (0…1), for Morty's nerves
-    update(t, { dive = 0 } = {}) {
+    drive(input) {
+      motion = input;
+    },
+    update(t, { dive = 0, bank = 0 } = {}) {
       const dt = lastT == null ? 0 : Math.min(0.1, Math.max(0, t - lastT));
       lastT = t;
       if (seatedOn) life = crewLife({ rick: seats.rick?.c, morty: seats.morty?.c }, life, t, dt, dive, rand);
@@ -403,6 +416,16 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
           c.last = t;
         }
       }
+      lean = crewLean(lean, dt, { turn: bank, ...motion, dive });
+      for (const kind of ['rick', 'morty']) {
+        const s = seats[kind];
+        if (!seatedOn || !s?.fit) continue;
+        const { group } = s.c;
+        const k = kind === 'morty' ? 1.12 : .78;
+        // Tilt around the hips. The clip still owns the spine, arms and face.
+        group.rotation.set(k * lean.pitch, 0, k * lean.roll);
+        group.position.copy(s.fit.pos).sub(s.fit.at).multiplyScalar(group.scale.x / s.fit.scale).applyQuaternion(group.quaternion).add(s.fit.at);
+      }
       glowMat.opacity = 0.75 + Math.sin(t * 19) * 0.15;
       glows.forEach((g, i) => g.scale.setScalar(glowSize * (1 + Math.sin(t * 13 + i * 2) * 0.086)));
     },
@@ -410,7 +433,7 @@ async function buildCruiser({ ink = 1, crewInk = 0.026, looks = readLooks(local.
       gone = true;
       for (const s of Object.values(seats)) s?.off();
       if (!keep) cast.dispose();
-      hullInk.dispose();
+      hullInk?.dispose();
       body.traverse((o) => o.userData.glass?.dispose());
       glowTex.dispose();
       glowMat.dispose();
