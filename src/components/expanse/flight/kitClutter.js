@@ -24,7 +24,9 @@
 //     free(key), update(ship), epoch() (a count, on by one as each kind comes in),
 //     extent(kindIndex) → { r, h } as the kit draws it (a row's scale 1) | null,
 //     settled (a promise: every kind in, or given up on; the flight's prepare waits on it, bounded),
-//     stats() → { ready (kinds in), items, drawn ([full, LOD1, puff]) }, dispose() }
+//     stats() → { ready (kinds in), kinds (their names), items, drawn ([full, LOD1, puff]) },
+//     kit(pack) → the kit it loaded for a pack (null: none; ./tuftField.js draws the cover's
+//     tufts from it), dispose() }
 //   rows: the worker's [x, y, z, yaw, scale, kindIndex] each
 
 import { createPool, loadKit } from '../../../lib/three/kit';
@@ -38,6 +40,18 @@ import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
 // hundred metres of the ship, its puffs out to 1.8 km where the code-built shapes would still show
 const BANDS = [150, 900];
 const CAP = 256; // a pool's instances to start (it grows)
+
+// a kit model's solid as drawn at `size`, a row's scale 1: a rock's { r, h }, solid from its foot; a
+// tree's (a manifest `trunk`) its trunk, `core`, from its foot and its crown, lib/three/puffs.js's
+// sphere of `radius` under its `height`, from `b` up; a crown that reaches the ground (a pine's, a
+// bush's) is a `cone`, its top falling from `h` at its middle to nothing at `r`
+export function dimsOf({ radius, height, trunk = 0 }, size = 1) {
+  const r = radius * size, h = height * size;
+  if (!(trunk > 0)) return { r, h };
+  const b = Math.max(0, height - 2 * radius) * size;
+  const core = Math.min(trunk, 0.3 * radius) * size;
+  return b > 0 ? { r, h, b, core } : { r, h, b, core, cone: true };
+}
 
 export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, makePool = createPool, makePuff = puffFor } = {}) {
   const table = tier === 'low' ? {} : clutterKitOf(spec);
@@ -74,7 +88,7 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
         if (gone || !entry.pool) return;
         // (its footprint and height as drawn, a row's scale 1: the chase camera keeps over it)
         const m = kit.info?.(row.name);
-        entry.dims = m && Number.isFinite(m.radius) && Number.isFinite(m.height) ? { r: m.radius * entry.size, h: m.height * entry.size } : null;
+        entry.dims = m && Number.isFinite(m.radius) && Number.isFinite(m.height) ? dimsOf(m, entry.size) : null;
         entry.ready = true;
         epoch++;
       })
@@ -88,6 +102,7 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
   const settled = Promise.all(waits).then(() => undefined);
 
   return {
+    kit: (pack) => (gone ? null : (kits.get(pack) ?? null)),
     add(rows) {
       let kitted = 0;
       const by = new Map(); // kind index → items
@@ -126,7 +141,8 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
       for (const e of kinds.values()) e.pool?.update(camera, dt);
     },
     stats() {
-      const out = { ready: 0, items: 0, drawn: [0, 0, 0] };
+      // (`kinds`, the kinds the kit draws: a code-built one of them still drawn once they're in is a stand-in)
+      const out = { ready: 0, kinds: [...kinds.keys()].map((i) => CLUTTER_KINDS[i]), items: 0, drawn: [0, 0, 0] };
       for (const e of kinds.values()) {
         if (e.ready) out.ready++;
         out.items += e.pool?.stats?.total ?? 0;

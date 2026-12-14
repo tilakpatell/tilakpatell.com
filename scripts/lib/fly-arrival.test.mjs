@@ -9,6 +9,7 @@ const clean = (over = {}) => ({
   takeAt: null,
   buttons: { getOut: true, thumbs: false },
   furrow: { over: 8, all: 8400 },
+  sights: [{ boom: 22, ndc: [0.02, -0.1, 0.98], clear: true }, { boom: 26, ndc: [0, -0.2, 0.98], clear: true }],
   errors: [],
   ...over,
 });
@@ -55,6 +56,13 @@ describe('the arrivals’ gates', () => {
     expect(failed(judge(clean({ furrow: { over: 415, all: 954 } }), crash, tablet))).toEqual(['furrow over the ground']);
     expect(failed(judge(clean({ furrow: { over: Math.floor(FURROW_MAX * 8400), all: 8400 } }), crash, tablet))).toEqual([]);
     expect(failed(judge(clean({ errors: ['TypeError: x'] }), crash, tablet))).toEqual(['no page error']);
+    // (the wreck at rest: behind a rock, out of the picture, behind the camera, or never read)
+    const sight = (over) => ({ boom: 20, ndc: [0, 0, 0.98], clear: true, ...over });
+    expect(failed(judge(clean({ sights: [sight(), sight({ clear: false })] }), crash, tablet))).toEqual(['ship in frame at rest']);
+    expect(failed(judge(clean({ sights: [sight({ ndc: [0, -0.97, 0.98] })] }), crash, tablet))).toEqual(['ship in frame at rest']);
+    expect(failed(judge(clean({ sights: [sight({ ndc: [0, 0, 1.02] })] }), crash, tablet))).toEqual(['ship in frame at rest']);
+    expect(failed(judge(clean({ sights: [null] }), crash, tablet))).toEqual(['ship in frame at rest']);
+    expect(failed(judge(clean({ sights: [] }), crash, tablet))).toEqual(['ship in frame at rest']);
   });
 
   it('wants the buttons by touch only', () => {

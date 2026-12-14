@@ -107,6 +107,7 @@ import { createPartyLink } from './partyLink';
 import { createExpansionLink } from './expansions/link';
 import { EXPANSIONS } from './expansions/registry';
 import { isMate } from './mates';
+import { createAllyAsks } from './allyAsks';
 import { sideOf } from '../sides';
 
 const SNAPS = 12; // poses kept per pilot
@@ -125,6 +126,8 @@ const loadRoom = () => import('./nostr').then((m) => ({ joinRoom: m.joinAsVisito
 export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build = null, looks = null, where = UNIVERSE, level = 1, marks = null, tiers = null, allies = null, party = null, expansions = EXPANSIONS, load = loadRoom, now = () => performance.now() }) {
   const self = { id: null, name: cleanName(name) ?? 'Pilot', kind, loadout: readLoadout(loadout), build: build ? readBuildWire(writeBuild(build)) : null, looks: looks ? readLooks(looks) : null, kills: 0, where, level: levelOf(level), tiers: readTiersWire(writeTiersWire(tiers)), marks, factions: factionsFrom(sideOf(kind), marks) };
   const peers = new Map();
+  // the alliances you've asked for, kept apart from the rows (allyAsks.js): said again at the heartbeat, let go of at INVITE_MS
+  const asks = createAllyAsks({ now, peers, say: (id) => send?.ally(allies?.isAlly(id) ? { t: 'ask', k: 1 } : { t: 'ask' }, id), unanswered: (name) => (feed(`${name ?? 'Someone'} didn’t answer`, 'info'), roster()) });
   const listeners = new Set();
   let status = 'connecting'; // connecting | online | failed | left
   let room = null;
@@ -207,7 +210,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
         level: 1, // (theirs, as they say: it only labels them)
         tiers: { hold: 1, scanner: 1 }, // (the tiers their hull wears: Mk I till they say)
         factions: NO_FACTIONS,
-        ally: 'none',
+        ally: asks.has(id) ? 'sent' : 'none', // (an ask of yours outlives their row)
         blocked,
         snaps: [],
         pose: null,
@@ -239,6 +242,8 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     const { state, send: say } = allyStep(was, event);
     const known = Boolean(allies?.isAlly(p.id)); // (saved before now: an alliance made long ago)
     p.ally = state;
+    if (state === 'sent') asks.ask(p.id, p.name);
+    else asks.clear(p.id);
     // (an ask to a saved ally says you know them)
     if (say) send?.ally(say === 'ask' && known ? { t: say, k: 1 } : { t: say }, p.id);
     if (event === 'decline') p.declinedAt = now();
@@ -536,6 +541,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       send?.hi(hello());
       sweep();
       link.tick();
+      asks.beat();
     }, HEARTBEAT_MS);
     xTimer = setInterval(() => x.tick(), X_TICK_MS);
   };
@@ -752,6 +758,8 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     ally(id, what) {
       const p = peers.get(id);
       if (p && !p.blocked && send) setAlly(p, what);
+      // (no row for them now: an ask is kept for when they're back, a taking back drops it)
+      else if (!p && send && (what === 'ask' || what === 'end')) (what === 'ask' ? asks.ask(id, savedName(id)) : asks.clear(id), roster());
     },
     // a block of yours, saved (and an unblock): a flood's mute isn't
     block(id, on = true) {

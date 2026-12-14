@@ -21,6 +21,10 @@
 //     the Maw has torn up, or whose star it has; star(system) `{ heat: 0, gone: true }` for a star it has;
 //     eaten(at) for a thing, a rogue, a wonder or a gargantuan there (expanse.js's and discs.js's).
 //     Every other member of `disturb` is passed through (null: the Maw alone)
+//   path() → [[x, y, z], …]: where it has been in the last EAT.wake, a sample every EAT.step, oldest
+//     first, ending where it is now (a copy: the nav map draws its wake by it, chart/wake.js)
+//   until([x, y, z]) → seconds on the worlds' clock till a body there is out of its wake and re-formed,
+//     by the newest stretch of the path within EAT.tear of it; 0 for one it hasn't torn up
 //   tears() → [{ id, at, r, torn }]: the built worlds its tear has reached (torn) or its wake has left
 //     (not) since last asked, as `wrap`'s place saw them: one array, emptied by the next call. A world's
 //     first sight says nothing (one built already torn up was torn before you came); one not seen for
@@ -37,6 +41,7 @@ const FORGET = 60; // (seconds on the worlds' clock a world unseen is remembered
 
 export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
   let key = null;
+  let first = 0; // (the step of the path's first sample: pts[i] was where it was at (first + i) * EAT.step)
   const pts = []; // ([x, y, z], oldest first, ending where it is now)
   const here = [0, 0, 0];
   let reach = 0; // (how far from where it is now the path ever goes, plus its tear)
@@ -47,7 +52,8 @@ export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
     if (fresh) {
       key = k;
       pts.length = 0;
-      for (let s = Math.floor((t - EAT.wake) / EAT.step) + 1; s <= k; s++) pts.push(at(s * EAT.step, [0, 0, 0]));
+      first = Math.floor((t - EAT.wake) / EAT.step) + 1;
+      for (let s = first; s <= k; s++) pts.push(at(s * EAT.step, [0, 0, 0]));
       pts.push([0, 0, 0]);
       index();
     }
@@ -118,6 +124,23 @@ export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
     if (list) for (const i of list) if (segment2(p, pts[i - 1], pts[i]) <= r2) return true;
     return false;
   };
+  const path = () => {
+    ready();
+    return pts.map((p) => [p[0], p[1], p[2]]);
+  };
+  const until = (p) => {
+    if (!eaten(p)) return 0;
+    const t = ready();
+    const r2 = EAT.tear * EAT.tear;
+    const n = pts.length;
+    // (the newest stretch that has it, which goes out of the wake by its start: pts[i - 1] was passed at
+    // (first + i - 1) * step; a lone sample is where it is now)
+    if (n === 1) return EAT.wake;
+    for (let i = n - 1; i >= 1; i--) {
+      if (segment2(p, pts[i - 1], pts[i]) <= r2) return Math.max(0, (first + i - 1) * EAT.step + EAT.wake - t);
+    }
+    return 0;
+  };
   const starOf = (system) => system?.at ?? null;
   // (each built world's torn state as place last saw it, by id: { torn, seen }; and what changed since tears())
   const seenTorn = new Map();
@@ -164,5 +187,5 @@ export function createMawEats({ at = roamAt, now = worldsTime } = {}) {
     out.eaten = (at) => Boolean(disturb?.eaten?.(at)) || eaten(at);
     return out;
   };
-  return { eaten, wrap, tears };
+  return { eaten, wrap, tears, path, until };
 }

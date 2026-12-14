@@ -20,7 +20,8 @@
 //   { good, mul, until } | null (and the shock put on the station)
 // EVENT_SHOCKS = { [event id]: { mul, minutes, goods, what } } (what: the words' key for the goods);
 // eventShock({ market, id, stationId, t }) → { mul, until, goods, what } | null (and each good shocked
-//   dearer at the station: null for an event that shocks nothing)
+//   dearer at the station: null for an event that shocks nothing); mul and until the station's now, the
+//   largest and the latest among its goods, a shock still on extended by this one or extending it
 
 import { hash64 } from '../../expanse/shared/gen'; // (the Expanse's hash, by its face)
 import { AREAS, raresAt } from './areas';
@@ -66,5 +67,8 @@ export function eventShock({ market, id, stationId, t }) {
   if (!e || !market || !stationId || !Number.isFinite(t)) return null;
   const until = t + e.minutes * 60 * 1000;
   for (const good of e.goods) market.shock(stationId, good, e.mul, until, { dear: true });
-  return { mul: e.mul, until, goods: e.goods, what: e.what };
+  // (what the station now holds, not what was asked: a shock still on is extended, the larger multiplier and the
+  // later end (store.js's shock), so the line saying when prices ease reads the store's end, the latest of its goods')
+  const now = e.goods.map((good) => market.dearAt?.(stationId, good, t)).filter(Boolean);
+  return { mul: Math.max(e.mul, ...now.map((d) => d.mul)), until: Math.max(until, ...now.map((d) => d.until)), goods: e.goods, what: e.what };
 }

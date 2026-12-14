@@ -34,7 +34,7 @@ export const TYPE = Object.freeze({
 export const SUB = Object.freeze({ rem: 0.7, weight: 400, track: 0, upper: false, gap: 6 });
 export const TOWARD = 15; // (navmap.css's .navmap-toward: an arrow 9 px wide and its 6 px gap)
 
-const LIVE = new Set(['pilot', 'fight', 'traffic', 'event', 'came']);
+const LIVE = new Set(['pilot', 'fight', 'traffic', 'event', 'came', 'wake']); // (the Maw's wake's name too: chart/wake.js)
 export function classOf(mark) {
   if (mark.kind === 'area') return 'area';
   if (mark.kind === 'region') return 'group';
