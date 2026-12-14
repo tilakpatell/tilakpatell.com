@@ -26,7 +26,8 @@ Where things live and how the bigger pieces fit: a map of the code, not a copy o
 | [The entry cutscenes](architecture/cutscenes.md) | the film a visit to a world opens with and your own ship drawn over it, played in a Web Worker: the thread (`src/components/cutscene/thread/`) and its pieces (`src/runtime/cutscene/`: the messages, the film, the stage, the loop) | [the universe’s hand-off](superpowers/HANDOFF-universe.md) |
 | [The world runtime](architecture/runtime.md) | `src/runtime/`, the planet flight | [the runtime’s](superpowers/HANDOFF-runtime.md), [the engine floor](superpowers/HANDOFF-engine-floor.md) |
 | [Graphics and devices](architecture/graphics.md) | multiplayer, the renderers on WebGL and WebGPU, the device tiers and quality levels | [the runtime’s](superpowers/HANDOFF-runtime.md), [the engine floor](superpowers/HANDOFF-engine-floor.md) |
-| [What every part shares](architecture/shared.md) | the libraries under `src/lib/` more than one area reads (the AI, the animation layer, things in hand, voice, the stream, WebAssembly, the faces), the models and whose they are, the durable world, the hosting, the tests | none of its own |
+| [What every part shares](architecture/shared.md) | the libraries under `src/lib/` more than one area reads (the AI, the animation layer, things in hand, voice, the stream, WebAssembly, the faces), drawing a Rick portal | none of its own |
+| [Models, the durable world, hosting and tests](architecture/models-and-tests.md) | the models and whose they are, the durable world, the hosting, the tests | none of its own |
 
 ## Finding a part
 
