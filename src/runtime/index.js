@@ -30,6 +30,7 @@ import { CAPPING, lossHolds, lostTwice, noteLoss, TIER_KEY } from '../lib/gpuPro
 import { gpu } from '../lib/gpu';
 import { read as readVideo, resolve as resolveVideo } from '../lib/video';
 import { installer } from './install';
+import { bindPhoto } from './photograph';
 import { setCurrentRuntime } from './current';
 import { PARK, letGoWhy, readPark } from './park';
 import './runtime.css';
@@ -233,7 +234,7 @@ export function runtime() {
     // visit's sharpness. The least ratio is the budget row's own, quality.js's `minRatio`)
     // (`follow`: a level Auto came to hold while a world was up, lib/device's
     // holdMeasured, is the next world's, and the video values with it)
-    quality: createQuality({ dpr: win?.devicePixelRatio || 1, pace: createPace({ steady: holdsSharp, steps: RUNTIME_STEPS, wait: RUNTIME_WAIT }), follow: followDevice }),
+    quality: createQuality({ dpr: win?.devicePixelRatio || 1, size: () => (win ? { w: win.innerWidth, h: win.innerHeight } : null), chip: () => gpu().renderer ?? '', pace: createPace({ steady: holdsSharp, steps: RUNTIME_STEPS, wait: RUNTIME_WAIT }), follow: followDevice }),
     saves: localSaves(),
     store: worldStore(),
     assets: createAssets({ loaders, forget }),
@@ -298,6 +299,8 @@ export function runtime() {
       if (instance.requality(e.detail) === 'reload') win.dispatchEvent(new CustomEvent('tp:quality-reload', { detail: { level: e.detail, world: instance.current?.module?.id ?? null } }));
     });
     win.addEventListener('tp:world-reload', () => instance.reload());
+    // (key I on the universe map and in the flight: the view at 3840 × 2160, saved: ./photograph.js)
+    bindPhoto(instance, win);
     win.addEventListener('tp:sharpness', (e) => instance.sharpen(e.detail));
     // (a video control turned: the world that's up turns it, or is offered a reload)
     win.addEventListener('tp:video', () => {

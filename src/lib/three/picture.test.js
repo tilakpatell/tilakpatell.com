@@ -229,3 +229,35 @@ describe('joining the picture', () => {
     expect(renderer.toneMappingExposure).toBe(0.5);
   });
 });
+
+describe('a ramped material on the picture', () => {
+  const world = () => {
+    const scene = new THREE.Scene();
+    const sun = new THREE.DirectionalLight(0xffffff, 3);
+    scene.add(sun);
+    return { scene, sun };
+  };
+  it('is a standard one, its direct diffuse stepped by its ramp, its specular three’s, still in the air', () => {
+    const { scene, sun } = world();
+    const picture = joinPicture({ renderer: fakeRenderer(), scene, sun, shadows: false });
+    const m = picture.material({ ramp: [0.1, 0.5, 1], color: 0xff8844 });
+    expect(m.isMeshStandardMaterial).toBe(true);
+    expect(Array.from(m.userData.pictureRamp).map((v) => +v.toFixed(3))).toEqual([0.1, 0.5, 1]);
+    const sh = compiled(m, 'meshphysical');
+    expect(sh.fragmentShader).toContain('float pictureRamp( float nl )');
+    expect(sh.fragmentShader).toContain('pictureRamp( dot( geometryNormal, directLight.direction ) ) * directLight.color');
+    expect(sh.fragmentShader).toContain('reflectedLight.directSpecular += irradiance * specularBRDF');
+    expect(sh.fragmentShader).toContain('pictureAir(');
+    expect(m.customProgramCacheKey()).toMatch(/\|ramp:0\.1\d*,0\.5,1.*\|picture/);
+    expect(picture.material({ ramp: [0.2, 1] }).customProgramCacheKey()).not.toBe(m.customProgramCacheKey());
+    picture.dispose();
+  });
+  it('is as it was with no ramp', () => {
+    const { scene, sun } = world();
+    const picture = joinPicture({ renderer: fakeRenderer(), scene, sun, shadows: false });
+    const m = picture.material({ color: 0xff8844 });
+    expect(m.userData.pictureRamp).toBeUndefined();
+    expect(compiled(m, 'meshphysical').fragmentShader).not.toContain('pictureRamp');
+    picture.dispose();
+  });
+});

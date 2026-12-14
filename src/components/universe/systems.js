@@ -70,7 +70,7 @@
 // ringAt(id, t, out?) → the same for any world with a star, held or not: where it would be
 //   (for what measures a ring: the keep-outs and the tests)
 
-import { BODIES, LAID } from './layout';
+import { BODIES, HOME_AT, LAID } from './layout';
 import { WONDERS } from './deep';
 import { byId } from './universes';
 import { LIGHTS, litBy, worldShare } from './lighting';
@@ -97,6 +97,9 @@ export const HELD = Object.freeze({});
 // the point a star's worlds go round: a wonder's own place (a binary's is the point its two suns
 // go round, not the sun that is the light), the home sun's the middle
 const centreOf = (star) => WONDERS.find((w) => w.id === star)?.at ?? LIGHTS.find((l) => l.id === star).at;
+// (a station goes round home, the middle of its ring, whatever lights it: layout.js's HOME_AT, where the home sun
+// stands today)
+const ringCentre = (kind, star) => (kind === 'station' ? HOME_AT : centreOf(star));
 
 function rowOf(id) {
   const wonder = WORLD_WONDERS.find((w) => w.id === id) ?? null;
@@ -122,7 +125,7 @@ function rowOf(id) {
       : spinOf(id, { kind: kind === 'giant' ? 'gas' : wonder?.kind === 'rogue' ? 'rogue' : 'planet', ...(u?.trench ? { tilt: 0 } : {}) });
   let ring = null;
   if (star) {
-    const c = centreOf(star);
+    const c = ringCentre(kind, star);
     const r = Math.hypot(at[0] - c[0], at[2] - c[2]);
     ring = Object.freeze({ centre: Object.freeze([c[0], at[1], c[2]]), r, revs: worldRevs(r) });
   }

@@ -37,7 +37,7 @@
 // (3); the trace a world fewer at steps 1 and 2, never fewer than one.
 //
 // createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky,
-//   detail, hero, hide, worlds, engine, blasts, reflect }) → {
+//   detail, hero, hide, worlds, engine, blasts, reflect, touch, skyLevel }) → {
 //   frame({ yaw, indoors, dt })   after the map's lights are set, once a frame
 //   draw(render)              inside the relative draw (scene.js's drawn): render() and around it
 //   setStep(step)             the pace's step
@@ -49,6 +49,10 @@
 //     (key: the key's whole light, before a world's shadow on the ship took any:
 //     what a world's day side has; the key itself if not given);
 //   engine() → the exhaust ({ plume, colour }); blasts: lib/three/explosions' pool;
+//   skyLevel() → the sky's own light, linear [r, g, b], or null: given, the probe takes its level from it
+//     in space (not the ambient, which may then be gone: ambient null) and the cube round the ship lights
+//     reflections only (FINISH.uSlEnvDiffuse 0), so a shade is lit once; house: the house look or the
+//     picture (lib/three/picture.js: adopt and material alike, its materials marked userData.picture);
 //   reflect: { probe() → ./skyReflect.js's, or null (low), ready() → whether
 //     the sky may be taken, whole() → the environment made from its cube }
 //
@@ -68,7 +72,7 @@ import { WORLD_SHADOW } from './worldShadow';
 
 // what each level of detail draws
 export const PLAN = {
-  low: { worlds: false, shadow: 1024, probe: false, lights: 0, trace: TRACE.tier.low }, // (the ship's shadow on every level: the owner's "give low everything")
+  low: { worlds: false, shadow: 512, probe: false, lights: 0, trace: TRACE.tier.low }, // (the ship's shadow on every level, Low's at a quarter of Mid's texels: 1 MB of 32-bit depth against Mid's 4 MB, one draw of the ship into it a frame)
   mid: { worlds: true, shadow: 1024, probe: true, lights: 2, trace: TRACE.tier.mid },
   high: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: TRACE.tier.high },
   ultra: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: TRACE.tier.ultra },
@@ -139,7 +143,7 @@ function skySH(texture) {
 
 const linear = (hex) => new THREE.Color(hex ?? '#808080');
 
-export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky, detail, hero, hide, worlds, engine, blasts, reflect = null, touch = coarse() }) {
+export function createSpaceLight({ renderer, scene, map, camera, house, key, ambient = null, sky, detail, hero, hide, worlds, engine, blasts, reflect = null, touch = coarse(), skyLevel = null }) {
   const plan = tracePlan(detail, touch);
   let now = shed(plan, 0);
   const skyLight = skySH(sky);
@@ -147,7 +151,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   // A: the probe, the ambient kept as the value it was
   const probe = new THREE.LightProbe();
   scene.add(probe);
-  ambient.visible = false;
+  if (ambient) ambient.visible = false;
   FINISH.uSlShade.value = 1;
   const level = [0, 0, 0];
   const albedo = new Map();
@@ -168,7 +172,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
     root?.traverse?.((o) => {
       if (!o.material) return;
       const opts = aoOf(o.geometry);
-      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m?.userData?.house) teachFinish(m, opts);
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m?.userData?.house || m?.userData?.picture) teachFinish(m, opts);
     });
   const adopt = house.adopt;
   house.adopt = (root) => {
@@ -331,11 +335,14 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
     frame({ yaw = 0, indoors = false, dt = 0 } = {}) {
       indoorsNow = indoors;
       dtNow = dt;
-      ambient.visible = !on.probe;
+      if (ambient) ambient.visible = !on.probe;
       probe.intensity = on.probe ? 1 : 0;
-      level[0] = ambient.color.r * ambient.intensity;
-      level[1] = ambient.color.g * ambient.intensity;
-      level[2] = ambient.color.b * ambient.intensity;
+      // (the sky's own light where the scene hands it in, skyLevel(): the probe is then the one diffuse light
+      // and the cube round the ship lights nothing but reflections; else, and indoors, the ambient's level)
+      const own = !indoors && skyLevel ? skyLevel() : null;
+      if (own) for (let i = 0; i < 3; i++) level[i] = own[i];
+      else for (const [i, c] of ['r', 'g', 'b'].entries()) level[i] = ambient ? ambient.color[c] * ambient.intensity : 0;
+      FINISH.uSlEnvDiffuse.value = own && on.probe ? 0 : 1;
       FINISH.uSlMean.value.set(level[0], level[1], level[2]);
       seen.length = 0;
       const group = hero();
@@ -423,7 +430,8 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       probe.removeFromParent();
       house.adopt = adopt;
       house.material = made;
-      ambient.visible = true;
+      if (ambient) ambient.visible = true;
+      FINISH.uSlEnvDiffuse.value = 1;
     },
   };
   return me;

@@ -4,12 +4,11 @@
 // star on the sky along its true direction, at skyFar (deepspace.js's
 // SKY_FAR, where the background galaxies ride): a tight white-hot core in a
 // glare of its own colour (its swatch, a quarter of the way to white) with a
-// cross of spikes, the Star Wars galaxy's beacon (lib/three/beaconLook.js), and
-// twinkling as that galaxy's stars do: its light wavers in two slow sines of
-// its own, its colour leaning a little as it does (lib/space/starSky.js's
-// SHIMMER, lib/three/starLook.js's waver; held still under reduced motion,
-// `live`). A generated speck wavers too, its thin spikes on only the very
-// brightest. Nearer is brighter and bigger
+// cross of spikes, the Star Wars galaxy's beacon (lib/three/beaconLook.js). Its
+// waver is worded by lib/space/starSky.js's SHIMMER, which is 0 since
+// 2026-12-14: a star in a vacuum is steady, so it and a generated speck hold
+// still (the sums stay, should a sky with air want them). A speck's thin
+// spikes are on only the very brightest. Nearer is brighter and bigger
 // (brightness: 7 to 20 px sprites), and the one you're aimed at or going to
 // (`focus`) steadily brighter, sky/twinkle.js twinkling over it as the
 // galaxy's picked beacon does. Its real mesh is hidden
@@ -67,7 +66,7 @@
 
 import * as THREE from 'three';
 import { WONDERS, reachOf } from './deep';
-import { HOME_OUT, POSITIONS, REACH, SUN } from './layout';
+import { HOME_AT, HOME_OUT, POSITIONS, REACH } from './layout';
 import { MOONS, UNIVERSES } from './universes';
 import { LANDMARK_IDS } from './landmarks';
 import { NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
@@ -668,7 +667,8 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
       parent.worldToLocal(camera.getWorldPosition(camAt));
       // (sat at the camera: what's in the buffers is from it, never bigger than the sky)
       points.position.copy(camAt);
-      const sunD = Math.hypot(SUN.at[0] - camAt.x, SUN.at[1] - camAt.y, SUN.at[2] - camAt.z);
+      // (the stations fold into home, the middle of their ring, layout.js's HOME_AT: not into the Sun, wherever it is)
+      const sunD = Math.hypot(HOME_AT[0] - camAt.x, HOME_AT[1] - camAt.y, HOME_AT[2] - camAt.z);
       for (let i = 0; i < n; i++) {
         const p = places[i];
         const dx = p.at[0] - camAt.x;
