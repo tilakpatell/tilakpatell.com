@@ -33,6 +33,14 @@ export function createRoom() {
   const pilots = new Map();
   const sent = []; // everything said: { from, ns, data, to }
   let losing = null; // a word to lose on its way (lose()), once
+  const frozen = new Map(); // id → what reached them while frozen, to be heard as they thaw (freeze())
+  // (to a frozen pilot, kept for when they thaw)
+  let watching = null; // called after every word heard (watch())
+  const heard = (fn) => () => {
+    fn();
+    watching?.();
+  };
+  const reach = (o, fn) => (frozen.has(o.id) ? frozen.get(o.id).push(heard(fn)) : heard(fn)());
   const deliver = (from, ns, data, to) => {
     sent.push({ from, ns, data, to: to ?? null });
     if (losing?.({ from, ns, data, to: to ?? null })) {
@@ -41,7 +49,8 @@ export function createRoom() {
     }
     for (const o of [...pilots.values()]) {
       if (o.id === from || (to && to !== o.id)) continue;
-      o.actions[ns]?.onMessage?.(JSON.parse(JSON.stringify(data)), { peerId: from });
+      const copy = JSON.parse(JSON.stringify(data));
+      reach(o, () => o.actions[ns]?.onMessage?.(copy, { peerId: from }));
     }
   };
   const said = (a) => JSON.stringify(a.link.helloField());
@@ -49,13 +58,16 @@ export function createRoom() {
     a.said = said(a);
     for (const o of [...pilots.values()]) {
       if (o === a) continue;
-      const row = o.peers.get(a.id) ?? { id: a.id, name: null, where: null, blocked: false, ally: 'none', mate: false, pt: null, quip: null };
-      o.peers.set(a.id, row);
-      if (row.blocked) continue;
-      const first = row.name === null;
-      row.name = a.self.name;
-      row.where = a.self.where;
-      o.link.hello(row, { n: a.self.name, w: a.self.where, ...a.link.helloField() }, first);
+      const field = { n: a.self.name, w: a.self.where, ...a.link.helloField() };
+      reach(o, () => {
+        const row = o.peers.get(a.id) ?? { id: a.id, name: null, where: null, blocked: false, ally: 'none', mate: false, pt: null, quip: null };
+        o.peers.set(a.id, row);
+        if (row.blocked) return;
+        const first = row.name === null;
+        row.name = a.self.name;
+        row.where = a.self.where;
+        o.link.hello(row, field, first);
+      });
     }
   };
   const join = (id, name, { store = null, where = '/universe', sealed = true } = {}) => {
@@ -94,6 +106,29 @@ export function createRoom() {
         o.peers.delete(id);
         o.link.gone(row);
       }
+    },
+    // fn() after every word any pilot hears, to hold an invariant at each one
+    watch: (fn) => (watching = fn),
+    // a page frozen (a world's load holding its thread): it hears nothing till
+    // it thaws, and the others, hearing nothing from it, sweep it as gone
+    // quiet (client.js's QUIET_MS), not as one who said goodbye
+    freeze(id) {
+      frozen.set(id, []);
+      for (const o of pilots.values()) {
+        if (o.id === id || frozen.has(o.id)) continue;
+        const row = o.peers.get(id);
+        if (!row) continue;
+        o.peers.delete(id);
+        o.link.gone(row, { swept: true });
+      }
+    },
+    // thawed: what reached it while frozen, heard in order, then its hello, as a page's next heartbeat
+    thaw(id) {
+      const queued = frozen.get(id) ?? [];
+      frozen.delete(id);
+      for (const fn of queued) fn();
+      const a = pilots.get(id);
+      if (a) hello(a);
     },
     // the next word that `which({ from, ns, data, to })` picks never arrives (a slow or lost one)
     lose: (which) => (losing = which),
