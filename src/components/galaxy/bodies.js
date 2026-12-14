@@ -397,12 +397,16 @@ export function lookOf(look) {
   return made;
 }
 
-export function buildBody(look, { r = 40, small = false, tier = typeof document !== 'undefined' ? detailLevel() : 'mid', load = loadTexture, orbit = null } = {}) {
+export function buildBody(look, { r = 40, small = false, lean = false, tier = typeof document !== 'undefined' ? detailLevel() : 'mid', load = loadTexture, orbit = null } = {}) {
   const L = lookOf(look) ?? LOOKS['moon-grey'];
   const group = new THREE.Group();
   const made = [];
   const moon = L.family === 'moon' || r < 6;
-  const [ws, hs] = segmentsFor(moon ? 'moon' : small ? 'small' : 'big', tier);
+  // `small`: a scene short of power on a small screen, which draws a plainer body. `lean`: a level below the
+  // best, which draws the same body (its skin, its scans, its air) for less: fewer segments and octaves, never
+  // less of what is there (RULES.md, Photoreal: a level cuts cost, not content).
+  const few = small || lean;
+  const [ws, hs] = segmentsFor(moon ? 'moon' : few ? 'small' : 'big', tier);
   const [p0, p1] = params(L);
   const atmo = L.atmo ?? null;
   const clouds = L.clouds ?? null;
@@ -419,7 +423,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
     uAtmoP: { value: new THREE.Vector4(atmo?.top ?? 1.05, atmo?.falloff ?? 3.5, atmo?.density ?? 0, atmo?.glow ?? 0.8) },
     uSunset: { value: new THREE.Color(atmo ? atmo.sunset : '#ffffff') },
   };
-  const maxOct = small ? MAX_OCT.small : tier === 'ultra' ? MAX_OCT.ultra : MAX_OCT.big;
+  const maxOct = few ? MAX_OCT.small : tier === 'ultra' ? MAX_OCT.ultra : MAX_OCT.big;
   const uniforms = {
     ...shared,
     uMaxOct: { value: maxOct },
@@ -605,7 +609,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
       if (askFine && px > FINE_PX) askFine();
       askUltra(px);
       airField?.draw(px);
-      if (small) return;
+      if (few) return;
       const want = nearOctaves({ tier, pxTall: px });
       const n = uniforms.uNearOct;
       n.value += Math.max(-NEAR_EASE, Math.min(NEAR_EASE, want - n.value));
@@ -618,7 +622,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   if (atmo) {
     // (lib/three's shell, the universe map's planets' too, reading this
     // body's own sun and air: its uniforms are the surface's)
-    const shell = createAtmosphere({ radius: r, top: atmo.top, segments: moon || small ? [48, 32] : [96, 64], steps: tier === 'ultra' ? stepsFor('ultra', 7) : 7, inner: Math.cos(Math.PI / hs), uniforms: shared });
+    const shell = createAtmosphere({ radius: r, top: atmo.top, segments: moon || few ? [48, 32] : [96, 64], steps: tier === 'ultra' ? stepsFor('ultra', 7) : 7, inner: Math.cos(Math.PI / hs), uniforms: shared });
     group.add(shell.mesh);
     made.push(shell);
     reach = r * atmo.top;
@@ -651,7 +655,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   let shield = null;
   let lastT = null; // (update's last clock, for how long since)
   if (L.shield) {
-    const shieldGeo = sphereGeometry(r * SHIELD_R, small ? 64 : 96, small ? 48 : 64);
+    const shieldGeo = sphereGeometry(r * SHIELD_R, few ? 64 : 96, few ? 48 : 64);
     const shieldMat = new THREE.ShaderMaterial({ vertexShader: SHIELD_VERT, fragmentShader: SHIELD_FRAG, uniforms: { uShield: { value: 0 }, uTime: shared.uTime, uHit: { value: 0 }, uHitAt: { value: new THREE.Vector3(0, 1, 0) } }, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
     shield = new THREE.Mesh(shieldGeo, shieldMat);
     shield.visible = false;

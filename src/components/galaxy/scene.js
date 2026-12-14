@@ -295,7 +295,11 @@ export async function create(canvas, ctx) {
   canvas.style.cursor = 'crosshair';
 
   const tier = device().tier;
-  const small = tier !== 'high' || Math.min(window.innerWidth, window.innerHeight) < 600;
+  // Two things that were one flag. `narrow`: the screen itself is small, the only thing that draws a plainer
+  // picture. `small`: the level's economy besides (anything under High), which cuts counts, steps and map sizes
+  // and never what is drawn (RULES.md, Photoreal: Mid and Low show what Ultra shows, for less).
+  const narrow = Math.min(window.innerWidth, window.innerHeight) < 600;
+  const small = tier !== 'high' || narrow;
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
   // (drawn at the most the runtime's quality gives, 1.5 at most as the
   // galaxy always drew, over a canvas of the screen's own pixels, module.js's
@@ -352,7 +356,7 @@ export async function create(canvas, ctx) {
 
   // (and the nearest uncharted systems' stars: wilds.js; and every other system of the atlas a star where it lies, skyStars.js)
   let everySystem = null;
-  const sky = createSky({ small, level: device().detail, renderer, wilds: (s) => wildsSeen(s, wildsNear), atlas: () => (everySystem ??= [...SYSTEMS, ...allWilds()]) });
+  const sky = createSky({ small: narrow, level: device().detail, renderer, wilds: (s) => wildsSeen(s, wildsNear), atlas: () => (everySystem ??= [...SYSTEMS, ...allWilds()]) });
   scene.add(sky.group);
   // the gate home, the way back to the universe: one in every system (homeGate.js; hung as a system is entered, and
   // again in view of where you come out of hyperspace; its shaders are made with the scene's, hidden as it is: `ready`)
@@ -361,8 +365,8 @@ export async function create(canvas, ctx) {
   const jumpDoor = createJumpDoor(scene);
   const jumpRun = createJumpRun({ length: LENGTH }); // a hyperspace ship's launch before the page's flash, and its drop out (universe/jumpRun.js)
   const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
-  // ships jumping in and out along the lanes, streaks in the sky (skyStreaks.js): none on a low tier, nor with reduced motion
-  const skyStreaks = tier === 'low' || reduced ? null : createSkyStreaks({ renderer });
+  // ships jumping in and out along the lanes, streaks in the sky (skyStreaks.js): on every level, none with reduced motion
+  const skyStreaks = reduced ? null : createSkyStreaks({ renderer });
   if (skyStreaks) scene.add(skyStreaks.group);
   // how fast feels, as on the universe map (lib/flight/speedFeel.js, lib/three/speedFx.js)
   const speedFeel = createSpeedFeel();
@@ -613,7 +617,7 @@ export async function create(canvas, ctx) {
     state.world = null;
     state.sys = sys;
     sky.setSystem(sys);
-    const world = buildSystem(sys, { models, bolts, flashes, small, ratio: post.ratio });
+    const world = buildSystem(sys, { models, bolts, flashes, small, narrow, ratio: post.ratio });
     world.setDetail(detail);
     scene.add(world.group);
     state.world = world;

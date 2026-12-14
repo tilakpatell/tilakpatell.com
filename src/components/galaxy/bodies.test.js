@@ -85,6 +85,27 @@ describe('buildBody', () => {
     expect(octaves(s)).toBe(5); // round(4 + 1 * 0.5)
   });
 
+  it('draws a lean body as the full one for less: the same shader, skin and all, with a small body’s counts', () => {
+    const surface = (b) => b.group.children[0];
+    const octaves = (b) => surface(b).material.uniforms.uMaxOct.value;
+    for (const id of ['tatooine', 'hoth', 'coruscant']) {
+      const full = buildBody(id, { r: 30 });
+      const lean = buildBody(id, { r: 30, lean: true });
+      const small = buildBody(id, { r: 30, small: true });
+      // what is drawn is the full body's
+      expect(surface(lean).material.fragmentShader.replace(/#define FBM_OCT \d+/, ''), id).toBe(surface(full).material.fragmentShader.replace(/#define FBM_OCT \d+/, ''));
+      expect(Object.keys(surface(lean).material.uniforms).sort(), id).toEqual(Object.keys(surface(full).material.uniforms).sort());
+      // what it costs is the small body's
+      expect(surface(lean).geometry.getAttribute('position').count, id).toBe(surface(small).geometry.getAttribute('position').count);
+      expect(surface(lean).geometry.getAttribute('position').count, id).toBeLessThan(surface(full).geometry.getAttribute('position').count);
+      lean.setDetail(1);
+      small.setDetail(1);
+      full.setDetail(1);
+      expect(octaves(lean), id).toBe(octaves(small));
+      expect(octaves(lean), id).toBeLessThan(octaves(full));
+    }
+  });
+
   it('puts Scarif inside its shield, and nothing else in one', () => {
     expect(buildBody('scarif', { r: 32 }).reach).toBeCloseTo(32 * 1.12);
     expect(buildBody('hoth', { r: 36 }).reach).toBeLessThan(36 * 1.1);

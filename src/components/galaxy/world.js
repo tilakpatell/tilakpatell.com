@@ -102,7 +102,7 @@ function pointAlong(obj, dir, up = Y) {
   obj.quaternion.setFromRotationMatrix(basis);
 }
 
-export function buildSystem(sys, { models, bolts, flashes, small = false, ratio = 1 }) {
+export function buildSystem(sys, { models, bolts, flashes, small = false, narrow = small, ratio = 1 }) {
   const group = new THREE.Group();
   group.name = `system-${sys.id}`;
   const solids = [];
@@ -147,7 +147,8 @@ export function buildSystem(sys, { models, bolts, flashes, small = false, ratio 
     return o;
   };
   const body = (look, r) => {
-    const b = buildBody(look, { r, small });
+    // (`small` cuts counts by the level; only a small screen, `narrow`, draws a plainer body)
+    const b = buildBody(look, { r, small: narrow, lean: small });
     b.setSuns(sunLights);
     bodies.push(b);
     disposers.push(() => b.dispose());
