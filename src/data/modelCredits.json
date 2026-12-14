@@ -6771,5 +6771,16 @@
     "where": "dickansh",
     "as": "the water cooler in the net centre",
     "file": "/models/dickansh/terrace/cooler.glb"
+  },
+  "imperial-hd-tie-fighter": {
+    "title": "Tie Fighter",
+    "author": "Cristianolop",
+    "authorUrl": "https://sketchfab.com/Cristianolop",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36",
+    "where": "galaxy",
+    "as": "the TIE fighters, high definition (licence read on its page 2026-12-14)",
+    "file": "/models/imperial-hd/tie-fighter.glb"
   }
 }

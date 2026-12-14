@@ -52,6 +52,7 @@ Each one is its artist's, used under the Creative Commons licence it's published
 | [Star Wars: GR-75 Medium Transport](https://sketchfab.com/3d-models/star-wars-gr-75-medium-transport-071b158d02c044ee9b431aeb28b85b6a) | [Daniel](https://sketchfab.com/DanielAndersson) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the GR-75 transports |
 | [Star Wars: Lambda Shuttle](https://sketchfab.com/3d-models/star-wars-lambda-shuttle-9d160e16845a4b518a2d30a7c716f20d) | [Daniel](https://sketchfab.com/DanielAndersson) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the Imperial shuttles |
 | [Star Wars: YT-2400 Light Freighter](https://sketchfab.com/3d-models/star-wars-yt-2400-light-freighter-ccd2749df33641fba7a5326500abdbfb) | [Daniel](https://sketchfab.com/DanielAndersson) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the YT-2400 freighters |
+| [Tie Fighter](https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36) | [Cristianolop](https://sketchfab.com/Cristianolop) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the TIE fighters, high definition (licence read on its page 2026-12-14) |
 
 ### A galaxy far, far away: down on the worlds
 
