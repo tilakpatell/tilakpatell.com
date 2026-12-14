@@ -8,3 +8,14 @@ note on main, the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across:
 FAIL the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across: 28 frames (median 350 ms), 352 calls of the hit test, 23 hits, 0.3214 ms a frame in it (0.0256 ms a call), 94 narrow raycasts (3.36 a frame, 1074 triangles)
 # shots, low, the narrow test's own time (run beside the five checks)
 ok   the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across: 27 frames (median 383.3 ms), 316 calls of the hit test, 22 hits, 0.5593 ms a frame in it (0.0478 ms a call), 68 narrow raycasts (2.52 a frame, 806 triangles, 0.1259 ms a frame of the hit test's time)
+
+# the Meshy model (from mid up): the first mid run, before the step waited for the model (it never swapped in, from afar and with the clock pinned)
+FAIL a bolt along a line that meets a lump of E:1,0:w20073's rock 29 (drawn 12.72, its drawn shape 320 triangles, ...): 26 calls of the hit test, 2 hits, the first 5.33 from the lump
+# the lump at mid, the model in, and at low again: branch, then main (--before)
+ok   a bolt along a line that meets a lump of E:1,0:w20073's rock 29 (drawn 12.72, its drawn shape 320 triangles, the lump 1.119 of it out, the line past its old 0.9 ball by a unit or more; nose along it 1): 24 calls of the hit test, 2 hits, the first 0.00 from the lump
+note on main, a bolt along a line that meets a lump of E:1,0:w20073's rock 29 (drawn 12.72, its drawn shape 320 triangles, the lump 1.119 of it out, the line past its old 0.9 ball by a unit or more; nose along it 1): 32 calls of the hit test, 0 hits
+note on main, a bolt along a line that meets a lump of E:1,0:w20073's rock 29 (drawn 12.72, its drawn shape 600 triangles, the lump 1.296 of it out, the line past its old 0.9 ball by a unit or more; nose along it 1): 32 calls of the hit test, 0 hits
+# shots at mid, the model in: branch (alone), then main (--before)
+ok   the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across (drawn with 600 triangles): 71 frames (median 216.7 ms), 414 calls of the hit test, 33 hits, 0.2211 ms a frame in it (0.0379 ms a call), 66 narrow raycasts (0.93 a frame, 558 triangles, 0.0366 ms a frame of the hit test's time)
+note on main, the trigger held 10 s in E:1,0:w20073, nose on a rock 11.7 across (drawn with 600 triangles): 71 frames (median 33.3 ms), 433 calls of the hit test, 31 hits, 0.1577 ms a frame in it (0.0259 ms a call), 0 narrow raycasts (0 a frame, 0 triangles, 0 ms a frame of the hit test's time)
+ok   a bolt along a line that meets a lump of E:1,0:w20073's rock 29 (drawn 12.72, its drawn shape 600 triangles, the lump 1.296 of it out, the line past its old 0.9 ball by a unit or more; nose along it 1): 22 calls of the hit test, 2 hits, the first 0.00 from the lump

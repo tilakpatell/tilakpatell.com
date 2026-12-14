@@ -617,14 +617,17 @@ A field rock was hit at a ball 0.9 of its drawn radius, while its lumps reach 1.
 - **The broad pass** is each rock’s outer ball, its lumps’ furthest (`OUTER`, read off the shape).
 - **The narrow pass** runs only for a bolt that crosses that ball: a ray against that one rock’s own triangles. They are turned and sized as `things/drawers.js` puts them (a field rock, 320 triangles) or as `expanse/shared/loneShape.js` turns a lone rock (1,280), by the scene’s `spaceT`.
 - **E** still mines a field rock at its 0.9 ball. The look is unchanged.
+- **The shape read is the one drawn.** From the mid tier up, `things/drawers.js` draws a field’s rocks and shards as Meshy’s `asteroidlo` and `icelo`, fitted to the stone’s box (`meshyProps.js`’s `upgradePart`). Cargo is handed the field drawer’s mesh by name (the scene’s `find`) and reads its geometry each time the rocks round the ship are looked at again. That is the stone at the low tier and before the model loads, and the model after. `rockShape.js` files each geometry’s triangles and outer radius once (a `WeakMap`). `asteroidlo` has 600 triangles (the stone 320) and `icelo` 1,048, so no lighter copy is needed: the narrow test costs 0.037 ms a frame at mid with the model in. A lone rock is never swapped (`expanse/scene/nearThings.js:181`, its only shape `loneShape(kind)`; the file loads no Meshy model).
 
 **Held:**
 - `cargo/rockShape.test.js`: 300 shots for each of a field rock, a shard, a lone rock and a lone ice shard, against three’s raycaster on `drawers.js`’s own instance matrices. Read with a field rock turned at time 0, it fails. A lump past the old ball is hit, and air inside it is missed, both seen.
+- `cargo/rockShape.test.js`, “meets a field rock drawn with another model”: a stone fitted to the field’s as `meshyProps.js`’s `fitted` fits a model is set as the drawn mesh’s geometry. The hit follows it, and the stone’s own shape in its place gives a different answer on more than 20 shots of 400.
 - `things/index.test.js`, “mines a field rock from its 0.9 ball”: E mines in `ROCKS.reach` of the 0.9 ball, and not 0.05 past it; every field rock’s ball is 0.9 of its drawn radius. With the ball grown to the drawn radius, it fails.
 
 **The lump, pictured** (`cargo-check.mjs --only lump`, on main with `--before`). The clock is pinned, so the rock is turned the same on both. A line is found in the page that meets a lump of a field rock 1.119 of its drawn radius out, and a bundle of lines a gun’s width apart all miss the old ball by a unit or more. The ship sits on the line, nose along it, and the trigger is held a moment.
-- On the branch, the first hit is on the lump, 0.00 from it: `shots/lump.jpg`, the spark on the lump above the reticle.
-- On main, the bolts go through it, 0 hits: `shots/lump-before.jpg`.
+- At the low tier (the stone, 320 triangles, the lump 1.119 drawn radii out), on the branch the first hit is on the lump, 0.00 from it: `shots/lump.jpg`, the spark on the lump above the reticle. On main the bolts go through it, 0 hits: `shots/lump-before.jpg`.
+- At mid (Meshy’s model, 600 triangles, its lump 1.296 out), on the branch the first hit is on the model’s lump, 0.00 from it: `shots/lump-mid.jpg`, the spark on its rim. On main the bolts go through it, 0 hits: `shots/lump-mid-before.jpg`.
+- The step moves into the field, waits until the drawn geometry is no longer the stone’s, and only then pins the clock. The first run at mid found its line on the stone and missed the lump by 5.33. From the start point the field is only seen from afar, where the model never swaps in, and a pinned clock held its loading up. That is why the step waits. It also checks that the first thing its line meets in the field as drawn is the lump, with no rock in front.
 
 **The cost, against main** (`cargo-check.mjs --only shots`, the trigger held 10 s in a field, nose on a rock; `shots/check.txt`):
 
@@ -634,5 +637,8 @@ A field rock was hit at a ball 0.9 of its drawn radius, while its lumps reach 1.
 | the hit test, a frame (mid, about 6 bolts in flight) | 0.207 ms | 0.195 ms |
 | narrow raycasts a frame (mid) | 0 | 1.27 (408 triangles) |
 | node bench, 60 bolts a frame among 520 rocks | 0.31 to 0.39 ms | 0.04 to 0.07 ms more (4.2 raycasts) |
+| mid, Meshy’s model in: the hit test, a call | 0.0259 ms | 0.0379 ms |
+| mid, Meshy’s model in: the hit test, a frame (71 frames each) | 0.158 ms | 0.221 ms |
+| mid, Meshy’s model in: the narrow test’s own time, a frame | 0 | 0.037 ms (0.93 raycasts, 558 triangles) |
 
 The step holds the narrow test’s own time a frame under 0.3 ms, what this change adds, not the whole hit test’s. At the low tier, software GL draws a frame every 350 ms, each carrying a dozen bolts, so the whole test came to 0.32 ms a frame there (0.0256 ms a call, as cheap as main’s), and the step failed on that first gate. The whole test’s broad pass is main’s: its dense cost, over 0.3 ms already, is an item in the cargo lane’s hand-off.
