@@ -291,7 +291,9 @@
      or its bar, has the ways back to the page: the classic site, the
      guide, the nav map), and the panel's bar names nothing but itself */
   :root:not([data-touring]):has(.universe-page:not(.galaxy-page) .universe-map[data-ship]:not(.galaxy-map)) { --nav-h: 0px; }
-  :root:not([data-touring]):has(.universe-page:not(.galaxy-page) .universe-map[data-ship]:not(.galaxy-map)) .site-nav { visibility: hidden; }
+  /* (it goes as the bar does for reading, and as the flight menu's does, menu/menu.css: it fades where it
+     stands, then moves away unseen; coming back it drops in and fades, the bar's own. It went in one frame) */
+  :root:not([data-touring]):has(.universe-page:not(.galaxy-page) .universe-map[data-ship]:not(.galaxy-map)) .site-nav { visibility: hidden; opacity: 0; transform: translateY(calc(-100% - 16px)); transition: opacity 0.12s ease, transform 0.2s var(--ease-smooth) 0.12s, visibility 0s linear 0.32s; }
   :root .universe-page:not(.galaxy-page) .universe-untuck .eyebrow { display: none; }
 }
 /* the row along the top, in a compact viewport: the shields
