@@ -10,7 +10,7 @@ export const LIGHTER = {
   'models/albuquerque': ['jesse-lab', 'jesse', 'walt'],
   'models/albuquerque/world': ['aztek', 'carwash', 'casa', 'dea', 'diner', 'doghouse', 'hank-house', 'house', 'jesse-house', 'kimo', 'laundry', 'motel', 'office', 'pest', 'pollos', 'suv'],
   'models/c137/rm': ['agencyguard', 'antsjohnson', 'armothy', 'babylegs', 'birdperch', 'birdperson-house', 'brainalyzer', 'citadel-exterior', 'creepymorty', 'croncar', 'cronhouse', 'deathstalker-a', 'deathstalker-b', 'dirlycar', 'fart', 'froopy-a', 'froopy-b', 'frundleshouse', 'gazorpazorpfield', 'gazorpgate', 'gearbig', 'giant', 'gloopnurse', 'gotron-ferret', 'gotron', 'heister-a', 'heister-b', 'heistotron', 'icet', 'jerry-ship', 'lilbits', 'mortymart', 'mrsneezy', 'mrspancakes', 'mrsrefrigerator', 'mytholog', 'needful-shop', 'nuptiamachine', 'nx5', 'omegadevice', 'photographyraptor', 'poptart', 'primedrone', 'purgebarn', 'purgecottage', 'purgesiren', 'realfakedoors', 'regularlegs', 'resortguest-a', 'resortguest-b', 'reversegiraffe', 'sewerrat', 'shmlo', 'shrimply', 'simman', 'snake-a', 'snake-b', 'snakeastronaut', 'snakerocket', 'spacebeth-ship', 'squanchy-house', 'storytrain', 'suburb-colonial', 'suburb-ranch', 'suburb-split', 'suckulent', 'thirstystep', 'toasterhouse', 'tophatjones', 'trunkperson', 'vindicators-ship', 'zigerion-ship'],
-  'models/cockpit': ['jesse', 'walt'],
+  'models/cockpit': ['jesse', 'rv-wing', 'walt'],
   'models/deathstar': ['obiwan'],
   'models/galaxy/hero': ['awing'],
   'models/galaxy': ['interdictor', 'munificent'],
