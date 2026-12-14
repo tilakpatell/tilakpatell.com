@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { SECTOR } from '../../../lib/space/address.js';
 import { createRecord } from '../explore/record';
 import { gradeOf } from '../market/yields';
-import { HELD_MOST, RICH_SHOWN, createHeldOre, richFields } from './richFields';
+import { RICH_SHOWN, richFields } from './richFields';
+import { THING_KINDS, UNIVERSE, fullSector, thingRow } from '../../expanse/shared/gen';
+import { createSaves } from '../../../runtime/saves';
+import { LONE_NEAREST, sweep } from '../explore/scan';
 
 const o = [2 * SECTOR, 0, 1 * SECTOR];
 const ship = { x: o[0], y: 0, z: o[2] };
@@ -65,35 +68,60 @@ describe('the rich fields the nav map marks', () => {
   });
 });
 
-describe('the rich lone rocks the scan listed, held for the visit', () => {
-  const ore = (id, grade, kind = 'rock', x = 100) => ({ id, name: `Rock ${id}`, grade, kind, at: [o[0] + x, 0, o[2]] });
+describe('the rich lone rocks a scan graded, kept in the record', () => {
+  // (a real sector's lattice, scanned from one of its lone rocks at Mk II's reach)
+  const real = fullSector(UNIVERSE, 1, 0, 0);
+  const lone = [];
+  for (let i = 0; i < real.things.count; i++) {
+    const kind = THING_KINDS[real.things.kind[i]].kind;
+    if (kind === 'rock' || kind === 'ice') lone.push({ ...thingRow(real, i), kind });
+  }
+  const at = lone[0].at;
+  const here = { x: at[0], y: at[1], z: at[2] };
+  const len = (p) => Math.hypot(p[0] - at[0], p[1] - at[1], p[2] - at[2]);
+  const REACH = 25000;
+  const area = () => ({ richness: 0, d: 2 });
+  // (the rich ones among the LONE_NEAREST nearest, as the pulse grades them)
+  const graded = lone.filter((f) => len(f.at) <= REACH).sort((a, b) => len(a.at) - len(b.at)).slice(0, LONE_NEAREST);
+  const richRocks = graded.filter((f) => f.kind === 'rock' && gradeOf('field', f.id) === 'rich');
+  const memory = () => {
+    const m = new Map();
+    return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+  };
+  const open = (local) => createRecord({ saves: createSaves({ local, session: memory() }), now: () => 1000, later: (fn) => (fn(), 1), cancel: () => {} });
+  const rocksOn = (record, left) => richFields([real], { record, ship: here, left }).filter((f) => f.type === 'Rich asteroid');
 
-  it('holds the rich lone rocks a pulse lists, never a lean one, an ice shard or a field', () => {
-    const held = createHeldOre();
-    held.take([ore('r1', 'rich'), ore('r2', 'lean'), ore('i1', null, 'ice'), ore('f1', 'rich', 'field')]);
-    expect(held.list()).toEqual([{ id: 'r1', name: 'Rock r1', at: [o[0] + 100, 0, o[2]] }]);
-    held.clear();
-    expect(held.list()).toEqual([]);
+  it('marks the rich ones a pulse graded on the map, “· rich”, the nearest first, never a lean one or a shard', () => {
+    expect(richRocks.length).toBeGreaterThan(1); // (three here, of the 64 nearest rocks and shards)
+    const record = createRecord();
+    expect(rocksOn(record)).toEqual([]); // (before a pulse: none)
+    sweep({ sectors: [real], at, reach: REACH, record, areaOf: area });
+    const out = rocksOn(record);
+    expect(out.length).toBeGreaterThan(0);
+    expect(out.map((f) => f.id)).toEqual(richRocks.slice(0, out.length).map((f) => f.id));
+    expect(out[0]).toEqual({ id: richRocks[0].id, name: `${richRocks[0].name} · rich`, type: 'Rich asteroid', at: richRocks[0].at });
+    for (const f of out) expect(gradeOf('field', f.id)).toBe('rich');
   });
 
-  it('keeps HELD_MOST at most, the oldest let go, and a rock listed again as the newest', () => {
-    const held = createHeldOre();
-    for (let i = 0; i < HELD_MOST + 3; i++) held.take([ore(`r${i}`, 'rich')]);
-    expect(held.list()).toHaveLength(HELD_MOST);
-    expect(held.list()[0].id).toBe('r3');
-    held.take([ore('r3', 'rich')]);
-    expect(held.list().at(-1).id).toBe('r3');
+  it('keeps them across a reload, and leaves out a mined-out one', () => {
+    const local = memory();
+    sweep({ sectors: [real], at, reach: REACH, record: open(local), areaOf: area });
+    const back = open(local);
+    const out = rocksOn(back);
+    expect(out.map((f) => f.id)).toEqual(richRocks.slice(0, out.length).map((f) => f.id));
+    const gone = richRocks[0].id;
+    expect(rocksOn(back, (id) => id !== gone).map((f) => f.id)).not.toContain(gone);
   });
 
-  it('marks them on the map as rich asteroids, “· rich”, with the fields, mined-out ones left out, no record needed', () => {
-    const held = createHeldOre();
-    held.take([ore('E:2,1:w70', 'rich', 'rock', 50), ore('E:2,1:w71', 'rich', 'rock', 80)]);
-    const out = richFields(sectorOf([row(rich, 500)]), { record: scanned(rich), ship, held: held.list(), left: (id) => id !== 'E:2,1:w71' });
-    expect(out).toEqual([
-      { id: 'E:2,1:w70', name: 'Rock E:2,1:w70 · rich', type: 'Rich asteroid', at: [o[0] + 50, 0, o[2]] },
-      { id: rich, name: `Field ${rich.slice(-3)} · rich`, type: 'Rich asteroid field', at: [o[0] + 500, 0, o[2]] },
-    ]);
-    expect(richFields([], { ship, held: held.list() }).map((f) => f.id)).toEqual(['E:2,1:w70', 'E:2,1:w71']);
+  it('pays no data for them: a pulse pays what the lists pay, and the same pulse again nothing', () => {
+    const record = createRecord();
+    const first = sweep({ sectors: [real], at, reach: REACH, record, areaOf: area });
+    const bare = createRecord();
+    sweep({ sectors: [{ ...real, things: { ...real.things, count: 0 } }], at, reach: REACH, record: bare, areaOf: area }); // (no lattice: the lists alone)
+    expect(record.data).toBe(bare.data);
+    expect(record.data).toBe(first.paid);
+    const again = sweep({ sectors: [real], at, reach: REACH, record, areaOf: area });
+    expect(again.paid).toBe(0);
+    expect(record.data).toBe(bare.data);
   });
 });
-
