@@ -100,6 +100,15 @@ function held(decided = null) {
   instance.video = videoNow();
 }
 
+// The device's level as a world is about to be made (runtime/quality.js's
+// `follow`): where it moved under the runtime, the video values are resolved
+// again under it.
+function followDevice() {
+  const now = device().detail;
+  if (instance && instance.quality.detail !== now) instance.video = videoNow();
+  return now;
+}
+
 // The runtime if a world has made it, without making one (the settings
 // panel's readout reads its renderer's counts).
 export const peekRuntime = () => instance;
@@ -222,7 +231,9 @@ export function runtime() {
     // longer wait before it climbs back, lib/three/pace's RUNTIME_STEPS and
     // RUNTIME_WAIT; it climbs, so one hitch as a world streams in isn't the
     // visit's sharpness. The least ratio is the budget row's own, quality.js's `minRatio`)
-    quality: createQuality({ dpr: win?.devicePixelRatio || 1, pace: createPace({ steady: holdsSharp, steps: RUNTIME_STEPS, wait: RUNTIME_WAIT }) }),
+    // (`follow`: a level Auto came to hold while a world was up, lib/device's
+    // holdMeasured, is the next world's, and the video values with it)
+    quality: createQuality({ dpr: win?.devicePixelRatio || 1, pace: createPace({ steady: holdsSharp, steps: RUNTIME_STEPS, wait: RUNTIME_WAIT }), follow: followDevice }),
     saves: localSaves(),
     store: worldStore(),
     assets: createAssets({ loaders, forget }),
