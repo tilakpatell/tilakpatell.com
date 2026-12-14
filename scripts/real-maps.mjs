@@ -171,6 +171,8 @@ async function bakeEarth(dir, { big }) {
   for (const [w, suffix] of [
     [8192, '-8k'],
     [4096, '-4k'],
+    [2048, ''],
+    [1024, '-sm'],
   ]) {
     const h = await elevation(dir, etopo, w);
     const rgb = normals(h, w, { radius: EARTH_RADIUS, steep: EARTH_STEEP, floor: 0 });

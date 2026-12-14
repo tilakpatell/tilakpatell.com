@@ -71,10 +71,10 @@ describe('native planet detail within the texture and memory budgets', () => {
 
   it('loads Earth’s 8K source maps in orbit and restores the local 4K pair if they fail', async () => {
     const options = { maxTextureSize: 8192, hardware: capable };
-    const T = await loadTextures({ only: ['earth'], level: 'high', ...options });
+    const T = await loadTextures({ only: ['earth', 'earth-normal'], level: 'high', ...options });
     expect(T.earth.url).toBe('/textures/universe/earth.webp');
-    expect(T['earth-normal'].image.width).toBe(1);
-    expect([...T['earth-normal'].image.data]).toEqual([128, 128, 255, 255]);
+    expect(T['earth-normal'].url).toBe('/textures/universe/earth-normal.webp');
+    expect(T['earth-normal'].wrapS).toBe(THREE.RepeatWrapping);
     const set = nearSet('travel', 'high', options);
     expect(set).toEqual(expect.arrayContaining([
       { name: 'earth', file: 'earth-8k.webp', fallback: 'earth-hq.webp', colour: true },
@@ -98,6 +98,16 @@ describe('native planet detail within the texture and memory budgets', () => {
     expect(day('ultra', { maxTextureSize: 16384, real16: new Set() }).file).toBe('earth-8k.webp');
     // (under 8 GB the far 4,096 it already holds is what it keeps)
     expect(day('ultra', { maxTextureSize: 16384, hardware: { memory: 6, auto: 'high', detail: 'high' } })).toBeUndefined();
+  });
+
+  it('gives every level Earth’s measured day, night, relief and seas, smaller where the device is', async () => {
+    const earth = ['earth', 'earth-night', 'earth-normal', 'earth-rough'];
+    for (const level of ['low', 'mid']) {
+      const T = await loadTextures({ small: true, level, only: earth, hardware: { phone: true } });
+      expect(earth.map((n) => T[n].url.split('/').pop())).toEqual(['earth-sm.webp', 'earth-night-sm.webp', 'earth-normal-sm.webp', 'earth-rough.webp']);
+    }
+    expect(files('travel', 'low', { hardware: { phone: true } })).toEqual([]);
+    expect(files('travel', 'mid', { hardware: { memory: 4, auto: 'mid', detail: 'mid' } })).toEqual(expect.arrayContaining(['earth.webp', 'earth-night.webp', 'earth-normal.webp']));
   });
 
   it('keeps the relief and the seas at 4,096 where the device stops there', () => {
@@ -128,7 +138,6 @@ describe('native planet detail within the texture and memory budgets', () => {
       const T = await loadTextures({ level: 'ultra', only: ['sun', 'earth'], ...cap });
       expect(T.sun.url).toBe('/textures/universe/sun-hq.webp');
       expect(T.earth.url).toBe('/textures/universe/earth.webp');
-      expect(T['earth-normal']).toBeUndefined();
     }
   });
 });

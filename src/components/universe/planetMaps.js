@@ -11,7 +11,7 @@
 //     one it wore, as the near one goes on (fadeStep says how far by when)
 
 import * as THREE from 'three';
-import { MAP_SLOTS, loadTexture, sharpen } from '../../lib/three/textures';
+import { MAP_SLOTS, loadTexture } from '../../lib/three/textures';
 import { detailLevel } from '../../lib/detail';
 import { device } from '../../lib/device';
 import K8_BAKED from '../../../public/textures/universe/k8.json';
@@ -49,6 +49,8 @@ const MAPS = Object.fromEntries([
   ...map(['middleearth-normal', 'office-normal', 'breakingbad-normal', 'caribbean-clouds', 'earth-clouds', 'potter-clouds'], { sm: true, hq: true, colour: false }),
   ...map(['caribbean-normal', 'invincible-normal', 'potter-normal'], { sm: false, hq: true, colour: false }),
   ...map(['transformers-normal'], { sm: true, hq: false, wide: true, colour: false }),
+  // (Earth's relief, from measured heights: 2,048 and a 1,024 copy from the start on every level, finer near)
+  ...map(['earth-normal'], { sm: true, hq: false, colour: false }),
   ...map(['transformers'], { sm: true, hq: false, xl: true, wide: true, colour: true }),
   ...map(['middleearth-night', 'breakingbad-night', 'invincible-night'], { sm: true, hq: false, colour: true }),
   ...map(['sky-glow'], { sm: true, hq: false, half: true, colour: true }),
@@ -105,9 +107,7 @@ export const REAL16 = new Set(REAL16_BAKED);
 const MAP_PREFIX = { travel: 'earth' };
 export function mapsOf(id) {
   const pre = MAP_PREFIX[id] ?? id;
-  const names = MAP_NAMES.filter((n) => n === pre || n.startsWith(`${pre}-`));
-  if (id === 'travel') names.push('earth-normal');
-  return names;
+  return MAP_NAMES.filter((n) => n === pre || n.startsWith(`${pre}-`));
 }
 
 // At Mid, distinguish a desktop choosing lighter effects from a phone or
@@ -136,9 +136,9 @@ export function nearSet(id, level, { k8 = K8, real16 = REAL16, maxTextureSize = 
   const { large, native } = mapLimits(level, maxTextureSize, hardware);
   const set = [];
   for (const name of mapsOf(id)) {
-    if (name === 'earth-normal') {
+    if (name === 'earth-normal' && large) {
       if (native) set.push({ name, file: 'earth-normal-8k.webp', fallback: 'earth-normal-4k.webp', colour: false });
-      else if (large) set.push({ name, file: 'earth-normal-4k.webp', colour: false });
+      else set.push({ name, file: 'earth-normal-4k.webp', colour: false });
       continue;
     }
     const { colour, xl } = MAPS[name];
@@ -183,12 +183,6 @@ export async function loadTextures({ small = false, level = small ? 'mid' : deta
   await Promise.all(
     all.map(([name, { colour }]) => get(name, colour).then(() => onStep?.(++done / all.length))),
   );
-  // Compile the ground's relief path once. A single level texel lives on
-  // the far globe and is restored when the measured normals are evicted.
-  if (T.earth && large) {
-    const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1, THREE.RGBAFormat);
-    T['earth-normal'] = wrapRound('earth-normal', sharpen(flat, { color: false }));
-  }
   return T;
 }
 

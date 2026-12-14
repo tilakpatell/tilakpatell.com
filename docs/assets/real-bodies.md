@@ -40,6 +40,8 @@ Sharp 0.35.5, Lanczos3, WebP at effort 6. Colour maps are read as sRGB, the norm
 | `earth-night-sm.webp` | 1,024 × 512 | 18,524 | the cities’ lights |
 | `earth-normal-8k.webp` | 8,192 × 4,096 | 3,058,994 | the land’s slopes, quality 92 |
 | `earth-normal-4k.webp` | 4,096 × 2,048 | 655,838 | the land’s slopes |
+| `earth-normal.webp` | 2,048 × 1,024 | 143,314 | the land’s slopes |
+| `earth-normal-sm.webp` | 1,024 × 512 | 29,588 | the land’s slopes |
 | `earth-rough-4k.webp` | 4,096 × 2,048 | 182,742 | smooth sea, rough land |
 | `earth-rough.webp` | 1,024 × 512 | 28,116 | smooth sea, rough land |
 | `scan-moon.webp` | 4,096 × 2,048 | 1,086,686 | the Moon’s brightness, for the Wanderer’s scan |
@@ -58,17 +60,19 @@ Sharp 0.35.5, Lanczos3, WebP at effort 6. Colour maps are read as sRGB, the norm
 
 Far is what the globe wears from the start; near is what [`planetMaps.js`](../../src/components/universe/planetMaps.js)’s `nearSet` puts on within twelve radii, and takes off past fifteen. Its limits are those of [the resolution table](astra-resolution.md#detail-and-residency).
 
-| Device and setting | Day, far → near | Night, far → near | Relief, near | Seas, far → near |
+| Device and setting | Day, far → near | Night, far → near | Relief, far → near | Seas, far → near |
 | --- | --- | --- | --- | --- |
-| Ultra, textures to 8,192, 8 GB | 4,096 → 8,192 | 4,096 → 8,192 | 8,192 normals | 1,024 → 4,096 |
-| High, textures to 8,192, 8 GB | 2,048 → 8,192 | 2,048 → 8,192 | 8,192 normals | 1,024 → 4,096 |
-| High or Ultra desktop stopped at 4,096 (Ultra holds the 4,096 pair from the start) | 2,048 → 4,096 | 2,048 → 4,096 | 4,096 normals | 1,024 → 4,096 |
-| Mid | 1,024 → 2,048 | 1,024 → 2,048 | flat | 1,024 |
-| Low, phones | 1,024 | 1,024 | flat | 1,024 |
+| Ultra, textures to 8,192, 8 GB | 4,096 → 8,192 | 4,096 → 8,192 | 2,048 → 8,192 | 1,024 → 4,096 |
+| High, textures to 8,192, 8 GB | 2,048 → 8,192 | 2,048 → 8,192 | 2,048 → 8,192 | 1,024 → 4,096 |
+| High or Ultra desktop stopped at 4,096 (Ultra holds the 4,096 pair from the start) | 2,048 → 4,096 | 2,048 → 4,096 | 2,048 → 4,096 | 1,024 → 4,096 |
+| Mid | 1,024 → 2,048 | 1,024 → 2,048 | 1,024 → 2,048 | 1,024 |
+| Low, phones | 1,024 | 1,024 | 1,024 | 1,024 |
+
+Every level wears all four measured layers (the owner, 2026-12-14: “Give low everything too just make it work”); a weaker device gets smaller files, never a missing layer. The three scans are still High’s and Ultra’s alone (`deepScans.js`’s own gate): a deep world keeps its own paint below that.
 
 ## In a browser
 
-Headless Chromium 1243 on software WebGL (textures to 8,192, 16 GB), 1280 × 720, the `travel-day` pose (`poses.js`), 2026-12-14. Each level fetched only its own files, and no page raised an error. Bytes are what the response carried.
+Headless Chromium 1243 on software WebGL (textures to 8,192, 16 GB), 1280 × 720, the `travel-day` pose (`poses.js`), 2026-12-14. Each level fetched only its own files, and no page raised an error. The run was taken before the relief’s 2,048 and 1,024 copies were added: each level now also loads `earth-normal` (High, Ultra) or `earth-normal-sm` (Mid, Low) from the start, and Mid puts `earth-normal` on near. Bytes are what the response carried.
 
 | Level | From the start | Put on near | Largest textures the chip was sent for Earth |
 | --- | --- | --- | --- |
@@ -104,4 +108,6 @@ d59314e1d8bae4aa832d6332825c3c024cf08dd54a82ce03c0cf8bbdb6e3b73e  public/texture
 52477e098072525272b06bd55ead388d113d23b1b052b5e271144b3795244726  public/textures/universe/scan-moon.webp
 6828c671c0b29d01bc592a6cd826d1ffbfa238df519cbdc545bc01be79ecc142  public/textures/universe/scan-mars.webp
 2c536af5b6a4ca85bc324742c334ed9c97550dc7096a90697bc56f8f788de25b  public/textures/universe/scan-mercury.webp
+32b5c225e1cf080168bda928a28398c040ec9a07fbce842479ca8754fc6397e9  public/textures/universe/earth-normal.webp
+e89bbcb600dfbdca55ddfcf755fa6e546dc57bf7bf20f74fa61ea7bb030cba7f  public/textures/universe/earth-normal-sm.webp
 ```
