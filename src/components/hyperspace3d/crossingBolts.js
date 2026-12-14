@@ -21,10 +21,9 @@
 // show’s flat colour and ink (a pop in two tones inked round, a lime shield
 // in bands with an ink rim).
 //
-// The foes are the map’s own, built in code (universe/shared/foes.js,
-// trafficModels.js’s TIE fighter and Gromflomite, taken by import() as a
-// page warms its crossing: warmFoes), one built a crossing and copied for
-// each. One struck by its own bolt turned back tumbles away.
+// A crossing copies a single TIE for its whole wave. The map’s builder
+// supplies the Gromflomites and a stand-in TIE for a late or failed load.
+// One struck by its own bolt turned back tumbles away.
 //
 // All of it in the crossing’s scene (crossingScene.js), in its ride units,
 // over its picture (renderOrder past the traffic’s), light added to what’s
@@ -43,20 +42,44 @@
 //   or let through, and the way each came), for the ship to answer
 
 import * as THREE from 'three';
+import { imperialHull } from '../../lib/three/imperial';
+import { copyShip } from './shipCopy';
 import { BACK, FIRE, GUARD, TUMBLE, boltAt, createGuard, foeBank, foeKindOf, foesOf, promptAt, shooterAt, shootersOf, shotsBy, strayAt, straysBy } from './crossingFire';
 import { sideOf } from './crossing';
 import { clamp, ease } from './timeline';
 
 let built = null; // universe/shared/foes.js’s buildTraffic, once here
 
-export function warmFoes(look, load = () => import('../universe/shared/foes')) {
-  if (!foeKindOf(look) || built) return Promise.resolve();
-  return Promise.resolve()
+let fighter = null; // the page’s parse: the crossing owns only its copy
+
+export function warmFoes(look, load = () => import('../universe/shared/foes'), loadModel = null) {
+  const kind = foeKindOf(look);
+  if (!kind) return Promise.resolve();
+  const standIn = built ? null : Promise.resolve()
     .then(load)
     .then((m) => {
       if (typeof m?.buildTraffic === 'function') built = m.buildTraffic;
     })
-    .catch(() => {}); // (none here: the Rift rides with its saucers alone, the gates with the Star Destroyer’s fire alone)
+    .catch(() => {}); // the rest of the crossing can still fly
+  const tie = kind === 'tie' && !fighter && loadModel
+    ? Promise.resolve().then(() => loadModel(imperialHull(kind).url))
+        .then((gltf) => { if (gltf?.scene) fighter = gltf.scene; })
+        .catch(() => {}) // keep the stand-in
+    : null;
+  return Promise.all([standIn, tie]);
+}
+
+function makeFoe(kind) {
+  if (fighter && kind === 'tie') {
+    const copy = copyShip(fighter, { kind });
+    if (copy) {
+      const k = 1 / copy.length;
+      copy.root.scale.setScalar(k);
+      copy.root.position.copy(copy.centre).multiplyScalar(-k);
+      return { group: copy.root, update() {}, dispose: copy.dispose };
+    }
+  }
+  return built?.(kind);
 }
 
 // light added to what’s there: premultiplied colour, its alpha the canvas’s cover
@@ -282,7 +305,7 @@ export function popPicture(n = 64) {
 const UP = new THREE.Vector3(0, 1, 0);
 const v3 = new THREE.Vector3();
 
-export function crossingBolts(look, { make = built, rand = Math.random } = {}) {
+export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {}) {
   const fire = FIRE[look];
   if (!fire) return null;
   const toon = sideOf(look) === 'rickmorty';

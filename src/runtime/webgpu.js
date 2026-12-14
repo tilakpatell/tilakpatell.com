@@ -286,7 +286,30 @@ export function compileUnder(renderer, scenePass, compile) {
 // The limits a device is asked for: the adapter's own values for the ones a
 // world's chain can exceed at the defaults. Nothing when there is no WebGPU
 // (the renderer then draws on WebGL 2) or the adapter will not say.
-export const RAISED_LIMITS = ['maxColorAttachmentBytesPerSample', 'maxColorAttachments', 'maxStorageBuffersPerShaderStage', 'maxSampledTexturesPerShaderStage', 'maxSamplersPerShaderStage'];
+// `maxTextureDimension2D` with them: its default is 8192, and Ultra on an 8K
+// screen at 1× asks for a drawing buffer 11,520 across
+// (docs/decisions/2026-12-14-the-drawing-buffer-is-the-chips-to-limit.md).
+export const RAISED_LIMITS = ['maxColorAttachmentBytesPerSample', 'maxColorAttachments', 'maxStorageBuffersPerShaderStage', 'maxSampledTexturesPerShaderStage', 'maxSamplersPerShaderStage', 'maxTextureDimension2D'];
+// The longest side a node renderer's drawing buffer and targets may have:
+// the device's own limit on WebGPU (the spec's default where it will not
+// say), the context's on WebGL 2 (lib/three/renderer's maxSide reads the same three).
+export const DEFAULT_SIDE = 8192; // _source: the WebGPU spec's default maxTextureDimension2D
+export function bufferSide(renderer, onWebGL = false) {
+  if (!onWebGL) {
+    const side = renderer?.backend?.device?.limits?.maxTextureDimension2D;
+    return Number.isFinite(side) && side > 0 ? side : DEFAULT_SIDE;
+  }
+  try {
+    const gl = renderer.getContext();
+    const vp = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+    return Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), vp?.[0] ?? Infinity, vp?.[1] ?? Infinity) || DEFAULT_SIDE;
+  } catch {
+    return DEFAULT_SIDE;
+  }
+}
+// (a canvas of w × h CSS pixels at `ratio`, no side past the limit: a hair
+// under, as lib/three/renderer's fitRatio has it for the classic renderer)
+export const fitSide = (w, h, ratio, side) => (w > 0 && h > 0 ? Math.min(ratio, (side - 0.5) / w, (side - 0.5) / h) : ratio);
 const navigatorGpu = () => (typeof navigator !== 'undefined' ? navigator.gpu : undefined);
 async function firstAdapter(gpu = navigatorGpu()) {
   try {
@@ -551,6 +574,9 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
       return made;
     },
     isLost: () => lost,
+    // (the sharpness under the chip's own limit, as the classic renderer's
+    // is: past it WebGPU refuses the canvas's texture and nothing is drawn)
+    fit: (w, h, r) => fitSide(w, h, r, bufferSide(renderer, onWebGL)),
     release: () => {
       released = true;
       guard?.dispose();
