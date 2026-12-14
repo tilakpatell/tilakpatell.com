@@ -411,6 +411,12 @@ export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRA
             .map((p) => (
               <circle key={p.id} cx={p.x} cy={p.y} r="2.5" className="navmap-traffic" />
             ))}
+          {/* the hunters after you: a small chevron each, pointed down at where it is */}
+          {placed
+            .filter((p) => p.mark.shape === 'hunter')
+            .map((p) => (
+              <path key={p.id} d={`M${+(p.x - 5).toFixed(1)} ${+(p.y - 4).toFixed(1)} L${+p.x.toFixed(1)} ${+(p.y + 3).toFixed(1)} L${+(p.x + 5).toFixed(1)} ${+(p.y - 4).toFixed(1)}`} className="navmap-hunter" />
+            ))}
           {placed
             .filter((p) => p.mark.kind === 'fight')
             .map((p) => (

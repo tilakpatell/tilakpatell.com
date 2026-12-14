@@ -90,6 +90,7 @@ export const REGIONS = Object.freeze([
 // the scene's where(), each at its own height on its stem: the other pilots
 // (unnamed, as they always were, and at every level: another pilot is worth
 // seeing from anywhere), the far fights, the traffic close in (unnamed), the
+// hunters still after you, close in (unnamed, a red chevron each), the
 // events going on by their names, and the way back. A height missing (an
 // older pilot's pose, a where() from before the traffic) sits level with the
 // ship, as everything did before. An entry with no id, a second with the same
@@ -113,6 +114,8 @@ export function liveMarks(now) {
     ...each(now.pilots, 'pilot', () => ({ kind: 'pilot', name: '', priority: 70, color: '#9fd8ff', levels: ALL, shape: 'pilot', pickable: false })),
     ...each(now.farFights, 'fight', (f) => ({ kind: 'fight', name: f.label ?? '', priority: 35, color: '#ff8a5c', levels: NEAR, shape: 'fight', pickable: false })),
     ...each(now.traffic, 'traffic', () => ({ kind: 'traffic', name: '', priority: 10, color: '#9fd8ff', levels: ['system'], shape: 'traffic', pickable: false })),
+    // (the hunters still after you, close in: unnamed, as the traffic is, so no name gives way to them)
+    ...each(now.hunters, 'hunter', () => ({ kind: 'hunter', name: '', priority: 40, color: '#ff5a4e', levels: NEAR, shape: 'hunter', pickable: false })),
     ...each(now.events, 'event', (e) => ({ kind: 'event', name: typeof e.name === 'string' ? e.name : '', priority: e.big ? 48 : 36, color: '#ffb347', levels: NEAR, shape: 'event', pickable: false })),
     ...wayBack(now.cameFrom),
     // (the generated planets round the ship, in their own looks' colours, with their traits' tags: places/genMarks.js)
@@ -137,7 +140,7 @@ function oreMarks(list, fresh) {
   return (Array.isArray(list) ? list : []).filter((f) => ok(f) && fresh(canonicalPlace(f.id))).map((f) => ({ id: canonicalPlace(f.id), kind: 'wonder', name: f.name ?? '', type: f.type, at: [f.at[0], f.at[1], f.at[2]], priority: ORE.priority, color: ORE.color, levels: ORE.levels, shape: 'dot', pickable: true, generated: true, named: true }));
 }
 
-const LIVE = new Set(['pilot', 'fight', 'traffic', 'event', 'came', 'wake']); // (the Maw's wake's name too: chart/wake.js)
+const LIVE = new Set(['pilot', 'fight', 'traffic', 'event', 'came', 'wake', 'hunter']); // (the Maw's wake's name too: chart/wake.js; the hunters after you)
 export const isLive = (mark) => LIVE.has(mark?.kind);
 
 function wayBack(c) {
