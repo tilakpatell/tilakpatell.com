@@ -11,4 +11,4 @@ Lane P1, 2026-12-14, after the planet-flying lane’s #2391 (`ground.clear`) and
 
 ## The picture
 
-[clear-high.jpg](clear-high.jpg): Noufou (`e:-12,0:2:0`, Fern_1) on High, the same seat, before the clearing (left) and after it (right). Top, the cockpit’s eye at 3 m, looking down the furrow: the fern floor parts along it. Below, the hover seat behind the ship, the furrow running away ahead of it under the ship. The rock stands: the clearing takes clutter, not solids.
+[clear-high.jpg](clear-high.jpg): Noufou (`e:-12,0:2:0`, Fern_1) on High, the same seat, before the clearing (left) and after it (right). Top, the cockpit’s eye at 3 m, looking down the furrow: the fern floor parts along it. Below, the hover seat behind the ship: from there the furrow ahead is mostly behind the ship and reads less. The rock stands: the clearing takes clutter, not solids.
