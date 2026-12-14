@@ -37,6 +37,9 @@ const RUNS = {
   'galaxy-landscape': { galaxy: true, viewport: { width: 1133, height: 744 } },
 };
 const asked = argv.filter((a, i) => a in RUNS && !String(argv[i - 1] ?? '').startsWith('--'));
+// the states in which the reticle must be drawn: every state but a visit's first moments, where the scene is only
+// coming up and what's measured is the way home (they are new; every state that had the gate keeps it)
+const RETICLE_GATED = new Set(['calm', 'a fight', 'a missile on you']);
 const RING = 68; // px: the outer edge of the ring round the reticle (frame.js's hit arc, the lock's ring)
 // the HUD's panels, as a player sees them by touch (each its own box; a reticle's own marks, which follow it, are not)
 const PANELS = ['.universe-cargo', '.hud-vitals-block', '.fc-radar-place', '.universe-line', '.universe-prompt', '.universe-jump', '.universe-wayin', '.universe-warn', '.universe-alt', '.universe-wanted', '.universe-earn', '.universe-hint', '.universe-weapon-sleep', '.fc-target', '.galaxy-jumpbtn', '.universe-siege'];
@@ -124,8 +127,7 @@ async function run(name) {
     const m = await page.evaluate(measure, { ring: RING, panels: PANELS });
     if (shotDir) await page.screenshot({ path: join(shotDir, `overlap-${name}${strafe ? '-strafe' : ''}-${state}.png`) });
     const at = `${label}, ${state}`;
-    // (as a visit begins the scene is only coming up: its first moments are the way home's, the reticle not yet asked for)
-    if (!state.startsWith('the first moments')) say(m.reticle, `${at}: the reticle drawn (${m.controls} controls, ${m.panels} panels${m.planet ? ', the planet power’s tile out' : ''}${state === 'a fight' ? `, the fight’s HUD ${m.fight ? 'out' : 'not out'}` : ''})`);
+    if (RETICLE_GATED.has(state)) say(m.reticle, `${at}: the reticle drawn (${m.controls} controls, ${m.panels} panels${m.planet ? ', the planet power’s tile out' : ''}${state === 'a fight' ? `, the fight’s HUD ${m.fight ? 'out' : 'not out'}` : ''})`);
     say(m.onRing.length === 0, `${at}: nothing over the reticle’s ring${m.onRing.length ? ` (the reticle at ${m.centre}: ${m.onRing.join(', ')})` : ''}`);
     say(m.pairs.length === 0, `${at}: no two controls overlap${m.pairs.length ? ` (${m.pairs.join('; ')})` : ''}`);
     if (m.noseGap !== null) say(m.noseGap >= 8, `${at}: the nose’s two buttons 8 px apart or more (${m.noseGap} px)`);
