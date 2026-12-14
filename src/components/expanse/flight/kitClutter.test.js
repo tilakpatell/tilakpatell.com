@@ -58,6 +58,45 @@ describe('createKitClutter', () => {
     for (const p of f.made) expect(p.keys.has(got.key)).toBe(false);
   });
 
+  it('moves its epoch on as each kind comes in, so the ground can put stand-ins right', async () => {
+    const f = fakes();
+    const kc = createKitClutter(new THREE.Group(), { spec: forest, tier: 'mid', load: f.load, makePool: f.makePool });
+    expect(kc.epoch()).toBe(0);
+    await flush();
+    expect(kc.epoch()).toBe(kc.stats().ready);
+    expect(kc.epoch()).toBeGreaterThan(0);
+  });
+
+  it('keeps its epoch still where no model comes in, and is settled all the same', async () => {
+    const f = fakes({ fail: true });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const kc = createKitClutter(new THREE.Group(), { spec: forest, tier: 'mid', load: f.load, makePool: f.makePool });
+    await kc.settled;
+    expect(kc.epoch()).toBe(0);
+    warn.mockRestore();
+  });
+
+  it('is settled once every kind is in', async () => {
+    const f = fakes();
+    const kc = createKitClutter(new THREE.Group(), { spec: forest, tier: 'mid', load: f.load, makePool: f.makePool });
+    expect(kc.stats().ready).toBe(0);
+    await kc.settled;
+    expect(kc.stats().ready).toBe(Object.keys(clutterKitOf(forest)).length);
+  });
+
+  it('gives each kind’s size as drawn once its model is in, a row’s scale 1, and none before', async () => {
+    const f = fakes();
+    const info = vi.fn(() => ({ radius: 2, height: 5 }));
+    const load = vi.fn((pack) => ({ pack, info, manifest: Promise.resolve({}), dispose: vi.fn() }));
+    const kc = createKitClutter(new THREE.Group(), { spec: forest, tier: 'mid', load, makePool: f.makePool });
+    expect(kc.extent(ROCK)).toBe(null);
+    await kc.settled;
+    const size = clutterKitOf(forest).rock.size;
+    expect(kc.extent(ROCK)).toEqual({ r: expect.closeTo(2 * size, 5), h: expect.closeTo(5 * size, 5) });
+    // (a kind with no model: the ground measures its code-built shape)
+    expect(kc.extent(DEBRIS)).toBe(null);
+  });
+
   it('loads each pack once', async () => {
     const f = fakes();
     createKitClutter(new THREE.Group(), { spec: forest, tier: 'mid', load: f.load, makePool: f.makePool });

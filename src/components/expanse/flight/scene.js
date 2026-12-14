@@ -19,6 +19,7 @@
 //     (the Object3D), sky (the dome), envSky (the dome's material as the light bakes it),
 //     air (the fog's sky: { low, high, sunDir, below?, halo? }),
 //     skyLook (a generated planet's sky as numbers, ./skyLook.js; null on the fifty), place(ship, at, dt), look(view | null) (view: { pos, look, up, fov?, near? }),
+//     setFloor(fn) (the chase camera kept CAM_CLEAR over fn(x, z), the scene's metres: the ground and its rocks),
 //     seat(on), wear(model, { scale, rest, chase }) → { fit(), off() }, resize(w, h),
 //     dispose() }
 //   wear: `model` (nose down −z, about its middle) drawn `scale` times its size in
@@ -53,6 +54,7 @@ const NEAR = { chase: 1, foot: 0.1 };
 // (hand: the pilot's eyes, in the ship's own metres: under the canopy, its nose down −z)
 const SEAT = [0, 0.8, -0.9];
 const CHASE = { back: 26, up: 7 }; // m: the chase camera behind the ship and over it
+const CAM_CLEAR = 1.5; // m the chase camera keeps over the ground and the clutter under it (setFloor)
 export const FOG = { near: 1500, far: 21000 }; // m: the far ground melts into the sky before the last leaves end
 
 // the ship: a wedge of a hull, swept wings, a canopy and two engines, about
@@ -148,6 +150,7 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   const box = new THREE.Box3();
   const part = new THREE.Box3();
   let chaseBy = 1; // (how far behind the chase sits, of CHASE: a worn ship's own)
+  let floor = null; // (x, z) → what the chase camera keeps over, in the scene's metres (setFloor)
   // (the POIs' buildings, streamed in round the ship: ./landmarkScene.js)
   const landmarks = createLandmarks(scene, { spec });
 
@@ -183,6 +186,10 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
     // the sky as the fog sees it; on a generated planet `skyLook` is its whole sky (./skyLook.js)
     air,
     skyLook,
+    // what the chase camera keeps CAM_CLEAR over: (x, z) in the scene's metres → a height there, or NaN/null for none
+    setFloor(fn) {
+      floor = typeof fn === 'function' ? fn : null;
+    },
     // the ship at (world − at), the camera chasing it, the sky and the sun
     // round the camera
     place(s, at, dt = 0) {
@@ -207,6 +214,9 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
         const k = primed && dt > 0 ? 1 - Math.exp(-dt * 6) : 1;
         if (!primed || eye.distanceTo(want) > 400) eye.copy(want);
         else eye.lerp(want, k);
+        // (never inside the ground or a rock: over the top of whatever stands under it, `floor`'s)
+        const f = floor?.(eye.x, eye.z);
+        if (Number.isFinite(f) && eye.y < f + CAM_CLEAR) eye.y = f + CAM_CLEAR;
         primed = true;
         camera.position.copy(eye);
         camera.up.set(0, 1, 0);

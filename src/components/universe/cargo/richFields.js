@@ -6,56 +6,45 @@
 // tag in flight (./oreLabel.js) and the scan's readout. Pure: the sectors, the
 // record and the market come in.
 //
-// And the rich lone rocks of the lattice the scan has listed this visit (explore/scan.js's ore): a lone
-// rock isn't kept as scanned in the record (a pulse at Mk III and up walks the whole sector's, thousands),
-// so createHeldOre holds the rich ones a pulse lists, for the visit only, never saved.
+// And the rich lone rocks of the lattice a scan graded (explore/scan.js's sweep marks them in the record,
+// record.js's markRock), found in the loaded sectors' lattices by their wonder index, with ore left: kept
+// across visits and reloads as a scanned field is, for the LONE_KEEP sectors last marked.
 //
 // RICH_SHOWN: how many at most, the nearest
-// richFields(sectors, { record, left, ship, t, rowAt, held }) → [{ id, name, type, at }]: the nearest first,
+// richFields(sectors, { record, left, ship, t, rowAt }) → [{ id, name, type, at }]: the nearest first,
 //   a field's type “Rich asteroid field” (THINGS.richField: the card's kind line says the grade too), a lone
-//   rock's “Rich asteroid” (THINGS.richRock); held: createHeldOre's list()
-// createHeldOre() → { take(ore): a pulse's ore, its rich lone rocks kept (HELD_MOST, the oldest let go),
-//   list() → [{ id, name, at }], clear() }
-//   sectors: the expanse's loaded sectors (each { id, extras: { kind: rows } }); record: explore/
-//   record.js's (none: no scans, so none); left(id): true while a field has ore; ship: the
+//   rock's “Rich asteroid” (THINGS.richRock)
+//   sectors: the expanse's loaded sectors (each { id, extras: { kind: rows }, things, origin }); record:
+//   explore/record.js's (none: no scans, so none); left(id): true while a field or rock has ore; ship: the
 //   scene's ({ x, y, z }); rowAt(row, t): where a row is at the clock t
 
 import { parseSectorKey } from '../../../lib/space/address.js';
+import { THING_BASE, thingRow } from '../../expanse/shared/gen';
+import { slotIndex } from '../explore/scan';
 import { gradeOf } from '../market/yields';
 import { THINGS } from '../words';
 
 export const RICH_SHOWN = 12;
-export const HELD_MOST = 24;
 
-export function createHeldOre() {
-  const held = new Map(); // id → { id, name, at }, oldest first
-  return {
-    take(ore) {
-      for (const f of ore ?? []) {
-        if (f?.kind !== 'rock' || f.grade !== 'rich' || !f.id || !Array.isArray(f.at)) continue;
-        held.delete(f.id);
-        held.set(f.id, { id: f.id, name: f.name ?? f.id, at: [f.at[0], f.at[1], f.at[2]] });
-        if (held.size > HELD_MOST) held.delete(held.keys().next().value);
-      }
-    },
-    list: () => [...held.values()],
-    clear: () => held.clear(),
-  };
-}
-
-export function richFields(sectors, { record = null, left = () => true, ship = null, t = 0, rowAt = (r) => r.at, held = [] } = {}) {
+export function richFields(sectors, { record = null, left = () => true, ship = null, t = 0, rowAt = (r) => r.at } = {}) {
   if (!Number.isFinite(ship?.x)) return [];
   const at = [ship.x, ship.y ?? 0, ship.z];
   const found = [];
-  // (the rich lone rocks the scan listed this visit, with ore left)
-  for (const r of held ?? []) {
-    if (!r?.id || !Array.isArray(r.at) || !left(r.id)) continue;
-    const d = (r.at[0] - at[0]) ** 2 + (r.at[1] - at[1]) ** 2 + (r.at[2] - at[2]) ** 2;
-    found.push({ id: r.id, name: `${r.name}${THINGS.graded('rich')}`, type: THINGS.richRock, at: [r.at[0], r.at[1], r.at[2]], d });
-  }
   for (const s of record?.isThingScanned ? (sectors ?? []) : []) {
     const cube = parseSectorKey(s?.id ?? '');
     if (!cube) continue;
+    // (the rich lone rocks a scan marked here, found in the lattice by their wonder index, with ore left)
+    const marked = s.things?.count && s.origin ? (record.rocksIn?.(cube) ?? []) : [];
+    const index = marked.length ? slotIndex(s.things) : null;
+    for (const n of marked) {
+      const slot = n - THING_BASE;
+      const i = slot >= 0 && slot < index.length ? index[slot] : -1;
+      if (i < 0) continue;
+      const r = thingRow(s, i);
+      if (!left(r.id)) continue;
+      const d = (r.at[0] - at[0]) ** 2 + (r.at[1] - at[1]) ** 2 + (r.at[2] - at[2]) ** 2;
+      found.push({ id: r.id, name: `${r.name}${THINGS.graded('rich')}`, type: THINGS.richRock, at: r.at, d });
+    }
     for (const r of s.extras?.field ?? []) {
       if (!r?.id || r.kind !== 'field' || gradeOf('field', r.id) !== 'rich' || !record.isThingScanned(cube, r.id) || !left(r.id)) continue;
       const p = rowAt(r, t);

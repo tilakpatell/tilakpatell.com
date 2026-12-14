@@ -97,7 +97,7 @@ function Restock({ touch, onLeave, onWin }) {
       <div className="citadel-shelves" role="group" aria-label="The shelves">
         {GOODS.map((g, i) => (
           <button key={g.id} type="button" className="btn btn-sm citadel-shelf" style={{ '--good': g.tint }} disabled={r.state !== 'on'} onClick={() => put(g.id)}>
-            {!touch && <kbd>{i + 1}</kbd>} {g.name}
+            {!touch && <kbd className="hud-cap shire-key">{i + 1}</kbd>} {g.name}
             <small>
               {r.shelves[g.id]} of {RESTOCK.room}
             </small>
@@ -110,11 +110,11 @@ function Restock({ touch, onLeave, onWin }) {
       <div className="shire-panel-row">
         {r.state !== 'on' && (
           <button type="button" className="btn btn-primary btn-sm" onClick={again}>
-            {!touch && <kbd className="key-first">Enter</kbd>} Another delivery
+            {!touch && <kbd className="hud-cap shire-key key-first">Enter</kbd>} Another delivery
           </button>
         )}
         <button type="button" className="btn btn-ghost btn-sm" onClick={onLeave}>
-          Back to the street {!touch && <kbd>Esc</kbd>}
+          Back to the street {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
         </button>
       </div>
     </div>
@@ -198,16 +198,16 @@ function Table({ touch, onLeave, onWin }) {
       <div className="citadel-stakes" role="radiogroup" aria-label="Your stake">
         {CARDS.stakes.map((n) => (
           <button key={n} type="button" role="radio" aria-checked={stake === n} className="btn btn-sm citadel-stake" disabled={!on || n > t.chips} onClick={() => setStake(n)}>
-            {!touch && <kbd>{n}</kbd>} {n} {n === 1 ? 'chip' : 'chips'}
+            {!touch && <kbd className="hud-cap shire-key">{n}</kbd>} {n} {n === 1 ? 'chip' : 'chips'}
           </button>
         ))}
       </div>
       <div className="shire-panel-row">
         <button type="button" className="btn btn-primary btn-sm citadel-call" disabled={!on} onClick={() => play('higher')}>
-          {!touch && <kbd className="key-first">↑</kbd>} Higher
+          {!touch && <kbd className="hud-cap shire-key key-first">↑</kbd>} Higher
         </button>
         <button type="button" className="btn btn-primary btn-sm citadel-call" disabled={!on} onClick={() => play('lower')}>
-          {!touch && <kbd className="key-first">↓</kbd>} Lower
+          {!touch && <kbd className="hud-cap shire-key key-first">↓</kbd>} Lower
         </button>
       </div>
       <p className="shire-panel-say" aria-live="polite">
@@ -217,11 +217,11 @@ function Table({ touch, onLeave, onWin }) {
       <div className="shire-panel-row">
         {!on && (
           <button type="button" className="btn btn-primary btn-sm" onClick={again}>
-            {!touch && <kbd className="key-first">Enter</kbd>} Deal again
+            {!touch && <kbd className="hud-cap shire-key key-first">Enter</kbd>} Deal again
           </button>
         )}
         <button type="button" className="btn btn-ghost btn-sm" onClick={onLeave}>
-          Back to the street {!touch && <kbd>Esc</kbd>}
+          Back to the street {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
         </button>
       </div>
     </div>

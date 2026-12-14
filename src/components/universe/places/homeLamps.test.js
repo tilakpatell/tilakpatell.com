@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { createHomeLamps } from './homeLamps';
 import { GRADE, POOL, gradeOf, lampsOf } from './homeLights';
@@ -28,6 +28,18 @@ describe('a home station’s lamps, drawn', () => {
       expect(lightsIn(lamps.root)).toHaveLength(0); // (what stands under the rooms lights nothing)
       lamps.dispose();
     });
+
+  it('makes every station’s lamps at every level with no empty add (a moving lamp that is a pool alone)', () => {
+    // (lane Z: the Terminal on mid logged “THREE.Object3D.add: object not an instance of THREE.Object3D. undefined”)
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      for (const id of ['home', 'experience', 'projects', 'resume', 'contact', 'terminal'])
+        for (const tier of ['low', 'mid', 'high', 'ultra']) createHomeLamps(id, { tier }).dispose();
+      expect(said.mock.calls.map((c) => String(c[0])).filter((m) => m.includes('Object3D.add'))).toEqual([]);
+    } finally {
+      said.mockRestore();
+    }
+  });
 
   it('never adds or takes a light as you walk, and whether one casts never changes', () => {
     const lamps = createHomeLamps('experience', { tier: 'high' });

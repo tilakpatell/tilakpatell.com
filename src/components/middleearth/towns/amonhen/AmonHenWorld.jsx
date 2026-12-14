@@ -833,7 +833,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           <div className="shire-side">
             <TownMenu chapter="amon-hen" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             <Travellers trav={trav} />
           </div>
@@ -855,7 +855,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
         </div>
       )}
@@ -897,7 +897,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           </p>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-primary btn-sm amonhen-big" {...hold('hold', true)}>
-              Pull it off {!touch && <kbd>Space</kbd>}
+              Pull it off {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
             </button>
           </div>
         </div>
@@ -913,10 +913,10 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           </div>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-ghost btn-sm amonhen-big" {...hold('paddle', 1)}>
-              Paddle back {!touch && <kbd>W</kbd>}
+              Paddle back {!touch && <kbd className="hud-cap shire-key">W</kbd>}
             </button>
             <button type="button" className="btn btn-primary btn-sm amonhen-big" onPointerDown={(e) => (e.preventDefault(), doReach())}>
-              Reach! {!touch && <kbd>Space</kbd>}
+              Reach! {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
             </button>
           </div>
         </div>
@@ -956,13 +956,13 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           </p>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-primary btn-sm amonhen-big" disabled={K.phase !== 'tilt' && K.phase !== 'strength'} onPointerDown={(e) => (e.preventDefault(), doSkip())} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), doSkip())}>
-              {K.phase === 'strength' ? 'Throw!' : 'Set the tilt'} {!touch && <kbd>Space</kbd>}
+              {K.phase === 'strength' ? 'Throw!' : 'Set the tilt'} {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
             </button>
             <button type="button" className="btn btn-ghost btn-sm" disabled={K.phase !== 'tilt' && K.phase !== 'strength'} onClick={otherStone}>
-              Another stone {!touch && <kbd>F</kbd>}
+              Another stone {!touch && <kbd className="hud-cap shire-key">F</kbd>}
             </button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={leaveSkipping}>
-              Stop {!touch && <kbd>Esc</kbd>}
+              Stop {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
             </button>
           </div>
           <p className="shire-panel-help">{touch ? 'Tap once to catch the tilt low (in the green), then again to throw at the top of the strength.' : 'Space once to catch the tilt low (in the green), then again to throw at the top of the strength.'}</p>
