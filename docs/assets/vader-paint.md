@@ -16,6 +16,8 @@ Each part has a colour, a normal and an occlusion-roughness-metal map (`<part>-<
 
 Mid and Low keep the model’s own maps: their limits (1,024 and 512, [the shared texture policy](../decisions/2026-12-14-native-texture-detail.md)) are under the smallest cut. Ultra takes the 8,192 cuts only where the device’s texture limit is 8,192 or more. The clear coat is drawn where the tier has one (`DETAIL[tier].clearcoat`). No file is over the 25 MiB a static file may be; `bake.py` lowers a map’s quality until it fits. At Ultra the three 8,192 parts are about 2 GB of texture memory, uncompressed, with their mips; a scene whose frames run late at Ultra is capped to High by the runtime, and takes the 4,096 cuts on its next load.
 
+Before and after, a pair a view: [the evidence](../superpowers/evidence/vader-paint/README.md).
+
 ## How they are made
 
 Three scripts in `scripts/vader/`, run in a Python environment of their own (`pip install bpy numpy opencv-python-headless torch`); nothing of it is a dependency of the site.

@@ -8,11 +8,11 @@ import { hitRadius } from '../universe/hunterRules';
 import { BY_SPAN, fitScale } from '../universe/shipFit';
 import { SHIP_MODELS } from '../universe/shipModels';
 import { BUILT_KINDS } from '../universe/trafficModels';
+import { lighterUrl } from '../../lib/three/lighter';
 import { GALAXY_KINDS, buildGalaxyShip } from './fleet';
 import { KINDS } from './hunted';
 import { imperialCuts } from './imperialFleet';
-import { lighterUrl } from '../../lib/three/lighter';
-import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MODELS, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq } from './models';
+import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq } from './models';
 import { SYSTEMS, kindsIn } from './systems';
 
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
@@ -137,7 +137,7 @@ describe('the galaxy’s models', () => {
     });
 
     it('draws the game’s other fighters at their plain surface cut on a desktop, nose 0, the fleet’s light file on a phone or a laptop, the same far copy', () => {
-      const files = { awing: 'awing', ywing: 'ywing', uwing: 'uwing', n1: 'n1fighter', arc170: 'arc170', vulture: 'vulture', trifighter: 'trifighter', cloudcar: 'cloudcar', vwing: 'vwing', hyena: 'hyena', xwing65: 'xwing' };
+      const files = { ywing: 'ywing', uwing: 'uwing', n1: 'n1fighter', arc170: 'arc170', vulture: 'vulture', trifighter: 'trifighter', cloudcar: 'cloudcar', vwing: 'vwing', hyena: 'hyena', xwing65: 'xwing' };
       expect(Object.keys(HIGH_CUTS).sort()).toEqual(Object.keys(files).sort());
       for (const [kind, file] of Object.entries(files)) {
         expect(HIGH_CUTS[kind], kind).toEqual({ url: `/models/galaxy/surface/${file}.glb`, nose: 0 });
@@ -150,6 +150,18 @@ describe('the galaxy’s models', () => {
       // (a kind the fleet turned: its fleet file wears the row's nose, its surface file none)
       expect(MID.uwing.nose).toBe(Math.PI);
       expect(HIGH.uwing.nose).toBe(0);
+    });
+
+    it('draws the owner’s A-wing on every tier, nose to +z, its light cut fetched by the loader on a phone or a laptop, its own far copy', () => {
+      for (const detail of ['low', 'mid', 'high', 'ultra']) {
+        expect(modelsAt(detail).awing, detail).toEqual({ url: '/models/galaxy/hero/awing.glb', nose: Math.PI / 2, asMade: true, mid: '/models/galaxy/hero/awing.lo.glb' });
+        expect(lodUrl('awing', modelsAt(detail)), detail).toBe('/models/galaxy/lod/awing.glb');
+      }
+      expect(HIGH_CUTS.awing).toBeUndefined(); // (the game’s surface cut no longer stands over it on a desktop)
+      for (const file of ['hero/awing.glb', 'hero/awing.lo.glb', 'hero/awing-hq.webp']) expect(onSite(`/models/galaxy/${file}`), file).toBe(true);
+      // (mid and low fetch the light cut in its place: lib/three/lighter.js, at a 1,024 cap)
+      expect(lighterUrl(MODELS.awing.url, 1024)).toBe('/models/galaxy/hero/awing.lo.glb');
+      expect(lighterUrl(MODELS.awing.url, 8192)).toBe(MODELS.awing.url);
     });
 
     it('draws a fighter’s light cut on a phone or a laptop, the plain one on a desktop, the same far copy either way', () => {
@@ -324,13 +336,13 @@ describe('the galaxy’s models', () => {
   });
 
   describe('the capitals’ close-up cut', () => {
-    const base = { nebulon: { url: '/models/galaxy/nebulon.glb', nose: 0 }, awing: { url: '/t.glb', nose: 0 } };
+    const base = { nebulon: { url: '/models/galaxy/nebulon.glb', nose: 0 }, ywing: { url: '/t.glb', nose: 0 } };
 
     it('is what a high or ultra device loads, in the capitals that have one', () => {
       for (const detail of ['high', 'ultra']) {
         const m = withHq(base, detail);
         expect(m.nebulon).toEqual({ url: '/models/galaxy/hq/nebulon.glb', nose: HQ.nebulon.nose, hq: true });
-        expect(m.awing).toEqual({ ...base.awing, url: HIGH_CUTS.awing.url, nose: 0, farNose: 0 }); // (a desktop's A-wing is the game's plain cut, its far copy the fleet file's)
+        expect(m.ywing).toEqual({ ...base.ywing, url: HIGH_CUTS.ywing.url, nose: 0, farNose: 0 }); // (a desktop's Y-wing is the game's plain cut, its far copy the fleet file's)
       }
     });
 
@@ -574,6 +586,23 @@ describe('the galaxy’s models', () => {
       one.models.dispose();
     });
 
+    it('puts a row’s mid cut between its model and its far copy, at MID_REACH times its size, where the model is', async () => {
+      const { models, slot, load } = await loaded(undefined, 'awing');
+      expect(load).toHaveBeenCalledWith(MODELS.awing.mid);
+      const lod = lodIn(slot);
+      expect(lod.levels.map((l) => l.distance)).toEqual([0, MID_REACH * 0.3, LOD_NEAR * 0.3, LOD_FAR * 0.3]);
+      const [full, mid] = lod.levels.map((l) => l.object);
+      slot.holder.updateMatrixWorld(true);
+      const a = new THREE.Box3().setFromObject(full);
+      const b = new THREE.Box3().setFromObject(mid);
+      for (const k of ['min', 'max']) for (const c of ['x', 'y', 'z']) expect(b[k][c]).toBeCloseTo(a[k][c], 5);
+      expect(slot.mid).toBe(true);
+      // (a row with none keeps three levels)
+      const other = await loaded(undefined, 'ywing', models);
+      expect(lodIn(other.slot).levels).toHaveLength(3);
+      models.dispose();
+    });
+
     it('never gives a tinted slot an LOD', async () => {
       const { models, slot } = await loaded({ tint: '#888888' });
       expect(slot.real).toBe(true);
@@ -606,6 +635,29 @@ describe('the galaxy’s models', () => {
       expect(byName.M_MC80_Engine.color.getHex()).toBe(0xffffff); // (a mapped one as it comes)
       expect(byName.tinted.color.getHex()).toBe(0xa62a1f); // (a coloured one too)
       models.dispose();
+    });
+
+    // (the owner's A-wing: its metal-roughness map is the truth, and the clamp would scale every texel of it)
+    it('leaves an as-made row’s roughness at the export’s where a map says it, and clamps the rest', async () => {
+      const made = (roughnessMap) => new THREE.MeshStandardMaterial({ name: roughnessMap ? 'mapped' : 'flat', color: 0xd8d2c4, roughness: 1, metalness: 1, roughnessMap });
+      const load = async () => {
+        const scene = new THREE.Group();
+        for (const map of [new THREE.Texture(), null]) scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 2), made(map)));
+        return { scene, animations: [] };
+      };
+      const byName = async (kind) => {
+        const models = createModels({ load });
+        const slot = models.slot(kind, 1);
+        for (let i = 0; i < 5; i++) await settle();
+        const got = {};
+        const near = slot.inner.children.find((c) => c.isLOD)?.levels[0].object ?? slot.inner; // (the model, not its far copy)
+        near.traverse((o) => o.isMesh && (got[o.material.name] = o.material.roughness));
+        models.dispose();
+        return got;
+      };
+      expect(MODELS.awing.asMade).toBe(true);
+      expect(await byName('awing')).toEqual({ mapped: 1, flat: 0.75 });
+      expect(await byName('ywing')).toEqual({ mapped: 0.75, flat: 0.75 }); // (any other row as before)
     });
   });
 

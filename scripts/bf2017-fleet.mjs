@@ -42,7 +42,6 @@ const GAME = 'https://www.ea.com/games/starwars/battlefront/star-wars-battlefron
 // drop's with the cut to take (`parts`: the globs of the parts beside it), or
 // a space level's kit (`space`, `model`; `ultra`: its ultra cut written too)]
 export const FLEET = [
-  ['awing', 0, 'galaxy-awing', { kind: 'awing' }],
   ['ywing', 0, 'galaxy-ywing', { kind: 'ywing' }],
   ['uwing', Math.PI, 'galaxy-uwing', { kind: 'uwing' }],
   ['n1', 0, 'galaxy-n1', { kind: 'n1fighter' }],

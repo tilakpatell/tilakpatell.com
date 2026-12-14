@@ -105,7 +105,7 @@ describe('the fleets on the game’s ships', () => {
       .map(([k]) => k);
     // (the TIEs but the game's surface rows stay for Battlefront's own levels: in space each is the site's own model)
     const empire = ['tiefighter', 'tiebomber', 'tieinterceptor', 'tieadvanced', 'tiestriker'];
-    expect(crafts.filter((k) => !Object.values(ofKind).includes(k) && !empire.includes(k))).toEqual(['snowspeeder', 'laat']);
+    expect(crafts.filter((k) => !Object.values(ofKind).includes(k) && !empire.includes(k))).toEqual(['snowspeeder', 'awing', 'laat']); // (the A-wing is the owner's own since 2026-12-14: docs/assets/awing.md)
     expect(empire.filter((k) => !crafts.includes(k))).toEqual([]);
     for (const kind of IMPERIAL) expect(existsSync(at(lodUrl(kind))), `${kind}'s far mesh`).toBe(true);
   });
