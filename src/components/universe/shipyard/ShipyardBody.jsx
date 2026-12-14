@@ -8,6 +8,7 @@ import { castOfCrew } from '../../rickmorty/wardrobe/looks';
 import { ownedModules } from '../shop';
 import { buildCode } from './build';
 import { coreOf } from '../ships/tiers';
+import { useSkills } from '../../hangar/skills/useSkills';
 import { draftKeys, hullName, pasteDraft, sellable, setModule, setPart } from '../yardRules';
 import { keptShowroom } from './showroom';
 import YardList from './YardList';
@@ -115,12 +116,13 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
 
   // (the stats as flown: with the crew's tiers, the wallet's, a version along so a tier bought shows)
   const core = useMemo(() => (walletVersion >= 0 && ship ? coreOf(economy, ship, draft.build) : null), [economy, walletVersion, ship, draft.build]);
-  const now = useMemo(() => (ship ? readout(ship, draft.loadout, draft.build, draft.tune, core) : []), [ship, draft, core]);
+  const { fx } = useSkills(); // (a unique part without its skill: dormant, drawing nothing, its worth stock's)
+  const now = useMemo(() => (ship ? readout(ship, draft.loadout, draft.build, draft.tune, core, fx) : []), [ship, draft, core, fx]);
   const then = useMemo(() => {
     if (!ship || !looking || looking.slot === 'paint') return null;
     // (the draft as it would be with what's pointed at staged: a build's module, a stock ship's tune, or a part)
-    return readout(ship, tried.loadout, tried.build, tried.tune, core);
-  }, [ship, tried, looking, core]);
+    return readout(ship, tried.loadout, tried.build, tried.tune, core, fx);
+  }, [ship, tried, looking, core, fx]);
   const toBuyKeys = useMemo(() => new Set(checked.toBuy.map((i) => i.key)), [checked]);
 
   const stage = (s, partId, module) => (module ? yard.setModule(s, partId) : yard.setPart(s, partId));

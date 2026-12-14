@@ -439,3 +439,36 @@ Every other ship and tier has 27.8 % of its trade or more. A shock that paid mor
 - Z charts the station, and a second Z adds no second row.
 - The card says “(charted)”, and the docked station’s line beside it doesn’t.
 - On the desktop, Fly there took the ship the two sectors to Clisdia Exchange and docked (`E:2,0:w10109`), its row then the docked one, once.
+
+## Materials in depth: the lost cargo pod found again
+
+2026-12-14. Shot down, the hold goes into a pod where the ship went down (`signatures/pod.js`). Nothing led back to it before.
+- It is marked on the nav map (`chart/marks.js`’s `podMarks`).
+- It is tagged in flight, where it is or at the edge, with how far (the flight HUD’s `frame.js` `pod`).
+- It is said on the Cargo tab with a Fly there (`trips.js`’s `toPod`, parked within its reach).
+- After the respawn, a note says where the hold is.
+
+**Insurance.** The claim paid at the drop is repaid as the pod comes back (`settlePod`): from the credits, then in whole units of the goods, the cheapest first, never below nothing. `podSettle.test.js` holds that going down never leaves you richer, for every ship at every tier, insured or not, at four credit levels, before repairs.
+
+**On the page.**
+
+| picture | what it shows |
+| --- | --- |
+| `pod-respawn-*.jpg` | back flying after going down two sectors out: “Your hold went into a pod where you were shot down: Fly there from the Cargo tab, and press E beside it.” |
+| `pod-tag-*.jpg` | home again: the pod tagged at the screen’s edge, “Cargo pod · 2388.3 km”, its name set in from the arrow’s side |
+| `pod-map-*.jpg` | the nav map at the Universe zoom: “Your cargo pod · 9 units” in gold, two sectors out (on the tablet’s smaller chart its gold ring shows, the name giving way to the regions’) |
+| `pod-cargo-*.jpg` | the Cargo tab: “Your cargo pod: 9 units, worth $192, 2 sectors off”, Fly there 98×44 px |
+| `pod-away-laptop-touch.jpg`, `pod-away-tablet.jpg` | the same pod as if it were in the Curve: “… in the Curve: go back there to take it”, and no Fly there |
+| `pod-recovered-desktop.jpg` | flown to, the jump’s transition gone, and E pressed: “Pod recovered: 9 units. The insurer took back $96.” |
+| `pod-credits-desktop.jpg` | then the Cargo tab: credits 2,000, as before the claim (earned 2,096, spent 96) |
+
+`scripts/materials-check.mjs --only pod`, at 1280×800, 1024×768 on touch and 744×1133:
+- The insurer paid 96 at the drop.
+- On the desktop, Fly there stopped 4.8 from the pod (its reach is 8), and E took all 9 units back with the claim repaid.
+
+A picture of a line on the HUD (the respawn note, the recovery line) is taken only once it is proved on the screen: its text in the visible element, a box inside the screen, shown and not faint, on top at its middle (as `incoming-check.mjs` proves it), and no jump’s transition over the page. The respawn note’s 6 s are caught from the drop on.
+
+Three things the first run found and this one fixed:
+- The respawn note was overwritten by a sector’s word; it is now kept.
+- The map’s home-system zoom can’t show a pod two sectors out; the check opens the Universe view (and the chart, on a narrow screen).
+- The edge tag’s name ran off the side; it is now set in from the arrow’s side.

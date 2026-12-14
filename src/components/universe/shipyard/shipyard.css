@@ -115,6 +115,8 @@
 .yl-status[data-kind='price'] { color: var(--text); }
 .yl-status[data-kind='short'] { color: var(--yz-warn); }
 .yl-status[data-kind='fitted'] { color: var(--yz-good); }
+/* (a unique part fitted but dormant: its skill reset, or no room on the reactor; outfit.js's uniquesOf) */
+.yl-status[data-kind='dormant'] { color: var(--yz-warn); }
 .yl-status[data-kind='staged'] { color: var(--engine, #e8eefc); }
 .yl-code { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
 .yl-row[data-sure] .yl-status { color: var(--yz-warn); }

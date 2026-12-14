@@ -12,7 +12,7 @@
 
 export { turnToward } from '../hunterRules';
 export { BUILT_KINDS } from '../trafficModels';
-export { armsView, arsenalOf, createArmory, fan, steer } from '../weapons';
+export { armsView, arsenalOf, createArmory, fan, nextBarrel, steer } from '../weapons';
 export { createRounds } from '../rounds';
 export { createShots } from '../shotForms';
 export { BOLT_COLOURS, shotLook } from '../shotLooks';
