@@ -12,11 +12,12 @@
 //   empty, record() → { sectors, systems, surveyed, furthest, data },
 //   charted() → [sector keys], on(fn) → off, flush(),
 //   markRock(sector, id) → whether newly marked: a rich lone rock of the lattice a pulse graded (its id
-//   a wonder's, gen/things.js's thingRow), never paid; rocksIn(sector) → [wonder index], the marked ones }
+//   a wonder's, gen/things.js's thingRow), never paid, the sector's `rt` stamped now; rocksIn(sector) → [wonder index], the marked ones }
 // EXPLORE_KEY, KEEP, LONE_KEEP
 //
-// A sector's lone-rock marks are kept only while it's among the LONE_KEEP newest charted (by its entry's
-// t, when it was first charted); an older one loses those marks, oldest first, when the record is written,
+// A sector's lone-rock marks are kept only while it's among the LONE_KEEP last marked (by its entry's `rt`,
+// stamped whenever a pulse grades a rich lone rock there, new or marked before; one without a stamp counts
+// as its `t`); an older one loses those marks, the least lately marked first, when the record is written,
 // and keeps everything else. A sector with none saves as it always did, with no `r` (scanLog.js's
 // readSector): an older save loads and saves back the same.
 
@@ -25,7 +26,7 @@ import { countScans, mark, markThing, readSector, scanned, thingScanned } from '
 
 export const EXPLORE_KEY = 'tp-explore';
 export const KEEP = 4000; // (charted sectors kept with their scans; the counts go on past it)
-// (the newest sectors keeping their rich lone rocks' marks: measured, every rich lone rock of a sector marked is
+// (the sectors last marked keeping their rich lone rocks' marks: measured, every rich lone rock of a sector marked is
 // about 3.5 KB of the save (some 860 rich of 5,800 lone, a bit each in 32-bit words, each word about 15 B of
 // JSON), so at most about 225 KB; 40 pulses in one sector about 2.1 KB)
 export const LONE_KEEP = 64;
@@ -54,11 +55,15 @@ export function createRecord({ saves = null, now = () => Date.now(), later = (fn
   const write = () => {
     pending = null;
     const keys = Object.keys(charted).sort((a, b) => charted[a].t - charted[b].t);
-    // (past the newest LONE_KEEP, a sector's lone-rock marks go, here and in the save)
-    for (const k of keys.slice(0, -LONE_KEEP)) charted[k].r = {};
+    // (past the LONE_KEEP last marked, a sector's lone-rock marks go, here and in the save)
+    const marked = keys.filter((k) => Object.keys(charted[k].r).length).sort((a, b) => (charted[a].rt ?? charted[a].t) - (charted[b].rt ?? charted[b].t));
+    for (const k of marked.slice(0, -LONE_KEEP)) {
+      charted[k].r = {};
+      delete charted[k].rt;
+    }
     const saved = (k) => {
-      const { r, ...rest } = charted[k];
-      return Object.keys(r).length ? { ...rest, ids: [...rest.ids], r: { ...r } } : { ...rest, ids: [...rest.ids] };
+      const { r, rt, ...rest } = charted[k];
+      return Object.keys(r).length ? { ...rest, ids: [...rest.ids], r: { ...r }, rt: rt ?? rest.t } : { ...rest, ids: [...rest.ids] };
     };
     saves?.set(EXPLORE_KEY, { charted: Object.fromEntries(keys.slice(-KEEP).map((k) => [k, saved(k)])), data, counts: { ...counts } });
   };
@@ -126,9 +131,16 @@ export function createRecord({ saves = null, now = () => Date.now(), later = (fn
     },
     markRock(sector, id) {
       const n = parseSpaceId(id)?.wonder;
-      if (n === undefined || !mark(ensure(sector).r, n)) return false;
-      changed();
-      return true;
+      if (n === undefined) return false;
+      const e = ensure(sector);
+      const fresh = mark(e.r, n);
+      // (graded again, marked before or not: the sector's marks are as late as this pulse, for LONE_KEEP)
+      const t = now();
+      if (fresh || e.rt !== t) {
+        e.rt = t;
+        changed();
+      }
+      return fresh;
     },
     rocksIn(sector) {
       const out = [];

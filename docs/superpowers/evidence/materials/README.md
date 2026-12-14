@@ -509,7 +509,7 @@ Three more lines named a key a touch player hasn’t got, each now tested agains
 
 Every lone rock graded, not just the rich ones, cost 200 B for a pulse and 3.6 KB for 40, and every lone rock of a sector cost 4.1 KB. The rich ones are about a seventh of the lattice, spread over all 8,000 slots, so a 32-bit word holds about three of them, and each word is about 15 B of JSON.
 
-**Its bound.** Only the newest 64 sectors keep these marks (`LONE_KEEP`, by the entry’s `t`, when the sector was first charted; pinned by a test). An older entry loses just its `r` when the record is written, and keeps its charted, systems, things and Surveyed. At most that is about 64 × 3.5 KB ≈ 225 KB. An entry with no rich lone rock saves with no `r`, as before, so a saved v2 record loads and saves back byte for byte (`record.lone.test.js`, with a literal save).
+**Its bound.** Only the 64 sectors last marked keep these marks (`LONE_KEEP`, pinned by a test, by the entry’s `rt`: stamped whenever a pulse grades a rich lone rock there, new or marked before, and saved only with `r`), so the home neighbourhood, charted first and pulsed again, keeps its own. An older entry loses just its `r` when the record is written, and keeps its charted, systems, things and Surveyed. At most that is about 64 × 3.5 KB ≈ 225 KB. An entry with no rich lone rock saves with no `r`, as before, so a saved v2 record loads and saves back byte for byte (`record.lone.test.js`, with a literal save).
 
 **No new pay.** `richFields.test.js` runs a real sector’s pulse twice at the same place:
 - the data bank equals a pulse over the same sector with no lattice;

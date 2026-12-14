@@ -12,7 +12,7 @@ const memory = (init = {}) => {
 const open = (local, now = () => 1000) => createRecord({ saves: createSaves({ local, session: memory() }), now, later: (fn) => (fn(), 1), cancel: () => {} });
 
 describe('a rich lone rock in the record', () => {
-  it('is kept for the newest 64 sectors: a change to that is a decision (about 3.5 KB a sector at most, 225 KB in all)', () => {
+  it('is kept for the 64 sectors last marked: a change to that is a decision (about 3.5 KB a sector at most, 225 KB in all)', () => {
     expect(LONE_KEEP).toBe(64);
   });
 
@@ -29,7 +29,7 @@ describe('a rich lone rock in the record', () => {
     expect(open(local).rocksIn([1, 0, 0]).sort((a, b) => a - b)).toEqual([77, 4100]);
   });
 
-  it(`is kept for the newest ${LONE_KEEP} sectors: an older one loses only its lone rocks’ marks`, () => {
+  it(`is kept for the ${LONE_KEEP} sectors last marked: an older one loses only its lone rocks’ marks`, () => {
     const local = memory();
     let t = 0;
     const r = open(local, () => ++t);
@@ -59,6 +59,32 @@ describe('a rich lone rock in the record', () => {
     const saved = JSON.parse(local.m.get(EXPLORE_KEY)).data.charted;
     expect(saved['1,0,0']).toEqual({ t: 1, s: { 0: 4 }, w: { 0: 512 }, done: true, ids: ['E:1,0:t4'] });
     expect(saved['2,0,0'].r).toEqual({ 9: 4096 });
+  });
+
+  it('goes by when a sector was last marked, not first charted: the home sector pulsed again keeps its own', () => {
+    const local = memory();
+    let t = 0;
+    const r = open(local, () => ++t);
+    const home = [0, 0, 1];
+    const others = Array.from({ length: LONE_KEEP }, (_, k) => [k + 1, 0, 0]);
+    r.batch(() => {
+      r.chart(home, 40);
+      r.markRock(home, 'E:0,1:w500');
+      for (const s of others) {
+        r.chart(s, 40);
+        r.markRock(s, `E:${s[0]},0:w300`);
+      }
+      expect(r.markRock(home, 'E:0,1:w500')).toBe(false); // (pulsed again at home: the same rock, nothing new)
+      r.chart([LONE_KEEP + 1, 0, 0], 40); // (and one more sector charted, with nothing marked)
+    });
+    const back = open(local);
+    expect(back.rocksIn(home)).toEqual([500]);
+    expect(back.rocksIn(others[0])).toEqual([]); // (the least lately marked other one)
+    expect(back.rocksIn(others[1])).toEqual([300]);
+    const saved = JSON.parse(local.m.get(EXPLORE_KEY)).data.charted;
+    expect(saved['0,0,1']).toMatchObject({ t: 1, r: { 15: 1 << 20 }, rt: t - 1 });
+    expect(saved['1,0,0']).not.toHaveProperty('rt');
+    expect(saved[`${LONE_KEEP + 1},0,0`]).toEqual({ t, s: {}, w: {}, done: false, ids: [] });
   });
 
   it('leaves a save without them as it was: loaded and saved back, the same bytes', () => {

@@ -52,9 +52,10 @@ export function thingScanned(entry, id) {
 }
 
 // (`r`: the rich lone rocks of the lattice a pulse graded, one bit a rock by its wonder index: record.js's
-// markRock, kept for the newest LONE_KEEP sectors only; a save without them has none)
+// markRock, kept for the LONE_KEEP sectors last marked, by `rt`; a save without them has neither)
 export function readSector(raw) {
   const entry = { t: Number.isFinite(raw.t) ? raw.t : 0, s: readWords(raw.s), w: readWords(raw.w), done: raw.done === true, ids: [], r: readWords(raw.r) };
+  if (Number.isFinite(raw.rt)) entry.rt = raw.rt;
   for (const id of Array.isArray(raw.ids) ? raw.ids : []) {
     if (typeof id === 'string' && id) markThing(entry, id);
   }

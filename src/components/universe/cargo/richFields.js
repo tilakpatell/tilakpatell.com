@@ -8,7 +8,7 @@
 //
 // And the rich lone rocks of the lattice a scan graded (explore/scan.js's sweep marks them in the record,
 // record.js's markRock), found in the loaded sectors' lattices by their wonder index, with ore left: kept
-// across visits and reloads as a scanned field is, for the newest LONE_KEEP sectors.
+// across visits and reloads as a scanned field is, for the LONE_KEEP sectors last marked.
 //
 // RICH_SHOWN: how many at most, the nearest
 // richFields(sectors, { record, left, ship, t, rowAt }) → [{ id, name, type, at }]: the nearest first,
