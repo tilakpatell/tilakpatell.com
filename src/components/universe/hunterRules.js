@@ -718,11 +718,19 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     // `skill`: the tier they fly at (SKILLS; none: as their kinds always
     // have), their ace (or a bounty hunter) a tier better and never under a
     // veteran; `kinds`: exactly who comes, in place of the faction's pick;
-    // `more`: that many more of them (packPlan)
-    pack(faction, ship, { prey = null, size, ace, from = null, ahead = false, lead = 0, at = null, interdict = false, heat = 0, first = false, skill = null, kinds: given = null, more = 0, to = null } = {}) {
+    // `more`: that many more of them (packPlan); `bring`: kinds that must
+    // be in it, at its head (the living cast's returner)
+    pack(faction, ship, { prey = null, size, ace, from = null, ahead = false, lead = 0, at = null, interdict = false, heat = 0, first = false, skill = null, kinds: given = null, more = 0, to = null, bring = null } = {}) {
       const f = factions[faction];
       if (!f || !ship) return [];
       const kinds = packPlan(f, { size, ace, heat, first, rand, kinds: given?.filter((k) => KINDS[k]), more });
+      // (`bring`: kinds at the head of the pack in place of its own first, one
+      // the living cast sends back: spaceCast.js's returner)
+      (bring ?? []).filter((k) => KINDS[k]).forEach((k, i) => {
+        if (kinds.includes(k)) return;
+        if (i < kinds.length) kinds[i] = k;
+        else kinds.push(k);
+      });
       const n = kinds.length;
       const tier = SKILLS[skill] ? TIER_ORDER.indexOf(skill) : -1;
       const skillOf = (kind) => {

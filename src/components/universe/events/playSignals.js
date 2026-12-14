@@ -83,7 +83,7 @@ const LOST = 1.4; // the burst where it went (the escort's)
 
 export function createSignalsPlay(deps) {
   const { group, hunters = null, traffic = null, npcs = null, pieces = null, universe = UNIVERSE, burn = () => {}, reduced = false } = deps;
-  const { side: sideNow, emit = () => {}, deed = () => {}, pay = () => {}, note = () => {}, prepare = () => {}, solids = () => SOLIDS, pick = () => false, setCameFrom = () => {}, stowCache = () => null, deal = () => null } = deps;
+  const { side: sideNow, emit = () => {}, deed = () => {}, pay = () => {}, note = () => {}, prepare = () => {}, solids = () => SOLIDS, pick = () => false, setCameFrom = () => {}, stowCache = () => null, deal = () => null, jumpCap = () => 'J' } = deps;
 
   const on = new Map(); // kind → { id, kind, name, at, big, from, side, rule, run }
   let n = 0;
@@ -241,7 +241,9 @@ export function createSignalsPlay(deps) {
     stepTrader(on.get('trader'), 0, ship);
     // (and the deal's real: the station pays well for one good a while, market/events.js)
     const offer = deal(plan.station);
-    note(offer ? `${EVENT.trader(who.name, plan.station.name)}. ${offer}` : EVENT.trader(who.name, plan.station.name));
+    // (the Jump named as the player has it: J, a pad's, or on a touch screen the button's own label)
+    const hail = EVENT.trader(who.name, plan.station.name, jumpCap());
+    note(offer ? `${hail}. ${offer}` : hail);
     return true;
   };
 
