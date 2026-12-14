@@ -12,7 +12,9 @@ import { createHull } from '../../lib/three/hull/build';
 import { hullGeometry, hullMaterialsNow } from '../../lib/three/hull/materials';
 import { PAINT, hulk, truss } from './places/stationParts';
 
-const DETAIL = { low: 0.45, mid: 0.75, high: 1, ultra: 1 };
+// (a field is sixty hulls, most of them far: Mid and Low take the light cut, the same hulls without their
+// plates' chamfers and every other frame)
+const DETAIL = { low: 0.3, mid: 0.45, high: 1, ultra: 1 };
 const U = 1 / 64; // (a plan is drawn sixty-four to the unit: a wreck a unit long)
 
 export const WRECKS = Object.freeze([

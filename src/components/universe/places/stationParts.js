@@ -480,27 +480,42 @@ const TAU = Math.PI * 2;
 
 // Curved plates round a drum of radius r, between y0 and y1: `cols` round by `rows` up, each raised a
 // little by its own amount, a gap between them, so the drum under them shows as seams; `skip` the share
-// of them missing.
-export function drumPlates(h, r, y0, y1, { cols = 12, rows = 2, color = PAINT.white, gap = 0.16, tone = 0.08, arc = TAU, start = 0, skip = 0 } = {}) {
+// of them missing one by one, and `holes` how many patches of them are torn away together (a wreck's: the
+// plates round a hole are scorched), in `slot`'s material.
+export function drumPlates(h, r, y0, y1, { cols = 12, rows = 2, color = PAINT.white, gap = 0.16, tone = 0.08, arc = TAU, start = 0, skip = 0, holes = 0, slot = 'plating' } = {}) {
   const [da, dy] = [arc / cols, (y1 - y0) / rows];
   const g = gap / r;
+  // (each hole: where it is among the plates, and how many plates wide)
+  const torn = Array.from({ length: holes }, () => [h.rand() * cols, h.rand() * rows, 1.1 + h.rand() * 1.3]);
   for (let j = 0; j < rows; j++)
     for (let i = 0; i < cols; i++) {
-      if (skip && h.rand() < skip) continue; // (a plate gone: a wreck's)
+      const lone = skip && h.rand() < skip; // (a plate gone by itself)
       // (a course of plates is laid half a plate round from the one under it, as plating is)
       const a0 = start + da * (i + (j % 2) * 0.5);
       const t = 0.1 + h.rand() * 0.22;
-      const k = 1 - tone + h.rand() * tone * 2;
+      let k = 1 - tone + h.rand() * tone * 2;
+      // (how far it is from the nearest hole, in holes' widths: inside one it is gone, by one it is scorched)
+      let near = Infinity;
+      for (const [ci, cj, w] of torn) near = Math.min(near, Math.hypot(i + (j % 2) * 0.5 - ci, (j - cj) * 2) / w);
+      if (lone || near < 1) continue;
+      if (near < 1.7) k *= 0.35 + ((near - 1) / 0.7) * 0.65;
       const [ya, yb] = [y0 + dy * j + gap / 2, y0 + dy * (j + 1) - gap / 2];
       const c = Math.min(0.08, t * 0.5);
+      // (a light cut's plate is its face alone, without its chamfered edges)
+      const lean = h.detail < 0.5;
       h.lathe(
-        'plating',
-        [
-          [r, ya],
-          [r + t, ya + c],
-          [r + t, yb - c],
-          [r, yb],
-        ],
+        slot,
+        lean
+          ? [
+              [r + t, ya],
+              [r + t, yb],
+            ]
+          : [
+              [r, ya],
+              [r + t, ya + c],
+              [r + t, yb - c],
+              [r, yb],
+            ],
         { seg: Math.max(2, Math.round((48 * da) / TAU)), arc: da - g, start: a0 + g / 2, color: [color[0] * k, color[1] * k, color[2] * k] },
       );
     }
@@ -679,7 +694,7 @@ export function hulk(h, len, r, { paint = PAINT.bone, lamps = 3 } = {}) {
   h.at([0, 0, 0], [0, 0, Math.PI / 2], (q) => {
     // (three quarters of a shell: the rest was cut away), dark inside
     q.lathe(
-      'dark',
+      'worn',
       [
         [r * 0.3, -len / 2],
         [r * 0.72, -len / 2 + r * 0.4],
@@ -687,7 +702,7 @@ export function hulk(h, len, r, { paint = PAINT.bone, lamps = 3 } = {}) {
         [r, y1],
         [r * 0.9, len / 2],
       ],
-      { seg: 22, arc: TAU * 0.74, start: 0.4, color: times(paint, 0.35) },
+      { seg: 22, arc: TAU * 0.74, start: 0.4, color: times(paint, 0.3) },
     );
     q.lathe(
       'dark',
@@ -699,10 +714,18 @@ export function hulk(h, len, r, { paint = PAINT.bone, lamps = 3 } = {}) {
       ],
       { seg: 22, arc: TAU * 0.74, start: 0.4, color: PAINT.dark },
     );
-    // its skin: plates over the shell, a third of them gone
-    drumPlates(q, r + 0.02, y0, y1, { cols: 9, rows: Math.max(2, Math.round(len / 5)), color: paint, arc: TAU * 0.74, start: 0.4, skip: 0.3, tone: 0.2 });
+    // its skin: worn plates over the shell, torn away in patches and scorched round them, a few more gone singly
+    // (long strakes, as a hull is plated: a plate about twice as long as it is wide)
+    const cols = 11;
+    const rows = Math.max(2, Math.round(len / (((TAU * 0.74 * r) / cols) * 2.2)));
+    drumPlates(q, r + 0.02, y0, y1, { cols, rows, color: times(paint, 0.85), arc: TAU * 0.74, start: 0.4, skip: 0.04, holes: 3, tone: 0.07, gap: 0.1, slot: 'worn' });
     const n = Math.max(3, Math.round(len / 3.2));
-    for (let i = 0; i <= n; i++) q.at([0, y0 + ((y1 - y0) * i) / n, 0], null, (m) => m.ring('dark', r * 0.93, 0.5, 0.3, { seg: 22, color: PAINT.graphite }));
+    // (its frames: every other one is a fine part, left out of a light cut)
+    for (let i = 0; i <= n; i++) {
+      const frame = (m) => m.at([0, y0 + ((y1 - y0) * i) / n, 0], null, (k) => k.ring('dark', r * 0.93, 0.5, 0.3, { seg: 22, color: PAINT.graphite }));
+      if (i % 2) q.fine(frame);
+      else frame(q);
+    }
     for (let i = 0; i < lamps; i++) {
       const a = 0.6 + h.rand() * TAU * 0.6;
       q.at([Math.cos(a) * (r + 0.34), y0 + h.rand() * (y1 - y0), Math.sin(a) * (r + 0.34)], [0, -a + Math.PI / 2, 0], (m) => m.box('glow', [0.5, 0.3, 0.05], { bevel: 0, color: times(LIGHT.window, 0.3 + h.rand() * 0.6) }));

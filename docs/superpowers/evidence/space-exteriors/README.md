@@ -2,7 +2,7 @@
 
 2026-12-14, `claude/space-exteriors-aaa`, [the hand-off](../../HANDOFF-space-exteriors.md). Every picture is `node scripts/space-exteriors-shots.mjs` (its header has each camera), 1,280 × 720, headless Chromium drawing in software: no frame time here says anything of a graphics chip. A view’s file is `<view>-before.jpg` and, once its structure is rebuilt, `<view>-after.jpg`, on High; `<view>-low-…` on Low.
 
-## Before (main at 34242a0f; the station’s three shot again at af4f52e4, under the film curve)
+## Before (main at 34242a0f; the station’s three, the gate and the wreck field shot again at af4f52e4, under the film curve)
 
 | view | file | what it shows |
 | --- | --- | --- |
@@ -55,3 +55,12 @@ Each of the seven dressed on the same station (Tarae Yards, `--dress`, from thre
 
 The whole frame at each (`renderer.info.render`), which has whatever traffic was passing in it, so the pairs are a guide and not a measure: before 57 to 142 draw calls and 1.31 to 1.41 million triangles, after 66 to 111 and 1.37 to 1.54 million. A plan is 7 or 8 draws a cut where a model was 1. Built at Mid (the preview’s count): the bastion 34,000 triangles, the foundry 41,000, the farm 40,000, the observatory 31,000, the trading post 52,000, the haven 25,000, the graveyard station 38,000. Their Meshy models and light cuts, gone: 15 MB.
 
+## The Star Wars gate’s ring, the lattice’s built things and the wreck field (2026-12-14, `claude/stations-own`)
+
+| pair | what changed, and what did not |
+| --- | --- |
+| `gate-before.jpg`, `gate-after.jpg` | the ring wears the hull’s plating over raised plates of its own, and the field’s light falls off across it from the inner edge where it washed the whole ring one blue. The ring’s outline, its lamps and the field are as they were. The plating’s tile reads as small squares at this distance, not as hull panels the size of the ring’s sections |
+| `graveyard-before.jpg`, `graveyard-after.jpg` | the field’s grey shards are hulls built from the kit: worn plates torn away in patches, frames, engine bells, a lamp or two still lit. From the fixed camera they are still small, and each is a tube with its plates gone, not a ship one could name |
+| `thing-outpost-after.jpg`, `thing-relay-after.jpg`, `thing-shipyard-after.jpg`, `thing-derelict-after.jpg` | the lattice’s outpost, relay, yard and derelict from `scripts/preview/station-kit.html?thing=<kind>`. There is no before in the same camera: in the map they are met by chance, and were Meshy’s props from Mid up and primitives on Low. The beacon and the rig were looked at and not kept as pictures |
+
+The whole frame (`renderer.info.render`): the gate 55 draw calls and 1,235,374 triangles before, 55 and 1,239,214 after; the wreck field 55 and 1,227,598 before, 64 and 1,605,438 after, which is sixty hulls of 3,400 to 9,000 triangles each on High (382,000 in all; 134,000 on Mid and 84,000 on Low, whose cut has flat plates and half the frames). Neither was shot again on Low. Software GL only: none of it has been timed on a graphics chip.
