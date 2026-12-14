@@ -231,4 +231,6 @@ Why the site works the way it does.
 | 2026-12-14 | [Ultra keeps native texture detail up to the device limit](2026-12-14-native-texture-detail.md) |
 | 2026-12-14 | [A generated planet is come down onto in one shot](2026-12-14-a-generated-planet-is-come-down-onto-in-one-shot.md) |
 | 2026-12-14 | [Auto follows the chip’s grade](2026-12-14-auto-follows-the-chips-grade.md) |
+| 2026-12-14 | [The map’s light is traced against the worlds as spheres first](2026-12-14-light-is-traced-against-the-worlds-as-spheres.md) |
 | 2026-12-14 | [The universe is photoreal](2026-12-14-the-universe-is-photoreal.md) |
+| 2026-12-14 | [High and Ultra draw every pixel](2026-12-14-high-and-ultra-draw-every-pixel.md) |
