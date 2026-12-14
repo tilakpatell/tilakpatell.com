@@ -9,8 +9,8 @@
 //
 // createStruck({ parent, flashes, reduced, state, hurt, note, scars? })
 //   parent: what the ship's model hangs in (the map's group, or the galaxy's scene); flashes: the scene's flashes,
-//   in `parent`'s frame; state: the scene's ({ model, shield, clock, shake, static }); hurt(n): the scene's;
-//   note(text): a word on the HUD; scars: () → the scene's hull scars when it keeps them for others too (else its own)
+//   in `parent`'s frame; state: the scene's ({ model, shield, clock, shake, static });
+//   hurt(n, from): the scene's (from: where it met you, for the HUD's arc); note(text): a word on the HUD; scars: () → the scene's hull scars when it keeps them for others too (else its own)
 //   → { laser(e, scale), mark(from), ionHeld(), update(dt), clear(pivot), dispose() }
 
 import * as THREE from 'three';
@@ -47,7 +47,7 @@ export function createStruck({ parent, flashes, reduced, state, hurt, note = () 
     // (the map's difficulty)
     laser(e, scale = 1) {
       const taken = bucket.take(e.damage * scale, state.clock);
-      if (taken > 0) hurt(taken);
+      if (taken > 0) hurt(taken, e.from ?? null); // (and where it met you: the HUD's arc, lane 2's slice 7)
       mark(e.from);
       state.hitBy = e.by ?? null;
       if ((e.bomb || e.missile || e.ram) && !reduced) state.shake = Math.max(state.shake, e.ram ? 0.8 : 0.5);

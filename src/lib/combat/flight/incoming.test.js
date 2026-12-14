@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ORDNANCE } from './ordnance';
-import { SEEKER, WARN_TONE, incomingOf, nearestOf, seekerStep, warnStep } from './incoming';
+import { SEEKER, WARN_TONE, hitAngle, incomingOf, nearestOf, seekerStep, warnStep } from './incoming';
 
 const steps = (m, sees, s, dt = 1 / 60) => {
   const out = [];
@@ -68,5 +68,24 @@ describe('the warning’s beat', () => {
     expect(beeps(15, 3)).toBeLessThan(beeps(3, 3));
     expect(beeps(3, 1.4)).toBeGreaterThanOrEqual(Math.floor(1.4 / WARN_TONE.quick));
     expect(beeps(null, 3)).toBe(0);
+  });
+});
+
+describe('where a hit came from (hitAngle)', () => {
+  const at = (x, z) => ({ x, y: 0, z });
+  it('round the reticle in the ship’s frame: ahead at the top, its right at a quarter, behind at the foot', () => {
+    const s = { x: 0, y: 0, z: 0, heading: 0 }; // (the nose along −z, its right +x)
+    expect(hitAngle(s, at(0, -5))).toBeCloseTo(0);
+    expect(hitAngle(s, at(5, 0))).toBeCloseTo(Math.PI / 2);
+    expect(hitAngle(s, at(-5, 0))).toBeCloseTo(-Math.PI / 2);
+    expect(Math.abs(hitAngle(s, at(0, 5)))).toBeCloseTo(Math.PI);
+  });
+  it('turns with the ship: the same point is on another side once you’ve turned', () => {
+    const left = at(-5, 0);
+    expect(hitAngle({ x: 0, y: 0, z: 0, heading: 0 }, left)).toBeCloseTo(-Math.PI / 2);
+    expect(hitAngle({ x: 0, y: 0, z: 0, heading: Math.PI / 2 }, left)).toBeCloseTo(0); // (turned left, it's ahead now)
+  });
+  it('from straight above: ahead', () => {
+    expect(hitAngle({ x: 0, y: 0, z: 0, heading: 1 }, { x: 0, y: 6, z: 0 })).toBe(0);
   });
 });

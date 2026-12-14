@@ -319,3 +319,38 @@ On the way, the galaxy stopped drawing: its scene made `struck` before its `stat
 **Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Five pairs were run on one dev server, its checkout switched between this branch and `main` at `35543eee`, each measured run after a warm one. With the branch first in a pair: 30.3, 31.8 and 29.8 here against 28.9, 27.7 and 30.8. With `main` first: 27.7 and 30.6 here against 31.3 and 32.4. That makes 30.0 against 30.2 on average, the second of a pair the slower whichever it is. The change a frame is a pass over the hunters’ shots (28) for the missiles after you, the nearest of a handful, and two of the HUD’s marks. The galaxy has no figure (slice 4’s section).
 
 The pictures: the warning and the mark on [the universe map](incoming-universe-warn.jpg) and [in the galaxy](incoming-galaxy-warn.jpg), and on [a tablet](incoming-tablet-warn.jpg) with the arrow at the edge and the controls showing; “Missile shaken off” on [the map](incoming-universe-shaken.jpg), [in the galaxy](incoming-galaxy-shaken.jpg) and [on the tablet](incoming-tablet-shaken.jpg).
+
+## Where a hit came from, and the kill marks (2026-12-14)
+
+Lane 2’s slice 7 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)). A hit shows a red quarter-ring round the reticle on the side it came from, for 1.2 s, fading. Its side is in the ship’s own frame: ahead at the top, clockwise, level, the heading (`incoming.js`’s `hitAngle`). The arc is turned once a hit: one transform. Every hit says where it met you:
+
+- a hunter’s bolt (`struck.js`, both maps);
+- another pilot’s shot or ram (their position);
+- a character’s bolt;
+- a capital’s turbolaser (`capitalRules`’ `hit` now carries it);
+- a rock and a mine;
+- in the galaxy, the war’s fire (`battle.js`’s `hurt` carries it; `warfront.js` hands back `hurtFrom`).
+
+The galaxy’s `hurt` takes the source now as the map’s does.
+
+The reticle’s kill mark comes for every kill of yours. It came for hunters before. It now comes for traffic, a pilot you down (the galaxy already had this), a capital’s shield part or bridge, and the Citadel when it’s yours. The galaxy’s busy-frame list now holds the marks, the arc and the shaken word, so none of them can hang on a resting map.
+
+**Checked** in the browser (`node scripts/flight-probe.mjs arc`, `galaxy-arc` and `tablet-arc`, software GL), on the map at 1280 × 720, in the galaxy at 1440 × 900 and on a tablet at 1024 × 768 with touch and its controls showing. A real TIE is kept on the ship’s left, facing it, free to fire, until one of its bolts lands (21 frames on the map, 20 in the galaxy, 22 on the tablet). Then, on each:
+
+- the arc is on and turned to the left (−1.570 rad);
+- its red in the picture lies left of the reticle (371 px centred 58 px left on the map and the tablet, 401 px 58 px left in the galaxy, level within a pixel): seen, by what’s drawn;
+- on the tablet, its controls showing, the arc lies over none of them nor the HUD’s panels.
+
+In Node:
+
+- `incoming.test.js` (`hitAngle`: ahead, right, left, behind; turning with the ship; from straight above);
+- `K/frame.test.js` (the arc on the hit’s side in the ship’s frame while fresh, none when old, on foot or off);
+- `K/flightHud.test.js` (drawn at the reticle and turned once, nothing written again until it changes);
+- `capitalRules.test.js` and `battle.test.js` (their hits carry where they met you);
+- `struck.test.js` (the bucket hands the hit’s point on).
+
+The kill marks are not checked in a browser. Each is the one line `state.killMark = 1` at the kill, as the hunters’ is.
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame, three warmed pairs on one dev server with its checkout switched against `main` at `1592b44c`. With the branch first: 32.3 and 33.3 here against 29.3 and 32.7. With `main` first: 29.1 here against 31.1. That makes 31.6 against 31.0 on average, and the first of a pair was the slower each time. The first pair ran beside the tablet check. The change a frame is a few numbers for the HUD, and one transform a hit.
+
+The pictures: [the universe map](hit-arc.jpg), [the galaxy](hit-galaxy-arc.jpg) and [a tablet](hit-tablet-arc.jpg).

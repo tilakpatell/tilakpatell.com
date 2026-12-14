@@ -17,7 +17,7 @@ const el = () => {
   return e;
 };
 const setUp = () => {
-  const $ = Object.fromEntries(['reticle', 'flight-path', 'lock', 'lock-name', 'lock-dist', 'lead', 'incoming', 'incoming-dist', 'warn', 'nav', 'nav-name', 'nav-dist'].map((c) => [c, el()]));
+  const $ = Object.fromEntries(['reticle', 'flight-path', 'lock', 'lock-name', 'lock-dist', 'lead', 'hitarc', 'incoming', 'incoming-dist', 'warn', 'nav', 'nav-name', 'nav-dist'].map((c) => [c, el()]));
   const threats = [el(), el(), el()];
   const mates = [1, 2, 3, 4].map(() => Object.assign(el(), { firstChild: el() }));
   const root = Object.assign(el(), { querySelector: (c) => $[c.slice(10)], querySelectorAll: (c) => (c === '.universe-threat' ? threats : mates) });
@@ -53,6 +53,18 @@ describe('the flight HUD’s writer', () => {
     Object.assign(f.lock, { missile: 'none', acq: 0 });
     again();
     expect([$.lock.at['data-acquiring'], $.lock.at['data-missile']]).toEqual([false, false]);
+  });
+  it('draws a hit’s arc at the reticle, turned to its side once, and puts it away', () => {
+    const { $, f, again } = setUp();
+    expect($.hitarc.at['data-on']).toBe(false);
+    Object.assign(f.arc, { on: true, angle: -Math.PI / 2 });
+    const writes = again();
+    expect([$.hitarc.at['data-on'], $.hitarc.at['--a'], $.hitarc.at.transform]).toEqual([true, '-1.571rad', 'translate3d(720.0px, 450.0px, 0)']);
+    expect(again()).toBe(0); // (nothing again till it changes: a transform a hit)
+    expect(writes).toBeGreaterThan(0);
+    f.arc.on = false;
+    again();
+    expect($.hitarc.at['data-on']).toBe(false);
   });
   it('shows a missile on you: its mark (an arrow at the edge off the screen), its range, and the warning', () => {
     const { $, f, again } = setUp();

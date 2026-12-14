@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { createOccurrenceDraw, withOccurrences } from './occurrenceScene';
+import { createOccurrenceDraw, occurrencesHook, withOccurrences } from './occurrenceScene';
+import { createOccurrences } from './events';
+import { createFlightDirector } from '../../../lib/land/flight/director';
 import { makePlay } from './eventPlays';
 import { EVENTS } from '../../../lib/land/flight/eventTables';
 import { eventsOf as eventsFor, planetSpecOf } from './planets';
@@ -97,5 +99,46 @@ describe('the occurrences drawn', () => {
     draw.step(ship, [0, 0, 0], 0.1, null);
     expect(draw.stats().bolts).toBe(1);
     draw.dispose();
+  });
+
+  // (storm-check.mjs: two pilots on Hoth past the director's first minute
+  // each roll their own, and Bravo turned down Alpha's forced blizzard while
+  // his own was cooling, CI's “Bravo has Alpha’s event” about one run in eight)
+  it('the checks’ clear: a pilot refuses a heard event while that kind is cooling, and takes it once cleared', () => {
+    const spec = planetSpecOf('hoth');
+    const clock = { t: 1_790_000_000_000 };
+    const director = createFlightDirector({ spec, list: eventsFor(spec), now: () => clock.t });
+    const draw = { occurrences: vi.fn(), fire: vi.fn(), begin: vi.fn(), end: vi.fn(), step: vi.fn(), clear: vi.fn() };
+    const layer = occurrencesHook(createOccurrences({ spec, field: flat, draw, director }), { draw, director, dev: true });
+    let hear = null;
+    layer.link({ on: (fn) => ((hear = fn), () => {}), event: vi.fn() });
+    const fly = (secs) => {
+      for (let i = 0; i < secs; i++) {
+        clock.t += 1000;
+        layer.step(ship, [0, 0, 0], 1);
+      }
+    };
+    fly(1);
+    const own = layer.force('blizzard');
+    fly(own.ttl + 1);
+    expect(layer.active()).toBe(null);
+    const heard = { id: `${String(Math.floor(clock.t / 1000)).padStart(10, '0')}:blizzard:0,0`, kind: 'blizzard', at: [1024, 1024], t: 0, seed: 7 };
+    hear({ type: 'event', event: heard });
+    // (by design: the same kind again within its cooldown is dropped)
+    expect(layer.active()).toBe(null);
+    layer.clear();
+    hear({ type: 'event', event: heard });
+    expect(layer.active()?.id).toBe(heard.id);
+    expect(draw.begin).toHaveBeenLastCalledWith(expect.objectContaining({ id: heard.id }));
+  });
+
+  it('the checks’ clear is a development build’s only', () => {
+    const spec = planetSpecOf('hoth');
+    const director = createFlightDirector({ spec, list: eventsFor(spec) });
+    const draw = { occurrences: vi.fn() };
+    const make = (dev) => occurrencesHook(createOccurrences({ spec, field: flat, draw, director }), { draw, director, dev });
+    expect(make(false).clear).toBeUndefined();
+    expect(make(true).clear).toBeTypeOf('function');
+    expect(make(false).draw).toBe(draw);
   });
 });
