@@ -46,6 +46,8 @@ import { retarget } from '../../rickmorty/portal/clips';
 import { LOOK_KEY, bodyById, readLooks } from '../../rickmorty/wardrobe/looks';
 import { dress } from '../../rickmorty/wardrobe/wearNodes';
 import { local } from '../../../lib/hooks';
+import { modelTexCap } from '../../../lib/detail';
+import { lighterUrl } from '../../../lib/three/lighter';
 import { createModels } from '../../../lib/models';
 import { disposeTree } from '../../../lib/three/renderer';
 import { clamp01, due, smooth } from '../timeline';
@@ -62,7 +64,8 @@ import { CRYSTALS, DOOR, FLYER_URL, LATE, SUV_URL, WING_URL, chaseAt, chaserOf, 
 
 export function prefetch() {
   prefetchCrew(['jesse', 'jesse-sit', 'walt', 'walt-idle']);
-  for (const url of [WING_URL, FLYER_URL, SUV_URL]) fetch(url).catch(() => {});
+  // (the file the loader will ask for at this level: the lighter cut on mid and low, lib/three/lighter.js)
+  for (const url of [WING_URL, FLYER_URL, SUV_URL]) fetch(lighterUrl(url, modelTexCap())).catch(() => {});
 }
 
 export async function build({ rich, coarse, renderer, pmrem, say, added, level, reduced = false, pilot = false }) {

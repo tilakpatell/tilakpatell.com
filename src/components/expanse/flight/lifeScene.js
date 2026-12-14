@@ -4,9 +4,9 @@
 // builds it (galaxy/fleet.js's ships, galaxy/surface/figures.js's people and
 // beasts), or a code-built stand-in from the row's `body` and `tint` where it
 // has none; each is baked to one geometry with its colours in the vertices,
-// flat on the house look, as the flight is painted (look.js). (The
-// catalogue's GLB scans are PBR: one art a world, docs/health/RULES.md, keeps
-// them out of the flight.) Ground life far off is dropped from its draw
+// flat on the house look. Imperial patrols use the fleet's own vertex-coloured
+// cut in that draw. On a close pass they carry their full hulls and animated
+// engine light. Ground life far off is dropped from its draw
 // (lib/three/lod.js's bands); nothing casts a shadow, as the flight draws
 // none. Shots are short bolts. Drawn relative to the floating origin.
 //
@@ -16,6 +16,9 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { cloneScene, loadGLTF } from '../../../lib/three/gltfCache';
+import { imperialHull, lightImperial } from '../../../lib/three/imperial';
+import { modelGeometry as unpackMesh } from './wonderModels';
 import { creased } from '../../../lib/three/grain';
 import { lodBand } from '../../../lib/three/lod';
 import { LEVELS, quality } from '../../../lib/device';
@@ -130,6 +133,9 @@ export function modelGeometry(model, row = {}, air = false) {
   let built = null; // (a ship's builder, which frees its own kit)
   let fit = null;
   if (FIG.has(model)) object = buildFigure(model)?.model;
+  // An Imperial craft is its own mesh or nothing: an empty draw that
+  // imperialFar fills. No canvas, no fetch: a test still measures the built one.
+  else if (air && !row.built && typeof window !== 'undefined' && imperialHull(model, 'far')) return emptyGeometry();
   else if (SHIPS.has(model) && air) {
     // (a builder that can't paint its panels, with no canvas to paint on, gives way to the stand-in)
     try {
@@ -161,6 +167,100 @@ export function modelGeometry(model, row = {}, air = false) {
   return g;
 }
 
+const emptyGeometry = () => {
+  const g = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'color']) g.setAttribute(name, new THREE.Float32BufferAttribute([], 3));
+  return g;
+};
+
+// An Imperial craft’s far mesh, one draw with its colours in the vertices,
+// fitted and facing as modelGeometry fits a ship. `set` is handed it once it
+// is here, or the built one if the file never comes. Returns a way to stop waiting.
+export function imperialFar(kind, row, set) {
+  const far = imperialHull(kind, 'far');
+  if (!far || typeof window === 'undefined') return null;
+  let dead = false;
+  loadGLTF(far.url)
+    .then((file) => {
+      if (dead) return;
+      // Unpack quantised positions before centring them, and keep the page
+      // cache's index and vertex colours independent of this draw's disposal.
+      const mesh = file && unpackMesh(file.scene);
+      if (!mesh?.geometry.attributes.color) return set(modelGeometry(kind, { ...row, built: true }, true));
+      const g = mesh.geometry.clone().rotateY(far.nose).center();
+      for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(name)) g.deleteAttribute(name);
+      const size = g.boundingBox.getSize(new THREE.Vector3());
+      const scale = (LENGTH[kind] ?? FIGHTER) / Math.max(size.x, size.y, size.z);
+      set(g.scale(scale, scale, scale));
+    })
+    .catch(() => {});
+  return () => (dead = true);
+}
+
+// Keep the air row's original span and facing. A distant patrol stays one
+// draw. Within the galaxy's forty-five ship lengths, reuse a small pool of
+// whole fighters so the glass, panel maps and exhaust can keep their materials.
+function patrol(kind, root, draw) {
+  let dead = false;
+  let requested = false;
+  let template;
+  let used = 0;
+  const copies = [];
+  const stop = imperialFar(kind, {}, (g) => {
+    draw.geometry.dispose();
+    draw.geometry = draw.mesh.geometry = g;
+  });
+  if (!stop) return null;
+  return {
+    begin() {
+      while (used) copies[--used].visible = false;
+    },
+    show(matrix) {
+      if (!requested) {
+        requested = true;
+        const full = imperialHull(kind);
+        loadGLTF(full.url).then((file) => {
+          if (!file || dead) return;
+          const ship = cloneScene(file);
+          ship.rotation.y = full.nose;
+          const box = new THREE.Box3().setFromObject(ship, true);
+          const size = box.getSize(new THREE.Vector3());
+          ship.position.copy(box.getCenter(new THREE.Vector3())).negate();
+          lightImperial(kind, ship);
+          template = new THREE.Group();
+          template.scale.setScalar((LENGTH[kind] ?? FIGHTER) / Math.max(size.x, size.y, size.z));
+          template.add(ship);
+        });
+      }
+      if (!template) return false;
+      if (!copies[used]) {
+        const copy = new THREE.Group();
+        copy.matrixAutoUpdate = false;
+        copy.add(template.clone());
+        copies.push(copy);
+        root.add(copy);
+      }
+      const copy = copies[used++];
+      copy.matrix.copy(matrix);
+      copy.matrixWorldNeedsUpdate = true;
+      copy.visible = true;
+      return true;
+    },
+    count: () => used,
+    dispose() {
+      dead = true;
+      stop();
+      template?.traverse((o) => {
+        if (o.userData.imperialExhaust) {
+          o.material.map.dispose();
+          o.geometry.dispose();
+        }
+        o.material?.dispose();
+      });
+    },
+  };
+}
+
 // ── pools: one InstancedMesh a model, written afresh each frame, grown as needed ──
 
 function createDraws(scene) {
@@ -179,12 +279,13 @@ function createDraws(scene) {
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     return mesh;
   };
-  const drawOf = (key, make) => {
+  const drawOf = (key, make, kind) => {
     let d = draws.get(key);
     if (!d) {
       d = { geometry: make(), cap: 16, n: 0 };
       d.mesh = meshOf(d, d.cap);
       root.add(d.mesh);
+      d.patrol = kind ? patrol(kind, root, d) : null; // (an Imperial kind’s: null for every other)
       draws.set(key, d);
     }
     return d;
@@ -198,10 +299,16 @@ function createDraws(scene) {
     root,
     material,
     begin() {
-      for (const d of draws.values()) d.n = 0;
+      for (const d of draws.values()) {
+        d.n = 0;
+        d.patrol?.begin();
+      }
     },
-    put(key, make, x, y, z, yaw, pitch = 0, roll = 0) {
-      const d = drawOf(key, make);
+    put(key, make, x, y, z, yaw, pitch = 0, roll = 0, kind, near) {
+      const d = drawOf(key, make, kind);
+      e.set(pitch, yaw, roll);
+      m.compose(p.set(x, y, z), q.setFromEuler(e), one);
+      if (near && d.patrol?.show(m)) return;
       if (d.n >= d.cap) {
         // (grown: a new mesh twice the size, the old one's written instances kept)
         const was = d.mesh;
@@ -212,8 +319,6 @@ function createDraws(scene) {
         was.dispose();
         root.add(d.mesh);
       }
-      e.set(pitch, yaw, roll);
-      m.compose(p.set(x, y, z), q.setFromEuler(e), one);
       d.mesh.setMatrixAt(d.n++, m);
     },
     end() {
@@ -222,9 +327,10 @@ function createDraws(scene) {
         d.mesh.instanceMatrix.needsUpdate = true;
       }
     },
-    count: () => draws.size,
+    count: () => draws.size + Array.from(draws.values()).reduce((n, d) => n + (d.patrol?.count() ?? 0), 0),
     dispose() {
       for (const d of draws.values()) {
+        d.patrol?.dispose();
         d.mesh.dispose();
         d.geometry.dispose();
       }
@@ -332,8 +438,10 @@ export function createLifeLayer(scene, { spec, tier = 'mid', field = planetField
         if (band > 0) continue;
         const [key, make] = makerOf(a);
         // (a ship's yaw is the flight's, nose down −z; the models face +z)
-        if (a.air) draws.put(key, make, a.b.x - at[0], a.b.y - at[1], a.b.z - at[2], a.b.yaw + Math.PI, -a.b.pitch, a.b.roll);
-        else draws.put(key, make, a.b.x - at[0], a.b.y - at[1], a.b.z - at[2], a.b.yaw);
+        if (a.air) {
+          const near = Math.hypot(d, a.b.y - observer.y) < 45 * FIGHTER;
+          draws.put(key, make, a.b.x - at[0], a.b.y - at[1], a.b.z - at[2], a.b.yaw + Math.PI, -a.b.pitch, a.b.roll, a.model, near);
+        } else draws.put(key, make, a.b.x - at[0], a.b.y - at[1], a.b.z - at[2], a.b.yaw);
       }
       draws.end();
       bolts.step(dt, at);

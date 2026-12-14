@@ -462275,18 +462275,6 @@
     "from": "the CR90 corvettes (corvettecr90-01: its kit as the space level places it)",
     "tier": "ultra"
   },
-  "models/galaxy/destroyer.glb": {
-    "hash": "57b7c9eb4998",
-    "bytes": 2048576,
-    "from": "the Imperial Star Destroyers (endor-isd: its kit as the space level places it)",
-    "tier": "surface"
-  },
-  "models/galaxy/destroyer.ultra.glb": {
-    "hash": "e404a15be43a",
-    "bytes": 21616520,
-    "from": "the Imperial Star Destroyers (endor-isd: its kit as the space level places it)",
-    "tier": "ultra"
-  },
   "models/galaxy/falcon.glb": {
     "hash": "34bd3cf995e7",
     "bytes": 2034276,
@@ -462317,12 +462305,6 @@
     "from": "corvette",
     "tier": "hull"
   },
-  "models/galaxy/hulls/destroyer.bin": {
-    "hash": "a11220a46a08",
-    "bytes": 114904,
-    "from": "destroyer",
-    "tier": "hull"
-  },
   "models/galaxy/hulls/falcon.bin": {
     "hash": "ff371f165250",
     "bytes": 37256,
@@ -462333,12 +462315,6 @@
     "hash": "3173d5fd69ed",
     "bytes": 26668,
     "from": "hyena",
-    "tier": "hull"
-  },
-  "models/galaxy/hulls/interceptor.bin": {
-    "hash": "81e303a95b28",
-    "bytes": 21484,
-    "from": "interceptor",
     "tier": "hull"
   },
   "models/galaxy/hulls/moncal.bin": {
@@ -462369,24 +462345,6 @@
     "hash": "7ef536af9f6d",
     "bytes": 21012,
     "from": "slave1",
-    "tier": "hull"
-  },
-  "models/galaxy/hulls/tie.bin": {
-    "hash": "a27ddfe5288d",
-    "bytes": 16604,
-    "from": "tie",
-    "tier": "hull"
-  },
-  "models/galaxy/hulls/tieadvanced.bin": {
-    "hash": "ec8e7803f316",
-    "bytes": 18148,
-    "from": "tieadvanced",
-    "tier": "hull"
-  },
-  "models/galaxy/hulls/tiebomber.bin": {
-    "hash": "ec02326f4b39",
-    "bytes": 43900,
-    "from": "tiebomber",
     "tier": "hull"
   },
   "models/galaxy/hulls/trifighter.bin": {
@@ -464763,24 +464721,6 @@
     "hash": "46c735455a31",
     "bytes": 662164,
     "from": "gameplay/vehicles/air/ywing/vehicle_air_ywing_cockpit_mesh",
-    "tier": "surface"
-  },
-  "models/galaxy/tie.glb": {
-    "hash": "9a78a3d24efb",
-    "bytes": 684740,
-    "from": "gameplay/vehicles/air/tiefighter/vehicle_air_tiefighter_static_donotuse_mesh",
-    "tier": "surface"
-  },
-  "models/galaxy/tieadvanced.glb": {
-    "hash": "d36001a36107",
-    "bytes": 503988,
-    "from": "gameplay/vehicles/air/tieadvancedx1/vehicle_air_tieadvancedx1_static_donotuse_mesh",
-    "tier": "surface"
-  },
-  "models/galaxy/tiebomber.glb": {
-    "hash": "81f540ee66b1",
-    "bytes": 279144,
-    "from": "gameplay/vehicles/air/tiebomber/vehicle_air_tiebomber_static_donotuse_mesh",
     "tier": "surface"
   },
   "models/galaxy/trifighter.glb": {

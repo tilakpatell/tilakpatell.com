@@ -6,7 +6,7 @@
 // The models are the map’s own files (universe/glbFleet.js’s Star Destroyer,
 // corvette and Council saucer, through the page’s one parse of each,
 // lib/three/gltfCache.js: already here when the map has flown them) and its
-// crowd’s X-wing and TIE interceptor (scripts/build-universe.py’s cuts).
+// crowd’s X-wing and the galaxy’s TIE interceptor.
 // A page warms its crossing’s ahead (warmCrossing, through load.js), and a
 // crossing flies only what had come by its start: one that comes later is
 // left out, never popped in.
@@ -22,6 +22,7 @@
 //   (`s` seconds inside, `out` 0 … 1 the way out; null for no ship to fly)
 
 import * as THREE from 'three';
+import { imperialHull } from '../../lib/three/imperial';
 import { loadGLTF } from '../../lib/three/gltfCache';
 import { copyShip } from './rideShip';
 import { warmFoes } from './crossingBolts';
@@ -30,10 +31,10 @@ import { clamp, ease } from './timeline';
 
 // each kind’s file, and the turn that brings its nose to +z (glbFleet.js’s)
 export const TRAFFIC_MODELS = Object.freeze({
-  destroyer: { url: '/models/universe/star-destroyer.glb', nose: Math.PI },
+  destroyer: imperialHull('destroyer'),
   corvette: { url: '/models/universe/cr90.glb', nose: 0 },
   xwing: { url: '/models/universe/xwing-traffic.glb', nose: 0 },
-  interceptor: { url: '/models/universe/tie-interceptor.glb', nose: 0 },
+  interceptor: imperialHull('interceptor'),
   saucer: { url: '/games/meshy/saucer.glb', nose: 0 },
 });
 // their metal, at most: less than the ride ship’s (rideShip.js’s
@@ -50,7 +51,7 @@ const loaded = new Map();
 
 export function warmCrossing(look, load = loadGLTF) {
   return Promise.all([
-    warmFoes(look), // (and the Gromflomites that fire at the ship through the Rift: crossingBolts.js)
+    warmFoes(look, undefined, load), // (the attacking TIEs or Gromflomites: crossingBolts.js)
     ...kindsOf(look).map((kind) => {
       const model = TRAFFIC_MODELS[kind];
       if (!model || loaded.has(kind)) return null;
@@ -64,7 +65,7 @@ export function warmCrossing(look, load = loadGLTF) {
 }
 
 function shipOf(scene, ship) {
-  const copy = copyShip(scene, { metal: TRAFFIC_METAL });
+  const copy = copyShip(scene, { metal: TRAFFIC_METAL, kind: ship.kind });
   if (!copy) return null;
   const { root, length, centre } = copy;
   // its length the plan’s, its middle where its holder is
@@ -104,11 +105,13 @@ export function crossingTraffic(look, models = loaded) {
   for (const s of ships) {
     if (!s) continue;
     holder.add(s.holder);
+    if (s.copy.exhaust) s.copy.exhaust.material.userData.rideFade = 0;
     for (const [m] of s.copy.materials) m.opacity = 0;
   }
   const fade = (s, a) => {
     if (Math.abs(a - s.shown) <= 1e-3) return;
     s.shown = a;
+    if (s.copy.exhaust) s.copy.exhaust.material.userData.rideFade = a;
     for (const [m, base] of s.copy.materials) m.opacity = base * a;
     s.holder.visible = a > 1e-3;
   };
