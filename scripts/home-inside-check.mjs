@@ -19,12 +19,13 @@
 // (places/homeCast.js’s id), shoots their prompt, presses E and shoots their
 // line; --follow stands you by one who walks for 560 frames and says how far
 // they went and through which rooms; --eyes looks through your own eyes, your lead out of the picture; a
-// row says how many are in the station and how many alive (`folk`);
+// row says how many are in the station and how many alive, and who (`folk`);
 // --use stands you at each of the station’s use spots named (homePlan.js’s `usable` ids), facing it,
 // shoots its prompt, presses E and shoots what follows, with what is done (homeDo.js’s save); an
 // `@<spot id>` among them stands you at that spot and shoots it, E not pressed; `>x:z:yaw:secs` stands
 // you there and walks you on (W held) that long, and says the room you end in (to try a door);
-// --no-budget reports the counts without failing on them.
+// --no-budget reports the counts without failing on them. The report says, a station, what was fetched
+// (models, maps, sounds, data; not code): the map's own before the press, and the visit's after (`bytes`).
 // It starts its own dev server. Headless Chromium draws in software: a station
 // takes a few minutes, and its frame times say nothing of a real chip’s.
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -61,7 +62,9 @@ await server.listen();
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
 const screen = { width: 1280, height: 800 };
 const rows = [];
+const bytes = [];
 const errors = [];
+const ASSET = /\.(glb|gltf|bin|png|jpe?g|webp|ktx2|hdr|exr|avif|mp3|ogg|wav|m4a|mp4|webm|json|woff2?)$/i;
 let failed = false;
 const fail = (why) => {
   failed = true;
@@ -112,6 +115,20 @@ async function visit(id) {
   }, ship);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${id}: ${String(e)}`));
+  // (what is fetched, the map's own until the press and the station's after: models, maps, sounds and data, not code;
+  // the body's bytes as served, for WORLD_MB)
+  const fetched = { map: 0, visit: 0, files: {} };
+  let phase = 'map';
+  let lastAsset = Date.now();
+  page.on('requestfinished', async (req) => {
+    const url = new URL(req.url());
+    if (url.host !== `127.0.0.1:${port}` || !ASSET.test(url.pathname) || /^\/(src|node_modules|@)/.test(url.pathname)) return;
+    const was = phase;
+    lastAsset = Date.now();
+    const n = (await req.sizes().catch(() => null))?.responseBodySize ?? 0;
+    fetched[was] += n;
+    if (was === 'visit') fetched.files[url.pathname] = n;
+  });
   const until = (fn, arg, timeout = 300000) => page.waitForFunction(fn, arg, { timeout, polling: 250 }).then(
     () => true,
     () => false,
@@ -121,7 +138,7 @@ async function visit(id) {
     const row = { station: id, name, ...(await frame(page)), ...extra, shot: `${id}-${name}.jpg` };
     // (who is in the station, and how many of them are alive now: places/homeFolk.js)
     const folk = await page.evaluate(() => window.__universeDebug.dock.now().me?.folk ?? null);
-    if (folk) row.folk = { people: folk.people.length, alive: folk.live.length };
+    if (folk) row.folk = { people: folk.people.length, alive: folk.live.length, who: folk.people.filter((p) => p.alive).map((p) => `${p.who}@${p.room}`) };
     await page.screenshot({ path: join(out, row.shot), type: 'jpeg', quality: 84, timeout: 120000 });
     row.over = row.triangles > half.tris || row.calls > half.calls;
     rows.push(row);
@@ -133,18 +150,24 @@ async function visit(id) {
     await page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded' });
     if (!(await until(() => window.__universeDebug?.state?.model && document.querySelector('.universe-map')?.dataset.gl === 'on', null, 600000))) throw new Error('the map never came');
     // the ship beside the station, still, till the map says it is there (the stations go round the sun: put again as it moves on)
-    const parked = await until(
-      (id) => {
-        const d = window.__universeDebug;
-        if (d.state.at === id) return true;
-        const at = d.home.at(id);
-        if (at && d.state.ship) d.teleport(at[0] + 6, at[1], at[2] + 6);
-        return false;
-      },
-      id,
-      120000,
-    );
-    if (!parked) throw new Error('never parked by the station');
+    const park = () =>
+      until(
+        (id) => {
+          const d = window.__universeDebug;
+          if (d.state.at === id) return true;
+          const at = d.home.at(id);
+          if (at && d.state.ship) d.teleport(at[0] + 6, at[1], at[2] + 6);
+          return false;
+        },
+        id,
+        120000,
+      );
+    if (!(await park())) throw new Error('never parked by the station');
+    // (the map's own fetches done before the press, so the visit's are the station's alone: none for eight seconds, a
+    // minute and a half at most)
+    for (let t = 0; t < 90 && Date.now() - lastAsset < 8000; t++) await page.waitForTimeout(1000);
+    if (!(await park())) throw new Error('never parked by the station again');
+    phase = 'visit';
     // E: its code may still be coming (the first press says so), so press till it runs in
     const ran = await until(
       () => {
@@ -271,6 +294,10 @@ async function visit(id) {
       await page.waitForTimeout(900);
       await shot(`card-${card}`, { card });
     }
+    await page.waitForTimeout(1500);
+    const top = Object.entries(fetched.files).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    bytes.push({ station: id, map: fetched.map, visit: fetched.visit, files: Object.keys(fetched.files).length, top });
+    console.log(JSON.stringify({ station: id, bytes: { map: fetched.map, visit: fetched.visit, files: Object.keys(fetched.files).length } }));
   } catch (e) {
     fail(`${id}: ${e.message}`);
     await page.screenshot({ path: join(out, `${id}-failed.jpg`), type: 'jpeg', quality: 80, timeout: 60000 }).catch(() => {});
@@ -286,6 +313,6 @@ try {
   await server.close();
 }
 for (const e of errors) fail(`page error, ${e}`);
-await writeFile(join(out, 'report.json'), `${JSON.stringify({ quality, half, rows, errors }, null, 2)}\n`);
+await writeFile(join(out, 'report.json'), `${JSON.stringify({ quality, half, rows, bytes, errors }, null, 2)}\n`);
 console.log(`${rows.length} frames in ${out}${failed ? ', failed' : ''}`);
 process.exit(failed ? 1 : 0);

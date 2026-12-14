@@ -120,6 +120,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const closeHomeCard = useCallback(() => setHomeCard(null), []);
   // (its things to do, places/HomeDo.jsx: E at a use spot ('homeUse', what the station's scene said), and a sheet up, the walk held)
   const [homeUse, setHomeUse] = useState(null);
+  const [homeTodo, setHomeTodo] = useState(null); // (a controller's B there: the list, open and shut, 'homeTodo')
   const [homeHeld, setHomeHeld] = useState(false);
   const [homeSay, setHomeSay] = useState(null); // (someone's line there, E at them: 'homeSay', { name, line }; places/HomeSay.jsx)
   const closeHomeSay = useCallback(() => setHomeSay(null), []);
@@ -160,6 +161,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     progress: false, // (the loading page watches the prepare itself, UniverseLoading.jsx: a step of it re-renders that alone)
     props: {
       universe, // (the Expanse's seed: a pocket universe's, or the shared one; read once, the map is keyed on it)
+      pocketName: pocket ? pocketName : null, // (a pocket's name, for where a cargo pod went down: signatures/pod.js)
       reduced,
       selected,
       ship,
@@ -238,6 +240,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       if (e.type === 'homeBay') setHomeBay(e.on ? { stage: e.stage, air: e.air, alarm: e.alarm, name: e.name, colour: e.colour, landing: e.landing ?? null } : null);
       if (e.type === 'homeCard') setHomeCard({ id: e.id, slot: e.slot });
       if (e.type === 'homeUse') setHomeUse({ id: e.id, spot: e.spot, did: e.did, at: performance.now() });
+      if (e.type === 'homeTodo') setHomeTodo({ id: e.id, at: performance.now() });
       if (e.type === 'homeSay') setHomeSay((was) => ({ name: e.name, line: e.line, n: (was?.n ?? 0) + 1 }));
       if (e.type === 'homeStep') setHomeIn((h) => h && { ...h, stepping: e.on });
       if (e.type === 'homePage') (setHomeWay(null), setHomeBay(null), setHomeCard(null));
@@ -569,7 +572,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               )}
               {homeIn && inStation && (
                 <Suspense fallback={null}>
-                  <HomeDo station={homeIn} card={homeCard} used={homeUse} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} quiet={Boolean(homeCard) || Boolean(homeIn.stepping)} onHold={setHomeHeld} onEarn={(n) => events.current?.({ type: 'earn', what: 'homeDone', n })} />
+                  <HomeDo station={homeIn} card={homeCard} used={homeUse} todo={homeTodo} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} quiet={Boolean(homeCard) || Boolean(homeIn.stepping)} onHold={setHomeHeld} onEarn={(n) => events.current?.({ type: 'earn', what: 'homeDone', n })} />
                 </Suspense>
               )}
               {homeSay && inStation && !homeCard && (

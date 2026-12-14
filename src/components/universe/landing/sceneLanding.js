@@ -21,7 +21,9 @@
 //   goes to crash
 // - a generated body's (the registry's), and a rogue world's (one of the near
 //   things the expanse lends, a ball of its size, its type its traits'): too
-//   fast, said so, and on into its solid; a giant (gas, ringed, a gas rogue, or
+//   fast into one the flight lands on, the dive out of hand and on into the
+//   flight to crash there; too fast into anything else, said so, and on into
+//   its solid; a giant (gas, ringed, a gas rogue, or
 //   what the link won't land) or anything in a pocket universe, its line said
 //   and the plunge (entry.js's crushPath) down into its cloud tops or its
 //   ground, where the scene's crash takes it (crash); a rocky planet, moon or
@@ -309,8 +311,10 @@ export function createSceneLanding(deps = {}) {
     return false;
   };
 
-  // The generated bodies: too fast, said so (on it goes, into the solid, as at a fandom
-  // planet); a giant, anything the flight won't land, or anything in a pocket universe, its
+  // The generated bodies: too fast into one the flight lands on, the same dive out of hand
+  // (roughFx), its line said, and on into the flight to crash there (its route's `arrival`,
+  // 'crash'); too fast into anything else, said so, and on it goes into
+  // the solid; a giant, anything the flight won't land, or anything in a pocket universe, its
   // line said and the plunge to its crash; with no flight, a rocky body's air takes nothing
   // (its solid does); else, down
   const generated = (s) => {
@@ -321,6 +325,12 @@ export function createSceneLanding(deps = {}) {
     }
     const b = balls.find((o) => o.id === e.id);
     const name = b.of?.row?.name ?? b.id;
+    if (e.kind === 'hot' && link && !pocket && !giant(b.of) && link.landable(b.of)) {
+      said.fast = null;
+      note(LAND_WORDS.plunge(name), SAY.down);
+      down(s, e, b, 'land', 'hot');
+      return true;
+    }
     if (e.kind === 'hot') {
       if (said.fast !== b.id) {
         said.fast = b.id;
@@ -493,7 +503,7 @@ export function createSceneLanding(deps = {}) {
     const track = step.set(...d.spot.f).applyQuaternion(bodyQ).toArray();
     const star = d.of?.system?.at;
     const sun = Array.isArray(star) && d.at ? step.set(star[0] - d.at[0], star[1] - d.at[1], star[2] - d.at[2]).applyQuaternion(bodyQ).toArray() : null;
-    const route = link?.route(d.of, { dir, track, sun }) ?? null;
+    const route = link?.route(d.of, { dir, track, sun, arrival: d.why === 'hot' ? 'crash' : 'smooth' }) ?? null;
     if (!route) return cancel();
     to = route.to;
     emit({ type: 'land', what: 'hand', id: d.id, colour: link.cover(d.of) ?? null, ...route });

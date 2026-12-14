@@ -344,7 +344,8 @@ export const EVENT = {
   cache: 'A cache, and it’s yours',
   wormhole: 'A wormhole has opened: fly into it before it closes',
   thrown: (n) => `Thrown ${n} sectors from where you were`,
-  trader: (who, where) => `${who} has a deal at ${where}: J to go`,
+  // (cap: the Jump's key, J or a pad's; null on a touch screen, where the Jump button is named by its own label)
+  trader: (who, where, cap = 'J') => `${who} has a deal at ${where}: ${cap ? `${cap} to go` : 'tap Jump to go'}`,
   noTrader: 'No trader out here: nobody to deal with, or no station near',
   waylaid: 'Pulled out of the jump: pirates',
   smuggler: 'The law’s after a runner: help either side',
@@ -417,8 +418,14 @@ export const SIGNS = {
   // a patrol's scan in flight (signatures/'s patrolScan)
   patrolSeized: (fine) => `A patrol scanned the hold: contraband taken${fine ? `, and a fine of ${priced(fine)}` : ''}.`,
   patrolClean: 'A patrol scanned the hold and found nothing.',
-  podTaken: (n, more) => `Cargo pod: ${n} aboard${more ? '; the hold’s full, the rest left in it' : ''}.`,
-  podLeft: 'Your cargo’s in a pod where you went down. Fly back to it and press E.',
+  // (a pod taken back: the claim the insurer paid for it repaid, signatures/pod.js's settlePod)
+  podTaken: (n, more, took = 0) => `Pod recovered: ${n} ${n === 1 ? 'unit' : 'units'}${more ? '; the hold’s full, the rest left in it' : ''}.${took > 0 ? ` The insurer took back ${priced(took)}.` : ''}`,
+  // (after the respawn: where it is, and the way to it; in another space, said plainly with no way from here)
+  // (cap: the key the prompt by the pod answers to, the scene's keyCap: E, a pad's X, or null on a touch screen, where
+  // its line is itself the button)
+  podLeft: (elsewhere = null, cap = 'E') => (elsewhere ? `Your hold’s in a pod in ${elsewhere}: go back there to take it.` : `Your hold went into a pod where you were shot down: Fly there from the Cargo tab, and ${cap ? `press ${cap}` : 'tap its line'} beside it.`),
+  // (the prompt by the pod, within its reach: E, a pad's X or a tap takes it aboard)
+  podPrompt: (n) => `Take the cargo pod aboard · ${n} ${n === 1 ? 'unit' : 'units'}`,
   // one of the ships after you, or in someone else's fight, taken by a black hole (wellFall.js)
   swallowed: (name) => `${name ? `The ${name}` : 'One of them'} went over the edge: the dark has it.`,
   // breaking free of a black hole's grip, by how (escape.js), and a jump fired in it straining first
@@ -575,6 +582,9 @@ export const CARGO_TAB = {
   // (and the nearest station you know that pays more for it, wanted.js's bestKnown: its way there; with none, not charted yet)
   wantedAt: (label, d, short = null, seen = false) => `Nearest you know: ${charted(label, seen) ?? 'a station'}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}${short ? ` · short, ×${short.mul} for ${short.min} min` : ''}`,
   wantedNone: 'Nearest you know: not charted yet',
+  // (your cargo pod, where you went down: menu/CargoTab.jsx; in another space, with no way there from here)
+  pod: (n, worth, d) => `Your cargo pod: ${n} ${n === 1 ? 'unit' : 'units'}, worth ${credits(worth)}${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}`,
+  podAway: (n, worth, where) => `Your cargo pod: ${n} ${n === 1 ? 'unit' : 'units'}, worth ${credits(worth)}, in ${where}: go back there to take it`,
   wantedGo: 'Fly there',
   wanted: ({ areas = [], types = [] } = {}, near = null) => {
     const parts = [];
@@ -597,7 +607,9 @@ export const HOLD = {
   closed: 'The hold’s not ready yet.',
   workedOut: 'Worked out here for now. Come back in a couple of hours.',
   // the money sinks at a dock (market/sinks.js): the hold insured, the insurer's payout, a busy market's fee
-  insuredPaid: (n) => `The insurer pays ${priced(n)} for the hold you lost.`,
+  // (your cargo pod's tag in flight: how far it is)
+  podTag: (dist) => `Cargo pod · ${dist}`,
+  insuredPaid: (n) => `The insurer pays ${priced(n)} for the hold you lost, repaid if you take the pod back.`,
   dockFee: (n) => `Docking fee: ${priced(n)}`,
   dockWaived: () => `Docking fee waived: you’re short of ${moneyName()}`,
 };
@@ -710,7 +722,8 @@ export const PLACE = {
   fly: 'Fly here',
   dock: 'Dock here',
   hangar: 'Hangar and shop',
-  docked: (name) => `Docked at ${name} · H for the hangar and shop`,
+  // (cap: H on the keys; null with a pad or a finger, where the station's card has the button, PLACE.hangar)
+  docked: (name, cap = 'H') => `Docked at ${name} · ${cap ? `${cap} for the hangar and shop` : `${PLACE.hangar} on its card`}`,
   plotting: 'Plotting a course…', // (a link's card while the scene finds the place)
   flat: 'Out in the endless universe. Fly here in 3D.', // (a link's card with 3D off, failed or lost: no scene runs to find it)
 };
@@ -748,6 +761,8 @@ export const CHART_WORDS = {
   height: (far, side) => (side === 0 ? 'Level with the disc' : `${far} ${side > 0 ? 'above' : 'below'} the disc`),
   keys: 'zoom in and out, 0 back to the ship',
   cameFrom: 'Where you came from',
+  // (your cargo pod, where you went down: chart/marks.js)
+  pod: (n) => `Your cargo pod · ${n} ${n === 1 ? 'unit' : 'units'}`,
   spot: 'Star system', // (a spot picked on the open plane, till the scene has found its system: chart/spot.js)
   holder: (name) => `${PLACE.facts.held} ${PLACE.held(name)}`,
   // the law where the ship is (wanted.js: it's a sector's): the stars on
@@ -762,6 +777,7 @@ export const CHART_WORDS = {
   // the helm (chart/helm.js): the ship driven across the chart; what its bar says, and why it can't be driven
   helm: {
     keys: 'W A S D to drive',
+    tap: 'Tap the chart to send the ship there', // (a touch screen's: no keys, and a tap on the open chart is a click on it)
     drive: 'or the arrows drive the ship across the chart, and a click on it sends the ship there;',
     under: 'Under way',
     none: '',

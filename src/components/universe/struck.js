@@ -11,7 +11,7 @@
 //   parent: what the ship's model hangs in (the map's group, or the galaxy's scene); flashes: the scene's flashes,
 //   in `parent`'s frame; state: the scene's ({ model, shield, clock, shake, static });
 //   hurt(n, from): the scene's (from: where it met you, for the HUD's arc); note(text): a word on the HUD; scars: () → the scene's hull scars when it keeps them for others too (else its own)
-//   → { laser(e, scale), mark(from), ionHeld(), update(dt), clear(pivot), dispose() }
+//   → { laser(e, scale) → the damage taken, mark(from), ionHeld(), update(dt), clear(pivot), dispose() }
 
 import * as THREE from 'three';
 import { createBucket } from '../../lib/combat/bucket';
@@ -44,7 +44,7 @@ export function createStruck({ parent, flashes, reduced, state, hurt, note = () 
   return {
     mark,
     // a hunter's laser, bomb, missile or ram landing on you (hunterRules' 'laser' event), its damage × `scale`
-    // (the map's difficulty)
+    // (the map's difficulty); → what the bucket let through
     laser(e, scale = 1) {
       const taken = bucket.take(e.damage * scale, state.clock);
       if (taken > 0) hurt(taken, e.from ?? null); // (and where it met you: the HUD's arc, lane 2's slice 7)
@@ -56,6 +56,7 @@ export function createStruck({ parent, flashes, reduced, state, hurt, note = () 
         if (!reduced) state.static = Math.max(state.static ?? 0, 0.6);
         note('Ion hit: drives down');
       }
+      return taken; // (what got past the bucket: the cast notes who hit you only when it was something)
     },
     ionHeld: () => state.clock < ionUntil,
     update(dt) {

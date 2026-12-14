@@ -157,17 +157,8 @@
   white-space: nowrap;
   animation: surface-in 0.25s ease-out;
 }
-.surface-prompt kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.5em;
-  padding: 0 0.35em;
-  margin-right: 0.25em;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: min(4px, var(--r-chip));
-  font: 600 0.75rem/1.5 ui-monospace, monospace;
-  color: var(--accent);
-}
+/* (the prompt's key, a quest button's and an emote's: the house's cap, kbd.hud-cap, in the accent; by its class alone) */
+.surface-key { margin-right: 0.25em; color: var(--accent); }
 
 /* who's talking */
 .surface-talk {
@@ -441,7 +432,6 @@
   font-size: 0.8rem;
   cursor: pointer;
 }
-.surface-quest-open kbd { margin-right: 0.3rem; color: var(--accent); font: 600 0.72rem ui-monospace, monospace; }
 .surface-quest-open:hover { border-color: var(--accent); }
 .surface-quest-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .surface-list {
@@ -885,7 +875,6 @@
 .surface-heroes .surface-hero-arm { font-size: 0.72rem; font-weight: 600; line-height: 1.3; color: var(--accent); }
 .surface-heroes .surface-hero-powers { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; font-size: 0.7rem; line-height: 1.4; color: rgba(242, 239, 232, 0.85); }
 .surface-heroes .surface-hero-powers span { font-size: inherit; color: inherit; white-space: nowrap; }
-.surface-heroes kbd { display: inline-grid; place-items: center; min-width: 1.35em; height: 1.35em; margin-right: 0.15rem; padding: 0 0.2rem; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 3px; font: 600 0.62rem/1 inherit; color: #f2efe8; }
 .surface-heroes .surface-hero-blurb { font-size: 0.72rem; line-height: 1.4; color: rgba(242, 239, 232, 0.68); }
 .surface-heroes .surface-hero-lean { display: flex; align-items: baseline; gap: 0.35rem; font-size: 0.66rem; line-height: 1.3; color: rgba(242, 239, 232, 0.6); }
 .surface-heroes .surface-hero-lean::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #6ab8ff; transform: translateY(-1px); }
@@ -1056,7 +1045,6 @@
   transition: background-color 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
   animation: surface-wheel-in 0.14s ease-out both;
 }
-.surface-wheel-slice kbd { font: inherit; font-weight: 700; font-size: var(--hud-min); color: var(--accent); }
 .surface-wheel-slice[data-last] { border-color: rgba(255, 255, 255, 0.34); }
 .surface-wheel-slice[data-on],
 .surface-wheel-slice:hover,

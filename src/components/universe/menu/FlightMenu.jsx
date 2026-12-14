@@ -80,7 +80,7 @@ const PAGES = ['overview', ...HANGAR_TABS];
 const PAGE_LABEL = { overview: 'Overview', ...TAB_LABEL };
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'));
 
-export default function FlightMenu({ skin = null, onAid = null, dockMarket = null, here = null, leave = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
+export default function FlightMenu({ skin = null, onAid = null, dockMarket = null, here = null, leave = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true, pod = null }) {
   const money = useMoney(); // (the ship's money, lib/money.js: its name under the head drawn again as it changes)
   const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
@@ -109,6 +109,8 @@ export default function FlightMenu({ skin = null, onAid = null, dockMarket = nul
   // (the ship's sector, for the cards' nearest want: read while the Cargo tab's open, in the universe)
   const at = open && tab === 'cargo' ? here?.() : null;
   const from = at ? { sector: sectorAt(at.x, at.y, at.z), pocket: null } : null;
+  // (your cargo pod in this space, from the map: false for none here, null when there's no map to say)
+  const podHere = open && tab === 'cargo' ? (pod?.() ?? null) : null;
   const jobs = open && market?.jobs ? market.jobs() : []; // (the deliveries taken on: the market's, version-led as the hold is)
   const sheet = open && crew ? shipSheet({ crew: ship, build, economy, hold: goods ? { goods } : hold, record }) : null;
   const coming = useShipComing(crew ? ship : null); // (after a change of ship: its own model still on its way in)
@@ -175,7 +177,7 @@ export default function FlightMenu({ skin = null, onAid = null, dockMarket = nul
   );
   const body = {
     ship: shipTab,
-    cargo: <CargoTab trade={dockMarket} crew={crew ? ship : null} room={room} from={from} hold={sheet?.hold ?? null} manifest={manifest} wear={crew && market ? market.wearOf(ship) : 0} onUse={market ? onUse : null} explored={sheet?.explored ?? null} data={sheet?.data ?? 0} jobs={jobs} onFly={onFly ? (to) => (away(), onFly(to)) : null} />,
+    cargo: <CargoTab trade={dockMarket} crew={crew ? ship : null} room={room} from={from} hold={sheet?.hold ?? null} manifest={manifest} wear={crew && market ? market.wearOf(ship) : 0} onUse={market ? onUse : null} explored={sheet?.explored ?? null} data={sheet?.data ?? 0} jobs={jobs} podHere={podHere} onFly={onFly ? (to) => (away(), onFly(to)) : null} />,
     map,
     online: (
       <Suspense fallback={WAIT}>

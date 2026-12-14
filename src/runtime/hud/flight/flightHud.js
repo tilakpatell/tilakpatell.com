@@ -80,6 +80,8 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       navDist: q('.universe-nav-dist'),
       threats: all('.universe-threat'),
       mates,
+      pod: q('.universe-pod'),
+      podName: q('.universe-pod-name'),
       cluster,
       clusterRoot: box(cluster),
       speed: p('.fc-speed'),
@@ -271,6 +273,17 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
           text(e.mates[i].name, f.mates.at[i].name);
           mark(e.mates[i], f.mates.at[i], f.rect, false);
         }
+      }
+    }
+    if (e.pod && f.pod) {
+      flag(e.pod, 'data-on', f.pod.on);
+      if (f.pod.on) {
+        text(e.podName, f.pod.name);
+        mark(e.pod, f.pod, f.rect, false);
+        // (at the edge, its name, longer than a callsign, kept on the screen: set in from the side the arrow's on)
+        const off = !onScreen(f.pod, f.rect);
+        flag(e.pod, 'data-right', off && Boolean(f.rect) && edge.x > f.rect.x + f.rect.w / 2);
+        flag(e.pod, 'data-left', off && Boolean(f.rect) && edge.x <= f.rect.x + f.rect.w / 2);
       }
     }
     if (e.lead) {

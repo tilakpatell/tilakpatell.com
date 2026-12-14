@@ -40,6 +40,7 @@ describe('where(), for the nav map', () => {
       traffic: [{ id: 3, kind: 'freighter', x: 1, y: 2, z: 3 }],
       generated: [],
       ore: [],
+      pod: null,
       law: null,
     });
   });

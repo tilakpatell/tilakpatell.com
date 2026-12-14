@@ -31,9 +31,9 @@ describe('C-137’s HUD', () => {
     const chip = renderToStaticMarkup(<GunChip touch onOpen={() => {}} />);
     expect(chip).toMatch(/class="rm-chip rm-chip-gun"/);
     expect(chip).toContain('<span>Portal gun</span>');
-    expect(chip).not.toContain('<kbd>');
+    expect(chip).not.toContain('<kbd');
     expect(firstHint({ touch: true })).toContain('The Portal gun button, up top');
-    expect(renderToStaticMarkup(<GunChip onOpen={() => {}} />)).toContain('<kbd>P</kbd>');
+    expect(renderToStaticMarkup(<GunChip onOpen={() => {}} />)).toContain('<kbd class="hud-cap rm-key">P</kbd>');
   });
 
   it('keeps the portal gun chip’s word held sideways too, from 640 px wide, where the row beside the map has room for it', () => {

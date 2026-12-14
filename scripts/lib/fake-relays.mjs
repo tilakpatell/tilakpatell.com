@@ -17,7 +17,10 @@
 // context's first page opens a socket), publish(event) (one from the check
 // itself, to every relay: the flight check's extra pilots), contents() (what
 // the events sent so far carried, the last 5,000: the party check reads it
-// for a line of chat in the clear) }
+// for a line of chat in the clear), firstPass({ from, to, after }) (when the
+// relays first passed on an event one context sent to another's sockets, at
+// or after `after`, ms, or null: the flight check splits a crossing's room
+// leg at the relay, the last 5,000 events kept) }
 //
 // RELAY_TRACE=<file>: every socket's opening, listening and closing, and each
 // event as it came in and which sockets it went on to, one JSON line apiece
@@ -81,10 +84,11 @@ export function fakeRelays({ trace = process.env.RELAY_TRACE } = {}) {
       for (const [id, f] of s.subs)
         if (matches(f, ev)) {
           s.send(['EVENT', id, ev]);
-          to.push(s.n);
+          to.push(s);
         }
     return to;
   };
+  const passes = []; // { t, from: context, to: Set of contexts }: each event a page sent, and whose sockets had it
 
   return {
     attach(context) {
@@ -92,6 +96,7 @@ export function fakeRelays({ trace = process.env.RELAY_TRACE } = {}) {
         const relay = relayOf(ws.url());
         const socket = {
           n: ++made,
+          context,
           subs: new Map(),
           send(msg) {
             try {
@@ -124,7 +129,9 @@ export function fakeRelays({ trace = process.env.RELAY_TRACE } = {}) {
             if (carried.length > 5000) carried.shift();
             socket.send(['OK', typeof ev.id === 'string' ? ev.id : '', true, '']);
             const to = pass(relay, ev);
-            if (trace) note({ s: socket.n, d: 'event', e: short(ev.id), pk: short(ev.pubkey), w: wordsOf(ev.content), to });
+            passes.push({ t: Date.now(), from: context, to: new Set(to.map((s) => s.context)) });
+            if (passes.length > 5000) passes.shift();
+            if (trace) note({ s: socket.n, d: 'event', e: short(ev.id), pk: short(ev.pubkey), w: wordsOf(ev.content), to: to.map((s) => s.n) });
           }
         });
         ws.onClose(() => {
@@ -134,6 +141,7 @@ export function fakeRelays({ trace = process.env.RELAY_TRACE } = {}) {
       });
     },
     contents: () => [...carried],
+    firstPass: ({ from, to, after = 0 }) => passes.find((p) => p.t >= after && p.from === from && p.to.has(to))?.t ?? null,
     publish(ev) {
       for (const relay of relays.values()) pass(relay, ev);
     },

@@ -7,7 +7,9 @@
 // controls.js's padPresses), named for what the scene's handle does with
 // them: X `out` (a door, or back in the ship: what E and the touch Board do),
 // Y `swap` (the other crewmate on a world's ground, first person in a
-// station: the touch View). Start is the menu, as in flight (the pad poll's).
+// station: the touch View), B `todo` (a home station's list of things to do,
+// open and shut: L on the keys; nothing on a world's ground). Start is the
+// menu, as in flight (the pad poll's).
 // Pure. The jump goes on held, as the keys have it: the press is made where it
 // lands (foot.js's and places/dockScene.js's createPress, lib/press.js).
 //
@@ -17,7 +19,7 @@
 
 const clamp1 = (v) => Math.max(-1, Math.min(1, v));
 
-export const FOOT_PRESSES = Object.freeze({ x: 'out', y: 'swap' });
+export const FOOT_PRESSES = Object.freeze({ x: 'out', y: 'swap', b: 'todo' });
 
 export function footInputOf({ keys: k = {}, stick = null, stickMax = 1, run = false, jump = false, pad = null } = {}) {
   let move = (k.up ? 1 : 0) - (k.down ? 1 : 0);

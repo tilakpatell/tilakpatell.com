@@ -41,17 +41,6 @@ describe('a home station’s lamps, drawn', () => {
     }
   });
 
-  it('draws the caster’s map once from the start, so a room it throws nothing in still has one to read', () => {
-    // (lane Z: on high, in a bay with no lamp near, a map never drawn left every room that takes shadows undrawn on
-    // the WebGL2 backend: “Mismatch between texture format and sampler type”, the starfield through the walls)
-    const lamps = createHomeLamps('experience', { tier: 'high' });
-    const caster = lightsIn(lamps.pool).find((l) => l.castShadow);
-    expect(caster.shadow.needsUpdate).toBe(true);
-    lamps.update(0.016, { x: 0, z: 0, room: 'bay' });
-    expect(caster.shadow.intensity).toBe(0);
-    lamps.dispose();
-  });
-
   it('never adds or takes a light as you walk, and whether one casts never changes', () => {
     const lamps = createHomeLamps('experience', { tier: 'high' });
     const sig = () => lightsIn(lamps.pool).map((l) => `${l.id}:${l.castShadow}`).join();
@@ -129,6 +118,16 @@ describe('a home station’s lamps, drawn', () => {
     expect(metal.envMapIntensity).toBe(0.8);
     lamps.dispose();
     expect(strip.material.color.r).toBe(1);
+  });
+
+  it('the spot that casts has its map drawn once before anyone throws a shadow, so its receivers never sample an empty one', () => {
+    const lamps = createHomeLamps('experience', { tier: 'high' });
+    const caster = lightsIn(lamps.pool).find((l) => l.castShadow);
+    // (no one near a spot: it throws nothing, so it is not drawn each frame, but its first draw is still due)
+    lamps.update(0.016, null);
+    expect(caster.shadow.autoUpdate).toBe(false);
+    expect(caster.shadow.needsUpdate).toBe(true);
+    lamps.dispose();
   });
 
   it('on high your lead casts and the rooms take shadows; on mid neither', () => {
