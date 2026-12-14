@@ -10,14 +10,19 @@
 // With each: the frame's draw calls and triangles (renderer.info), how high
 // the sun stood (the sine of its elevation: two runs are the same time of
 // day where it agrees), what the scene's environment is and how strong, and
-// every drawn figure's material and the maps it carries.
+// every drawn figure's material and the maps it carries; and how far off a
+// whole texel of the shadow map the box round the walker sits (`offTexel`).
 //
 //   node scripts/foot-figure-shots.mjs [--views albuquerque,c137] [--quality high] [--tag after]
-//     [--out docs/superpowers/evidence/on-foot] [--port 5297] [--report lab/foot-figure-shots.json]
+//     [--out docs/superpowers/evidence/on-foot] [--port 5297] [--report lab/foot-figure-shots.json] [--spot lat,lon]
 //
 // The views: albuquerque (the RV's crew on Albuquerque's planet), c137 (the
-// cruiser's on C-137's), shire (the RV's on Middle-earth's). --tag names the
-// pictures (<view>-<shot>-<tag>.jpg; at a level other than high,
+// cruiser's on C-137's), shire (the RV's on Middle-earth's). A landing comes
+// down where the planet has turned to, and its ground takes the planet's own
+// colour there, so two runs an hour apart can stand on different ground:
+// --spot pins where (footScene.js's DEV ?spot=, degrees on the planet's map),
+// and each row says where it came down (`at`), to pin the next run to.
+// --tag names the pictures (<view>-<shot>-<tag>.jpg; at a level other than high,
 // <view>-<shot>-<level>-<tag>.jpg). It starts its own dev server. Headless
 // Chromium draws in software: a view takes a few minutes, and its frame
 // times say nothing of a real chip's.
@@ -43,6 +48,7 @@ const tag = String(args.tag ?? 'after');
 const out = resolve(ROOT, String(args.out ?? 'docs/superpowers/evidence/on-foot'));
 const report = resolve(ROOT, String(args.report ?? 'lab/foot-figure-shots.json'));
 const port = Number(args.port ?? 5297);
+const spot = args.spot ? String(args.spot) : null;
 const WALK_MS = Number(process.env.WALK_MS ?? 400000);
 await mkdir(out, { recursive: true });
 await mkdir(dirname(report), { recursive: true });
@@ -72,7 +78,15 @@ const census = () => {
     triangles: renderer.info.render.triangles,
     sunHigh: up && sun ? +(up.x * sun.x + up.y * sun.y + up.z * sun.z).toFixed(3) : null,
     day: sky ? +sky.day.toFixed(2) : null,
+    at: d.foot.biome ? `${d.foot.biome.id} ${d.foot.biome.at.map((v) => +v.toFixed(2)).join(',')}` : null,
     skyLight: d.skyLight?.() ?? null,
+    // how far off a whole texel of the key's shadow map the box round the walker sat as the frame was
+    // drawn, in texels (0: held to it; footScene.js's shadeOff)
+    offTexel: d.foot.shadeOff ? d.foot.shadeOff.map((v) => +v.toFixed(3)) : null,
+    traced: (() => {
+      const t = d.light?.traced?.();
+      return t ? { on: t.on, casters: t.casters, fix: t.fix.map((v) => +v.toFixed(3)) } : null;
+    })(),
     environmentIntensity: +(scene.environmentIntensity ?? 1).toFixed(3),
     lights: (() => {
       const l = [];
@@ -102,7 +116,7 @@ try {
     }, ship);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`${view}: ${e}`));
-    await page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`http://127.0.0.1:${port}/?quality=${quality}${spot ? `&spot=${spot}` : ''}#/universe`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship, null, { timeout: 300000 });
     await page.waitForTimeout(3000);
     const put = await page.evaluate((id) => {

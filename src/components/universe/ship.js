@@ -60,7 +60,7 @@
 
 import { DEEP, DEEP_SOLIDS, WONDERS, driveOpen, easeOpen, gapAlong, openness, pairReach, trenchBand } from './deep';
 import { STAR_HEAT } from './starHeat';
-import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SECTOR_RADIUS, SUN, sectorById, sectorOf, sectorOut } from './layout';
+import { BODIES, HOME_AT, HOME_RADIUS, POSITIONS, REACH, SECTORS, SECTOR_RADIUS, SUN, sectorById, sectorOf, sectorOut } from './layout';
 import { MAW } from './maw';
 import { SUN_SCALE } from './scale';
 import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
@@ -342,7 +342,7 @@ export function parkAt(id, from = [0, HOME_RADIUS], { out = null } = {}) {
 // y, d }: what it starts off, the height it starts at, and how far from
 // its middle.
 export const STARTS = [
-  { id: 'sun', at: SUN.at, y: SHIP.height, d: HOME_RADIUS + 1.5 }, // (the home system's middle)
+  { id: 'sun', at: HOME_AT, y: SHIP.height, d: HOME_RADIUS + 1.5 }, // (the home system's middle: home's, layout.js's HOME_AT, where the Sun stands today; its id is the old one)
 ];
 // the near edge of the home system, facing its middle: where a ship starts
 // unless told otherwise
