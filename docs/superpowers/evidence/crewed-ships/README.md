@@ -181,9 +181,9 @@ The [RV](../../../assets/rv.md) and its one wing, before and after `scripts/buil
 | File | Triangles | Bytes | Maps |
 | --- | ---: | ---: | --- |
 | `universe/rv-wings.glb`, before | 13,306 | 862,660 | 2,048 colour |
-| `universe/rv-wings.glb` | 165,773 | 20,401,956 | six of 8,192: colour, normal and ORM for the body and for the wings; two of 16 for the glass |
+| `universe/rv-wings.glb` | 165,773 | 20,402,348 | six of 8,192: colour, normal and ORM for the body and for the wings; two of 16 for the glass |
 | `universe/rv-wings.lo.glb`, before | 13,306 | 609,396 | 1,024 colour |
-| `universe/rv-wings.lo.glb` | 165,773 | 2,089,824 | six of 1,024, two of 16 |
+| `universe/rv-wings.lo.glb` | 165,773 | 2,090,148 | six of 1,024, two of 16 |
 | `cockpit/rv-wing.glb`, before | 4,803 | 216,616 | 1,024 colour |
 | `cockpit/rv-wing.glb` | 6,841 | 8,048,608 | three of 8,192 |
 | `cockpit/rv-wing.lo.glb`, new | 6,841 | 455,584 | three of 1,024 |

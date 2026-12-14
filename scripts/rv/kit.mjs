@@ -534,7 +534,7 @@ export async function writeGlb(file, name, sets) {
     mesh.addPrimitive(doc.createPrimitive().setAttribute('POSITION', acc('position', 'VEC3')).setAttribute('NORMAL', acc('normal', 'VEC3')).setAttribute('TEXCOORD_0', acc('uv', 'VEC2')).setMaterial(seen.get(s.maps)));
   }
   doc.createScene(name).addChild(doc.createNode(name).setMesh(mesh));
-  await doc.transform(weld(), dedup(), prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeTexcoord: 14, quantizeNormal: 10 }));
+  await doc.transform(weld(), dedup(), prune({ keepSolidTextures: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeTexcoord: 14, quantizeNormal: 10 }));
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
   await io.write(file, doc);
 }
