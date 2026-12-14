@@ -36,6 +36,7 @@
 //   much the head turns to it (the aim, if not given).
 
 import * as THREE from 'three';
+import { BLADE } from '../../lib/three/combat/bladeLook';
 import { frameFrom, reach, rotateWorld, setWorldQuaternion, spring } from '../../lib/three/ik';
 import { gripMorphs, ungrip } from '../../lib/three/grip';
 import { handFrame, handPoints } from '../../lib/three/held';
@@ -58,9 +59,8 @@ const Q = THREE.Quaternion;
 // the right; kick: the recoil (metres back, radians up) a shot adds; casing:
 // it throws brass; smoke: puffs of powder smoke after a shot; flash: the
 // muzzle flash's colour and size (metres)
-// a lightsaber's blade as light: how far over white its core is drawn (the bloom's glare, a mirror's streak), how far
-// over its colour the sleeve round it, and the shells of glow outside that: [radius in metres, how much of it shows]
-export const BLADE = Object.freeze({ core: 2.4, sleeve: 3, halo: Object.freeze([Object.freeze([0.055, 0.2]), Object.freeze([0.1, 0.085]), Object.freeze([0.17, 0.035])]) });
+// (a lightsaber's blade as light: lib/three/combat/bladeLook.js's numbers, lent on from here to whoever builds one)
+export { BLADE };
 
 export const GUNS = {
   // Han's (and Luke's) DL-44 heavy blaster: the Mauser's box receiver and

@@ -53,7 +53,7 @@ import { segSeg } from '../../../lib/combat/bolt';
 import { hiltFit } from '../../../lib/combat/hiltFit';
 import { createSaberSim, lungePick, saberOf, shieldHit } from '../../../lib/combat/saber2017';
 import { device } from '../../../lib/device';
-import { BLADE } from '../../universe/gunplay';
+import { BLADE } from '../../../lib/three/combat/bladeLook';
 import { SOCKETS } from '../../../lib/three/walrusRig.js';
 import { createTrail } from '../../../lib/three/combat/trail';
 import { frameFrom, reach, setWorldQuaternion } from '../../../lib/three/ik';

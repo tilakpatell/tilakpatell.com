@@ -244,7 +244,8 @@ async function gameFigure(spec, loadBody) {
   faceAlongZ(model);
   // (a kind with repainted maps wears them here as on the galaxy's worlds: one Vader, galaxy/shared/paint.js; fetched
   // only for a 2017 crew file, and nothing done for a kind without paint)
-  if (/\/bf2017\/crew\//.test(spec.src.url)) import('../galaxy/shared/paint').then(({ wearPaint }) => wearPaint(model, spec.src.url)).catch(() => null);
+  const wear = () => (/\/bf2017\/crew\//.test(spec.src.url) ? import('../galaxy/shared/paint').then(({ wearPaint }) => wearPaint(model, spec.src.url)).catch(() => null) : null);
+  wear();
   // (each mesh's materials, the copy's own, returned for the figure to free)
   const dress = (root) => {
     const mats = [];
@@ -284,6 +285,9 @@ async function gameFigure(spec, loadBody) {
     const mats = dress(full);
     const old = swapBody(model, full);
     if (!old.length) return mats.forEach((m) => m.dispose());
+    // (the paint watches the meshes it is given for their first frame: a cut swapped on before that frame, behind a
+    // lift or a landing, takes the first one's meshes with it, so the new ones are watched in their turn)
+    wear();
     for (const o of old)
       for (const m of [].concat(o.material)) {
         m.dispose();

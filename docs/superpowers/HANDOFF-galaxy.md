@@ -95,6 +95,8 @@ What has landed here is recorded in [`landed/galaxy.md`](landed/galaxy.md), an e
 
 - **Darth Vader’s painted maps** ([the asset page](../assets/vader-paint.md), `surface/crewPaint.js`) were looked at in a neutral-light render only. Left: a look on a real card in a world at Ultra and High (the lacquer’s clear coat under a world’s own light, the 8,192 cuts’ memory and load time beside the other figures’); the same bake for the other heroes, each wanting its own rows in `PAINT` and its own finishes in a baker; a block-compressed (KTX2) form of the cuts, which the 25 MiB file limit rules out at 8,192 in UASTC.
 
+- **The Star Destroyer in the galaxy, what’s left** (2026-12-14, pull request #2481; the ship’s own list is in [the flight’s hand-off](HANDOFF-universe-flight.md)). The galaxy hunts by the oath, not the crew: `allegiance.js`’s `CREW_LEAN` only shows it leaning dark, so an unsworn Star Destroyer is still come for by whoever holds a system, the Empire’s garrisons among them. Vader and Piett have no lines for a surface mission or a site’s own places (`surface/lines.js`: three generic ones, from `linesDestroyer.js`), and none of theirs is recorded ([the living cast’s hand-off](HANDOFF-living-cast.md)). V does nothing in it (`cabs.js`’s `seatFor`: no bridge is built).
+
 ## Checks
 
 - Repository gates: `npm run lint`, `npm test`, `npm run build`, `node scripts/health.mjs --check --skip build` and `node scripts/docs-check.mjs`.
