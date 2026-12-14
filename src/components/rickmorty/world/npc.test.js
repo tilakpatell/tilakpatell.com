@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { PELLET, createNpcs } from './npc';
+import { crossesWall } from './wayRound';
 import { lineHold } from './living';
 
 // A figure as the cast makes one, with what npc.js asks of it written down
@@ -458,9 +459,34 @@ describe('nobody walks through anything', () => {
     expect(nearest).toBeGreaterThanOrEqual(0.8 - 1e-6);
   });
 
-  it('nor through a wall: stopped at a fence across its way, and on to its next stop', () => {
-    // (a fence along z = 0; its stop on the far side of it)
-    const N = createNpcs({ id: 'x', area: AREA, hard: { colliders: [], walls: [[-3, 0, 3, 0, 0.2]] } });
+  it('round a fence across its way, to its stop on the far side, never through it', () => {
+    // (a fence along z = 0, from x = −3 to 3; its stop on the far side of it: ./wayRound.js)
+    const fence = [-3, 0, 3, 0, 0.2];
+    const N = createNpcs({ id: 'x', area: AREA, hard: { colliders: [], walls: [fence] } });
+    const c = figure();
+    c.group.position.set(0, 0, -2);
+    const n = N.add(c, { x: 0, z: -2, face: 0, ai: { wander: [[0, 2], [0, -2]], speed: 1.5, pause: 30 } });
+    const where = () => ({ x: at(c).x, z: at(c).z });
+    let prev = where();
+    let arrived = false;
+    let lowest = Infinity;
+    for (let s = 0; s < 60 && !arrived; s++) {
+      run(N, [n], 0.25, () => ({ x: 40, z: 40 }), { t0: s * 0.25 });
+      const p = where();
+      if (Math.abs(p.x) < 3) lowest = Math.min(lowest, Math.abs(p.z));
+      expect(crossesWall(prev, p, [fence]), 'through the fence').toBe(false);
+      prev = p;
+      arrived = Math.hypot(p.x, p.z - 2) < 0.35;
+    }
+    expect(arrived, 'came to its stop').toBe(true);
+    expect(n.i, 'took the stop, not gave it up').toBe(1);
+    // (and never pressed to the fence on the way: a body's room and the fence's half off it, where it's beside it)
+    expect(lowest).toBeGreaterThanOrEqual(0.3 + 0.1 - 1e-6);
+  });
+
+  it('nor through a wall it can’t get round: held at it, and on to its next stop', () => {
+    // (a wall right across the place along z = 0: no way round, so as ever)
+    const N = createNpcs({ id: 'x', area: AREA, hard: { colliders: [], walls: [[-60, 0, 60, 0, 0.2]] } });
     const c = figure();
     c.group.position.set(0, 0, -2);
     const n = N.add(c, { x: 0, z: -2, face: 0, ai: { wander: [[0, 2], [0, -2]], speed: 1.5, pause: 0.1 } });
@@ -474,6 +500,26 @@ describe('nobody walks through anything', () => {
     expect(nearest).toBeGreaterThanOrEqual(0.2 + 0.3 - 1e-6);
     expect(nearest).toBeLessThan(0.55);
     expect(n.i, 'gave the stop up').toBeGreaterThan(0);
+  });
+
+  it('walks a line that crosses no wall step for step as it did, walls about or none', () => {
+    // (the same round, once with no walls and once with a wall off to the side that its line never crosses)
+    const walk = (walls) => {
+      const N = createNpcs({ id: 'x', area: AREA, hard: { colliders: [], walls } });
+      const c = figure();
+      c.group.position.set(0, 0, 0);
+      const n = N.add(c, { x: 0, z: 0, face: 0, ai: { wander: [[10, 0], [0, 4], [0, 0]], speed: 1.3, pause: 0.4 } });
+      const steps = [];
+      for (let s = 0; s < 80; s++) {
+        run(N, [n], 0.25, () => ({ x: 40, z: 40 }), { t0: s * 0.25 });
+        steps.push([c.group.position.x, c.group.position.z, c.group.rotation.y, n.i]);
+      }
+      return { steps, way: n.way };
+    };
+    const bare = walk([]);
+    const walled = walk([[-20, -20, 20, -20, 0.12]]);
+    expect(walled.steps).toEqual(bare.steps);
+    expect(walled.way, 'laid no way round').toBeNull();
   });
 
   it('goes into what its own route goes into: its couch', () => {
