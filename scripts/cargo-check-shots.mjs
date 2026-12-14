@@ -3,7 +3,10 @@
 // rocks costs, now that one through a rock's outer ball is met where the rock is drawn (cargo/rockShape.js). In
 // the nearest asteroid field, 30 off a big rock and nose on it, the trigger held 10 s: every call of the cargo's hit
 // test timed in the page (cargo.hit, as guns.strike calls it, a bolt a frame), with the narrow raycasts it made,
-// their own time (held under 0.3 ms a frame) and the frame's time. Run on main too (--before): there is no narrow test there, so its rays read 0. In a file of
+// their own time and the frame's time. The step holds the narrow test's own time under 0.3 ms a frame, what this
+// change adds, not the whole hit test's: software GL draws a frame every 350 ms at the low tier, each carrying a
+// dozen bolts, so the whole test's time a frame rides on the frame rate (0.32 ms there, at 0.0256 ms a call against
+// main's 0.0328), and its broad pass is main's (the cargo hand-off's item). Run on main too (--before): there is no narrow test there, so its rays read 0. In a file of
 // its own to keep the check under the size a file may be.
 //
 // lumpShot(): a bolt at a lump that stands past the old 0.9 ball, the clock pinned so the rock is turned the same on
