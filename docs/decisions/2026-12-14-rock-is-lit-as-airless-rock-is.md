@@ -17,7 +17,7 @@ This answers the decision of 2026-12-12: a far side is dark because nothing ligh
 - The belt is darker and greyer: its carbon-dark rocks are a quarter as bright as its stony ones.
 - A rock’s far side is still lifted by the map’s second directional light, its ambient and its environment (`scene.js`), which are the universe-picture lane’s: the law shows fully only once those go.
 - The node renderer’s rock (`rockNodes.js`) hands on the numbers and is not yet taught the law.
-- The surge and the law are tested (`rock.test.js`) and not yet proved in Lean; the proof is owed before this lane’s pull request merges.
+- The surge and the law are tested (`rock.test.js`) and proved (`proofs/Proofs/Airless.lean`).
 
 ## Revisit when
 
