@@ -207,8 +207,14 @@ def body(S):
     col = load('mat_beltEmGreen.map', S)                   # (the belt's lamps and the suit share one map)
     orm = load('mat_body.roughnessMap', S)
     nrm = clean_normal('mat_body.normalMap', S, 0.03, 5)
-    soft = smooth(cv2.GaussianBlur(orm[:, :, 1], (0, 0), 1.5 * k), 0.30, 0.55)   # leather and cloth, not the armour
+    orm = cv2.bilateralFilter(orm, 9, 0.12, 6 * k)      # (its compression blocks show in the lacquer: gloss, occlusion and metal alike)
+    soft = smooth(cv2.GaussianBlur(orm[:, :, 1], (0, 0), 4 * k), 0.30, 0.55)     # leather and cloth, not the armour
     hard = 1 - soft
+    # (and the armour's normals: a mirror shows every block the shipped map has)
+    flat = cv2.GaussianBlur(nrm, (0, 0), 2.5 * k)
+    nrm = nrm * soft[:, :, None] + flat * hard[:, :, None]
+    nrm /= np.linalg.norm(nrm, axis=2, keepdims=True)
+    del flat
     contact = load_ao('mat_body', S)
     rim = edges(nrm, S)
     g = grain(S, 5 * k, 11)
@@ -223,7 +229,6 @@ def body(S):
     smudge = noise(S, 40 * k, 400 * k, 13)
     hair = scratches(S, int(3000 * k), 12)
     # (the armour's gloss is even under its lacquer: the shipped map's compression blocks are smoothed out of it)
-    orm = cv2.bilateralFilter(orm, 9, 0.12, 6 * k)      # (occlusion and metal too: their blocks show in the lacquer)
     clean = orm[:, :, 1]
     base = clean * soft + cv2.GaussianBlur(clean, (0, 0), 3 * k) * hard
     rough = base * (1 - 0.18 * (g - 0.5) * soft) * (1 - 0.15 * hard * (1 - smooth(smudge, 0.4, 0.8)))
