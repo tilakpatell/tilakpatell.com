@@ -493,3 +493,23 @@ The three crossing cases fail on `main`.
 **Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, against `main` at `b928d802`, three alternated pairs (the machine slower this hour): 38.1, 31.1 and 29.1 here against 37.9, 31.4 and 35.6 on `main`, so 32.8 against 35.0 ms, inside the spread. A frame adds one look through the step’s events, which is most frames an empty list; the segment is asked only in a frame that met a solid at a crash’s speed.
 
 No page errors. Pictures: [after](air-crossing-after.jpg), the dive’s white-out into the moon’s deck; [before](air-crossing-before.jpg), the crash beside it.
+
+## The tablet HUD’s overlaps, measured before any fix (2026-12-14)
+
+The coordinator’s item 2: the flight HUD on a supported tablet, every state, for what overlaps what. This is the report; nothing is fixed yet.
+
+`node scripts/hud-overlap-check.mjs [--strafe]` flies the universe map and the galaxy by touch, at 1024 × 768, 744 × 1133 and 1133 × 744, in three states: calm, a fight (a hit) and a missile on you (a missile boat’s, held still ahead). `--strafe` flies at Strafe and Set it, with the slide rocker out. In each state it fails on two things:
+
+- any control or panel that meets the circle the hit’s arc and the lock’s ring are drawn on, 68 px round the reticle;
+- any two controls overlapping by more than 1 px.
+
+Against `main` 166f605c it failed 30 of 60 findings, both without `--strafe` and with it. Grouped by what overlaps what:
+
+| what | where | what it does |
+| --- | --- | --- |
+| the nose’s two buttons, Nose up and Nose down, 4 px | every size, both maps, every state | the quiet grid joins them as one pill (`quiet.css`, `gap: 0`), each 56 px tall in a 52 px row, so the lower one’s top 4 px lies over the upper one’s foot: a thumb at the join presses Nose down. [Picture](overlap-nose.jpg) |
+| the missile warning on the reticle’s ring | every size, both maps | `flight.css` puts it 40 px under the reticle’s middle, inside the 66 px ring: a hit’s arc or the lock’s ring at the foot is drawn under it. On the universe at 1024 × 768, 415–609 × 218–247 with the reticle at 512, 206. [Picture, the ring dashed](overlap-warn-ring.jpg) |
+| the galaxy’s touch Home button (the gate home) on the ring | the galaxy at 1024 × 768 and 1133 × 744 | the galaxy’s reticle sits high (512, 178), the button over it at 473–551 × 76–120, its foot 58 px from the reticle. [Picture, the ring dashed](overlap-home-ring.jpg) |
+| the crew’s line on the ring | once, the galaxy at 744 × 1133 in a fight, while Luke spoke | not met again in the run after; a line that comes and goes |
+
+The rest of the failures are the galaxy’s names on the sky (`universe-label`, `galaxy-star`: Tatooine, A comet, Kessel, Eadu): buttons placed in the scene that move with the view. They cross one another and, as the view has it, the jump button and the slide rocker. [Picture](overlap-sky-labels.jpg), at 1133 × 744 with Strafe, Kessel under ◀. They are the scene’s, not the HUD’s layout, and the check counts them as controls; whether a sky name should yield to the HUD is the coordinator’s call.

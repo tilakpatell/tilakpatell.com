@@ -73,13 +73,14 @@ function measure({ ring, panels }) {
   const c = rr ? { x: (rr.left + rr.right) / 2, y: (rr.top + rr.bottom) / 2 } : null;
   // (a box meets the circle: its nearest point within the radius)
   const inRing = (b) => c && Math.hypot(Math.max(b.l - c.x, 0, c.x - b.r), Math.max(b.t - c.y, 0, c.y - b.b)) < ring;
-  const onRing = [...controls, ...blocks].filter((o) => inRing(o.at)).map((o) => o.name);
+  const px = (b) => `${Math.round(b.l)}–${Math.round(b.r)} × ${Math.round(b.t)}–${Math.round(b.b)}`;
+  const onRing = [...controls, ...blocks].filter((o) => inRing(o.at)).map((o) => `${o.name} at ${px(o.at)}`);
   const meets = (a, b) => Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1;
   const pairs = [];
   for (let i = 0; i < controls.length; i++) for (let j = i + 1; j < controls.length; j++) if (meets(controls[i].at, controls[j].at)) pairs.push(`${controls[i].name} × ${controls[j].name}`);
   const fight = document.querySelector('.hud-cluster')?.hasAttribute('data-fight') ?? false;
   const planet = Boolean(document.querySelector('.hud-power[data-slot="planet"]'));
-  return { reticle: Boolean(c), controls: controls.length, panels: blocks.length, onRing, pairs, fight, planet, warn: Boolean(document.querySelector('.universe-warn[data-on], .universe-warn:not([hidden])')) };
+  return { centre: c && `${Math.round(c.x)}, ${Math.round(c.y)}`, reticle: Boolean(c), controls: controls.length, panels: blocks.length, onRing, pairs, fight, planet, warn: Boolean(document.querySelector('.universe-warn[data-on], .universe-warn:not([hidden])')) };
 }
 
 async function run(name) {
@@ -99,7 +100,7 @@ async function run(name) {
     if (shotDir) await page.screenshot({ path: join(shotDir, `overlap-${name}${strafe ? '-strafe' : ''}-${state}.png`) });
     const at = `${label}, ${state}`;
     say(m.reticle, `${at}: the reticle drawn (${m.controls} controls, ${m.panels} panels${m.planet ? ', the planet power’s tile out' : ''}${state === 'a fight' ? `, the fight’s HUD ${m.fight ? 'out' : 'not out'}` : ''})`);
-    say(m.onRing.length === 0, `${at}: nothing over the reticle’s ring${m.onRing.length ? ` (${m.onRing.join(', ')})` : ''}`);
+    say(m.onRing.length === 0, `${at}: nothing over the reticle’s ring${m.onRing.length ? ` (the reticle at ${m.centre}: ${m.onRing.join(', ')})` : ''}`);
     say(m.pairs.length === 0, `${at}: no two controls overlap${m.pairs.length ? ` (${m.pairs.join('; ')})` : ''}`);
     return m;
   };
