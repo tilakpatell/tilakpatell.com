@@ -12,7 +12,7 @@
 //
 // A manual check, not CI: Chromium draws in software here (SwiftShader). On the cloud container one
 // run at mid, one case at one size, took 34 to 66 s, the page coming on in 22 to 50 of them, and
-// the 13 runs at mid took 9 min 46 s (2026-12-14, before 'land'; 16 since); --tiers low,mid,high is three times that. The
+// the 16 runs at mid took 12 min (2026-12-14); --tiers low,mid,high is three times that. The
 // matrix (scripts/lib/fly-arrival.mjs's MATRIX):
 //
 //   case          planet, spot                         tablet  tablet-portrait  tablet-landscape  desktop
