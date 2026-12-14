@@ -30,7 +30,7 @@ const srv = createServer((q, s) => {
 });
 srv.listen(8765, async () => {
   const b = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const p = await b.newPage({ viewport: { width: 900, height: 560 }, deviceScaleFactor: 1 });
+  const p = await b.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   for (const [name, file] of JSON.parse(process.argv[2])) {
     await p.goto(`http://localhost:8765/page.html?hdr=/public/${file}${name.includes('close') ? '&close=1' : ''}`);
     await p.waitForFunction(() => document.title.startsWith('done'), null, { timeout: 120000 });

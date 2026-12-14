@@ -87,7 +87,13 @@ The census found the world skies at 512 × 256. PMREM (three's prefilter) makes 
 
 Why not 4K: Poly Haven's 4K `.hdr` is 18.7 MB a sky (`evening_road_01_puresky`), about four times the 2K, for a 1,024 face. `basisu` 1.16 has no HDR mode, so KTX2 does not shrink it. The 2,048 already gives a mirror four times the texels across.
 
-The comparison was made with chrome (roughness 0.02), brushed metal (0.25) and glass (transmission 1) at one pose, under Kaon's sky and close up on the chrome under the airfield's: `skies/kaon-512-vs-2048.webp` and `skies/close-512-vs-2048.webp`, the 512 above or on the left. The close-up's clouds are blocks at 512 and crisp at 2,048. On a small sphere the difference is slight. It shows in a large mirror, a car's body or a window seen near, and in the background drawn from the same map. Pictures are from SwiftShader: no frame times. Remake them with `node docs/superpowers/evidence/asset-census/skies/shot.mjs '[["kaon-512","games/hdri/kaon.hdr"],["kaon-2048","games/hdri/kaon-hq.hdr"]]'`.
+The pictures come in pairs, before (`main`) and after (this branch), at the same pose on High, at 1280 × 720 (SwiftShader: they show the look, never a frame time):
+
+- `compound-before.jpg`, `compound-after.jpg`: the Avengers compound as it opens, under the airfield's sky. Look at the glass wing and the roofs: they take more of the sky's own pattern. From this height the change is slight.
+- `spheres-before.jpg`, `spheres-after.jpg`: chrome (roughness 0.02), brushed metal (0.25) and glass (transmission 1) under Kaon's sky. Look at the background, drawn from the same map, and at the trees in the chrome.
+- `chrome-close-before.jpg`, `chrome-close-after.jpg`: the chrome sphere close up under the airfield's sky. The clouds are blocks at 512 and crisp at 2,048. This is how a car's body or a window seen near will read.
+
+Remake the material pairs with `node docs/superpowers/evidence/asset-census/skies/shot.mjs '[["spheres-before","games/hdri/kaon.hdr"],["spheres-after","games/hdri/kaon-hq.hdr"]]'` (a name with `close` in it looks close). The compound pair was shot from `vite` on each checkout at `/?quality=high#/avengers/compound` after 90 seconds. Mario 64's castle had not left its loading screen after 100 seconds in software rendering, so it has no pair.
 
 Not done: Scranton's `hdri/office.hdr` and Albuquerque's `cc0/lab.exr` and `cc0/workshop.exr` have no source recorded. The RV's `jasper.hdr` loaders are pull request #2447's files.
 

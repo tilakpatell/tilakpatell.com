@@ -1,5 +1,5 @@
 <!doctype html><html><body style="margin:0;background:#000">
-<canvas id="c" width="900" height="560"></canvas>
+<canvas id="c" width="1280" height="720"></canvas>
 <script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -8,7 +8,7 @@ const q = new URLSearchParams(location.search);
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
 r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;
 const scene = new THREE.Scene();
-const cam = new THREE.PerspectiveCamera(32, 900 / 560, 0.1, 100); if (q.get('close')) { cam.fov = 14; cam.updateProjectionMatrix(); cam.position.set(-1.95, 0.2, 4.2); cam.lookAt(-1.95, 0, 0); } else { cam.position.set(0, 0.6, 6); cam.lookAt(0, 0.1, 0); }
+const cam = new THREE.PerspectiveCamera(32, 1280 / 720, 0.1, 100); if (q.get('close')) { cam.fov = 14; cam.updateProjectionMatrix(); cam.position.set(-1.95, 0.2, 4.2); cam.lookAt(-1.95, 0, 0); } else { cam.position.set(0, 0.6, 6); cam.lookAt(0, 0.1, 0); }
 const tex = await new HDRLoader().loadAsync(q.get('hdr'));
 tex.mapping = THREE.EquirectangularReflectionMapping;
 const pm = new THREE.PMREMGenerator(r); const env = pm.fromEquirectangular(tex).texture;
