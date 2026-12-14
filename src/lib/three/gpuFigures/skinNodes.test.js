@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { createHouse } from '../houseNodes';
 import { createFigureBatch } from './batch';
+import { skinFigure } from './figure';
 import { fixtureFigure } from './fixture';
 import { createPalette } from './palette';
 import { toNodeMaterial, withSkinNodes } from './skinNodes';
@@ -52,5 +54,29 @@ describe('withSkinNodes', () => {
     expect(batch.mesh.material.isNodeMaterial).toBe(true);
     expect(batch.mesh.customDepthMaterial).toBeUndefined();
     batch.dispose();
+  });
+
+  it('takes a world’s look as its mesh does, within two of the look’s sweeps', () => {
+    // (galaxy/surface/scene.js: house.adopt(scene) every 2 s. The first swaps the
+    // mesh's classic material for its node twin, so the batch is drawn anew; the
+    // look's mark isn't copied, so the next takes the batch's copy on too.)
+    const { model, mesh } = fixtureFigure({ segments: 2 });
+    mesh.material = new THREE.MeshStandardMaterial();
+    const scene = new THREE.Scene();
+    const holder = new THREE.Group();
+    scene.add(holder);
+    holder.add(model);
+    const fig = skinFigure(model, { skin: withSkinNodes });
+    const batch = () => holder.children.find((o) => o.isInstancedMesh);
+    const house = createHouse();
+    house.adopt(scene);
+    expect(mesh.material.isNodeMaterial && Boolean(mesh.material.userData.house)).toBe(true);
+    fig.draw(); // (drawn anew: another material on its mesh)
+    expect(batch().material.userData.house).toBeUndefined();
+    house.adopt(scene);
+    expect(batch().material.userData.house).toBeTruthy();
+    fig.draw();
+    expect(batch().material.userData.house).toBeTruthy(); // (and kept: nothing more to draw anew)
+    fig.dispose();
   });
 });
