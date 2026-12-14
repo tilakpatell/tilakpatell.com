@@ -5,13 +5,14 @@
 // noise along the radius, each as fine as it can be before it would alias
 // (the finest fade as a pixel covers more of the ring), the planet's shadow
 // falls across it on the side away from its star, and it brightens towards
-// the star as dust does. (Its star is edge-on to it, so neither face is the
-// lit one.) Its grain is along its circles only: how far out a pixel is, is
+// the star as dust does and dims with it behind you (lib/three/phase.js's
+// lobe; a belt's dust too, its star at its middle). (Its star is edge-on to
+// it, so neither face is the lit one.) Its grain is along its circles only: how far out a pixel is, is
 // worked out at the pixel. Every ring's text is the same, so they share a program. Each ring
 // is its own from its seed (uSeed): where in its band it starts and ends, its gaps, its density
 // and its tint, ice or dust; all of it times uBand, so a belt's dust (0) is as it was.
 //
-// RING: its numbers (the bands' counts across it, how dark the planet's shadow is, how much it brightens towards its star)
+// RING: its numbers (the bands' counts across it, how dark the planet's shadow is, how much of the phase's lobe it takes)
 // RING_VERT, RING_FRAG: the two stages
 // createRingMaterial({ colours: [bright, dark], inner, outer, radius, seed }) → THREE.ShaderMaterial; its
 //   uniforms: uColor, uColor2, uInner, uOuter, uRadius (the planet's), uSeed (0 … 1), uDim (how much of
@@ -21,6 +22,7 @@
 
 import * as THREE from 'three';
 import { loadTexture } from '../../../lib/three/textures';
+import { PHASE, PHASE_GLSL } from '../../../lib/three/phase';
 
 const RING_ATLAS = '/astra/sky/ring-bands.webp';
 
@@ -58,6 +60,7 @@ export const RING_FRAG = /* glsl */ `
   varying vec2 vAt;
   varying vec3 vW;
   varying vec3 vMid;
+  ${PHASE_GLSL}
   float h(float x) { return fract(sin(x * 127.1 + uSeed * 311.7) * 43758.5453); }
   // noise along the radius: smooth between whole numbers, so a band has no stair
   float vn(float x) {
@@ -118,10 +121,13 @@ export const RING_FRAG = /* glsl */ `
     float lit = along > 0.0 ? 1.0 : smoothstep(uRadius * 0.96, uRadius * 1.05, off);
     // (no lit face and dark face: a ring lies in its planet's orbit, so its star is edge-on to it,
     // and which side the star is on is a sign taken of nothing: it flickered pixel to pixel as
-    // dashes across the ring. Both faces are lit alike; dust brightens towards the star)
+    // dashes across the ring. Both faces are lit alike; dust brightens towards the star and dims
+    // with it behind you, the thin more than the thick: lib/three/phase.js, its mean over every
+    // way it is seen from what it was. A belt's dust (uSun nothing) has its star at its middle)
     vec3 v = normalize(cameraPosition - vW);
-    float toward = pow(max(dot(-v, uSun), 0.0), 6.0) * ${f(RING.scatter)} * (1.0 - 0.6 * b);
-    vec3 col = mix(uColor2, uColor, b) * (0.7 + 0.6 * b) * (1.0 + toward);
+    vec3 toSun = dot(uSun, uSun) > 0.0 ? uSun : normalize(vMid - vW + vec3(0.0, 1e-4, 0.0));
+    float toward = phaseLift(dot(-v, toSun), ${f(PHASE.ring.g)}, ${f(PHASE.ring.weight)} * ${f(RING.scatter)} * (1.0 - 0.6 * b));
+    vec3 col = mix(uColor2, uColor, b) * (0.7 + 0.6 * b) * toward;
     // (and its density and its tint: ice bright and a little blue, or dust thin and a little red)
     float ice = h(41.0) - 0.5;
     col *= 1.0 + uBand * ice * vec3(-0.16, 0.0, 0.18);
