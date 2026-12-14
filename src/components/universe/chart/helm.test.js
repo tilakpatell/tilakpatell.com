@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HELM, SHIP_AS, SHIP_AT, SHIP_PX, berthFor, helmCan, helmFrom, helmMoving, helmStep, helmTo, shipLength, steerHeading } from './helm';
+import { HELM, SHIP_AS, SHIP_AT, SHIP_PX, berthFor, berthsOf, helmCan, helmFrom, helmMoving, helmStep, helmTo, shipLength, steerHeading } from './helm';
 
 const run = (helm, input, seconds, dt = 1 / 60) => {
   let h = helm;
@@ -150,5 +150,25 @@ describe('stopping beside a place', () => {
   it('is none out in the open', () => {
     expect(berthFor({ x: 0, z: -2000 }, places, 45)).toBeNull();
     expect(berthFor({ x: 0, z: 0 }, [], 45)).toBeNull();
+  });
+  it('takes the chart’s generated places in the ship’s sector, but never a system, whose reach would take a stop beside its worlds', () => {
+    const rows = [
+      { id: 'E:1,0:3', place: 'system', at: [0, 0, 0], reach: 3000 },
+      { id: 'E:1,0:3:2', place: 'planet', at: [400, 0, 0], reach: 40 },
+      { id: 'E:1,0:3:2:0', place: 'moon', at: [430, 0, 0] },
+      { id: 'E:1,0:w9', place: 'thing', at: [-900, 0, 0], reach: 120 },
+      { id: 'E:9,0:1:0', place: 'planet', at: [1e7, 0, 0], reach: 40 },
+      { at: [1, 0, 0], place: 'planet' },
+    ];
+    const sectorOf = (x) => (x > 1e6 ? 'far' : 'main');
+    const berths = berthsOf(rows, 'main', sectorOf);
+    expect(berths).toEqual([
+      { id: 'E:1,0:3:2', at: [400, 0, 0], reach: 40 },
+      { id: 'E:1,0:3:2:0', at: [430, 0, 0], reach: 0 },
+      { id: 'E:1,0:w9', at: [-900, 0, 0], reach: 120 },
+    ]);
+    // (stopped by the planet, inside its star's reach: the planet)
+    expect(berthFor({ x: 380, z: 0 }, berths, 45)).toBe('E:1,0:3:2');
+    expect(berthsOf(null, 'main', sectorOf)).toEqual([]);
   });
 });

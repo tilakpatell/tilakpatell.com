@@ -21,6 +21,7 @@ import { chartKey } from './chart/input';
 import { useChartView } from './chart/useChartView';
 import { useStageFrame } from './chart/useStageFrame';
 import { useHelm } from './chart/useHelm';
+import { berthsOf } from './chart/helm';
 import { whereKey } from './chart/whereKey';
 import { regionOf } from './regionOf';
 import { SHIP_KEY, parseShip } from './crews';
@@ -164,6 +165,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const frameRef = useRef(frame);
   frameRef.current = frame;
   const realSector = sectorOfShip(now?.ship);
+  const chartedRows = useRef([]); // (the generated places the chart has, for the helm to stop beside: set below, once they're had)
   const helm = useHelm({
     boxRef: box,
     viewRef,
@@ -171,7 +173,8 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     now,
     // (the other sector of the map is the portal's to reach: the helm stops at the Curve's edge)
     fence: (x, z) => mapSectorOf(x, now?.ship?.y ?? 0, z) === realSector,
-    places: () => BERTHS.filter((d) => d.sector === realSector),
+    // (the hand-made places, and the generated ones the chart has: helm.js's berthsOf, never a system)
+    places: () => [...BERTHS.filter((d) => d.sector === realSector), ...berthsOf(chartedRows.current, realSector, mapSectorOf)],
     berth: (id, from) => parkFor(id, from, lookRef.current),
     onMove: (pose, id) => {
       if (!onHelm?.(pose)) return false;
@@ -200,6 +203,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   // the generated places: those in view, the ones you know, the nearest you know past the range
   const searching = query.trim() !== '';
   const charted = useCharted({ chart: sceneChart, view: chart.view, ship: now?.ship ?? null, search: searching, preview });
+  chartedRows.current = charted.rows;
   const { more } = charted;
   // (a spot picked on the open plane is a light row of its own till the scene has found its system: chart/spot.js)
   const [spot, setSpot] = useState(null);
