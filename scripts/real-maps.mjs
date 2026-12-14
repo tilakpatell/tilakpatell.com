@@ -216,6 +216,29 @@ async function bakeScans(dir) {
   await save(open(dir, 'Mercury_MESSENGER_MDIS_Basemap_MD3Color_Mosaic_Global_665m.tif').resize(4096, 2048, { kernel: 'lanczos3' }).greyscale(), 'scan-mercury.webp', { quality: 86 });
 }
 
+// The smaller levels of every scan, for Mid (2,048) and Low (1,024): the
+// measured three cut from their sources, the other five from Astra's files
+// (INOVE's, CC BY 4.0: docs/assets/astra-resolution.md).
+const SCAN_SOURCES = {
+  moon: 'lroc_color_poles_16k.tif',
+  mars: 'mars_viking_mdim21_clrmosaic_1km.jpg',
+  mercury: 'Mercury_MESSENGER_MDIS_Basemap_MD3Color_Mosaic_Global_665m.tif',
+};
+const ASTRA_SCANS = ['jupiter', 'saturn', 'neptune', 'uranus', 'venus_atmosphere'];
+async function bakeScanLevels(dir) {
+  console.log('The scans’ smaller levels');
+  await mkdir(join(OUT, 'scans'), { recursive: true });
+  const from = (name) => (SCAN_SOURCES[name] ? open(dir, SCAN_SOURCES[name]) : sharp(join(ROOT, 'public', 'astra', 'explorer', 'assets', `${name}.webp`)));
+  for (const name of [...Object.keys(SCAN_SOURCES), ...ASTRA_SCANS]) {
+    for (const [w, suffix] of [
+      [2048, '-md'],
+      [1024, '-sm'],
+    ]) {
+      await save(from(name).resize(w, w / 2, { kernel: 'lanczos3' }).greyscale(), `scans/${name}${suffix}.webp`, { quality: 84 });
+    }
+  }
+}
+
 const [cmd, dir, ...rest] = process.argv.slice(2);
 if (import.meta.url === `file://${process.argv[1]}`) {
   if (!dir || !['fetch', 'verify', 'bake'].includes(cmd)) {
@@ -228,6 +251,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const only = rest.filter((a) => !a.startsWith('--'));
     await mkdir(OUT, { recursive: true });
     if (!only.length || only.includes('earth')) await bakeEarth(dir, { big: rest.includes('--16k') });
-    if (!only.length || only.includes('scans')) await bakeScans(dir);
+    if (!only.length || only.includes('scans')) {
+      await bakeScans(dir);
+      await bakeScanLevels(dir);
+    }
   }
 }
