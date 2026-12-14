@@ -70,7 +70,7 @@ const whenSeenPrompt = async (page, re, ms) => {
     why = await page.evaluate((src) => {
       const el = document.querySelector('.universe-prompt[data-on][data-key="E"]');
       if (!el) return 'no prompt up';
-      if (!new RegExp(src).test((el.textContent ?? '').trim())) return `says “${el.textContent}”`;
+      if (!new RegExp(src).test((el.innerText ?? '').trim())) return `says “${el.innerText}”`; // (the text a person sees: a touch screen hides the key's cap)
       const r = el.getBoundingClientRect();
       if (!(r.width > 0 && r.height > 0)) return 'no box';
       if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) return 'cut by the screen’s edge';
@@ -246,7 +246,7 @@ async function visit({ browser, base, size, check, until, shot }) {
     const recovered = await whenSeen(page, /^Pod recovered: \d+ units?\. The insurer took back .+\.$/, 15000);
     if (recovered === 'seen') await shot(page, `pod-recovered-${size.name}`);
     const after = await page.evaluate(() => ({ credits: window.__universeDebug.economy.credits, note: document.querySelector('.universe-prompt[data-note]')?.textContent ?? '', used: window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used, pod: Boolean(window.__universeDebug.market().pod()) }));
-    check(!after.pod && after.used === set.units, `${size.name}: E took the pod back: ${after.used} units aboard`);
+    check(!after.pod && after.used === set.units, `${size.name}: ${size.hasTouch ? 'the tap' : 'E'} took the pod back: ${after.used} units aboard`);
     check(recovered === 'seen' && after.credits === before - pod.claimed, `${size.name}: the line on the screen: “${after.note}” (${recovered}; credits ${before} to ${after.credits}, the claim ${pod.claimed} repaid)`);
     // (and the credits as the Cargo tab has them: back to what they were before the claim)
     await page.keyboard.press('i');
