@@ -7,6 +7,7 @@ import { createPortalDraw } from './portalDraw';
 import { bubbles } from './bubbles';
 import { EXPOSURE, KEY, LOOK } from './look';
 import { KEY as MAP_KEY } from '../universe/lighting';
+import { ASTRA, exposureOf } from '../../lib/three/filmTone';
 import { RICK_PORTAL_KEY } from '../../lib/three/rickPortal';
 
 // what a builder made, and whether each geometry and material was let go
@@ -36,8 +37,10 @@ describe('the Curve’s look', () => {
   });
   it('is lit at the universe map’s key and held at Astra’s exposure on it', () => {
     expect(KEY).toBe(MAP_KEY);
-    // (a white face square to the sun sends back KEY / π, and lands on Astra’s 0.84)
-    expect((EXPOSURE * KEY) / Math.PI).toBeCloseTo(0.84, 12);
+    // (a white face square to the sun sends back KEY / π, and lands on Astra’s exposure: the film’s own rule)
+    expect((EXPOSURE * KEY) / Math.PI).toBeCloseTo(ASTRA.exposure, 12);
+    expect(EXPOSURE).toBe(exposureOf(MAP_KEY));
+    expect(LOOK.why.tone).toMatch(/film/);
   });
   it('shares its key with the portal’s light on a raw canvas, as the universe map does', () => {
     // (the crossing’s overlay shows Rick’s portal as these two maps expose it: lib/three/rickPortal.js)

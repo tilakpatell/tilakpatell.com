@@ -34,18 +34,19 @@ describe('hairMaterial and headMaterial', () => {
   const HAIR = { family: 'hair', maps: { hairStrand: 'S' }, params: { hair: { melanin: [0.34, 0.1], melaninOn: true, tip: [0.01, 0.01, 0.01], tipMin: 0.5, tipMax: 1, smoothness: 0.6 }, alphaTest: true, alphaCutoff: 0.5, doubleSided: true } };
   const HEAD = { family: 'head', maps: { sss: 'R' }, params: { alphaTest: false, doubleSided: false } };
 
-  it('hair: melanin, the tip tint and two Kajiya-Kay lobes; the GLB on low', () => {
+  it('hair: melanin, the tip tint and two Kajiya-Kay lobes, on every level', () => {
     const m = hairMaterial(HAIR, { glb: glb(), hairStrand: new three.THREE.Texture() }, { tier: 'ultra', three });
     expect([...m.userData.game.features].sort()).toEqual(['alphaTest', 'doubleSided', 'kajiyaKay', 'melanin', 'tipTint']);
     expect(m.colorNode).toBeTruthy();
     expect(m.emissiveNode).toBeTruthy();
-    expect(hairMaterial(HAIR, { glb: glb() }, { tier: 'low', three }).userData.game.features).toEqual([]);
+    for (const tier of ['low', 'mid']) expect([...hairMaterial(HAIR, { glb: glb(), hairStrand: new three.THREE.Texture() }, { tier, three }).userData.game.features].sort()).toEqual([...m.userData.game.features].sort());
   });
 
   it('head: the scattering mask as a wrapped diffuse, the reflectance from red', () => {
     const m = headMaterial(HEAD, { glb: glb(), sss: new three.THREE.Texture() }, { tier: 'high', three });
     expect([...m.userData.game.features].sort()).toEqual(['reflectance', 'scatter']);
     expect(m.isMeshPhysicalNodeMaterial).toBe(true);
+    for (const tier of ['low', 'mid']) expect([...headMaterial(HEAD, { glb: glb(), sss: new three.THREE.Texture() }, { tier, three }).userData.game.features].sort()).toEqual(['reflectance', 'scatter']);
     expect(headMaterial(HEAD, { glb: glb(), sss: null }, { tier: 'high', three }).userData.game.features).toEqual([]);
   });
 });
