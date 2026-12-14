@@ -895,7 +895,7 @@ export async function create(canvas, ctx) {
     const n = props.record.chart(cube, worthOf('sector', area.d, area.richness));
     return n ? EXPLORE.charted(id, n) : null;
   };
-  const scanner = createScanner({ emit: (event) => (event.type === 'scan' && heldOre.take(event.ore), emit(event)), // (a rich lone rock the pulse listed is on the map for the visit: cargo/richFields.js)
+  const scanner = createScanner({ emit: (event) => (event.type === 'scan' && (heldOre.take(event.ore), props.market?.see?.(event.stations ?? [])), emit(event)), // (a rich lone rock the pulse listed is on the map for the visit: cargo/richFields.js; the stations it reached known as charted, market/store.js's see)
     note: (text, seconds) => {
     state.note = { text, until: wall() + seconds };
     ctx.invalidate();
