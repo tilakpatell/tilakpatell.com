@@ -67,6 +67,29 @@ const placeMark = (d) => {
   });
 };
 
+// The galaxy's systems, through the Star Wars gate: nav.js has each at the gate's own place (a trip to one is a
+// trip to the gate, and on through it), so on the chart they were one dot, left to the list. Close in, each is its
+// own star on a ring round the gate's dot, evenly spaced, in its own colour, to pick as the list picks it. Where
+// it's drawn only: its destination, its trips and its distances are the gate's, as before. In the gate's part of
+// space (its group's, groups.js): named when that's open, a light when it's closed, never some of each; thinned
+// where they crowd as any names are. Not the mini-map's (its own small map): NavMap.jsx merges them in.
+// The gate goes round with its world (worldsNow.js moves its `at` in place), so the ring is laid round where it
+// is when it's asked for, never kept: a ring kept would be left behind (worldsFollow.test.js).
+// FAN: { ring } (the ring's radius, in the gate's reaches); fanMarks() → the marks, round the gate as it is now
+export const FAN = Object.freeze({ ring: 2.5 });
+const GATE = DESTINATIONS.find((d) => d.id === 'starwars');
+const FANNED = GATE ? DESTINATIONS.filter((d) => d.kind === 'system' && d.via === GATE.id) : [];
+const FAN_LEVELS = Object.freeze(['system']);
+export function fanMarks() {
+  if (!GATE) return [];
+  const g = GATE.at;
+  const r = GATE.reach * FAN.ring;
+  return FANNED.map((d, i) => {
+    const a = (i / FANNED.length) * Math.PI * 2;
+    return { id: d.id, kind: 'system', name: d.name, at: [g[0] + Math.cos(a) * r, g[1], g[2] + Math.sin(a) * r], priority: 35, color: d.color, levels: FAN_LEVELS, shape: 'star', reach: 0, pickable: true, group: groupOf(GATE.id), fan: GATE.id };
+  });
+}
+
 const PRIORITY_OF = { 'chart:core': 92, 'chart:home': 90 };
 export const HAND_MARKS = Object.freeze([
   ...DESTINATIONS.filter((d) => d.kind !== 'system').map(placeMark),
