@@ -72,8 +72,7 @@ describe('the fleets on the game’s ships', () => {
   // surface cut or the Falcon's landmark, with its far copy, never a
   // Sketchfab or Meshy model; and every craft the game has is one the galaxy
   // flies, but the snowspeeder, an atmosphere craft, and the LAAT, which no
-  // battle in space flies; and the A-wing, the owner's own model since
-  // 2026-12-14, docs/assets/awing.md)
+  // battle in space flies)
   it('flies the game’s own file for every craft the game has, on every tier, and leaves none of its craft out', () => {
     const credits = JSON.parse(readFileSync(new URL('../src/data/modelCredits.json', import.meta.url), 'utf8'));
     const byFile = new Map(Object.values(credits).map((c) => [c.file, c]));
@@ -89,7 +88,7 @@ describe('the fleets on the game’s ships', () => {
     const crafts = Object.entries(VEHICLES)
       .filter(([k, r]) => r.from.includes('/vehicles/air/') && !k.endsWith('cockpit') && !k.startsWith('parked'))
       .map(([k]) => k);
-    expect(crafts.filter((k) => !Object.values(ofKind).includes(k))).toEqual(['snowspeeder', 'awing', 'laat']);
+    expect(crafts.filter((k) => !Object.values(ofKind).includes(k))).toEqual(['snowspeeder', 'awing', 'laat']); // (the A-wing is the owner's own since 2026-12-14: docs/assets/awing.md)
   });
 
   it('turns a file so its row’s nose brings it back to +z', () => {
