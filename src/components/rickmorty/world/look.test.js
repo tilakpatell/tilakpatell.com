@@ -41,16 +41,26 @@ describe('the Rick and Morty worlds, drawn as the show is', () => {
     for (const f of source(ROOT)) expect(readFileSync(f, 'utf8'), f).not.toMatch(/\bInkPass\b/);
   });
 
-  it('lights everything in two steps: lit, and one shade of shadow with a hard edge', () => {
+  it('lights the scenery and drawn props in two steps: lit, and one shade of shadow with a hard edge', () => {
     for (const [ramp, low] of [
       [gradient(), 170],
       [gentleRamp(), 205],
-      [lightRamp(), 215],
     ]) {
       expect(ramp.image.width).toBe(2);
       expect([...ramp.image.data]).toEqual([low, low, low, 255, 255, 255, 255, 255]);
       expect(ramp.magFilter).toBe(THREE.NearestFilter);
     }
+  });
+
+  it('lights the sculpted cast smoothly from blue shadow to white', () => {
+    const ramp = lightRamp();
+    expect(ramp.image.width).toBe(32);
+    expect(ramp.magFilter).toBe(THREE.LinearFilter);
+    expect(ramp.minFilter).toBe(THREE.LinearFilter);
+    const data = ramp.image.data;
+    expect([...data.slice(0, 4)]).toEqual([133, 148, 167, 255]);
+    expect([...data.slice(-4)]).toEqual([255, 255, 255, 255]);
+    for (let i = 4; i < data.length; i++) expect(data[i]).toBeGreaterThanOrEqual(data[i - 4]);
   });
 
   it('draws a line round every scene’s characters: the modelled cast by its `ink`, Roy’s built figures by the shapes’ hull', () => {

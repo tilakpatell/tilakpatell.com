@@ -96,12 +96,12 @@ describe('the ship you fly, for a world that is not the map', () => {
 
   it('mounts the cruiser with what it brings: its crew’s clock, its own glow, its seats', async () => {
     const { model, told } = built();
-    const cruiser = { group: { name: 'cruiser' }, update: vi.fn(), dispose: vi.fn(), tint: vi.fn(), setLooks: vi.fn(), seated: vi.fn() };
+    const cruiser = { group: { name: 'cruiser' }, drive: vi.fn(), update: vi.fn(), dispose: vi.fn(), tint: vi.fn(), setLooks: vi.fn(), seated: vi.fn() };
     const ship = await loadHeroShip({ kind: 'cruiser', saves, textures: async () => T, build: () => model, take: async () => cruiser });
     expect(await ship.whole).toBe(true);
     const [, root, extra] = told.at(-1);
     expect(root).toBe(cruiser.group);
-    expect(extra).toMatchObject({ update: cruiser.update, dispose: cruiser.dispose, ownGlow: true, tint: cruiser.tint, setLooks: cruiser.setLooks });
+    expect(extra).toMatchObject({ update: cruiser.update, drive: cruiser.drive, dispose: cruiser.dispose, ownGlow: true, tint: cruiser.tint, setLooks: cruiser.setLooks });
     ship.seated(false);
     expect(cruiser.seated).toHaveBeenCalledWith(false);
   });

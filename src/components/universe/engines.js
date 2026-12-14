@@ -4,30 +4,14 @@
 // paler core, flickering a little, and never smaller on the screen than
 // three pixels (so a fighter far off still glints as it turns away).
 //
-// And behind each, its exhaust: a flame out of the nozzle along the ship's
-// own stern, a body of light looked through and not a skin (flameFrag): a
-// soft sheath in its colour, no wider than the nozzle, cooling as it's drawn
-// out to a point and shivering, a white-hot heart a third as wide, and the
-// diamonds a hard jet stands in itself; a few nozzles long idling and most of
-// a ship's length at full throttle, longer boosting (flameLength). Every
-// flame on the map is one more draw, the ship you fly's and its boosters'
-// among them (`flame: false` for none; a handle's `power` for a booster that
-// only burns as you boost).
+// A second draw covers every exhaust on the map. Each ray through a jet
+// picks up the sheath's cooler gas, its white heart and shock diamonds
+// (flameFrag). Its length follows the throttle and boost (flameLength).
 //
-// The engines sit under the ship (ENGINE_CAP): no glow brighter at full
-// throttle than 0.8, below a lit hull's 1 and the bloom's threshold, so the
-// ship is the brightest thing in its own picture and not its exhaust; and
-// the hero's plumes (trail.js, capped by capPlume) never longer than 0.6 of
-// the ship. Two things are over it: the flame's heart (FLAME_HEART), a
-// third of a nozzle wide, and the boost. Boosting, the engines roar (the
-// Engine burn, the owner's pick of the boost looks, 2026-12-09, over the
-// rule that a boost adds length and never brightness): the flame grows to
-// its cap and no further, three quarters of its ship (FLAME_CAP; two and a
-// half ships, then one and a half, were too long, the owner said: “when it’s
-// super long it looks weird”; burnReach is 1), a jet a half again as wide,
-// hotter all the way down (burnHeat: its heart longer and whiter, its
-// diamonds harder), and the glow let over the bloom's threshold (glowCap).
-// The trail's wake stays under its cap.
+// ENGINE_CAP keeps a glow under the hull's brightness and a wake under
+// 0.6 of its length. The heart and the boost can bloom. Boosting widens
+// the jet and heats its diamonds, with the flame capped at three quarters
+// of the ship (FLAME_CAP). The trail's wake stays under its own cap.
 //
 // HERO_ENGINES: { [kind]: [{ at: [x, y, z], r, colour }] }: the ships you
 //   fly, in BUILT units inside their pivot (from where their plumes leave)
@@ -132,13 +116,15 @@ function falconBand(place, high) {
   });
 }
 
+// saucer.glb's dimensions and rear openings, before either fit.
+export const CRUISER_CAN = { width: 8.532, height: 4.085, radius: 0.4, colour: '#50dfff' };
 export const HERO_ENGINES = {
   // The Falcon’s broad, shallow sublight band (hulls.js), as the sections of
   // one light round the curve of its stern (falconBand).
   falcon: falconBand((a) => [Math.sin(a) * FALCON_RIM, 0, Math.cos(a) * FALCON_RIM], 0.005),
   xwing: at(XWING_ENGINES, 0.012, '#ffb0c8'),
   rv: at(PLUMES.rv, 0.0095, '#ffb060'),
-  cruiser: at([[0, 0, 0.162]], 0.03, '#7dff9a'),
+  cruiser: at([[0, 0, 0.162]], 0.03, CRUISER_CAN.colour),
 };
 
 // The flight models are centred, scaled and turned at mount (shipModelsCore).
@@ -163,7 +149,7 @@ export const ENGINES = {
   // (the model's three great bells, low on its stern: a quarter of its height under its middle)
   destroyer: at([[-0.2, -0.25, -0.5], [0.2, -0.25, -0.5], [0, -0.25, -0.5]], 0.1, '#9fd8ff', true),
   // (Rick's saucer, glbFleet.js: its two cans, rickmorty/cruiser3dCore.js's CANS)
-  councilship: at([[-0.322, 0.09, -0.48], [0.322, 0.09, -0.48]], 0.1, '#7dff9a', true),
+  councilship: at([-1, 1].map((side) => [side * 3.57 / CRUISER_CAN.width, 0.006 / CRUISER_CAN.height, -1.66 / 6.919]), CRUISER_CAN.radius / CRUISER_CAN.height, CRUISER_CAN.colour, true),
   saucer: ring(4, 0.45, -0.3, 0.1, '#7dff9a', true),
   federation: ring(3, 0.35, -0.48, 0.1, '#7dff9a', true),
   // no jets: a balloon goes by the wind, a Meeseeks floats
@@ -232,10 +218,11 @@ export const FLAME_STYLES = {
   ion: { shape: [0.07, 1.7, 0, 0], long: 1.5 },
   pulse: { shape: [0.22, 1.2, 0, 0], long: 0.5 },
   plasma: { shape: [0.6, 0.9, 0, 1], long: 1.1 },
+  cruiser: { shape: [0.38, 1.25, 0.65, 0.45], long: 1 }, // coiling plasma with standing shocks
 };
 export const flameStyle = (name) => FLAME_STYLES[name] ?? FLAME_STYLES.jet;
 // (a kind's own fire, where it isn't a jet's)
-const KIND_STYLE = { falcon: 'slot', cruiser: 'plasma', councilship: 'plasma', saucer: 'plasma', federation: 'plasma', rv: 'rocket' };
+const KIND_STYLE = { falcon: 'slot', cruiser: 'cruiser', councilship: 'cruiser', saucer: 'plasma', federation: 'plasma', rv: 'rocket' };
 // How a flame follows the throttle: it swells up to it and sinks back, never
 // steps. `up` and `down` are how long it takes, in seconds (it lights quicker
 // than it dies); it starts from rest and arrives at rest (follow, below), so
@@ -481,6 +468,14 @@ vec3 flame(vec3 p) {
   float fade = exp(-s / (spacing * (1.1 + 0.8 * vBurn.y))) * (1.0 - smoothstep(coreLen * 1.4, coreLen * 2.2, s));
   float discR = 0.62 * max(0.0, 1.0 - s / (coreLen * 2.4 + 1e-3));
   heart += node * fade * (1.0 - smoothstep(max(discR - 0.15, 0.0), discR + 0.2, r)) * vStyle.z * smoothstep(0.35, 0.75, heat) * (1.6 + ${BURN.diamonds.toFixed(2)} * vBurn.y);
+  // Only the cruiser's plasma has both twist and shocks. Two opposing
+  // cones meet at each bright knot. Their spacing grows with the boost.
+  if (twist > 0.0 && vStyle.z > 0.0) {
+    float cone = abs(fract(k) - 0.5) * 1.12;
+    float shock = 1.0 - smoothstep(0.025, 0.19, abs(r - cone));
+    heart += shock * smoothstep(0.3, 0.8, heat) * (0.55 + vBurn.y) * end * exp(-2.2 * z) * lift;
+    return vec3(sheath, heart, sheath * (1.0 - z) * (1.0 - z) * (0.75 - skin * 0.55));
+  }
   // (and how much of the sheath is fresh out of the nozzle, for its colour)
   return vec3(sheath, heart, sheath * (1.0 - z) * (1.0 - z));
 }
@@ -537,6 +532,11 @@ void main() {
   // (its colour squared: the pale gone out of it) and dimmer down its tail
   float fresh = clamp(lit.z / max(lit.x, 1e-4) * 1.7, 0.0, 1.0);
   vec3 cool = tint * tint * 0.62;
+  // Cyan gas cools to violet along its skin. A custom paint still sets the tint.
+  if (vStyle.w > 0.0 && vStyle.z > 0.0) {
+    cool = mix(cool, vec3(0.38, 0.065, 1.0), 0.85 * smoothstep(0.1, 0.8, tint.b - tint.r));
+    tint = mix(tint, vec3(0.35, 0.86, 1.0), 0.32 * hot);
+  }
   vec3 flameColour = level * mix(cool, mix(tint, vec3(1.0), 0.18) * 1.35, fresh);
   // the heart goes with how hard it burns (none to speak of idling), and a
   // little of the fire's colour stays in it at its rim

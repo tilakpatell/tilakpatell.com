@@ -37,6 +37,7 @@
 
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { sharpenMaterial } from '../../../lib/three/textures';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { createAnimator } from '../../../lib/three/animator';
 import { loadClip } from '../../../lib/three/clipLibrary';
@@ -44,6 +45,7 @@ import { NO_CALLS, SEAT, animatorCalls, seedOf } from '../../../lib/three/figure
 import { breathe, createGait, sway } from '../../../lib/three/gait';
 import { seeded } from '../../../lib/seeded';
 import { borrowClips, faceForward, heading, retarget } from './clips';
+import { prepareStrides } from './castStride';
 
 // Clips every rigged figure can play besides idle, walk and run: made once
 // on one Meshy skeleton (scripts/meshy.mjs's `clips`, as
@@ -62,13 +64,19 @@ export { faceForward, heading } from './clips';
 // them; they're still to be had from here, as they always were.
 export { NO_CALLS, SEAT, animatorCalls, seedOf } from '../../../lib/three/figureCalls';
 
-// Meshy's textures carry their own shading, so the one step of shadow is
-// lighter than the shapes' (a sixth of the way down, not a third)
+// A soft key and a cool shadow preserve the painted colours while revealing
+// the rounded faces, brow folds and hair instead of flattening the sculpt.
 let ramp = null;
 export const lightRamp = () => {
   if (ramp) return ramp;
-  ramp = new THREE.DataTexture(new Uint8Array([215, 215, 215, 255, 255, 255, 255, 255]), 2, 1, THREE.RGBAFormat);
-  ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+  const tones = new Uint8Array(32 * 4);
+  for (let i = 0; i < 32; i++) {
+    const t = i / 31;
+    const k = t * t * (3 - 2 * t);
+    tones.set([133 + 122 * k, 148 + 107 * k, 167 + 88 * k, 255], i * 4);
+  }
+  ramp = new THREE.DataTexture(tones, 32, 1, THREE.RGBAFormat);
+  ramp.minFilter = ramp.magFilter = THREE.LinearFilter;
   ramp.generateMipmaps = false;
   ramp.needsUpdate = true;
   return ramp;
@@ -352,6 +360,15 @@ function createMeshyCast({ kinds = MESHY, rigged = RIGGED, cull = false, ink = 0
       scene.traverse((o) => {
         if (!o.isMesh) return;
         const src = o.material;
+        if (name === 'cruiser' || name === 'saucer') {
+          // The baked deck has independent roughness, glass and emissive parts.
+          sharpenMaterial(src);
+          src.userData.finished = true;
+          o.userData.noPaint = !o.name.startsWith('Hull_');
+          owned.push(o.geometry, src, ...Object.values(src).filter((v) => v?.isTexture));
+          o.castShadow = o.receiveShadow = !src.transparent;
+          return;
+        }
         o.material = paint(src.map ?? null);
         if (!src.map) o.material.color.copy(src.color ?? new THREE.Color(1, 1, 1));
         owned.push(o.geometry, o.material);
@@ -498,6 +515,7 @@ function createMeshyCast({ kinds = MESHY, rigged = RIGGED, cull = false, ink = 0
     };
     const me = { calls: NO_CALLS, gait: null, seed, clock: 0, was: null, top: spec.h * 2, off: 0 };
     if (src.rigged) {
+      prepareStrides(spec.a, src.clips);
       const own = Object.fromEntries(Object.entries(src.clips).filter(([, clip]) => clip));
       // one animator a figure, its own clips (Rick's where it borrows them)
       // and the library's; its own sat clip a base of its own (SEAT). Its
@@ -573,7 +591,7 @@ function createMeshyCast({ kinds = MESHY, rigged = RIGGED, cull = false, ink = 0
   };
 
   const dispose = () => {
-    for (const o of owned) o.dispose?.();
+    for (const o of new Set(owned)) o.dispose?.();
     owned.length = 0;
     assets.clear();
     models.clear();

@@ -32,6 +32,27 @@ describe('the ships’ engines', () => {
     for (const kind of ['falcon', 'xwing', 'rv', 'cruiser']) expect(HERO_ENGINES[kind].length, kind).toBeGreaterThan(0);
   });
 
+  it('centres the Council ship’s twin jets in the saucer’s cans, with shock diamonds only in the cruiser plasma', () => {
+    const list = enginesFor('councilship', { x: 8.532, y: 4.085, z: 6.919 });
+    expect(list).toHaveLength(2);
+    for (const [i, side] of [[0, -1], [1, 1]]) {
+      expect(list[i].at[0]).toBeCloseTo(side * 3.57, 2);
+      expect(list[i].at[1]).toBeCloseTo(0.006, 2);
+      expect(list[i].at[2]).toBeCloseTo(-1.66, 2);
+      expect(list[i].r).toBeCloseTo(0.4, 3);
+      expect(list[i].colour).toBe(HERO_ENGINES.cruiser[0].colour);
+    }
+    const engines = createEngines();
+    const ship = new THREE.Group();
+    const drive = (kind) => engines.add(kind, ship).style;
+    expect(drive('cruiser')).toBe(drive('councilship'));
+    expect(drive('cruiser').shape[2]).toBeGreaterThan(0);
+    expect(drive('cruiser').shape[3]).toBeGreaterThan(0);
+    expect(drive('saucer')).toBe(FLAME_STYLES.plasma);
+    expect(drive('saucer').shape[2]).toBe(0);
+    engines.dispose();
+  });
+
   it('the glow grows with the throttle and the boost, never under its floor', () => {
     expect(glowSize(0, 0, 0.004, 0.05)).toBeCloseTo(Math.max(0.004, 0.6 * 0.05));
     expect(glowSize(0, 0, 0.004, 0.001)).toBe(0.004);

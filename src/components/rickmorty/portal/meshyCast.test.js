@@ -631,3 +631,18 @@ describe('a figure done with, the cast kept', () => {
     expect(freed).toEqual([shirtOf(b)]);
   });
 });
+
+describe('the rebuilt cruiser', () => {
+  it.each(['cruiser', 'saucer'])('keeps the %s metal and canopy without repainting them as cast skins', async (name) => {
+    const scene = new THREE.Group();
+    const paint = new THREE.MeshStandardMaterial({ metalness: 0.71, roughness: 0.23, map: new THREE.Texture() });
+    const glass = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.12 });
+    for (const mat of [paint, glass]) scene.add(new THREE.Mesh(new THREE.BoxGeometry(), mat));
+    const cast = createMeshyCast({ loader: { loadAsync: async () => ({ scene }) } });
+    await cast.load(null, [name]);
+    const copy = cast.prop(name, 1.7).children[0];
+    expect(copy.children[0].material).toBe(paint);
+    expect(copy.children[1].material).toBe(glass);
+    cast.dispose();
+  });
+});
