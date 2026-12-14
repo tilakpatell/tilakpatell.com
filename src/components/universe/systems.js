@@ -92,14 +92,20 @@ export const STATIONS_ORBIT = true;
 // neighbourhood's own sectors, sweeps something that stands still, or leaves its pocket (worldRings.test.js
 // holds every ring that is flown clear). The stations' row is their switch's.
 const STATION = 'A station keeps its place on the home ring: the owner’s ruling.';
-export const HELD = Object.freeze({});
+// (Earth, the `travel` world, is home: the middle of the stations' ring and the map's origin. It goes round the
+// Sun once a real year, which is no motion at all in a visit, and everything that measures from home would go
+// with it: it is held.)
+export const HELD = Object.freeze({ travel: 'It is home: the stations go round it, and its year is a real one.' });
 
 // the point a star's worlds go round: a wonder's own place (a binary's is the point its two suns
 // go round, not the sun that is the light), the home sun's the middle
 const centreOf = (star) => WONDERS.find((w) => w.id === star)?.at ?? LIGHTS.find((l) => l.id === star).at;
 // (a station goes round home, the middle of its ring, whatever lights it: layout.js's HOME_AT, where the home sun
 // stands today)
-const ringCentre = (kind, star) => (kind === 'station' ? HOME_AT : centreOf(star));
+// And so does a wonder that went round the home sun while it stood at home (Aurelia, Glacia, the Wanderer): they are
+// custom worlds, on hold until each goes to its real host (realPlaces.js), and till then they keep the rings they
+// were laid on, round home, so nothing they sweep or keep clear moves. Earth alone goes round the Sun, and is held.
+const ringCentre = (kind, star, id) => (kind === 'station' || (star === 'sun' && id !== 'travel') ? HOME_AT : centreOf(star));
 
 function rowOf(id) {
   const wonder = WORLD_WONDERS.find((w) => w.id === id) ?? null;
@@ -125,7 +131,7 @@ function rowOf(id) {
       : spinOf(id, { kind: kind === 'giant' ? 'gas' : wonder?.kind === 'rogue' ? 'rogue' : 'planet', ...(u?.trench ? { tilt: 0 } : {}) });
   let ring = null;
   if (star) {
-    const c = ringCentre(kind, star);
+    const c = ringCentre(kind, star, id);
     const r = Math.hypot(at[0] - c[0], at[2] - c[2]);
     ring = Object.freeze({ centre: Object.freeze([c[0], at[1], c[2]]), r, revs: worldRevs(r) });
   }

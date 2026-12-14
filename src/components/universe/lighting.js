@@ -55,6 +55,7 @@
 //   map.rotation.y) that brings `sunDir` round to point at the camera, which
 //   looks from +z: a world picked on the map is seen from its day side
 
+import { orbitOf } from '../../lib/space/milkyway';
 import { POSITIONS, SUN } from './layout';
 import { DEEP_SOLIDS, PULSAR_GLARE, WONDERS } from './deep';
 import { SPREAD } from './scale';
@@ -76,9 +77,11 @@ const solidAt = (id) => DEEP_SOLIDS.find((o) => o.id === id)?.at;
 // more than the old light and the farthest in less; the Curve's sun's is the
 // middle of its sector's spiral of worlds; a pulsar and a white dwarf, small
 // as they are, light little past their own fields)
-export const FULL = Object.freeze({ sun: 1000, star: 950 * SPREAD, curve: 3000, pulsar: 1500, dwarf: 1200, glow: 1500 * SPREAD });
+export const FULL = Object.freeze({ sun: 1.2 * orbitOf(1), star: 950 * SPREAD, curve: 3000, pulsar: 1500, dwarf: 1200, glow: 1500 * SPREAD });
 export const STARS = [
-  { id: 'sun', at: SUN.at, r: SUN.r, colour: '#fff6eb', strength: 1, reach: 9000 * SPREAD, full: FULL.sun },
+  // (the Sun lights its whole system, out to the heliopause on the law the system is drawn on, lib/space/milkyway.js:
+  // whole at Earth's orbit and a fifth past it, where home is, and by the square of the distance from there)
+  { id: 'sun', at: SUN.at, r: SUN.r, colour: '#fff6eb', strength: 1, reach: orbitOf(120), full: FULL.sun },
   // (a star can light further, as the home sun does, `light` says: the Rick and Morty sector's sun lights all of its sector, deep.js)
   ...WONDERS.filter((w) => w.kind === 'star').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: w.color, strength: w.light?.strength ?? 0.8, reach: w.light?.reach ?? 7000 * SPREAD, full: w.light?.full ?? (w.sector ? FULL.curve : FULL.star) })),
   ...WONDERS.filter((w) => w.kind === 'binary').flatMap((w) => [
