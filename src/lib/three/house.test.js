@@ -48,6 +48,25 @@ describe('the house look in the shader', () => {
     expect(fs).toContain('smoothstep( fogNear, fogFar, vFogDepth )');
   });
 
+  it('fogs by the air’s depth when the look is the air’s, and keeps the sky’s fog under FogExp2', () => {
+    const out = houseShader(SHADER, { air: true }, CHUNKS);
+    const fs = out.fragmentShader;
+    expect(out.swapped.fog).toBe(true);
+    expect(fs).toContain('uniform vec4 uLookAirRay;');
+    // (what comes through, a colour at a time, and the sky in the place of the rest)
+    expect(fs).toContain('exp(-lkDepth * lkD)');
+    expect(fs).toContain('gl_FragColor.rgb, lkThrough );');
+    expect(fs).toContain('#ifdef FOG_EXP2');
+    // (a look that is not the air's has none of it)
+    expect(houseShader(SHADER, {}, CHUNKS).fragmentShader).not.toContain('uLookAir');
+    const house = createHouse({ air: true });
+    house.air({ ray: [1e-5, 2e-5, 3e-5, 1 / 8000], mie: [2e-5, 1 / 1280], fade: 0.7, clear: 30000, eye: 120 });
+    expect(house.uniforms.uLookAirRay.value.toArray()).toEqual([1e-5, 2e-5, 3e-5, 1 / 8000]);
+    expect(house.uniforms.uLookAirMie.value.toArray()).toEqual([2e-5, 1 / 1280, 0.7, 30000]);
+    expect(house.uniforms.uLookAirEye.value).toBe(120);
+    expect(createHouse({}).uniforms.uLookAirRay).toBeUndefined();
+  });
+
   it('leaves the fog alone when asked, or when the chunk isn’t what it expects', () => {
     expect(houseShader(SHADER, { fog: false }, CHUNKS).fragmentShader).toContain('#include <fog_fragment>');
     const odd = houseShader(SHADER, {}, { fog_fragment: 'something else' });
