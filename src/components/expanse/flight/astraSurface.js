@@ -1,18 +1,33 @@
 // Astra's near materials on the flight's streamed, collidable terrain.
 // Source scans are shared across flights and the liquid shader. A cold
 // cache or missing scan leaves the analytic material in place.
+//
+// Every level wears the same ground (the owner, 2026-12-14: Low gets
+// everything, scaled by resolution and distance, never a feature left
+// out). High and Ultra draw the 4096 masters; Mid and Low the same maps two
+// and three mips down (`-md` 1024, `-sm` 512: scripts/astra-ground-copies.mjs,
+// lib/detail.js's sizes), their scans fading out sooner (scanReach).
 import { Vector4 } from 'three';
 import { loadTexture } from '../../../lib/three/textures';
 import { surfaceFunctions, surfaceLighting, surfacePatch } from './astraStone';
 import { modAir } from './astraAir';
 import { iceFrame } from './astraGlacier';
 
+// the copy a level draws: the master, or its mip (a tablet never the master: its memory is a phone's)
+const COPY = { low: '-sm', mid: '-md', high: '', ultra: '' };
 export function scanFor(spec, tier, touch) {
-  if (!spec.astra || spec.soft || touch || (tier !== 'high' && tier !== 'ultra')) return null;
-  if (spec.type === 'lava') return ['melt', 'meltgrain'];
-  if (spec.type === 'forest') return ['forestfloor', 'forestnormal'];
-  return ['strata', 'stratanormal'];
+  if (!spec.astra || spec.soft) return null;
+  const copy = COPY[tier] ?? '-md';
+  const tag = touch && !copy ? '-md' : copy;
+  const pair = spec.type === 'lava' ? ['melt', 'meltgrain'] : spec.type === 'forest' ? ['forestfloor', 'forestnormal'] : ['strata', 'stratanormal'];
+  return pair.map((name) => name + tag);
 }
+
+// How far the scans reach, against High's 120 to 780 m: a coarser copy has
+// given way to the palette's own grain by then, and the pixels past it are
+// spared the scan's taps.
+const REACH = { low: 0.45, mid: 0.7, high: 1, ultra: 1 };
+export const scanReach = (tier) => REACH[tier] ?? 1;
 
 // All tiling functions have integral periods dividing 32768 m. Integer
 // offsets preserve the local phase across the 50 km origin handover.
@@ -22,7 +37,7 @@ const profiles = { desert: 'DUNES', forest: 'FOREST', ice: 'ICE', lava: 'LAVA', 
 const clamp = (k) => Math.max(0, Math.min(1, k));
 
 export function astraSurface(material, spec, { tier, scans, fronts, load = loadTexture }) {
-  if (!spec.astra || spec.soft || tier === 'low') return null;
+  if (!spec.astra || spec.soft) return null;
   const p = spec.astra;
   const weather = spec.weather;
   const rain = p.air && weather?.kind === 'rain' ? clamp(weather.amount ?? 0) : 0;
@@ -42,6 +57,7 @@ export function astraSurface(material, spec, { tier, scans, fronts, load = loadT
     asShadow: { value: new Vector4(0, 0, 0, rain) },
     asScan: { value: null },
     asFinish: { value: null },
+    asReach: { value: scanReach(tier) },
   };
   const mode = profiles[spec.type] ?? 'ROCK';
   const before = material.onBeforeCompile;

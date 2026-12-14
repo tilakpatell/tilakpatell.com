@@ -10,6 +10,7 @@ uniform vec4 asChart, asWeather;
 uniform vec4 asShadow; // sun offsets, strength, current rainfall
 uniform vec4 asClimate; // baseline cold, ground temperature (C), wind, sea level
 uniform vec4 asDeposit; // retained water, snow, runoff, dust
+uniform float asReach; // the scans' range against High's, by the level drawn
 ${cloudSurvey}
 ${glacierFunctions}
 float asAmbient = 1.;
@@ -77,7 +78,7 @@ export const surfacePatch = /* glsl */ `
   vec2 dx = dFdx(place), dz = dFdy(place);
   vec3 asDx = dFdx(vGround), asDy = dFdy(vGround);
   float px = max(.00005, max(length(asDx),length(asDy)));
-  float closeMask = 1. - smoothstep(120., 780., distanceM);
+  float closeMask = 1. - smoothstep(120.*asReach, 780.*asReach, distanceM);
   float timeS = asWeather.x;
   float seaHeight = vGround.y - asClimate.w;
   vec2 phase = vec2(asChart.z*.0137,asChart.z*.731);
