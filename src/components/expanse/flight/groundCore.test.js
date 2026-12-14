@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COVER, IN_FLIGHT, REDO, UPLOADS_PER_FRAME, createGroundCore, gridFor } from './groundCore';
+import { COVER, IN_FLIGHT, REDO, UPLOADS_PER_FRAME, createGroundCore, cutRows, gridFor, inClearing } from './groundCore';
 import { MAX_DEPTH, keyOf, leafOf, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree';
 
 const CELL = sizeAt(MAX_DEPTH);
@@ -342,3 +342,97 @@ describe('the ground’s own shade', () => {
     expect(plain.asked.every((m) => m.sun === null)).toBe(true);
   });
 });
+
+describe('a crash’s clearing', () => {
+  const rock = CLUTTER_KINDS.indexOf('rock');
+  const tower = CLUTTER_KINDS.indexOf('tower');
+  // (a rock every 32 m over a finest leaf, as the worker would place them)
+  const field = (leaf) => {
+    const rows = [];
+    for (let z = 16; z < leaf.size; z += 32) for (let x = 16; x < leaf.size; x += 32) rows.push(leaf.x0 + x, 5, leaf.z0 + z, 0, 1, rock);
+    return new Float32Array(rows);
+  };
+  // (the furrow from the strike to the rest, 20 m either side, and the rest's own 40 m)
+  const plan = () => [{ a: [-100, 128], b: [200, 128], r: 20 }, { a: [200, 128], r: 40 }];
+  const shapes = plan().map(({ a, b = a, r }) => ({ a, b, r }));
+  // a sink that keeps where each piece it holds stands
+  const placing = () => {
+    const sink = fakeSink();
+    const at = new Map();
+    sink.clutterAdd = (rows) => {
+      const slots = [];
+      for (let r = 0; r < rows.length; r += 6) {
+        const id = Symbol('slot');
+        sink.clutter.add(id);
+        at.set(id, [rows[r], rows[r + 2], rows[r + 5]]);
+        slots.push(id);
+      }
+      return slots;
+    };
+    sink.standing = () => [...sink.clutter].map((id) => at.get(id));
+    return sink;
+  };
+  const answer = (m) => {
+    const a = answerFor(m);
+    if (m.leaf.d === MAX_DEPTH) a.clutter = field(m.leaf);
+    return a;
+  };
+
+  it('takes out the rows in it, the same for the same plan, a city’s solids kept, and none outside', () => {
+    const leaf = leafOf(MAX_DEPTH, 0, 0);
+    const rows = new Float32Array([...field(leaf), 128, 5, 128, 0, 1, tower]);
+    const once = cutRows(rows, leaf, shapes);
+    expect(Array.from(cutRows(rows, leaf, plan().map(({ a, b = a, r }) => ({ a, b, r }))))).toEqual(Array.from(once));
+    for (let r = 0; r < once.length; r += 6) {
+      if (once[r + 5] === tower) continue;
+      expect(inClearing(once[r], once[r + 2], shapes)).toBe(false);
+    }
+    // (every row left out was in it; the tower stays)
+    const kept = new Set();
+    for (let r = 0; r < once.length; r += 6) kept.add(`${once[r]},${once[r + 2]}`);
+    for (let r = 0; r < rows.length; r += 6) if (!kept.has(`${rows[r]},${rows[r + 2]}`)) expect(inClearing(rows[r], rows[r + 2], shapes)).toBe(true);
+    expect(kept.has('128,128')).toBe(true);
+    expect(once.length).toBeLessThan(rows.length);
+    // (a leaf it doesn't reach: the very rows, nothing copied)
+    const far = leafOf(MAX_DEPTH, 40, 40);
+    const there = field(far);
+    expect(cutRows(there, far, shapes)).toBe(there);
+  });
+
+  it('keeps the clutter out of it on the leaves shown and on every leaf after, flown away and back', async () => {
+    const workers = fakeWorkers({ answer });
+    const sink = placing();
+    const core = createGroundCore({ workers, sink, spec, tier: 'ultra' });
+    const ship = { x: 10, z: 10 };
+    await settle(core, workers, ship);
+    const before = sink.standing().length;
+    expect(sink.standing().some(([x, z]) => inClearing(x, z, shapes))).toBe(true);
+    core.clear(plan());
+    expect(core.stats().stale).toBeGreaterThan(0);
+    for (let i = 0; i < 200 && core.stats().stale > 0; i++) core.update(ship);
+    expect(sink.standing().some(([x, z]) => inClearing(x, z, shapes))).toBe(false);
+    expect(before - sink.standing().length).toBe(core.stats().cleared);
+    expect(core.stats().cleared).toBeGreaterThan(0);
+    // (far off and back: the leaves asked again, the clearing still held)
+    await settle(core, workers, { x: 300000, z: 300000 });
+    await settle(core, workers, ship);
+    expect(sink.standing().some(([x, z]) => inClearing(x, z, shapes))).toBe(false);
+    expect(sink.standing().length).toBe(before - core.stats().cleared);
+  });
+
+  it('touches no leaf it doesn’t reach', async () => {
+    const workers = fakeWorkers({ answer });
+    const sink = placing();
+    const core = createGroundCore({ workers, sink, spec, tier: 'ultra' });
+    const ship = { x: 10, z: 10 };
+    await settle(core, workers, ship);
+    const before = new Set(sink.clutter);
+    // (a clearing 100 km off: nothing here put in again, nothing taken)
+    core.clear([{ a: [100000, 100000], r: 50 }]);
+    expect(core.stats().stale).toBe(0);
+    core.update(ship);
+    expect(core.stats().cleared).toBe(0);
+    expect(sink.clutter).toEqual(before);
+  });
+});
+

@@ -30,9 +30,13 @@
 //     heightUnder(x, z) → metres | NaN, depthUnder(x, z) → the finest leaf's depth | −1,
 //     topUnder(x, z, pad, y) → metres | NaN (the ground and the top of every piece of clutter whose solid
 //     holds the point: the chase camera's floor),
-//     origin(at), setTier(tier), stats() →
+//     clear(shapes) (capsules { a: [x, z], b?, r } no clutter but a city's solids stands in, for the
+//     visit: a crash's furrow and rest), origin(at), setTier(tier), stats() →
 //     { leaves, flying, pending, clutter, failed, holes, under, stale (shown leaves whose
-//     clutter is older than the kit's last model) }, dispose() }
+//     clutter is older than the kit's last model or the clearings), cleared (rows the
+//     clearings took from the leaves shown) }, dispose() }
+//   inClearing(x, z, shapes), cutRows(rows, leaf, shapes) → the rows less a clearing's (the
+//   very rows where none touches the leaf)
 //   (the ship's own ground, its cell's leaf and the whole squares a depth up round it, is asked ahead of
 //   everything; then
 //   ground nothing has covered yet is covered coarse first: COVER's leaves, lib/land/flight/stream.js's
@@ -50,6 +54,35 @@ import { CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh.js';
 
 // a solid kind's size by its index (a row carries the index)
 const SOLID_AT = CLUTTER_KINDS.map((k) => SOLID[k] ?? null);
+
+// a clearing's capsule, { a: [x, z], b: [x, z], r } (a circle where a is b): whether (x, z) is in it
+const inCapsule = (x, z, { a, b, r }) => {
+  const ux = b[0] - a[0], uz = b[1] - a[1];
+  const len2 = ux * ux + uz * uz;
+  const t = len2 > 0 ? Math.min(1, Math.max(0, ((x - a[0]) * ux + (z - a[1]) * uz) / len2)) : 0;
+  const dx = x - (a[0] + ux * t), dz = z - (a[1] + uz * t);
+  return dx * dx + dz * dz < r * r;
+};
+export const inClearing = (x, z, shapes) => shapes.some((c) => inCapsule(x, z, c));
+
+// whether a leaf's square (and `reach` past it) can touch a capsule at all
+const touches = (leaf, reach, { a, b, r }) =>
+  Math.max(a[0], b[0]) + r >= leaf.x0 - reach && Math.min(a[0], b[0]) - r <= leaf.x0 + leaf.size + reach &&
+  Math.max(a[1], b[1]) + r >= leaf.z0 - reach && Math.min(a[1], b[1]) - r <= leaf.z0 + leaf.size + reach;
+
+// a leaf's clutter rows less those standing in a clearing (a city's solids stay: a crash
+// flattens a wood, not a tower); the very rows given where nothing of the leaf is in one
+export function cutRows(rows, leaf, shapes) {
+  if (!rows.length || !shapes.length) return rows;
+  const near = shapes.filter((c) => touches(leaf, leaf.size * 0.05, c));
+  if (!near.length) return rows;
+  const kept = [];
+  for (let r = 0; r < rows.length; r += 6) {
+    if (!SOLID_AT[rows[r + 5]] && inClearing(rows[r], rows[r + 2], near)) continue;
+    for (let k = 0; k < 6; k++) kept.push(rows[r + k]);
+  }
+  return kept.length === rows.length ? rows : new Float32Array(kept);
+}
 
 export const WORKER = 'flight-terrain';
 export const IN_FLIGHT = 6;
@@ -114,22 +147,44 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
   let clutter = 0;
   let disposed = false;
 
-  const epochNow = () => sink.clutterEpoch?.() ?? 0;
-  let redone = 0; // the epoch every shown leaf's clutter is as of
-  // (shown leaves whose clutter went in before the kit's last model: put in again REDO a frame)
-  const staleCount = () => {
-    const epoch = epochNow();
+  // the clearings (clear()): held for the visit; `cut` moves on each time they change
+  let clearings = [];
+  let cut = 0;
+  // (a leaf's clutter as of the clearings: its own rows where none touches it)
+  const rowsOf = (m) => {
+    if (m.cutAt !== cut) {
+      m.rows = cutRows(m.answer.clutter, m.leaf, clearings);
+      m.cutAt = cut;
+    }
+    return m.rows;
+  };
+  // (rows a clearing took out of the leaves shown)
+  const clearedCount = () => {
     let n = 0;
-    for (const m of meshes.values()) if (m.shown && m.slots && m.epoch !== epoch) n++;
+    for (const m of meshes.values()) if (m.shown && m.cutAt === cut) n += (m.answer.clutter.length - m.rows.length) / 6;
+    return n;
+  };
+  // (the kit's epoch and the clearings' together: the moment a shown leaf may have gone stale)
+  const kitNow = () => sink.clutterEpoch?.() ?? 0;
+  const epochNow = () => `${kitNow()}:${cut}`;
+  let redone = epochNow(); // the epoch every shown leaf's clutter is as of
+  // (a shown leaf whose clutter went in before the kit's last model, or whose rows a clearing has
+  // changed since: put in again REDO a frame; a leaf no clearing reaches keeps its very rows)
+  const stale = (m, kit) => m.shown && m.slots && (m.kit !== kit || m.added !== rowsOf(m));
+  const staleCount = () => {
+    const kit = kitNow();
+    let n = 0;
+    for (const m of meshes.values()) if (stale(m, kit)) n++;
     return n;
   };
   const show = (m, on) => {
     if (m.shown === on) return;
     m.shown = on;
     sink.show(m.mesh, on);
-    if (on && m.answer.clutter.length) {
-      m.epoch = epochNow();
-      m.slots = sink.clutterAdd(m.answer.clutter, m.leaf);
+    if (on && rowsOf(m).length) {
+      m.kit = kitNow();
+      m.added = rowsOf(m);
+      m.slots = sink.clutterAdd(m.added, m.leaf);
       clutter += m.slots.length;
     } else if (!on && m.slots) {
       sink.clutterFree(m.slots);
@@ -227,14 +282,16 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
       for (const [key, m] of meshes) show(m, stream.shows(key));
       // (a kit's model come in since a leaf's clutter went in: that leaf's put in again, a few a frame)
       const epoch = epochNow();
+      const kit = kitNow();
       let redo = epoch === redone ? 0 : REDO;
       for (const m of meshes.values()) {
         if (!redo) break;
-        if (!m.shown || !m.slots || m.epoch === epoch) continue;
+        if (!stale(m, kit)) continue;
         sink.clutterFree(m.slots);
         clutter -= m.slots.length;
-        m.epoch = epoch;
-        m.slots = sink.clutterAdd(m.answer.clutter, m.leaf);
+        m.kit = kit;
+        m.added = rowsOf(m);
+        m.slots = sink.clutterAdd(m.added, m.leaf);
         clutter += m.slots.length;
         redo--;
       }
@@ -267,7 +324,7 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
         for (let dz = -1; dz <= 1; dz++)
           for (let dx = -1; dx <= 1; dx++) {
             const k = meshes.get(keyOf(d, ix + dx, iz + dz));
-            const rows = k?.shown ? k.answer.clutter : null;
+            const rows = k?.shown ? rowsOf(k) : null;
             if (!rows) continue;
             for (let r = 0; r < rows.length; r += 6) {
               const solid = SOLID_AT[rows[r + 5]];
@@ -301,7 +358,7 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
         for (let dz = -1; dz <= 1; dz++)
           for (let dx = -1; dx <= 1; dx++) {
             const k = meshes.get(keyOf(d, ix + dx, iz + dz));
-            const rows = k?.shown ? k.answer.clutter : null;
+            const rows = k?.shown ? rowsOf(k) : null;
             if (!rows) continue;
             for (let r = 0; r < rows.length; r += 6) {
               const e = extentOf(rows[r + 5]);
@@ -324,6 +381,15 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
       return NaN;
     },
 
+    // clearings no clutter stands in, for the visit: capsules { a: [x, z], b: [x, z], r } in
+    // world metres (a circle where a is b), the whole set each call; leaves shown already are
+    // stale (stats().stale) and put in again as of them, REDO a frame. A crash's arrival sets
+    // its strike, furrow and rest here before the ground under them is asked for
+    clear(shapes = []) {
+      clearings = shapes.map(({ a, b = a, r }) => ({ a: [a[0], a[1]], b: [b[0], b[1]], r }));
+      cut++;
+    },
+
     origin(at) {
       sink.moveTo(at);
     },
@@ -338,7 +404,7 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', sun = null
 
     // (`holes`: the wanted leaves with nothing drawn over their ground; `under`: whether the finest
     // wanted leaf under the ship is drawn. For the checks: worked out only when asked)
-    stats: () => ({ leaves: meshes.size, flying: stream.flying.size, pending: pending.length, clutter, failed: stream.blocked.size, holes: stream.holes().length, under: underShown(), stale: staleCount() }),
+    stats: () => ({ cleared: clearedCount(), leaves: meshes.size, flying: stream.flying.size, pending: pending.length, clutter, failed: stream.blocked.size, holes: stream.holes().length, under: underShown(), stale: staleCount() }),
 
     dispose() {
       disposed = true;

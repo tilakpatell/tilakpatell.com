@@ -17,7 +17,8 @@
 // shadow map.
 //
 //   createGround(scene, { rt, spec, tier, palette, sun, warn, touch }) → { update(ship),
-//     heightUnder(x, z), depthUnder(x, z), topUnder(x, z, pad, y) (the ground and its clutter's tops:
+//     heightUnder(x, z), depthUnder(x, z), clear(shapes) (./groundCore.js's: no clutter in a crash's way),
+//     topUnder(x, z, pad, y) (the ground and its clutter's tops:
 //     ./groundCore.js's), setTime(t, at), kitsIn() → a promise (the kit's
 //     models in or given up on: ./kitClutter.js's settled), stats() (groundCore's, and `geometries`: made and
 //     not yet disposed), setTier(tier), materials, dispose() }
@@ -458,6 +459,7 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
     },
     heightUnder: (x, z) => core.heightUnder(x, z),
     topUnder: (x, z, pad, y) => core.topUnder(x, z, pad, y),
+    clear: (shapes) => core.clear(shapes),
     depthUnder: (x, z) => core.depthUnder(x, z),
     origin: (at) => core.origin(at),
     // the scene's time and the origin, once a frame, for the shore's foam (none: nothing to do)
