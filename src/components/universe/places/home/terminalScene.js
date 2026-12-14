@@ -16,7 +16,8 @@
 // The kit pieces are scripts/home-terminal-kit.mjs’s (Quaternius’s MegaKit, CC0), every still one
 // merged into one mesh a room a material, so a room is a handful of draws. No light is added (a light
 // more makes every material again: the light is places/homeLights.js’s to bring): what glows is unlit,
-// and the core’s pulse is its glow’s. The core turns faster and beats quicker the nearer you stand.
+// and the core’s pulse is its glow’s; its `lit()` says the core’s power and where its pulse is, which
+// terminal.js’s rows make real light of (red to green, the pulse down the column). The core turns faster and beats quicker the nearer you stand.
 //
 //   kitUrl(tier) → the kit’s file for a quality level
 //   createScene(tools) → { ready, update(dt, me), use(spot), offers(spot), dispose() }   (homeDress.js’s
@@ -714,6 +715,8 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
   return {
     ready: breakers ? Promise.all([ready, breakers.ready]) : ready,
     offers: (spot) => breakers?.offers(spot) ?? true,
+    // what its lamps read (terminal.js’s rows): the core’s power, and its pulse, how strong and how far down
+    lit: () => ({ t: clock, core: power, beat: pulse.visible ? look.beat : 0, beatY: pulse.position.y }),
     use: (spot) => breakers?.use(spot),
     update(dt, me = null) {
       clock += dt;
