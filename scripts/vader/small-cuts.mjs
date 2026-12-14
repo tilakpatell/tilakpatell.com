@@ -13,18 +13,18 @@
 // A cut is named by its colour and normal maps’ width; its orm is half that
 // and its coat a quarter, as the large cuts’ are.
 
-import { readdir, stat } from "node:fs/promises";
-import path from "node:path";
-import sharp from "sharp";
+import { readdir, stat } from 'node:fs/promises';
+import path from 'node:path';
+import sharp from 'sharp';
 
-const DIR = process.argv[2] ?? "public/models/galaxy/paint/vader";
+const DIR = process.argv[2] ?? 'public/models/galaxy/paint/vader';
 const FROM = 4096;
-const CUTS = { 1024: "1k", 512: "512" };
+const CUTS = { 1024: '1k', 512: '512' };
 const QUALITY = { color: 92, normal: 92, orm: 95, coat: 90 }; // (bake.py’s, a little over for the colour: a small map shows its blocks sooner)
 // The lacquer is a mirror, and a mirror shows every block a lossy map has, each block many pixels wide at this
 // size: its normals, its gloss and its coat are kept exactly. Wool and leather are rough and hide them.
-const LACQUER = new Set(["helmet", "body", "belt"]);
-const exact = (set, kind) => LACQUER.has(set) && kind !== "color";
+const LACQUER = new Set(['helmet', 'body', 'belt']);
+const exact = (set, kind) => LACQUER.has(set) && kind !== 'color';
 
 // the mean of each k by k block: what a texel k times the size covers
 function mean(data, width, channels, k) {
@@ -57,34 +57,26 @@ function unit(px, channels) {
   return px;
 }
 
-const files = (await readdir(DIR)).filter((f) => f.endsWith(".4k.webp")).sort();
+const files = (await readdir(DIR)).filter((f) => f.endsWith('.4k.webp')).sort();
 for (const file of files) {
-  const [name] = file.split(".");
-  const kind = name.slice(name.lastIndexOf("-") + 1);
-  const set = name.slice(0, name.lastIndexOf("-"));
-  const { data, info } = await sharp(path.join(DIR, file))
-    .raw()
-    .toBuffer({ resolveWithObject: true });
+  const [name] = file.split('.');
+  const kind = name.slice(name.lastIndexOf('-') + 1);
+  const set = name.slice(0, name.lastIndexOf('-'));
+  const { data, info } = await sharp(path.join(DIR, file)).raw().toBuffer({ resolveWithObject: true });
   // (a 4k cut’s own orm is 2,048 and its coat 1,024: the same share of the smaller cut)
   const share = info.width / FROM;
   for (const [size, cut] of Object.entries(CUTS)) {
     const k = info.width / (size * share);
     let px = mean(data, info.width, info.channels, k);
-    if (kind === "normal") px = unit(px, info.channels);
+    if (kind === 'normal') px = unit(px, info.channels);
     const to = path.join(DIR, `${name}.${cut}.webp`);
     const side = info.width / k;
     await sharp(
       Uint8Array.from(px, (v) => Math.round(Math.min(255, Math.max(0, v)))),
       { raw: { width: side, height: side, channels: info.channels } },
     )
-      .webp(
-        exact(set, kind)
-          ? { lossless: true, effort: 6 }
-          : { quality: QUALITY[kind] ?? 92, effort: 6 },
-      )
+      .webp(exact(set, kind) ? { lossless: true, effort: 6 } : { quality: QUALITY[kind] ?? 92, effort: 6 })
       .toFile(to);
-    console.log(
-      `  ${path.basename(to)} ${side} ${((await stat(to)).size / 1024).toFixed(0)} KiB`,
-    );
+    console.log(`  ${path.basename(to)} ${side} ${((await stat(to)).size / 1024).toFixed(0)} KiB`);
   }
 }

@@ -21,22 +21,19 @@
          crewPaint.js's own paintCrew at that level, the light a neutral room and one sun.
          ?kind=vader&tier=low&paint=1&views=face,front&w=640&h=720     (views: face, front, chest) -->
     <script type="module">
-      import * as THREE from "three";
-      import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-      import { assetUrl } from "/src/lib/assetBase.js";
-      import { gltfLoader } from "/src/lib/three/gltf.js";
-      import { cutFor } from "/src/lib/three/walrus.js";
-      import {
-        paintCrew,
-        paintPlan,
-      } from "/src/components/galaxy/surface/crewPaint.js";
+      import * as THREE from 'three';
+      import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+      import { assetUrl } from '/src/lib/assetBase.js';
+      import { gltfLoader } from '/src/lib/three/gltf.js';
+      import { cutFor } from '/src/lib/three/walrus.js';
+      import { paintCrew, paintPlan } from '/src/components/galaxy/surface/crewPaint.js';
 
       const q = new URLSearchParams(location.search);
-      const kind = q.get("kind") ?? "vader";
-      const tier = q.get("tier") ?? "high";
-      const views = (q.get("views") ?? "face,front").split(",");
-      const W = Number(q.get("w") ?? 640);
-      const H = Number(q.get("h") ?? 720);
+      const kind = q.get('kind') ?? 'vader';
+      const tier = q.get('tier') ?? 'high';
+      const views = (q.get('views') ?? 'face,front').split(',');
+      const W = Number(q.get('w') ?? 640);
+      const H = Number(q.get('h') ?? 720);
       const renderer = new THREE.WebGLRenderer({
         antialias: true,
         preserveDrawingBuffer: true,
@@ -46,38 +43,18 @@
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       document.body.appendChild(renderer.domElement);
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color("#1a2029");
-      scene.environment = new THREE.PMREMGenerator(renderer).fromScene(
-        new RoomEnvironment(),
-        0.04,
-      ).texture;
+      scene.background = new THREE.Color('#1a2029');
+      scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
       scene.environmentIntensity = 0.5;
-      const sun = new THREE.DirectionalLight("#fff4e6", 2.6);
+      const sun = new THREE.DirectionalLight('#fff4e6', 2.6);
       sun.position.set(3, 4, 2);
-      scene.add(sun, new THREE.HemisphereLight("#bbccdd", "#332211", 0.3));
+      scene.add(sun, new THREE.HemisphereLight('#bbccdd', '#332211', 0.3));
 
-      window.addEventListener(
-        "unhandledrejection",
-        (e) => (
-          (window.__report = { error: String(e.reason) }),
-          (window.__done = true)
-        ),
-      );
-      window.addEventListener(
-        "error",
-        (e) => (
-          (window.__report = { error: String(e.message) }),
-          (window.__done = true)
-        ),
-      );
-      const gltf = await gltfLoader().loadAsync(
-        assetUrl(cutFor(`/models/galaxy/bf2017/crew/${kind}.glb`, tier)),
-      );
+      window.addEventListener('unhandledrejection', (e) => ((window.__report = { error: String(e.reason) }), (window.__done = true)));
+      window.addEventListener('error', (e) => ((window.__report = { error: String(e.message) }), (window.__done = true)));
+      const gltf = await gltfLoader().loadAsync(assetUrl(cutFor(`/models/galaxy/bf2017/crew/${kind}.glb`, tier)));
       const root = gltf.scene; // (as its file has it: facing +z, where the views stand)
-      const swapped =
-        q.get("paint") === "0"
-          ? 0
-          : await paintCrew(root, kind, { renderer, tier });
+      const swapped = q.get('paint') === '0' ? 0 : await paintCrew(root, kind, { renderer, tier });
       scene.add(root);
       root.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(root);
@@ -87,20 +64,13 @@
       let tris = 0;
       root.traverse((o) => {
         if (!o.isMesh) return;
-        tris +=
-          (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
+        tris += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
         const m = o.material;
         parts[m.name] = {
           mesh: o.name || o.parent?.name,
           tex: m.map?.name || m.map?.source?.data?.src || null,
           verts: o.geometry.attributes.position.count,
-          glow: m.emissive
-            ? [
-                m.emissive.getHexString(),
-                m.emissiveIntensity,
-                m.emissiveMap?.name || m.emissiveMap?.source?.data?.src || null,
-              ]
-            : null,
+          glow: m.emissive ? [m.emissive.getHexString(), m.emissiveIntensity, m.emissiveMap?.name || m.emissiveMap?.source?.data?.src || null] : null,
           type: m.type,
           map: m.map?.image?.width ?? null,
           normal: m.normalMap?.image?.width ?? null,
@@ -111,23 +81,15 @@
       });
       // &dump=<material>: that material's own colour map as the file has it, a PNG at its own size, for a script
       // that reads the game's map (scripts/vader/lamps.mjs). Drawn through the card: the maps are block-compressed.
-      if (q.get("dump")) {
+      if (q.get('dump')) {
         let map = null;
-        root.traverse(
-          (o) =>
-            o.isMesh &&
-            o.material.name === q.get("dump") &&
-            (map = o.material.map),
-        );
+        root.traverse((o) => o.isMesh && o.material.name === q.get('dump') && (map = o.material.map));
         const side = map.image.width;
         const target = new THREE.WebGLRenderTarget(side, side, {
           depthBuffer: false,
         });
         target.texture.colorSpace = THREE.SRGBColorSpace;
-        const quad = new THREE.Mesh(
-          new THREE.PlaneGeometry(2, 2),
-          new THREE.MeshBasicMaterial({ map, toneMapped: false }),
-        );
+        const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map, toneMapped: false }));
         const flat = new THREE.Scene();
         flat.add(quad);
         renderer.setScissorTest(false);
@@ -138,18 +100,12 @@
         renderer.setRenderTarget(null);
         renderer.setScissorTest(true);
         // (a file's maps read from the top, flipY off: the card's first row is the picture's first)
-        const canvas = Object.assign(document.createElement("canvas"), {
+        const canvas = Object.assign(document.createElement('canvas'), {
           width: side,
           height: side,
         });
-        canvas
-          .getContext("2d")
-          .putImageData(
-            new ImageData(new Uint8ClampedArray(px.buffer), side, side),
-            0,
-            0,
-          );
-        window.__dump = canvas.toDataURL("image/png");
+        canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), side, side), 0, 0);
+        window.__dump = canvas.toDataURL('image/png');
       }
       const cam = new THREE.PerspectiveCamera(30, W / H, 0.01, 100);
       // where each view stands: the helmet from the front and a little to one side, and the whole of him
