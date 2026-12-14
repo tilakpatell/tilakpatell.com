@@ -95,4 +95,15 @@ describe('the flight’s HUD, landing', () => {
     item.props.onClick();
     expect(onLanding).toHaveBeenCalledWith('takeoff');
   });
+
+  it('offers nothing while the way in flies itself, its thumbs coming only as the stick may be had', () => {
+    const arriving = hud({ touch: true, onStick: vi.fn(), onThrottle: vi.fn(), landing: land('arrive') });
+    expect(prompts(arriving)).toEqual([]);
+    expect(arriving.some((e) => e.type === Stick)).toBe(false);
+    expect(arriving.some((e) => e.type === TouchButton)).toBe(false);
+    const still = hud({ touch: true, onStick: vi.fn(), onThrottle: vi.fn(), landing: land('arrive', { take: true }) });
+    expect(prompts(still)).toEqual([]);
+    expect(still.some((e) => e.type === Stick)).toBe(true);
+    expect(still.filter((e) => e.type === TouchButton).every((e) => e.props.size >= 44)).toBe(true);
+  });
 });

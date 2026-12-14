@@ -16,7 +16,8 @@
 // The kit pieces are scripts/home-terminal-kit.mjs’s (Quaternius’s MegaKit, CC0), every still one
 // merged into one mesh a room a material, so a room is a handful of draws. No light is added (a light
 // more makes every material again: the light is places/homeLights.js’s to bring): what glows is unlit,
-// and the core’s pulse is its glow’s. The core turns faster and beats quicker the nearer you stand.
+// and the core’s pulse is its glow’s; its `lit()` says the core’s power and where its pulse is, which
+// terminal.js’s rows make real light of (red to green, the pulse down the column). The core turns faster and beats quicker the nearer you stand.
 //
 //   kitUrl(tier) → the kit’s file for a quality level
 //   createScene(tools) → { ready, update(dt, me), use(spot), offers(spot), dispose() }   (homeDress.js’s
@@ -27,6 +28,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { partsOf } from '../insideDress';
 import { AISLES, CORE, DEN, MADE, PLANT, coreLook, coreRing, coreToward } from './terminal';
 import { createBreakers } from './terminalBreakers';
+import { rainMaterial, rainSheet, setRain } from './terminalRainMat';
 
 export const kitUrl = (tier = 'high') => `/models/universe/home/terminal/kit${tier === 'low' ? 'lo' : ''}.glb`;
 const CUTS = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
@@ -253,6 +255,38 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
   inner.position.set(C.x, C.h - total / 2, C.z);
   inner.name = 'terminal-core-light';
   inRoom('core', inner);
+  // ── the rain of code (terminalRain.js’s rule, terminalRainMat.js’s shader): up the column over its inner light,
+  // down the well’s four walls into the dark, round the chamber’s wall as a curtain, and in a band over the
+  // screen’s door at the hall’s north end; red and slow while the core is down, green once it is up ──
+  const sheet = keep(rainSheet());
+  const rains = [];
+  const rain = (room, geometry, o, name, order = 3) => {
+    const material = keep(rainMaterial(sheet, { deep: !low, ...o }));
+    rains.push(material);
+    const m = mesh(room, geometry, material, name, order);
+    m.frustumCulled = false;
+    return m;
+  };
+  {
+    rain('core', new THREE.CylinderGeometry(0.66, 0.66, total, 32, 1, true).translate(C.x, C.h - total / 2, C.z), { cols: 28, rows: Math.round(total / 0.15), fade: [0.02, 0.35], gain: 1.2, dim: 0.09 }, 'terminal-core-rain', 4);
+    // (the well’s four walls, each its own run of columns, fading into the dark at its foot)
+    const w = CORE.well;
+    const walls = [
+      [0, -w, 0],
+      [0, w, Math.PI],
+      [-w, 0, Math.PI / 2],
+      [w, 0, -Math.PI / 2],
+    ].map(([x, z, yaw]) => new THREE.PlaneGeometry(w * 2 - 0.1, CORE.depth).rotateY(yaw).translate(C.x + x * 0.995, -CORE.depth / 2 - 0.1, C.z + z * 0.995));
+    rain('core', merged(walls), { cols: low ? 40 : 52, rows: low ? 66 : 86, fade: [0.04, 0.7], gain: 0.85, dim: 0.04 }, 'terminal-well-rain', 2);
+    // (the chamber’s wall, above the consoles, behind the pipe columns)
+    const top = C.h - 0.6;
+    const foot = 2.4;
+    const curtain = new THREE.CylinderGeometry(R - 0.45, R - 0.45, top - foot, low ? 64 : 128, 1, true).translate(C.x, (top + foot) / 2, C.z);
+    rain('core', curtain, { cols: low ? 200 : 300, rows: low ? 28 : 40, fade: [0.22, 0.3], gain: 1.05, dim: 0.07 }, 'terminal-core-curtain', 1);
+    // (the hall’s north wall, over the screen’s door and the aisles’ signs, the width of the hall)
+    const band = new THREE.PlaneGeometry(H.x1 - H.x0 - 1.2, 1.9).translate(H.x, 6.85, H.z0 + 0.22);
+    rain('hall', band, { cols: low ? 120 : 170, rows: 8, fade: [0.2, 0.2], gain: 1, dim: 0.08 }, 'terminal-hall-rain', 1);
+  }
   const bands = keep(
     canvasTexture(
       8,
@@ -666,20 +700,23 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
   let shown = -1;
   const showPower = () => {
     const look = coreLook(power);
-    innerMat.color.setScalar(look.light);
+    innerMat.color.setScalar(look.light * 0.45);
     ringMat.color.setScalar(look.light);
-    sheathMat.opacity = 0.2 + 0.8 * look.light;
+    sheathMat.opacity = 0.12 + 0.4 * look.light;
     haloMat.color.copy(HALO_DOWN).lerp(HALO_UP, power);
     alarmMat.color.copy(RED).multiplyScalar(1.6).lerp(ALARM_UP, power);
     shown = power;
     return look;
   };
   let look = showPower();
+  let rainFlow = 0;
   // (its things to do: the three breakers on the hall’s walls, homeDo.js’s)
   const breakers = things ? createBreakers({ tier, things, inRoom, keep, load, doing }) : null;
   return {
     ready: breakers ? Promise.all([ready, breakers.ready]) : ready,
     offers: (spot) => breakers?.offers(spot) ?? true,
+    // what its lamps read (terminal.js’s rows): the core’s power, and its pulse, how strong and how far down
+    lit: () => ({ t: clock, core: power, beat: pulse.visible ? look.beat : 0, beatY: pulse.position.y }),
     use: (spot) => breakers?.use(spot),
     update(dt, me = null) {
       clock += dt;
@@ -687,6 +724,9 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
       ask -= dt;
       if (ask <= 0) (ask = 0.25), (up = Boolean(doing?.done('breakers')));
       power = coreToward(power, up, dt);
+      // (the rain’s flow: a tenth of its pace while the core is down)
+      rainFlow += dt * look.spin;
+      for (const m of rains) setRain(m, rainFlow, power);
       if (power !== shown) look = showPower();
       flowMap.offset.x = -(clock * 0.9) % 1;
       // how near the core you stand: 1 at the column, 0 from the hall
@@ -707,7 +747,7 @@ export function createScene({ tier = 'high', plan, things, inRoom, keep, load, s
         const pass = Math.exp(-((y - 2) ** 2) / 30) * look.beat;
         const land = beat > 0.9 ? Math.max(0, 1 - (beat - 0.9) / 0.35) * look.beat : 0;
         const breathe = 0.75 + 0.25 * Math.sin(clock * 1.7);
-        haloMat.opacity = (0.22 + 0.05 * breathe + 0.1 * pass) * (0.4 + 0.6 * look.light);
+        haloMat.opacity = (0.14 + 0.04 * breathe + 0.08 * pass) * (0.4 + 0.6 * look.light);
         spillMat.opacity = (0.5 + 0.08 * breathe + 0.15 * pass) * look.light;
         footMat.opacity = (0.35 + 0.3 * land) * look.light;
         foot.visible = true;

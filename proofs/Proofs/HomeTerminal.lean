@@ -20,6 +20,15 @@ again if they are not (`src/components/universe/places/home/terminal.js`’s `co
   beat never less for more power (`light_mono`, `beat_mono`), the alarm never more
   (`alarm_anti`), the beat nothing until `from` (`beat_none`) and all of it at full power
   (`beat_full`).
+* `trail len d = (1 - d / len)²` on a stream of code `len` rows long, `d` rows behind its
+  head (`terminalRain.js`’s `trail`, nothing outside [0, len]): all of it at the head
+  (`trail_head`), nothing at the end (`trail_end`), a share (`trail_bounds`), and never
+  brighter further back (`trail_anti`).
+* The core’s light going with its pulse (`pulseLamp`): its weight `w = beat · c₁ · c₂`, each a
+  share (the beat, how far it has come in from the top, how far it is from the well), is a share
+  (`weight_bounds`); its height `rest + (along − rest) w` is between its rest and the pulse’s
+  height held to the room’s air, so in the room wherever both are (`height_bounds`); its light
+  `0.65 + 0.35 w` is in [0.65, 1] (`lift_bounds`).
 -/
 
 namespace HomeTerminal
@@ -116,6 +125,54 @@ theorem beat_mono {f a b : ℝ} (hf : f < 1) (hab : a ≤ b) : beat f a ≤ beat
   have hpos : 0 < 1 - f := by linarith
   apply max_le_max le_rfl
   exact div_le_div_of_nonneg_right (by linarith) hpos.le
+
+
+/-- The light `d` rows behind a stream’s head, on the stream (0 ≤ d ≤ len). -/
+noncomputable def trail (len d : ℝ) : ℝ := (1 - d / len) ^ 2
+
+theorem trail_head (len : ℝ) : trail len 0 = 1 := by
+  unfold trail; simp
+
+theorem trail_end {len : ℝ} (hl : 0 < len) : trail len len = 0 := by
+  unfold trail; rw [div_self hl.ne']; ring
+
+theorem trail_bounds {len d : ℝ} (hl : 0 < len) (h0 : 0 ≤ d) (h1 : d ≤ len) :
+    0 ≤ trail len d ∧ trail len d ≤ 1 := by
+  unfold trail
+  have a : 0 ≤ d / len := div_nonneg h0 hl.le
+  have b : d / len ≤ 1 := (div_le_one hl).mpr h1
+  constructor
+  · exact sq_nonneg _
+  · nlinarith
+
+theorem trail_anti {len a b : ℝ} (hl : 0 < len) (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ len) :
+    trail len b ≤ trail len a := by
+  unfold trail
+  have x : a / len ≤ b / len := div_le_div_of_nonneg_right hab hl.le
+  have y : b / len ≤ 1 := (div_le_one hl).mpr hb
+  have z : 0 ≤ a / len := div_nonneg ha hl.le
+  nlinarith
+
+/-! ## The core’s light going with its pulse (`pulseLamp`) -/
+
+theorem weight_bounds {b c d : ℝ} (hb0 : 0 ≤ b) (hb1 : b ≤ 1) (hc0 : 0 ≤ c) (hc1 : c ≤ 1)
+    (hd0 : 0 ≤ d) (hd1 : d ≤ 1) : 0 ≤ b * c * d ∧ b * c * d ≤ 1 := by
+  refine ⟨mul_nonneg (mul_nonneg hb0 hc0) hd0, ?_⟩
+  have h : b * c ≤ 1 := by nlinarith
+  nlinarith [mul_nonneg hb0 hc0]
+
+/-- Where the core’s light is: its rest, moved toward the pulse’s height by the weight. -/
+def height (rest along w : ℝ) : ℝ := rest + (along - rest) * w
+
+theorem height_bounds {lo hi rest along w : ℝ} (hr0 : lo ≤ rest) (hr1 : rest ≤ hi)
+    (ha0 : lo ≤ along) (ha1 : along ≤ hi) (hw0 : 0 ≤ w) (hw1 : w ≤ 1) :
+    lo ≤ height rest along w ∧ height rest along w ≤ hi := by
+  unfold height
+  constructor <;> nlinarith
+
+theorem lift_bounds {w : ℝ} (hw0 : 0 ≤ w) (hw1 : w ≤ 1) :
+    (0.65 : ℝ) ≤ 0.65 + 0.35 * w ∧ 0.65 + 0.35 * w ≤ 1 := by
+  constructor <;> linarith
 
 end
 

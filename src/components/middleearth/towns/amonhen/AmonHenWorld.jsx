@@ -18,10 +18,11 @@ import { warmBudget } from '../warmBudget';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { nearest } from '../story';
+import { useTownCast } from '../useTownCast';
 import { newTalk, talkNode, talkOn } from '../talk';
 import { behindYaw, cameraMove, makeWalker, newWalker } from '../walker';
 import { newWatchers, stepWatchers } from '../watchers';
-import { COLLIDERS, DECOY, GLADE, RUN_START, SEAT, SHORE_SPOT, SKIPPING, SPOTS, STAIR, START, STICKS, URUK_ROUNDS, WALLS, castFor, inLake, validAt } from './layout';
+import { CAST, COLLIDERS, DECOY, GLADE, RUN_START, SEAT, SHORE_SPOT, SKIPPING, SPOTS, STAIR, START, STICKS, URUK_ROUNDS, WALLS, castFor, inLake, validAt } from './layout';
 import { CONVOS, QUESTS, SAYS, SEAL, SIDE, SKIPPING_SAYS, SPEAKERS, amonHenProgress, stoneWord } from './story';
 import { BOROMIR, RESCUE, SEAT_GAZE, SKIP, URUKS, gazeIn, gazeOn, newRescue, newSeat, newSkipping, newStone, newUnseen, newWood, pickStick, pressSkip, reach, samUp, stepRescue, stepSeat, stepSkipping, stepUnseen, stoneAt, strengthAt, tiltAt } from './rules';
 import '../../shire/shire.css';
@@ -141,6 +142,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
   const lines = useRef({});
+  const townCast = useTownCast(CAST); // the living cast: who here remembers you from an earlier visit
   const bubbleRef = useRef(null);
   // a toast; and `who`, whose words are in it, says them (lib/voiced.js), or
   // says `line`, where only that much of it is theirs
@@ -666,9 +668,8 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
       if (person) {
         const c = cast.find((x) => x.id === person);
         const reply = conversation.respond(person, socialAction, s.t);
-        const n = lines.current[person] ?? 0;
-        if (!reply) lines.current[person] = n + 1;
-        setBubble({ id: person, name: c.name, line: reply ?? c.lines[n % c.lines.length] });
+        // (a greeting first to someone met before, then the round: the living cast, ../useTownCast.js)
+        setBubble({ id: person, name: c.name, line: reply ?? townCast.line(c, lines.current) });
       } else setBubble(null);
     }
     // the two drawn off, running away after Merry and Pippin

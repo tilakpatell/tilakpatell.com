@@ -18,7 +18,8 @@
 //   lessonDoor({ id, name, at, spot, yaw, teacher, lesson, toast }) → a door: E takes your place for
 //     the lesson (the host’s lesson(id, spot, yaw), Lane E’s to run), or says it isn’t on now
 //   commonRoom(spec) → { id, name, build(rt, ctx) }: spec { id, name, house, make(kit, ctx) → parts
-//     (parts: fires, onFires(fires) (the room’s own hold on them), board, rug, flats, live, doors, lessons, shades,
+//     (parts: fires, onFires(fires) (the room’s own hold on them), board, rug, flats, live (each step(dt, c, budget):
+//     the room’s cast/budget.js, framed once a step, for its figures’ tick), doors, lessons, shades,
 //     hangs, tapers and torches: [[x, y, z]] flames to light),
 //     bounds, colliders (a collider marked `bare` has no dark under it), spawn, doors, poses, light: { hemi: [sky, ground, k], points: [[x, y, z, colour, k]] },
 //     full, exposure, shade (the host’s light for the room: rooms/host.js), dorm: { at, to, name } (the way up to the
@@ -39,6 +40,7 @@ export { warmToward };
 import { PROFILES, ring } from '../parts/stone';
 import { roomEnv, wearEnv } from '../parts/env';
 import { createGhost, GHOSTS } from '../../cast/ghosts';
+import { createCastBudget } from '../../cast/budget';
 import { SAVE } from '../../rules/save';
 import { noticeOf, sleep, waiting } from '../../rules/post';
 import { picture } from './dress';
@@ -381,6 +383,7 @@ export function commonRoom(spec) {
     }
     // the house ghost on its loop
     const ghostName = spec.ghost ?? GHOSTS[spec.house];
+    const budget = createCastBudget({ tier });
     const ghost = ghostName && spec.ghostPath ? createGhost(ghostName, { rt, path: spec.ghostPath, seed: 3 }) : null;
     if (ghost) group.add(ghost.group);
     house?.adopt?.(group);
@@ -444,8 +447,10 @@ export function commonRoom(spec) {
       lessons: parts.lessons ?? {},
       step(dt, c = {}) {
         for (const f of fires) f.step(dt);
-        for (const l of live) l.step?.(dt, c);
-        const said = ghost?.step(dt, c.at);
+        // (the room’s figures, the ghost with them, posed only on screen: cast/budget.js)
+        budget.frame(c.camera);
+        for (const l of live) l.step?.(dt, c, budget);
+        const said = ghost?.step(dt, c.at, budget);
         if (said) tell('line', said);
       },
       // (a new week’s notices, from the term’s lane: the board painted again)

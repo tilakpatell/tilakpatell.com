@@ -97,6 +97,9 @@
      or not: the panel stops above it instead (universe.css) */
   .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) { --hud-cluster-right: 24px; }
   .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) :is(.universe-prompt, .universe-wayin, .universe-jump, .universe-earn) { translate: calc(-50% - 12px) 0; }
+  /* (a word on the HUD a moment, a station's shortage or an event's shock among them, wraps clear of the hold's gauge
+     bottom left, at most 220 px from the edge: on one line at 1024 px a long one ran under it) */
+  .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) .universe-prompt[data-note] { max-width: min(40rem, calc(100% - 2 * (var(--hud-edge, 16px) + 232px) - 24px)); white-space: normal; text-align: center; text-wrap: balance; border-radius: var(--r-panel); }
   .universe-page:not(.galaxy-page):has(.universe-map[data-ship]) .universe-hint { right: 36px; }
   /* (what you've just earned, over the prompt as it says, so over the cluster too: at 112px it lay in the cluster's middle; the
      cluster's height is on the page, FlightHud's) */
@@ -203,6 +206,7 @@
 .universe-place-tag-measure { display: flex; width: max-content; visibility: hidden; pointer-events: none; }
 .universe-place-tag b { font-weight: 600; }
 .universe-place-tag small { font-size: 1em; color: #9fd8ff; opacity: 0.7; }
+.universe-place-tag small:empty { display: none; } /* (no distance once it would read 0: the gap goes with it, placeTags.js's farText) */
 
 /* The hold's gauge (cargo/gauge.js, written by the scene): the kit's glass
    block, label and bar, bottom left while you fly, so the cluster's row

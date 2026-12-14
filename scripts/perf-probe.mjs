@@ -255,8 +255,8 @@ const JOURNEYS = {
   // into planets' air (landing/sceneLanding.js, as scripts/descent-check.mjs
   // flies them): a fandom planet's dive (DIVE names it, Middle-earth unless
   // told) on into its world's page; then in generated space (E:1,0) the
-  // nearest giant's plunge to its crash, and the nearest rocky body hit at
-  // the boost, each crash on to the ship back out beside the body
+  // nearest giant's plunge to its crash, the ship back out beside it, and the
+  // nearest rocky body hit at the boost, its hot dive on into its flight
   async descent(page, mark) {
     const id = process.env.DIVE ?? 'middleearth';
     const until = (fn, arg, timeout = 300000) =>

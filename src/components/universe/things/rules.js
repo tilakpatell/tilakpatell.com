@@ -58,10 +58,17 @@ export const actionOf = (kind) => (Object.hasOwn(ACTIONS, kind) ? ACTIONS[kind] 
 // how many presses a mined thing gives a visit: a lone rock's or ice shard's LONE_CAP, else ORE_CAP
 export const capOf = (kind) => actionOf(kind)?.cap ?? ORE_CAP;
 
+// whether a mined thing's presses start again: all its presses made, and its rest (market/store.js's isEmpty) ended.
+// One rule for both counts a press is held by, the visit's ledger here and the hold's (cargo/work.js), so they
+// can't drift apart: a rock healed within the visit gives its full presses again
+export const startsAgain = (count, kind, resting) => count >= capOf(kind) && !resting;
+
 export function createLedger() {
   const counts = new Map();
   return {
     paid: (id) => (counts.get(id) ?? 0) > 0,
+    count: (id) => counts.get(id) ?? 0,
+    restart: (id) => counts.delete(id),
     pay(id, times = 1, cap = 1) {
       const n = counts.get(id) ?? 0;
       if (n >= cap) return 0;

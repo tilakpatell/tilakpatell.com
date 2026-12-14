@@ -573,6 +573,49 @@ export function lockSound() {
   );
 }
 
+// The missile lock's tone (lib/combat/flight/ordnance.js's toneStep, a frame's `t`: { beep, held }): a short beep
+// while it acquires, rising and quickening as it fills, then a note held while it's locked; through the master
+// volume, so the sound setting mutes it. A frame with nothing (or `quiet`: the map hidden, put away) lets the note go.
+let lockNote = null;
+export function missileLockSound(t, quiet = false) {
+  if (!t.beep && !t.held && !lockNote) return; // (most frames: nothing to play, nothing to let go)
+  const ac = audioContext();
+  const out = ac ? output() : null;
+  if (!quiet && t.beep) tones([[t.beep, 0, 0.045]], { type: 'square', gain: 0.018 });
+  const want = Boolean(t.held && !quiet && ac && out);
+  if (want && !lockNote) {
+    const osc = ac.createOscillator();
+    const g = ac.createGain();
+    osc.type = 'square';
+    osc.frequency.value = t.note ?? 1480;
+    g.gain.setValueAtTime(0.0001, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.014, ac.currentTime + 0.03);
+    osc.connect(g).connect(out);
+    osc.start();
+    lockNote = { osc, g };
+  } else if (!want && lockNote) {
+    const { osc, g } = lockNote;
+    lockNote = null;
+    const at = ac ? ac.currentTime : 0;
+    g.gain.cancelScheduledValues(at);
+    g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+    osc.stop(at + 0.06);
+  }
+}
+
+// A missile on you (lib/combat/flight/incoming.js's warnStep, its beat): a two-note warble, falling, through the
+// master volume
+export function missileWarnSound(hz) {
+  tones(
+    [
+      [hz, 0, 0.06],
+      [hz * 0.75, 0.07, 0.07],
+    ],
+    { type: 'sawtooth', gain: 0.02 },
+  );
+}
+
 // A hunter's shot going past: a short, thin zap
 export function enemyFireSound() {
   tones([[1400, 0, 0.07]], { type: 'sawtooth', gain: 0.012 });

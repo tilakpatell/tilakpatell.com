@@ -17,6 +17,7 @@ import { CONVOS as MINAS_TALK } from './minastirith/story';
 import { CAST as MORIA } from './moria/layout';
 import { CAST as RIVENDELL } from './rivendell/layout';
 import { personVoice } from './talk';
+import { voicedFrom } from './remember';
 import { CAST as WEATHERTOP } from './weathertop/layout';
 
 const quotes = (text) => text.includes('“');
@@ -33,4 +34,6 @@ const spoken = (convos) =>
     .filter((n) => SPEAKERS.has(n.who) && quotes(n.say))
     .map((n) => ({ who: n.who, text: n.say }));
 
-export const VOICELINES = [...[AMON_HEN, BREE, LORIEN, MORIA, RIVENDELL, WEATHERTOP].flatMap(walkUps), ...spoken(BREE_TALK), ...spoken(MINAS_TALK)].filter((l) => l.who);
+const WALK_UPS = [AMON_HEN, BREE, LORIEN, MORIA, RIVENDELL, WEATHERTOP];
+// (and the walk-ups' greetings to someone met before: the living cast, ./remember.js)
+export const VOICELINES = [...WALK_UPS.flatMap(walkUps), ...spoken(BREE_TALK), ...spoken(MINAS_TALK), ...voicedFrom(WALK_UPS)].filter((l) => l.who);

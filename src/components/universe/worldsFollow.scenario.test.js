@@ -12,7 +12,6 @@ const mods = import.meta.glob(['./**/*.js', '!./**/*.test.js', '!./scene.js', '!
 // ship-local offset of a hundred or so can fall within a station's four reaches: worldsFollow.fixture.js's nearOf)
 const STILL = [
   /layout\.js\.LAID\./,
-  /sectorFleet\.js\.FEDERATION\.ships\.\d+\.off$/, // (a formation slot, off its lead ship, out in the Rick and Morty sector)
   // a neighbourhood's own, at its middle, where the world it was named for was laid before it went round
   // its star (Games, the Curve's world, the gate: 2026-12-06): it keeps its place in its sectors, and its
   // world goes round inside it (worldsFollow.test.js names the same)

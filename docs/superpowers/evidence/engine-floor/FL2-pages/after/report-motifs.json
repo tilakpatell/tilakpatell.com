@@ -1,0 +1,254 @@
+{
+  "sha": "c058c74e93",
+  "ref": "HEAD",
+  "clock": "2026-12-06T12:00:00.000Z",
+  "frames": 40,
+  "runs": {
+    "low": {
+      "shots": {
+        "motif-capacity": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 22007,
+          "canvases": 2
+        },
+        "motif-roadmap": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 32120,
+          "canvases": 2
+        },
+        "motif-stream": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 41758,
+          "canvases": 2
+        },
+        "motif-spectrum": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 56071,
+          "canvases": 2
+        },
+        "motif-heatmap": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 70510,
+          "canvases": 2
+        },
+        "motif-graph": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 80109,
+          "canvases": 2
+        }
+      },
+      "errors": []
+    },
+    "high": {
+      "shots": {
+        "motif-capacity": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 3872,
+          "canvases": 2
+        },
+        "motif-roadmap": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 14468,
+          "canvases": 2
+        },
+        "motif-stream": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 24167,
+          "canvases": 2
+        },
+        "motif-spectrum": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 38510,
+          "canvases": 2
+        },
+        "motif-heatmap": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 53382,
+          "canvases": 2
+        },
+        "motif-graph": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 63020,
+          "canvases": 2
+        }
+      },
+      "errors": []
+    },
+    "low-still": {
+      "shots": {
+        "motif-capacity": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 1535,
+          "canvases": 2
+        },
+        "motif-roadmap": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 11246,
+          "canvases": 2
+        },
+        "motif-stream": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 20660,
+          "canvases": 2
+        },
+        "motif-spectrum": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 30092,
+          "canvases": 2
+        },
+        "motif-heatmap": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 39743,
+          "canvases": 2
+        },
+        "motif-graph": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 49295,
+          "canvases": 2
+        }
+      },
+      "errors": []
+    },
+    "high-still": {
+      "shots": {
+        "motif-capacity": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 2460,
+          "canvases": 2
+        },
+        "motif-roadmap": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 12330,
+          "canvases": 2
+        },
+        "motif-stream": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 21917,
+          "canvases": 2
+        },
+        "motif-spectrum": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 31507,
+          "canvases": 2
+        },
+        "motif-heatmap": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 41199,
+          "canvases": 2
+        },
+        "motif-graph": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 50813,
+          "canvases": 2
+        }
+      },
+      "errors": []
+    },
+    "phone-on": {
+      "shots": {
+        "motif-capacity": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 1766,
+          "canvases": 1
+        },
+        "motif-roadmap": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 11747,
+          "canvases": 1
+        },
+        "motif-stream": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 21465,
+          "canvases": 1
+        },
+        "motif-spectrum": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 31258,
+          "canvases": 1
+        },
+        "motif-heatmap": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 40975,
+          "canvases": 1
+        },
+        "motif-graph": {
+          "box": ".motif-3d",
+          "drawn": true,
+          "tookMs": 50694,
+          "canvases": 1
+        }
+      },
+      "errors": []
+    },
+    "phone-auto": {
+      "shots": {
+        "motif-capacity": {
+          "box": ".motif-3d",
+          "drawn": false,
+          "tookMs": 2475,
+          "canvases": 0
+        },
+        "motif-roadmap": {
+          "box": ".motif-3d",
+          "drawn": false,
+          "tookMs": 12951,
+          "canvases": 0
+        },
+        "motif-stream": {
+          "box": ".motif-3d",
+          "drawn": false,
+          "tookMs": 23473,
+          "canvases": 0
+        },
+        "motif-spectrum": {
+          "box": ".motif-3d",
+          "drawn": false,
+          "tookMs": 34055,
+          "canvases": 0
+        },
+        "motif-heatmap": {
+          "box": ".motif-3d",
+          "drawn": false,
+          "tookMs": 44598,
+          "canvases": 0
+        },
+        "motif-graph": {
+          "box": ".motif-3d",
+          "drawn": false,
+          "tookMs": 55180,
+          "canvases": 0
+        }
+      },
+      "errors": []
+    }
+  }
+}

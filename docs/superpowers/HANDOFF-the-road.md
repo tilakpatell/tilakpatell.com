@@ -199,9 +199,8 @@ You are lane <R1 | S | R2 …> of the Road on tilakpatell.com. Read, in order:
 CLAUDE.md, docs/README.md, docs/superpowers/HANDOFF-the-road.md (this
 hand-off), docs/superpowers/specs/2026-10-18-the-road-design.md (the
 design: the brief for every stage, the systems, the goals), your plan
-(docs/superpowers/plans/2026-10-18-the-road.md, or
-2026-10-18-middle-earth-sheet.md for lane S, with
-docs/research/2026-10-18-middle-earth-map-geography.md), and
+(docs/superpowers/plans/2026-10-18-the-road.md; lane S's plan is done and
+removed, its research is docs/research/2026-10-18-middle-earth-map-geography.md), and
 docs/superpowers/HANDOFF-worlds.md where you touch the hub.
 docs/health/RULES.md is the law.
 

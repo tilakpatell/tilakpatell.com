@@ -352,6 +352,88 @@ describe('leaving, removing and leading', () => {
     expect(ids(b)).toEqual([ALPHA, BRAVO]);
   });
 
+  // (CI's party check, about one run in sixteen: the roster after a yes went
+  // once, Bravo's next hello still named no party, and past the grace Alpha
+  // took Bravo out, alone at epoch 3, with Bravo in no party)
+  it('a roster a new member missed is sent again till their hello names the party', () => {
+    const room = createRoom();
+    const a = room.join(ALPHA, 'Alpha');
+    const b = room.join(BRAVO, 'Bravo');
+    room.meet();
+    a.link.api.invite(BRAVO);
+    room.lose((s) => s.from === ALPHA && s.data.t === 'ros');
+    b.link.api.accept(ALPHA);
+    expect(ids(a)).toEqual([ALPHA, BRAVO]);
+    expect(ids(b)).toBeNull();
+    // their hello, still naming no party: the roster again
+    room.hello(b);
+    expect(ids(b)).toEqual([ALPHA, BRAVO]);
+    room.tick(21000);
+    room.meet();
+    expect(ids(a)).toEqual([ALPHA, BRAVO]);
+    expect(a.peers.get(BRAVO).mate).toBe(true);
+  });
+
+  it('a roster a new member missed goes again at the heartbeat, at most once in CATCH_MS', () => {
+    const room = createRoom();
+    const a = room.join(ALPHA, 'Alpha');
+    const b = room.join(BRAVO, 'Bravo');
+    room.meet();
+    a.link.api.invite(BRAVO);
+    const toBravo = () => room.sent.filter((s) => s.from === ALPHA && s.data.t === 'ros' && s.to === BRAVO).length;
+    room.lose((s) => s.from === ALPHA && s.data.t === 'ros');
+    b.link.api.accept(ALPHA);
+    room.lose((s) => s.from === ALPHA && s.data.t === 'ros' && s.to === BRAVO);
+    room.tick(5000);
+    a.link.tick();
+    expect(toBravo()).toBe(1);
+    expect(ids(b)).toBeNull();
+    room.tick(5000);
+    a.link.tick();
+    expect(toBravo()).toBe(1); // (within CATCH_MS of the last)
+    room.tick(5000);
+    a.link.tick();
+    expect(toBravo()).toBeGreaterThanOrEqual(2); // (and the leader's to one come into view, as ever)
+    expect(ids(b)).toEqual([ALPHA, BRAVO]);
+    // in now, their hello naming it: no more
+    const sent = toBravo();
+    room.tick(11000);
+    a.link.tick();
+    expect(toBravo()).toBe(sent);
+  });
+
+  it('no roster again to a member once in, nor to one who left or was taken out', () => {
+    const { room, a, b } = twoOf();
+    const toBravo = () => room.sent.filter((s) => s.from === ALPHA && s.data.t === 'ros' && s.to === BRAVO).length;
+    const before = toBravo();
+    room.tick(5000);
+    a.link.tick();
+    room.hello(b);
+    room.tick(11000);
+    a.link.tick();
+    expect(toBravo()).toBe(before);
+    b.link.api.leave();
+    expect(ids(a)).toEqual([ALPHA]);
+    room.hello(b);
+    room.tick(11000);
+    a.link.tick();
+    room.hello(b);
+    expect(toBravo()).toBe(before);
+    // taken out by the leader: the same
+    const c = room.join(CHARLIE, 'Charlie');
+    room.meet();
+    a.link.api.invite(CHARLIE);
+    c.link.api.accept(ALPHA);
+    const toCharlie = () => room.sent.filter((s) => s.from === ALPHA && s.data.t === 'ros' && s.to === CHARLIE).length;
+    a.link.api.remove(CHARLIE);
+    const then = toCharlie();
+    room.hello(c);
+    room.tick(11000);
+    a.link.tick();
+    room.hello(c);
+    expect(toCharlie()).toBe(then);
+  });
+
   it('the leader drops a member whose hello names another party, once they’ve had time to hear the roster', () => {
     const { room, a, b } = twoOf();
     room.tick(21000);

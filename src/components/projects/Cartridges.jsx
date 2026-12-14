@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useScene } from '../../lib/three/useScene';
+import { usePageScene } from '../../runtime/usePageScene';
 import { projectById } from '../../data/projects';
 import { ROUTE_THEMES, THEMES } from '../../theme/themes';
 import './cartridges.css';
@@ -23,7 +23,7 @@ export default function Cartridges() {
         .map((p) => ({ id: p.id, title: p.title, kind: p.kind, stack: p.stack, color: THEMES[ROUTE_THEMES[`/projects/${p.id}`]]?.swatch ?? '#555555' })),
     [],
   );
-  const { wrap, on, meant } = useScene(load, {
+  const { wrap, on, meant } = usePageScene(load, {
     id: 'cartridges',
     props: { projects, onOpen: (p) => navigate(`/projects/${p.id}`), onHover: setHover },
   });

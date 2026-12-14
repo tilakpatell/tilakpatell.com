@@ -22,8 +22,10 @@
 // row says how many are in the station and how many alive (`folk`);
 // --use stands you at each of the station’s use spots named (homePlan.js’s `usable` ids), facing it,
 // shoots its prompt, presses E and shoots what follows, with what is done (homeDo.js’s save); an
-// `@<spot id>` among them stands you at that spot and shoots it, E not pressed;
-// --no-budget reports the counts without failing on them.
+// `@<spot id>` among them stands you at that spot and shoots it, E not pressed; `>x:z:yaw:secs` stands
+// you there and walks you on (W held) that long, and says the room you end in (to try a door);
+// --no-budget reports the counts without failing on them. The report says, a station, what was fetched
+// (models, maps, sounds, data; not code): the map's own before the press, and the visit's after (`bytes`).
 // It starts its own dev server. Headless Chromium draws in software: a station
 // takes a few minutes, and its frame times say nothing of a real chip’s.
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -60,7 +62,9 @@ await server.listen();
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
 const screen = { width: 1280, height: 800 };
 const rows = [];
+const bytes = [];
 const errors = [];
+const ASSET = /\.(glb|gltf|bin|png|jpe?g|webp|ktx2|hdr|exr|avif|mp3|ogg|wav|m4a|mp4|webm|json|woff2?)$/i;
 let failed = false;
 const fail = (why) => {
   failed = true;
@@ -111,6 +115,18 @@ async function visit(id) {
   }, ship);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${id}: ${String(e)}`));
+  // (what is fetched, the map's own until the press and the station's after: models, maps, sounds and data, not code;
+  // the body's bytes as served, for WORLD_MB)
+  const fetched = { map: 0, visit: 0, files: {} };
+  let phase = 'map';
+  page.on('requestfinished', async (req) => {
+    const url = new URL(req.url());
+    if (url.host !== `127.0.0.1:${port}` || !ASSET.test(url.pathname) || /^\/(src|node_modules|@)/.test(url.pathname)) return;
+    const was = phase;
+    const n = (await req.sizes().catch(() => null))?.responseBodySize ?? 0;
+    fetched[was] += n;
+    if (was === 'visit') fetched.files[url.pathname] = n;
+  });
   const until = (fn, arg, timeout = 300000) => page.waitForFunction(fn, arg, { timeout, polling: 250 }).then(
     () => true,
     () => false,
@@ -144,6 +160,7 @@ async function visit(id) {
       120000,
     );
     if (!parked) throw new Error('never parked by the station');
+    phase = 'visit';
     // E: its code may still be coming (the first press says so), so press till it runs in
     const ran = await until(
       () => {
@@ -196,8 +213,27 @@ async function visit(id) {
       }
     }
     if (args.use) {
+      let walks = 0;
       // (stood at a use spot, facing what it uses: its prompt, then E, and what is done after)
       for (const uid of String(args.use).split(',')) {
+        // (`>x:z:yaw:secs`: a walk, W held that long from there, to try a door)
+        if (uid.startsWith('>')) {
+          const [x, z, yaw, secs] = uid.slice(1).split(':').map(Number);
+          if (!(await put(x, z, yaw))) {
+            fail(`${id}: no standing at ${uid}`);
+            continue;
+          }
+          await page.keyboard.down('KeyW');
+          await page.waitForTimeout(secs * 1000);
+          await page.keyboard.up('KeyW');
+          await page.waitForTimeout(800);
+          const end = await page.evaluate(() => {
+            const m = window.__universeDebug.dock.now().me;
+            return m ? { room: m.room, x: Math.round(m.x * 10) / 10, z: Math.round(m.z * 10) / 10 } : null;
+          });
+          await shot(`walk-${x}-${z}-${++walks}`, { walk: [x, z, yaw, secs], ...end });
+          continue;
+        }
         // (`@<spot id>`: stood at any spot, facing it, and shot, E not pressed: to walk somewhere a use spot sent you)
         const to = uid.startsWith('@') ? uid.slice(1) : null;
         const s = await page.evaluate(([u, t]) => window.__universeDebug.dock.now().me?.spots?.find((x) => (t ? x.id === t : x.kind === 'use' && x.use === u)) ?? null, [uid, to]);
@@ -251,6 +287,10 @@ async function visit(id) {
       await page.waitForTimeout(900);
       await shot(`card-${card}`, { card });
     }
+    await page.waitForTimeout(1500);
+    const top = Object.entries(fetched.files).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    bytes.push({ station: id, map: fetched.map, visit: fetched.visit, files: Object.keys(fetched.files).length, top });
+    console.log(JSON.stringify({ station: id, bytes: { map: fetched.map, visit: fetched.visit, files: Object.keys(fetched.files).length } }));
   } catch (e) {
     fail(`${id}: ${e.message}`);
     await page.screenshot({ path: join(out, `${id}-failed.jpg`), type: 'jpeg', quality: 80, timeout: 60000 }).catch(() => {});
@@ -266,6 +306,6 @@ try {
   await server.close();
 }
 for (const e of errors) fail(`page error, ${e}`);
-await writeFile(join(out, 'report.json'), `${JSON.stringify({ quality, half, rows, errors }, null, 2)}\n`);
+await writeFile(join(out, 'report.json'), `${JSON.stringify({ quality, half, rows, bytes, errors }, null, 2)}\n`);
 console.log(`${rows.length} frames in ${out}${failed ? ', failed' : ''}`);
 process.exit(failed ? 1 : 0);

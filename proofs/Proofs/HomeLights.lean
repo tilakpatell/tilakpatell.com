@@ -33,6 +33,17 @@ And for the pool (`pickLamps`): a lamp's light is `fade g = smoothstep(g / band)
 * `fade_edge`, `fade_bounds`, `fade_mono`: a lamp level with the first one left out gives no
   light, so a lamp is never seen to leave the pool; its light is in [0, 1] and never falls as it
   comes nearer.
+
+And for a lamp that pulses or answers a flag (`pulseOf`, `waveOf`, `lampNow`): its strength's
+factor is `pulse d w = 1 + d · w`, `d` its depth in [0, 1] and `w` its wave, so
+
+* `flicker_abs_le`: the flicker's wave, three sines out of step over their amplitudes' sum,
+  stays in [−1, 1] (as a sine does);
+* `pulse_bounds`, `pulse_nonneg`, `pulse_calm`: the factor is within `1 ± d`, never below
+  nothing, and 1 with no wave (less motion asked for: the lamp at its mean);
+* `shine_bounds`: the light it gives, its strength mixed by its flag (`mix`, `s` in [0, 1]) times
+  its pulse and its path's `k` in [0, 1], is never below nothing nor past the larger of its two
+  strengths times `1 + d`.
 -/
 
 namespace HomeLights
@@ -234,6 +245,68 @@ theorem fade_mono {g h band : ℝ} (hb : 0 < band) (hgh : g ≤ h) : fade g band
 
 theorem fade_full {g band : ℝ} (hb : 0 < band) (h : band ≤ g) : fade g band = 1 :=
   smooth_of_one_le ((one_le_div hb).mpr h)
+
+/-! ## A lamp that pulses or answers a flag (`pulseOf`, `lampNow`) -/
+
+/-- The flicker's wave at `x` radians: three sines out of step, over their amplitudes' sum. -/
+noncomputable def flicker (x : ℝ) : ℝ :=
+  (Real.sin x + 0.6 * Real.sin (2.71 * x + 1.3) + 0.35 * Real.sin (6.13 * x + 2.1)) / 1.95
+
+theorem flicker_abs_le (x : ℝ) : |flicker x| ≤ 1 := by
+  unfold flicker
+  have a1 := Real.neg_one_le_sin x
+  have a2 := Real.sin_le_one x
+  have b1 := Real.neg_one_le_sin (2.71 * x + 1.3)
+  have b2 := Real.sin_le_one (2.71 * x + 1.3)
+  have c1 := Real.neg_one_le_sin (6.13 * x + 2.1)
+  have c2 := Real.sin_le_one (6.13 * x + 2.1)
+  rw [abs_le]
+  constructor
+  · rw [le_div_iff₀ (by norm_num)]
+    linarith
+  · rw [div_le_iff₀ (by norm_num)]
+    linarith
+
+/-- A pulse's factor on a lamp's strength: depth `d`, wave `w`. -/
+def pulse (d w : ℝ) : ℝ := 1 + d * w
+
+theorem pulse_calm (d : ℝ) : pulse d 0 = 1 := by
+  unfold pulse
+  ring
+
+theorem pulse_bounds {d w : ℝ} (hd : 0 ≤ d) (hw : |w| ≤ 1) :
+    1 - d ≤ pulse d w ∧ pulse d w ≤ 1 + d := by
+  unfold pulse
+  obtain ⟨h1, h2⟩ := abs_le.mp hw
+  constructor <;> nlinarith
+
+theorem pulse_nonneg {d w : ℝ} (hd : 0 ≤ d) (hd1 : d ≤ 1) (hw : |w| ≤ 1) : 0 ≤ pulse d w := by
+  linarith [(pulse_bounds hd hw).1]
+
+/-- The light a lamp gives: its strength mixed from `off` to `on` by its flag, times its pulse and
+its path's `k`. -/
+def shine (off on s d w k : ℝ) : ℝ := mix off on s * pulse d w * k
+
+theorem shine_bounds {off on s d w k : ℝ} (hoff : 0 ≤ off) (hon : 0 ≤ on) (hs0 : 0 ≤ s)
+    (hs1 : s ≤ 1) (hd : 0 ≤ d) (hd1 : d ≤ 1) (hw : |w| ≤ 1) (hk0 : 0 ≤ k) (hk1 : k ≤ 1) :
+    0 ≤ shine off on s d w k ∧ shine off on s d w k ≤ max off on * (1 + d) := by
+  unfold shine
+  have hm0 : 0 ≤ mix off on s := by
+    unfold mix
+    nlinarith
+  have hm1 : mix off on s ≤ max off on := by
+    unfold mix
+    have := le_max_left off on
+    have := le_max_right off on
+    nlinarith
+  have hp0 := pulse_nonneg hd hd1 hw
+  have hp1 := (pulse_bounds hd hw).2
+  constructor
+  · exact mul_nonneg (mul_nonneg hm0 hp0) hk0
+  · calc mix off on s * pulse d w * k ≤ mix off on s * pulse d w * 1 :=
+          mul_le_mul_of_nonneg_left hk1 (mul_nonneg hm0 hp0)
+      _ = mix off on s * pulse d w := mul_one _
+      _ ≤ max off on * (1 + d) := mul_le_mul hm1 hp1 hp0 (le_trans hoff (le_max_left _ _))
 
 end
 

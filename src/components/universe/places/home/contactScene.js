@@ -17,13 +17,17 @@
 //     tube and out through the hull, its hatch flashing (contactPost.js’s outbox, taken as the room comes
 //     back); a world tuned at the dial is locked on its scope
 //
+// The pieces a visitor stops at are the station’s own Meshy models (scripts/meshy-home-contact.mjs, three
+// cuts each in public/models/universe/home/contact/): the booths, the three worlds’ keepsakes with nothing
+// small of their own in the repository, the tube heads, the bank of scopes and the telescope.
+//
 // Everything is stepped only while its room is drawn. createScene’s shape is homeDress.js’s.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased, grain } from '../../../../lib/three/grain';
 import { partsOf } from '../insideDress';
-import { BOOTH, boothsOf, listenDesk, tubesOf } from './contact';
+import { BOOTH, DISH, beamTurn, boothsOf, dishTurn, listenDesk, tubesOf } from './contact';
 import { outbox } from './contactPost';
 
 // something of each world’s for its booth: [the model, metres along its longest side]
@@ -39,7 +43,8 @@ const EMBLEMS = Object.freeze({
   caribbean: ['/models/universe/props/doubloon.glb', 0.55],
   potter: ['/models/hogwarts/hall/sorting-hat.lo.glb', 0.7],
 });
-const STALL = (tier) => `/models/universe/inside/own-stall${tier === 'low' ? 'lo' : ''}.glb`;
+// (the three worlds with nothing small in the repository: a keepsake each, made on Meshy, the station’s own)
+const KEEPSAKES = Object.freeze({ middleearth: ['crest-ring', 0.7], marvel: ['crest-shield', 0.7], invincible: ['crest-cape', 0.75] });
 const DRONE = '/models/galaxy/surface/probe.glb';
 const OWL = '/models/hogwarts/props/owl.lo.glb';
 // the station’s own CC0 pieces (scripts/home-contact-models.mjs), a cut a quality level as homeDress.js’s homeUrl
@@ -47,6 +52,7 @@ const OWN_CUT = Object.freeze({ ultra: 'hq', high: 'hq', mid: '', low: 'lo' });
 const own = (name, tier) => `/models/universe/home/contact/${name}${OWN_CUT[tier] ?? ''}.glb`;
 const CHANNELS = Object.freeze({ email: '#ff8fb8', github: '#e9eef5', linkedin: '#5cb8ff' });
 const TAU = Math.PI * 2;
+const SCOPES_K = 0.34; // the scopes’ bank, 10 m wide as made, on the listening post’s west wall: 3.4 m
 const UP = new THREE.Vector3(0, 1, 0);
 
 const boxOf = (plan, id) => {
@@ -155,7 +161,7 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
   {
     const R = 6.4;
     const F = 4.4;
-    const at = v3(H.x1 + 20, 1.2, mid);
+    const at = v3(H.x1 + DISH.out, 1.2, mid);
     const dish = new THREE.Group();
     dish.name = 'contact-great-dish';
     dish.position.copy(at);
@@ -238,12 +244,12 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
     steps.push((dt, t) => {
       dish.visible = shows('hall') || shows('deck') || shows('post');
       if (!shows('hall')) wash.visible = false;
-      else sweep(t * 1.1 + az.rotation.y);
+      else sweep(beamTurn(t) + Math.PI / 2); // (contact.js’s, which its light follows)
       if (!dish.visible) return;
       // (its bowl turned toward the hull and up, so the control room looks into it as it tracks)
-      az.rotation.y = 1.15 + Math.sin(t * 0.11) * 0.6;
+      az.rotation.y = dishTurn(t);
       el.rotation.x = -0.95 + Math.sin(t * 0.17 + 1) * 0.14;
-      beacon.rotation.y = t * 1.1;
+      beacon.rotation.y = t * DISH.spin;
       beat.color.copy(white).multiplyScalar(0.5 + 2 * Math.max(0, Math.sin(t * 2.4)) ** 6);
     });
   }
@@ -344,13 +350,13 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
       pads.instanceMatrix.needsUpdate = true;
       for (const t of turning) t.y = top + 0.85;
     };
-    // (the counters: the stations’ own stall, one a booth, tinted a little its world’s way)
+    // (the booths: the station’s own, one a world, tinted a little its world’s way)
     rowReady.push(
-      load(STALL(tier))
+      load(own('booth', tier))
         .then((gltf) => {
           const got = gltf && partsOf(gltf.scene);
           if (!got) return;
-          const k = Math.min(BOOTH.w / got.size[0], BOOTH.d / got.size[2], BOOTH.h / got.size[1]);
+          const k = Math.min(BOOTH.w / got.size[0], BOOTH.d / got.size[2]);
           roofAt(got.size[1] * k);
           for (const part of got.parts) {
             const mesh = new THREE.InstancedMesh(keep(part.geometry), keep(part.material), worlds.length);
@@ -375,7 +381,8 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
       holder.name = `contact-emblem-${b.id}`;
       inRoom('row', holder);
       turning.push({ holder, i, y: holder.position.y });
-      const em = EMBLEMS[b.id];
+      const made = KEEPSAKES[b.id];
+      const em = EMBLEMS[b.id] ?? (made && [own(made[0], tier), made[1]]);
       if (!em) {
         // faceted: a cut crystal
         const gem = new THREE.Mesh(crystal, keep(new THREE.MeshStandardMaterial({ color: b.accent, roughness: 0.15, metalness: 0.2, emissive: b.accent, emissiveIntensity: 0.5, flatShading: true })));
@@ -443,8 +450,6 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
   const probe = { send: () => {} }; // (set below: a word sent goes up its tube)
   {
     const heads = tubesOf(P);
-    const cabinets = [];
-    const bases = [];
     const pipes = [];
     const trims = [];
     const runs = [];
@@ -453,16 +458,14 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
       const hue = CHANNELS[h.slot] ?? accent;
       // (its cabinet, the hatch you post at, the lamp over it)
       const hz = h.z - 0.35;
-      bases.push(cyl(0.56, 0.62, 0.16, h.x, 0, hz), cyl(0.48, 0.52, 0.9, h.x, 0.16, hz), block(0.8, 0.07, 0.42, h.x, 1.0, hz + 0.5));
-      cabinets.push(cyl(0.42, 0.46, 1.1, h.x, 1.1, hz), new THREE.SphereGeometry(0.42, round, 10, 0, TAU, 0, Math.PI / 2).scale(1, 0.55, 1).translate(h.x, 2.2, hz));
-      trims.push(new THREE.TorusGeometry(0.49, 0.035, 8, round).rotateX(Math.PI / 2).translate(h.x, 1.08, hz), new THREE.TorusGeometry(0.45, 0.03, 8, round).rotateX(Math.PI / 2).translate(h.x, 2.2, hz), new THREE.TorusGeometry(0.25, 0.04, 8, 24).translate(h.x, 1.62, hz + 0.44), cyl(0.24, 0.24, 0.12, h.x, 2.4, hz, 16));
+      // (the head itself is the station’s model, placed below; a brass collar where its glass meets the tube)
+      trims.push(cyl(0.2, 0.2, 0.12, h.x, 2.36, hz, 16));
       const lane = P.h - 0.5 - i * 0.42;
-      const curve = bent([v3(h.x, 2.5, hz), v3(h.x, lane, hz), v3(h.x, lane, P.z0 + 2.2 + i * 0.5), v3(P.x1 - 0.25, lane, P.z0 + 2.2 + i * 0.5)], 0.5);
+      const curve = bent([v3(h.x, 2.4, hz), v3(h.x, lane, hz), v3(h.x, lane, P.z0 + 2.2 + i * 0.5), v3(P.x1 - 0.25, lane, P.z0 + 2.2 + i * 0.5)], 0.5);
       pipes.push(tubeOf(curve, 0.18, low ? 24 : 48));
       for (let k = 0; k < 3; k++) runs.push({ curve, colour: hue, phase: k / 3 + i * 0.11, speed: 0.09 });
-      const lamp = new THREE.Mesh(keep(new THREE.BoxGeometry(0.6, 0.04, 0.04).translate(h.x, 1.09, h.z + 0.36)), glow(hue));
-      inRoom('post', lamp);
-      const hatch = new THREE.Mesh(keep(new THREE.CircleGeometry(0.22, 24).translate(h.x, 1.62, hz + 0.445)), glow(hue, 0.9));
+      // (its channel’s lamp on the collar, which flashes as a word goes)
+      const hatch = new THREE.Mesh(keep(new THREE.TorusGeometry(0.21, 0.03, 8, 24).rotateX(Math.PI / 2).translate(h.x, 2.43, hz)), glow(hue, 0.9));
       inRoom('post', hatch);
       ways[h.slot] = { curve, hatch, hue, flash: 0 };
     });
@@ -502,8 +505,7 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
         f.mesh.quaternion.setFromUnitVectors(UP, tan);
       }
     });
-    inRoom('post', one(cabinets, hull, 'contact-tube-heads'));
-    inRoom('post', one(bases, dark, 'contact-tube-bases'));
+    postReady.push(placed('tubehead', 'post', heads.map((h) => ({ x: h.x, y: 0, z: h.z - 0.35, yaw: 0 }))));
     inRoom('post', one(trims, brass, 'contact-tube-trims'));
     const pipe = one(pipes, glass, 'contact-post-tubes');
     pipe.renderOrder = 2;
@@ -593,11 +595,13 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
     });
   }
 
-  // ── the listening post: the desk under its panel (the radio, the lamp), the wall of scopes ──
+  // ── the listening post: the desk under its panel (the radio, the lamp), the wall of scopes, and the
+  // bank of round scopes on the west wall (the station’s own) ──
   {
     const N = B.listen;
     const at = listenDesk(N);
     rowReady.push(
+      placed('scopes', 'listen', [{ x: N.x0 + 0.34, y: 0.8, z: N.z0 + 3.6, yaw: Math.PI / 2, s: SCOPES_K }]),
       placed('desk', 'listen', [{ x: at.x, y: 0, z: at.z, yaw: -Math.PI / 2 }]),
       placed('radio', 'listen', [{ x: at.x + 0.05, y: 0.787, z: at.z - 0.35, yaw: -Math.PI / 2 }]),
       placed('desklamp', 'listen', [{ x: at.x + 0.1, y: 0.787, z: at.z + 0.75, yaw: -Math.PI / 2 - 0.5, s: 0.8 }]),
@@ -685,28 +689,34 @@ export function createScene({ tier = 'high', accent = '#ff8fb8', plan, words, in
   {
     const D = B.deck;
     const [x, z] = [D.x1 - 3.4, D.z0 + 3.4];
-    const legs = [cyl(0.09, 0.11, 0.2, x, 1.25, z, 16)];
-    for (let i = 0; i < 3; i++) legs.push(rod(v3(x, 1.3, z), v3(x + Math.cos((i / 3) * TAU + 0.5) * 0.62, 0, z + Math.sin((i / 3) * TAU + 0.5) * 0.62), 0.035));
-    inRoom('deck', one(legs, dark, 'contact-telescope-stand'));
+    // (the station’s own telescope on its tripod, turned on the spot as it follows something slow)
     const scope = new THREE.Group();
-    scope.position.set(x, 1.5, z);
-    scope.scale.setScalar(1.4);
-    scope.add(one([cyl(0.13, 0.1, 1.7, 0, -0.6).rotateX(Math.PI / 2), cyl(0.16, 0.16, 0.16, 0, 1.02).rotateX(Math.PI / 2), cyl(0.045, 0.06, 0.3, 0, -0.9).rotateX(Math.PI / 2), cyl(0.035, 0.035, 0.55, 0.19, -0.1).rotateX(Math.PI / 2), new THREE.TorusGeometry(0.125, 0.02, 8, 24).translate(0, 0, 0.3), new THREE.TorusGeometry(0.115, 0.02, 8, 24).translate(0, 0, -0.25)], brass, 'contact-telescope'));
-    scope.add(one([cyl(0.07, 0.07, 0.34, 0, -0.34, 0, 16), new THREE.SphereGeometry(0.1, 16, 12).translate(0, -0.36, 0)], dark, 'contact-telescope-mount'));
-    scope.add(one([new THREE.TorusGeometry(0.15, 0.015, 8, 24).translate(0, 0, 1.19)], pink, 'contact-telescope-ring'));
+    scope.position.set(x, 0, z);
+    scope.name = 'contact-telescope';
     inRoom('deck', scope);
+    rowReady.push(
+      load(own('telescope', tier))
+        .then((gltf) => {
+          const got = gltf && partsOf(gltf.scene);
+          if (!got) return;
+          for (const part of got.parts) scope.add(new THREE.Mesh(keep(part.geometry), keep(part.material)));
+        })
+        .catch(() => null),
+    );
     // (a pair of binoculars left on the rail of the north glass)
     rowReady.push(placed('binoculars', 'deck', [{ x: D.x1 - 6.5, y: 1.1, z: D.z0 + 1.08, yaw: 0.4, s: 1.3 }]));
     steps.push((dt, t) => {
       if (!shows('deck')) return;
       // (it looks out of the east glass, up a little, following something slow)
-      scope.rotation.set(-0.3 + Math.sin(t * 0.13) * 0.08, Math.PI / 2 - 0.35 + Math.sin(t * 0.09) * 0.25, 0, 'YXZ');
+      scope.rotation.y = -Math.PI / 2 - 0.35 + Math.sin(t * 0.09) * 0.25;
     });
   }
 
   let clock = 0;
   return {
     ready: Promise.all([...rowReady, ...postReady]).then(() => undefined),
+    // what its lamps read (contact.js’s rows): its clock, which the beacon’s light goes round on
+    lit: () => ({ t: clock }),
     update(dt) {
       clock += dt;
       // (the words sent while the sheet was up go once the post room is in sight again)

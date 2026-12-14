@@ -1,0 +1,114 @@
+# Generated planets’ arrivals, seen
+
+A generated planet’s way in, flown in the planet flight ([the design](../../specs/2026-12-13-generated-arrivals-design.md), [the decision](../../../decisions/2026-12-13-a-generated-planet-is-arrived-at-by-one-seeded-flight.md)).
+
+Measured in this container: Chromium in software GL (SwiftShader through ANGLE), the Vite dev server, `quality=mid`. Software GL is slow, so the times are long but comparable with each other. A reading on a real chip is part 4’s.
+
+## Part 2: the flight draws it (2026-12-13)
+
+Each run opened `#/fly/e:-14,-18:1:0?at=10,20,0&arrival=<kind>` (Qaiquio, a dry rocky planet), the development-only way a check asks for an arrival. It read `window.__FLIGHT__.landing.arriving()` every 150 to 200 ms and took a picture at each new beat. The scripts were throw-away probes, not committed; part 4’s check is the one to run.
+
+**The crash (`part2-crash-*.webp`, 1024 × 768):**
+- the page on after 14 to 16 s, the arrival readied, with none given up;
+- the strike at 3.99 to 4.08 s, 3 to 5 m over the ground drawn, the finest leaf under the ship (depth 6);
+- at rest at 9.15 to 9.33 s. Since the review it is `down` from that moment, parked, its camera’s glide playing on behind the wreck’s buttons;
+- the climb shown through the fall, −38 to −52 m/s (it read 0 before the review);
+- no console error, and no shader made mid-frame once the puffs and the furrow were compiled under the cover.
+
+| picture | what it shows |
+| --- | --- |
+| `part2-crash-out.webp` | out of the cloud, smoking: a grey trail (it was a black blot that read as a hole in the sand) |
+| `part2-crash-fall.webp` | the fall, the chase falling behind |
+| `part2-crash-strike.webp` | the strike: dust in the ground’s own colour, the furrow begun |
+| `part2-crash-plough.webp` | the plough and the slew |
+| `part2-crash-after.webp` | the wreck parked after the hand-over: G, S and T offered, its smoke behind it |
+
+**The smooth arrival (`part2-smooth-*.webp`):**
+- out of the cloud 931 m up at 229 m/s, and level at 4.5 s;
+- the flight’s own start at 6 s: 110 m/s and 286 m over the ground;
+- no console error.
+
+| picture | what it shows |
+| --- | --- |
+| `part2-smooth-out.webp` | its first frames, the ground whole to the hills |
+| `part2-smooth-dive.webp` | the pull-out, banked onto the track |
+| `part2-smooth-after.webp` | flying, the stick handed over: L offered |
+
+**Holes in the descent.** A smooth arrival, `groundCore`’s `stats()` read every 100 ms through the whole descent, in software GL while the full test suite ran beside it:
+
+| planet | screen | samples | with a hole (`holes` over 0) | most holes | the finest leaf under the ship not yet drawn (`under` false) |
+| --- | --- | --- | --- | --- | --- |
+| Qaiquio (`e:-14,-18:1:0`), dry | 1024 × 768 | 20 | 0 | 0 | 3 |
+| Qaiquio | 1440 × 900 | 14 | 0 | 0 | 4 |
+| Aimim (`e:-14,-18:5:0`), with a sea | 1024 × 768 | 21 | 0 | 0 | 11 |
+
+No sky showed through the ground at any sample. Where `under` was false, a coarser real leaf stood under the ship while its finest came in: the ground was there, only less fine.
+
+**By touch (`part2-touch-*.webp`):**
+- No thumbs show while the arrival flies.
+- They come with the stick: at a crash’s rest and at a smooth arrival’s hand-over.
+- The stick is 116 px, and the throttle’s two buttons are 52 px each.
+
+The crash, after the review, at both sizes (`part2-touch-1024x768-crash-rest.webp`, `part2-touch-744x1133-crash-rest.webp`):
+
+| step | what happened |
+| --- | --- |
+| at rest | `down` at 9.27 to 9.33 s, with Get out, Rise and Take off offered and no HOVER |
+| a tap on the stick | still `down` |
+| Take off | `lift` |
+
+The first touch picture, before the review, caught the arrival still flying at its rest: HOVER showing and no wreck buttons. Hence the change to hand a crash over the moment it is at rest. The smooth one is `part2-touch-744x1133-smooth-handover.webp`.
+
+These later runs served the page from a second checkout, a git worktree whose `node_modules` is a link to the first. Its dev server refused, with 403, the fonts and the basis transcoder that live behind that link: an artefact of the setup, not of the page.
+
+## What the probes found and part 2 fixed
+
+- **The arrival’s clock started in `prepare`.** In software GL that was about 12 s before the first frame, so the first frame shown was already the rest. The clock now starts with the arrival’s first step.
+- **Holes from 900 m up.** The first ground was streamed round the flight’s old start, 830 m ahead of where the smooth arrival begins, so its first frames looked through holes to the sky. The arrival is now readied first, and its first pose’s ground is waited for, with none missing (`holes` 0).
+- **A chase that fell behind.** The arrival flies on the wall clock, but the chase eased by the frame’s capped seconds, so at software GL’s pace it fell 80 to 135 m behind and the ship was a speck. It now eases by the arrival’s own seconds.
+- **The wreck’s smoke filled the parked chase.** The parked chase sits behind the wreck, inside its smoke. The planet-coloured puffs now thin out within 4 to 26 m of the eye.
+- **The review (2026-12-13).** A crash now hands over parked the moment it is at rest, so touch has the wreck’s buttons at once. The crash’s climb reaches the HUD. The smoke is a grey with a little of the sky in it, its foot not far under its top. The puffs and the furrow are let go 100 s after the hand-over, or once the ship is 5 km off.
+
+## Part 3: a hot dive from the map (2026-12-14)
+
+The map at `quality=mid`, the ship taken to generated space E:1,0 (`__universeDebug.teleport`), the nearest rocky body found as `scripts/descent-check.mjs` finds it, and the ship put just off its air at the boost (`landing.diveAt(id, 20)`, W and Shift held). It was a throw-away probe, not committed; `descent-check.mjs`’s third step checks the same, without the pictures.
+
+**On desktop, 1280 × 800** (`part3-1280x800-*.webp`):
+- Into Biamiale (`E:1,0:256:2`), the line was “Too fast to land: going into Biamiale hard”.
+- The dive was out of hand, with `roughFx`’s burn, then the white-out, and no crash on the map.
+- `#/fly/…` came up with `history.state.usr` `{ arrival: 'crash', from: 'universe' }`.
+- In the flight, the crash was readied with nothing given up. The fall came at 1.24 s, the strike at 4.02 s and the plough at 6.09 s, and it was `down` at 9.37 s with Get out, Rise and Take off.
+- No console error.
+
+**By touch, 1024 × 768** (`part3-1024x768-touch-*.webp`): the same body.
+- The flight was `down` at 9.80 s, with the wreck’s three buttons and the thumbs.
+- No console error.
+
+| step | pictures |
+| --- | --- |
+| the map, just off the planet | `*-1-map` |
+| the entry: the burn, the line said | `*-2-entry-burn` |
+| the white-out | `*-3-entry-cloud` |
+| the flight: out of the cloud, the fall | `*-4-flight-*` |
+| the strike and the plough | `*-5-*`, `*-6-*` |
+| the rest, parked | `*-7-flight-down` |
+
+Seen and left for later ([the hand-off](../../HANDOFF-entry-cutscenes.md)):
+- The furrow is always the earth’s brown, even on a snow world.
+- On a slope the ground cuts through it (`part3-1024x768-touch-7-flight-down.webp`).
+
+**`scripts/descent-check.mjs`, before and after the Middle-earth fix** (2026-12-14, the dev server, software GL):
+
+| run | step 1, Middle-earth’s page | E:1,0 loaded |
+| --- | --- | --- |
+| this branch, before the fix, `quality=mid` | FAIL: `/middle-earth/shire`, want `/middle-earth` | FAIL |
+| this branch, after the fix, `quality=mid` | ok: `/middle-earth/shire`, want `/middle-earth/shire` | FAIL |
+| this branch, after the fix, `--quality low` | ok | FAIL |
+| `main` at `3afa8a38`, `--quality low` | FAIL: `/middle-earth/shire`, want `/middle-earth` | FAIL |
+
+In every full run, E:1,0 did not load. The script waits 600 s for it, after Middle-earth’s world had come up in the same page, and the whole run stopped at its 2,700 s limit. It does so on `main` too, so it is not this branch’s; steps 2 and 3 never ran in a full run here.
+
+The third step alone (the same steps on a fresh page, `quality=low`) loaded E:1,0 and passed every check:
+- the dive into Liasero (`E:1,0:256:0`) out of hand, with no crash on the map;
+- `#/fly/…` with `{ arrival: 'crash', from: 'universe' }`;
+- no console error.
