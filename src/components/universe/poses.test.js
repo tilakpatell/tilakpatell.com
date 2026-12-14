@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HOME_AT, BELT, POSITIONS, REACH, SUN } from './layout';
 import { MAW } from './maw';
-import { SHIP, ceilingAt } from './ship';
+import { ceilingAt } from './ship';
 import { ENDLESS_POSE_NAMES, FIRST_POSES, FIRST_POSE_NAMES, POSE_NAMES, poseFor } from './poses';
 import { RIM } from './layout';
 import { UNIVERSE, fullSector } from '../expanse/shared/gen';
@@ -214,8 +214,8 @@ describe('the arrival’s pose (lane 4c)', () => {
     near(seen(HOME_AT, p.eye, p.look, ARRIVAL_FRAME), shot.world, 'home');
     near(seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME), shot.giant, 'the giant');
     for (const id of STATIONS) near(seen(POSITIONS[id], p.eye, p.look, ARRIVAL_FRAME), shot.stations.find((s) => s.id === id), id);
-    // (and both in front of the eye, the sun low in the open part and the giant above it, as the arrival frames them)
-    const sun = seen(SUN.at, p.eye, p.look, ARRIVAL_FRAME);
+    // (and both in front of the eye, home low in the open part and the giant above it, as the arrival frames them)
+    const sun = seen(HOME_AT, p.eye, p.look, ARRIVAL_FRAME);
     const giant = seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME);
     expect(sun.z).toBeGreaterThan(0);
     expect(giant.z).toBeGreaterThan(0);
