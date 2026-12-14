@@ -10,9 +10,9 @@ The owner, 2026-12-14: “Asterioids also have no detail and PBR and effect and 
 | `belt-boulder-before.jpg`, `belt-boulder-low-before.jpg` | a boulder (one rock in forty, 12.4 across) the same way: its eight craters are too shallow to read |
 | `debris-rock-before.jpg`, `debris-rock-low-before.jpg` | a rock of the deep-space debris stream: an 80-triangle shape whose facets show on High and whose silhouette is a few straight edges |
 
-The three close pairs are on full sharpness with the HUD hidden, the camera set by hand through the page’s debug hook (the belt held still: it turns while a software frame draws), on the commit `main` was at when the lane began plus pull request #2467; no named pose reaches a single rock yet.
+The three close pairs are on full sharpness with the HUD hidden, the belt held still (it turns while a software frame draws) and the eye put by one chosen rock. They are remade, the same camera every time, by `node scripts/universe-check.mjs --quality high --level 0 --poses belt-rock,belt-boulder,debris-rock` (`scripts/lib/rock-views.mjs`).
 
-Not shot yet: a loose rock by the ship (a meteor storm) and a generated field. The first change of this lane adds named poses for every view here, so a before and an after are the same camera.
+Not shot yet: a loose rock by the ship (a meteor storm) and a generated field.
 
 ## What each rock is today
 
