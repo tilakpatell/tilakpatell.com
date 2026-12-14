@@ -39,3 +39,19 @@ The whole frame (`renderer.info.render`, the ship parked at the station):
 
 A station is 8 draws a cut (seven materials and its rock) where the model was 1 and the stand-in 2. The plan built: 64,028 triangles at High, 59,000 at Mid, 16,000 at Low, 15,000 far; 25 to 140 ms in Node once warm (a worker in the page). The kit’s maps, shared by every planned station: 65.3 MB of files at 4,096 (High, Ultra), 19.1 MB at 2,048 (Mid), 5.4 MB at 1,024 (Low), fetched when a planned station first comes into reach; the model they replace was 1 to 2 MB and its light cut 0.3 MB. On the chip, mipmaps counted: the plating and the worn plate 21 MB a 4K map (UASTC), the dark steel and the rock 11 MB (ETC1S), about 105 MB the eleven at High where the model’s three maps were 32 MB.
 
+## The universe’s other seven stations (2026-12-14, `claude/stations-own`)
+
+Each of the seven dressed on the same station (Tarae Yards, `--dress`, from three quarters on so a long station is not seen end on), `station-own-<archetype>-before.jpg` on main and `-after.jpg` with its plan, High.
+
+| pair | what changed, and what did not |
+| --- | --- |
+| `station-own-industry-…` | a spindle through a furnace whose slots glow, radiators fanned round it, plate on a gantry. Its hangar is the same shed every station has |
+| `station-own-farming-…` | three round habs under curved plates, four greenhouses lit from within, a mirror on an arm. The greenhouses read as green vaults, not glass with crops under it |
+| `station-own-research-…` | a sensor spire over a lab block, a dish, pods, solar wings |
+| `station-own-military-…` | an armoured wheel with turrets round its rim and a command tower on its hub, the hangar through the rim |
+| `station-own-frontier-…` | mismatched habs and racked cargo along a truss, a lit wheel of stalls round it |
+| `station-own-haven-…` | a dark hangar sunk in a scanned rock, lit amber, shacks on braced platforms |
+| `station-own-grave-…` | four hulks with their plates gone in patches welded round a core, a salvage crane. The hulks are tubes with frames, not ships one could name |
+
+The whole frame at each (`renderer.info.render`), which has whatever traffic was passing in it, so the pairs are a guide and not a measure: before 57 to 142 draw calls and 1.31 to 1.41 million triangles, after 66 to 111 and 1.37 to 1.54 million. A plan is 7 or 8 draws a cut where a model was 1. Built at Mid (the preview’s count): the bastion 34,000 triangles, the foundry 41,000, the farm 40,000, the observatory 31,000, the trading post 52,000, the haven 25,000, the graveyard station 38,000. Their Meshy models and light cuts, gone: 15 MB.
+
