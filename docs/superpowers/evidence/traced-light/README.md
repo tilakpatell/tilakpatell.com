@@ -56,3 +56,25 @@ Passes added by the trace: none. Its cost is in the lit materials’ fragment sh
 | station | 1, 1, 1 | 104 → 104 | 119.56 → 119.08 |
 | middleearth-limb | 1, 1, 1 | 50 → 50 | 57.85 → 57.80 |
 | umbra-middleearth | 16.67, 20, 20 | 51 → 50 | 67.80 → 67.83 |
+
+## Every level, before and after (#2474)
+
+Taken 2026-12-14 on `claude/traced-light-every-level` (`main` at 5792a7c8), software GL, 1280 × 720, the pace held at its whole picture:
+
+```
+node scripts/traced-light-shots.mjs --quality low|mid|high --poses station,middleearth-limb,falcon-sun --pairs
+```
+
+Each pair is one session’s same frame with the trace held off (`<view>-before.jpg`: Low and Mid as `main` draws them, High as it drew them before #2451) and on (`<view>-after.jpg`), a few frames apart; `-low-` and `-mid-` name those levels, none High. What moved between the two is mostly the scene (the station turning, the clouds), and the light’s change at these poses is small, as above: the nearest world’s reflection in the hull’s glossier panels, no shadow, since nothing in them stands in a world’s.
+
+| level | pose | worlds traced | calls off → on | mean off → on |
+| --- | --- | --- | --- | --- |
+| low | station | transformers | 92 → 91 | 106.36 → 106.87 |
+| low | middleearth-limb | middleearth | 39 → 39 | 58.95 → 58.73 |
+| low | falcon-sun | transformers | 104 → 103 | 93.62 → 93.66 |
+| mid | station | transformers, marvel | 98 → 98 | 112.16 → 112.77 |
+| mid | middleearth-limb | middleearth, potter | 45 → 45 | 46.93 → 46.85 |
+| mid | falcon-sun | transformers, marvel | 95 → 95 | 98.85 → 98.83 |
+| high | station | transformers, marvel, invincible | 109 → 107 | 117.95 → 117.03 |
+| high | middleearth-limb | middleearth, potter, rickmorty | 50 → 50 | 58.20 → 57.55 |
+| high | falcon-sun | transformers, marvel, invincible | 105 → 105 | 100.32 → 100.29 |
