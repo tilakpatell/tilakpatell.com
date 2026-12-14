@@ -374,5 +374,16 @@ describe('a device that keeps its sharpness', () => {
     run(pace, t, 45, 33.4);
     expect(pace.level).toBeGreaterThan(0);
   });
+
+  it('takes no calibrated step: a measure behind a loading screen is a softer picture all the same', () => {
+    let steady = true;
+    const pace = createPace({ steady: () => steady });
+    pace.set(3);
+    expect(pace.level).toBe(0);
+    expect(pace.scale).toBe(1);
+    steady = false;
+    pace.set(3);
+    expect(pace.level).toBe(3);
+  });
 });
 

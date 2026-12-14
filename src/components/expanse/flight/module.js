@@ -72,9 +72,10 @@ import { netKeyOf } from './flightProtocol';
 import { inputOf } from './keys';
 import { contactPrompt, createFlightSocial } from '../../../lib/ai/flightSocial';
 import { createFlightPadGate } from './padGate';
-import { createFlightLanding } from './landing';
+import { WALK_KEYS, createFlightLanding, pressed } from './landing';
 import { createFooting } from './footing';
 import { createWalker, noWalker } from './walker';
+import { ARMS, createWalkerArms } from './walkerArms';
 import { firstNow, listen as onView, setFirst, turn as turnView } from './viewNews';
 import { SEAT_WORDS, VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
 import { createFlownShip } from './flownShip';
@@ -95,6 +96,7 @@ const HUD_EVERY = 0.1; // s
 const CAM_PAD = 1.5; // m wider than a rock's footprint the chase camera keeps over it
 const KIT_WAIT = 8000; // ms prepare waits for the kit's models at most (one slower comes in as you fly; P1 timed High at 5.6–6.7 s)
 // said once a flight, the first time the lift jets take the ship
+export const PORTAL_WORDS = 'Through the portal: back by the ship.';
 export const HOVER_WORDS = 'Hovering: W and S sink and rise, A and D slide, Q and E turn. Let down on flat ground to land.';
 // the HUD's mode: hovering once the jets hold most of it, burning past the top speed
 export const modeOf = (ship) => (burning(ship) ? 'burn' : hoverOf(ship.speed) > 0.5 ? 'hover' : 'fly');
@@ -306,7 +308,22 @@ export default {
     // (the streaks, the dust and the jets' wash round the ship: ./flightFx.js)
     const fx = createFlightFx(view.scene, { spec, tier });
     let hinted = false;
-    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null });
+    // (what the portal gun does out here: its bolt, the portal it opens, the harvest's beam: ./walkerArms.js)
+    const arms = walkable ? createWalkerArms(view.scene, { footing }) : null;
+    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null, crew: () => walker.crew() });
+    // on foot: X plays the other one of the crew, F fires the portal gun (a portal where the shot
+    // lands: through it is the way back to the ship), and the page's harvest is shown by its beam
+    const swap = () => {
+      const who = landing.phase === 'walk' ? walker.swap() : null;
+      if (who) tell('toast', { text: `Playing ${who}.` });
+      return Boolean(who);
+    };
+    const fire = () => landing.phase === 'walk' && walker.fire((shot) => arms?.shoot(shot.from, shot.dir));
+    const harvest = () => {
+      if (landing.phase !== 'walk' || !walker.harvest()) return false;
+      arms?.harvest();
+      return true;
+    };
     // the way in flown, when the universe's dive asked for one (props.arrival: ./arrive/run.js); none, the old start
     const run = walkable ? createArrivalRun({ want: props.arrival, spec, landing: props.landing, ground, groundAt, flown, renderer, scene: view.scene, tier, reduced: Boolean(props.reduced), cover: props.cover ?? null, compile: (o) => rt.gfx?.compile?.(o, view.camera, view.scene) }) : null;
     // the view, behind at every start; a turn of it (V, or the Menu's item) said in the toast,
@@ -315,6 +332,7 @@ export default {
     const unView = onView(() => tell('toast', { text: (landing.phase === 'walk' ? VIEW_WORDS : SEAT_WORDS)[firstNow() ? 'first' : 'third'] }));
     // the keys bound for the phase, the walker shown or put away, as the phase changes
     let phase = null;
+    let outAt = null; // where they got out, this time out: the portal's other end
     const sync = () => {
       if (landing.phase === phase) return;
       const was = phase;
@@ -323,7 +341,10 @@ export default {
       rt.input.bind(keys, { axes });
       // (a respawn asked for in one phase never fires in the next)
       down = false;
-      if (phase === 'walk') walker.begin();
+      if (phase === 'walk') {
+        outAt = null;
+        walker.begin();
+      }
       else if (was === 'walk') {
         walker.end();
         view.look(null);
@@ -397,6 +418,12 @@ export default {
         out: () => act(landing.out()),
         board: () => act(landing.board()),
         takeoff: () => act(landing.takeoff()),
+        swap,
+        fire,
+        harvest,
+        // (the checks': who's out, and the portal that's open)
+        crew: () => walker.crew(),
+        portal: () => arms?.portal() ?? null,
         spot: props.landing?.start ?? null,
         first,
         // (the arrival's, for the checks: its moment while it flies, and what was readied or why not)
@@ -490,6 +517,8 @@ export default {
         if (snap?.pressed?.has?.(VIEW_CODE) || snap?.tapped?.r3) turnView();
         if (snap?.pressed?.has?.('KeyY')) quake();
         if (landing.phase === 'walk' && snap?.tapped?.up) tell('pad-harvest', {});
+        if (landing.phase === 'walk' && (pressed(snap, WALK_KEYS.swap) || snap?.tapped?.y)) swap();
+        if (landing.phase === 'walk' && (pressed(snap, WALK_KEYS.shoot) || snap?.tapped?.rt)) fire();
         view.seat(firstNow());
         // after a crash, back up 200 m over the ground drawn, never under it:
         // where that isn't in yet, the ship holds still a frame and asks again
@@ -555,7 +584,16 @@ export default {
         if (w) {
           walker.update(dt, w, at, me);
           view.look(walker.view(dt, w, at, me, firstNow()));
+          // (into the open portal: out by the parked ship, where they first got out)
+          outAt ??= [me[0], me[2]];
+          const gate = arms?.portal();
+          if (gate && Math.hypot(me[0] - gate.x, me[2] - gate.z) < ARMS.enter) {
+            arms.close();
+            landing.teleport(outAt[0], outAt[1]);
+            tell('toast', { text: PORTAL_WORDS });
+          }
         }
+        arms?.step(dt, at, w && arms.harvesting ? walker.muzzle(w, at, me) : null);
         flown.step(dt, ship, landing.phase);
         wonders.update(out ? { x: foot.x, y: foot.y, z: foot.z } : ship, dt);
         // (an arrival holds the camera while it gives one; let go, the chase is put straight where it sits)
@@ -631,6 +669,7 @@ export default {
         unView();
         rt.input.unbind();
         walker.dispose();
+        arms?.dispose();
         fx.dispose();
         run?.dispose();
         wonders.dispose();

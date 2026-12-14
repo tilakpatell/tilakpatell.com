@@ -48,7 +48,7 @@ const blurLevels = [['off', 'Off'], ['low', 'Low'], ['full', 'Full']];
 const hdrDisplay = (env = globalThis) => Boolean(env?.matchMedia?.('(dynamic-range: high)')?.matches);
 
 export const CONTROLS = Object.freeze([
-  universeChoice('universeResolution', 'Resolution scaling', 'Adaptive lowers resolution as frames slow down. Fixed holds your Render resolution and may lower frame rate.', [['adaptive', 'Adaptive'], ['fixed', 'Fixed']], 'adaptive'),
+  universeChoice('universeResolution', 'Resolution scaling', 'Adaptive lowers resolution as frames slow down, on Low and Medium only: High and Ultra always hold it. Fixed holds your Render resolution and may lower frame rate.', [['adaptive', 'Adaptive'], ['fixed', 'Fixed']], 'adaptive'),
   // (on by default since 2026-12-09: the boost's Edge rush is the owner's pick of its looks, universe/rush.js)
   universeChoice('universeBlur', 'Flight motion blur', 'Pours the edges of the view past during boosts and camera changes when reduced motion is off.', blurLevels, 'full'),
   universeChoice('universeDefocus', 'Corner blur', 'Softens the edges of the view.', blurLevels, 'off'),

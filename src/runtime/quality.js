@@ -34,14 +34,18 @@
 // (`setLevel`: a calibrated step of the pace, held as its ceiling:
 // lib/three/calibrate)
 //
-// headroomAt(level, { tier, pixels }) → { scale, shed } (fidelity lane U):
+// headroomAt(level, { tier }) → { scale, shed } (fidelity lane U):
 // what a lit post chain (lib/three/light/post.js's `headroom`) draws at a
-// pace level, for a module that softens through its own chain. The first
-// steps lower the internal resolution (RESOLUTION_STEPS, upscaled back to
-// the screen by FSR1 or TAAU) before any pass is shed; past the last
-// resolution step each level sheds one more of post.js's SHED groups. On a
-// drawing buffer of 4K or more, ultra starts under the screen at 0.77 and
-// high at 0.67 (UHD_START: the fidelity design's "Lane U").
+// pace level, for a module that softens through its own chain. On Low and
+// Mid the first steps lower the internal resolution (RESOLUTION_STEPS,
+// upscaled back to the screen by FSR1 or TAAU) before any pass is shed;
+// past the last resolution step each level sheds one more of post.js's SHED
+// groups. A level that keeps its sharpness (lib/device's holdsSharp: High
+// and Ultra) has one step, the screen's own (HELD_STEPS), at any size of
+// drawing buffer, so every level past 0 there sheds a pass and none draws
+// under the screen: lane U's start under a 4K buffer (0.77 on Ultra, 0.67
+// on High) went with the owner's rule of 2026-12-14
+// (docs/decisions/2026-12-14-high-and-ultra-draw-every-pixel.md).
 //
 // The source (GPU-first lane N2): on a `'nodes'` world drawn on WebGPU
 // with lane G1's GPU clock (lib/three/gpuTime: `{ frame(), last, median,
@@ -49,35 +53,36 @@
 // time through dynres.js (Unreal's controller) instead of the pace's frame
 // times; the canvas's scale stays 1 (the output size never changes) and
 // `internal` is the chain's scale. With no clock, or one that says it is
-// not available, it is the pace, silently (`source` reads 'cpu'). The
+// not available, it is the pace, silently (`source` reads 'cpu'); and so it
+// is on a level that keeps its sharpness, which has no scale for the
+// controller to move. The
 // runtime sets it as it starts each world (`setSource(source, { gpuTime,
-// fps, tier, pixels })`: 'gpu', 'cpu' for a node world on the pace, 'classic' for the
+// fps, tier })`: 'gpu', 'cpu' for a node world on the pace, 'classic' for the
 // classic renderer), and with each level the internal scale the mip bias
 // every game material samples at follows (lib/three/mipBias: log2(scale) −
 // 1 under the screen, −0.5 at native under TRAA, which webgpu.js reports
 // as it builds a chain; 0 on the classic renderer). `fps: 30` (a visitor
 // who pins 30) budgets the controller 33.3 ms.
 
-import { BUDGETS, device, sharpness } from '../lib/device';
+import { BUDGETS, device, holdsSharp, sharpness } from '../lib/device';
 import { setMipState } from '../lib/three/mipBias';
 import { STEPS, createPace } from '../lib/three/pace';
 import { createDynres, dynresFor } from './dynres';
 
 // the internal resolutions the pace steps down through before shedding passes
 export const RESOLUTION_STEPS = [1, 0.77, 0.67, 0.5];
-// a 4K drawing buffer's pixels, and where ultra and high start on one
-export const UHD = 3840 * 2160;
-export const UHD_START = { ultra: 0.77, high: 0.67 };
+// the one step of a level that keeps its sharpness: the screen's own
+export const HELD_STEPS = [1];
 
-// (the steps at a drawing buffer, sharpest first: what headroomAt's levels
-// index, and the GPU clock's controller with them, so a level is one scale)
-export function stepsAt({ tier = null, pixels = 0 } = {}) {
-  const start = pixels >= UHD ? (UHD_START[tier] ?? 1) : 1;
-  return [start, ...RESOLUTION_STEPS.filter((s) => s < start)];
+// (the steps of a level, sharpest first: what headroomAt's levels index, and
+// the GPU clock's controller with them, so a level is one scale. `tier` is
+// the quality level, or the device's tier, whose 'high' is High and Ultra)
+export function stepsAt({ tier = null } = {}) {
+  return holdsSharp({ detail: tier }) ? HELD_STEPS : RESOLUTION_STEPS;
 }
 
-export function headroomAt(level = 0, { tier = null, pixels = 0 } = {}) {
-  const steps = stepsAt({ tier, pixels });
+export function headroomAt(level = 0, { tier = null } = {}) {
+  const steps = stepsAt({ tier });
   const l = Math.max(0, Math.floor(level));
   if (l < steps.length) return { scale: steps[l], shed: 0 };
   return { scale: steps.at(-1), shed: l - steps.length + 1 };
@@ -116,21 +121,20 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
   let clock = null;
   let dyn = null;
   let picture = 'cpu'; // 'gpu' | 'cpu' | 'classic', as asked
-  const onGpu = () => Boolean(dyn && clock?.available);
-  let px = 0; // the drawing buffer's pixels, for the 4K start (headroomAt)
-  const internal = () => (onGpu() ? dyn.scale : headroomAt(level, { tier: detail, pixels: px }).scale);
+  // (a level that keeps its sharpness has no scale to move: the pace judges)
+  const held = () => holdsSharp({ detail });
+  const onGpu = () => Boolean(dyn && clock?.available && !held());
+  const internal = () => (onGpu() ? dyn.scale : headroomAt(level, { tier: detail }).scale);
   const bias = () => setMipState({ scale: internal(), classic: picture === 'classic' });
   let seen = null; // the clock's last reading fed to the controller
-  const setSource = (want = 'cpu', { gpuTime: g = null, fps: f = null, tier: t = null, pixels = 0 } = {}) => {
+  const setSource = (want = 'cpu', { gpuTime: g = null, fps: f = null, tier: t = null } = {}) => {
     picture = want;
     clock = want === 'gpu' ? g : null;
     seen = null;
-    px = pixels;
     // (`tier`: lane G1's renderer tier, T0…T2, when the runtime has one; else
-    // the device's. The steps are headroomAt's at this drawing buffer: at 4K
-    // ultra starts at 0.77, lane U's measured start, so a level is the same
-    // scale to the controller and to the world's chain)
-    dyn = clock?.available ? createDynres({ ...dynresFor({ tier: t ?? tier, fps: f }), steps: stepsAt({ tier: detail, pixels }) }) : null;
+    // the device's. The steps are headroomAt's, so a level is the same scale
+    // to the controller and to the world's chain)
+    dyn = clock?.available && !held() ? createDynres({ ...dynresFor({ tier: t ?? tier, fps: f }), steps: stepsAt({ tier: detail }) }) : null;
     bias();
   };
   const tell = (l) => {
@@ -181,8 +185,8 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
     },
     retune(level) {
       budget = BUDGETS[level] ?? BUDGETS.high;
-      // (the level the 4K start reads: stepsAt; and the tier a world built
-      // from here reads for its chain, its cut and its boot)
+      // (the level stepsAt reads, and whether it keeps its sharpness; and the
+      // tier a world built from here reads for its chain, its cut and its boot)
       detail = level;
       tier = tierOf(level);
     },
