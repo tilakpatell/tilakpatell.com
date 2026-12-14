@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PARTS, flareWeight, occluded, pointLike } from './flare';
+import { PARTS, POINT, flareWeight, occluded, pointLike } from './flare';
 
 describe('the sun in the lens', () => {
   it('is full in the frame, gone past the edge', () => {
@@ -61,7 +61,7 @@ describe('the flare’s sprites', () => {
     camera.updateMatrixWorld();
     const star = new THREE.Vector3(30, 12, -200);
     const ndc = star.clone().project(camera);
-    const f = createFlare();
+    const f = createFlare({ lens: true });
     camera.add(f.group);
     f.set({ ndc: [ndc.x, ndc.y], weight: 1, camera });
     // (one mesh: one draw for the whole flare)
@@ -88,6 +88,14 @@ describe('the flare’s sprites', () => {
     expect(mesh.material).toBe(atlas);
     expect(mesh.geometry.drawRange.count).toBe(6 * PARTS.length);
     f.dispose();
+    // (and without `lens`, as every scene has it: a star with no size is the glare too, at POINT, never the sprites)
+    const plain = createFlare();
+    camera.add(plain.group);
+    plain.set({ ndc: [ndc.x, ndc.y], weight: 1, camera });
+    const drawn = plain.group.children[0];
+    expect(drawn.material.uniforms.uSunSize.value).toBe(POINT);
+    expect(drawn.geometry.drawRange.count).toBe(6);
+    plain.dispose();
     delete globalThis.document;
   });
 });

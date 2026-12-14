@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
-import { CONES_LIT, CONE_REACH, VOLUME_LAYER, apexOf, coneLight, conesFor, createVolumetrics } from './volumetrics';
+import { CONES_LIT, CONE_REACH, SHADOW_MAP, VOLUME_LAYER, VOLUME_STEPS, apexOf, coneLight, conesFor, createVolumetrics } from './volumetrics';
 
 // Hoth's: a FX_Arctic_LightCone_04 (2 × 5 m, its emitter's grey) and a
 // SimpleVolumetrics box (7.2 m, EmissionScale 0.2), as volumes.json holds them
@@ -45,11 +45,20 @@ describe('conesFor', () => {
 
 describe('createVolumetrics', () => {
   const fake = { isWebGPURenderer: true };
-  it('none on mid and low: the colour passes through', async () => {
-    const v = await createVolumetrics(new THREE.Scene(), fake, { tier: 'mid' });
+  it('every level has its slots, fewer and at fewer steps the lower it is; only an unknown level has none', async () => {
+    expect(CONES_LIT).toEqual({ ultra: 12, high: 6, mid: 4, low: 2 });
+    expect(VOLUME_STEPS).toEqual({ ultra: 16, high: 10, mid: 8, low: 6 });
+    for (const tier of ['mid', 'low']) {
+      const v = await createVolumetrics(new THREE.Scene(), fake, { tier });
+      expect(v.slots).toHaveLength(CONES_LIT[tier]);
+      expect(v.slots[0].mat.steps).toBe(VOLUME_STEPS[tier]);
+      expect(v.slots[0].spot.shadow.mapSize.x).toBe(SHADOW_MAP[tier]);
+      v.dispose();
+    }
+    const none = await createVolumetrics(new THREE.Scene(), fake, { tier: 'nothing' });
     const node = {};
-    expect(v.pass(node, {})).toBe(node);
-    expect(v.slots).toEqual([]);
+    expect(none.pass(node, {})).toBe(node);
+    expect(none.slots).toEqual([]);
   });
   it('ultra’s twelve slots on the volume layer; a lit cone takes its spot’s place, colour and strength; the rest glow', async () => {
     const scene = new THREE.Scene();

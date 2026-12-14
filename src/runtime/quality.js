@@ -159,8 +159,9 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
       return budget;
     },
     // (the quality level its budget is: the one made with, or the last retuned to)
+    // (a level with no row of its own reads as its tier: the flight asks this for Ultra's longer view)
     get detail() {
-      return detail;
+      return BUDGETS[detail] ? detail : tier;
     },
     get level() {
       return level;
@@ -223,7 +224,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
       }
       const changed = pace.frame(now);
       if (changed !== null && !floored) {
-        scale = pace.scale;
+        scale = held() ? 1 : pace.scale;
         if (pace.level !== level) {
           level = pace.level;
           atLastSince = level === last ? now : null;
@@ -231,7 +232,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
           return level;
         }
       } else if (floored) {
-        scale = steps[last];
+        scale = held() ? 1 : steps[last];
       }
       // (only with frames still late at the last step: it used to floor on
       // the clock alone, even once frames there had caught up)
@@ -251,7 +252,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
       if (onGpu()) return;
       pace.set?.(l);
       level = pace.level ?? l;
-      scale = pace.scale ?? steps[level];
+      scale = held() ? 1 : (pace.scale ?? steps[level]);
       atLastSince = null;
       tell(level);
     },
