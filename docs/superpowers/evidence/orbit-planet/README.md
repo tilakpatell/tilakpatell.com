@@ -73,6 +73,40 @@ A correlation near 0 is two unrelated worlds: other continents, coasts and range
 
 The ocean world, `E:3,1:14:0`, gave no frame in the screenshot’s time in software GL and is not shown. Astra’s framing is its own (its field of view and its panel offset), and its star is on the other side: the pairs compare the world’s look, not a pixel.
 
+## Astra’s orbit program on a renderer it did not make (2026-12-14)
+
+The route chosen the same day is that Astra’s own renderer draws a generated planet and the site plays on it; the owner’s word on it was “Whatever looks visually best”, so it is judged by eye. This is its first step, with no default changed and nothing in `src/`: `node scripts/astra-hosted-orbit.mjs --astra <a checkout of Astra at a9405ee>` copies Astra’s `src/`, applies `scripts/astra-host/host.patch` (14 changed lines of `render.js`), and has a page make a `WebGLRenderer` as the site’s runtime does, hand it to Astra’s `renderer()`, drive Astra’s own `nav` to a literal address and a free camera, draw, and then draw a thing of its own into the same frame.
+
+- `astra-triptych-ocean.jpg`: Astra’s own page (the bundled build, `u1:mw:0:2`, its home ocean world), the hosted view at the same address and camera, and the site today at High (`E:3,1:14:0`, its ocean row; High is the same with or without the first pull request). The first two are the same world to the eye: the same continents, cloud bands and cyclone. The third is another world drawn another way.
+- `astra-triptych-ocean-low.jpg`: the site at Low on `main`, the site at Low with the first pull request, and the hosted view.
+- `hosted-pelara-with-host-thing.jpg`: the hosted view with the host’s own mesh drawn after Astra’s pass, in the same frame.
+
+What the run says (software GL, 1280 × 720, one device pixel a pixel, Astra’s quality 1):
+
+| | |
+| --- | --- |
+| ready (Astra’s orbit and sky programs compiled, catalogues in) | 31 to 38 s, against 82 s for Astra’s own page, which also loads its Earth grids and UI |
+| frames drawn in the 15 s after ready | 8 to 9, about 1.7 s a frame; the site’s own map frame on this world at High was 1.2 to 1.5 s in the same container |
+| the hook before the edge resolve | called once a frame |
+| the renderer after Astra’s draw | tone mapping, `autoClear` and target as the host set them (the script fails otherwise) |
+| page errors, failed requests | none |
+
+Astra’s own page drew at 2304 × 1296 for the same window (its Ultra pixel ratio is its own, 1.8 here); the hosted view drew at the host’s 1280 × 720. Not done yet: the hosted view inside the site’s runtime and its post chain, depth shared with the site’s things (the mesh here is drawn over a cleared depth), a site row bound to an Astra address, and any frame time on a graphics chip.
+
+## Astra’s ground through the same host (2026-12-14)
+
+The owner, of the site’s ground the same day: “I HATE how smooth and soft it looks”. The harness with `--ground` also runs Astra’s `prepareGround` (its descent program and materials), finds dry land near the camera’s sub-point with Astra’s own `terrainHeight`, and puts the camera a chosen height over it:
+
+```
+node scripts/astra-hosted-orbit.mjs --astra <Astra at a9405ee> --ground --km 0.0017 --look -0.04 --fov 60 --round 0.6 --up 0.25 --no-thing --wait 60000
+node scripts/astra-hosted-orbit.mjs --astra <Astra at a9405ee> --ground --km 2 --look -0.3 --fov 60 --round 0.6 --up 0.25 --no-thing --wait 40000
+```
+
+- `astra-ground-standing.jpg`: left, Astra’s home ocean world from a walker’s eye, 1.7 m, drawn by the host’s renderer: its trees with cast shadow, grass, flowers and stones. Right, the site’s flight today at High, landed on its ocean row `E:3,1:14:0` (`node scripts/flight-survey-shot.mjs e:3,1:14:0 --hours noon --views high,landed`).
+- `astra-ground-2km.jpg`: the same two from 2 km and 2.6 km up.
+
+Said plainly: these are two different worlds and two different cameras (Astra’s is a free eye, the site’s is the ship’s chase camera with its HUD), so the pair shows the kind of ground each draws, not a pixel. The site’s two shots were taken with its ground still streaming after 120 s (the script’s own note) in a container running three other shoots. In software GL the hosted ground was ready 99 to 120 s after the page opened and drew 5 to 7 frames in the next 40 to 60 s; the renderer came back as lent every frame and no page error was raised.
+
 ## Not measured
 
 No frame time on a graphics chip, and no memory on one: an M-series Mac, an RTX card and a supported tablet are owed. Mid was not shot.
