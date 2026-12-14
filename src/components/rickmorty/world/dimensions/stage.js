@@ -32,7 +32,7 @@ import { curse, dealNews, dealReadout, newDeal, stepDeal } from '../games/deal';
 import { seeded } from '../../../../lib/seeded';
 import { freezeEyes, freezeNews, freezeReadout, jumpSplashes, moving, newFreeze, stepFreeze } from '../games/freeze';
 import { findNews, findReadout, newFind, pickDecoys, pickOurs, stepFind } from '../games/find';
-import { TUNING as SEQUENCE, hidden, litSets, memoryLength, newSequence, runningOrder, sequenceNews, sequenceReadout, showing, stepSequence } from '../games/sequence';
+import { TUNING as SEQUENCE, hidden, litSets, memoryLength, memoryOrder, newSequence, runningOrder, sequenceNews, sequenceReadout, showing, stepSequence } from '../games/sequence';
 import { climbNews, climbReadout, moods, newClimb, poseTime, stairPose, stepClimb } from '../games/climb';
 import { cheerTask, newCheer, stepCheer } from '../games/cheer';
 import { holdNews, holdReadout, newHold, released, stepHold } from '../games/hold';
@@ -303,7 +303,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
   let sqWins = 0;
   const aired = () => {
     const n = sqDone ? memoryLength({ need: sq.need, items: sq.items.length, wins: sqWins }) : sq.need;
-    return newSequence({ items: sq.items, order: sq.order ?? runningOrder(sq.items, n, rng()), s: sq.s * clockShare(), start: Boolean(sq.start), ready: !sq.before || sqDone, perks, ...(sqDone && { show: SEQUENCE.show }) });
+    return newSequence({ items: sq.items, order: sq.order ?? (sqDone ? memoryOrder : runningOrder)(sq.items, n, rng()), s: sq.s * clockShare(), start: Boolean(sq.start), ready: !sq.before || sqDone, perks, ...(sqDone && { show: SEQUENCE.show }) });
   };
   let airing = sq ? aired() : null;
   let switched = [];
