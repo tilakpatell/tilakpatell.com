@@ -8,9 +8,9 @@
 // (`ask`, the Expanse's worker pool), a few hundred sectors an ask, and
 // each answer goes into its own blocks alone.
 //
-// Each system keeps the same light and focus beat on all tiers. High and
-// Ultra use Astra’s optical profile and add its faint travelling neighbours
-// beyond the local HYG survey (./starNeighbours.js).
+// Each system keeps the same light, focus beat and point on all tiers:
+// Astra’s (lib/three/starLook.js). High and Ultra add its faint travelling
+// neighbours beyond the local HYG survey (./starNeighbours.js).
 //
 // starCount({ small, level }) → how many stars the book holds a tier
 // createStarField({ small, level, universe, ask }) → { points, count, book,
@@ -27,7 +27,7 @@ import { STAR_FRAG, STAR_OUT, STAR_UNIFORMS, starDefines, starUniforms } from '.
 import { SECTOR, sectorAt } from '../../../lib/space/address';
 import { LEAD, UNIVERSE } from '../../expanse/shared/gen';
 import { skyMaterial } from './shaders';
-import { LIVE_STAR_FRAG, createNeighbours } from './starNeighbours';
+import { createNeighbours } from './starNeighbours';
 import { STAR_SKY, createStarBook, starReach } from './stars';
 
 const SKY_R = 5200 * 0.98; // (just inside the band's sphere: galaxy/sky.js's stars' own)
@@ -67,7 +67,7 @@ export function createStarField({ small = false, level = null, universe = UNIVER
   const material = skyMaterial({
     name: 'sky.stars',
     vertexShader: STAR_VERT,
-    fragmentShader: detailed ? LIVE_STAR_FRAG : STAR_FRAG,
+    fragmentShader: STAR_FRAG,
     defines: { ...starDefines(SKY_R), STAR_LIGHT: glsl(STAR_SKY.light), STAR_NEAR0: glsl(STAR_SKY.near[0]), STAR_NEAR1: glsl(STAR_SKY.near[1]), STAR_FAR0: glsl(book.far * STAR_SKY.edge), STAR_FAR1: glsl(book.far) },
     uniforms: { ...starUniforms(), uCamCell: { value: new THREE.Vector3() }, uCamOff: { value: new THREE.Vector3() } },
     blending: THREE.AdditiveBlending,

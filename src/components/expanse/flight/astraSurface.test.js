@@ -188,7 +188,7 @@ describe('Astra generated land', () => {
   });
 
   it('lays the erosion field by the whole chart, brings it in once it is here, and draws each level’s own copy', async () => {
-    for (const [tier, name] of [['ultra', 'relief'], ['high', 'relief'], ['mid', 'relief-md'], ['low', 'relief-sm']]) {
+    for (const [tier, name] of [['ultra', 'relief'], ['high', 'relief'], ['mid', 'relief-sm'], ['low', 'relief-xs']]) {
       const load = vi.fn(async (url) => ({ url }));
       const { layer, shader, material } = prepare(planet, load, tier);
       // (before the map is in, the field leans nothing)

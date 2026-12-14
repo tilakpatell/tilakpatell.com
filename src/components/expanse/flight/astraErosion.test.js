@@ -1,3 +1,5 @@
+import { resolve } from 'node:path';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { planetSpecOf } from './planets';
 import { RANGE, TILE, erosionFrame, erosionFunctions, erosionPatch, placeOn, reliefFor } from './astraErosion';
@@ -7,14 +9,19 @@ import { chartOf } from '../../../lib/land/flight/sphere';
 const planet = planetSpecOf('e:1,0:6:0');
 
 describe('Astra’s erosion field on the flight’s ground', () => {
-  it('gives every level the field at its scans’ own size, and none to a cloud deck or a template world', () => {
-    expect(reliefFor(planet, scanFor(planet, 'ultra', false))).toBe('relief');
+  it('gives every level the field the orbit view holds for it, and none to a cloud deck or a template world', async () => {
+    // (galaxy/astraOrbit.js's ASTRA_MAPS names the same three; its files, at its sizes)
+    for (const [tier, name, size] of [['ultra', 'relief', 4096], ['high', 'relief', 4096], ['mid', 'relief-sm', 2048], ['low', 'relief-xs', 1024]]) {
+      expect(reliefFor(planet, scanFor(planet, tier, false)), tier).toBe(name);
+      const meta = await sharp(resolve('public/astra', name + '.webp')).metadata();
+      expect([name, meta.width, meta.height]).toEqual([name, size, size]);
+    }
     expect(reliefFor(planet, scanFor(planet, 'high', false))).toBe('relief');
-    expect(reliefFor(planet, scanFor(planet, 'mid', false))).toBe('relief-md');
-    expect(reliefFor(planet, scanFor(planet, 'low', false))).toBe('relief-sm');
+    expect(reliefFor(planet, scanFor(planet, 'mid', false))).toBe('relief-sm');
+    expect(reliefFor(planet, scanFor(planet, 'low', false))).toBe('relief-xs');
     // A tablet never takes the 4096 master.
-    expect(reliefFor(planet, scanFor(planet, 'ultra', true))).toBe('relief-md');
-    expect(reliefFor(planet, scanFor(planet, 'low', true))).toBe('relief-sm');
+    expect(reliefFor(planet, scanFor(planet, 'ultra', true))).toBe('relief-sm');
+    expect(reliefFor(planet, scanFor(planet, 'low', true))).toBe('relief-xs');
     expect(reliefFor({ ...planet, soft: true }, ['strata', 'stratanormal'])).toBeNull();
     expect(reliefFor(planetSpecOf('hoth'), ['strata', 'stratanormal'])).toBeNull();
     expect(reliefFor(planet, null)).toBeNull();
