@@ -46,15 +46,20 @@ export function crownTones(leaf, tones) {
 const CUTS = { ultra: '', high: '', mid: '.2k', low: '.1k' };
 export const barkCut = (tier) => CUTS[tier] ?? CUTS.mid;
 
+// Astra wears one bark on every tree, Bark Brown 01's colour and normal
+// pair, and the generated planets match Astra first. The other three scans
+// and every scan's occlusion and roughness are committed and wired: turn
+// this on to give each form its own bark (woodlandRules.js's `bark`).
+export const OWN_BARK = false;
+
 // One of the eighteen forms (./woodlandRules.js's TREE_FORMS) at its own
-// height and spread, `scale` metres drawn to one of Astra's: its own bark
-// scan with the scan's occlusion and roughness, the tier's cut of them, and
-// the wind's sway on `wind.time`. Named by its file, it is its own kit: no
-// kit tree stands in for it, so a file that won't load rejects and its rows
-// stay with whatever drew them before.
-export function astraFormKit(kit, form, tones, { scale = 1, tier = 'high', wind = null, loaders } = {}) {
+// height and spread, `scale` metres drawn to one of Astra's: Astra's bark in
+// the tier's cut, and the wind's sway on `wind.time`. Named by its file, it
+// is its own kit: no kit tree stands in for it, so a file that won't load
+// rejects and its rows stay with whatever drew them before.
+export function astraFormKit(kit, form, tones, { scale = 1, tier = 'high', wind = null, ownBark = OWN_BARK, loaders } = {}) {
   const size = { radius: form.r * scale, height: form.h * scale, trunk: form.trunk * scale, tones };
-  return woodlandKit(kit, form.slug, { tree: form.slug, leaf: form.leaf, bark: form.bark }, tones, loaders, { size, cut: barkCut(tier), arm: true, wind });
+  return woodlandKit(kit, form.slug, { tree: form.slug, leaf: form.leaf, bark: ownBark ? form.bark : null }, tones, loaders, { size, cut: barkCut(tier), arm: ownBark, wind });
 }
 
 const coverForms = {

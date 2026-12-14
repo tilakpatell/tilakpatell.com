@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Texture } from 'three';
 import { FLORA_TRUNKS } from '../../../lib/land/flight/landmarkTables';
-import { astraCoverKit, astraFormKit, astraTreeKit, barkCut, coverFormFor, treeFormFor } from './astraTrees';
+import { astraCoverKit, astraFormKit, astraTreeKit, barkCut, OWN_BARK, coverFormFor, treeFormFor } from './astraTrees';
 import { TREE_FORMS } from './woodlandRules';
 
 function treeScene() {
@@ -64,7 +64,7 @@ describe('Astra woodland', () => {
     await expect(coming).resolves.toMatchObject({ parts: [] });
   });
 
-  it('draws a form at its own height and spread, in its own bark with the scan’s occlusion and roughness, swaying', async () => {
+  it('draws a form at its own height and spread, swaying, and in its own bark with the scan’s occlusion and roughness once that is turned on', async () => {
     const cedar = TREE_FORMS.find((f) => f.slug === 'cedar');
     const oak = TREE_FORMS.find((f) => f.slug === 'red-oak');
     for (const [form, tier, files] of [
@@ -78,7 +78,7 @@ describe('Astra woodland', () => {
       const file = vi.fn(async () => scene);
       const image = vi.fn(async () => new Texture());
       const time = { value: 0 };
-      const proto = astraFormKit({ pack: 'astra/woodland' }, form, row.tones, { scale: 4, tier, wind: { time, strength: 1.5 }, loaders: { file, image } });
+      const proto = astraFormKit({ pack: 'astra/woodland' }, form, row.tones, { scale: 4, tier, wind: { time, strength: 1.5 }, ownBark: true, loaders: { file, image } });
       expect(proto.info(form.slug)).toMatchObject({ radius: form.r * 4, height: form.h * 4, trunk: form.trunk * 4 });
       const [full, mid] = await Promise.all([proto.model(form.slug), proto.lod1(form.slug)]);
       expect(file).toHaveBeenCalledWith(`/astra/woodland/${form.slug}.glb`);
@@ -102,6 +102,24 @@ describe('Astra woodland', () => {
       proto.dispose();
     }
     expect(['ultra', 'high', 'mid', 'low', 'other'].map(barkCut)).toEqual(['', '', '.2k', '.1k', '.2k']);
+  });
+
+  it('wears Astra’s one bark on every form while the planets match Astra, in the tier’s cut', async () => {
+    expect(OWN_BARK).toBe(false);
+    const cedar = TREE_FORMS.find((f) => f.slug === 'cedar');
+    for (const [tier, files] of [
+      ['high', ['/astra/woodland/bark.webp', '/astra/woodland/barknormal.webp']],
+      ['low', ['/astra/bark/bark_brown_01_diff.1k.webp', '/astra/bark/bark_brown_01_nor_gl.1k.webp']],
+    ]) {
+      const scene = treeScene();
+      const image = vi.fn(async () => new Texture());
+      const proto = astraFormKit({ pack: 'astra/woodland' }, cedar, row.tones, { tier, loaders: { file: async () => scene, image } });
+      const full = await proto.model(cedar.slug);
+      expect(image.mock.calls.map(([url]) => url)).toEqual([...files, '/astra/woodland/pine.webp']);
+      expect(full.parts[0].material.aoMap).toBeNull();
+      expect(full.parts[0].material.roughness).toBeCloseTo(0.94, 6);
+      proto.dispose();
+    }
   });
 
   it('leaves a form that won’t load to whatever drew its trees before: no kit tree stands in at its size', async () => {

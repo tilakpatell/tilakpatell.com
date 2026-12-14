@@ -3,7 +3,7 @@
 // server already up: its trees, rocks and ice from low flight and on foot.
 //
 //   node scripts/flight-ground-life-shot.mjs --out <dir> [--label before] [--quality ultra|high|mid|low]
-//     [--worlds e:1,0:0:1,e:1,0:0:4,e:1,0:0:6] [--port 5188] [--size 1280x720]
+//     [--worlds e:1,0:0:1,e:1,0:0:4,e:1,0:0:6] [--port 5188] [--size 1280x720] [--at x,z]
 //
 // Each world gives two pictures, `<label>-<quality>-<world>-flight.png` (the
 // ship held 38 m up, 190 m short of the nearest tree, or rock where the
@@ -26,6 +26,7 @@ const label = String(flag('label', 'shot'));
 const quality = String(flag('quality', 'high'));
 const worlds = String(flag('worlds', 'e:1,0:0:1,e:1,0:0:4,e:1,0:0:6')).split(/,(?=e:)/);
 const port = String(flag('port', '5188'));
+const at = flag('at') ? String(flag('at')).split(',').map(Number) : null;
 const [width, height] = String(flag('size', '1280x720')).split('x').map(Number);
 await mkdir(out, { recursive: true });
 
@@ -74,7 +75,7 @@ for (const world of worlds) {
     await streamed(240000);
     // The thing to look at: the nearest of whatever the kit stands most of
     // (a wood's trees before its rocks), read off the pools' own instances.
-    const subject = await page.evaluate(() => {
+    const subject = await page.evaluate((forced) => {
       const f = window.__FLIGHT__;
       const low = /Rock|Plant|Fern|Grass|Clover|Bush|Flower/;
       const pools = [];
@@ -97,9 +98,11 @@ for (const world of worlds) {
         // (not under the ship: a little way off, with its neighbours round it)
         if (d > 120 && (!best || d < best.d)) best = { x, z, d, name: q.name };
       }
+      // (--at x,z: the same place as another run's, so a before and an after share a pose)
+      if (forced) best = { x: forced[0], z: forced[1], d: Math.hypot(forced[0] - f.ship.x, forced[1] - f.ship.z), name: 'given' };
       window.__SHOT_AT__ = best ? { x: best.x, z: best.z } : null;
-      return best && { name: best.name, d: Math.round(best.d), pools: pools.map((q) => `${q.name}:${q.n}`) };
-    });
+      return best && { name: best.name, x: best.x, z: best.z, d: Math.round(best.d), pools: pools.map((q) => `${q.name}:${q.n}`) };
+    }, at);
     await hold(0, 190, 38);
     await streamed(240000);
     await hold(0, 190, 38);

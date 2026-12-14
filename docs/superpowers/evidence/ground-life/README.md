@@ -8,10 +8,10 @@ The lane’s measurements, a section a pull request. Everything here was drawn b
 
 Files a forest fetches, by tier (a form’s model about 110 KB, 73 to 168 KB; a bark scan’s colour, normal and `arm`):
 
-| tier | a bark scan | the leaf cutouts |
+| tier | the bark’s colour and normal | the leaf cutouts |
 | --- | --- | --- |
-| High, Ultra | 4096: 10.9 to 12.0 MB | 0.14 to 0.35 MB each, 1024 |
-| Mid | 2048: 3.9 to 5.0 MB | the same |
-| Low | 1024: 1.0 to 1.3 MB | the same |
+| High, Ultra | 4096: 9.0 MB, as before | 0.14 to 0.35 MB each, 1024 |
+| Mid | 2048: 3.8 MB | the same |
+| Low | 1024: 1.0 MB | the same |
 
-A world stands up to four scans. Before this, High and Ultra fetched one scan’s colour and normal (9.0 MB for Bark Brown 01) and two models; Mid and Low fetched the kit’s trees.
+Before this, High and Ultra fetched the same bark and two models; Mid fetched the kit’s trees and Low nothing.
