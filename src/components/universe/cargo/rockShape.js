@@ -1,14 +1,18 @@
 // A shot against a rock as it's drawn, not the ball round it: a field's rock or shard (things/shapes.js's `rocks` and
-// `shards`, turned and sized as things/drawers.js puts them) and a lone rock or ice shard of the lattice (its shape
-// and turn, expanse/shared/loneShape.js). rocks.js's rayHit takes the rock's outer ball first (the furthest its
-// lumps stand out: OUTER, read off the shape), and only a shot that crosses it is met here, by a ray against that
-// one rock's triangles in its own frame.
+// `shards`, turned and sized as things/drawers.js puts them: the stone at the low tier, Meshy's asteroid or ice
+// fitted to it above, meshyProps.js's upgradePart) and a lone rock or ice shard of the lattice (its shape and turn,
+// expanse/shared/loneShape.js). rocks.js's rayHit takes the rock's outer ball first (the furthest its lumps stand out,
+// read off the geometry it's drawn with), and only a shot that crosses it is met here, by a ray against that one
+// rock's triangles in its own frame.
 //
-// OUTER: { field, icefield, rock, ice } → how far the shape's furthest lump stands from its middle, in its drawn radii
+// OUTER: { field, icefield, rock, ice } → how far each kind's own shape's furthest lump stands from its middle, in
+//   its drawn radii (the stone's; a field drawn with Meshy's model reads its own: outerOf)
+// outerOf(geometry) → the same for a geometry (cached by it)
 // fieldTurn(r, t) → [ex, ey, ez]: a field rock's Euler as drawers.js turns it at time t (spaceTime's seconds),
 //   from fieldRocks' own row (r.x, r.y, r.z, r.shape)
-// shapeHit(rock, from, u, far, t) → { t, normal } | null: the first face of `rock` ({ shape, at, drawn, turn | lone })
-//   along the ray from `from`, unit way `u`, within `far`, at time t
+// shapeHit(rock, from, u, far, t) → { t, normal } | null: the first face of `rock` ({ shape, at, drawn, turn | lone,
+//   geometry? }: the geometry it's drawn with, else its kind's own) along the ray from `from`, unit way `u`, within
+//   `far`, at time t
 // counts → { narrow, triangles, ms }: how many rays and triangle tests, and their time, for the checks
 
 import * as THREE from 'three';
@@ -22,11 +26,11 @@ const makers = {
   ice: () => loneShape('ice'),
 };
 
-const shapes = new Map();
-function shapeOf(kind) {
-  let s = shapes.get(kind);
+const own = new Map(); // (each kind's own shape, made once)
+const filed = new WeakMap(); // (a geometry's triangles and its furthest corner, read once)
+function trianglesOf(geo) {
+  let s = filed.get(geo);
   if (s) return s;
-  const geo = makers[kind]();
   const pos = geo.attributes.position;
   const index = geo.index;
   const count = index ? index.count / 3 : pos.count / 3;
@@ -37,11 +41,18 @@ function shapeOf(kind) {
     tri.set([pos.getX(v), pos.getY(v), pos.getZ(v)], i * 3);
     most = Math.max(most, Math.hypot(pos.getX(v), pos.getY(v), pos.getZ(v)));
   }
-  shapes.set(kind, (s = { tri, count, outer: most }));
+  filed.set(geo, (s = { tri, count, outer: most }));
   return s;
 }
+const ownOf = (kind) => {
+  let g = own.get(kind);
+  if (!g) own.set(kind, (g = makers[kind]()));
+  return g;
+};
+const shapeOf = (rock) => trianglesOf(rock.geometry ?? ownOf(rock.shape));
 
-export const OUTER = Object.freeze(Object.fromEntries(Object.keys(makers).map((k) => [k, shapeOf(k).outer])));
+export const outerOf = (geometry) => trianglesOf(geometry).outer;
+export const OUTER = Object.freeze(Object.fromEntries(Object.keys(makers).map((k) => [k, outerOf(ownOf(k))])));
 
 export const fieldTurn = (r, t) => [r.x, r.y + t * 0.01 * (r.shape - 1), r.z];
 
@@ -60,7 +71,7 @@ export function shapeHit(rock, from, u, far, t) {
 }
 
 function meet(rock, from, u, far, t) {
-  const { tri, count } = shapeOf(rock.shape);
+  const { tri, count } = shapeOf(rock);
   // (into its own frame, a unit of it its drawn radius: turned back, and scaled down)
   if (rock.lone) loneTurn(rock.at, t, q);
   else q.setFromEuler(e.set(...fieldTurn(rock.turn, t)));

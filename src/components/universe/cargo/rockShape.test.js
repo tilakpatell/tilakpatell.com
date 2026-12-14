@@ -4,7 +4,8 @@ import { stone } from '../../../lib/three/stone';
 import { loneShape, loneTurn } from '../../expanse/shared/loneShape';
 import { createThingDrawers } from '../things/drawers';
 import { fieldRocksAt, rayHit } from './rocks';
-import { OUTER, counts, fieldTurn, shapeHit } from './rockShape';
+import { OUTER, counts, fieldTurn, outerOf, shapeHit } from './rockShape';
+import { fitted } from '../meshyProps';
 
 const row = { id: 'E:0,0:w1', seed: 1234567n, size: 480, at: [1000, 0, 0] };
 const T = 777;
@@ -113,6 +114,37 @@ describe('a shot against a rock as it’s drawn', () => {
     // (the ball missed lumps the rock shows, and hit air where it shows none: both happen, and now neither)
     expect(lump).toBeGreaterThanOrEqual(5);
     expect(air).toBeGreaterThanOrEqual(5);
+  });
+
+  it('meets a field rock drawn with another model where that model is, not where the stone would be', () => {
+    // (from the mid tier up drawers.js draws Meshy's asteroid fitted to the stone's box, meshyProps.js's fitted: a
+    // different rock in the same place. Here another stone so fitted stands in for it, the drawn mesh given it)
+    const other = fitted(stone(91, { detail: 3 }), stone(7));
+    const rock = { ...fieldRock('field', 0) };
+    const drawn = drawnMesh(rock);
+    drawn.geometry = other;
+    const asDrawn = { ...rock, geometry: other, out: rock.drawn * outerOf(other) };
+    let differ = 0;
+    let hits = 0;
+    for (let n = 0; n < 400; n++) {
+      const way = new THREE.Vector3(rand(), rand(), rand()).normalize();
+      const from = new THREE.Vector3(...rock.at).addScaledVector(way, asDrawn.out * 3);
+      const aim = new THREE.Vector3(...rock.at).add(new THREE.Vector3(rand(), rand(), rand()).multiplyScalar(asDrawn.out));
+      const u = aim.clone().sub(from).normalize();
+      const far = asDrawn.out * 6;
+      const want = new THREE.Raycaster(from, u, 0, far).intersectObject(drawn, false)[0];
+      const got = shapeHit(asDrawn, from.toArray(), u.toArray(), far, T);
+      const stone7 = shapeHit(rock, from.toArray(), u.toArray(), far, T);
+      expect(Boolean(got), String(n)).toBe(Boolean(want));
+      if (want) {
+        expect(got.t / rock.drawn).toBeCloseTo(want.distance / rock.drawn, 3);
+        hits++;
+      }
+      // (and the stone's own shape, read in its place, would have been wrong for some)
+      if (Boolean(stone7) !== Boolean(want) || (want && Math.abs(stone7.t - want.distance) > rock.drawn * 0.01)) differ++;
+    }
+    expect(hits).toBeGreaterThan(100);
+    expect(differ).toBeGreaterThan(20);
   });
 
   it('turns a field rock as drawers.js does, by the shared clock', () => {

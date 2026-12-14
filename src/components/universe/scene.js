@@ -950,7 +950,7 @@ export async function create(canvas, ctx) {
   // props.market), the guns chipping ore off a rock, what a ship shot down sheds, and the hold's gauge (cargo/)
   const padAct = createPadAct(); // (the pad's X for E: cargo/padAct.js)
   const padDump = createPadAct(PAD_DUMP.button); // (and its View for a jettison)
-  const cargo = createCargo({ reduced, spaceT: () => state.spaceT, group: map, tier, mk: () => mkOf(state.tiers), shown: () => spaceBudget.thingKinds?.rocks, market: () => props.market, crew: () => state.kind, room: () => state.core?.hold ?? 0, areaOf, sectors: () => expanse.sectors().values(), work: (target, from) => thingPlay.work(target, from), gauge: () => props.cargo?.current ?? null, burst: (at, out) => pops.hit({ point: new THREE.Vector3(...at), normal: new THREE.Vector3(...(out ?? [0, 1, 0])), radius: 0.9 }) });
+  const cargo = createCargo({ reduced, spaceT: () => state.spaceT, find: (name) => map.getObjectByName(name), group: map, tier, mk: () => mkOf(state.tiers), shown: () => spaceBudget.thingKinds?.rocks, market: () => props.market, crew: () => state.kind, room: () => state.core?.hold ?? 0, areaOf, sectors: () => expanse.sectors().values(), work: (target, from) => thingPlay.work(target, from), gauge: () => props.cargo?.current ?? null, burst: (at, out) => pops.hit({ point: new THREE.Vector3(...at), normal: new THREE.Vector3(...(out ?? [0, 1, 0])), radius: 0.9 }) });
   const stow = cargo.stow;
   // (the hold's gauge follows the hold at once, whatever changed it: a sale or a dump at a dock, the works, an aid;
   // the market's own listener, as the menus' is, EconomyProvider.jsx; taken again when the page's market changes)

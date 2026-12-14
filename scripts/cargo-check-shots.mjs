@@ -10,19 +10,19 @@
 // its own to keep the check under the size a file may be.
 //
 // lumpShot(): a bolt at a lump that stands past the old 0.9 ball, the clock pinned so the rock is turned the same on
-//   main and the branch: the line found in the page from the rock as drawers.js draws it (stone(7), its turn, its
-//   size), a bundle of lines a gun's width apart all meeting the lump and missing the ball; the ship put on it, nose
+//   main and the branch: the line found in the page from the rock as drawers.js draws it (the geometry its mesh
+//   has now, the stone at the low tier and Meshy's asteroid above, its turn, its size), a bundle of lines a gun's width apart all meeting the lump and missing the ball; the ship put on it, nose
 //   along it, the trigger held a moment. Where the hit test met anything, and the pictures: on the branch the spark
 //   sits on the lump; on main the bolt goes through it
 //
-// createShotsStep({ open, debug, pass, fail, numbers, OUT, before }) → { shotsCost(), lumpShot() }
+// createShotsStep({ open, debug, until, pass, fail, numbers, OUT, before }) → { shotsCost(), lumpShot() }
 
 import { join } from 'node:path';
 
 const HOLD = 10000;
 const T0 = Date.UTC(2026, 11, 13, 12);
 
-export function createShotsStep({ open, debug, pass, fail, numbers, OUT, before = false }) {
+export function createShotsStep({ open, debug, until, pass, fail, numbers, OUT, before = false }) {
   async function shotsCost() {
     const { ctx, page } = await open({ width: 1280, height: 800 });
     const spot = await debug(page, async () => {
@@ -105,6 +105,9 @@ export function createShotsStep({ open, debug, pass, fail, numbers, OUT, before 
     const tag = before ? '-before' : '';
     const { ctx, page } = await open({ width: 1280, height: 800 });
     await debug(page, (ms) => (Date.now = () => ms), T0);
+    // (the field drawn, and above the low tier its Meshy model loaded and swapped in, before the line is found)
+    await until(page, () => Boolean(window.__universeDebug.scene.getObjectByName('things:field:rocks')), null, 30000);
+    await page.waitForTimeout(8000);
     // (near the field first, so it's drawn, then the line)
     const line = await debug(page, async () => {
       const d = window.__universeDebug;
@@ -126,7 +129,11 @@ export function createShotsStep({ open, debug, pass, fail, numbers, OUT, before 
         .sort((a, b) => b.drawn - a.drawn)[2];
       const { q } = rock;
       const at = [row.at[0] + q.x, row.at[1] + q.y, row.at[2] + q.z];
-      const mesh = new T.Mesh(stone(7), new T.MeshBasicMaterial({ side: T.DoubleSide }));
+      // (the geometry the field is drawn with now: the stone at the low tier, Meshy's asteroid fitted to it above)
+      const part = d.scene.getObjectByName('things:field:rocks');
+      const geometry = part?.geometry ?? stone(7);
+      const triangles = (geometry.index ? geometry.index.count : geometry.attributes.position.count) / 3;
+      const mesh = new T.Mesh(geometry, new T.MeshBasicMaterial({ side: T.DoubleSide }));
       mesh.position.set(...at);
       mesh.quaternion.setFromEuler(new T.Euler(q.x, q.y + t * 0.01 * (q.shape - 1), q.z));
       mesh.scale.setScalar(rock.drawn);
@@ -163,7 +170,7 @@ export function createShotsStep({ open, debug, pass, fail, numbers, OUT, before 
           found = { from: from.toArray(), u: u.toArray(), lump: h.point.toArray(), lumpOff: +(h.point.distanceTo(centre) / rock.drawn).toFixed(3) };
         }
       }
-      return found && { id: row.id, k: rock.i, drawn: +rock.drawn.toFixed(2), at, ...found };
+      return found && { id: row.id, k: rock.i, drawn: +rock.drawn.toFixed(2), at, triangles, drawnPart: Boolean(part), ...found };
     });
     if (!line) {
       fail('no line found that meets a lump and misses the old ball');
@@ -219,7 +226,7 @@ export function createShotsStep({ open, debug, pass, fail, numbers, OUT, before 
     const first = got.hits[0] ?? null;
     const onLump = first ? Math.hypot(first[0] - line.lump[0], first[1] - line.lump[1], first[2] - line.lump[2]) : null;
     numbers[before ? 'lumpBefore' : 'lump'] = { ...line, nose, ...got, onLump, picture: shot };
-    const said = `a bolt along a line that meets a lump of ${line.id}'s rock ${line.k} (drawn ${line.drawn}, the lump ${line.lumpOff} of it out, the line past its old 0.9 ball by a unit or more; nose along it ${nose}): ${got.calls} calls of the hit test, ${got.hits.length} hits${first ? `, the first ${onLump.toFixed(2)} from the lump` : ''}`;
+    const said = `a bolt along a line that meets a lump of ${line.id}'s rock ${line.k} (drawn ${line.drawn}, its drawn shape ${line.triangles} triangles, the lump ${line.lumpOff} of it out, the line past its old 0.9 ball by a unit or more; nose along it ${nose}): ${got.calls} calls of the hit test, ${got.hits.length} hits${first ? `, the first ${onLump.toFixed(2)} from the lump` : ''}`;
     if (before) console.log(`note on main, ${said}`);
     else if (first && onLump < 2) pass(said);
     else fail(said);
