@@ -158,7 +158,7 @@ import { minutesLeft, nearStation, shortNews, stationSystems } from './market/sh
 import { regenOf, wearAfter } from './ships/repairs';
 import { createAidPlay } from './aidPlay';
 import { dockFee, holdWorth, payout } from './market/sinks';
-import { DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
+import { CHART_WORDS, DOCK_WORDS, EXPLORE, FOOT_WORDS, HOLD, HOME_WORDS, LAND_WORDS, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
 import { createHomeLanding } from './homeLanding';
 import { bayMeets, fliesIn, screenUrl } from './places/homeBays';
 import { spotSign } from './places/homeWords';
@@ -776,7 +776,7 @@ export async function create(canvas, ctx) {
   const goneHere = goneRow({ sun: planetPlay.cosmos.sun, record: planetPlay.cosmos.record, eaten: mawEats.eaten }); // (a place gone for this visitor, left off the chart, the names and the aim: charted/gone.js)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT, isGone: goneHere, torn: (row) => (Array.isArray(row?.at) ? mawEats.until(row.at) : 0) }); // (the nav map's chart of them, and the places you know, less what's gone for this visitor: charted/sceneChart.js, charted/gone.js; places and state are declared further down)
   const oreLabel = createOreLabel({ record: () => props.record ?? null }); // (a scanned rich field's “· rich”: cargo/oreLabel.js)
-  const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => sendSlicedAndWarm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids), label: (r) => oreLabel.label(r), fieldAim: () => state.jumpToFields === true, isGone: goneHere, hangarCap: () => (state.padSeen || state.touchSeen ? null : 'H') }); // (J aiming at a field: off, mining with it 169 a minute against combat's 41 at Mk I (4.1×), the course alone 156 (3.8×): the owner's call; the check sets it to look)
+  const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => sendSlicedAndWarm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids), label: (r) => oreLabel.label(r), fieldAim: () => state.jumpToFields === true, isGone: goneHere, torn: (row) => (Array.isArray(row?.at) ? mawEats.until(row.at) : 0), hangarCap: () => (state.padSeen || state.touchSeen ? null : 'H') }); // (J aiming at a field: off, mining with it 169 a minute against combat's 41 at Mk I (4.1×), the course alone 156 (3.8×): the owner's call; the check sets it to look)
   // lane 4a's things in space played: E at one, a storm's drain, a pulsar's beam, a wormhole's throw (things/index.js)
   // the signatures and the pod (signatures/): the RV's lab, a military station's check, the cargo pod
   const crewHold = () => (props.market && state.kind ? props.market.hold(state.kind, state.core.hold) : null);
@@ -1058,7 +1058,12 @@ export async function create(canvas, ctx) {
       id = aimSteady.step(performance.now() / 1000, under);
     } else aimSteady.reset();
     state.aim = id;
-    if (id !== was) emit({ type: 'aim', id, name: id ? (destinationById(id, places.look)?.name ?? skyName(id)) : null });
+    if (id !== was) {
+      // (the nose on where a star the Maw has torn up was: named so, and no jump to it, its place kept for when it re-forms)
+      // (the page hears of no aim then, so its J slot and the touch screen's Jump button offer nothing: its tag and the prompt say why)
+      state.aimTorn = id ? (aimAll.find((t) => t.id === id && t.torn)?.at ?? null) : null;
+      emit(state.aimTorn ? { type: 'aim', id: null, name: null } : { type: 'aim', id, name: id ? (destinationById(id, places.look)?.name ?? skyName(id)) : null });
+    }
   };
   // the light the nose is on, or a jump's coming round to, twinkles as a planet picked in the Star Wars galaxy
   // does (sky/twinkle.js): found by its id when that changes and its place kept, so a sky made again or a sector
@@ -1075,7 +1080,7 @@ export async function create(canvas, ctx) {
   const twinkleLight = (dt) => {
     const shown = flying() && !onFoot() && !state.crash && !state.dive && state.view !== 'map' && !props.frozen;
     const j = state.jump;
-    const id = !shown ? null : j ? j.id : (state.aim ?? null);
+    const id = !shown ? null : j ? j.id : state.aimTorn ? null : (state.aim ?? null); // (no light where a torn star was)
     const now = performance.now() / 1000;
     if (id !== lit.id || (id && !lit.light && now - lit.at > 1)) lit = { id, light: id ? lightOf(id, { lists: [aimAll], mark: places.mark, tint: mapSky.tintOf }) : null, at: now };
     twinkleCam[0] = camLocal.x;
@@ -1099,7 +1104,7 @@ export async function create(canvas, ctx) {
       if (t.id !== id) continue;
       if (!t.gen) return null; // (a hand-made world or a wonder: its own name, its button or its tag)
       const name = destinationById(id, places.look)?.name ?? skyName(id);
-      return name ? { id, name, at: [t.at[0], t.at[1], t.at[2]], reach: t.reach ?? 0 } : null;
+      return name ? { id, name: t.torn ? CHART_WORDS.tornName(name) : name, at: [t.at[0], t.at[1], t.at[2]], reach: t.reach ?? 0 } : null;
     }
     return null;
   };
@@ -2828,6 +2833,8 @@ export async function create(canvas, ctx) {
   // page opens it), or from the whole map in 3D, back to the ship
   const jumpKey = () => {
     if (stopHops()) return;
+    // (nothing to jump to where the Maw has torn a star up, till it re-forms)
+    if (state.aim && state.aimTorn) return void (state.note = { text: CHART_WORDS.torn(mawEats.until(state.aimTorn)), until: wall() + 3 });
     const to = state.aim ?? (state.sel && state.sel !== state.at ? state.sel : null);
     if (to) travel(to, 'hyper');
     else emit({ type: 'map' });
@@ -6123,6 +6130,10 @@ export async function create(canvas, ctx) {
       text = `${THINGS.verb[near.verb] ?? near.verb}${near.name ? ` · ${near.name}` : ''}${THINGS.graded(near.grade)}`;
       cap = 'E';
       shown = keyCap() ?? 'E'; // (the key it says: X on a pad; data-key stays E, the touch screen's tap)
+    } else if (!onFoot() && state.aim && state.aimTorn && !state.jump && flying()) {
+      // (where a star the Maw has torn up was: no J, and when it re-forms)
+      text = `${skyName(state.aim) ?? destinationById(state.aim, places.look)?.name ?? state.aim} · ${CHART_WORDS.torn(mawEats.until(state.aimTorn))}`;
+      plain = true;
     } else if (!onFoot() && state.aim && !state.jump && flying()) {
       // (the star the nose is on, or a field: J jumps to it; a scanned rich field says so, cargo/oreLabel.js)
       const aimed = destinationById(state.aim, places.look);
@@ -8032,6 +8043,11 @@ export async function create(canvas, ctx) {
     scan,
     // the nav map's: off to a place by a drive (travel above; false if it can't go)
     travel(id, drive, o) {
+      // (and not from the touch screen's Jump button either, to where the Maw has torn the aimed star up)
+      if (id != null && id === state.aim && state.aimTorn) {
+        state.note = { text: CHART_WORDS.torn(mawEats.until(state.aimTorn)), until: wall() + 3 };
+        return false;
+      }
       return travel(id, drive, o);
     },
     // the way home from where the ship is (the HUD's mark and U: wayHome above), or null in the universe's own space
