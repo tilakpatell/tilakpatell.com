@@ -235,3 +235,4 @@ Why the site works the way it does.
 | 2026-12-14 | [The universe is photoreal](2026-12-14-the-universe-is-photoreal.md) |
 | 2026-12-14 | [The planet flight’s fog is the depth of its air](2026-12-14-the-flights-fog-is-its-airs-depth.md) |
 | 2026-12-14 | [High and Ultra draw every pixel](2026-12-14-high-and-ultra-draw-every-pixel.md) |
+| 2026-12-14 | [The Curve is photographed, not drawn](2026-12-14-the-curve-is-photographed.md) |
