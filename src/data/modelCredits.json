@@ -6771,5 +6771,18 @@
     "where": "dickansh",
     "as": "the water cooler in the net centre",
     "file": "/models/dickansh/terrace/cooler.glb"
+  },
+  "universe-rocks-bennu": {
+    "title": "101955 Bennu shape model (OSIRIS-REx, 0.88 m global DSK)",
+    "author": "NASA/Goddard/University of Arizona",
+    "authorUrl": "https://www.asteroidmission.org/",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://science.data.nasa.gov/about/license",
+    "source": "https://naif.jpl.nasa.gov/pub/naif/pds/pds4/orex/orex_spice/spice_kernels/dsk/",
+    "where": "universe",
+    "as": "the first measured hero rock: cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
+    "paths": [
+      "public/models/universe/rocks/"
+    ]
   }
 }
