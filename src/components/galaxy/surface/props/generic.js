@@ -7,7 +7,7 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { abs, dot, mix, normalView, positionViewDirection, pow, smoothstep, uv, vec3 } from 'three/tsl';
 import { box, cyl, part, rockGeometry, rod } from '../kitCore';
 import { loft, trap8 } from '../../../universe/trafficKit';
-import { buildGalaxyShip } from '../../fleet';
+import { surfaceShip } from '../ships';
 
 const { PI, cos, sin } = Math;
 
@@ -186,7 +186,13 @@ export const PROPS = {
   // length the ship's (`metres`), nose down, rolled onto a wing, its lowest
   // point `sink` metres into the ground (a twentieth of its length)
   downed(k, { ship = 'xwing', metres = 12.5, pitch = -0.14, roll = 0.45, sink = metres * 0.05 } = {}) {
-    const m = buildGalaxyShip(ship);
+    const settle = ({ group }) => {
+      // Measure in the prop’s frame even after the site has placed it.
+      const rotated = group.clone();
+      rotated.position.y = 0;
+      group.position.y = -sink - new THREE.Box3().setFromObject(rotated).min.y;
+    };
+    const m = surfaceShip(ship, { settle });
     k.own({ dispose: () => m.dispose() });
     m.group.scale.setScalar(metres);
     m.group.rotation.set(pitch, 0, roll, 'YXZ');
