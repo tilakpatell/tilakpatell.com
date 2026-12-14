@@ -354,3 +354,47 @@ The kill marks are not checked in a browser. Each is the one line `state.killMar
 **Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame, three warmed pairs on one dev server with its checkout switched against `main` at `1592b44c`. With the branch first: 32.3 and 33.3 here against 29.3 and 32.7. With `main` first: 29.1 here against 31.1. That makes 31.6 against 31.0 on average, and the first of a pair was the slower each time. The first pair ran beside the tablet check. The change a frame is a few numbers for the HUD, and one transform a hit.
 
 The pictures: [the universe map](hit-arc.jpg), [the galaxy](hit-galaxy-arc.jpg) and [a tablet](hit-tablet-arc.jpg).
+
+## A clock per weapon line, and a unique part dormant after a reset (2026-12-14)
+
+Lane 2’s slice 8 ([the design](../../specs/2026-12-13-lane-2-targeting-and-weapons-design.md)).
+
+**A clock per line.** The armoury keeps each line’s last shot, so a switch doesn’t take on the wait of the line just fired. Each line also turns its own mouths (`weapons.js`’s `nextBarrel`). Before, one clock served all three lines, and one barrel count did on both maps: the universe map shared it as the galaxy did.
+
+`node scripts/flight-probe.mjs switch` and `galaxy-switch` fire the blaster, pick the heavy line, and require its round to be away on the scene’s next tick:
+
+| | this branch | `main` |
+| --- | --- | --- |
+| universe map | away, 343 ms on | held back (344 ms on) |
+| galaxy | away, 238 ms on | held back (247 ms on) |
+
+**A unique part dormant after a reset** (the decision in the design, and the coordinator’s on power). A unique part stays fitted. It is live only with its skill taken and room on the reactor for it after everything else fitted (`outfit.js`’s `uniquesOf`). Otherwise it is dormant:
+
+- it draws no power, in the readout, the Shipyard’s check and `fits`;
+- it is worth the stock rack;
+- it fires stock from the stock mouths;
+- its row says “Needs its skill”, or “Needs power” when the skill is retaken without room;
+- the Shipyard won’t fit a unique you could fire but can’t power;
+- its sale and refund are its catalogue price’s, unchanged.
+
+`scripts/dormant-check.mjs`, 16 of 16. In flight, on both maps (the map’s Falcon, the galaxy’s X-wing), the Blue sky cluster is fitted with the rest of the loadout filling the reactor to within less than its 1 MW:
+
+- with no skill, it is dormant and the line is the stock rack’s;
+- with the skill retaken and no room, it is still dormant, and a round fired is the stock one;
+- with the Reactor at Mk II, it is live.
+
+In the Shipyard, on a desk at 1280 × 720 and a tablet at 1024 × 768 by touch, the cluster is bought with its skill not taken. Its row in the Ordnance says “Needs its skill”, and it is seen: a box inside the screen, shown, on top at its middle.
+
+In Node: `weapons.test.js` (a switch fires at once, each line its own pace; the barrels a line at a time); `outfit.dormant.test.js`:
+
+- no draw in all three places;
+- worth stock while dormant;
+- live with room, dormant without (a tight loadout found by searching every mix of the other parts);
+- the Shipyard refuses one you could fire but can’t power;
+- across every ship, every unique and every other part: no loadout that fits draws past its reactor with a unique live, and the armoury fires a unique only when it’s live.
+
+Also `yardRows.test.js` (the row’s word). The model keeps its launcher’s look while dormant, as decided: the part stays fitted.
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame. Five warmed pairs were run on one dev server, its checkout switched against `main` at `da488a41`, the order alternating: 28.8, 28.1, 26.5, 27.6 and 31.0 here against 26.5, 25.6, 26.8, 30.7 and 26.0 on `main`. That makes 28.4 against 27.1 on average, inside each side’s spread of 4 to 5 ms; the branch was the slower in four of the five. Nothing in this slice runs a frame: the armoury’s clock is read as it fires, and the live skills are worked out on a refit. The branch also carries slice 7 (#2347), not yet on `main` when these ran.
+
+The pictures: the Shipyard [on a desk](dormant-yard.jpg) and [on a tablet](dormant-tablet.jpg).

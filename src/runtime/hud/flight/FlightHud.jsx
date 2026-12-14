@@ -138,6 +138,10 @@ export function FlightOverlay({ hudRef = null, crosshair = null, quiet = false }
       <span className="universe-mate">
         <b className="universe-mate-name" />
       </span>
+      {/* your cargo pod, where you went down: its tag, or an arrow at the edge (the universe's, frame.js's pod) */}
+      <span className="universe-pod">
+        <b className="universe-pod-name" />
+      </span>
       <span className="universe-lead" />
       {/* where a hit came from (lane 2, slice 7): an arc round the reticle on that side, a moment (flightHud.js) */}
       <span className="universe-hitarc" />

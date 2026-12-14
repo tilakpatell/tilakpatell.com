@@ -81,11 +81,19 @@ function tunedWeapon(w, fx) {
   return out;
 }
 
+// A line's next mouth of `n` (its part's barrels, pods or launcher, each in turn): `turns` the scene's, one count a
+// line, so a switch doesn't start a line partway round another's (lane 2, slice 8). 0 with none.
+export function nextBarrel(turns, line, n) {
+  if (!(n > 0)) return 0;
+  turns[line] = ((turns[line] ?? -1) + 1) % n;
+  return turns[line];
+}
+
 export function createArmory(kind, loadout = STOCK_LOADOUT, fx = NO_FX) {
   let lines = linesOf(kind, loadout, fx);
   let tuned = lines.map((l) => tunedWeapon(WEAPONS[l.id], fx));
   let index = 0;
-  let last = -Infinity;
+  const last = [-Infinity, -Infinity, -Infinity]; // (a clock per line: a switch doesn't take on the last line's wait, lane 2's slice 8)
   let rack = tuned[2]; // the ordnance line's weapon, whose rounds these are
   let ammo = rack.ammo;
   let refill = 0; // seconds toward the next round
@@ -128,10 +136,10 @@ export function createArmory(kind, loadout = STOCK_LOADOUT, fx = NO_FX) {
     ready(now, cadence) {
       const w = tuned[index];
       if (w.heavy && ammo < 1) return false;
-      return now - last >= cadence * w.cadence * 1000;
+      return now - last[index] >= cadence * w.cadence * 1000;
     },
     fired(now) {
-      last = now;
+      last[index] = now;
       if (tuned[index].heavy) ammo = Math.max(0, ammo - 1);
     },
     // the rack fills back up, a round at a time
