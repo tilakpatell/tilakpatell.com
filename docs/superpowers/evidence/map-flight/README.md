@@ -335,10 +335,11 @@ The galaxy’s `hurt` takes the source now as the map’s does.
 
 The reticle’s kill mark comes for every kill of yours. It came for hunters before. It now comes for traffic, a pilot you down (the galaxy already had this), a capital’s shield part or bridge, and the Citadel when it’s yours. The galaxy’s busy-frame list now holds the marks, the arc and the shaken word, so none of them can hang on a resting map.
 
-**Checked** in the browser (`node scripts/flight-probe.mjs arc` and `galaxy-arc`, software GL). A real TIE is kept on the ship’s left, facing it, free to fire, until one of its bolts lands (21 frames on the map, 20 in the galaxy). Then, on both maps:
+**Checked** in the browser (`node scripts/flight-probe.mjs arc`, `galaxy-arc` and `tablet-arc`, software GL), on the map at 1280 × 720, in the galaxy at 1440 × 900 and on a tablet at 1024 × 768 with touch and its controls showing. A real TIE is kept on the ship’s left, facing it, free to fire, until one of its bolts lands (21 frames on the map, 20 in the galaxy, 22 on the tablet). Then, on each:
 
 - the arc is on and turned to the left (−1.570 rad);
-- its red in the picture lies left of the reticle (371 px centred 58 px left on the map, 401 px 58 px left in the galaxy, level within a pixel).
+- its red in the picture lies left of the reticle (371 px centred 58 px left on the map and the tablet, 401 px 58 px left in the galaxy, level within a pixel): seen, by what’s drawn;
+- on the tablet, its controls showing, the arc lies over none of them nor the HUD’s panels.
 
 In Node:
 
@@ -350,4 +351,4 @@ In Node:
 
 The kill marks are not checked in a browser. Each is the one line `state.killMark = 1` at the kill, as the hunters’ is.
 
-The pictures: [the universe map](hit-arc.jpg) and [the galaxy](hit-galaxy-arc.jpg).
+The pictures: [the universe map](hit-arc.jpg), [the galaxy](hit-galaxy-arc.jpg) and [a tablet](hit-tablet-arc.jpg).

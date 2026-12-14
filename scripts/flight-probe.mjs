@@ -1,4 +1,4 @@
-/* global window, document, requestAnimationFrame */
+/* global window, document, requestAnimationFrame, getComputedStyle */
 // What a shot does, checked in a browser, against a dev server already up
 // (the scenes' DEV hooks; scripts/lib/flight-probes.mjs puts things where
 // they're wanted):
@@ -33,6 +33,8 @@
 //   arc           a TIE held on the ship's left, facing it and free to fire: once its bolt lands, the arc round the
 //                 reticle is on the left, by its angle and by the red of it in the picture (lane 2, slice 7)
 //   galaxy-arc    the same in the galaxy
+//   tablet-arc    the same on a tablet (1024 × 768, touch, its controls showing): and the arc lies over none of them
+//                 nor the HUD's panels
 //
 // Each finding is a line, `ok   …` or `FAIL …`; the exit code is how many
 // FAILs. A Chromium: CHROMIUM (CHROME for the galaxy's), else the
@@ -52,7 +54,7 @@ const flag = (k, d = null) => {
 const url = String(flag('url', 'http://127.0.0.1:5188')).replace(/\/$/, '');
 const line = Number(flag('line', 0));
 const shotDir = flag('shot') ? resolve(flag('shot')) : null;
-const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides', 'missile', 'galaxy-missile', 'arc', 'galaxy-arc'];
+const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides', 'missile', 'galaxy-missile', 'arc', 'galaxy-arc', 'tablet-arc'];
 if (!SCENARIOS.includes(scenario)) throw new Error(`usage: flight-probe.mjs <${SCENARIOS.join('|')}> [--line 0|1|2] [--expect clear] [--shot dir] [--url …]`);
 
 let failed = 0;
@@ -608,8 +610,8 @@ async function missile(page, galaxy = false) {
 
 // Where a hit came from (lane 2, slice 7): a TIE kept on the ship's left, facing it, free to fire, till one of its
 // bolts lands; then the arc round the reticle is on the left, by its angle and by where its red is in the picture
-async function arc(page, galaxy = false) {
-  const map = galaxy ? 'the galaxy: ' : '';
+async function arc(page, galaxy = false, tablet = false) {
+  const map = galaxy ? 'the galaxy: ' : tablet ? 'a tablet: ' : '';
   const got = await page.evaluate(async (galaxy) => {
     const d = galaxy ? window.__galaxyDebug : window.__universeDebug;
     const frame = galaxy ? () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))) : () => window.__universe().frames(1);
@@ -637,11 +639,18 @@ async function arc(page, galaxy = false) {
     await frame();
     const el = document.querySelector('.universe-hitarc');
     const ret = document.querySelector('.universe-reticle').getBoundingClientRect();
-    return { frames: n, on: Boolean(el?.hasAttribute('data-on')), a: el?.style.getPropertyValue('--a') ?? '', at: { x: ret.left + ret.width / 2, y: ret.top + ret.height / 2 } };
+    // (on a tablet: the touch controls and the HUD's panels the ring might lie over)
+    const r = el.getBoundingClientRect();
+    const others = [...document.querySelectorAll('.universe-thumbs > *, .universe-thumbs .hud-power, .hud-cluster > *, .fc-ship')].filter((o) => o.getBoundingClientRect().width > 0 && getComputedStyle(o).opacity !== '0');
+    const over = others.filter((o) => {
+      const b = o.getBoundingClientRect();
+      return r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
+    });
+    return { frames: n, on: Boolean(el?.hasAttribute('data-on')), a: el?.style.getPropertyValue('--a') ?? '', at: { x: ret.left + ret.width / 2, y: ret.top + ret.height / 2 }, thumbs: document.querySelectorAll('.universe-thumbs > *').length, over: over.map((o) => o.className.split(' ')[0]) };
   }, galaxy);
   if (got.skipped) return say(false, `${map}a hit's arc (${got.skipped})`);
   const png = await page.screenshot();
-  if (shotDir) await sharp(png).toFile(join(shotDir, `${galaxy ? 'galaxy-' : ''}arc.png`));
+  if (shotDir) await sharp(png).toFile(join(shotDir, `${galaxy ? 'galaxy-' : tablet ? 'tablet-' : ''}arc.png`));
   // (the arc's red, within its ring round the reticle: where it lies)
   const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
   let sx = 0;
@@ -662,10 +671,15 @@ async function arc(page, galaxy = false) {
   const angle = Number.parseFloat(got.a);
   say(got.on && Math.abs(angle + Math.PI / 2) < 0.35, `${map}a TIE's bolt from the left: the arc on, turned to the left (${got.a || 'no angle'}, ${got.frames} frames)`);
   say(k > 40 && sx / k < -30 && Math.abs(sy / k) < 25, `${map}and its red in the picture on the left of the reticle (${k} px, centred ${k ? Math.round(sx / k) : '-'}, ${k ? Math.round(sy / k) : '-'})`);
+  if (tablet) {
+    say(got.thumbs > 0, `${map}its touch controls showing (${got.thumbs})`);
+    say(got.over.length === 0, `${map}the arc lies over no touch control nor panel (${got.over.join(', ') || 'clear'})`);
+  }
 }
 
 const galaxy = scenario === 'galaxy-bolt' || scenario === 'unique-pilots' || scenario === 'galaxy-capital' || scenario === 'galaxy-lead' || scenario === 'galaxy-sides' || scenario === 'galaxy-missile' || scenario === 'galaxy-arc';
-const { browser, page, errors } = galaxy ? await openGalaxy(url) : await openUniverse(url);
+const tablet = scenario === 'tablet-arc';
+const { browser, page, errors } = galaxy ? await openGalaxy(url) : await openUniverse(url, tablet ? { viewport: { width: 1024, height: 768 }, touch: true } : {});
 try {
   if (scenario === 'order') await order(page);
   if (scenario === 'lead') await lead(page);
@@ -676,6 +690,7 @@ try {
   if (scenario === 'galaxy-missile') await missile(page, true);
   if (scenario === 'arc') await arc(page);
   if (scenario === 'galaxy-arc') await arc(page, true);
+  if (scenario === 'tablet-arc') await arc(page, false, true);
   if (scenario === 'crash') await crash(page);
   if (scenario === 'galaxy-bolt') await galaxyBolt(page);
   if (scenario === 'unique-pilots') await uniquePilots(page);
