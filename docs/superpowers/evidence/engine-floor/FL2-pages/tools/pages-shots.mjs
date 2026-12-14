@@ -38,9 +38,10 @@ const SCENES = { plane: { route: '/contact', box: '.paper-plane' }, cartridges: 
 Object.assign(SCENES, {
   'travel-mist-hero': { route: '/travel', box: '.mist-3d', nth: 0 },
   'travel-mist-band': { route: '/travel', box: '.mist-3d', nth: 1 },
-  'travel-globe': { route: '/travel', box: '.globe3d' },
-  'travel-lamplight': { route: '/travel', box: '.peace-gl' },
-  'travel-akd': { route: '/travel', box: '.akd-gl' },
+  // (each brought into view, as the nth box is: below the fold it isn't made)
+  'travel-globe': { route: '/travel', box: '.globe3d', nth: 0 },
+  'travel-lamplight': { route: '/travel', box: '.peace-gl', nth: 0 },
+  'travel-akd': { route: '/travel', box: '.akd-gl', nth: 0 },
 });
 
 const argv = process.argv.slice(2);
@@ -222,7 +223,9 @@ try {
       await frames(FRAMES);
       await page.waitForTimeout(300);
       const file = join(out, `${run.name}-${name}.png`);
-      if (run.three) await page.locator(scene.box).nth(at.nth).screenshot({ path: file, type: 'png', animations: 'disabled', caret: 'hide', timeout: 120000 });
+      // (a box that never drew may be hidden till it does, as the globe's is: no picture of it, and the report says so)
+      if (run.three && !drawn) console.log(run.name, name, 'no shot: never drawn');
+      else if (run.three) await page.locator(scene.box).nth(at.nth).screenshot({ path: file, type: 'png', animations: 'disabled', caret: 'hide', timeout: 120000 });
       else await page.screenshot({ path: file, type: 'png', animations: 'disabled', caret: 'hide', timeout: 120000 });
       const canvases = await page.evaluate(({ box, nth }) => document.querySelectorAll(box)[nth]?.querySelectorAll('canvas').length ?? 0, at);
       (report.runs[run.name] ??= { shots: {} }).shots[name] = { box: scene.box, drawn, tookMs, canvases };
