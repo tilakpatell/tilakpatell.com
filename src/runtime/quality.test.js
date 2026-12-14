@@ -572,3 +572,52 @@ describe('holds asked for while one is going', () => {
     expect(q.frame(8300)).toBe(null);
   });
 });
+
+describe('Ultra’s ratio by the window (lib/resolution: Astra’s rule, or the row’s where that is more)', () => {
+  const at = (w, h, dpr, chip = '', detail = 'ultra') => createQuality({ tier: 'high', detail, dpr, pace: fakePace([null]), size: () => ({ w, h }), chip: () => chip });
+  const RTX5090 = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+
+  it('draws a 1080p monitor at 1.8, not the row’s 1.5: 3456 × 1944', () => {
+    const q = at(1920, 1080, 1);
+    expect(q.ratio).toBe(1.8);
+    expect(q.ratioUnder(2, { unscaled: true })).toBe(1.8);
+    // (a world that draws its sharpness itself keeps its canvas at the screen's own pixels)
+    expect(q.ratioUnder(2, { unscaled: true, screen: true })).toBe(1);
+  });
+
+  it('draws 3840 on the long edge of a 1080p monitor on a card Astra names', () => {
+    expect(at(1920, 1080, 1, RTX5090).ratio).toBe(2);
+  });
+
+  it('goes past the row’s most of 2 on a laptop’s Retina screen, a quarter over its pixels, under a module’s cap', () => {
+    const q = at(1512, 982, 2);
+    expect(q.ratio).toBe(2.5);
+    expect(q.ratioUnder(2)).toBe(2);
+  });
+
+  it('keeps the row’s own where that is more: a 4K monitor at 1× and a 5K Retina display', () => {
+    expect(at(3840, 2160, 1, RTX5090).ratio).toBe(1.5);
+    expect(at(2560, 1440, 2).ratio).toBe(2);
+  });
+
+  it('leaves High, Mid and Low as their rows have them, and Ultra as its row with no window to measure', () => {
+    expect(at(1920, 1080, 1, RTX5090, 'high').ratio).toBe(1.25);
+    expect(createQuality({ tier: 'mid', dpr: 1, pace: fakePace([null]), size: () => ({ w: 1920, h: 1080 }) }).ratio).toBe(1);
+    expect(createQuality({ tier: 'high', detail: 'ultra', dpr: 1, pace: fakePace([null]) }).ratio).toBe(1.5);
+    expect(createQuality({ tier: 'high', detail: 'ultra', dpr: 1, pace: fakePace([null]), size: () => null }).ratio).toBe(1.5);
+  });
+
+  it('follows a level picked while a world is up', () => {
+    const q = at(1920, 1080, 1, '', 'high');
+    expect(q.ratio).toBe(1.25);
+    q.retune('ultra');
+    expect(q.ratio).toBe(1.8);
+    q.retune('high');
+    expect(q.ratio).toBe(1.25);
+  });
+
+  it('takes a Sharpness the visitor picked as given, as before', () => {
+    const q = createQuality({ tier: 'high', detail: 'ultra', dpr: 1, sharp: 1.2, pace: fakePace([null]), size: () => ({ w: 1920, h: 1080 }) });
+    expect(q.ratio).toBeCloseTo(1.2);
+  });
+});

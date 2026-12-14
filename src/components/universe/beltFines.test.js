@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createBelt } from './belt';
-import { BELT_DUST, FAR, FINES, createBeltDust, createFines, fineBodies, fineSize, finesFor, lambertPhase } from './beltFines';
+import { BELT_DUST, FAR, FINES, createBeltDust, createFines, fineBodies, fineSize, finesFor, hgPhase, lambertPhase } from './beltFines';
 import { BELT, RIM } from './layout';
 import { SHIP } from './ship';
 
@@ -39,6 +39,24 @@ describe('a belt’s small bodies', () => {
       expect(p).toBeLessThanOrEqual(1);
       last = p;
     }
+  });
+
+  it('lights a speck by the H–G law: far dimmer off opposition than a Lambert ball', () => {
+    expect(hgPhase(1)).toBeCloseTo(1, 12);
+    const at = (deg) => hgPhase(Math.cos((deg * Math.PI) / 180));
+    // (the law's own table, G = 0.15: 0.552 at 10°, 0.302 at 30°, 0.138 at 60°, 0.054 at 90°)
+    expect(at(10)).toBeCloseTo(0.552, 2);
+    expect(at(30)).toBeCloseTo(0.302, 2);
+    expect(at(60)).toBeCloseTo(0.138, 2);
+    expect(at(90)).toBeCloseTo(0.054, 2);
+    let last = 1;
+    for (let d = 0; d <= 179; d += 1) {
+      expect(at(d)).toBeLessThanOrEqual(last + 1e-12);
+      expect(at(d)).toBeGreaterThanOrEqual(0);
+      last = at(d);
+    }
+    expect(at(90)).toBeLessThan(lambertPhase(0) / 5);
+    expect(createFines({ band: BELT, tier: 'low', tones: ['#898277'] }).material.vertexShader).toContain('exp(-3.332 * pow(tanHalf, 0.631))');
   });
 
   it('sows them across the band as the rocks are, the same every time', () => {
