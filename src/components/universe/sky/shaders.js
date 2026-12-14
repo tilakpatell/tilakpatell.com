@@ -9,7 +9,8 @@
 //
 // Every number in LOOK_FRAG's band, lanes, dust and core is galaxy/sky.js's
 // BAKE_FRAG's, and every lookup in FIELDS_FRAG is its lookup with the drift
-// added: at the home sun, with no drift, this is that sky, sharper.
+// added. At the home sun the strongest tiers also resolve the Galactic
+// survey through these same lanes, behind the map's gas and live stars.
 //
 // skyMaterial(options) → the one place the sky's GLSL becomes a material
 // FACE_VERT, FACES[6] → a cube's face drawn as one triangle (./cube.js)
@@ -19,6 +20,7 @@
 //   `field` is the nebula renderer's own (../nebula/shaders.js's FIELD)
 
 import * as THREE from 'three';
+import { STAR_WIDTH, SURVEY_GLSL } from './survey';
 
 export const skyMaterial = (options) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, ...options });
 
@@ -143,6 +145,7 @@ uniform vec3 uYoung;
 uniform float uBand; // how much of a galaxy's band there is here: all of it inside one, none out between them
 varying vec3 vDir;
 ${noise}
+${SURVEY_GLSL}
 // the grain (./grain.js): two scales of it in one map, on three sides of the sphere
 vec2 grain(vec3 d) {
   vec3 w = pow(abs(d), vec3(4.0));
@@ -225,7 +228,12 @@ vec2 dustStar(vec2 f, float id, float cells, float w) {
   // cell is two pixels of a sharp screen, where the coarser layer's stars
   // swelled into soft discs: half that, so they stay points there, each as
   // much brighter as it is smaller)
+#ifdef SKY_STABLE
+  float footprint = w * cells;
+  float rad = length(vec2(0.035, footprint * ${STAR_WIDTH}));
+#else
   float rad = max(0.035, w * cells * 0.75);
+#endif
   float k = 0.07 / rad;
   float m = max(h.z - 0.6, 0.0) * 2.5;
   return vec2(exp(-dot(o, o) / (rad * rad)) * k * k, m);
@@ -233,6 +241,10 @@ vec2 dustStar(vec2 f, float id, float cells, float w) {
 void main() {
   vec3 d = normalize(vDir);
   float px = length(fwidth(d));
+#ifdef SKY_STABLE
+  vec3 dx = dFdx(d), dy = dFdy(d);
+  float angularPixel = max(length(dx), length(dy));
+#endif
 #ifdef SKY_FINE
   vec4 fa = cubeSharp(uFieldA, d, 2.0 / uTexel);
   vec4 fb = cubeSharp(uFieldB, d, 2.0 / uTexel);
@@ -332,6 +344,9 @@ void main() {
   col += vec3(1.0, 0.2, 0.36) * born * mid * side * (0.25 + lanes + dustBand) * 0.2;
   float blue = smoothstep(0.62, 0.84, blueN);
   col += vec3(0.36, 0.58, 1.0) * blue * band * side * (0.2 + mass) * 0.13;
+#ifdef SKY_SURVEY
+  col = surveyLight(d, uCore, angularPixel, col, bandCol);
+#endif
   // (out between the galaxies there is no band: the one left behind is a galaxy on the sky, ./galaxyField.js)
   col *= uBand;
   // (and close to the heart, toward it, its haze held down by HEART_DIM: the night shows through, as it would in a game's sky)
@@ -393,11 +408,23 @@ void main() {
     f = d.xy / ad.z;
     id = d.z > 0.0 ? 4.0 : 5.0;
   }
+#ifdef SKY_STABLE
+  // Project a pixel's solid angle onto the cube face. Differencing f
+  // directly would see a whole face jump on a seam. Suppress subpixel
+  // cells before the hash changes faster than the display can resolve.
+  float major = max(ad.x, max(ad.y, ad.z));
+  float stepUV = sqrt(length(cross(dx, dy)) / (major * major * major));
+  vec2 s1 = dustStar(f, id, 190.0, stepUV);
+  vec2 s2 = dustStar(f, id, 83.0, stepUV);
+  vec2 s3 = dustStar(f, id, 430.0, stepUV);
+  float fine3 = 1.0 - smoothstep(0.26, 0.63, stepUV * 430.0);
+#else
   vec2 s1 = dustStar(f, id, 190.0, px);
   vec2 s2 = dustStar(f, id, 83.0, px);
   // (and a finer layer still, where a cell of it is still a few pixels: the dust of stars a star cloud is)
   vec2 s3 = dustStar(f, id, 430.0, px);
   float fine3 = clamp(1.6 - px * 430.0 * 0.5, 0.0, 1.0);
+#endif
   // (their brightness spread as a sky's is, most of them faint and a few bright:
   // LOOK_FRAG's squares gave three in ten within half of the brightest, an even
   // salt over every lit cloud; a fourth and a sixth power give one in six and

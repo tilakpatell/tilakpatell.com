@@ -54,7 +54,7 @@ export function ringOf(n) {
 // in the worker either way, against 9 ms for the leaf itself; every second of the 65 was 50)
 export const everyFor = (n) => (n >= 65 ? 4 : 2);
 
-export function leafLight({ leaf, n, heights, heightAt, sun, every = everyFor(n) }) {
+export function leafLight({ leaf, n, heights, heightAt, sun, every = everyFor(n), contact = false }) {
   const step = leaf.size / (n - 1);
   const flat = Math.hypot(sun[0], sun[2]);
   const sx = flat > 1e-6 ? sun[0] / flat : 0, sz = flat > 1e-6 ? sun[2] / flat : 0;
@@ -100,8 +100,37 @@ export function leafLight({ leaf, n, heights, heightAt, sun, every = everyFor(n)
   const put = (v, ix, iz) => {
     const a = cell[ix], b = cell[iz], fu = frac[ix], fv = frac[iz];
     const lerp2 = (f) => (f[b * m + a] * (1 - fu) + f[b * m + a + 1] * fu) * (1 - fv) + (f[(b + 1) * m + a] * (1 - fu) + f[(b + 1) * m + a + 1] * fu) * fv;
-    out[v * 2] = Math.round(lerp2(sunAt) * 255);
-    out[v * 2 + 1] = Math.round(lerp2(skyAt) * 255);
+    let direct = lerp2(sunAt), sky = lerp2(skyAt);
+    // On generated ground a short contact pass uses heights the worker
+    // already has. No sampling the procedural field again. Fade to the
+    // shared horizon at the boundary so neighbouring leaves still agree.
+    const pad = Math.min(ix, iz, n-1-ix, n-1-iz);
+    if (contact && pad > 0) {
+      const h = heights[v];
+      // The opposing pairs cancel the local tangent plane. Concave
+      // gullies lose skylight, while an open slope keeps its sky.
+      const east = Math.max(0, heights[v-1]+heights[v+1]-2*h);
+      const north = Math.max(0, heights[v-n]+heights[v+n]-2*h);
+      const cavity = (east+north)/(2*step);
+      const strength = Math.min(1,pad*.5);
+      sky *= 1 - .36*strength*smooth(.014,.42,cavity);
+      if (direct > .001 && flat > 1e-6) {
+        let horizon = -Infinity;
+        const count = Math.min(pad, 6);
+        for (let j=1; j<=count; j++) {
+          const x = ix+j*sx, z = iz+j*sz;
+          const u = Math.min(n-2,Math.floor(x)), w = Math.min(n-2,Math.floor(z));
+          const m = u+w*n, fx = x-u, fz = z-w;
+          const first = heights[m]*(1-fx)+heights[m+1]*fx;
+          const next = heights[m+n]*(1-fx)+heights[m+n+1]*fx;
+          horizon = Math.max(horizon, (first+(next-first)*fz-h)/(step*j));
+        }
+        const visible = sunSeen(tanSun,horizon,SOFT*1.28);
+        direct -= strength*Math.max(0,direct-visible);
+      }
+    }
+    out[v * 2] = Math.round(direct * 255);
+    out[v * 2 + 1] = Math.round(sky * 255);
   };
   for (let iz = 0; iz < n; iz++) for (let ix = 0; ix < n; ix++) put(iz * n + ix, ix, iz);
   ring.forEach(([ix, iz], k) => {

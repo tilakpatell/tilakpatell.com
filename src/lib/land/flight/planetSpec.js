@@ -33,6 +33,8 @@ import { fold } from './fnl.js';
 import { canonicalId, expanseLookup } from './expanse.js';
 import { hash64 } from './hash.js';
 import { generatedSpecOf } from './generated.js';
+import { astraOf } from '../../space/astra.js';
+import { varietyOf } from './variety.js';
 import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, TYPE_LOOK, WORLDS, expand, familyOf } from './planetTables.js';
 
 // The ground's version, for what's built on it (the shared world's
@@ -46,7 +48,9 @@ import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, TYPE_LOOK, WORLDS, expand, 
 // did not move, so their hash is version 2's.)
 // (4: each generated planet's own biomes, climate patchwork and size of land, ./biomeSets.js and
 // ./characters.js's scale. The fifty's ground did not move.)
-export const TERRAIN_VERSION = 4;
+// (5: Astra's ridges, shelves and erosion on generated spherical terrain.
+// The fifty keep their planes, including the thirteen seeded Expanse sites.)
+export const TERRAIN_VERSION = 5;
 
 export { TYPE_BIOMES };
 
@@ -106,7 +110,18 @@ export function planetSpecOf(planetId, { expanse = null } = {}) {
   const p = expanseLookup(expanse)(id);
   // (a wonder's id is flown only as a rogue world, and only from a rogue's row)
   if (!p || /:w\d+$/.test(id) !== (p.rogue === true)) return null;
-  if (SEEDED.has(id)) return TYPE_BIOMES[p.type] ? { ...templateSpec(id, p, p.type), ...ROSTER_EXTRA } : null;
+  if (SEEDED.has(id)) {
+    if (!TYPE_BIOMES[p.type]) return null;
+    // These rows predate spherical landings. Keep the original field and
+    // coordinates for builds and routes, but give the renderer the same
+    // physical profile it reads in orbit. A giant draws the matching sky
+    // over its old deck, whose colours and play area also stay as saved.
+    const legacy = { ...templateSpec(id, p, p.type), ...ROSTER_EXTRA };
+    const row = { ...p, id };
+    if (!legacy.soft) return { ...legacy, astra: astraOf(row), astraSky: varietyOf(row).sky };
+    const { astra, sky } = generatedSpecOf(row, p.type);
+    return { ...legacy, astra, gasSky: sky };
+  }
   const family = familyOf(p.type);
   if (!TYPE_BIOMES[family]) return null;
   const moon = id.split(':').length === 5;

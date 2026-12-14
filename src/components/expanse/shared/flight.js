@@ -17,13 +17,14 @@
 //       world, the lattice's row with its traits' type, { id, row, rogue: true, type }. The
 //       last 128 kept.
 //     landable(of) → a moon, or a planet or rogue whose family isn't a giant's (gas, ringed)
-//     orbit(of) → { map: Promise<map | null>, fine: (() => Promise<map | null>) | null, glow } | null:
+//     orbit(of) → { map: Promise<map | null>, fine, ultra, glow } | null:
 //       the map baked from its ground (on High and Ultra its first, 512 × 256), the ask for its
 //       finer one (High and Ultra's 1,024 × 512, asked by the body once it is big on the screen;
-//       null on a tier with one map), and whether what's wet glows (lava). None for a giant (a gas rogue too), a moon mined out (it
+//       null on a tier with one map), ultra() for its 4K close view on those
+//       same tiers, and whether what's wet glows (lava). None for a giant (a gas rogue too), a moon mined out (it
 //       wears its own mined look), with no maps, or once disposed. A rocky rogue wears one, as a
 //       planet does: it is a body of its own near (expanse/scene/rogues.js).
-//     release(of, { fine }): one orbit(of)'s map no longer wanted (its body went before it came):
+//     release(of, { fine, ultra }): one orbit(of)'s map no longer wanted (its body went before it came):
 //       once no ask waits on it, its bake is let go and its map settles null; with fine, one
 //       ask of its fine() the same way
 //     cover(of) → '#rrggbb': the colour of the clouds it wears from orbit, so the entry's cloud
@@ -111,11 +112,16 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
       if (!open || of?.row?.mined === true || !landable(of)) return null;
       const row = rowFor(of);
       const maps = open;
-      return { map: maps.forRow(row, tier, { first: true }), fine: hasFirstMap(tier) ? () => maps.forRow(row, tier) : null, glow: varietyFor(of).water?.kind === 'lava' };
+      return {
+        map: maps.forRow(row, tier, { first: true }),
+        fine: hasFirstMap(tier) ? () => maps.forRow(row, tier) : null,
+        ultra: hasFirstMap(tier) ? () => maps.forRow(row, tier, { ultra: true }) : null,
+        glow: varietyFor(of).water?.kind === 'lava',
+      };
     },
-    release(of, { fine = false } = {}) {
+    release(of, { fine = false, ultra = false } = {}) {
       const row = open && rowFor(of);
-      if (row) open.release(row, tier, { first: !fine });
+      if (row) open.release(row, tier, ultra ? { ultra: true } : { first: !fine });
     },
     cover,
     route(of, { dir, track, sun = null, arrival = null } = {}) {

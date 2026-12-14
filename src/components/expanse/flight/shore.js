@@ -55,6 +55,7 @@ export function runOf(above, rise, chop) {
 
 export function shoreBand(material, spec, { tier = 'mid', touch = touchScreen() } = {}) {
   const w = spec.water;
+  if (spec.round && !touch && (tier === 'high' || tier === 'ultra') && w?.kind === 'lava') return lavaBank(material, w.level);
   const own = w && (w.kind === 'sea' || w.kind === 'lake');
   if (!spec.round || !own || typeof w.chop !== 'number' || tier === 'low' || touch) return null;
   // x: the level in render space, y: the chop, z: the swash's phase, w: the reach over the level
@@ -102,12 +103,18 @@ export function shoreBand(material, spec, { tier = 'mid', touch = touchScreen() 
       if (dist < ${LACE_FAR.toFixed(1)}) lace = mix(textureLod(uShoreWaves, mat2(0.8, -0.6, 0.6, 0.8) * sp * ${LACE.toFixed(2)} + 0.31, max(slod - ${(-Math.log2(LACE)).toFixed(2)}, 0.0)).a, crest, smoothstep(${(LACE_FAR * 0.8).toFixed(1)}, ${LACE_FAR.toFixed(1)}, dist));
       // (the swash: the band's top running up and back, each stretch of shore at its own beat)
       float swash = 0.62 + 0.38 * sin(uShore.z + lace * 9.0);
-      float top = uShore.w * swash + (crest - 0.5) * uShore.w * 0.5;
+      float top = uShore.w * max(.04, swash + (crest - 0.5) * .5);
       float band = smoothstep(-1.0, -0.15, above) * (1.0 - smoothstep(top * 0.55, top, above)) * keep;
       // (broken into lace by the crests; a bright rim where the run-up stops)
       float holes = smoothstep(0.28, 0.6, crest * 0.6 + lace * 0.6 - 0.1);
       float rim = smoothstep(top * 0.4, top * 0.8, above) * band;
       float foam = band * mix(0.25, 0.9, holes) + rim * 0.35;
+      // A thin film outlasts the withdrawing front. The crest reaches
+      // farther up the bank than the slower draining sheen behind it.
+      float retreat = .62 + .38 * sin(uShore.z + lace * 9.0 - .91);
+      float damp = keep * smoothstep(-1., -.4, above) * (1. - smoothstep(.42, 1.1, above / (uShore.w * max(retreat, swash))));
+      diffuseColor.rgb *= 1. - .28 * damp;
+      roughnessFactor = mix(roughnessFactor, .18, damp * (1. - min(1., foam)));
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.94, 0.96), clamp(foam, 0.0, 1.0) * 0.85);
     }
   }
@@ -124,6 +131,47 @@ export function shoreBand(material, spec, { tier = 'mid', touch = touchScreen() 
       // (each wrapped to whole cycles, so a long flight keeps its fine steps)
       u.z = (t * SWASH) % (2 * Math.PI);
       uniforms.uShoreAt.value.fromArray(shoreAt(t, at));
+    },
+  };
+}
+
+function lavaBank(material, level) {
+  const uLavaBank = { value: new THREE.Vector4(level, 0, 0, 0) };
+  const before = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = (sh, renderer) => {
+    before.call(material, sh, renderer);
+    sh.uniforms.uLavaBank = uLavaBank;
+    sh.uniforms.uBankStone = { value: waveMap() };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec4 uLavaBank;\nuniform sampler2D uBankStone;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{
+  float above = vGround.y - uLavaBank.x;
+  float slope = max(.015, length(vGroundN.xz));
+  float bank = abs(above) / slope;
+  vec2 uv = .19 * vec2(vGround.x, -vGround.z) + uLavaBank.zw;
+  float mip = log2(max(1., 256. * max(length(dFdx(uv)), length(dFdy(uv)))));
+  if (bank < 8.) {
+    vec4 stone = textureLod(uBankStone, uv, mip);
+    float rim = 1. - smoothstep(.15, 1.6 + stone.a, bank);
+    float pulse = .82 + .18 * sin(uLavaBank.y + stone.a * 8.);
+    #ifdef AS_LAVA
+      // The scanned terrain supplies its own broad radiant halo.
+      pulse *= .32;
+    #endif
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.033,.022,.019) * (.63 + stone.a), rim * .86);
+    roughnessFactor = mix(roughnessFactor, .8, rim);
+    totalEmissiveRadiance += vec3(1.,.123,.009) * pulse * (1. - smoothstep(0., 8., bank))
+      * (.07 + .24 * slope + rim * (.13 + .65 * stone.a));
+  }
+}`);
+  };
+  material.customProgramCacheKey = () => key + '|lava-bank';
+  return {
+    uniforms: { uLavaBank },
+    set(t, at) {
+      uLavaBank.value.set(level - at[1], t * .8 % (2 * Math.PI), (at[0] * .19) % 1, (-at[2] * .19) % 1);
     },
   };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { presetValues } from './video.js';
 import { fromVideo, universeVideo } from './videoLook';
 
-const AS_DRAWN = { grain: 1, aberration: 1, bloom: true, samples: Infinity };
+const AS_DRAWN = { grain: 0, aberration: 1, bloom: true, samples: Infinity };
 
 describe('the video settings on the universe map', () => {
   it('keeps the map’s look for a level picked whole, whatever its row says', () => {
@@ -22,16 +22,16 @@ describe('the video settings on the universe map', () => {
 
   it('never takes away what the map draws for a control turned on over a row that has it off', () => {
     const low = presetValues('low');
-    expect(fromVideo({ ...low, bloom: 'on', filmGrain: 'full' }, 'low')).toEqual(AS_DRAWN);
+    expect(fromVideo({ ...low, bloom: 'on', filmGrain: 'full' }, 'low')).toEqual({ ...AS_DRAWN, grain: 1 });
   });
 });
 
 describe('Universe graphics', () => {
   it('starts with the boost’s Edge rush, the corners clear and adaptive for every preset; an old save without it, clear', () => {
     for (const level of ['low', 'mid', 'high', 'ultra']) {
-      expect(universeVideo(presetValues(level), level)).toMatchObject({ flightBlur: 1, cornerBlur: 0, fixedResolution: false, bloomAmount: 1 });
+      expect(universeVideo(presetValues(level), level)).toMatchObject({ grain: 0, flightBlur: 1, cornerBlur: 0, fixedResolution: false, bloomAmount: 1 });
     }
-    expect(universeVideo(null, 'high')).toMatchObject({ flightBlur: 0, cornerBlur: 0, fixedResolution: false, grain: 0.6 });
+    expect(universeVideo(null, 'high')).toMatchObject({ flightBlur: 0, cornerBlur: 0, fixedResolution: false, grain: 0 });
     expect(universeVideo(presetValues('low'), 'low').grain).toBe(0);
   });
 

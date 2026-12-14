@@ -34,12 +34,15 @@ import { puffFor } from '../../../lib/three/puffs';
 import { floraLookOf } from '../../../lib/land/flight/floraLook';
 import { CLUTTER_KINDS } from '../../../lib/land/flight/leafMesh';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
+import { canopyOf, secondTree, understoryOf } from './canopy';
 
 // [near, mid]: the full model within near, its LOD1 to mid, its puff to
 // twice that; the clutter lives on the two finest leaves, within a few
 // hundred metres of the ship, its puffs out to 1.8 km where the code-built shapes would still show
 const BANDS = [150, 900];
 const CAP = 256; // a pool's instances to start (it grows)
+const TREE = CLUTTER_KINDS.indexOf('trunk');
+const UNDERSTORY = -1;
 
 // a kit model's solid as drawn at `size`, a row's scale 1: a rock's { r, h }, solid from its foot; a
 // tree's (a manifest `trunk`) its trunk, `core`, from its foot and its crown, lib/three/puffs.js's
@@ -66,9 +69,18 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
   let last = null; // performance.now() at the last update
   const waits = []; // each kind's loading, settled either way
 
-  for (const [kind, row] of Object.entries(table)) {
-    const index = CLUTTER_KINDS.indexOf(kind);
-    if (index < 0) continue;
+  const forest = spec.astra && spec.type === 'forest' && table.trunk?.kit === 'naturemega';
+  const seed = spec.astra?.seed ?? spec.seed;
+  const trees = tier === 'high' || tier === 'ultra'
+    ? { bands: [155, 530], reach: 2400, shadows: true }
+    : { bands: [85, 345], reach: 1250, shadows: false };
+  const models = Object.entries(table).map(([kind, row]) => [kind, row, CLUTTER_KINDS.indexOf(kind)]).filter(([, , i]) => i >= 0);
+  if (forest) models.push(['trunk', understoryOf(table.trunk.name, seed), UNDERSTORY]);
+  function species(index, x, z) {
+    if (index === TREE && forest && kinds.get(UNDERSTORY)?.ready && secondTree(x, z, seed)) return UNDERSTORY;
+    return index;
+  }
+  for (const [kind, row, index] of models) {
     if (!kits.has(row.kit)) kits.set(row.kit, load(row.kit, look?.tints[row.kit] ? { tint: look.tints[row.kit] } : {}));
     const kit = kits.get(row.kit);
     const entry = { pool: null, size: row.size, ready: false, dims: null };
@@ -77,10 +89,13 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
       .then(() => {
         if (gone) return null;
         // (a tree's puff in the crown's tones, sized as the kit sizes its own: the model's row)
-        const model = look?.tints[row.kit] && kind === 'trunk' ? kit.info?.(row.name) : null;
-        const puff = model?.tones ? makePuff(look.tones, { radius: model.radius, height: model.height, trunk: model.trunk, seed: index + 1 }) : null;
+        const model = (look?.tints[row.kit] || forest) && kind === 'trunk' ? kit.info?.(row.name) : null;
+        const wood = forest && model?.tones;
+        const puff = wood
+          ? canopyOf(model, row.name, look?.tones ?? model.tones, seed ^ index)
+          : model?.tones ? makePuff(look.tones, { radius: model.radius, height: model.height, trunk: model.trunk, seed: index + 1 }) : null;
         if (puff) puffs.push(puff);
-        entry.pool = makePool(kit, row.name, { bands: BANDS, cap: CAP, shadows: false, ...(puff ? { puff } : {}) });
+        entry.pool = makePool(kit, row.name, { bands: BANDS, cap: CAP, shadows: false, ...(wood ? trees : {}), ...(puff ? { puff } : {}) });
         root.add(entry.pool.group);
         return entry.pool.ready;
       })
@@ -108,13 +123,14 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
       const by = new Map(); // kind index → items
       const rest = [];
       for (let r = 0; r < rows.length; r += 6) {
-        const entry = kinds.get(rows[r + 5]);
+        const index = species(rows[r + 5], rows[r], rows[r + 2]);
+        const entry = kinds.get(index);
         if (!entry?.ready) {
           for (let c = 0; c < 6; c++) rest.push(rows[r + c]);
           continue;
         }
-        if (!by.has(rows[r + 5])) by.set(rows[r + 5], []);
-        by.get(rows[r + 5]).push({ x: rows[r], y: rows[r + 1], z: rows[r + 2], yaw: rows[r + 3], scale: rows[r + 4] * entry.size });
+        if (!by.has(index)) by.set(index, []);
+        by.get(index).push({ x: rows[r], y: rows[r + 1], z: rows[r + 2], yaw: rows[r + 3], scale: rows[r + 4] * entry.size });
         kitted++;
       }
       if (!kitted) return { key: null, rest: rows, kitted: 0 };
@@ -127,8 +143,8 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
     },
     epoch: () => epoch,
     // a kind's footprint radius and height as the kit draws it, a row's scale 1; null while it's code-built
-    extent: (index) => {
-      const e = kinds.get(index);
+    extent: (index, x, z) => {
+      const e = kinds.get(x == null ? index : species(index, x, z));
       return e?.ready ? e.dims : null;
     },
     settled,
@@ -142,7 +158,7 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
     },
     stats() {
       // (`kinds`, the kinds the kit draws: a code-built one of them still drawn once they're in is a stand-in)
-      const out = { ready: 0, kinds: [...kinds.keys()].map((i) => CLUTTER_KINDS[i]), items: 0, drawn: [0, 0, 0] };
+      const out = { ready: 0, kinds: [...kinds.keys()].map((i) => i === UNDERSTORY ? 'understory' : CLUTTER_KINDS[i]), items: 0, drawn: [0, 0, 0] };
       for (const e of kinds.values()) {
         if (e.ready) out.ready++;
         out.items += e.pool?.stats?.total ?? 0;
@@ -158,6 +174,7 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
       kits.clear();
       for (const p of puffs) {
         p.geometry?.dispose?.();
+        p.material?.map?.dispose?.();
         p.material?.dispose?.();
       }
       puffs.length = 0;

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LACE, LACE_FAR, REACH, RUN, UNDER, runOf, shoreAt, shoreBand } from './shore';
 import { DRIFT, TILE, createWater } from './water';
 import { waveMap } from './waveMap';
+import { astraSurface, scanFor } from './astraSurface';
 import { createGround, siteOf } from './ground';
 import { teachShade } from './flightShade';
 import { fakeWorkers } from './fixtures/ground';
@@ -220,6 +221,8 @@ describe('a generated sea’s shore', () => {
       const { ground, material } = groundOf(spec, { tier, touch });
       const plain = looked(spec, tier);
       plain.name = 'flight-ground';
+      // Compare with the same planet's terrain before adding its shore.
+      astraSurface(plain, spec, { tier, scans: scanFor(spec, tier, touch) });
       expect(material.customProgramCacheKey(), label).toBe(plain.customProgramCacheKey());
       expect(compiled(material).fragmentShader, label).toBe(compiled(plain).fragmentShader);
       expect(compiled(material).fragmentShader, label).not.toContain('uShore');

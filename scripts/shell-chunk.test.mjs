@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { inShell, shellGroup, staticClosure } from './shell-chunk.mjs';
 
@@ -33,13 +34,21 @@ describe('the shell chunk', () => {
 
   it('names a module shell or leaves it, the closure read once', () => {
     let reads = 0;
-    const ctx = { getModuleInfo: (id) => (reads++, info(id)) };
+    // shellGroup resolves the entry and the kept modules with node:path.
+    // Give the synthetic graph the same drive and separators on Windows.
+    const local = (id) => id.startsWith('/') ? resolve(id) : id;
+    const modules = new Map(Object.keys(GRAPH).map((id) => [local(id), {
+      id: local(id),
+      importedIds: info(id).importedIds.map(local),
+      dynamicallyImportedIds: info(id).dynamicallyImportedIds.map(local),
+    }]));
+    const ctx = { getModuleInfo: (id) => (reads++, modules.get(id)) };
     const { name } = shellGroup('src/main.jsx', VENDOR, { keep: ['src/App.jsx'], root: '/r' });
-    expect(name('/r/src/Nav.jsx', ctx)).toBe('shell');
-    expect(name('/r/src/App.jsx', ctx)).toBe(null);
-    expect(name('/r/src/main.jsx', ctx)).toBe(null);
+    expect(name(local('/r/src/Nav.jsx'), ctx)).toBe('shell');
+    expect(name(local('/r/src/App.jsx'), ctx)).toBe(null);
+    expect(name(local('/r/src/main.jsx'), ctx)).toBe(null);
     const after = reads;
-    expect(name('/r/src/Page.jsx', ctx)).toBe(null);
+    expect(name(local('/r/src/Page.jsx'), ctx)).toBe(null);
     expect(reads).toBe(after);
   });
 });

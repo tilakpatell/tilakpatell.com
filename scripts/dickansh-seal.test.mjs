@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import sharp from 'sharp';
 import { addPhotos, readFolder } from './dickansh-seal.mjs';
 import { boxKey, seal, unseal, unsealBytes } from '../src/components/dickansh/seal.js';
@@ -102,7 +102,7 @@ describe('dickansh-seal --photos', () => {
     for (const f of ['c.jpg', 'a.jpg', 'b.jpg']) writeFileSync(join(folder, f), 'x');
     writeFileSync(join(folder, 'captions.json'), JSON.stringify({ 'b.jpg': 'Bee', 'gone.jpg': 'not there' }));
     const { photos } = await readFolder(folder);
-    expect(photos.map((p) => p.path.split('/').pop())).toEqual(['b.jpg', 'a.jpg', 'c.jpg']);
+    expect(photos.map((p) => basename(p.path))).toEqual(['b.jpg', 'a.jpg', 'c.jpg']);
     expect(photos[0].caption).toBe('Bee');
   });
 });

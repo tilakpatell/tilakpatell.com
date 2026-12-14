@@ -39,6 +39,7 @@
 //   be a fall), so a park is out past it and the autopilot steers round it
 
 import { parseSpaceId } from '../../../lib/space/address.js';
+import { systemAtNumber } from '../../../lib/space/families';
 import { UNIVERSE, gargantuanKeeps, placeIn, placeOf, spaceTime } from '../../expanse/shared/gen';
 import { placeCard } from './cards';
 import { atTime, canonicalPlace } from './ids';
@@ -77,7 +78,7 @@ export function resolvePlace(id, { universe = UNIVERSE, t = spaceTime(Date.now()
   const found = sector ? placeIn(sector, p) : build ? placeOf(universe, canon) : null;
   if (!found) return null;
   const systems = found.sector.systems ?? [];
-  const system = found.kind === 'station' ? systems[found.row.i] : p.system !== undefined ? systems[p.system] : null;
+  const system = found.kind === 'station' ? systems[found.row.i] : p.system !== undefined ? systemAtNumber(found.sector, p.system) : null;
   const planet = p.moon !== undefined ? system?.planets?.[p.planet] : null;
   const card = placeCard({ ...found, system, planet });
   if (!card) return null;

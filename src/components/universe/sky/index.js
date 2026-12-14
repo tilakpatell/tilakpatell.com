@@ -19,6 +19,7 @@ import { FIELD_FACES, createFields, fieldParts, fieldSize } from './fields';
 import { FINE, fineCuts, skyFine } from './fine';
 import { skyGrain } from './grain';
 import { SKY_VERT, lookFrag, skyMaterial } from './shaders';
+import { canSurvey, createSurvey } from './survey';
 
 export { fieldSize } from './fields';
 
@@ -55,12 +56,15 @@ export function createBand({ renderer = null, small = false, level = null, seed 
   const held = fine ? fineCuts(size) : null;
   const fields = createFields({ size, seed, noise, held });
   const geometry = new THREE.SphereGeometry(SKY_R, 64, 32);
+  const survey = canSurvey(renderer, small, level) ? createSurvey(renderer) : null;
   const defines = { GAS_EDGE: glsl(LOOK.gasEdge), GAS_WEAR: glsl(LOOK.gasWear), CORE_DEEP: glsl(LOOK.coreDeep), SCATTER: glsl(LOOK.scatter) };
   Object.assign(defines, { HEART_GOLD: glsl(LOOK.heartGold), HEART_SIZE: glsl(LOOK.heartSize), HEART_GLOW: glsl(LOOK.heartGlow), HEART_SAT: glsl(LOOK.heartSat), HEART_DIM: glsl(LOOK.heartDim), DUST_DEEP: glsl(LOOK.dustDeep) });
   if (fine) {
     Object.assign(defines, { SKY_FINE: 1, HELD_A: held.a, HELD_B: held.b, FINE_EDGE: glsl(LOOK.fineEdge), FINE_P: glsl(FINE.period) });
     Object.assign(defines, { FINE_XZ: glsl(FINE_SCALE.a[0]), FINE_Y: glsl(FINE_SCALE.a[1]), FINE_BXZ: glsl(FINE_SCALE.b[0]), FINE_BY: glsl(FINE_SCALE.b[1]) });
   }
+  if (survey) defines.SKY_SURVEY = 1;
+  if (!small && (level === 'high' || level === 'ultra')) defines.SKY_STABLE = 1;
   const material = skyMaterial({
     name: 'sky.look',
     vertexShader: SKY_VERT,
@@ -74,6 +78,7 @@ export function createBand({ renderer = null, small = false, level = null, seed 
       uGasMix: { value: 0 },
       uGas: { value: 0 },
       uGrain: { value: skyGrain() },
+      ...survey?.uniforms,
       ...(fine ? { uFine: { value: skyFine() } } : {}),
       uCore: { value: new THREE.Vector3(1, 0, 0) },
       uNear: { value: 0.3 },
@@ -119,8 +124,10 @@ export function createBand({ renderer = null, small = false, level = null, seed 
     // one of them (behind a jump's dark, a face a frame), or a strip of one (on a cruise)
     bakeFace,
     parts: fieldParts(size),
-    setVantage({ core, near, side, inside, band = 1, old = null, young = null, axis = null }) {
+    setVantage(vantage) {
       if (gone) return;
+      const { core, near, side, inside, band = 1, old = null, young = null, axis = null } = vantage;
+      if (u.uLit.value) survey?.update(vantage);
       u.uCore.value.set(core[0], core[1], core[2]);
       // (the disc the band is lies as its galaxy does: home's on the map's level, another's as that one is turned,
       // so the band round you inside a galaxy is the disc you saw from outside it. The sphere is turned, and the
@@ -151,6 +158,7 @@ export function createBand({ renderer = null, small = false, level = null, seed 
     dispose() {
       if (gone) return;
       gone = true;
+      survey?.dispose();
       fields.dispose();
       geometry.dispose();
       material.dispose();

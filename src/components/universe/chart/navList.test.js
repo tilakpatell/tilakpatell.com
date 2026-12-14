@@ -3,12 +3,26 @@ import { DESTINATIONS, DRIVES, HYPER } from '../nav';
 import { CHART_WORDS, PLACE } from '../words';
 import { CHARTED, chartRow, generatedMarks, mergeMarks } from './generated';
 import { HAND_MARKS, liveMarks } from './marks';
-import { cameraGoes, dimOf, firstPick, groupsOf, holderLine, lawLines, listOf, markFor, moreOf, panelBack, pickedOf, timesFor } from './navList';
+import { cameraGoes, dimOf, familyView, firstPick, groupsOf, holderLine, lawLines, listOf, markFor, moreOf, panelBack, pickedOf, timesFor } from './navList';
+import { FAMILIES, FAMILY_REACH } from '../../../lib/space/families';
+import { levelOf } from './projection';
 
 const row = (i, more = {}) => chartRow({ id: `E:1,0:${i}`, place: 'system', kind: 'star', name: `Star ${i}`, type: 'Yellow star system', at: [i * 1000, 0, 0], color: '#ffd27a', reach: 80, cube: [1, 0, 0], ...more });
 const ship = { x: 0, y: 0, z: 0, heading: 0, speed: 0 };
 
 describe('the nav map’s list', () => {
+  it('fits the outer world and every inner orbit together at system detail', () => {
+    for (const f of FAMILIES) {
+      const sun = DESTINATIONS.find((d) => d.id === f.sun);
+      const world = DESTINATIONS.find((d) => d.id === f.world);
+      const { focus, range, follow } = familyView({ follow: true }, sun, world);
+      const gap = (d) => Math.hypot(...d.at.map((x, i) => x - focus[i]));
+      expect(levelOf(range)).toBe('system');
+      expect(gap(sun) + FAMILY_REACH).toBeLessThan(range);
+      expect(gap(world) + world.reach).toBeLessThan(range);
+      expect(follow).toBe(false);
+    }
+  });
   it('picks first what the page picked, a hand-made place or any place id, unless the ship is there', () => {
     expect([firstPick('marvel'), firstPick('E:9,0:4'), firstPick('nowhere'), firstPick(null)]).toEqual(['marvel', 'E:9,0:4', null, null]);
     expect(firstPick('marvel', { now: { at: 'marvel' } })).toBeNull();

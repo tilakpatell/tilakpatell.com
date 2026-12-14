@@ -9,6 +9,7 @@ import { MOONS, ROGUES } from './fixtures/generated';
 import { EXPANSE, PLANETS, lifeFor, planetSpecOf } from './fixtures/expanse.js';
 import { planetField } from './field';
 import { clutterKitOf } from './landmarkTables';
+import { astraOf } from '../../space/astra.js';
 
 const ROOT = fileURLToPath(new URL('../../../..', import.meta.url));
 const GALAXY = 'tatooine hoth endor yavin bespin dagobah mustafar coruscant naboo kashyyyk kamino geonosis scarif nevarro mandalore lothal sorgan'.split(' ');
@@ -138,7 +139,8 @@ describe('planetSpecOf', () => {
 // buildRules.js) rather than left floating. (GROUND gains a line a version.)
 // (3: the generated planets' ground, which this hash does not read: the fifty's is as it was)
 // (4: the generated planets' biomes and climate their own; the fifty's ground as version 2's)
-const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901' };
+// (5: Astra's generated relief. The seeded thirteen keep the same plane as well.)
+const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901' };
 function groundHash() {
   let h = 0x811c9dc5;
   const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id)).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
@@ -219,6 +221,24 @@ describe('ids, moons and the build flag', () => {
 
   it('lists the thirteen seeded Expanse planets as the roster’s last thirteen', () => {
     expect(SEEDED_EXPANSE).toEqual(EXPANSE.map((r) => [r.id, r.type]));
+  });
+
+  it('gives the seeded Expanse its own atmosphere while retaining each buildable plane', () => {
+    expect(TERRAIN_VERSION).toBeGreaterThan(4);
+    let solids = 0;
+    for (const row of EXPANSE) {
+      const s = planetSpecOf(row.id);
+      expect(s.astra).toEqual(astraOf(row));
+      expect(s).toMatchObject({ id: row.id, buildable: true, round: null, sky: null });
+      if (s.soft) expect(s.gasSky.cloudColour).toMatch(/^#[0-9a-f]{6}$/i);
+      else {
+        solids++;
+        expect(s.astraSky.cloudColour).toMatch(/^#[0-9a-f]{6}$/i);
+        expect(s.gasSky).toBeUndefined();
+      }
+    }
+    expect(solids).toBe(11);
+    for (const { id } of WORLDS) expect(planetSpecOf(id).astra).toBeUndefined();
   });
 
   it('lets the fifty be built on, and gives them nothing new', () => {

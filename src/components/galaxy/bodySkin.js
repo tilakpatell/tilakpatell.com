@@ -17,8 +17,9 @@
 // flight's bake of its own ground, colour and relief, so what shows from
 // orbit is the ground you'd walk on (bodies.js's `orbit`). Its rows run from
 // the north pole and its alpha is 0 under water, so it is turned over for
-// the skin (skinBytes, skinRelief); its relief is already a normal map's
-// tilt, which SKIN_NORMAL's decode turns into the height's own gradient.
+// the skin (skinBytes, skinRelief). The 4K workers already do this in
+// each strip (skinReady). Its relief is a normal map's tilt, which
+// SKIN_NORMAL's decode turns into the height's own gradient.
 //
 // skinMixAt(dist, atmoTop) → 0..1: 1 from atmoTop × 1.5 radii out, 0 at atmoTop
 // withSkin(frag, { glow, fine, hd, icy }) → the surface shader with the SKIN chunk and its
@@ -318,6 +319,7 @@ const turnedOver = (bytes, width, height) => {
 // its alpha (0 under water) turned round, so water is 255 and SKIN_SEAS
 // reads it as wet
 export function skinBytes(map) {
+  if (map.skinReady) return map.rgba;
   const out = turnedOver(map.rgba, map.width, map.height);
   for (let k = 3; k < out.length; k += 4) out[k] = 255 - out[k];
   return out;
@@ -325,4 +327,7 @@ export function skinBytes(map) {
 
 // its relief as the skin's normal map: turned over the same way (the bytes
 // are already a tilt the skin decodes), or null for a map with none
-export const skinRelief = (map) => (map.relief ? turnedOver(map.relief, map.width, map.height) : null);
+export function skinRelief(map) {
+  if (!map.relief) return null;
+  return map.skinReady ? map.relief : turnedOver(map.relief, map.width, map.height);
+}
