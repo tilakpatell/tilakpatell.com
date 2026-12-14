@@ -11,8 +11,8 @@
 // itself down settles to (a body count over a size D that goes as D^-2.5:
 // Dohnanyi's), sown across the band as the rocks are. Each is one point.
 // Under a pixel it is a speck whose light is the sunlit share of the disc
-// it would show (a Lambert ball's phase: whole with the sun behind the eye,
-// nothing seen from its night side), so the arc of the belt beyond the sun
+// it would show (the H–G law of real small bodies: whole with the sun behind
+// the eye, a fifth at 45°, all but nothing from its night side), so the arc of the belt beyond the sun
 // is lit and the arc on the eye's side is dark, and its light is spread
 // over its own share of the pixel. Over a few pixels it is drawn as the
 // lumpy thing it is: an uneven outline, faces turned by a seeded relief,
@@ -33,7 +33,8 @@
 // read as scattered pebbles.
 //
 // fineSize(u, { least, most, q }) → a size by the law, for u in [0, 1) (pure)
-// lambertPhase(cos) → the lit share of a ball's disc, 0…1 (pure)
+// lambertPhase(cos) → the lit share of a ball's disc, 0…1 (pure; what a speck was lit by till the H–G law)
+// hgPhase(cos, G) → a real small body's brightness by phase, 1 at opposition (pure; what a speck is lit by)
 // fineBodies({ band, seed, count, scale, tones }) → { position, size, tone, seed } typed arrays (pure)
 // finesFor({ tier, small }) → how many
 // createFines({ band, seed, scale, tones, tier, small, light }) → THREE.Points
@@ -71,6 +72,16 @@ export function lambertPhase(cos) {
   const c = Math.min(1, Math.max(-1, cos));
   const a = Math.acos(c);
   return Math.max(0, (Math.sin(a) + (Math.PI - a) * c) / Math.PI);
+}
+
+// What a real small body does instead: the H–G law the Minor Planet Center reduces every asteroid's brightness by
+// (Bowell et al. 1989). q(α) = (1 − G) Φ1 + G Φ2, Φi = exp(−Ai tan(α/2)^Bi). It falls far faster than a Lambert
+// ball's: a fifth of full at 45°, a twentieth side on. G is the slope, 0.15 for a mean asteroid.
+export const HG = Object.freeze({ G: 0.15, A1: 3.332, B1: 0.631, A2: 1.862, B2: 1.218 });
+export function hgPhase(cos, G = HG.G) {
+  const a = Math.acos(Math.min(1, Math.max(-1, cos)));
+  const t = Math.tan(Math.min(a, Math.PI - 1e-3) / 2);
+  return (1 - G) * Math.exp(-HG.A1 * t ** HG.B1) + G * Math.exp(-HG.A2 * t ** HG.B2);
 }
 
 export function fineBodies({ band, seed = 1977, count = 96000, scale = 1, tones = ['#8b857c'] } = {}) {
@@ -122,9 +133,9 @@ void main() {
   gl_PointSize = clamp(px + 1.0, 1.0, uMax + 1.0);
   vec3 toSun = normalize(-position);
   float c = clamp(dot(toSun, normalize(uEye - position)), -1.0, 1.0);
-  float a = acos(c);
-  // (a ball's mean over its lit disc is two thirds of a face square on to the sun)
-  vLit = max(0.0, (sin(a) + (3.14159265 - a) * c) / 3.14159265) * 0.6667;
+  // (the H–G law, hgPhase: a ball's mean over its lit disc at opposition is two thirds of a face square on to the sun)
+  float tanHalf = tan(min(acos(c), 3.1406) * 0.5);
+  vLit = ((1.0 - ${HG.G.toFixed(2)}) * exp(-${HG.A1} * pow(tanHalf, ${HG.B1})) + ${HG.G.toFixed(2)} * exp(-${HG.A2} * pow(tanHalf, ${HG.B2}))) * 0.6667;
   vFall = pow(uMid / max(length(position), 1.0), ${FINES.decay.toFixed(1)});
   vSun = normalize(mat3(modelViewMatrix) * toSun);
   vTone = aTone;

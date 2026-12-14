@@ -108,3 +108,34 @@ describe('boxOf and nearBox', () => {
     expect(nearBox({ x: -500, y: 50, z: -20 }, { x: 500, y: 50, z: -20 }, box)).toBe(false);
   });
 });
+
+describe('a ring that goes round something other than the origin', () => {
+  const at = [150000, 40, -2000];
+  const band = { at, inner: 130, outer: 185, height: 16 };
+  const moved = (p) => ({ x: p.x + at[0], y: p.y + at[1], z: p.z + at[2] });
+
+  it('is met where the same ring about the origin is, moved with its middle', () => {
+    const ways = [
+      [{ x: 100, y: 0, z: 0 }, { x: 300, y: 0, z: 0 }],
+      [{ x: 150, y: 2, z: 0 }, { x: 151, y: 2, z: 0 }],
+      [{ x: 10, y: 0, z: 0 }, { x: 60, y: 0, z: 0 }],
+      [{ x: 400, y: 0, z: 0 }, { x: 900, y: 0, z: 0 }],
+      [{ x: 100, y: 60, z: 0 }, { x: 300, y: 60, z: 0 }],
+    ];
+    const about = { inner: band.inner, outer: band.outer, height: band.height };
+    for (const [from, to] of ways) expect(nearRing(moved(from), moved(to), band)).toBe(nearRing(from, to, about));
+    // and a way through where the ring would be about the origin never meets it
+    expect(nearRing({ x: 100, y: 0, z: 0 }, { x: 300, y: 0, z: 0 }, band)).toBe(false);
+  });
+
+  it('gives a point in the ring’s own frame, its middle the origin, turned as before', () => {
+    const p = { x: 140, y: 3, z: 25 };
+    for (const a of [0, 0.7, 2.2, -1.3]) {
+      const here = toBelt(p, a);
+      const there = toBelt(moved(p), a, at);
+      expect(there.x).toBeCloseTo(here.x, 6);
+      expect(there.y).toBeCloseTo(here.y, 6);
+      expect(there.z).toBeCloseTo(here.z, 6);
+    }
+  });
+});
