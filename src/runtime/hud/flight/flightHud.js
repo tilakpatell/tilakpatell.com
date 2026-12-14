@@ -71,11 +71,17 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       lockName: q('.universe-lock-name'),
       lockDist: q('.universe-lock-dist'),
       lead: q('.universe-lead'),
+      incoming: q('.universe-incoming'),
+      arc: q('.universe-hitarc'),
+      incomingDist: q('.universe-incoming-dist'),
+      warn: q('.universe-warn'),
       nav: q('.universe-nav'),
       navName: q('.universe-nav-name'),
       navDist: q('.universe-nav-dist'),
       threats: all('.universe-threat'),
       mates,
+      pod: q('.universe-pod'),
+      podName: q('.universe-pod-name'),
       cluster,
       clusterRoot: box(cluster),
       speed: p('.fc-speed'),
@@ -178,6 +184,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
     if (sized && p.r) prop(b, '--r', Math.round(p.r), px);
   };
 
+  const LOW = 48; // (px from the open area's foot: an arrow this low has its range above it)
   function place(r, f) {
     hud.writes = 0;
     if (!r) return;
@@ -210,6 +217,10 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         // (its side by the bracket's shape as well as its colour: flight.css)
         flag(e.lock, 'data-friend', lock.side === 'friend');
         flag(e.lock, 'data-neutral', lock.side === 'neutral');
+        // (the missile lock's ring: filling as it acquires, whole and bright once locked: flight.css)
+        flag(e.lock, 'data-acquiring', lock.missile === 'acquiring');
+        flag(e.lock, 'data-missile', lock.missile === 'locked');
+        if (lock.missile !== 'none') prop(e.lock, '--acq', Math.round(lock.acq * 1000), share);
         text(e.lockName, lock.name);
         dist(e.lockDist, lock);
         if (lock.tough !== null) {
@@ -217,6 +228,35 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
           if (lock.tough) prop(e.lock, '--hp', Math.round(lock.hp * 1000), share);
         }
       }
+    }
+    // where a hit came from (lane 2, slice 7): an arc round the reticle on that side, turned once a hit (its angle in
+    // thousandths of a radian, written only when it changes)
+    if (e.arc) {
+      flag(e.arc, 'data-on', f.arc.on);
+      if (f.arc.on) {
+        if (reticle.on) move(e.arc, tenths(reticle.x), tenths(reticle.y));
+        prop(e.arc, '--a', Math.round(f.arc.angle * 1000), rad);
+      }
+    }
+    // a missile on you (lane 2, slice 6): its mark, or an arrow at the edge, and the warning with what to do about it
+    const inc = f.incoming;
+    if (e.incoming) {
+      flag(e.incoming, 'data-on', inc.on);
+      if (inc.on) {
+        mark(e.incoming, inc, f.rect, false);
+        dist(e.incomingDist, inc);
+        // (an arrow by the bottom edge has its range above it, not cut off below: flight.css)
+        flag(e.incoming, 'data-low', !onScreen(inc, f.rect) && edge.y > f.rect.y + f.rect.h - LOW);
+      }
+    }
+    if (e.warn) {
+      flag(e.warn, 'data-on', inc.on || inc.shaken);
+      // (under the reticle, wherever the map has it: the galaxy's sits high; flight.css puts it a little below)
+      if (inc.on || inc.shaken) {
+        const c = reticle.on ? reticle : f.rect ? { x: f.rect.x + f.rect.w / 2, y: f.rect.y + f.rect.h / 2 } : null;
+        if (c) move(e.warn, tenths(c.x), tenths(c.y));
+      }
+      flag(e.warn, 'data-shaken', inc.shaken); // (its words: shaken off, in its place a moment)
     }
     if (f.threats) {
       for (let i = 0; i < e.threats.length; i++) {
@@ -233,6 +273,17 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
           text(e.mates[i].name, f.mates.at[i].name);
           mark(e.mates[i], f.mates.at[i], f.rect, false);
         }
+      }
+    }
+    if (e.pod && f.pod) {
+      flag(e.pod, 'data-on', f.pod.on);
+      if (f.pod.on) {
+        text(e.podName, f.pod.name);
+        mark(e.pod, f.pod, f.rect, false);
+        // (at the edge, its name, longer than a callsign, kept on the screen: set in from the side the arrow's on)
+        const off = !onScreen(f.pod, f.rect);
+        flag(e.pod, 'data-right', off && Boolean(f.rect) && edge.x > f.rect.x + f.rect.w / 2);
+        flag(e.pod, 'data-left', off && Boolean(f.rect) && edge.x <= f.rect.x + f.rect.w / 2);
       }
     }
     if (e.lead) {

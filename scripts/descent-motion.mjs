@@ -2,7 +2,8 @@
 // How smoothly the way down and the crash move, frame by frame: the camera
 // (where it is, the way it looks, its lens) and the ship, recorded on every
 // frame the page draws through a fandom planet's dive, a giant's plunge to
-// its crash and the ship back, and a rocky body hit at the boost. A frame
+// its crash and the ship back, and a rocky body hit at the boost (its hot
+// dive, to the hand-off to its flight). A frame
 // time says how often the page drew; this says whether what it drew jumped.
 // Each frame's turn of the camera, its move and its lens are measured
 // against the frames round it, so a snap shows whatever the frame rate
@@ -180,15 +181,14 @@ if (!only || only === 'gas' || only === 'rock') {
       await phase('boost');
       await page.keyboard.down('w');
       await page.keyboard.down('Shift');
-      await until(() => Boolean(window.__universeDebug.state.crash), null, 60000);
+      // (since 2026-12-13 a rocky body hit at the boost is the hot dive, on into its flight to crash
+      // there: the dive's motion is what's measured, up to the hand-off; it was the map's crash)
+      await until(() => Boolean(window.__universe().diving), null, 60000);
       await page.keyboard.up('Shift');
       await page.keyboard.up('w');
-      await phase('crash');
-      await until(() => window.__universeDebug.state.crash?.back, null, 120000);
-      await phase('back');
-      await until(() => !window.__universeDebug.state.crash, null, 120000);
-      await phase('after');
-      await page.waitForTimeout(2500);
+      await phase('dive');
+      await until(() => !window.__universe().diving, null, 120000);
+      await phase('hand');
       runs.rock = await take();
       analyse('rock', runs.rock);
     }

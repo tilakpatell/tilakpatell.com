@@ -1,8 +1,8 @@
 // What the charts show, as place.js's marks, read from the map's own data:
 // every place on the nav map (nav.js's DESTINATIONS, the galaxy's systems
 // left to the list: they all sit at the gate), the chart's own three (the
-// sun, the home system's name, the Curve's), the rings round the home
-// system, the belt and the Curve, and the live marks from the scene's
+// sun and the parts of space' names: groups.js), the rings round the home
+// system and the belt, and the live marks from the scene's
 // where(): the other pilots, the far fights, the traffic, the events going
 // on and the way back, each at its own height; and with them the generated
 // planets round the ship (places/genMarks.js) and the rich fields scanned round it
@@ -29,7 +29,7 @@
 
 import { STAGE } from './stage';
 import { CHART_VIEWS, DESTINATIONS } from '../nav';
-import { BELT, HOME_RADIUS, SECTORS, SUN } from '../layout';
+import { BELT, HOME_RADIUS, SUN } from '../layout';
 import { byId } from '../universes';
 import { neighbourhoodById } from '../neighbourhoods';
 import { canonicalPlace } from '../places/ids';
@@ -39,12 +39,13 @@ import { generatedMarks } from '../places/genMarks';
 import { GROUP, GROUPS, groupOf } from './groups';
 
 const ALL = ['system', 'neighbourhood', 'universe'];
-// (the Curve's moons are its own chart's: from outside it, its name stands for them)
+// (the Curve's moons are named close in only)
 const LEVELS = { station: ['system'], moon: ['system'], world: ALL, wonder: ALL };
 const PRIORITY = { world: 60, wonder: 50, moon: 45, station: 40 };
 const SHAPES = { Nebula: 'cloud', 'Black hole': 'hole', Star: 'star', Portal: 'portal' };
 const NEAR = ['system', 'neighbourhood'];
-// (everything in the Curve is its own chart's: from outside, it folds into the Curve's one mark, which opens it)
+// (the old pocket's places, still in nav.js's DESTINATIONS for Fly to till 4b-4 settles them: close in only, in no
+// part of space, so from outside nothing of the Curve is drawn on the map: it's a universe of its own, /curve)
 const CURVE_LEVELS = ['system'];
 
 const placeMark = (d) => {
@@ -66,13 +67,13 @@ const placeMark = (d) => {
   });
 };
 
-const PRIORITY_OF = { 'chart:core': 92, 'chart:home': 90, 'chart:curve': 85 };
+const PRIORITY_OF = { 'chart:core': 92, 'chart:home': 90 };
 export const HAND_MARKS = Object.freeze([
   ...DESTINATIONS.filter((d) => d.kind !== 'system').map(placeMark),
   // (prefixed: 'home' is already a station's id)
   Object.freeze({ id: 'chart:sun', kind: 'sun', name: '', at: SUN.at, priority: 95, color: '#ffbf5e', levels: ALL, shape: 'sun', reach: SUN.r, pickable: false }),
   // (each part of space's name over its middle, groups.js: the Core, the home system (prefixed: 'home' is a station's
-  // id), the neighbourhoods and the Curve. At every level: whether one is on the chart is its group's to say, by its
+  // id) and the neighbourhoods. At every level: whether one is on the chart is its group's to say, by its
   // size on the page. `sub` is what's in it, said beside its name while it's closed)
   ...GROUPS.map((g) => Object.freeze({ id: g.id, kind: 'region', name: g.name, sub: g.sub, at: g.at, priority: PRIORITY_OF[g.id] ?? 80, color: '#9fd8ff', levels: ALL, shape: 'dot', reach: g.radius, pickable: false, group: g.parent })),
 ]);
@@ -84,7 +85,6 @@ export const markById = (id) => BY_ID.get(id) ?? null;
 export const REGIONS = Object.freeze([
   { id: 'home', centre: [0, 0, 0], radius: HOME_RADIUS, levels: ['neighbourhood', 'universe'] },
   { id: 'belt', centre: [0, 0, 0], radius: (BELT.inner + BELT.outer) / 2, levels: ['system'] },
-  { id: 'curve', centre: SECTORS.rickmorty.origin, radius: SECTORS.rickmorty.edge, levels: NEAR },
 ]);
 
 // the scene's where(), each at its own height on its stem: the other pilots
@@ -119,7 +119,15 @@ export function liveMarks(now) {
     ...generatedMarks(now.generated),
     // (the rich fields scanned round the ship with ore left, named “· rich”: cargo/richFields.js; a lean one never)
     ...oreMarks(now.ore, fresh),
+    // (your cargo pod, where you went down, on every level: signatures/pod.js; a course to it from the Cargo tab)
+    ...podMarks(now.pod),
   ];
+}
+
+function podMarks(pod) {
+  const a = pod?.at;
+  if (!Array.isArray(a) || a.length < 3 || !a.slice(0, 3).every(Number.isFinite)) return [];
+  return [{ id: 'pod', kind: 'pod', name: CHART_WORDS.pod(pod.units ?? 0), at: [a[0], a[1], a[2]], priority: 80, color: '#ffd166', levels: ALL, shape: 'dot', pickable: false, named: true }];
 }
 
 // (over the plainest generated planet and under a hand-made name, as a planet with traits is: places/genMarks.js)
@@ -159,11 +167,9 @@ export function presetView(id, ship) {
   return createView({ ...LENS, focus: n ? [...n.centre] : [g.at[0], y, g.at[2]], range: g.radius * (g.plain ? CORE_FIT : GROUP.fit), follow: false });
 }
 
-const curveFrom = (f) => Math.hypot(f[0] - SECTORS.rickmorty.origin[0], f[2] - SECTORS.rickmorty.origin[2]);
 // which part of space the chart is looking at, for the chips' pressed one
 export function presetOf(view) {
   const f = view.focus;
-  if (curveFrom(f) <= SECTORS.rickmorty.edge) return 'rickmorty';
   if (Math.hypot(f[0], f[2]) <= 2 * HOME_RADIUS && levelOf(view.range) === 'system') return 'home';
   return 'all';
 }
@@ -172,7 +178,7 @@ export function openView(ship) {
   if (!ship || !Number.isFinite(ship.x) || !Number.isFinite(ship.z)) return presetView('all', null);
   const focus = [ship.x, Number.isFinite(ship.y) ? ship.y : 0, ship.z];
   // (out wide enough to see every neighbourhood from anywhere near the Core: nav.js's Universe view)
-  return createView({ ...LENS, focus, range: curveFrom(focus) <= SECTORS.rickmorty.edge ? CHART_VIEWS.rickmorty.r : Math.max(CHART.range.open, CHART_VIEWS.all.r), follow: true });
+  return createView({ ...LENS, focus, range: Math.max(CHART.range.open, CHART_VIEWS.all.r), follow: true });
 }
 
 // The nav map opens close in on the ship, at the map's own scale: near

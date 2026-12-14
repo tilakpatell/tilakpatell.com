@@ -37,6 +37,11 @@ import { HOPS, JAMMED, jumpState } from './words';
 import { hopCount, hopPoint } from './explore/route';
 import { sectorAt } from '../../lib/space/address.js';
 import { worldMoved } from './worldsNow';
+import { POD_REACH } from './signatures/pod';
+
+// (a course to your cargo pod: travel('pod'), parked this far from it, inside its reach)
+export const POD_GOAL = 'pod';
+const POD_STOP = POD_REACH * 0.6;
 
 // a trip's park at a hand-made world, where the world is now: `world` is { park, t }, the park as it
 // was worked out at the shared clock's t (a park, a new object; the same one when the world has not moved)
@@ -85,6 +90,7 @@ export function createTrips(deps) {
     const placeId = canonicalPlace(id);
     if (state.hop && (placeId !== state.hop.id || drive !== 'hyper')) stopHops();
     if (placeId) return toPlace(placeId, drive);
+    if (id === POD_GOAL) return toPod(drive);
     const s = state.ship;
     // (another pilot, `pilot:<id>`, is somewhere to go while they're flying
     // here in sight: pilots.js's pose, and pilotGoal.js)
@@ -106,6 +112,27 @@ export function createTrips(deps) {
     const park = pose ? parkBehind(pose) : parkFor(id, [s.x, s.z], { through });
     if (!park) return false;
     return setOff(id, park, drive, pose, pid, null, pose ? null : { park, t: state.worldT ?? 0 });
+  };
+  // your cargo pod (signatures/pod.js, the scene's `pod`: this crew's, in this space): parked within its reach on
+  // the side you come from, by the map's portals first where it's in another part of the map (as a pilot is)
+  const toPod = (drive) => {
+    const pod = deps.pod?.();
+    const s = state.ship;
+    if (!pod || !s) return false;
+    const [x, y, z] = pod.at;
+    const leg = legOf(s, 'pilot:pod', { x, y, z });
+    if (leg && leg !== 'pilot:pod') {
+      if (!travel(leg, drive, { through: drive !== 'hyper' })) return false;
+      state.then = { id: POD_GOAL, drive, name: null };
+      return true;
+    }
+    state.then = null;
+    const dx = s.x - x;
+    const dz = s.z - z;
+    const l = Math.hypot(dx, dz) || 1;
+    const px = x + (dx / l) * POD_STOP;
+    const pz = z + (dz / l) * POD_STOP;
+    return setOff(POD_GOAL, { x: px, y, z: pz, heading: headingTo(x - px, z - pz) }, drive, null, null, null);
   };
   // under way to a park (travel's, the same for a place on the map, a pilot
   // and a generated place): the jump if it's charged, else the autopilot, or

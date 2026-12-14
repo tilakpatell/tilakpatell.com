@@ -36,7 +36,9 @@ function palette(c) {
 // fractions of the canvas { top, right, bottom, left }
 export function createStage(canvas, ctx, { bounds, duration = 1.4, tilt = TILT, az = AZ, el = EL, pad = 0.04, inset = {}, legend } = {}) {
   const ins = { top: 0.06, right: 0.05, bottom: 0.06, left: 0.05, ...inset };
-  const gl = createRenderer(canvas, { ratio: 2, onLost: ctx.onLost, onSlow: ctx.onSlow });
+  // (a view of the pages' world's renderer, where it draws there: runtime/usePageScene;
+  // the shadow map it turns on is its view's own, views.js's state for each view)
+  const gl = (ctx.createRenderer ?? createRenderer)(canvas, { ratio: 2, onLost: ctx.onLost, onSlow: ctx.onSlow });
   const { renderer } = gl;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;

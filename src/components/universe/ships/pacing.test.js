@@ -83,6 +83,23 @@ describe('the pace of the ships’ tiers', () => {
     }
   });
 
+  // a station the scan charted is known (market/store.js's see): a way there further out, never a price paid more,
+  // as trade's model already has a known buyer on every run (runMinutes, chainMinutes), so the three times are
+  // as they were: the worst, the RV's Mk III with the far shortage counted, 2.981
+  it('keeps the three times as they were with charted stations known, the worst the RV’s Mk III at 2.981', () => {
+    let worst = { r: 0 };
+    for (const ship of ['neutral', 'rv', 'xwing'])
+      for (let t = 1; t <= 5; t++) {
+        const p = perMinute(t, ship);
+        const all = [p.combat, p.explore, p.trade + shortageGain(t, ship)];
+        const r = Math.max(...all) / Math.min(...all);
+        if (r > worst.r) worst = { r, ship, t };
+      }
+    expect(worst.ship).toBe('rv');
+    expect(worst.t).toBe(3);
+    expect(worst.r).toBeCloseTo(2.981, 3);
+  });
+
   // mining by the ship's tier (market/yields.js's YIELD_TIER, the decision of 2026-12-13): with the scan's course
   // to each field, mixed or every field a rich one, never past three times the least of the other kinds of play
   it('keeps mining within three times the others at every tier, mixed and rich only, every ship', () => {

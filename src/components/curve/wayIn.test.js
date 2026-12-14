@@ -2,21 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { OLD_POCKET } from './places';
 import { LAID } from '../universe/layout';
 import { MOONS } from '../universe/universes';
-import { fromPick, fromSave, intoCurve, wayIn } from './wayIn';
+import { fromPick, fromSave, wayIn } from './wayIn';
 
 const at = (address) => new URLSearchParams(address.split('?')[1]).get('at');
 
 describe('the way into the Curve from the map', () => {
-  it('leaves for the Curve on a crossing into its old pocket, and on no other', () => {
-    expect(intoCurve('rickmorty')).toBe(true);
-    expect(intoCurve('home')).toBe(false);
-    expect(intoCurve(undefined)).toBe(false);
-  });
-
   it('opens on the place a trip through the portal was going on to', () => {
     const o = OLD_POCKET;
     const ship = { x: o[0], y: o[1], z: o[2] }; // (out by the Citadel)
     expect(wayIn({ ship, then: MOONS[0].id })).toBe(`/curve?at=${MOONS[0].id}`);
+    // (the Rift and the gun hold the ship on the map: by where it's going alone)
+    expect(wayIn({ then: MOONS[3].id })).toBe(`/curve?at=${MOONS[3].id}`);
   });
 
   it('opens on the place nearest where the ship came out, for a trip to nowhere the Curve has', () => {

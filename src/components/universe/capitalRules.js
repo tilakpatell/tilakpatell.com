@@ -57,7 +57,7 @@
 //   solids (its hull, ship.js's solids, once it's here) }
 // A hit: { type: 'shielded' | 'hull' | 'part' | 'bridge', part?, at: [x, y, z], normal?: [x, y, z], down, left }.
 // Events: { type: 'launch', wave, from }, { type: 'volley', from, to },
-// { type: 'hit', damage }, { type: 'part', part, left }, { type: 'open' },
+// { type: 'hit', damage, from } (from: where the bolt met you, its side), { type: 'part', part, left }, { type: 'open' },
 // { type: 'dying' }, { type: 'blast', at, size }, { type: 'dead' },
 // { type: 'leaving', reason: 'left' | 'fled' | 'done' }, { type: 'gone', reason }.
 // `you` is your ship ({ x, y, z, heading, speed }) or null. Everything is
@@ -545,7 +545,7 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
           sTo[2] = z1;
           if (segmentSphere(sFrom, sTo, [you.x, you.y, you.z], CAPITAL.bolt.r) !== null) {
             bolts.splice(i, 1);
-            events.push({ type: 'hit', damage: CAPITAL.bolt.damage });
+            events.push({ type: 'hit', damage: CAPITAL.bolt.damage, from: { x: b.x, y: b.y, z: b.z } }); // (from: where the bolt was, the side it came from)
             continue;
           }
         }

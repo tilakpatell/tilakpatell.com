@@ -12,8 +12,8 @@ import { loadStages } from './loadSteps';
 
 // The map's loading page (UniverseMap.jsx's, while the 3D gets ready):
 // LoadingVeil over the chart of where the ship is going (loadingWhere.js
-// says where, as the scene's spawn will: a pocket universe's own chart, the
-// Curve's for a ship left in it, a mark at the world a link names), how far
+// says where, as the scene's spawn will: a pocket universe's own chart, a
+// mark at the world a link names), how far
 // along under it, and with a ship the brief beside them (ShipBrief.jsx).
 //
 // It watches the prepare itself (usePrepareProgress, the map's useWorld

@@ -28,7 +28,7 @@ export function manifestOf({ market, crew, room, t = Date.now(), areaName } = {}
     let best = null;
     for (const s of known) {
       const sell = priceAt(market, s, id, first.from, t).sell;
-      if (!best || sell > best.sell) best = { stationId: s.stationId, label: s.label, sell };
+      if (!best || sell > best.sell) best = { stationId: s.stationId, label: s.label, sell, seen: Boolean(s.seen) };
     }
     const makes = [...new Set(usesOf(id).map((r) => GOODS[r.out].name))];
     return { id, name, n, look: lookOf(id), story: storyOf(first, areaName ? { areaName } : undefined), worth: GOODS[id].base * n, best, makes, wanted: wantedOf(id), use: id === 'patches' ? 'patch' : aidOf(id) ? 'aid' : null };

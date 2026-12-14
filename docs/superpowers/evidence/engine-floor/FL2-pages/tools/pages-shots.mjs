@@ -13,7 +13,7 @@
 // with 3D turned on and on Auto (where a handheld keeps the scene on its own
 // renderer, usePageScene’s `onRuntimeHere`, and Auto has no 3D at all).
 // The shots: each scene’s box, `--scenes` (the paper plane on /contact so
-// far). Lossless PNGs; `--compare` counts every pixel that differs at all.
+// far, the cartridges on /projects, and the six motifs on /experience: `--scenes motifs` for all six). Lossless PNGs; `--compare` counts every pixel that differs at all.
 //
 //   node pages-shots.mjs --ref origin/main --out <dir> [--runs low,high,low-still,phone-on,phone-auto] [--frames 40]
 //   node pages-shots.mjs --out <dir> ...                 (this checkout)
@@ -30,7 +30,10 @@ const CLOCK = new Date('2026-12-06T12:00:00Z');
 const SYNC = 600000; // ms of the page's time the first shot's frames start at; each after, a minute on
 const PHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 // a scene: its page, its box, and what says it has drawn (useScene's data-gl)
-const SCENES = { plane: { route: '/contact', box: '.paper-plane' } };
+const SCENES = { plane: { route: '/contact', box: '.paper-plane' }, cartridges: { route: '/projects', box: '.cartridges-stage' } };
+// the experience page's six motifs, one a role down the page (src/data/roles.js's order): the nth box,
+// scrolled to before it's waited for (a scene is made near the viewport, its entrance started on screen)
+['capacity', 'roadmap', 'stream', 'spectrum', 'heatmap', 'graph'].forEach((m, nth) => (SCENES[`motif-${m}`] = { route: '/experience', box: '.motif-3d', nth }));
 
 const argv = process.argv.slice(2);
 const args = {};
@@ -76,7 +79,10 @@ if (args.compare) {
 
 const out = resolve(args.out ?? 'shots');
 const names = String(args.runs ?? 'low,high,low-still,high-still,phone-on,phone-auto').split(',').filter(Boolean);
-const scenes = String(args.scenes ?? Object.keys(SCENES).join(',')).split(',').filter(Boolean);
+const scenes = String(args.scenes ?? Object.keys(SCENES).join(','))
+  .split(',')
+  .flatMap((n) => (n === 'motifs' ? Object.keys(SCENES).filter((k) => k.startsWith('motif-')) : [n]))
+  .filter(Boolean);
 const FRAMES = Number(args.frames) || 40;
 mkdirSync(out, { recursive: true });
 
@@ -189,13 +195,18 @@ try {
       // (without 3D the page may leave the box out: ten seconds of the page's
       // time stepped, and the window shot, where the box would have been if it's there)
       let drawn = false;
-      if (run.three) drawn = await until(name, (box) => document.querySelector(box)?.dataset.gl === 'on', scene.box);
+      const at = { box: scene.box, nth: scene.nth ?? 0 };
+      if (scene.nth != null) {
+        await until(`${name}'s box`, ({ box, nth }) => document.querySelectorAll(box).length > nth, at);
+        await page.evaluate(({ box, nth }) => document.querySelectorAll(box)[nth].scrollIntoView({ block: 'center' }), at);
+      }
+      if (run.three) drawn = await until(name, ({ box, nth }) => document.querySelectorAll(box)[nth]?.dataset.gl === 'on', at);
       else {
         for (let i = 0; i < 400; i++) {
           await page.clock.runFor(25);
           if (i % 20 === 0) await page.waitForTimeout(50);
         }
-        await page.evaluate((box) => document.querySelector(box)?.scrollIntoView({ block: 'center' }), scene.box);
+        await page.evaluate(({ box, nth }) => document.querySelectorAll(box)[nth]?.scrollIntoView({ block: 'center' }), at);
       }
       const tookMs = Date.now() - t0;
       await page.waitForTimeout(3000);
@@ -203,9 +214,9 @@ try {
       await frames(FRAMES);
       await page.waitForTimeout(300);
       const file = join(out, `${run.name}-${name}.png`);
-      if (run.three) await page.locator(scene.box).first().screenshot({ path: file, type: 'png', animations: 'disabled', caret: 'hide', timeout: 120000 });
+      if (run.three) await page.locator(scene.box).nth(at.nth).screenshot({ path: file, type: 'png', animations: 'disabled', caret: 'hide', timeout: 120000 });
       else await page.screenshot({ path: file, type: 'png', animations: 'disabled', caret: 'hide', timeout: 120000 });
-      const canvases = await page.evaluate((box) => [...document.querySelectorAll(`${box} canvas`)].length, scene.box);
+      const canvases = await page.evaluate(({ box, nth }) => document.querySelectorAll(box)[nth]?.querySelectorAll('canvas').length ?? 0, at);
       (report.runs[run.name] ??= { shots: {} }).shots[name] = { box: scene.box, drawn, tookMs, canvases };
       console.log(run.name, name, drawn ? 'drawn' : 'not drawn', `${canvases} canvas(es)`);
       shotN++;

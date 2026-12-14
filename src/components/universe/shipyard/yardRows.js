@@ -69,8 +69,10 @@ export function idsIn(slot, draft, live) {
 }
 
 // a row's word on the right: what it is to you now
-export function statusOf(r, pill, { staged, flown }) {
+// (`asleep`: the slot's unique part, dormant, and why: 'skill' or 'power', outfit.js's uniquesOf; its word on its row)
+export function statusOf(r, pill, { staged, flown }, asleep = null) {
   if (!r.open || pill?.kind === 'locked') return { kind: 'locked', text: 'Locked' };
+  if (asleep && (staged === r.id || flown === r.id) && asleep.id === r.id) return { kind: 'dormant', text: asleep.why === 'power' ? 'Needs power' : 'Needs its skill' };
   if (flown === r.id && staged === r.id) return { kind: 'fitted', text: 'Fitted' };
   if (staged === r.id) return { kind: 'staged', text: pill?.kind === 'buy' ? cr(r.item.price) : 'Staged' };
   if (flown === r.id) return { kind: 'flown', text: 'Flying' };

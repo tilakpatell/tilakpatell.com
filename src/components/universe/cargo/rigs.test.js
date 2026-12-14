@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { UNIVERSE, fullSector, workingsOf } from '../../expanse/shared/gen';
 import { spinAngle, spinOf, spinQuat } from '../../../lib/space/spin';
-import { SHED_MOST, SPIN_UP, struckAt } from './rigs';
+import { SHED_MOST, SPIN_UP, inRing, ringCoords, ringFrame, ringPoint, struckAt } from './rigs';
 
 const moons = fullSector(UNIVERSE, 1, 0, 0, { lattice: false }).systems.flatMap((s) => (s.planets ?? []).flatMap((p) => p.moonList ?? []));
 const moon = moons.find((m) => m.mined && workingsOf(m).hulks.length > 0);
@@ -101,3 +101,32 @@ describe('where a mined-out moon’s workings are struck', () => {
     for (let a = 0; a < 3; a++) expect(hit.carry[a]).toBeCloseTo(moved[a] * scale, 3);
   });
 });
+
+describe('a mined-out moon’s ring of tailings, where its dust is', () => {
+  it('holds every drawn piece of the ring inside its volume, where the moon’s spin has it', () => {
+    const w = workingsOf(moon);
+    for (const at of [t, t + 61.5]) {
+      const f = ringFrame(moon, centre, at);
+      for (const piece of w.tailings) {
+        const p = drawn(moon, piece.at, at);
+        expect(inRing(f, p), 'a piece').toBe(true);
+      }
+    }
+  });
+
+  it('leaves out the moon’s middle, the space past the ring and the space over it', () => {
+    const f = ringFrame(moon, centre, t);
+    const mid = (f.inner + f.outer) / 2;
+    expect(inRing(f, centre)).toBe(false);
+    expect(inRing(f, ringPoint(f, mid, 0, 0))).toBe(true);
+    expect(inRing(f, ringPoint(f, f.outer + 1, 0, 0))).toBe(false);
+    expect(inRing(f, ringPoint(f, f.inner - 1, 0, 0))).toBe(false);
+    expect(inRing(f, ringPoint(f, 0, mid, f.half + 0.5))).toBe(false);
+    expect(inRing(f, ringPoint(f, 0, mid, f.half + 0.5), 1)).toBe(true);
+    const c = ringCoords(f, ringPoint(f, 3, 4, -0.2));
+    expect(c.rho).toBeCloseTo(5, 9);
+    expect(c.h).toBeCloseTo(-0.2, 9);
+    expect(ringFrame(plain, centre, t)).toBeNull();
+  });
+});
+

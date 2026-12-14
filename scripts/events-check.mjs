@@ -32,6 +32,21 @@ await page.goto(URL, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship, null, { timeout: 180000 });
 await page.waitForTimeout(2500);
 const dbg = (fn) => page.evaluate(fn);
+// a wait bounded by the scene's own clock (scene.js's state.clock, seconds of frames), not the wall's:
+// software GL draws a frame or two a second, so 30 s of wall clock was a few seconds of game there,
+// shorter than the director's breather after the last one (director.js: a forced one comes once it may).
+// `wall` only stops a scene that's stopped altogether. → whether `pred` came true in time.
+const GAME = 45; // seconds of the scene's own, for one to come on
+async function within(pred, { game = GAME, wall = 900 } = {}) {
+  const clock = () => dbg(() => window.__universeDebug.state.clock);
+  const from = await clock();
+  const until = Date.now() + wall * 1000;
+  for (;;) {
+    if (await page.evaluate(pred)) return true;
+    if ((await clock()) - from >= game || Date.now() > until) return page.evaluate(pred);
+    await page.waitForTimeout(500);
+  }
+}
 
 // the director brings each on when asked: the scene must call happen() within a few frames
 // (software GL draws a frame or two a second: every wait here is long)
@@ -67,14 +82,13 @@ if (riftAt) {
 // where it threw you, a system among them, there's none to flare there. Without the events, any)
 await page.waitForFunction(() => { const e = window.__universeDebug.events; return !e?.zones || e.zones().some((z) => z.what === 'system'); }, null, { timeout: 90000 }).catch(() => {});
 await dbg(() => window.__universeDebug.director.soon('flare'));
-await page.waitForFunction(() => window.__universeDebug.pieces.flareGoing, null, { timeout: 30000 }).catch(() => {});
-check(await dbg(() => window.__universeDebug.pieces.flareGoing), 'a flare is going');
+check(await within(() => Boolean(window.__universeDebug.pieces.flareGoing)), 'a flare is going');
 await page.waitForTimeout(1500);
 await page.screenshot({ path: `${out}/flare.png`, timeout: 120000 });
 
 
 await dbg(() => window.__universeDebug.director.soon('meteors'));
-await page.waitForFunction(() => window.__universeDebug.meteors.count > 0, null, { timeout: 30000 }).catch(() => {});
+await within(() => window.__universeDebug.meteors.count > 0);
 const rocks = await dbg(() => window.__universeDebug.meteors.count);
 check(rocks > 0, `a meteor stream: ${rocks} rocks`);
 // a bolt through one pops it
@@ -90,7 +104,7 @@ await page.screenshot({ path: `${out}/meteors.png`, timeout: 120000 });
 await dbg(() => window.__universeDebug.meteors.clear()); // (rocks still flying hold the director busy, scene.js's `busy`: off with them before the next)
 
 await dbg(() => window.__universeDebug.director.soon('bounty'));
-await page.waitForFunction(() => window.__universeDebug.hunters.targets.length > 0, null, { timeout: 30000 }).catch(() => {});
+await within(() => window.__universeDebug.hunters.targets.length > 0);
 const hunter = await dbg(() => window.__universeDebug.hunters.targets.map((t) => t.kind));
 // (every side's bounty hunters, sides.js's role 'bounty', and Vader's TIE Advanced: the rift leaves the ship in any sector)
 const BOUNTY = ['slave1', 'ig2000', 'houndstooth', 'punishingone', 'phoenixperson', 'krombopulos', 'cousins', 'tieadvanced'];
@@ -99,8 +113,7 @@ await dbg(() => window.__universeDebug.hunters.clear()); // (the hunters hold th
 
 // (last: a pass holds the director busy for a good while)
 await dbg(() => window.__universeDebug.director.soon('leviathan'));
-await page.waitForFunction(() => window.__universeDebug.leviathans.busy, null, { timeout: 30000 }).catch(() => {});
-check(await dbg(() => window.__universeDebug.leviathans.busy), 'leviathans are passing');
+check(await within(() => Boolean(window.__universeDebug.leviathans.busy)), 'leviathans are passing');
 await page.waitForTimeout(6000);
 await page.screenshot({ path: `${out}/leviathan.png`, timeout: 120000 });
 console.log('comms:', await dbg(() => document.querySelector('.universe-comms')?.textContent ?? ''));

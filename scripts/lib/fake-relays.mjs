@@ -18,8 +18,41 @@
 // itself, to every relay: the flight check's extra pilots), contents() (what
 // the events sent so far carried, the last 5,000: the party check reads it
 // for a line of chat in the clear) }
+//
+// RELAY_TRACE=<file>: every socket's opening, listening and closing, and each
+// event as it came in and which sockets it went on to, one JSON line apiece
+// (CI's Multiplayer job keeps the file when a check fails). Kinds and ids
+// only, never the words: an event is its id, the sender's key and the
+// socket, cut short, and each message in it its kind, whom it's for and, for
+// a party's or an alliance's word, which (`t`) and the epoch; a hello, the
+// party it names and the epoch. So a word that never reached a page shows
+// where it stopped: never sent, sent but not passed on, or passed on.
 
-export function fakeRelays() {
+import { appendFileSync } from 'node:fs';
+
+const short = (v) => (typeof v === 'string' ? v.slice(0, 8) : undefined);
+// a message's kind, whom it's for, and which word (never what it says)
+const wordOf = ([ns, data, to]) => {
+  const out = [ns];
+  if (to !== undefined) out.push(short(to));
+  if ((ns === 'party' || ns === 'ally') && data && typeof data === 'object') out.push({ t: data.t, e: data.e });
+  if (ns === 'hi' && data && typeof data === 'object' && data.pt) out.push({ pt: short(data.pt), pe: data.pe });
+  return out;
+};
+const wordsOf = (content) => {
+  try {
+    const msgs = JSON.parse(content);
+    return Array.isArray(msgs) ? msgs.filter(Array.isArray).map(wordOf) : 'not a list';
+  } catch {
+    return 'unread';
+  }
+};
+
+export function fakeRelays({ trace = process.env.RELAY_TRACE } = {}) {
+  let made = 0;
+  const note = (o) => {
+    if (trace) appendFileSync(trace, JSON.stringify({ t: Date.now(), ...o }) + '\n');
+  };
   const relays = new Map(); // host → Set of sockets: { subs: Map(id → filter), send(msg) }
   const carried = [];
   const relayOf = (url) => {
@@ -41,8 +74,16 @@ export function fakeRelays() {
     ev.tags.some((t) => Array.isArray(t) && t[0] === 'x' && f['#x'].includes(t[1])) &&
     // (a single-letter tag is indexed by a real relay, NIP-01: asked by cell, only those cells)
     (!Array.isArray(f['#g']) || ev.tags.some((t) => Array.isArray(t) && t[0] === 'g' && f['#g'].includes(t[1])));
+  // (each socket it went on to)
   const pass = (relay, ev) => {
-    for (const s of [...relay]) for (const [id, f] of s.subs) if (matches(f, ev)) s.send(['EVENT', id, ev]);
+    const to = [];
+    for (const s of [...relay])
+      for (const [id, f] of s.subs)
+        if (matches(f, ev)) {
+          s.send(['EVENT', id, ev]);
+          to.push(s.n);
+        }
+    return to;
   };
 
   return {
@@ -50,6 +91,7 @@ export function fakeRelays() {
       return context.routeWebSocket(/^wss:\/\//, (ws) => {
         const relay = relayOf(ws.url());
         const socket = {
+          n: ++made,
           subs: new Map(),
           send(msg) {
             try {
@@ -60,6 +102,7 @@ export function fakeRelays() {
           },
         };
         relay.add(socket);
+        note({ s: socket.n, relay: ws.url(), d: 'open' });
         ws.onMessage((m) => {
           let msg;
           try {
@@ -68,17 +111,26 @@ export function fakeRelays() {
             return;
           }
           if (!Array.isArray(msg)) return;
-          if (msg[0] === 'REQ' && typeof msg[1] === 'string') socket.subs.set(msg[1], msg[2]);
-          else if (msg[0] === 'CLOSE') socket.subs.delete(msg[1]);
+          if (msg[0] === 'REQ' && typeof msg[1] === 'string') {
+            socket.subs.set(msg[1], msg[2]);
+            note({ s: socket.n, d: 'listen', id: msg[1], g: msg[2]?.['#g'] });
+          } else if (msg[0] === 'CLOSE') {
+            socket.subs.delete(msg[1]);
+            note({ s: socket.n, d: 'stop', id: msg[1] });
+          }
           else if (msg[0] === 'EVENT' && msg[1] && typeof msg[1] === 'object') {
             const ev = msg[1];
             if (typeof ev.content === 'string') carried.push(ev.content);
             if (carried.length > 5000) carried.shift();
             socket.send(['OK', typeof ev.id === 'string' ? ev.id : '', true, '']);
-            pass(relay, ev);
+            const to = pass(relay, ev);
+            if (trace) note({ s: socket.n, d: 'event', e: short(ev.id), pk: short(ev.pubkey), w: wordsOf(ev.content), to });
           }
         });
-        ws.onClose(() => relay.delete(socket));
+        ws.onClose(() => {
+          relay.delete(socket);
+          note({ s: socket.n, d: 'close' });
+        });
       });
     },
     contents: () => [...carried],

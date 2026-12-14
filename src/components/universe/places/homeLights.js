@@ -37,6 +37,22 @@
 //       0.12): its glow either side on the floor (spill: metres, 1.2), and, where the pool has a point to
 //       spare, the light of the stretch beside you
 //
+//   A row may also move, pulse or answer its station (the hand-off’s “The light, what F3 left”): still one of
+//   the rows the fixed pool is handed to (pickLamps, as any), only where it is, its colour and its strength
+//   changing from frame to frame, so no light is added, taken away, shown or hidden and no shader made again
+//   ([the decision](docs/decisions/2026-12-13-a-moving-lamp-is-a-row-on-the-stations-clock.md)):
+//     path?: (t, said, calm) → { at?, to?, k? }: where it is at the station’s clock t (seconds, its scene’s
+//       own: its `lit()`’s t) and how much of its light shows (k, 0 … 1: a welder’s arc struck or not, a
+//       beam pointed in or away); a spot’s `to` goes with its `at` where the path says no `to`. said: what
+//       the scene reports (its `lit()`); calm: less motion asked for (a lamp moves with what carries it)
+//     pulse?: { period, depth?, shape?, phase? }: its strength times 1 + depth · wave(t / period + phase),
+//       wave in [−1, 1] (shape 'wave', a sine; 'flicker', three sines out of step: waveOf), depth 0 … 1
+//       (0.3); held at its mean (its own strength) while less motion is asked for
+//     flag?: name, off?: { colour?, strength? }: the row as written while the scene says `name` is 1, as
+//       `off` says while it is 0, mixed between (the Terminal’s core red while down, green once up)
+//   A strip neither moves nor turns; a spot that turns (its way changing on its path) draws its own look
+//   (fitting: false, cone: 0, pool: 0): a lamp’s look moves with it, but keeps its aim.
+//
 //   grade: { base?: grade, rooms?: { [room id]: grade }, reflect?: { walls?, deck?, strips?, band?, mouth? } }
 //     a grade: { key?, keyColour?, fill?, fillColour?, ambient?, ambientColour?, haze?, hazeColour?,
 //       exposure?, strips?, reflections? }: the three lights’ strengths and colours in that room (INDOORS’s where it
@@ -72,6 +88,12 @@
 //     to go out) and where its light is (a strip’s: the point of it beside you); shadow: the spot that
 //     throws your shadow and how dark (nothing halfway between two spots, so it never jumps)
 //   reflectOf(station, glow) → the reflections’ room’s colours, whole
+//   waveOf(shape, u) → a pulse’s wave at u turns, in [−1, 1]; pulseOf(pulse, t, calm) → its strength’s
+//     factor, 1 + depth · wave, 1 while calm (proofs/Proofs/HomeLights.lean: pulse_bounds, flicker_abs_le)
+//   isLive(lamp) → whether it moves, pulses or answers a flag
+//   lampNow(lamp, t, said?, calm?) → the lamp as it is at t: at, to and focus moved, colour mixed by its
+//     flag, and `shine`, the light it gives now (its strength mixed, times its pulse and its path’s k:
+//     shine_bounds); `strength` kept as written, so which lamps the pool takes is where they are alone
 
 import { INDOORS } from './insideLight';
 import { homeInteriorOf, homeThingsOf } from './homePlan';
@@ -179,11 +201,61 @@ export function lightProblems(which, plan = null, things = null) {
     }
     return null;
   });
+  rows.forEach((row, i) => {
+    const say = (why) => out.push(`lights[${i}] (${row.kind} in ${row.room}): ${why}`);
+    const b = rooms.get(row.room);
+    if (b) for (const why of liveProblems(row, b, inside)) say(why);
+  });
   const g = station.grade;
   if (g) {
     for (const room of Object.keys(g.rooms ?? {})) if (!rooms.has(room)) out.push(`grade.rooms.${room}: no such room`);
     for (const [name, grade] of [['base', g.base], ...Object.entries(g.rooms ?? {})])
       for (const k of NUMBERS) if (grade?.[k] !== undefined && (!num(grade[k]) || grade[k] < 0)) out.push(`grade ${name}.${k} is a number, 0 or more`);
+  }
+  return out;
+}
+
+// what is wrong with a row that moves, pulses or answers a flag: its path walked over a minute
+const WALK = Object.freeze({ to: 60, step: 0.25 });
+function liveProblems(row, b, inside) {
+  const out = [];
+  if (row.pulse !== undefined) {
+    const p = row.pulse;
+    if (!(num(p?.period) && p.period > 0)) out.push('pulse.period is seconds, over 0');
+    if (p?.depth !== undefined && !(num(p.depth) && p.depth >= 0 && p.depth <= 1)) out.push('pulse.depth is 0 to 1');
+    if (p?.shape !== undefined && !SHAPES.includes(p.shape)) out.push(`pulse.shape is ${SHAPES.join(' or ')}`);
+  }
+  if (row.flag !== undefined) {
+    if (typeof row.flag !== 'string' || !row.flag) out.push('flag is the name of what the scene says');
+    if (row.off?.strength !== undefined && !(num(row.off.strength) && row.off.strength >= 0)) out.push('off.strength is a number, 0 or more');
+  } else if (row.off !== undefined) out.push('off without a flag');
+  if (row.path === undefined) return out;
+  if (typeof row.path !== 'function') return [...out, 'path is (t, said, calm) → { at?, to?, k? }'];
+  if (row.kind === 'strip') return [...out, 'a strip does not move'];
+  const look = row.kind === 'spot' && (row.fitting !== false || (row.cone ?? 1) > 0 || (row.pool ?? 1) > 0);
+  const way = row.kind === 'spot' ? [row.to[0] - row.at[0], row.to[1] - row.at[1], row.to[2] - row.at[2]] : null;
+  const len = way ? Math.hypot(...way) : 1;
+  const said = new Set();
+  for (let t = 0; t <= WALK.to; t += WALK.step) {
+    let p;
+    try {
+      p = row.path(t, {}, false) ?? {};
+    } catch (e) {
+      return [...out, `path threw at ${t} s: ${e.message}`];
+    }
+    const at = p.at ?? row.at;
+    const why = (w) => said.has(w) || (said.add(w), out.push(`${w} (at ${t} s)`));
+    if (!(at?.length === 3 && at.every(num))) why('path’s at is [x, y, z]');
+    else {
+      if (!inside(b, at[0], at[2])) why('moves out of its room');
+      if (at[1] < b.y || at[1] > b.y + b.h) why('moves under the floor or over the ceiling');
+    }
+    if (p.k !== undefined && !(num(p.k) && p.k >= 0 && p.k <= 1)) why('path’s k is 0 to 1');
+    if (look && p.to && at?.length === 3) {
+      const w = [p.to[0] - at[0], p.to[1] - at[1], p.to[2] - at[2]];
+      const l = Math.hypot(...w) || 1;
+      if (Math.abs((w[0] * way[0] + w[1] * way[1] + w[2] * way[2]) / (l * len) - 1) > 1e-3) why('turns on its path but draws its look (fitting: false, cone: 0, pool: 0)');
+    }
   }
   return out;
 }
@@ -314,4 +386,41 @@ export function pickLamps(lamps, pool, me, shares = null, band = BAND) {
     }
   }
   return { spots: spots.map(({ lamp, at, k }) => ({ lamp, at, k })), points: points.map(({ lamp, at, k }) => ({ lamp, at, k })), shadow };
+}
+
+// ── a lamp that moves, pulses or answers a flag ──
+const TAU = Math.PI * 2;
+export const SHAPES = Object.freeze(['wave', 'flicker']);
+export const PULSE = Object.freeze({ depth: 0.3, shape: 'wave', phase: 0 });
+// a pulse’s wave at u turns, in [−1, 1] (Lean: flicker_abs_le): a sine, or three out of step for a flame or an arc
+export function waveOf(shape, u) {
+  const x = TAU * u;
+  if (shape === 'flicker') return (Math.sin(x) + 0.6 * Math.sin(2.71 * x + 1.3) + 0.35 * Math.sin(6.13 * x + 2.1)) / 1.95;
+  return Math.sin(x);
+}
+// its strength’s factor at t: 1 + depth · wave (Lean: pulse_bounds), 1 while less motion is asked for (pulse_calm)
+export function pulseOf(pulse, t, calm = false) {
+  if (!pulse || calm) return 1;
+  const p = { ...PULSE, ...pulse };
+  return 1 + p.depth * waveOf(p.shape, t / p.period + p.phase);
+}
+export const isLive = (lamp) => Boolean(lamp?.path || lamp?.pulse || lamp?.flag);
+const mixed = (a, b, s) => a + (b - a) * s;
+
+export function lampNow(lamp, t, said = {}, calm = false) {
+  if (!isLive(lamp)) return lamp;
+  const p = (lamp.path && lamp.path(t, said ?? {}, calm)) || {};
+  const at = p.at ?? lamp.at;
+  let to = lamp.to;
+  if (lamp.kind === 'spot') to = p.to ?? (p.at ? [lamp.to[0] + at[0] - lamp.at[0], lamp.to[1] + at[1] - lamp.at[1], lamp.to[2] + at[2] - lamp.at[2]] : lamp.to);
+  // (a flag the scene does not say is 1: the row as it is written)
+  const s = lamp.flag ? clamp01(said?.[lamp.flag] ?? 1) : 1;
+  const off = lamp.off ?? {};
+  const from = off.colour !== undefined ? rgbOf(off.colour) : lamp.colour;
+  const colour = s >= 1 ? lamp.colour : [0, 1, 2].map((i) => mixed(from[i], lamp.colour[i], s));
+  const strength = mixed(off.strength ?? lamp.strength, lamp.strength, s);
+  const k = p.k === undefined ? 1 : clamp01(p.k);
+  const shine = strength * pulseOf(lamp.pulse, t, calm) * k;
+  const focus = lamp.kind === 'spot' ? { x: to[0], z: to[2] } : lamp.kind === 'point' ? { x: at[0], z: at[2] } : lamp.focus;
+  return { ...lamp, at, to, focus, colour, shine };
 }

@@ -56,7 +56,7 @@
 //
 // createWarFront(scene, { models, small, reduced, tier, emit, makeScene,
 //   now, allegiance, saves }) → { enter(sys, world), update(dt, t, camera, live, you) → { busy, hurt,
-//   ship?, speedCap?, kill? },
+//   hurtFrom (the last shot at you, its side), ship?, speedCap?, kill? },
 //   hit(from, to, damage), targets, solids, bodies (shipHits.js's: the other side's fighters), setNet(client), onNet(e), battle,
 //   director, info, win(team), respawn() → { x, y, z, heading } | null, dispose() }
 // `allegiance()` → { war, side } (allegiance.js's current). `saves`: the
@@ -489,6 +489,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
         battle.setYou(team);
       }
       let hurt = 0;
+      let hurtFrom = null;
       // the battle as the director has it: its end, and the capital ships it's lost by now
       const st = shared();
       // (a pilot arriving after the end sees the losing fleet gone already: how long ago it ended)
@@ -551,6 +552,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
           if (Math.hypot(live.x - o.pos.x, live.y - o.pos.y, live.z - o.pos.z) < o.zone) addFight(`${o.key}:${attacking() ? 'a' : 'd'}`, dt / scale());
         }
       for (const e of events) {
+        if (e.type === 'hurt' && e.from) hurtFrom = e.from; // (the last shot's side: the HUD's arc, lane 2's slice 7)
         if (e.type === 'hurt') hurt += e.damage;
         else if (e.type === 'down' && e.mine && team !== null && e.team !== team) {
           yours.kills.push(sharedT(ms));
@@ -616,7 +618,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
         }
       }
       // the set pieces
-      const res = { busy: true, hurt };
+      const res = { busy: true, hurt, hurtFrom };
       const marks = [];
       for (const p of pieces) {
         const r = p.update(dt, t, live, events) ?? {};

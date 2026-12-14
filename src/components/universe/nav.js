@@ -39,7 +39,7 @@ import { PORTALS, portalById, portalHit, transit } from './portals';
 import { MAW, parkNear } from './maw';
 import { PULLS } from './pull';
 import { WONDERS, reachOf } from './deep';
-import { HOME_RADIUS, ORDER, POSITIONS, REACH, SECTORS, UNIVERSE_RADIUS, mapSectorOf } from './layout';
+import { HOME_RADIUS, ORDER, POSITIONS, REACH, UNIVERSE_RADIUS, mapSectorOf } from './layout';
 import { MOONS, byId } from './universes';
 import { moonWay } from './words';
 import { LENGTH } from './scale';
@@ -496,16 +496,13 @@ export function formatDistance(units) {
 // and the far worlds still fit: since the spread, scale.js's SPREAD, a 0.375
 // power, which keeps the home system as big on it as the square root did on
 // the map a quarter the size), and the home system alone, to scale. chartAt gives where (x, z) is on it, 0…1 across and down.
-// (and a third, the Rick and Morty sector, round its own middle: each view's
-// `sector`, and its `origin`, the point at its middle)
+// (each view's `sector`, and its `origin`, the point at its middle; the Curve
+// is a universe of its own, /curve, with its own chart)
 export const CHART_VIEWS = {
   // (out to the furthest neighbourhood, neighbourhoods.js: on a 0.3 power, so the home system still opens up)
   all: { id: 'all', name: 'Universe', r: UNIVERSE_RADIUS * 1.08, scale: 'root', power: 0.3, sector: 'main', origin: [0, 0, 0] },
   home: { id: 'home', name: 'Home system', r: HOME_RADIUS * 1.15, scale: 'linear', sector: 'main', origin: [0, 0, 0] },
-  rickmorty: { id: 'rickmorty', name: 'The Curve', r: SECTORS.rickmorty.edge, scale: 'root', power: 0.5, sector: 'rickmorty', origin: SECTORS.rickmorty.origin },
 };
-// the chart a sector opens on
-export const viewFor = (sector) => (sector === 'rickmorty' ? 'rickmorty' : 'all');
 const MARGIN = 0.47; // the chart's radius, of its width (a little room round the edge)
 export function chartRadius(r, view = CHART_VIEWS.all) {
   const k = Math.max(0, r) / view.r;

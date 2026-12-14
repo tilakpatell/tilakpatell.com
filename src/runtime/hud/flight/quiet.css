@@ -8,7 +8,10 @@
    bracket; the cluster's card and the speed's bar aren't drawn (the bar is,
    with the Throttle at Set it, for its mark). That's a
    keyboard's; a touch screen keeps its own layout (flight.css, thumbs.css)
-   and goes quiet in its own way, at the end of this sheet. The design: docs/superpowers/specs/2026-11-18-quiet-hud-design.md. */
+   and goes quiet in its own way, at the end of this sheet. Its corners are the
+   place's, as every other corner is (decisions/2026-12-07-corners-by-character.md): the
+   strip the kit's --hud-radius, the jump's mark and the way home --hud-pill. The design:
+   docs/superpowers/specs/2026-11-18-quiet-hud-design.md. */
 
 .fc-jump { display: none; }
 /* (the way home's button: a touch screen's, at the end of this sheet) */
@@ -23,7 +26,7 @@
     gap: 14px;
     padding: 6px 6px 6px 6px;
     border: 1px solid var(--hud-cluster-line, rgb(127 214 255 / 0.28));
-    border-radius: 999px;
+    border-radius: var(--hud-radius);
     background: var(--hud-cluster-glass, var(--hud-glass-ui));
     pointer-events: none;
   }
@@ -59,7 +62,7 @@
     min-height: 44px;
     padding: 0 14px 0 9px;
     border: 1px solid transparent;
-    border-radius: 999px;
+    border-radius: var(--hud-pill);
     background: none;
     color: rgb(217 243 255 / 0.62);
     font: 600 var(--hud-fs-label)/1 var(--hud-flight-face, var(--font-sans));
@@ -189,7 +192,7 @@
     min-height: 44px;
     padding: 0 14px 0 10px;
     border: 1px solid color-mix(in srgb, var(--star, #ffd27a) 55%, transparent);
-    border-radius: 999px;
+    border-radius: var(--hud-pill);
     background: var(--hud-glass-ui);
     color: var(--star, #ffd27a);
     font: 600 var(--hud-fs-label)/1 var(--hud-flight-face, var(--font-sans));

@@ -63,6 +63,15 @@ Done in a browser by `node scripts/home-inside-check.mjs --station resume --qual
 
 The list read 0/3, then 1/3, then 2/3 once the fourth seal was in, and 3/3 after the press. No frame went over half its row: the most was 94 calls and 372,454 triangles, at the desk. Pictures: `three-ask.jpg`, `three-led.jpg`, `three-seal.jpg`, `three-press.jpg`. Not caught in a picture: the trail itself, which runs behind you from the desk, and the archivist’s answer, which had faded by the shot.
 
+## What part two left, done
+
+Measured by `node scripts/home-inside-check.mjs --station resume` in software GL. No number here is a real chip’s.
+- **The vault.** Stood 2 m from its door and walked on, `--use ">-29:-26:0:3,seal-roles,seal-work,seal-school,seal-skills,>-29:-26:0:3,@vault-vault"`. Before the seals the door stayed shut (`four-door-shut.jpg`). After them it stood open on the vault, its ring of sockets lit and the case’s glass lifted (`four-door-open.jpg`, `four-glass.jpg`). The walks moved only half a metre: a walk drawn in software is slow. The door opens to anyone within its reach.
+- **People a deck up.** Legolas stands on the west gallery’s floor and says his line (`four-gallery.jpg`). The station now holds 13 people, 5 alive at once on mid.
+- **Candles and books.** Forty candles float over the void (`four-candles.jpg`, from the east gallery). The books stir on the galleries too.
+- **The archivist.** Asked across the desk (`four-ask.jpg`).
+- **The frame.** On mid, the busiest frame is 108 calls and 454,365 triangles, from the east gallery across the void; the hall’s own two shots are 89 calls and about 417,000 triangles. On low, across every room, it is 80 calls and 234,706 triangles. Nothing went over half its row.
+
 ## Pictures
 
 `before-hall.jpg` (the hall on `main` that morning); at mid: `mid-hall-north.jpg`, `mid-hall-south.jpg`, `mid-gallery-west.jpg`, `mid-gallery-east.jpg`, `mid-stairs.jpg`, `mid-stacks-north.jpg`, `mid-vault-north.jpg`, `mid-print-north.jpg`, `mid-ladder.jpg` (a ladder come level with you, the shelves’ books eased out); `concepts.jpg`. The rest are remade by the script into `lab/home-inside/`.

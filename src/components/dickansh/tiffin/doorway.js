@@ -3,7 +3,7 @@
 // glass doors open inward as someone comes up to them, from either side,
 // and close behind them, and the kitchen's swing door into the kitchen the
 // same (`oneWay`); a double-acting door (no `oneWay`) is pushed open away
-// from whoever comes to it and swings shut once they're through. Every ease is on the world's clock (../pacing.js `follow`), so a
+// from whoever comes to it and swings shut once they're through. Every ease is on the world's clock (`settle`), so a
 // door swings the same at 30 and 144 frames a second; under reduced motion
 // a door is where it's going at once, with no swing.
 //
@@ -20,11 +20,18 @@
 // step(state, to, dt, { reduced }) → the state after dt seconds: `open`
 //   eased toward `to`, faster opening than closing (a push, then a closer's
 //   pull), straight there under reduced motion.
-
-import { follow } from '../pacing';
+// settle(gap, rate, dt) → how far from its stop a leaf is after dt seconds,
+//   `gap` from it: eased at `rate` (../pacing.js's `follow`) but never slower
+//   than STOP_SPEED, so it meets its stop in a set time (untilShut(gap, rate))
+//   and stands still there. The ease alone crept on for a second at less than
+//   a pixel a frame, and the leaves' stiles, a few pixels wide, shimmered as
+//   they crawled across them. Read as time left to the stop: the time is cut
+//   down and turned back into a gap, so frames of any length land alike
+//   (proofs/Proofs/DoorStop.lean).
 
 export const OPEN_RATE = 7; // a second: a door pushed open, most of the way in a third of a second
 export const CLOSE_RATE = 3.2; // and drawn shut by its closer, more slowly
+export const STOP_SPEED = 0.4; // of a full swing a second: the slowest a leaf goes before its stop (about 36°)
 
 export function near(door, people) {
   const [mx, mz] = door.mid;
@@ -52,11 +59,28 @@ export function aim(door, state, people) {
   return -who.side; // (away from them)
 }
 
+// the time a leaf `gap` from its stop takes to it, and the gap that's that time out: an ease down
+// to the gap where it would go slower than STOP_SPEED (`tail`), then that pace
+const tailOf = (rate, stop) => stop / rate;
+export function untilShut(gap, rate, stop = STOP_SPEED) {
+  const tail = tailOf(rate, stop);
+  return gap <= tail ? gap / stop : Math.log(gap / tail) / rate + tail / stop;
+}
+function gapIn(time, rate, stop) {
+  const tail = tailOf(rate, stop);
+  return time <= tail / stop ? stop * time : tail * Math.exp(rate * (time - tail / stop));
+}
+export function settle(gap, rate, dt, stop = STOP_SPEED) {
+  if (gap <= 0) return 0;
+  const left = untilShut(gap, rate, stop) - Math.max(0, dt);
+  return left <= 0 ? 0 : gapIn(left, rate, stop);
+}
+
 export function step(state, to, dt, { reduced = false } = {}) {
   const way = to !== 0 ? Math.sign(to) : Math.abs(state.open) > 0.02 ? state.way : 0;
   if (reduced) return { open: to, way };
   const rate = Math.abs(to) > Math.abs(state.open) ? OPEN_RATE : CLOSE_RATE;
-  let open = follow(state.open, to, rate, dt);
-  if (Math.abs(open - to) < 1e-4) open = to;
+  const off = state.open - to;
+  const open = to + Math.sign(off) * settle(Math.abs(off), rate, dt);
   return { open, way };
 }

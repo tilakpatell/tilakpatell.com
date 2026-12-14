@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { HELD, createHoleFlight } from './holeFlight';
+import { HELD, STRAIN, createHoleFlight, strainStart, strainStep } from './holeFlight';
 import { holeOf } from './holes';
-import { pullAt } from '../universe/shared/holes';
+import { pullAt, strainFor } from '../universe/shared/holes';
 
 const shipAt = (x, y, z) => ({ x, y, z, heading: 0, speed: 0 });
 const humming = () => {
@@ -75,5 +75,29 @@ describe('a galaxy black hole’s hold on the ship', () => {
     f.set(maw);
     const s = shipAt(x + maw.well.capture * 1.3, y, z);
     expect(f.step(s, 0.1, { off: true })).toMatchObject({ ship: s, k: 0, fall: null, events: [] });
+  });
+});
+
+describe('a jump fired in a galaxy black hole’s grip', () => {
+  it('strains against it first, for as long as the map’s, rising to the jump, and not at all if it holds too weakly', () => {
+    expect(strainStart(0)).toBeNull();
+    expect(strainStart(0.05)).toBeNull();
+    const st = strainStart(0.6);
+    expect(st).toMatchObject({ k: 0.6, age: 0, secs: strainFor(0.6) });
+    const early = strainStep(st, 0.1);
+    expect(early.done).toBe(false);
+    let last = early;
+    while (!last.done) last = strainStep(st, 0.1);
+    expect(st.age).toBeGreaterThanOrEqual(strainFor(0.6));
+    expect(st.age).toBeLessThan(strainFor(0.6) + 0.1 + 1e-9);
+    // (the lens drawn in, the shaking and the glare all rising to the jump)
+    expect(last.feel.fov).toBeLessThan(early.feel.fov);
+    expect(last.feel.shake).toBeGreaterThan(early.feel.shake);
+    expect(last.feel.flare).toBeGreaterThan(early.feel.flare);
+    expect(STRAIN).toMatch(/well/);
+  });
+
+  it('strains longer the harder it has you', () => {
+    expect(strainStart(0.9).secs).toBeGreaterThan(strainStart(0.3).secs);
   });
 });

@@ -13,11 +13,10 @@
 // halfway, those by nine tenths.
 //
 // Each universe its own chart, so the page charts where the ship is going
-// (loadingWhere.js says where): the shared universe's, a pocket universe's
+// (loadingWhere.js says where): the shared universe's or a pocket universe's
 // (the same hand-made middle, as the map's, but its own generated systems
-// and its own stars, from its seed) or the Central Finite Curve's, the
-// Rick and Morty sector a portal away (its Citadel and sun in the middle,
-// its ten worlds round them, its wall the rim). A universe's generated
+// and its own stars, from its seed). The Central Finite Curve is a universe
+// of its own (/curve), with its own way in. A universe's generated
 // systems are the sky's own far stars (expanse/gen/space.js's leadSystems:
 // each sector's first LEAD), so a dot is a system that is there; they're
 // drawn a band of reach at a time (BANDS), each band lit once the reach has
@@ -42,9 +41,9 @@
 // chartedAt(k, chart = CHART) → { worlds, regions, systems, total: { worlds, regions, systems } }
 // litBands(k) → how many of a chart's BANDS are lit at progress k
 
-import { HOME_RADIUS, LAID, POSITIONS, RING, SECTORS } from './layout';
+import { HOME_RADIUS, POSITIONS, RING } from './layout';
 import { NEIGHBOURHOODS, neighbourhoodById } from './neighbourhoods';
-import { MOONS, UNIVERSES, byId } from './universes';
+import { UNIVERSES, byId } from './universes';
 import { regionAt } from './regions';
 import { LEAD, UNIVERSE, leadSystems } from '../expanse/shared/gen';
 import { LOADING_WORDS } from './words';
@@ -55,7 +54,6 @@ export const HOME_R = 0.035; // the stations' ring, drawn
 export const SECTOR = 120000; // map units to a sector (neighbourhoods.js)
 export const RIM = 0.85; // a region past this names itself inward: the rim's side of it is the bearings'
 export const BANDS = 12; // the generated systems drawn in this many bands of reach, each lit at once
-export const CURVE_SPAN = SECTORS.rickmorty.edge; // the Curve's chart: its wall at the rim
 const HOME_OUT = 2; // a point within this many home radii of the sun is in the home system, drawn as its stations are
 const AREA = 1.5; // a point within this many of its farthest world's distances of a neighbourhood's middle is in it
 
@@ -100,11 +98,6 @@ function universeAt([x, y, z]) {
   const [cx, , cz] = n.centre;
   return [(cx + (x - cx) * SPREAD) / SPAN, (cz + (z - cz) * SPREAD) / SPAN];
 }
-const curveAt = ([x, , z]) => {
-  const [ox, , oz] = SECTORS.rickmorty.origin;
-  return [(x - ox) / CURVE_SPAN, (z - oz) / CURVE_SPAN];
-};
-
 function build() {
   const stations = UNIVERSES.filter((u) => u.kind === 'core');
   const home = stations.map((u) => {
@@ -149,32 +142,18 @@ function bandsOf(universe) {
   return bands;
 }
 
-// the Central Finite Curve's chart: the Citadel and its sun in the middle, each of its worlds a region of its own
-function buildCurve() {
-  const regions = MOONS.map((m) => {
-    const [x0, y0] = curveAt(LAID[m.id]);
-    const x = round(x0);
-    const y = round(y0);
-    const r = round(Math.hypot(x, y));
-    const w = { id: m.id, label: m.label, world: m.label, swatch: m.swatch, x, y, r, bearing: bearingOf(x, y) };
-    return { id: m.id, name: m.label, about: '', x, y, r, bearing: w.bearing, side: sideOf(x, r), extent: 0, worlds: [w] };
-  });
-  const rings = [2000, 4000].map((d) => ({ r: round(d / CURVE_SPAN), label: `${d.toLocaleString('en-GB')} out` }));
-  return { kind: 'curve', centre: LOADING_WORDS.centre.curve, home: [], regions, rings, spokes: spokes(), stars: starsOf(0xc137), bands: [] };
-}
-
 const made = new Map();
 export function chartFor(kind = 'universe', universe = UNIVERSE) {
-  const key = kind === 'curve' ? 'curve' : `universe|${universe}`;
+  const key = `${kind}|${universe}`;
   if (!made.has(key)) {
     const seed = typeof universe === 'bigint' ? Number(BigInt.asUintN(32, universe)) : 0;
-    made.set(key, kind === 'curve' ? buildCurve() : { ...CHART, stars: universe === UNIVERSE ? CHART.stars : starsOf(seed), bands: bandsOf(universe) });
+    made.set(key, { ...CHART, stars: universe === UNIVERSE ? CHART.stars : starsOf(seed), bands: bandsOf(universe) });
   }
   return made.get(key);
 }
 
 export function markOn(chart, at) {
-  const [x0, y0] = chart.kind === 'curve' ? curveAt(at) : universeAt(at);
+  const [x0, y0] = universeAt(at);
   const r = Math.hypot(x0, y0);
   const bearing = bearingOf(x0, y0);
   if (r <= 1) return { x: round(x0), y: round(y0), r: round(r), bearing, out: 0 };
