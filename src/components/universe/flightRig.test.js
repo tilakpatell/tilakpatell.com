@@ -23,6 +23,18 @@ describe('the flight rig, every map’s', () => {
     expect(Math.asin(-look.y)).toBeCloseTo(CHASE.tilt);
   });
 
+  it('stands off a bigger ship by its size: the aim and the distance both, so it fills the view as a fighter does', () => {
+    const camQ = new THREE.Quaternion();
+    const one = chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1 });
+    const dist = one.dist;
+    const big = chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1, size: 3.5 });
+    expect(big.dist).toBeCloseTo(dist * 3.5);
+    expect(big.target.y).toBeCloseTo(2 + CHASE.up * 3.5);
+    expect(big.target.z).toBeCloseTo(3 - CHASE.ahead * 3.5);
+    // (no size, or a size that isn't one, is a fighter's)
+    for (const size of [undefined, 1, 0, -2, NaN]) expect(chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1, size }).dist).toBeCloseTo(dist);
+  });
+
   it('comes in as the pilot leans in, and writes into the view it’s given', () => {
     const out = newView();
     const v = chaseViewOf(ship(), new THREE.Quaternion(), { lean: 1 }, out);

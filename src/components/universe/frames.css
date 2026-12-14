@@ -3,6 +3,8 @@
    part of the HUD, so a part says where you are before its words do.
      xwing       Artoo's targeting computer: hairline squares, a bracket at
                  each corner, scanlines; a reticle radar with its sweep
+     destroyer   a bridge's displays: black glass, a white rule under each,
+                 one red mark at its corner
      falcon      the hull's plating: every corner cut, brushed metal, a rivet
                  in each corner, an amber stencil bar; a sensor sweep
      cruiser     portal goo: a blob that glows; a swirl for a radar
@@ -100,6 +102,24 @@
   --radar-ship: #d9eaff;
   --radar-ink: #8eb0d8;
   --radar-mark: #ff9f4a;
+}
+:root[data-hud-skin='destroyer'] {
+  --fr-r: 0;
+  --fr-btn-r: 0;
+  --fr-ink: #eef1f4;
+  --fr-img:
+    linear-gradient(#d2262b 0 0) left top / 28px 2px no-repeat border-box,
+    linear-gradient(rgb(226 232 238 / 0.5) 0 0) left bottom / 100% 1px no-repeat border-box,
+    linear-gradient(180deg, rgb(226 232 238 / 0.06), transparent 55%);
+  --fr-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+  --fr-radar-shadow: 0 0 10px rgb(226 232 238 / 0.2);
+  --radar-face: reticle;
+  --radar-sweep: 1;
+  --radar-ring: rgb(226 232 238 / 0.38);
+  --radar-wedge: rgb(226 232 238 / 0.08);
+  --radar-ship: #eef1f4;
+  --radar-ink: #9aa3ad;
+  --radar-mark: #d2262b;
 }
 :root[data-hud-skin='falcon'] {
   --fr-r: 0;

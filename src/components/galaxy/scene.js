@@ -144,11 +144,11 @@ import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
 import { alignInput, paceOf } from '../../lib/flight/jump';
-import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createStruck, createUniqueArms, difficultyOf, fan, nextBarrel, picksFor, shotLook } from '../universe/shared/flying';
+import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createStruck, createUniqueArms, difficultyOf, fan, muzzleOf, nextBarrel, picksFor, shotLook } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
 import { effectsFor } from './warEffects';
-import { CABS } from './cabs';
+import { CABS, hasCab, seatFor } from './cabs';
 import { blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
 import { REST_PITCH, SIT, seatControls } from '../../lib/flight/seatControls';
 import { warNow } from './warState';
@@ -890,7 +890,7 @@ export async function create(canvas, ctx) {
   }
   const cabReady = () => Boolean(cab && cab.kind === state.kind);
   const setSeat = (seat) => {
-    if (seat === state.seat) return;
+    if (seat === state.seat || !hasCab(state.kind)) return; // (a ship with no cockpit, the Star Destroyer: V is not answered: cabs.js)
     state.seat = seat;
     remembered.set(SEAT_KEY, seat);
     state.view = seat;
@@ -923,7 +923,7 @@ export async function create(canvas, ctx) {
   // behind the ship, and from its seat: the universe map's (flightRig.js), written into viewTo
   // (leaning in on the ship from the frame V is pressed, seatSwap.js's stepLean; back at the speed eased, speedFeel's pace,
   // in the boost's streak and its surge: the Engine burn's, the ship leaping ahead as the boost lights)
-  const chaseView = () => chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean }, viewTo);
+  const chaseView = () => chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean, size: state.model?.size }, viewTo); // (further off a bigger ship by its size: universe/scale.js's SHIP_SIZE)
   const cockpitView = () => cockpitViewOf(state.ship, camQ, EYE, viewTo);
   // after a crash: back and up from where it went in
   const crashView = () => {
@@ -1210,8 +1210,9 @@ export async function create(canvas, ctx) {
       state.model.pivot.localToWorld(shotAt.set(...mouths[nextBarrel((state.barrels ??= {}), arm.line, mouths.length)])); // (each line its own next mouth: weapons.js's nextBarrel)
       mods.fire(asleep ? 'primary' : arm.line);
     } else {
-      const side = state.kind === 'xwing' ? (state.side = -state.side) * 0.12 : 0;
-      shotAt.set(s.x + dir[0] * 0.16 - fz * side, s.y + dir[1] * 0.16, s.z + dir[2] * 0.16 + fx * side);
+      const mouth = muzzleOf(state.kind); // (universe/weapons.js: the X-wing's wingtips in turn, the Star Destroyer's batteries either side of its tower)
+      const side = mouth.out ? (state.side = -state.side) * mouth.out : 0;
+      shotAt.set(s.x + dir[0] * mouth.ahead - fz * side, s.y + dir[1] * mouth.ahead, s.z + dir[2] * mouth.ahead + fx * side);
     }
     const speed = AIM.bolt * w.speed + Math.max(0, s.speed);
     const punch = shotPunch(w, g, gun);
@@ -2719,7 +2720,7 @@ export async function create(canvas, ctx) {
     // out: a crash or a dive takes the camera off at once, the cockpit with it
     // (a view on its way from somewhere else, a respawn's, gets there before you sit down)
     const seatSwaps = flying() && !state.crash && !state.dive;
-    const seatAsked = seatSwaps && state.view === 'cockpit' && (state.cabK > 0 || blendTo.k >= 1);
+    const seatAsked = seatSwaps && seatFor(state.kind, state.view) === 'cockpit' && (state.cabK > 0 || blendTo.k >= 1);
     if (!seatAsked || state.cabK > 0) state.boardAt = null;
     else if (state.boardAt === null) state.boardAt = now;
     const cabWant = seatAsked && (state.cabK > 0 || boardNow({ ready: cabReady(), waitedMs: now - state.boardAt, reduced })) ? 1 : 0;

@@ -54,6 +54,7 @@
 }
 :root[data-hud-skin='falcon'] .navmap { --nm-chart-top: #191b1e; --nm-chart-foot: #060708; }
 :root[data-hud-skin='xwing'] .navmap { --nm-chart-top: #041027; --nm-chart-foot: #01040c; }
+:root[data-hud-skin='destroyer'] .navmap { --nm-chart-top: #101318; --nm-chart-foot: #030405; }
 :root[data-hud-skin='cruiser'] .navmap { --nm-chart-top: #0e1b0c; --nm-chart-foot: #030702; }
 :root[data-hud-skin='rv'] .navmap { --nm-chart-top: #0f1d17; --nm-chart-foot: #030806; }
 /* in the flight menu's Map tab (NavMap.jsx's `embedded`): the tab's whole body, the menu's frame its frame */

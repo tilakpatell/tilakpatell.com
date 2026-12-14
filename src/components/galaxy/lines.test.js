@@ -22,7 +22,7 @@ const exchanges = (id) => [
 ];
 
 describe('the crews in the galaxy', () => {
-  it('are the four crews of the universe map', () => {
+  it('are the five crews of the universe map', () => {
     expect(sorted(Object.keys(GALAXY_LINES))).toEqual(sorted(CREWS.map((c) => c.id)));
   });
 

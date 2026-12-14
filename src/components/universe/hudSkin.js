@@ -5,7 +5,7 @@
 // answer on <html> and plays the shift; skins.css and frames.css draw each skin.
 //
 // The skin is the ship's dress (menu/dress.js: the cruiser, the X-wing, the
-// Falcon, the RV; the house look with no ship), until the ship is in a
+// Falcon, the RV, the Star Destroyer; the house look with no ship), until the ship is in a
 // hand-made world's region: then it's that world's, the nearest one's
 // (a region holds a few: Hero Reach has Avengers HQ, Invincible and
 // Cybertron). At your own crew's world your ship's dress stays; another
@@ -37,7 +37,7 @@ export const NEAR_LEAVE = LINK * 1.25;
 const SWITCH = 600;
 
 // the crews' own worlds
-export const SHIP_WORLD = Object.freeze({ cruiser: 'rickmorty', xwing: 'starwars', falcon: 'starwars', rv: 'breakingbad' });
+export const SHIP_WORLD = Object.freeze({ cruiser: 'rickmorty', xwing: 'starwars', falcon: 'starwars', rv: 'breakingbad', destroyer: 'starwars' });
 
 // each hand-made world's skin: a crew's ship where the world is a crew's
 export const WORLD_SKIN = Object.freeze({
@@ -59,14 +59,14 @@ export const WORLD_SKIN = Object.freeze({
 const FANDOMS = UNIVERSES.filter((u) => u.kind === 'fandom');
 const ROUTE_OF = Object.fromEntries(FANDOMS.map((u) => [u.id, u.to]));
 
-export const SKINS = ['house', 'cruiser', 'xwing', 'falcon', 'rv', ...new Set(Object.values(WORLD_SKIN).filter((s) => !['cruiser', 'xwing', 'rv'].includes(s)))];
+export const SKINS = ['house', 'cruiser', 'xwing', 'falcon', 'rv', 'destroyer', ...new Set(Object.values(WORLD_SKIN).filter((s) => !['cruiser', 'xwing', 'rv'].includes(s)))];
 // the skins only a world wears: the menu in one is drawn by the skin (a ship's
 // dress draws its own, menu/dresses.css), FlightMenu.jsx's .fm-skinned
 export const WORLD_SKINS = SKINS.filter((s) => s !== 'house' && !(s in SHIP_WORLD));
 
 // a skin's corners: a world's are its address's; a ship's its fandom's
 // (round only Rick and Morty's); the music room, which has no game look, soft
-const OWN_CORNERS = { house: 'tight', cruiser: 'round', xwing: 'hairline', falcon: 'hairline', rv: 'tight', stage: 'soft' };
+const OWN_CORNERS = { house: 'tight', cruiser: 'round', xwing: 'hairline', falcon: 'hairline', rv: 'tight', destroyer: 'hairline', stage: 'soft' };
 export const SKIN_CORNERS = Object.freeze(
   Object.fromEntries(
     SKINS.map((skin) => {
@@ -84,6 +84,7 @@ export const SKIN_FONTS = Object.freeze({
   xwing: null,
   falcon: null,
   rv: 'dunder',
+  destroyer: null,
   shire: 'shire',
   hogwarts: 'shire',
   stark: 'stark',
