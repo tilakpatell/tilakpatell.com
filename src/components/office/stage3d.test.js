@@ -31,7 +31,10 @@ vi.mock('three', async (orig) => {
   }
   return { ...THREE, WebGLRenderer };
 });
-vi.mock('../../lib/device', async (orig) => ({ ...(await orig()), pixelRatio: () => 2 }));
+// (the ladder's sharpness rungs are a weak device's, Low and Mid: these tests
+// stand on one, but for the test that says High and Ultra keep theirs)
+const device = { sharp: false };
+vi.mock('../../lib/device', async (orig) => ({ ...(await orig()), pixelRatio: () => 2, holdsSharp: () => device.sharp }));
 vi.mock('../../lib/three/frameGuard', () => ({ guard: () => ({}) }));
 const released = [];
 const freed = [];
@@ -157,6 +160,30 @@ describe('the office stage’s ladder', () => {
     expect(stage.info().rung).toBe('full');
     expect(bloom.enabled).toBe(true);
     expect(stage.info().dpr).toBe(2);
+  });
+
+  it('on a device that keeps its sharpness, sheds the glow and the shadows and never a pixel', () => {
+    device.sharp = true;
+    try {
+      const stage = createStage(canvas);
+      stage.onResize = (w, h, pr) => log.push(['passes', w, h, pr]);
+      stage.draw = () => {};
+      const bloom = { enabled: true };
+      stage.usePasses({ bloom });
+      stage.renderer.shadowMap.enabled = true;
+      stage.usePasses({ bloom });
+      stage.resize(800, 600);
+      stage.render();
+      log.length = 0;
+      for (let i = 0; i < 400; i++) stage.render(60);
+      expect(bloom.enabled).toBe(false);
+      expect(stage.renderer.shadowMap.enabled).toBe(false);
+      expect(stage.info().rung).toBe('shadows');
+      expect(stage.info().dpr).toBe(2);
+      expect(log.filter((e) => e[0] === 'canvas' || e[0] === 'passes')).toEqual([]);
+    } finally {
+      device.sharp = false;
+    }
   });
 
   it('turns shadows off at their rung and back on with the climb', () => {

@@ -123,6 +123,8 @@ export const SKY_POSE_NAMES = Object.keys(SKY_POSES);
 export const LIGHT_POSES = {
   marvel: { planet: 'marvel', dist: 2.4, off: 0 },
   travel: { planet: 'travel', dist: 2.4, off: 0 },
+  // (Earth by its own star's day, a limb's terminator in the picture: what its measured maps are judged by)
+  'travel-day': { planet: 'travel', dist: 2.4, off: 0.5, own: true },
   'inner-world': { sector: [1, 0, 0], system: 0, world: 0, dist: 3.2, off: 0.7 },
   'outer-world': { sector: [1, 0, 0], system: 0, world: -1, dist: 3.2, off: 0.7 },
   'rogue-core': { rogue: [0, 0, 0], dist: 3.4 },
