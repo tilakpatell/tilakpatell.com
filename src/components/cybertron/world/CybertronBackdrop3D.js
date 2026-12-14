@@ -23,7 +23,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { createLibrary } from '../../../lib/cc0';
 import { disposeTree } from '../../../lib/stage3d';
 import { megaGeometry } from '../rollout/kaon';
-import { pixelRatio } from '../../../lib/device';
+import { holdsSharp, pixelRatio } from '../../../lib/device';
 import { houseOn } from '../../../lib/three/house';
 import { guard } from '../../../lib/three/frameGuard';
 import { precompile, precompilePasses, quiet, releaseContext } from '../../../lib/three/renderer';
@@ -1484,6 +1484,8 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
   let level = 0;
   const degrade = () => {
     level += 1;
+    // (a device that keeps its sharpness, High and Ultra, goes straight to the bloom)
+    if (level === 1 && holdsSharp()) level = 2;
     if (level === 1) {
       ratioCap = 1;
       resize(size.w, size.h);

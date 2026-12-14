@@ -154,33 +154,40 @@
   "skies": {
     "dusk": {
       "src": "kloppenheim_06_puresky",
-      "sky": 4096
+      "sky": 4096,
+      "envHq": 2048
     },
     "storm": {
       "src": "kloppenheim_07_puresky",
       "sky": 4096,
-      "noSun": true
+      "noSun": true,
+      "envHq": 2048
     },
     "hall": {
       "src": "empty_warehouse_01",
-      "noSun": true
+      "noSun": true,
+      "envHq": 2048
     },
     "pines": {
       "src": "misty_pines",
       "sky": 4096,
-      "noSun": true
+      "noSun": true,
+      "envHq": 2048
     },
     "midtown": {
       "src": "the_sky_is_on_fire",
-      "sky": 4096
+      "sky": 4096,
+      "envHq": 2048
     },
     "airfield": {
       "src": "evening_road_01_puresky",
-      "sky": 4096
+      "sky": 4096,
+      "envHq": 2048
     },
     "noon": {
       "src": "kloofendal_48d_partly_cloudy_puresky",
-      "sky": 4096
+      "sky": 4096,
+      "envHq": 2048
     },
     "night": {
       "src": "kloppenheim_02_puresky",

@@ -10,6 +10,10 @@
 // allowed (High and Ultra), never for nothing there; then 0.5 and the floor.
 // A rung that changes nothing for this scene (no occlusion asked for, no
 // shadows, a ratio already at the floor) is left out, so each step is felt.
+// With `steady` (a device that keeps its sharpness, lib/device's holdsSharp:
+// High and Ultra) no rung lowers the ratio: the ladder sheds occlusion,
+// bloom, shadows and the multisampling's cost, in that order, and at its
+// last rung the scene loses frames at the sharpness it started with.
 //
 // The watchdog. The first `warm` ms of frames are not judged (shaders
 // compile, the scene loads in: one slow window there cost a scene its
@@ -24,7 +28,7 @@
 // window is begun again. At the last rung and still slow it says 'floor',
 // once a window, for the scene's own `onSlow`.
 //
-// stageRungs({ full, occlusion, bloom, shadows, samples, smaa, floor }) → [{ name, ratio, occlusion, bloom, shadows, samples, smaa }]
+// stageRungs({ full, occlusion, bloom, shadows, samples, smaa, floor, steady }) → [{ name, ratio, occlusion, bloom, shadows, samples, smaa }]
 // createLadder({ rungs, warm, window, slow, room, trim, wait, longest, settle }) →
 //   { frame(ms) → 'down' | 'up' | 'floor' | null, level, rung, wait, mean (the last window's), hold(level) }
 // `hold(level)` puts it at that rung at least, and it never climbs above it
@@ -38,12 +42,12 @@ export const rungRatio = (full, k, floor = RATIO_FLOOR) => Math.max(Math.min(ful
 
 const KEYS = ['ratio', 'occlusion', 'bloom', 'shadows', 'samples', 'smaa'];
 
-export function stageRungs({ full = 1, occlusion = false, bloom = true, shadows = false, samples = 0, smaa = false, floor = RATIO_FLOOR } = {}) {
+export function stageRungs({ full = 1, occlusion = false, bloom = true, shadows = false, samples = 0, smaa = false, floor = RATIO_FLOOR, steady = false } = {}) {
   let at = { name: 'full', ratio: full, occlusion: !!occlusion, bloom: !!bloom, shadows: !!shadows, samples, smaa: !!smaa && samples === 0 };
   const out = [at];
   const step = (name, change) => {
     const next = { ...at, ...change, name };
-    next.ratio = Math.min(at.ratio, next.ratio);
+    next.ratio = steady ? full : Math.min(at.ratio, next.ratio);
     if (KEYS.every((k) => next[k] === at[k])) return;
     out.push(next);
     at = next;

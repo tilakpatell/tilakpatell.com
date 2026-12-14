@@ -85,6 +85,9 @@ export const WALK_KEYS = {
   run: ['ShiftLeft', 'ShiftRight'],
   jump: ['Space'],
   board: ['KeyG'],
+  // (the other one of the crew, and the gun: ./module.js acts on them, ./walker.js's)
+  swap: ['KeyX'],
+  shoot: ['KeyF'],
 };
 export const WALK_AXES = { move: ['back', 'forward'], turn: ['left', 'right'], strafe: ['stepL', 'stepR'] };
 
@@ -105,7 +108,7 @@ export function walkInput(snap, jump) {
   };
 }
 
-export function createFlightLanding({ spec, field, groundAt, footing, walkable = false, canLeave = false, climbOut = false, tell = () => {}, who = () => null, now = () => performance.now() / 1000 }) {
+export function createFlightLanding({ spec, field, groundAt, footing, walkable = false, canLeave = false, climbOut = false, tell = () => {}, who = () => null, crew = () => null, now = () => performance.now() / 1000 }) {
   let phase = 'fly';
   let seen = null; // the ship as last stepped: what the buttons act on
   let path = null; // the landing's or the lift's, begun at `began`
@@ -229,6 +232,8 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       can: { land: Boolean(c & CAN.land), out: Boolean(c & CAN.out), in: Boolean(c & CAN.in), takeoff: Boolean(c & CAN.takeoff), leave: Boolean(c & CAN.leave), rise: Boolean(c & CAN.rise), take: Boolean(c & CAN.take) },
       back: phase === 'walk' && walker ? { dist: dist() } : null,
       ship: who(),
+      // (on foot: who's played, who else came and whether there's a gun in their hand)
+      crew: phase === 'walk' ? crew() : null,
     };
   };
   // what the HUD shows, when it changes: a new phase at once, the rest (the way back's metres)
@@ -238,12 +243,15 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     const can = cans();
     const back = phase === 'walk' && walker ? Math.round(dist() * 10) : null;
     const ship = who();
-    const same = phase === told.phase && can === told.can && back === told.back && ship === told.ship;
+    const c = phase === 'walk' ? crew() : null;
+    const out = c ? `${c.who}|${c.mate}|${c.armed}` : null;
+    const same = phase === told.phase && can === told.can && back === told.back && ship === told.ship && out === told.out;
     if (same || (phase === told.phase && since < TELL_EVERY)) return;
     told.phase = phase;
     told.can = can;
     told.back = back;
     told.ship = ship;
+    told.out = out;
     since = 0;
     tell('landing', info());
   };

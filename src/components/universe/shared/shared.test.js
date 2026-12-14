@@ -69,7 +69,7 @@ describe('universe/shared', () => {
 // (SHIP_KEY), so they're held here rather than by FACE's types
 const LANDING = [
   [foot, ['CAM', 'FOOT', 'FOOT_FOV', 'FOOT_WORDS', 'LAND_WORDS', 'METRE', 'SHIP_NAMES', 'chaseView', 'createJump', 'easeView', 'motionOf', 'person', 'walk']],
-  [crew, ['PARTY', 'SHIP_KEY', 'builtFigure', 'loadCrewFigure', 'parseShip']],
+  [crew, ['PARTY', 'SHIP_KEY', 'buildGun', 'builtFigure', 'createGunplay', 'loadCrewFigure', 'parseShip']],
   // (the crews as the landing draws them, in the visitor's own looks: heavy, and a toon ramp)
   [cast, ['PARTY', 'SHIP_KEY', 'builtFigure', 'crewCast', 'loadCrewFigure', 'lookFor', 'parseShip']],
   // (the ship you fly, whole: heavy too)

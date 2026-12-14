@@ -338,6 +338,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       live: on,
       dive: (id) => view.current?.dive?.(id) ?? 0,
       undive: () => view.current?.undive?.() ?? false, // (back on the map before the world went up: the dive let go, ./dive.js)
+      // (the one-shot way down onto a generated planet: the box its world is made in behind the dive, and the dive held, let go and given back: landing/sceneLanding.js)
+      host: () => host.current,
+      landHold: (id) => view.current?.landHold?.(id) ?? false,
+      landRelease: (id) => view.current?.landRelease?.(id) ?? false,
+      landFree: (id) => view.current?.landFree?.(id) ?? false,
+      landWorld: (to, st, o) => view.current?.landWorld?.(to, st, o) ?? Promise.resolve(null),
       shipDress: () => view.current?.shipDress?.() ?? null, // (what the ship was dressed from: the entry cutscene dresses it the same)
       escape: () => view.current?.escape?.() ?? false,
       whole: () => view.current?.whole?.() ?? false,
@@ -357,7 +363,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       nearby: (max) => view.current?.nearby?.(max) ?? [],
       chart: (q) => view.current?.chart?.(q) ?? null, look: { place: (id) => view.current?.look?.place(id) ?? null, park: (id, from) => view.current?.look?.park(id, from) ?? null }, // (what the nav map's chart shows of them, and lane 3's lookup, which never fetches)
     };
-  }, [handle, on, view]);
+  }, [handle, host, on, view]);
   // whether a scene runs to find a link's place: live, still loading, or flat (3D off, failed or lost)
   useEffect(() => {
     onLive?.(meant ? (on ? 'live' : 'loading') : 'flat');

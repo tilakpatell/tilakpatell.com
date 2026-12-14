@@ -117,6 +117,9 @@ export const FOOT_WORDS = {
   back: (ship, m) => `${ship ?? 'The ship'} · ${m}`,
   walk: 'Walk',
   harvest: 'Harvest', // (a generated planet's resources into the hold: useGroundHarvest)
+  // (the planet flight's walk: the other one of the crew, and the portal gun in the hand)
+  swap: (name) => `Play ${name}`,
+  fire: 'Fire the portal gun',
 };
 
 // Docking into a station's bay (places/dockScene.js): E at a station you're
