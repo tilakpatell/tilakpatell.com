@@ -356,16 +356,27 @@ try {
       await page.screenshot({ path: join(OUT, `fight-${size.name}-cell.png`) });
       // (a fight's aid used in the fight, not from a menu, aidPlay.js: 4 on the keys, the chip on a tablet; the fight carries
       // on, nothing paused; a held key one aid; a refusal, the rack full, spends nothing and says why)
-      // (calm: the hunters' hits held off 3 s of the scene's clock, the fight going on, so the cell's own 40 is what's
-      // read and not the fight's: on the page's own time a hit lands between the reading and the press)
-      const calm = true;
-      const aidRead = (still = false) =>
-        page.evaluate((s) => {
+      // (the shields each frame, kept the frame before the cells' count drops: the cell's use, the frame it's spent)
+      const cellUse = (p) =>
+        p.evaluate(() => {
           const d = window.__universeDebug;
-          if (s) d.state.safeUntil = d.state.clock + 3;
+          const count = () => d.market().hold('rv', d.state.core.hold).count('cells');
+          let last = { shield: d.state.shield, cells: count() };
+          window.__cellUse = null;
+          const step = () => {
+            const now = { shield: d.state.shield, cells: count() };
+            if (now.cells < last.cells) return void (window.__cellUse = { before: last.shield });
+            last = now;
+            window.requestAnimationFrame(step);
+          };
+          window.requestAnimationFrame(step);
+        });
+      const aidRead = () =>
+        page.evaluate(() => {
+          const d = window.__universeDebug;
           const h = d.market().hold('rv', d.state.core.hold);
           return { shield: d.state.shield, clock: d.state.clock, lock: d.state.lock?.id ?? null, hunters: d.hunters.bodies.map((b) => b.id), cells: h.count('cells'), ammo: h.count('ammo'), note: d.state.note?.text ?? '' };
-        }, still);
+        });
       await page.evaluate(() => {
         const d = window.__universeDebug;
         const h = d.market().hold('rv', d.state.core.hold);
@@ -403,10 +414,12 @@ try {
         await page.screenshot({ path: join(OUT, `aids-${size.name}-landscape.png`) });
         await page.setViewportSize(size.viewport);
         await page.waitForTimeout(800);
-        pre = await aidRead(calm); // (read again as it's tapped: the fight carried on through the turns and pictures)
+        pre = await aidRead(); // (read again as it's tapped: the fight carried on through the turns and pictures)
+        await cellUse(page);
         await chip.tap().catch(() => chip.click());
       } else {
-        pre = await aidRead(calm);
+        pre = await aidRead();
+        await cellUse(page);
         // (held down: the key's repeats use nothing more)
         await page.keyboard.down('4');
         await page.keyboard.down('4');
@@ -414,7 +427,11 @@ try {
       }
       await page.waitForTimeout(500);
       const post = await aidRead();
-      check(post.cells === pre.cells - 1 && (post.shield - pre.shield >= 39.5 || post.shield >= 99.5), `${size.name}: a shield cell ${tablet ? 'by its chip' : 'by 4, held'}, mid-fight: the shields ${Math.round(pre.shield)}% to ${Math.round(post.shield)}%, one cell spent (${pre.cells} to ${post.cells})`);
+      // (the cell's own: the shields the frame before it's spent and as its line says them, the fight's hits on either side
+      // not counted; on the page's own time a hit lands between a reading and the press)
+      const use = await page.evaluate(() => window.__cellUse);
+      const at = Number(/the shields at (\d+)%/.exec(post.note)?.[1] ?? NaN);
+      check(post.cells === pre.cells - 1 && use && (at - use.before >= 39.5 || at >= 99.5), `${size.name}: a shield cell ${tablet ? 'by its chip' : 'by 4, held'}, mid-fight: the shields ${Math.round(use?.before ?? pre.shield)}% to ${at}% as it's spent, one cell spent (${pre.cells} to ${post.cells})`);
       check(/^Shield cell spent/.test(post.note), `${size.name}: the HUD says so: “${post.note}”`);
       check(post.clock > pre.clock && post.lock === pre.lock && post.lock !== null && post.hunters.includes(post.lock), `${size.name}: the fight carried on: nothing paused (the clock ${pre.clock.toFixed(1)} to ${post.clock.toFixed(1)} s), the hunter there and still locked`);
       if (tablet) {
