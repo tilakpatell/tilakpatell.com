@@ -67,5 +67,19 @@ describe('beltNodes, the twin of belt', () => {
     expect(m.uniforms.uAmount.value).toBe(0.5);
     expect(m.uniforms.uDpr.value).toBe(2);
     expect(m.uniforms.uCam.value.toArray()).toEqual([1, 2, 3]);
+    expect(m.uniforms.uSun.value.length()).toBe(0);
+  });
+
+  it('the dust takes the way to the key star, no longer than 1, and none as nothing (lib/three/phase.js)', () => {
+    for (const draw of [glsl, nodes]) {
+      const d = draw.createDust();
+      const sun = d.points.material.uniforms.uSun.value;
+      d.update(new THREE.Vector3(), 1, 1, { x: 0, y: 0, z: -40 });
+      expect(sun.toArray()).toEqual([0, 0, -1]);
+      d.update(new THREE.Vector3(), 1, 1, null);
+      expect(sun.length()).toBe(0);
+      d.update(new THREE.Vector3(), 1, 1, { x: 0, y: 0.5, z: 0 });
+      expect(sun.toArray()).toEqual([0, 0.5, 0]);
+    }
   });
 });
