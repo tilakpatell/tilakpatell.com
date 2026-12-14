@@ -38,6 +38,9 @@
 //   galaxy-switch the same in the galaxy
 //   tablet-arc    the same on a tablet (1024 × 768, touch, its controls showing): and the arc lies over none of them
 //                 nor the HUD's panels
+//   banked-arc    the ship held rolled 90° to its right, the TIE straight over it on the map: that's the ship's left,
+//                 so the arc is on the left too (the ship's whole orientation, lane 2, slice 10; by its heading
+//                 alone it was ahead)
 //
 // Each finding is a line, `ok   …` or `FAIL …`; the exit code is how many
 // FAILs. A Chromium: CHROMIUM (CHROME for the galaxy's), else the
@@ -57,7 +60,7 @@ const flag = (k, d = null) => {
 const url = String(flag('url', 'http://127.0.0.1:5188')).replace(/\/$/, '');
 const line = Number(flag('line', 0));
 const shotDir = flag('shot') ? resolve(flag('shot')) : null;
-const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides', 'missile', 'galaxy-missile', 'arc', 'galaxy-arc', 'tablet-arc', 'switch', 'galaxy-switch'];
+const SCENARIOS = ['order', 'crash', 'galaxy-bolt', 'unique-pilots', 'galaxy-capital', 'reach', 'tap', 'threats', 'wing-radar', 'lead', 'galaxy-lead', 'sides', 'galaxy-sides', 'missile', 'galaxy-missile', 'arc', 'galaxy-arc', 'tablet-arc', 'banked-arc', 'switch', 'galaxy-switch'];
 if (!SCENARIOS.includes(scenario)) throw new Error(`usage: flight-probe.mjs <${SCENARIOS.join('|')}> [--line 0|1|2] [--expect clear] [--shot dir] [--url …]`);
 
 let failed = 0;
@@ -612,10 +615,12 @@ async function missile(page, galaxy = false) {
 }
 
 // Where a hit came from (lane 2, slice 7): a TIE kept on the ship's left, facing it, free to fire, till one of its
-// bolts lands; then the arc round the reticle is on the left, by its angle and by where its red is in the picture
-async function arc(page, galaxy = false, tablet = false) {
-  const map = galaxy ? 'the galaxy: ' : tablet ? 'a tablet: ' : '';
-  const got = await page.evaluate(async (galaxy) => {
+// bolts lands; then the arc round the reticle is on the left, by its angle and by where its red is in the picture.
+// Banked (slice 10): the ship held rolled 90° to its right, the TIE straight over it on the map; that's the ship's
+// left, so the arc is on the left too (by the heading alone it was ahead, at the top)
+async function arc(page, galaxy = false, tablet = false, banked = false) {
+  const map = galaxy ? 'the galaxy: ' : tablet ? 'a tablet: ' : banked ? 'banked 90° right: ' : '';
+  const got = await page.evaluate(async ({ galaxy, banked }) => {
     const d = galaxy ? window.__galaxyDebug : window.__universeDebug;
     const frame = galaxy ? () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0))) : () => window.__universe().frames(1);
     if (galaxy) d.pin({});
@@ -629,17 +634,21 @@ async function arc(page, galaxy = false, tablet = false) {
     if (!t) return { skipped: 'no TIE came in' };
     const was = d.state.hitFromAt ?? null;
     let n = 0;
-    // (on the left of the nose, level, 5 out, crawling at you: its guns on you)
+    // (on the left of the nose, level, 5 out, crawling at you: its guns on you; banked, straight over you on the map)
     for (; n < 600 && (d.state.hitFromAt ?? null) === was; n++) {
+      if (banked) d.state.ship = { ...d.state.ship, pitch: 0, bank: Math.PI / 2, rollRate: 0 };
       const s = d.state.ship;
-      Object.assign(t.at, { x: s.x - Math.cos(s.heading) * 5, y: s.y, z: s.z + Math.sin(s.heading) * 5 });
-      Object.assign(t.vel, { x: (s.x - t.at.x) * 0.05, y: 0, z: (s.z - t.at.z) * 0.05 });
+      if (banked) Object.assign(t.at, { x: s.x, y: s.y + 5, z: s.z });
+      else Object.assign(t.at, { x: s.x - Math.cos(s.heading) * 5, y: s.y, z: s.z + Math.sin(s.heading) * 5 });
+      Object.assign(t.vel, { x: (s.x - t.at.x) * 0.05, y: (s.y - t.at.y) * 0.05, z: (s.z - t.at.z) * 0.05 });
       d.state.shield = 100;
       await frame();
     }
     if ((d.state.hitFromAt ?? null) === was) return { skipped: `no bolt landed in ${n} frames` };
     d.hunters.clear(); // (no more: the picture is of the one hit)
+    if (banked) d.state.ship = { ...d.state.ship, pitch: 0, bank: Math.PI / 2, rollRate: 0 };
     await frame();
+    const bank = d.state.ship.bank ?? 0;
     const el = document.querySelector('.universe-hitarc');
     const ret = document.querySelector('.universe-reticle').getBoundingClientRect();
     // (on a tablet: the touch controls and the HUD's panels the ring might lie over)
@@ -649,11 +658,12 @@ async function arc(page, galaxy = false, tablet = false) {
       const b = o.getBoundingClientRect();
       return r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom;
     });
-    return { frames: n, on: Boolean(el?.hasAttribute('data-on')), a: el?.style.getPropertyValue('--a') ?? '', at: { x: ret.left + ret.width / 2, y: ret.top + ret.height / 2 }, thumbs: document.querySelectorAll('.universe-thumbs > *').length, over: over.map((o) => o.className.split(' ')[0]) };
-  }, galaxy);
+    return { bank, frames: n, on: Boolean(el?.hasAttribute('data-on')), a: el?.style.getPropertyValue('--a') ?? '', at: { x: ret.left + ret.width / 2, y: ret.top + ret.height / 2 }, thumbs: document.querySelectorAll('.universe-thumbs > *').length, over: over.map((o) => o.className.split(' ')[0]) };
+  }, { galaxy, banked });
   if (got.skipped) return say(false, `${map}a hit's arc (${got.skipped})`);
   const png = await page.screenshot();
-  if (shotDir) await sharp(png).toFile(join(shotDir, `${galaxy ? 'galaxy-' : tablet ? 'tablet-' : ''}arc.png`));
+  if (shotDir) await sharp(png).toFile(join(shotDir, `${galaxy ? 'galaxy-' : tablet ? 'tablet-' : banked ? 'banked-' : ''}arc.png`));
+  if (banked) say(Math.abs(got.bank - Math.PI / 2) < 0.05, `${map}the ship rolled as the hit's drawn (bank ${got.bank.toFixed(2)})`);
   // (the arc's red, within its ring round the reticle: where it lies)
   const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
   let sx = 0;
@@ -672,7 +682,7 @@ async function arc(page, galaxy = false, tablet = false) {
     }
   }
   const angle = Number.parseFloat(got.a);
-  say(got.on && Math.abs(angle + Math.PI / 2) < 0.35, `${map}a TIE's bolt from the left: the arc on, turned to the left (${got.a || 'no angle'}, ${got.frames} frames)`);
+  say(got.on && Math.abs(angle + Math.PI / 2) < 0.35, `${map}a TIE's bolt from ${banked ? 'over the ship on the map, its left' : 'the left'}: the arc on, turned to the left (${got.a || 'no angle'}, ${got.frames} frames)`);
   say(k > 40 && sx / k < -30 && Math.abs(sy / k) < 25, `${map}and its red in the picture on the left of the reticle (${k} px, centred ${k ? Math.round(sx / k) : '-'}, ${k ? Math.round(sy / k) : '-'})`);
   if (tablet) {
     say(got.thumbs > 0, `${map}its touch controls showing (${got.thumbs})`);
@@ -731,6 +741,7 @@ try {
   if (scenario === 'arc') await arc(page);
   if (scenario === 'galaxy-arc') await arc(page, true);
   if (scenario === 'tablet-arc') await arc(page, false, true);
+  if (scenario === 'banked-arc') await arc(page, false, false, true);
   if (scenario === 'switch') await lineSwitch(page);
   if (scenario === 'galaxy-switch') await lineSwitch(page, true);
   if (scenario === 'crash') await crash(page);

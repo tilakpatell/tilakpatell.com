@@ -102,6 +102,20 @@ describe('the home stations’ insides', () => {
     }
   });
 
+  it('puts a directory of the site’s pages in every lobby, read there, each page a step away (the design’s part G, 5)', () => {
+    const pages = UNIVERSES.filter((u) => u.kind === 'core');
+    for (const id of HOMES) {
+      const { panels, spots } = homeThingsOf(id);
+      const at = panels.filter((p) => p.slot === 'directory');
+      expect(at, id).toHaveLength(1);
+      expect(at[0].room, id).toBe('lobby');
+      expect(spots.some((s) => s.kind === 'read' && s.slot === 'directory' && s.room === 'lobby'), id).toBe(true);
+      const words = homeCards(id).directory;
+      expect(words.panel.title, id).toBe('Directory');
+      expect(words.card.links.map((l) => l.href), id).toEqual(pages.map((u) => u.to));
+    }
+  });
+
   it('finds the spot you are at and facing, not one behind you', () => {
     const spots = [{ id: 'a', x: 0, z: 0, px: 0, pz: -2, reach: 2 }];
     expect(homeSpotNear(spots, { x: 0, z: 0.5, yaw: 0 })?.id).toBe('a'); // (facing −z: toward it)
