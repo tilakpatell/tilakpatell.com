@@ -1,11 +1,18 @@
-# Rick's sounds
+# Rick's sounds: the designed matches
 
-Made for the site, by the site: every file here is rendered by
-`node scripts/rick-sounds.mjs` from the designs in
+Accuracy to the series comes first: where the site holds the series' own
+recording (the portal gun's shot and a portal opening, `../clips/`), that is
+what plays. These files are for what it holds no recording of (a portal held
+open, one shutting, going through one, his steps, a hit), and they stand
+behind the two recordings for when one will not play. Each is a match, built
+to be as near the real sound as numbers allow, and not the series' sound.
+
+Every file is rendered by `node scripts/rick-sounds.mjs` from the designs in
 `scripts/audio/rickDesigns.mjs` (tones, filtered noise, a comb and a small
-room, from a seed). Nothing is recorded, fetched or taken from the show, and
-a run writes the same files again. `src/lib/rickSounds.js` plays them, each
-over the sound the site had before, which still plays if a file will not.
+room, from a seed). Nothing is recorded or fetched, and a run writes the same
+files again. `src/lib/rickSounds.js` plays them. A cleaner recording the
+owner supplies replaces a match: put it in `../clips/`, name it in
+`lib/clips.js` and in `rickSounds.js`'s `SERIES`.
 
 | File | What |
 | --- | --- |

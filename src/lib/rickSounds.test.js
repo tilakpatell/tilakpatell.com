@@ -1,13 +1,14 @@
 import { existsSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { HUM, RICK, fileOf, rateOf, takeAfter } from './rickSounds';
+import { HUM, RICK, SERIES, fileOf, rateOf, takeAfter } from './rickSounds';
+import { CLIPS } from './clips';
 import { DESIGNS, HOLD } from '../../scripts/audio/rickDesigns.mjs';
 import { RATE, rng } from '../../scripts/audio/synth.mjs';
 
 const at = (path) => new URL(`../../public${path}`, import.meta.url);
 const filesOf = (name) => (RICK[name].takes ? Array.from({ length: RICK[name].takes }, (_, k) => fileOf(name, k + 1)) : [fileOf(name, 0)]);
 
-describe('Rick’s designed sounds', () => {
+describe('Rick’s sounds', () => {
   it('each have their file under public/, and a design that makes it', () => {
     for (const name of Object.keys(RICK)) {
       for (const file of filesOf(name)) {
@@ -17,6 +18,14 @@ describe('Rick’s designed sounds', () => {
       }
     }
     expect(existsSync(at(HUM.src))).toBe(true);
+  });
+
+  it('put the series’ own recording first wherever the site holds one', () => {
+    for (const [name, real] of Object.entries(SERIES)) {
+      expect(RICK[name], name).toBeTruthy();
+      expect(existsSync(at(CLIPS[real.clip].src)), real.clip).toBe(true);
+    }
+    expect(Object.keys(SERIES).sort()).toEqual(['gun', 'portal-open']);
   });
 
   it('are all the designs there are, so none is made and left unplayed', () => {

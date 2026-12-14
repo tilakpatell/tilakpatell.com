@@ -142,11 +142,12 @@ export const powerDown = () => tone([520], { type: 'sawtooth', dur: 0.5, gain: 0
 export const bossSting = () => tone([110, 104, 98], { type: 'sawtooth', dur: 0.9, gain: 0.09, delay: 0.18, glide: 0.98 });
 
 // Portal panic
-// Rick's designed sounds (lib/rickSounds.js) play over the ones made here,
-// which still play if a file won't
+// Rick's sounds (lib/rickSounds.js: the series' own where the site has it, a
+// designed match where it has none) play over the ones made here, which
+// still play if a file won't
 const over = (name, was, opts) => void rickSound(name, opts).then((h) => h || was());
-// the portal gun: its coil and spit, over a wet little zap
-export const zap = () => over('gun', () => tone([880], { type: 'square', dur: 0.09, gain: 0.035, glide: 0.45 }), { gain: 0.6 });
+// the portal gun: its shot alone (it is fired fast here), over a wet little zap
+export const zap = () => over('gun', () => tone([880], { type: 'square', dur: 0.09, gain: 0.035, glide: 0.45 }), { gain: 0.6, short: true });
 // a portal opening: a rising swirl
 export const portalOpen = () =>
   over('portal-open', () => {

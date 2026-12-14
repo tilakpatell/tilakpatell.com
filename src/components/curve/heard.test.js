@@ -3,7 +3,7 @@ import { heardFor, portalVoice } from './heard';
 
 describe('what a portal in the Curve sounds like', () => {
   it('opens with the gun and the portal, and hums while it holds', () => {
-    expect(heardFor(false, true)).toEqual({ plays: ['gun', 'portal-open'], hum: true });
+    expect(heardFor(false, true)).toEqual({ plays: ['gun'], hum: true });
   });
   it('snaps shut only if it was still open, and rushes when gone through', () => {
     expect(heardFor(true, false)).toEqual({ plays: ['portal-close'], hum: false });
@@ -27,7 +27,7 @@ describe('what a portal in the Curve sounds like', () => {
     voice.hear('through');
     expect(hums[1].stop).toHaveBeenCalledTimes(1);
     voice.hear(false); // (the portal gone after it: nothing more to hear)
-    expect(sound.mock.calls.map((c) => c[0])).toEqual(['gun', 'portal-open', 'gun', 'portal-open', 'portal-through']);
+    expect(sound.mock.calls.map((c) => c[0])).toEqual(['gun', 'gun', 'portal-through']);
     voice.hear(null);
     expect(hums).toHaveLength(2);
   });
