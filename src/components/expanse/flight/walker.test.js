@@ -308,6 +308,165 @@ describe('the flight’s walker, drawn', () => {
   });
 });
 
+// the cruiser's crew face, faked: Rick and Morty, each a figure of their own, and a gun that records what it's asked
+function cruiserFace() {
+  const figure = () => ({ model: new THREE.Group(), update: vi.fn(), after: vi.fn(), loco: { drop: 0 }, dispose: vi.fn() });
+  const figs = { rick: figure(), morty: figure() };
+  const guns = [];
+  const gunOf = () => {
+    const gun = new THREE.Group();
+    const muzzle = new THREE.Object3D();
+    muzzle.name = 'muzzle';
+    muzzle.position.set(0, 0.045, 0.172);
+    gun.add(muzzle);
+    gun.userData.portalGun = { fire: vi.fn(), harvest: vi.fn() };
+    return gun;
+  };
+  const face = {
+    PARTY: { cruiser: [{ id: 'rick', name: 'Rick', tall: 1.88, src: { meshy: 'rick' } }, { id: 'morty', name: 'Morty', tall: 1.6, src: { meshy: 'morty' } }], rv: [{ id: 'walt', name: 'Walt', tall: 1.79, src: { url: '/walt.glb' } }] },
+    SHIP_KEY: 'tp-universe-ship',
+    parseShip: () => 'cruiser',
+    loadCrewFigure: vi.fn(async (spec) => figs[spec.id]),
+    builtFigure: vi.fn(() => null),
+    createGunplay: vi.fn((fig, kind, opts) => {
+      const gp = { gun: gunOf(), kind, opts, set: vi.fn(), fire: vi.fn(), dispose: vi.fn() };
+      gp.gun.scale.setScalar(METRE); // (a metre in the hand of a figure in the map's units, as gunplay sizes it)
+      fig.model.add(gp.gun);
+      guns.push(gp);
+      return gp;
+    }),
+    buildGun: vi.fn(() => gunOf()),
+  };
+  return { figs, guns, face, load: vi.fn(async () => face) };
+}
+
+describe('the walker’s crew: either one played, the portal gun in their hand', () => {
+  it('plays the other one on a swap, theirs loaded the first time', async () => {
+    const root = new THREE.Group();
+    const footing = createFooting(SPEC, flat());
+    const { figs, face, load } = cruiserFace();
+    const walker = createWalker(root, { footing, load });
+    expect(walker.crew()).toEqual({ who: null, mate: null, armed: false });
+    expect(walker.swap()).toBeNull(); // (nobody's out)
+    walker.begin();
+    await settle();
+    expect(walker.crew()).toEqual({ who: 'Rick', mate: 'Morty', armed: true });
+    expect(face.loadCrewFigure).toHaveBeenCalledTimes(1);
+    const bodyOf = (id) => figs[id].model.parent;
+    expect(bodyOf('rick').visible).toBe(true);
+    expect(walker.swap()).toBe('Morty');
+    // (Morty's not in yet: the stand-in walks, Rick put away)
+    const stand = root.getObjectByName('flight-walker-stand-in');
+    expect(stand.visible).toBe(true);
+    expect(bodyOf('rick').visible).toBe(false);
+    await settle();
+    await settle();
+    expect(face.loadCrewFigure).toHaveBeenCalledTimes(2);
+    expect(walker.crew()).toEqual({ who: 'Morty', mate: 'Rick', armed: true });
+    expect(bodyOf('morty').visible).toBe(true);
+    expect(stand.visible).toBe(false);
+    // (and back: nothing loaded again, Rick at once)
+    expect(walker.swap()).toBe('Rick');
+    expect(face.loadCrewFigure).toHaveBeenCalledTimes(2);
+    expect(bodyOf('rick').visible).toBe(true);
+    expect(bodyOf('morty').visible).toBe(false);
+    // (the one played is the one moved)
+    const w = footing.stand(0, 0, 0);
+    walker.update(1 / 30, w, [0, 0, 0]);
+    expect(figs.rick.update).toHaveBeenCalledTimes(1);
+    expect(figs.morty.update).not.toHaveBeenCalled();
+    walker.dispose();
+    expect(figs.rick.dispose).toHaveBeenCalled();
+    expect(figs.morty.dispose).toHaveBeenCalled();
+  });
+
+  it('has nobody to swap to in a crew of one, and no gun outside the cruiser', async () => {
+    const root = new THREE.Group();
+    const { face, load } = fakeFace();
+    face.createGunplay = vi.fn();
+    const walker = createWalker(root, { footing: createFooting(SPEC, flat()), load });
+    walker.begin();
+    await settle();
+    expect(walker.crew()).toEqual({ who: 'Chewie', mate: null, armed: false });
+    expect(walker.swap()).toBeNull();
+    expect(walker.fire(vi.fn())).toBe(false);
+    expect(face.createGunplay).not.toHaveBeenCalled();
+    walker.dispose();
+  });
+
+  it('brings the gun up for a shot, and tells where it leaves from once it’s level', async () => {
+    const root = new THREE.Group();
+    const footing = createFooting(SPEC, flat(3));
+    const { guns, face, load } = cruiserFace();
+    const walker = createWalker(root, { footing, load });
+    walker.begin();
+    await settle();
+    expect(face.createGunplay).toHaveBeenCalledWith(expect.anything(), 'portal', { unit: 1, who: 'rick' });
+    const w = footing.stand(20, -8, 0);
+    const at = [10, 0, 0];
+    walker.update(1 / 30, w, at);
+    expect(guns[0].set.mock.calls.at(-1)[1].aim).toBe(0); // (lowered as they walk)
+    const shot = vi.fn();
+    expect(walker.fire(shot)).toBe(true);
+    expect(walker.fire(shot)).toBe(false); // (one on its way)
+    walker.update(1 / 30, w, at);
+    expect(guns[0].set.mock.calls.at(-1)[1].aim).toBe(1);
+    expect(shot).not.toHaveBeenCalled();
+    for (let i = 0; i < 12; i++) walker.update(1 / 30, w, at);
+    expect(shot).toHaveBeenCalledTimes(1);
+    expect(guns[0].fire).toHaveBeenCalledTimes(1);
+    expect(guns[0].gun.userData.portalGun.fire).toHaveBeenCalledTimes(1);
+    // (from the muzzle, in the flight's own metres: by the walker, along the way they face)
+    const { from, dir, flat: f } = shot.mock.calls[0][0];
+    const there = footing.at(w);
+    expect(Math.hypot(from[0] - there[0], from[2] - there[2])).toBeLessThan(2);
+    expect(dir[0] * f[0] + dir[2] * f[1]).toBeGreaterThan(0.9);
+    expect(f[0]).toBeCloseTo(-Math.sin(0), 6);
+    expect(f[1]).toBeCloseTo(-Math.cos(0), 6);
+    // (and let down again after)
+    for (let i = 0; i < 60; i++) walker.update(1 / 30, w, at);
+    expect(guns[0].set.mock.calls.at(-1)[1].aim).toBe(0);
+    walker.dispose();
+    expect(guns[0].dispose).toHaveBeenCalled();
+  });
+
+  it('holds the gun on the ground while it harvests, and shows one out of their own eyes', async () => {
+    const root = new THREE.Group();
+    const footing = createFooting(SPEC, flat());
+    const { guns, face, load } = cruiserFace();
+    const walker = createWalker(root, { footing, load });
+    walker.begin();
+    await settle();
+    const w = footing.stand(0, 0, 0);
+    expect(walker.harvest()).toBe(true);
+    expect(guns[0].gun.userData.portalGun.harvest).toHaveBeenLastCalledWith(true);
+    walker.update(1 / 30, w, [0, 0, 0]);
+    expect(guns[0].set.mock.calls.at(-1)[1].aim).toBe(1);
+    expect(walker.muzzle(w, [0, 0, 0])).toMatchObject({ from: expect.any(Array), flat: expect.any(Array) });
+    for (let i = 0; i < 60; i++) walker.update(1 / 30, w, [0, 0, 0]);
+    expect(guns[0].gun.userData.portalGun.harvest).toHaveBeenLastCalledWith(false);
+    // (behind them, no second gun; out of their eyes, one made and shown, ahead of the camera)
+    walker.view(1 / 30, w, [0, 0, 0], undefined, false);
+    expect(face.buildGun).not.toHaveBeenCalled();
+    let v = null;
+    for (let i = 0; i < 90; i++) v = walker.view(1 / 30, w, [0, 0, 0], undefined, true);
+    expect(face.buildGun).toHaveBeenCalledTimes(1);
+    expect(face.buildGun).toHaveBeenCalledWith('portal', expect.any(Array));
+    const hand = root.getObjectByName('flight-walker-hand-gun');
+    expect(hand.visible).toBe(true);
+    const ahead = new THREE.Vector3(v.look[0] - v.pos[0], v.look[1] - v.pos[1], v.look[2] - v.pos[2]).normalize();
+    const to = hand.position.clone().sub(new THREE.Vector3(...v.pos));
+    expect(to.dot(ahead)).toBeGreaterThan(0.2);
+    expect(to.length()).toBeLessThan(0.6);
+    // (its muzzle down the look's line)
+    expect(new THREE.Vector3(0, 0, 1).applyQuaternion(hand.quaternion).dot(ahead)).toBeGreaterThan(0.99);
+    walker.end();
+    expect(hand.visible).toBe(false);
+    walker.dispose();
+    expect(hand.parent).toBeNull();
+  });
+});
+
 // every file the sources reach by static imports (an import() is a chunk of its own, later)
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 async function reach(...entries) {

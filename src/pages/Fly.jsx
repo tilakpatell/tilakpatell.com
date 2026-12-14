@@ -87,9 +87,14 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
   // walking a generated planet: H harvests it into the hold, said as a toast
   const ground = useGroundHarvest(row);
   const reaping = offer?.phase === 'walk' && ground.can;
+  // (shown by the portal gun's beam, where whoever's out carries one: the flight's own, module.js's harvest)
+  const beam = useRef(null);
   const reap = useCallback(() => {
     const said = ground.reap();
-    if (said) setToast({ key: Date.now(), text: said });
+    if (said) {
+      beam.current?.();
+      setToast({ key: Date.now(), text: said });
+    }
   }, [ground]);
   const padHarvest = useRef(null);
   padHarvest.current = reaping ? reap : null;
@@ -123,6 +128,7 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
   }, []);
   const { host, status, meant, rt, progress } = useWorld(flightModule, { props, onEvent });
   const api = useCallback(() => (rt?.current?.module === flightModule ? rt.current.world : null), [rt]);
+  beam.current = () => api()?.landing?.harvest?.();
   const [shared, setShared] = useState(null);
   // the other pilots, while you're online (the site's switch and callsign, as the towns'); the roster's blocks aren't shown
   const online = useOnline();
