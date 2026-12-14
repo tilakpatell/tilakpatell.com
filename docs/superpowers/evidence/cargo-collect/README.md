@@ -525,3 +525,48 @@ Ruled out first: the rock’s shader doesn’t move its corners (`rock.js`’s `
 | cargo’s pieces (`pieces.js`) and chips (`draw.js`) | 0.48 to 1.36 (ore), 0.50 to 1.56 (ice), 0.33 to 1.04 (chips) | the piece’s size, gathered by the tractor’s reach; not a solid. |
 
 The meteors and the field rocks’ hit sphere are the ones with the same overhang against a radius something reads. Neither puts a camera inside, but a shot can graze a lump the hit test doesn’t count.
+
+## Dust that reads
+
+The ring’s dust was laid in the ring (“The band’s dust in its ring”), but at mid it read as stars: small fixed-size points, main’s added to the scene. Making a point bigger or brighter doesn’t make it read as dust, so it is now measured, and drawn, by the cue that tells a mote from a star: parallax.
+
+**The look** (`cargo/draw.js`):
+- Each mote is a soft disc its size in the world (`moteLook`, 0.014 to 0.03 units by its grain), drawn with attenuation and clamped on the screen to `MOTE.px`, 1.5 to 16 px. One a few units off the camera is a blob that slides past; the far ones are specks.
+- While the ship moves, each mote trails along its motion on the screen, 28 px at most (`MOTE.streak`). The trail comes from the camera’s own velocity in its frame, set as the dust is drawn; there is none with motion reduced.
+- Its own shader, still one Points draw, now 1,400 motes (`DUST`).
+- Drawn over the scene (normal blending, alpha per mote), not added, with its tint under 1, so it never blows out on a lit moon or a sun.
+- How solid a mote is still rises with nearness to the hull and fades to nothing at the edge of its box.
+
+**The measure** (`node scripts/cargo-check.mjs --only ring`, `cargo-check-dust.mjs`’s `parallaxOf`):
+- In the ring of E:0,0:26:5:0 at the pinned moment, flying round it level with its plane (the in-ring pose before looked 30° down across the sheet: 325 of the lit motes were behind the chase camera, 0.97 behind the hull with a 34° field of view).
+- Two frames, the ship moved 2 along its nose between them, its turn held: a point at infinity moved 0 px.
+- The lit motes counted are those within a quarter of the screen’s height of the hull and not behind it (a ray from the camera to the mote meets the hull first). The pass mark is the counted motes that moved 8 px or more: 6 on a 1280×800 desktop, 4 on a 744×1133 tablet.
+
+| | desktop | tablet |
+| --- | --- | --- |
+| main: counted motes that moved 8 px or more | 3 (each at least 76 px) | 3 (at least 108 px) |
+| this branch | 10 (at least 76 px) | 10 (at least 108 px) |
+
+The dust stays in the ring’s own thickness (PR 2’s volume). A haze at least ±3 thick in place of this ring’s ±1.65 gave 16 and 16, but 10 already passes, so it was dropped.
+
+**Draws and frame time.** Three pairs were run in alternating order, main then branch, in the ring and 31 over it (software GL, 1280×800).
+
+| pose | main, ms a frame | branch | draws, main / branch | triangles |
+| --- | --- | --- | --- | --- |
+| in the ring | 350, 333.3, 333.4 | 333.4, 333.4, 333.4 | 39 / 39 | 33,014–33,030 / 32,988–33,056 |
+| over the ring | 433.3, 433.3, 416.7 | 433.3, 433.3, 433.3 | 38 / 38 | 34,426–34,436 / 34,398–34,468 |
+
+The pictures:
+- `dust-reads/parallax.jpg`, `parallax-before.jpg`: the two frames side by side on the branch and on main. Each counted mote’s motion is a line from its first place (the ring) to its second, the same lines on both frames.
+- `dust-reads/parallax-tablet.jpg`, `parallax-tablet-before.jpg`: the same on the tablet.
+- `dust-reads/speed.jpg`, `speed-before.jpg`: a plain frame at speed (34 on the HUD), unmarked. On the branch the near motes are streaks sliding past the lower left, which read as dust to the eye; on main they are specks among the stars.
+- `dust-reads/speed-tablet.jpg`: the branch at speed on the tablet.
+
+**The trail turns with the map.** The dust is a child of the map, and in flight the map turns with the ship’s heading (`state.yaw`). The first push of this PR turned the trail’s velocity (the ship’s, in the map’s frame) by the camera alone. At any heading other than about 0 the trail pointed off by the map’s turn, and the level pose, at about 0, hid it. The shader now turns the velocity by the dust’s own model-view (`mat3(modelViewMatrix) * uVel`), which carries the map’s yaw, any scale and the camera in one step.
+- `draw.js`’s `trailOnScreen` is the shader’s sums in plain numbers. `draw.test.js` holds that, under a parent turned 90° about y, each mote’s trail runs back along its motion on the screen (cos under −0.999), and that turning by the camera alone points elsewhere.
+- In the browser the ring step adds a pose round the ring where the heading is 1.2 rad. On a quarter-unit move the trail from the dust’s live uniform and that frame’s matrices was 0° off the way back along each counted mote’s motion: 7 read on desktop, 8 on the tablet.
+- `dust-reads/parallax-turned.jpg` is the parallax pair at 1.2 rad. `dust-reads/speed-turned.jpg` is a plain frame at speed at 1.2 rad: the motes stream outward from where the ship is going.
+
+**In CSS pixels at any pixel ratio.** `MOTE.px` (1.5 to 16) and the trail’s cap (28) are CSS pixels, scaled by the renderer’s pixel ratio as the dust is drawn. On a screen at twice the pixels a mote and its trail are the same size to the eye (`draw.test.js`). The largest point the shader can make is 16 plus two trails, 72 px at a ratio of 1, against the chip’s `ALIASED_POINT_SIZE_RANGE` of 1–1023 (logged in the step). The check’s pages run at a ratio of 1, so the scaling is held by the unit test only.
+
+**A tag says no distance once it would read 0.** Parked at a lone rock, its tag read “Alosiselia 0”, which read as a fault. `places/placeTags.js`’s `farText` now says nothing once the distance would read 0 (in the place’s reach, parked at it), and the chip drops the gap with it (`hud.css`’s `small:empty`). `placeTags.test.js` holds it.

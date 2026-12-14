@@ -22,7 +22,7 @@ import { useHelm } from './chart/useHelm';
 import { whereKey } from './chart/whereKey';
 import { regionOf } from './regionOf';
 import { SHIP_KEY, parseShip } from './crews';
-import { local } from '../../lib/hooks';
+import { local, useMediaQuery } from '../../lib/hooks';
 import NavChart from './chart/NavChart';
 import HomeOffer from './chart/HomeOffer';
 import { CHART_WORDS, FLY_PAST, JAMMED, NAV, PICK_A_SHIP, jumpState } from './words';
@@ -142,6 +142,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const [times, setTimes] = useState({});
   const [copied, setCopied] = useState(null); // the place whose link was just copied
   const [mode, setMode] = useState(() => (narrowNow() ? 'list' : 'chart')); // (a phone shows one: the list or the chart)
+  const coarse = useMediaQuery('(pointer: coarse)'); // (a touch screen: the helm's word says a tap, not keys)
   // the chart given the whole dialog, the side panel put away (a pick, a search, a kind or the list brings it
   // back: they speak only there, and a place you know off the chart's ask lights nothing on it)
   const [wide, setWide] = useWide({ pick, query, kind, mode });
@@ -487,7 +488,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
             ship={shipNow}
             shipLook={shipLook}
             driving={helm.driving}
-            helmNote={flying ? (helm.why ? CHART_WORDS.helm[helm.why] : CHART_WORDS.helm.keys) : null}
+            helmNote={flying ? (helm.why ? CHART_WORDS.helm[helm.why] : coarse ? CHART_WORDS.helm.tap : CHART_WORDS.helm.keys) : null}
             helmHeld={Boolean(flying && helm.why)}
             course={courseTo ? { to: courseTo, drive: goingTo && course === goingTo ? now.going.drive : 'plot', tag: courseTag } : null}
             pick={pick}

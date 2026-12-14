@@ -53,6 +53,37 @@ const WALK_TOUCH = [
   ['Swipe', 'Look round'],
 ];
 
+// A home station's keys, walking it (the six round the home sun: Home, Experience, Projects, Résumé, Contact,
+// the Terminal): scene.js's dockKey for E, R and the view, places/HomeDo.jsx for the list. Its own guide's group
+// on /universe, the page a station is walked on.
+export const HOME_STATION_KEYS = [
+  ['W A S D / ← ↑ ↓ →', 'Walk, and turn'],
+  ['Q', 'Step sideways'],
+  ['Shift', 'Run'],
+  ['Space', 'Jump'],
+  ['E / Enter', 'What the prompt says: at an exhibit, its card; at a thing to use, use it (a lever, a dial, a demo, a game in a sheet); at someone, their next line; at the screen, on through it into the station’s page; by the ship, back aboard'],
+  ['R', 'Walk to the screen, and on through it into the page'],
+  ['L', 'The list of things to do, open and shut (E at the lobby’s board opens it too)'],
+  ['P / V', 'Out of your eyes, and back'],
+  ['Esc', 'Shut a card, a sheet or the list'],
+];
+export const HOME_STATION_PAD = [
+  ['Left stick', 'Walk, and step sideways'],
+  ['Right stick', 'Turn'],
+  ['A', 'Jump'],
+  ['LT', 'Run, held'],
+  ['X', 'What E does: an exhibit, a thing to use, someone, the screen, the ship (and the list, at the lobby’s board)'],
+  ['B', 'The list of things to do, open and shut'],
+  ['Y', 'Out of your eyes, and back'],
+  ['Start', 'The menu (Leave the station is in it)'],
+];
+export const HOME_STATION_TOUCH = [
+  ['Drag', 'Walk, anywhere'],
+  ['Board', 'What the prompt says: an exhibit, a thing to use, someone, the screen; by the ship, back aboard'],
+  ['View', 'Out of your eyes, and back'],
+  ['Tap', 'The things-to-do chip, for the list'],
+];
+
 export const PAGES = {
   '/home': {
     tips: [
@@ -114,10 +145,13 @@ export const PAGES = {
       { label: 'Flying', rows: [...fly(), ['B', 'The attack sight for your crew’s planet power, out among the generated stars: it locks on to the world your nose is on and says what the power will do; B again (or Fire) uses it, Esc shuts it. Luke’s Force lift (B again throws it), Han’s baradium payload, Rick’s planet vaporiser (keep the nose on it; on a sun, the sun goes nova and throws its worlds, a blue giant supernova), Walt’s planet magnet. A use or two, each back after minutes'], ['hold S', 'Drop out of a lane'], ['hold W', 'Carry on through a junction'], ['M', 'The nav map: pick a place and a drive'], ['J', 'Jump to the place picked, or stop the remaining hops'], ['P', 'Rick’s portal gun: a portal ahead to his dimension (or home); fly into it'], ['U', 'Home, from the Central Finite Curve: to its portal and through, back to the universe'], ['E / Enter', 'Land or dock where you are'], ['H', 'The Hangar: crew, arms, powers and the shipyard'], ['C', 'The Hangar, on your crew'], ['O', 'Flight settings'], ['Esc', 'Back out to the whole universe']] },
       { label: 'On foot', rows: [['W A S D', 'Walk'], ['Q E', 'Step sideways'], ['Shift', 'Run'], ['Space', 'Jump'], ['Click, then the mouse', 'Look round (Esc lets go)'], ['F / Click', 'Fire (held, the gun keeps firing at its own pace: bursts and pellets as it has them, the gun picked in the Hangar’s Arms)'], ['R', 'Vent the gun’s heat (overheated, hit the sweet spot)'], ['G', 'Through a door, or back into the ship; anywhere else, your crew member’s ability: Rick’s portal hop, Morty’s and Jesse’s sprint, Walt’s fulminate, Han’s detonite charge, Chewie’s leap, Luke’s Force push, Artoo’s booster rockets (held)'], ['V', 'Their second: an overcharge (no heat and a harder shot), a medpack, Luke’s repulse or Artoo’s patch-up'], ['X', 'Play the other one of your crew'], ['B', 'Rick’s next gadget: the portal gun, the freeze ray, the shrink ray'], ['P', 'Out of their eyes, and back'], ['Enter', 'Into the planet’s page']] },
       { label: 'On the nav map', rows: [['W A S D / ← ↑ ↓ →', 'Drive the ship across the chart; it’s put where it stops, parked at a place it stops beside'], ['Click the chart', 'The ship flies itself there'], ['+ − 0', 'Zoom in, out, back to the ship'], ['Drag', 'Move the chart'], ['Shift and drag', 'Tilt and turn it (a right drag too); Look straight down puts it back']] },
+      // (walking a home station: scene.js's dockKey, places/HomeDo.jsx's L)
+      { label: 'In a home station', rows: HOME_STATION_KEYS },
     ],
     // (a controller's, shown while one's flying the ship: lib/padInUse.js; universe/controls.js says what each does)
     pad: [
       {
+        label: 'Flying',
         rows: [
           [PAD_CAPS.throttle, 'Left stick: throttle (up and down; or nudge a set speed: flight settings), and roll (side to side; or turn, or strafe: flight settings)'],
           [PAD_CAPS.nose, 'Right stick: the nose'],
@@ -138,6 +172,8 @@ export const PAGES = {
           ['Either stick', 'Takes a trip off the autopilot'],
         ],
       },
+      // (walking a home station: footInput.js's reading and FOOT_PRESSES)
+      { label: 'In a home station', rows: HOME_STATION_PAD },
     ],
     touch: [
       {
@@ -149,6 +185,7 @@ export const PAGES = {
         ],
       },
       { label: 'The buttons', rows: [['Boost', 'Hold to go fast'], ['Fire', 'Shoot'], ['Weapon', 'The next of your three guns'], ['Power', 'Your crew’s power'], ['Big one', 'Once your kills have charged it'], ['The two arrows', 'The nose, up and down'], ['Menu', 'Everything else: the ship and the Hangar, the map, settings (the cockpit’s view and Rick’s portal gun are there), help and the site’s pages']] },
+      { label: 'In a home station', rows: HOME_STATION_TOUCH },
     ],
     tips: [
       ['Pick a ship', 'Rick and Morty’s cruiser, Luke and Artoo’s X-wing, Han and Chewie’s Falcon or Walt and Jesse’s RV. Each crew has a word about every place. No ship? Pick a place and the camera flies there.'],
@@ -172,6 +209,7 @@ export const PAGES = {
     // (a controller's, while one's flying the ship: lib/padInUse.js; galaxy/pad.js says what each does here)
     pad: [
       {
+        label: 'Flying',
         rows: [
           [PAD_CAPS.throttle, 'Left stick: throttle (up and down; or nudge a set speed: flight settings), and roll (side to side; or turn, or strafe: flight settings)'],
           [PAD_CAPS.nose, 'Right stick: the nose'],
@@ -191,6 +229,8 @@ export const PAGES = {
           ['Either stick', 'Takes a trip off the autopilot'],
         ],
       },
+      // (walking a home station: footInput.js's reading and FOOT_PRESSES)
+      { label: 'In a home station', rows: HOME_STATION_PAD },
     ],
     keys: [{ label: 'Flying', rows: [...fly(), ['M', 'The galaxy map: plot a course'], ['J', 'Jump to lightspeed, to the star on your nose, or else to the course you plotted'], ['U', 'Home: fly into the gate home, back to the universe'], ['E / Enter', 'Land on the planet (or board the Death Star, or go through the gate home)'], ['H', 'The Hangar: crew, arms, powers and the shipyard'], ['C', 'The Hangar, on your crew'], ['O', 'Flight settings']] }, { label: 'On the galaxy map', rows: [['M / Esc', 'Close the galaxy map'], ['/', 'Find a system'], ['J', 'Jump to the course you plotted'], ['+ − 0', 'Zoom in, out, the whole galaxy; drag to pan']] }],
     touch: [{ rows: [['Drag', 'Fly'], ['Tap', 'A star’s name to plot a course'], ['Jump', 'Lightspeed, to the star on your nose'], ['Weapon', 'The next of your three guns'], ['Power', 'Your crew’s power'], ['Big one', 'Once your kills have charged it'], ['Home', 'Flies you into the gate home, back to the universe'], ['Shipyard', 'Open the shipyard in the panel: build, paint and parts']] }],

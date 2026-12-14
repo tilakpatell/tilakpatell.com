@@ -244,7 +244,7 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
               if (onScreen.current) glTick.current.start();
               // ?debug: the feel's numbers and the hit law's
               if (debugOn()) panel = debugPanel({ title: 'the trench', groups: [...t3.tune(), ...impactGroups(hurtLaw)], id: 'trench' });
-              resizeRef.current?.();
+              resizeRef.current?.(false);
               setGlState('on');
             });
           } catch {
@@ -465,15 +465,22 @@ export default function TrenchRun({ onWin, clock = null, over = null }) {
     const size = { w: 0, h: 0, dpr: 1 };
     const perf = { acc: 0, n: 0 };
     const calm = prefersReducedMotion();
-    const resize = () => {
+    // (paint: drawn at once, as a resize is; the 3D's first frame passes false
+    // and leaves its first picture to the world's frame, where the pipeline
+    // guard paces what is still to link instead of linking it all in one task)
+    const resize = (paint = true) => {
       const r = cv.getBoundingClientRect();
       size.dpr = fx.current.lowered ? 1 : Math.min(2, window.devicePixelRatio || 1);
       size.w = r.width;
       size.h = r.height;
-      cv.width = Math.round(r.width * size.dpr);
-      cv.height = Math.round(r.height * size.dpr);
+      // (a canvas given its own size again is cleared: left as it is, the
+      // dark of space stays up until the first frame draws over it)
+      const W = Math.round(r.width * size.dpr);
+      const H = Math.round(r.height * size.dpr);
+      if (cv.width !== W) cv.width = W;
+      if (cv.height !== H) cv.height = H;
       glRef.current?.resize(size.w, size.h);
-      draw();
+      if (paint) draw();
     };
     resizeRef.current = resize;
     const project = (x, y, z, g) => {

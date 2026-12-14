@@ -83,6 +83,7 @@ export const ISLAND = {
   rows: [
     '.env.example',
     '.github/workflows/ci.yml',
+    'scripts/descent-check.mjs',
     'scripts/health.mjs',
     'scripts/online-check.mjs',
     'scripts/phone-entry-check.mjs',

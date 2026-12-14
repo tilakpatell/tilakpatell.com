@@ -17,6 +17,7 @@
 //       path:    { on, x, y, danger },
 //       threats: { n, at: [{ x, y, z } × 3] } | null (on foot: left as it was),
 //       mates:   { n, at: [{ x, y, z, name } × 4] } | null (likewise),
+//       pod:     { on, x, y, z, name }: your cargo pod, its tag where it is or an arrow at the edge (the universe's),
 //       nav:     { on, x, y, z, r, way, name, dist, text },
 //       the parts round the overlay, each the scene's but the target's, null where it's left as it is:
 //       cluster: the kit's cluster view ({ on, vitals, arms, abilities }); speed: { v, top, boosting }; kills;
@@ -36,7 +37,7 @@
 //          shaken (a missile thrown off a moment ago), hitSide ({ from: { x, y, z }, age } | null: the last hit on you,
 //          where it came from and how long ago),
 //          cands (this frame's targets: each with a threat gets an arrow), mates (list | null),
-//          to ({ id, name, at } | null: the pilot flown to), goal ({ at: [x, y, z], reach, way,
+//          to ({ id, name, at } | null: the pilot flown to), pod ({ at: { x, y, z }, name } | null: your cargo pod), goal ({ at: [x, y, z], reach, way,
 //          name, text, dist? } | null), navMin (34 by default), navMax }
 //   distText(d)  a distance as the HUD writes it: a tenth under ten, whole past it
 //   BRACKET      the lock's bracket in flight: ×2.6 its size on screen, 30 to 140 px
@@ -67,6 +68,7 @@ export function createFrame() {
     arc: { on: false, angle: 0 },
     threats: { n: 0, at: Array.from({ length: THREATS }, () => ({ x: 0, y: 0, z: 0 })) },
     mates: { n: 0, at: Array.from({ length: MATES }, () => ({ x: 0, y: 0, z: 0, name: '' })) },
+    pod: { on: false, x: 0, y: 0, z: 0, name: '' },
     nav: { on: false, x: 0, y: 0, z: 0, r: 0, way: false, name: '', dist: 0, text: null },
     cluster: null,
     speed: null,
@@ -228,6 +230,16 @@ export function fillFlight(frame, v, project) {
         arrows(frame.mates, MATES, v.rect, project, true);
       }
     }
+  }
+  // your cargo pod, where you went down: its tag where it is, or an arrow at the edge (none on foot)
+  const pod = frame.pod;
+  pod.on = Boolean(v.on && !v.foot && v.pod?.at);
+  if (pod.on) {
+    project(v.pod.at.x, v.pod.at.y, v.pod.at.z, pt);
+    pod.x = pt.x;
+    pod.y = pt.y;
+    pod.z = pt.z;
+    pod.name = v.pod.name ?? '';
   }
   // the lead pip, where a shot would meet the lock, while a shot reaches it
   const lead = frame.lead;

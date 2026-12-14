@@ -439,3 +439,58 @@ Every other ship and tier has 27.8 % of its trade or more. A shock that paid mor
 - Z charts the station, and a second Z adds no second row.
 - The card says “(charted)”, and the docked station’s line beside it doesn’t.
 - On the desktop, Fly there took the ship the two sectors to Clisdia Exchange and docked (`E:2,0:w10109`), its row then the docked one, once.
+
+## Materials in depth: the lost cargo pod found again
+
+2026-12-14. Shot down, the hold goes into a pod where the ship went down (`signatures/pod.js`). Nothing led back to it before.
+- It is marked on the nav map (`chart/marks.js`’s `podMarks`).
+- It is tagged in flight, where it is or at the edge, with how far (the flight HUD’s `frame.js` `pod`).
+- It is said on the Cargo tab with a Fly there (`trips.js`’s `toPod`, parked within its reach).
+- After the respawn, a note says where the hold is.
+
+**Insurance.** The claim paid at the drop is repaid as the pod comes back (`settlePod`): from the credits, then in whole units of the goods, the cheapest first, never below nothing. `podSettle.test.js` holds that going down never leaves you richer, for every ship at every tier, insured or not, at four credit levels, before repairs.
+
+**On the page.**
+
+| picture | what it shows |
+| --- | --- |
+| `pod-respawn-*.jpg` | back flying after going down two sectors out: “Your hold went into a pod where you were shot down: Fly there from the Cargo tab, and press E beside it.” (on touch, “… and tap its line beside it.”) |
+| `pod-tag-*.jpg` | home again: the pod tagged at the screen’s edge, “Cargo pod · 2388.3 km”, its name set in from the arrow’s side |
+| `pod-map-*.jpg` | the nav map at the Universe zoom: “Your cargo pod · 9 units” in gold, two sectors out (on the tablet’s smaller chart its gold ring shows, the name giving way to the regions’) |
+| `pod-cargo-*.jpg` | the Cargo tab: “Your cargo pod: 9 units, worth $192, 2 sectors off”, Fly there 98×44 px |
+| `pod-away-laptop-touch.jpg`, `pod-away-tablet.jpg` | the same pod as if it were in the Curve: “… in the Curve: go back there to take it”, and no Fly there |
+| `pod-recovered-desktop.jpg` | flown to, the jump’s transition gone, and E pressed: “Pod recovered: 9 units. The insurer took back $96.” |
+| `pod-credits-desktop.jpg` | then the Cargo tab: credits 2,000, as before the claim (earned 2,096, spent 96) |
+
+`scripts/materials-check.mjs --only pod`, at 1280×800, 1024×768 on touch and 744×1133:
+- The insurer paid 96 at the drop.
+- On the desktop, Fly there stopped 4.8 from the pod (its reach is 8), and E took all 9 units back with the claim repaid.
+
+A picture of a line on the HUD (the respawn note, the recovery line) is taken only once it is proved on the screen: its text in the visible element, a box inside the screen, shown and not faint, on top at its middle (as `incoming-check.mjs` proves it), and no jump’s transition over the page. The respawn note’s 6 s are caught from the drop on.
+
+Three things the first run found and this one fixed:
+- The respawn note was overwritten by a sector’s word; it is now kept.
+- The map’s home-system zoom can’t show a pod two sectors out; the check opens the Universe view (and the chart, on a narrow screen).
+- The edge tag’s name ran off the side; it is now set in from the arrow’s side.
+
+## Materials in depth: a touch player takes back their pod
+
+2026-12-14. A touch screen had no way to take the pod: it was taken only by E on a keyboard, and no prompt came up by it. Now one does, “Take the cargo pod aboard · n units”, and a tap on it does what E does (a pad’s X, `PAD_ACT.cap`, the same `keyCap`). It is said after a note and before the landable line (`promptOrder.js`, tested). The respawn note names the control the same way.
+
+Three more lines named a key a touch player hasn’t got, each now tested against today’s touch text (`touchWords.test.js`):
+- docked, “H for the hangar and shop” is, on touch and a pad, “Hangar and shop on its card”;
+- a trader’s hail, “J to go” is, on touch, “tap Jump to go”, the button as it’s seen (aimed at a station it reads “Jump to …”), the station not said twice, and on a pad ↑;
+- the chart’s helm note, “W A S D to drive”, shown on touch at 1360 px wide and more (an iPad Pro’s landscape), is “Tap the chart to send the ship there” on a coarse pointer.
+
+**Found by the check.** Every E line on touch was 42 px high (0.6rem round 0.8rem type). It is now 44 px at least (`thumbs.css`).
+
+| picture | what it shows |
+| --- | --- |
+| `pod-prompt-laptop-touch.jpg`, `pod-prompt-tablet.jpg`, `pod-prompt-tablet-landscape.jpg` | flown to the pod by Fly there, tapped: “Take the cargo pod aboard · 9 units”, 296×44 px, no key named |
+| `pod-recovered-laptop-touch.jpg`, `pod-recovered-tablet.jpg`, `pod-recovered-tablet-landscape.jpg` | after the tap: “Pod recovered: 9 units. The insurer took back $96.” |
+| `pod-respawn-tablet-landscape.jpg` | the respawn note at 1133×744: “… and tap its line beside it.” |
+
+`scripts/materials-check.mjs --only pod`, 50 steps, all passed, at 1280×800, 1024×768 on touch, 744×1133 and 1133×744:
+- On touch, every press is a real one: the context has touch, a first tap tells the scene a finger is in use, and Fly there and the prompt are tapped on the touchscreen at their middle, not clicked.
+- The prompt is proved on the screen before the tap (its text as a person sees it, its box, shown and on top at its middle, no jump’s transition over it), and at least 44×44.
+- At each touch size the tap took all 9 units and repaid the 96; Fly there measured once the Cargo tab had settled, 98.3×44 and 79.5×44.

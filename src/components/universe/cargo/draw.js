@@ -15,7 +15,7 @@
 // fading out at the edge of the box they're kept in, so the band reads against the moon behind it.
 //
 // createDriftDraw(group, { prepare, tier }) → { update(pieces, t, ship), chip({ at, out, size, id: its rock's, for heal }), chipIds(), heal(id), dust(ship | null, r: the moon's radius, ring: its ring's frame, rigs.js's ringFrame: the motes in the ring), warm(prepare),
-//   draws() → meshes shown, dustNow() → { shown, lit: the lit motes' places } (the checks'), dispose() }
+//   draws() → meshes shown, dustNow() → { shown, lit: the lit motes' places, sizes: theirs in pixels } (the checks'), dispose() }
 //   ship: { x, y, z } or null (the beams start there)
 
 import * as THREE from 'three';
@@ -62,16 +62,36 @@ const e3 = new THREE.Euler();
 
 export const CHIPS = 24;
 const RUBBLE = 6;
-const DUST = 700;
+const DUST = 1400; // (motes in the dust: enough round the hull to read by parallax, the check's ring step; one draw however many)
 export const DUST_BOX = 56;
 const BOX = DUST_BOX; // (map units, at most: the box is the moon's radius and a fifth, so a small moon's band is as thick with it)
-const DUST_TINT = new THREE.Color('#e3d6bf').multiplyScalar(1.8);
+const DUST_TINT = new THREE.Color('#efe6d4'); // (under 1: drawn over the scene, not added to it, so never blown out on a lit moon or a sun)
+// where a mote's trail points on the screen, the dust's shader's sums in plain numbers (for its tests and the check):
+// its place `pos` and the ship's velocity `vel` (× MOTE.streak.s) both in the dust's own frame, the map's, turned to the
+// camera by the dust's model-view (THREE.Matrix4s), the screen's half size in pixels → [dx, dy], from the mote back
+// along where it came from (y up), its length uncapped
+export function trailOnScreen(modelView, projection, pos, vel, half) {
+  const mv = new THREE.Vector4(pos[0], pos[1], pos[2], 1).applyMatrix4(modelView);
+  const turn = new THREE.Vector3(vel[0], vel[1], vel[2]).applyMatrix3(new THREE.Matrix3().setFromMatrix4(modelView));
+  const now = mv.clone().applyMatrix4(projection);
+  const was = new THREE.Vector4(mv.x + turn.x, mv.y + turn.y, mv.z + turn.z, 1).applyMatrix4(projection);
+  return [(was.x / was.w - now.x / now.w) * half[0], (was.y / was.w - now.y / now.w) * half[1]];
+}
+// a mote's look by how near the ship it is, its own grain g (0..1) for some spread: its size in the world (drawn with
+// attenuation, so one a few units off is a soft blob and the far ones specks: parallax tells it from the stars) and
+// how solid it is, fading out to the edge of its box. Drawn on the screen MOTE.px wide at most, and at least
+export const MOTE = Object.freeze({ size: [0.014, 0.03], px: [1.5, 16], alpha: [0.3, 1], streak: { px: 28, s: 0.06 } }); // (px: CSS pixels, scaled by the pixel ratio as it's drawn)
+export function moteLook(o, g = 1) {
+  if (!(o < 1)) return { size: MOTE.size[0], alpha: 0 };
+  const n = 1 - Math.max(0, o);
+  return { size: MOTE.size[0] + (MOTE.size[1] - MOTE.size[0]) * g, alpha: (MOTE.alpha[0] + (MOTE.alpha[1] - MOTE.alpha[0]) * n) * (0.8 + 0.2 * g) };
+}
 const CHIP = '#ddd2bd'; // (fresh stone, under the weathered skin)
 const up = new THREE.Vector3(0, 1, 0);
 // each kind's model (../meshyProps.js)
 const PROP = { ore: 'ore', ice: 'ice', can: 'canister', rare: 'crystal' };
 
-export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
+export function createDriftDraw(group, { prepare = null, tier = 'mid', reduced = false } = {}) {
   const root = new THREE.Group();
   root.name = 'cargo-drift';
   group.add(root);
@@ -148,11 +168,76 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
   const dustBase = new Float32Array(DUST * 3);
   for (let i = 0; i < DUST * 3; i++) dustBase[i] = (Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1;
   const dPos = new Float32Array(DUST * 3);
-  const dCol = new Float32Array(DUST * 3);
+  const dCol = new Float32Array(DUST * 4); // (its tint and how solid it is: drawn over, not added)
+  const dSize = new Float32Array(DUST).fill(MOTE.size[0]); // (each one's size in the world: moteLook's)
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3).setUsage(THREE.DynamicDrawUsage));
-  dustGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 3).setUsage(THREE.DynamicDrawUsage));
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 6, map: glints.material.map, toneMapped: false, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  dustGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 4).setUsage(THREE.DynamicDrawUsage));
+  dustGeo.setAttribute('dSize', new THREE.BufferAttribute(dSize, 1).setUsage(THREE.DynamicDrawUsage));
+  // (its own shader: a soft disc its size in the world, MOTE.px wide on the screen at most and at least, and while the
+  // ship moves a short trail behind it along its motion on the screen, MOTE.streak.px at most; none with motion
+  // reduced. One draw: Points, the trail inside each one's square)
+  const dustU = { uHalf: { value: new THREE.Vector2(640, 400) }, uVel: { value: new THREE.Vector3() }, uPx: { value: new THREE.Vector2(...MOTE.px) }, uStreak: { value: reduced ? 0 : MOTE.streak.px }, uOn: { value: 1 } };
+  const streakPx = reduced ? 0 : MOTE.streak.px;
+  const dustMat = new THREE.ShaderMaterial({
+    uniforms: dustU,
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+    vertexShader: /* glsl */ `
+      attribute float dSize; // (its colour three's own: vec4, the tint and how solid)
+      uniform vec2 uHalf;
+      uniform vec3 uVel; // (the ship's velocity in the dust's own frame, the map's, × MOTE.streak.s: trailOnScreen's)
+      uniform vec2 uPx;
+      uniform float uStreak;
+      uniform float uOn;
+      varying vec4 vColor;
+      varying vec2 vTrail;
+      varying float vRadius;
+      varying float vSide;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vec4 clip = projectionMatrix * mv;
+        vec4 was = projectionMatrix * vec4(mv.xyz + mat3(modelViewMatrix) * uVel, 1.0);
+        vec2 d = (clip.xy / clip.w - was.xy / was.w) * uHalf;
+        float len = (uStreak > 0.0 && was.w > 0.0) ? min(length(d), uStreak) : 0.0;
+        float px = clamp(dSize * uHalf.y * projectionMatrix[1][1] / max(-mv.z, 1e-3), uPx.x, uPx.y);
+        vRadius = px * 0.5;
+        vTrail = len > 0.01 ? -normalize(d) * len : vec2(0.0);
+        vSide = (px + 2.0 * len) * uOn;
+        vColor = color;
+        gl_PointSize = vSide;
+        gl_Position = clip;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec4 vColor;
+      varying vec2 vTrail;
+      varying float vRadius;
+      varying float vSide;
+      void main() {
+        vec2 p = (gl_PointCoord - 0.5) * vSide;
+        p.y = -p.y;
+        float t = dot(vTrail, vTrail) > 0.0 ? clamp(dot(p, vTrail) / dot(vTrail, vTrail), 0.0, 1.0) : 0.0;
+        float dd = length(p - vTrail * t);
+        float f = 1.0 - smoothstep(vRadius * 0.3, vRadius, dd);
+        float a = vColor.a * f * (1.0 - 0.6 * t);
+        if (a < 0.01) discard;
+        gl_FragColor = vec4(vColor.rgb, a);
+      }`,
+  });
+  const mapVel = new THREE.Vector3();
+  const dust = new THREE.Points(dustGeo, dustMat);
+  // (the trail by the camera's own motion, in its frame, and the screen's size, as it's drawn)
+  dust.onBeforeRender = (renderer) => {
+    renderer.getDrawingBufferSize(dustU.uHalf.value).multiplyScalar(0.5);
+    // (MOTE's pixels are the page's, CSS pixels: the drawing buffer's are the pixel ratio's more)
+    const k = renderer.getPixelRatio?.() ?? 1;
+    dustU.uPx.value.set(MOTE.px[0] * k, MOTE.px[1] * k);
+    dustU.uStreak.value = streakPx * k;
+    // (the map's velocity as it is: the shader turns it by the dust's own model-view, the map's yaw and the camera's turn in one)
+    dustU.uVel.value.copy(mapVel).multiplyScalar(MOTE.streak.s);
+  };
   dust.name = 'cargo-dust';
   dust.frustumCulled = false;
   dust.visible = false;
@@ -175,11 +260,13 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
       const w = ringPoint(ring, rho * Math.cos(s / mid), rho * Math.sin(s / mid), h);
       dPos.set(w, i * 3);
       const o = Math.hypot(w[0] - at[0], w[1] - at[1], w[2] - at[2]) / (box / 2);
-      const k = Math.max(0, 1 - o * o) * (0.55 + 0.45 * Math.abs(dustBase[i * 3 + 1]));
-      dCol.set([DUST_TINT.r * k, DUST_TINT.g * k, DUST_TINT.b * k], i * 3);
+      const look = moteLook(o, Math.abs(dustBase[i * 3 + 1]));
+      dCol.set([DUST_TINT.r, DUST_TINT.g, DUST_TINT.b, look.alpha], i * 4);
+      dSize[i] = look.size;
     }
     dustGeo.attributes.position.needsUpdate = true;
     dustGeo.attributes.color.needsUpdate = true;
+    dustGeo.attributes.dSize.needsUpdate = true;
   };
   const placeDust = (ship, box) => {
     const BOX = box;
@@ -193,11 +280,13 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
         const o = (w - (lo[a] + BOX / 2)) / (BOX / 2);
         d2 += o * o;
       }
-      const k = Math.max(0, 1 - d2) * (0.55 + 0.45 * Math.abs(dustBase[i * 3]));
-      dCol.set([DUST_TINT.r * k, DUST_TINT.g * k, DUST_TINT.b * k], i * 3);
+      const look = moteLook(Math.sqrt(d2), Math.abs(dustBase[i * 3]));
+      dCol.set([DUST_TINT.r, DUST_TINT.g, DUST_TINT.b, look.alpha], i * 4);
+      dSize[i] = look.size;
     }
     dustGeo.attributes.position.needsUpdate = true;
     dustGeo.attributes.color.needsUpdate = true;
+    dustGeo.attributes.dSize.needsUpdate = true;
   };
 
   // (warmed once with something to draw, then hidden again)
@@ -274,7 +363,9 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
     },
     warm,
     // the band's dust round the ship, or none
-    dust(ship, r = BOX, ring = null) {
+    dust(ship, r = BOX, ring = null, vel = null) {
+      if (vel) mapVel.set(vel[0], vel[1], vel[2]);
+      else mapVel.set(0, 0, 0);
       dust.userData.live = Boolean(ship);
       dust.visible = Boolean(ship);
       const box = Math.min(BOX, Math.max(6, r * 1.2));
@@ -282,7 +373,7 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
       else if (ship) placeDust(ship, box);
     },
     // (the checks': whether the dust is shown, and where its lit motes are)
-    dustNow: () => ({ shown: dust.visible, lit: Array.from({ length: DUST }, (_, i) => i).filter((i) => dCol[i * 3] > 0).map((i) => [dPos[i * 3], dPos[i * 3 + 1], dPos[i * 3 + 2]]) }),
+    dustNow: () => ({ shown: dust.visible, lit: Array.from({ length: DUST }, (_, i) => i).filter((i) => dCol[i * 4 + 3] > 0).map((i) => [dPos[i * 3], dPos[i * 3 + 1], dPos[i * 3 + 2]]), sizes: Array.from({ length: DUST }, (_, i) => i).filter((i) => dCol[i * 4 + 3] > 0).map((i) => dSize[i]) }),
     // a chip where a rock broke (at its face, `out` the way out of it, `size` the rock's radius)
     chip({ at, out, size, id = null }) {
       if (!at || !out || !(size > 0)) return;
