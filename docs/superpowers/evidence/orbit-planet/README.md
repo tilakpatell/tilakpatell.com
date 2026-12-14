@@ -47,6 +47,32 @@ Draw calls and triangles of the frame and the textures the renderer holds, `main
 
 The downloads a level makes for a world large on the frame, from `scripts/astra-assets.mjs`: High and Ultra `weather.webp` 4,851,764 bytes and `relief.webp` 25,465,182, as before; Mid `weather-sm.webp` 2,160,364 and `relief-sm.webp` 7,991,664; Low `weather-sm.webp` and `relief-xs.webp` 2,176,018. Mid and Low fetched neither before.
 
+## The same seed is not the same world (2026-12-14)
+
+The owner, the same day: “Also the generated planets 1:1 to astra first then we will differentiate.” So the first question was whether a generated row on the site is an Astra world at all. It is not, in two ways.
+
+**No address.** Astra’s worlds come from its own galaxy and are addressed like `u1:mw:0:2`; the site’s rows come from the site’s generator, and `src/lib/space/astra.js`’s `astraOf` makes a row an Astra-style profile with a hash of its own. Nothing maps one address to the other.
+
+**Not the same ground.** `node scripts/astra-seed-compare.mjs --astra <a checkout of Astra at a9405ee>` reads both CPU height fields at the same 4,000 directions, Astra’s `terrainHeight` handed the seed, kind, radius and temperature `astraOf` gives the row:
+
+| row type | Astra’s radius, km | the flight sphere’s, km | Astra’s heights, km | the site’s, m | under water: site, Astra | correlation, same axes | best of 48 axis orders |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| forest | 5,757 | 44.4 | 0 to 8.71 | −200 to 632 | 61 %, 69 % | −0.075 | 0.109 |
+| ocean | 9,182 | 49.6 | 0 to 8.60 | −200 to 449 | 77 %, 65 % | 0.041 | 0.120 |
+| lava | 7,454 | 29.7 | −3.54 to 6.35 | −200 to 706 | 26 %, 46 % | −0.038 | 0.121 |
+| desert | 7,629 | 33.2 | −3.22 to 5.49 | −200 to 698 | none, 53 % | −0.007 | 0.170 |
+| rock | 8,482 | 38.4 | −3.60 to 3.18 | −200 to 649 | none, 51 % | −0.027 | 0.091 |
+| ice | 3,191 | 37.5 | −2.06 to 2.61 | −200 to 524 | none, 51 % | −0.029 | 0.079 |
+
+A correlation near 0 is two unrelated worlds: other continents, coasts and ranges. `src/lib/land/flight/astraRelief.js` keeps Astra’s shelf frequencies and its seed offset but samples the site’s own value noise where Astra samples its fixed 512 lattice, then adds the site’s biomes, characters, drainage, plates and volcanoes. (“Under water” for Astra is the share at or below its datum; a dry kind has no sea there either.)
+
+**Not the same picture.** `node scripts/orbit-planet-astra-side.mjs` lays each of the rig’s worlds’ profiles over an Astra world of its kind in Astra’s bundled build (`public/astra/explorer/`), at the rig’s camera. The site at High on the left, Astra on the right:
+
+- `astra-side-rocky-full.jpg`, `astra-side-rocky-half.jpg`: `E:1,0:164:0`, a desert row, whose profile is an iron-oxide dust world of 6,160 km at 247 K. The site paints it green and tan; Astra draws rust.
+- `astra-side-giant-full.jpg`, `astra-side-giant-half.jpg`: `E:1,0:164:3`, a ringed row, cold ammonia belts at 68 K. The site’s deck is dark brown and low in contrast; Astra’s is pale, banded and bright. (Astra’s side was drawn without the ring.)
+
+The ocean world, `E:3,1:14:0`, gave no frame in the screenshot’s time in software GL and is not shown. Astra’s framing is its own (its field of view and its panel offset), and its star is on the other side: the pairs compare the world’s look, not a pixel.
+
 ## Not measured
 
 No frame time on a graphics chip, and no memory on one: an M-series Mac, an RTX card and a supported tablet are owed. Mid was not shot.
