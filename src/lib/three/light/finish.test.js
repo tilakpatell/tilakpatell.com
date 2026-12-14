@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { houseShader } from '../house';
-import { BURLEY_FROM, FILL, FINISH, SHADE_FROM, finishShader, shadeLight, teachFinish } from './finish';
+import { BURLEY_FROM, ENV_DIFFUSE_FROM, FILL, FINISH, SHADE_FROM, finishShader, shadeLight, teachFinish } from './finish';
 
 const physical = () => ({ vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader });
 
@@ -11,7 +11,9 @@ describe('finishShader', () => {
     const housed = houseShader(physical(), { fog: false });
     expect(housed.fragmentShader).toContain(SHADE_FROM);
     const out = finishShader(housed);
-    expect(out.swapped).toEqual({ burley: true, f90: true, ao: true, shade: true, traced: true, reflected: true });
+    expect(out.swapped).toEqual({ burley: true, f90: true, ao: true, shade: true, traced: true, reflected: true, envDiffuse: true });
+    expect(THREE.ShaderChunk.lights_fragment_maps).toContain(ENV_DIFFUSE_FROM);
+    expect(out.fragmentShader).toContain('getIBLIrradiance( geometryNormal ) * uSlEnvDiffuse');
     expect(out.fragmentShader).toContain('slEclipse( geometryPosition )');
     expect(out.fragmentShader).toContain('slTraced( iblRadiance');
     expect(out.fragmentShader).not.toContain(BURLEY_FROM);
@@ -34,7 +36,7 @@ describe('finishShader', () => {
     expect(Object.values(out.swapped).some(Boolean)).toBe(false);
   });
   it('without the house look, keeps all but the shade', () => {
-    expect(finishShader(physical()).swapped).toEqual({ burley: true, f90: true, ao: true, shade: false, traced: true, reflected: true });
+    expect(finishShader(physical()).swapped).toEqual({ burley: true, f90: true, ao: true, shade: false, traced: true, reflected: true, envDiffuse: true });
   });
 });
 
