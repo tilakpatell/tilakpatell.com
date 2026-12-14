@@ -2,7 +2,8 @@
 // flies, and what it calls broken in what a run measured. Pure, tested beside; the script measures in
 // a browser and hands the numbers here.
 //
-//   CASES        the four ways in: two crashes (a notched slope, a temperate wood), a smooth arrival, a skim
+//   CASES        the five ways in: two crashes (a notched slope, a temperate wood), a calm dive set down,
+//                one flown on over the sea (no site), a skim
 //   SIZES        the three tablet sizes by touch and the desktop (the names devices and materials use)
 //   MATRIX       which case runs at which size (the desktop only the notched crash: see below)
 //   runsOf({ cases, sizes }) → [{ case, size }], the matrix narrowed to what was asked (by id; throws on an unknown one)
@@ -21,8 +22,10 @@ export const CASES = [
   { id: 'crash-slope', planet: 'e:1,0:256:2', name: 'Biamiale', at: '35.1124,-93.3909,22.8764', want: 'crash', kind: 'crash' },
   // Biadi, a temperate world with water and woods (its pines stand round the rest)
   { id: 'crash-wood', planet: 'e:1,0:82:0', name: 'Biadi', at: '10,20,0', want: 'crash', kind: 'crash' },
-  // Qaiquio, the part 2 smooth arrival's planet
-  { id: 'smooth', planet: 'e:-14,-18:1:0', name: 'Qaiquio', at: '10,20,0', want: 'smooth', kind: 'smooth' },
+  // Qaiquio, the part 2 smooth arrival's planet: a calm dive set down on its sand
+  { id: 'land', planet: 'e:-14,-18:1:0', name: 'Qaiquio', at: '10,20,0', want: 'smooth', kind: 'land' },
+  // Biadi's open sea, no islet in reach (its 3,578 points read and refused): a calm dive flies on as it did before 'land'
+  { id: 'smooth', planet: 'e:1,0:82:0', name: 'Biadi', at: '-21,-63,90', want: 'smooth', kind: 'smooth' },
   // Biadi again, a spot whose sea has nothing dry within reach: the crash asked skims instead
   { id: 'skim', planet: 'e:1,0:82:0', name: 'Biadi', at: '18,54,90', want: 'crash', kind: 'skim' },
 ];
@@ -40,6 +43,7 @@ export const SIZES = [
 export const MATRIX = {
   'crash-slope': ['tablet', 'tablet-portrait', 'tablet-landscape', 'desktop'],
   'crash-wood': ['tablet', 'tablet-portrait', 'tablet-landscape'],
+  land: ['tablet', 'tablet-portrait', 'tablet-landscape'],
   smooth: ['tablet', 'tablet-portrait', 'tablet-landscape'],
   skim: ['tablet', 'tablet-portrait', 'tablet-landscape'],
 };
@@ -86,7 +90,9 @@ export function judge(run, c, size) {
   // the hand-over by the plan's own moment: a crash's rest (still), a smooth arrival's end (T), a
   // skim's stick handed over at its bottom (still: `takeAt`, when the thumbs showed while it arrived)
   const due = a ? (c.kind === 'smooth' ? a.T : a.still) : null;
-  const into = c.kind === 'smooth' ? 'fly' : c.kind === 'crash' ? 'down' : null;
+  // (a crash's and a set-down's: parked, 'down', at their `still`)
+  const parks = c.kind === 'crash' || c.kind === 'land';
+  const into = c.kind === 'smooth' ? 'fly' : parks ? 'down' : null;
   if (c.kind === 'skim') {
     gate('spray seen', (run.spray?.seen ?? 0) >= SPRAY_SEEN, run.spray ? `${run.spray.seen} of ${run.spray.live} puffs in view` : 'none read', `≥ ${SPRAY_SEEN}`);
     gate('stick back', run.takeAt != null && due != null && run.takeAt <= due + HANDOVER_BY, run.takeAt == null ? 'never' : `${run.takeAt.toFixed(2)} s`, `by ${due == null ? '?' : (due + HANDOVER_BY).toFixed(2)} s`);
@@ -95,13 +101,15 @@ export function judge(run, c, size) {
     gate('handed over', ok, run.handover ? `${run.handover.phase} at ${run.handover.t.toFixed(2)} s` : 'never', `${into} by ${due == null ? '?' : (due + HANDOVER_BY).toFixed(2)} s`);
   }
   if (size.touch) {
-    if (c.kind === 'crash') gate('wreck buttons', run.buttons?.getOut, run.buttons?.getOut ? 'Get out shown' : 'none', 'Get out at rest');
+    if (parks) gate('wreck buttons', run.buttons?.getOut, run.buttons?.getOut ? 'Get out shown' : 'none', 'Get out at rest');
     else gate('thumbs back', run.buttons?.thumbs, run.buttons?.thumbs ? 'shown' : 'hidden', 'the stick');
   }
   if (c.kind === 'crash') {
     const f = run.furrow;
     const share = f && f.all ? f.over / f.all : null;
     gate('furrow over the ground', share != null && share <= FURROW_MAX, f ? `${f.over} of ${f.all} (${(100 * (share ?? 0)).toFixed(2)} %)` : 'none', `≤ ${FURROW_MAX * 100} %`);
+  }
+  if (parks) {
     // the wreck seen at rest, a second after the hand-over and five on (the arrival's camera or the chase)
     const sights = run.sights ?? [];
     const say = (s) => (s ? `${s.chase ? 'chase' : 'arrival’s camera'}${s.clear ? '' : ' blocked'} at ${s.ndc.slice(0, 2).map((v) => v.toFixed(2)).join(', ')}, ${s.boom.toFixed(1)} m` : 'none');
