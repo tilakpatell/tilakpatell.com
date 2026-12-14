@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { prefersReducedMotion } from '../../lib/hooks';
 import { ARRIVAL, PART_FROM, wispsOf } from './arrival';
 import { paintPuff } from './cloudPuff';
-import { COVER, DRAWING, liftNow, liftWay, onWayCover, wayCover } from './wayCover';
+import { COVER, DRAWING, carriesOn, liftNow, liftWay, onWayCover, wayCover } from './wayCover';
 import './wayCover.css';
 
 // The colour a page left in, over the change to the next page until that
@@ -31,6 +31,36 @@ const GONE_MS = 600;
 // ms between looks at whether it can go (a timer, not a frame loop: the
 // frames are the runtime's, and a look is one query of the page)
 const LOOK_MS = 50;
+// ms the carried colour stays once the world's veil is done: its fade (worlds/loadingVeil.css, 0.45 s)
+const VEIL_FADE = 500;
+
+// The colour carried on into a slow world's own loading veil (wayCover.js's
+// carriesOn), set on <html> for wayCover.css, till the first of: that world
+// drawn (nothing left DRAWING, and the veil's fade gone), another page, the
+// next cover, or COVER.most.
+let carried = 0;
+const hashPath = () => window.location.hash.replace(/^#/, '').split(/[?#]/)[0] || '/';
+function dropCarried() {
+  clearTimeout(carried);
+  carried = 0;
+  const root = document.documentElement;
+  delete root.dataset.wayCarried;
+  root.style.removeProperty('--way-carried');
+}
+function carry(colour) {
+  dropCarried();
+  const root = document.documentElement;
+  root.style.setProperty('--way-carried', colour);
+  root.dataset.wayCarried = '';
+  const page = hashPath();
+  const until = performance.now() + COVER.most;
+  const look = () => {
+    if (hashPath() !== page || performance.now() > until) return dropCarried();
+    if (!document.querySelector(DRAWING)) carried = setTimeout(dropCarried, VEIL_FADE);
+    else carried = setTimeout(look, LOOK_MS);
+  };
+  carried = setTimeout(look, LOOK_MS);
+}
 
 const WISPS = wispsOf(ARRIVAL.wisps);
 let puff = null; // (painted once, the first time a world is come down into)
@@ -73,6 +103,7 @@ export default function WayCover() {
   // what's drawn, kept through its going: a parting for a world, a page's flight, or the fade
   useEffect(() => {
     if (held) {
+      dropCarried(); // (a new cover: the last one's colour is done with)
       last.current = held.arrival ?? null;
       setKept({ colour: held.colour, arrival: last.current });
       return undefined;
@@ -104,7 +135,10 @@ export default function WayCover() {
     const look = () => {
       const f = from.current;
       const drawing = f?.arrived != null && Boolean(document.querySelector(DRAWING));
-      if (liftNow({ now: performance.now(), taken: held.taken, arrived: f?.arrived ?? null, drawing, hold })) {
+      const now = performance.now();
+      if (liftNow({ now, taken: held.taken, arrived: f?.arrived ?? null, drawing, hold })) {
+        // (gone for a slow world: its loading veil keeps the colour; not for less motion, where the page just changes)
+        if (!reduced && carriesOn({ now, arrived: f?.arrived ?? null, drawing })) carry(held.colour);
         liftWay();
         return;
       }
@@ -112,7 +146,10 @@ export default function WayCover() {
     };
     timer = setTimeout(look, LOOK_MS);
     return () => clearTimeout(timer);
-  }, [held]);
+  }, [held, reduced]);
+
+  // (the shell's: gone with it)
+  useEffect(() => dropCarried, []);
 
   // (held, its own colour from the first render, and on from the render the next page is up in: the
   // page under it changes in the same commit)
