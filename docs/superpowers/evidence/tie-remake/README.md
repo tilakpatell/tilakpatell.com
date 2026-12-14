@@ -19,3 +19,7 @@ The pictures are the same pose and light, at 1280 × 720 from SwiftShader: `figh
 2. **Wavy wings.** The wing panels read as crumpled foil, not a flat grid of solar cells. The brief rejects wavy panels on a hard-surface ship.
 
 The packed file is not committed, and the other five have not been made. The choice of how to go on is the owner's.
+
+### The metal-roughness map corrected offline (free)
+
+As a test at no cost, the packed fighter's metal-roughness map was remapped as painted metal: metalness × 0.12, roughness 0.5 + 0.4 × Meshy's, keeping its variation. `fighter-lit-painted.jpg` is the same pose as `fighter-lit-after.jpg`. The chrome is gone and the hull reads as painted. But the wings' colour map shows crumpled grey panels where a TIE's solar wings are black cells in a fine grid. A remap cannot fix that: it needs a retexture with a stricter prompt (15 credits at 8K) or the wing surface replaced in code. The hull #2442 has today still reads cleaner than either. Nothing more spent; the owner decides.
