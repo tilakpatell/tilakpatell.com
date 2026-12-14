@@ -24,6 +24,11 @@
 //   coordsOf(id) → { bearing, mark, range, text }: a world’s place on the map from the home sun (layout.js’s
 //     POSITIONS): its bearing and mark in degrees, its range in thousands of the map’s units
 //   CHANNEL_NAMES: a tube’s channel → its name
+//   DISH: the great dish out of the hall’s east glass, metres east of the glass; dishTurn(t), beamTurn(t):
+//     how it is turned at its scene’s clock t (radians), and its beacon’s beam, folded to the arm toward the
+//     hull (0 straight at the glass)
+//   beaconAt(t, hall) → { at, to, k }: the beacon’s beam as a lamp inside the glass (its `lights` row’s path):
+//     where it comes in, where it lands on the floor, and how much of it shows (none while it points away)
 
 import { FOLK } from '../homeCast';
 import { POSITIONS } from '../../layout';
@@ -103,6 +108,28 @@ export function coordsOf(id) {
 }
 
 // the listening post’s desk (its middle), along its east wall under the panel, its width along z
+export const DISH = Object.freeze({ out: 20, spin: 1.1 });
+export const dishTurn = (t) => 1.15 + Math.sin(t * 0.11) * 0.6;
+export function beamTurn(t) {
+  const a = (((t * DISH.spin + dishTurn(t)) % Math.PI) + Math.PI) % Math.PI;
+  return a - Math.PI / 2;
+}
+const ease = (x) => {
+  const c = Math.min(1, Math.max(0, x));
+  return c * c * (3 - 2 * c);
+};
+export function beaconAt(t, H) {
+  const a = beamTurn(t);
+  const mid = (H.z0 + H.z1) / 2;
+  const zAt = (x) => mid + (H.x1 + DISH.out - x) * Math.tan(a);
+  const [x0, x1] = [H.x1 - 0.6, H.x1 - 14];
+  const [z0, z1] = [H.z0 + 0.9, H.z1 - 0.9];
+  const clamp = (z) => Math.min(z1, Math.max(z0, z));
+  const zw = zAt(x0);
+  // (in through the glass only while it points at the hull, and fading at the glass’s ends)
+  const k = Math.abs(a) < 1.2 ? ease((0.6 - Math.abs(a)) / 0.12) * ease((zw - z0) / 0.8) * ease((z1 - zw) / 0.8) : 0;
+  return { at: [x0, 3.4, clamp(zw)], to: [x1, 0, clamp(zAt(x1))], k };
+}
 export const listenDesk = (N) => ({ x: N.x1 - 0.9 - 0.48, z: N.z0 + 6.4 });
 export const tubesOf = (P) => TUBES.map((slot, i) => ({ slot, x: P.x0 + 13 + i * 3.6, z: P.z0 + 1.6 }));
 
@@ -202,6 +229,10 @@ export default Object.freeze({
     // (the array’s model under its own spot, the aisle’s edges in the station’s colour)
     rows.push({ kind: 'spot', room: 'hall', at: [-7.4, H.h - 0.6, mid], to: [-10, 1.6, mid], colour: '#dfe8ff', strength: 300, reach: 14, angle: 0.36, cone: 0.8 });
     for (const k of [-1, 1]) rows.push({ kind: 'strip', room: 'hall', from: [k * 2.6, H.z0 + 0.7], to: [k * 2.6, H.z1 - 0.7], colour: glow, strength: 3, reach: 6, w: 0.08, spill: 1 });
+    // (the dish’s beacon, in through the glass as its beam comes round: a narrow spot along the beam, onto the
+    // floor where the scene lays its band; the scene draws the beam, so the row draws nothing)
+    const beam = beaconAt(0, H);
+    rows.push({ kind: 'spot', room: 'hall', at: beam.at, to: beam.to, colour: glow, strength: 650, reach: 22, angle: 0.09, soft: 0.5, fitting: false, cone: 0, pool: 0, path: (t) => beaconAt(t, H) });
     // (a warm spot a booth, from a track down the row’s middle)
     const R = B.row;
     for (const b of boothsOf(R)) rows.push({ kind: 'spot', room: 'row', at: [(R.x0 + R.x1) / 2 + Math.sin(b.yaw) * -1.2, R.h - 0.5, b.z], to: [b.x, 1.2, b.z], colour: '#ffe2bd', strength: 170, reach: 11, angle: 0.4, soft: 0.7, cone: 0.7 });

@@ -620,7 +620,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     spot = built.home ? pickSpot(homeSpotNear(built.spots, { x: body.x, z: body.z, yaw }), built.dress?.folk?.near({ x: body.x, z: body.z, yaw }) ?? null, body) : spotNear(built.spots, { x: body.x, z: body.z, yaw });
     if (spot?.kind === 'use') spot = built.dress.offer(spot); // (a thing to use, homeDo.js: the station's scene says whether it is on offer, and as what)
     built.dress?.update(dt, { x: body.x, y: body.y, z: body.z, yaw, room: room ?? body.room }); // (who walks, for a home station's own scene)
-    built.lamps?.update(dt, { x: body.x, z: body.z, room: room ?? body.room }, (r) => built.inside.shows(r)); // (lane F3: the pool to the lamps nearest)
+    built.lamps?.update(dt, { x: body.x, z: body.z, room: room ?? body.room }, (r) => built.inside.shows(r), built.dress?.lit?.()); // (lane F3: the pool to the lamps nearest; a lamp that moves on the station’s clock)
     built.inside.doors(doors);
     built.inside.stream(room ?? body.room, ajar);
     built.sleds?.set(sledsOf(built.haul), clock, (r) => built.inside.shows(r));
