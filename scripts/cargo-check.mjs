@@ -12,7 +12,7 @@
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
 //
-//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings|lone|lone-scan|ring|heal|park|still|shots]
+//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings|lone|lone-scan|ring|heal|park|still|shots|lump]
 //
 // --only grade: the ore grades' step alone (the scan's readout and its course to a rich field, the
 // autopilot there, a rich and a lean field's prompt, haul and tag, the course's size on a tablet)
@@ -27,6 +27,7 @@
 // --only lone: a lone rock flown at nose-on, the ship stopped at the face it's drawn with, inside its ball (on main too)
 // --only still: parked as a course parks off a lone rock and an ice shard, left 10 s: untouched, unmoved (on main too)
 // --only shots: the trigger held 10 s in a field: the hit test's own time a frame and its narrow raycasts (on main too)
+// --only lump: a bolt at a lump past a field rock's old ball: a spark on it here, through it on main (on main too)
 // --before: on a checkout without the cargo (main's), only the park, its
 // numbers, E's press and its picture: the pictures before.
 import { spawn } from 'node:child_process';
@@ -285,7 +286,7 @@ async function tiers() {
 
 const { gradedSpot, navmap, workings, loneScan, ringDust } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
 const { loneRock, parkedStill } = createFaceSteps({ open, debug, until, pass, fail, numbers, OUT, before: BEFORE });
-const shotsCost = createShotsStep({ open, debug, pass, fail, numbers, OUT, before: BEFORE });
+const { shotsCost, lumpShot } = createShotsStep({ open, debug, pass, fail, numbers, OUT, before: BEFORE });
 const parkView = createParkStep({ open, debug, until, pass, fail, numbers, OUT });
 const chipsHeal = createHealStep({ open, debug, until, pass, fail, numbers, OUT });
 
@@ -705,6 +706,7 @@ try {
   if (!ONLY || ONLY === 'still') await parkedStill();
   // a field's rocks met where they're drawn: what the trigger held costs the hit test (run on main too): cargo-check-shots.mjs
   if (!ONLY || ONLY === 'shots') await shotsCost();
+  if (!ONLY || ONLY === 'lump') await lumpShot();
   // the nav map's rich fields: marked after a scan, never a lean one, and a course from the list
   if (!BEFORE && (!ONLY || ONLY === 'map')) await navmap();
   // mining by the ship's tier (market/yields.js's YIELD_TIER): at Mk I and at Mk III, fifteen presses on three

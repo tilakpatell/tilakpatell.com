@@ -6,14 +6,21 @@
 // and the frame's time. Run on main too (--before): there is no narrow test there, so its rays read 0. In a file of
 // its own to keep the check under the size a file may be.
 //
-// createShotsStep({ open, debug, pass, fail, numbers, OUT, before }) → shotsCost()
+// lumpShot(): a bolt at a lump that stands past the old 0.9 ball, the clock pinned so the rock is turned the same on
+//   main and the branch: the line found in the page from the rock as drawers.js draws it (stone(7), its turn, its
+//   size), a bundle of lines a gun's width apart all meeting the lump and missing the ball; the ship put on it, nose
+//   along it, the trigger held a moment. Where the hit test met anything, and the pictures: on the branch the spark
+//   sits on the lump; on main the bolt goes through it
+//
+// createShotsStep({ open, debug, pass, fail, numbers, OUT, before }) → { shotsCost(), lumpShot() }
 
 import { join } from 'node:path';
 
 const HOLD = 10000;
+const T0 = Date.UTC(2026, 11, 13, 12);
 
 export function createShotsStep({ open, debug, pass, fail, numbers, OUT, before = false }) {
-  return async function shotsCost() {
+  async function shotsCost() {
     const { ctx, page } = await open({ width: 1280, height: 800 });
     const spot = await debug(page, async () => {
       const d = window.__universeDebug;
@@ -86,5 +93,132 @@ export function createShotsStep({ open, debug, pass, fail, numbers, OUT, before 
     else if (read.calls > 0 && read.hits > 0 && read.hitMsPerFrame < 0.3) pass(line);
     else fail(line);
     await ctx.close();
-  };
+  }
+
+  async function lumpShot() {
+    const tag = before ? '-before' : '';
+    const { ctx, page } = await open({ width: 1280, height: 800 });
+    await debug(page, (ms) => (Date.now = () => ms), T0);
+    // (near the field first, so it's drawn, then the line)
+    const line = await debug(page, async () => {
+      const d = window.__universeDebug;
+      const T = d.THREE;
+      const { fieldRocks } = await import('/src/components/universe/things/layout.js');
+      const { stone } = await import('/src/lib/three/stone.js');
+      const s = d.state.ship;
+      let best = null;
+      for (const sec of d.expanse.sectors().values())
+        for (const r of sec.extras?.field ?? []) {
+          const dd = Math.hypot(r.at[0] - s.x, r.at[1] - s.y, r.at[2] - s.z);
+          if (!best || dd < best.dd) best = { r, dd };
+        }
+      const row = best.r;
+      const k = row.size / 60;
+      const t = d.state.spaceT;
+      const rock = fieldRocks(row, 48)
+        .map((q, i) => ({ q, i, drawn: q.r * k }))
+        .sort((a, b) => b.drawn - a.drawn)[2];
+      const { q } = rock;
+      const at = [row.at[0] + q.x, row.at[1] + q.y, row.at[2] + q.z];
+      const mesh = new T.Mesh(stone(7), new T.MeshBasicMaterial({ side: T.DoubleSide }));
+      mesh.position.set(...at);
+      mesh.quaternion.setFromEuler(new T.Euler(q.x, q.y + t * 0.01 * (q.shape - 1), q.z));
+      mesh.scale.setScalar(rock.drawn);
+      mesh.updateMatrixWorld(true);
+      const ball = rock.drawn * 0.9;
+      const ray = new T.Raycaster();
+      const centre = new T.Vector3(...at);
+      // (from the side the ship can see it, level-ish lines across its +z face, each a little further out)
+      let found = null;
+      for (let n = 0; n < 4000 && !found; n++) {
+        const a = (n * 2.39996) % (2 * Math.PI);
+        const off = ball + 1.5 + (n % 40) * (rock.drawn * 0.012);
+        const side = new T.Vector3(Math.cos(a), Math.sin(a) * 0.6, 0).normalize();
+        const aim = centre.clone().addScaledVector(side, off);
+        const u = new T.Vector3(Math.sin(n * 0.7) * 0.25, Math.cos(n * 1.3) * 0.15, -1).normalize();
+        const from = aim.clone().addScaledVector(u, -40);
+        // (the bundle: the line and four others a gun's width off it, all meeting the lump and passing clear of the ball)
+        const right = new T.Vector3().crossVectors(u, new T.Vector3(0, 1, 0)).normalize();
+        const up = new T.Vector3().crossVectors(right, u).normalize();
+        const lines = [[0, 0], [1, 0], [-1, 0], [0, 0.5], [0, -0.5]].map(([x, y]) => from.clone().addScaledVector(right, x).addScaledVector(up, y));
+        const ok = lines.every((o) => {
+          ray.set(o, u);
+          ray.far = 80;
+          const h = ray.intersectObject(mesh, false)[0];
+          if (!h) return false;
+          // (the line's nearest to the middle, past the ball: a shot on main goes through it)
+          const m = centre.clone().sub(o);
+          const along = m.dot(u);
+          return m.lengthSq() - along * along > (ball + 1) ** 2 && h.distance > 20;
+        });
+        if (ok) {
+          ray.set(from, u);
+          const h = ray.intersectObject(mesh, false)[0];
+          found = { from: from.toArray(), u: u.toArray(), lump: h.point.toArray(), lumpOff: +(h.point.distanceTo(centre) / rock.drawn).toFixed(3) };
+        }
+      }
+      return found && { id: row.id, k: rock.i, drawn: +rock.drawn.toFixed(2), at, ...found };
+    });
+    if (!line) {
+      fail('no line found that meets a lump and misses the old ball');
+      await ctx.close();
+      return;
+    }
+    // (the ship on the line, nose along it: heading from x and z, pitch up the way it climbs; checked by its nose)
+    const nose = await debug(page, async (l) => {
+      const d = window.__universeDebug;
+      const { noseOf, headingTo } = await import('/src/components/universe/ship.js');
+      const heading = headingTo(l.u[0], l.u[2]);
+      let pitch = Math.asin(l.u[1]);
+      d.teleport(l.from[0], l.from[1], l.from[2], heading, pitch);
+      let n = noseOf(d.state.ship);
+      if (n[0] * l.u[0] + n[1] * l.u[1] + n[2] * l.u[2] < 0.9999) {
+        pitch = -pitch;
+        d.teleport(l.from[0], l.from[1], l.from[2], heading, pitch);
+        n = noseOf(d.state.ship);
+      }
+      return +(n[0] * l.u[0] + n[1] * l.u[1] + n[2] * l.u[2]).toFixed(6);
+    }, line);
+    await page.waitForTimeout(3000);
+    await debug(page, () => {
+      const d = window.__universeDebug;
+      const hit = d.cargo.hit;
+      window.__lump = { hits: [], calls: 0, hit };
+      d.cargo.hit = (from, to) => {
+        const h = hit(from, to);
+        window.__lump.calls++;
+        if (h) window.__lump.hits.push(h.at.map((v) => +v.toFixed(2)));
+        return h;
+      };
+      d.state.fireBtn = true;
+    });
+    // (a moment on the trigger, then pictures till the first hit is seen, or three seconds)
+    await page.waitForTimeout(400);
+    await debug(page, () => (window.__universeDebug.state.fireBtn = false));
+    let shot = 0;
+    for (let i = 0; i < 12; i++) {
+      const n = await debug(page, () => window.__lump.hits.length);
+      await page.screenshot({ path: join(OUT, `lump-${i}${tag}.png`) });
+      shot = i;
+      if (n) break;
+      await page.waitForTimeout(250);
+    }
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: join(OUT, `lump${tag}.png`) });
+    const got = await debug(page, () => {
+      const w = window.__lump;
+      window.__universeDebug.cargo.hit = w.hit;
+      return { calls: w.calls, hits: w.hits };
+    });
+    const first = got.hits[0] ?? null;
+    const onLump = first ? Math.hypot(first[0] - line.lump[0], first[1] - line.lump[1], first[2] - line.lump[2]) : null;
+    numbers[before ? 'lumpBefore' : 'lump'] = { ...line, nose, ...got, onLump, picture: shot };
+    const said = `a bolt along a line that meets a lump of ${line.id}'s rock ${line.k} (drawn ${line.drawn}, the lump ${line.lumpOff} of it out, the line past its old 0.9 ball by a unit or more; nose along it ${nose}): ${got.calls} calls of the hit test, ${got.hits.length} hits${first ? `, the first ${onLump.toFixed(2)} from the lump` : ''}`;
+    if (before) console.log(`note on main, ${said}`);
+    else if (first && onLump < 2) pass(said);
+    else fail(said);
+    await ctx.close();
+  }
+
+  return { shotsCost, lumpShot };
 }
