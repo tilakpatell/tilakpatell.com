@@ -39,6 +39,7 @@
 // grained(material) → the material, showing stone()'s grain (vertexColors)
 
 import * as THREE from 'three';
+import { AIRLESS, airless, surge } from './airless';
 import { NOISE } from './noiseGlsl';
 
 import { fineRockSphere } from './stone';
@@ -149,7 +150,43 @@ float rockPits(vec3 p) {
 }`;
 
 export const ROCK_RELIEF = { value: 1 };
-export const ROCK_FILL = 1.2;
+// (nought since 2026-12-14: one sun and no fill, the owner's rule for the map's one picture. It was 1.2, by
+// docs/decisions/2026-12-12-stone-is-lit-in-its-shade-by-what-is-round-it.md, which the airless light below answers:
+// a far side is black because nothing lights it, and its shape is read off the lit side's terminator)
+export const ROCK_FILL = 0;
+
+export { AIRLESS, airless, surge };
+
+// (the direct light's line alone: the same product a few lines on is the sky's, which has no one direction)
+const DIFFUSE_FROM = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseContribution )';
+// (the surge at AIRLESS.norm, which airless.js's surge() is over)
+const SURGE_AT_NORM = 1 + AIRLESS.b0 / (1 + Math.tan((AIRLESS.norm * Math.PI) / 360) / AIRLESS.h);
+const AIRLESS_PARS = /* glsl */ `
+float rockAirless(vec3 n, vec3 v, vec3 l) {
+  float mu0 = max(dot(n, l), 0.0);
+  float mu = max(dot(n, v), 0.0);
+  float alpha = acos(clamp(dot(l, v), -1.0, 1.0));
+  float L = exp(-degrees(alpha) / ${AIRLESS.limb.toFixed(1)});
+  float surface = 2.0 * L / max(mu0 + mu, 1e-4) + (1.0 - L);
+  // (held under 4: at a grazing face the term runs away as the two cosines go to nought together)
+  return min(surface * (1.0 + ${AIRLESS.b0.toFixed(2)} / (1.0 + tan(min(alpha, 3.1415) * 0.5) / ${AIRLESS.h.toFixed(3)})) / ${SURGE_AT_NORM.toFixed(4)}, 4.0);
+}`;
+
+// The airless light on a standard material's shader, on every level: three's direct diffuse times rockAirless, and
+// its dielectric sheen down to AIRLESS.specular. The light chunk is written out whole here, so a later hook that
+// looks for its include (the space light's Burley diffuse, lib/three/light/finish.js) leaves the rock's diffuse be.
+function airlessShader(fragment, chunks = THREE.ShaderChunk) {
+  const pars = chunks.lights_physical_pars_fragment;
+  const begin = chunks.lights_physical_fragment;
+  let out = fragment;
+  if (out.includes('#include <lights_physical_pars_fragment>') && pars?.includes(DIFFUSE_FROM)) {
+    out = out.replace('#include <lights_physical_pars_fragment>', `${AIRLESS_PARS}\n${pars.replace(DIFFUSE_FROM, `${DIFFUSE_FROM} * rockAirless( geometryNormal, geometryViewDir, directLight.direction )`)}`);
+  }
+  if (out.includes('#include <lights_physical_fragment>') && begin?.includes('material.specularColor = vec3( 0.04 );')) {
+    out = out.replace('#include <lights_physical_fragment>', begin.replace('material.specularColor = vec3( 0.04 );', `material.specularColor = vec3( ${AIRLESS.specular} );`));
+  }
+  return out;
+}
 
 export function rockMaterial({ tier = 'high', scale = 1, stone = false, still = false } = {}) {
   // faceted: the low tier’s cheaper rock keeps its flat faces; rockHook rounds it from the mid tier up
@@ -162,7 +199,17 @@ export function rockHook(mat, { tier = 'high', scale = 1, stone = false, still =
   // (stone, whatever the tier: a dielectric, lit in its shade by the sky and the worlds round it)
   mat.metalness = 0;
   mat.userData.fill = ROCK_FILL;
-  if (tier === 'low') return mat;
+  // (the light, on every level: low keeps its plain surface, not a different light)
+  if (tier === 'low') {
+    const lowPrev = Object.hasOwn(mat, 'onBeforeCompile') ? mat.onBeforeCompile : null;
+    const lowKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
+    mat.onBeforeCompile = (shader, renderer) => {
+      lowPrev?.call(mat, shader, renderer);
+      shader.fragmentShader = airlessShader(shader.fragmentShader);
+    };
+    mat.customProgramCacheKey = () => `rock-low${lowKey ? `-${lowKey.call(mat)}` : ''}`;
+    return mat;
+  }
   // (the pits shade it: its faces needn't be flat to read as rock)
   mat.flatShading = false;
   const u = { uRockScale: { value: 4 * scale }, uSeed: { value: new THREE.Vector3(17, 3, 41) }, uRockRelief: ROCK_RELIEF };
@@ -176,7 +223,7 @@ export function rockHook(mat, { tier = 'high', scale = 1, stone = false, still =
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${still ? '\n#define ROCK_STILL' : ''}${VERT_PARS}`)
       .replace('#include <project_vertex>', `${VERT}\n#include <project_vertex>`);
-    shader.fragmentShader = shader.fragmentShader
+    shader.fragmentShader = airlessShader(shader.fragmentShader)
       .replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${FRAG_PARS}`)
       // the pits: darker, as far as they're fine enough on the screen to
       // show (none where one's under a pixel)

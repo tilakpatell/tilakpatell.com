@@ -14,6 +14,12 @@ The three close pairs are on full sharpness with the HUD hidden, the belt held s
 
 Not shot yet: a loose rock by the ship (a meteor storm) and a generated field.
 
+## After, step by step
+
+| step | pictures | what changed |
+| --- | --- | --- |
+| the airless light, no fill, the measured colours (2026-12-14) | `belt-rock-after.jpg`, `belt-inside-after.jpg`, `belt-overview-after.jpg` (High) | the rocks are stony grey and carbon-dark where they were orange-brown; their shapes and surfaces are not yet touched. Worse: the belt is darker from the overview, and without #2467’s small bodies (not on this branch’s `main` yet) it is thin |
+
 ## What each rock is today
 
 Every rock is an icosphere pushed about by sines, with no texture map. The exceptions are the Meshy props, at 600 to 2,999 triangles and maps of 1,024 pixels or less.

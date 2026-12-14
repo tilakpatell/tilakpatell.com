@@ -240,3 +240,4 @@ Why the site works the way it does.
 | 2026-12-14 | [The planet flight’s fog is the depth of its air](2026-12-14-the-flights-fog-is-its-airs-depth.md) |
 | 2026-12-14 | [High and Ultra draw every pixel](2026-12-14-high-and-ultra-draw-every-pixel.md) |
 | 2026-12-14 | [The drawing buffer is the chip’s to limit](2026-12-14-the-drawing-buffer-is-the-chips-to-limit.md) |
+| 2026-12-14 | [Rock is lit as airless rock is: its own law, no fill, its measured colours](2026-12-14-rock-is-lit-as-airless-rock-is.md) |

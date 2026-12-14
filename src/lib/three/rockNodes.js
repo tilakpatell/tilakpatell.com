@@ -103,7 +103,8 @@ const fall = (a, b, x) => smoothstep(b, a, x).oneMinus();
 
 export const ROCK_RELIEF = uniform(1);
 // (rock.js's, held equal: on the node renderer nothing reads the fill yet, the space light's finish being GLSL)
-export const ROCK_FILL = 1.2;
+export { AIRLESS, airless, surge } from './airless'; // (the node material is not yet taught them: the asteroids' hand-off)
+export const ROCK_FILL = 0; // (rock.js's: no fill since 2026-12-14)
 
 export function rockMaterial({ tier = 'high', scale = 1 } = {}) {
   return rockHook(
