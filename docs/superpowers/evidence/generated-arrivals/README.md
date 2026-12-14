@@ -93,7 +93,7 @@ The map at `quality=mid`, the ship taken to generated space E:1,0 (`__universeDe
 | the strike and the plough | `*-5-*`, `*-6-*` |
 | the rest, parked | `*-7-flight-down` |
 
-Seen and left for later ([the hand-off](../../HANDOFF-entry-cutscenes.md)):
+Seen and left for later, both since fixed (below):
 - The furrow is always the earth’s brown, even on a snow world.
 - On a slope the ground cuts through it (`part3-1024x768-touch-7-flight-down.webp`).
 
@@ -112,3 +112,17 @@ The third step alone (the same steps on a fresh page, `quality=low`) loaded E:1,
 - the dive into Liasero (`E:1,0:256:0`) out of hand, with no crash on the map;
 - `#/fly/…` with `{ arrival: 'crash', from: 'universe' }`;
 - no console error.
+
+## The furrow: its ground’s colour, and no notches (2026-12-14)
+
+Flown at 1,024 × 768 by touch on the dev server, software GL, `?arrival=crash`. The probe read the drawn ground (`groundUnder`) under points on each of the furrow’s triangles, and its depth, at the strike, at rest and 1, 5 and 30 s after the hand-over. The numbers are in [the record](../../landed/entry-cutscenes.md).
+
+| picture | what it shows |
+| --- | --- |
+| `furrow-before-strike.webp` | Biamiale, `at=35.1124,-93.3909,22.8764`, two vertices across: the ground cuts the furrow into rectangular notches |
+| `furrow-after-strike.webp` | the same moment, nine across: one unbroken furrow along the slope, in the snow’s own grey |
+| `furrow-snow-rest.webp` | the same, at rest after the hand-over |
+| `furrow-temperate-plus5.webp` | Biadi (`e:1,0:82:0`), 5 s after the hand-over: the furrow is the darker green band under the ship. The chase stands under a tree, which is the planet-flying lane’s |
+
+- The leaves under the scar were at depth 6, the finest, in every run and at every moment.
+- The `before` picture's furrow was already tinted: the tint and the fix were made in the same run of work.
