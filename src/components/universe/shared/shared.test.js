@@ -20,6 +20,7 @@ import * as foot from './foot';
 import * as crew from './crew';
 import * as cast from './cast';
 import * as ship from './ship';
+import * as hull from './hull';
 import * as dress from './dress';
 import * as paints from './paints';
 import * as market from './market';
@@ -32,6 +33,7 @@ import * as places from './places';
 
 // The universe's face: exactly these names and nothing else
 const FACE = [
+  [hull, ['heroFile', 'loadHeroModel']],
   [online, ['EXPANSIONS', 'STALE_MS', 'cleanName', 'createLimiter', 'isMate', 'useOnline']],
   [jump, ['CREW_JUMP', 'createJumpDoor', 'createJumpRun']],
   [flying, ['BOLT_COLOURS', 'BUILT_KINDS', 'POWERS', 'armsView', 'arsenalOf', 'blastPunch', 'chargeFor', 'createArmory', 'createEngines', 'createShipExhaust', 'createSliver', 'difficultyOf', 'createGalaxyPowers', 'createPowerTiles', 'createPowers', 'createRounds', 'createShots', 'createStruck', 'createUniqueArms', 'fan', 'gainPower', 'nextBarrel', 'picksFor', 'powerOn', 'powersView', 'pressPower', 'retunePowers', 'shotLook', 'steer', 'stepPowers', 'turnToward']],

@@ -26,7 +26,7 @@ import { falconDetail } from './falconDetail';
 import { controls } from './falconYoke';
 import { grid, numbers, scope } from './falconScreens';
 import { consoles, seats, trimmings } from './falconCabin';
-import { falconHull } from './falconHull';
+import { falconHull, hullForSeat } from './falconHull';
 import { boltField, merged, placed } from './falconParts';
 import { reach } from '../../../lib/three/ik';
 import { shadowRadius } from '../levels';
@@ -97,6 +97,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // you, as the game's Han (./pilot.js), fetched beside everything else; not
   // at the lowest level, which has the cockpit as it was
   const pilotLoad = seated && level?.id !== 'low' ? loadPilot('han', { eye: EYE, hips: [-0.42, 0.56, 0.36] }).catch(() => null) : null;
+  const hullLoad = hullForSeat(level?.id).catch(() => null);
 
   // ── materials ──
   const hullMaps = platingMaps({ base: '#8f8b82', cols: 5, rows: 4, seed: 12, grime: 0.45, scuffs: 70 });
@@ -139,8 +140,6 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, 0.02, 0.2);
   inside.add(floor);
-  // and the ship round it, out of the glass: the saucer, the starboard mandible (./falconHull.js)
-  inside.add(falconHull({ mat: plated(hullMaps, { color: 0xd6d2ca }), greeble: darkHull, lite: level?.id === 'low' }).group);
 
   // ── overhead: switch banks arcing over your head, behind the canopy ──
   const over = new THREE.Group();
@@ -331,6 +330,8 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   // and you: Han, his hands on your yoke
   const pilot = await pilotLoad;
   if (pilot) inside.add(pilot.group);
+  // The ship round it, out of the glass, fetched alongside the crew.
+  inside.add((await hullLoad) ?? falconHull({ mat: plated(hullMaps, { color: 0xd6d2ca }), greeble: darkHull, lite: level?.id === 'low' }).group);
 
   // ── light ──
   const hemi = new THREE.HemisphereLight(0x8fa4c8, 0x2a2018, 0.35);
