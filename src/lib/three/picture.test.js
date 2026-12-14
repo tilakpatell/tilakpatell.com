@@ -213,4 +213,19 @@ describe('joining the picture', () => {
     expect(sun.shadow.camera.far).toBe(600 + shadowPlan('high').span * 2 + 200);
     expect(sun.position.clone().sub(sun.target.position).normalize().y).toBeCloseTo(-0.9 / Math.hypot(0.2, 0.9, 0.3), 6);
   });
+
+  it('leaves the tone map to a scene whose own post maps through the film, and tells it the exposure', () => {
+    const renderer = fakeRenderer();
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.toneMappingExposure = 1;
+    const { scene, sun } = world();
+    const picture = joinPicture({ renderer, scene, sun, shadows: false, space: true, toneMap: false });
+    expect(renderer.toneMapping).toBe(THREE.NoToneMapping);
+    expect(renderer.toneMappingExposure).toBe(1);
+    expect(picture.film).toBe(false);
+    expect(picture.exposure).toBe(EXPOSURE);
+    renderer.toneMappingExposure = 0.5;
+    picture.dispose();
+    expect(renderer.toneMappingExposure).toBe(0.5);
+  });
 });

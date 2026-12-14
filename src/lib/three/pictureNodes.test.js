@@ -80,6 +80,17 @@ describe('pictureNodes, the twin of picture', () => {
     expect(pa.uniforms.uPictureAir.value).toBe(0);
   });
 
+  it('leaves the tone map to a scene whose own post maps through the film', () => {
+    const renderer = fakeRenderer();
+    renderer.toneMapping = THREE.NoToneMapping;
+    const { scene, sun } = world();
+    const picture = nodes.joinPicture({ renderer, scene, sun, shadows: false, space: true, toneMap: false });
+    expect(renderer.toneMapping).toBe(THREE.NoToneMapping);
+    expect(renderer.toneMappingExposure).toBe(1.4);
+    expect(renderer.library.fns.size).toBe(0);
+    expect(picture.exposure).toBe(EXPOSURE);
+  });
+
   it('puts the air on the scene as its fog node, and takes it off again', () => {
     const { scene, sun } = world();
     const renderer = fakeRenderer();

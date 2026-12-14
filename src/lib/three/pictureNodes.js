@@ -18,7 +18,7 @@
 //
 //   filmNode(colour, exposure) → the film as nodes; filmOn(renderer) → whether the library took it
 //   pictureLight(c) → a sky's display colour as light, as nodes
-//   joinPicture({ renderer, scene, tier, sun, dome, ground, visibility, cover, sunDir, shadows, span, space }) → {
+//   joinPicture({ renderer, scene, tier, sun, dome, ground, visibility, cover, sunDir, shadows, span, space, toneMap }) → {
 //     exposure, film, uniforms, adopt(root), material(opts), cast(root), receive(root),
 //     set({ sunDir, cover, visibility, ground, dome }), follow(focus, { value, now, force }), info(), dispose() }
 
@@ -143,9 +143,11 @@ const STANDARD = { roughness: 0.6, metalness: 0 };
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial || m.isMeshStandardNodeMaterial || m.isMeshLambertNodeMaterial || m.isMeshPhongNodeMaterial || m.isMeshToonNodeMaterial));
 const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
 
-export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome = null, ground = 0x4a4438, visibility = Infinity, cover = 0, sunDir = null, shadows = true, span = null, space = false } = {}) {
+export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome = null, ground = 0x4a4438, visibility = Infinity, cover = 0, sunDir = null, shadows = true, span = null, space = false, toneMap = true } = {}) {
   const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, environment: scene.environment, intensity: scene.environmentIntensity, fogNode: scene.fogNode, sun: sun?.intensity };
-  const film = filmOn(renderer);
+  // (`toneMap: false`: a scene whose own last pass maps tone through the film, the map's post; the
+  // renderer is left as that pass wants it, and the pass is given `exposure`)
+  const film = toneMap ? filmOn(renderer) : false;
   // (the air is the scene's fog node, shared by every material: its uniforms are the render's own
   // group, read once a render; one left in a material's own group is read at the first draw and
   // never again, three r186)
@@ -260,8 +262,10 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
       scene.fogNode = was.fogNode ?? null;
       scene.environment = was.environment ?? null;
       scene.environmentIntensity = was.intensity ?? 1;
-      renderer.toneMapping = was.toneMapping;
-      renderer.toneMappingExposure = was.exposure;
+      if (toneMap) {
+        renderer.toneMapping = was.toneMapping;
+        renderer.toneMappingExposure = was.exposure;
+      }
       if (sun) sun.intensity = was.sun;
     },
   };

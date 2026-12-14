@@ -27,7 +27,7 @@
 //   pictureShader({ fragmentShader }) → { fragmentShader, swapped }: the air on a lit shader
 //   PICTURE_LIGHT_GLSL: `vec3 pictureLight(vec3 c)`, a sky's display colour as light
 //   PICTURE_AIR_GLSL: the air's uniforms and `vec3 pictureAir(vec3 dir)`, for a world's own shader
-//   joinPicture({ renderer, scene, tier, sun, dome, ground, visibility, cover, sunDir, shadows, span, space }) → {
+//   joinPicture({ renderer, scene, tier, sun, dome, ground, visibility, cover, sunDir, shadows, span, space, toneMap }) → {
 //     exposure, film, uniforms,
 //     adopt(root) → how many lit materials took the air, material(opts) → a standard one in it,
 //     cast(root), receive(root): what throws the key's shadow, and what only takes it,
@@ -36,6 +36,8 @@
 //       hour, 0 … 1), baked again when it has moved (skyEnv.js's throttle),
 //     info(), dispose() }
 //   dome: { material, drawn: 'picture' (display colour, the default) | 'light' (radiance already) }
+//   toneMap: false for a scene whose own post pass maps tone through the film (the map's): the
+//     renderer's tone mapper and exposure are left alone, and the pass takes `exposure`
 //   space: true for a scene with no ground and no air (the map, a pocket universe, a battle in
 //     orbit): the key is the full sun less `cover`, whatever its direction; the dome, if one is
 //     given, lights from all round; nothing bounces and nothing hazes. A side the star does not
@@ -174,9 +176,11 @@ const STANDARD = { roughness: 0.6, metalness: 0 };
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial));
 const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
 
-export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome = null, ground = 0x4a4438, visibility = Infinity, cover = 0, sunDir = null, shadows = true, span = null, space = false } = {}) {
+export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome = null, ground = 0x4a4438, visibility = Infinity, cover = 0, sunDir = null, shadows = true, span = null, space = false, toneMap = true } = {}) {
   const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, environment: scene.environment, intensity: scene.environmentIntensity, sun: sun?.intensity };
-  const film = filmOn(renderer);
+  // (`toneMap: false`: a scene whose own last pass maps tone through the film, the map's post; the
+  // renderer is left as that pass wants it, and the pass is given `exposure`)
+  const film = toneMap ? filmOn(renderer) : false;
   const uniforms = {
     uPictureAir: { value: space ? 0 : airSigma(visibility) },
     uPictureHorizon: { value: new THREE.Color(0, 0, 0) },
@@ -283,8 +287,10 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
       sky?.dispose();
       scene.environment = was.environment ?? null;
       scene.environmentIntensity = was.intensity ?? 1;
-      renderer.toneMapping = was.toneMapping;
-      renderer.toneMappingExposure = was.exposure;
+      if (toneMap) {
+        renderer.toneMapping = was.toneMapping;
+        renderer.toneMappingExposure = was.exposure;
+      }
       if (sun) sun.intensity = was.sun;
     },
   };
