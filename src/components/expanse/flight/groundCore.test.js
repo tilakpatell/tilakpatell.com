@@ -74,6 +74,29 @@ describe('the ground on the page', () => {
     }
   });
 
+  it('uses a temporary tile for contact when movement makes that exact tile permanent', async () => {
+    const workers = fakeWorkers();
+    const core = createGroundCore({ workers, sink: fakeSink(), spec, tier: 'mid' });
+    const ship = { x: 0, z: 0 };
+    let cover;
+    for (let i = 0; i < 40 && !cover; i++) {
+      core.update(ship);
+      cover = workers.asked.find(m => m.priority === -1 && m.leaf.d === COVER)?.leaf;
+      workers.answerAll();
+      await flush();
+    }
+    expect(cover).toBeDefined();
+    core.update(ship, { uploads: IN_FLIGHT });
+    const x = cover.x0 + cover.size / 2, z = cover.z0 + cover.size / 2;
+    expect(core.depthUnder(x, z)).toBe(-1);
+    const next = { x: x + 2 * cover.size, z };
+    expect(leavesFor(next.x + CELL / 2, z + CELL / 2).has(cover.key)).toBe(true);
+    core.update(next);
+    expect(core.depthUnder(x, z)).toBe(COVER);
+    expect(core.heightUnder(x, z)).toBe(5 + COVER);
+    core.dispose();
+  });
+
   it('covers the view coarse first on arrival: no hole once that level is in, and a cover never stood on', async () => {
     const workers = fakeWorkers();
     const core = createGroundCore({ workers, sink: fakeSink(), spec, tier: 'mid' });

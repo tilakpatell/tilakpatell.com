@@ -80,7 +80,7 @@ const onButton = () => typeof document !== 'undefined' && (document.activeElemen
 export default {
   id: 'earth',
   shading: 'nodes',
-  mb: 2,
+  mb: 6,
   label: 'The Earth in 3D, with a plane flying over it to the places in the passport. Arrow keys or W A S D to fly, Shift to go faster, R for a barrel roll, V for the cockpit, M for orbit, P for the passport.',
   async create(rt, { small = false, labels = {}, arrow = null, travellers = null } = {}) {
     const { createEarth } = await import('./scene');

@@ -41,6 +41,8 @@ export const WORLD_MB = {
   // the POIs' buildings and the kit clutter round where it starts add the heaviest planet's 16.8 MB at mid (Naboo, its AAT, MTT, N-1 and droidekas
   // the game's own, natively, at their light cut since lane V; Middle-earth 11.2, Geonosis 10.8, Mustafar 7.8, Yavin 7.5, Lothal 7.4, Tatooine 5.9,
   // the rest 5.2 or less, an Expanse planet 1.5 at most: expanse/flight/landmarkFiles.test.js); and its wonders' models, 2.4 MB if a planet had all five (expanse/flight/wonderModels.js)
+  // The 4K strata pair adds at most 11.93 MB for close rocks and landmarks on High and Ultra.
+  // Planets already using it on the ground share those files. Mid and touch keep the lighter set.
   '/fly': 24,
   // planet flight: end
   '/deathstar/inside': 6, // aboard the station: the first room's kit and textures at phone size, and the cast it starts with (people, guns, the borrowed clips) (3.8 MB measured 2026-10-21 at a phone's mid, lane C3, the cast on the game's bodies: 2.7 before; a Rebel's story start, the Falcon's crew on the heroes' light cuts, fetches 16.7 MB of models where it was 5.4, past this row's first room)
@@ -49,7 +51,7 @@ export const WORLD_MB = {
   '/music': 7, // the music planet's courtyard: its instruments, chhatri, lamps and gaddi (Meshy models) and sandstone; its skies, dressing, jal tarang and codex are drawn in code
   '/dot-matrix': 1, // drawn in code
   '/dot-matrix/64': 19, // the castle's and Bob-omb Ridge's texture sets at phone size, two skies, and Mario, the cast and the props (fan-made Sketchfab models, 2 MB): 7 MB; on High and Ultra the two skies' 2,048 light (public/hq/sky/{noon,hall}/env-hq.hdr, 2026-12-14) adds 11.2 MB
-  '/earth': 2, // NASA's globe at phone size, the stars and the plane
+  '/earth': 6, // Globe, sky and plane on disk, 2026-12-14. Ultra's 8K day, night and sky and 4K clouds, water and relief total 5.72 MB with the plane. High takes 4.56 MB and the small set 1.69 MB.
   '/dot-matrix/minecraft': 2, // drawn in code from the pack's tiles: the block strip, the skins and the sky's and HUD's sprites (under a tenth of an MB today)
   '/battlefront': 0, // bf2-web's engine: its own page and build, from the private bucket (cloudflare/play.js), not the site's files
 };
