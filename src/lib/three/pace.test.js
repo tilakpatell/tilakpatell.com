@@ -352,3 +352,27 @@ describe('pace with a target (a world that softens through its own passes)', () 
     expect(changes).toEqual([]);
   });
 });
+
+describe('a device that keeps its sharpness', () => {
+  it('never softens, however late the frames, and is never told of a floor', () => {
+    let floored = 0;
+    const pace = createPace({ steady: true, onFloor: () => (floored += 1) });
+    const { t } = run(pace, 1000, 120, 16.7);
+    const slow = run(pace, t, 2000, 50);
+    expect(slow.changes).toEqual([]);
+    expect(pace.scale).toBe(1);
+    expect(floored).toBe(0);
+  });
+
+  it('asks each time, so a device held weak later softens as any other', () => {
+    let steady = true;
+    const pace = createPace({ steady: () => steady, onFloor: () => {} });
+    let { t } = run(pace, 1000, 120, 16.7);
+    ({ t } = run(pace, t, 45, 33.4));
+    expect(pace.level).toBe(0);
+    steady = false;
+    run(pace, t, 45, 33.4);
+    expect(pace.level).toBeGreaterThan(0);
+  });
+});
+
