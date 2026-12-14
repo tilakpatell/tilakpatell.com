@@ -231,7 +231,7 @@ export const ROCKS = {
     credit: 'Made for tilakpatell.com by scripts/asteroid-bake.mjs',
     credits: {
       source: 'scripts/asteroid-bake/bake.py generate',
-      name: 'Fragment A, a generated collisional fragment (an S-type rock about 360 m across): a broken body with craters and boulders stamped at measured size laws, built at 2 million triangles, cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
+      name: 'Fragment A, a generated collisional fragment (an S-type rock about 560 m long): a broken body with craters and boulders stamped at measured size laws, built at 2.9 million triangles, cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs',
       authors: ['Made for tilakpatell.com by scripts/asteroid-bake.mjs'],
       license: 'the site’s own',
     },

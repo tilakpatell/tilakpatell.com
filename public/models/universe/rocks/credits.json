@@ -6,5 +6,13 @@
       "NASA/Goddard/University of Arizona (OSIRIS-REx), via NAIF"
     ],
     "license": "CC0-1.0 (NASA science data: https://science.data.nasa.gov/about/license)"
+  },
+  "frag-a": {
+    "source": "scripts/asteroid-bake/bake.py generate",
+    "name": "Fragment A, a generated collisional fragment (an S-type rock about 560 m long): a broken body with craters and boulders stamped at measured size laws, built at 2.9 million triangles, cut to five levels and its relief baked to maps by scripts/asteroid-bake.mjs",
+    "authors": [
+      "Made for tilakpatell.com by scripts/asteroid-bake.mjs"
+    ],
+    "license": "the site’s own"
   }
 }
