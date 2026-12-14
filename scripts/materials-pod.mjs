@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window, document, getComputedStyle, innerWidth, innerHeight */
 // The lost cargo pod found again, for scripts/materials-check.mjs --only pod
 // (signatures/pod.js's dropPod and settlePod, trips.js's toPod, whereNow.js's pod,
 // chart/marks.js's mark, frame.js's tag, the Cargo tab's line): a context of its own
@@ -17,6 +17,56 @@ const SIZES = [
   { name: 'laptop-touch', viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1, hasTouch: true },
   { name: 'tablet', viewport: { width: 744, height: 1133 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 ];
+
+// (whether a player sees the scene's word line saying `re`: its text in the visible element, a box inside the
+// screen, shown and not faint, on top at its middle (pointer-events let through a moment, as F1's incoming-check.mjs
+// does), and no jump's transition over the page: 'seen', or why not)
+const seenLine = (page, re) =>
+  page.evaluate((src) => {
+    const el = document.querySelector('.universe-prompt[data-on][data-note]');
+    if (!el) return 'no word up';
+    if (!new RegExp(src).test(el.textContent ?? '')) return `says “${el.textContent}”`;
+    const r = el.getBoundingClientRect();
+    if (!(r.width > 0 && r.height > 0)) return 'no box';
+    if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) return 'cut by the screen’s edge';
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility !== 'visible') return 'hidden';
+    let op = 1;
+    for (let e = el; e; e = e.parentElement) op *= Number(getComputedStyle(e).opacity);
+    if (op < 0.9) return `faint (opacity ${op.toFixed(2)})`;
+    for (const o of document.querySelectorAll('.hyperspace-canvas, .way-cover')) {
+      const b = o.getBoundingClientRect();
+      const oc = getComputedStyle(o);
+      if (b.width > 0 && b.height > 0 && oc.display !== 'none' && oc.visibility === 'visible' && Number(oc.opacity) > 0.05) return `under the jump’s ${o.className}`;
+    }
+    const let_ = [];
+    for (let e = el; e; e = e.parentElement) {
+      if (getComputedStyle(e).pointerEvents === 'none') {
+        let_.push([e, e.style.pointerEvents]);
+        e.style.pointerEvents = 'auto';
+      }
+    }
+    const top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+    for (const [e, v] of let_) e.style.pointerEvents = v;
+    return top && (top === el || el.contains(top)) ? 'seen' : `under ${top ? top.className || top.tagName : 'nothing'}`;
+  }, re.source);
+// (polled closely: a word is up a few seconds, and is caught while it is)
+const whenSeen = async (page, re, ms) => {
+  const end = Date.now() + ms;
+  let why = '';
+  while (Date.now() < end) {
+    why = await seenLine(page, re);
+    if (why === 'seen') return 'seen';
+    await page.waitForTimeout(100);
+  }
+  return why;
+};
+// (no jump's transition over the page)
+const clearOfJump = (page) => page.evaluate(() => ![...document.querySelectorAll('.hyperspace-canvas, .way-cover')].some((o) => {
+  const b = o.getBoundingClientRect();
+  const oc = getComputedStyle(o);
+  return b.width > 0 && b.height > 0 && oc.display !== 'none' && oc.visibility === 'visible' && Number(oc.opacity) > 0.05;
+}));
 
 async function visit({ browser, base, size, check, until, shot }) {
   const ctx = await browser.newContext({ viewport: size.viewport, deviceScaleFactor: size.deviceScaleFactor, isMobile: size.isMobile, hasTouch: size.hasTouch });
@@ -60,12 +110,12 @@ async function visit({ browser, base, size, check, until, shot }) {
     const paid = await page.evaluate(() => window.__universeDebug.economy.credits);
     check(dropped && pod.lots.reduce((n, l) => n + l.n, 0) === set.units && pod.claimed > 0 && paid === set.credits + pod.claimed, `${size.name}: shot down, the hold in a pod (${pod?.lots?.reduce((n, l) => n + l.n, 0)} units) and the insurer paid ${pod?.claimed ?? 0} (credits ${set.credits} to ${paid})`);
     if (!dropped) return;
-    const back = await until(page, () => !window.__universeDebug.state.crash, null, 120000);
-    // (the respawn's word, kept over a sector's as the ship comes back)
-    await until(page, () => /Fly there from the Cargo tab/.test(window.__universeDebug.state.note?.text ?? ''), null, 15000);
-    const said = await page.evaluate(() => window.__universeDebug.state.note?.text ?? '');
-    check(back && /Fly there from the Cargo tab/.test(said), `${size.name}: back flying, the note says it: “${said}”`);
-    await shot(page, `pod-respawn-${size.name}`);
+    // (the respawn's word, kept over a sector's as the ship comes back: caught on the screen while it's up, its 6 s)
+    const respawn = await whenSeen(page, /Fly there from the Cargo tab/, 120000);
+    const said = await page.evaluate(() => document.querySelector('.universe-prompt[data-note]')?.textContent ?? '');
+    check(respawn === 'seen', `${size.name}: back flying, the note on the screen: “${said}” (${respawn})`);
+    if (respawn === 'seen') await shot(page, `pod-respawn-${size.name}`);
+    await until(page, () => !window.__universeDebug.state.crash, null, 120000);
     // (home again: the pod two sectors off)
     await page.evaluate((w) => window.__universeDebug.teleport(...w), home);
     await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
@@ -141,14 +191,24 @@ async function visit({ browser, base, size, check, until, shot }) {
     }, pod.at);
     check(near, `${size.name}: Fly there took the ship to it, ${dist?.toFixed(1)} away (within reach, 8)`);
     if (!near) return;
+    // (the jump's transition gone before E, so the line it says is seen over the map, not under the jump)
+    const clear = await until(page, () => ![...document.querySelectorAll('.hyperspace-canvas, .way-cover')].some((o) => o.getBoundingClientRect().width > 0 && getComputedStyle(o).display !== 'none' && getComputedStyle(o).visibility === 'visible' && Number(getComputedStyle(o).opacity) > 0.05), null, 120000);
+    check(clear && (await clearOfJump(page)), `${size.name}: the jump’s transition gone before taking the pod`);
     const before = await page.evaluate(() => window.__universeDebug.economy.credits);
     await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
     await page.keyboard.press('e');
-    const taken = await until(page, () => !window.__universeDebug.market().pod(), null, 15000);
-    const after = await page.evaluate(() => ({ credits: window.__universeDebug.economy.credits, note: window.__universeDebug.state.note?.text ?? '', used: window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used }));
-    check(taken && after.used === set.units, `${size.name}: E took the pod back: ${after.used} units aboard`);
-    check(/^Pod recovered: \d+ units?\. The insurer took back .+\.$/.test(after.note) && after.credits === before - pod.claimed, `${size.name}: the line says it: “${after.note}” (credits ${before} to ${after.credits}, the claim ${pod.claimed} repaid)`);
-    await shot(page, `pod-recovered-${size.name}`);
+    const recovered = await whenSeen(page, /^Pod recovered: \d+ units?\. The insurer took back .+\.$/, 15000);
+    if (recovered === 'seen') await shot(page, `pod-recovered-${size.name}`);
+    const after = await page.evaluate(() => ({ credits: window.__universeDebug.economy.credits, note: document.querySelector('.universe-prompt[data-note]')?.textContent ?? '', used: window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used, pod: Boolean(window.__universeDebug.market().pod()) }));
+    check(!after.pod && after.used === set.units, `${size.name}: E took the pod back: ${after.used} units aboard`);
+    check(recovered === 'seen' && after.credits === before - pod.claimed, `${size.name}: the line on the screen: “${after.note}” (${recovered}; credits ${before} to ${after.credits}, the claim ${pod.claimed} repaid)`);
+    // (and the credits as the Cargo tab has them: back to what they were before the claim)
+    await page.keyboard.press('i');
+    const money = page.locator('.fm-money');
+    const shownMoney = await money.waitFor({ timeout: 15000 }).then(() => true, () => false);
+    const credits = shownMoney ? (await money.innerText()).replace(/\s+/g, ' ') : '';
+    check(shownMoney && credits.includes(after.credits.toLocaleString('en-GB')), `${size.name}: the Cargo tab’s credits read ${after.credits.toLocaleString('en-GB')}: “${credits.slice(0, 60)}”`);
+    await shot(page, `pod-credits-${size.name}`);
   } finally {
     await ctx.close();
   }
