@@ -199,12 +199,18 @@ const HULL_FIT = {
 };
 // which way each model's nose points, as a turn about y that brings it to −z
 // (the game's files face +z, as every surface model does)
-const NOSE = { xwing: Math.PI, falcon: Math.PI };
+// (the X-wing's, the hero-ship lane's, comes nose to −z: galaxy/hero/xwing.glb)
+const NOSE = { xwing: 0, falcon: Math.PI };
 // the materials a model's hull is made of, which take a paint job (its
 // cockpit, glass, lights and engines' glow are left as they come): the
 // game's names, lane V's import keeps them (the X-wing's fuselage, wings and
 // gear; the Falcon's hull and its details, not its windows)
-export const PAINTABLE = { xwing: /^Mat_XWing_(Fuselage|Wings|LandingGear)_LOD$/, falcon: /^(Main|Details)_Shader1$/ };
+export const PAINTABLE = { xwing: /^xwing_(fuselage|wings|nose)$/, falcon: /^(Main|Details)_Shader1$/ };
+// a model whose other surfaces were given their values as it was cut
+// (scripts/hero-ships.mjs: the X-wing's glass, steel, plastics and lamps),
+// which the ship profile's satin and metal would undo: only its paint is
+// finished here
+const AS_MADE = new Set(['xwing']);
 // a model's own engine glow, which takes over from the stand-in's (its
 // emissive maps too, as the Falcon's sublight band is): lit with the throttle
 const LIGHTS = { xwing: /EngineGlow/ };
@@ -227,11 +233,11 @@ const finish = (kind, model) =>
 
 // the models that take over from the built ships, when they load (the
 // cruiser is built by the C-137 page's own code instead; see scene.js): the
-// X-wing and the Falcon are Star Wars Battlefront II (2017)'s, as lane V
-// imported them (surface/, native, credited in data/modelCredits.json; lane
-// S1 put them here over the Sketchfab xwing-hd and falcon-hd), the RV the
-// site owner's Meshy one, and their stand-ins are built whole (hulls.js)
-export const SHIP_MODELS = { xwing: '/models/galaxy/surface/xwing.glb', falcon: FLEET_FALCON, rv: '/models/universe/rv-wings.glb' }; // (the fleet’s gear-up Falcon, also the fallback for the one you fly)
+// X-wing charles.woods's High Poly X-Wing Fighter at 620,145 triangles with
+// its cockpit (galaxy/hero/, scripts/hero-ships.mjs, the hero-ship lane,
+// over the game's), the Falcon the fleet's, the RV the site owner's Meshy
+// one, and their stand-ins are built whole (hulls.js)
+export const SHIP_MODELS = { xwing: '/models/galaxy/hero/xwing.glb', falcon: FLEET_FALCON, rv: '/models/universe/rv-wings.glb' }; // (the fleet’s gear-up Falcon, also the fallback for the one you fly)
 
 // the garage builds' panel skin (made once, in the browser)
 const buildMaps = () => (!hasCanvas() ? null : panelMaps('build', { base: '#c4c8ce', seed: 11, cols: 5, rows: 9, grime: 0.18 }));
@@ -368,7 +374,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
       model.traverse((o) => {
         if (!o.isMesh) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-          if (!m.userData.finished) tune(m, SHIP_PROFILE); // (unless it has its own finish)
+          if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE); // (unless it has its own finish, or was made with one)
           else if ('envMapIntensity' in m) m.envMapIntensity = SHIP_PROFILE.envMapIntensity;
           sharpenMaterial(m);
           if (m.emissive && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);

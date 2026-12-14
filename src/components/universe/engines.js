@@ -130,7 +130,10 @@ export const HERO_ENGINES = {
 // The flight models are centred, scaled and turned at mount (shipModelsCore).
 // These mouths are measured in the fitted pivot. The GLBs have no nozzle sockets.
 export const MOUNTED_ENGINES = {
-  xwing: at([-1, 1].flatMap((sy) => [-1, 1].map((sx) => [sx * 0.04359, sy * 0.02523, 0.18])), 0.0085, '#ffb0c8'),
+  // (the hero X-wing's four glow discs, galaxy/hero/xwing.glb, measured on the
+  // hull: ±1.494 across, 0.749 over and 0.783 under its middle, mouths 5.61
+  // behind it, on a hull 12.262 long; the nozzle as wide as the game's was)
+  xwing: at([0.749, -0.783].flatMap((y) => [-1, 1].map((sx) => [sx * 1.494, y, 5.611].map((v) => (v * 0.36) / 12.262))), 0.0085, '#ffb0c8'),
   // (the model's stern is flatter than the built hull's circle: its middle at 0.132, 0.123 where the old three sections' outer two sat)
   falcon: falconBand((a) => [Math.sin(a) * FALCON_RIM, -0.0031, 0.132 - 0.009 * ((1 - Math.cos(a)) / (1 - Math.cos(0.42)))], 0.0052),
 };
@@ -138,7 +141,8 @@ export const MOUNTED_ENGINES = {
 export const ENGINES = {
   // by hand where its engines aren't one in the middle of its stern, or its
   // glow isn't the guess's
-  xwing: at([[-0.13, 0.12, -0.45], [0.13, 0.12, -0.45], [-0.13, -0.12, -0.45], [0.13, -0.12, -0.45]], 0.1, '#ffb0c8', true),
+  // (the hero X-wing's, as MOUNTED_ENGINES has them, on a hull 1 long, nose +z)
+  xwing: at([0.749, -0.783].flatMap((y) => [-1, 1].map((sx) => [(sx * 1.494) / 12.262, y / 12.262, -5.611 / 12.262])), 0.024, '#ffb0c8', true),
   tie: at([[0, 0, -0.3]], 0.25, '#ff8a6a', true),
   interceptor: at([[0, 0, -0.3]], 0.22, '#ff8a6a', true),
   tiebomber: at([[-0.22, 0, -0.45], [0.22, 0, -0.45]], 0.18, '#ff8a6a', true),

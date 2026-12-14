@@ -1,19 +1,23 @@
 /* global window, document */
-// The A-wing in a real scene: the galaxy at Endor, the ship held still off
-// the moon on its sun side (scripts/galaxy-check.mjs's pose), and one A-wing
-// put close in front of the camera through the galaxy's own slots
-// (galaxy/models.js's `slot`, as a battle places one), lit by the system's
-// sun, sky and environment. Two poses, a three-quarter view of its stern
-// and one along its flank; one PNG each, and a line of numbers: the ship's own
-// draws, triangles and maps (its colour, normal and metal-roughness, each
-// with its mips at four bytes a texel, the upload three makes of a WebP),
-// and which of its LOD's levels the camera is at (0: the model).
+// A galaxy ship in a real scene: the galaxy at Endor, the ship you fly (an
+// X-wing) held still off the moon on its sun side (scripts/galaxy-check.mjs's
+// pose), and one ship of `kind` put close in front of the camera through the
+// galaxy's own slots (galaxy/models.js's `slot`, as a battle places one), lit
+// by the system's sun, sky and environment. Two poses, a three-quarter view
+// of its stern and one along its flank; a picture each, and a line of
+// numbers: the ship's own draws, triangles and maps (each with its mips at
+// four bytes a texel, the upload three makes of a WebP), and which of its
+// LOD's levels the camera is at (0: the model). The ship you fly is in every
+// picture too, from the chase camera.
 //
 // With the dev server up (npx vite --port 5188) and Chromium:
-//   CHROME=/opt/pw-browsers/chromium node scripts/awing-shot.mjs <out dir> [--quality ultra] [--name after]
+//   CHROME=/opt/pw-browsers/chromium node scripts/ship-shot.mjs <out dir> [--kind awing] [--quality ultra] [--name after]
+//     [--side lit|unlit] (the camera's side of the ship toward the sun, or away: its shade)
+//     [--w 1280 --h 720] [--format jpg] (JPEG at quality 88; PNG by default)
+//     [--wire] (and each pose again with the ship's materials drawn as wire, `<…>-wire`)
 // (BASE=http://127.0.0.1:5189 for a second tree's server: before and after)
 //
-// Docs: docs/assets/awing.md.
+// Docs: docs/assets/awing.md, docs/assets/hero-ships.md.
 
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -24,6 +28,11 @@ const args = parseArgs(process.argv.slice(2));
 const [out = '.'] = args._;
 const quality = args.quality ?? 'ultra';
 const name = args.name ?? 'shot';
+const kind = args.kind ?? 'awing';
+const size = Number(args.size ?? 0.3);
+const unlit = args.side === 'unlit';
+const [w, h] = [Number(args.w ?? 960), Number(args.h ?? 600)];
+const jpg = args.format === 'jpg';
 const base = process.env.BASE ?? 'http://127.0.0.1:5188';
 const chrome = process.env.CHROME ?? '/opt/pw-browsers/chromium';
 const POSES = [
@@ -33,7 +42,7 @@ const POSES = [
 
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: chrome, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+const page = await browser.newPage({ viewport: { width: w, height: h } });
 // (galaxy-check.mjs's start: past the intro, the worlds' and the Star Wars
 // worlds' GPU gates, an X-wing, no battle menu; and its seeded randomness and
 // held clock, so before and after are the same system)
@@ -75,9 +84,10 @@ await page.evaluate(() => {
   const l = Math.hypot(sun[0], sun[2]) || 1;
   const [sx, sz] = [sun[0] / l, sun[2] / l];
   const d = r * 3.2 + 26;
-  // (turned a little off the sun behind it, so the A-wing in front is lit from the camera's side and a little across)
-  pin({ x: sx * d, y: d * 0.12, z: sz * d, heading: Math.atan2(sx, sz) + 0.45, pitch: -Math.atan(0.12), bank: 0 });
-});
+  // (turned a little off the sun behind it, so the ship in front is lit from
+  // the camera's side and a little across; or round, into it: its shade)
+  pin({ x: sx * d, y: d * 0.12, z: sz * d, heading: Math.atan2(sx, sz) + 0.45 + (unlit ? Math.PI : 0), pitch: -Math.atan(0.12), bank: 0 });
+}, null);
 // (the chase camera eases round to the pinned ship: placed while it moves, the A-wing lands off screen)
 await page.waitForFunction(
   () => {
@@ -95,10 +105,10 @@ stage('the camera is still');
 
 const rows = [];
 for (const pose of POSES) {
-  await page.evaluate(({ yaw, dist, side, rise }) => {
+  await page.evaluate(({ yaw, dist, side, rise, kind, size }) => {
     const { models, scene, camera, THREE } = window.__galaxyDebug;
     window.__awingSlot?.holder.removeFromParent();
-    const slot = models.slot('awing', 0.3);
+    const slot = models.slot(kind, size);
     // (the camera rides the flight rig: where it is and which way it looks are its world ones)
     camera.updateMatrixWorld(true);
     const eye = camera.getWorldPosition(new THREE.Vector3());
@@ -111,9 +121,9 @@ for (const pose of POSES) {
     slot.holder.rotateY(yaw);
     scene.add(slot.holder);
     window.__awingSlot = slot;
-  }, pose);
+  }, { ...pose, kind, size });
   await page.waitForFunction(() => window.__awingSlot.real, null, { timeout: 600000, polling: 1000 });
-  stage(`${pose.id}: the A-wing is here`);
+  stage(`${pose.id}: the ${kind} is here`);
   // (the frame guard holds a draw back till its shader links: frames till it holds nothing)
   for (let i = 0; i < 600 && (await page.evaluate(() => (window.__RUNTIME__?.invalidate(), window.__tpGuardPending?.() ?? 0))); i++) await page.waitForTimeout(1000);
   // (and a few frames drawn with it where it is, twelve renders, a frame being several: a software GL frame at ultra takes seconds)
@@ -141,11 +151,20 @@ for (const pose of POSES) {
     })();
     return { draws, tris, textures, textureMB: +textures.reduce((n, t) => n + t.mb, 0).toFixed(1), material: m, level: slot.inner.children.find((c) => c.isLOD)?.getCurrentLevel?.() ?? null };
   });
-  const file = join(out, `${name}-${quality}-${pose.id}.png`);
-  await page.screenshot({ path: file });
+  const file = join(out, `${name}-${quality}-${pose.id}.${jpg ? 'jpg' : 'png'}`);
+  const shot = (path) => page.screenshot(jpg ? { path, type: 'jpeg', quality: 88 } : { path });
+  await shot(file);
+  if (args.wire) {
+    // (its materials as wire, a frame or so, then as they were)
+    await page.evaluate(() => window.__awingSlot.holder.traverse((o) => o.isMesh && [o.material].flat().forEach((m) => (m.wireframe = true))));
+    const at = await page.evaluate(() => window.__galaxyDebug.renderer.info.render.frame);
+    await page.waitForFunction((f) => (window.__RUNTIME__?.invalidate(), window.__galaxyDebug.renderer.info.render.frame >= f + 12), at, { timeout: 600000, polling: 1000 });
+    await shot(file.replace(/\.(jpg|png)$/, '-wire.$1'));
+    await page.evaluate(() => window.__awingSlot.holder.traverse((o) => o.isMesh && [o.material].flat().forEach((m) => (m.wireframe = false))));
+  }
   rows.push({ pose: pose.id, file, ...numbers });
   console.log(JSON.stringify(rows.at(-1)));
 }
-writeFileSync(join(out, `${name}-${quality}.json`), JSON.stringify({ quality, rows, errors: errors.slice(0, 5) }, null, 2));
+writeFileSync(join(out, `${name}-${quality}.json`), JSON.stringify({ kind, quality, side: unlit ? 'unlit' : 'lit', rows, errors: errors.slice(0, 5) }, null, 2));
 if (errors.length) console.log(`page errors: ${errors.slice(0, 3).join(' | ')}`);
 await browser.close();

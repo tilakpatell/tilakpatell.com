@@ -53,11 +53,10 @@ export const FLEET = [
   ['trifighter', 0, 'galaxy-trifighter', { kind: 'trifighter' }],
   ['cloudcar', -Math.PI / 2, 'galaxy-cloudcar', { kind: 'cloudcar' }],
   // (the sixth design's lane fighters: Starfighter Assault's Clone Wars kits
-  // over their Meshy stand-ins, and the T-65 the mode flies, `xwing65`, beside
-  // the galaxy's gen3d X-wing, which its hunters and wingmen keep)
+  // over their Meshy stand-ins; the T-65 the mode flies, `xwing65`, is the
+  // galaxy's full-resolution X-wing since the hero-ship lane)
   ['vwing', Math.PI / 2, 'galaxy-vwing', { kind: 'vwing' }],
   ['hyena', Math.PI / 2, 'galaxy-hyena', { kind: 'hyena' }],
-  ['xwing65', 0, 'galaxy-xwing65', { kind: 'xwing' }],
   ['nebulon', 0, 'galaxy-nebulon', { name: 'objects/props/landmarks/_rebelalliance/bd_frigatenebulonb_01/frigatenebulonb_01_mesh', as: 'the Nebulon-B frigates', cut: 2 }],
   // (lane S1: the close-up Nebulon-B is the game's own at its first LOD,
   // 16,029 triangles with its engine and its lights, over Daniel Andersson's;

@@ -11,7 +11,7 @@ import { BUILT_KINDS } from '../universe/trafficModels';
 import { lighterUrl } from '../../lib/three/lighter';
 import { GALAXY_KINDS, buildGalaxyShip } from './fleet';
 import { KINDS } from './hunted';
-import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq } from './models';
+import { ARRIVAL, HD_MAPS, HIGH_CUTS, HQ, HULL, HUNTER_GLB, LIGHT_CUTS, LOD_FAR, LOD_NEAR, MADE, MID_REACH, MODELS, midOf, STAND_IN, ULTRA, createModels, lodLevels, lodUrl, modelsAt, withHq } from './models';
 import { SYSTEMS, kindsIn } from './systems';
 
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
@@ -112,8 +112,8 @@ describe('the galaxy’s models', () => {
       }
     });
 
-    it('flies the X-wing, the TIE interceptor, Slave I, the Scimitar and the TIE striker as lane V imported them, native', () => {
-      const native = { xwing: 'xwing', interceptor: 'tieinterceptor', slave1: 'slave1', scimitar: 'scimitar', tiestriker: 'tiestriker' };
+    it('flies the TIE interceptor, Slave I, the Scimitar and the TIE striker as lane V imported them, native', () => {
+      const native = { interceptor: 'tieinterceptor', slave1: 'slave1', scimitar: 'scimitar', tiestriker: 'tiestriker' };
       for (const [kind, file] of Object.entries(native)) {
         expect(HIGH[kind], kind).toEqual({ url: `/models/galaxy/surface/${file}.glb`, nose: 0 });
         expect(LIGHT_CUTS[kind], kind).toBe(`/models/galaxy/surface/${file}.lod1.glb`);
@@ -126,7 +126,7 @@ describe('the galaxy’s models', () => {
     });
 
     it('draws the game’s other fighters at their plain surface cut on a desktop, nose 0, the fleet’s light file on a phone or a laptop, the same far copy', () => {
-      const files = { tie: 'tiefighter', tiebomber: 'tiebomber', tieadvanced: 'tieadvanced', ywing: 'ywing', uwing: 'uwing', n1: 'n1fighter', arc170: 'arc170', vulture: 'vulture', trifighter: 'trifighter', cloudcar: 'cloudcar', vwing: 'vwing', hyena: 'hyena', xwing65: 'xwing' };
+      const files = { tie: 'tiefighter', tiebomber: 'tiebomber', tieadvanced: 'tieadvanced', ywing: 'ywing', uwing: 'uwing', n1: 'n1fighter', arc170: 'arc170', vulture: 'vulture', trifighter: 'trifighter', cloudcar: 'cloudcar', vwing: 'vwing', hyena: 'hyena' };
       expect(Object.keys(HIGH_CUTS).sort()).toEqual(Object.keys(files).sort());
       for (const [kind, file] of Object.entries(files)) {
         expect(HIGH_CUTS[kind], kind).toEqual({ url: `/models/galaxy/surface/${file}.glb`, nose: 0 });
@@ -139,6 +139,25 @@ describe('the galaxy’s models', () => {
       // (a kind the fleet turned: its fleet file wears the row's nose, its surface file none)
       expect(MID.uwing.nose).toBe(Math.PI);
       expect(HIGH.uwing.nose).toBe(0);
+    });
+
+    it('draws the full-resolution X-wing and Jedi starfighter on every tier, their light cuts fetched by the loader on a phone or a laptop and stepped down to past MID_REACH on a desktop', () => {
+      const hero = { xwing: { nose: Math.PI }, xwing65: { nose: Math.PI, file: 'xwing' }, eta2: { nose: 0 } };
+      for (const [kind, { nose, file = kind }] of Object.entries(hero)) {
+        const url = `/models/galaxy/hero/${file}.glb`;
+        const lo = `/models/galaxy/hero/${file}.lo.glb`;
+        for (const detail of ['low', 'mid', 'high', 'ultra']) {
+          expect(modelsAt(detail)[kind], `${detail} ${kind}`).toEqual({ url, nose, asMade: true, mid: lo });
+          expect(midOf(modelsAt(detail)[kind], detail), `${detail} ${kind}`).toBe(detail === 'high' || detail === 'ultra' ? lo : null);
+        }
+        expect(lighterUrl(url, 1024), kind).toBe(lo);
+        expect(lighterUrl(url, 8192), kind).toBe(url);
+        for (const f of [url, lo, lodUrl(kind)]) expect(onSite(f), f).toBe(true);
+        expect(HIGH_CUTS[kind], kind).toBeUndefined();
+        expect(LIGHT_CUTS[kind], kind).toBeUndefined();
+      }
+      // (the player's X-wing is the same file: universe/shipModels.js)
+      expect(SHIP_MODELS.xwing).toBe(MODELS.xwing.url);
     });
 
     it('draws the owner’s A-wing on every tier, nose to +z, its light cut fetched by the loader on a phone or a laptop, its own far copy', () => {
@@ -339,7 +358,7 @@ describe('the galaxy’s models', () => {
 
   describe('what every arrival loads', () => {
     it('flies the game’s X-wings and TIE interceptors, the player’s X-wing the same file on a desktop (universe/shipModels.js)', () => {
-      expect(modelsAt('high').xwing.url).toBe('/models/galaxy/surface/xwing.glb');
+      expect(modelsAt('high').xwing.url).toBe('/models/galaxy/hero/xwing.glb');
       expect(modelsAt('high').interceptor.url).toBe('/models/galaxy/surface/tieinterceptor.glb');
       expect(HUNTER_GLB.xwing.url).toBe(MODELS.xwing.url);
       expect(HUNTER_GLB.redleader.url).toBe(MODELS.xwing.url);
@@ -362,11 +381,16 @@ describe('the galaxy’s models', () => {
     // Star Destroyer came at the fleet's cut, whose 256 maps are the blur
     // the design names; the lighter `high` cut it asks of the owner's desktop
     // brings this back under 15.)
-    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 4 MB on a phone or a laptop, 40 on a desktop and at ultra', () => {
+    // (the hero-ship lane, 2026-12-14: the X-wing is charles.woods's model on
+    // every tier, its light cut 2.66 MB where the game's was 0.67, so a
+    // laptop's arrival is 5.7 MB, held under 6: decisions/2026-12-14-the-hero-ships-on-every-tier.md)
+    it('is the Star Destroyer, the corvette, the X-wing and the interceptor, with their far-off copies, under 6 MB on a laptop, 40 on a desktop and at ultra', () => {
       expect(ARRIVAL).toEqual(['destroyer', 'corvette', 'xwing', 'interceptor']);
-      for (const [detail, cap] of [['low', 4e6], ['mid', 4e6], ['high', 40e6], ['ultra', 40e6]]) {
+      for (const [detail, cap] of [['low', 6e6], ['mid', 6e6], ['high', 40e6], ['ultra', 40e6]]) {
         const models = modelsAt(detail);
-        const bytes = ARRIVAL.flatMap((k) => [models[k].url, lodUrl(k, models)]).reduce((n, url) => n + bytesOf(url), 0);
+        // (what the loader fetches: a phone's or a laptop's light cut, lib/three/lighter.js; a desktop's mid cut too)
+        const fetched = (url) => lighterUrl(url, detail === 'low' || detail === 'mid' ? 1024 : 8192);
+        const bytes = ARRIVAL.flatMap((k) => [fetched(models[k].url), midOf(models[k], detail), lodUrl(k, models)].filter(Boolean)).reduce((n, url) => n + bytesOf(url), 0);
         expect(bytes, detail).toBeLessThan(cap);
       }
     });
@@ -463,7 +487,7 @@ describe('the galaxy’s models', () => {
     });
 
     // (both files "load" from a stand-in loader: the full model and its LOD the same boxes, so the two should sit exactly together)
-    const loaded = async (opts, kind = 'xwing', models = null) => {
+    const loaded = async (opts, kind = 'interceptor', models = null) => {
       const load = vi.fn(async () => fakeModel());
       models ??= createModels({ load });
       const slot = models.slot(kind, 0.3, opts);
@@ -474,8 +498,8 @@ describe('the galaxy’s models', () => {
 
     it('swaps in an LOD of three levels once the model and its LOD are both here', async () => {
       const { models, slot, load } = await loaded();
-      expect(load).toHaveBeenCalledWith(MODELS.xwing.url);
-      expect(load).toHaveBeenCalledWith(lodUrl('xwing'));
+      expect(load).toHaveBeenCalledWith(MODELS.interceptor.url);
+      expect(load).toHaveBeenCalledWith(lodUrl('interceptor'));
       const lod = lodIn(slot);
       expect(lod).toBeTruthy();
       expect(lod.levels.map((l) => l.distance)).toEqual([0, 13.5, 270]);
@@ -518,7 +542,7 @@ describe('the galaxy’s models', () => {
 
     it('draws every LOD in one shared vertex-coloured material', async () => {
       const one = await loaded();
-      const two = await loaded(undefined, 'interceptor', one.models);
+      const two = await loaded(undefined, 'slave1', one.models);
       const mats = (slot) => {
         const m = new Set();
         lodIn(slot).levels[1].object.traverse((o) => o.isMesh && m.add(o.material));
@@ -585,7 +609,7 @@ describe('the galaxy’s models', () => {
     });
 
     // (the owner's A-wing: its metal-roughness map is the truth, and the clamp would scale every texel of it)
-    it('leaves an as-made row’s roughness at the export’s where a map says it, and clamps the rest', async () => {
+    it('leaves an as-made row’s roughness as made, mapped or not, and clamps the rest', async () => {
       const made = (roughnessMap) => new THREE.MeshStandardMaterial({ name: roughnessMap ? 'mapped' : 'flat', color: 0xd8d2c4, roughness: 1, metalness: 1, roughnessMap });
       const load = async () => {
         const scene = new THREE.Group();
@@ -603,7 +627,7 @@ describe('the galaxy’s models', () => {
         return got;
       };
       expect(MODELS.awing.asMade).toBe(true);
-      expect(await byName('awing')).toEqual({ mapped: 1, flat: 0.75 });
+      expect(await byName('awing')).toEqual({ mapped: 1, flat: 1 }); // (an as-made row's surfaces as made: the X-wing's glass, rough 0.04, is a flat one)
       expect(await byName('ywing')).toEqual({ mapped: 0.75, flat: 0.75 }); // (any other row as before)
     });
   });
