@@ -384,3 +384,39 @@ The RV at Mk III is the binding case: its trade is already 2.84 times its fighti
 `scripts/materials-shortage.mjs`, in the main run: the laptop 76 of 76, the tablet and the desktop clean. A stand-in system short now is found by the app’s own `shortage.js`, served to the page, and handed to the market’s own `setSystems`. With the shortage taken off, the row says nothing of one.
 
 The Market rows’ Sell, Buy and Dump buttons were 28 px tall on the tablet, before the badge and after it: `market.css` gave 44 px to the works’ buttons alone. That predated this, and is fixed by the section above (#2297).
+
+## Materials in depth: an event’s shock near a station (item 1b)
+
+2026-12-13. A battle, an escort lost, a storm front or a meteor shower makes the nearest system’s station dearer to buy from (`market/events.js`’s `EVENT_SHOCKS`, through `market.shock`’s `dear`): war goods ×1.4 for 15 min, a convoy’s trade and made goods ×1.4 for 15 min, electronics ×1.3 for 10 min, ore and ice ×1.3 for 10 min. It never raises what the station pays: a shock that paid more did not fit the pacing’s three times, measured below.
+
+**How much of an hour a good at one station near you is shocked.** The director’s own `createDirector`, 200 hours a case, an upper bound: every pick played at once, every escort and treasure signal ending in an escort lost, and a hail’s deal on every good.
+
+| where | the four an hour, and the hail | the worst good | iron | machinery |
+| --- | --- | --- | --- | --- |
+| a place, every need, no hazard | battle 1.6, escort 2.0, treasure 1.7, storm 1.5, meteors 2.0; hail 1.8 | shield cells 89.6 % | 49.6 % | 77.5 % |
+| the open, pirates, a station and a merchant; a storm system | battle 3.2, escort 3.7, treasure 3.1, storm 7.6, meteors 4.1; hail 3.6 | shield cells 99.9 % | 77.7 % | 94.7 % |
+| the same; a pirate system | battle 2.9, escort 4.9, treasure 2.8, storm 2.5, meteors 3.8; hail 3.0 | shield cells 99.4 % | 71.9 % | 95.9 % |
+| the open alone; a storm system | battle 6.0, treasure 5.6, storm 12.5, meteors 7.7 | shield cells 100 % | 79.6 % | 84.6 % |
+
+A shock of 10 or 15 minutes, against a pick every 45 to 85 s, covers nearly the hour while you stay near the one station.
+
+**The room left in the three times**, past the far shortage (credits a minute):
+
+| ship, tier | trade | combat | explore | shortage | room | room, of trade |
+| --- | --- | --- | --- | --- | --- | --- |
+| RV Mk I | 92.6 | 40.9 | 67.2 | 4.6 | 25.39 | 27.4 % |
+| RV Mk II | 172.0 | 69.1 | 158.4 | 8.6 | 26.84 | 15.6 % |
+| RV Mk III | 241.7 | 85.2 | 240.0 | 12.1 | 1.65 | 0.68 % |
+
+Every other ship and tier has 27.8 % of its trade or more. A shock that paid more, at the share above, is trade × (mul − 1) × about 0.95: 38 % of trade at ×1.4, 28 % at ×1.3, against 0.68 %; to fit, ×1.007. Counted a sale at a time instead (a shocked hold, once a shock), the RV’s 38 units at about 50 a unit and ×1.4 is about 760 credits, against 99 an hour of room. So an event’s shock raises the station’s asking price alone, and the pacing model needs nothing for it; `events.test.js` holds a shocked station’s Sell to the unshocked one, and the nearest station you know that pays more to pass it by.
+
+**A hail’s deal, already on main, is outside the bound the same way:** 1.8 to 3.6 hails an hour where a merchant is near, each a hold sold at ×1.4. It is left as it is here, for the owner, with making room at the RV’s Mk III.
+
+**On the page.**
+
+| picture | what it shows |
+| --- | --- |
+| `shock-laptop.jpg`, `shock-tablet.jpg` | docked at the Core’s exchange, a battle’s shock on its war goods: “Dearer here · ×1.4 · 1 min” on medicine’s and fuel cells’ rows, medicine’s Buy 26 → 36 and its Sell 22 → 22 |
+| `shock-note-laptop.jpg`, `shock-note-tablet.jpg` | in flight beside Selumenclix Station, a meteor shower forced by the scene’s debug: its iron dearer ×1.3, and once the arrival’s line had gone the note line “Selumenclix Station is short of ore and ice with the meteors about: they cost ×1.3 there for 10 min”, wrapped clear of the hold’s gauge |
+
+`scripts/materials-shock.mjs`, in the main run: the laptop 86 of 86 (the note clear of the gauge, 260–764 px against its 184) and the tablet 96 of 96, with the shock over and the row as it was.
