@@ -92,8 +92,7 @@ describe('the rest of each level', () => {
     expect(detail('nonsense')).toBe(DETAIL.high);
   });
 
-  it('keeps clearcoat on the hulls for ultra alone', () => {
-    expect(DETAIL.ultra.clearcoat).toBeGreaterThan(0);
-    for (const level of ['low', 'mid', 'high']) expect(DETAIL[level].clearcoat).toBe(0);
+  it('keeps clearcoat on the hulls on every level: a look, not an amount', () => {
+    for (const level of ['low', 'mid', 'high', 'ultra']) expect(DETAIL[level].clearcoat).toBe(1);
   });
 });
