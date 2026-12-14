@@ -154,3 +154,7 @@ Low and Mid are the same ship made to run (the owner's rule), so every new hull,
 - **`<name>.far.glb`:** one vertex-coloured mesh with no maps, about 4,000 triangles and 30 kB, made by `scripts/galaxy-lod.mjs imperial-hd/<name>`. This is a new mode, the same as its `space/` one. It matches the form of the fleet's own `.far`, which Low draws close.
 
 The fleet lane wires them. Until then nothing draws any of these files.
+
+### Where the files went
+
+The fleet lane's #2525 wires all five TIEs. It takes the masters from this lane's branch into `public/models/imperial/tie-<class>.glb`, makes their `.lo` and `.far` with its own `scripts/imperial-cuts.mjs`, credits them, and removes `public/models/imperial-hd/`. So the Bomber, Interceptor and Defender masters and the `imperial-hd` cuts above were taken out of this lane's pull request before it landed. Its scripts and this evidence stay.

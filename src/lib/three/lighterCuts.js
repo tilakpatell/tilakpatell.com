@@ -15,7 +15,6 @@ export const LIGHTER = {
   'models/galaxy/hero': ['awing'],
   'models/galaxy': ['interdictor', 'munificent'],
   'models/galaxy/surface': ['cloudcity', 'cloudplaza', 'club', 'dexdiner', 'felwatertower', 'lothtemple', 'lothtower', 'seatosmonolith', 'stonehead'],
-  'models/imperial-hd': ['tie-advanced', 'tie-bomber', 'tie-defender', 'tie-fighter', 'tie-interceptor'],
   'models/imperial': ['star-destroyer'],
   'models/invincible': ['allen', 'cecil', 'civ-a', 'civ-b', 'civ-c', 'debbie', 'eve', 'flaxan', 'mark', 'mauler', 'omni-man', 'seismic', 'thragg'],
   'models/marvel': ['spiderman'],
