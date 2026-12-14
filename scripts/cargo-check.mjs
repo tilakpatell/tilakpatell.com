@@ -12,7 +12,7 @@
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
 //
-//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings|lone|lone-scan|ring|heal|park]
+//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade|tiers|map|workings|lone|lone-scan|ring|heal|park|still]
 //
 // --only grade: the ore grades' step alone (the scan's readout and its course to a rich field, the
 // autopilot there, a rich and a lean field's prompt, haul and tag, the course's size on a tablet)
@@ -24,7 +24,8 @@
 // --only park: parked off a lone rock and an ice shard at 48 moments, the camera outside each as drawn (on main too)
 // --only heal: a lone rock mined out keeps its chips; its rest ended, they clear and it's mined again
 // --only ring: the band's dust in its ring: lit motes inside it, none over it, the draws and triangles at both (on main too)
-// --only lone: a lone rock flown at nose-on, the ship stopped at its drawn skin, and a picture from just off it
+// --only lone: a lone rock flown at nose-on, the ship stopped at the face it's drawn with, inside its ball (on main too)
+// --only still: parked as a course parks off a lone rock and an ice shard, left 10 s: untouched, unmoved (on main too)
 // --before: on a checkout without the cargo (main's), only the park, its
 // numbers, E's press and its picture: the pictures before.
 import { spawn } from 'node:child_process';
@@ -37,6 +38,7 @@ import { chromium } from 'playwright-core';
 import { createHealStep } from './cargo-check-heal.mjs';
 import { createParkStep } from './cargo-check-park.mjs';
 import { createSteps } from './cargo-check-steps.mjs';
+import { createFaceSteps } from './cargo-check-face.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const args = {};
@@ -279,7 +281,8 @@ async function tiers() {
   await tab.ctx.close();
 }
 
-const { gradedSpot, navmap, workings, loneRock, loneScan, ringDust } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
+const { gradedSpot, navmap, workings, loneScan, ringDust } = createSteps({ open, debug, until, frames, pass, fail, numbers, OUT });
+const { loneRock, parkedStill } = createFaceSteps({ open, debug, until, pass, fail, numbers, OUT, before: BEFORE });
 const parkView = createParkStep({ open, debug, until, pass, fail, numbers, OUT });
 const chipsHeal = createHealStep({ open, debug, until, pass, fail, numbers, OUT });
 
@@ -693,8 +696,10 @@ try {
   }
   // the scan finds the lone rocks: named, a course that parks in E's reach, a mark on the map, a pulse's time
   if (!BEFORE && (!ONLY || ONLY === 'lone-scan')) await loneScan();
-  // a lone rock flown at nose-on: the ship stops at the skin it's drawn with
-  if (!BEFORE && (!ONLY || ONLY === 'lone')) await loneRock();
+  // a lone rock flown at nose-on: the ship stops at the face it's drawn with (run on main too): cargo-check-face.mjs
+  if (!ONLY || ONLY === 'lone') await loneRock();
+  // parked off a lone rock and an ice shard as a course parks, left 10 s: untouched, unmoved (run on main too)
+  if (!ONLY || ONLY === 'still') await parkedStill();
   // the nav map's rich fields: marked after a scan, never a lean one, and a course from the list
   if (!BEFORE && (!ONLY || ONLY === 'map')) await navmap();
   // mining by the ship's tier (market/yields.js's YIELD_TIER): at Mk I and at Mk III, fifteen presses on three

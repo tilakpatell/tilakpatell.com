@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createFlightScene } from './scene';
+import { BOOM, boomIn, createFlightScene } from './scene';
 import { planetSpecOf } from './planets';
 import { STRIP } from './look';
 import { FOOT_FOV } from '../../universe/shared/foot';
@@ -50,6 +50,48 @@ describe('the flight’s camera', () => {
     view.look({ pos: [1, 2, 3], look: [1, 2, -5], up: [0, 1, 0] });
     view.place(ship, at, 1 / 30);
     expect(view.camera.position.toArray()).toEqual([1, 2, 3]);
+    view.dispose();
+  });
+
+  it('comes in along the boom where a rock stands between it and the ship, and goes back out past it', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.place(ship, at, 0);
+    const free = view.camera.position.clone();
+    const s = view.ship.position.clone();
+    const far = free.distanceTo(s);
+    // (a rock 12 m tall across the boom, half way along it, 3 m round)
+    const mid = free.clone().lerp(s, 0.5);
+    const rock = (x, z) => (Math.hypot(x - mid.x, z - mid.z) < 3 ? 312 : 280);
+    view.setFloor(rock);
+    view.place(ship, at, 1 / 30);
+    const near = view.camera.position.distanceTo(s);
+    expect(near).toBeLessThan(far * 0.55);
+    expect(near).toBeGreaterThanOrEqual(BOOM.min - 1e-6);
+    // (the ship in sight: nothing along the boom stands over it)
+    const e = view.camera.position;
+    for (let t = 0.05; t < 1; t += 0.05) expect(e.y + (s.y - e.y) * t).toBeGreaterThan(rock(e.x + (s.x - e.x) * t, e.z + (s.z - e.z) * t));
+    // (the rock gone: back out on the chase's lag)
+    view.setFloor(() => 280);
+    for (let i = 0; i < 4; i++) view.place(ship, at, 1);
+    expect(view.camera.position.distanceTo(free)).toBeLessThan(0.1);
+    view.dispose();
+  });
+
+  it('holds the boom in a moment after the rock has passed, so trees going by don’t pump it', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.place(ship, at, 0);
+    const s = view.ship.position.clone();
+    const mid = view.camera.position.clone().lerp(s, 0.5);
+    view.setFloor((x, z) => (Math.hypot(x - mid.x, z - mid.z) < 3 ? 312 : 280));
+    view.place(ship, at, 1 / 30);
+    const near = view.camera.position.distanceTo(s);
+    view.setFloor(() => 280);
+    // (inside the hold: still in)
+    for (let t = 0; t < BOOM.hold - 0.15; t += 0.1) view.place(ship, at, 0.1);
+    expect(view.camera.position.distanceTo(s)).toBeCloseTo(near, 5);
+    // (past it: out on the chase's lag)
+    for (let i = 0; i < 4; i++) view.place(ship, at, 0.1);
+    expect(view.camera.position.distanceTo(s)).toBeGreaterThan(near + 2);
     view.dispose();
   });
 
@@ -208,3 +250,24 @@ describe('the flight’s ship', () => {
     view.dispose();
   });
 });
+
+describe('the chase camera’s boom', () => {
+  const eyeAt = () => new THREE.Vector3(0, 10, 20);
+  it('leaves the eye where nothing stands across it', () => {
+    const eye = eyeAt();
+    expect(boomIn(eye, 0, 0, 0, () => -5)).toBe(false);
+    expect(eye.toArray()).toEqual([0, 10, 20]);
+    expect(boomIn(eye, 0, 0, 0, () => NaN)).toBe(false);
+  });
+  it('brings it in to short of the first thing across it, never nearer than BOOM.min', () => {
+    const eye = eyeAt();
+    // (a wall at z 15 to 17, 20 m tall)
+    expect(boomIn(eye, 0, 0, 0, (x, z) => (z > 15 && z < 17 ? 20 : -5))).toBe(true);
+    expect(eye.z).toBeLessThanOrEqual(15);
+    expect(eye.z).toBeGreaterThan(12);
+    const close = eyeAt();
+    boomIn(close, 0, 0, 0, () => 50);
+    expect(close.length()).toBeCloseTo(BOOM.min, 5);
+  });
+});
+

@@ -33,6 +33,13 @@ describe('the jump styles', () => {
     expect(jumpEvent('hyper').detail).not.toHaveProperty('onPeak');
   });
 
+  it('carries how hard a black hole had the ship, for a jump that strained, and nothing for one that didn’t', () => {
+    expect(jumpEvent('hyper', { strain: 0.6 }).detail.strain).toBe(0.6);
+    expect(jumpEvent('portal', { strain: 3 }).detail.strain).toBe(1);
+    expect(jumpEvent('hyper', { strain: 0 }).detail).not.toHaveProperty('strain');
+    expect(jumpEvent('hyper').detail).not.toHaveProperty('strain');
+  });
+
   it('starts partway along its timeline when asked, but never past the flash', () => {
     expect(jumpEvent('portal', { from: 880 }).detail.from).toBe(880);
     expect(jumpEvent('portal').detail).not.toHaveProperty('from');

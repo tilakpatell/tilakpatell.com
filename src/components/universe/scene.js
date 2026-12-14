@@ -5057,11 +5057,11 @@ export async function create(canvas, ctx) {
   };
 
   // what the page is told of a hyperspace jump: how long its tunnel holds
-  // for how far it goes (lib/flight/jump.js's lengthOf)
+  // for how far it goes (lib/flight/jump.js's lengthOf), and how hard a hole had it, strained (jumps/strain.js)
   const jumpSaid = (j) => {
     const s = state.ship;
     const far = Math.hypot(j.park.x - s.x, (j.park.y ?? 0) - s.y, j.park.z - s.z);
-    return { type: 'jump', id: j.id, kind: state.kind, seconds: lengthOf(far) };
+    return { type: 'jump', id: j.id, kind: state.kind, seconds: lengthOf(far), strain: j.strained ? j.k : 0 };
   };
 
   // the overlay's way out begun: the ship out of it now (jumpRun.js's drop), not on a guess at its clock
@@ -5276,6 +5276,10 @@ export async function create(canvas, ctx) {
     if (scrape && !scraper && engine) scraper = scrapeSound();
     scraper?.set(scrape);
     if (scrape && !reduced && Math.abs(state.ship.speed) > 0.3) state.shake = Math.max(state.shake, SCRAPE_SHAKE);
+    // (met a solid this frame at a crash's speed: the air it crossed on the way in has the first word, so a dive at the
+    // boost, or a slow frame's, into a body's air goes in rather than to the map's crash; entry.js's segment from
+    // `before`, sceneLanding.js. The step stops it against the solid within the frame; the air went first)
+    if (!state.jump && !state.auto && !state.held && stepEvents.some((e) => e.type === 'crash' && !byId(e.id)?.portal) && landing.air(state.ship, before)) return true;
     for (const e of stepEvents) {
       // into a gate (the way into a galaxy far, far away): not a crash nor a
       // bump, but through (the page jumps you to lightspeed)

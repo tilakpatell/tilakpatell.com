@@ -47,6 +47,10 @@ export const ISLAND = {
     'scripts/lib/fly-steps.test.mjs',
     'scripts/lib/fly-weigh.mjs',
     'scripts/lib/fly-weigh.test.mjs',
+    // (the generated arrivals' check, and its matrix and gates)
+    'scripts/fly-arrival-check.mjs',
+    'scripts/lib/fly-arrival.mjs',
+    'scripts/lib/fly-arrival.test.mjs',
     'scripts/lib/storm-check.mjs',
     'scripts/lib/fake-durable.mjs',
     'scripts/lib/fake-durable.test.mjs',
