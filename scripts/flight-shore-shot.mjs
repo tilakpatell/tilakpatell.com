@@ -72,10 +72,26 @@ for (const arg of process.argv.slice(2)) {
     const t0 = Date.now();
     await page.waitForFunction(() => { const k = window.__FLIGHT__.stats().kit; return !k || k.ready === k.kinds.length; }, null, { timeout: 300000, polling: 500 }).catch(() => console.log(`note ${arg}: the kit's models not all in after 300 s`));
     await page.waitForTimeout(3000);
-    // (the code-built stand-ins drawn for kinds the kit draws, once its models are in: none, or the shot says so)
-    const standIns = () => page.evaluate(() => { const k = window.__FLIGHT__.stats().kit; let n = 0; if (k) window.__FLIGHT__.scene.traverse((o) => { if (o.isInstancedMesh && k.kinds.some((kind) => o.name === `flight-${kind}`) && o.visible) n += o.count; }); return n; });
+    // (the code-built stand-ins drawn for kinds the kit draws, once its models are in: none, or the shot says so;
+    // a pool's free slots are scaled to nothing, so only a slot with a scale counts)
+    const standIns = () => page.evaluate(() => { const k = window.__FLIGHT__.stats().kit; let n = 0; if (k) window.__FLIGHT__.scene.traverse((o) => { if (!o.isInstancedMesh || !o.visible || !k.kinds.some((kind) => o.name === `flight-${kind}`)) return; const a = o.instanceMatrix.array; for (let i = 0; i < o.count; i++) if (a[i * 16] || a[i * 16 + 1] || a[i * 16 + 2]) n++; }); return n; });
     // (what a player sees where they came down: the stand-ins left on the leaves made before the kit was in)
-    console.log(`kit ${arg}: in ${Math.round((Date.now() - t0) / 100) / 10} s after the first leaves, ${await standIns()} stand-ins round the landing`);
+    const landed = await standIns();
+    console.log(`kit ${arg}: in ${Math.round((Date.now() - t0) / 100) / 10} s after the first leaves, ${landed} stand-ins round the landing`);
+    // (those leaves let go: the ship 6 km off till the ground there is in, so every leaf round a shot is made with the kit's models)
+    if (landed) {
+      const home = await page.evaluate(() => { const s = window.__FLIGHT__.ship; return { x: s.x, z: s.z, y: s.y }; });
+      const away = { ...home, x: home.x + 6000 };
+      await page.evaluate((p) => (window.__FLIGHT__.ship = { x: p.x, z: p.z, y: p.y + 200, speed: 0 }), away);
+      await page.waitForTimeout(2000);
+      await page.waitForFunction(() => { const s = window.__FLIGHT__.stats(); return s.flying === 0 && s.pending === 0; }, null, { timeout: SETTLE_MS, polling: 250 }).catch(() => {});
+      for (let i = 0; i < 6; i++) {
+        await page.evaluate((p) => (window.__FLIGHT__.ship = { x: p.x, z: p.z, y: p.y, speed: 0 }), home);
+        await page.waitForTimeout(500);
+      }
+      await page.waitForFunction(() => { const s = window.__FLIGHT__.stats(); return s.flying === 0 && s.pending === 0; }, null, { timeout: SETTLE_MS, polling: 250 }).catch(() => {});
+      await page.waitForTimeout(2000);
+    }
     for (const v of views) {
       const plan = await page.evaluate(([v]) => {
         const f = window.__FLIGHT__;
