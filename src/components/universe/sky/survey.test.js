@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeRenderer } from './fixtures/renderer';
 import { createBand } from './index';
 import { vantageAt, HEART, BAND_DRIFT } from './place';
-import { canSurvey, surveyGain, surveyPlan } from './survey';
+import { STAR_WIDTH, canSurvey, surveyGain, surveyPlan } from './survey';
+import { lookFrag } from './shaders';
 
 vi.mock('../../../lib/device', () => ({ device: () => ({}), budget: () => ({ aniso: 8 }) }));
 vi.mock('../../../lib/three/renderer', () => ({ precompile: vi.fn() }));
@@ -182,5 +183,13 @@ describe('Astra’s Galactic survey', () => {
     expect(drawn.wrapS).toBe(THREE.RepeatWrapping);
     band.dispose();
     vi.unstubAllGlobals();
+  });
+
+  it('hands the baked sky its unresolved stars’ width, a number in its shader', () => {
+    // (a name the shader imports and this file forgot to export reads as "undefined" in the GLSL and the map never comes up)
+    expect(STAR_WIDTH).toBe(0.98);
+    const frag = typeof lookFrag === 'function' ? lookFrag({}) : String(lookFrag);
+    expect(frag).toContain('footprint * 0.98');
+    expect(frag).not.toContain('undefined');
   });
 });

@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import { budget, device } from '../../../lib/device';
 import { HOME_GALAXY } from './place';
 
+// the baked sky's own unresolved stars (./shaders.js): their Gaussian e-folding radius in pixels
+export const STAR_WIDTH = 0.98;
+
 const roomy = (dev) => !dev.phone && !dev.saveData && (dev.memory == null || dev.memory >= 4);
 
 // A landing's night sky: High and Ultra alone, beside its terrain.
