@@ -39,7 +39,8 @@ export const SEA_VERTEX_PARS = /* glsl */ `
 attribute float aCell;
 uniform vec3 uUnpackH;
 uniform vec4 uReach; // the reach of lifted water, how calm the hull holds it, a tile's texels, 0
-uniform vec2 uHull;
+uniform vec2 uHull, uPatch;
+uniform sampler2D uContact;
 ` + TILES;
 
 // (a vertex reads each tile blurred to its own cell, and lets go of a cascade whose waves its cell cannot hold)
@@ -57,7 +58,16 @@ export const SEA_VERTEX = /* glsl */ `
       textureLod(uTileSwell, q / ${SWELL}, lod.x).r,
       textureLod(uTileSea, q / ${SEA}, lod.y).r,
       textureLod(uTileChop, crossWind * q / ${CHOP}, lod.z).r) - uPackBias;
-    transformed.z += gain * dot(uMetres * keep * uUnpackH, h);
+    // (over the chart's shallows a wave stands no higher than 0.78 of the water under it)
+    float lift = dot(uMetres * keep * uUnpackH, h);
+    vec2 cuv = (m * vec2(1., -1.) - uPatch) / 128. + .5;
+    if (all(greaterThan(cuv, vec2(0.))) && all(lessThan(cuv, vec2(1.)))) {
+      float bedG = textureLod(uContact, cuv, 0.).g;
+      float deep = (1. - bedG) * (${BED_LIMIT.toFixed(1)} * 255. / 254.);
+      float known = step(.5 / 255., bedG) * (1. - smoothstep(37., 55., range));
+      lift = mix(lift, clamp(lift, -.78 * deep, .78 * deep), known);
+    }
+    transformed.z += gain * lift;
   }
 }
 `;
@@ -142,8 +152,11 @@ export const SEA_LIGHT = /* glsl */ `
   float cap = max(se.a, .72 * ch.a) * mix(.12 + .88 * uSeaForce.x, 1., uSeaSwitch.y);
   // (what lingers thins fast: only a fresh break is near whole)
   cap *= cap;
+  // (its lace is the bubbles' and, larger, the chop's own crests, so it breaks along the wave fronts;
+  // its edge fades over the foam's own depth, and what only lingers is thin enough to see through)
+  float lace = .62 * bubbles + .38 * clamp(.5 + 9. * uMetres.z * (ch.g - uPackBias) * uUnpackG.z, 0., 1.);
   float edge = 1.3 - .95 * cap;
-  float whitecap = smoothstep(edge, edge + .4, .2 + .8 * bubbles) * smoothstep(0., .08, cap);
+  float whitecap = smoothstep(edge, edge + .5, .2 + .8 * lace) * smoothstep(0., .4, cap) * mix(.5, 1., cap);
   float gust = .5 + .5 * sin(phase.y + 40. * (se.g - uPackBias) * uUnpackG.y);
   float runUp = sin(uBeat + 6. * gust);
   float breaker = smoothstep(.12, .97, shore * (1. + .48 * (gust - .3) + .2 * runUp));
@@ -153,6 +166,11 @@ export const SEA_LIGHT = /* glsl */ `
   normal = normalize(normal + vec3(bankSlope, 0.) * ripple * min(7., .055 / max(.0001, length(bankSlope))));
   float froth = max(whitecap, breaker * smoothstep(.15, .68, .4 * gust + .45 * bubbles + .26 * ch.a));
   float depthMix = (1. - shore) * (.2 + .64 * smoothstep(16., 340., distanceM));
+  // Deep water shows nothing of its bed. The sheet's own see-through is for the shallows alone, read
+  // from the chart below: without this the seabed a hundred metres down, its sand and red rock,
+  // tinted every trough that faced the eye.
+  float shallowsAlpha = diffuseColor.a;
+  diffuseColor.a = 1.;
   float sediment = 0.;
   // (the chart reaches only a little way round the eye and reads no deeper than its limit: where it
   // says the bed is at that limit, the water is as deep as the open sea's, so no disc of it shows)
@@ -164,17 +182,20 @@ export const SEA_LIGHT = /* glsl */ `
     // The light path through the water bends toward the normal (index
     // 1.333). Clear worlds reveal more of the bed than turbid ones.
     float waterPath = contact.y * inversesqrt(1. - .5625 * (1. - mu * mu));
-    float extinction = mix(.23, .82, smoothstep(.78, .95, diffuseColor.a));
+    float extinction = mix(.23, .82, smoothstep(.78, .95, shallowsAlpha));
     float transmittance = exp(-(extinction + 1.65 * sediment) * waterPath);
     depthMix = mix(depthMix, 1. - transmittance, contact.z);
-    float bedOpacity = 1. - transmittance * (1. - .28 * diffuseColor.a);
-    diffuseColor.a = mix(diffuseColor.a, bedOpacity, contact.z);
+    float bedOpacity = 1. - transmittance * (1. - .28 * shallowsAlpha);
+    // (and at the very edge the water thins to a wet film on the sand, never a cut line)
+    bedOpacity *= smoothstep(0., .22, contact.y + .35 * shore);
+    diffuseColor.a = mix(1., bedOpacity, contact.z);
   }
   float clearPatch = 1. - smoothstep(.5, .85, diffuseColor.g);
   diffuseColor.rgb = mix(diffuseColor.rgb, uDeepSea, depthMix * clearPatch);
-  vec3 silt = mix(vec3(.16,.123,.072), vec3(.28,.136,.046), uWaterWeather.w);
+  // (silt is the grey-brown of wet mud, a dust storm's a little warmer: never red)
+  vec3 silt = mix(vec3(.16,.14,.105), vec3(.22,.165,.105), uWaterWeather.w);
   silt = mix(silt, vec3(.185,.23,.202), .65 * uWaterWeather.y);
-  diffuseColor.rgb = mix(diffuseColor.rgb, silt, .72 * sediment * contact.z * clearPatch);
+  diffuseColor.rgb = mix(diffuseColor.rgb, silt, .5 * sediment * contact.z * clearPatch);
   // (foam is not one white: thick where the bubbles are, thin and greyer between them)
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.89,.95,.97) * (.74 + .26 * bubbles), froth);
   float reflected = liquidFresnel * (1. - .84 * froth);

@@ -4,11 +4,11 @@
 // see-through over the shallows); swamp is murky; lava glows. Its colour leans
 // on the planet's palette; a generated planet's is its own.
 //
-// A generated planet's sea or lake is the spectral sea (./ocean/seaSurface.js): waves from its own
-// wind on every level, Low and a touch screen included, at the size ./ocean/levels.js gives each.
-// Its sheet follows the ship in whole cells of its grid. Lava on a generated planet is the liquid's
-// own (./liquidSurface.js, High and Ultra). The fifty's and the sites' water is as it was: a plain
-// sheet, snapped to whole kilometres. A sea's shore foam is the ground's own (./shore.js), which
+// A sea or a lake, an authored world's or a generated planet's, is the spectral sea
+// (./ocean/seaSurface.js): waves from its own wind on every level, Low and a touch screen included,
+// at the size ./ocean/levels.js gives each. Its sheet follows the ship in whole cells of its grid.
+// Lava on a generated planet is the liquid's own (./liquidSurface.js, High and Ultra). A swamp, and
+// lava elsewhere, is a plain sheet, snapped to whole kilometres. A generated sea's shore foam is the ground's own (./shore.js), which
 // still reads the old wave tile (./waveMap.js) at TILE metres, drifting by DRIFT.
 //
 //   createWater(scene, spec, { tier, touch, switches }?) → { mesh, sea, place(ship, at, t?, weathering?), dispose() } | null (no water)
@@ -57,7 +57,8 @@ export function createWater(scene, spec, { tier = 'mid', touch = touchScreen(), 
   mesh.renderOrder = 1;
   const generated = Boolean(spec.round || spec.astra);
   const level = oceanLevel(tier, touch);
-  const sea = own && (generated || typeof w.chop === 'number') ? seaSurface(scene, spec, mesh, size, level, { switches }) : null;
+  // (every sea and lake the site draws: a generated planet's and an authored world's alike)
+  const sea = own ? seaSurface(scene, spec, mesh, size, level, { switches }) : null;
   const liquid = !sea && rich && generated && w.kind === 'lava' ? liquidSurface(scene, spec, mesh) : null;
   const snap = sea ? level.cell * SEA_SNAP : SNAP;
   scene.add(mesh);

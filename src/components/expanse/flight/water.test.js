@@ -83,17 +83,19 @@ describe('the planet flight’s water', () => {
     expect([...keys][0]).toContain('spectral-sea');
   });
 
-  it('keeps the fifty’s water a plain sheet: no waves, the same program, a kilometre’s snap', () => {
+  it('gives an authored world’s sea the same sea, and keeps a swamp a plain sheet snapped to kilometres', () => {
+    const scarif = createWater(new THREE.Scene(), rosterSpecOf('scarif'), { tier: 'low', touch: false });
+    expect(scarif.sea).toBeTruthy();
+    expect(scarif.mesh.material.customProgramCacheKey()).toContain('spectral-sea');
+    expect(scarif.sea.state().g).toBeCloseTo(9.80665, 5);
+    scarif.dispose();
     const plain = new THREE.MeshStandardMaterial();
-    const w = createWater(new THREE.Scene(), rosterSpecOf('scarif'), { tier: 'high', touch: false });
-    const m = w.mesh.material;
-    expect(w.sea).toBeNull();
-    expect(m.normalMap).toBeNull();
-    expect(m.onBeforeCompile).toBe(plain.onBeforeCompile);
-    expect(m.customProgramCacheKey()).toBe(plain.customProgramCacheKey());
-    w.place({ x: 1499, z: -1501 }, [0, 0, 0], 3);
-    expect(w.mesh.position.toArray()).toEqual([1000, w.mesh.position.y, -2000]);
-    w.dispose();
+    const swamp = createWater(new THREE.Scene(), { ...rosterSpecOf('scarif'), water: { kind: 'swamp', level: 0 } }, { tier: 'high', touch: false });
+    expect(swamp.sea).toBeNull();
+    expect(swamp.mesh.material.onBeforeCompile).toBe(plain.onBeforeCompile);
+    swamp.place({ x: 1499, z: -1501 }, [0, 0, 0], 3);
+    expect([swamp.mesh.position.x, swamp.mesh.position.z]).toEqual([1000, -2000]);
+    swamp.dispose();
   });
 
   it('reaches past the 38 km fog on high and ultra Astra flights', () => {

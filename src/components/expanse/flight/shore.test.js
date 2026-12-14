@@ -197,13 +197,19 @@ describe('a generated sea’s shore', () => {
     expect(Math.abs(u.uShoreAt.value.y)).toBeLessThan(25);
   });
 
-  it('leaves the fifty’s ground, the low tier, a touch screen, lava and a swamp as they were', () => {
+  it('wears the band on the low tier and a touch screen too: the same band, every level', () => {
+    for (const [tier, touch] of [['low', false], ['mid', true], ['low', true]]) {
+      const band = shoreBand(looked(rough, tier), rough, { tier, touch });
+      expect(band, `${tier} ${touch}`).not.toBeNull();
+      expect(band.uniforms.uShoreWaves.value).toBe(waveMap());
+    }
+  });
+
+  it('leaves the fifty’s ground, lava and a swamp as they were', () => {
     const scarif = rosterSpecOf('scarif');
     const cases = [
       [scarif, 'mid', false],
       [scarif, 'ultra', false],
-      [rough, 'low', false],
-      [rough, 'mid', true],
       [{ ...rough, water: { ...rough.water, kind: 'lava' } }, 'mid', false],
       [{ ...rough, water: { ...rough.water, kind: 'swamp' } }, 'mid', false],
       [{ ...rough, water: { kind: 'sea', level: 0 } }, 'mid', false],
