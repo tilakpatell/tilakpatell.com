@@ -7,10 +7,21 @@ import { FIELD_EDGE, FIELD_KINDS, followPark, gapRadius, moonGap, parkDistance, 
 import { fieldRocks } from '../things/layout';
 import { actionOf } from '../things/rules';
 import { ROCKS } from '../cargo/rocks';
+import { FACE_AHEAD, faceRadius, faceSoon } from '../../expanse/shared/loneShape';
 
 const s = fullSector(UNIVERSE, 1, 0, 0);
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const at = (k) => [k.x, k.y, k.z];
+// (how far a park is off a lone rock's drawn face, on the line from its middle: at its most over the next minute, or at `t`)
+const lineOf = (park, c) => {
+  const l = len(at(park), c);
+  return { l, dir: [(park.x - c[0]) / l, (park.y - c[1]) / l, (park.z - c[2]) / l] };
+};
+const offFace = (dest, park, t0 = 0) => {
+  const { l, dir } = lineOf(park, dest.at);
+  return l - dest.r * faceSoon(dest.src.row.kind, dest.at, t0, dir);
+};
+const lone = (dest) => dest.src?.row?.kind === 'rock' || dest.src?.row?.kind === 'ice';
 const faces = (park, c) => {
   const [fx, fz] = forward(park.heading);
   const dx = c[0] - park.x;
@@ -114,7 +125,9 @@ describe('parking at a generated place', () => {
     for (const from of [[0, 0], [d.at[0] - 9000, d.at[2]], [d.at[0], d.at[2] + 9000]]) {
       const park = parkPlace({ ...d, solids: [edge] }, from, 0);
       expect(clearPark(park, [edge]), String(from)).toEqual(park);
-      expect(len(at(park), d.at)).toBeCloseTo(p, 6);
+      // (row 0 is a lone rock: parked off the face it's drawn with that way, inside its ball; any other, at p)
+      if (lone(d)) expect(offFace(d, park)).toBeCloseTo(PARK_GAP.near, 3);
+      else expect(len(at(park), d.at)).toBeCloseTo(p, 6);
     }
   });
   it('parks beside a ringworld’s band, facing it, not out from its empty middle', () => {
@@ -243,9 +256,10 @@ describe('parking at an asteroid or ice field', () => {
 describe('a lone rock or ice shard, parked', () => {
   // (E's reach from its middle: things/rules.js's near in its sizes, and ROCKS.reach past it, as things/index.js's look reads it)
   const reachOf = (kind, size) => actionOf(kind).near * size + ROCKS.reach;
-  it('parks every one inside E’s reach and clear of the skin it’s drawn and solid at', () => {
+  it('parks every one off the face it’s drawn with, inside E’s reach, and clear of that face as it turns', () => {
     const sectors = new Map([[s.id, s]]);
     let n = 0;
+    let inside = 0;
     for (let i = 0; i < s.things.count && n < 60; i++) {
       const kind = THING_KINDS[s.things.kind[i]].kind;
       if (kind !== 'rock' && kind !== 'ice') continue;
@@ -253,16 +267,96 @@ describe('a lone rock or ice shard, parked', () => {
       const dest = resolvePlace(row.id, { t: 0, sectors, build: false });
       expect(dest, row.id).not.toBeNull();
       const skin = row.size * KINDS[kind].body;
+      expect(dest.r, row.id).toBe(skin);
+      // (parkDistance is the most it can be: off the ball the face is inside)
       const d = parkDistance(dest);
       expect(d, row.id).toBeLessThan(reachOf(kind, row.size));
       expect(d - skin, row.id).toBeGreaterThanOrEqual(PARK_GAP.near - 1e-9);
-      expect(d - skin, row.id).toBeGreaterThan(SHIP.radius);
-      const park = parkPlace(dest, [s.origin[0] + 50000, s.origin[2]], 0);
-      expect(len(at(park), dest.at) - skin, row.id).toBeGreaterThanOrEqual(1);
-      expect(len(at(park), dest.at), row.id).toBeLessThan(reachOf(kind, row.size));
+      for (const t0 of [0, 4321]) {
+        const park = parkPlace(dest, [s.origin[0] + 50000, s.origin[2]], t0);
+        const { l, dir } = lineOf(park, dest.at);
+        // (PARK_GAP.near off the face at its most over the next minute, faceSoon's looks, and never nearer it than
+        // 0.95 of that, read four times a second in between; a ship's radius is 0.15)
+        expect(offFace(dest, park, t0), `${row.id} at ${t0}`).toBeGreaterThanOrEqual(PARK_GAP.near - 1e-9);
+        expect(offFace(dest, park, t0), `${row.id} at ${t0}`).toBeLessThan(PARK_GAP.near + 0.5);
+        for (let k = 0; k <= FACE_AHEAD; k += 0.25) expect(l - dest.r * faceRadius(kind, dest.at, t0 + k, dir), `${row.id} at ${t0 + k}`).toBeGreaterThan(PARK_GAP.near * 0.95);
+        expect(l, row.id).toBeLessThanOrEqual(Math.hypot(d, SHIP.height) + 1e-9);
+        expect(l, row.id).toBeLessThan(reachOf(kind, row.size));
+        if (l < skin) inside++;
+      }
       n++;
     }
     expect(n).toBeGreaterThan(20);
+    // (most park inside the ball: a stone's face is nearer its middle than its furthest lump, most ways)
+    expect(inside).toBeGreaterThan(n);
+  });
+
+  // (a lone rock's solid as nearThings.js makes it each frame: its ball, and the face it's drawn with at that moment)
+  const solidAt = (dest, t) => ({ id: dest.id, at: dest.at, r: dest.r, face: (dir) => dest.r * faceRadius(dest.src.row.kind, dest.at, t, dir) });
+  const loneRows = (count) => {
+    const sectors = new Map([[s.id, s]]);
+    const out = [];
+    for (let i = 0; i < s.things.count && out.length < count; i++) {
+      const kind = THING_KINDS[s.things.kind[i]].kind;
+      if (kind === 'rock' || kind === 'ice') out.push(resolvePlace(thingRow(s, i).id, { t: 0, sectors, build: false }));
+    }
+    return out;
+  };
+  const DT = 1 / 60;
+
+  it('sits parked off one for ten seconds: no bump, no crash, not pushed', () => {
+    let n = 0;
+    for (const dest of loneRows(12)) {
+      const t0 = 600;
+      const park = parkPlace(dest, [dest.at[0] + 9000, dest.at[2] + 700], t0);
+      let ship = { ...spawn(null), x: park.x, y: park.y, z: park.z, heading: park.heading, speed: 0 };
+      const events = [];
+      for (let k = 0; k < 10 / DT; k++) {
+        const r = step(ship, { throttle: 0, turn: 0 }, DT, [solidAt(dest, t0 + k * DT)], OPEN_SPACE);
+        events.push(...r.events);
+        ship = r.ship;
+      }
+      expect(events.filter((e) => e.type === 'bump' || e.type === 'crash'), dest.id).toEqual([]);
+      expect(ship.touch ?? null, dest.id).toBeNull();
+      expect(len(at(ship), at(park)), dest.id).toBeLessThan(1e-6);
+      n++;
+    }
+    expect(n).toBe(12);
+  });
+
+  it('flown slowly into one, stops at the face it’s drawn with, not out at its ball', () => {
+    let n = 0;
+    let deepest = 0;
+    for (const dest of loneRows(40)) {
+      const t0 = 600;
+      const park = parkPlace(dest, [dest.at[0] + 9000, dest.at[2] + 700], t0);
+      // (one whose face is well inside its ball that way: on the old ball, it stopped that far short)
+      const short = dest.r - dest.r * faceRadius(dest.src.row.kind, dest.at, t0, lineOf(park, dest.at).dir);
+      if (short < 10) continue;
+      let ship = { ...spawn(null), x: park.x, y: dest.at[1], z: park.z, heading: park.heading, speed: 0 };
+      const events = [];
+      // (slowly, as the planet's slow bump is flown, ship.test.js: till it meets it, and two seconds held against it)
+      const most = (2 * (len(at(park), dest.at) - dest.r + short)) / (0.3 * SHIP.cruise) + 20;
+      let k = 0;
+      for (let held = 0; k < most / DT && held < 2 / DT; k++) {
+        const r = step(ship, { throttle: 0.3, turn: 0 }, DT, [solidAt(dest, t0 + k * DT)], OPEN_SPACE);
+        events.push(...r.events);
+        ship = r.ship;
+        if (events.length) held++;
+      }
+      const t1 = t0 + k * DT;
+      const { l, dir } = lineOf(ship, dest.at);
+      expect(events.some((e) => e.type === 'bump' && e.id === dest.id), dest.id).toBe(true);
+      expect(events.some((e) => e.type === 'crash'), dest.id).toBe(false);
+      // (held against it: at its face the way it is from the middle, a ship's radius off, well inside its ball, where
+      // it was stopped before; it may glance along the face a little from the line it came in on)
+      expect(l, dest.id).toBeCloseTo(dest.r * faceRadius(dest.src.row.kind, dest.at, t1, dir) + SHIP.radius, 1);
+      expect(dest.r + SHIP.radius - l, dest.id).toBeGreaterThan(5);
+      deepest = Math.max(deepest, dest.r + SHIP.radius - l);
+      n++;
+    }
+    expect(n).toBeGreaterThan(5);
+    // (and on some, the 30 units short the ball stopped it)
+    expect(deepest).toBeGreaterThan(30);
   });
 });
-

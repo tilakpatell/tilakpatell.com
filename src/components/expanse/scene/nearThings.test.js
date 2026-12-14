@@ -217,6 +217,34 @@ describe('the things drawn', () => {
     near.dispose();
   });
 
+  it('gives a lone rock’s and a shard’s solid its drawn face: where surface() finds the mesh, every way, as it turns', () => {
+    const group = new THREE.Group();
+    const near = createNearThings(group);
+    const lumps = ['rock', 'ice'].map((kind, i) => {
+      const row = { id: `E:1,0:w${94 + i}`, kind, at: [i * 400 - 37, 12, -600], size: 31 + i * 9 };
+      return { id: row.id, kind, at: row.at, size: row.size, look: { color: '#8a8178', lit: true }, row };
+    });
+    const dirs = [[0, 0, 1], [1, 0, 0], [0, -1, 0], [0.6, 0.48, -0.64], [-0.36, 0.48, 0.8]];
+    let n = 0;
+    for (const t of [0, 777, 5000]) {
+      near.update(lumps, null, t);
+      for (const e of lumps) {
+        const solid = near.solids().find((so) => so.id === e.id);
+        expect(typeof solid.face, e.kind).toBe('function');
+        for (const dir of dirs) {
+          const f = near.surface(e.id, e.at.map((v, k) => v + dir[k] * solid.r * 1.5));
+          const drawn = Math.hypot(...f.at.map((v, k) => v - e.at[k]));
+          // (the instance matrix is stored in 32-bit floats; the face is read off the same shape, unscaled)
+          expect(solid.face(dir), `${e.kind} ${dir} at ${t}`).toBeCloseTo(drawn, 2);
+          expect(solid.face(dir)).toBeLessThanOrEqual(solid.r);
+          n++;
+        }
+      }
+    }
+    expect(n).toBe(30);
+    near.dispose();
+  });
+
   it('makes each one solid', () => {
     const near = createNearThings(new THREE.Group());
     near.update(rows, null, 0);

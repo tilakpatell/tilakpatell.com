@@ -49,7 +49,7 @@ const clearOf = (page) =>
   });
 
 export async function checkGalaxyAids({ page, size, check, until, shot }) {
-  const tablet = size.name === 'tablet';
+  const tablet = Boolean(size.isMobile); // (the tablet either way round: its touch chips)
   await fight(page, { rack: 'full' });
   const pre = await read(page);
   if (tablet) {

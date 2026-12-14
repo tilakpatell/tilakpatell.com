@@ -474,7 +474,9 @@ export function holdReach(s, { ramp = 2, solids = SOLIDS, space = SPACE, dt = 1 
 // something that swallows at any speed: the scene plays it out) and
 // { type: 'edge' } (at the edge, the ceiling or the floor).
 // `solids` is what it can bump into (everything on the map, unless a test
-// says otherwise); `space`, where it flies (SPACE, unless it's another map's).
+// says otherwise; one with `face(dir)`, a lone rock, is met at its drawn face
+// inside its ball, nearThings.js's); `space`, where it flies (SPACE, unless
+// it's another map's).
 // (A frame longer than the runtime's cap, 0.05 s, is flown as that many
 // steps, up to handling.js's STEP.most: a slow device's ship keeps the wall
 // clock, as the worlds and the stations do.)
@@ -689,12 +691,18 @@ function stepOnce(s, input, dt, solids, space) {
   // down into it, as far as its floor, along the stretch that's laid
   let touch = null; // (what it's up against this step, if anything: a bump is told as it first meets it)
   for (const p of solids) {
-    const min = (p.band && inTrench(p, x, y, z) ? p.band.floor : p.r) + SHIP.radius;
+    let min = (p.band && inTrench(p, x, y, z) ? p.band.floor : p.r) + SHIP.radius;
     const dx = x - p.at[0];
     const dy = y - p.at[1];
     const dz = z - p.at[2];
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (d >= min) continue;
+    // (a lone rock or shard: inside its ball, the face it's drawn with, the way the ship is from its middle,
+    // nearThings.js's solid's face(): a ship meets the rock it sees, and parks off it, places/park.js)
+    if (p.face && d > 1e-6) {
+      min = p.face([dx / d, dy / d, dz / d]) + SHIP.radius;
+      if (d >= min) continue;
+    }
     const [nx, ny, nz] = d > 1e-6 ? [dx / d, dy / d, dz / d] : [-f[0], -f[1], -f[2]];
     x = p.at[0] + nx * min;
     y = p.at[1] + ny * min;

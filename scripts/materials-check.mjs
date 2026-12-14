@@ -17,11 +17,9 @@
 // hull, and checks: the Cargo tab draws a card a good with its icon and its
 // story; its patch takes the wear down; docked at the Core's exchange, the
 // Market tab's goods have their icons and its works turn the scrap into
-// components. --before only takes the pictures (main, before the change);
-// --only desktop (or laptop, tablet) checks the one size; --only pad the
-// controller's stick clicks alone (materials-pad-aids.mjs, its own context);
-// --only ports a galaxy port of each other kind (materials-galaxy-ports.mjs); --only charted a station
-// the scan charts, known and flown to (materials-charted.mjs); --only pod the lost cargo pod found again (materials-pod.mjs); --only lone the rich lone rocks a scan graded, on the chart after a reload (materials-lone.mjs).
+// components. --before only takes the pictures (main, before the change); --audit reads each touch screen into touch-audit.json
+// (touch-audit.mjs); --only desktop (or laptop, tablet, tablet-landscape) checks the one size; --only pad the controller's stick clicks alone (materials-pad-aids.mjs, its own context);
+// --only ports a galaxy port of each other kind (materials-galaxy-ports.mjs); --only charted a station the scan charts, known and flown to (materials-charted.mjs); --only pod the lost cargo pod found again (materials-pod.mjs); --only lone the rich lone rocks a scan graded, on the chart after a reload (materials-lone.mjs).
 // Shots in lab/materials. Exit 1 on any miss.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -39,6 +37,7 @@ import { checkShortage } from './materials-shortage.mjs';
 import { checkCharted } from './materials-charted.mjs';
 import { checkPod } from './materials-pod.mjs';
 import { checkLone } from './materials-lone.mjs';
+import { auditTouch } from './touch-audit.mjs';
 import { checkShockDocked, checkShockFlight } from './materials-shock.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -106,7 +105,7 @@ const ORDER_T = await (async () => {
 
 const exe = args.chromium ?? process.env.CHROMIUM ?? (await readdir('/opt/pw-browsers').catch(() => [])).filter((n) => /^chromium-\d+$/.test(n)).map((n) => [`/opt/pw-browsers/${n}/chrome-linux/chrome`, `/opt/pw-browsers/${n}/chrome-linux64/chrome`]).flat().find(existsSync);
 if (!exe) throw new Error('no Chromium (set CHROMIUM=/path/to/chrome)');
-const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
+const browser = auditTouch(await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] }), { out: OUT, on: Boolean(args.audit) }); // (--audit: each touch screen read before its picture, touch-audit.mjs)
 await mkdir(OUT, { recursive: true });
 let failed = 0;
 const fail = (what) => {
@@ -185,6 +184,7 @@ const SIZES = [
   { name: 'desktop', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
   { name: 'laptop', viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1 },
   { name: 'tablet', viewport: { width: 744, height: 1133 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  { name: 'tablet-landscape', viewport: { width: 1133, height: 744 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, // (on its side)
 ];
 
 try {
@@ -369,7 +369,7 @@ try {
       });
       await page.waitForTimeout(400);
       const pre = await aidRead();
-      const tablet = size.name === 'tablet';
+      const tablet = Boolean(size.isMobile); // (the tablet either way round: its touch chips)
       if (tablet) {
         const chip = page.locator('.universe-aid[data-aid="cells"]');
         const shown = await chip.waitFor({ timeout: 5000 }).then(() => true, () => false);
