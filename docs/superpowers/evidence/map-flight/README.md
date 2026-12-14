@@ -351,4 +351,6 @@ In Node:
 
 The kill marks are not checked in a browser. Each is the one line `state.killMark = 1` at the kill, as the hunters’ is.
 
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, the main thread’s ms a frame, three warmed pairs on one dev server with its checkout switched against `main` at `1592b44c`. With the branch first: 32.3 and 33.3 here against 29.3 and 32.7. With `main` first: 29.1 here against 31.1. That makes 31.6 against 31.0 on average, and the first of a pair was the slower each time. The first pair ran beside the tablet check. The change a frame is a few numbers for the HUD, and one transform a hit.
+
 The pictures: [the universe map](hit-arc.jpg), [the galaxy](hit-galaxy-arc.jpg) and [a tablet](hit-tablet-arc.jpg).
