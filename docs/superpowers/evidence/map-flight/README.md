@@ -443,3 +443,53 @@ What carries to a real graphics chip is what is painted, so 300 frames were trac
 Calm, the paints are the same and the paint time within 3 ms over 300 frames; the branch updates fewer layers. In a fight the branch paints 9 more times over the 300 frames, and rasters 0.16 ms a frame more: those are the guns and the powers, drawn now, which on `main` were laid out and clipped away.
 
 The pictures: [a desk, for its skill](mark-desk-skill.jpg), [a desk, for power](mark-desk-power.jpg), [a tablet, for its skill](mark-tablet-skill.jpg), [a tablet, for power](mark-tablet-power.jpg), [a tablet upright](mark-portrait-skill.jpg), [the galaxy on a tablet](mark-galaxy-tablet-power.jpg).
+
+## A hit’s side from the ship’s whole orientation (2026-12-14)
+
+Lane 2’s slice 10, the coordinator’s note on #2347: the arc round the reticle read where a hit came from by the ship’s heading alone, so a hit while the ship was banked or pitched showed the side it would have been on level. `incoming.js`’s `hitAngle` now takes the hit’s direction in the ship’s own frame, from its heading, pitch and bank (`lib/flight/orient.js`’s `fromAngles`, the nose and the right turned by it). Level flight gives the same numbers as before.
+
+**The tests**, `incoming.test.js`:
+
+- banked 90° to the right, a hit from the world’s above is at the ship’s left (−π/2), and banked to the left, at its right, whichever way it faces;
+- pitched 60° up, a hit from below and a little ahead on the map is behind (π), and one from above and a little behind is ahead (0), the opposite of what the heading alone said, while its right is still its right;
+- level, at 17 headings and five points about the ship, the numbers equal the old heading-only rule to nine places.
+
+**In a browser**, `node scripts/flight-probe.mjs banked-arc`: the ship is held rolled 90° to its right, and a TIE is kept straight over it on the map until a bolt lands. The arc is turned to −1.570 rad, and its red in the picture is centred 58 px left of the reticle, level with it. On slice 9’s head (4a1e279d) the same run fails: the arc is at −0.323 rad, its red 18 px left and 54 px up, near the top, where the heading alone puts a hit from overhead. `arc`, `galaxy-arc` and `tablet-arc` (level, from the left) still pass, the tablet’s arc over no control or panel.
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, against `main` at `6a45730f`, three alternated pairs: 28.1, 25.4 and 27.0 here against 26.5, 25.6 and 29.6 on `main`, so 26.8 against 27.2 ms on average, inside the spread. `hitAngle` runs only while a hit’s arc shows (`HIT_ARC`, 1.2 s after a hit), once a frame.
+
+The pictures: [banked, after](arc-banked.jpg), [banked, before](arc-banked-before.jpg).
+
+## A body’s air crossed between two frames (2026-12-14)
+
+E2’s find, passed on by the coordinator: at the boost, the ship crossed a small moon’s thin air (0.2 of its radius) between two frames and struck the moon itself, the map’s crash, not the dive. Two things made it:
+
+- `entry.js`’s `entering()` asked only where the ship was at the frame’s end, not the segment it flew.
+- `scene.js` handled the step’s crash before it asked the air at all. In the same frame the step had stopped the ship against the solid, at its radius plus the ship’s, which is inside the air; but the crash had already begun.
+
+**The fix:**
+
+- `entering(s, planets, prev)` takes the segment from the ship a frame before. Where the segment meets the air’s top from outside (`crossing`), that is where it went in, at the speed it came in at (prev’s, not the stop against the solid).
+- `sceneLanding.js`’s `gather` takes a body whose air the segment reached.
+- A frame whose step met a solid at a crash’s speed asks the air with that segment first (`landing.air(state.ship, before)`). A body that takes the ship takes it there; anything else crashes as before (too fast into a body the flight doesn’t land, a fandom planet’s hot entry outside `LIVE_CRASH`).
+
+**The tests**, `entry.segment.test.js`:
+
+- a ship at the boost through a moon of radius 1, air and solid both in one frame, is going in, hot, where it crossed the air’s top (the point alone: nothing);
+- stopped against the solid of Clecaecal III’s size by the step, it goes in at the speed it came in at;
+- at the cruise, the same crossing is a landing;
+- a segment wide of the air, or coming out of it, is not going in;
+- with no segment, or one already inside the air, it is the point’s answer as before.
+
+The three crossing cases fail on `main`.
+
+**In a browser**, `node scripts/air-crossing-check.mjs`, at Clecaecal III (E:1,0:256:3:2, an icy moon of a giant: radius 7.6, its air 1.5 deep), reached by hyperspace. The ship is put just short of its air, flying at its middle with the throttle held. In software GL the first frame is long enough for the step to cross the air and meet the solid.
+
+| run | `main` (01f3ae9b) | this branch |
+| --- | --- | --- |
+| boost | FAIL: the map’s crash into the moon, after 1 frame | the dive (the rough one, too fast to land), after 1 frame |
+| cruise | — | the dive, after 3 frames, as before |
+
+**Frame time**, `perf-probe.mjs universe` at 1280 × 720, low, software GL, against `main` at `b928d802`, three alternated pairs (the machine slower this hour): 38.1, 31.1 and 29.1 here against 37.9, 31.4 and 35.6 on `main`, so 32.8 against 35.0 ms, inside the spread. A frame adds one look through the step’s events, which is most frames an empty list; the segment is asked only in a frame that met a solid at a crash’s speed.
+
+No page errors. Pictures: [after](air-crossing-after.jpg), the dive’s white-out into the moon’s deck; [before](air-crossing-before.jpg), the crash beside it.

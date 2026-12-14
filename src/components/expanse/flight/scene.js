@@ -19,6 +19,8 @@
 //     (the Object3D), sky (the dome), envSky (the dome's material as the light bakes it),
 //     air (the fog's sky: { low, high, sunDir, below?, halo? }),
 //     skyLook (a generated planet's sky as numbers, ./skyLook.js; null on the fifty), place(ship, at, dt), look(view | null) (view: { pos, look, up, fov?, near? }),
+//     setFloor(fn) (the chase camera kept CAM_CLEAR over fn(x, z), the scene's metres: the ground and its rocks,
+//     and brought in along its boom where they stand between it and the ship, boomIn),
 //     seat(on), wear(model, { scale, rest, chase }) → { fit(), off() }, resize(w, h),
 //     dispose() }
 //   wear: `model` (nose down −z, about its middle) drawn `scale` times its size in
@@ -53,6 +55,11 @@ const NEAR = { chase: 1, foot: 0.1 };
 // (hand: the pilot's eyes, in the ship's own metres: under the canopy, its nose down −z)
 const SEAT = [0, 0.8, -0.9];
 const CHASE = { back: 26, up: 7 }; // m: the chase camera behind the ship and over it
+const CAM_CLEAR = 1.5; // m the chase camera keeps over the ground and the clutter under it (setFloor)
+// the boom from the ship to the chase camera, read at BOOM.steps points: where the ground or a rock
+// stands across it, the camera comes in to just short of it, never nearer the ship than BOOM.min m
+// (and stays in, BOOM.hold s after the last thing across it, so a run low through trees doesn't pump it in and out)
+export const BOOM = { steps: 16, min: 4, hold: 0.6 };
 export const FOG = { near: 1500, far: 21000 }; // m: the far ground melts into the sky before the last leaves end
 
 // the ship: a wedge of a hull, swept wings, a canopy and two engines, about
@@ -87,6 +94,25 @@ function shipModel(c, tier) {
     g.add(glow);
   }
   return g;
+}
+
+// the eye brought in along the boom from the ship (x, y, z) to just short of the first point
+// where `floor` stands over it, BOOM.min m from the ship at the nearest; left where nothing does
+export function boomIn(eye, x, y, z, floor) {
+  const dx = eye.x - x, dy = eye.y - y, dz = eye.z - z;
+  const len = Math.hypot(dx, dy, dz);
+  if (!(len > BOOM.min)) return false;
+  const least = BOOM.min / len;
+  for (let i = 1; i <= BOOM.steps; i++) {
+    const t = i / BOOM.steps;
+    if (t < least) continue;
+    const f = floor(x + dx * t, z + dz * t);
+    if (!(Number.isFinite(f) && y + dy * t < f)) continue;
+    const keep = Math.max(least, t - 1 / BOOM.steps);
+    eye.set(x + dx * keep, y + dy * keep, z + dz * keep);
+    return true;
+  }
+  return false;
 }
 
 export function createFlightScene({ spec, palette, tier = 'mid' }) {
@@ -148,12 +174,15 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   const box = new THREE.Box3();
   const part = new THREE.Box3();
   let chaseBy = 1; // (how far behind the chase sits, of CHASE: a worn ship's own)
+  let floor = null; // (x, z) → what the chase camera keeps over, in the scene's metres (setFloor)
   // (the POIs' buildings, streamed in round the ship: ./landmarkScene.js)
   const landmarks = createLandmarks(scene, { spec });
 
   const eye = new THREE.Vector3();
   const look = new THREE.Vector3();
   let primed = false;
+  let held = Infinity; // m the boom is held in to, and for how many seconds more (BOOM.hold)
+  let holdFor = 0;
   let clock = 0; // s, the clouds' drift
   let foot = null; // the walker's view, while on foot
   let seated = false; // from the cockpit (V)
@@ -183,6 +212,10 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
     // the sky as the fog sees it; on a generated planet `skyLook` is its whole sky (./skyLook.js)
     air,
     skyLook,
+    // what the chase camera keeps CAM_CLEAR over: (x, z) in the scene's metres → a height there, or NaN/null for none
+    setFloor(fn) {
+      floor = typeof fn === 'function' ? fn : null;
+    },
     // the ship at (world − at), the camera chasing it, the sky and the sun
     // round the camera
     place(s, at, dt = 0) {
@@ -205,8 +238,24 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
         const want = new THREE.Vector3(x - fx * CHASE.back * chaseBy, y - fy * CHASE.back * chaseBy + CHASE.up * chaseBy, z - fz * CHASE.back * chaseBy);
         // (the camera lags a little, so a turn is felt; snapped on the first frame and after a jump)
         const k = primed && dt > 0 ? 1 - Math.exp(-dt * 6) : 1;
-        if (!primed || eye.distanceTo(want) > 400) eye.copy(want);
+        if (!primed || eye.distanceTo(want) > 400) {
+          eye.copy(want);
+          holdFor = 0;
+        }
         else eye.lerp(want, k);
+        // (the ship never hidden behind a rock: in at once to short of whatever stands across the boom,
+        // back out on the chase's own lag; then never inside the ground or a rock, over the top of
+        // whatever stands under it, `floor`'s)
+        if (floor && boomIn(eye, x, y, z, floor)) {
+          held = eye.distanceTo(ship.position);
+          holdFor = BOOM.hold;
+        } else if (holdFor > 0) {
+          holdFor -= dt;
+          const d = eye.distanceTo(ship.position);
+          if (d > held) eye.sub(ship.position).multiplyScalar(held / d).add(ship.position);
+        }
+        const f = floor?.(eye.x, eye.z);
+        if (Number.isFinite(f) && eye.y < f + CAM_CLEAR) eye.y = f + CAM_CLEAR;
         primed = true;
         camera.position.copy(eye);
         camera.up.set(0, 1, 0);

@@ -9,6 +9,7 @@ import { planetSpecOf } from './planets';
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 import { STRIP } from './look';
+import { CLUTTER_KINDS } from '../../../lib/land/flight/leafMesh';
 
 // the leaf under (x, z) at the finest depth, and its parent
 const under = (x, z, d = MAX_DEPTH) => keyOf(d, Math.floor(x / sizeAt(d)), Math.floor(z / sizeAt(d)));
@@ -142,6 +143,29 @@ describe('the ground in three.js', () => {
     ground.dispose();
     expect(ground.stats().geometries).toBe(0);
     expect(ground.stats().clutter).toBe(0);
+  });
+  it('keeps the chase camera over a code-built rock: its drawn shape’s top, its footprint wide', async () => {
+    const rock = CLUTTER_KINDS.indexOf('rock');
+    const answer = (m) => {
+      const a = answerFor(m);
+      // a rock of scale 2 in the middle of the leaf at (0, 0), on ground 11 m up
+      a.clutter = m.leaf.d === MAX_DEPTH && m.leaf.ix === 0 && m.leaf.iz === 0 ? new Float32Array([128, 11, 128, 0, 2, rock]) : new Float32Array(0);
+      return a;
+    };
+    const scene = new THREE.Scene();
+    const ground = createGround(scene, { rt: fakeRt({ answer }), spec: { ...planetSpecOf('hoth'), id: 'r' }, tier: 'ultra', palette: STRIP });
+    for (let i = 0; i < 300; i++) {
+      ground.update({ x: 10, z: 10 });
+      await flush();
+      const s = ground.stats();
+      if (!s.flying && !s.pending && i > 2) break;
+    }
+    const box = new THREE.Box3().setFromBufferAttribute(scene.getObjectByName('flight-rock').geometry.attributes.position);
+    expect(ground.topUnder(128, 128)).toBeCloseTo(11 + box.max.y * 2, 4);
+    expect(ground.topUnder(128, 128)).toBeGreaterThan(ground.heightUnder(128, 128));
+    // (well off it: the ground alone)
+    expect(ground.topUnder(10, 10)).toBe(ground.heightUnder(10, 10));
+    ground.dispose();
   });
 });
 

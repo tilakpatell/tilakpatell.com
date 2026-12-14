@@ -40,6 +40,10 @@ import { FALCON } from '../../../../lib/landing';
 export const CHASE_VIEW = { back: 26 * 0.72, up: 7 * 0.72, fov: 62, near: 1 };
 const HULL = 17; // m: about the length of a hull the flight wears (the Falcon's FALCON.long)
 const PLOUGH_LOOK = 4; // points along the plough checked for real leaves
+// the furrow's vertices across, each on the ground: the finest leaf's triangles are 8 m, the furrow 9 m
+// wide, and with two across the ground's folds rose through it up to 1.4 m (a hot dive on Biamiale's
+// hills); nine, a metre apart, keep it within a tenth of a metre of the ground, at the same lift
+export const FURROW_ACROSS = 9;
 // the wreck's smoke thins over a minute and a half (lib/landing.js's smokeAt): its draw let go after
 // that, or once the ship is this far from it
 export const LET_GO = { s: 100, m: 5000 };
@@ -110,7 +114,7 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
       paint = paintAt(spec, chart.toDir(a.hit[0], a.hit[1]));
     }
     const look = lookOf(spec, { cover, ground: paint });
-    drawn = drawLandingWith(classicWith(look), { scene: group, renderer, landing: a.landing, outcome: 'crash', ground: groundAt, tier, ship: false, plan: a.plan });
+    drawn = drawLandingWith(classicWith(look), { scene: group, renderer, landing: a.landing, outcome: 'crash', ground: groundAt, tier, ship: false, plan: a.plan, across: FURROW_ACROSS });
     drawn?.start();
     // (with motion calmed the wreck is found at rest: its smoke already rising)
     if (drawn && a.T <= 0) {

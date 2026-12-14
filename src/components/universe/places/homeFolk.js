@@ -46,7 +46,6 @@ const EYES = 1.5; // where they look at you, metres up
 const PICK = 0.25; // seconds between choosing who is alive
 const BODY_R = 0.38;
 const UP = new THREE.Vector3(0, 1, 0);
-const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // a soft dark spot for under everyone: one texture
 function blobTexture() {
@@ -143,15 +142,20 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
       for (const part of parts.parts) {
         const mesh = new THREE.InstancedMesh(part.geometry, part.material, g.list.length);
         mesh.name = `home-folk-${t.spec.url.split('/').pop().replace('.glb', '')}`;
+        const slots = (mesh.userData.slots = []); // (by where each is drawn: the first `count` still, the rest alive)
         g.list.forEach((st, i) => {
+          const slot = { mesh, i, st, place: null };
           const place = (x, z, yaw) => {
+            const i = slot.i;
             if (parts.k) {
               q.setFromAxisAngle(UP, yaw);
               mesh.setMatrixAt(i, m4.compose(v.set(x, st.p.y ?? 0, z), q, s3.setScalar(parts.k)));
             } else mesh.setMatrixAt(i, matrixOf(t, x, z, yaw, m4, st.p.y ?? 0));
             mesh.instanceMatrix.needsUpdate = true;
           };
-          (st.slots ??= []).push({ mesh, i, place });
+          slot.place = place;
+          slots.push(slot);
+          (st.slots ??= []).push(slot);
           place(st.p.x, st.p.z, st.p.yaw);
         });
         mesh.computeBoundingSphere();
@@ -199,6 +203,10 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
       const idle = p.seat ? 'sit' : idleOf(p.id);
       const clips = clipsFor(t, { seat: p.seat, idle });
       const anim = createAnimator(model, { clips, hipsY: t.hipsY, up: t.up, rest: t.rest, key: `${t.key}:${t.k.toFixed(3)}:${idle}`, seed, unit: t.k });
+      // (stood in its idle before it is first drawn: the budget steps one 10 m off on half the frames and one further
+      // on a quarter, and till its first step it stood in its rig's T; lane Z)
+      anim.update(0);
+      anim.after(0);
       st.rig = { holder, anim };
     } else {
       const mixer = new THREE.AnimationMixer(model);
@@ -215,13 +223,39 @@ export function createHomeFolk({ id, tier = 'high', plan, things, load, shows = 
     holder.rotation.y = st.yaw;
     if (!still) st.alive = true;
   }
+  // someone alive is not drawn as a still copy at all: their copy moved past the mesh's count (swapped with the
+  // last still one), not stood at nothing, whose triangles were drawn all the same (lane Z: Rick twice in the
+  // concourse on low, 82,150 triangles); gone still again, back within it, where they stand
+  const swap = (slot, at) => {
+    const { slots } = slot.mesh.userData;
+    const other = slots[at];
+    slots[at] = slot;
+    slots[slot.i] = other;
+    other.i = slot.i;
+    slot.i = at;
+    return other;
+  };
+  const unstill = (slot) => {
+    const { mesh } = slot;
+    if (slot.i >= mesh.count) return;
+    const other = swap(slot, mesh.count - 1);
+    mesh.count -= 1;
+    if (other !== slot) other.place(other.st.p.x, other.st.p.z, other.st.yaw);
+  };
+  const restill = (slot) => {
+    const { mesh } = slot;
+    if (slot.i < mesh.count) return void slot.place(slot.st.p.x, slot.st.p.z, slot.st.yaw);
+    swap(slot, mesh.count);
+    mesh.count += 1;
+    slot.place(slot.st.p.x, slot.st.p.z, slot.st.yaw);
+  };
   const show = (st, alive) => {
     if (st.alive === alive && (alive ? st.rig : true)) return;
     if (alive) wake(st);
     st.alive = alive && Boolean(st.rig);
     if (st.t.rig === 'own') return; // (its clone is its copy too)
     if (st.rig) st.rig.holder.visible = st.alive;
-    for (const slot of st.slots ?? []) st.alive ? (slot.mesh.setMatrixAt(slot.i, ZERO), (slot.mesh.instanceMatrix.needsUpdate = true)) : slot.place(st.p.x, st.p.z, st.yaw);
+    for (const slot of st.slots ?? []) st.alive ? unstill(slot) : restill(slot);
   };
 
   let live = new Set();

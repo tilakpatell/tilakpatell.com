@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COVER, IN_FLIGHT, UPLOADS_PER_FRAME, createGroundCore, gridFor } from './groundCore';
+import { COVER, IN_FLIGHT, REDO, UPLOADS_PER_FRAME, createGroundCore, gridFor } from './groundCore';
 import { MAX_DEPTH, keyOf, leafOf, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree';
 
 const CELL = sizeAt(MAX_DEPTH);
@@ -173,6 +173,39 @@ describe('the ground on the page', () => {
     expect(core.stats()).toMatchObject({ leaves: sink.meshes.size, flying: 0, pending: 0, clutter: sink.clutter.size });
   });
 
+  it('puts a shown leaf’s clutter in again once a kit’s model is in, REDO leaves a frame', async () => {
+    const workers = fakeWorkers();
+    const sink = fakeSink();
+    let epoch = 0;
+    sink.clutterEpoch = () => epoch;
+    const core = createGroundCore({ workers, sink, spec, tier: 'ultra' });
+    const ship = { x: 10, z: 10 };
+    await settle(core, workers, ship);
+    const before = new Set(sink.clutter);
+    const leaves = [...sink.meshes.values()].filter((m) => m.visible && m.leaf.d >= 5).length;
+    expect(before.size).toBeGreaterThan(0);
+    expect(leaves).toBeGreaterThan(REDO);
+    // (nothing new in: no leaf's clutter touched)
+    core.update(ship);
+    expect(sink.clutter).toEqual(before);
+    // a model in: the leaves already shown take theirs again, a few a frame, till all have
+    expect(core.stats().stale).toBe(0);
+    epoch = 1;
+    expect(core.stats().stale).toBe(leaves);
+    core.update(ship);
+    expect(core.stats().stale).toBe(leaves - REDO);
+    const fresh = [...sink.clutter].filter((id) => !before.has(id)).length;
+    expect(fresh).toBe(REDO);
+    for (let i = 0; i < leaves; i++) core.update(ship);
+    expect(sink.clutter.size).toBe(before.size);
+    expect([...sink.clutter].some((id) => before.has(id))).toBe(false);
+    expect(core.stats()).toMatchObject({ clutter: sink.clutter.size, stale: 0 });
+    // (and then left alone)
+    const after = new Set(sink.clutter);
+    core.update(ship);
+    expect(sink.clutter).toEqual(after);
+  });
+
   it('swaps a split with its parent still drawn until the children are in', async () => {
     const workers = fakeWorkers();
     const sink = fakeSink();
@@ -228,6 +261,31 @@ describe('the ground on the page', () => {
     expect(core.heightUnder(128 + SOLID.tower.r * 3 + 1, 128)).toBe(11);
     // from the next leaf over, still
     expect(core.heightUnder(256 + 5, 128)).toBe(11);
+  });
+
+  it('gives the chase camera a floor over every rock and tree, a pad wider, from the leaf beside too', async () => {
+    const rock = CLUTTER_KINDS.indexOf('rock');
+    const tower = CLUTTER_KINDS.indexOf('tower');
+    const workers = fakeWorkers({
+      answer: (m) => {
+        const a = answerFor(m);
+        // a rock of scale 2 at the leaf at (0, 0)'s east edge, and a tower in its middle
+        if (m.leaf.d === MAX_DEPTH && m.leaf.ix === 0 && m.leaf.iz === 0) a.clutter = new Float32Array([250, 11, 128, 0, 2, rock, 128, 11, 128, 0, 1, tower]);
+        return a;
+      },
+    });
+    const sink = { ...fakeSink(), extentOf: (kind) => (kind === rock ? { r: 3, h: 4 } : null) };
+    const core = createGroundCore({ workers, sink, spec, tier: 'ultra' });
+    await settle(core, workers, { x: 10, z: 10 });
+    expect(core.topUnder(250, 128)).toBe(11 + 4 * 2);
+    // (its footprint 3 × 2 m, and the pad past it)
+    expect(core.topUnder(250 + 5, 128)).toBe(11 + 8);
+    expect(core.topUnder(250 + 7, 128)).toBe(11);
+    expect(core.topUnder(250 + 7, 128, 2)).toBe(11 + 8);
+    // (a city's tower, as solid as heightUnder has it)
+    expect(core.topUnder(128, 128)).toBe(11 + SOLID.tower.h);
+    // (nowhere shown: none)
+    expect(core.topUnder(90000, 0)).toBeNaN();
   });
 });
 

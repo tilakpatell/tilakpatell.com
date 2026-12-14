@@ -7,6 +7,22 @@ vi.mock('../../../lib/three/clipLibrary', async (actual) => {
   const rig = withHands(meshyRig());
   return { ...lib, forFigure: async (name) => (name === 'walk.ual' ? rig.clips.walk : rig.clips.idle).clone() };
 });
+// (the shared animator as it is, each one's updates written down: a figure is posed before it is first drawn)
+const steps = vi.hoisted(() => []);
+vi.mock('../../../lib/three/animator', async (actual) => {
+  const lib = await actual();
+  return {
+    ...lib,
+    createAnimator: (...a) => {
+      const anim = lib.createAnimator(...a);
+      const calls = [];
+      steps.push(calls);
+      const update = anim.update.bind(anim);
+      anim.update = (dt, o) => (calls.push(o?.lodRate ?? 1), update(dt, o));
+      return anim;
+    },
+  };
+});
 import { FOLK, LIVE } from './homeCast';
 import { createHomeFolk } from './homeFolk';
 import { homeThingsOf, planOf } from './homePlan';
@@ -58,8 +74,27 @@ describe('the people in a home station, drawn', () => {
     expect(live).toHaveLength(Math.min(LIVE.low, all.length));
     expect(live.map((p) => p.id)).toContain(first.id);
     expect(folk.root.children.filter((o) => o.name.startsWith('home-folk-live-') && o.visible)).toHaveLength(live.length);
+    // (and their still copies not drawn at all, not stood at nothing: lane Z found Rick drawn twice, 82,150 triangles)
+    const still = () => folk.root.children.filter((o) => o.isInstancedMesh && o.name !== 'home-folk-spots').reduce((n, o) => n + o.count, 0);
+    expect(still()).toBe(all.length - live.length);
+    // (gone still again, a different few: each copy drawn once, where it stands)
+    frames(folk, { x: all.at(-1).x + 1, z: all.at(-1).z, yaw: 0, room: 'hall' });
+    expect(still()).toBe(all.length - folk.debug().people.filter((p) => p.alive).length);
     // (out of the hall’s sight: nobody)
     frames(folk, null);
+    folk.dispose();
+  });
+
+  it('poses whoever comes alive before they are drawn, however seldom the budget steps them (no bind pose, no T)', async () => {
+    // (lane Z: a Twi’lek in Experience’s nave and Rick in the Terminal’s den were seen in their rig’s T: a figure
+    // 10 to 28 m off is stepped on half the frames, beyond that a quarter, and was shown before its first step)
+    steps.length = 0;
+    const folk = await make(Array.from({ length: 3 }, () => ({ who: 'tikk' })), 'high');
+    const first = folk.debug().people[0];
+    frames(folk, { x: first.x + 20, z: first.z, yaw: 0, room: 'hall' }, 1);
+    expect(folk.debug().people.some((p) => p.alive)).toBe(true);
+    expect(steps.length).toBeGreaterThan(0);
+    for (const calls of steps) expect(calls[0]).toBe(1);
     folk.dispose();
   });
 

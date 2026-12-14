@@ -53,7 +53,7 @@
 //   pending() → how many of their maps are still baking
 //   fading() → a map that came in is part way through its fade: the scene draws on till none
 //     is (at rest it draws only when asked, and a map that comes in asks: invalidate)
-//   air(ship) → true when the air took it (diving, or plunging)
+//   air(ship, prev?) → true when the air took it (diving, or plunging); prev, the ship a frame before: the segment flown
 //   ride(dt, t) → true while it dives; diving() → the body's id, or null
 //   cancel(): the dive given up, the ship back over the air; forget(): what it said, forgotten
 //   crashOf(id) → { giant, colour, surface } | null: what a crash into a generated body or a
@@ -80,7 +80,7 @@
 
 import * as THREE from 'three';
 import { createFlightLink } from '../../expanse/shared/flight'; // planet flight
-import { AIR, DIVE, ENTRY, LANDABLE, LIVE_CRASH, airTop, crushFx, crushPath, deckOf, diveHeldFx, divePath, diveSpot, entering, roughFx, velocityOf } from '../entry';
+import { AIR, DIVE, ENTRY, LANDABLE, LIVE_CRASH, airTop, crossing, crushFx, crushPath, deckOf, diveHeldFx, divePath, diveSpot, entering, roughFx, velocityOf } from '../entry';
 import { createReentry } from '../reentry';
 import { SHIP, headingTo } from '../ship';
 import { LAND_WORDS } from '../words';
@@ -246,12 +246,13 @@ export function createSceneLanding(deps = {}) {
   // record refilled where it is now, so the look every flying frame makes nothing new
   const balls = [];
   const records = new WeakMap(); // a kept body, or a rogue's context → its record
-  const inAir = (s, x, y, z, r) => (s.x - x) ** 2 + (s.y - y) ** 2 + (s.z - z) ** 2 < (r * AIR) ** 2; // (airTop's)
-  const gather = (s) => {
+  // (in its air now, or the segment flown from `prev` into it: entry.js's crossing)
+  const inAir = (s, x, y, z, r, prev = null) => (s.x - x) ** 2 + (s.y - y) ** 2 + (s.z - z) ** 2 < (r * AIR) ** 2 || Boolean(prev && crossing([prev.x, prev.y, prev.z], [s.x, s.y, s.z], [x, y, z], r * AIR)); // (airTop's)
+  const gather = (s, prev = null) => {
     balls.length = 0;
     for (const k of kept.values()) {
       const r = k.body.radius;
-      if (!(r > 0) || !centreInto(k.body) || !inAir(s, v.x, v.y, v.z, r)) continue;
+      if (!(r > 0) || !centreInto(k.body) || !inAir(s, v.x, v.y, v.z, r, prev)) continue;
       let b = records.get(k.body);
       if (!b) records.set(k.body, (b = { id: k.id, at: [0, 0, 0], r, of: k.of, body: k.body }));
       b.at[0] = v.x;
@@ -262,7 +263,7 @@ export function createSceneLanding(deps = {}) {
     }
     for (const t of things()) {
       const of = rogueOf(t);
-      if (!of || !inAir(s, t.at[0], t.at[1], t.at[2], t.size)) continue;
+      if (!of || !inAir(s, t.at[0], t.at[1], t.at[2], t.size, prev)) continue;
       // (a rogue built as a body is among the kept, above, with its body: the frame its map lies in)
       if (kept.has(of.id) && balls.some((o) => o.id === of.id)) continue;
       let b = records.get(of);
@@ -286,8 +287,8 @@ export function createSceneLanding(deps = {}) {
 
   // The fandom planets: at a speed it can land at, the dive, and behind its white-out on into
   // its world (flyInto, at the hand-off); any faster, no way in, and the HUD says so
-  const fandom = (s) => {
-    const air = entering(s, LANDABLE);
+  const fandom = (s, prev = null) => {
+    const air = entering(s, LANDABLE, prev);
     // (a planet the NX-5 removed: no landing on it till it's back)
     if (air?.kind === 'enter' && !open(air.id)) {
       if (said.removed !== air.id) {
@@ -317,8 +318,8 @@ export function createSceneLanding(deps = {}) {
   // the solid; a giant, anything the flight won't land, or anything in a pocket universe, its
   // line said and the plunge to its crash; with no flight, a rocky body's air takes nothing
   // (its solid does); else, down
-  const generated = (s) => {
-    const e = entering(s, gather(s));
+  const generated = (s, prev = null) => {
+    const e = entering(s, gather(s, prev), prev);
     if (!e) {
       said.fast = null;
       return false;
@@ -350,14 +351,16 @@ export function createSceneLanding(deps = {}) {
     return true;
   };
 
-  function air(s) {
+  // (`prev`: the ship a frame before, when the step met a solid this frame at a crash's speed: the air it crossed on
+  // the way in has the first word, entry.js's segment, so a dive at the boost isn't the map's crash: scene.js)
+  function air(s, prev = null) {
     if (!s) return false;
     if (holder && !prepared) {
       prepared = true;
       prepare(holder);
     }
     if (dive) return true;
-    return fandom(s) || generated(s);
+    return fandom(s, prev) || generated(s, prev);
   }
 
   // ── The dive ──

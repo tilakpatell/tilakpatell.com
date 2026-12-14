@@ -17,7 +17,9 @@
 // shadow map.
 //
 //   createGround(scene, { rt, spec, tier, palette, sun, warn, touch }) → { update(ship),
-//     heightUnder(x, z), depthUnder(x, z), setTime(t, at), stats() (groundCore's, and `geometries`: made and
+//     heightUnder(x, z), depthUnder(x, z), topUnder(x, z, pad) (the ground and its clutter's tops:
+//     ./groundCore.js's), setTime(t, at), kitsIn() → a promise (the kit's
+//     models in or given up on: ./kitClutter.js's settled), stats() (groundCore's, and `geometries`: made and
 //     not yet disposed), setTier(tier), materials, dispose() }
 
 import * as THREE from 'three';
@@ -321,6 +323,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
   const kits = kitsOf?.(root, { spec, tier }) ?? null;
   // the film-made tower, once it's in (heroTower): the city's nearest leaves wear it
   let hero = null;
+  const boxes = new Map(); // kind → the code-built shape's { r, h }, a row's scale 1
   // (the pool reads plain arrays)
   const pos = [0, 0, 0];
   const q = [0, 0, 0, 1];
@@ -410,6 +413,23 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
     },
     tick: (ship) => kits?.update(ship),
     kitStats: () => kits?.stats() ?? null,
+    // (on by one as each kit kind comes in: the core puts shown leaves' clutter in again)
+    clutterEpoch: () => kits?.epoch?.() ?? 0,
+    // a kind's footprint and height as drawn, a row's scale 1: the kit's model once it's in, else the code-built shape's box
+    extentOf(kind) {
+      const kit = kits?.extent?.(kind);
+      if (kit) return kit;
+      const p = pools[kind];
+      if (!p) return null;
+      if (!boxes.has(kind)) {
+        const g = p.mesh.geometry;
+        if (!g.boundingBox) g.computeBoundingBox();
+        const b = g.boundingBox;
+        boxes.set(kind, { r: Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z), h: b.max.y });
+      }
+      return boxes.get(kind);
+    },
+    kitsIn: () => kits?.settled ?? Promise.resolve(),
     dispose() {
       scene.remove(root);
       kits?.dispose();
@@ -437,12 +457,15 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
       sink.tick(ship);
     },
     heightUnder: (x, z) => core.heightUnder(x, z),
+    topUnder: (x, z, pad) => core.topUnder(x, z, pad),
     depthUnder: (x, z) => core.depthUnder(x, z),
     origin: (at) => core.origin(at),
     // the scene's time and the origin, once a frame, for the shore's foam (none: nothing to do)
     setTime: (t, at) => sink.shore?.set(t, at),
     setTier: (t) => core.setTier(t),
     heroTower: (made) => sink.heroTower(made),
+    // the kit's models in, or given up on (none: at once): what prepare waits for, bounded
+    kitsIn: () => sink.kitsIn(),
     stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats() }),
     dispose() {
       core.dispose();

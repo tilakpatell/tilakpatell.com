@@ -6,11 +6,12 @@
 //   drawLanding({ scene, renderer, landing, outcome, ground, url, tier }) → ./landing.js’s drawLandingWith in CLASSIC
 //   CLASSIC: { puffs(tile), furrow(tile) }, the look; its puffs’ `edge` uniform (0, over 0 solid where
 //     thicker than that) is the world’s to set
-//   classicWith({ smoke, dust, cloud }) → the same look, its puffs in the colours given ('#rrggbb' each,
+//   classicWith({ smoke, dust, cloud, furrow }) → the same look, its puffs in the colours given ('#rrggbb' each,
 //     the top of a puff; its foot a shade of it, as CLASSIC's are), as uniforms (`smokeTop`, `dustTop`,
 //     `cloudTop`), for a world whose arrival comes in its own colours,
 //     each puff thinned to nothing as it comes within `near` ([from, to] m) of the eye (`near`);
-//     CLASSIC's own puffs keep their colours baked in
+//     CLASSIC's own puffs keep their colours baked in; its furrow in `furrow` ('#rrggbb', the
+//     noise's top, its foot a share of it), CLASSIC's brown when none is given
 //   FALCON_URL: the ship’s model
 
 import * as THREE from 'three';
@@ -90,6 +91,41 @@ const smoothstep = (a, b, x) => {
   return k * k * (3 - 2 * k);
 };
 
+// the furrow's map: its earth's shade at each texel (`shade(k)` → [r, g, b] 0..1, k the noise's
+// grain there), its alpha its ragged edge
+function furrowMap(tile, shade) {
+  const { data, width: n } = tile.image;
+  const LONG = 128;
+  const ACROSS = 32;
+  const px = new Uint8Array(LONG * ACROSS * 4);
+  for (let j = 0; j < ACROSS; j++) {
+    const v = (j + 0.5) / ACROSS;
+    for (let i = 0; i < LONG; i++) {
+      const u = (i + 0.5) / LONG;
+      const grain = noiseAt(data, n, u, v * 0.9);
+      const fine = noiseAt(data, n, u * 4 + 0.37, v * 2.3 + 0.61);
+      const k = grain * 0.6 + fine * 0.4;
+      const edge = 1 - smoothstep(0.5, 1, Math.abs(v * 2 - 1) + (grain - 0.5) * 0.6 + (fine - 0.5) * 0.3);
+      px.set([...shade(k), edge].map((c) => Math.round(c * 255)), (j * LONG + i) * 4);
+    }
+  }
+  const map = new THREE.DataTexture(px, LONG, ACROSS, THREE.RGBAFormat, THREE.UnsignedByteType);
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.ClampToEdgeWrapping;
+  map.magFilter = map.minFilter = THREE.LinearFilter;
+  map.repeat.set(1 / 7, 1);
+  return map;
+}
+
+const furrowLit = (map) => {
+  map.needsUpdate = true;
+  return new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+};
+
+// (a tinted furrow's earth: its colour at the noise's top, a share of it at its foot, as CLASSIC's is)
+const FURROW_FOOT = 0.6;
+const HEX = /^#[0-9a-f]{6}$/i;
+
 export const CLASSIC = {
   // (`edge` over 0: a puff solid where it’s thicker than that and gone where it isn’t, a sprite that
   // thins by shrinking, for a world that draws in flat shades; the world’s to set)
@@ -102,32 +138,11 @@ export const CLASSIC = {
   // reads of the noise as the node look’s, the finer one four times along the coarse one), lit as the
   // world’s ground is
   furrow(tile) {
-    const { data, width: n } = tile.image;
-    const LONG = 128;
-    const ACROSS = 32;
-    const px = new Uint8Array(LONG * ACROSS * 4);
-    for (let j = 0; j < ACROSS; j++) {
-      const v = (j + 0.5) / ACROSS;
-      for (let i = 0; i < LONG; i++) {
-        const u = (i + 0.5) / LONG;
-        const grain = noiseAt(data, n, u, v * 0.9);
-        const fine = noiseAt(data, n, u * 4 + 0.37, v * 2.3 + 0.61);
-        const k = grain * 0.6 + fine * 0.4;
-        const edge = 1 - smoothstep(0.5, 1, Math.abs(v * 2 - 1) + (grain - 0.5) * 0.6 + (fine - 0.5) * 0.3);
-        px.set([0.07 + 0.13 * k, 0.045 + 0.095 * k, 0.028 + 0.057 * k, edge].map((c) => Math.round(c * 255)), (j * LONG + i) * 4);
-      }
-    }
-    const map = new THREE.DataTexture(px, LONG, ACROSS, THREE.RGBAFormat, THREE.UnsignedByteType);
-    map.wrapS = THREE.RepeatWrapping;
-    map.wrapT = THREE.ClampToEdgeWrapping;
-    map.magFilter = map.minFilter = THREE.LinearFilter;
-    map.repeat.set(1 / 7, 1);
-    map.needsUpdate = true;
-    return new THREE.MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    return furrowLit(furrowMap(tile, (k) => [0.07 + 0.13 * k, 0.045 + 0.095 * k, 0.028 + 0.057 * k]));
   },
 };
 
-export function classicWith({ smoke = '#575759', dust = '#9e8766', cloud = '#ffffff', near = [4, 26] } = {}) {
+export function classicWith({ smoke = '#575759', dust = '#9e8766', cloud = '#ffffff', furrow = null, near = [4, 26] } = {}) {
   const top = (hex) => new THREE.Color(hex); // (sRGB in, the working colour out, as the shader mixes)
   return {
     ...CLASSIC,
@@ -140,6 +155,15 @@ export function classicWith({ smoke = '#575759', dust = '#9e8766', cloud = '#fff
       uniforms.near = { value: new THREE.Vector2(near[0], near[1]) };
       return new THREE.ShaderMaterial({ uniforms, vertexShader: PUFF_VERT_TINTED, fragmentShader: PUFF_FRAG_TINTED, transparent: true, depthWrite: false, fog: true });
     },
+    // (its furrow in the colour given, its bytes sRGB as the hex is; none given, CLASSIC's brown)
+    furrow: HEX.test(furrow ?? '')
+      ? (tile) => {
+          const c = [1, 3, 5].map((i) => parseInt(furrow.slice(i, i + 2), 16) / 255);
+          const map = furrowMap(tile, (k) => c.map((v) => v * (FURROW_FOOT + (1 - FURROW_FOOT) * k)));
+          map.colorSpace = THREE.SRGBColorSpace;
+          return furrowLit(map);
+        }
+      : CLASSIC.furrow,
   };
 }
 

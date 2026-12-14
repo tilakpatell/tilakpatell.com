@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { createHash } from 'node:crypto';
 import { CLASSIC, classicWith } from './landingClassic';
 import { drawLandingWith } from './landing';
 import { makeLanding } from '../landing';
@@ -28,9 +29,36 @@ describe('the classic look’s puffs', () => {
     expect(m.fragmentShader).toContain('smoothstep(near.x, near.y, vEye)');
     expect(m.uniforms.near.value.toArray()).toEqual([4, 26]);
     expect(CLASSIC.puffs(tile).vertexShader).not.toContain('vEye');
-    expect(look.furrow).toBe(CLASSIC.furrow);
+    expect(look.furrow).toBe(CLASSIC.furrow); // (no furrow colour given: CLASSIC's own)
     expect(m.uniforms.edge.value).toBe(0);
     expect(m.uniforms.tile.value).toBe(tile);
+  });
+});
+
+describe('the classic look’s furrow', () => {
+  const grained = new THREE.DataTexture(new Uint8Array(64 * 64), 64, 64, THREE.RedFormat);
+  for (let i = 0; i < grained.image.data.length; i++) grained.image.data[i] = (i * 37 + (i >> 6) * 11) % 256;
+  const bytes = (m) =>
+    JSON.stringify({ px: Array.from(m.map.image.data), w: m.map.image.width, h: m.map.image.height, rep: m.map.repeat.toArray(), cs: m.map.colorSpace, mat: [m.transparent, m.depthWrite, m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.type] });
+
+  it('keeps CLASSIC’s own brown, byte for byte', () => {
+    expect(createHash('sha256').update(bytes(CLASSIC.furrow(grained))).digest('hex')).toBe('9dd96cd549ced514ff9f121773e180bf0991f9a8509bf8ca0ed3bbfb5f7a5f49');
+  });
+
+  it('ploughs classicWith’s in the colour given, sRGB, its shape CLASSIC’s', () => {
+    const m = classicWith({ furrow: '#8090a0' }).furrow(grained);
+    const c = CLASSIC.furrow(grained);
+    expect(m.map.colorSpace).toBe(THREE.SRGBColorSpace);
+    const px = m.map.image.data;
+    let top = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      expect(px[i + 3]).toBe(c.map.image.data[i + 3]); // (the same ragged edge)
+      expect(px[i]).toBeLessThanOrEqual(0x80);
+      expect(px[i + 2]).toBeGreaterThan(px[i]); // (its hue, not CLASSIC's brown)
+      top = Math.max(top, px[i + 2]);
+    }
+    expect(top).toBeGreaterThan(0xa0 * 0.9);
+    expect(classicWith({ furrow: 'brown' }).furrow).toBe(CLASSIC.furrow);
   });
 });
 
@@ -60,5 +88,49 @@ describe('a landing drawn with no ship of its own', () => {
     expect(d.step(0)).toEqual(landing.landingAt(plan, plan.impact + 1).camera);
     d.dispose();
     expect(scene.children.length).toBe(0);
+  });
+});
+
+describe('a furrow on ground that folds under it', () => {
+  // (a rounded crest the plough runs along, on a slope: the strip's middle over the crest)
+  const ground = (x, z) => -0.05 * x * x + 0.2 * z;
+  const landing = makeLanding({
+    ground,
+    stand: (at) => ({ walker: { at: [at[0] + 10, at[2]], yaw: 0 }, end: { at: [at[0], at[1] + 20, at[2] + 30], look: at, fov: 50 } }),
+    crash: {
+      hit: [0, 0],
+      out: 150,
+      v: [0, -30, -70],
+      camera: ({ impact }) => ({ back: () => 20, up: () => 8, side: () => 4, w: () => 4, watch: null, fov: 52, impact }),
+    },
+  });
+  // the most the ground rises over the strip, read over each of its triangles
+  const rise = (across) => {
+    const scene = new THREE.Group();
+    const d = drawLandingWith(CLASSIC, { scene, renderer: null, landing, outcome: 'crash', ground, ship: false, plan: landing.landingPlan('crash'), tier: 'mid', ...(across ? { across } : {}) });
+    const geo = scene.getObjectByName('landing:furrow').geometry;
+    const p = geo.attributes.position.array;
+    const ix = geo.index.array;
+    let worst = -Infinity;
+    for (let t = 0; t < ix.length; t += 3) {
+      const [a, b, c] = [ix[t], ix[t + 1], ix[t + 2]].map((i) => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]);
+      for (const [u, v] of [[1 / 3, 1 / 3], [0.5, 0], [0, 0.5], [0.5, 0.5]]) {
+        const q = [0, 1, 2].map((k) => a[k] + (b[k] - a[k]) * u + (c[k] - a[k]) * v);
+        worst = Math.max(worst, ground(q[0], q[2]) - q[1]);
+      }
+    }
+    const count = p.length / 3;
+    d.dispose();
+    return { worst, count, points: landing.scarOf(landing.landingPlan('crash')).length };
+  };
+
+  it('keeps every vertex across on the ground, and the ground under the strip', () => {
+    const nine = rise(9);
+    expect(nine.count).toBe(nine.points * 9);
+    expect(nine.worst).toBeLessThan(0);
+    // (two across, a flat world's, as every world's furrow is unless it asks: the crest through it)
+    const two = rise();
+    expect(two.count).toBe(two.points * 2);
+    expect(two.worst).toBeGreaterThan(0.5);
   });
 });
