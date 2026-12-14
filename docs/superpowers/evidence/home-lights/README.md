@@ -28,6 +28,34 @@ The whole frame, every pass. Half the quality level’s row of `src/lib/budgets.
 - **High’s times are not comparable.** The after run on high read 40 to 370 ms a frame from one view to the next (the bay 44 ms, the hall 155, the last view 368), against 300 to 480 before: the frame’s own pace was changing what it drew between readings, so no figure is given. Ultra’s two runs were not timed (they ran beside other work).
 - **Owed:** frame times on a real chip at each level, with and without the pool; your lead’s shadow seen in a picture (it is tested, `homeLamps.test.js`, but no shot here stands the lead in a spot’s beam with the floor in view).
 
+## The lamps that move (2026-12-13, what F3 left)
+
+The light’s second lane ([the decision](../../../decisions/2026-12-13-a-moving-lamp-is-a-row-on-the-stations-clock.md)): rows with a `path`, a `pulse` and a `flag` at Projects (the crane’s lamp, the welders’ arcs), the Terminal (the core’s light, red to green and down its column) and Contact (the dish’s beacon). Measured by `node scripts/home-inside-check.mjs --station <id> --quality <level> --no-budget` (Projects with the floor’s four corners, `--at "-22,-12,-0.785;18,-12,0.785;-22,-26,-2.356;22,-26,2.356"`, the views its own evidence uses), 1280 × 800, in this container’s Chromium drawing in software (SwiftShader) on four cores: **every number is software GL’s**, no real chip’s. One run at a time: two at once on four cores shot rooms before their kit had come in, a difference of several calls that was neither side’s. “Before” is `main` at `6e9d4543` in a checkout of its own, “after” this lane’s branch merged with it (`13eeb646`).
+
+The busiest frame a station drew at each level, every pass, beside half the level’s row of `src/lib/budgets.js`. Before was run on low for all three (where Projects and Contact are nearest their rows) and on mid for Contact (below); at mid, high and ultra the lamps’ own meshes stand for before and after (the second list).
+
+| station | level | half its row (calls, triangles) | before: busiest calls, triangles | after: busiest calls, triangles | slowest frame after, ms (software GL) |
+| --- | --- | --- | --- | --- | --- |
+| projects | low | 175, 400,000 | 155 (the floor from its north-west corner), 331,402 (the floor from its north-west corner) | 155 (the floor from its north-west corner), 331,078 (the floor from its north-west corner) | 961 |
+| projects | mid | 250, 750,000 | not run | 168 (the floor from its north-west corner), 527,558 (the floor from its north-west corner) | 320 |
+| projects | high | 350, 1,500,000 | not run | 201 (the floor from its south-east corner), 531,486 (the floor from its north-west corner) | 438 |
+| projects | ultra | 750, no ceiling | not run | 201 (the floor from its south-east corner), 531,486 (the floor from its north-west corner) | 484 |
+| contact | low | 175, 400,000 | 142 (row, looking south), 379,642 (row, looking north) | 145 (row, looking north), 395,838 (row, looking north) | 1,231 |
+| contact | mid | 250, 750,000 | 153 (row, looking south), 773,137 (row, looking north) | 153 (row, looking south), 753,121 (row, looking south) | 422 |
+| contact | high | 350, 1,500,000 | not run | 180 (row, looking south), 861,667 (row, looking south) | 582 |
+| contact | ultra | 750, no ceiling | not run | 180 (row, looking south), 861,667 (row, looking south) | 664 |
+| terminal | low | 175, 400,000 | 58 (core, looking south), 244,222 (hall, looking south) | 57 (hall, looking north), 244,224 (hall, looking north) | 731 |
+| terminal | mid | 250, 750,000 | not run | 61 (core, looking south), 466,616 (hall, looking north) | 406 |
+| terminal | high | 350, 1,500,000 | not run | 85 (plant, looking north), 471,251 (hall, looking south) | 261 |
+| terminal | ultra | 750, no ceiling | not run | 84 (plant, looking south), 471,253 (hall, looking north) | 361 |
+
+- **What the lamps draw.** `createHomeLamps` counted its meshes on both trees (a test kept out of the tree): Projects 16 and 16 on every level, Contact 18 and 18; the Terminal 16 and 16 on low, 16 and 17 on mid and up, the one more being the core’s own pool on the deck, red or green as its light is, drawn while the chamber is. None of the four rows draws a fitting, a lens or a cone: their scenes do. The pool is the same lights on both trees, so no shader is made again.
+- **Projects on low**, every view the same calls before and after (the floor from its north-west corner 155 of 175 both), and 324 triangles fewer (the welders’ two bulbs, their scene’s bead standing for them). The hand-off’s 170 was before the station’s Meshy pieces.
+- **Contact on low**, the hall (where the beacon is) the same before and after, 48 and 49 calls; embassy row swung 4 calls and 16,000 triangles between runs (its couriers in frame or not: no row of this lane is there), its busiest 395,838 of 400,000 as the station’s own record has it.
+- **Contact on mid is over half its row on `main`** as well as here: embassy row looking north drew 773,137 triangles before and 753,121 to 753,132 after (750,000). It is the row’s people and pieces, not a lamp: the second after run matches main’s hall exactly (41 calls, 101,917 triangles) and its row-south to the triangle. Left to Contact’s lane (the hand-off’s H5).
+- **The Terminal on low**, the chamber a call fewer (57 for 58: its zero-sized bulb gone), the hall the same.
+- **Time.** The slowest frame of a run in software GL, for the record only: between runs on one tree these moved by a third. A real chip’s frame times with and without the pool, and with the moving lamps, are owed.
+
 ## The pictures
 
 Each from the hall’s south end looking north, before and after: `low-before-hall.jpg`, `low-after-hall.jpg`, `mid-before-hall.jpg`, `mid-after-hall.jpg`, `high-before-hall.jpg`, `high-after-hall.jpg`; `ultra-before-hall.jpg`, `ultra-after-hall.jpg`. `high-after-a-case.jpg`: a case in its spot, the wall behind it washed, the rest of the wall dark. `mid-after-from-the-north.jpg`: the hall from its far end.
