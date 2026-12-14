@@ -804,7 +804,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
           <div className="shire-side">
             <TownMenu chapter="edoras" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             {prog.next === 'flowers' && (
               <p className="shire-chip edoras-flowers" aria-live="polite">
@@ -831,7 +831,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave, again }) {
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
         </div>
       )}

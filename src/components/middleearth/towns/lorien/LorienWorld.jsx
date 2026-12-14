@@ -863,7 +863,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           <div className="shire-side">
             <TownMenu chapter="lorien" />
             <button type="button" className="shire-chip" onClick={() => setList((v) => !v)} aria-expanded={list}>
-              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd>M</kbd>}
+              <b>{prog.done.length}</b> of {QUESTS.length} done {!touch && <kbd className="hud-cap shire-key">M</kbd>}
             </button>
             <Travellers trav={trav} />
           </div>
@@ -885,7 +885,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         <div className="shire-door">
           <p className="shire-door-name">{here.name}</p>
           <button type="button" className="btn btn-primary" onClick={() => enter(hud.near)}>
-            {!touch && <kbd className="key-first">E</kbd>} {here.act}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} {here.act}
           </button>
         </div>
       )}
@@ -893,7 +893,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
         <div className="shire-door">
           <p className="shire-door-name">{hud.giveTo}</p>
           <button type="button" className="btn btn-primary" onClick={give}>
-            {!touch && <kbd className="key-first">E</kbd>} Give {carrying.name.replace(/,.*$/, '')}
+            {!touch && <kbd className="hud-cap shire-key key-first">E</kbd>} Give {carrying.name.replace(/,.*$/, '')}
           </button>
         </div>
       )}
@@ -938,7 +938,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           </div>
           <div className="shire-panel-row">
             <button type="button" className="btn btn-primary btn-sm lorien-big" {...hold('hold', true)}>
-              Hold back {!touch && <kbd>Space</kbd>}
+              Hold back {!touch && <kbd className="hud-cap shire-key">Space</kbd>}
             </button>
           </div>
         </div>
@@ -950,7 +950,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           <div className="lorien-gifts">
             {GIFTS.filter((g) => hud.left.includes(g.id)).map((g, i) => (
               <button key={g.id} type="button" className="btn btn-ghost btn-sm" onClick={() => take(g.id)}>
-                {!touch && <kbd>{i + 1}</kbd>} {g.name}
+                {!touch && <kbd className="hud-cap shire-key">{i + 1}</kbd>} {g.name}
               </button>
             ))}
           </div>
@@ -1019,7 +1019,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
             {A.state === 'won' || A.state === 'out' ? (
               <div className="shire-panel-row">
                 <button type="button" className="btn btn-primary btn-sm" onClick={startRange}>
-                  Again {!touch && <kbd>R</kbd>}
+                  Again {!touch && <kbd className="hud-cap shire-key">R</kbd>}
                 </button>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={leaveRange}>
                   Put the bow down
@@ -1036,7 +1036,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
                 <p className="shire-panel-help">{touch ? 'Press on the wood to draw, drag to aim, and lift your finger to loose.' : 'Hold Space (or the mouse) to draw, aim with the arrow keys or W A S D (or drag), and let go to loose.'}</p>
                 <div className="shire-panel-row">
                   <button type="button" className="btn btn-ghost btn-sm" onClick={leaveRange}>
-                    Put the bow down {!touch && <kbd>Esc</kbd>}
+                    Put the bow down {!touch && <kbd className="hud-cap shire-key">Esc</kbd>}
                   </button>
                 </div>
               </>

@@ -13,7 +13,7 @@
 // with 3D turned on and on Auto (where a handheld keeps the scene on its own
 // renderer, usePageScene’s `onRuntimeHere`, and Auto has no 3D at all).
 // The shots: each scene’s box, `--scenes` (the paper plane on /contact so
-// far, the cartridges on /projects, and the six motifs on /experience: `--scenes motifs` for all six). Lossless PNGs; `--compare` counts every pixel that differs at all.
+// far, the cartridges on /projects, the six motifs on /experience: `--scenes motifs` for all six, and the travel page's mist, globe, lamplight and Akshardham: `--scenes travel`). Lossless PNGs; `--compare` counts every pixel that differs at all.
 //
 //   node pages-shots.mjs --ref origin/main --out <dir> [--runs low,high,low-still,phone-on,phone-auto] [--frames 40]
 //   node pages-shots.mjs --out <dir> ...                 (this checkout)
@@ -34,6 +34,15 @@ const SCENES = { plane: { route: '/contact', box: '.paper-plane' }, cartridges: 
 // the experience page's six motifs, one a role down the page (src/data/roles.js's order): the nth box,
 // scrolled to before it's waited for (a scene is made near the viewport, its entrance started on screen)
 ['capacity', 'roadmap', 'stream', 'spectrum', 'heatmap', 'graph'].forEach((m, nth) => (SCENES[`motif-${m}`] = { route: '/experience', box: '.motif-3d', nth }));
+// the travel page's four: the mist over the hero and over the band, the globe, the lamplight, Akshardham
+Object.assign(SCENES, {
+  'travel-mist-hero': { route: '/travel', box: '.mist-3d', nth: 0 },
+  'travel-mist-band': { route: '/travel', box: '.mist-3d', nth: 1 },
+  // (each brought into view, as the nth box is: below the fold it isn't made)
+  'travel-globe': { route: '/travel', box: '.globe3d', nth: 0 },
+  'travel-lamplight': { route: '/travel', box: '.peace-gl', nth: 0 },
+  'travel-akd': { route: '/travel', box: '.akd-gl', nth: 0 },
+});
 
 const argv = process.argv.slice(2);
 const args = {};
@@ -81,7 +90,7 @@ const out = resolve(args.out ?? 'shots');
 const names = String(args.runs ?? 'low,high,low-still,high-still,phone-on,phone-auto').split(',').filter(Boolean);
 const scenes = String(args.scenes ?? Object.keys(SCENES).join(','))
   .split(',')
-  .flatMap((n) => (n === 'motifs' ? Object.keys(SCENES).filter((k) => k.startsWith('motif-')) : [n]))
+  .flatMap((n) => (n === 'motifs' || n === 'travel' ? Object.keys(SCENES).filter((k) => k.startsWith(n === 'motifs' ? 'motif-' : 'travel-')) : [n]))
   .filter(Boolean);
 const FRAMES = Number(args.frames) || 40;
 mkdirSync(out, { recursive: true });
@@ -198,7 +207,7 @@ try {
       const at = { box: scene.box, nth: scene.nth ?? 0 };
       if (scene.nth != null) {
         await until(`${name}'s box`, ({ box, nth }) => document.querySelectorAll(box).length > nth, at);
-        await page.evaluate(({ box, nth }) => document.querySelectorAll(box)[nth].scrollIntoView({ block: 'center' }), at);
+        await page.evaluate(({ box, nth }) => document.querySelectorAll(box)[nth]?.scrollIntoView({ block: 'center' }), at); // (none without 3D, as the globe's)
       }
       if (run.three) drawn = await until(name, ({ box, nth }) => document.querySelectorAll(box)[nth]?.dataset.gl === 'on', at);
       else {
@@ -214,7 +223,9 @@ try {
       await frames(FRAMES);
       await page.waitForTimeout(300);
       const file = join(out, `${run.name}-${name}.png`);
-      if (run.three) await page.locator(scene.box).nth(at.nth).screenshot({ path: file, type: 'png', animations: 'disabled', caret: 'hide', timeout: 120000 });
+      // (a box that never drew may be hidden till it does, as the globe's is: no picture of it, and the report says so)
+      if (run.three && !drawn) console.log(run.name, name, 'no shot: never drawn');
+      else if (run.three) await page.locator(scene.box).nth(at.nth).screenshot({ path: file, type: 'png', animations: 'disabled', caret: 'hide', timeout: 120000 });
       else await page.screenshot({ path: file, type: 'png', animations: 'disabled', caret: 'hide', timeout: 120000 });
       const canvases = await page.evaluate(({ box, nth }) => document.querySelectorAll(box)[nth]?.querySelectorAll('canvas').length ?? 0, at);
       (report.runs[run.name] ??= { shots: {} }).shots[name] = { box: scene.box, drawn, tookMs, canvases };
