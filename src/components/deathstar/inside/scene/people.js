@@ -428,8 +428,9 @@ function helmetOn(fig, geo, mats) {
   helmet.name = 'helmet';
   const o = fig.object;
   o.updateMatrixWorld(true);
-  const head = o.getObjectByName('Head');
-  const top = o.getObjectByName('head_end');
+  // (its bones by name; under a figure skinned on the GPU they aren't walked with the object: figures.js)
+  const head = fig.bones?.Head ?? o.getObjectByName('Head');
+  const top = fig.bones?.head_end ?? o.getObjectByName('head_end');
   if (!head || !top) {
     helmet.position.y = fig.tall - 0.13;
     o.add(helmet);
@@ -441,7 +442,8 @@ function helmetOn(fig, geo, mats) {
   const span = a.distanceTo(b);
   const world = new THREE.Matrix4().compose(a.clone().lerp(b, 0.5), new THREE.Quaternion(), new THREE.Vector3().setScalar(span / 0.2));
   new THREE.Matrix4().copy(head.matrixWorld).invert().multiply(world).decompose(helmet.position, helmet.quaternion, helmet.scale);
-  head.add(helmet);
+  if (fig.attach) fig.attach(head, helmet);
+  else head.add(helmet);
   return helmet;
 }
 
