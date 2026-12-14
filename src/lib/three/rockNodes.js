@@ -12,10 +12,10 @@
 // its GLSL beside them, so importing them would bring it into a 'nodes'
 // world's closure (FL4 deletes the original, and this copy is the one left).
 //
-// rockMaterial({ tier, scale }) → a MeshStandardNodeMaterial in two tones (rock.js's `stone` layers,
+// rockMaterial({ scale }) → a MeshStandardNodeMaterial in two tones (rock.js's `stone` layers,
 //   like its cracks and grit, are not yet twinned: FL4's port takes them with the rest)
 // ROCK_RELIEF: a uniform node, 1; every rock's relief at once
-// rockHook(material, { tier, scale }) → the node material, pitted after any hook on it
+// rockHook(material, { scale }) → the node material, pitted after any hook on it
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across; rng(seed)
 
 import * as THREE from 'three';
@@ -106,24 +106,22 @@ export const ROCK_RELIEF = uniform(1);
 export { AIRLESS, airless, surge } from './airless'; // (the node material is not yet taught them: the asteroids' hand-off)
 export const ROCK_FILL = 0; // (rock.js's: no fill since 2026-12-14)
 
-export function rockMaterial({ tier = 'high', scale = 1 } = {}) {
+// (a `tier` given is not read: every tier is pitted alike, as rock.js's)
+export function rockMaterial({ scale = 1 } = {}) {
   return rockHook(
     new MeshStandardNodeMaterial({
       roughness: 0.92,
       metalness: 0,
-      // faceted: the low tier’s cheaper rock keeps its flat faces; rockHook rounds it from the mid tier up
-      flatShading: true,
       envMapIntensity: 0.4,
     }),
-    { tier, scale },
+    { scale },
   );
 }
 
-export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
+export function rockHook(mat, { scale = 1 } = {}) {
   // (stone, whatever the tier, as rock.js's)
   mat.metalness = 0;
   mat.userData.fill = ROCK_FILL;
-  if (tier === 'low') return mat;
   const m = asNode(mat);
   m.metalness = 0;
   m.userData.fill = ROCK_FILL;

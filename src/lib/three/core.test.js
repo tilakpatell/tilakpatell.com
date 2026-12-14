@@ -96,6 +96,11 @@ describe('a world dressed in the core kit', () => {
     const map = flat(200, 180, 160);
     const normalMap = new THREE.Texture();
     const road = new THREE.MeshStandardMaterial({ map, normalMap, color: 0xffffff });
+    // (the lowest tier is dressed too, from the scan's small set)
+    const asked = [];
+    const lowRoad = new THREE.MeshStandardMaterial({ color: 0x808080 });
+    expect(await dress({ lowRoad }, { lowRoad: 'gravel' }, { keep: true, tier: 'low', load: (role, opts) => (asked.push(opts), Promise.resolve(scan)) })).toBe(1);
+    expect(asked).toEqual([{ small: true }]);
     const done = await dress({ road }, { road: 'gravel' }, { keep: true, load: () => Promise.resolve(scan) });
     expect(done).toBe(1);
     expect(road.map).toBe(map);

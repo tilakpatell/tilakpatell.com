@@ -5,14 +5,17 @@
 // stretch of it): the pits darker than the instance's colour and a little
 // rougher, and the light catching their edges (a bump from the noise's
 // slope on the screen, faded out where a pit is under a pixel, so a far
-// rock doesn't sparkle). `low` keeps the flat-shaded material it always had.
+// rock doesn't sparkle). Every tier has it, `low` too (it kept a flat-shaded
+// material until 2026-12-14): the cost is the pits' noise a rock's pixel and,
+// only where a rock is close, three finer ones; the pace's step 3 flattens
+// the relief on any tier (ROCK_RELIEF).
 //
 // Close in, finer scales come in over the pits as each grows past a couple
 // of pixels: cracks (thin dark lines where a finer noise crosses nought,
 // their edges catching the light) and a grit over everything, so a rock
 // the ship flies past reads as broken stone, not a blotched lump.
 //
-// rockMaterial({ tier, scale, stone }) → a MeshStandardMaterial in two tones (the
+// rockMaterial({ scale, stone }) → a MeshStandardMaterial in two tones (the
 //   instance's colour and its pits'); `stone`: for stone.js's rocks, flown up to and mined: its
 //   layers and the ledges between them, rifts across them, its hollows darker and its grain
 //   stronger, each sized to read where a pilot parks, ten to thirty units off (ROCK_STONE)
@@ -20,7 +23,7 @@
 // ROCK_RELIEF: { value: 1 }, every rock's relief at once (the pace's step 3
 //   sets it to 0: the light on the pits goes flat, and the cracks and grit with their noise, the
 //   pits' colour stays; no shader is made again)
-// rockHook(material, { tier, scale }) → the material: the same pits
+// rockHook(material, { scale }) → the material: the same pits
 //   on a rock material of your own, after any hook already on it (deep
 //   space's tumbling streams)
 // ROCK_FILL: how strongly a rock's far side is lit by what's round it (the space light's fill,
@@ -33,9 +36,9 @@
 //   shard): rock()'s lumps with finer ones on them, `detail` steps of the icosphere (3: 320 faces, 7:
 //   1,280), its facets small enough to read as broken stone; and its grain in a colour on its corners
 //   (lighter on the knuckles, darker in the hollows, bands and flecks through it), which a material
-//   with vertexColors shows at no cost in its shader, the low tier's flat one too. `ice` is sharper and
+//   with vertexColors shows at no cost in its shader. `ice` is sharper and
 //   its colour runs to white on the ridges. Its colour multiplies the instance's. `smooth`: shaded round, its
-//   points shared, for a material whose shader carries the detail (rockHook's, from the mid tier up)
+//   points shared, for a material whose shader carries the detail (rockHook's)
 // grained(material) → the material, showing stone()'s grain (vertexColors)
 
 import * as THREE from 'three';
@@ -188,28 +191,17 @@ function airlessShader(fragment, chunks = THREE.ShaderChunk) {
   return out;
 }
 
-export function rockMaterial({ tier = 'high', scale = 1, stone = false, still = false } = {}) {
-  // faceted: the low tier’s cheaper rock keeps its flat faces; rockHook rounds it from the mid tier up
-  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, flatShading: true, envMapIntensity: 0.4 }), { tier, scale, stone, still });
+// (a `tier` given is not read: every tier is pitted alike)
+export function rockMaterial({ scale = 1, stone = false, still = false } = {}) {
+  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, envMapIntensity: 0.4 }), { scale, stone, still });
 }
 
 // (still: a moving rock, loose cargo: its pits stay on it, not on where it is)
 
-export function rockHook(mat, { tier = 'high', scale = 1, stone = false, still = false } = {}) {
+export function rockHook(mat, { scale = 1, stone = false, still = false } = {}) {
   // (stone, whatever the tier: a dielectric, lit in its shade by the sky and the worlds round it)
   mat.metalness = 0;
   mat.userData.fill = ROCK_FILL;
-  // (the light, on every level: low keeps its plain surface, not a different light)
-  if (tier === 'low') {
-    const lowPrev = Object.hasOwn(mat, 'onBeforeCompile') ? mat.onBeforeCompile : null;
-    const lowKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
-    mat.onBeforeCompile = (shader, renderer) => {
-      lowPrev?.call(mat, shader, renderer);
-      shader.fragmentShader = airlessShader(shader.fragmentShader);
-    };
-    mat.customProgramCacheKey = () => `rock-low${lowKey ? `-${lowKey.call(mat)}` : ''}`;
-    return mat;
-  }
   // (the pits shade it: its faces needn't be flat to read as rock)
   mat.flatShading = false;
   const u = { uRockScale: { value: 4 * scale }, uSeed: { value: new THREE.Vector3(17, 3, 41) }, uRockRelief: ROCK_RELIEF };

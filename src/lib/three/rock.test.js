@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AIRLESS, ROCK_FILL, ROCK_RELIEF, airless, rock, rockHook, rockMaterial, surge } from './rock';
 
 describe('rock', () => {
-  it('the rock material has relief on high and none on low', () => {
+  it('the rock material has relief on every tier, low too', () => {
     const high = rockMaterial({ tier: 'high' });
     expect(high.customProgramCacheKey()).toBe('rock');
     expect(high.flatShading).toBe(false);
@@ -23,14 +23,13 @@ describe('rock', () => {
     expect(shader.fragmentShader).toMatch(/float rockGrain = smoothstep\(0\.6, 0\.2, rockPx \* 8\.3\) \* uRockRelief;/);
     expect(rockMaterial({ tier: 'mid' }).customProgramCacheKey()).toBe('rock');
     const low = rockMaterial({ tier: 'low' });
-    // (low takes the airless light and nothing else: no pits, no bump)
+    expect(low.customProgramCacheKey()).toBe('rock');
+    expect(low.flatShading).toBe(false);
+    expect(low.roughness).toBe(0.92);
     const lowShader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     low.onBeforeCompile(lowShader);
-    expect(lowShader.fragmentShader).not.toContain('rockPits');
-    expect(lowShader.vertexShader).toBe(THREE.ShaderLib.standard.vertexShader);
-    expect(low.customProgramCacheKey()).toBe('rock-low');
-    expect(low.flatShading).toBe(true);
-    expect(low.roughness).toBe(0.92);
+    expect(lowShader.fragmentShader).toBe(shader.fragmentShader);
+    expect(lowShader.uniforms.uRockRelief).toBe(ROCK_RELIEF);
   });
 
   it('gives stone flown up to its layers, ledges and rifts, a program of its own', () => {
@@ -47,10 +46,8 @@ describe('rock', () => {
     const plain = { uniforms: {}, defines: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     rockMaterial({ tier: 'mid' }).onBeforeCompile(plain);
     expect(plain.fragmentShader).not.toContain('#define ROCK_STONE');
-    // (and the low tier has none of the stone's shader: stone.js's grain is its stone, under the same light)
-    const lowStone = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
-    rockMaterial({ tier: 'low', stone: true }).onBeforeCompile(lowStone);
-    expect(lowStone.fragmentShader).not.toContain('ROCK_STONE');
+    // (and the low tier's stone is the same program)
+    expect(rockMaterial({ tier: 'low', stone: true }).customProgramCacheKey()).toBe('rock-stone');
   });
 
   it('keeps a moving rock’s grain on it when asked to be still (no instance offset, its own program)', () => {
