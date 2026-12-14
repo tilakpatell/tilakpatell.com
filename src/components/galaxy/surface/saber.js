@@ -53,6 +53,7 @@ import { segSeg } from '../../../lib/combat/bolt';
 import { hiltFit } from '../../../lib/combat/hiltFit';
 import { createSaberSim, lungePick, saberOf, shieldHit } from '../../../lib/combat/saber2017';
 import { device } from '../../../lib/device';
+import { BLADE } from '../../universe/gunplay';
 import { SOCKETS } from '../../../lib/three/walrusRig.js';
 import { createTrail } from '../../../lib/three/combat/trail';
 import { frameFrom, reach, setWorldQuaternion } from '../../../lib/three/ik';
@@ -97,7 +98,7 @@ const asEngine = (t) => {
   return { id: t, x: p.x, z: p.z, y: p.y, yaw: t.b?.yaw ?? t.yaw ?? t.holder?.rotation?.y ?? null, sim: t.blade?.saber?.sim ?? t.sim ?? null, deflecting: Boolean(t.blocking), dead: Boolean(t.down || t.dead) };
 };
 
-export function createSaber(gp, { color = '#4aa8ff', hilt = null, stance = 'single', parent = null, sound = null, fig = null, clips: given = null, tier = null, hero = null } = {}) {
+export function createSaber(gp, { color = '#4aa8ff', hilt = null, stance = 'single', parent = null, sound = null, fig = null, clips: given = null, tier = null, hero = null, glow = 1 } = {}) {
   // (one path: the game's rig, the hilt in the game's weapon socket)
   if (fig?.rig !== 'walrus' || !gp?.socket) return null;
   const gun = gp.gun;
@@ -266,7 +267,7 @@ export function createSaber(gp, { color = '#4aa8ff', hilt = null, stance = 'sing
   const _base = new V();
   const _tip = new V();
   // the lit blade lights what's round it (on high and ultra: saberLight.js)
-  const light = parent ? createSaberLight({ scene: parent, color, tier: tier ?? device().tier }) : null;
+  const light = parent ? createSaberLight({ scene: parent, color, tier: tier ?? device().tier, gain: glow }) : null;
   let eye = null;
   const ends = (b) => {
     b.updateWorldMatrix(true, false);
@@ -594,7 +595,9 @@ export function createSaber(gp, { color = '#4aa8ff', hilt = null, stance = 'sing
 // the blade's colour and the hilt's look, on the built hilt
 export function dress(gun, color, hilt) {
   const sleeve = gun.getObjectByName('sleeve');
-  if (sleeve) sleeve.material.color.set(color);
+  // (the sleeve over its colour, for the bloom; the glow outside it the colour itself: gunplay.js's BLADE)
+  if (sleeve) sleeve.material.color.set(color).multiplyScalar(BLADE.sleeve);
+  gun.traverse((o) => o.name.startsWith('halo-') && o.material.color.set(color));
   if (!hilt) return;
   gun.traverse((o) => {
     if (!o.isMesh) return;

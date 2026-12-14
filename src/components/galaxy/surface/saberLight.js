@@ -13,7 +13,7 @@
 // keeps the one it holds till another is SABER_LIGHT.hold nearer, so two
 // at the edge don't trade it frame by frame).
 //
-//   createSaberLight({ scene, color, tier }) → { update(base, tip, lit, eye), dark(), dispose() }
+//   createSaberLight({ scene, color, tier, gain }) → { update(base, tip, lit, eye), dark(), dispose() }   (gain: times the tier's strength, 1)
 //     base, tip: the blade's ends (world); lit: 0…1, how far out it is; eye: the camera's position
 //   SABER_LIGHT      { intensity: { high, ultra }, distance (metres it reaches), decay, within, most (lights at once: a light
 //                    costs every lit pixel whatever its reach; past it a blade lights nothing), hold (metres) }
@@ -62,8 +62,9 @@ const take = (b) => {
   s.light.color.copy(b.color);
 };
 
-export function createSaberLight({ scene, color = '#4aa8ff', tier = 'high' } = {}) {
-  const peak = SABER_LIGHT.intensity[tier];
+export function createSaberLight({ scene, color = '#4aa8ff', tier = 'high', gain = 1 } = {}) {
+  // (gain: a place lit far brighter than a world's dusk, a ship's deck under its panels, asks more of the blade)
+  const peak = SABER_LIGHT.intensity[tier] * gain;
   if (!peak || !scene) return NONE;
   const b = { scene, color: new THREE.Color(color), at: new THREE.Vector3(), d: Infinity, slot: null, n: made++ };
   blades.push(b);

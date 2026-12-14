@@ -14,7 +14,7 @@
 // destroyer.js's rows, and what the walls give back (shipDock.js).
 //
 // It answers the dock as insideScene.js's inside does:
-//   createShipInside(layout, { load?, forget? }) → {
+//   createShipInside(layout, { tier, load?, forget? }) → {
 //     root, lift          the deck, and the turbolift's car for the ride (each shown by the dock)
 //     pieces: { pad }     where you step out, and back in
 //     kit: { items }      (nothing to trade aboard: no stalls)
@@ -25,6 +25,7 @@
 //     doors(state)        slides the leaves to the rooms library's door state
 //     liftAt(dt, lamps, dir)  the ride: the shaft's lights going by the car's door, dir +1 down, −1 up
 //     counts() → { rooms, draws, triangles }   what was baked, for the checks
+//     deck() → { meshes, material, y }         the deck planes, for the mirror (floorMirror.js)
 //     dispose() }
 //   bake(geometry, matrix) → a geometry of plain floats in the deck's own frame (the kit's are quantised)
 
@@ -32,10 +33,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { forgetGLTF, loadGLTF } from '../../../lib/three/gltfCache';
 import { plan } from '../../../lib/rooms/stream';
+import { bakeStationAO, withAO } from '../stationFinish';
 import { COPIED, COPIES, DECK, FLOORS, H, KIT, KIT_TO_DECK, LEAF, LEAVES, LININGS, POLISH, roomOfKit } from './destroyer';
 
 const nameOf = (o) => o.name.replace(/_Venator.*$/, '');
 const FLOOR = /^pPlane/;
+const OCCLUDE = 0.7; // metres a corner's occlusion reaches: a panel's recess, a wall's foot, the roof's bars
 const MAIN = ['aft', 'mid', 'cross', 'fore']; // (the set's long deck plane runs under all four)
 
 // a kit geometry as plain floats, moved by `matrix`: the kit's attributes are quantised (KHR_mesh_quantization),
@@ -64,7 +67,7 @@ export function bake(geometry, matrix) {
 const quarter = (turn) => new THREE.Matrix4().makeRotationY((turn * Math.PI) / 2);
 const moved = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
 
-export function createShipInside(layout, { load = loadGLTF, forget = forgetGLTF } = {}) {
+export function createShipInside(layout, { tier = 'high', load = loadGLTF, forget = forgetGLTF } = {}) {
   const root = new THREE.Group();
   root.name = 'ship-inside';
   root.visible = false;
@@ -78,6 +81,9 @@ export function createShipInside(layout, { load = loadGLTF, forget = forgetGLTF 
   const leaves = []; // { mesh, door, base: Matrix4, axis: 'x' | 'z', sign, slide }
   const pad = DECK.starts.rebel;
   let counts = { rooms: 0, draws: 0, triangles: 0 };
+  const decks = []; // (the deck planes' meshes, and their material: floorMirror.js's)
+  let deckMaterial = null;
+  let deckY = 0;
   let shown = null;
   let shownAt = -1;
   const roomIds = [...layout.rooms.keys()];
@@ -147,6 +153,8 @@ export function createShipInside(layout, { load = loadGLTF, forget = forgetGLTF 
     // the decks the set has no plane for: the kit's own deck material, its tiles carried on
     const deckMat = byName.get('pPlane28')?.mesh.material ?? null;
     if (deckMat) deckMat.roughness = POLISH;
+    deckMaterial = deckMat;
+    deckY = floorUv?.y ?? 0;
     if (deckMat && floorUv) for (const f of FLOORS) put(f.room, deckMat, floorOf(f, floorUv));
 
     counts = { rooms: 0, draws: 0, triangles: 0 };
@@ -161,7 +169,11 @@ export function createShipInside(layout, { load = loadGLTF, forget = forgetGLTF 
         const one = list.length > 1 ? mergeGeometries(list, false) : list[0];
         if (one && list.length > 1) for (const x of list) x.dispose();
         for (const g of one ? [one] : list) {
+          // (what a corner keeps from the light, baked into it once the deck stands: stationFinish.js's, read by the
+          // finish the house look teaches its material, lib/three/light/finish.js)
+          withAO(g);
           const mesh = new THREE.Mesh(keep(g), material);
+          if (material === deckMat) decks.push(mesh);
           mesh.name = `ship-${roomId}-${material.name}`;
           mesh.matrixAutoUpdate = false;
           mesh.receiveShadow = true;
@@ -200,7 +212,9 @@ export function createShipInside(layout, { load = loadGLTF, forget = forgetGLTF 
     const r = layout.rooms.get('lift');
     const car = new THREE.Group();
     car.name = 'ship-turbolift-car';
-    for (const m of lobby.children) car.add(new THREE.Mesh(m.geometry, m.material));
+    // (the car's deck in a material of its own: the lobby's reads the deck's mirror, which is not taken in the car)
+    const carDeck = deckMat ? keep(deckMat.clone()) : null;
+    for (const m of lobby.children) car.add(new THREE.Mesh(m.geometry, m.material === deckMat ? carDeck : m.material));
     car.position.set(-r.x, 0, -r.z);
     lift.add(car);
     const cap = byName.get('LargeDoor_End1');
@@ -227,7 +241,10 @@ export function createShipInside(layout, { load = loadGLTF, forget = forgetGLTF 
   const ready = Promise.resolve(load(KIT))
     .then((gltf) => {
       if (!gltf?.scene) throw new Error('the corridor kit did not load');
-      if (!root.userData.gone) build(gltf);
+      if (root.userData.gone) return;
+      build(gltf);
+      // (off the page's thread; the deck stands open till it is in. Every level: the lowest bakes as Mid does)
+      bakeStationAO(root, { tier: tier === 'low' ? 'mid' : tier, reach: OCCLUDE }).catch(() => null);
     });
 
   const m4 = new THREE.Matrix4();
@@ -266,6 +283,8 @@ export function createShipInside(layout, { load = loadGLTF, forget = forgetGLTF 
       passing.intensity = lamps?.round == null ? 14 * Math.sin(Math.PI * k) : 3;
     },
     counts: () => ({ ...counts }),
+    // (the deck planes, their material and their height: floorMirror.js's)
+    deck: () => ({ meshes: decks.slice(), material: deckMaterial, y: deckY }),
     dispose() {
       root.userData.gone = true;
       root.removeFromParent();

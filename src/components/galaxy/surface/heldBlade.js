@@ -49,14 +49,14 @@ export function heldBlade({ color = '#ff3b3b', hilt = null } = {}, tall = 1.8) {
 
 const GUARD_AIM = 0.75; // how far up gunplay holds the hilt while it's lit (the party's)
 
-export function bladeInHand(fig, { color = '#ff3b3b', hilt = null } = {}, { parent = null, stance = 'single', who = null, tier = null } = {}) {
+export function bladeInHand(fig, { color = '#ff3b3b', hilt = null } = {}, { parent = null, stance = 'single', who = null, tier = null, glow = 1 } = {}) {
   if (!fig?.model?.getObjectByName('RightHand')?.isBone) return null;
   fig.model.updateMatrixWorld(true);
   const gp = createGunplay({ model: fig.model, bones: fig.bones, sockets: fig.sockets, attach: fig.attach }, 'saber', { unit: 1, who });
   if (!gp) return null;
   // (its strokes are clips on the figure: played on its animator where it has one, the arms laid by saber.js)
-  // (tier: the level its light is made for, saber.js's; the device's where it isn't said)
-  const saber = createSaber(gp, { color, hilt, stance, parent, fig, hero: who, tier });
+  // (tier: the level its light is made for, saber.js's; the device's where it isn't said. glow: times that light's strength)
+  const saber = createSaber(gp, { color, hilt, stance, parent, fig, hero: who, tier, glow });
   if (!saber) {
     gp.dispose();
     return null;

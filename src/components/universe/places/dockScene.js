@@ -146,6 +146,7 @@ import { createIndoorEnv, indoorLights, shedEnv, wearEnv } from './insideLight';
 
 const TURN = 2.6; // radians a second, the keys turning you
 const EASE = 12; // the camera's ease, a second
+const BLADE_GLOW = 5; // a blade's light aboard, times a world's: the deck is lit by panels, far brighter than a dusk
 const CLOSE = 0.75; // metres from your lead's head, aboard your own ship: a camera pulled in nearer leaves them out
 const WALL_CLEAR = 1.1; // metres the walk's camera keeps off a wall it is pulled in to (the slab and the kit's units on it)
 const PITCH = 0.18; // the look's rest, a little down
@@ -372,7 +373,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
         if (mine !== arming || gone || built?.inside.root !== root || !figure || blade) return;
         holder.updateMatrixWorld(true);
         // (its light on every level aboard, as the lamps' are: the one blade's point light, at the High level's strength below it)
-        blade = bladeInHand(figure, { color: say.color, hilt: say.hilt }, { parent: root, stance: say.stance ?? 'single', who: figure.spec.id, tier: tier === 'ultra' ? 'ultra' : 'high' });
+        blade = bladeInHand(figure, { color: say.color, hilt: say.hilt }, { parent: root, stance: say.stance ?? 'single', who: figure.spec.id, tier: tier === 'ultra' ? 'ultra' : 'high', glow: BLADE_GLOW });
         if (!blade) return;
         blade.light(false);
         blade.gun.visible = false;

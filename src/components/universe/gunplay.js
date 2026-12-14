@@ -58,6 +58,10 @@ const Q = THREE.Quaternion;
 // the right; kick: the recoil (metres back, radians up) a shot adds; casing:
 // it throws brass; smoke: puffs of powder smoke after a shot; flash: the
 // muzzle flash's colour and size (metres)
+// a lightsaber's blade as light: how far over white its core is drawn (the bloom's glare, a mirror's streak), how far
+// over its colour the sleeve round it, and the shells of glow outside that: [radius in metres, how much of it shows]
+export const BLADE = Object.freeze({ core: 2.4, sleeve: 3, halo: Object.freeze([Object.freeze([0.055, 0.2]), Object.freeze([0.1, 0.085]), Object.freeze([0.17, 0.035])]) });
+
 export const GUNS = {
   // Han's (and Luke's) DL-44 heavy blaster: the Mauser's box receiver and
   // broomhandle grip, a long barrel with a flash guard, the scope on top
@@ -765,7 +769,8 @@ export const GUNS = {
       blade.name = 'blade';
       blade.position.y = 0.16;
       g.add(blade);
-      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.012, 1, 10), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }));
+      // (white-hot, well over white: what the bloom takes for its glare, and what a mirror shows of it)
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.012, 1, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(BLADE.core), toneMapped: false }));
       core.position.y = 0.5;
       core.name = 'core';
       const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.026, 1.02, 10), new THREE.MeshBasicMaterial({ color: '#4aa8ff', transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
@@ -774,7 +779,18 @@ export const GUNS = {
       const tip = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), core.material);
       tip.position.y = 1;
       tip.name = 'tip';
-      for (const o of [core, sleeve, tip]) {
+      // the light the air round a blade holds: wider shells of the sleeve's colour, each fainter, so its edge is
+      // soft at any distance and on any renderer, with or without the bloom ('halo': surface/saber.js colours them
+      // with the sleeve)
+      const halos = BLADE.halo.map(([r, opacity], i) => {
+        const halo = new THREE.Mesh(new THREE.CapsuleGeometry(r, 1.02 - r, 6, 12), new THREE.MeshBasicMaterial({ color: '#4aa8ff', transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+        halo.position.y = 0.52;
+        halo.name = `halo-${i}`;
+        halo.renderOrder = 2;
+        owned.push(halo.material);
+        return halo;
+      });
+      for (const o of [core, sleeve, tip, ...halos]) {
         owned.push(o.geometry);
         blade.add(o);
       }

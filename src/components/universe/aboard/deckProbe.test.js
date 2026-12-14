@@ -38,10 +38,10 @@ describe('the deck’s reflections', () => {
       const l = levelOf(tier);
       expect(l.cube).toBeGreaterThan(0);
       expect(l.shadow).toBeGreaterThan(0);
-      expect(l.spots).toBeGreaterThanOrEqual(2);
+      expect(l.spots).toBeGreaterThanOrEqual(1);
     }
     expect(LEVELS.low.cube).toBeLessThan(LEVELS.high.cube);
-    expect(LEVELS.low.spots).toBeLessThan(LEVELS.ultra.spots);
+    expect(LEVELS.low.shadow).toBeLessThan(LEVELS.ultra.shadow);
     expect(levelOf('nonsense')).toBe(LEVELS.high);
   });
 });

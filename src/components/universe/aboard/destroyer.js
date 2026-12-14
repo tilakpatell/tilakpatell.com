@@ -22,7 +22,8 @@
 //   COPIES, COPIED               the set's pieces stood again: a region of it, or a node by its name
 //   FLOORS: [{ room, x0, x1, z0, z1 }]           the deck the set has no plane for
 //   LININGS → [{ room, box }]    what the walls stand out from their rooms' lines, for the walker
-//   LIGHTS(tools) → rows         ../places/homeLights.js's rows: the wall lights and the roof's bars
+//   FIXTURES                     the kit's lit faces as area lights: a panel a wall light, a strip a room's roof (deckLights.js)
+//   LIGHTS(tools) → rows         ../places/homeLights.js's rows: the spots over you that throw your shadow
 //   GRADE, POLISH                the three scene lights turned down to what the lamps leave; the deck's shine
 //   LEVELS, levelOf(tier)        what a detail level spends: lit lamps at once, the shadow map, the reflection cube
 //   roomOfKit(x, z) → room id    which room a piece of the set at (x, z) on the deck belongs to
@@ -123,21 +124,33 @@ export const FLOORS = Object.freeze([{ room: 'lift', x0: JUNCTION.x0 - 0.02, x1:
 const lining = (r, side) => ({ room: r.id, box: { x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: side < 0 ? -HALF : WALL, z1: side < 0 ? -WALL : HALF, y0: 0, y1: H } });
 export const LININGS = Object.freeze(['aft', 'mid', 'fore'].flatMap((id) => [-1, 1].map((side) => lining(rooms.find((x) => x.id === id), side))));
 
-// The lamps (../places/homeLights.js's rows; the pool's real lights are handed to the nearest). The
-// kit's wall lights are tall panels of cold white let into the wall, and its roof is bars of the same
-// light, one a panel: a wall light is a wide spot from the panel across the passage and down, the roof
-// a wide spot straight down from every fourth bar. None draws a fitting, a cone or a pool of its own: the kit's own
-// lit faces are the lamps, and what they throw is theirs.
+// The lamps. The kit's wall lights are tall panels of cold white let into the wall, and its roof is bars of
+// the same light, one a panel. Each is an area light the size of its own lit face (FIXTURES, deckLights.js):
+// a panel of light, soft, that lies in the deck as a streak. They throw no shadow; your shadow is thrown by a
+// spot straight down from the roof over you, one of ../places/homeLights.js's rows (LIGHTS), handed to the
+// nearest by the lamps' pool. Neither draws a fitting, a cone or a pool of its own: the kit's own lit faces
+// are the lamps.
 const COLD = '#dfe9ff';
 const WALL_LIGHTS = Object.freeze({ main: [17.26, 14.23, 3.73, 0.71, -5.09, -8.11], spur: [-5.245, -8.275], lobby: [5.235, 5.235 + LOBBY_RUN] });
 const roomAtX = (x) => (x < BULKHEADS.aft ? 'aft' : x < BULKHEADS.cross ? 'mid' : x < BULKHEADS.fore ? 'cross' : 'fore');
-const spot = (roomId, at, to) => ({ kind: 'spot', room: roomId, at, to, colour: COLD, strength: 14, reach: 9, angle: 1.05, soft: 1, cone: 0, pool: 0, fitting: false });
-// (a roof bar is lit along its underside: its light goes down, none of it back up onto the bars beside it)
-const roof = (roomId, x, z) => ({ kind: 'spot', room: roomId, at: [x, H - 0.1, z], to: [x, 0, z], colour: COLD, strength: 22, reach: 8, angle: 1.15, soft: 1, cone: 0, pool: 0, fitting: false });
+const PANEL = Object.freeze({ w: 0.42, h: 1.9, y: 1.3, out: 0.06, strength: 13 }); // a wall light's lit face, and how bright (nits, as three counts them)
+const STRIP = Object.freeze({ w: 0.5, y: H - 0.04, strength: 5 }); // the roof's bars as one strip a room, down its middle
+const wall = (roomId, x, z, face) => ({ kind: 'wall', room: roomId, at: [x + face[0] * PANEL.out, PANEL.y, z + face[2] * PANEL.out], face, size: [PANEL.w, PANEL.h], colour: COLD, strength: PANEL.strength });
+const strip = (r) => {
+  const along = r.w >= r.d ? 'x' : 'z';
+  const long = (along === 'x' ? r.w : r.d) - 0.6;
+  // (its long side along the room: the light's own up is across it)
+  return { kind: 'roof', room: r.id, at: [r.x, STRIP.y, r.z], face: [0, -1, 0], up: along === 'x' ? [0, 0, 1] : [1, 0, 0], along, long, size: [long, STRIP.w], colour: COLD, strength: STRIP.strength };
+};
+export const FIXTURES = Object.freeze([
+  ...WALL_LIGHTS.main.flatMap((x) => [-1, 1].map((s) => wall(roomAtX(x), x, s * WALL, [0, 0, -s]))),
+  ...WALL_LIGHTS.spur.flatMap((z) => [JUNCTION.x0, JUNCTION.x1].map((x) => wall('spur', x, z, [Math.sign(JUNCTION.x - x), 0, 0]))),
+  ...WALL_LIGHTS.lobby.flatMap((z) => [JUNCTION.x0, JUNCTION.x1].map((x) => wall('lift', x, z, [Math.sign(JUNCTION.x - x), 0, 0]))),
+  ...rooms.map(strip),
+]);
+// (your shadow's: a wide spot straight down from the roof, weak beside the panels; the pool's first casts)
+const roof = (roomId, x, z) => ({ kind: 'spot', room: roomId, at: [x, H - 0.1, z], to: [x, 0, z], colour: COLD, strength: 9, reach: 8, angle: 1.1, soft: 1, cone: 0, pool: 0, fitting: false });
 export const LIGHTS = () => [
-  ...WALL_LIGHTS.main.flatMap((x) => [-1, 1].map((s) => spot(roomAtX(x), [x, 1.7, s * (WALL - 0.05)], [x, 0.2, -s * 0.9]))),
-  ...WALL_LIGHTS.spur.flatMap((z) => [JUNCTION.x0, JUNCTION.x1].map((x) => spot('spur', [x + Math.sign(JUNCTION.x - x) * 0.05, 1.7, z], [JUNCTION.x + Math.sign(JUNCTION.x - x) * 0.9, 0.2, z]))),
-  ...WALL_LIGHTS.lobby.flatMap((z) => [JUNCTION.x0, JUNCTION.x1].map((x) => spot('lift', [x + Math.sign(JUNCTION.x - x) * 0.05, 1.7, z], [JUNCTION.x + Math.sign(JUNCTION.x - x) * 0.9, 0.2, z]))),
   ...[-9, -6, -3.6, -0.6, 2.4, 5.2, 12.9, 15.9, 18.6].map((x) => roof(roomAtX(x), x, 0)),
   roof('cross', JUNCTION.x, 0),
   ...[-4.2, -6.8, -9.4].map((z) => roof('spur', JUNCTION.x, z)),
@@ -145,19 +158,19 @@ export const LIGHTS = () => [
 ];
 // (a warship's passage: no roof key but what throws your shadow, and no fill; the lamps and what the
 // walls give back, kitScene.js's own reflections, are the light)
-export const GRADE = Object.freeze({ base: { key: 0.22, keyColour: COLD, fill: 0.05, fillColour: COLD, ambient: 0.14, ambientColour: '#aab6d0', haze: 0, exposure: 1.5, strips: 1, reflections: 1.5 } });
+export const GRADE = Object.freeze({ base: { key: 0.22, keyColour: COLD, fill: 0.05, fillColour: COLD, ambient: 0.05, ambientColour: '#aab6d0', haze: 0, exposure: 1.25, strips: 1, reflections: 1 } });
 // The deck on every level (the owner, 2026-12-14: “Give low everything too just make it work”): the same lamps,
-// shadow, reflections and blade light, fewer and smaller. A level's row: how many of the lamps' real lights are
-// lit at once (the nearest), the shadow map's side, the reflection cube's side.
+// shadow, reflections and blade light, fewer and smaller. A level's row: how many shadow spots and how many panels
+// of light are lit at once (the nearest), the shadow map's side, the reflection cube's side.
 export const LEVELS = Object.freeze({
-  low: Object.freeze({ spots: 2, shadow: 512, cube: 64 }),
-  mid: Object.freeze({ spots: 3, shadow: 512, cube: 128 }),
-  high: Object.freeze({ spots: 5, shadow: 1024, cube: 256 }),
-  ultra: Object.freeze({ spots: 8, shadow: 2048, cube: 256 }),
+  low: Object.freeze({ spots: 1, panels: 2, shadow: 512, cube: 64 }),
+  mid: Object.freeze({ spots: 1, panels: 4, shadow: 1024, cube: 128 }),
+  high: Object.freeze({ spots: 2, panels: 6, shadow: 2048, cube: 256 }),
+  ultra: Object.freeze({ spots: 2, panels: 10, shadow: 2048, cube: 256 }),
 });
 export const levelOf = (tier) => LEVELS[tier] ?? LEVELS.high;
 // the deck is polished: the kit's floor at this share of its own roughness map, so the wall lights lie in it
-export const POLISH = 0.55;
+export const POLISH = 0.42;
 
 // which room a piece of the set belongs to, by where its middle is on the deck: the room whose box holds
 // it, else the nearest (a frame stands on a line between two, a wall panel just outside its room's box)
