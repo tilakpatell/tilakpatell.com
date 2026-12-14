@@ -30,14 +30,13 @@ const [SWELL, SEA, CHOP] = CASCADES.map((c) => c.period.toFixed(1));
 const TILES = /* glsl */ `
 uniform sampler2D uTileSwell, uTileSea, uTileChop;
 uniform vec2 uAnchor;
-uniform vec3 uMetres;
+uniform vec3 uMetres, uUnpackH;
 uniform float uPackBias;
 const mat2 crossWind = mat2(.8, .6, -.6, .8);
 `;
 
 export const SEA_VERTEX_PARS = /* glsl */ `
 attribute float aCell;
-uniform vec3 uUnpackH;
 uniform vec4 uReach; // the reach of lifted water, how calm the hull holds it, a tile's texels, 0
 uniform vec2 uHull, uPatch;
 uniform sampler2D uContact;
@@ -144,19 +143,33 @@ export const SEA_LIGHT = /* glsl */ `
   float elevation = (vec4(reflect(-eye, normal), 0.) * viewMatrix).y;
   // (a reflection aimed under the horizon sees the next wave, not the sky)
   vec3 sky = mix(uSkyBand, uSkyTop, smoothstep(0., .78, abs(elevation))) * mix(.3, 1., smoothstep(-.087, .055, elevation));
-  // Whitecaps: where the tiles say the surface folded, and for as long as they say it lingers,
-  // torn by the fine map's bubbles so a cap is foam and not a white shape.
-  float bubbles = mix(clamp(.3 + 4. * uMetres.z * length((ch.gb - uPackBias) * uUnpackG.z), 0., 1.), .48 * a.b + .52 * b.b, uMapsReady);
-  // (the more a crest has folded, the more of the bubbles' lace shows: a fresh break is solid at its
-  // heart and torn at its edge, and what lingers thins to threads before it goes)
-  float cap = max(se.a, .72 * ch.a) * mix(.12 + .88 * uSeaForce.x, 1., uSeaSwitch.y);
-  // (what lingers thins fast: only a fresh break is near whole)
-  cap *= cap;
-  // (its lace is the bubbles' and, larger, the chop's own crests, so it breaks along the wave fronts;
-  // its edge fades over the foam's own depth, and what only lingers is thin enough to see through)
-  float lace = .62 * bubbles + .38 * clamp(.5 + 9. * uMetres.z * (ch.g - uPackBias) * uUnpackG.z, 0., 1.);
-  float edge = 1.3 - .95 * cap;
-  float whitecap = smoothstep(edge, edge + .5, .2 + .8 * lace) * smoothstep(0., .4, cap) * mix(.5, 1., cap);
+  // Foam, as Astra lays it (astra-universe src/ocean.js:368-377): on a crest that is high and still
+  // folding, and wherever the tiles say the surface was squeezed; thick in the bubbles, laced along
+  // one contour of the eddies, drawn out in threads down the wind. front and eddy are Astra's
+  // two slow fields (ocean.js:280-281), read here from the shared noise tile.
+  float front = 2. * texture2D(uLiquidNoise, q * .0015).a - 1.;
+  float eddy = 2. * texture2D(uLiquidNoise, q * .0045 + vec2(front, .21 * front) * .25).a - 1.;
+  float windrow = .48 * front + .32 * eddy;
+  float pulse = dot(sin(phase) * seen, vec2(.66, .34));
+  float seaH = (se.r - uPackBias) * uUnpackH.y, chopH = (ch.r - uPackBias) * uUnpackH.z;
+  float detailZ = mix(clamp(.3 + 4. * uMetres.z * length((ch.gb - uPackBias) * uUnpackG.z), 0., 1.), .48 * a.b + .52 * b.b, uMapsReady);
+  float bubbles = smoothstep(.27, .64, detailZ + .07 * eddy + .06 * windrow);
+  float tip = 2.214 * chopH + .59 * (detailZ - .38);
+  float activeCrest = smoothstep(.054, .252, .23 * seaH + .043 * eddy + .054 * pulse + .26 * tip);
+  float cap = max(activeCrest * (.32 + .68 * se.a), .68 * se.a + .26 * ch.a);
+  float lace = 1. - smoothstep(.016, .19, abs(.47 * eddy + .21 * front + .36 * windrow + .63 * tip - .19));
+  float threads = smoothstep(.27, .72, windrow + .58 * tip + .25 * pulse) * (1. - smoothstep(1.2, 5.8, px));
+  float windFoam = smoothstep(.13, .98, uSeaForce.y);
+  // (Astra scales the whole by the state's breaking; the wind-set threshold has done that already)
+  float whitecap = cap * (.17 + .81 * bubbles + .34 * lace + .17 * windrow) * mix(.12 + .88 * uSeaForce.x, 1., uSeaSwitch.y);
+  whitecap += threads * (.09 * windFoam + .34 * cap) * (.41 + .59 * lace);
+  whitecap = clamp(whitecap * mix(1., .061, uSeaForce.w), 0., 1.);
+  // Light through the water (ocean.js:389-392): a crest standing between the eye and the sun glows
+  // green from behind, and a trough is the darker for the water over it.
+  float fold = seaH + .558 * chopH + .43 * pulse;
+  float depthLight = smoothstep(.015, .61, uMetres.y / 1.42);
+  float backlight = smoothstep(-.12, .73, fold + .13 * tip) * depthLight * mix(1., .28, uSeaForce.w);
+  float trough = smoothstep(.03, .68, -fold) * depthLight * mix(1., .22, uSeaForce.w);
   float gust = .5 + .5 * sin(phase.y + 40. * (se.g - uPackBias) * uUnpackG.y);
   float runUp = sin(uBeat + 6. * gust);
   float breaker = smoothstep(.12, .97, shore * (1. + .48 * (gust - .3) + .2 * runUp));
@@ -192,12 +205,20 @@ export const SEA_LIGHT = /* glsl */ `
   }
   float clearPatch = 1. - smoothstep(.5, .85, diffuseColor.g);
   diffuseColor.rgb = mix(diffuseColor.rgb, uDeepSea, depthMix * clearPatch);
+  // (Astra's body colour is uneven: brighter along the fronts, darker in a trough, ocean.js:409, 433)
+  float filaments = windrow * .36 + eddy * .39 + front * .55 + .28 * detailZ + .37 * pulse;
+  diffuseColor.rgb *= clamp(.91 + .23 * filaments, .56, 1.42) * (1. - .34 * trough);
   // (silt is the grey-brown of wet mud, a dust storm's a little warmer: never red)
   vec3 silt = mix(vec3(.16,.14,.105), vec3(.22,.165,.105), uWaterWeather.w);
   silt = mix(silt, vec3(.185,.23,.202), .65 * uWaterWeather.y);
   diffuseColor.rgb = mix(diffuseColor.rgb, silt, .5 * sediment * contact.z * clearPatch);
-  // (foam is not one white: thick where the bubbles are, thin and greyer between them)
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.89,.95,.97) * (.74 + .26 * bubbles), froth);
+  // (Astra's foam white, ocean.js:436)
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.79, .87, .92), froth);
+  #if NUM_DIR_LIGHTS > 0
+    // (the crest's green light from behind, strongest looking toward the sun: ocean.js:434)
+    float forward = max(0., dot(reflect(-eye, normal), directionalLights[0].direction));
+    totalEmissiveRadiance += vec3(.002, .125, .104) * backlight * (1. - froth) * directionalLights[0].color * (.36 + .64 * forward) * RECIPROCAL_PI;
+  #endif
   float reflected = liquidFresnel * (1. - .84 * froth);
   #ifndef USE_ENVMAP
     diffuseColor.rgb *= 1. - reflected;
