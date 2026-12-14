@@ -10,7 +10,8 @@
 // With each: the frame's draw calls and triangles (renderer.info), how high
 // the sun stood (the sine of its elevation: two runs are the same time of
 // day where it agrees), what the scene's environment is and how strong, and
-// every drawn figure's material and the maps it carries.
+// every drawn figure's material and the maps it carries; and how far off a
+// whole texel of the shadow map the box round the walker sits (`offTexel`).
 //
 //   node scripts/foot-figure-shots.mjs [--views albuquerque,c137] [--quality high] [--tag after]
 //     [--out docs/superpowers/evidence/on-foot] [--port 5297] [--report lab/foot-figure-shots.json] [--spot lat,lon]
@@ -79,6 +80,9 @@ const census = () => {
     day: sky ? +sky.day.toFixed(2) : null,
     at: d.foot.biome ? `${d.foot.biome.id} ${d.foot.biome.at.map((v) => +v.toFixed(2)).join(',')}` : null,
     skyLight: d.skyLight?.() ?? null,
+    // how far off a whole texel of the key's shadow map the box round the walker sat as the frame was
+    // drawn, in texels (0: held to it; footScene.js's shadeOff)
+    offTexel: d.foot.shadeOff ? d.foot.shadeOff.map((v) => +v.toFixed(3)) : null,
     traced: (() => {
       const t = d.light?.traced?.();
       return t ? { on: t.on, casters: t.casters, fix: t.fix.map((v) => +v.toFixed(3)) } : null;

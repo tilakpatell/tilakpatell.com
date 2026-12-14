@@ -62,7 +62,7 @@
 // you where one's between you and the camera. None of it moves with
 // motion turned down.
 //
-// createFoot({ map, emit, reduced, small, planetOf, renderer, prepare, lights }) → { phase, prefetch(id, kind),
+// createFoot({ map, emit, reduced, small, planetOf, renderer, prepare, lights, shadowOf }) → { phase, prefetch(id, kind),
 //   prefetchAt(id, { light, near, entry }), begin(...),
 //   update(dt, t, input), view(dt) → camera, fire(), trigger(down), vent(), ability(slot, down), cycle(), swap(),
 //   board(), look(dx, dy) (px), turn(dx, dy) (radians), first(), aimPoint(), info(), crew(),
@@ -101,7 +101,7 @@ import { byId } from './universes';
 import { landingOf, seedOf as landingSeed } from './landings/landings';
 import { fromLatLon, landOn, readableMap, sampleMap, viewOf } from './landings/biomes';
 import { styleOf } from './landings/ground';
-import { SHADE, SPOT, shadeReach, spotOf } from './landings/grounding';
+import { SHADE, SPOT, shadeReach, snapTo, spotOf } from './landings/grounding';
 import { createSky } from './landings/sky';
 import { furnish, furnished, prefetch as prefetchLanding, within } from './landings/furnish';
 import { LAMPS, createLamps } from './landings/lamps';
@@ -938,7 +938,7 @@ const blobMat = () => new THREE.MeshBasicMaterial({ map: blobTexture(), transpar
 // (`prepare(roots, alive)`: the map's way of readying a landing before it's
 // shown, its look put on, its pictures sent and its shaders made, a slice at
 // a time; a promise)
-export function createFoot({ map, emit, reduced = false, small = false, planetOf, renderer = null, prepare = null, cone = () => ASSIST.mouse, skills = () => null, lights = null }) {
+export function createFoot({ map, emit, reduced = false, small = false, planetOf, renderer = null, prepare = null, cone = () => ASSIST.mouse, skills = () => null, lights = null, shadowOf = () => null }) {
   // the skill tree's ground branch (foot.js's footSkills, of the scene's fx),
   // worked out again only when the skills change
   let skillsOf;
@@ -1164,6 +1164,45 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   shade.add(shadeBall);
   root.add(shade);
   const shadowMapped = () => Boolean(renderer?.shadowMap?.enabled);
+  // the shade over whoever leads, held to whole texels of the key's shadow map as it follows them
+  // (landings/grounding.js's snapTo), in the landing's own axes, where the ground stays put: the
+  // map is drawn round the camera, so the world's axes slide under it every frame. As the ground
+  // is drawn, seeShade takes the shadow camera's two axes into those axes and a texel's width
+  // there (the box's width over the map's, less the landing's scale); the next step holds to them,
+  // measured from where the shade first stood on this landing: from the planet's middle, a sun a
+  // hair further round would move the grid whole texels under the walker.
+  const turn = new THREE.Matrix4();
+  const camX = new V();
+  const camY = new V();
+  const held = new V();
+  const grid = { x: [1, 0, 0], y: [0, 1, 0], t: 0, off: null, from: null };
+  const q = [0, 0, 0];
+  const seeShade = () => {
+    const sh = shadowOf();
+    const cam = sh?.camera;
+    const size = sh?.mapSize?.x ?? 0;
+    if (!cam || !(size > 0) || !shadowMapped()) {
+      grid.t = 0;
+      return;
+    }
+    turn.copy(root.matrixWorld).setPosition(0, 0, 0).invert();
+    const k = camX.setFromMatrixColumn(cam.matrixWorld, 0).normalize().applyMatrix4(turn).length();
+    camX.normalize().toArray(grid.x);
+    camY.setFromMatrixColumn(cam.matrixWorld, 1).normalize().applyMatrix4(turn).normalize().toArray(grid.y);
+    grid.t = ((cam.right - cam.left) / size) * k;
+    // (development: how far off a whole texel the shade sat as this frame was drawn, in texels)
+    if (import.meta.env.DEV && grid.from) {
+      held.copy(shade.position).sub(grid.from);
+      grid.off = [camX, camY].map((a) => Math.abs(held.dot(a) / grid.t - Math.round(held.dot(a) / grid.t)));
+    }
+  };
+  const placeShade = (at, n) => {
+    shade.position.copy(at).addScaledVector(held.set(...n), SHADE.lift * METRE);
+    grid.from ??= shade.position.clone();
+    if (!(grid.t > 0)) return;
+    held.copy(shade.position).sub(grid.from).toArray(q);
+    shade.position.fromArray(snapTo(q, grid.x, grid.y, grid.t)).add(grid.from);
+  };
   // whatever stands on the ground throws the key's shadow and takes it (its see-through parts neither)
   const grounded = (object, { cast = true } = {}) =>
     object?.traverse((o) => {
@@ -1813,6 +1852,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     root.add(rocks.mesh);
     grounded(rocks.mesh);
     grounded(ground.mesh, { cast: false });
+    ground.mesh.onBeforeRender = seeShade;
+    grid.from = null;
     // (flown in, the ground's out of sight till the clouds, stepEntry)
     if (S.entry) ground.mesh.visible = false;
     // (the sky from the planet's own air, where it has one: landings/sky.js)
@@ -2855,7 +2896,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       stand(p.group, w);
       // (its middle a head's height up, not on the ground: the space light also asks whether a world
       // stands between its hero and the sun, and a point on the planet's own surface is in its shadow)
-      if (i === S.lead) shade.position.copy(p.group.position).addScaledVector(new V(...w.n), SHADE.lift * METRE);
+      if (i === S.lead) placeShade(p.group.position, w.n);
       if (i === S.lead) {
         // (about the feet: the figure's own origin; its scale as built, times the squash)
         const [sx, sy, sz] = squash.step(dt);
@@ -3231,6 +3272,10 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // (null: nobody out yet)
     get shade() {
       return S.me && party ? shade : null;
+    },
+    // (development: how far off a whole texel of the shadow map the shade last sat, [x, y] in texels)
+    get shadeOff() {
+      return import.meta.env.DEV ? grid.off : null;
     },
     // how far from the camera there's anything to see (the map's units), or
     // null: as far as it sees. Under a full day's sky, only as far as the

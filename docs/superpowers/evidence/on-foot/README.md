@@ -75,4 +75,6 @@ The counts are the last pass of the frame. The 83k triangles more on Albuquerque
 
 A thing that looked like a fault and was not: in runs an hour apart Albuquerque’s ground drew dark, on `main` as on the branch, whatever was switched off (the shadow, the traced light, the probe, the finish). A landing comes down where the planet has turned to and its ground takes the planet’s own colour there; the check takes `--spot` now and each row says where it came down.
 
-Not seen in software rendering: the shadow’s edge at a real chip’s frame rate while walking (the box moves with the walker and is not snapped to texels, so its edge may shimmer), and its cost. Both want a look on a real chip.
+The box is held to whole texels of the shadow map as it follows the walker (`landings/grounding.js`’s `snapTo`, along the shadow camera’s own axes taken into the landing’s as the ground is drawn, from where the shade first stood), so a shadow’s edge does not crawl as they walk: the check’s `offTexel` read 0.002 and 0 of a texel at this spot (0.49 before it was held). The sun’s own slow turn still moves a shadow, as it should.
+
+Not seen in software rendering: the shadow’s edge at a real chip’s frame rate while walking, and its cost. Both want a look on a real chip.

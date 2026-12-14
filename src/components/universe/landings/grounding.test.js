@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHADE, SPOT, shadeReach, spotOf, texel } from './grounding';
+import { SHADE, SPOT, shadeReach, snapTo, spotOf, texel } from './grounding';
 
 describe('the shadow box round whoever walks', () => {
   it('takes in more ground the higher the level, and high’s for a level it does not know', () => {
@@ -39,5 +39,48 @@ describe('the spot under a figure', () => {
   });
   it('is never under the ground’s side of things: a figure below it counts as on it', () => {
     expect(spotOf(true, 1.8, -1)).toEqual(spotOf(true, 1.8, 0));
+  });
+});
+
+describe('the shadow box held to whole texels', () => {
+  // a shadow camera's axes, turned any way: x and y at right angles, z their normal
+  const X = [0.6, 0, 0.8];
+  const Y = [0, 1, 0];
+  const Z = [0.8, 0, -0.6];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const T = 0.0125;
+  it('puts the point on a whole number of texels along both of the camera’s axes', () => {
+    const q = snapTo([1.2345, -0.777, 3.3331], X, Y, T, []);
+    expect(dot(q, X) / T).toBeCloseTo(Math.round(dot(q, X) / T), 6);
+    expect(dot(q, Y) / T).toBeCloseTo(Math.round(dot(q, Y) / T), 6);
+  });
+  it('moves it no more than half a texel either way, and not at all along the light', () => {
+    const p = [1.2345, -0.777, 3.3331];
+    const q = snapTo(p, X, Y, T, []);
+    expect(Math.abs(dot(q, X) - dot(p, X))).toBeLessThanOrEqual(T / 2 + 1e-12);
+    expect(Math.abs(dot(q, Y) - dot(p, Y))).toBeLessThanOrEqual(T / 2 + 1e-12);
+    expect(dot(q, Z)).toBeCloseTo(dot(p, Z), 9);
+  });
+  it('steps by whole texels as the walker goes: the ground keeps its texel', () => {
+    // a slow walk along x, a twentieth of a texel a frame: the snapped point holds, then jumps one texel
+    const steps = new Set();
+    let last = null;
+    for (let i = 0; i < 200; i++) {
+      const p = [X[0] * i * T * 0.05, 0, X[2] * i * T * 0.05];
+      const at = dot(snapTo(p, X, Y, T, []), X);
+      if (last !== null) steps.add(Math.round((at - last) / T));
+      last = at;
+    }
+    expect([...steps].sort()).toEqual([0, 1]);
+  });
+  it('is where it was once it is on the grid, and may write over the point it was given', () => {
+    const q = snapTo([1.2345, -0.777, 3.3331], X, Y, T, []);
+    const again = snapTo(q, X, Y, T);
+    expect(again).toBe(q);
+    expect(dot(again, X)).toBeCloseTo(dot(q, X), 12);
+  });
+  it('leaves the point be without a texel to hold it to', () => {
+    expect(snapTo([1, 2, 3], X, Y, 0, [])).toEqual([1, 2, 3]);
+    expect(snapTo([1, 2, 3], X, Y, NaN, [])).toEqual([1, 2, 3]);
   });
 });
