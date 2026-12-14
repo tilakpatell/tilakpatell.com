@@ -3,7 +3,7 @@
 //
 //   node scripts/dormant-check.mjs [flight|galaxy|yard|tablet ...] [--url http://127.0.0.1:5188] [--shot dir]
 //
-// With none named, all nine.
+// With none named, all ten.
 //   flight, galaxy  in flight (the universe map's Falcon, the galaxy's X-wing), with the Blue sky cluster fitted and
 //                   the rest of the loadout filling the reactor to within less than its 1 MW: no skill, it is
 //                   dormant, its line the stock rack's; the skill retaken, there's no room, so it stays dormant and
@@ -16,6 +16,8 @@
 //                   what fires, and the mark beside it says “Blue sky cluster · Needs its skill” / “· Needs power”
 //                   (the arms' block on a desk, beside the thumbs by touch, at 1024 × 768 and 744 × 1133), seen, clear
 //                   of the reticle's ring and, by touch, of the rocker and every button; a picture of each.
+//   strip           on a desk at 1280 × 800, 1440 × 900 and 1024 × 768, in a fight, the guns' block (its mark in)
+//                   overlaps neither the hold's panel, the strip nor the powers, and is inside the screen.
 // Each finding is a line, `ok   …` or `FAIL …`; the exit code is how many FAILs.
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -28,7 +30,7 @@ const flag = (k, d = null) => {
 };
 const url = String(flag('url', 'http://127.0.0.1:5188')).replace(/\/$/, '');
 const shotDir = flag('shot') ? resolve(flag('shot')) : null;
-const RUNS = ['flight', 'galaxy', 'yard', 'tablet', 'hud', 'galaxy-hud', 'hud-tablet', 'hud-portrait', 'galaxy-hud-tablet'];
+const RUNS = ['flight', 'galaxy', 'yard', 'tablet', 'hud', 'galaxy-hud', 'hud-tablet', 'hud-portrait', 'galaxy-hud-tablet', 'strip'];
 const asked = argv.filter((a, i) => RUNS.includes(a) && !String(argv[i - 1] ?? '').startsWith('--'));
 let failed = 0;
 const say = (ok, what) => {
@@ -249,7 +251,56 @@ async function hudMark(name) {
   }
 }
 
+// ── the guns out for a fight on a desk, clear of the hold (lane 2, slice 9): once the strip's frame stopped clipping
+// them, they sat over the hold's panel at 1280 and 1024 wide. At each desk size, the arms' block in a fight (with the
+// dormant mark, its widest) overlaps neither the hold, the strip nor the powers, and is inside the screen ──
+const DESKS = [
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768 },
+];
+async function strip() {
+  for (const viewport of DESKS) {
+    const map = `the guns on a desk (${viewport.width} × ${viewport.height}): `;
+    const { browser, page, errors } = await openUniverse(url, { viewport });
+    try {
+      const got = await page.evaluate(async (tight) => {
+        const d = window.__universeDebug;
+        const frame = () => window.__universe().frames(1);
+        d.fit(tight[d.state.kind]);
+        d.skills({ arms: [] });
+        d.arms().select(2);
+        d.hurt?.(5);
+        for (let i = 0; i < 3; i++) await frame();
+        await new Promise((done) => setTimeout(done, 500));
+        await frame();
+        const box = (s) => {
+          const e = document.querySelector(s);
+          if (!e) return null;
+          const r = e.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null;
+        };
+        return { fight: document.querySelector('.hud-cluster')?.hasAttribute('data-fight') ?? false, arms: box('.hud-arms'), hold: box('.universe-cargo'), row: box('.fc-quiet .hud-cluster-row'), powers: box('.hud-powers'), w: innerWidth, h: innerHeight };
+      }, TIGHT);
+      const meets = (a, b) => Boolean(a && b && a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b);
+      const px = (b) => (b ? `${Math.round(b.l)}–${Math.round(b.r)} × ${Math.round(b.t)}–${Math.round(b.b)}` : 'none');
+      say(got.fight && Boolean(got.arms), `${map}the fight's HUD out, the guns drawn (${px(got.arms)})`);
+      say(Boolean(got.hold) && !meets(got.arms, got.hold), `${map}clear of the hold (${px(got.hold)})`);
+      say(!meets(got.arms, got.row), `${map}clear of the strip (${px(got.row)})`);
+      say(!meets(got.arms, got.powers), `${map}clear of the powers (${px(got.powers)})`);
+      say(Boolean(got.arms) && got.arms.l >= 0 && got.arms.t >= 0 && got.arms.r <= got.w && got.arms.b <= got.h, `${map}inside the screen`);
+      if (shotDir) await page.screenshot({ path: join(shotDir, `guns-desk-${viewport.width}.png`) });
+    } catch (e) {
+      say(false, `${map}${String(e.message ?? e).split('\n')[0]}`);
+    } finally {
+      say(errors.length === 0, `${map}no page errors${errors.length ? ` (${errors.slice(0, 3).join(' | ')})` : ''}`);
+      await browser.close();
+    }
+  }
+}
+
 for (const name of asked.length ? asked : RUNS) {
+  if (name === 'strip') await strip();
   if (HUDS[name]) await hudMark(name);
   if (name === 'flight') await flight(false);
   if (name === 'galaxy') await flight(true);
