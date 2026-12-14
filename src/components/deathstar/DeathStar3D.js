@@ -8,19 +8,16 @@
 // of its canvas (the page's world, ./module.js; runtime/views.js), with the
 // look its own renderer had: the house tone map at 1.05, the dish's shadow.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { HouseBloomPass } from '../../lib/three/bloomPass';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { paintStation } from './plating';
 import { paintGiant, paintPlanet } from './planetPaint';
 import { pixelRatio } from '../../lib/device';
-import { createHouse, houseOn } from '../../lib/three/house';
-import { precompile, precompilePasses } from '../../lib/three/renderer';
+import { createHouse, houseOn } from '../../lib/three/houseNodes';
 import { sharpen } from '../../lib/three/textures';
+import { guardOf } from '../../lib/three/pipelineGuard';
 import { glowMap } from '../../lib/three/glowMaps';
 import { BLOOMS } from './look';
+import { atmosphere, chain, roomLight, starField } from './nodes';
 
 const DS = { x: 505, y: 292, r: 145 };
 const DISH = { x: 446, y: 232, r: 38 };
@@ -34,38 +31,10 @@ const GLOW = { alderaan: '#6aa8ff', yavin: '#9fe08a', tatooine: '#f0c27a', hoth:
 const W = (x, y, z = 0) => new THREE.Vector3(x, -y, z);
 const ease = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
-// An atmosphere: a shell lit at its rim, brighter on the sunny side.
-function atmosphere(radius, color, sun) {
-  return new THREE.Mesh(
-    new THREE.SphereGeometry(radius, 64, 32),
-    new THREE.ShaderMaterial({
-      uniforms: { glow: { value: new THREE.Color(color) }, sun: { value: sun.clone().normalize() } },
-      vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vW;
-        void main() {
-          vN = normalize(normalMatrix * normal);
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          vV = normalize(-mv.xyz);
-          vW = normalize(mat3(modelMatrix) * normal);
-          gl_Position = projectionMatrix * mv;
-        }`,
-      fragmentShader: `uniform vec3 glow; uniform vec3 sun; varying vec3 vN; varying vec3 vV; varying vec3 vW;
-        void main() {
-          float f = 1.0 - abs(dot(vN, vV));
-          float day = max(0.0, dot(vW, sun));
-          float lit = 0.15 + 0.85 * smoothstep(-0.25, 0.6, dot(vW, sun));
-          float a = (pow(f, 2.6) * 1.4 + pow(f, 8.0) * 1.8) * lit + 0.05 * day;
-          gl_FragColor = vec4(glow * a, a);
-        }`,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    }),
-  );
-}
-
 // (`world`: the page's world, up: ./module.js)
 export function createDeathStar3D(canvas, { world, onLost } = {}) {
   const renderer = world.renderer;
+  const gfx = world.rt.gfx;
   const sharpest = pixelRatio(1.5); // lib/device: lower on a phone or a weak device
   let ratio = sharpest;
   // (the tone is the house’s, as houseOn, below, gave its own renderer: Neutral,
@@ -85,13 +54,14 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     },
   });
   const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-  const big = renderer.capabilities.maxTextureSize >= 4096 && !coarse;
+  // (the node renderer has no capabilities to ask: WebGPU's least is 8192)
+  const big = (renderer.capabilities?.maxTextureSize ?? 8192) >= 4096 && !coarse;
+  const aniso = Math.min(8, renderer.getMaxAnisotropy?.() ?? renderer.capabilities?.getMaxAnisotropy?.() ?? 1);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x03040a);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
+  // (the room the metal sees: ./nodes.js's roomLight)
+  const env = roomLight(renderer);
   scene.environment = env;
   scene.environmentIntensity = 0.1;
   const camera = new THREE.OrthographicCamera(0, 680, 0, -460, 1, 4000);
@@ -108,6 +78,14 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
   Object.assign(sun.shadow.camera, { left: -170, right: 170, top: 170, bottom: -170, near: 300, far: 1100 });
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.6;
+  // (drawn again only when what casts it moves: the hull and the dish's lip
+  // move with the station, which moves only as it arrives, and the sun is
+  // still; and while the runtime's pipeline guard still holds back a draw
+  // whose shader isn't built, which a map drawn then would lack. On the node
+  // renderer a 2048 map drawn every frame was half the hero's frame in
+  // software)
+  sun.shadow.autoUpdate = false;
+  sun.shadow.needsUpdate = true;
   scene.add(sun, sun.target);
   const rim = new THREE.DirectionalLight(0x9cc4ff, 0.7);
   rim.position.set(900, -200, -900);
@@ -126,11 +104,11 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
   const skin = paintStation({ w: big ? 2048 : 1024, h: big ? 1024 : 512 });
   const tex = (c, srgb) => {
     const t = new THREE.CanvasTexture(c);
-    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    t.anisotropy = aniso;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  const hullMat = new THREE.MeshStandardMaterial({
+  const hullMat = new MeshStandardNodeMaterial({
     map: tex(skin.color, true),
     normalMap: tex(skin.normal),
     normalScale: new THREE.Vector2(0.6, 0.6),
@@ -174,7 +152,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     tilt.add(hull);
   }
   // the equatorial trench: a dark band with lights along it
-  const trenchMat = new THREE.MeshStandardMaterial({ color: 0x3c3f44, roughness: 0.9, metalness: 0.05, transparent: true });
+  const trenchMat = new MeshStandardNodeMaterial({ color: 0x3c3f44, roughness: 0.9, metalness: 0.05, transparent: true });
   const trench = new THREE.Mesh(new THREE.SphereGeometry(R + 0.3, 192, 2, 0, Math.PI * 2, Math.PI / 2 - 0.016, 0.032), trenchMat);
   tilt.add(trench);
   // the dish: a shallow bowl in concentric rings, eight emitters round it,
@@ -207,10 +185,10 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
       const rho = (i / 24) * rd;
       prof.push(new THREE.Vector2(Math.max(0.01, rho), -depth * (1 - (rho / rd) ** 2)));
     }
-    const bowl = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), new THREE.MeshStandardMaterial({ map: dishTex, metalness: 0.05, roughness: 0.85, side: THREE.DoubleSide, transparent: true }));
+    const bowl = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), new MeshStandardNodeMaterial({ map: dishTex, metalness: 0.05, roughness: 0.85, side: THREE.DoubleSide, transparent: true }));
     bowl.receiveShadow = true;
     dish.add(bowl);
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(rd, 1.2, 8, 96), new THREE.MeshStandardMaterial({ color: 0x55585c, metalness: 0.05, roughness: 0.85, transparent: true }));
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(rd, 1.2, 8, 96), new MeshStandardNodeMaterial({ color: 0x55585c, metalness: 0.05, roughness: 0.85, transparent: true }));
     lip.rotation.x = Math.PI / 2;
     lip.castShadow = true;
     dish.add(lip);
@@ -276,10 +254,10 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
   planetGroup.position.copy(W(TARGET.x, TARGET.y, 0));
   planetGroup.rotation.set(0.25, 0, 0.32);
   scene.add(planetGroup);
-  const planetMat = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, transparent: true });
+  const planetMat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0, transparent: true });
   const planet = new THREE.Mesh(new THREE.SphereGeometry(TARGET.r, 96, 64), planetMat);
   planetGroup.add(planet);
-  const cloudMat = new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, roughness: 1 });
+  const cloudMat = new MeshStandardNodeMaterial({ transparent: true, depthWrite: false, roughness: 1 });
   const clouds = new THREE.Mesh(new THREE.SphereGeometry(TARGET.r * 1.012, 96, 64), cloudMat);
   planetGroup.add(clouds);
   let air = null;
@@ -287,7 +265,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
   giantGroup.position.copy(W(GIANT.x, GIANT.y, -600));
   giantGroup.rotation.set(0.2, 0.4, -0.24);
   scene.add(giantGroup);
-  const giantMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 });
+  const giantMat = new MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
   const giant = new THREE.Mesh(new THREE.SphereGeometry(GIANT.r, 96, 64), giantMat);
   giantGroup.add(giant);
   let giantAir = null;
@@ -311,7 +289,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     const set = paintPlanet(id, big ? { w: 1024, h: 512 } : { w: 512, h: 256 });
     const t = (c, srgb) => {
       const x = new THREE.CanvasTexture(c);
-      x.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      x.anisotropy = aniso;
       if (srgb) x.colorSpace = THREE.SRGBColorSpace;
       return x;
     };
@@ -358,7 +336,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     const ring = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: ringTex, color: new THREE.Color(1.66, 1.5, 1.17), transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     const n = 220;
     // faceted: broken shards flung out by the blast, gone in a moment
-    const debris = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.2, emissive: new THREE.Color(0.6, 0.25, 0.08) }), n);
+    const debris = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new MeshStandardNodeMaterial({ roughness: 0.8, metalness: 0.2, emissive: new THREE.Color(0.6, 0.25, 0.08) }), n);
     debris.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const bits = Array.from({ length: n }, () => ({ v: new THREE.Vector3(), s: 1, spin: new THREE.Vector3() }));
     core.visible = ring.visible = debris.visible = false;
@@ -522,33 +500,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
       size[i] = 0.8 + rand() ** 4 * 2.6;
       seed[i] = rand() * 100;
     }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setAttribute('size', new THREE.BufferAttribute(size, 1));
-    g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
-    const m = new THREE.ShaderMaterial({
-      uniforms: { time: { value: 0 }, dpr: { value: ratio } },
-      vertexShader: `attribute float size; attribute float seed; attribute vec3 color; uniform float time; uniform float dpr; varying vec3 vC; varying float vT;
-        void main() {
-          vC = color;
-          vT = 0.75 + 0.25 * sin(time * (0.6 + fract(seed) * 1.8) + seed);
-          gl_PointSize = size * dpr * 1.6;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }`,
-      fragmentShader: `varying vec3 vC; varying float vT;
-        void main() {
-          vec2 d = gl_PointCoord - 0.5;
-          float r = length(d);
-          float a = smoothstep(0.5, 0.0, r);
-          gl_FragColor = vec4(vC * vT * a, a);
-        }`,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-    });
-    const p = new THREE.Points(g, m);
-    p.frustumCulled = false;
+    const p = starField({ pos, col, size, seed }, ratio);
     scene.add(p);
     return p;
   })();
@@ -579,15 +531,12 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     return m;
   })();
 
-  // ── post: bloom on what glows (the beam, the lights, the fire) ──
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloom = new HouseBloomPass(new THREE.Vector2(256, 256), BLOOMS.station.strength, BLOOMS.station.radius, BLOOMS.station.threshold);
-  composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-  let useBloom = true;
+  // ── post: bloom on what glows (the beam, the lights, the fire), through
+  // the runtime's node chain (./nodes.js) ──
+  const post = chain(gfx, scene, camera, BLOOMS.station);
 
   const emitterWorld = new THREE.Vector3();
+  const cast = { x: NaN, s: NaN, on: null, settle: 2 }; // (where the station was when its shadow was last drawn)
   function render(ms = 16) {
     if (lost) return;
     const dt = Math.min(0.05, ms / 1000);
@@ -601,6 +550,12 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     station.scale.setScalar(0.6 + 0.4 * a);
     const gone = destroyedAt >= 0 ? Math.min(1, (clock - destroyedAt) / 0.5) : 0;
     station.visible = gone < 1;
+    const guard = guardOf(renderer);
+    if (guard && (guard.pending() > 0 || guard.held() > 0)) cast.settle = 2;
+    if (station.position.x !== cast.x || station.scale.x !== cast.s || station.visible !== cast.on || cast.settle > 0) {
+      Object.assign(cast, { x: station.position.x, s: station.scale.x, on: station.visible, settle: cast.settle - 1 });
+      sun.shadow.needsUpdate = true;
+    }
     for (const m of [hullMat, trenchMat]) m.opacity = 1 - gone;
     hullMat.emissiveIntensity = 1 + gone * 3;
 
@@ -647,23 +602,20 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     // (the view's ratio moves when the runtime's buffer grows to fit it, after
     // the picture was sized: drawn at the ratio it has now)
     if (view.ratio !== drawnAt) resize(size.w, size.h, frame);
-    view.draw(() => {
-      if (useBloom) composer.render();
-      else renderer.render(scene, camera);
-    });
+    view.draw(post.render);
   }
 
   // a machine that can't keep up (the runtime's governor, ./module.js's
   // lowerQuality): fewer pixels first, then no bloom, as its own watchdog had it
   const setLevel = (level) => {
     const r = level >= 1 ? Math.min(1, sharpest) : sharpest;
-    useBloom = level < 2;
+    post.setBloom(level < 2);
     if (r !== ratio) {
       ratio = r;
       resize(size.w, size.h, frame);
     }
   };
-  let drawnAt = 0; // (the view's ratio the composer was last sized at)
+  let drawnAt = 0; // (the view's ratio the picture was last sized at)
   const resize = (w, h, f = null) => {
     size = { w: Math.max(1, w), h: Math.max(1, h) };
     frame = f;
@@ -672,9 +624,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     // (drawn at the view's own ratio: what fits of the one it asked for)
     const r = view.ratio;
     drawnAt = r;
-    composer.setPixelRatio(r);
-    composer.setSize(size.w, size.h);
-    bloom.resolution.set(size.w / 2, size.h / 2);
+    // (the chain's buffers are the view's: it sizes them as it draws)
     stars.material.uniforms.dpr.value = r;
     fitCamera();
   };
@@ -699,7 +649,8 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     for (const L of looks.values()) for (const t of Object.values(L)) t?.dispose();
     for (const t of giants.values()) t.dispose();
     env.dispose();
-    composer.dispose?.();
+    stars.userData.attributes.dispose();
+    post.dispose();
   };
   // (the world's quality, and its loss: the page shows the SVG again)
   const off = world.stage({
@@ -710,7 +661,7 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
     },
   });
 
-  // every shader (the scene's, into the composer's buffer, and the passes')
+  // every shader (the scene's, into the chain's scene pass, and the chain's)
   // linked in the background: the hero waits for this before its first frame
   // the house look (lib/three/house): the shade one colour from the light
   // out here, under the house tone mapper (its exposure lifted from ACES;
@@ -718,6 +669,10 @@ export function createDeathStar3D(canvas, { world, onLost } = {}) {
   houseOn({ renderer, scene, sun, hemi: dsHemi, toneMap: false, look: { fog: false } });
   // (linked under the view's look: its tone map, its shadows)
   world.views.enter(canvas);
-  const ready = Promise.all([precompile(renderer, scene, camera, scene, composer.readBuffer), precompilePasses(renderer, composer, camera)]);
+  const ready = post.post.ready.then(() => {
+    if (lost) return null;
+    world.views.enter(canvas);
+    return Promise.all([gfx.compile(scene, camera, scene), post.post.compile()]);
+  });
   return { update, render, resize, dispose, ready, get lost() { return lost; } };
 }

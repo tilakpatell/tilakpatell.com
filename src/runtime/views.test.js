@@ -174,6 +174,49 @@ describe('createViews', () => {
     expect(during[0]).toEqual([7, 'srgb']);
   });
 
+  it('binds the canvas before it clears on the node renderer’s WebGL 2 backend, so a target drawn between frames is not cleared', () => {
+    const { views, box, renderer } = setup();
+    const order = [];
+    const FRAMEBUFFER = 0x8d40;
+    renderer.backend = { isWebGLBackend: true, gl: { FRAMEBUFFER }, state: { bindFramebuffer: (t, fb) => order.push(['bind', t, fb]) } };
+    const clear = renderer.clear;
+    renderer.clear = (...args) => (order.push(['clear']), clear(...args));
+    const a = box(1000);
+    const view = views.add(a.el, { ratio: 1 });
+    view.resize(400, 200);
+    views.frame();
+    view.draw(() => {});
+    expect(order.slice(0, 2)).toEqual([['bind', FRAMEBUFFER, null], ['clear']]);
+  });
+
+  it('binds nothing before it clears on WebGPU’s backend', () => {
+    const { views, box, renderer } = setup();
+    const order = [];
+    renderer.backend = { isWebGPUBackend: true, state: { bindFramebuffer: () => order.push(['bind']) } };
+    const clear = renderer.clear;
+    renderer.clear = (...args) => (order.push(['clear']), clear(...args));
+    const a = box(1000);
+    const view = views.add(a.el, { ratio: 1 });
+    view.resize(400, 200);
+    views.frame();
+    view.draw(() => {});
+    expect(order).toEqual([['clear']]);
+  });
+
+  it('binds nothing before it clears on the classic renderer, which has no backend and binds its own', () => {
+    const { views, box, renderer } = setup();
+    delete renderer.backend;
+    const order = [];
+    const clear = renderer.clear;
+    renderer.clear = (...args) => (order.push(['clear']), clear(...args));
+    const a = box(1000);
+    const view = views.add(a.el, { ratio: 1 });
+    view.resize(400, 200);
+    views.frame();
+    expect(() => view.draw(() => {})).not.toThrow();
+    expect(order).toEqual([['clear']]);
+  });
+
   it('gives each view its own of the node renderer’s targets for the canvas, so its tone map’s quad is its own', () => {
     const { views, box, renderer } = setup();
     renderer._canvasTarget = { canvas: true };
