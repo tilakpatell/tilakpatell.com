@@ -18,7 +18,7 @@
 // nearness): its thickness, so its colours, move in rings. Where the ship
 // meets it, a flare (rules.js's flare): the one light here that is made.
 //
-// createWall(parent, list) → { setSky(cube), update(t, ship, near, flareAt, flareK), dispose() }
+// createWall(parent, list, { small }) → { setSky(cube), update(t, ship, near, flareAt, flareK), dispose() }
 
 import * as THREE from 'three';
 import { createWindows } from './windows';
@@ -110,8 +110,8 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-export function createWall(parent, list) {
-  const windows = createWindows(parent, list);
+export function createWall(parent, list, { small = false } = {}) {
+  const windows = createWindows(parent, list, { small });
   const geo = new THREE.SphereGeometry(CURVE_EDGE, 96, 48);
   const mat = new THREE.ShaderMaterial({
     name: 'curve.wall',

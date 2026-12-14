@@ -188,3 +188,6 @@ How each was made:
 - "A/SF-01 B-wing starfighter" by DrEgguin, https://sketchfab.com/3d-models/asf-01-b-wing-starfighter-af8de96df4424197aad06e6e0d25e22e
 
 All three are CC-BY-4.0. Spent: 45 credits (B-wing 15, Lambda 15 twice).
+### Where the files went
+
+The fleet lane's #2525 wires all five TIEs. It takes the masters from this lane's branch into `public/models/imperial/tie-<class>.glb`, makes their `.lo` and `.far` with its own `scripts/imperial-cuts.mjs`, credits them, and removes `public/models/imperial-hd/`. So the Bomber, Interceptor and Defender masters and the `imperial-hd` cuts above were taken out of this lane's pull request before it landed. Its scripts and this evidence stay.

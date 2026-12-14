@@ -12,10 +12,10 @@ const texture = (width = 4096) => {
   vi.spyOn(t, 'dispose');
   return t;
 };
-const scans = (load, cap = 8192, signals = {}) => createDeepScans({
+const scans = (load, cap = 8192, signals = {}) => Object.assign(createDeepScans({
   tier: 'high', renderer: { capabilities: { maxTextureSize: cap, getMaxAnisotropy: () => 2 } },
   signals: { detail: 'ultra', memory: 8, ...signals }, load,
-});
+}), { load });
 const add = (pool, id, at = [0, 0, 0]) => {
   const material = new T.ShaderMaterial({ uniforms: { uRadius: { value: 1 } } });
   pool.add(id, material, at);
@@ -65,9 +65,32 @@ describe('Astra scans on the authored deep worlds', () => {
     expect(gas.dispose).toHaveBeenCalledOnce();
   });
 
-  it('stays procedural on constrained devices', () => {
+  it('gives a lighter device a smaller level of the same scan, and a data saver none', async () => {
+    const cases = [
+      [scans(vi.fn().mockResolvedValue(texture(2048)), 2048), 'jupiter-md', 2048],
+      [scans(vi.fn().mockResolvedValue(texture(2048)), 4096, { detail: 'mid' }), 'jupiter-md', 2048],
+      [scans(vi.fn().mockResolvedValue(texture(2048)), 8192, { memory: 2 }), 'jupiter-md', 2048],
+      [scans(vi.fn().mockResolvedValue(texture(1024)), 8192, { detail: 'low' }), 'jupiter-sm', 1024],
+      [scans(vi.fn().mockResolvedValue(texture(1024)), 1024), 'jupiter-sm', 1024],
+    ];
+    for (const [pool, file, width] of cases) {
+      const m = add(pool, 'aurelia');
+      expect(m.defines.ASTRA_SCAN).toBe(1);
+      pool.update(camera, .1);
+      await finish();
+      expect(pool.load.mock.calls).toEqual([['/textures/universe/scans/' + file + '.webp']]);
+      expect(m.uniforms.uScan.value.image.width).toBe(width);
+      pool.dispose();
+    }
+    const low = createDeepScans({ tier: 'low', renderer: { capabilities: { maxTextureSize: 8192, getMaxAnisotropy: () => 2 } }, signals: { detail: 'ultra', memory: 8 }, load: vi.fn().mockResolvedValue(texture(1024)) });
+    const mars = add(low, 'ember-1');
+    low.update(camera, .1);
+    await finish();
+    expect(mars.uniforms.uScan.value.image.width).toBe(1024);
+    low.dispose();
+
     const load = vi.fn();
-    for (const pool of [scans(load, 2048), scans(load, 4096, { detail: 'mid' }), scans(load, 8192, { saveData: true }), scans(load, 8192, { memory: 2 })]) {
+    for (const pool of [scans(load, 8192, { saveData: true }), scans(load, 512)]) {
       const m = add(pool, 'aurelia');
       expect(m.defines.ASTRA_SCAN).toBeUndefined();
       pool.update(camera, .1);

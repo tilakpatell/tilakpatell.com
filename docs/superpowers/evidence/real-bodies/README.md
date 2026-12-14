@@ -10,6 +10,15 @@ Pictures for [the real bodies’ maps](../../../assets/real-bodies.md), taken 20
 | `map-europe-before.jpg`, `map-europe-after.jpg` | the 8,192 day map itself, one texel a pixel, over Europe: what the globe shows when flown close |
 | `scan-mars-before.jpg`, `scan-mars-after.jpg` | the 8,192 Mars scan itself, one texel a pixel: USGS’s Viking mosaic against the file it replaces |
 
+## The scans at Low and Mid
+
+Taken 2026-12-14 the same way at the `wanderer` pose; “before” is `main` at `34242a0f`, “after” is `claude/scans-every-level`. High and Ultra are unchanged by that branch, so they have no pair.
+
+| Pair | What to look at |
+| --- | --- |
+| `wanderer-low-before.jpg`, `wanderer-low-after.jpg` | the Wanderer at Low: its paint alone, then the Moon’s measured brightness mottling the dark face between the craters. Before, the page fetched no scan; after, `scans/moon-sm.webp`, 69,626 bytes, as the ship came near |
+| `wanderer-mid-after.jpg` | the same at Mid, from `scans/moon-md.webp`, 262,948 bytes (no before was shot at Mid: it fetched none, as Low did) |
+
 ## What each level fetched
 
 Bytes as the responses carried them, read from the page’s network log.

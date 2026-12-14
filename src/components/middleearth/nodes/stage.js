@@ -42,7 +42,7 @@
 //   the stage goes; `show(null)` goes back out.
 
 import * as THREE from 'three';
-import { budget } from '../../../lib/device';
+import { budget, holdsSharp } from '../../../lib/device';
 import { BLOOM } from '../../../lib/three/bloom';
 import { LOOK } from '../../../lib/three/houseNodes';
 import { disposeTree as disposeResources, gradeNode, gradeUniforms, stageRatio, stageSizing, stageTune } from '../../../lib/three/stage3dNodes';
@@ -216,7 +216,8 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
       useAo = false;
       rebuild = true;
     }
-    if (level >= ladder.indexOf('ratio') && sizing.ratio > 1) sizing.setRatio(1);
+    // (the two sharpness rungs are a weak device's: High and Ultra keep their ratio)
+    if (level >= ladder.indexOf('ratio') && sizing.ratio > 1 && !holdsSharp()) sizing.setRatio(1);
     if (level >= ladder.indexOf('shadows') && onShadows) {
       if (!shadowsShed) {
         shadowsShed = true;
@@ -236,7 +237,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
       rebuild = true;
     }
     if (rebuild) build();
-    if (level >= ladder.indexOf('low') && sizing.ratio > 0.75) sizing.setRatio(0.75);
+    if (level >= ladder.indexOf('low') && sizing.ratio > 0.75 && !holdsSharp()) sizing.setRatio(0.75);
   };
   if (soft || !fit.bloom) setLevel('bloom');
 
