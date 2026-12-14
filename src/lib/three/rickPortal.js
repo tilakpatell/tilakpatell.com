@@ -1,5 +1,7 @@
 // The Curve Rift's cel-painted face in lip radii. Scenes provide the projection,
 // clock and opening. Colour is premultiplied linear RGB until the output surface.
+import { FILM_GLSL, exposureOf } from './filmTone';
+
 export const RICK_PORTAL_REACH = 1.95;
 const inks = {
   pit: [0.04, 0.30, 0.10],
@@ -184,6 +186,145 @@ vec4 rickPortalDisplay(vec4 c) {
   vec3 srgb = mix(rgb * 12.92, 1.055 * pow(rgb, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, rgb));
   return vec4(srgb * c.a, c.a);
 }
+`;
+
+// The same portal as light, for where it stands in a photographed space (the
+// universe map's Rift, the Curve's gun and traffic portals, the crossing's
+// mouth over them): docs/decisions/2026-12-14-rick-portals-are-light-in-space.md.
+// The cel above is the show's drawing of it and stays for the worlds drawn
+// as the show is. Here the same swirl is hot gas going down a throat: what
+// is seen is its own light, by how much gas there is (squared, as glowing
+// gas goes) and how far down it is, dull green where it is thin, green,
+// then yellow-white where it is dense, to a core far brighter than the
+// picture holds; a second, deeper layer turning faster behind the first;
+// dark lanes between the arms; a lip of bright threads; lightning and the
+// ring that runs out with whatever came through as light too. Nothing is
+// inked and nothing is a flat tone. Round it, only a close fall of its own
+// light and the embers it throws; the wide glow is the lens's.
+//
+// The lip is the cel's to the last number, so a ship meets it where it is
+// drawn whichever face is worn, and the crossing can take either up.
+// Linear light, premultiplied: opaque inside the lip, added outside it.
+//
+// RICK_PORTAL_LIGHT: the functions alone, for a shader that already has
+//   RICK_PORTAL_NOISE (or RICK_PORTAL_GLSL); RICK_PORTAL_LIGHT_GLSL: with it
+// vec4 rickPortalLightFace(o, t, seed, reach, burp, spinAngle, surge, arc, strike)
+// vec4 rickPortalLight(p, t)
+export const RICK_PORTAL_LIGHT = /* glsl */ `
+#ifndef EMBERS
+#define EMBERS 7
+#endif
+vec4 rf_light(vec2 o, float t, float seed, float reach, float burp, float spinAngle, float surge, float arc, float strike) {
+  float r = length(o);
+  float a = r > 0.0 ? atan(o.y, o.x) : 0.0;
+  vec2 ring = vec2(cos(a), sin(a));
+  // (the cel's lip: rf_face's own lines)
+  float lump = (rf_fbm(ring * 1.35 + vec2(seed * 3.1, t * 0.2)) - 0.5) * 0.2 * (1.0 + surge * 0.7);
+  float splash = pow(rf_noise(ring * 3.4 + vec2(seed, t * 0.16)), 4.0) * 0.17;
+  float ripple = 0.011 * sin(a * 17.0 + t * 2.3) + 0.006 * sin(a * 29.0 - t * 3.4);
+  float swell = sin(burp * 3.14159) * 0.06 + surge * 0.045;
+  float d = r / (1.0 + lump + splash + ripple + swell); // 0 at the eye, 1 at the lip
+
+  // the gas: three arms on the cel's own spiral, its grain drawn out along them
+  float wind = -3.5 * log(d + 0.085);
+  vec2 w = rf_rot(o, wind + spinAngle);
+  float n1 = rf_fbm(w * 2.2 + seed);
+  float n2 = rf_fbm(w * 5.2 - seed + n1 * 1.3);
+  float ph = 3.0 * (a + wind + spinAngle) + (n1 - 0.5) * 3.6;
+  float arm = 0.5 + 0.5 * sin(ph);
+  float gas = arm * 0.52 + n1 * 0.26 + n2 * 0.22;
+  float dens = smoothstep(0.3, 0.84, gas);
+  // a deeper layer, further down the throat: smaller, wound tighter, turning faster, seen between the arms
+  vec2 w2 = rf_rot(o * 1.7, wind * 1.4 + spinAngle * 1.45 + 2.0);
+  float deep = smoothstep(0.36, 0.88, rf_fbm(w2 * 2.6 - seed * 2.0));
+  // denser and hotter the further down it goes
+  float fall = 1.0 - smoothstep(0.12, 1.0, d);
+  float heat = dens * dens * (0.3 + 1.5 * fall) + 0.4 * deep * deep * fall * (1.0 - 0.6 * dens);
+  vec3 cool = vec3(0.012, 0.16, 0.02);
+  vec3 warm = vec3(0.13, 1.0, 0.09);
+  vec3 hot = vec3(0.72, 1.0, 0.42);
+  vec3 c = mix(mix(cool, warm, smoothstep(0.0, 0.45, heat)), hot, smoothstep(0.45, 1.5, heat));
+  vec3 light = c * (0.03 + 1.45 * heat);
+  // the light at the bottom, opening in a surge: past anything the picture holds
+  float eye = d / (0.12 * (1.0 + surge * 0.55));
+  light += vec3(0.8, 1.0, 0.58) * exp(-eye * eye) * 10.0 + warm * exp(-d * d / 0.07) * 0.8 * (1.0 + surge);
+
+  // embers riding in with the swirl, drawn out along the way they go
+  vec2 g = w * 14.0;
+  vec2 id = floor(g);
+  vec2 f = fract(g) - 0.5 - (vec2(rf_hash(id + 3.1), rf_hash(id + 7.7)) - 0.5) * 0.6;
+  f = rf_rot(f, -((r > 0.0 ? atan(g.y, g.x) : 0.0) + 1.5708));
+  float fl = length(f * vec2(0.4, 1.7));
+  light += hot * exp(-fl * fl * 60.0) * step(0.8, rf_hash(id + seed)) * smoothstep(0.3, 0.9, d) * 2.0;
+
+  // lightning (the cel's own bolts): threads of white-green, each in its own light
+  if (arc > 0.0) {
+    float bolt = 0.0;
+    float halo = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float b0 = rf_hash1(strike * 91.7 + fi * 5.3) * 6.2832;
+      float jag = (rf_noise(vec2(d * 9.0 + fi * 3.1, strike * 40.0 + fi)) - 0.5) * 0.9 + (rf_noise(vec2(d * 23.0 + fi, strike * 17.0 + fi * 2.0)) - 0.5) * 0.35;
+      float da = abs(mod(a + wind * 0.3 - b0 - jag + 3.14159, 6.2832) - 3.14159) * d;
+      float boltReach = 0.55 + 0.45 * rf_hash1(strike * 13.1 + fi);
+      float on = smoothstep(0.08, 0.16, d) * rf_fall(boltReach, boltReach - 0.1, d);
+      bolt = max(bolt, exp(-da * da * 9000.0) * on);
+      halo = max(halo, exp(-da * da * 500.0) * on);
+    }
+    light += (warm * halo * 1.4 + vec3(0.85, 1.0, 0.8) * bolt * 22.0) * arc;
+  }
+
+  // a ring of light runs out from the eye with whatever came out, over the lip and off
+  float sd = (d - burp * 1.7) * 13.0;
+  float shock = exp(-sd * sd) * (1.0 - burp);
+  light += vec3(0.8, 1.0, 0.6) * shock * 9.0;
+
+  // the lip: bright threads of the gas where the throat ends, never an outline
+  float ld = (d - 0.962) / 0.034;
+  float threads = 0.45 + 1.1 * rf_fbm(ring * 9.0 + vec2(t * 0.7, seed)) * rf_fbm(ring * 23.0 - vec2(t * 1.1, seed));
+  light += mix(warm, hot, 0.45) * exp(-ld * ld) * 3.0 * threads * (1.0 + surge * 0.8);
+  float inside = rf_fall(1.012, 0.994, d);
+
+  // outside it: a close fall of its own light, torn a little, and the embers it throws, cooling as they go
+  float out_ = max(d - 1.0, 0.0);
+  float rays = rf_fbm(ring * 5.0 + vec2(t * 0.06, seed));
+  vec3 round = warm * (exp(-out_ * 11.0) * 1.0 + exp(-out_ * 3.2) * 0.08 * (0.4 + 1.2 * rays) + shock * 1.4) * rf_fall(reach, reach * 0.78, r) * (1.0 + surge * 0.9 + arc * 0.4);
+  for (int i = 0; i < EMBERS; i++) {
+    float fi = float(i);
+    float h1 = rf_hash1(fi * 7.13 + seed);
+    float h2 = rf_hash1(fi * 3.71 + seed * 2.0);
+    float h3 = rf_hash1(fi * 11.9 + seed);
+    float k = fract(h1 + t * (0.035 + 0.05 * h2));
+    float aa = h2 * 6.2832 + (h3 - 0.5) * k * 1.1 + t * 0.02;
+    float size = (0.012 + 0.02 * h3) * pow(1.0 - k, 0.65);
+    vec2 q = o - vec2(cos(aa), sin(aa)) * (1.0 + k * (0.22 + 0.42 * h3));
+    float dd = dot(q, q) / (size * size);
+    round += mix(hot, warm, k) * exp(-dd) * 5.0 * (1.0 - k);
+  }
+  return vec4(mix(round, light, inside), inside);
+}
+vec4 rickPortalLightFace(vec2 o, float t, float seed, float reach, float burp, float spinAngle, float surge, float arc, float strike) {
+  return length(o) > reach ? vec4(0.0) : rf_light(o, t, seed, reach, burp, spinAngle, surge, arc, strike);
+}
+vec4 rickPortalLight(vec2 p, float t) {
+  return rickPortalLightFace(p, t, 2.3, ${RICK_PORTAL_REACH}, 1.0, t * 0.5, 0.0, 0.0, 0.0);
+}
+`;
+// For a raw, display-space canvas (the crossing's overlay): the light as the maps it stands in show it, through
+// their film at their exposure (lib/three/filmTone.js; the universe map's key and the Curve's are one,
+// RICK_PORTAL_KEY, which their tests hold to their own), then the display's transfer. Premultiplied as it came:
+// what is outside the lip is added.
+export const RICK_PORTAL_KEY = 2.35;
+export const RICK_PORTAL_LIGHT_DISPLAY = /* glsl */ `
+${FILM_GLSL}
+vec4 rickPortalLightDisplay(vec4 c) {
+  vec3 x = film(c.rgb * ${exposureOf(RICK_PORTAL_KEY).toFixed(6)});
+  return vec4(mix(x * 12.92, 1.055 * pow(x, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, x)), c.a);
+}
+`;
+export const RICK_PORTAL_LIGHT_GLSL = /* glsl */ `
+${RICK_PORTAL_NOISE}
+${RICK_PORTAL_LIGHT}
 `;
 
 // ShaderMaterial may draw to a linear render target or directly to the display.
