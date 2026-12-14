@@ -25,8 +25,8 @@
 // gone with the sun behind. It is a trace on purpose, and goes as the eye
 // comes down into the belt, where flightDust's specks are the dust.
 //
-// A far speck is given a least size, FINES.floor of a pixel for the biggest
-// and the square root of its share for the rest, out to FINES.ref of the
+// A far speck is given a least size, FINES.floor of a pixel (of a picture
+// 720 high) for the biggest and less by their size for the rest, out to FINES.ref of the
 // band's radius, past which that floor shrinks as the distance grows: a
 // body 0.1 across seen from 1,800 off is a twentieth of a pixel, and a
 // picture of the map with nothing in the belt but its 2,000 rocks is what
@@ -48,7 +48,8 @@ export const FINES = Object.freeze({
   least: 0.02, // the smallest drawn, in the map's units (the ship is 0.26 long)
   most: 0.2, // the largest: under the ship's length, so nothing flown through is bigger than the ship
   q: 2.5, // the count over a size D goes as D^-q
-  floor: 0.9, // the least a far speck is drawn, in pixels, for the largest
+  floor: 0.9, // the least a far speck is drawn, for the largest: in pixels of a picture `tall` high
+  tall: 720,
   pow: 0.85, // …and for the rest, their share of the largest's size to this power
   ref: 4.5, // …held out to this many of the band's mean radius
   max: 56, // a point is drawn no bigger than this many pixels, and fades toward it
@@ -201,6 +202,9 @@ export function createFines({ band, seed = 1977, scale = 1, tones, tier = 'high'
     // (the picture's own height: the map is drawn into a target of its own size)
     const height = renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(viewport).y;
     material.uniforms.uFocal.value = (height * camera.projectionMatrix.elements[5]) / 2;
+    // (the floor is a share of the picture, FINES.floor of a pixel of one FINES.tall high: a sharper picture's
+    // speck covers more of its smaller pixels and a softer one's fewer, the same light on the screen either way)
+    material.uniforms.uFloor.value = (FINES.floor * height) / FINES.tall;
   };
   return points;
 }

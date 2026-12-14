@@ -16,7 +16,7 @@ import { ORDER, POSITIONS } from './layout';
 import { byId } from './universes';
 
 // how far, in an orbit's own radii, the eye is when the line is at half its strength
-export const ORBIT_FADE = 6;
+export const ORBIT_FADE = 5;
 
 export function orbitRadii(order = ORDER, positions = POSITIONS, kindOf = (id) => byId(id).kind) {
   const seen = new Map();

@@ -126,7 +126,7 @@ void main() {
   // (over the disc's last pixels it comes in from nothing: the limb stays the darkest of the disc, and its edge is
   // softened by the light beside it)
   col *= smoothstep(.97, 1., r);
-  col *= 1. - smoothstep(uReach * ${CORONA.fade.toFixed(2)}, uReach, r);
+  col *= 1. - smoothstep(uReach * 0.55, uReach, r);
   gl_FragColor = vec4(col, 1.);
 }`;
 

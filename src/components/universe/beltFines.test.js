@@ -89,6 +89,10 @@ describe('a belt’s small bodies', () => {
     expect(m.uniforms.uEye.value.x).toBeCloseTo(-900, 6);
     expect(m.uniforms.uEye.value.y).toBeCloseTo(300, 6);
     expect(m.uniforms.uFocal.value).toBeCloseTo(360 / Math.tan((25 * Math.PI) / 180), 6);
+    // the floor in the picture's own pixels: the same share of the screen at any sharpness
+    expect(m.uniforms.uFloor.value).toBeCloseTo(FINES.floor, 9);
+    points.onBeforeRender({ getRenderTarget: () => ({ height: 2160 }) }, null, camera);
+    expect(m.uniforms.uFloor.value).toBeCloseTo(FINES.floor * 3, 9);
   });
 
   it('adds the dust as a trace of light over the band, and to the home belt alone', () => {

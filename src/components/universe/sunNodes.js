@@ -135,7 +135,7 @@ function coronaMaterial(u) {
     .add(exp(h.mul(float(34).sub(field.mul(22)))).mul(.46).mul(field.mul(.63).add(1)))
     .add(exp(h.mul(4)).mul(.21))
     .add(exp(h.mul(.77)).mul(.057 * FAR));
-  const fade = smoothstep(u.uReach.mul(CORONA.fade), u.uReach, r).oneMinus();
+  const fade = smoothstep(u.uReach.mul(0.55), u.uReach, r).oneMinus();
   material.colorNode = u.uColor.mul(light).mul(smoothstep(0.97, 1.0, r)).mul(fade);
   material.maskNode = r.greaterThanEqual(0.97).and(r.lessThan(u.uReach));
   material.uniforms = u;

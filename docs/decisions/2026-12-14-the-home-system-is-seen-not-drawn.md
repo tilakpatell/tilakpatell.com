@@ -15,7 +15,7 @@ And on a landing the sun was the painted lens: a halo, a six-point burst, a stre
 
 - **The sun’s own light is even.** The three falls that hug the limb stay Astra’s; the far one is held to 0.3 of itself; no field unless a scene asks (`streamers`, for an eclipse, nought). The disc is lit at Astra’s own strength, 1. The wide glare stays the lens’s, Astra’s formula (`flare.js`’s `stellarGlare`).
 - **The painted lens is off.** A star with no size given takes the glare at `POINT`; the sprites are drawn only where a scene passes `lens: true`, and none does.
-- **An orbit is drawn once**, a pixel wide, fading as `1 / (1 + x²)` of the eye’s distance in six of its radii.
+- **An orbit is drawn once**, a pixel wide, fading as `1 / (1 + x²)` of the eye’s distance in five of its radii.
 - **A belt is mostly small bodies** (`beltFines.js`): 96,000 on High and Ultra, 36,000 on Mid, 12,000 on Low, their sizes by the law a belt grinds itself down to (a count over a size going as its −2.5), each a point lit by the share of its disc the sun lights, and a trace of forward-scattering dust in the home belt’s plane. None is met by the ship; the largest is under its length.
 - **The home belt’s rocks are drawn smaller far off**: their own size out to half the band’s radius, down to 0.3 of it by 2.6. What the ship hits is `rocks`, never the picture, and is unchanged.
 
