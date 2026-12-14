@@ -32,6 +32,13 @@ describe('what a hunter’s shot does to you (both maps)', () => {
     expect(froms).toEqual([from]);
   });
 
+  it('says what it took, for the cast to note who hit you (nothing under the biggest in a breath)', () => {
+    const { struck } = setUp();
+    expect(struck.laser({ damage: 6, by: 'h1' })).toBe(6);
+    expect(struck.laser({ damage: 4, by: 'h2' })).toBe(0);
+    expect(struck.laser({ damage: 9, by: 'h3' })).toBe(3);
+  });
+
   it('scales the damage by the map’s difficulty', () => {
     const { hurts, struck } = setUp();
     struck.laser({ damage: 10 }, 0.5);

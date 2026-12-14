@@ -173,6 +173,8 @@ import { rowAt } from '../expanse/shared/gen';
 import { HYPER, destinationById, parkFor, riftExit, wayHome as wayHomeOf } from './nav';
 import { pilotId } from './pilotGoal';
 import { FACTIONS, HUNTER_KINDS, NAMES, createHunters } from './hunters';
+import { createLedger } from '../../lib/npc/ledger';
+import { backLine, castWordOf, createSpaceCast, downLine, labelOf as castLabel, spaceLines } from './spaceCast';
 import { shipVelocity } from './hunterRules';
 import { difficultyOf } from './difficulty';
 import { createSliver } from './director';
@@ -1375,7 +1377,24 @@ export async function create(canvas, ctx) {
   const diff = () => difficultyOf(controls().difficulty);
   const wellAt = pullFrom(farWells); // (black holes' pulls, on every ship in a fight as on yours: wellFall.js)
   const escape = createEscape(); // (breaking free of one's grip, and how: escape.js)
-  const hunters = reduced ? null : createHunters(map, { small, fleet, solids: () => solidsNow, factions: FACTIONS_ALL, kinds: kindsOf(null), engines, hulls: hitHulls, graze: true, zones: true, wells: wellAt }); // (every side's: another pilot's hunters, whoever they are)
+  // the living cast (lane C, spaceCast.js): one ledger for this universe on
+  // this page (the home one, or a pocket's word), handed to whatever here
+  // notices people; who each hunter is, who got away and comes back
+  const castLedger = createLedger({ universe: castWordOf(globalThis.location ?? {}) });
+  const castSaid = spaceLines();
+  const castSay = (c, text) => text && emit({ type: 'lines', lines: [['comms', text, null, { name: castLabel(c), color: '#e8a070' }]], urgent: true });
+  const spaceCast = createSpaceCast({
+    ledger: castLedger,
+    kinds: kindsOf(null),
+    place: () => placeNow()?.key ?? 'open',
+    // one that got away is back: its name on the HUD, and a word about last time
+    back: (c) => {
+      state.note = { text: `${castLabel(c)} is back`, until: wall() + 4 };
+      castSay(c, backLine(castSaid, c));
+    },
+  });
+  const castFlush = () => castLedger.flush();
+  const hunters = reduced ? null : createHunters(map, { small, fleet, solids: () => solidsNow, factions: FACTIONS_ALL, kinds: kindsOf(null), engines, hulls: hitHulls, graze: true, zones: true, wells: wellAt, cast: spaceCast }); // (every side's: another pilot's hunters, whoever they are)
   if (hunters) hunters.difficulty = diff;
   const wingmen = hunters ? createWingmen(map, { fleet, solids: () => solidsNow, wells: wellAt }) : null; // (friends in a long fight)
   // a hit one ship took from another and lived (a wingman's bolt on a hunter,
@@ -3200,6 +3219,14 @@ export async function create(canvas, ctx) {
   };
   const hunterShot = (hh, normal, ram = false, by = null) => {
     if (!by) charge(hh);
+    // (yours: the cast remembers who you hit, from how far and from where, and who you shot down)
+    if (!by && state.ship && hh.hunter) {
+      const v = hh.hunter.vel;
+      const dx = state.ship.x - hh.at.x;
+      const dz = state.ship.z - hh.at.z;
+      spaceCast.hit(hh.id, { d: Math.hypot(dx, (state.ship.y ?? 0) - hh.at.y, dz), behind: v.x * dx + v.z * dz < 0, ram });
+      if (hh.down) spaceCast.downed(hh.id);
+    }
     pops.hit({ point: hh.at, normal, radius: hh.down ? hh.size * 1.8 : hh.crit ? 0.34 : 0.2 });
     if (hh.down) burn(hh.at, hh.size);
     if (hh.down) {
@@ -3766,6 +3793,11 @@ export async function create(canvas, ctx) {
     state.boosting = false;
     speedFeel.reset();
     exhaust.clear();
+    // (a hunter whose bolt was the last to hit you, just now, downed you: it remembers, and says so)
+    if (state.hitBy != null && state.clock - state.hitAt < 1) {
+      const c = spaceCast.downedYou(state.hitBy);
+      if (c) castSay(c, downLine(castSaid, c));
+    }
     hunters?.clear();
     meteors.clear();
     mines.clear();
@@ -4095,6 +4127,7 @@ export async function create(canvas, ctx) {
   // what the hunters report
   const onHunters = (e) => {
     if (e.type === 'swallowed') state.note = { text: SIGNS.swallowed(NAMES[e.kind]), until: wall() + 3 };
+    else if (e.type === 'fled') spaceCast.fled(e); // (it got away: home with cause, to come back another time)
     else if (e.type === 'hunted') {
       // (ace: the kind of the faction's ace, when it came along, for its own line)
       const ace = FACTIONS_ALL[e.faction]?.ace;
@@ -4111,7 +4144,10 @@ export async function create(canvas, ctx) {
         }
         emit({ type: 'interdicted', faction: e.faction });
       }
-    } else if (e.type === 'laser') struck.laser(e, diff().damage); // (struck.js: the bucket, the mark, the shake, the ion hold, who hit you) else if (e.type === 'shot') emit(e);
+    } else if (e.type === 'laser') {
+      const taken = struck.laser(e, diff().damage); // (struck.js: the bucket, the mark, the shake, the ion hold, who hit you)
+      if (e.by != null && taken > 0) spaceCast.hitYou(e.by); // (the cast notes who hit you: spaceCast.js)
+    } else if (e.type === 'shot') emit(e); // (its cannon's sound: Comms.jsx)
     // (a missile after you: the HUD's own warning shows while it is, with what to do, lib/combat/flight/incoming.js; and
     // once a hard turn has thrown it off, the word that it worked)
     else if (e.type === 'shaken') state.shakenUntil = state.clock + SHAKEN_FOR; // (the HUD's warning says so a moment: frame.js)
@@ -7153,7 +7189,10 @@ export async function create(canvas, ctx) {
   let awayAt = 0; // when the tab was hidden (the scene's clock, t0, stops while nobody's looking)
   const onHidden = () => {
     syncJumpPause();
-    if (document.hidden) missileLockSound(LOCK_QUIET, true); // (no frames while hidden: the held note mustn't ring on)
+    if (document.hidden) {
+      missileLockSound(LOCK_QUIET, true); // (no frames while hidden: the held note mustn't ring on)
+      castFlush(); // (the cast's save, as the page goes out of sight: never from a frame's step)
+    }
     if (document.hidden || state.parked) awayAt ||= performance.now();
     else if (awayAt) {
       const away = performance.now() - awayAt;
@@ -7172,6 +7211,7 @@ export async function create(canvas, ctx) {
   window.addEventListener('gamepaddisconnected', onPadGone);
   if (readPad()) onPad(); // (one plugged in already)
   document.addEventListener('visibilitychange', onHidden);
+  window.addEventListener('pagehide', castFlush);
 
   // ── Pointer: a click picks a planet; a drag turns the map, or steers ──
   const steersByDrag = dragSteers();
@@ -7483,6 +7523,7 @@ export async function create(canvas, ctx) {
       Object.assign(b.vel, { x: -fx * 8, y: 0, z: -fz * 8 });
       return b.key;
     } };
+    window.__universeDebug.cast = { ledger: castLedger, space: spaceCast, flush: castFlush }; // (the living cast: lane C)
     window.__universeDebug.planets = planetPlay.debug; // (the planet powers: cataclysm/play.js)
     window.__universeDebug.gunner = (kind, aim = null, opts = null) => (kind !== undefined && ride.preview(kind, aim, opts), ctx.invalidate(), ride.debug()); // (a gun station from your own ship, ride/ride.js; null leaves it, { tail: true } a foe closing from behind; nothing reads it)
     window.__universe = () => ({
@@ -8099,6 +8140,8 @@ export async function create(canvas, ctx) {
       if (st) st.removeAttribute('data-on');
       for (const el of props.hud?.current?.children ?? []) el.removeAttribute('data-on');
       if (import.meta.env.DEV) delete window.__universe, delete window.__universeDebug;
+      window.removeEventListener('pagehide', castFlush);
+      castFlush();
       disposeTree(spares);
       crashFx.dispose();
       pops.dispose();
