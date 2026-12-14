@@ -74,7 +74,16 @@
 // replaces); the classic 'webgl' builds none of these, so its chain is
 // render, bloom, output as today.
 //
-// ORDER, NODE_PASSES, CANNOT, SSGI
+// Levels (the owner, 2026-12-14: Low and Mid get the picture High has, made
+// to run by amount): every level's chain is the same passes. What differs
+// is AMOUNT: the bounce's slices and steps, the resolution the occlusion and
+// the reflections are drawn at, the fog's steps, the motion blur's samples,
+// the rays' march and buffer, the flare's ghosts. The
+// pace still lowers the resolution first and then sheds from the top on Low
+// and Mid (headroom, shed): what is shed there is shed by the frame's time,
+// not by the level's name.
+//
+// ORDER, NODE_PASSES, CANNOT, SSGI, AMOUNT
 // passesFor(tier, entry, backend = 'webgpu', refs = { scene, camera, light, lut, volumetrics, dof, upscale, grade }) → passes
 // motionBlurOf(entry) → { enabled, scale }   (pure: the record's, off without one)
 // dofParams({ focus, aperture, focalLength, maxblur }) → { focusDistance, range, bokehScale }   (pure)
@@ -109,9 +118,32 @@ export const NODE_PASSES = new Set(['ssgi', 'denoise', 'ao', 'ssr', 'volumes', '
 // → 0.405 over WebGL 2), so it stays in on both.
 export const CANNOT = { webgpu: new Set(), 'nodes-webgl': new Set(['ssr', 'traa']), webgl: NODE_PASSES };
 // SSGINode's presets, from its own doc: with TRAA, and without
+// (`least` is the site's, under the doc's low: one slice of six steps, Low's)
 export const SSGI = {
-  temporal: { low: { slices: 1, steps: 12 }, medium: { slices: 2, steps: 8 }, high: { slices: 3, steps: 16 } },
-  plain: { low: { slices: 2, steps: 6 }, medium: { slices: 3, steps: 8 }, high: { slices: 4, steps: 12 } },
+  temporal: { least: { slices: 1, steps: 6 }, low: { slices: 1, steps: 12 }, medium: { slices: 2, steps: 8 }, high: { slices: 3, steps: 16 } },
+  plain: { least: { slices: 1, steps: 6 }, low: { slices: 2, steps: 6 }, medium: { slices: 3, steps: 8 }, high: { slices: 4, steps: 12 } },
+};
+// How much of each pass a level draws. `ao` and `ssr` are the share of the
+// drawn size their buffers take a side (GTAONode's and SSRNode's
+// resolutionScale), `fog` the march's steps (fog.js's FOG_STEPS on high and
+// ultra), `motion` the blur's samples, `rays` GodraysNode's march steps and
+// the share of the drawn size its buffer takes a side (its own 60 and a half
+// on ultra; sun.js's RAYS has the helper's map and how often it is drawn),
+// `ghosts` the flare's samples.
+// The cost at Low's 1× 1080p (2.07 M pixels), as arithmetic, nothing
+// measured on a GPU: the bounce 6 steps a pixel each way (25 M taps, the
+// first pass the pace sheds); the occlusion a sixteenth of the pixels
+// (0.13 M × GTAO's 16 samples, 2 M taps) and the reflections the same
+// sixteenth; the fog FOG_SCALE² of the pixels × 8 steps (2.6 M); the motion
+// blur 6 taps a pixel (12 M); TRAA one resolve of 9 taps (19 M) in place of
+// nothing on Low and of SMAA's three passes on Mid; the rays a sixteenth of
+// the pixels × 16 steps (2 M shadow taps). The scene pass gains the
+// normal, the metal-rough and the velocity targets these read.
+export const AMOUNT = {
+  ultra: { ssgi: 'high', ao: 0.5, ssr: 0.5, fog: FOG_STEPS.ultra, motion: 16, rays: { steps: 60, scale: 0.5 }, ghosts: 4 },
+  high: { ssgi: 'medium', ao: 0.5, ssr: 0.5, fog: FOG_STEPS.high, motion: 16, rays: { steps: 40, scale: 0.5 }, ghosts: 4 },
+  mid: { ssgi: 'low', ao: 0.5, ssr: 0.35, fog: 12, motion: 8, rays: { steps: 24, scale: 0.35 }, ghosts: 3 },
+  low: { ssgi: 'least', ao: 0.25, ssr: 0.25, fog: 8, motion: 6, rays: { steps: 16, scale: 0.25 }, ghosts: 2 },
 };
 // SSGINode's giIntensity is 10, for an interior lit through a window; under
 // an open sky the bounce at 10 whitens every wall, so the game light asks
@@ -123,7 +155,7 @@ export const GI = 1;
 // the depth of field round the focus, N·c·s²/f², with the circle of
 // confusion of a 36 mm frame
 export const COC = 0.03e-3; // m
-export const MOTION_SAMPLES = 16; // MotionBlur's default
+export const MOTION_SAMPLES = 16; // MotionBlur's default (high's and ultra's: AMOUNT)
 // m: how far SSGI gathers (SSGINode's 12 suits a hall; on open ground it
 // reaches the sky's pixels above every surface that faces up)
 export const SSGI_RADIUS = 4;
@@ -145,15 +177,19 @@ const SHED = [['ssgi', 'denoise'], ['ssr'], ['godrays', 'lensflare'], ['ao']];
 // dither with a static per-pixel noise that only a temporal pass integrates;
 // SMAA left high grainy. On a backend without TRAA, CANNOT still swaps SMAA
 // in, as before.)
-const TIERS = {
-  ultra: ['render', ['ssgi', 'high'], 'ao', 'ssr', 'volumes', 'fog', 'bloom', 'godrays', 'lensflare', 'motionBlur', 'lut', 'traa', 'output'],
-  high: ['render', ['ssgi', 'medium'], 'ao', 'ssr', 'volumes', 'fog', 'bloom', 'motionBlur', 'lut', 'traa', 'output'],
-  mid: ['render', 'ao', 'bloom', 'smaa', 'output'],
-  low: ['render', 'bloom', 'output'],
-};
+// (one chain for every level, each pass by the level's AMOUNT)
+const EVERY = ['render', 'ssgi', 'ao', 'ssr', 'volumes', 'fog', 'bloom', 'godrays', 'lensflare', 'motionBlur', 'lut', 'traa', 'output'];
+const TIERS = { ultra: EVERY, high: EVERY, mid: EVERY, low: EVERY };
 // every pass with the record's numbers: the chain a video setting starts from
 // (applyVideo drops and tunes; arrange() drops what has no input)
 const FULL = ['render', ['ssgi', 'high'], 'ao', 'ssr', 'volumes', 'fog', 'bloom', 'godrays', 'lensflare', 'motionBlur', 'lut', 'traa', 'output'];
+
+// What a video setting's value draws: the amounts by name, so lib/video.js's
+// rows can give Low and Mid a pass at their size instead of 'off' ('least'
+// and 'less' are Low's and Mid's; `gi` takes SSGI's preset names, 'least'
+// among them).
+export const SSR_SCALE = { quarter: AMOUNT.low.ssr, third: AMOUNT.mid.ssr, half: 0.5, full: 1 };
+export const FOG_QUALITY = { least: AMOUNT.low.fog, less: AMOUNT.mid.fog, low: FOG_STEPS.high, high: FOG_STEPS.ultra };
 
 // The video settings over a chain (lib/video.js's resolved values, every
 // field optional: one missing changes nothing). Pure; arrange() runs last,
@@ -172,19 +208,19 @@ export function applyVideo(passes, video = {}) {
   } else if (video.aa === 'traa' && !find('traa')) out.push({ kind: 'traa', camera });
   if (video.gi === 'off') drop('ssgi', 'denoise', 'ao');
   else if (video.gi === 'ssao') drop('ssgi', 'denoise');
-  else if (['low', 'medium', 'high'].includes(video.gi)) {
+  else if (video.gi in SSGI.plain) {
     const g = find('ssgi');
     if (g) Object.assign(g, { preset: video.gi, ...SSGI[g.temporal ? 'temporal' : 'plain'][video.gi] });
   }
   if (video.reflections === 'probes') drop('ssr');
-  else if (video.reflections === 'half' || video.reflections === 'full') {
+  else if (SSR_SCALE[video.reflections]) {
     const r = find('ssr');
-    if (r) r.resolutionScale = video.reflections === 'half' ? 0.5 : 1;
+    if (r) r.resolutionScale = SSR_SCALE[video.reflections];
   }
   if (video.volumetric === 'off') drop('volumes');
   if (video.fogQuality) {
     const f = find('fog');
-    if (f) f.steps = FOG_STEPS[video.fogQuality === 'high' ? 'ultra' : 'high'] ?? f.steps;
+    if (f) f.steps = FOG_QUALITY[video.fogQuality] ?? FOG_QUALITY.low;
   }
   for (const [field, kind] of [['bloom', 'bloom'], ['lensFlare', 'lensflare'], ['godRays', 'godrays'], ['depthOfField', 'dof']]) if (video[field] === 'off') drop(kind);
   if (video.motionBlur === 'off') {
@@ -250,24 +286,25 @@ export function passesFor(tier, entry, backend = 'webgpu', refs = {}) {
   const cannot = CANNOT[backend] ?? CANNOT.webgl;
   const grade = refs.grade ?? null;
   const hbao = grade?.ao ?? null;
+  const amount = AMOUNT[tier] ?? AMOUNT.high;
   const make = {
     render: () => ({ kind: 'render', scene: refs.scene, camera: refs.camera, ...(refs.meter ? { meter: refs.meter } : {}) }),
-    ssgi: (preset) => ({ kind: 'ssgi', preset, temporal: tier === 'ultra', ...SSGI[tier === 'ultra' ? 'temporal' : 'plain'][preset], radius: SSGI_RADIUS, gi: GI, camera: refs.camera }),
-    ao: () => ({ kind: 'ao', radius: p.ao.radius, bias: p.ao.bias, power: p.ao.power, ...(hbao ? { radius: hbao.radius, scale: hbao.exponent, falloff: hbao.attenuation, blur: hbao.blur, hbao } : {}), camera: refs.camera }),
-    ssr: () => ({ kind: 'ssr', maxDistance: 40, thickness: 0.1, roughnessCutoff: SSR_ROUGHNESS, camera: refs.camera }),
+    ssgi: (preset = amount.ssgi) => ({ kind: 'ssgi', preset, temporal: tier === 'ultra', ...SSGI[tier === 'ultra' ? 'temporal' : 'plain'][preset], radius: SSGI_RADIUS, gi: GI, camera: refs.camera }),
+    ao: () => ({ kind: 'ao', resolutionScale: amount.ao, radius: p.ao.radius, bias: p.ao.bias, power: p.ao.power, ...(hbao ? { radius: hbao.radius, scale: hbao.exponent, falloff: hbao.attenuation, blur: hbao.blur, hbao } : {}), camera: refs.camera }),
+    ssr: () => ({ kind: 'ssr', resolutionScale: amount.ssr, maxDistance: 40, thickness: 0.1, roughnessCutoff: SSR_ROUGHNESS, camera: refs.camera }),
     volumes: () => ({ kind: 'volumes', volumetrics: refs.volumetrics ?? null, camera: refs.camera }),
-    fog: () => ({ kind: 'fog', mode: 'volume', media: fogMedia(entry?.record), fog: p.fog, sun: { dir: p.sun.dir.slice(), color: p.sun.color.slice(), intensity: p.sun.intensity }, steps: FOG_STEPS[tier] ?? FOG_STEPS.high, camera: refs.camera }),
+    fog: () => ({ kind: 'fog', mode: 'volume', media: fogMedia(entry?.record), fog: p.fog, sun: { dir: p.sun.dir.slice(), color: p.sun.color.slice(), intensity: p.sun.intensity }, steps: amount.fog, camera: refs.camera }),
     bloom: () => (grade?.bloom ? { kind: 'bloom', ...bloomTints(grade.bloom), radius: 0, gaussians: true } : { kind: 'bloom', strength: BLOOM.strength * p.bloom.scale, radius: BLOOM.radius, threshold: BLOOM.threshold }),
-    godrays: () => ({ kind: 'godrays', light: refs.light ?? null, color: p.sun.color.slice(), density: 0.7, maxDensity: 0.5, camera: refs.camera }),
+    godrays: () => ({ kind: 'godrays', light: refs.light ?? null, color: p.sun.color.slice(), density: 0.7, maxDensity: 0.5, steps: amount.rays.steps, resolutionScale: amount.rays.scale, camera: refs.camera }),
     motionBlur: () => {
       const mb = motionBlurOf(entry);
-      return { kind: 'motionBlur', scale: mb.enabled ? mb.scale : 0, samples: MOTION_SAMPLES, camera: refs.camera };
+      return { kind: 'motionBlur', scale: mb.enabled ? mb.scale : 0, samples: amount.motion, camera: refs.camera };
     },
     dof: () => ({ kind: 'dof', ...refs.dof, ...dofParams(refs.dof ?? {}), camera: refs.camera }),
     lensflare: () => {
       const rec = entry?.record?.SunFlareComponentData?.[0] ?? entry?.flare ?? null;
       const flare = rec ? flareElements(rec) : null;
-      return { kind: 'lensflare', threshold: 0.5, ghostSamples: 4, ghostSpacing: 0.25, ...(flare?.elements.length ? { ...lensflareParams(flare), flare, sunDir: p.sun.dir.slice(), camera: refs.camera } : {}) };
+      return { kind: 'lensflare', threshold: 0.5, ghostSamples: amount.ghosts, ghostSpacing: 0.25, ...(flare?.elements.length ? { ...lensflareParams(flare), flare, sunDir: p.sun.dir.slice(), camera: refs.camera } : {}) };
     },
     lut: () => ({ kind: 'lut', texture: refs.lut ?? p.grade.lut ?? null, intensity: 1, ...(refs.lutInside?.texture ? { inside: refs.lutInside } : {}) }),
     traa: () => ({ kind: 'traa', camera: refs.camera }),

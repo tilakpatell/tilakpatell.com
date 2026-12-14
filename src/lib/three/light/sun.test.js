@@ -233,7 +233,8 @@ describe('cascadesFor with the video settings (lane V1)', () => {
     expect(cascadesFor('ultra', undefined, { shadows: 'off' })).toEqual({ n: 0, far: 0, map: 0 });
     expect(cascadesFor('high', undefined, { shadowDistance: 100 }).far).toBe(100);
     expect(cascadesFor('high', undefined, { shadows: 'nonsense', shadowDistance: -3 })).toEqual(cascadesFor('high'));
-    expect(Object.keys(SHADOWS)).toEqual(['off', 'low', 'medium', 'high', 'ultra']);
+    expect(Object.keys(SHADOWS)).toEqual(['off', 'least', 'low', 'medium', 'high', 'ultra']);
+    expect(cascadesFor('high', undefined, { shadows: 'least' })).toMatchObject({ n: 2, map: 512 });
   });
 });
 

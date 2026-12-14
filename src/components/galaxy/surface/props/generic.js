@@ -7,7 +7,7 @@ import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { abs, dot, mix, normalView, positionViewDirection, pow, smoothstep, uv, vec3 } from 'three/tsl';
 import { box, cyl, part, rockGeometry, rod } from '../kitCore';
 import { loft, trap8 } from '../../../universe/trafficKit';
-import { buildGalaxyShip } from '../../fleet';
+import { surfaceShip } from '../ships';
 
 const { PI, cos, sin } = Math;
 
@@ -16,6 +16,9 @@ const { PI, cos, sin } = Math;
 // flat colour three times over with a hard outline read as a cone of orange
 // card, not fire); `heat` its colour's multiple, enough for the bloom and no
 // more: the fire's real light, beside it, lights what is round it
+// (the classic renderer's kit brings its own, the same sums in GLSL, as `k.looks.flame`:
+// ./shaders.js. The planet flight draws its landmarks with that renderer, which has no
+// shader for a node material.)
 export function flameMaterial(color, heat = 1.5) {
   const m = new MeshBasicNodeMaterial({ toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const up = uv().y; // (0 at the cone's root, 1 at its tip)
@@ -186,7 +189,13 @@ export const PROPS = {
   // length the ship's (`metres`), nose down, rolled onto a wing, its lowest
   // point `sink` metres into the ground (a twentieth of its length)
   downed(k, { ship = 'xwing', metres = 12.5, pitch = -0.14, roll = 0.45, sink = metres * 0.05 } = {}) {
-    const m = buildGalaxyShip(ship);
+    const settle = ({ group }) => {
+      // Measure in the prop’s frame even after the site has placed it.
+      const rotated = group.clone();
+      rotated.position.y = 0;
+      group.position.y = -sink - new THREE.Box3().setFromObject(rotated).min.y;
+    };
+    const m = surfaceShip(ship, { settle });
     k.own({ dispose: () => m.dispose() });
     m.group.scale.setScalar(metres);
     m.group.rotation.set(pitch, 0, roll, 'YXZ');
@@ -206,7 +215,7 @@ export const PROPS = {
     }
     for (let i = 0; i < 4; i++) parts.push(rod([cos(i) * 0.5, 0.05, sin(i) * 0.5], [-cos(i) * 0.4, 0.25, -sin(i) * 0.4], 0.06, 0.05, { color: '#3a2a1c', to: 'bark' }));
     const object = k.build(parts, { name: 'fire' });
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 12, 1, true), flameMaterial('#ff9a3a', 1.6));
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 12, 1, true), (k.looks?.flame ?? flameMaterial)('#ff9a3a', 1.6));
     k.own(flame.geometry);
     k.own(flame.material);
     flame.position.y = 0.5;

@@ -24,3 +24,28 @@ Draw calls and triangles from `renderer.info` after the frame.
 | Middle-earth’s planet, the Falcon’s crew | 219 | 271k |
 | Home, the concourse (`hall-north`) | 116 | 260k |
 | Home, the cantina (`cantina-north`) | 128 | 297k |
+
+## The sky as the light, 2026-12-14
+
+The first change (`claude/on-foot-sky-light`): on a planet’s ground by day the scene’s environment is the landing’s own sky and ground (`landings/skyLight.js`, `landings/skyEnv.js`), and the star’s fill from below gives way to it. The pairs were shot by `node scripts/foot-figure-shots.mjs --tag before` on `main` and `--tag after` on the branch, 1280 × 720, High, software rendering; they replace the first four pictures above of the same names, shot from the same two cameras at 1280 × 800. The sun stood at the same height in both (the same landing spot and the same moment of the page’s clock: 0.94 on Albuquerque’s planet, 0.98 on C-137’s, the sine of its elevation).
+
+| the pair | what to look at |
+| --- | --- |
+| `albuquerque-feet-before.jpg`, `albuquerque-feet-after.jpg` | Walt’s and Jesse’s shaded sides take the sky’s light and the sand’s warmth, not a dark even tone; the RV’s awning reflects the sky; the ground is lit by the dome as well as the sun. There is still no shadow: that is the next change |
+| `albuquerque-shoulder-before.jpg`, `albuquerque-shoulder-after.jpg` | the same from the game’s camera: the cold blue underlight on the figures’ backs is gone |
+| `c137-feet-before.jpg`, `c137-feet-after.jpg` | the least change: Rick and Morty are a toon material, which takes no environment; the grass and the house do |
+| `c137-shoulder-before.jpg`, `c137-shoulder-after.jpg` | the same from the game’s camera |
+| `albuquerque-feet-low-before.jpg`, `albuquerque-feet-low-after.jpg` | Low gets the same sky light, the same size of environment |
+
+| the frame (High but where said) | calls before | calls after | triangles before | triangles after | the environment after |
+| --- | --- | --- | --- | --- | --- |
+| Albuquerque, shoulder | 86 | 104 | 373k | 373k | the sky at 0.364, made twice |
+| Albuquerque, feet | 88 | 106 | 387k | 387k | the sky at 0.364 |
+| C-137, shoulder | 154 | 165 | 731k | 748k | the sky at 0.296, made twice |
+| C-137, feet | 152 | 150 | 730k | 731k | the sky at 0.296 |
+| Albuquerque, shoulder, Low | 68 | 68 | 190k | 190k | the sky at 0.365, made twice |
+| Albuquerque, feet, Low | 76 | 77 | 207k | 207k | the sky at 0.365 |
+
+The lights before: the key (2.23 and 2.35), the fill at 0.36, the probe. After: the key and the probe; the fill at 0 by day. The change adds no draw to a frame (the environment is made in a frame of its own, twice a landing here); Low’s counts are the same before and after; High’s move by up to 18 calls from one run to the next with what else is in view (who has walked into the frame, what has streamed in), down as well as up.
+
+Not seen in software rendering: the cost of making the environment on a real chip (a 256 px PMREM, as space’s is), and the sheen it gives a figure, which at a roughness of 0.8 with no roughness map is slight.

@@ -34,11 +34,14 @@
 
 import { createPool, loadKit } from '../../../lib/three/kit';
 import { puffFor } from '../../../lib/three/puffs';
+import { byteOf, linearOf, luma } from '../../../lib/colour';
+import { soilPalette } from '../../../lib/land/flight/biomeTint';
 import { floraLookOf } from '../../../lib/land/flight/floraLook';
 import { CLUTTER_KINDS } from '../../../lib/land/flight/leafMesh';
 import { clutterKitOf, TREE_HEIGHT } from '../../../lib/land/flight/landmarkTables';
 import { canopyOf } from './canopy';
 import { astraCoverKit, astraFormKit, crownTones } from './astraTrees';
+import { rockKit } from './rockKit';
 import { climateOf } from './woodlandClimate';
 import { FORM_HEIGHT, TREE_FORMS, standOf } from './woodlandRules';
 
@@ -60,6 +63,14 @@ export const STANDS = {
   low: { bands: [35, 160], reach: 1650, shadows: false },
 };
 const GREENS = [[0.05, 0.12, 0.04], [0.1, 0.22, 0.07]]; // a crown's tones where the planet names none
+
+// Carry the same mineral colour through all three levels. Dark turquoise
+// forest palettes need some neutral stone to keep shadow detail visible.
+function rockTint(spec, colour) {
+  const mineral = linearOf(soilPalette(spec, { rock: colour }).rock);
+  const lift = 0.32 * Math.max(0, 1 - luma(mineral) / 0.14);
+  return '#' + mineral.map(v => byteOf(v + (0.37 - v) * lift).toString(16).padStart(2, '0')).join('');
+}
 
 // a kit model's solid as drawn at `size`, a row's scale 1: a rock's { r, h }, solid from its foot; a
 // tree's (a manifest `trunk`) its trunk, `core`, from its foot and its crown, lib/three/puffs.js's
@@ -91,7 +102,7 @@ export function createKitClutter(root, { spec, tier = 'mid', touch = false, load
   let last = null; // performance.now() at the last update
   const waits = []; // each kind's loading, settled either way
 
-  const native = spec.astra && !spec.soft && !touch && (tier === 'high' || tier === 'ultra');
+  const native = spec.astra && spec.round && !spec.soft && !touch && (tier === 'high' || tier === 'ultra');
   let cover = null;
   const seed = spec.astra?.seed ?? spec.seed;
   const models = Object.entries(table).map(([kind, row]) => [kind, row, CLUTTER_KINDS.indexOf(kind)]).filter(([, , i]) => i >= 0);
@@ -142,7 +153,11 @@ export function createKitClutter(root, { spec, tier = 'mid', touch = false, load
     return kind;
   }
   for (const [kind, row, index] of models) {
-    if (!kits.has(row.kit)) kits.set(row.kit, load(row.kit, look?.tints[row.kit] ? { tint: look.tints[row.kit] } : {}));
+    if (!kits.has(row.kit)) {
+      let tint = look?.tints[row.kit];
+      if (spec.astra && tint?.Rocks) tint = { ...tint, Rocks: { recolour: rockTint(spec, look.rock) } };
+      kits.set(row.kit, load(row.kit, tint ? { tint } : {}));
+    }
     const kit = kits.get(row.kit);
     const entry = { pool: null, size: row.size, ready: false, dims: null };
     if (native && kind === 'debris' && row.kit === 'naturemega' && /^(Clover|Fern|Grass|Plant)_/.test(row.name)) {
@@ -156,8 +171,12 @@ export function createKitClutter(root, { spec, tier = 'mid', touch = false, load
         const model = look?.tints[row.kit] && kind === 'trunk' ? kit.info?.(row.name) : null;
         const puff = model?.tones ? makePuff(look.tones, { radius: model.radius, height: model.height, trunk: model.trunk, seed: index + 1 }) : null;
         if (puff) puffs.push(puff);
+        // (a near rock in its own smoothed mesh and scanned grain, kept full for longer: ./rockKit.js)
+        const stone = native && kind === 'rock';
+        if (stone) entry.astra = rockKit(kit, { tier, touch, spec });
         entry.pool = makePool(entry.astra ?? kit, row.name, {
           bands: BANDS, cap: CAP, shadows: false,
+          ...(stone ? { bands: [tier === 'ultra' ? 540 : 380, 900], lod1: true, shadows: true } : {}),
           ...(puff ? { puff } : {}),
         });
         root.add(entry.pool.group);
