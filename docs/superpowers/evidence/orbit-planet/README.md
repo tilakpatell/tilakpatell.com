@@ -73,6 +73,26 @@ A correlation near 0 is two unrelated worlds: other continents, coasts and range
 
 The ocean world, `E:3,1:14:0`, gave no frame in the screenshot’s time in software GL and is not shown. Astra’s framing is its own (its field of view and its panel offset), and its star is on the other side: the pairs compare the world’s look, not a pixel.
 
+## Astra’s orbit program on a renderer it did not make (2026-12-14)
+
+The route chosen the same day is that Astra’s own renderer draws a generated planet and the site plays on it; the owner’s word on it was “Whatever looks visually best”, so it is judged by eye. This is its first step, with no default changed and nothing in `src/`: `node scripts/astra-hosted-orbit.mjs --astra <a checkout of Astra at a9405ee>` copies Astra’s `src/`, applies `scripts/astra-host/host.patch` (14 changed lines of `render.js`), and has a page make a `WebGLRenderer` as the site’s runtime does, hand it to Astra’s `renderer()`, drive Astra’s own `nav` to a literal address and a free camera, draw, and then draw a thing of its own into the same frame.
+
+- `astra-triptych-ocean.jpg`: Astra’s own page (the bundled build, `u1:mw:0:2`, its home ocean world), the hosted view at the same address and camera, and the site today at High (`E:3,1:14:0`, its ocean row; High is the same with or without the first pull request). The first two are the same world to the eye: the same continents, cloud bands and cyclone. The third is another world drawn another way.
+- `astra-triptych-ocean-low.jpg`: the site at Low on `main`, the site at Low with the first pull request, and the hosted view.
+- `hosted-pelara-with-host-thing.jpg`: the hosted view with the host’s own mesh drawn after Astra’s pass, in the same frame.
+
+What the run says (software GL, 1280 × 720, one device pixel a pixel, Astra’s quality 1):
+
+| | |
+| --- | --- |
+| ready (Astra’s orbit and sky programs compiled, catalogues in) | 31 to 38 s, against 82 s for Astra’s own page, which also loads its Earth grids and UI |
+| frames drawn in the 15 s after ready | 8 to 9, about 1.7 s a frame; the site’s own map frame on this world at High was 1.2 to 1.5 s in the same container |
+| the hook before the edge resolve | called once a frame |
+| the renderer after Astra’s draw | tone mapping, `autoClear` and target as the host set them (the script fails otherwise) |
+| page errors, failed requests | none |
+
+Astra’s own page drew at 2304 × 1296 for the same window (its Ultra pixel ratio is its own, 1.8 here); the hosted view drew at the host’s 1280 × 720. Not done yet: the hosted view inside the site’s runtime and its post chain, depth shared with the site’s things (the mesh here is drawn over a cleared depth), a site row bound to an Astra address, and any frame time on a graphics chip.
+
 ## Not measured
 
 No frame time on a graphics chip, and no memory on one: an M-series Mac, an RTX card and a supported tablet are owed. Mid was not shot.
