@@ -56,10 +56,12 @@ export const OWN_BARK = false;
 // height and spread, `scale` metres drawn to one of Astra's: Astra's bark in
 // the tier's cut, and the wind's sway on `wind.time`. Named by its file, it
 // is its own kit: no kit tree stands in for it, so a file that won't load
-// rejects and its rows stay with whatever drew them before.
+// rejects and its rows stay with whatever drew them before. Mid and Low
+// draw without multisampling, where alpha to coverage keeps a cutout's pale
+// fringe as solid pixels: there the leaves are a plain alpha test.
 export function astraFormKit(kit, form, tones, { scale = 1, tier = 'high', wind = null, ownBark = OWN_BARK, loaders } = {}) {
   const size = { radius: form.r * scale, height: form.h * scale, trunk: form.trunk * scale, tones };
-  return woodlandKit(kit, form.slug, { tree: form.slug, leaf: form.leaf, bark: ownBark ? form.bark : null }, tones, loaders, { size, cut: barkCut(tier), arm: ownBark, wind });
+  return woodlandKit(kit, form.slug, { tree: form.slug, leaf: form.leaf, bark: ownBark ? form.bark : null }, tones, loaders, { size, cut: barkCut(tier), arm: ownBark, wind, coverage: tier === 'high' || tier === 'ultra' });
 }
 
 const coverForms = {
@@ -91,7 +93,7 @@ export function astraCoverKit(kit, name, spec, loaders) {
 // a fortieth of the crown's reach, a bough's flutter a tenth of that.
 const SWAY = { height: 1, strength: 0.026, trunkHz: 0.31, leafHz: 1.9, leaf: 0.0032 };
 
-function woodlandKit(kit, name, { tree, leaf, bark: scan }, tones, { file = loadGltf, image = loadTexture } = {}, { size: own = null, cut = '', arm = false, wind = null } = {}) {
+function woodlandKit(kit, name, { tree, leaf, bark: scan }, tones, { file = loadGltf, image = loadTexture } = {}, { size: own = null, cut = '', arm = false, wind = null, coverage = true } = {}) {
   let ready, tuftScale, gone = false;
   const materials = [];
 
@@ -124,7 +126,7 @@ function woodlandKit(kit, name, { tree, leaf, bark: scan }, tones, { file = load
           vertexColors: true, roughness: bark ? .94 : .85, side: DoubleSide,
           map: bark ? map : part === leaf ? leaves : null,
           normalMap: bark ? normalMap : null, alphaTest: part === leaf ? .34 : 0,
-          alphaToCoverage: part === leaf,
+          alphaToCoverage: part === leaf && coverage,
         });
         mat.name = 'Astra ' + tree + ' ' + part;
         if (part === leaf) mat.color.fromArray(tones[1]).lerp(naturalLight, .76);

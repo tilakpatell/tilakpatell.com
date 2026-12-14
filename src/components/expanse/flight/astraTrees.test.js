@@ -118,6 +118,9 @@ describe('Astra woodland', () => {
       expect(image.mock.calls.map(([url]) => url)).toEqual([...files, '/astra/woodland/pine.webp']);
       expect(full.parts[0].material.aoMap).toBeNull();
       expect(full.parts[0].material.roughness).toBeCloseTo(0.94, 6);
+      // (a cutout's edge by coverage only where the tier multisamples)
+      expect(full.parts[1].material.alphaToCoverage).toBe(tier === 'high');
+      expect(full.parts[1].material.alphaTest).toBeGreaterThan(0);
       proto.dispose();
     }
   });
