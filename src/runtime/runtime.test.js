@@ -524,6 +524,19 @@ describe('createRuntime', () => {
     expect(world.update).toHaveBeenCalledWith({ n: 1 });
   });
 
+  it('keeps the old world when the next world requires a successful first draw', async () => {
+    const { rt, loop } = make();
+    const old = fakeWorld({ wants: () => true });
+    await rt.mount({ id: 'old', create: () => old }, {}, fakeHost());
+    loop.tick(0);
+    const next = fakeWorld({ requirePrepare: true, prepare: async () => { throw new Error('no ground'); } });
+    const onBuilt = vi.fn();
+    expect(await rt.handover({ id: 'next', create: () => next }, {}, fakeHost(), { onBuilt })).toBe(false);
+    expect(next.dispose).toHaveBeenCalledOnce();
+    expect(onBuilt).not.toHaveBeenCalled();
+    expect(rt.current.world).toBe(old);
+  });
+
   it('handover keeps the old world drawing until the new one is ready, then fades it out', async () => {
     const { rt, loop, audio, assets } = make();
     const old = fakeWorld({ wants: () => true, handoff: () => ({ pose: 7 }) });
@@ -1100,6 +1113,17 @@ describe('createRuntime', () => {
     // a module without it keeps the canvas it had, the least and all
     await rt.mount({ id: 'galaxy', ratio: 1.5, sharpness: 'own', create: () => fakeWorld() }, {}, fakeHost());
     expect(rt.gfx.setRatio).toHaveBeenLastCalledWith(1.5);
+  });
+
+  it('sizes the map for the mounted box and recomputes its target as the box rotates', async () => {
+    const { rt, quality, loop } = make();
+    quality.ratioUnder = vi.fn((cap, { ultra4k, viewport }) => ultra4k && viewport ? 3840 / Math.max(viewport.w, viewport.h) : 1);
+    const world = fakeWorld({ wants: () => true });
+    await rt.mount({ id: 'universe', ultra4k: true, canvas: 'screen', sharpness: 'own', create: () => world }, {}, fakeHost());
+    expect(rt.gfx.setSize).toHaveBeenLastCalledWith(640, 360, 6);
+    rt.resize(720, 1280);
+    loop.tick(100);
+    expect(rt.gfx.setSize).toHaveBeenLastCalledWith(720, 1280, 3);
   });
 
   it("a module's ratio caps the sharpness it's drawn at", async () => {

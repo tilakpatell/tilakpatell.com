@@ -27,9 +27,9 @@
 // jumpLock(jump, aligned) → 0 … 1: how far a jump coming round onto its star has come, for the ring that fills
 //   as it does (sky/twinkle.js): the angle closed from where it started (`jump.from`, radians, kept on it the first
 //   time it's asked) to JUMP.aligned's, or its time toward JUMP.align, whichever is further on; 1 once it spools
-// nameShows({ id, k, station, picked, viewAll, onFoot, noseDot, aimed }) → whether a
+// nameShows({ id, k, near, station, picked, viewAll, onFoot, noseDot, aimed }) → whether a
 //   place's name shows: all of them with the whole map in view (or no
-//   ship); else one that's itself (k < 1: farStars.js's kOf), picked, aimed
+//   ship); else one on approach (`near`: within NAME_NEAR of its reaches, nameNear), picked, aimed
 //   at or gone to; else, flying, a star within NAME_CONE of the nose
 //   (noseDot: the cosine to it), but never a far station (out there it's
 //   not drawn at all), and none while the nose is on
@@ -50,6 +50,14 @@ const STICK = 0.012; // how much nearer another must be to take the aim
 export { AIM_HOLD }; // how far off the nose the one it had is still the aim, with none in the cone
 export const JUMP = { align: 4.5, aligned: 0.996 };
 export const NAME_CONE = 0.14; // radians (8°): a far star's name shows this near the nose
+// A place is on approach within NAME_NEAR of its reaches (the galaxy's own, galaxy/scene.js). Being drawn as itself
+// (farStars.js's kOf under 1, out to 20 reaches) is not enough: from the home system every world and station is
+// drawn as itself, and all their names stood over the flight. The owner, 2026-12-15: "I dont like how the current
+// sky highlights our custom planets ... If we want to go there we will see the name or open the map".
+export const NAME_NEAR = 8;
+// nameNear(dist, reach, k) → whether a place `dist` off (from its middle) is on approach: within NAME_NEAR of its
+//   reach; one with no reach known, only once it is wholly itself (k 0)
+export const nameNear = (dist, reach, k = 1) => (reach > 0 ? dist < NAME_NEAR * reach : k <= 0);
 
 const wonder = (id) => WONDERS.find((w) => w.id === id) ?? null;
 const ALL = [
@@ -183,10 +191,10 @@ export function jumpLock(jump, aligned) {
 const SPEAKS = new Set(NEIGHBOURHOODS.map((n) => Object.keys(n.members)[0]));
 export const crowded = (id, k) => k >= 1 && Boolean(NEIGHBOURHOOD_OF[id]) && !SPEAKS.has(id);
 
-export function nameShows({ id = null, k, station, picked, viewAll, onFoot, noseDot, aimed = null }) {
+export function nameShows({ id = null, k, near = false, station, picked, viewAll, onFoot, noseDot, aimed = null }) {
   if (picked) return true;
   if (crowded(id, k)) return false;
-  if (viewAll || k < 1) return true;
+  if (viewAll || near) return true;
   if (station || onFoot) return false;
   if (aimed !== null && aimed !== id) return false;
   return noseDot > Math.cos(NAME_CONE);

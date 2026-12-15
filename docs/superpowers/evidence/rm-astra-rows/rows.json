@@ -1,0 +1,472 @@
+{
+ "gazorpazorp": {
+  "from": "u1:mw:4091:4",
+  "name": "Kataran",
+  "astra": {
+   "k": 2,
+   "seed": 611.123046875,
+   "r": 5768,
+   "m": 0.8101,
+   "eq": 271.6,
+   "temp": 304.3,
+   "ocean": 0,
+   "ice": 0,
+   "air": 0.01053,
+   "pressure": 1.051,
+   "ray": [
+    0.1817,
+    0.1089,
+    0.1055
+   ],
+   "cloud": 0,
+   "tint": "0xdfa26c",
+   "spin": 0.5518,
+   "tilt": 42.23,
+   "world": {
+    "regime": "Iron oxide dust",
+    "condensate": "None",
+    "haze": 0.7418,
+    "column": 1.048,
+    "jet": 1.178,
+    "stellarLock": false,
+    "redistribution": 0.7387,
+    "storage": 0.1171,
+    "molarMass": 42.9
+   },
+   "rings": false
+  },
+  "host": {
+   "star": "K V",
+   "r": 520300,
+   "temp": 4723,
+   "axis": 0.4663
+  },
+  "moons": []
+ },
+ "birdworld": {
+  "from": "u1:mw:7195:1",
+  "name": "Ameriven",
+  "astra": {
+   "k": 1,
+   "seed": 719.873046875,
+   "r": 6415,
+   "m": 0.8991,
+   "eq": 256.8,
+   "temp": 295,
+   "ocean": 0.5674,
+   "ice": 0.07988,
+   "air": 0.01514,
+   "pressure": 1.48,
+   "ray": [
+    0.07083,
+    0.1383,
+    0.3051
+   ],
+   "cloud": 0.4894,
+   "tint": "0x60ade0",
+   "spin": 0.5965,
+   "tilt": 9.603,
+   "world": {
+    "regime": "Maritime",
+    "condensate": "Water and ice",
+    "haze": 0.233,
+    "column": 1.645,
+    "jet": 1.272,
+    "stellarLock": false,
+    "redistribution": 0.8354,
+    "storage": 0.1126,
+    "molarMass": 29
+   },
+   "rings": false
+  },
+  "host": {
+   "star": "M V",
+   "r": 94930,
+   "temp": 2768,
+   "axis": 0.03132
+  },
+  "moons": []
+ },
+ "cronenberg": {
+  "from": "u1:mw:16470:3",
+  "name": "Amian",
+  "astra": {
+   "k": 1,
+   "seed": 681.212890625,
+   "r": 6000,
+   "m": 0.8854,
+   "eq": 257,
+   "temp": 288.4,
+   "ocean": 0.6783,
+   "ice": 0.1065,
+   "air": 0.01405,
+   "pressure": 0.9568,
+   "ray": [
+    0.06021,
+    0.1181,
+    0.261
+   ],
+   "cloud": 0.5603,
+   "tint": "0x60ade0",
+   "spin": 0.5715,
+   "tilt": 26.93,
+   "world": {
+    "regime": "Maritime",
+    "condensate": "Water and ice",
+    "haze": 0.1941,
+    "column": 0.9445,
+    "jet": 1.218,
+    "stellarLock": false,
+    "redistribution": 0.7592,
+    "storage": 0.1151,
+    "molarMass": 29
+   },
+   "rings": false
+  },
+  "host": {
+   "star": "M V",
+   "r": 163300,
+   "temp": 3059,
+   "axis": 0.06318
+  },
+  "moons": []
+ },
+ "squanch": {
+  "from": "u1:mw:13483:3",
+  "name": "Veder",
+  "astra": {
+   "k": 1,
+   "seed": 29.64453125,
+   "r": 6079,
+   "m": 0.803,
+   "eq": 271.4,
+   "temp": 300.4,
+   "ocean": 0.7908,
+   "ice": 0.05836,
+   "air": 0.01401,
+   "pressure": 0.805,
+   "ray": [
+    0.05752,
+    0.1162,
+    0.2614
+   ],
+   "cloud": 0.5844,
+   "tint": "0x659fdb",
+   "spin": 1.129,
+   "tilt": 40.46,
+   "world": {
+    "regime": "Maritime",
+    "condensate": "Water and ice",
+    "haze": 0.1569,
+    "column": 0.8994,
+    "jet": 1.113,
+    "stellarLock": false,
+    "redistribution": 0.72,
+    "storage": 0.08187,
+    "molarMass": 33.84
+   },
+   "rings": false
+  },
+  "host": {
+   "star": "M V",
+   "r": 212300,
+   "temp": 3211,
+   "axis": 0.08034
+  },
+  "moons": [
+   {
+    "name": "Xalisanor",
+    "r": 394.5,
+    "axis": 0.0002311
+   }
+  ]
+ },
+ "pluto": {
+  "from": "u1:mw:11986:5",
+  "name": "Sylianar",
+  "astra": {
+   "k": 6,
+   "seed": 296.044921875,
+   "r": 2864,
+   "m": 0.06692,
+   "eq": 52.25,
+   "temp": 56.45,
+   "ocean": 0,
+   "ice": 0.8049,
+   "air": 0.018,
+   "pressure": 0.00965,
+   "ray": [
+    0.004438,
+    0.009281,
+    0.02128
+   ],
+   "cloud": 0.1249,
+   "tint": "0xc7a597",
+   "spin": 1.523,
+   "tilt": 29.01,
+   "world": {
+    "regime": "Volatile frost",
+    "condensate": "Nitrogen frost",
+    "haze": 0.009475,
+    "column": 0.02873,
+    "jet": 0.9696,
+    "stellarLock": false,
+    "redistribution": 0.1806,
+    "storage": 0.158,
+    "molarMass": 28
+   },
+   "rings": false
+  },
+  "host": {
+   "star": "G V",
+   "r": 655900,
+   "temp": 5542,
+   "axis": 13.09
+  },
+  "moons": [
+   {
+    "name": "Aeruvaya",
+    "r": 241.6,
+    "axis": 0.00008584
+   }
+  ]
+ },
+ "gearworld": {
+  "from": "u1:mw:2869:4",
+  "name": "Tavonum",
+  "astra": {
+   "k": 2,
+   "seed": 251.341796875,
+   "r": 6112,
+   "m": 0.726,
+   "eq": 259.3,
+   "temp": 300.5,
+   "ocean": 0,
+   "ice": 0,
+   "air": 0.01384,
+   "pressure": 1.752,
+   "ray": [
+    0.1921,
+    0.1184,
+    0.1198
+   ],
+   "cloud": 0,
+   "tint": "0xb16440",
+   "spin": 2.24,
+   "tilt": 27.57,
+   "world": {
+    "regime": "Iron oxide dust",
+    "condensate": "None",
+    "haze": 0.775,
+    "column": 2.189,
+    "jet": 1.087,
+    "stellarLock": false,
+    "redistribution": 0.8439,
+    "storage": 0.05813,
+    "molarMass": 38.13
+   },
+   "rings": false
+  },
+  "host": {
+   "star": "K V",
+   "r": 478800,
+   "temp": 4460,
+   "axis": 0.4502
+  },
+  "moons": []
+ },
+ "resort": {
+  "from": "u1:mw:5932:4",
+  "name": "Casaveth",
+  "astra": {
+   "k": 1,
+   "seed": 166.3046875,
+   "r": 6630,
+   "m": 1.025,
+   "eq": 247.2,
+   "temp": 278.9,
+   "ocean": 0.5602,
+   "ice": 0.1445,
+   "air": 0.01297,
+   "pressure": 0.9786,
+   "ray": [
+    0.06222,
+    0.121,
+    0.2663
+   ],
+   "cloud": 0.4568,
+   "tint": "0x67a6ac",
+   "spin": 1.238,
+   "tilt": 14.2,
+   "world": {
+    "regime": "Maritime",
+    "condensate": "Water and ice",
+    "haze": 0.2088,
+    "column": 1.019,
+    "jet": 1.169,
+    "stellarLock": false,
+    "redistribution": 0.7756,
+    "storage": 0.07819,
+    "molarMass": 29
+   },
+   "rings": false
+  },
+  "host": {
+   "star": "M V",
+   "r": 163900,
+   "temp": 3061,
+   "axis": 0.0724
+  },
+  "moons": [
+   {
+    "name": "Riliveth",
+    "r": 830.2,
+    "axis": 0.0002528
+   }
+  ]
+ },
+ "nuptia": {
+  "from": "u1:mw:3966:5",
+  "name": "Kelelin",
+  "astra": {
+   "k": 1,
+   "seed": 752.828125,
+   "r": 5955,
+   "m": 0.9097,
+   "eq": 258.3,
+   "temp": 290.4,
+   "ocean": 0.5773,
+   "ice": 0.09841,
+   "air": 0.01287,
+   "pressure": 1.004,
+   "ray": [
+    0.05466,
+    0.1191,
+    0.2789
+   ],
+   "cloud": 0.5616,
+   "tint": "0x67a6ac",
+   "spin": 2.437,
+   "tilt": 38.54,
+   "world": {
+    "regime": "Maritime",
+    "condensate": "Water and ice",
+    "haze": 0.07668,
+    "column": 0.9507,
+    "jet": 0.9529,
+    "stellarLock": false,
+    "redistribution": 0.7642,
+    "storage": 0.05574,
+    "molarMass": 30.8
+   },
+   "rings": false
+  },
+  "host": {
+   "star": "G V",
+   "r": 718000,
+   "temp": 5960,
+   "axis": 1.075
+  },
+  "moons": []
+ },
+ "purge": {
+  "from": "u1:mw:18017:1",
+  "name": "Uladeves",
+  "astra": {
+   "k": 2,
+   "seed": 255.724609375,
+   "r": 5901,
+   "m": 0.9354,
+   "eq": 264.4,
+   "temp": 293.3,
+   "ocean": 0,
+   "ice": 0,
+   "air": 0.009553,
+   "pressure": 0.7931,
+   "ray": [
+    0.1345,
+    0.1266,
+    0.1395
+   ],
+   "cloud": 0,
+   "tint": "0x9f9288",
+   "spin": 0.6539,
+   "tilt": 1.883,
+   "world": {
+    "regime": "Basaltic plains",
+    "condensate": "None",
+    "haze": 0.7914,
+    "column": 0.717,
+    "jet": 1.177,
+    "stellarLock": false,
+    "redistribution": 0.6815,
+    "storage": 0.1076,
+    "molarMass": 40.4
+   },
+   "rings": false
+  },
+  "host": {
+   "star": "M V",
+   "r": 306400,
+   "temp": 3436,
+   "axis": 0.1571
+  },
+  "moons": [
+   {
+    "name": "Edioris",
+    "r": 142.8,
+    "axis": 0.0002337
+   }
+  ]
+ },
+ "snakeplanet": {
+  "from": "u1:mw:16206:2",
+  "name": "Edenis",
+  "astra": {
+   "k": 1,
+   "seed": 208.603515625,
+   "r": 6647,
+   "m": 1.069,
+   "eq": 271.3,
+   "temp": 305,
+   "ocean": 0.5664,
+   "ice": 0.04001,
+   "air": 0.01365,
+   "pressure": 1.121,
+   "ray": [
+    0.06454,
+    0.1248,
+    0.2736
+   ],
+   "cloud": 0.5186,
+   "tint": "0x659fdb",
+   "spin": 1.868,
+   "tilt": 42.52,
+   "world": {
+    "regime": "Maritime",
+    "condensate": "Water and ice",
+    "haze": 0.2227,
+    "column": 1.125,
+    "jet": 1.162,
+    "stellarLock": false,
+    "redistribution": 0.7756,
+    "storage": 0.06365,
+    "molarMass": 29
+   },
+   "rings": false
+  },
+  "host": {
+   "star": "K V",
+   "r": 392400,
+   "temp": 3887,
+   "axis": 0.2178
+  },
+  "moons": [
+   {
+    "name": "Vevirala",
+    "r": 1399,
+    "axis": 0.0003897
+   }
+  ]
+ }
+}

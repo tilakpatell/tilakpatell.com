@@ -10,6 +10,8 @@
 }
 .fly-stage .world-canvas { position: absolute; inset: 0; touch-action: none; }
 .fly-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #2b3d55; font-size: var(--fs-sm); }
+.fly-loading[role="alert"] { place-content: center; gap: 0.75rem; }
+.fly-loading[role="alert"] .btn { min-height: 44px; color: #fff; background: #244975; }
 /* the cloud a flight from the universe comes in under, and goes out under: the whole screen
    but the bar, as the universe's own fade covers it (a step under the bar), then gone */
 .fly-cover { position: fixed; inset: 0; z-index: calc(var(--z-nav) - 2); opacity: 0; pointer-events: none; transition: opacity 0.8s ease; }
@@ -24,7 +26,7 @@
 @keyframes fly-down-in { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fly-down { animation-duration: 0.01s; } }
 /* the wait every other way in has (worlds/LoadingVeil); and no HUD reading zeros until the world has drawn */
-.fly-veil:not(.is-done) ~ .hud, .fly-down ~ .hud { visibility: hidden; }
+.fly-veil:not(.is-done) ~ .hud, .fly-down ~ .hud, .fly-loading[role="alert"] ~ .hud { visibility: hidden; }
 /* (dark ink on the snow, so the glass is light: the kit's dark glass under it read as nothing;
    the accent is the flight's blue, since the kit's gold on white glass is 1.7:1, and the
    list's glass is near opaque so the minimap does not read through it) */

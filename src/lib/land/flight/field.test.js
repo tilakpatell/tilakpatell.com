@@ -5,7 +5,7 @@ import { paintAt } from './biomeTint';
 import { chartOf } from './sphere';
 import { roundSpec } from './fixtures/generated';
 import { TYPE_BIOMES } from './planetSpec';
-import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
+import { PLANETS, SAMPLE_PLANETS, planetSpecOf, rowSpecOf } from './fixtures/expanse.js';
 import { WORLDS } from './planetTables';
 import { seeded } from '../../seeded.js';
 
@@ -58,11 +58,11 @@ describe('planetField', () => {
     }
   });
 
-  // every named world and every Expanse type: 2,000 points over 40 km, each
+  // every named world and every row-based type: 2,000 points over 40 km, each
   // with a neighbour 4 m off; the ship at its slowest clears 60 m in 4 m
-  const CASES = [...WORLDS.map((w) => [w.id, w.id]), ...Object.keys(TYPE_BIOMES).map((t) => [`expanse ${t}`, PLANETS.find((p) => p.type === t && p.id.startsWith('e:'))?.id])].filter(([, id]) => id);
+  const CASES = [...WORLDS.map((w) => [w.id, w.id]), ...Object.keys(TYPE_BIOMES).map((t) => [`expanse ${t}`, SAMPLE_PLANETS.find((p) => p.type === t && p.id.startsWith('e:'))?.id])].filter(([, id]) => id);
   it.each(CASES)('%s: finite, within −200…1200 m, never more than 60 m in 4 m', (name, id) => {
-    const spec = planetSpecOf(id);
+    const spec = rowSpecOf(id);
     const g = planetField(spec);
     const rnd = seeded(7);
     const nearPoi = (x, z) => [...spec.pois, ...spec.pits.map((p) => ({ ...p, edge: 0 }))].some((q) => Math.hypot(x - q.at[0], z - q.at[1]) < q.r + (q.edge ?? 0) + 8);

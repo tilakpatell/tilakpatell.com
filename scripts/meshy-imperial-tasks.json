@@ -199,5 +199,17 @@
     "echo": {
       "credits": 15
     }
+  },
+  "turret:turbolaser-gun": {
+    "task": "01a27b63-65e8-7024-81b7-c59c19e359ae",
+    "words": true,
+    "model": "meshy-7.5",
+    "settings": {
+      "geometry_resolution": "4k",
+      "should_remesh": false,
+      "texture_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true
+    }
   }
 }
