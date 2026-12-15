@@ -1590,8 +1590,8 @@
     "tier": "crew"
   },
   "models/galaxy/bf2017/crew/leia.lod1.glb": {
-    "hash": "e4041ccee679",
-    "bytes": 2736040,
+    "hash": "2e3472cc00cc",
+    "bytes": 2879564,
     "from": "characters/hero/leia/leia_01/leia_01_mesh",
     "tier": "crew"
   },
