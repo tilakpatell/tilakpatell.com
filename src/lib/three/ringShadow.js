@@ -10,7 +10,16 @@
 //   part takes (its strip's alpha times this); `dark`: how much light an
 //   unlit ring keeps in its planet's shadow (one drawn without light, a
 //   MeshBasicMaterial: what it would be lit by the sky); `soft`: the planet's
-//   shadow's edge, a share of its radius each side
+//   shadow's edge, a share of its radius each side; `grazing`: the least
+//   cosine the light's slant through the ring is taken at, so the way through
+//   a ring edge-on to its star stays finite
+// ringThrough(alpha, mu) → 0 … 1: how much of the light gets through a ring
+//   whose strip is `alpha` there, crossed at cosine `mu` to its plane's normal:
+//   1 − RING_SHADE.ring·alpha straight through, and that to the power of the
+//   slant (the optical depth along the way through, 1/μ, as Beer and Lambert
+//   have it), so the shadow deepens as the star nears the ring's plane
+// RING_THROUGH_GLSL: ringThrough in GLSL, the same numbers, for this file's
+//   shaders and the deep-space giants' (universe/deepspaceShaders.js)
 // ringOnBody(mat, u): the ring's shadow on a world lit by lib/three/bodyLight.js
 //   (hooked before bodyLight: its light loop dims its own star by `bodyShade`,
 //   BODY_SHADE); u its uniforms, ringUniforms()
@@ -30,7 +39,7 @@
 
 import * as THREE from 'three';
 
-export const RING_SHADE = Object.freeze({ ring: 0.85, dark: 0.08, soft: 0.03 });
+export const RING_SHADE = Object.freeze({ ring: 0.85, dark: 0.08, soft: 0.03, grazing: 0.05 });
 
 const f = (v) => v.toFixed(3);
 
@@ -44,6 +53,16 @@ const WORLD_VERT = /* glsl */ `
     vShadeW = ( modelMatrix * shadeW ).xyz;
   }`;
 
+export function ringThrough(alpha, mu) {
+  const straight = Math.max(1 - RING_SHADE.ring * alpha, 0);
+  return straight ** (1 / Math.max(Math.abs(mu), RING_SHADE.grazing));
+}
+
+export const RING_THROUGH_GLSL = /* glsl */ `
+float ringThrough( float alpha, float mu ) {
+  return pow( max( 1.0 - ${f(RING_SHADE.ring)} * alpha, 0.0 ), 1.0 / max( abs( mu ), ${f(RING_SHADE.grazing)} ) );
+}`;
+
 export const RING_SHADE_GLSL = /* glsl */ `
 #define BODY_SHADE
 uniform vec3 uRingC;
@@ -53,6 +72,7 @@ uniform float uRingOut;
 uniform float uRingAlpha;
 uniform sampler2D uRingMap;
 varying vec3 vShadeW;
+${RING_THROUGH_GLSL}
 // how much of its star's light reaches the ground past the ring: one ray against its plane
 float bodyShade( vec3 toSun ) {
   vec3 l = normalize( toSun );
@@ -62,7 +82,7 @@ float bodyShade( vec3 toSun ) {
   if ( t <= 0.0 ) return 1.0;
   float u = ( length( vShadeW + l * t - uRingC ) - uRingIn ) / ( uRingOut - uRingIn );
   if ( u <= 0.0 || u >= 1.0 ) return 1.0;
-  return 1.0 - ${f(RING_SHADE.ring)} * uRingAlpha * textureLod( uRingMap, vec2( u, 0.5 ), 0.0 ).a;
+  return ringThrough( uRingAlpha * textureLod( uRingMap, vec2( u, 0.5 ), 0.0 ).a, facing );
 }`;
 
 export const PLANET_SHADE_GLSL = /* glsl */ `

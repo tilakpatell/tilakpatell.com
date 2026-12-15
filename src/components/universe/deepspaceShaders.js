@@ -8,6 +8,7 @@ import { ASTRA_CORONA, ASTRA_FUSION } from '../../lib/three/astraFusion';
 import { PLASMA_FLOW } from '../../lib/three/plasmaFlow';
 import { UPRIGHT_GLSL } from '../../lib/three/upright';
 import { PHASE, PHASE_GLSL } from '../../lib/three/phase';
+import { RING_THROUGH_GLSL } from '../../lib/three/ringShadow';
 
 // ── GLSL shared by the shaders ──
 
@@ -107,6 +108,7 @@ varying vec3 vNW;
 varying vec3 vCentre;
 varying vec3 vAxis;
 ${COMMON}
+${RING_THROUGH_GLSL}
 ${NOISE_GLSL}
 #ifdef ASTRA_SCAN
 uniform sampler2D uScan;
@@ -262,7 +264,7 @@ void main() {
     if (tHit > 0.0) {
       float rr = length(vW + L * tHit - vCentre) / uRadius;
       float u = (rr - uRingSpan.x) / (uRingSpan.y - uRingSpan.x);
-      if (u > 0.0 && u < 1.0) col *= 1.0 - textureLod(uRingTex, vec2(u, 0.5), 0.0).a * 0.8;
+      if (u > 0.0 && u < 1.0) col *= ringThrough(textureLod(uRingTex, vec2(u, 0.5), 0.0).a, facing); // (by its slant: lib/three/ringShadow.js)
     }
   }
 #endif

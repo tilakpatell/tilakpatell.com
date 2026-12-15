@@ -1,0 +1,3 @@
+# `proofs/Proofs/HomeCast.lean`
+
+the visitors of a home station (`src/components/universe/places/homeCast.js`). A turn `easeYaw`, a share `k` of the shorter way round, never goes past where it is turning to and is never further from it than it was (`ease_same_side`, `ease_never_further`); a walker’s pace with someone ahead, `yieldTo`, the smoothstep of the room between `NEAR` and `CLEAR`, is a share, nothing within `NEAR`, all of it from `CLEAR`, and never less for more room (`yield_bounds`, `yield_stopped`, `yield_free`, `yield_mono`). Built clean on 2026-12-13 (`lake build`, every file, no warning).
