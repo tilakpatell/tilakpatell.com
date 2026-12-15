@@ -6,6 +6,7 @@
    it opens (none with reduced motion).
      falcon   the smuggler's hold: gunmetal plates, rivets and seams, amber lamps, stencils
      xwing    Artoo's readout: a blue display, scanlines, corner ticks, Aurebesh
+     destroyer  Vader's: black lacquer, his blade's red, his chest box's lamps
      cruiser  the garage: portal green, wobbly edges, masking tape, Morty's sticky notes
      rv       the lab: graph paper, element tiles, trays, the crystal's blue, a typewriter
      house    the HUD's glass and the site's gold (on foot, or with no ship)
@@ -103,6 +104,50 @@
 .fm[data-dress='falcon'] .fm-slot-key { left: 14px; top: 10px; color: var(--pause-accent); }
 .fm[data-dress='falcon'] :is(.hud-pause-resume, .fm-primary) { box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.3); text-transform: uppercase; letter-spacing: 0.06em; font-family: 'BF Univers Condensed', var(--font-sans); }
 .fm[data-dress='falcon'] .fm-big { font: 900 3.1rem/1 'BF Univers Condensed', var(--font-sans); letter-spacing: 0.02em; text-shadow: 0 0 14px rgb(255 179 71 / 0.35); }
+
+/* ── the Star Destroyer: Vader's ──────────────────────────────────── */
+/* (black lacquer and his blade's red, his chest box's three lamps at the
+   head: the owner, 2026-12-14, “have a Vader theme for gui and everything
+   too”. Its structure stays plain: square corners, capitals, a rule under
+   the head) */
+.fm[data-dress='destroyer'] {
+  --pause-bg: rgb(9 5 6 / 0.97);
+  --pause-tab: transparent;
+  --pause-ink: #f6eeee;
+  --pause-muted: #bba6a6;
+  --pause-line: rgb(255 59 59 / 0.34);
+  --pause-accent: #ff3b3b;
+  --pause-accent-ink: #140304;
+  --pause-slot: rgb(255 59 59 / 0.05);
+  --pause-radius: 0px;
+  --pause-slot-radius: 0px;
+  --pause-btn-radius: 0px;
+  --pause-tag-radius: 0px;
+  --pause-body: 'BF Univers', 'Archivo Variable', var(--font-sans);
+  --pause-display: 'BF Univers Condensed', 'Archivo Variable', var(--font-sans);
+  --pause-face: 'BF Univers Condensed', 'Archivo Variable', var(--font-sans);
+  --pause-num: 'BF Univers Condensed', var(--font-mono);
+  --pause-shadow: 0 0 0 1px rgb(255 59 59 / 0.22), 0 0 60px -12px rgb(255 40 40 / 0.35), 0 30px 80px rgb(0 0 0 / 0.75);
+  --hud-key-radius: 0;
+}
+.fm[data-dress='destroyer'] .hud-pause-panel {
+  background:
+    /* his chest box's lamps at the head's corner, the blade's red across the top, and its light under it */
+    linear-gradient(#ff3b3b, #ff3b3b) left top / 44px 4px no-repeat,
+    linear-gradient(#35d07f, #35d07f) left 52px top 0 / 12px 4px no-repeat,
+    linear-gradient(#4d8dff, #4d8dff) left 72px top 0 / 12px 4px no-repeat,
+    linear-gradient(90deg, rgb(255 59 59 / 0.75), rgb(255 59 59 / 0.1)) left top / 100% 1px no-repeat,
+    linear-gradient(180deg, rgb(255 40 40 / 0.1), transparent 34%),
+    rgb(9 5 6 / 0.97);
+}
+.fm[data-dress='destroyer'] .hud-pause-head { border-bottom: 1px solid var(--pause-line); }
+.fm[data-dress='destroyer'] .hud-pause-tab { border: 0; font-size: 0.92rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; }
+.fm[data-dress='destroyer'] .hud-pause-tab[aria-selected='true'] { background: transparent; color: #fff; box-shadow: inset 0 -2px 0 #ff3b3b; text-shadow: 0 0 12px rgb(255 59 59 / 0.7); }
+.fm[data-dress='destroyer'] :is(.fm-title, .fm-crew-ship) { font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.fm[data-dress='destroyer'] .fm-h { color: var(--pause-muted); letter-spacing: 0.26em; }
+.fm[data-dress='destroyer'] .fm-slot { border-color: rgb(255 59 59 / 0.22); background: rgb(255 59 59 / 0.05); }
+.fm[data-dress='destroyer'] .fm-slot[aria-pressed='true'] { box-shadow: inset 0 -2px 0 #ff3b3b, 0 0 18px -6px rgb(255 59 59 / 0.7); }
+.fm[data-dress='destroyer'] :is(.hud-pause-resume, .fm-primary) { text-transform: uppercase; letter-spacing: 0.16em; font-family: 'BF Univers Condensed', var(--font-sans); }
 
 /* ── the X-wing: Artoo's readout ──────────────────────────────────── */
 .fm[data-dress='xwing'] {
@@ -350,16 +395,18 @@
 
 /* the chip in each dress */
 .hud-pause-chip.fm[data-dress='falcon'] { border-color: rgb(255 179 71 / 0.4); font-family: 'BF Univers Condensed', var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; }
+.hud-pause-chip.fm[data-dress='destroyer'] { border-color: rgb(255 59 59 / 0.55); font-family: 'BF Univers Condensed', var(--font-sans); letter-spacing: 0.18em; text-transform: uppercase; }
 .hud-pause-chip.fm[data-dress='xwing'] { border-color: rgb(127 178 255 / 0.45); font-family: 'BF Univers Condensed', var(--font-sans); letter-spacing: 0.18em; text-transform: uppercase; }
 .hud-pause-chip.fm[data-dress='cruiser'] { border-color: rgb(151 206 76 / 0.6); font-family: 'Luckiest Guy', var(--font-sans); font-weight: 400; letter-spacing: 0.03em; }
 .hud-pause-chip.fm[data-dress='rv'] { border-color: rgb(127 214 255 / 0.4); font-family: 'Courier Prime', var(--font-mono); }
 /* (and the view switch beside it, universe/hud.css: its corners and line, the house's type) */
 .view-switch[data-dress='falcon'] { border-radius: 3px; border-color: rgb(255 179 71 / 0.4); }
 .view-switch[data-dress='xwing'] { border-radius: 0; border-color: rgb(127 178 255 / 0.45); }
+.view-switch[data-dress='destroyer'] { border-radius: 0; border-color: rgb(255 59 59 / 0.55); }
 .view-switch[data-dress='cruiser'] { border-color: rgb(151 206 76 / 0.6); }
 .view-switch[data-dress='rv'] { border-radius: 4px; border-color: rgb(127 214 255 / 0.4); }
 .view-switch:is([data-dress='falcon'], [data-dress='rv']) > button { border-radius: 2px; }
-.view-switch[data-dress='xwing'] > button { border-radius: 0; }
+.view-switch:is([data-dress='xwing'], [data-dress='destroyer']) > button { border-radius: 0; }
 
 /* (a phone: the stencils and the lab's label would sit over the scrolling tab, so they go) */
 @media (max-width: 640px), (max-height: 520px) {

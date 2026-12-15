@@ -15,11 +15,12 @@ Four rules come before the shapes:
 | --- | --- | --- |
 | a part of the site works differently, moved, or gained a save, a dev hook, a route or a check | its entry in its part of the map, `docs/architecture/<part>.md` (the index, `docs/architecture.md`, says which) | [an architecture entry](#an-architecture-entry) |
 | a new folder under `src/components/`, `src/lib/` or `src/` | a new entry in its part of the map | the same; `doc-map` fails until it is there |
-| a choice was made between ways of doing something, or an old choice reopened | a new file in `docs/decisions/`, and its row in that folder’s index | [a decision](#a-decision) |
+| a choice was made between ways of doing something, or an old choice reopened | a new file in `docs/decisions/`, and nothing else: the index is the folder | [a decision](#a-decision) |
 | a feature or a lane is about to be built | a design in `docs/superpowers/specs/` before the code | [a design](#a-design) |
-| work landed in an area, or was left unfinished | the area’s `docs/superpowers/HANDOFF-<area>.md` (what is left), and its record, `docs/superpowers/landed/<area>.md` (what landed) | [a hand-off](#a-hand-off), [a record of what landed](#a-record-of-what-landed) |
+| work landed in an area, or was left unfinished | a new file in the area’s record, `docs/superpowers/landed/<area>/` (what landed); a new file under `docs/superpowers/left/<area>/` (a new line of what is left), or the line taken out of the area’s `docs/superpowers/HANDOFF-<area>.md` | [a record of what landed](#a-record-of-what-landed), [a hand-off](#a-hand-off) |
 | a dependency added, upgraded or dropped | its page in `docs/stack/`, and the index (`node scripts/stack-census.mjs --write`) | `docs/stack/_template.md` |
-| something measured: a frame, a download, a count | the lane’s `docs/superpowers/evidence/<lane>/README.md`; binaries over 1 MB go to the bucket | the numbers, the command that made them, the date |
+| a proof in Lean | its file under `proofs/Proofs/` (no import to add: lake builds the folder) and its note, `docs/stack/lean/<Module>.md` | a `#` title naming the proof’s file, then what it proves and of which file of the site |
+| something measured: a frame, a download, a count | the lane’s `docs/superpowers/evidence/<lane>/`: its README when the folder is new, a dated file of its own beside it after that; binaries over 1 MB go to the bucket | the numbers, the command that made them, the date |
 | a technique or another site looked into | a dated note in `docs/research/` | the question, what was found with its sources, what the site should take from it |
 | a rule every session must keep | `docs/health/RULES.md`; this page or `docs/SESSION.md` when it is about docs or sessions | a short section: the rule, its why, what enforces it |
 | a third-party model, texture or kit | `docs/assets/`, and its credits file (`public/cc0/README.md`, `public/games/credits.json` or `src/data/modelCredits.json`) | where it came from, its licence |
@@ -34,6 +35,19 @@ Docs: none, <why no page changes>
 ```
 
 in a commit message (read by every gate: the hook before a push, CI and the deploy) or the pull request’s body (read by CI and the deploy only). The reason is a real one in a few words (“a fix that restores what the entry already says”, “a test added, no behaviour changed”); “n/a” is refused.
+
+## An entry is a file
+
+Two pull requests never write the same line of a page ([the decision](decisions/2026-12-14-an-entry-is-a-file.md)). Whatever every change adds one of (an entry of what landed, a decision, a proof and its note, a new line of what is left, a measurement) is a small file of its own in a folder, named so that no other pull request’s file has its name, and the folder is read as one. Nothing is added to a list that every pull request shares:
+
+| what is added | where it goes | what used to be edited, and is not now |
+| --- | --- | --- |
+| what landed in an area | `docs/superpowers/landed/<area>/<date>-<slug>.md` (`node scripts/docs-entries.mjs new landed <area> "<its name>"`) | `docs/superpowers/landed/<area>.md`, which stays as the history to 2026-12-14 |
+| a decision | `docs/decisions/<date>-<slug>.md`, and no row | the table in `docs/decisions/README.md`: the index is the folder (`node scripts/docs-entries.mjs decisions`) |
+| a proof | `proofs/Proofs/<Module>.lean` and `docs/stack/lean/<Module>.md` | `proofs/Proofs.lean` (lake builds every file in the folder) and the rows and lists of `docs/stack/lean.md` |
+| a new line of what is left | `docs/superpowers/left/<area>/<slug>.md` | a line added to the hand-off’s “Left” |
+
+The four pages on the right are frozen: they keep what they held and take no more lines. A change that still adds to one is told so by the docs gate until 2026-12-21 and refused from the day after; `node scripts/docs-entries.mjs unshare` moves a branch’s added lines into their files and puts the pages back as `main` has them. The living pages that are edited rather than added to (a part of the map, a hand-off’s paragraphs, a rule page) are as they were: change your own entry’s lines and no others.
 
 ## The shapes
 
@@ -54,7 +68,7 @@ One list item in its part of the map, a file under `docs/architecture/` (`shell`
 
 ### A decision
 
-`docs/decisions/YYYY-MM-DD-<slug>.md`, from `docs/decisions/_template.md`: **Context**, **Decision**, **Consequences**, **Revisit when**, in that order, under 80 lines, with a row in `docs/decisions/README.md` (oldest first: a new entry is the last row). Never edited after a week; a change of mind is a new entry that links the old one.
+`docs/decisions/YYYY-MM-DD-<slug>.md`, from `docs/decisions/_template.md`: a `#` title that is the decision as a sentence, then **Context**, **Decision**, **Consequences**, **Revisit when**, in that order, under 80 lines. It has no row to add: the index is the folder, oldest first by the date in each name, and `node scripts/docs-entries.mjs decisions` prints it with every title (the table in `docs/decisions/README.md` is the index as it stood on 2026-12-14, and is not added to). Never edited after a week; a change of mind is a new entry that links the old one.
 
 ### A design
 
@@ -66,16 +80,16 @@ One list item in its part of the map, a file under `docs/architecture/` (`shell`
 
 1. A paragraph: what the area is and the state it is in.
 2. **The designs**: the specs, plans, decisions and research it rests on, by path.
-3. **Landed**: one paragraph that points at the area’s record, `docs/superpowers/landed/<area>.md` ([its shape](#a-record-of-what-landed)).
-4. **Left**: what is not done, most wanted first, each with enough said to start on it.
+3. **Landed**: one paragraph that points at the area’s record, `docs/superpowers/landed/<area>/` ([its shape](#a-record-of-what-landed)).
+4. **Left**: what is not done, most wanted first, each with enough said to start on it; and, a file a line, whatever stands under `docs/superpowers/left/<area>/` (a `#` title that says what is left, then enough to start on it), which is where a new line goes.
 5. **Checks**: the commands that show the area still works.
 6. **The owner’s rules**: what the owner has said about this area, in their words, dated.
 
-A session that lands work moves its line from “Left” to the end of the area’s record in the same pull request. A hand-off is read whole by the next session to work in the area, so it holds what is open and nothing that is only history. An older hand-off with other headings is brought to this shape when it is next reworked, not before; one with no record yet gets one when it nears the one read.
+A session that lands work takes its line out of “Left” (or deletes its file under `left/<area>/`) and adds its entry to the area’s record, in the same pull request. A hand-off is read whole by the next session to work in the area, with the files under its `left/` folder (`cat docs/superpowers/left/<area>/*.md`), so it holds what is open and nothing that is only history. An older hand-off with other headings is brought to this shape when it is next reworked, not before; one with no record yet gets one when it nears the one read.
 
 ### A record of what landed
 
-`docs/superpowers/landed/<area>.md`, a hand-off’s other half: a title, a paragraph that names the hand-off, then the entries, each a change on `main`: **a bold name**, the date, the files, the pull request’s number, the numbers measured. A new entry goes at the end. Nothing in it is rewritten: what stopped being so is said in a new entry, or in the hand-off. It is searched rather than read whole (`grep -n '<a file or a name>' docs/superpowers/landed/<area>.md`), so it has no size, and its paths are not held to the tree (a record says what was so on its day).
+`docs/superpowers/landed/<area>/`, a hand-off’s other half: a folder, a file an entry, each a change on `main`, named `<date>-<slug>.md` for the day it landed and what it is. An entry opens with its name as a `#` title, then says the date, the branch, the files, the pull request’s number and the numbers measured. Nothing in it is rewritten: what stopped being so is said in a new entry, or in the hand-off. The entries up to 2026-12-14 are in one page beside the folder, `docs/superpowers/landed/<area>.md`, which takes no more. Both are searched rather than read whole (`grep -rn '<a file or a name>' docs/superpowers/landed/`), so a record has no size, and its paths are not held to the tree (a record says what was so on its day).
 
 ### A stack page
 
@@ -114,9 +128,11 @@ The same script answers at every gate: `scripts/docs-check.mjs` (the change) and
 | the check | what it fails on | where it runs |
 | --- | --- | --- |
 | the change: `node scripts/docs-check.mjs` | code changed with no page changed and no `Docs: none` line | before every push (the git hook, `.githooks/pre-push`, and Claude Code’s own hook); the `Docs` check on every pull request; the deploy, on what each push to `main` brought |
-| the tree: `node scripts/docs-check.mjs --tree` | an entry file that stops pointing at the rule pages, or `AGENTS.md` and `CLAUDE.md` that say different things; a file under `docs/` the map does not name; a decision without its four sections, its row, or out of date order; the map’s index missing a part or holding entries; an entry in a part outside a group or out of path order; `doc-map`, `doc-paths` or `doc-size` over budget | the `CI` job and the `Docs` check on every pull request; the deploy; `npm test` (`docs/docs.test.js`); a warning before a push |
+| the tree: `node scripts/docs-check.mjs --tree` | an entry file that stops pointing at the rule pages, or `AGENTS.md` and `CLAUDE.md` that say different things; a file under `docs/` the map does not name; a decision without its title or its four sections, or a row of the old index that names what is not there; the map’s index missing a part or holding entries; an entry in a part outside a group or out of path order; `doc-map`, `doc-paths` or `doc-size` over budget | the `CI` job and the `Docs` check on every pull request; the deploy; `npm test` (`docs/docs.test.js`); a warning before a push |
 | `doc-map` (`scripts/health/doc-map.mjs`) | a folder under `src/` with no entry in the map (`docs/architecture/`; budget 0) | the tree, and `node scripts/health.mjs --check` |
-| `doc-paths` (`scripts/health/doc-paths.mjs`) | more missing files named by the living docs than its budget; the count only falls | the same |
+| `doc-paths` (`scripts/health/doc-paths.mjs`) | more missing files named by the living docs than its budget; the count only falls. A path another open pull request is writing is owed, not missing: followed by “(owed by #<its number>)” it is not counted, and the words go once that pull request has landed | the same |
+| the frozen pages (`scripts/docs-entries.mjs`, read by `node scripts/docs-check.mjs`) | a change that adds a line to a page that takes no more ([above](#an-entry-is-a-file)): said until 2026-12-21, refused after | wherever the change is checked, but the deploy |
+| the entries (`scripts/docs-entries.mjs`, in the tree) | an entry, a line of “Left” or a proof’s note out of its name or without its title; a note whose proof is gone | the tree |
 | `doc-size` (`scripts/health/doc-size.mjs`) | a living page over one read, 64,000 bytes (budget 0) | the same |
 | `stack-pages` | a package with no page | `node scripts/health.mjs --check` |
 | `docs/stack/stack.test.js` | a stack page off its template, or naming a file that is gone | `npm test` |

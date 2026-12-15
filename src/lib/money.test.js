@@ -6,6 +6,7 @@ describe('the money of the ship you fly', () => {
     expect(moneyOf('cruiser')).toBe(MONEY.schmeckles);
     expect(moneyOf('xwing')).toBe(MONEY.imperial);
     expect(moneyOf('falcon')).toBe(MONEY.imperial);
+    expect(moneyOf('destroyer')).toBe(MONEY.imperial); // (the Empire's own ship, in the credits it mints)
     expect(moneyOf('rv')).toBe(MONEY.dollars);
     expect(moneyOf(null)).toBe(MONEY.credits);
     expect(moneyOf('a ship with none')).toBe(MONEY.credits);

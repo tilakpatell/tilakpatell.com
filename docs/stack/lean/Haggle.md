@@ -1,0 +1,3 @@
+# `proofs/Proofs/Haggle.lean`
+
+haggling at a station’s stall (`src/components/universe/market/haggle.js`). Whatever’s agreed lies between the floor and the vendor’s ask (`floor_le_stall_buy`, `stall_buy_le_ask`), the floor never under the good’s base or the board’s price where that’s lower (`base_le_stall_buy`); a later counter never raises what you pay (`buy_anti_counter`) and better standing never makes a deal worse (`buy_anti_level`), selling the same the other way up (`sell_mono_counter`, `sell_mono_level`); and what a stall pays is never over what any stall or the board sells for (`round_trip`, `round_trip_board`), so a round trip at one station never pays. In whole credits, as the code’s floors of whole numbers are ℕ’s division.

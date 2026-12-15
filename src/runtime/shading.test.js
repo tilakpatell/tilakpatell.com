@@ -96,3 +96,4 @@ describe('a classic branch is named', () => {
     }
   });
 });
+

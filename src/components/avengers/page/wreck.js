@@ -20,7 +20,7 @@ export const WRECK_KEY = 'tp-mv-wreck';
 export const CITADEL_TO = '/avengers/citadel';
 export const CITADEL_OPEN = true;
 
-const KINDS = ['falcon', 'cruiser', 'rv', 'xwing'];
+const KINDS = ['falcon', 'cruiser', 'rv', 'xwing', 'destroyer'];
 
 export function readWreck(raw) {
   if (!raw || typeof raw !== 'object') return null;

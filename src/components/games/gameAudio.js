@@ -3,6 +3,7 @@
 // all through the site's master volume, so the sound setting mutes them.
 
 import { audioContext, output } from '../../lib/audio';
+import { rickSound } from '../../lib/rickSounds';
 
 let noiseBuf = null;
 function noise(ac) {
@@ -141,15 +142,20 @@ export const powerDown = () => tone([520], { type: 'sawtooth', dur: 0.5, gain: 0
 export const bossSting = () => tone([110, 104, 98], { type: 'sawtooth', dur: 0.9, gain: 0.09, delay: 0.18, glide: 0.98 });
 
 // Portal panic
-// the portal gun: a wet little zap
-export const zap = () => tone([880], { type: 'square', dur: 0.09, gain: 0.035, glide: 0.45 });
+// Rick's sounds (lib/rickSounds.js: the series' own where the site has it, a
+// designed match where it has none) play over the ones made here, which
+// still play if a file won't
+const over = (name, was, opts) => void rickSound(name, opts).then((h) => h || was());
+// the portal gun: its shot alone (it is fired fast here), over a wet little zap
+export const zap = () => over('gun', () => tone([880], { type: 'square', dur: 0.09, gain: 0.035, glide: 0.45 }), { gain: 0.6, short: true });
 // a portal opening: a rising swirl
-export const portalOpen = () => {
-  whoosh(0.8, 250, 1800, 0.14);
-  tone([220, 330], { type: 'sine', dur: 0.6, gain: 0.05, delay: 0.08, glide: 1.8 });
-};
+export const portalOpen = () =>
+  over('portal-open', () => {
+    whoosh(0.8, 250, 1800, 0.14);
+    tone([220, 330], { type: 'sine', dur: 0.6, gain: 0.05, delay: 0.08, glide: 1.8 });
+  });
 // a portal dash: through and out
-export const portalHop = () => whoosh(0.28, 2200, 600, 0.16);
+export const portalHop = () => over('portal-through', () => whoosh(0.28, 2200, 600, 0.16));
 // something squishy goes
 export const splat = () => tone([140], { type: 'sawtooth', dur: 0.16, gain: 0.07, glide: 0.4 });
 // a Mega Seed
@@ -157,7 +163,7 @@ export const seed = () => tone([1568, 2093], { type: 'triangle', dur: 0.12, gain
 // a gadget from the workbench
 export const gadget = () => tone([523, 659, 784, 1047], { type: 'triangle', dur: 0.2, gain: 0.07, delay: 0.06 });
 // hurt
-export const ouch = () => tone([300], { type: 'sawtooth', dur: 0.25, gain: 0.08, glide: 0.5 });
+export const ouch = () => over('hit', () => tone([300], { type: 'sawtooth', dur: 0.25, gain: 0.08, glide: 0.5 }));
 // the dial's places (rickmorty/world/RmWorld.jsx): seen by one of them
 export const alarm = () => tone([660, 990], { type: 'square', dur: 0.14, gain: 0.045, delay: 0.1, glide: 1.15 });
 // the clock starts for the portal home: a siren's rise and fall
@@ -169,7 +175,9 @@ export const siren = () => {
 // scuff of filtered noise with a faint thump under it, each foot a little
 // different from the other and every step from its own stretch of the noise
 let foot = 0;
-export const footstep = () => {
+// (the designed step first: a heel and a sole on a hard floor, grit on soft ground)
+export const footstep = (soft = false) => over(soft ? 'step-soft' : 'step-hard', madeFootstep);
+const madeFootstep = () => {
   const ac = audioContext();
   const out = ac ? output() : null;
   if (!ac || !out) return;

@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { preload } from 'react-dom';
 import { arrivalArt } from '../components/rickmorty/shared/arrivalArt';
-import { useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
+import { local, useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
 import { WorldHost, useWorld } from '../runtime';
 import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import curveModule from '../components/curve/module';
 import CurveHud from '../components/curve/CurveHud';
 import { PLACES, startOf } from '../components/curve/places';
 import { markCurveReady } from '../components/curve/ready';
+import { portalVoice } from '../components/curve/heard';
 import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
 import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import { setHeldProgress } from '../components/hyperspace3d/timeline';
@@ -17,6 +18,8 @@ import { useControls } from '../components/universe/useControls';
 import { useWallet, useWalletValue } from '../components/universe/shared/wallet';
 import { tiersOf } from '../components/universe/shared/fit';
 import { ShipBrief, crewById } from '../components/universe/shared/loading';
+import { SHIP_KEY } from '../components/universe/crews';
+import { shipOf } from '../components/curve/ship';
 import LoadingVeil from '../components/worlds/LoadingVeil';
 import { flightStages } from '../components/worlds/loadingSteps';
 import '../components/curve/curve.css';
@@ -56,7 +59,6 @@ const BRIEF_KEYS = [
   [['E'], 'Land'],
 ];
 const BRIEF_TOUCH = 'Steer with the stick, hold Go · Portal to… opens Rick’s gun';
-const CREW = crewById('cruiser');
 
 export default function Curve() {
   useDocumentTitle('The Central Finite Curve');
@@ -65,29 +67,38 @@ export default function Curve() {
   const at = useMemo(() => startOf(new URLSearchParams(search).get('at')).id, [search]);
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const reduced = useReducedMotion();
+  // (where it opens, the motion, and the visitor's own ship, as they were: the scene's made once; curve/ship.js)
+  const [first] = useState(() => ({ at, reduced, ship: shipOf(local.get(SHIP_KEY)) }));
+  const ship = first.ship;
+  const crew = crewById(ship);
   const [near, setNear] = useState(null);
   useEffect(() => {
     if (!near) return;
-    const art = arrivalArt(near.id, 'cruiser');
+    const art = arrivalArt(near.id, ship);
     const compact = window.matchMedia('(max-width: 900px)').matches;
     preload(compact && art.small ? art.small : art.landscape, { as: 'image' });
     preload(art.ship, { as: 'image' });
-  }, [near]);
+  }, [near, ship]);
   const [toast, setToast] = useState(null);
   const [picking, setPicking] = useState(false);
   const padState = useRef({ blocked: false, menu: false });
   const padAction = useRef(null);
   const [flash, setFlash] = useState(0);
   const [here, setHere] = useState(at);
-  const [first] = useState(() => ({ at, reduced })); // (where it opens, and the motion, as they were: the scene's made once)
-  // the flight settings (the map's, kept on this device) and the crew's tiers for the cruiser, Mk I to V, as
+  // the flight settings (the map's, kept on this device) and the crew's tiers for their ship, Mk I to V, as
   // the wallet owns them (UniverseMap.jsx's way: Mk I till it's loaded, and only what's owned re-rendering this)
   const [controls] = useControls();
   const { economy } = useWallet({ ask: false });
   const ownedAt = useWalletValue((w) => w.economy?.ownedAt ?? -1, { ask: false });
-  const tiers = useMemo(() => (ownedAt >= 0 && economy ? tiersOf(economy.owns, 'cruiser') : null), [economy, ownedAt]);
+  const tiers = useMemo(() => (ownedAt >= 0 && economy ? tiersOf(economy.owns, ship) : null), [economy, ownedAt, ship]);
   const props = useMemo(() => ({ ...first, controls, tiers, padState }), [first, controls, tiers]);
   const homeTrip = useRef(null); // (the crossing home, once it's begun: the page goes at its peak)
+
+  // what a portal sounds like here: the gun and the portal opening, its hum while it holds, its snap as it
+  // shuts, the rush of going through (curve/heard.js; the hum stops with the page)
+  const heard = useRef(null);
+  const portalHeard = useCallback((what) => (heard.current ??= portalVoice()).hear(what), []);
+  useEffect(() => () => heard.current?.hear(null), []);
 
   const onEvent = useCallback(
     (e) => {
@@ -95,14 +106,18 @@ export default function Curve() {
       else if (e.type === 'ready') markCurveReady(true);
       else if (e.type === 'near') setNear(e.id ? { id: e.id, label: e.label } : null);
       else if (e.type === 'line') setToast({ key: Date.now() + Math.random(), text: `${e.who === 'rick' ? 'Rick' : 'Morty'}: ${e.text}` });
+      else if (e.type === 'portal') portalHeard(e.open);
       else if (e.type === 'cross' && e.home && canRide() && !homeTrip.current) {
-        import('../components/universe/sounds').then((s) => s.portalSound()).catch(() => {});
+        portalHeard('through');
         homeTrip.current = jumpOut({ style: 'hyper', to: e.home, navigate, delay: 1250, ride: { look: 'rifthome' }, from: CROSS_JOIN, quiet: true, hold: true, holdMost: HOME_HOLD });
-      } else if (e.type === 'cross') setFlash(Date.now());
+      } else if (e.type === 'cross') {
+        portalHeard('through');
+        setFlash(Date.now());
+      }
       else if (e.type === 'arrived') setHere(e.id);
-      else if (e.type === 'leave' && !homeTrip.current) navigate(e.to, e.approach ? { state: { from: 'curve', approach: e.approach, ship: 'cruiser' } } : undefined);
+      else if (e.type === 'leave' && !homeTrip.current) navigate(e.to, e.approach ? { state: { from: 'curve', approach: e.approach, ship } } : undefined);
     },
-    [navigate],
+    [navigate, portalHeard, ship],
   );
   // (the ships that come out of the portal home, once the Curve has had its moment)
   useEffect(() => {
@@ -194,7 +209,7 @@ export default function Curve() {
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="curve-stage">
-        <LoadingVeil className="universe-loading" shown={status !== 'on'} progress={progress.value} step={progress.step} title="Through the portal, into the Curve" stages={flightStages('The Curve')} brief={CREW ? <ShipBrief ship="cruiser" flier={CREW} keys={BRIEF_KEYS} touch={BRIEF_TOUCH} /> : null} />
+        <LoadingVeil className="universe-loading" shown={status !== 'on'} progress={progress.value} step={progress.step} title="Through the portal, into the Curve" stages={flightStages('The Curve')} brief={crew ? <ShipBrief ship={ship} flier={crew} keys={BRIEF_KEYS} touch={BRIEF_TOUCH} /> : null} />
         <div className="curve-flash" aria-hidden="true" data-on={flash ? '' : undefined} />
         <CurveHud
           touch={touch}
