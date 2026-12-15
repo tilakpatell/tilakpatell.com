@@ -14,7 +14,7 @@
 //
 // With no durable layer (no Supabase in the build) building still works,
 // for the visit only, and says so once. A thing built on an older ground
-// (planetSpec.js's TERRAIN_VERSION) is drawn on the ground there is now.
+// (planetSpec.js's groundVersionOf) is drawn on the ground there is now.
 //
 // A world nothing may be built on (spec.buildable false: every generated
 // planet but the fifty) is read-only: no sign-in and no durable write, B says
@@ -36,7 +36,9 @@
 import { client as durableClient, signIn as durableSignIn } from '../../../lib/durable/supabase';
 import { createEntityLoader } from '../../../lib/durable/entityLoader';
 import { cellOf } from '../../../lib/durable/entities';
-import { TERRAIN_VERSION } from '../../../lib/land/flight/planetSpec';
+import { groundVersionOf } from '../../../lib/land/flight/planetSpec';
+import { gentleNear } from '../../../lib/land/flight/hosted';
+import { chartOf } from '../../../lib/land/flight/sphere';
 import { forwardOf } from './flightRules';
 import { netKeyOf } from './flightProtocol';
 import { BUILD, canBuild, grounded, nearestOwn, placementFor } from './buildRules';
@@ -74,6 +76,14 @@ export function createSharedWorld({
   signIn = durableSignIn,
 }) {
   const planetId = spec.id;
+  // (the ground its builds are stored on: planetSpec.js's groundVersionOf, a named world's own over the generated one)
+  const groundVersion = groundVersionOf(spec);
+  // (a named world on Astra's ground: a thing built on its hand-made ground is stood on the nearest gentle dry
+  // land, the spot it was built on where that will do: buildRules.js's grounded, lib/land/flight/hosted.js)
+  const chart = spec.dress && spec.hosted ? chartOf(spec.round.at, spec.round.radius) : null;
+  const standNear = chart ? (x, z) => gentleNear(spec.hosted, chart, [x, z], FOOT) : null;
+  const adrift = new Map();
+  const FOOT = 4; // (metres: the ground a build stands on is gentle across this far each way)
   const readOnly = spec.buildable === false;
   const db = durable === undefined ? (devDurable() ?? durableClient()) : durable;
   const loader = db ? makeLoader({ client: db, planetId }) : null;
@@ -103,7 +113,13 @@ export function createSharedWorld({
 
   // what a held entity is, drawn and aimed
   const show = (e) => {
-    const g = grounded(e, TERRAIN_VERSION, groundAt);
+    const g = grounded(e, groundVersion, groundAt, standNear);
+    // (no land in reach to stand it on: kept in the store as it was, not drawn, listed by adrift())
+    if (g.adrift) {
+      adrift.set(g.id, g);
+      return;
+    }
+    adrift.delete(g.id);
     structures.set(g);
     if (g.type !== 'turret') return;
     const was = turrets.get(g.id);
@@ -156,7 +172,7 @@ export function createSharedWorld({
     const at = placementFor(ship, ground);
     if (!db) {
       const id = `local-${++localN}`;
-      local.set(id, { id, type: 'turret', owner, ...at, hp: 100, metadata: { pilot: name, by: online?.selfId() ?? null }, terrainVersion: TERRAIN_VERSION });
+      local.set(id, { id, type: 'turret', owner, ...at, hp: 100, metadata: { pilot: name, by: online?.selfId() ?? null }, terrainVersion: groundVersion });
       show(local.get(id));
       if (toldLocal) toast('Turret built.');
       else toast('Nothing is kept on this build.');
@@ -166,7 +182,7 @@ export function createSharedWorld({
     busy = true;
     try {
       if (!(await signedIn())) return toast('Building is off: the sign-in was turned away.');
-      const placed = await loader.place({ type: 'turret', ...at, hp: 100, terrainVersion: TERRAIN_VERSION, metadata: { pilot: name, by: online?.selfId() ?? null } });
+      const placed = await loader.place({ type: 'turret', ...at, hp: 100, terrainVersion: groundVersion, metadata: { pilot: name, by: online?.selfId() ?? null } });
       if (!placed || disposed) return;
       toast('Turret built.');
       online?.built(placed.id, `${net}/${cellOf(placed.x, placed.z).join(',')}`);
@@ -242,6 +258,8 @@ export function createSharedWorld({
   }
 
   return {
+    // the builds here with no land in reach to stand on, kept as stored and not drawn: [{ id, type, owner, x, z }]
+    adrift: () => [...adrift.values()].map(({ id, type, owner, x, z }) => ({ id, type, owner: owner ?? null, x, z })),
     // into the planet's room as `name` (null: out of it); `hidden(id)` is the
     // roster's blocks, `ally(id)` its allies and mates (the same key in every
     // room), asked as they're drawn and counted; `quip(id)` what one has just

@@ -5570,16 +5570,6 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
-  "meshy/universe/mine": {
-    "source": "https://www.meshy.ai",
-    "id": "01a2499f-479c-7117-ac07-eb744a7625cb",
-    "file": "public/models/universe/props/mine.glb",
-    "name": "A space mine on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
   "meshy/universe/hauler": {
     "source": "https://www.meshy.ai",
     "id": "01a249a1-fc02-77c6-95ca-b76b75e33472",

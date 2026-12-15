@@ -100,6 +100,19 @@ const unit = (a) => {
   return [a[0] / l, a[1] / l, a[2] / l];
 };
 
+// What a world gives back seen whole, from the colour it is drawn in on a
+// page (its palette: Earth's page blue is 0.03, 0.22, 0.64 in linear light,
+// a blue no planet is). A world seen whole is its ground under air, cloud
+// and haze, which whiten it: Earth's disc is a pale blue-white. So the shine
+// keeps the palette's lightness (never brighter than it was) and `keep` of
+// its colour; a ship's shade beside a blue world is a cool grey, not navy.
+//   discAlbedo([r, g, b] linear, keep = SHINE.keep) → [r, g, b] linear
+export const SHINE = Object.freeze({ keep: 0.2 });
+export function discAlbedo(c, keep = SHINE.keep) {
+  const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  return c.map((v) => Math.max(0, l + (v - l) * keep));
+}
+
 // A lit world's light at a point, as SH: the cap of it seen from there,
 // sampled evenly in solid angle (rings × spokes); each ray's spot on the
 // ground Lambertian under its star, albedo · E · cos / π. Exact as the

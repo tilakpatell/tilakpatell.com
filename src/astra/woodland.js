@@ -1,3 +1,4 @@
+import {elevated} from './elevate.js'
 // Growth forms reflect representative architecture and site preferences.
 // https://www.nps.gov/articles/aps-v5-i1-c2.htm
 // https://www.fs.usda.gov/database/feis/pdfs/other/NatureServe_2013.pdf
@@ -25,6 +26,39 @@ export const treeForms=[
  ['Live oak',9.8,.53,5.69,.24,16,'oak','dome',[.72,.91,.61]]
 ].map(([name,height,trunk,spread,foot,count,texture,shape,color])=>
  ({name,height,trunk,spread,foot,count,texture,shape,color,conifer:texture==='pine'}))
+// Elevation 'plants': no form drawn short of its kind. Each species' mature
+// height in metres, low end to high (USDA Forest Service, Silvics of North
+// America, Agriculture Handbook 654; Scots pine the common European range).
+export const TRUE_HEIGHT={'Black spruce':[9,20],'White spruce':[15,30],'Red oak':[20,30],'Ash':[18,30],'Alpine fir':[12,30],
+ 'White pine':[24,45],'Scots pine':[18,35],'Paper birch':[15,24],'Aspen':[12,25],'Maple':[18,30],'Willow':[9,20],
+ 'Swamp cypress':[25,40],'Coastal pine':[6,15],'Cedar':[12,60],'Bald cypress':[25,40],'Pond cypress':[15,25],
+ 'Water tupelo':[20,30],'Live oak':[12,20]}
+// The tallest a stand grows a form (grove.js: Earth's gravity, a full wood
+// term), which is the height the photoreal judge holds against the range.
+export const TALLEST_STATURE=1.16
+// A form's height is its kind's at an ordinary stand on an Earth-like world,
+// and a planting scatters its trees from 0.37 to 1.28 of it (grove.js), so a
+// form under its kind's low end is raised to it: the stand's tallest then
+// stand inside the true range and its mean is a growing wood, not a model
+// of one. Stem and limbs grow with it as a tree's do (width as height^0.7).
+export function trueToKind(form){
+ const want=TRUE_HEIGHT[form.name][0]
+ if(!(form.height<want))return form
+ const k=want/form.height,w=k**.7
+ return {...form,height:want,trunk:form.trunk*w,spread:form.spread*w}
+}
+// How much taller the far canopy cards stand for the same change
+// (canopy.js), by the kind of stand a card is drawn for: the mean of the
+// raised heights over the mean of the old.
+function lift(pick){
+ const forms=treeForms.filter(pick),sum=list=>list.reduce((n,f)=>n+f.height,0)
+ return sum(forms.map(trueToKind))/sum(forms)
+}
+export const KIND_LIFT={
+ broad:lift(f=>!f.conifer&&f.shape!=='swamp'),
+ needle:lift(f=>f.conifer&&f.shape!=='swamp'),
+ swamp:lift(f=>f.shape==='swamp')}
+if(elevated('plants'))for(let i=0;i<treeForms.length;i++)treeForms[i]=trueToKind(treeForms[i])
 
 export function woodlandSpecies(biome,pine,moisture,alpine,patch,select,mix){
  if(biome==='wetland')return mix<.29?11:mix<.78?10:7
