@@ -26,6 +26,7 @@ import { createAnimator } from '../../lib/three/animator';
 import { cutsToLoad, faceAlongZ, loadWalrusBody, loadWalrusPacks, packUrls, richClips, swapBody } from '../../lib/three/walrus';
 import { createCutter, cutUrl } from '../../lib/three/walrusCuts';
 import { withStance } from '../../lib/three/walrusStance';
+import { locomotionFor } from '../../lib/three/walrusSets/stance';
 import { createAdditiveLayer } from '../../lib/three/additiveLayer';
 import { capeOf } from '../../lib/three/capeCloth';
 import { loadOwnRigBody } from '../../lib/three/ownRig';
@@ -221,7 +222,8 @@ async function walrusFigure(spec) {
   const rich = richClips(detailLevel());
   const packs = spec.packs ?? packUrls(spec.pack, { extras: rich });
   // (and the stance of the weapon it takes up: lib/three/walrusStance.js)
-  return withStance(await gameFigure(spec, (url) => loadWalrusBody(url, { packs })), { enabled: rich });
+  // (and its empty hands' walk where its own pack has none: never the rifle cycle, walrusSets/stance.js's locomotionFor)
+  return withStance(await gameFigure(spec, (url) => loadWalrusBody(url, { packs })), { enabled: rich, rest: locomotionFor(spec.id ?? spec.pack, null, spec.pack) });
 }
 
 // What a 2017 figure on the game's skeleton asks for first (its light cut,
