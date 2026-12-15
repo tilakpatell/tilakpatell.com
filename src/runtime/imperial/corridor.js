@@ -1,5 +1,6 @@
 import { DECK_HATCH, TRAINING } from './rules'
 import * as T from 'three'
+import { DECK_EXPOSURE } from './rules'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -117,6 +118,16 @@ function stencil(text,code){
   tex.anisotropy=4
   return new T.MeshBasicMaterial({map:tex})
 }
+
+// The air under the passage's lamps: the recessed ceiling lamp of every
+// fourth bay, and the dimmer strip in each cross-frame.
+export const CORRIDOR_AIR = Object.freeze({
+  beams: [
+    ...[-12.75, -6.75, -0.75, 5.25, 11.25].map((z) => ({ at: [0, 3.38, z], size: [0.9, 0.72], drop: 3.38, spread: 0.75, colour: [0.74, 0.86, 1], strength: 1 })),
+    ...[-12, -6, 0, 6, 12].map((z) => ({ at: [0, 3.16, z], size: [1.1, 0.09], drop: 3.16, spread: 0.6, colour: [0.74, 0.86, 1], strength: 0.45 })),
+  ],
+  haze: [0.012, 0.016, 0.022], sigma: 0.045, reach: 36, exposure: DECK_EXPOSURE,
+})
 
 export function corridor(texture){
   const scene=new T.Scene()
@@ -423,5 +434,5 @@ export function corridor(texture){
     })
     scene.add(mesh)
   }
-  return {scene,camera,spots,bounds:[-1.65,1.65,-17.3,17.3]}
+  return {scene,camera,spots,bounds:[-1.65,1.65,-17.3,17.3],air:CORRIDOR_AIR}
 }
