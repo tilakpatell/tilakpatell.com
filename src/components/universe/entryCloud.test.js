@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DECK, MARCH, NEAR, THICK, TWILIGHT, cloudGrainTexture, createEntryCloud, extinctionFor } from './entryCloud';
+import { CLOUD_LIGHT, DECK, MARCH, NEAR, THICK, TWILIGHT, cloudGrainTexture, createEntryCloud, extinctionFor } from './entryCloud';
+import { SUN, skyLight } from '../../lib/three/pictureRules';
 
 const camera = (near) => {
   const c = new THREE.PerspectiveCamera(56, 16 / 9, near, 4000);
@@ -107,6 +108,29 @@ describe('the cloud’s medium', () => {
     const frag = createEntryCloud({ level: 'mid' }).far.material.fragmentShader;
     expect(frag).toContain(`smoothstep(${TWILIGHT.sun[0].toFixed(2)}, ${TWILIGHT.sun[1].toFixed(2)}, day)`);
     expect(frag).toMatch(/sun \*= uSunCol \* lit;/);
+  });
+
+  it('is lit by the key the hull is, in the picture’s unit, and by the sky undone through the film', () => {
+    const cloud = createEntryCloud({ level: 'mid' });
+    const u = cloud.far.material.uniforms;
+    // (with no key given, the full sun's white: SUN in the picture's unit)
+    expect(u.uSunCol.value.r).toBeCloseTo(SUN * CLOUD_LIGHT.key, 9);
+    // (a dim orange star's key: the cloud takes its colour and its strength, as the hull does)
+    const key = new THREE.Color(1, 0.62, 0.35).multiplyScalar(0.9);
+    cloud.update({ ship, size: 0.26, cam: view, fx: { cloud: 1 }, light: key });
+    expect(u.uSunCol.value.toArray()).toEqual(key.clone().multiplyScalar(CLOUD_LIGHT.key).toArray());
+    // (a thick deck lit square-on shows as a white face would, times a cloud's reflectance: three octaves at most)
+    expect(SUN * CLOUD_LIGHT.key * 1.75).toBeCloseTo((0.75 * SUN) / Math.PI, 9);
+    cloud.start({ colour: '#e9eef4' });
+    const c = new THREE.Color('#e9eef4');
+    expect(u.uSky.value.g).toBeCloseTo(skyLight(c.g) * CLOUD_LIGHT.sky, 9);
+    cloud.dispose();
+  });
+
+  it('scatters more than once only where the medium is thick, and lets the sky down through the cloud above', () => {
+    const frag = createEntryCloud({ level: 'mid' }).far.material.fragmentShader;
+    expect(frag).toMatch(/\(k == 0 \? 1\.0 : thick\)/);
+    expect(frag).toMatch(/vec3 sky = uSky \* exp\(-over\) \* dusk;/);
   });
 
   it('shows nothing with no cloud, murk or white, and the deck begins again', () => {

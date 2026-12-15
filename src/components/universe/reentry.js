@@ -18,10 +18,11 @@
 // picture.
 //
 // createReentry({ small, reduced, level }) → { group, wear(model), start({ cloud, glow, sky }),
-//   update(dt, { ship, dir, up, size, cam, fx, t, sun }), stop(), dispose() }
+//   update(dt, { ship, dir, up, size, cam, fx, t, sun, light }), stop(), dispose() }
 // ship: the ship's middle; dir: the way it's going (unit); up: the ground's normal under it (unit);
 // size: the ship's length; cam: { pos, look, up }; fx: { burn, cloud, white, murk? }, 0…1 each;
-// t: seconds since start(); sun: toward the sun, in the group's frame (unit; overhead if not given);
+// t: seconds since start(); sun: toward the sun, in the group's frame (unit; overhead if not given); light:
+// the key's colour times its strength (a THREE.Color, the picture's unit; the cloud's sun);
 // wear(model): the ship's model, whose hull the plasma wraps (`{ group }` or an Object3D).
 
 import * as THREE from 'three';
@@ -70,14 +71,14 @@ export function createReentry({ small = false, reduced = false, level = 'mid' } 
       group.visible = true;
     },
 
-    update(dt, { ship, dir, up, size, cam, fx, t, sun = null }) {
+    update(dt, { ship, dir, up, size, cam, fx, t, sun = null, light = null }) {
       // (the planet's frame in the world as it is this frame: its holder was moved just now)
       group.updateWorldMatrix(true, false);
       const to = group.matrixWorld;
       const now = reduced ? 0 : t;
       shell.update({ ship, dir, size, burn: fx.burn ?? 0, glow, t: now, to });
       sunAt.copy(sun ?? up ?? ship).normalize();
-      cloud.update({ ship, size, cam, fx, sun: sunAt, burn: fx.burn ?? 0, glow, t: now });
+      cloud.update({ ship, size, cam, fx, sun: sunAt, light, burn: fx.burn ?? 0, glow, t: now });
       group.visible = shell.group.visible || cloud.far.visible;
     },
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SHIP, burning, crashed, forwardOf, hoverOf, settles, stepShip } from './flightRules';
+import { SHIP, burning, crashed, driveOf, forwardOf, hoverOf, settles, stepShip } from './flightRules';
+import { HULLS } from '../../../data/hulls';
 
 const at = (o = {}) => ({ x: 0, y: 200, z: 0, pitch: 0, yaw: 0, roll: 0, speed: 100, ...o });
 const none = { pitch: 0, yaw: 0, roll: 0, throttle: 0 };
@@ -64,6 +65,37 @@ describe('the ship', () => {
     const f = forwardOf({ pitch: 0, yaw: Math.PI / 2 });
     expect(f[0]).toBeCloseTo(-1, 9);
     expect(f[2]).toBeCloseTo(0, 9);
+  });
+});
+
+describe('the Star Destroyer in the air', () => {
+  const hull = HULLS.destroyer;
+
+  it('keeps the normal controls for the other ships and the wedge', () => {
+    for (const kind of ['cruiser', 'xwing', 'falcon', 'rv', null]) expect(driveOf(kind)).toBe(SHIP);
+  });
+
+  it('uses the capital ship’s acceleration, top speed and brakes above and below cruise', () => {
+    const drive = driveOf('destroyer');
+    const push = (speed, throttle) => stepShip(at({ speed }), { throttle }, 1, drive);
+    expect(push(0, 1).speed).toBe(hull.accel);
+    expect(push(hull.cruise, 1).speed).toBe(hull.cruise + hull.accel);
+    expect(push(hull.boost - 1, 1).speed).toBe(hull.boost);
+    expect(push(hull.boost, -1).speed).toBe(hull.boost - hull.brake);
+    expect(push(hull.cruise, -1).speed).toBe(hull.cruise - hull.brake);
+    expect(push(1, -1).speed).toBe(0);
+    expect(push(hull.cruise + 1, 0).speed).toBe(hull.cruise);
+    expect(burning(push(hull.cruise, 1), drive)).toBe(true);
+    expect(burning(push(hull.cruise, 0), drive)).toBe(false);
+  });
+
+  it('turns at the hull’s rate even banking hard or turning on the spot', () => {
+    const drive = driveOf('destroyer');
+    const turn = stepShip(at({ speed: hull.cruise }), { pitch: 1, yaw: 1, roll: -1 }, 1, drive);
+    expect(turn.pitch).toBeCloseTo(hull.turn);
+    expect(turn.roll).toBeCloseTo(-hull.roll);
+    expect(turn.yaw).toBeCloseTo(hull.turn);
+    expect(stepShip(at({ speed: 0 }), { yaw: -1 }, 1, drive).yaw).toBeCloseTo(-hull.turn);
   });
 });
 

@@ -815,6 +815,36 @@
     "from": "models/galaxy/bf2017/clips-stance-t.glb",
     "tier": "pack"
   },
+  "models/galaxy/bf2017/clips-stance-u-f.glb": {
+    "hash": "d3e786acc601",
+    "bytes": 115068,
+    "from": "models/galaxy/bf2017/clips-stance-u-f.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/clips-stance-u-han.glb": {
+    "hash": "f79c4d77d78c",
+    "bytes": 234080,
+    "from": "models/galaxy/bf2017/clips-stance-u-han.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/clips-stance-u-iden.glb": {
+    "hash": "482c30aa11e1",
+    "bytes": 157600,
+    "from": "models/galaxy/bf2017/clips-stance-u-iden.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/clips-stance-u-luke.glb": {
+    "hash": "b8afd9b88b30",
+    "bytes": 160624,
+    "from": "models/galaxy/bf2017/clips-stance-u-luke.glb",
+    "tier": "pack"
+  },
+  "models/galaxy/bf2017/clips-stance-u.glb": {
+    "hash": "11067ed20cd2",
+    "bytes": 119696,
+    "from": "models/galaxy/bf2017/clips-stance-u.glb",
+    "tier": "pack"
+  },
   "models/galaxy/bf2017/clips-stintarils.glb": {
     "hash": "7a1536f06ebb",
     "bytes": 55896,

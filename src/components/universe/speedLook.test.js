@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { FEEL } from '../../lib/flight/speedFeel';
 import { SPEED_LOOK, boostingAt, dustToward, fadeFlare, fadeKick, flareShown, readSpeed, shakeAtLeast } from './speedLook';
 import { SHIP, boostOf } from './ship';
 
@@ -12,11 +11,11 @@ const fakeFeel = () => {
 
 describe('speedLook: how fast looks, one set of numbers', () => {
   it('lets the flare go smoothly, and to none', () => {
-    let f = FEEL.flash.lit; // (the boost lighting: speedFeel.js's)
+    let f = 1.6; // a hit
     const seen = [f];
     for (let i = 0; i < 240; i++) seen.push((f = fadeFlare(f, 1 / 60)));
     for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeLessThanOrEqual(seen[i - 1]);
-    expect(seen[1]).toBeCloseTo(1 + (FEEL.flash.lit - 1) * Math.exp(-SPEED_LOOK.flare.fade / 60), 6); // (no snap: an ease, not a cut)
+    expect(seen[1]).toBeCloseTo(1 + (seen[0] - 1) * Math.exp(-SPEED_LOOK.flare.fade / 60), 6); // (no snap: an ease, not a cut)
     expect(f).toBe(1);
     expect(fadeFlare(1, 0.016)).toBe(1);
     expect(fadeFlare(1.005, 0.016)).toBe(1);
@@ -69,9 +68,12 @@ const SCENES = {
 };
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 // each map calls these, the one way it draws each part of the speed
-const CALLS = ['flareShown(', 'readSpeed(', 'createSpeedFeel()', 'feltBy(', 'feelSpeed(', 'lensOf(', 'rushOf(', 'rushFrom(', 'hazeFrom(', 'aberrationFor(', 'speedFx.update(', 'driveShip(', 'fadeFlare(', 'dustToward(', 'shakeAtLeast(', 'chaseViewOf('];
+const CALLS = ['readSpeed(', 'createSpeedFeel()', 'feltBy(', 'feelSpeed(', 'rushOf(', 'rushFrom(', 'hazeFrom(', 'aberrationFor(', 'speedFx.update(', 'driveShip(', 'dustToward(', 'chaseViewOf('];
+// Only the universe and galaxy scenes have independent hit and crash effects.
+const IMPACT = ['flareShown(', 'lensOf(', 'fadeFlare(', 'shakeAtLeast('];
 // and none writes its own of these again
 const OWN = [
+  [/speedFeel\.look\.fov|state\.surge|lensOf\(\{ look:/, 'speed-driven zoom or surge'],
   [/createSpeedFeel\([^)]/, 'a speed feel of its own numbers (lib/flight/speedFeel.js takes none)'],
   [/\bFEEL\s*\./, 'speedFeel.js’s numbers, changed or read in a scene'],
   [/state\.streak\s*>\s*0\.[1-9]/, 'its own boost threshold for the engine’s sound (driveShip’s streak)'],
@@ -92,6 +94,7 @@ describe('every map draws the speed the one way', () => {
   for (const [name, rel] of Object.entries(SCENES)) {
     const src = read(rel);
     it(`${name} calls the shared look`, () => {
+      for (const call of IMPACT) expect(src.includes(call), `${name} impact effect ${call}`).toBe(name !== 'curve');
       for (const call of CALLS) expect(src.includes(call), `${name} calls ${call}`).toBe(true);
     });
     it(`${name} wires no numbers of its own`, () => {

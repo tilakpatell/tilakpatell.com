@@ -14,8 +14,6 @@
 //   VAPOUR: { rate, spread, life, alpha }: the cloud torn off the hull on the way down
 //   vapourRate({ phase, speed, deck }) → motes a second: only arriving, by the planet's cloud
 //     deck (src/lib/space/descentAir.js's, 0…1: none on an airless or a clear world) and the speed
-//   lensKick(speed) → degrees the chase's lens widens by: a little at cruise, most on the burn
-//   shakeOf(speed) → metres the chase camera trembles by on the burn (0 short of it)
 //   dustColourOf(spec, wet) → '#rrggbb': the ground's low colour (its own palette's, then the
 //     planet's), half way to a pale warm grey: dust; over water, spray
 
@@ -34,15 +32,8 @@ export function streakLook(speed) {
   const v = Number(speed) || 0;
   const cruise = clamp01((v - FROM) / (SHIP.speedMax - FROM));
   const burn = clamp01((v - SHIP.speedMax) / (SHIP.burn - SHIP.speedMax));
-  return { opacity: 0.12 * cruise + 0.2 * burn, length: 3 + 6 * cruise + 12 * burn };
+  return { opacity: 0.03 * cruise + 0.06 * burn, length: 1 + 2 * cruise + 5 * burn };
 }
-
-export function lensKick(speed) {
-  const v = Number(speed) || 0;
-  return 4 * clamp01((v - FROM) / (SHIP.speedMax - FROM)) + 9 * clamp01((v - SHIP.speedMax) / (SHIP.burn - SHIP.speedMax));
-}
-
-export const shakeOf = (speed) => 0.18 * clamp01(((Number(speed) || 0) - SHIP.speedMax) / (SHIP.burn - SHIP.speedMax));
 
 export function puffAlpha(u, v) {
   const d = Math.hypot(u - 0.5, v - 0.5) * 2;
