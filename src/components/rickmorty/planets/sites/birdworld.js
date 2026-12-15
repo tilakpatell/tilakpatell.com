@@ -89,7 +89,9 @@ export const SITE = {
   water: { level: -2, kind: 'swamp', color: '#ab8a39', deep: '#4a4220' },
   // (the giants' bark the entry's dark brown, lit ridges coming from the texture's own furrows)
   flora: { biome: 'jungle', density: 0.8, tint: { Bark_TwistedTree: { recolour: '#5a3418' }, Leaves_TwistedTree: { recolour: '#7a7a1c' }, Leaves: { recolour: '#6a6a20' } } },
+  // (what falls and drifts is the forecast's, ../../air.js: mist off the basin, a warm rain; the sounds stay the still air's)
   weather: [],
+  sound: { wind: 0.35, rain: 0, sea: 0, lava: 0, critters: 0, ground: 'mud' },
   land: { at: [0, 0], yaw: Math.PI },
   places: [
     {
