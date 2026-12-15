@@ -54,6 +54,7 @@ describe('the nav map’s side panel', () => {
   it('offers no Home with no ship', () => {
     const html = draw({ ship: null });
     expect(part(html, 'navmap-status')).toContain('No ship');
+    expect(part(html, 'navmap-views')).toContain('aria-pressed="true">Solar System');
     expect(html).not.toContain('navmap-home');
   });
 });

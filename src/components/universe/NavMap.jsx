@@ -147,7 +147,7 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
   const [copied, setCopied] = useState(null); // the place whose link was just copied
   // At home show the planets round the Sun, even on a portrait tablet.
   // Elsewhere show the ship and its surroundings. Keep the last camera turn.
-  const [open] = useState(() => withTurn(navOpen(now?.ship), local.get(KEPT_KEY)));
+  const [open] = useState(() => withTurn(navOpen(now?.ship, selected), local.get(KEPT_KEY)));
   const [mode, setMode] = useState(() => (narrowNow() && !(open.solar && window.matchMedia('(min-width: 600px)').matches) ? 'list' : 'chart'));
   const coarse = useMediaQuery('(pointer: coarse)'); // (a touch screen: the helm's word says a tap, not keys)
   // the chart given the whole dialog, the side panel put away (a pick, a search, a kind or the list brings it

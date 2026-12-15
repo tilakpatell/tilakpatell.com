@@ -139,9 +139,11 @@ describe('the chart’s marks', () => {
     const o = SECTORS.rickmorty.origin;
     expect(navOpen({ x: o[0] + 900, y: 0, z: o[2] }).range).toBeLessThanOrEqual(OPEN.far);
   });
-  it('opens on everything with no ship, 2.2 times wider than the places need', () => {
+  it('opens home on the Sun before a ship is picked and keeps a wider view from a distant world', () => {
+    expect(navOpen(null)).toEqual(presetView('solar', null));
+    expect(navOpen(null, 'travel')).toEqual(navOpen(null));
     expect(STAGE.open).toBe(2.2);
-    expect(navOpen(null)).toMatchObject({ focus: [0, 0, 0], range: CHART_VIEWS.all.r * STAGE.open, follow: false });
+    expect(navOpen(null, 'middleearth')).toMatchObject({ focus: [0, 0, 0], range: CHART_VIEWS.all.r * STAGE.open, follow: false });
   });
 });
 

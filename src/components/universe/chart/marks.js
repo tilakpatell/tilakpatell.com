@@ -22,7 +22,7 @@
 //   (a pilot, a fight, the traffic, an event, the way back): no place of the
 //   core's and no generated place
 // presetView(id, ship), presetOf(view), openView(ship)
-// navOpen(ship) → the Solar System at home, shipView(ship) elsewhere
+// navOpen(ship, selected) → the Solar System at home, shipView(ship) elsewhere
 // OPEN, shipView(ship) → close in on the ship, at
 //   the map's scale, as wide as it takes to have the nearest place on the
 //   stage; with no ship, everything, STAGE.open times wider than openView's
@@ -213,7 +213,10 @@ export function openView(ship) {
 
 // The home arrival and the stations open on the Solar System. Away from home
 // the chart opens close in on the ship, as the Back to the ship button always can.
-export function navOpen(ship) {
+export function navOpen(ship, selected = null) {
+  // A new visitor can browse home before picking a ship. Preserve the
+  // wider view when opening the chart from a different world’s page.
+  if (!ship && (!selected || SOLAR_ORDER.includes(selected))) return presetView('solar', null);
   // Portrait arrivals can be farther from Earth than the local view's zoom
   // limit. Use the chart's system distance for home, independent of zoom.
   if (ship && Math.hypot(ship.x, ship.y ?? 0, ship.z) < CHART.levels[0].upTo) return presetView('solar', ship);
