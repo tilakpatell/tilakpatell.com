@@ -11,7 +11,7 @@
 //     takes it (gunplay.js's set, the hold on the hilt, is not called), or the arms would be put back
 //     who: 'vader' for his own set, anyone else the duelist's
 
-import { bindRestOf, parseStrokes, rigNames, rigTarget, strokeClip } from '../../lib/three/strokes';
+import { SOURCES, bindRestOf, parseStrokes, rigNames, rigTarget, strokeClip } from '../../lib/three/strokes';
 
 export const STROKES = Object.freeze(['Right_Hand_Sword_Slash', 'Left_Slash', 'Thrust_Slash', 'Attack', 'Charged_Slash']);
 const FILE = { duelist: '/models/duel/strokes-duelist.bin', vader: '/models/duel/strokes-vader.bin' };
@@ -43,7 +43,8 @@ export function createFootStrokes({ fetch: get = (url) => fetch(url).then((r) =>
     const played = [];
     const secs = [];
     for (const s of STROKES) {
-      const clip = strokeClip(strokes, s, target);
+      // (from the rig the set was recorded on: the duelist's, or Vader's)
+      const clip = strokeClip(strokes, s, target, { source: SOURCES[which] });
       const name = `stroke.${s}`;
       if (clip && (fig.anim.add(name, clip) || fig.anim.actions?.[name])) {
         played.push(name);
