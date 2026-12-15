@@ -2,8 +2,7 @@
 // long bolt, the Falcon's quad lasers a pair side by side, an ion bolt short
 // and fat with arcs crackling round it, Rick's plasma a ball with a tail, a
 // pistol's tracer a hot head and a streak cooling behind it (a shotgun's
-// pellets the same, small), a flak shell that bursts when its time's up, and
-// Megatron's fusion shot, a ball with a long tail and arcs of its own.
+// pellets the same, small), and a flak shell that bursts when its time's up.
 //
 // Every form is lib/three/bolts.js's way: one geometry in two groups, a core
 // nearly white and well past the bloom's threshold inside shells of the
@@ -63,22 +62,9 @@ export const FORM_PARTS = {
   tracer: [lump(0.0055, 0.022, 1, { core: true, z: -0.2 }), lump(0.003, 0.4, 0.5, { fade: 0.95 }), lump(0.009, 0.44, 0.06, { fade: 0.8 }), lump(0.016, 0.1, 0.08, { z: -0.2 })],
   pellet: [lump(0.0045, 0.016, 1, { core: true, z: -0.1 }), lump(0.0024, 0.2, 0.5, { fade: 0.95 }), lump(0.007, 0.22, 0.06, { fade: 0.8 }), lump(0.012, 0.06, 0.08, { z: -0.1 })],
   flak: [lump(0.008, 0.03, 1, { core: true, z: -0.06 }), lump(0.013, 0.05, 0.2, { z: -0.06 }), lump(0.024, 0.08, 0.06, { z: -0.06 }), lump(0.006, 0.22, 0.25, { z: 0.05, fade: 1 })],
-  // (made half the size it's seen: the fusion cannon's shots are drawn twice
-  // as big, outfit.js's `bolt`)
-  fusion: [
-    lump(0.008, 0.03, 1, { core: true }),
-    lump(0.013, 0.045, 0.16),
-    lump(0.02, 0.06, 0.08),
-    lump(0.03, 0.08, 0.04),
-    lump(0.042, 0.11, 0.015),
-    lump(0.009, 0.36, 0.12, { z: 0.18, fade: 1 }),
-    lump(0.004, 0.28, 0.3, { z: 0.14, fade: 1 }),
-    arc(0.016, 0.1, 0.4, 4, 1),
-    arc(0.014, 0.1, 0.35, 5, -1),
-  ],
 };
 const PLAIN = { form: 'laser', colour: '#ff4a3d', bursts: false };
-const CRACKLE = new Set(['ion', 'fusion']); // (rolled about their axis a frame at a time, so their arcs flicker)
+const CRACKLE = new Set(['ion']); // (rolled about their axis a frame at a time, so their arcs flicker)
 
 // a deterministic jitter, so a form is the same every visit
 const jitter = (seed) => {

@@ -12,7 +12,7 @@ import { SPAN, keptShipView } from './shipView';
 // painting each a frame of their own.)
 //
 // <ShipModel look x y length angle pitch bank driving onFail />
-//   look: { kind, build, loadout }, whose ship and what's on it
+//   look: { kind, loadout }, whose ship and its paint
 //   x, y: where its middle is on the stage, in px; length: how long it's
 //   drawn; angle: the way its nose points on the page before the chart is
 //   tipped, in degrees (shipShapes.js's planeAngle); pitch: the chart's;
@@ -30,9 +30,9 @@ export default function ShipModel({ look, x, y, length, angle = 0, pitch = 0, ba
   const a = near((angle * Math.PI) / 180, STEP);
   const p = near(pitch, 0.01);
   const b = near(bank, 0.02);
-  const { kind, build, loadout } = look;
+  const { kind, loadout } = look;
   const now = useRef(null);
-  now.current = { box, pose: { angle: a, pitch: p, bank: b, driving }, look: { kind, build, loadout } };
+  now.current = { box, pose: { angle: a, pitch: p, bank: b, driving }, look: { kind, loadout } };
   useEffect(() => {
     const host = ref.current;
     const kept = host ? keptShipView() : null;
@@ -53,8 +53,8 @@ export default function ShipModel({ look, x, y, length, angle = 0, pitch = 0, ba
     };
   }, []);
   useEffect(() => {
-    view.current?.show({ kind, build, loadout });
-  }, [kind, build, loadout]);
+    view.current?.show({ kind, loadout });
+  }, [kind, loadout]);
   useLayoutEffect(() => {
     view.current?.size(box);
   }, [box]);

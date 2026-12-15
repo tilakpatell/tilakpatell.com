@@ -37,4 +37,4 @@ The hull comes 1.90 long on x, nose to −x, 1.28 across and 0.68 high. That is 
 
 ## Measured
 
-`scripts/awing-shot.mjs` puts one A-wing in front of the camera at Endor, through the galaxy’s own slots, and writes its numbers beside its pictures. Those pictures and numbers are in [the evidence](../superpowers/evidence/awing-hero/README.md). Frame times on the owner’s machine are still to be measured.
+`scripts/ship-shot.mjs` puts one A-wing in front of the camera at Endor, through the galaxy’s own slots, and writes its numbers beside its pictures. Those pictures and numbers are in [the evidence](../superpowers/evidence/awing-hero/README.md). Frame times on the owner’s machine are still to be measured.

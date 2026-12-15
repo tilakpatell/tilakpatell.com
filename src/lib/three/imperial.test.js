@@ -4,6 +4,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { imperialHull, imperialEngines, lightImperial } from './imperial';
 import { lighterUrl } from './lighter';
 
+const LEVELLED = ['tie', 'interceptor', 'tieadvanced', 'tiebomber', 'tiedefender'];
 const KINDS = ['destroyer', 'tie', 'interceptor', 'tiebomber', 'tieadvanced', 'tiestriker', 'tiedefender'];
 
 // each embedded WebP's size, read from the file's own header (VP8X, lossy or lossless)
@@ -36,6 +37,13 @@ describe('The Imperial fleet outside Battlefront', () => {
 
   it('keeps the masters from Low and Mid', () => {
     for (const kind of KINDS) {
+      // (five fighters have a lower level of their own mesh: both levels name the master and are served its .lo.glb)
+      if (LEVELLED.includes(kind)) {
+        const master = imperialHull(kind, 'near', 'ultra').url;
+        for (const [level, cap] of [['low', 512], ['mid', 1024]]) expect(lighterUrl(imperialHull(kind, 'near', level).url, cap)).toBe(master.replace(/\.glb$/, '.lo.glb'));
+        expect(lighterUrl(imperialHull(kind, 'near', 'high').url, 8192)).toBe(master);
+        continue;
+      }
       expect(imperialHull(kind, 'near', 'low')).toEqual(imperialHull(kind, 'far', 'low'));
       if (kind !== 'destroyer') expect(imperialHull(kind, 'near', 'mid')).toEqual(imperialHull(kind, 'far', 'mid'));
     }
@@ -44,6 +52,18 @@ describe('The Imperial fleet outside Battlefront', () => {
     expect(lighterUrl(mid, 1024)).toBe('/models/imperial/star-destroyer.lo.glb');
     expect(lighterUrl(mid, 512)).toBe('/models/imperial/star-destroyer.lo.glb');
     expect(lighterUrl(mid, 8192)).toBe(mid);
+  });
+
+  it('puts the TIE fighter’s two ports where its hull has them', () => {
+    expect(imperialEngines('tie')).toEqual([[-0.751, 0, -0.795, 0.06], [0.751, 0, -0.795, 0.06]]);
+    // (and the four other remade hulls' on their rear faces, a pair each, mirrored, behind the hull's middle)
+    for (const kind of ['interceptor', 'tiedefender', 'tieadvanced', 'tiebomber']) {
+      const [left, right] = imperialEngines(kind);
+      expect(left[0], kind).toBe(-right[0]);
+      expect(left.slice(1), kind).toEqual(right.slice(1));
+      expect(left[2], kind).toBeLessThan(-1.5);
+    }
+    expect(imperialEngines('tiestriker')[0][2]).toBe(-1.95); // (the first fleet's, still)
   });
 
   it('ships every file it names, none over 25 MiB, with maps that fit the level', async () => {
@@ -94,6 +114,16 @@ describe('The Imperial fleet outside Battlefront', () => {
     expect(flight.painted.material.emissive.b).toBeCloseTo(0.12);
     expect(flight.plain.material.emissive.getHex()).toBe(0); // (no map to shade it: left alone)
     expect(flight.lamp.material.emissiveMap).toBeNull();
+    // (a hull with lights of its own on an emissive map keeps them, and an unnamed hull material is filled as the hull)
+    const lit = hull();
+    const glow = new Texture();
+    lit.painted.material.emissiveMap = glow;
+    lit.painted.material.name = 'hull';
+    lit.lamp.material.name = '';
+    lit.root.name = 'Imperial advanced';
+    lightImperial('tieadvanced', lit.root);
+    expect(lit.painted.material.emissiveMap).toBe(glow);
+    expect(lit.lamp.material.emissiveMap).toBe(lit.map);
     const studio = hull();
     lightImperial('destroyer', studio.root, { studio: true });
     expect(studio.painted.material.emissive.b).toBeCloseTo(0.017);

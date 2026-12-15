@@ -15,7 +15,7 @@ function fixture() {
   group.add(pivot);
   camera.position.x = 4;
   let t = 0;
-  const engines = createEngines({ parent: map, clock: () => t }); // (the flames follow on the frames' own time)
+  const engines = createEngines({ parent: map, clock: () => t, air: 1 }); // (the flames follow on the frames’ own time; at sea level, the plume as authored)
   const exhaust = createShipExhaust({ parent: map, engines });
   const at = [0.08, 0.015, 0.13];
   const model = { group, pivot, nozzles: [{ at, r: 0.012, colour: '#ff8040' }] };
@@ -72,47 +72,35 @@ describe('the player ship’s exhaust on the flight maps', () => {
     expect(ribbonCentre(plume, true).sub(mouth).normalize().dot(aft)).toBeCloseTo(1);
   });
 
-  it('only fires fitted boosters under boost and clears the whole exhaust for the cockpit or a powered-down ship', () => {
+  it('clears the whole exhaust for the cockpit or a powered-down ship', () => {
     const { group, exhaust, engines, frame } = fixture();
-    const tip = [-0.03, 0, 0.15];
-    exhaust.fit({ nozzles: [tip], boosterColor: '#00ff00' });
-    exhaust.set(1, 0);
-    frame();
-    frame();
-    expect(engines.flames.count).toBe(1);
-    const [main, booster] = exhaust.meshes.map((holder) => holder.children[0]);
-    expect(main.visible).toBe(true);
-    expect(booster.visible).toBe(false);
     exhaust.set(1, 1);
-    // (they light as the flames grow into the boost, not on the frame it's pressed: engines.js's follow)
     for (let i = 0; i < 40; i++) frame();
-    expect(engines.flames.count).toBe(2);
-    expect(booster.visible).toBe(true);
+    expect(engines.flames.count).toBe(1);
+    const [main] = exhaust.meshes.map((holder) => holder.children[0]);
+    expect(main.visible).toBe(true);
 
     group.visible = false;
     frame();
     expect(engines.count).toBe(0);
-    expect(main.visible || booster.visible).toBe(false);
+    expect(main.visible).toBe(false);
     group.visible = true;
     frame();
     frame();
-    expect(engines.count).toBe(2);
-    expect(main.visible && booster.visible).toBe(true);
+    expect(engines.count).toBe(1);
+    expect(main.visible).toBe(true);
     exhaust.set(1, 1, 0);
     frame();
     expect(engines.count).toBe(0);
-    expect(main.visible || booster.visible).toBe(false);
+    expect(main.visible).toBe(false);
     exhaust.set(1, 0);
     frame();
     expect(main.visible).toBe(false); // History restarts at this frame’s mouth.
     frame();
     expect(main.visible).toBe(true);
-    // (the boost let go: the boosters die back with it, and are out soon after)
-    for (let i = 0; i < 180; i++) frame();
-    expect(engines.flames.count).toBe(1);
   });
 
-  it('replaces the stand-in with the mounted cans, then releases the main and fitted wakes when switching ships', () => {
+  it('replaces the stand-in with the mounted cans, then releases the wakes when switching ships', () => {
     const { pivot, group, exhaust, engines, model, frame } = fixture();
     exhaust.mount('cruiser', model);
     const stand = exhaust.meshes[0];
@@ -129,11 +117,10 @@ describe('the player ship’s exhaust on the flight maps', () => {
       return can;
     });
     exhaust.mounted(cans);
-    exhaust.fit({ nozzles: [[-0.05, 0, 0.13]], boosterColor: '#ffff00' });
     exhaust.set(1, 1);
     frame();
     expect(stand.parent).toBeNull();
-    expect(engines.flames.count).toBe(3);
+    expect(engines.flames.count).toBe(2);
     // each flame from just inside its can's back rim, on the can's axis (the rim's middle, measured on the model)
     for (const [i, side] of [[0, -1], [1, 1]]) {
       const mouth = pivot.localToWorld(new THREE.Vector3(side * 0.15112, 0.00041, 0.07037 - 0.002));
@@ -161,7 +148,7 @@ describe('the player ship’s exhaust on the flight maps', () => {
     expect(exhaust.meshes).toEqual([]);
   });
 
-  it('sheds by whose ship it is: an X-wing’s flare and no sparks, the cruiser’s strapped-on rockets portal fluid like its own', () => {
+  it('sheds by whose ship it is: an X-wing’s flare and no sparks, the cruiser’s portal fluid', () => {
     const { exhaust, model, frame, camera } = fixture();
     camera.position.set(0.08, 0.05, 2); // (astern, looking into its engine)
     camera.lookAt(0.08, 0.015, 0.13);
@@ -171,13 +158,12 @@ describe('the player ship’s exhaust on the flight maps', () => {
     expect(seen.flare).toBe(1);
     expect(exhaust.sparks.count).toBe(0); // (a Star Wars drive sheds nothing)
     exhaust.mount('cruiser', model);
-    exhaust.fit({ nozzles: [[-0.05, 0, 0.13]], nozzleStyles: ['rocket'], boosterColor: '#ffb15c' });
     expect(exhaust.sparks.count).toBe(0); // (a ship mounted afresh starts clean)
     exhaust.set(1, 1);
     for (let i = 0; i < 30; i++) frame();
     const cruiser = exhaust.sparks.census();
     expect(cruiser.spark).toBeGreaterThan(0);
-    expect(cruiser.mote + cruiser.flare).toBe(0); // (no embers from its rocket: portal fluid)
+    expect(cruiser.mote + cruiser.flare).toBe(0); // (no embers: portal fluid)
   });
 
   it('clears its sparks across a jump and as its engines go out, so none streak across the gap', () => {

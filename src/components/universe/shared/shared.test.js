@@ -39,7 +39,7 @@ const FACE = [
   [jump, ['CREW_JUMP', 'createJumpDoor', 'createJumpRun']],
   [flying, ['BOLT_COLOURS', 'BUILT_KINDS', 'POWERS', 'armsView', 'arsenalOf', 'blastPunch', 'chargeFor', 'createArmory', 'createEngines', 'createShipExhaust', 'createSliver', 'difficultyOf', 'createGalaxyPowers', 'createPowerTiles', 'createPowers', 'createRounds', 'createShots', 'createStruck', 'createUniqueArms', 'fan', 'gainPower', 'muzzleOf', 'nextBarrel', 'picksFor', 'powerOn', 'powersView', 'pressPower', 'retunePowers', 'shotLook', 'steer', 'stepPowers', 'turnToward']],
   [room, ['joinAsVisitor']],
-  [hangar, ['GoodIcon', 'LINES', 'POWERS', 'POWER_ICONS', 'POWER_KEYS', 'SHIP_WEAPONS', 'SKILL_NODES', 'STOCK_LOADOUT', 'ShipyardBody', 'armsView', 'arsenalOf', 'createArmory', 'crewById', 'partsSheet', 'picksFor', 'powersOf', 'shipSheet', 'signatureLine', 'systemRows', 'useYard']],
+  [hangar, ['GoodIcon', 'LINES', 'POWERS', 'POWER_ICONS', 'POWER_KEYS', 'SHIP_WEAPONS', 'SKILL_NODES', 'STOCK_LOADOUT', 'ShipyardBody', 'armsView', 'arsenalOf', 'createArmory', 'crewById', 'picksFor', 'powersOf', 'shipSheet', 'signatureLine', 'systemRows', 'useYard']],
   [powers, ['POWERS', 'POWER_ICONS', 'POWER_KEYS', 'picksFor', 'powersOf']],
   [afoot, ['WorldMenuItem', 'useWorldMenu']],
   [wallet, ['EARN', 'LEVELS', 'TITLES', 'createPayLedger', 'tellSkills', 'useEarn', 'useEconomy', 'useWallet', 'useWalletValue']],

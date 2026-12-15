@@ -330,21 +330,19 @@ const newThemes = (themeId) => {
   if (names.length < 2) return `New colours: ${names[0] ?? THEMES[themeId].company}.`;
   return `New colours: ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}.`;
 };
-// "New in your shipyard: …": the paint jobs and ship parts an achievement opens
-// on the universe map (universe/outfit.js), or null.
+// "New in your shipyard: …": the paint jobs an achievement opens on the
+// universe map (universe/paint.js), or null.
 const list = (names) => (names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 // The shipyard's tables are the Universe's (and every ship's), so they come
 // when an achievement is won, not with the shell; the toast waits on them.
 const newInHangar = (id) =>
-  Promise.all([import('./universe/paint'), import('./universe/outfit')]).then(
-    ([{ paintsFor }, { partsUnlockedBy }]) => hangarLine(paintsFor(id), partsUnlockedBy(id)),
+  import('./universe/paint').then(
+    ({ paintsFor }) => hangarLine(paintsFor(id)),
     () => null, // (offline with nothing kept: the toast without its line)
   );
-const hangarLine = (paintsOpened, partsOpened) => {
+const hangarLine = (paintsOpened) => {
   const paints = paintsOpened.map((p) => p.name);
-  const parts = partsOpened.map((p) => p.name);
-  const said = [paints.length ? `${list(paints)} ${paints.length === 1 ? 'paint' : 'paints'}` : null, parts.length ? list(parts) : null].filter(Boolean);
-  return said.length ? `New in your shipyard: ${said.join('; ')}.` : null;
+  return paints.length ? `New in your shipyard: ${list(paints)} ${paints.length === 1 ? 'paint' : 'paints'}.` : null;
 };
 // A toast's gif (./Gif.jsx and the gifs' table): fetched as one is queued,
 // not with the shell, and the toast waits on it, so it never comes in late.

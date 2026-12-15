@@ -52,6 +52,15 @@
       // flies its built stand-in, and says so)
       const t0 = performance.now();
       while (performance.now() - t0 < 120000 && slots.some((s) => MODELS[s.kind] && !(s.real && s.lod))) await wait(250);
+      // (an Imperial kind's far mesh comes first and fills its slot at once; its
+      // close cut takes the slot when it arrives: wait until no slot has changed for four seconds)
+      let seen = '';
+      let since = performance.now();
+      while (performance.now() - since < 4000 && performance.now() - t0 < 180000) {
+        const now = slots.map((s) => s.model?.uuid).join();
+        if (now !== seen) [seen, since] = [now, performance.now()];
+        await wait(250);
+      }
       const said = slots.map((s) => ({ kind: s.kind, url: MODELS[s.kind]?.url ?? null, real: s.real, lod: s.lod }));
 
       // the pose: a three-quarter view from ahead and above the nose's left

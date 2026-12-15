@@ -129,7 +129,7 @@ export function driveShip(m, exhaust, engine, ship, input, { held = false, spool
   const afterburner = Math.max(spool, input.boost ? drive : 0);
   m.setThrottle(drive);
   exhaust?.set(drive, afterburner);
-  // the parts fitted in the hangar: their vanes and glows with the throttle and the stick
+  // the model's own moving parts with the throttle and the stick (the tiers' scanner dish turning)
   m.drive?.(dt, { throttle: drive, boost: afterburner > 0, turn: input.turn || 0, climb: input.climb || 0 });
   // (the engine hears the stick and the boost's and super speed's eased levels: engineMix.js, the same on every map)
   engine?.set({ speed: ship.speed, boost: boostingAt(streak) || spool > 0, on, throttle: held ? 0 : spool > 0 ? 1 : clamp(input.throttle ?? 0, -1, 1), rush: Math.max(streak, spool), warp, burning: afterburner });

@@ -10,15 +10,21 @@ const models = {
   tiedefender: 'tie-defender',
 };
 
+// The kinds with a lower level of their own mesh, <name>.lo.glb: fewer
+// triangles and 1,024-texel maps (scripts/imperial-cuts.mjs). Low and Mid draw
+// it close, so they see the same ship as High does.
+const LEVELLED = new Set(['tie', 'interceptor', 'tieadvanced', 'tiebomber', 'tiedefender']);
+
 // Which file a ship is drawn from. Range 'far' is the single mesh with no
 // maps, for a formation of glints. Close by, High and Ultra take the master.
-// Mid takes the destroyer's own mesh with 1,024-texel maps (the shared loader
-// swaps in star-destroyer.lo.glb, ./lighter.js) and the fighters' far mesh.
-// Low takes the far mesh of every ship, so neither level fetches a master.
+// Low and Mid name the master too where the kind has a lower level, and the
+// shared loader fetches its .lo.glb (./lighter.js). Without one, Mid takes
+// the destroyer's own mesh with 1,024-texel maps and the fighters' far mesh,
+// and Low the far mesh of every ship. Neither level fetches a master.
 export function imperialHull(kind, range = 'near', level = detailLevel()) {
   if (!Object.hasOwn(models, kind)) return null;
   const capital = kind === 'destroyer';
-  const light = level === 'low' || (level === 'mid' && !capital);
+  const light = !LEVELLED.has(kind) && (level === 'low' || (level === 'mid' && !capital));
   const cut = range === 'far' || light ? '.far' : '';
   return { url: '/models/imperial/' + models[kind] + cut + '.glb', nose: capital ? Math.PI : 0 };
 }
@@ -29,10 +35,24 @@ const stern = [[0, 0, 800, 50], [-211, 0, 731, 50], [211, 0, 731, 50],
   [-106, 39, 737, 29], [106, 39, 737, 29], [-106, -39, 737, 29], [106, -39, 737, 29]];
 const twin = (z) => [[-0.678, 0, z, 0.101], [0.678, 0, z, 0.101]];
 const fighter = twin(-0.985), deep = twin(-1.95);
+// The TIE fighter's two ports, read from its emissive map: smaller and wider apart.
+const ln = [[-0.751, 0, -0.795, 0.06], [0.751, 0, -0.795, 0.06]];
+// The other remade hulls' ports, each measured on its rear face (the first
+// fleet's centres sat inside these hulls): beside the interceptor's and the
+// defender's hatch, on the Advanced's twin rear block, at the middle of each
+// of the bomber's pods.
+const PORTS = {
+  interceptor: [[-0.55, 0, -2.5, 0.08], [0.55, 0, -2.5, 0.08]],
+  tiedefender: [[-0.34, 0.1, -2.25, 0.09], [0.34, 0.1, -2.25, 0.09]],
+  tieadvanced: [[-0.22, 0, -2.38, 0.1], [0.22, 0, -2.38, 0.1]],
+  tiebomber: [[-1, 0, -1.544, 0.16], [1, 0, -1.544, 0.16]],
+};
 
 export function imperialEngines(kind) {
   if (kind === 'destroyer') return stern;
   if (!Object.hasOwn(models, kind)) return [];
+  if (kind === 'tie') return ln;
+  if (PORTS[kind]) return PORTS[kind];
   return kind === 'tieadvanced' || kind === 'tiebomber' || kind === 'tiestriker' ? deep : fighter;
 }
 
@@ -130,7 +150,8 @@ const FILL = {
 function hullFill(root, studio) {
   root.traverse((o) => {
     const m = o.material;
-    const fill = m?.map && m.emissive && FILL[m.name];
+    // (a hull that lights itself, cannon glow or lamps on its own emissive map, keeps that light)
+    const fill = m?.map && m.emissive && !(m.emissiveMap && m.emissiveMap !== m.map) && FILL[m.name || 'hull'];
     if (!fill) return;
     m.emissive.setRGB(...(studio ? fill.slice(3) : fill.slice(0, 3)));
     m.emissiveMap = m.map;
