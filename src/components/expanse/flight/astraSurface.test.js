@@ -3,7 +3,7 @@ import { ShaderLib } from 'three';
 import { planetSpecOf } from './planets';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
-import { astraSurface, localPhase, scanFor, scanReach, surfaceGrain } from './astraSurface';
+import { SOILS, astraSurface, localPhase, scanFor, scanReach, soilFor, surfaceGrain } from './astraSurface';
 import { iceFrame } from './astraGlacier';
 import { groundMaterial } from '../../../lib/three/groundLook';
 import { siteOf } from './ground';
@@ -292,4 +292,40 @@ describe('Astra generated land', () => {
     expect(contact[i+1]).toBeLessThan(plain[i+1]);
     expect(contact.slice(0,2*n)).toEqual(plain.slice(0,2*n));
   });
+});
+
+it('gives a generated planet’s flat ground a soil of its kind: 2K on High, the 4K on Ultra, none where it has no scans', () => {
+  const of = (type) => ({ astra: { air: .5 }, type });
+  expect(soilFor(of('desert'), 'high', false)).toMatchObject({ name: 'sand', metres: 1.5, files: ['/astra/soil/sand-2k.webp', '/astra/soil/sand-normal-2k.webp'] });
+  expect(soilFor(of('ice'), 'ultra', false).files).toEqual(['/astra/soil/snow.webp', '/astra/soil/snow-normal.webp']);
+  expect(soilFor(of('rock'), 'high', false).name).toBe('gravel');
+  expect(soilFor(of('ocean'), 'high', false).name).toBe('gravel');
+  // a forest's floor is its own scan; molten rock has no soil
+  expect(soilFor(of('forest'), 'high', false)).toBeNull();
+  expect(soilFor(of('lava'), 'ultra', false)).toBeNull();
+  // nothing where the bedrock's scan is not asked for either: a touch screen, Mid, Low, an authored planet
+  expect(soilFor(of('desert'), 'high', true)).toBeNull();
+  expect(soilFor(of('desert'), 'mid', false)).toBeNull();
+  expect(soilFor({ type: 'desert' }, 'ultra', false)).toBeNull();
+  // every soil's four files are in the tree
+  for (const name of Object.keys(SOILS)) for (const f of [`${name}.webp`, `${name}-normal.webp`, `${name}-2k.webp`, `${name}-normal-2k.webp`]) expect(existsSync(`public/astra/soil/${f}`), f).toBe(true);
+});
+
+it('reads the soil only once both its maps are in, then eases it up, under its own program', () => {
+  const material = { defines: {}, customProgramCacheKey: () => 'g', onBeforeCompile() {} };
+  const spec = { astra: { air: .5, seed: 7, temp: 290, cloud: .3 }, type: 'desert', round: {}, weather: null };
+  let hand;
+  const load = () => new Promise((done) => { hand = done; });
+  const soil = soilFor(spec, 'high', false);
+  const layer = astraSurface(material, spec, { tier: 'high', scans: scanFor(spec, 'high', false), soil, load });
+  expect(material.defines.AS_SOIL).toBe(1);
+  expect(material.customProgramCacheKey()).toContain('-soil');
+  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: 'void main() {\n#include <normal_fragment_maps>\n#include <aomap_fragment>\n}' };
+  material.onBeforeCompile(sh, null);
+  expect(sh.uniforms.asSoilK.value.toArray()).toEqual([1 / 1.5, .92, 0, 0]);
+  expect(sh.fragmentShader).toContain('asLattice(asSoil, asSoilN, true');
+  layer.set(1, [0, 0, 0], null);
+  expect(sh.uniforms.asSoilK.value.z).toBe(0);
+  layer.dispose();
+  hand?.(null);
 });
