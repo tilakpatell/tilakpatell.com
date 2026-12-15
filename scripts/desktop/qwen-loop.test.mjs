@@ -39,24 +39,28 @@ describe('finding the server on the desktop', () => {
     const s = await serve([{ content: 'hi' }]);
     const port = new URL(s.base).port;
     const other = await serve([{ content: 'hi' }], { model: 'Qwen3-VL-8B', key: null }); // the judge's eyes: another model
-    const found = await find({ env: {}, processes: () => [`llama-server -m vl.gguf --port ${new URL(other.base).port}`, `llama-server -m q.gguf --host 0.0.0.0 --port ${port} ${['--api', 'key'].join('-')} ${s.key}`] });
+    const found = await find({ env: {}, own: ['127.0.0.1'], processes: () => [`llama-server -m vl.gguf --port ${new URL(other.base).port}`, `llama-server -m q.gguf --host 0.0.0.0 --port ${port} ${['--api', 'key'].join('-')} ${s.key}`] });
     expect(found).toEqual({ base: `http://127.0.0.1:${port}`, key: s.key, model: s.model });
   });
   it('says in one line which variable to set when nothing answers', async () => {
-    await expect(find({ env: {}, processes: () => [] })).rejects.toThrow(/no llama-server process visible to the runner\): set QWEN_BASE \(and QWEN_KEY if it has one\) in the runner's environment/);
+    await expect(find({ env: {}, own: [], processes: () => [] })).rejects.toThrow(/no llama-server process visible to the runner\): set QWEN_BASE \(and QWEN_KEY if it has one\) in the runner's environment/);
   });
   it('tries the ports a process really listens on, which its command line may not say', async () => {
     const s = await serve([{ content: 'hi' }]);
     const port = Number(new URL(s.base).port);
     const proc = { pid: 7, line: 'llama-server.exe -m q.gguf', listen: [{ host: '0.0.0.0', port }] };
-    expect(addresses(proc).bases).toEqual([`http://127.0.0.1:${port}`, 'http://127.0.0.1:8080']);
-    expect(await find({ env: { QWEN_KEY: s.key }, processes: () => [proc] })).toEqual({ base: `http://127.0.0.1:${port}`, key: s.key, model: s.model });
+    expect(addresses(proc, ['127.0.0.1', '::1']).bases).toEqual([`http://127.0.0.1:${port}`, `https://127.0.0.1:${port}`, `http://[::1]:${port}`, `https://[::1]:${port}`, 'http://127.0.0.1:8080', 'https://127.0.0.1:8080', 'http://[::1]:8080', 'https://[::1]:8080']);
+    expect(addresses({ line: 'llama-server --ssl-key-file k.pem --port 9', listen: [] }, []).bases).toEqual(['https://127.0.0.1:9', 'http://127.0.0.1:9']);
+    const lines = [];
+    expect(await find({ env: { QWEN_KEY: s.key }, own: ['127.0.0.1'], processes: () => [proc], log: (l) => lines.push(l) })).toEqual({ base: `http://127.0.0.1:${port}`, key: s.key, model: s.model });
+    expect(lines).toEqual([`server: http://127.0.0.1:${port} /health 200, /v1/models 200: ${s.model}`]);
   });
   it('says what each server it found answered', async () => {
     const s = await serve([{ content: 'hi' }]);
     const port = Number(new URL(s.base).port);
-    const err = await find({ env: {}, processes: () => [{ pid: 1, line: 'llama-server', listen: [{ host: '127.0.0.1', port }] }] }).catch((e) => e.message);
-    expect(err).toMatch(new RegExp(`1 llama-server process found; a llama-server on port ${port} said 401: it needs a key \\(QWEN_KEY\\)`));
+    const err = await find({ env: {}, own: [], processes: () => [{ pid: 1, line: 'llama-server', listen: [{ host: '127.0.0.1', port }] }] }).catch((e) => e.message);
+    expect(err).toContain(`1 llama-server process found; http://127.0.0.1:${port} /health 200, /v1/models 401: it needs a key (QWEN_KEY); https://127.0.0.1:${port} /health: EPROTO`);
+    expect(err).toMatch(/http:\/\/127\.0\.0\.1:8080 \/health: ECONNREFUSED/);
   });
   it('tells whether a slot is free', async () => {
     const s = await serve([], { busy: [0, 1, 2, 3] });

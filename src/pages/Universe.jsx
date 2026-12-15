@@ -51,6 +51,7 @@ import { pocketOf, registerPocket } from '../components/expanse/pocket';
 import { createRegistry } from '../components/worlds/registry';
 import { useTouring } from '../components/tour/useTouring';
 import { localSaves, runtime, worldStore } from '../runtime';
+import DescentProgress from '../components/universe/landing/DescentProgress';
 import { createDescent } from '../components/universe/landing/descent';
 import FlightBackdrop from '../components/universe/menu/FlightBackdrop';
 import FlightMenu from '../components/universe/menu/FlightMenu';
@@ -665,8 +666,9 @@ export default function Universe({ ask = false }) {
   // on its way to the flight's page and the page stays covered till it comes. A turn-back from a giant is the scene's own line.
   // The one-shot way down (universe/landing/descent.js): from the dive's first frame the flight's world is made behind it, the dive
   // holding in its cloud till that is ready; then the world changes under the cloud and the route goes, the flight's page adopting
-  // a world already drawing. No loading card. Where it can't be (less motion, a touch screen, which keeps one world at a time, a
+  // a world already drawing. No loading card. Where it can't be (less motion, a low-memory tablet, a
   // handover that fails), the dive hands off as it always has, below.
+  const [filming, setFilming] = useState(null);
   const descentWith = useRef(null);
   descentWith.current = { navigate, reduced };
   const descent = useRef(null);
@@ -674,7 +676,8 @@ export default function Universe({ ask = false }) {
     runtime,
     handle: () => map.current,
     reduced: () => descentWith.current.reduced,
-    can: () => !window.matchMedia?.('(hover: none) and (pointer: coarse)').matches,
+    active: setFilming,
+    can: () => !window.matchMedia?.('(hover: none) and (pointer: coarse)').matches || !(navigator.deviceMemory < 4),
     ahead: (to) => pageAhead(to),
     go: (to, state) => {
       asked.current = true;
@@ -1019,6 +1022,7 @@ export default function Universe({ ask = false }) {
       <p className="sr-only" aria-live="polite">
         {universe ? `${universe.label}: selected` : ''}
       </p>
+      {filming && <DescentProgress key={filming} descent={descent.current} />}
       <UniverseMap
         key={pocket.word}
         universe={pocket.universe}
