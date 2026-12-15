@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FOOT_CAMERA, LOOK_INVERT, LOOK_SENSE, clearDist, createFootCamera, firstPerson, keepLookPrefs, lookPrefs, turnCamera, turned, zoomCamera } from './footCamera';
+import { FOOT_CAMERA, LOOK_INVERT, LOOK_SENSE, PAD, clearDist, createFootCamera, firstPerson, keepLookPrefs, lookPrefs, padTurn, turnCamera, turned, zoomCamera } from './footCamera';
 
 const store = (init = {}) => {
   const m = new Map(Object.entries(init));
@@ -93,5 +93,12 @@ describe('a facing turned', () => {
     expect(f[0] * n[0] + f[1] * n[1] + f[2] * n[2]).toBeCloseTo(0, 12);
     const back = turned(f, n, -0.7);
     for (let i = 0; i < 3; i++) expect(back[i]).toBeCloseTo(f0[i], 12);
+  });
+});
+
+describe('the look pad', () => {
+  it('turns by the drag, a pixel at a time, as the mouse’s drag does', () => {
+    expect(padTurn(100, -40)).toEqual([100 * PAD.yaw, -40 * PAD.pitch]);
+    expect(padTurn(undefined, 0)).toEqual([0, 0]);
   });
 });

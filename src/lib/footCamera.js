@@ -25,6 +25,8 @@
 // firstPerson(cam) → whether it is out of their eyes
 // clearDist(want, free) → how far behind the view may stand: `want`, or
 //   short of whatever is `free` metres behind (null or Infinity: nothing)
+// padTurn(dx, dy) → [yaw, pitch]: a thumb's drag on the look pad (px), in
+//   radians, as runtime/look.js's drag turns (PAD: radians a pixel)
 // turned(f, n, yaw) → f turned about n by yaw, a unit vector (+ to the right,
 //   as foot.js's walk turns)
 //
@@ -40,6 +42,7 @@ export const FOOT_CAMERA = Object.freeze({
   margin: 0.3,
   sense: Object.freeze([0.25, 3]),
 });
+export const PAD = Object.freeze({ yaw: 0.0055, pitch: 0.0045 });
 export const LOOK_SENSE = 'tp-look-sense';
 export const LOOK_INVERT = 'tp-look-invert';
 
@@ -90,6 +93,8 @@ export function clearDist(want, free = null) {
   if (free == null || !(free < Infinity)) return want;
   return Math.max(0, Math.min(want, free - FOOT_CAMERA.margin));
 }
+
+export const padTurn = (dx, dy) => [(dx || 0) * PAD.yaw, (dy || 0) * PAD.pitch];
 
 export function turned(f, n, yaw) {
   // (Rodrigues, about n by −yaw: foot.js's walk turns to the right the same way round)

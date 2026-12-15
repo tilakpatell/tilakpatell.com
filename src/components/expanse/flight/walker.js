@@ -32,7 +32,8 @@
 //
 // Out of their eyes (V, lib/viewMode): `view`'s last argument asks for the
 // universe's own first person (chaseView's `first`), eased to as any view
-// here is, looking level, since nothing on foot tilts the look; the figure
+// here is, tilted as the pointer tilts it (`rig`, lib/footCamera.js, as the
+// wheel's distance behind is); the figure
 // isn't drawn once the blend is past where the camera would see it.
 //
 // Either of the crew can be played: X (./module.js) swaps to the other one

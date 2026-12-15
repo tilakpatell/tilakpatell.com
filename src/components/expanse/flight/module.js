@@ -361,14 +361,17 @@ export default {
     const footCam = createFootCamera();
     const store = typeof window !== 'undefined' ? window.localStorage : null;
     const lookHost = walkable ? (rt.gfx?.canvas ?? null) : null;
+    // (the pointer's and the tablet's look pad's, radians: + right, + down)
+    const lookBy = (dx, dy) => {
+      if (landing.phase !== 'walk') return;
+      landing.turn(turnCamera(footCam, dx, dy, lookPrefs(store)));
+      rt.invalidate?.();
+    };
     const looker = lookHost?.addEventListener
       ? createLook({
           host: lookHost,
           active: () => landing.phase === 'walk',
-          onTurn(dx, dy) {
-            landing.turn(turnCamera(footCam, dx, dy, lookPrefs(store)));
-            rt.invalidate?.();
-          },
+          onTurn: (dx, dy) => lookBy(dx, dy),
         })
       : null;
     let wheeled = 0;
@@ -488,6 +491,10 @@ export default {
       throttle(v) {
         touchThrottle = v;
       },
+      // on foot, the tablet's look pad (runtime/hud/LookPad.jsx): radians, as the pointer's
+      look: lookBy,
+      // (the checks': the on-foot camera's tilt and distance behind, lib/footCamera.js)
+      footCam: () => ({ ...footCam }),
       // the HUD's buttons and the checks: as the keys do (./landing.js)
       landing: {
         quake,
