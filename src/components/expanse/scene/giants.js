@@ -1,7 +1,6 @@
 // The gargantuans far off (gen/gargantuans.js's rows): each drawn as a few
 // discs of the far layer (discs.js, farStars.js's one Points), at their true
-// angular size and fixed in the world, out across the sector and the next,
-// so something vast is always on the sky and no draw call is added for it.
+// angular size on approach. The chart keeps their addresses further out.
 // Near, a mesh of its own takes over (lane 4a's drawers): `giantK` says how
 // much of each. Pure (no three.js).
 //
@@ -19,7 +18,7 @@
 
 import { arcPoints } from '../gen/gargantuans';
 
-export const GIANT = Object.freeze({ near: 30000, far: 400000 });
+export const GIANT = Object.freeze({ near: 30000, far: 42000 });
 
 const smoothstep = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));

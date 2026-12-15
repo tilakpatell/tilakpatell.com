@@ -1,5 +1,6 @@
 import { SUN } from './layout';
 import { placeSun } from './solarLimb';
+import { solarRadius } from './stellarImage';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { ASTRA_CORONA, ASTRA_FUSION, starNoise } from '../../lib/three/astraFusion';
@@ -60,7 +61,9 @@ describe('the Sun in flight', () => {
       const d = at.distanceTo(cam.position);
       expect(group.visible).toBe(true);
       expect(at.project(cam).lengthSq()).toBeLessThan(1);
-      expect(group.scale.x * SUN.r / d).toBeCloseTo(SUN.r / distance, 10);
+      const sine = group.scale.x * SUN.r / d;
+      expect(sine).toBeCloseTo(solarRadius(distance) / distance, 10);
+      if (distance === 150000) expect(360 * Math.asin(sine) / Math.PI).toBeCloseTo(0.533, 3);
       expect(at.x).toBeCloseTo(0, 9);
       expect(at.y).toBeCloseTo(0, 9);
       expect(group.children[1].visible).toBe(true);

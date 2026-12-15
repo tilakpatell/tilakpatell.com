@@ -109,6 +109,7 @@ describe('the aim', () => {
 
   it('aims only at somewhere the ship can go: the Sun itself, the Twins once, no station', () => {
     for (const t of main) expect(isGoal(t.id), t.id).toBe(true);
+    expect(main.filter((t) => t.id === 'sun')).toHaveLength(1);
     expect(main.find((t) => t.id === 'sun')?.at).toEqual(SUN.at);
     expect(main.filter((t) => t.id === 'twins')).toHaveLength(1);
     expect(main.some((t) => t.id === 'projects')).toBe(false);

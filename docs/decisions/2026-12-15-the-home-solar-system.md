@@ -10,7 +10,7 @@ Use the Sun as the centre of the Solar System chart. For flight, express the sam
 
 Astra’s JPL elements give the Keplerian orbits at the shared UTC time. Subtract Earth’s share of the Moon’s geocentric vector from the Earth–Moon barycentre. Use the same time for the bodies’ axes, Greenwich, the Moon’s libration, the ship’s position relative to a moving body, and each orbit on the chart. Reduced motion holds the worlds at their opening time.
 
-Turn the camera to include the Sun. When the photosphere would be clipped, scale it and the corona together about the eye. This preserves angular size and leaves the physical position available for lighting and navigation. The [projection and distance properties](../stack/lean/SolarView.md) are proved in Lean.
+Turn the camera to include the Sun. Match the sky and the lens with `stellarImage.js`’s apparent radius. At home the diameter is 0.533°. Below one pixel the sky supplies a single point. When the photosphere would be clipped, scale it and the corona together about the eye. This preserves angular size and leaves the physical position available for lighting and navigation. The [projection and distance properties](../stack/lean/SolarView.md) are proved in Lean.
 
 ## Consequences
 

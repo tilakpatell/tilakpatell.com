@@ -31,6 +31,15 @@ export const THING_DISC = 20000;
 const REAL_REACHES = 20; // (farStars.js's: a place is real within this many of its reaches)
 const REAL_LEAST = 1500;
 
+export const LET_GO = 1.3;
+export const AHEAD = 7; // (radii: a ball r across is 512 px at 7 r on a 1,080 px screen at flight.js's field of view)
+// how near the camera comes before a system's built whole
+export const buildReach = (s) => {
+  let most = s.star.size;
+  for (const p of s.planets) most = Math.max(most, p.radius);
+  return s.reach + AHEAD * most;
+};
+
 const smoothstep = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);

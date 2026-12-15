@@ -55,7 +55,7 @@ const wonder = (id) => WONDERS.find((w) => w.id === id) ?? null;
 const ALL = [
   ...FAR_STARS.filter((p) => !p.station).map((p) => ({ id: p.id, at: p.at, reach: p.reach, sector: p.sector })),
   ...SOLAR_SOLIDS.map(({ id, at, r }) => ({ id, at, reach: r, sector: 'main' })),
-  ...[...new Map(LANDMARKS.map((l) => [l.id, l])).values()].map((l) => ({
+  ...[...new Map(LANDMARKS.map((l) => [l.id, l])).values()].filter((l) => l.id !== 'sun').map((l) => ({
     id: l.id, at: wonder(l.id).at, reach: reachOf(wonder(l.id)), sector: l.sector,
   })),
 ].filter((t) => t.at && isGoal(t.id));
