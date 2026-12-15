@@ -7,7 +7,8 @@
 //   on      this world's own switch: off, its spec is the hand-made one, to the byte
 //   ground  this world's ground version once on (builds made on an older ground take their height again)
 //   base    the Astra world it rides on, chosen by hand and written here, never a seed's luck: its star, orbit,
-//           moons and what follows from its mass are that world's
+//           moons and what follows from its mass are that world's. A moon of a giant for a world that is one
+//           (Endor, Yavin 4): the giant in its sky is the base's own
 //   astra   what is this planet's own, over the base, in Astra's names and units: r (km), tint, cloud, spin (days),
 //           tilt (degrees), temp and eq (K), ocean, ice, air, ray, pressure, world: { haze, … }
 //   spot    { lat, lon } in degrees: where the world's origin, the visitor's old (0, 0), stands on the sphere
@@ -77,6 +78,32 @@ export const NAMED_ASTRA = Object.freeze([
     spot: Object.freeze({ lat: -12, lon: 3 }),
     style: null,
     needs: Object.freeze(['tall grass as cover that holds at eye level, and its stone cones (the ground and cover lane)']),
+  }),
+  // Endor: the forest moon, 4,900 km across, under a ringed giant. Its base is the third moon of a ringed gas
+  // giant of a K star, 2,622 km in radius at 285 K and 1.7 bar; it turns once in 18 hours where its base is locked.
+  Object.freeze({
+    id: 'endor',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:16774:2:2',
+    astra: Object.freeze({ r: 2450, cloud: 0.4, spin: 0.75, tilt: 3 }),
+    spot: Object.freeze({ lat: 20, lon: 30 }),
+    style: null,
+    needs: Object.freeze(['a forest of trees tens of metres tall as cover that holds at eye level (the ground and cover lane)', 'a second sun in Astra\'s sky and light (the clouds and weather lane)']),
+  }),
+  // Yavin 4: the jungle moon of the red giant Yavin, 10,200 km across. No moon of a giant in the 40,000 systems
+  // searched is that large and warm: its base is the largest wet moon found, 3,050 km in radius at 283 K under a
+  // gas giant of an A star, drawn at Yavin 4's own radius, so its gravity and air are the smaller moon's until a
+  // better base is found.
+  Object.freeze({
+    id: 'yavin',
+    on: false,
+    ground: 1,
+    base: 'u1:mw:15803:3:3',
+    astra: Object.freeze({ r: 5100, cloud: 0.5, spin: 1.0, tilt: 2 }),
+    spot: Object.freeze({ lat: 0, lon: 96 }),
+    style: null,
+    needs: Object.freeze(['jungle canopy as cover that holds at eye level (the ground and cover lane)', 'a base of its own size: a named world\'s mass and air set in its row, not borrowed (the named worlds lane)']),
   }),
 ]);
 

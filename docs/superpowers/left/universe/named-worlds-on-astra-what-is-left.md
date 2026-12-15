@@ -7,7 +7,8 @@ The mechanism is in (`src/lib/land/flight/namedAstra.js`, `namedSpec.js`) with o
 - **Its second sun**: [the sky lane's file](../orbit-planets/a-second-sun-for-tatooine.md). The row's `host` and `moons` of the design are not in the table yet: the base's own star and moons stand in.
 - **The style layer** (`worldStyles.js`): designed, not built. The Rick and Morty session's ten rows come in the table's shape; the first, Gazorpazorp proposed, proves the palette and the cover.
 - **Telling a build's owner.** A build with no land in reach is kept and listed (`shared.js`'s `adrift()`), not drawn; its owner is not told yet, and nothing offers to place it again.
-- **A moon that is landed on** (Endor, Yavin 4): `n1:<world>` under a named giant; the table has no `parent` yet.
+- **A world's own mass and air in its row.** A row sets a radius, a colour and a day over its base; its gravity, pressure and scale height are still the base's. Yavin 4 shows why that is not enough: no base its size exists, so it borrows a moon three-fifths its radius. The row should set `m` and what follows from it be worked out as Astra's own generator does.
+- **A place with no gentle land in reach** is left where it was, on whatever slope is there (`hosted.js`'s `placedRound`); the table's test catches it a row at a time, and the answer so far is to move the world's spot.
 - **The other sixteen Star Wars rows**, a few a pull request, dry and temperate first; each one that needs lava, a storm sea, giant trees, marsh or a city cover waits on that lane with a file under `docs/superpowers/left/orbit-planets/`.
 - **The map's view of a named world** still draws the hand-made look; from orbit it should be Astra's world too.
 - **Middle-earth and Hogwarts**: [their own file](middle-earth-and-hogwarts-on-real-ground.md).
