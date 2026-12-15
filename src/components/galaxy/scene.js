@@ -1164,6 +1164,7 @@ export async function create(canvas, ctx) {
     const now = performance.now();
     const g = state.stats; // (the guns as the skills have them: how fast, how hard; a rapid-fire pickup quicker still, and harder where the quickest they may fire holds it back)
     pace(CADENCE[state.kind] ?? 0.18, g.cadence * pickups.mods().delay, FASTEST, gun);
+    gun.gap *= struck.worn().cadence; // (hurt guns fire slower: shipDamage.js)
     if (!s || props.frozen || state.crash || state.jump) return;
     const arm = arms();
     if (!arm.ready(now, gun.gap)) {
@@ -1570,6 +1571,7 @@ export async function create(canvas, ctx) {
       state.ship = { ...spawn(null, a), speed: 0 };
       camQOn = false;
       state.shield = 100;
+      struck.repair(); // (a new ship: its systems whole)
       armory?.reload();
       state.lowSaid = false;
       // an Interdictor's hold doesn't survive a crash: it's gone when you're
@@ -2019,6 +2021,9 @@ export async function create(canvas, ctx) {
     if (state.keys.fire || state.fireBtn || state.pad?.fire) fire();
     // super speed: boosting well out from everything, the drive opens into the overdrive (space.js wideAlong)
     if (struck.ionHeld()) input.boost = false; // (an ion hit: no boost, and the pulse drive held down, till it wears off)
+    // battle damage: the ship flies on what its systems have left (universe/struck.js, lib/combat/flight/shipDamage.js)
+    input.worn = struck.worn();
+    if (!input.worn.boost) input.boost = false;
     if (input.boost && input.throttle > 0 && !state.auto) {
       const f = forward(state.ship.heading);
       input.overdrive = state.space.overdriveAt(state.ship.x, state.ship.y, state.ship.z, [f[0], 0, f[1]]);
@@ -2323,7 +2328,8 @@ export async function create(canvas, ctx) {
     pickupFx.sync(pickups.list, state.clock);
     if (pickupFx.busy) busy = true;
     if (live) {
-      if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen);
+      struck.mend(dt);
+      if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * struck.worn().regen);
       if (state.shield > 70) state.lowSaid = false;
       state.heat = Math.max(0, state.heat - dt / 45);
       // now and then something happens: the director, run on the system's
