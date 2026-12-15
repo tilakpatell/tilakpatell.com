@@ -420,7 +420,8 @@ const POCKET = SECTORS.rickmorty;
 // boost, the cruise and the getting up to them times the engines, the turns
 // times the agility. Its pulse drive is the space's (pulsedSpace), so the
 // autopilot plans its stops on it too.
-export const CORE_CAP = { engines: [0.85, 1.5], agility: [0.85, 1.2] };
+// (the floors are the heaviest hull's, ships/profiles.js's Star Destroyer: 0.62 of a fighter's engines, half its turn)
+export const CORE_CAP = { engines: [0.6, 1.5], agility: [0.5, 1.2] };
 const cored = (core) => ({
   engines: clamp(Number.isFinite(core?.engines) ? core.engines : 1, ...CORE_CAP.engines),
   agility: clamp(Number.isFinite(core?.agility) ? core.agility : 1, ...CORE_CAP.agility),

@@ -1,5 +1,5 @@
 // The observer's sky follows the ship. Astra integrates the stellar disc
-// along each view ray on Mid and above. The small-device and Low fallback
+// along each view ray on every level and a small screen. The fallback, for a caller with no level,
 // bakes two shape cubes behind a jump, or a strip at a time on a cruise.
 // Both paths share the regions' gas, navigable stars, other galaxies and
 // deep field. Their positions come from the same vantage as the band.
@@ -61,8 +61,8 @@ export function createMapSky(parent, { renderer = null, small = false, compact =
   stars.setOut(out);
   const galaxies = createGalaxyField({ small, level });
   const deep = createDeepField({ small, level });
-  // (`small` is every tier under High, scene.js's; only a small screen, `compact`, goes without the catalogue)
-  const catalog = canCatalog(compact, level) ? createCatalogSky(level) : null;
+  // (every level, a small screen too: the same sky made to run. `small` is every tier under High, scene.js's)
+  const catalog = canCatalog(level) ? createCatalogSky() : null;
   // (as the galaxy draws it: its faint glow between and its warmth kept, not
   // taken toward black and dimmed, so the band looks as the Star Wars
   // galaxy's own sky does; the owner's ask, 2026-12-06, over PR #1311's deep)

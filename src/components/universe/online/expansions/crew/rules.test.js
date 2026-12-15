@@ -96,6 +96,25 @@ describe('the pilot offers the gunner’s seat', () => {
     expect(ann.view().candidates).toEqual([]);
   });
 
+  it('offers no seat in a ship that has none built, the Star Destroyer, says why, and says no to an ask to ride in it', () => {
+    const { ann, bob, t } = pair({ annKind: 'destroyer', bobKind: 'falcon' });
+    ann.act('offer', 'bob');
+    t.deliver();
+    expect(ann.view().pending).toBeNull();
+    expect(ann.feed).toContain('This ship has no gunner’s seat yet');
+    expect(bob.view().call).toBeNull();
+    // (Bob asks to ride with Ann: she can't seat him)
+    bob.act('ask', 'ann');
+    t.deliver();
+    t.deliver();
+    expect(ann.view().call).toBeNull();
+    expect(bob.feed).toContain('ANN said no');
+    // and the other way about still goes: the Destroyer's pilot may ride as the Falcon's gunner
+    bob.act('offer', 'ann');
+    t.deliver();
+    expect(ann.view().call.text).toBe('BOB offers you Chewie’s seat in the Millennium Falcon');
+  });
+
   it('offers nothing when you aren’t flying', () => {
     const ann = seat(rules, { id: 'ann', where: FLY, peers: [mate('bob')] });
     expect(ann.act('offer', 'bob')).toBe(false);
