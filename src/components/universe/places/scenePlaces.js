@@ -15,7 +15,10 @@
 //   prepare, emit, note, device, clock, tags, onPick, frame, makeTags,
 //   (aimTargets(sector, at) also holds the fields round the ship, fieldTargets, where fieldAim() says;
 //   off by default: mining's pace with a jump to a field is the owner's call)
-//   named, label, isGone }) → {   (label(row) → the name a tag shows: its own, unless the
+//   named, label, isGone, markers, lens }) → {   (markers() → finding.js's mode, the visitor's setting
+//   (controls.js's `markers`): finding.js's markersNow where none is handed in, the mode the page last set; lens() → the tangent of half the view's
+//   height, by which a place's width on the screen is known and its bracket fades and its tick shows:
+//   with none, the update's own camera's (its `fov`); with neither, a bracket never fades and there is no tick; label(row) → the name a tag shows: its own, unless the
 //   scene says more, cargo/oreLabel.js's “· rich”; made once, not each frame; isGone(row) →
 //   a place gone for this visitor, ../charted/gone.js's: a star blown, a world broken, a place
 //   the Maw has torn up, left out of what's round the ship, its names and the aim's stars, as
@@ -72,6 +75,7 @@ import { resolvePlace } from './resolve';
 import { createStationLook } from './stationLook';
 import { mouthOf, stationKindOf } from './stationKit';
 import { areaOf } from '../regionOf';
+import { markOf, markersNow } from '../finding';
 import { tradesOf } from '../market/stations';
 import { prefersReducedMotion } from '../../../lib/hooks';
 
@@ -105,7 +109,7 @@ const len = (a, b) => {
 // near it takes the aim only where the nose is truer on it (a jump to one comes out at park.js's field edge)
 export const fieldTargets = (rows) => rows.filter((r) => FIELD_KINDS.has(r.src?.row?.kind) && r.at).map((r) => ({ id: r.id, at: r.at, reach: r.reach ?? null, gen: true }));
 
-export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name, fieldAim = () => false, isGone = null, torn = null, hangarCap = () => 'H' }) {
+export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, markers = markersNow, lens = null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name, fieldAim = () => false, isGone = null, torn = null, hangarCap = () => 'H' }) {
   const still = (list) => (typeof isGone === 'function' ? list.filter((r) => !isGone(r)) : list);
   // (the aim's stars: what's gone left out, but a star the Maw has torn up kept, a copy marked torn)
   const aimable = (list) => {
@@ -163,10 +167,13 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
   let tagBox = null;
   let tagView = null;
   let tagged = []; // (the ids the names showed last)
+  let viewTan = null; // (of half the camera's view, from the camera each update is handed: how wide a body is on the screen)
   const pt = { x: 0, y: 0, z: 0 };
   // (a place by the nose is named only within 45,000 as the tags count it, in ship-lengths:
   // about 11,700 map units, so the home sky has no field of far names)
   const TAG_FAR = 45000 * LENGTH;
+  // (on All, every place ahead of the ship within that, wherever the nose is)
+  const ALL_CONE = Math.PI / 2;
   // the tag view, made on the box the scene has now (a page can swap it)
   const tagsNow = () => {
     const box = tags() ?? null;
@@ -189,17 +196,23 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
   const showTags = (ship, nose, focus, also = NONE, ringed = null) => {
     const view = tagsNow();
     if (!view) return;
-    if (!ship) {
+    // (the marks that find a place, finding.js: none at all on Off; on All every place ahead is named, not only by the nose)
+    const mode = markers?.() ?? 'route';
+    if (!ship || mode === 'off') {
       tell([]);
       return view.show([], frame());
     }
     const list = [];
     // (the nose on one, only it is named by the nose, as the scene names its worlds then: aim.js's nameShows)
     const aimed = ringed ?? focus[1] ?? null;
-    for (const r of tagsFor(rows, { ship, nose: nose ?? [0, 0, -1], focus, here, also, max: budget.tags, cone: aimed === null ? NAME_CONE : undefined, far: TAG_FAR })) {
+    const tan = lens?.() ?? viewTan; // (the tangent of half the view's height: how wide a body is on the screen)
+    const view0 = frame();
+    for (const r of tagsFor(rows, { ship, nose: nose ?? [0, 0, -1], focus, here, also, max: budget.tags, cone: mode === 'all' ? ALL_CONE : aimed === null ? NAME_CONE : undefined, far: TAG_FAR })) {
       const p = toScreen(r.at[0], r.at[1], r.at[2], pt);
       if (!(p.z > PICK.near)) continue; // (behind the camera, or at it)
-      list.push({ id: r.id, name: label(r), dist: Math.max(0, Math.hypot(ship.x - r.at[0], ship.y - r.at[1], ship.z - r.at[2]) - (r.reach ?? 0)), x: p.x, y: p.y, r: r.id === ringed ? RING_CLEAR : undefined, aim: r.id === aimed });
+      const across = tan > 0 && view0?.h > 0 ? ((r.reach ?? 0) / (p.z * tan)) * view0.h : null;
+      const mark = markOf({ mode, route: r.id === aimed || focus.includes(r.id), across });
+      list.push({ id: r.id, name: label(r), dist: Math.max(0, Math.hypot(ship.x - r.at[0], ship.y - r.at[1], ship.z - r.at[2]) - (r.reach ?? 0)), x: p.x, y: p.y, r: r.id === ringed ? RING_CLEAR : undefined, aim: r.id === aimed, mark });
     }
     tell(view.show(list, frame()));
   };
@@ -311,6 +324,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       return budget;
     },
     update({ ship, camera, t: now, flying, nose = null, going = null, arrived = null, held = false, quiet = false, aim = null, picked = null, also = NONE, ringed = null }) {
+      if (camera?.fov > 0) viewTan = Math.tan((camera.fov * Math.PI) / 360);
       sectorsMemo = null;
       if (!started) {
         started = true;

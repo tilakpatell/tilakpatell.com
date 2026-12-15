@@ -39,7 +39,8 @@ self.onmessage = (e) => {
   }
   const out = makeLeaf(spec, leaf, { n, field, tier });
   // (asked with the sun, High's and Ultra's: the ground's own shade, ./horizon.js)
-  const light = sun ? leafLight({ leaf, n, heights: out.heights, heightAt: field.heightAt, sun, contact: Boolean(out.climate) }) : null;
+  // (a sun that moves is asked as its two ways, `{ ways }`: the horizon toward each, three a vertex)
+  const light = sun ? leafLight({ leaf, n, heights: out.heights, heightAt: field.heightAt, ...(Array.isArray(sun) ? { sun } : { ways: sun.ways }), contact: Boolean(out.climate) }) : null;
   // The tints and climate are two views of one transferable buffer.
   const handed = [out.positions.buffer, out.normals.buffer, out.indices.buffer, out.heights.buffer, out.clutter.buffer];
   if (out.tints) handed.push(out.tints.buffer);

@@ -39,7 +39,7 @@ const fakePool = () => ({
   request: vi.fn(async (name, m) => sectorJob(m).answer),
   cancel: vi.fn(),
 });
-function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 'mid' }, named, isGone, torn } = {}) {
+function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 'mid' }, named, isGone, torn, markers, lens } = {}) {
   const shown = [];
   // (keyed as lane 2's chunk grid names a cell, not by the sector's id)
   const own = sectors ?? new Map([['1,0,0', universe ? fullSector(universe, 1, 0, 0) : s]]);
@@ -77,6 +77,8 @@ function make({ sectors, universe, workers, startAt, turn = 0, device = { tier: 
     named,
     isGone,
     torn,
+    markers,
+    lens,
   });
   const tick = (ship, more = {}) => {
     camera = fakeCamera(ship, group);
@@ -430,6 +432,44 @@ describe('the scene’s generated places', () => {
       expect(shown.at(-1)).toEqual([]);
       tick({ ...park, speed: 0 }, { flying: false });
       expect(shown.at(-1)).toEqual([]);
+    });
+    it('brackets only where the ship is going by default, every named place on All, and names nothing on Off (finding.js)', () => {
+      const tan = Math.tan((17 * Math.PI) / 180);
+      // (5,000 back from the station, nose on it: the places the nose names from there)
+      const far = { ...spawn(null), x: dest.at[0], y: dest.at[1], z: dest.at[2] + 5000, heading: 0, speed: 0 };
+      // Route, the default with no setting handed in: what the nose names wears no bracket
+      const route = make();
+      route.tick(far);
+      const [first] = route.shown.at(-1);
+      expect(first.mark).toEqual({ bracket: 0, size: 22, tick: false });
+      for (const r of route.shown.at(-1)) expect(r.mark.bracket).toBe(0);
+      // going to one, it does (the lens is the update's own camera where the scene hands none)
+      route.tick(far, { going: first.id });
+      const marked = route.shown.at(-1).filter((r) => r.mark.bracket > 0);
+      expect(marked.map((r) => r.id)).toEqual([first.id]);
+      expect(marked[0].mark).toMatchObject({ bracket: 1, tick: false });
+      // the place the ship is parked at is wide on the screen and has lost its bracket, by either lens
+      route.tick({ ...park, speed: 0 }, { going: st.id });
+      expect(route.shown.at(-1).find((r) => r.id === st.id).mark.bracket).toBe(0);
+      let mode = 'route';
+      const m = make({ markers: () => mode, lens: () => tan });
+      m.tick({ ...park, speed: 0 }, { going: st.id });
+      expect(m.shown.at(-1).find((r) => r.id === st.id).mark.bracket).toBe(0);
+      // and one far off keeps it, its size clear of its body
+      m.tick(far, { going: first.id });
+      const kept = m.shown.at(-1).find((r) => r.id === first.id).mark;
+      expect(kept.bracket).toBeGreaterThan(0);
+      expect(kept.size).toBeGreaterThanOrEqual(22);
+      // All: whatever is named wears one, on the route or not, and only the route's could wear a tick
+      mode = 'all';
+      m.tick(far);
+      expect(m.shown.at(-1).length).toBeGreaterThanOrEqual(route.shown.at(-1).length);
+      for (const r of m.shown.at(-1)) expect(r.mark.tick).toBe(false);
+      expect(m.shown.at(-1).some((r) => r.mark.bracket > 0)).toBe(true);
+      // Off: no names and no brackets
+      mode = 'off';
+      m.tick(far, { going: first.id });
+      expect(m.shown.at(-1)).toEqual([]);
     });
     // (lane 6b's scene chart knows a place by name once it has been shown)
     it('names to `named` the places it newly tags, once each, none while held', () => {

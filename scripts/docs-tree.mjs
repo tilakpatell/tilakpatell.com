@@ -3,7 +3,9 @@
 // change “did a page change with the code?”, this asks of the whole tree
 // “is every page where and how it should be?”: the entry files point at the
 // rule pages and say the same, the map of the docs names everything under
-// docs/, every decision has its four sections and its row in a dated index,
+// docs/, every decision has its title and its four sections (its index is the
+// folder: the rows of the old index are history, and only held to be true),
+// every entry that is a file of its own is in its shape (./docs-entries.mjs),
 // the architecture map’s index links each of its parts and each part is
 // grouped and in path order, and the measure’s three docs numbers (doc-map,
 // doc-paths, doc-size) are within their budgets.
@@ -24,6 +26,7 @@ import { makeContext } from './health/context.mjs';
 import docMap from './health/doc-map.mjs';
 import docPaths from './health/doc-paths.mjs';
 import docSize from './health/doc-size.mjs';
+import { entryProblems } from './docs-entries.mjs';
 import { BATTLEFRONT_GROUP, isBattlefront } from './docs-scope.mjs';
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -148,18 +151,25 @@ export async function problems(root = ROOT, { asTheyAre = AS_THEY_ARE } = {}) {
   const dir = join(root, 'docs/decisions');
   const entries = existsSync(dir) ? readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}-.+\.md$/.test(f) && !isBattlefront(f)).sort() : [];
   for (const f of entries) {
-    const missing = inOrder(readFileSync(join(dir, f), 'utf8'), DECISION_SECTIONS);
+    const text = readFileSync(join(dir, f), 'utf8');
+    const missing = inOrder(text, DECISION_SECTIONS);
+    if (!/^# \S/.test(text)) add('decision-shape', `docs/decisions/${f}`, 'does not open with the decision as a # title: the index is made from it');
     if (missing && !asTheyAre.includes(f)) add('decision-shape', `docs/decisions/${f}`, `has no “${missing}” where the four sections go (docs/decisions/_template.md)`);
     if (!missing && asTheyAre.includes(f)) add('decision-shape', 'scripts/docs-tree.mjs', `${f} is in shape now: take it off AS_THEY_ARE`);
   }
   for (const f of asTheyAre) if (!entries.includes(f)) add('decision-shape', 'scripts/docs-tree.mjs', `${f} is gone: take it off AS_THEY_ARE`);
   const index = read('docs/decisions/README.md') ?? '';
   const rows = decisionRows(index);
-  for (const f of entries) if (!rows.some((r) => r.file === f)) add('decision-index', 'docs/decisions/README.md', `has no row for ${f}`);
+  // a decision needs no row: the index is the folder, listed by each file’s
+  // title (node scripts/docs-entries.mjs decisions). The rows that stand, from
+  // before, are held to name what is there, by its date, in order.
   for (const r of rows) if (!entries.includes(r.file) && !(isBattlefront(r.file) && existsSync(join(dir, r.file)))) add('decision-index', 'docs/decisions/README.md', `names ${r.file}, which is not there`);
   for (const r of rows) if (!r.file.startsWith(r.date)) add('decision-index', 'docs/decisions/README.md', `dates ${r.file} ${r.date}`);
   const pair = outOfOrder(rows.filter((r) => !isBattlefront(r.file)), (r) => r.date);
   if (pair) add('decision-index', 'docs/decisions/README.md', `${pair[1].file} stands after ${pair[0].file}: the rows go oldest first`);
+
+  // the entries that are files of their own: what landed, what is left, a proof’s note
+  for (const p of entryProblems(root)) add('entries', p.file, p.problem);
 
   // the hand-off’s template
   const template = read('docs/superpowers/HANDOFF-_template.md');

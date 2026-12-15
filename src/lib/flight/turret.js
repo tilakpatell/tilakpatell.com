@@ -107,5 +107,8 @@ export const MOUNTS = Object.freeze({
   cruiser: Object.freeze({ at: [0, -0.06, -0.01], arc: { yaw: null, pitch: [-1.45, 0.22] }, slew: 3.4, cadence: 0.18, gun: { perShot: 0.115, cool: 0.34, vent: 0.4 } }),
   rv: Object.freeze({ at: [0, 0.085, 0.02], arc: { yaw: [-2.62, 2.62], pitch: [-0.25, 1.2] }, slew: 2.6, cadence: 0.24, gun: { perShot: 0.145, cool: 0.3, vent: 0.38 } }),
 });
+// (four of the five ships you fly: the Star Destroyer has no mount, on purpose. A mount is a gunner's seat, and a
+// seat is a station built in code (cockpit/stations/), which nobody has built for it: universe/ride/pairs.js's
+// hasGunSeat reads this table, and the crew pack offers no seat in a ship without one)
 
 export const mountOf = (kind) => MOUNTS[kind] ?? null;

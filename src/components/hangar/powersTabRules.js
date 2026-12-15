@@ -13,13 +13,15 @@
 import { POWERS, powersOf } from '../universe/shared/powers';
 import { NODES } from './skills/tree';
 
-const CREWS = ['xwing', 'falcon', 'cruiser', 'rv'];
+// the crews whose pair another ship may carry: each has a node that lends it (skills/tree.js). Not the Star
+// Destroyer, whose pair no node lends: it is offered its own first, as any ship is, and these four's after
+const LENDERS = ['xwing', 'falcon', 'cruiser', 'rv'];
 const lender = (crew) => Object.values(NODES).find((n) => n.borrows === crew)?.name ?? null;
 
 export function choicesOf(ship, slot, carry = []) {
   if (!powersOf(ship)) return [];
   const lent = Array.isArray(carry) ? carry : [];
-  return [ship, ...CREWS.filter((c) => c !== ship)]
+  return [ship, ...LENDERS.filter((c) => c !== ship)]
     .filter((crew) => powersOf(crew)?.[slot])
     .map((crew) => {
       const own = crew === ship;

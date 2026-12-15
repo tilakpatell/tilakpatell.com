@@ -1,16 +1,27 @@
 // The local observational foreground in the home sky. Distant generated
 // galaxies and stars keep their own positions and their navigation targets.
 import * as THREE from 'three';
+import { device } from '../../../lib/device';
 import { catalogGalaxies, catalogStars } from './catalogDraw';
 import { catalogFrame } from './catalogFrame';
 import { surveyGain } from './survey';
 
+// Astra draws all 109,400 HYG stars and all 10,008 OpenNGC galaxies on every
+// machine, the stars one draw and the galaxies one instanced draw. So does
+// every level here, a small screen included: 3.4 MB after the first sky.
+// Data saver alone goes without, since the visitor asked for less.
 const PLATES = [
-  { file: 'hyg', draw: catalogStars, stride: 7, high: 15167, ultra: 109400 },
-  { file: 'ngc', draw: catalogGalaxies, stride: 9, high: 1731, ultra: 10008 },
+  { file: 'hyg', draw: catalogStars, stride: 7, count: 109400 },
+  { file: 'ngc', draw: catalogGalaxies, stride: 9, count: 10008 },
 ];
 
-export function createCatalogSky(level) {
+export function canCatalog(level, signals) {
+  if (!level) return false;
+  const dev = signals ?? device();
+  return !dev.phone && !dev.saveData;
+}
+
+export function createCatalogSky() {
   const group = new THREE.Group();
   group.name = 'Astra catalogues';
   const eye = { value: new THREE.Vector3() };
@@ -20,11 +31,11 @@ export function createCatalogSky(level) {
   async function load(plate) {
     plate.asked = true;
     try {
-      const response = await fetch('/astra/sky/' + plate.file + '-' + level + '.bin', { signal: abort.signal });
+      const response = await fetch('/astra/sky/' + plate.file + '-ultra.bin', { signal: abort.signal });
       if (!response.ok) throw new Error('Catalogue unavailable');
       const data = await response.arrayBuffer();
       if (abort.signal.aborted) return;
-      if (data.byteLength !== plate[level] * plate.stride * 4) throw new Error('Incomplete catalogue');
+      if (data.byteLength !== plate.count * plate.stride * 4) throw new Error('Incomplete catalogue');
       const drawn = plate.draw(new Float32Array(data), { uEye: eye, uRatio: ratio, uGain: plate.gain });
       plate.gain.value = 0;
       group.add(drawn);
