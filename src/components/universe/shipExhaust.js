@@ -11,6 +11,7 @@
 // engines' light, universe/spaceLight.js) }.
 import * as THREE from 'three';
 import { CRUISER_CAN, FLAME_CAP, HERO_ENGINES, MOUNTED_ENGINES, burnReach, capPlume } from './engines';
+import { exhaustOf, lightOf, plumeIn } from './exhaustSpec';
 import { BUILT, LENGTH } from './shipModels';
 import { engineList } from './ships/looks';
 import { createTrail } from './trail';
@@ -52,6 +53,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
   const nozzle = new THREE.Vector3();
   const stern = new THREE.Vector3();
   const plume = { from: new THREE.Vector3(), to: new THREE.Vector3(), radius: 0, k: 0, heat: 0 };
+  const lit = new THREE.Color(); // (the flame's light, its colour: `colour`)
   // (half as many sparks on a weak device)
   const sparks = createExhaustSparks({ parent, density: small ? 0.5 : 1 });
   const was = new THREE.Vector3();
@@ -182,7 +184,8 @@ export function createShipExhaust({ parent, engines, small = false }) {
       // The main bank still drives the engine glow, inertia and boost haze.
       const drive = main?.handle?.now?.throttle ?? throttle;
       const burn = main?.handle?.now?.boost ?? boost;
-      const sculpted = plasma?.update(dt, drive, burn, lit, 1, glow);
+      // (the cruiser's own sculpted jets, as long as the air round them lets them be: exhaustSpec.js's plumeIn)
+      const sculpted = plasma?.update(dt, drive, burn, lit, plumeIn('cruiser', engines.air ?? 0).length, glow);
       if (plasma && main) main.handle.flame = !sculpted;
       if (!lit) {
         plume.k = 0;
@@ -214,8 +217,11 @@ export function createShipExhaust({ parent, engines, small = false }) {
     },
     clear,
     plume,
+    // the flame as a light on its hull and what's near (spaceLight.js): between its hot core and its rim (exhaustSpec.js's lightOf)
     get colour() {
-      return glow ?? main?.list[0].colour ?? '#8fd0ff';
+      const rim = glow ?? main?.list[0].colour ?? '#8fd0ff';
+      const [r, g, b] = lightOf(rim, plume.heat || 1, kind ? exhaustOf(kind).drive : 'ion').colour;
+      return `#${lit.setRGB(r, g, b, THREE.SRGBColorSpace).getHexString()}`;
     },
     get meshes() {
       return (main?.wakes ?? []).filter(Boolean).map((trail) => trail.mesh);

@@ -5500,6 +5500,7 @@ export async function create(canvas, ctx) {
   // up and away: flying again from where the ship rose to (out past the
   // planet's air, its nose away from it: footScene's liftFrame)
   const endFoot = (done) => {
+    engines.setAir(0); // (back in space: the plume is a vacuum's)
     quietRoar();
     handOff(1200);
     const m = state.model;
@@ -5556,6 +5557,8 @@ export async function create(canvas, ctx) {
     m.park?.(foot.phase !== 'land' && foot.phase !== 'lift');
     const lifting = foot.phase === 'land' || foot.phase === 'lift';
     exhaust.set(lifting ? 0.25 : 0, 0, lifting ? 1 : 0);
+    // (down in a world's air, the plume is the air's: a rocket's diamonds, a tight jet; an airless one's is space's)
+    engines.setAir(lifting && !byId(foot.id)?.airless ? 1 : 0);
     m.setThrottle(lifting ? 0.25 : 0);
     engine?.set({ speed: foot.phase === 'land' || foot.phase === 'lift' ? SHIP.cruise * 0.6 : 0, boost: false, on: state.shown && !props.frozen && !document.hidden && (foot.phase === 'land' || foot.phase === 'lift') });
     foot.day(sunInMap[foot.id] ? footSun.set(...sunInMap[foot.id]) : lightInMap());

@@ -8,6 +8,12 @@
 // picks up the sheath's cooler gas, its white heart and shock diamonds
 // (flameFrag). Its length follows the throttle and boost (flameLength).
 //
+// What each one is comes from one spec (exhaustSpec.js): its drive's kind of
+// fire, how long it takes to spool up and down, and how its plume answers the
+// air round it (`air`, 0 vacuum … 1 sea level: a rocket's diamonds and tight
+// column in air, a faint wide plume in vacuum, past a bright mouth). The
+// glow's flicker is turbulence, noise over time, not a loop.
+//
 // ENGINE_CAP keeps a glow under the hull's brightness and a wake under
 // 0.6 of its length. The heart and the boost can bloom. Boosting widens
 // the jet and heats its diamonds, with the flame capped at three quarters
@@ -41,8 +47,8 @@
 // glowCap(boost) → the brightest an engine's glow is let be
 // flameLength(throttle, boost) → an uncapped flame's length in nozzle radii
 // FLAME_HEART: how hot a flame's heart is
-// createEngines({ parent, max, steps, clock }) → { add(kind, object, { size, list, aft, flame }) →
-//   handle, set(handle, { throttle, boost, power, colour, list }), remove(handle), update(t,
+// createEngines({ parent, max, steps, clock, air }) → { add(kind, object, { size, list, aft, flame }) →
+//   handle, set(handle, { throttle, boost, power, colour, list }), remove(handle), setAir(air), update(t,
 //   camera, viewport), count, dispose }: a handle's `now` is where its flames
 //   have got to ({ throttle, boost }: they follow what's set); `object` is what the engines ride
 //   on (their places are in its space), `parent` where the one mesh is drawn;
@@ -54,6 +60,7 @@
 //   page's own by default), which never stands still
 
 import * as THREE from 'three';
+import { exhaustOf, plumeIn } from './exhaustSpec';
 import { FALCON_ENGINES, XWING_ENGINES } from './hulls';
 import { ENGINES as PLUMES } from './shipModels';
 import { LENGTH } from './scale';
@@ -202,8 +209,7 @@ export const FLAME_HEART = 2.6;
 // What kind of fire it is: [how ragged its edge and how much it boils, how
 // tightly it holds its width (under 1 it spreads as it goes), how hard its
 // shock diamonds stand, how much it corkscrews], and how long it is beside a
-// jet. A jet is the engines every ship came with; the rest are what's
-// strapped on in the hangar (modules.js) or a crew's own drive.
+// jet. Which a ship burns is its drive's (exhaustSpec.js's DRIVES).
 //   jet     a hard, clean burn with diamonds in it
 //   slot    the Falcon's broad band: not jets but one sheet of light off the
 //           whole of it, its sections adding up to one light (the shader's
@@ -224,19 +230,18 @@ export const FLAME_STYLES = {
   cruiser: { shape: [0.38, 1.25, 0.65, 0.45], long: 1 }, // coiling plasma with standing shocks
 };
 export const flameStyle = (name) => FLAME_STYLES[name] ?? FLAME_STYLES.jet;
-// (a kind's own fire, where it isn't a jet's)
-const KIND_STYLE = { falcon: 'slot', cruiser: 'cruiser', councilship: 'cruiser', saucer: 'plasma', federation: 'plasma', rv: 'rocket' };
 // How a flame follows the throttle: it swells up to it and sinks back, never
 // steps. `up` and `down` are how long it takes, in seconds (it lights quicker
-// than it dies); it starts from rest and arrives at rest (follow, below), so
-// a key pressed is a flame growing, not one a third longer the next frame. A
-// boost lighting runs a little long while it's growing fastest (KICK).
-const FOLLOW = { up: 0.34, down: 0.6 };
+// than it dies): the drive's spool (exhaustSpec.js's), longer the bigger the
+// ship; it starts from rest and arrives at rest (follow, below), so a key
+// pressed is a flame growing, not one a third longer the next frame. A boost
+// lighting runs a little long while it's growing fastest (KICK).
+const FOLLOW = { up: 0.34, down: 0.6 }; // (the kick's measure: a fighter's)
 const KICK = 0.12;
 const KICK_AT = 2 / (Math.E * FOLLOW.up); // (how fast a boost grows at its fastest, a share a second)
 // (a critically damped spring to `target`, good at any frame time: Game Programming Gems 4's smooth damp)
-function follow(now, key, target, dt) {
-  const w = 2 / (target > now[key] ? FOLLOW.up : FOLLOW.down);
+function follow(now, key, target, dt, spool = FOLLOW) {
+  const w = 2 / (target > now[key] ? spool.up : spool.down);
   const x = w * dt;
   const k = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
   const away = now[key] - target;
@@ -551,8 +556,17 @@ void main() {
 }`;
 
 // (three declares instanceMatrix and instanceColor for an instanced mesh's shader)
+// (the glow's flicker's depth: a sublight drive's, exhaustSpec.js's DRIVES.ion turbulence, and a little over)
+const FLICK = 0.08;
 const VERT = /* glsl */ `
 uniform float uTime;
+float hash1(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453123); }
+float noise1(float x) {
+  float i = floor(x);
+  float f = fract(x);
+  float u = f * f * (3.0 - 2.0 * f);
+  return mix(hash1(i), hash1(i + 1.0), u) * 2.0 - 1.0;
+}
 uniform float uMinPx; // the least half-size on the screen, in the drawing's pixels
 uniform float uHalfH; // half the drawing's height, in its pixels
 varying vec2 vUv;
@@ -568,9 +582,12 @@ void main() {
   // three pixels at least: what that size is on the screen, raised to it
   float px = size * projectionMatrix[1][1] * uHalfH / max(-mv.z, 1e-4);
   float floorScale = max(1.0, uMinPx / max(px, 1e-6));
-  // a flicker of its own (gl_InstanceID: no attribute for it)
-  float id = float(gl_InstanceID);
-  vFlick = 0.88 + 0.12 * sin(uTime * 23.0 + id * 7.31) * sin(uTime * 9.7 + id * 3.17);
+  // a flicker of its own, turbulence (exhaustSpec.js's flicker): value noise
+  // in three octaves whose frequencies share no period, so it never repeats
+  // (gl_InstanceID: no attribute for its seed)
+  float id = float(gl_InstanceID) * 17.13;
+  float v = 0.55 * noise1(uTime * 7.3 + id) + 0.3 * noise1(uTime * 10.3238 + id) + 0.15 * noise1(uTime * 22.9336 + id);
+  vFlick = 1.0 + ${FLICK.toFixed(2)} * clamp(v, -1.0, 1.0);
   // Project the aperture in its own plane: edge-on the glow narrows and
   // a banking ship carries the long axis of a slot nozzle with it.
   mv.xyz += (nozzle[0].xyz * position.x + nozzle[1].xyz * position.y) * floorScale;
@@ -601,7 +618,7 @@ const AHEAD = new THREE.Vector3(0, 0, 1); // the flame's own axis
 // motion and at the quality floor, while the ship still flies and its throttle moves)
 const wallClock = () => performance.now() / 1000;
 
-export function createEngines({ parent, max = 256, steps = 12, clock = wallClock } = {}) {
+export function createEngines({ parent, max = 256, steps = 12, clock = wallClock, air = 0 } = {}) {
   const geo = new THREE.PlaneGeometry(2, 2);
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
@@ -639,6 +656,7 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
   const p = new THREE.Vector3();
   const sc = new THREE.Vector3();
   const col = new THREE.Color();
+  const fcol = new THREE.Color();
   const inv = new THREE.Matrix4();
   const relative = new THREE.Matrix4();
   const rotation = new THREE.Matrix4();
@@ -653,7 +671,8 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
       if (object.userData?.ownExhaust && !list) list = [];
       // (`long`: the ship's own length in its units, for the cap on its flames)
       const aim = new THREE.Quaternion().setFromUnitVectors(AHEAD, new THREE.Vector3(...aft).normalize());
-      const h = { kind, object, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, colour: null, aim, flame, long: size?.z ?? 1, style: flameStyle(style ?? KIND_STYLE[kind]), reach: 1, now: null, kick: 0 };
+      const spec = exhaustOf(kind);
+      const h = { kind, object, list: list ?? enginesFor(kind, size), throttle: 0.4, boost: 0, power: 1, colour: null, aim, flame, long: size?.z ?? 1, style: flameStyle(style ?? spec.style), drive: spec.drive, spool: spec.spool, reach: 1, now: null, kick: 0 };
       live.add(h);
       return h;
     },
@@ -670,6 +689,13 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
     },
     remove(h) {
       live.delete(h);
+    },
+    // the air round them all, 0 (vacuum) … 1 (sea level): a plume as the pressure has it (exhaustSpec.js's plumeIn)
+    setAir(k) {
+      air = Math.max(0, Math.min(1, Number.isFinite(k) ? k : 0));
+    },
+    get air() {
+      return air;
     },
     get count() {
       return mesh.count;
@@ -713,8 +739,8 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
         const o = h.object;
         const now = (h.now ??= { throttle: h.throttle, boost: h.boost, rate: { throttle: 0, boost: 0 }, flow: 0 });
         if (follows) {
-          follow(now, 'throttle', h.throttle, dt);
-          follow(now, 'boost', h.boost, dt);
+          follow(now, 'throttle', h.throttle, dt, h.spool);
+          follow(now, 'boost', h.boost, dt, h.spool);
         } else {
           now.throttle = h.throttle;
           now.boost = h.boost;
@@ -739,6 +765,12 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
         const stretch = (flameLength(now.throttle, now.boost) / MAX_FLAME) * (1 + KICK * h.kick) * burnReach(now.boost);
         const most = FLAME_CAP * h.long * s * h.reach; // (no flame longer than the cap's share of its ship, but for the burn)
         const heat = burnHeat(now.throttle, now.boost) * h.power;
+        // (the plume in the air round it: its body's light past the mouth, its width, its diamonds, its length)
+        if (h.airAt !== air) {
+          h.airAt = air;
+          h.plume = plumeIn(h.drive, air);
+        }
+        const pl = h.plume;
         now.flow += flowDt * (5 + 9 * heat);
         const lengths = (h.lengths ??= []);
         lengths.length = h.list.length;
@@ -763,15 +795,18 @@ export function createEngines({ parent, max = 256, steps = 12, clock = wallClock
             const style = e.style ? flameStyle(e.style) : h.style;
             // (a jet swells boosting; a band's sections keep their width, or they'd overlap and the sheet stop being one light)
             const r0 = e.r * s;
-            const r = r0 * (style.shape[3] < -0.5 ? 1 : 1 + BURN.wide * now.boost);
-            const length = Math.min(r0 * MAX_FLAME * h.reach, most) * stretch * style.long * (e.share ?? 1);
+            const sheet = style.shape[3] < -0.5;
+            const r = r0 * (sheet ? 1 : (1 + BURN.wide * now.boost) * Math.min(1.4, Math.sqrt(pl.spread)));
+            const length = Math.min(r0 * MAX_FLAME * h.reach, most) * stretch * style.long * (e.share ?? 1) * pl.length;
             lengths[j] = length;
             m4.compose(p, turn, sc.set(r, r * height, length));
             // (a section of a band: its root along the stern, not square to the ship)
             if (e.slope) for (let k = 0; k < 3; k++) m4.elements[k] += ((e.slope * r) / Math.max(length, 1e-9)) * m4.elements[8 + k];
             flames.setMatrixAt(nf, m4);
-            flames.setColorAt(nf, col);
-            styles.setXYZW(nf, ...style.shape);
+            // (the body past the mouth as bright as the air lets it be: the glow at the mouth is the glow's)
+            flames.setColorAt(nf, fcol.copy(col).multiplyScalar(pl.visible));
+            const [ragged, tight, diamonds, twist] = style.shape;
+            styles.setXYZW(nf, ragged * pl.ragged, sheet ? tight : tight / pl.spread, diamonds * pl.diamonds, twist);
             burns.setXYZW(nf, heat, now.boost, h.surge, now.flow);
             nf++;
           }
