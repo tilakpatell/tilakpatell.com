@@ -214,9 +214,9 @@
   },
   "shuttle": {
     "source": "site",
-    "bytes": 18376,
+    "bytes": 18472,
     "parts": 1,
-    "radius": 0.77,
+    "radius": 0.7706,
     "from": "/models/galaxy/shuttle.glb",
     "property": 68
   },

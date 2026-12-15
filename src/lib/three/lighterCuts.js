@@ -12,7 +12,7 @@ export const LIGHTER = {
   'models/c137/rm': ['agencyguard', 'antsjohnson', 'armothy', 'babylegs', 'birdperch', 'birdperson-house', 'brainalyzer', 'citadel-exterior', 'creepymorty', 'croncar', 'cronhouse', 'deathstalker-a', 'deathstalker-b', 'dirlycar', 'fart', 'froopy-a', 'froopy-b', 'frundleshouse', 'gazorpazorpfield', 'gazorpgate', 'gearbig', 'giant', 'gloopnurse', 'gotron-ferret', 'gotron', 'heister-a', 'heister-b', 'heistotron', 'icet', 'jerry-ship', 'lilbits', 'mortymart', 'mrsneezy', 'mrspancakes', 'mrsrefrigerator', 'mytholog', 'needful-shop', 'nuptiamachine', 'nx5', 'omegadevice', 'photographyraptor', 'poptart', 'primedrone', 'purgebarn', 'purgecottage', 'purgesiren', 'realfakedoors', 'regularlegs', 'resortguest-a', 'resortguest-b', 'reversegiraffe', 'sewerrat', 'shmlo', 'shrimply', 'simman', 'snake-a', 'snake-b', 'snakeastronaut', 'snakerocket', 'spacebeth-ship', 'squanchy-house', 'storytrain', 'suburb-colonial', 'suburb-ranch', 'suburb-split', 'suckulent', 'thirstystep', 'toasterhouse', 'tophatjones', 'trunkperson', 'vindicators-ship', 'zigerion-ship'],
   'models/cockpit': ['jesse', 'rv-wing', 'walt'],
   'models/deathstar': ['obiwan'],
-  'models/galaxy': ['bwing', 'gunboat', 'interdictor', 'munificent', 'shuttle'],
+  'models/galaxy': ['bwing', 'gunboat', 'interdictor', 'munificent'],
   'models/galaxy/hero': ['awing', 'eta2', 'xwing'],
   'models/galaxy/kits': ['venator-corridor'],
   'models/galaxy/surface': ['cloudcity', 'cloudplaza', 'club', 'dexdiner', 'felwatertower', 'lothtemple', 'lothtower', 'seatosmonolith', 'stonehead'],

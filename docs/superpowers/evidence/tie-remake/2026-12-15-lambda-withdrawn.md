@@ -1,0 +1,3 @@
+# The Lambda remake withdrawn, 2026-12-15
+
+The retextured Lambda in this folder’s README (“the next three”, `shuttle-sheet.jpg`, `shuttle-levels.jpg`) does not ship. The asset lane found the 2017 game’s own Imperial shuttle in its bucket (`objects/props/landmarks/_galacticempire/imperialshuttle_01/imperialshuttle_01_mesh`, 65,486 triangles at its first level, six maps at native size), and the game’s model is the more accurate. `public/models/galaxy/shuttle.glb`, its far copy and its hull stay as `main` has them until the asset lane puts the game’s in their place. The 30 credits it cost are spent.
