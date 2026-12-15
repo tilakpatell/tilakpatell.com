@@ -23,7 +23,8 @@ export function coursesOf(t) {
   const centre = systemOf('home').ring.centre;
   const out = [];
   for (const id of system.worlds) {
-    if (id === 'home') continue;
+    // (not Home itself, nor Earth it goes round: the middle of the orrery is no course to lay)
+    if (id === 'home' || id === 'travel') continue;
     const p = worldAt(id, t, at);
     if (!p) continue;
     const dx = p[0] - centre[0];

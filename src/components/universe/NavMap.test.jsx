@@ -49,7 +49,7 @@ describe('the nav map as an instrument', () => {
     try {
       for (const f of FAMILIES) {
         const name = destinationById(f.sun).name;
-        for (const selected of [f.sun, f.world, f.slots[0].id]) {
+        for (const selected of [f.sun, f.world, f.slots[0].id].filter(Boolean)) {
           const html = renderToStaticMarkup(<NavMap where={() => ({ ship })} selected={selected} drive="hyper" fetchPlace={() => {}} />);
           const row = part(html, 'navmap-orbits');
           expect(row, selected).toContain(`aria-label="${name} system"`);

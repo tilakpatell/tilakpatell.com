@@ -166,7 +166,8 @@ describe('no one is left in a star’s heat', () => {
 
   it('a new ship starts outside the home sun’s', () => {
     const sun = stars.find((s) => s.id === 'sun');
-    for (const st of STARTS) if (st.id === 'sun') expect(st.d).toBeGreaterThan(hotEdge(sun.r));
+    // (a start is measured from home, and the Sun is an orbit off: the whole of where a ship can start is out of its heat)
+    for (const st of STARTS) if (st.id === 'sun') expect(apart(st.at, sun.at) - st.d).toBeGreaterThan(hotEdge(sun.r));
     for (const p of PLANETS) expect(apart(p.at, sun.at), p.id).toBeGreaterThan(hotEdge(sun.r));
   });
 

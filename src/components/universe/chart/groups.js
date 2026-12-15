@@ -34,7 +34,7 @@
 //   range is r px (the least of its size's and its members' level's)
 
 import { DESTINATIONS, CHART_VIEWS } from '../nav';
-import { HOME_RADIUS } from '../layout';
+import { EARTH, HOME_RADIUS } from '../layout';
 import { NEIGHBOURHOODS, NEIGHBOURHOOD_OF } from '../neighbourhoods';
 import { systemOf } from '../systems';
 import { SECTOR } from '../../../lib/space/address';
@@ -65,7 +65,9 @@ const farOf = (d, at) => {
 const radiusOf = (at, ids, least) => Math.max(least, ...ids.map((id) => farOf(PLACES.find((d) => d.id === id), at))) * 1.12;
 
 function build() {
-  const main = PLACES.filter((d) => d.sector !== 'rickmorty');
+  // (Earth, layout.js's EARTH, is the Home system's ground, what its stations go round: it belongs to that part of
+  // space (groupOf) and is not counted among anyone's places, so the Home system is still its six stations)
+  const main = PLACES.filter((d) => d.sector !== 'rickmorty' && d.id !== EARTH);
   const taken = new Set();
   const take = (ids) => ids.filter((id) => !taken.has(id) && (taken.add(id), true));
   const stations = take(main.filter((d) => d.kind === 'station').map((d) => d.id));
@@ -91,7 +93,7 @@ function build() {
 
 export const GROUPS = build();
 const BY_ID = new Map(GROUPS.map((g) => [g.id, g]));
-const OF = new Map(GROUPS.flatMap((g) => g.members.map((m) => [m, g.id])));
+const OF = new Map([...GROUPS.flatMap((g) => g.members.map((m) => [m, g.id])), [EARTH, 'chart:home']]);
 export const groupById = (id) => BY_ID.get(id) ?? null;
 export const groupOf = (id) => OF.get(id) ?? null;
 

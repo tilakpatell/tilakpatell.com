@@ -76,7 +76,8 @@ describe('hudSkin', () => {
 
 describe('worldNear', () => {
   it('is nowhere out in the void, and a world at its middle', () => {
-    expect(worldNear({ x: 0, y: 0, z: 0 })).toBeNull();
+    // (out past the home system and short of any world: the map's middle is Earth itself now)
+    expect(worldNear({ x: 0, y: 0, z: 9000 })).toBeNull();
     for (const id of FANDOMS.filter((f) => f !== 'rickmorty')) expect(worldNear(past(id, -REACH[id]), null), id).toBe(id);
   });
 

@@ -122,11 +122,13 @@ describe('a drag’s aim through a long frame', () => {
 });
 
 describe('bumping into a world', () => {
-  const world = { id: 'w', at: [0, 0, 0], r: 3, reach: 4 };
+  // (out in home's open space, 350 along x: the map's middle is Earth now, where a ship is on its approach)
+  const OUT = 350;
+  const world = { id: 'w', at: [OUT, 0, 0], r: 3, reach: 4 };
   // flying down −z at `speed`, the throttle held, to meet it `deg` into its face
   const run = (deg, speed = 3.3, secs = 4) => {
     const th = (deg * Math.PI) / 180;
-    let s = { ...spawn(null), x: (3 + 0.15) * Math.cos(th), y: 0, z: 8, heading: 0, pitch: 0, bank: 0, speed };
+    let s = { ...spawn(null), x: OUT + (3 + 0.15) * Math.cos(th), y: 0, z: 8, heading: 0, pitch: 0, bank: 0, speed };
     const events = [];
     let touching = 0;
     for (let t = 0; t < secs; t += 1 / 60) {
