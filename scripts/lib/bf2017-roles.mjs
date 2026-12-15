@@ -64,6 +64,12 @@ export const ROLE_SOURCES = {
   snowfield: { ...snow, metres: 6, keep: 0.05, mean: 0.9 },
   moss: { ...mossRock, metres: 3, keep: 0.3, mean: 0.74 },
   swampmud: { ...forestMud, metres: 4, keep: 0.25, mean: 0.72 },
+  // (the Rick and Morty worlds' own sets, galaxy-textures.mjs's: no Star Wars world wears them, but
+  // every role keeps a source here, the game's nearest: Gazorpazorp's desert pavement, dry pans and shelves)
+  // (each as the role it shares a source with, so its files are that role's: dryground's, sand's, redrock's)
+  gzdust: { ...desertDetail(1), metres: 3, keep: 0.2, mean: 0.8 },
+  gzplaya: { ...desertDetail(0), metres: 3, keep: 0.15, mean: 0.82 },
+  gzshelf: { color: `${NAT}/desert/desertcanyon/_terraintextures/t_desertcanyon_rock_01_c.ktx2`, normal: `${NAT}/desert/desertcanyon/_terraintextures/t_desertcanyon_rock_01_n__normal.ktx2`, metres: 4, keep: 0.3, mean: 0.78 },
   paving: { color: `${NAT}/yavin/_yavintemple/_commontextures/t_yavintemple_floor_tile_01_co.ktx2`, normal: `${NAT}/yavin/_yavintemple/_commontextures/t_yavintemple_floor_tile_01_nss__normal.ktx2`, orm: `${NAT}/yavin/_yavintemple/_commontextures/t_yavintemple_floor_tile_01_nss__orm_9093a788.ktx2`, metres: 3, keep: 0.1, mean: 0.82 },
 };
 

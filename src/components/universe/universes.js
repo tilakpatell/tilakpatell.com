@@ -455,8 +455,9 @@ export const MOONS = [
     rim: '#fff0b0',
     size: 0.4 * MOON,
     sector: 'rickmorty',
-    palette: { base: '#3a9a9a', dark: '#1a4a5a', light: '#e8d8a0', glow: '#a8f0e8' },
-    air: { colour: '#c8f4ff', density: 1.3, top: 1.06 },
+    // (atlas entry 20: an orange dust plain with paler dry pans and red-brown shelves, under amber dust air)
+    palette: { base: '#dc9030', dark: '#632010', light: '#eb9e32', glow: '#e9d27e' },
+    air: { colour: '#e9a040', density: 1.4, top: 1.06 },
   },
   {
     id: 'cronenberg',

@@ -20,6 +20,8 @@
 //                  own light, for a before shot)
 //   WEATHER=<state> …  (clear, dusk, overcast, storm: the level's weather,
 //                  where the game lights the world, at once)
+//   HASH=<#/route> …  (another page on the same engine: #/c-137/gazorpazorp,
+//                  a Rick and Morty planet's site, RmSurface)
 //   VIEW=<w>x<h> …  (the page's size: 1280x720 unless said)
 //   MOVE_WAIT=<ms> … (how long the free roam's ground may take to move round
 //                  a view far out, and the living ground to grow in round it)
@@ -57,7 +59,7 @@ await ctx.addInitScript(() => {
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-await page.goto(`${base}/?quality=${quality}${process.env.QUERY ? `&${process.env.QUERY}` : ''}#/galaxy/${world}/surface${process.env.ROUTE_QUERY ? `?${process.env.ROUTE_QUERY}` : ''}`);
+await page.goto(`${base}/?quality=${quality}${process.env.QUERY ? `&${process.env.QUERY}` : ''}${process.env.HASH ?? `#/galaxy/${world}/surface`}${process.env.ROUTE_QUERY ? `?${process.env.ROUTE_QUERY}` : ''}`);
 // (the loading veil's tuning can hold for ever under a software GL: its "Go
 // in anyway", pressed once it's offered, as a visitor would)
 const landBy = Date.now() + Number(process.env.PHASE_WAIT ?? process.env.LOAD_WAIT ?? 180000);

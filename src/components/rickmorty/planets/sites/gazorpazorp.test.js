@@ -64,7 +64,13 @@ describe('Gazorpazorp, finished', () => {
     expect(gate).toContain('womenstower');
     expect(site.things_all.some((t) => t.place === 'pit' && t.kind === 'fightpit')).toBe(true);
     expect(site.things_all.filter((t) => t.place === 'pit' && t.kind === 'pit-boulder')).toHaveLength(10);
-    expect(site.sky.suns).toHaveLength(2);
+    // (the atlas's sky: one sun low in the haze, the giant neighbour filling a corner, one hue family and no blue)
+    expect(site.sky.suns).toHaveLength(1);
+    expect(site.sky.bodies.some((b) => b.size >= 0.25)).toBe(true);
+    for (const hex of [site.sky.zenith, site.sky.horizon, site.sky.hazeColor]) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      expect(r >= g && g > b, hex).toBe(true);
+    }
     const pack = JSON.parse(readFileSync(new URL('../../../../../public/kit/space/index.json', import.meta.url), 'utf8'));
     for (const t of site.things_all) {
       if (!t.model) {
