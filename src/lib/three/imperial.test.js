@@ -159,6 +159,14 @@ describe('The Imperial fleet outside Battlefront', () => {
     expect(flight.painted.material.emissive.b).toBeCloseTo(0.12);
     expect(flight.plain.material.emissive.getHex()).toBe(0); // (no map to shade it: left alone)
     expect(flight.lamp.material.emissiveMap).toBeNull();
+    // (on the universe map's one picture, the ship you fly and the map's fleet ask for none: lit by their star and sky alone)
+    const own = hull();
+    const exhaust = lightImperial('destroyer', own.root, { fill: false });
+    expect(exhaust?.name).toBe('Ion exhaust');
+    for (const m of [own.painted, own.plain, own.lamp].map((o) => o.material)) {
+      expect(m.emissive.getHex(), m.name).toBe(0);
+      expect(m.emissiveMap, m.name).toBeNull();
+    }
     // (a hull with lights of its own on an emissive map keeps them, and an unnamed hull material is filled as the hull)
     const lit = hull();
     const glow = new Texture();
