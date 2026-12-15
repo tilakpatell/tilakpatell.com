@@ -20,7 +20,10 @@ import sharp from 'sharp';
 
 const root = new URL('../public/astra/', import.meta.url);
 export const SIZES = { md: 1024, sm: 512 };
-export const SCANS = ['strata', 'stratanormal', 'forestfloor', 'forestnormal', 'melt', 'meltgrain'];
+export const SCANS = [
+  'strata', 'stratanormal', 'forestfloor', 'forestnormal', 'melt', 'meltgrain',
+  'soil/sand', 'soil/sand-normal', 'soil/snow', 'soil/snow-normal', 'soil/gravel', 'soil/gravel-normal',
+];
 export const FIELDS = [];
 
 // the mean of each k × k block of an RGB8 image w wide

@@ -1,0 +1,67 @@
+LEARN FROM THE OPEN SPACE PROJECTS: the order, the licence rule, and each lane's reading list
+========================================================================
+
+The owner, 14 December 2026:
+"Look at Gaia sky and then like SpaceEngine and other games and stuff"
+"Celestia and a lot of these open source projects and use the code and learn from it and make it super realistic"
+"Use the sessions to make it like that learning from these repos to make it AAA ultra realistic"
+The same day, on the same subject: "The sky still does not look like astra", "All generated worlds I HATE how smooth and soft it looks I want it to have detail in terrain ... research real planet and how to looks", "we just use a green texture to show grass and ground ... it needs depth and like actual detail and foliage and trees and proper generation", "Asterioids also have no detail and PBR and effect and model needs improvement. Also how they generate", and "make everything on astra level for the worlds (EXACTLY FOR BASELINE unless its better)".
+
+WHAT IT MEANS
+Astra (a9405ee) stays the floor: nothing ends below it. These projects, and the real sky and real planets they model, are where "better than Astra" comes from. The target is the real thing photographed, not a game's style.
+
+WHAT EVERY LANE DOES
+1. Get the projects named for your lane (git clone over https in your own container; if the network refuses a host, read the code with WebFetch on the hosting site, and tell the orchestrator which host was refused). Read the CODE for your subject: the shaders, the data formats, the numbers. Not the README.
+2. Look at the real thing too: the measured data and photographs your subject has (Gaia, NASA, ESA, USGS), named below where known.
+3. Write what you learned into your hand-off page as a short table: project, file, what it does, the numbers, its licence, and whether you take it (and why it is better than Astra's, with a number or a picture).
+4. Build it into your lane, on every quality level and both renderers, by the site's rules.
+5. Proof per pull request: the site beside the reference project's own picture of the same thing (their screenshot or their build if it runs in your container), beside a real photograph where one exists, and before/after on High and Low. Sent to the orchestrator.
+
+THE LICENCE RULE (not optional; "use the code" is honoured exactly as far as each licence allows)
+Check every repository's LICENSE file yourself; the notes below are from memory and may be wrong.
+- Permissive (MIT, BSD, Apache-2.0, zlib, ISC, CC0): code may be adapted into the site. Keep the copyright notice in the file, add a row to CREDITS.md, and the library or source gets its page under docs/stack/ before it is imported.
+- MPL-2.0 (file-level copyleft): a file copied or adapted stays under the MPL, in its own file, with its header, listed in CREDITS.md. Acceptable in this public repository; keep such files separate from the site's own.
+- GPL, LGPL, AGPL: do NOT copy, port or translate their code into the site. Doing so would put the whole site under the GPL, which is the owner's decision alone and he has not made it. Read them to learn the method, the mathematics and the numbers (physics, published algorithms and constants are free to use), close the file, and write your own implementation. Say in your note that you did so.
+- Closed products (SpaceEngine, Elite Dangerous, Star Citizen, No Man's Sky, Outerra, Universe Sandbox, Kerbal Space Program): look at their pictures, developer blogs and talks for technique. Never their assets or code. Nothing built may be a recreation of a specific game's look, content or art.
+- Data and textures carry their own licences (ESA Gaia: its own terms with credit; NASA: generally public domain; others vary). Record each in the assets page and CREDITS.md. No runtime calls to outside services: everything is baked and shipped.
+
+READING LISTS (licences in brackets are believed, to be confirmed by you)
+STARS AND THE MILKY WAY (stars lane)
+- Gaia Sky (Langurmonkey/gaiasky on Codeberg and GitHub; MPL-2.0): star shaders and the magnitude-to-size and brightness laws, the level-of-detail octree of the Gaia catalogue, the Milky Way as particles and as a texture, star glow and light scattering post passes, its HDR and tone mapping, its camera modes.
+- Stellarium (GPL-2.0+: learn only): the star point spread function and halo, limiting magnitude and eye adaptation, extinction, the Milky Way and zodiacal light, its sky brightness model.
+- Celestia (GPL-2.0+: learn only): point, fuzzy-point and scaled-disc star styles, automatic magnitude limit by field of view, star colours from temperature.
+- OpenSpace (MIT): the Gaia and Digital Universe renderers, star point spread textures and its magnitude exponent, the Milky Way volume.
+- The real thing: ESA's Gaia all-sky colour maps (ESA/Gaia/DPAC, CC BY-SA 3.0 IGO: check), the plates Astra already ships.
+DEEP SPACE (deep space lane)
+- Celestia's galaxy templates and nebula handling (learn only), Gaia Sky's particle Milky Way and nebulae, OpenSpace's volumes and its black hole and exoplanet modules, public write-ups on black hole rendering (Riazuelo; Interstellar's DNGR paper; open GLSL geodesic tracers: check each licence).
+PLANETS FROM ORBIT (orbit lane)
+- Eric Bruneton's precomputed atmospheric scattering (ebruneton/precomputed_atmospheric_scattering; BSD-3) and its 2017 revision; takram-design-engineering/three-geospatial (MIT): atmosphere and volumetric clouds for three.js; Celestia's ring shadows, eclipse shadows, cloud shadows and night lights (learn only); Gaia Sky's atmosphere and cloud layers; OpenSpace globe browsing (MIT).
+SKY AND WEATHER ON A PLANET (weather lane)
+- Bruneton as above; takram three-geospatial clouds (MIT); Sebastien Hillaire's production sky and atmosphere (the paper and Unreal's public description); Schneider's Horizon cloud talks (Nubis); Stellarium's ShowMySky atmosphere (GPL: learn only).
+TERRAIN (ground lane)
+- Proland (Bruneton; BSD-3): planet-scale terrain, rivers, forests; Infinigen (princeton-vl/infinigen; BSD-3): procedural terrain, erosion, rocks, plants from first principles; Pioneer (GPL-3: learn only) and Outerra, SpaceEngine (closed: look only) for how a planet reads from orbit to ground; Sebastian Lague's erosion and planet videos (MIT repositories: check); the terrain literature (Galin et al. review; Cordonnier et al.; Schott et al. 2023).
+- The real thing: SRTM and Copernicus DEM, USGS 3DEP lidar, LOLA and MOLA and HiRISE terrain models, surface panoramas from Apollo and the Mars rovers.
+PLANTS, ROCKS, ICE (plants lane)
+- Infinigen's plants, trees, rocks and scatter (BSD-3); ez-tree (MIT: check) and other JavaScript tree generators; three.js grass and impostor projects (check each); Poly Haven and ambientCG scans (CC0).
+OCEANS (oceans lane)
+- Tessendorf's FFT ocean and its open WebGL and WebGPU implementations (check each licence); Bruneton's ocean lighting (BSD-3); Crest's public write-ups; three.js ocean examples.
+THE GALAXY'S LAYOUT, CATALOGUES AND TIME (real Milky Way lane)
+- Gaia Sky and OpenSpace: reference frames, catalogue loading by level of detail, floating origin across galactic distances, time and ephemerides (SPICE in OpenSpace; VSOP in others), search and navigation; Celestia's catalogue formats (learn only).
+ASTEROIDS, BELTS, THE SUN (sun and belt lane)
+- Gaia Sky's asteroid belt drawn from real orbital elements on the GPU, its star surface and corona; Celestia's asteroid meshes and catalogues (learn only); NASA 3D Resources and the PDS Small Bodies Node shape models (public domain: Bennu, Eros, Vesta, Itokawa and more); OpenSpace's small-body modules (MIT).
+THE CAMERA AND THE PICTURE (universe-picture lane)
+- Gaia Sky's post-processing (light glow, lens flare, HDR, tone mapping, motion blur); Stellarium's eye adaptation and glare (learn only); how SpaceEngine and Elite present exposure and glare (look only). Astra's film stays the baseline.
+REAL BODIES AND MAPS (NASA maps lane)
+- NASA/USGS/JPL sources first; Celestia Motherlode and other community texture packs only where a licence is stated; Gaia Sky's data packs (check each); Solar System Scope textures (CC BY 4.0: check).
+
+THE OWNER'S OWN LIST (added 21:20 UTC, 14 December 2026)
+His words: "Clone all these repos and make it so that you make the best possible space engine and AAA and generation you can" and "look at the different libraries and learn from them and research in depth to see whats best and what we can change and elevate from astra to make tilakpatell.com better nad make it like that".
+All twenty cloned and their licence files read by the orchestrator (github.com/<owner>/<repo>):
+ Whole-planet engines: zhongnanshan/proland-git (Proland; BSD-3 per README-DISTRIB.TXT and file headers; a mirror), Illation/ETEngine (MIT), kurtkuehnert/planetary_terrain_renderer and kurtkuehnert/terrain_renderer (MIT or Apache-2.0), enjiushi/VulkanLearn (MIT), fachammer/procedural-planets (MIT).
+ Terrain and erosion: Auburn/FastNoise2 (MIT), stephen-hqxu/superterrainplus (MIT), weigert/SimpleHydrology (README says MIT; no licence file), dandrino/terrain-erosion-3-ways (MIT), raguilar011095/planet_heightmap_generation (GPL-3: METHOD ONLY, no code).
+ Atmosphere and sky: ebruneton/precomputed_atmospheric_scattering (BSD-3), hoffstadt/pl-sky (no licence stated: METHOD ONLY), kotivas/skygl (MIT).
+ Clouds: whimSYZ/v-cloud (MIT), lighterbird/Rendering-of-Volumetric-Clouds (no licence stated: METHOD ONLY), the DennisSmolek gist e09693317cd6d692260d77f9a0c7679a (a list of links).
+ Weather and climate: FreezeDriedMangos/realistic-planet-generation-and-simulation (no licence stated: METHOD ONLY).
+ Oceans: micaalle/Vulkan-Spectral-Ocean (MIT), achalpandeyy/OceanFFT (MIT), SandorDeak/rcq (no licence stated: METHOD ONLY).
+A repository with no licence is all rights reserved: read it, learn the method, write your own. MIT and BSD code may be adapted with the notice kept and a CREDITS.md row. These are C++, Rust, Vulkan and OpenGL projects: what crosses into the site is shaders (GLSL to the site's GLSL and TSL), recipes and numbers, never a build of theirs.
+A study of all of them against Astra, subject by subject, is running in the orchestrator's container; its result (ELEVATE.md: what is best, what to change, where each change lands) will be pushed beside this file.

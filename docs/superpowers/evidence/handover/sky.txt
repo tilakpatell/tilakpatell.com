@@ -1,0 +1,38 @@
+HAND-OVER: the universe-picture (sky) lane, 2026-12-15 ~04:00 UTC. Usage ran out; local check suites stopped.
+
+OPEN PULL REQUESTS (with the captain, galaxy first)
+- #2656 claude/galaxy-nothing-highlighted 997ccbb5: nothing in the Star Wars galaxy drawn to be found (beacon layer and
+  lib/three/beaconLook.js gone, named systems stars of the field; gate glint, place markers, gate's system marks gone;
+  names on aim/approach). Adds the owner rule "Nothing is drawn to be found" to docs/health/RULES.md. Local: lint and
+  galaxy+lib/three vitest green; full suite/build/health/docs left to CI.
+- #2657 claude/universe-nothing-highlighted 71f7f2e6: the universe side (landmarks true size merged in; deep suns no
+  flat colour; navGoal only picked/flown-to; air its own colour, shell on Low, hover/pick brightening map-only;
+  portal haze gone; station signs on approach; farStars focus removed; guard test). Local: lint, universe vitest green
+  (one hangar test flaky under load). Vault beacon: pocket lane's #2542.
+  Left from the orchestrator's list: none of items 7-14 but 9 (#2542). Not done: the "today vs natural" picture sheet
+  (docs/superpowers/evidence/sky/), skipped for usage.
+
+BRANCHES, NO PR
+- claude/universe-sky-emptier (pushed with this note; code head a6400e84): the sky to the Curve's look.
+  sky/seen.js (a point kept only if it passes its cut SEEN.dim 5.5 mag fainter, at its own light; band/gas/galaxies at
+  SEEN.band 1; lit hook at 0), the band's grain removed (astraBandShader.js: SURVEY_SOFT 1.6, strip detail off,
+  fieldStars cut), galaxy GALAXY_DEEP 1.25, scripts/sky-measure.mjs. Carries #2493-era merges, empty-sky (gas from
+  inside) and landmarks. Owner saw the group sheets (docs/superpowers/evidence/sky-choices/groups/, cameras in its
+  README); the main-sky sheet there predates the grain fix and the cut: reshoot sheet 3 before showing. Needs: merge
+  main (after #2656/#2657 land, drop its landmarks and empty-sky parts that duplicate), unshare, five checks, docs
+  text for SURVEY_SOFT in the decision 2026-12-15-the-skies-look-as-the-curves-does.md, then PR when the orchestrator says.
+- claude/universe-far-suns-no-corona 261c9fc9: far sun's corona sprite removed; needs its before/after pair, then PR
+  (orchestrator: fine for a train once the pair is pushed). May conflict with #2657's farStars edits: merge main first.
+- claude/universe-empty-sky 9c6ceefc and claude/universe-landmarks-true-size d0ec6fe0: superseded (in the sky branch
+  and #2657); close or delete once those land.
+- claude/universe-planet-limb 5fdfe327: limb/glint numbers set blind; shoot middleearth-limb High/Low, judge, PR.
+
+LEFT, IN ORDER
+1. Watch #2656, #2657 through CI; fix anything red.
+2. The today/natural sheet under docs/superpowers/evidence/sky/ (main, home system, a deep sun's sector, Curve,
+   three Star Wars systems, several angles; tools: scratch scripts were skyset.mjs/galaxyset.mjs/curveset.mjs, not
+   committed: the shots hold the view in state.held.view, rotate its quat; HUD hidden by CSS).
+3. Sky branch to PR (above). Then `lit`: a sunlit hull or planet in frame sets SEEN.lit (hides faint stars).
+4. Far-suns pair + PR; planet limb; the galaxy's faint scatter of stars (its sky.js LOOK_FRAG "alone" term) if the
+   owner still finds it busy; deep-space lane owns nebulae/far galaxies (hooks sent to it).
+FAULTS OPEN: none found and unfixed but the above; real-GPU look owed for everything (software GL only here).

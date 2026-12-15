@@ -3,7 +3,7 @@ import { destinationById } from '../nav';
 import { levelOf, project, toFrame } from './projection';
 import { placeMarks, placeShip, ringOn } from './place';
 import { wakeDiscs } from './wake';
-import { REGIONS, REGION_OF, isLive } from './marks';
+import { REGIONS, REGION_OF, isLive, presetOf } from './marks';
 import { parseSpaceId } from '../../../lib/space/address';
 import { STAGE, horizonAt, lightAt, northOf, scaleBar, shipRings, stageDust, stageFrame, stageGrid } from './stage';
 import { bodyReach, paintStage } from './paint';
@@ -17,6 +17,7 @@ import { areaMarks } from './areaMarks';
 import { GROUPS, groupStates } from './groups';
 import { classOf, widthOf } from './names';
 import ChartTools from './ChartTools';
+import { SOLAR_PLANETS, solarOrbitPath } from '../solarSystem';
 import { CHART_WORDS } from '../words';
 
 // The nav map's chart (NavMap.jsx keeps the header, the filters and the side
@@ -81,6 +82,34 @@ import { CHART_WORDS } from '../words';
 // stage.js's and place.js's; `frame` is the stage as NavMap.jsx measured it
 // (stage.js's stageFrame), `covers` the boxes of what floats over it, which
 // no name goes under.
+
+// Project the same orbit the planet follows. A minute of motion is less than
+// a pixel at this scale, so a tilt or hover can reuse the samples.
+let paths;
+let minute;
+function solarTracks(view, frame) {
+  const now = Math.floor(SOLAR_PLANETS[0].epoch / 60);
+  if (now !== minute) {
+    minute = now;
+    paths = SOLAR_PLANETS.map(({ id }) => solarOrbitPath(id));
+  }
+  // Zooming in can take the camera inside an orbit. Break the line where
+  // it passes behind the eye, so no chord cuts across the visible arc.
+  const tracks = [];
+  for (const path of paths) {
+    let arc = null;
+    for (const at of path) {
+      const p = project(view, at);
+      if (!p.seen) {
+        arc = null;
+        continue;
+      }
+      if (!arc) tracks.push({ id: 'orbit', points: (arc = []) });
+      arc.push([frame.cx + p.u * frame.r, frame.cy + p.v * frame.r]);
+    }
+  }
+  return tracks;
+}
 
 const NAME_H = 20; // (.navmap-name's height, and NAME_PAD its total horizontal padding)
 const DEFAULT_FRAME = stageFrame();
@@ -203,6 +232,7 @@ export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRA
   // placings of every name, measured in the browser's own type, and the stage painted again after it). The ship
   // by where it is and the way it points, the course by where it goes, how and what's written on it, and the way
   // out by whether there is one: all the layout reads of them, where NavMap.jsx hands over new ones each render.
+  const solar = presetOf(view) === 'solar';
   const hasOut = Boolean(out);
   const hasShip = Boolean(ship);
   const [sx, sy, sz, sh] = ship ? [ship.x, ship.y, ship.z, ship.heading] : [];
@@ -222,9 +252,9 @@ export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRA
     const edgeShip = shipAt?.edge === true;
     const shipMesh = Boolean(shipLook) && !flatShip && !edgeShip;
     const hull = shipShape(shipKind);
-    const shipLong = edgeShip ? 16 : shipLength(view.range, frame.r);
+    const shipLong = edgeShip || solar ? 16 : shipLength(view.range, frame.r);
     const shipScale = shipLong / HULL;
-    const ring = edgeShip ? 12 : Math.max(18, SHIP_RING * shipScale);
+    const ring = edgeShip || solar ? 12 : Math.max(18, SHIP_RING * shipScale);
     const turn = ship ? planeAngle(ship.heading, view.yaw) : 0;
     // (the box round the ship that names keep off and the plane's writing goes round: its ring, or its hull where that's longer)
     const shipBox = shipAt ? { x: shipAt.x, y: shipAt.y, r: edgeShip ? ring : Math.max(ring, shipReach(shipScale) * (shipMesh ? 0.8 : 1)) } : null;
@@ -238,7 +268,11 @@ export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRA
     // one name; close in on the Home system itself, the sun and the stations say it)
     const wayHome = openOf('chart:home') && Math.hypot(fx, fz) <= view.range ? null : openOf('chart:core') ? 'chart:home' : 'chart:core';
     // what the chart never lets go of: the place picked or lit from the list, Home, and lane 6b's pinned
-    const kept = new Set([pick, hover, wayHome, ...marks.filter((m) => m.kind === 'came' || m.pinned === true).map((m) => m.id)].filter(Boolean));
+    const kept = new Set([pick, hover].filter(Boolean));
+    if (!solar) {
+      if (wayHome) kept.add(wayHome);
+      for (const m of marks) if (m.kind === 'came' || m.pinned === true) kept.add(m.id);
+    }
     // (a part of space's name is on the chart while its group says so; one that's open is a caption over its members)
     const grouped = (m) => m.kind !== 'region' || !states.has(m.id) || states.get(m.id).shown || kept.has(m.id);
     // (over them, so only where its middle is on the stage: held at the edge, far off, it's a name and the way to it)
@@ -248,13 +282,16 @@ export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRA
     };
     const captions = new Set(marks.filter((m) => m.kind === 'region' && openOf(m.id) && inSight(m)).map((m) => m.id));
     // (and the members of one that's closed are its lights: no names, till one is picked or lit from the list)
-    const mute = new Set(marks.filter((m) => m.kind !== 'region' && m.group && !openOf(m.group) && !kept.has(m.id)).map((m) => m.id));
+    const mute = solar ? new Set() : new Set(marks.filter((m) => m.kind !== 'region' && m.group && !openOf(m.group) && !kept.has(m.id)).map((m) => m.id));
     // There's no rim to hold a place at: space goes on, and a place is on the
     // chart where it's drawn on the stage, in the part the panels leave clear,
     // or it isn't on it (but for the kept, held at the edge).
     const onStage = (m) => kept.has(m.id) || inSight(m);
     // (the Expanse's major areas in sight, a few at any zoom: areaMarks.js; a hundred hashes, the blocks' picks kept)
-    const shown = [...marks, ...areaMarks(view)].filter((m) => grouped(m) && onStage(m));
+    // A specific orbital view. Keep the eight names legible even during conjunctions.
+    // The Moon resolves in the Earth view or when picked from the list.
+    const shown = solar ? marks.filter((m) => kept.has(m.id) || (m.solar && m.id !== 'moon' && inSight(m))) : [...marks, ...areaMarks(view)].filter((m) => grouped(m) && onStage(m));
+    if (solar) for (const m of shown) kept.add(m.id);
     // (a part of space held at the stage's edge, far off: an arrow beside its name says which way it lies)
     const towards = (mark, p) => mark.kind === 'region' && p?.edge === true;
     // how wide each name is, set in its class's type (names.js): the browser's own measure, a guess with no canvas
@@ -335,19 +372,19 @@ export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRA
     // (and round each part of space that's one name, as far as it reaches: what the name stands for)
     const lit = (centre, radius) => Math.hypot(centre[0] - fx, centre[2] - fz) + radius < STAGE.far * 0.6 * view.range;
     const ringAt = (id, centre, radius) => ({ id, points: ringOn(view, centre, radius).map(([u, v]) => [frame.cx + u * frame.r, frame.cy + v * frame.r]) });
-    const regions = [
+    const regions = solar ? solarTracks(view, frame) : [
       ...REGIONS.filter((r) => r.id === 'belt' && r.levels.includes(level) && lit(r.centre, r.radius)).map((r) => ringAt(r.id, r.centre, r.radius)),
       ...GROUPS.filter((g) => states.get(g.id).shown && !openOf(g.id) && states.get(g.id).px >= RING_PX && lit(g.at, g.radius)).map((g) => ringAt(g.id === 'chart:home' ? 'home' : 'group', g.at, g.radius)),
     ];
     // (the Maw's wake: its discs where any of one is in the light, filled as one shape: wake.js)
-    const near = wakeDiscs(wake).filter((c) => Math.hypot(c[0] - fx, c[2] - fz) - wake.r < STAGE.far * 0.6 * view.range);
+    const near = solar ? [] : wakeDiscs(wake).filter((c) => Math.hypot(c[0] - fx, c[2] - fz) - wake.r < STAGE.far * 0.6 * view.range);
     if (near.length) regions.push({ id: 'wake', discs: near.map((c) => ringOn(view, c, wake.r, 24).map(([u, v]) => [frame.cx + u * frame.r, frame.cy + v * frame.r])) });
     // the ship's reach on the plane: a ring or two round it at round distances, each saying how far
-    const rings = shipAt && !edgeShip && ship ? shipRings(view, frame, ship).map((r) => ({ ...r, text: CHART_WORDS.scale(r) })) : [];
+    const rings = !solar && shipAt && !edgeShip && ship ? shipRings(view, frame, ship).map((r) => ({ ...r, text: CHART_WORDS.scale(r) })) : [];
     const rule = scaleBar(view.range, frame.r);
     // (and which of the page's fonts the names were measured in: none yet, or all of them)
     return { level, pitched, flat, shipAt, edgeShip, shipMesh, hull, shipLong, shipScale, ring, turn, shipBox, lightOf, captions, towards, width, courseAt, tagAt, tagBox, quiet, placed, listed, regions, rings, rule, fonts };
-  }, [box, view, marks, wake, frame, covers, pose, way, shipKind, shipLook, flatShip, pick, hover, hasOut, fonts]);
+  }, [box, view, solar, marks, wake, frame, covers, pose, way, shipKind, shipLook, flatShip, pick, hover, hasOut, fonts]);
   const { level, pitched, flat, shipAt, edgeShip, shipMesh, hull, shipLong, shipScale, ring, turn, captions, towards, courseAt, tagAt, placed, listed, rule } = laid;
   const picked = pick ? placed.find((p) => p.id === pick) : null;
 
@@ -361,8 +398,8 @@ export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRA
     sides.current = new Map(placed.filter((p) => p.side).map((p) => [p.id, p.side]));
     // (a major area lies on the plane as a wash of its colour, as wide as it is: areaMarks.js's reach, through placed.size)
     // (in the chart's ink, the HUD's skin's where it wears one: useChartInk.js, which reads it again as the skin changes)
-    paintStage(canvas.current, { frame, view, grid: stageGrid(view, frame), dust: stageDust(view, frame), level, minor: quiet, regions, rings, captions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, sectorName, ink });
-  }, [laid, frame, view, covers, dim, ink]);
+    paintStage(canvas.current, { frame, view, grid: solar ? { cells: [], lines: [] } : stageGrid(view, frame), dust: stageDust(view, frame), level, minor: quiet, regions, rings, captions, placed, dim, clear, horizon: horizonAt(view, frame), north: northOf(view), lightOf, sectorName, ink });
+  }, [laid, frame, view, solar, covers, dim, ink]);
 
   // a click on the open plane, on no place, tool or way out (a drag's click never gets here: useChartView.js
   // swallows it; nor a keyboard's, which has no point under it): the spot under the hand, for NavMap.jsx to send
@@ -383,7 +420,7 @@ export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRA
     <div className="navmap-stage">
       {/* (data-focus: where the focus is drawn, in the stage's pixels: the browser checks measure the ship from it;
           data-range: how far a hand's width reaches, which they wait on a zoom by) */}
-      <div ref={box} className="navmap-chart" role="region" aria-label={CHART_WORDS.tools} tabIndex={-1} data-level={level} data-pitched={pitched || undefined} data-dragging={dragging || undefined} data-focus={`${+frame.cx.toFixed(1)},${+frame.cy.toFixed(1)}`} data-range={Math.round(view.range)} data-driving={driving || undefined} data-spot={onSpot ? '' : undefined} {...handlers} onClick={onSpot ? spotClick : undefined}>
+      <div ref={box} className="navmap-chart" role="region" aria-label={CHART_WORDS.tools} tabIndex={-1} data-level={level} data-solar={solar || undefined} data-pitched={pitched || undefined} data-dragging={dragging || undefined} data-focus={`${+frame.cx.toFixed(1)},${+frame.cy.toFixed(1)}`} data-range={Math.round(view.range)} data-driving={driving || undefined} data-spot={onSpot ? '' : undefined} {...handlers} onClick={onSpot ? spotClick : undefined}>
         <canvas ref={canvas} className="navmap-canvas" aria-hidden="true" />
         <svg className="navmap-svg" viewBox={`0 0 ${frame.w} ${frame.h}`} preserveAspectRatio="none" aria-hidden="true">
           {courseAt && <line x1={shipAt.x} y1={shipAt.y} x2={courseAt.x} y2={courseAt.y} className="navmap-course" data-drive={course.drive ?? 'plot'} />}
@@ -440,7 +477,7 @@ export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRA
                 <circle r={+ring.toFixed(1)} className="navmap-ship-halo" />
                 <circle r={+ring.toFixed(1)} className="navmap-ship-ring" />
                 {/* (a reticle round it, the HUD radar's: ticks every ten degrees, lying on the plane with the ring) */}
-                {!edgeShip && (
+                {!edgeShip && !solar && (
                   <path
                     className="navmap-ship-ticks"
                     d={TICKS.map(({ c, s: n, long }) => {
@@ -455,7 +492,7 @@ export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRA
               {/* (the ship lies on it too, turning in the plane's own turn; it flattens by half as much as the plane does, so it still reads as itself seen from low over it) */}
               <g transform={`scale(1 ${+Math.sqrt(flat).toFixed(3)})`}>
                 <g transform={`rotate(${+turn.toFixed(2)}) scale(${+shipScale.toFixed(3)})`}>
-                  {!edgeShip && <path d="M12 0 L62 -17 A64 64 0 0 1 62 17 Z" className="navmap-ship-beam" />}
+                  {!edgeShip && !solar && <path d="M12 0 L62 -17 A64 64 0 0 1 62 17 Z" className="navmap-ship-beam" />}
                   {/* (under way across the chart: its wake, back along the way it came) */}
                   {driving && !edgeShip && <path d="M-14 -5 L-74 0 L-14 5 Z" className="navmap-ship-wake" />}
                   {!shipMesh && (
@@ -546,8 +583,8 @@ export default function NavChart({ view, marks, wake = null, frame = DEFAULT_FRA
           <div className="navmap-strip">
             {readout && <p className="navmap-readout">{readout}</p>}
             <p className="navmap-readout navmap-scale">
-              <strong>{CHART_WORDS.levels[level]}</strong>
-              {focusName && <span> · {focusName}</span>}
+              <strong>{solar ? focusName : CHART_WORDS.levels[level]}</strong>
+              {!solar && focusName && <span> · {focusName}</span>}
               {/* the chart's scale: a rule of a round length, as long on the page as that is at the focus */}
               <span className="navmap-rule" data-px={Math.round(rule.px)}>
                 <i aria-hidden="true" style={{ width: `${Math.round(rule.px)}px` }} />

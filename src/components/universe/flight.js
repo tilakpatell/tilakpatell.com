@@ -13,13 +13,12 @@
 // camera.setViewOffset(w, h, -sx, -sy, w, h).
 
 import { easeOut } from '../../lib/ease';
-import { HOME_RADIUS, POSITIONS, REACH } from './layout';
+import { BELT, POSITIONS, REACH, SUN } from './layout';
 import { byId } from './universes';
 
 export const FOV = 34; // vertical, degrees
 export const FLIGHT_MS = 1400;
 export const DIVE_MS = 600;
-const OVERVIEW_PITCH = 0.62;
 const FOCUS_PITCH = 0.3;
 const FOCUS_FILL = 0.5; // a selected universe's share of the open area
 const PAD = 18; // px kept clear around the overview
@@ -109,14 +108,21 @@ export function worldPos(id, yaw = 0, out = null) {
   return out;
 }
 
-// The home system in the open area, whichever way it's turned: the nearest
-// distance at which a ring round its outer edge (the stations, the belt and
-// their labels) fits inside it. The far worlds are lights beyond it.
+// In the overview and on arrival the Sun sits high on the right, clear of
+// the HUD even when touch controls take the bottom of the canvas. Yaw is
+// the map's turn, opposite to the ship's heading. The Sun is on the horizon
+// from Earth, so the old 35° overhead view always looked below it.
+export const overviewYaw = (size, rect) => Math.atan2(SUN.at[0], -SUN.at[2]) - Math.atan((0.58 * TAN * rect.w) / size.h);
+export const overviewPitch = (size, rect) => Math.atan((0.8 * TAN * rect.h) / size.h);
+
+// Fit the belt's actual outer edge and leave room for labels in pixels.
+// A wider margin in world units puts the far stations beyond their drawing
+// distance on a portrait tablet. Look a little to the Sun's side of Earth.
 export function overviewPose(size, rect) {
   const ring = [];
   for (let i = 0; i < 48; i++) {
     const a = (i / 48) * Math.PI * 2;
-    ring.push([HOME_RADIUS * 1.25 * Math.cos(a), 0, HOME_RADIUS * 1.25 * Math.sin(a)]);
+    ring.push([BELT.outer * Math.cos(a), 0, BELT.outer * Math.sin(a)]);
   }
   const shift = { sx: rect.sx, sy: rect.sy };
   const fits = (pose) =>
@@ -124,7 +130,7 @@ export function overviewPose(size, rect) {
       const [x, y] = project(p, pose, size, shift);
       return x >= rect.x + PAD && x <= rect.x + rect.w - PAD && y >= rect.y + PAD && y <= rect.y + rect.h - PAD - LABEL;
     });
-  const pose = { target: [0, 0, 0], dist: 6, pitch: OVERVIEW_PITCH };
+  const pose = { target: [BELT.outer * 0.2, 0, 0], dist: 6, pitch: overviewPitch(size, rect) };
   for (let n = 0; n < 400 && !fits(pose); n++) pose.dist *= 1.02;
   return pose;
 }

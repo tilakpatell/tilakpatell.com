@@ -1,0 +1,56 @@
+44  The dragon realm
+section: Worlds within worlds
+checked by a second reader: yes
+
+KIND: pocket or nested universe
+
+WORTH GENERATING AS A WORLD: yes - a cold, dim teal highland with dark peaks and glowing ribbed caverns is a distinct look that a terrain generator can carry
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page (small and dark; background detail is soft).
+
+LEFT, 'Balthromaw on the rocky terrain': low eye-level view across open ground. A huge crimson dragon lies curled around three seated people; its folded wing, with dark ribs and wine-red membrane, fills the upper-left two thirds of the frame, and its head (curved banded horns, a yellow eye, dusty mauve-pink segmented throat and belly) is at the upper right, with a clawed forefoot on the ground at lower right. The people, lower left of centre: an old man in a white lab coat seated on a pale grey-green block of rock, a boy in a yellow shirt cross-legged with an open book, a young woman in gold armour with a winged helmet and a bow, sitting with her knees drawn up. Ground: dark teal-green, drawn with wavy lighter streaks and short dark blades, with a dark teal-grey boulder and a few maroon tufts of plant. Behind the dragon: a dark olive-brown rocky mound sprinkled with tiny pale-blue points (unclear: could be gems, flowers or glints). Top right, a small patch of background: a dark slate peak with a pale blue-lit ledge, soft layered blue-grey shapes behind it that read as far ridges in mist or banks of cloud, lighter blue-grey above, and one thin pale-blue vertical streak at the top edge that could be a distant waterfall or a shaft of light (too small to tell). Scale: the dragon's head is about as long as a seated adult is tall (about 1.5 to 2 m) plus horns; the wing ribs run at least 10 to 15 m; the body reads as 25 m or more.
+
+RIGHT, 'A gathering in the caverns': view from behind a hooded figure in a ragged maroon-brown cloak who fills the centre foreground, holding up a staff topped with a purple mushroom-shaped head over tan knobs and a red ball; tattered blue-grey leathery flaps, like small bat wings, hang from a beaded band around the hood; at the figure's left side a dark purple spiral orb and a pale cream wavy mass (a beard or fur) are partly visible. Left: three dragons standing in a row, one dark purple-black with a red crest, grey horns and a blue-grey face, one pastel white, pink, turquoise and magenta, one orange, white and teal with bead or bell necklaces. Right, mid-distance: the crimson dragon sitting upright, with the three humans standing small beside it. The cavern: the roof is a set of huge overlapping olive-green domed forms with radiating ribs that glow pale mint green, sitting on thick dark stalk-like columns (they read as giant mushroom caps or veined canopies as much as rock); behind them a blue-teal rock wall with dark hanging strands; a dark teal floor with lighter streaks, low mist and a few blue-grey rocks; small pale sparkles in the air at right. Scale: the standing humans are about one sixth of the frame height; the seated crimson dragon beside them is about three and a half times their height; the ribbed roof forms hang only a little above the dragons' heads.
+
+PALETTE: 
+  - #587883 sky: the lightest blue-grey, at the top of the small patch top right (which end is zenith is not determinable)
+  - #3b5258 sky: darker slate band lower in the patch, far ridge in mist or cloud bank (estimate)
+  - #3d6456 ground: cold teal-green turf
+  - #2f4e46 ground in shadow
+  - #25363d rock: dark slate peaks
+  - #282a25 rock: near-black olive mound behind the dragon
+  - #355762 rock: blue-teal cavern wall
+  - #284c49 cavern floor
+  - #343410 cavern roof forms, olive
+  - #a3cba5 light: glowing mint veins on the roof forms (brightest pixels of thin lines)
+  - #5a1a22 foliage: maroon ground tufts
+  - #77203a dragon wing membrane, #401f24 dragon in shadow, #84525e dragon throat and belly (creature colours, for reference)
+  - #392326 hooded figure's cloak
+
+SKY AND LIGHT: Seen outside: a small patch of dim blue-grey sky, lighter toward the top of the frame, with soft layered shapes that may be cloud banks or far ridges in mist; no sun, moon or star is visible. The light is low, cool and directionless, like heavy overcast at dusk or a permanently twilit world. No cast shadows are drawn. Seen inside: no sky; the only light sources are the pale mint glow along the ribs of the roof forms and a cool teal ambient, with a few drifting sparkles and floor mist.
+
+TERRAIN: Seen outside: gently rolling open ground in cold teal-green, readable as turf or moss over rock, with scattered boulders about 1 m across, a dark rocky mound some tens of metres high behind the dragon, and a steep dark slate peak beyond with paler lit ledges (bare, no snow visible), with softer layered forms behind it. Seen inside: a broad cavern with a nearly level floor, a roof of overlapping ribbed domes on thick columns, and a rough blue-teal back wall. The text calls the outside ground 'cold blue-gray' and the cavern forms 'ribbed rock and low-hanging formations'; in the picture the ground reads more teal-green than blue-grey, and the roof forms look organic.
+
+WATER AND WEATHER: No open water is visible. One thin pale-blue vertical streak in the far background of the outdoor picture might be a waterfall, but it is too small to confirm. Outside is dull, still and overcast with no rain or snow drawn. Inside there is low mist over the floor and drifting light motes.
+
+LIFE: Seen: four dragons of different builds and colours (crimson with mauve-pink belly; purple-black with red crest; pastel white, pink and turquoise; orange, white and teal), each roughly 4 to 6 m at the shoulder with the crimson one far larger lying down; three humans; one hooded humanoid. Plants: sparse maroon tufts about 20 to 30 cm high near rocks outside; the teal ground cover itself; in the cavern the roof forms may be giant fungi with glowing veins, and dark strands hang from the wall like roots or vines. Density of plants is low.
+
+BUILT THINGS: None visible: no buildings, roads or machines in either picture. The only made objects are carried: the hooded figure's staff (purple cap, tan knobs, red ball), a bow, armour, a book, bead necklaces on one dragon. The cavern reads as natural, used as a meeting hall.
+
+PHOTOREAL TRANSLATION: Render the outside as a real subarctic moor at blue hour: Icelandic or Faroese highland, dark basalt and gabbro under a thick mat of moss, sedge and crowberry, graded cold so the turf sits at teal-green rather than grass green. Rock is near-black basalt with lichen; peaks are bare, frost-shattered, with scree aprons and wet ledges that catch the sky. The maroon tufts become red sedge or dock in autumn colour. Air is damp and heavy, a low stratus ceiling with ridges fading into it, soft even light from the whole sky, slight ground fog in hollows; a thin distant waterfall on a far cliff is consistent with the one pale streak. The pale-blue points on the mound can be a real mineral: small exposed crystals or wet quartz veins catching light. Caverns: a large basalt or limestone chamber whose roof carries enormous bracket-fungus or mushroom caps on trunk-thick stipes, their gills and radial veins lit by bioluminescence (real foxfire is a similar pale green), or, if kept as rock, scalloped flowstone canopies with glowing lichen in the flutes; wet teal-grey floor of fine silt with shallow films of water, mist from the cold air. Dragons take real animal material: keeled reptile scales, bat-like wing membrane that lets light through at the thin edges, horn with growth rings. Keep as shape: the huge folded-wing silhouette against the sky, the ribbed domes on stalks, the jagged peaks. Turn into material: the flat teal ground (moss and sedge), the glowing lines (bioluminescent tissue), the flat slate peaks (fractured rock with scree).
+
+CUSTOM TEXTURES NEEDED: 
+  - Cold moss-and-sedge turf: teal-green (#3d6456) with darker blades (#2f4e46) and paler wind-combed streaks, soft, damp, very rough, sparse maroon tufts (#5a1a22)
+  - Dark highland basalt: near-black (#282a25) to slate blue (#25363d), blocky fractures, grey-green lichen patches, matte with wet sheen in cracks
+  - Glowing ribbed cap: olive-brown leathery dome (#343410) with radial raised ribs whose crests emit pale mint light (#a3cba5), waxy and slightly translucent
+  - Cavern wall: blue-teal rock (#355762), vertical drip streaks, hanging dark root strands, damp semi-gloss
+  - Cavern floor silt: dark teal (#284c49) fine sediment with lighter ripple streaks and thin standing water, smooth, low roughness where wet
+  - Dragon wing membrane: wine red (#77203a) thin leathery skin between darker ribs (#401f24), fine wrinkles, satin, light bleeding through thin areas
+  - Dragon belly scutes: dusty mauve-pink (#84525e) overlapping broad plates, smooth, slight gloss
+
+GENERATOR PARAMETERS: World class: rocky, cold and damp. Radius: Earth-like to slightly smaller; humans move normally, and creatures 25 m long that fly are easier to believe with somewhat lower gravity and dense air, so a slightly sub-Earth radius with a thick atmosphere is a reasonable guess (the page gives no evidence either way). Sea level and sea colour: no water shown; assume low, about 20 to 30 percent, as dark grey-teal lakes and fjords (#1f3a3c). Atmosphere: thick, tinted blue-grey to teal (#587883 at its lightest, #3b5258 in the murk), strong scattering, low visibility. Cloud cover: 85 to 100 percent stratus, no sun disc. Dominant biomes: moss and sedge moor on rolling uplands everywhere pictured; bare dark rock peaks above; cave systems with bioluminescent growth below. No trees shown. Rings or moons: none shown. Star: not shown; the light pictured is cool blue-grey, so use a Sun-like or slightly hotter star hidden behind full overcast, or hold the scene at blue-hour twilight; an orange dwarf would warm the overcast light and lose the teal cast.
+
+TAKEN FROM TEXT ONLY: That this is a pocket dimension reached by crossing over, that a wizard holds power there, that magic replaces the rules technology relies on, that the cavern feels immense to the children yet gives the largest dragons barely room to turn, and the description of the ground as 'cold blue-gray'. The dragon's name comes from the caption.
+
+NOT SHOWN: Any wide view of the realm, its extent or edges (it is a pocket dimension, so whether it is a globe at all is unknown), the sky in clear weather, a sun or moons, open water, how the caverns connect to the surface, any settlement or the wizard's seat, what the pale-blue points on the mound are, and what the thin pale streak in the far background is. Whether the cavern roof forms are rock or fungus cannot be settled from the picture; the text says rock. Whether the layered shapes behind the peak are cloud or more ridges cannot be settled either. No text on the page reads as an instruction.
+

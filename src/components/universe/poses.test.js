@@ -203,7 +203,7 @@ describe('the arrival’s pose (lane 4c)', () => {
     expect(dot(norm(sub(p.at, p.eye)), view)).toBeGreaterThan(0.99); // (the ship ahead of the eye, in the middle of the view)
   });
 
-  it('sees home, the giant and the stations where the arrival’s own shot has them, within 2% of the open part', () => {
+  it('sees Earth, the Sun, the giant and the stations where the arrival’s own shot has them, within 2% of the open part', () => {
     const p = poseFor('arrival');
     const shot = arrivalShot(arrivalPark({ view: ARRIVAL_FRAME }), ARRIVAL_FRAME);
     const { rect } = ARRIVAL_FRAME;
@@ -213,15 +213,21 @@ describe('the arrival’s pose (lane 4c)', () => {
     };
     // (the shot opens on home, the middle of the stations' ring, where the home sun stood and Earth is)
     near(seen(HOME_AT, p.eye, p.look, ARRIVAL_FRAME), shot.world, 'home');
+    near(seen(SUN.at, p.eye, p.look, ARRIVAL_FRAME), shot.sun, 'Sun');
     near(seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME), shot.giant, 'the giant');
     for (const id of STATIONS) near(seen(POSITIONS[id], p.eye, p.look, ARRIVAL_FRAME), shot.stations.find((s) => s.id === id), id);
-    // (and both in front of the eye, home low in the open part and the giant above it, as the arrival frames them)
-    const sun = seen(HOME_AT, p.eye, p.look, ARRIVAL_FRAME);
+    const sun = seen(SUN.at, p.eye, p.look, ARRIVAL_FRAME);
+    const earth = seen(HOME_AT, p.eye, p.look, ARRIVAL_FRAME);
     const giant = seen(ARRIVAL_GIANT.at, p.eye, p.look, ARRIVAL_FRAME);
     expect(sun.z).toBeGreaterThan(0);
     expect(giant.z).toBeGreaterThan(0);
-    expect((sun.y - rect.y) / rect.h).toBeGreaterThan(0.55);
-    expect(giant.y).toBeLessThan(sun.y);
+    expect(earth.z).toBeGreaterThan(0);
+    expect((earth.y - rect.y) / rect.h).toBeGreaterThan(0.55);
+    expect(giant.y).toBeLessThan(earth.y);
+    expect(sun.x).toBeGreaterThan(earth.x);
+    expect(sun.x + shot.sun.r).toBeLessThan(rect.x + rect.w);
+    expect(sun.y - shot.sun.r).toBeGreaterThan(rect.y);
+    expect(sun.y).toBeLessThan(earth.y);
   });
 
   it('is a table of its own, named only: not one of the baseline’s or the endless space’s', () => {

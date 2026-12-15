@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CHART_VIEWS, DESTINATIONS, DRIVES, GATE_OUT, HYPER, KINDS, RIFT_R, TRANSIT, canGo, chartAt, legOf, portalBetween, wayHome, tourIdsIn, chartHeading, destinationById, distanceTo, findDestinations, formatDistance, formatTime, shortDistance, hyperState, onChart, findDestination, goalOf, parkFor, parseDrive, riftExit, riftSpot, tourFrom, tripTime, TOUR_IDS } from './nav';
 import { GOALS, OVERDRIVE, SHIP, SOLIDS, autopilot, inTrench, noseOf, orbiting, parkAt, spawn, startAt, step } from './ship';
-import { ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
+import { SOLAR_BODIES } from './solarSystem';
+import { SUN, ORDER, SECTORS, mapSectorOf, sectorOf } from './layout';
 import { PORTALS, portalHit, transit } from './portals';
 import { WONDERS } from './deep';
 import { MAW } from './maw';
@@ -73,7 +74,7 @@ describe('where there is to go', () => {
     }
     expect(DESTINATIONS.filter((d) => d.kind === 'station').map((d) => d.id)).toEqual(stations);
     expect(DESTINATIONS.filter((d) => d.kind === 'world').map((d) => d.id)).toEqual(worlds);
-    expect(DESTINATIONS.filter((d) => d.kind === 'wonder').map((d) => d.id)).toEqual(WONDERS.map((w) => w.id));
+    expect(DESTINATIONS.filter((d) => d.kind === 'wonder').map((d) => d.id)).toEqual([...WONDERS.map((w) => w.id), 'sun', ...SOLAR_BODIES.map((p) => p.id)]);
     // a world has its page; a wonder has none
     expect(destinationById('marvel').to).toBe('/avengers/citadel');
     expect(destinationById('aurelia').to).toBeNull();
@@ -252,9 +253,29 @@ describe('the drives', () => {
 });
 
 describe('the chart', () => {
-  it('puts the sun in the middle and everything on it, further out the further away', () => {
+  it('centres the Solar System on the Sun and flies to the lit side of each mapped body', () => {
+    const view = CHART_VIEWS.solar;
+    expect(chartAt(SUN.at[0], SUN.at[2], view)).toEqual([0.5, 0.5]);
+    expect(chartAt(0, 0, view)[0]).toBeGreaterThan(0.5);
+    for (const id of ['sun', 'mercury', 'venus', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']) {
+      const { at, r } = GOALS[id];
+      expect(destinationById(id).at).toBe(at);
+      expect(SOLIDS.find((p) => p.id === id)).toBe(GOALS[id]);
+      expect(onChart(chartAt(at[0], at[2], view)), id).toBe(true);
+      expect(canGo(id)).toBe(true);
+      const q = parkFor(id, [at[0] * 2 - SUN.at[0], at[2] * 2 - SUN.at[2]]);
+      expect(inside(q), id).toBe(false);
+      expect(Math.hypot(q.x - at[0], q.z - at[2]), id).toBeGreaterThan(3 * r);
+      expect((q.x - at[0]) * (SUN.at[0] - at[0]) + (q.z - at[2]) * (SUN.at[2] - at[2]), id).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('keeps the Core centred on the universe chart, further out the further away', () => {
     expect(chartAt(0, 0)).toEqual([0.5, 0.5]);
-    for (const d of DESTINATIONS.filter((x) => x.sector === 'main')) expect(onChart(chartAt(d.at[0], d.at[2])), d.id).toBe(true);
+    for (const d of DESTINATIONS.filter((x) => x.sector === 'main')) {
+      const view = d.solar ? CHART_VIEWS.solar : CHART_VIEWS.all;
+      expect(onChart(chartAt(d.at[0], d.at[2], view)), d.id).toBe(true);
+    }
     for (const d of DESTINATIONS) expect(mapSectorOf(...d.at), d.id).toBe(d.sector);
     const r = (id) => {
       const d = destinationById(id);
