@@ -382,5 +382,29 @@
     "metres": 4,
     "mean": 0.78,
     "arm": false
+  },
+  "bwfloor": {
+    "source": "Star Wars Battlefront II (2017)",
+    "id": "t_forestbase_mud_02_cs",
+    "from": "web/textures/objects/nature/forest/_forestbase/_terraintextures/virtualterraintextures/t_forestbase_mud_02_cs.ktx2",
+    "authors": [
+      "EA DICE"
+    ],
+    "license": "permission",
+    "metres": 2,
+    "mean": 0.76,
+    "arm": true
+  },
+  "bwbank": {
+    "source": "Star Wars Battlefront II (2017)",
+    "id": "t_forestbase_mud_02_cs",
+    "from": "web/textures/objects/nature/forest/_forestbase/_terraintextures/virtualterraintextures/t_forestbase_mud_02_cs.ktx2",
+    "authors": [
+      "EA DICE"
+    ],
+    "license": "permission",
+    "metres": 4,
+    "mean": 0.72,
+    "arm": true
   }
 }

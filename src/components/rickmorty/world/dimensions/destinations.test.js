@@ -147,21 +147,24 @@ describe('the dial', () => {
     expect(DIAL.slice(-5).map((d) => d.id)).toEqual(['citadel', 'birdworld', 'gearworld', 'pluto', 'squanch']);
     expect(DIAL).toHaveLength(32);
     expect(DIAL[0].id).toBe('annex');
-    // a planet's row is its destination's name and note; the Citadel's is the site's own
-    for (const d of DIAL.slice(-4)) expect(d).toEqual({ id: d.id, name: destinationById(d.id).name, note: destinationById(d.id).note });
+    // a planet's row is its destination's name and note (and a big one's, its whole world's page); the Citadel's is the site's own
+    for (const d of DIAL.slice(-4)) expect(d).toEqual({ id: d.id, name: destinationById(d.id).name, note: destinationById(d.id).note, ...(isBigPlanet(d.id) ? { to: `/c-137/${d.id}` } : {}) });
+    expect(DIAL.at(-4)).toMatchObject({ id: 'birdworld', to: '/c-137/birdworld' });
     expect(DIAL.at(-5)).toMatchObject({ id: 'citadel', to: '/c-137/citadel' });
     expect(DIAL.at(-5).note).toBe('The Citadel of Ricks: every Rick there is, and a Council to keep them in line.');
   });
-  it('sends the Citadel to its page, and every other dial place through the garage portal', () => {
+  it('sends the Citadel and a big planet to their pages, and every other dial place through the garage portal', () => {
     expect(pageOf('citadel')).toBe('/c-137/citadel');
+    expect(pageOf('birdworld')).toBe('/c-137/birdworld');
     expect(pageOf('customs')).toBe(null);
-    expect(pageOf('birdworld')).toBe(null);
+    expect(pageOf('gearworld')).toBe(null);
     expect(pageOf('nope')).toBe(null);
     // the garage portal, dialled to the Citadel, names it and carries its page; to a planet, it goes to the planet's area
     const portal = LINKS.find((l) => l.id === 'garage-portal');
     expect(linkTarget(portal, 'citadel')).toMatchObject({ id: 'garage-portal', page: '/c-137/citadel', label: 'Through the portal to The Citadel' });
-    expect(linkTarget(portal, 'birdworld')).toMatchObject({ to: 'birdworld', arrive: destinationById('birdworld').arrive });
-    expect(linkTarget(portal, 'birdworld').page).toBeUndefined();
+    expect(linkTarget(portal, 'gearworld')).toMatchObject({ to: 'gearworld', arrive: destinationById('gearworld').arrive });
+    expect(linkTarget(portal, 'gearworld').page).toBeUndefined();
+    expect(linkTarget(portal, 'birdworld')).toMatchObject({ id: 'garage-portal', page: '/c-137/birdworld', label: 'Through the portal to Bird World' });
   });
   it('opens the portal on an open place only', () => {
     const open = (id) => id === 'customs' || id === 'annex';

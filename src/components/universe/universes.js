@@ -363,14 +363,16 @@ export const MOONS = [
     place: 'Bird World',
     go: 'Land on',
     to: '/c-137/birdworld',
+    big: true, // (a whole world: the cruiser lands on it, and the card and the nav map say so)
     crew: 'rickmorty',
-    swatch: '#6aa84a',
+    swatch: '#5a6a2a',
     accent: '#9ad86a',
     rim: '#bfe4ff',
     size: 0.44 * MOON,
     sector: 'rickmorty',
-    palette: { base: '#4a8a3a', dark: '#2a5a2a', light: '#6aa84a', glow: '#bfe4ff' },
-    air: { colour: '#bfe4ff', density: 1.8, top: 1.07 },
+    // (atlas entry 23: giant-tree forest in olive greens over flooded lowland of tannin water, under humid mint-pale air)
+    palette: { base: '#4e5a22', dark: '#2e3a16', light: '#ab8a39', glow: '#f6d68a' },
+    air: { colour: '#d7f8de', density: 1.8, top: 1.07 },
   },
   {
     id: 'gearworld',

@@ -87,13 +87,16 @@ describe('where there is to go', () => {
     expect(findDestinations('station', 'nebula')).toEqual([]);
   });
 
-  it('Gazorpazorp’s about says the cruiser sets down, and the walked-into planets’ that Morty goes in by their portal', () => {
-    const about = destinationById('gazorpazorp').about;
-    expect(about).toMatch(/the cruiser sets down/);
-    expect(about).toMatch(/climb out as Rick/);
-    expect(about).toMatch(/take off/);
-    expect(about).not.toMatch(/on foot as Morty|portal/);
-    for (const m of MOONS.filter((x) => x.id !== 'gazorpazorp')) {
+  it('a whole world’s about says the cruiser sets down, and the walked-into planets’ that Morty goes in by their portal', () => {
+    expect(MOONS.filter((x) => x.big).map((x) => x.id)).toEqual(expect.arrayContaining(['gazorpazorp', 'birdworld']));
+    for (const m of MOONS.filter((x) => x.big)) {
+      const about = destinationById(m.id).about;
+      expect(about, m.id).toMatch(/the cruiser sets down/);
+      expect(about, m.id).toMatch(/climb out as Rick/);
+      expect(about, m.id).toMatch(/take off/);
+      expect(about, m.id).not.toMatch(/on foot as Morty|portal/);
+    }
+    for (const m of MOONS.filter((x) => !x.big)) {
       expect(destinationById(m.id).about, m.id).toMatch(/on foot as Morty/);
       expect(destinationById(m.id).about, m.id).toMatch(/portal/);
     }
