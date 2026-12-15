@@ -6,9 +6,9 @@ import { groundColour } from './orbitMap';
 import { sphereField } from './sphereField';
 import { chartOf, dirOfUv } from './sphere';
 import { ROUND_ROUGH, roundBiomes } from './planetTables';
-import { planetSpecOf as specWith } from './planetSpec';
+import { rowSpecOf as specWith } from './planetSpec';
 import { lookupOf, randomDirs, randomSystems, roundSpec } from './fixtures/generated';
-import { planetSpecOf } from './fixtures/expanse.js';
+import { rowSpecOf as planetSpecOf } from './fixtures/expanse.js';
 
 const SLOTS = ['low', 'high', 'rock', 'accent', 'deep'];
 const bytesOf = (t) => [t[0], t[1], t[2], Math.round(t[3] * 255)];
