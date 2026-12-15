@@ -24,6 +24,7 @@ import { MOONS, UNIVERSES, byId } from './universes';
 import { memberAt } from './neighbourhoods';
 import { HOME_SPREAD, ROCK_SCALE, SPREAD, SUN_SCALE } from './scale';
 import { parseSectorKey, sectorAt, sectorCentre, sectorKey } from '../../lib/space/address';
+import { EARTH_R, bodyRadius, moonOrbitOf, orbitOf, starRadius } from '../../lib/space/milkyway';
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // ≈ 137.5°
 // the Rick and Morty sector's worlds round its middle, on a golden-angle spiral
@@ -46,8 +47,13 @@ const SECTOR_HEIGHT = 300;
 // HomeRing.lean proves them; decisions/2026-12-12-the-home-ring-out-of-the-suns-glow.md)
 export const CORONA = Object.freeze({ reach: 4, fade: 0.55 }); // sun.js's corona: its reach in the sun's radii, and the share of it where it starts to fade
 export const RING_OUT = 2.6; // the stations' ring, in the sun's radii
-const SUN_R = 75 * SUN_SCALE;
-export const RING = RING_OUT * SUN_R; // the stations' ring (286)
+// (the home ring's unit: the radius the home sun had while it stood at the ring's middle, 110. The ring, the
+// belt and the system's edge are still stated in it; the Sun's own size is the law's, below)
+const RING_UNIT = 75 * SUN_SCALE;
+export const RING = RING_OUT * RING_UNIT; // the stations' ring (286: 3.3 of Earth's radius, clear of its air, inside the Moon)
+// what the ring was laid clear of: the old home sun's glow, 2.2 of its radii (242). It is Earth at the ring's middle
+// now, and the same clear room is past all Earth reaches (its air, and where a ship counts as at it) by half again
+export const RING_CLEAR = CORONA.fade * CORONA.reach * RING_UNIT;
 export const HOME_OUT = RING / (140 * SUN_SCALE); // how much further out than the ring of 2026-12-09 (1.39)
 
 export const ORDER = UNIVERSES.map((u) => u.id);
@@ -107,7 +113,13 @@ export function sectorOut(x, z) {
 // what means home reads HOME_AT, or measures from the origin as it always has; what means the Sun reads SUN.at.
 export const HOME_AT = Object.freeze([0, 0, 0]);
 // the sun in the middle: something to fly round, not somewhere to go
-export const SUN = { at: [0, 0, 0], r: SUN_R }; // (110: a fifth past the biggest world)
+// The Sun: Earth's orbit away on the law every system is drawn on (lib/space/milkyway.js: 150,000), and the law's
+// size (1,437). In the ring's own plane, which is the ecliptic's.
+export const SUN = { at: Object.freeze([-orbitOf(1), 0, 0]), r: starRadius(1) };
+// Earth: the `travel` world, at home, the middle of the stations' ring
+export const EARTH = 'travel';
+// the Moon: its size and its way out from Earth on the same law
+export const MOON = Object.freeze({ id: 'moon', name: 'The Moon', r: bodyRadius(0.2727), out: moonOrbitOf(EARTH_R, 60.34) });
 
 // the asteroid belt, round the outside of the stations; `grow`, how much
 // bigger its rocks are drawn than a band's are (scale.js's ROCK_SCALE: belt.js
@@ -115,7 +127,7 @@ export const SUN = { at: [0, 0, 0], r: SUN_R }; // (110: a fifth past the bigges
 // and all, as thick as it was (scene.js sows HOME_OUT squared more), its
 // height as it was: its inside the stations' reach again past theirs
 // (`at`: what it goes round, the Sun's own place, not home's)
-export const BELT = { at: SUN.at, inner: 130 * HOME_SPREAD * SUN_SCALE * HOME_OUT, outer: 185 * HOME_SPREAD * SUN_SCALE * HOME_OUT, height: 16 * HOME_SPREAD * SUN_SCALE, grow: ROCK_SCALE };
+export const BELT = { at: HOME_AT, inner: 130 * HOME_SPREAD * SUN_SCALE * HOME_OUT, outer: 185 * HOME_SPREAD * SUN_SCALE * HOME_OUT, height: 16 * HOME_SPREAD * SUN_SCALE, grow: ROCK_SCALE };
 // the home system: the sun, the stations and the belt (what the overview shows)
 export const HOME_RADIUS = 230 * HOME_SPREAD * SUN_SCALE * HOME_OUT;
 // the rim: a wide, thin ring of ice rocks right round the outside of the
@@ -134,7 +146,7 @@ export const POSITIONS = Object.fromEntries([
     return [u.id, [RING * Math.cos(a), 3 * SUN_SCALE * Math.sin(i * 2.1), RING * Math.sin(a)]];
   }),
   // (each in its neighbourhood: neighbourhoods.js, which has every one)
-  ...fandoms.map((u) => [u.id, memberAt(u.id)]),
+  ...fandoms.map((u) => [u.id, u.id === EARTH ? [...HOME_AT] : memberAt(u.id)]),
   // the Rick and Morty sector's worlds, on its own spiral round the Citadel
   ...MOONS.map((m, i) => {
     const r = SECTOR_FIRST + SECTOR_STEP * i;

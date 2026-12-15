@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { NEIGHBOURHOODS, NEIGHBOURHOOD_OF, memberAt, neighbourhoodById } from './neighbourhoods';
-import { HOME_RADIUS, MAP_RADIUS, POSITIONS, REACH, RIM, SECTORS, UNIVERSE_RADIUS, mapSectorOf, sectorOf } from './layout';
+import { EARTH, HOME_AT, HOME_RADIUS, MAP_RADIUS, POSITIONS, REACH, RIM, SECTORS, UNIVERSE_RADIUS, mapSectorOf, sectorOf } from './layout';
 import { PLACES, WONDERS, reachOf } from './deep';
 import { UNIVERSES } from './universes';
 import { SECTOR } from '../../lib/space/address';
@@ -15,7 +15,8 @@ const place = (id) => PLACES.find((p) => p.id === id);
 describe('neighbourhoods', () => {
   it('has every fandom in one, and the stations in none', () => {
     for (const u of UNIVERSES) {
-      if (u.kind === 'core') expect(NEIGHBOURHOOD_OF[u.id]).toBeUndefined();
+      // (Earth, the travel world, is home: in no neighbourhood, as the stations round it are in none)
+      if (u.kind === 'core' || u.id === EARTH) expect(NEIGHBOURHOOD_OF[u.id]).toBeUndefined();
       else expect(NEIGHBOURHOOD_OF[u.id], u.id).toBeTruthy();
     }
     expect(NEIGHBOURHOOD_OF.music).toBe('stage'); // (music has one of its own)
@@ -23,7 +24,9 @@ describe('neighbourhoods', () => {
   });
 
   it('puts every fandom at its neighbourhood, out in the Expanse', () => {
-    for (const u of UNIVERSES.filter((v) => v.kind !== 'core')) {
+    expect(POSITIONS[EARTH]).toEqual([...HOME_AT]);
+    expect(sectorOf(...POSITIONS[EARTH])).toBe('main');
+    for (const u of UNIVERSES.filter((v) => v.kind !== 'core' && v.id !== EARTH)) {
       expect(POSITIONS[u.id]).toEqual(memberAt(u.id));
       expect(sectorOf(...POSITIONS[u.id])).toMatch(/^E:/);
       expect(mapSectorOf(...POSITIONS[u.id])).toBe('main');

@@ -1,0 +1,3 @@
+# Rick and Morty's space kit takes skins (kit/space)
+
+`public/kit/space/*` (22 files, 32 px palettes, one 512) is drawn through `lib/three/kit.js`'s `loadKit`, whose `kitMaterial` is a house Lambert keeping only the file's colour map (Rick and Morty's planets, the expanse flight's clutter); the universe's projects room and home cast take the file's material as it is. Skin the files with `node scripts/model-skins.mjs` (keep the four mechs' rigs and clips: its palette split keeps skins) and let `kitMaterial` take the normal and roughness maps, then take the rows off `scripts/skin-audit.known.json`.

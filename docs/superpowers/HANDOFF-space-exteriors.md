@@ -25,7 +25,6 @@ What draws each structure today, and the order they are rebuilt in, the most see
 
 Owed on what has landed:
 
-- **A station’s own shadow.** The sun casts no shadow of a station on itself (the map’s shadow map is the ship’s): its big forms are shaded by their facing alone. With the lane that owns the map’s shadows.
 - **A real chip.** The kit’s maps are about 65 MB of files on High (19 on Mid, 6 on Low) and a station 60,000 triangles in 8 draws: a frame time beside one, and several, on an M-series Mac and an RTX card; the far cut’s hand-over at `NEAR` seen in motion; and the windows’ rooms (`RoomMaterial`, a ray traced a pixel) on a station seen whole.
 - **The eight, looked at closer.** Each was judged from two sides in the preview and once in the map; the farm’s greenhouses are green vaults, not glass with crops seen through it, the graveyard station’s hulks are tubes with their plates gone, not ships one could name (the wreck field’s ships, `places/shipWrecks.js`, are what they want), and every station’s hangar is the same shed. A second pass on each, the weakest first.
 - **The gate’s field light.** The field’s light on the ring is a ramp by distance, not the field’s own colour as it moves.

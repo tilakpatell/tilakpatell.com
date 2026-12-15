@@ -94,6 +94,11 @@ NASA’s science data is released under CC0: <https://science.data.nasa.gov/abou
 
 > Shape model: NASA/Goddard/University of Arizona (OSIRIS-REx), via NAIF
 
+Eros and Itokawa are Robert Gaskell’s shape models from their missions’ cameras, as SPICE DSK kernels in NAIF’s generic kernels (`https://naif.jpl.nasa.gov/pub/naif/generic_kernels/dsk/asteroids/`), 3,145,728 plates each (`_512q`), with a 49,152-plate `_64q` for trials:
+
+- 433 Eros (NEAR Shoemaker MSI): NASA science data, CC0. Credit: *Shape model: R. Gaskell, NASA/JHUAPL (NEAR Shoemaker MSI), via PDS and NAIF*. A plate edge is about 30 m on a body 34 km long, so its relief is the large craters and grooves, not boulders.
+- 25143 Itokawa (Hayabusa AMICA): JAXA’s data, free to use with the credit (<https://global.jaxa.jp/policy.html>). Credit: *Shape model: R. Gaskell et al., ISAS/JAXA (Hayabusa AMICA), via PDS and NAIF*.
+
 `public/models/universe/rocks/credits.json` holds one entry a rock (`source`, `name`, `authors`, `license`); the driver writes its rock’s entry from `ROCKS` on every full run. A generated rock is the site’s own and needs no credit.
 
 ## Tools and their licences

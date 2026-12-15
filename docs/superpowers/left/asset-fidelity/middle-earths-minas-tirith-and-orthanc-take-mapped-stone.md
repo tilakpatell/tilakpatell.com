@@ -1,0 +1,3 @@
+# Middle-earth's Minas Tirith and Orthanc take mapped stone
+
+`public/models/sketchfab/minas-tirith.glb` and `orthanc.glb` carry no materials at all, and Middle-earth draws their geometry with flat stone of its own: the road's backdrop with `stoneOf(0xe2ddd2)` (`middleearth/road/backdrop.js`), the map's diorama with `whiteStone` and `orthancStone` (`mapDiorama.js`). The originals on Sketchfab have no maps for Minas Tirith and one colour map for Orthanc. Give those materials a stone scan (the core kit's or `scripts/model-skins.mjs`'s `stone` and `darkstone` sets, with UVs laid in the file), keeping the backdrop's haze, then take both rows off `scripts/skin-audit.known.json`.

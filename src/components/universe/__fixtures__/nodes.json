@@ -408,18 +408,6 @@
   "place": "office"
  },
  {
-  "id": "ramp:travel",
-  "kind": "ramp",
-  "at": [
-   127509.598821,
-   435,
-   224945.474377
-  ],
-  "region": "halcyon",
-  "name": "Earth",
-  "place": "travel"
- },
- {
   "id": "ramp:caribbean",
   "kind": "ramp",
   "at": [

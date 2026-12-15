@@ -112,6 +112,29 @@ export function shadowRoles(material) {
   return { cast: receive && mats.every((m) => !m.transparent), receive };
 }
 
+// The box's sphere when a station stands by the ship: the ship's own (at, r), or, when a station's centre
+// is within STATION_REACH of its own radii of the ship's, one sphere round both, so the key's shadow falls
+// from the station on itself, its hangar and the ship as from the ship on itself. Pure: [x, y, z] and radii.
+//   fitOf(ship, station, { reach }) → { at: [x, y, z], r, both }
+// BOTH_SIZE: the map's size on High while it frames both (the ship's texels kept near where they were)
+export const STATION_REACH = 3;
+export const BOTH_SIZE = 4096;
+export function fitOf(ship, station = null, { reach = STATION_REACH } = {}) {
+  const own = { at: [ship.at[0], ship.at[1], ship.at[2]], r: ship.r, both: false };
+  if (!station || !(station.r > 0)) return own;
+  const d = [station.at[0] - ship.at[0], station.at[1] - ship.at[1], station.at[2] - ship.at[2]];
+  const dist = Math.hypot(d[0], d[1], d[2]);
+  if (dist > reach * station.r) return own;
+  // (one inside the other: the larger; else the sphere through both far sides, on the line between them)
+  if (dist + ship.r <= station.r) return { at: [...station.at], r: station.r, both: true };
+  if (dist + station.r <= ship.r) return { ...own, both: true };
+  const r = (dist + ship.r + station.r) / 2;
+  const k = (r - ship.r) / dist;
+  return { at: [ship.at[0] + d[0] * k, ship.at[1] + d[1] * k, ship.at[2] + d[2] * k], r, both: true };
+}
+// the map's size for a level's own size: grown on High (2,048) while it frames both, else as it is
+export const sizeFor = (size, both) => (both && size === 2048 ? BOTH_SIZE : size);
+
 // the edge's half-width as a share of the box: two texels of a 2,048 map;
 // a texel and a half at least, under which a coarse map's edge shows its steps
 export const SOFT = 2 / 2048;

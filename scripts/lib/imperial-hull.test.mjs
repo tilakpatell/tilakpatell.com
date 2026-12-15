@@ -38,6 +38,11 @@ describe('a generated hull in the fleet’s frame', () => {
     const front = doc.createMaterial('hull').setEmissiveTexture(doc.createTexture('f'));
     await painted(doc, sharp, { lo: 0.45, hi: 0.9 });
     expect(front.getName()).toBe('hull');
+    // (a part named for its light, as the galaxy lights it, or for its glass, keeps its name)
+    const glow = doc.createMaterial('BlueEngineGlow');
+    const glass = doc.createMaterial('Glass');
+    await painted(doc, sharp, { lo: 0.45, hi: 0.9 });
+    expect([glow.getName(), glass.getName()]).toEqual(['BlueEngineGlow', 'Glass']);
   });
   it('paints bare bright metal the fleet’s grey', async () => {
     const doc = box(1, 1, 1);
@@ -101,5 +106,28 @@ describe('a generated hull in the fleet’s frame', () => {
     expect(glassFrom(one, src, ['DarkWindow'])).toBe(1);
     const prims = one.getRoot().listMeshes()[0].listPrimitives();
     expect(prims.map((p) => [p.getMaterial().getName(), [...p.getIndices().getArray()]])).toEqual([['', [0, 1, 2]], ['viewport', [3, 4, 5]]]);
+  });
+
+  it('gives back each named part as its own source material, with `keep` (a lamp keeps its glow and its name)', () => {
+    const tris = [0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0, 0, 5, 0, 0, 4, 1, 0, 8, 0, 0, 9, 0, 0, 8, 1, 0];
+    const src = new Document();
+    const sbuf = src.createBuffer();
+    const smesh = src.createMesh();
+    ['Metal', 'RedGlow', 'Glass'].forEach((name, i) => {
+      const m = src.createMaterial(name);
+      if (name === 'RedGlow') m.setEmissiveFactor([1, 0.1, 0.1]).setBaseColorFactor([0.5, 0, 0, 1]);
+      const pos = src.createAccessor().setType('VEC3').setBuffer(sbuf).setArray(new Float32Array(tris.slice(9 * i, 9 * i + 9)));
+      smesh.addPrimitive(src.createPrimitive().setAttribute('POSITION', pos).setIndices(src.createAccessor().setType('SCALAR').setBuffer(sbuf).setArray(new Uint32Array([0, 1, 2]))).setMaterial(m));
+    });
+    src.createScene().addChild(src.createNode('n').setMesh(smesh));
+    const one = new Document();
+    const buf = one.createBuffer();
+    const pos = one.createAccessor().setType('VEC3').setBuffer(buf).setArray(new Float32Array(tris.map((v, j) => (j % 3 === 0 ? v - 4.5 : v) * 2)));
+    const prim = one.createPrimitive().setAttribute('POSITION', pos).setIndices(one.createAccessor().setType('SCALAR').setBuffer(buf).setArray(new Uint32Array([0, 1, 2, 3, 4, 5, 6, 7, 8]))).setMaterial(one.createMaterial(''));
+    one.createScene().addChild(one.createNode('n').setMesh(one.createMesh().addPrimitive(prim)));
+    expect(glassFrom(one, src, ['RedGlow', 'Glass'], { keep: true })).toBe(2);
+    const prims = one.getRoot().listMeshes()[0].listPrimitives();
+    expect(prims.map((p) => [p.getMaterial().getName(), [...p.getIndices().getArray()]])).toEqual([['', [0, 1, 2]], ['RedGlow', [3, 4, 5]], ['Glass', [6, 7, 8]]]);
+    expect(prims[1].getMaterial().getEmissiveFactor()).toEqual([1, 0.1, 0.1]);
   });
 });

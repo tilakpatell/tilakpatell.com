@@ -5,7 +5,8 @@
 // attached without it) and its one material named "hull" (the flight fill's).
 //
 //   SIZE[name] → [x, y, z], the hull it replaces' extent in metres
-//   shape(doc, nodeName, name, { yaw }) → { scale, size }: turned by yaw
+//   shape(doc, nodeName, name, { yaw, length }) → { scale, size }: turned by yaw
+//       (length: nose to tail in metres, for a ship outside SIZE)
 //       (radians about +Y, for a result that came out facing elsewhere),
 //       scaled, centred and named in place
 
@@ -20,7 +21,7 @@ export const SIZE = {
   'tie-striker': [9.25, 2.16, 8.66],
 };
 
-export function shape(doc, nodeName, name, { yaw = 0 } = {}) {
+export function shape(doc, nodeName, name, { yaw = 0, length = SIZE[name]?.[2] } = {}) {
   const root = doc.getRoot();
   const scene = root.getDefaultScene() ?? root.listScenes()[0];
   const top = doc.createNode(nodeName);
@@ -32,7 +33,7 @@ export function shape(doc, nodeName, name, { yaw = 0 } = {}) {
   top.setRotation([0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)]);
   const { min, max } = getBounds(scene);
   const size = max.map((v, i) => v - min[i]);
-  const scale = SIZE[name][2] / size[2];
+  const scale = length / size[2];
   top.setScale([scale, scale, scale]);
   const b = getBounds(scene);
   const c = b.max.map((v, i) => (v + b.min[i]) / 2);
@@ -58,6 +59,9 @@ export function shape(doc, nodeName, name, { yaw = 0 } = {}) {
 //       saturation multiplied, for a colour cast the films' greys don't have)
 export const rough = (g, lo, hi) => Math.round(255 * (lo + (hi - lo) * (g / 255)));
 
+// (galaxy/models.js's tune(): /glow|light|engine/; and glass)
+const LIT = /glow|light|engine|glass/i;
+
 export async function painted(doc, sharp, { lo, hi, lamps = false, metal = 1, grey = 0, sat = 1 }) {
   const seen = new Set();
   for (const m of doc.getRoot().listMaterials()) {
@@ -66,9 +70,11 @@ export async function painted(doc, sharp, { lo, hi, lamps = false, metal = 1, gr
       continue;
     }
     // (a hull part with lamps of its own keeps them: the fleet's fill lights
-    // every "hull" from its colour map; a part with no colour map is trim)
+    // every "hull" from its colour map; a part with no colour map is trim,
+    // but one named for its light or its glass, as the galaxy's tune() finds
+    // a glow by name, keeps that name)
     if (lamps && m.getEmissiveTexture()) m.setName('lamps');
-    else if (!m.getBaseColorTexture() && !['hull', 'solar'].includes(m.getName())) m.setName('trim');
+    else if (!m.getBaseColorTexture() && !['hull', 'solar'].includes(m.getName()) && !LIT.test(m.getName())) m.setName('trim');
     const c = m.getBaseColorTexture();
     if ((grey || sat !== 1) && c && !seen.has(c)) {
       seen.add(c);
@@ -137,7 +143,7 @@ export function centroids(doc) {
   return { at: out, mat, tri };
 }
 
-export function glassFrom(doc, src, names) {
+export function glassFrom(doc, src, names, { keep = false } = {}) {
   const want = new Set(names);
   const s = centroids(src), d = centroids(doc);
   const cell = 0.01, key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
@@ -159,23 +165,42 @@ export function glassFrom(doc, src, names) {
     }
     if (best >= 0 && want.has(s.mat[best])) {
       const [prim, t] = d.tri[i];
-      if (!glassy.has(prim)) glassy.set(prim, new Set());
-      glassy.get(prim).add(t);
+      // (`keep`: by the source material each face came from; else all as one glass)
+      const as = keep ? s.mat[best] : 'viewport';
+      if (!glassy.has(prim)) glassy.set(prim, new Map());
+      const by = glassy.get(prim);
+      if (!by.has(as)) by.set(as, new Set());
+      by.get(as).add(t);
     }
   }
+  // the material each part goes to: one glass, or (`keep`) a copy of the source's own,
+  // its name and its values (colour, glow, metal, roughness, blending), no maps
+  const made = new Map();
+  const materialOf = (as) => {
+    if (made.has(as)) return made.get(as);
+    const m = doc.createMaterial(as);
+    const from = keep && src.getRoot().listMaterials().find((x) => x.getName() === as);
+    if (from) m.setBaseColorFactor(from.getBaseColorFactor()).setEmissiveFactor(from.getEmissiveFactor()).setMetallicFactor(from.getMetallicFactor()).setRoughnessFactor(from.getRoughnessFactor()).setAlphaMode(from.getAlphaMode()).setDoubleSided(from.getDoubleSided());
+    made.set(as, m);
+    return m;
+  };
   let moved = 0;
-  const glass = doc.createMaterial('viewport');
-  for (const [prim, starts] of glassy) {
+  for (const [prim, by] of glassy) {
     const idx = prim.getIndices();
     const all = idx.getArray();
-    const keep = [], take = [];
-    for (let t = 0; t < all.length; t += 3) (starts.has(t) ? take : keep).push(all[t], all[t + 1], all[t + 2]);
     const Arr = all.constructor;
-    idx.setArray(new Arr(keep));
-    const g = prim.clone().setMaterial(glass);
-    g.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Arr(take)).setBuffer(idx.getBuffer()));
-    for (const mesh of prim.listParents().filter((p) => p.propertyType === 'Mesh')) mesh.addPrimitive(g);
-    moved += take.length / 3;
+    const taken = new Set([...by.values()].flatMap((x) => [...x]));
+    const rest = [];
+    for (let t = 0; t < all.length; t += 3) if (!taken.has(t)) rest.push(all[t], all[t + 1], all[t + 2]);
+    for (const as of [...names, 'viewport'].filter((v) => by.has(v))) {
+      const take = [];
+      for (let t = 0; t < all.length; t += 3) if (by.get(as).has(t)) take.push(all[t], all[t + 1], all[t + 2]);
+      const g = prim.clone().setMaterial(materialOf(as));
+      g.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Arr(take)).setBuffer(idx.getBuffer()));
+      for (const mesh of prim.listParents().filter((p) => p.propertyType === 'Mesh')) mesh.addPrimitive(g);
+      moved += take.length / 3;
+    }
+    idx.setArray(new Arr(rest));
   }
   return moved;
 }
