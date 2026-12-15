@@ -398,9 +398,8 @@ const FALL = { through: MAW.through, back: MAW.through + 0.3, done: MAW.through 
 const DIVE = { impact: 0.55, through: 1.7, back: 2.8, done: 3.4 };
 // the camera through a crash: pulled back to watch it over `out` ms, and back behind the ship
 // come out of hyperspace over `back` ms, each from rest and to rest (`gently`: smoothstep's
-// curve, its turn at most 1.5 times its mean; easeOut's set off at 3 times it, a whip-pan). The
-// lens's widening at speed (speedFeel's) comes in over its first `lens` ms, not in a frame
-const CRASH_CAM = { out: 1000, back: 1100, lens: 400 };
+// curve, its turn at most 1.5 times its mean; easeOut's set off at 3 times it, a whip-pan).
+const CRASH_CAM = { out: 1000, back: 1100 };
 // out of a jump, the ship comes out as the overlay says its tunnel or its far mouth opens
 // (jumps/styles.js's onExit), or this many seconds after it should have if it never does (jumpRun.js)
 const OUT_LATE = 0.75;
@@ -1733,7 +1732,7 @@ export async function create(canvas, ctx) {
     lastShot: 0,
     crash: null, // { age, id, … } while a crash plays out (startCrash)
     shake: 0,
-    kick: 0, // the lens's kick as a boost lights, 1 fading to 0
+    kick: 0, // the lens’s kick on impact, 1 fading to 0
     clock: 0, // seconds of frames
     shield: 100, // the ship's shields: hunters' lasers take them down, and they come back
     hitAt: -1e9,
@@ -1976,7 +1975,7 @@ export async function create(canvas, ctx) {
     // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean; and back at the speed
     // eased, speedFeel's pace, so it never turns a corner as the ship's does: every map's, flightRig.js)
     // (and further off a bigger ship by its size, the model's own: scale.js's SHIP_SIZE)
-    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean, size: state.model?.size, ...state.model?.chase });
+    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, lean: state.cabLean, size: state.model?.size, ...state.model?.chase });
 
   // From the pilot's seat: the eye a little ahead of the ship's middle and
   // above it, looking along the nose, the horizon tilting a little more with
@@ -2092,7 +2091,7 @@ export async function create(canvas, ctx) {
   };
   const v = new THREE.Vector3();
   const w = new THREE.Vector3();
-  let tanHalf = Math.tan((FOV * Math.PI) / 360); // follows the lens (it widens boosting)
+  let tanHalf = Math.tan((FOV * Math.PI) / 360); // follows the lens between seats
   // what's in view, for which places' own motion is worth working out
   const viewFrustum = new THREE.Frustum();
   const viewProj = new THREE.Matrix4();
@@ -3713,7 +3712,6 @@ export async function create(canvas, ctx) {
       // body on its surface along the line from its middle, which at the boost, at a slant, or with a
       // moon coming round at it, can be a good way back toward the camera: from there it leapt.)
       drawn: state.model ? state.model.group.position.clone() : from.clone(),
-      lens: speedFeel.look.fov, // (the lens's widening at speed as it hit: let go over CRASH_CAM.lens)
       into: normal.clone().negate(),
       normal,
       radius: solid.r,
@@ -3798,7 +3796,6 @@ export async function create(canvas, ctx) {
       shot: true,
       sun: false,
       from,
-      lens: speedFeel.look.fov,
       into: new THREE.Vector3(), // it tumbles where it is
       normal: new THREE.Vector3(0, 1, 0),
       radius: 0.35,
@@ -5444,7 +5441,7 @@ export async function create(canvas, ctx) {
 
     // the model on the ship's pose, leaning into a turn and dipping its nose with the throttle; its engines on the stick (flightRig.js, every map's)
     const m = state.model;
-    poseShip(m, ship, input, { t, reduced, roll: powers.roll });
+    poseShip(m, ship, input, { t, dt, reduced, roll: powers.roll });
     jumpRun.stepDrop(dt * state.catchUp);
     jumpRun.shape(m.group, noseOf(ship)); // (drawn out going into the jump and coming out of it: jumpRun.js)
     if (jumpRun.look.shake > 0 && !reduced) state.shake = Math.max(state.shake, jumpRun.look.shake);
@@ -6787,18 +6784,13 @@ export async function create(canvas, ctx) {
       camera.rotateX(cab.look.pitch);
       camera.updateMatrixWorld();
     }
-    // boosting, the lens widens (so the speed shows at the edges), more in
-    // super speed and pulled in a moment dropping out of it (the feel's,
-    // lib/flight/speedFeel.js, the galaxy's too), with a kick as a boost
-    // lights; the cockpit's lens is the intro's, wider (and on foot, a
-    // person's); and going in after the ship into the Maw, it widens as it goes
+    // Keep each view’s lens steady as the ship speeds up and slows down.
     // (and a shot of the dock's that names its own, a home bay's from inside it: dockRun.js's LENS; put there on a cut)
     const baseWant = docked?.fov ?? (onFoot() ? FOOT_FOV : ride.gunner() ? ride.fov(cabFov()) : flying() && state.cabWant ? cabFov() : FOV);
     state.fovBase += (baseWant - state.fovBase) * (reduced || docked?.cut ? 1 : 1 - Math.exp(-dt * 5));
     const plunging = state.crash?.swallow ? plungeAt(state.crash.age) : 0;
-    const letGo = state.crash?.lens ? state.crash.lens * (1 - gently(clamp01((state.crash.age * 1000) / CRASH_CAM.lens))) : 0; // (a crash's lens, let go)
     // (eased out over a great portal's shot, which fits the portal to the lens's own angle: portalShotScene.js)
-    const fov = state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : (lensOf({ look: speedFeel.look, kick: state.kick, esc: state.escFov ?? 0, plunge: plunging }) + letGo + jumpRun.look.fov) * (1 - portalShot.k));
+    const fov = state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : (lensOf({ kick: state.kick, esc: state.escFov ?? 0, plunge: plunging }) + jumpRun.look.fov) * (1 - portalShot.k));
     if (Math.abs(camera.fov - fov) > 0.005) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -7018,7 +7010,7 @@ export async function create(canvas, ctx) {
     post.overlay(gunSeat ? gunSeat.scene : showCab ? cab.scene : null, gunSeat ? gunSeat.cam : camIn);
     // (the engines placed once everything has moved: three pixels at least in the frame as drawn)
     exhaust.update(dt, plasmaTime, camera);
-    hazeFrom(post, exhaust.plume, { camera, space: map, t: plasmaTime, shown: rush > 0.001 }); // (the Engine burn's heat behind it)
+    hazeFrom(post, exhaust.plume, { camera, space: map, t: plasmaTime, shown: !reduced && flying() && !onFoot() && state.view !== 'map' && !seat.inside }); // (the Engine burn's heat behind it)
     engines.update(plasmaTime, camera, size.h * drawnAt);
     finish(dt, rush);
     renderer.info.reset(); // counted over the whole frame, post passes and all

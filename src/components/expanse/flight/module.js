@@ -429,7 +429,7 @@ export default {
     // (the ship you fly round the map in the wedge's place, readied the same way: ./flownShip.js)
     const flown = createFlownShip(view, { load: props.shipFace, warm });
     // (the streaks, the dust and the jets' wash round the ship: ./flightFx.js)
-    const fx = createFlightFx(view.scene, { spec, tier });
+    const fx = createFlightFx(view.scene, { spec, tier, reduced: props.reduced });
     let hinted = false;
     // (what the portal gun does out here: its bolt, the portal it opens, the harvest's beam: ./walkerArms.js)
     const arms = walkable ? createWalkerArms(view.scene, { footing }) : null;

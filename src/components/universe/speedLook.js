@@ -1,20 +1,16 @@
 // How fast looks, after the feel: what every map the ship flies on (the
 // universe map and its pocket universes, the galaxy's star systems, the
 // Curve) draws of a boost, super speed, a brake and a stop, on top of
-// lib/flight/speedFeel.js's levels (the lens, the post's rush, the surge, the
-// rumble, the moments' flash and jolt), with one set of numbers. The owner,
-// 2026-12-14: “acceleration and deceleration effects should be the same
-// regardless of pocket universe”. A map keeps its own ship and the colour of
-// its trail; how long a thing takes, how strong it is and the curve it
-// comes and goes on are these, and no map writes its own
-// (speedLook.test.js reads the scenes for it).
+// lib/flight/speedFeel.js’s levels. Each map keeps its own ship and the
+// colour of its trail. The engine, dust and speed readout follow the same
+// rules everywhere, as do hits in the universe and the galaxy.
 //
 //   SPEED_LOOK
 //     boosting   the boost's eased level (`look.rush`, the scenes' `streak`)
 //                past which the engine's sound says boost (driveShip)
-//     flare      the bloom's flare (the moments' `flash`, feltBy's), dying away
+//     flare      the bloom’s flare on impact, dying away
 //                at `fade` a share a second, gone under `rest`, and held to
-//                `fight` in a fight on any map (its boosts and hits come often:
+//                `fight` in a fight on any map (its hits come often:
 //                a battle's flashes stacked into a strobe)
 //     kick       the lens's kick (a crash's and a hit's) let go at this a second
 //     dust       the dust streaming past: `least` of it at rest, all of it at the
@@ -27,7 +23,7 @@
 //   dustToward(amount, speed, on, dt) → the dust a frame on (`on`: flying,
 //     nothing over it, no reduced motion)
 //   shakeAtLeast(feel, k): the camera's shake (lib/three/feel.js) held at
-//     least at the trauma `k` asked this frame (a hit's, the rumble's)
+//     least at the trauma `k` asked this frame (a hit’s, a crash’s)
 //   readSpeed(part, ship, { held, tune, mods }) → part: the HUD's speed
 //     ({ v, top, boosting }): the ship's speed against its own boost's (the
 //     tune's, the tiers', times `mods`: a pickup's), boosting while the boost

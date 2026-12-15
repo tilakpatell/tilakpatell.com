@@ -167,19 +167,18 @@ describe('the chase camera', () => {
     expect(at(3.3 / 12)).toBeLessThanOrEqual(0.25);
   });
 
-  it('keeps it at a seventh or more boosting', () => {
-    expect(at(1)).toBeGreaterThanOrEqual(0.14);
-    expect(at(1)).toBeLessThan(at(0));
+  it('keeps the apparent width within 5% of rest even at top speed', () => {
+    for (const k of [0.3, 1, 2, 75]) {
+      expect(at(k)).toBeGreaterThan(0.95 * at(0));
+      expect(at(k)).toBeLessThanOrEqual(at(0));
+    }
   });
 
-  it('pulls back with the speed and the streak, the speed’s share capped', () => {
+  it('only eases back to the boost, with no extra movement on ignition or at super speed', () => {
     expect(chaseDist({})).toBe(CHASE.dist);
     expect(chaseDist({ speed: 12, boost: 12 })).toBeCloseTo(CHASE.dist + CHASE.speed, 9);
-    expect(chaseDist({ speed: 1e4, boost: 12 })).toBeCloseTo(CHASE.dist + 1.5 * CHASE.speed, 9);
-    expect(chaseDist({ streak: 1 })).toBeCloseTo(CHASE.dist + CHASE.streak, 9);
-    // (the boost lighting: the ship surges ahead of the camera and the camera catches it up)
-    expect(chaseDist({ surge: 1 })).toBeCloseTo(CHASE.dist + CHASE.surge, 9);
-    expect(CHASE.surge).toBeGreaterThan(0);
+    expect(chaseDist({ speed: 1e4, boost: 12 })).toBeCloseTo(CHASE.dist + CHASE.speed, 9);
+    expect(chaseDist({ streak: 1, surge: 1 })).toBe(CHASE.dist);
   });
 
   it('takes the ship nearer than the target: ahead of it, the depth is less than the distance', () => {

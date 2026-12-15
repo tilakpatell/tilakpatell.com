@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { BOOM, boomIn, createFlightScene } from './scene';
+import { SHIP, stepShip } from './flightRules';
 import { planetSpecOf } from './planets';
 import { STRIP } from './look';
 import { FOOT_FOV } from '../../universe/shared/foot';
@@ -25,6 +26,35 @@ describe('the flight’s camera', () => {
     expect(view.ship.position.toArray()).toEqual([10, 300, -10]);
     expect(view.camera.position.distanceTo(view.ship.position)).toBeGreaterThan(20);
     expect(view.camera.position.y).toBeGreaterThan(view.ship.position.y);
+    view.dispose();
+  });
+
+  it.each([false, true])('keeps the same framing from rest through the burn and back (seated %s)', (seated) => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.seat(seated);
+    view.place(ship, at, 1);
+    const offset = () => view.camera.position.clone().sub(view.ship.position);
+    const start = offset();
+    let flying = ship;
+    for (const speed of [40, SHIP.speedMax, SHIP.burn, SHIP.burn, SHIP.speedMax, 40, 0]) {
+      const dt = speed === SHIP.burn ? 1 / 30 : 1 / 60;
+      flying = stepShip({ ...flying, speed }, { throttle: speed > SHIP.speedMax ? 1 : 0 }, dt);
+      view.place(flying, at, dt);
+      expect(offset().distanceTo(start)).toBeLessThan(1e-6);
+      expect(view.camera.fov).toBe(62);
+    }
+    view.dispose();
+  });
+
+  it('still eases a turn across a floating origin shift', () => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    view.place({ ...ship, yaw: 0 }, at, 0);
+    view.shift([50000, 0, 0]);
+    view.place(ship, [at[0] + 50000, 0, at[2]], 1 / 60);
+    const turning = view.camera.position.x - view.ship.position.x;
+    view.place(ship, at, 0);
+    expect(turning).toBeGreaterThan(0);
+    expect(turning).toBeLessThan(view.camera.position.x - view.ship.position.x);
     view.dispose();
   });
 

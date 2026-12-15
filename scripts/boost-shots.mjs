@@ -4,7 +4,7 @@
 // after a change to lib/flight/speedFeel.js, lib/three/speedFx.js,
 // universe/rush.js or engines.js (docs/decisions/2026-12-09-the-boost-look.md).
 // It holds W, then Shift.
-// Each shot says the ship's speed, the boost's level (`streak`), the surge
+// Each shot says the ship's speed, the boost's level (`streak`), the chase distance
 // and the lens, and one frame's draw calls and triangles, with what hangs on
 // the camera (the boost's own draws: super speed's lines; the streaks before).
 // With the dev server up (npx vite --port 5173):
@@ -38,14 +38,14 @@ try {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto(`http://localhost:${process.env.PORT ?? 5173}/?quality=${quality}#/universe`);
+  await page.goto(`http://localhost:${process.env.PORT ?? 5173}/?quality=${quality}#/universe`, { timeout: 180000 });
   await page.waitForFunction(() => window.__universeDebug?.state?.ship && window.__universeDebug.state.model, null, { timeout: 300000, polling: 500 });
   await page.mouse.click(W / 2, H / 2);
   const st = () =>
     page.evaluate(() => {
       const d = window.__universeDebug;
       const s = d.state;
-      return { speed: +s.ship.speed.toFixed(2), streak: +(s.streak ?? 0).toFixed(3), surge: +(s.surge ?? 0).toFixed(3), fov: +d.camera.fov.toFixed(2) };
+      return { speed: +s.ship.speed.toFixed(2), streak: +(s.streak ?? 0).toFixed(3), dist: +(s.cam?.dist ?? 0).toFixed(3), fov: +d.camera.fov.toFixed(2) };
     });
   // (one frame's calls: counted from just after the scene's frame to just after the next)
   const frame = () =>
@@ -75,7 +75,7 @@ try {
     }
   };
   const shot = async (name) => {
-    await page.screenshot({ path: `${out}/${ship}-${name}.png` });
+    await page.screenshot({ path: `${out}/${ship}-${name}.png`, timeout: 180000 });
     console.log(name, JSON.stringify(await st()), JSON.stringify(await frame()));
   };
   await page.keyboard.down('KeyW');
