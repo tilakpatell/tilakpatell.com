@@ -13,19 +13,11 @@ THE POINTER: FOUND (measured in software GL, 1280 x 720, Falcon, before any chan
 - Seat: the mark was true to 5 px, but the pilot's eye is 0.42 m left of the canopy's axis
   (cockpit/vehicles/falcon.js EYE, AXIS at x = 0), so it sat on the canopy's front ring, 133 px left of the
   front port. (The view's optical centre is state.rect's, 28 px under the screen's: not a fault.)
-THE POINTER: DONE on branch claude/falcon-first-person-pointer (WIP commit, not yet a pull request)
-- lib/combat/flight/targeting.js: AIM.converge (40), aimPoint, convergeFrom (tested).
-- runtime/hud/flight/frame.js: fillFlight's `reach` (default 6; the universe passes AIM.converge) (tested).
-- lib/flight/seatControls.js: seatToe(eye, sight) (tested); falcon.js says sight (front port);
-  universe/scene.js: cab.toe on camIn's rotation, the mark/noseKept/aim star at AIM.converge, fire() through
-  convergeFrom.
-- Docs written: decisions/2026-12-14-the-mark-is-where-the-guns-meet.md (+ index row), architecture
-  universe-flight.md and universe-fight.md, HANDOFF-universe-flight.md "The mark, what's left",
-  landed/universe.md.
-- After: chase mark 2 px from a bolt's end; seat mark in the middle of the front port (High; Mid with
-  window.__tpNoLive).
-- Checks: lint green. npm test ran 375 s but its pass/fail line was NOT read: run it again. build,
-  health and docs-check NOT run. The touched files' tests pass (146).
+THE POINTER: DONE (pull request from claude/falcon-first-person-pointer, 2026-12-15)
+- targeting.js AIM.converge (40), aimPoint, convergeFrom; frame.js `reach`; seatControls.js seatToe and the
+  Falcon's `sight`; scene.js's restCursor (a cross while flying, not the grabbing hand). All five checks green.
+- scripts/flight-mark-check.mjs: bolts followed on screen, nearest to the mark 1.0-1.5 px behind, 0.0-0.1 px
+  from the seat, at 1280x720, 1920x1080 and a 1024x768 tablet. Frames: evidence/falcon-mark/.
 THE TOUR: FOUND, nothing built
 - No walkable ship interior exists. "Interiors" landed so far are seated cockpits
   (specs/2026-12-09-ship-interiors-and-crewed-ships-design.md) and gun stations.
@@ -38,8 +30,7 @@ THE TOUR: FOUND, nothing built
   (universe/places/dockScene.js, 1,105 lines, tied to the bay, lift and lent ship: scene.js calls it in
   about 66 places, onFoot() = footOn() || dock.hides()); footInput(), FootHint, the thumbs for touch.
 NEXT THREE STEPS
-1. Pointer: npm test, build, health --check --skip build, docs-check; remake the before/after pair; open
-   the pull request; hand the head to the captain (session_01HdSkfDQSaGRStJy86gr7Xx).
+1. (done: the pointer's pull request, handed to the captain)
 2. Tour design (a spec first): a room graph in the rooms library's format at the hull's true size; decide
    a module of its own (my recommendation: universe/aboard/, a dock-like { phase, frame, view, info, turn }
    so scene.js's onFoot() paths serve it) against a station kind inside dockScene.js (riskier).
@@ -55,5 +46,5 @@ FAULT LIST
   seatProbe.js SEAT_PROBE.size.mid). Right with __tpNoLive; at 128 lit, but the glass washed cream. Not
   fixed, not seen on a real chip; another lane's (crewed ships). Recommendation: no live probe on Mid
   until seen on a chip.
-- No bolts were visible in my firing frames (short hold in slow GL): the "impact point" frame still owes.
+- (closed 2026-12-15: the check holds the page's frames as a bolt reaches the mark, so the frame shows it)
 - I ran one probe twice by mistake and spent long on the Mid probe; the tour was not started.

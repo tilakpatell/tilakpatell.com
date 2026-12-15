@@ -20,6 +20,7 @@ The mark stays where the ship is going. In the seat it is the cabin that turns: 
 - From the Falcon’s seat the mark is in the middle of the front port, on its cross; the yoke and the console sit 11° further left in the frame. The intro’s cockpit is not turned.
 - The galaxy’s flight passes no `reach` and keeps its mark six units out: left in the universe flight’s hand-off.
 - A cockpit with no `sight` is drawn as it was.
+- Flying, in the seat or behind the ship, the pointer at rest is a fine cross over the canvas, not the map’s grabbing hand (`scene.js`’s `restCursor`): the hand drew a second, larger mark beside the gun line’s. A name or a target under it still shows the pointing hand; the map’s whole view, on foot and the docks keep theirs.
 
 ## Revisit when
 

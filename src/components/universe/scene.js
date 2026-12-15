@@ -7310,6 +7310,9 @@ export async function create(canvas, ctx) {
     state.drag = { id: e.pointerId, x, y, px: x, py: y, yaw: state.yaw, moved: 0, lastX: x, lastT: performance.now(), asks };
     ctx.invalidate();
   };
+  // the pointer at rest: a hand where a drag turns the map; flying (in the seat or behind the ship), a fine cross,
+  // so the arrow is no second mark beside the gun line's and a click on a ship is a shot picked, not a grab
+  const restCursor = () => (flying() && !onFoot() && state.view !== 'map' ? 'crosshair' : 'grab');
   const onMove = (e) => {
     if (ride.pointer(e, 'move')) return;
     const [x, y] = local(e);
@@ -7360,7 +7363,7 @@ export async function create(canvas, ctx) {
     }
     const sign = pickSign(x, y);
     const id = sign ? null : pick(x, y);
-    canvas.style.cursor = sign || id || (!id && (pickWonder(x, y) || pickPhone(x, y) || places.pick(x, y, { tanHalf, height: size.h }))) ? 'pointer' : 'grab';
+    canvas.style.cursor = sign || id || (!id && (pickWonder(x, y) || pickPhone(x, y) || places.pick(x, y, { tanHalf, height: size.h }))) ? 'pointer' : restCursor();
     setSignHover(sign);
     setHover(id);
   };
@@ -7369,7 +7372,7 @@ export async function create(canvas, ctx) {
     state.stick = null;
     if (state.point) state.point.held = false; // (let go: it finishes the turn)
     placeStick();
-    canvas.style.cursor = 'grab';
+    canvas.style.cursor = restCursor();
   };
   const onUp = (e) => {
     if (ride.pointer(e, 'up')) return;
