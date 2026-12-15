@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { CHASE, DETAIL, DETAIL_NORMAL, NODE_AT, PYLON, RING, TILE, blinkAt, buildRing, chargeOf, fieldLight, lightsOf, reachOf, sectionsOf } from './gateRing';
 import { MOUTH_EDGE } from './gatewayGlsl';
+import { GRIME } from '../../lib/three/hull/materials';
 
 const find = (root, name) => root.getObjectByName(name);
 
@@ -254,11 +255,13 @@ describe('buildRing', () => {
     expect(rib).toBeGreaterThan(RING.depth + 0.015);
     // (the material reads its normal map twice: its own repeat and DETAIL times finer, faded by its size on screen)
     const hull = find(ring.group, 'gate-sections').material;
-    const shader = { fragmentShader: '#include <normal_fragment_maps>' };
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <normal_fragment_maps>' };
     hull.onBeforeCompile(shader);
     expect(shader.fragmentShader).toContain(DETAIL_NORMAL);
     expect(shader.fragmentShader).toContain(`vNormalMapUv * ${DETAIL.toFixed(1)}`);
     expect(DETAIL).toBeGreaterThan(2);
+    // (and it is the kit's own lit material, weathered as the lattice's things are)
+    expect(hull.grime.value).toBe(GRIME.thing);
     ring.dispose();
   });
 

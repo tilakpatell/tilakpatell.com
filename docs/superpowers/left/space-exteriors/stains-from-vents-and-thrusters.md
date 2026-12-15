@@ -1,0 +1,3 @@
+# Stains from vents and thrusters
+
+The weathering’s runs stream along the plan’s up everywhere (`GRIME_ALBEDO`’s `run`, `lib/three/hull/materials.js`), as on a thing that stands in weather. On Mir and the ISS they stream from somewhere: a thruster’s plume, a vent, a docking port ([the sheet](../../evidence/space-exteriors/2026-12-15-grime.md)). Owed: a plan names its sources (`places/stationParts.js`: a thruster, a vent, a mouth) and the builder writes each vertex’s nearest source and its direction into an attribute the material reads, so soot fans out from them and the rest of the hull keeps its broad ageing alone.

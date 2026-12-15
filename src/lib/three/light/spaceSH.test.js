@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { levelTo, planetSH, projectSky, rotateY, shAdd, shBasis, shIrradiance, shMean, shWindow, shZero } from './spaceSH';
+import { SHINE, discAlbedo, levelTo, planetSH, projectSky, rotateY, shAdd, shBasis, shIrradiance, shMean, shWindow, shZero } from './spaceSH';
 
 const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 // directions over the sphere, evenly (a Fibonacci spiral)
@@ -125,5 +125,38 @@ describe('levelTo', () => {
     const sh = shZero();
     levelTo(sh, [0.3, 0.3, 0.3]);
     expect(shIrradiance(sh, 1, 0, 0)[0]).toBeCloseTo(0.3, 6);
+  });
+});
+
+describe('discAlbedo: a world seen whole, from the colour its page is drawn in', () => {
+  const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const sat = (c) => (Math.max(...c) - Math.min(...c)) / Math.max(...c);
+  const hex = (h) => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+  // (universes.js's palettes: Earth-616's page blue, a navy, an orange, a green, a pale grey)
+  const PAGES = ['#2d82d2', '#1a2440', '#e07a1f', '#5f7a3a', '#e9e4d8'];
+  it('keeps the lightness, to the last place: no shade is brighter or darker for it', () => {
+    for (const h of PAGES) expect(luma(discAlbedo(hex(h))), h).toBeCloseTo(luma(hex(h)), 12);
+  });
+  it('keeps a fifth of the colour: Earth’s page blue lights a hull a cool grey, not navy', () => {
+    const page = hex('#2d82d2');
+    const disc = discAlbedo(page);
+    expect(sat(page)).toBeGreaterThan(0.95);
+    expect(sat(disc)).toBeLessThan(0.45);
+    expect(disc[2]).toBeGreaterThan(disc[1]);
+    expect(disc[1]).toBeGreaterThan(disc[0]); // (still the same lean: blue over green over red)
+    for (const h of PAGES) expect(sat(discAlbedo(hex(h))), h).toBeLessThanOrEqual(sat(hex(h)) + 1e-12);
+  });
+  it('leaves a grey world as it was, and no channel under nothing', () => {
+    expect(discAlbedo([0.3, 0.3, 0.3])).toEqual([0.3, 0.3, 0.3]);
+    for (const c of discAlbedo([0, 0, 1], 5)) expect(c).toBeGreaterThanOrEqual(0);
+    discAlbedo([0.1, 0.4, 0.9], 1).forEach((v, i) => expect(v).toBeCloseTo([0.1, 0.4, 0.9][i], 12));
+    expect(SHINE.keep).toBe(0.2);
+  });
+  it('whitens the light a world throws: the same irradiance by luma, less of its hue', () => {
+    const at = { toCentre: [0, 0, -3], R: 1, sun: [0, 0, 1], E: [1, 1, 1] };
+    const page = shMean(planetSH({ ...at, albedo: hex('#2d82d2') }));
+    const disc = shMean(planetSH({ ...at, albedo: discAlbedo(hex('#2d82d2')) }));
+    expect(luma(disc)).toBeCloseTo(luma(page), 9);
+    expect(sat(disc)).toBeLessThan(0.5 * sat(page));
   });
 });
