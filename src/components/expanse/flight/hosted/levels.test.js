@@ -21,6 +21,7 @@ describe('what each level asks of Astra', () => {
       expect(new Set(row.elevate).size).toBe(row.elevate.length);
     }
     expect(LEVEL.ultra.elevate).toContain('plants');
+    expect(LEVEL.ultra.elevate).toContain('sea-optics');
     expect(levelOf('nope')).toBe(LEVEL.mid);
   });
 
