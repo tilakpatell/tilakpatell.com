@@ -224,8 +224,9 @@ export function slotShare(row, steps) {
 // cloud at ten radii, 0.99), 0.8 at two radii, 0.4 at the skin, a quarter
 // at the middle, smooth across the edge (no corner there: the log's slope is
 // gentle where a bare angle's is not). ADAPT 3: at 1, the heart was an even
-// bright veil, 0.55 of the contrast just inside the edge and 2 % of its dark
-// pixels; at 3, 0.66 and 48 % (scripts/nebula-check.mjs's `heart`, on Low).
+// bright veil, 2 % of its frame dark where 97 % is with the nebulae hidden;
+// at 3, 38 %, and 0.89 of the rim's contrast (scripts/nebula-check.mjs's
+// `heart`, on Low; docs/superpowers/evidence/deep-space/2026-12-15-inside-a-nebula.md).
 // A frame-wide exposure would be the post's to make.
 export const ADAPT = 3;
 export function skyShare(dist, r) {
