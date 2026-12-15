@@ -68,7 +68,8 @@ describe.each(NAMED_ASTRA.map((r) => r.id))('%s as Astra’s world', (id) => {
     expect(spec.hosted).toMatchObject({ radiusKm: row.astra.r, seed: lookup(row.base).seed, k: lookup(row.base).k });
     expect(spec.astra.radiusKm).toBe(row.astra.r);
     expect(spec.biomes).toEqual([]);
-    expect(spec.clutter).toEqual([]);
+    // (only the ground goes: the kit's scattered models are carried whole)
+    expect(spec.clutter).toEqual(w.clutter ?? []);
     expect(groundVersionOf(spec)).toBe(TERRAIN_VERSION + row.ground);
   });
 

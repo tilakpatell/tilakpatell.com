@@ -9,7 +9,8 @@
 //
 // The authored half is carried whole: the name, the places (each as far off and the same way from the spot as
 // it was, moved to gentle dry land: hosted.js's placedRound), the pits, the landmarks and hero with the owner's
-// models, the suns. The hand-made ground (biomes, ground paint, clutter) is Astra's to make and goes.
+// models, the kit's scattered clutter, the suns: every model that stands on the world is the owner's and none
+// is rebuilt, restyled or dropped. The hand-made ground alone (the biomes' height field and its paint) goes.
 //
 //   NAMED → 'n1:'
 //   namedAddress(id) → 'n1:<id>'
@@ -63,7 +64,8 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
     biomes: [],
     pits: w.pits ?? [],
     palette,
-    clutter: [],
+    // (the kit's scattered models are the owner's and are carried whole: only the ground changes)
+    clutter: w.clutter ?? [],
     step: 0,
     landmarks: w.landmarks ?? [],
     hero: w.hero ?? null,
