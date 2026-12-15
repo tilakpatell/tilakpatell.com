@@ -12,9 +12,10 @@
 // a small device, and up to three more that were asked for) and one ship at
 // a time, each the fleet's own model.
 //
-// createPortalSpill(parent, { small, at, r, make, trickle }) → { group, update(t, camera) → how many came out this frame, throwOut(kind), dispose() }
+// createPortalSpill(parent, { small, at, r, make, trickle, level, load }) → { group, update(t, camera) → how many came out this frame, throwOut(kind), dispose() }
 // at, r: the portal's place in `parent`, and its radius as drawn. trickle:
-// which portal's own (portalSpillPlan.js's TRICKLES; the rift's unless told). make(kind):
+// which portal's own (portalSpillPlan.js's TRICKLES; the rift's unless told). level: the quality level,
+// whose size of the stuff's maps a thing wears (portalSpillMaterials.js); load: the texture loader. make(kind):
 // a ship of the fleet's (glbFleet.js: { group, fit, update(t), dispose() },
 // nose along +z). throwOut(kind): that thing or ship, now, whatever the
 // trickle was about to send (the map's oddities ask: oddityScene.js); true
@@ -24,6 +25,8 @@ import * as THREE from 'three';
 import { ALL_SHIPS, ALL_THINGS, SPILL, TRICKLES, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
 import { METRES, PROPS } from './portalSpillProps';
 import { wearMaps } from './portalSpillWear';
+import { STUFF, dressed, stuffMaps } from './portalSpillMaterials';
+import { loadTexture } from '../../lib/three/textures';
 import { METRE } from './foot';
 
 const GOO = new THREE.Color(0.5, 1.9, 0.62); // a thing fresh out of the portal: its own colours under this
@@ -37,18 +40,22 @@ export const glowAt = (radii) => GLOW.gain / (1 + radii * radii);
 // from inside), under the wear's maps (portalSpillWear.js), and the portal's green on it.
 function lit(shader) {
   shader.uniforms.uPortal = this.userData.portal;
+  shader.uniforms.uGrime = { value: wearOf().grime };
+  shader.uniforms.uScuff = { value: wearOf().rough };
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nattribute vec3 surface;\nvarying vec3 vSurface;\nuniform vec4 uPortal;\nvarying float vPortal;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurface = surface;\nvPortal = max(dot(normal, uPortal.xyz), 0.0) * uPortal.w;');
+    .replace('#include <common>', '#include <common>\nattribute vec3 surface;\nvarying vec3 vSurface;\nvarying vec2 vStuffUv;\nuniform vec4 uPortal;\nvarying float vPortal;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurface = surface;\nvStuffUv = uv;\nvPortal = max(dot(normal, uPortal.xyz), 0.0) * uPortal.w;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vSurface;\nvarying float vPortal;')
-    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurface.x;\n#ifdef USE_ROUGHNESSMAP\n  roughnessFactor *= texture2D( roughnessMap, vRoughnessMapUv ).g;\n#endif')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vSurface;\nvarying float vPortal;\nvarying vec2 vStuffUv;\nuniform sampler2D uGrime;\nuniform sampler2D uScuff;')
+    .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= texture2D( uGrime, vStuffUv * 0.37 ).r;')
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurface.x * mix( 1.0, texture2D( uScuff, vStuffUv * 0.37 ).g * 1.15, 0.6 );\n#ifdef USE_ROUGHNESSMAP\n  roughnessFactor = clamp( roughnessFactor * ( 0.5 + texture2D( roughnessMap, vRoughnessMapUv ).g ), 0.03, 1.0 );\n#endif')
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurface.y;')
     .replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vSurface.z + vec3(${GLOW.colour.map((x) => x.toFixed(2)).join(', ')}) * vPortal);`,
     );
 }
+// (the wear's maps over the stuff's own UVs, portalSpillMaterials.js's, at a scale of their own so the two never line up)
 // the wear's maps, made once and shared by every spill (a page has one Rift)
 let wear = null;
 const wearOf = () => (wear ??= wearMaps());
@@ -56,7 +63,7 @@ const CLEAN = new THREE.Color(1, 1, 1);
 const FRONT = new THREE.Vector3(0, 0, 1);
 const ASKED = 3; // how many asked-for things can be out at once (a rush of them)
 
-export function createPortalSpill(parent, { small = false, at, r, make, trickle = TRICKLES.rift }) {
+export function createPortalSpill(parent, { small = false, at, r, make, trickle = TRICKLES.rift, level = 'high', load = loadTexture }) {
   const group = new THREE.Group();
   group.name = 'portal-spill';
   group.position.set(...at);
@@ -66,13 +73,37 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
   const own = (x) => (owned.push(x), x);
   const most = small ? SPILL.thing.mostSmall : SPILL.thing.most;
   const geos = {}; // a thing's geometry, built the first time one is thrown
-  const geoOf = (kind) => (geos[kind] ??= own(PROPS[kind]()));
+  const geoOf = (kind) => (geos[kind] ??= own(dressed(PROPS[kind](), METRES[kind])));
+  // the stuff's maps, asked for the first time a thing is thrown, laid on every thing's materials as they come
+  const kinds = STUFF.map(() => []); // each kind's materials, across the pool
+  let asked4maps = false;
+  const mapsIn = () => {
+    if (asked4maps) return;
+    asked4maps = true;
+    const maps = stuffMaps(level, load);
+    STUFF.forEach((kind, s) =>
+      maps[kind].then((m) => {
+        if (!m) return;
+        for (const mat of kinds[s]) {
+          Object.assign(mat, m);
+          mat.needsUpdate = true;
+        }
+      }),
+    );
+  };
   // the pool: a place for each of the trickle's, and a few more for things that were asked for
   const things = Array.from({ length: most + ASKED }, () => {
-    const { grime, rough } = wearOf();
-    const mesh = new THREE.Mesh(undefined, own(new THREE.MeshStandardMaterial({ vertexColors: true, map: grime, roughnessMap: rough, bumpMap: rough, bumpScale: 0.6 })));
-    mesh.material.userData.portal = { value: new THREE.Vector4() }; // the way to the portal in the thing's own frame, and how much of its light reaches
-    mesh.material.onBeforeCompile = lit;
+    const portal = { value: new THREE.Vector4() }; // the way to the portal in the thing's own frame, and how much of its light reaches
+    // a material a kind of stuff (the geometry's groups), each the same physical surface over its own maps
+    const mats = STUFF.map((kind, s) => {
+      const m = own(new THREE.MeshStandardMaterial({ vertexColors: true, name: `spill-${kind}` }));
+      m.userData.portal = portal;
+      m.onBeforeCompile = lit;
+      kinds[s].push(m);
+      return m;
+    });
+    const mesh = new THREE.Mesh(undefined, mats);
+    mesh.userData.portal = portal;
     mesh.visible = false;
     group.add(mesh);
     return mesh;
@@ -108,7 +139,7 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
     if (!mesh.visible) return;
     const far = mesh.position.length();
     back.copy(mesh.position).multiplyScalar(far > 0 ? -1 / far : 0).applyQuaternion(unturn.copy(mesh.quaternion).invert());
-    mesh.material.userData.portal.value.set(back.x, back.y, back.z, glowAt(far / r));
+    mesh.userData.portal.value.set(back.x, back.y, back.z, glowAt(far / r));
   };
 
   const eye = new THREE.Vector3();
@@ -117,12 +148,13 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
   const roll = new THREE.Quaternion();
   const putThing = (mesh, kind, seed, age) => {
     const p = thingPath(seed, age);
+    mapsIn();
     mesh.geometry = geoOf(kind);
     mesh.position.set(p.at[0] * r, p.at[1] * r, p.at[2] * r);
     mesh.rotation.set(...p.turn);
     // (at its true size, the map's metre: a couch beside the ship is a couch, not a building)
     mesh.scale.setScalar(Math.max(1e-6, METRES[kind] * METRE * p.grown));
-    mesh.material.color.copy(CLEAN).lerp(GOO, p.goo);
+    for (const m of mesh.material) m.color.copy(CLEAN).lerp(GOO, p.goo);
     mesh.visible = p.grown > 0;
   };
   const putShip = (kind, seed, age, t) => {
