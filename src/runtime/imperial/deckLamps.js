@@ -10,6 +10,7 @@
 //   lightsOf(fixtures) → [{ id, kind, type: 'area' | 'point', at, size, colour, power, reach }]   (pure)
 //   beamsOf(fixtures, { drop, spread, strength }) → the banks as lampAir's beams   (pure)
 //   unlit(fixtures) → [id]   the rows that would draw a fitting and light nothing, or light with no fitting (pure)
+//   lampEnv() → a small reflection of a lamp-lit room (a bright roof band, dim walls), for a room's metal
 //   createLamps(scene, fixtures) → { lights, faces: { white, red }, set({ white, red }), dispose() }
 //     `faces`: the two lit materials the room builds its lamp faces from, so
 //     the alarm dims and reddens the fittings and the light together.
@@ -82,4 +83,22 @@ export function createLamps(scene, fixtures) {
       red.dispose();
     },
   };
+}
+
+// What polished metal gives back in a room lit from its roof: a band of
+// lamp-white panels overhead, dim walls, a dark deck. Half floats, 64 × 32.
+export function lampEnv() {
+  const w = 64, h = 32;
+  const data = new Uint16Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const l = y > 25 && x % 8 < 2 ? 3.2 : y > 15 ? 0.13 : 0.04;
+      const i = (y * w + x) * 4;
+      [l * LAMP_WHITE[0], l * LAMP_WHITE[1], l * LAMP_WHITE[2], 1].forEach((v, j) => { data[i + j] = T.DataUtils.toHalfFloat(v); });
+    }
+  }
+  const env = new T.DataTexture(data, w, h, T.RGBAFormat, T.HalfFloatType);
+  env.mapping = T.EquirectangularReflectionMapping;
+  env.needsUpdate = true;
+  return env;
 }

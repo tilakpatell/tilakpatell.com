@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { LAMP_RED, LAMP_WHITE, beamsOf, lightsOf, unlit } from './deckLamps';
 import { BRIDGE_AIR, BRIDGE_FIXTURES } from './bridge';
 import { HANGAR_AIR, HANGAR_FIXTURES } from './hangar';
+import { CORRIDOR_AIR, CORRIDOR_FIXTURES } from './corridor';
 
-const ROOMS = { bridge: BRIDGE_FIXTURES, hangar: HANGAR_FIXTURES };
-const AIR = { bridge: BRIDGE_AIR, hangar: HANGAR_AIR };
+const ROOMS = { bridge: BRIDGE_FIXTURES, corridor: CORRIDOR_FIXTURES, hangar: HANGAR_FIXTURES };
+const AIR = { bridge: BRIDGE_AIR, corridor: CORRIDOR_AIR, hangar: HANGAR_AIR };
 
 describe('a deck’s lamps', () => {
   it('makes an area light of a bank and a point light of a glow, in the lamps’ white unless the row says', () => {
