@@ -11,6 +11,7 @@
 // line.
 
 import { PALETTE } from '../palette';
+import { reachOf, shellArcs } from './outline';
 
 // a cloud is near (marched finely, its young stars in) within NEAR_UNITS
 // of its edge, and never further than NEAR radii: a small cloud from a
@@ -36,7 +37,11 @@ export const INSIDE_MIN = 0.02;
 // flat squashes it toward the map's plane; core is how hot its heart.
 export const FORMS = Object.freeze({
   cloud: Object.freeze({ inner: -1, peak: 0.35, outer: 1, flat: 0.55, core: 1 }), // (a cloud, fullest at its heart)
-  shell: Object.freeze({ inner: 0.45, peak: 0.72, outer: 0.98, flat: 0.8, core: 1 }), // (a remnant: hollow, brightest at its rim)
+  // (a remnant: hollow, brightest at its rim. Thin: a blast wave compresses
+  // what it sweeps up four times, so the swept gas lies in about a twelfth of
+  // its radius behind the shock, here the last fifth of its reach, as thin as
+  // Low's 36 steps resolve)
+  shell: Object.freeze({ inner: 0.7, peak: 0.88, outer: 0.98, flat: 0.8, core: 1 }),
   nursery: Object.freeze({ inner: -1, peak: 0.2, outer: 1, flat: 0.6, core: 2.2 }), // (a nursery: a hot heart where its stars are)
   // (a vortex: the Maelstrom round the Star Wars gate, a flat disc of gas
   // wound into arms that turn, faster in, about a white-hot eye: shaders.js's
@@ -102,12 +107,17 @@ const smoothstep = (a, b, x) => {
 
 // how much of a cloud's gas is at p (in radii from its middle, the map's
 // axes), 0 to 1; GLSL's smoothstep is undefined with its edges reversed,
-// so the falling edge is 1 − smoothstep (shaders.js's envelope is the same)
-export function envelope(form, p) {
+// so the falling edge is 1 − smoothstep (shaders.js's envelope is the same).
+// With its seed (seedOf's three numbers), over its own outline as the march
+// draws it (outline.js's reachOf, and a remnant's arcs); without, the plain
+// ellipsoid.
+export function envelope(form, p, seed = null) {
   const f = FORMS[form] ?? FORMS.cloud;
-  const rho = Math.hypot(p[0], p[1] / f.flat, p[2]);
+  const k = seed ? 1 / reachOf(form === 'vortex' || form === 'rift' ? [p[0], 0, p[2]] : p, seed) : 1;
+  const rho = k * Math.hypot(p[0], p[1] / f.flat, p[2]);
   if (rho >= 1) return 0;
-  return (1 - smoothstep(f.peak, f.outer, rho)) * (f.inner < 0 ? 1 : smoothstep(f.inner, f.peak, rho));
+  const gas = (1 - smoothstep(f.peak, f.outer, rho)) * (f.inner < 0 ? 1 : smoothstep(f.inner, f.peak, rho));
+  return seed && form === 'shell' ? gas * shellArcs(p, seed) : gas;
 }
 
 // Where a cloud is drawn: its middle less the camera, pulled inside `limit`
@@ -232,7 +242,7 @@ export function insideOf(entries, position) {
   let best = null;
   for (const e of entries) {
     const p = [0, 1, 2].map((i) => (position[i] - e.at[i]) / e.r);
-    const depth = envelope(e.form, p);
+    const depth = envelope(e.form, p, e.seed ?? null);
     if (depth >= INSIDE_MIN && (!best || depth > best.depth)) best = { id: e.id, depth };
   }
   return best;

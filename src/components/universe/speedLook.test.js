@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { SPEED_LOOK, boostingAt, dustToward, fadeFlare, fadeKick, readSpeed, shakeAtLeast } from './speedLook';
+import { SPEED_LOOK, boostingAt, dustToward, fadeFlare, fadeKick, flareShown, readSpeed, shakeAtLeast } from './speedLook';
 import { SHIP, boostOf } from './ship';
 
 const fakeFeel = () => {
@@ -19,6 +19,8 @@ describe('speedLook: how fast looks, one set of numbers', () => {
     expect(f).toBe(1);
     expect(fadeFlare(1, 0.016)).toBe(1);
     expect(fadeFlare(1.005, 0.016)).toBe(1);
+    expect(flareShown(2.2, true)).toBe(SPEED_LOOK.flare.fight);
+    expect(flareShown(2.2, false)).toBe(2.2);
   });
 
   it('lets the kick go and the dust come with the speed', () => {
@@ -66,7 +68,7 @@ const SCENES = {
 };
 const read = (rel) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), 'utf8');
 // each map calls these, the one way it draws each part of the speed
-const CALLS = ['createSpeedFeel()', 'feltBy(', 'feelSpeed(', 'lensOf(', 'rushOf(', 'rushFrom(', 'hazeFrom(', 'aberrationFor(', 'speedFx.update(', 'driveShip(', 'fadeFlare(', 'dustToward(', 'shakeAtLeast(', 'chaseViewOf('];
+const CALLS = ['flareShown(', 'readSpeed(', 'createSpeedFeel()', 'feltBy(', 'feelSpeed(', 'lensOf(', 'rushOf(', 'rushFrom(', 'hazeFrom(', 'aberrationFor(', 'speedFx.update(', 'driveShip(', 'fadeFlare(', 'dustToward(', 'shakeAtLeast(', 'chaseViewOf('];
 // and none writes its own of these again
 const OWN = [
   [/createSpeedFeel\([^)]/, 'a speed feel of its own numbers (lib/flight/speedFeel.js takes none)'],
@@ -81,6 +83,7 @@ const OWN = [
   [/feel\.set\(\{\s*decay:\s*[\d.]/, 'its own shake decay (FLIGHT_FEEL)'],
   [/createFeel\(\{[^}]*offset:\s*[\d.]/, 'its own shake reach (FLIGHT_FEEL)'],
   [/HITSTOP\s*=\s*\{/, 'its own hitstop (HITSTOP)'],
+  [/Math\.min\(\s*state\.flare\s*,\s*[\d.]/, 'its own hold on the flare in a fight (flareShown)'],
   [/lensOf\(\{[^}]*\bfov\s*:/, 'its own lens on the speed'],
 ];
 

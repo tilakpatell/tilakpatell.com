@@ -23,3 +23,10 @@ Neptune, added 2026-12-15 on `claude/giant-neptune`, is seen as Voyager 2 saw it
 | `neptune-low-disc-after.jpg` | Low’s 1,024 map, the same planet |
 
 A first Neptune, a flat blue with one dark spot, did not beat the stand-in and was not shipped. The spacecraft pictures are NASA/JPL/Space Science Institute (PIA06193) and NASA/JPL-Caltech (PIA18182, PIA01492), reduced to fit. Software rendering says nothing of a graphics chip’s frame time.
+
+Saturn’s hexagon, redrawn 2026-12-15 on `claude/saturn-hexagon`. “Before” is the map #2552 baked (its six-sided bend of the band), “after” this branch’s.
+
+| Pictures | What to look at |
+| --- | --- |
+| `saturn-hexagon-before.jpg`, `saturn-hexagon-after.jpg`, beside `saturn-cassini-PIA21611.jpg` (Cassini, 2012 and 2016) | from above the pole (`&lat=89&sun=0&dist=2`): no hexagon before; after, six straight sides, hexagons nested outside, the eye, storms inside |
+| `saturn-pole-disc-before.jpg`, `saturn-pole-disc-after.jpg` | the full disc from 45° north (`&lat=45&sun=-30&dist=4.2`): the hexagon reads at the top |

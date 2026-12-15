@@ -11,19 +11,21 @@
 // 2. Roll: the Veil 30,000 off, centred, the view turned 30° about its own axis. The picture's turn is read from
 //    two of the map's points projected before and after; the cloud must turn within 3° of it.
 // 3. Inside: at the in-nebula pose, the gas covers at least 60 % of the frame.
-// 4. Edge: the Cradle flown into from 1.04 of its radius to 0.76 in even steps; no step changes the picture more
+// 4. Edge: the Cradle flown into from its bounding radius to 0.3 of it in even steps; no step changes the picture more
 //    than one and a half times the middle step does (no jump where the renderer hands over).
-// 5. Heart: the frame at 0.3 of the Cradle's radius keeps 0.6 of the contrast and a third of the dark share of the
+// 5. Round: the Veil and the Cradle seen whole from five radii; neither outline within 0.035 of an ellipse.
+// 6. Heart: the frame at 0.3 of the Cradle's radius keeps 0.6 of the contrast and a third of the dark share of the
 //    frame at 0.85 (a dim glow with dark lanes, not a veil).
 //
 // Each pose is let settle first: the sky's own gas arrives over the frames after a pose is held, and a cloud
 // measured against a sky that changed between its two shots is measured wrong.
 //
-// measureNebulae(page, { width, height, verdict, keep }) → { parallax, roll, inside, edge, heart }, each { ok, ...detail }
+// measureNebulae(page, { width, height, verdict, keep }) → { parallax, roll, inside, edge, round, heart }, each { ok, ...detail }
 //   verdict(name, ok, detail): called as each measure is made; keep(png): each shot as it's taken (or none)
 // hideAround(page) / showAround(page): the page's bar, panel and HUD hidden round the map's canvas, and back
 import sharp from 'sharp';
 import { bestRotation, centroid, diffMask, largestBlob } from './nebula-measure.mjs';
+import { outlineDeviation } from '../../src/components/universe/nebula/outline.js';
 
 const HIDDEN = 'nebula-measured';
 export const hideAround = (page) =>
@@ -202,31 +204,41 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   const share = centroid(diffMask({ ...i, width: W, height: H }, 6), W).n / (W * H);
   said('inside', share >= 0.6, { share: +share.toFixed(3) });
 
-  // 4. edge: the Cradle flown into, level with its middle, from 1.04 of its gas's radius to 0.76 in even steps.
-  // Each step moves the eye the same, so the picture changes by about the same each step; where the renderer hands
-  // over (the march's start, a layer of fog, the square to the whole screen) it jumps. The largest change between two
-  // shots must be within one and a half times the middle one's: with the fog round the ship (2026-12-14) it was 1.72
-  // times it, flying in on Low; marched from the eye, 1.18.
-  await pose('veil-side');
-  const EDGE = [1.04, 1, 0.96, 0.92, 0.88, 0.84, 0.8, 0.76];
-  const walk = [];
-  for (const k of EDGE) {
-    await page.evaluate(async (at) => {
-      const { state, scene, THREE } = window.__universeDebug;
-      const g = scene.getObjectByName('deep-cradle');
-      if (!g) throw new Error('no deep-cradle in the scene');
-      const { WONDERS } = await import('/src/components/universe/deep.js');
-      const cloud = WONDERS.find((w) => w.id === 'cradle').cloud;
-      const middle = g.position.clone();
-      const v = state.held.view;
-      // (always from the side the first shot was taken from: the walk is one straight line)
-      window.__nebulaEdgeFrom ??= v.target.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), -v.dist).sub(middle).setY(0).normalize();
-      const from = middle.clone().addScaledVector(window.__nebulaEdgeFrom, cloud * at);
-      v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, middle, new THREE.Vector3(0, 1, 0)));
-      v.target.copy(from).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), v.dist);
-    }, k);
+  // (the eye put `at` of a nebula's bounding radius off its middle, level with it, looking at it: always from the
+  // side the veil-side pose sees it from, so a walk is one straight line)
+  const toward = async (id, at) => {
+    await page.evaluate(
+      async ([nid, k]) => {
+        const { state, scene, THREE } = window.__universeDebug;
+        const g = scene.getObjectByName(`deep-${nid}`);
+        if (!g) throw new Error(`no deep-${nid} in the scene`);
+        const { WONDERS } = await import('/src/components/universe/deep.js');
+        const cloud = WONDERS.find((w) => w.id === nid).cloud;
+        const middle = g.position.clone();
+        const v = state.held.view;
+        window.__nebulaFrom ??= {};
+        window.__nebulaFrom[nid] ??= v.target.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), -v.dist).sub(middle).setY(0).normalize();
+        const from = middle.clone().addScaledVector(window.__nebulaFrom[nid], cloud * k);
+        v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, middle, new THREE.Vector3(0, 1, 0)));
+        v.target.copy(from).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), v.dist);
+      },
+      [id, at],
+    );
     await frames();
     await settle();
+  };
+
+  // 4. edge: the Cradle flown into, level with its middle, from its bounding radius to 0.3 of it in even steps,
+  // across its gas's own edge (wherever on the line its outline puts it). Each step moves the eye the same, so the
+  // picture changes by about the same each step; where the renderer hands over (the march's start, a layer of fog,
+  // the square to the whole screen) it jumps. The largest change between two shots must be within one and a half
+  // times the middle one's: with the fog round the ship (2026-12-14, a walk from 1.04 to 0.76, the gas then reaching
+  // the whole radius) it was 1.72 times it, flying in on Low; marched from the eye, 1.18.
+  await pose('veil-side');
+  const EDGE = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3];
+  const walk = [];
+  for (const k of EDGE) {
+    await toward('cradle', k);
     walk.push(await shot());
   }
   const lum = (img, p) => 0.2126 * img[p] + 0.7152 * img[p + 1] + 0.0722 * img[p + 2];
@@ -239,7 +251,20 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   const most = Math.max(...steps);
   said('edge', most <= 1.5 * middleStep, { radii: EDGE, steps: steps.map((s) => +s.toFixed(2)), most: +most.toFixed(2), middle: +middleStep.toFixed(2) });
 
-  // 5. heart: inside a nebula you see its structure, not a veil. Its gas is so thin that what is near the eye is
+  // 5. round: the Veil and the Cradle each seen whole, from five times their bounding radius, the cloud the
+  // difference between the frame with the nebulae and without (past 6 levels of 255, its faint edge). Its outline
+  // must be off an ellipse by at least 0.035 (src/components/universe/nebula/outline.js's outlineDeviation: a disc or
+  // an ellipse reads under 0.03, the owner's "circle in the sky").
+  const rounds = {};
+  for (const id of ['veil', 'cradle']) {
+    await pose('veil-side');
+    await toward(id, 5);
+    const sh = await both();
+    rounds[id] = outlineDeviation(diffMask({ ...sh, width: W, height: H }, 6), W);
+  }
+  said('round', Object.values(rounds).every((d) => d !== null && d >= 0.035), Object.fromEntries(Object.entries(rounds).map(([k, d]) => [k, d === null ? null : +d.toFixed(3)])));
+
+  // 6. heart: inside a nebula you see its structure, not a veil. Its gas is so thin that what is near the eye is
   // next to nothing: a dim glow with dark lanes, the threads and the lit star standing out, the stars sharp through
   // it. The frame at 0.3 of the Cradle's radius must keep 0.6 of the contrast (the luminance's spread over its mean)
   // of the frame just inside its edge, at 0.85, and a third of its share of dark pixels (under 40 of 255). On Low,
@@ -260,21 +285,7 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   await pose('veil-side');
   const seenAt = {};
   for (const k of [0.85, 0.3]) {
-    await page.evaluate(async (at) => {
-      const { state, scene, THREE } = window.__universeDebug;
-      const g = scene.getObjectByName('deep-cradle');
-      if (!g) throw new Error('no deep-cradle in the scene');
-      const { WONDERS } = await import('/src/components/universe/deep.js');
-      const cloud = WONDERS.find((w) => w.id === 'cradle').cloud;
-      const middle = g.position.clone();
-      const v = state.held.view;
-      window.__nebulaEdgeFrom ??= v.target.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), -v.dist).sub(middle).setY(0).normalize();
-      const from = middle.clone().addScaledVector(window.__nebulaEdgeFrom, cloud * at);
-      v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, middle, new THREE.Vector3(0, 1, 0)));
-      v.target.copy(from).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), v.dist);
-    }, k);
-    await frames();
-    await settle();
+    await toward('cradle', k);
     seenAt[k] = stats(await shot());
   }
   const [near, deepIn] = [seenAt[0.85], seenAt[0.3]];

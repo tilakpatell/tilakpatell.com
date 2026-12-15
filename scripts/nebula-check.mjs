@@ -16,9 +16,10 @@
 //    projected before and after; the cloud must turn within 3° of it (on
 //    main the landmark's picture didn't turn at all).
 // 3. Inside: at the in-nebula pose, the gas covers at least 60 % of the frame.
-// 4. Edge: the Cradle flown into from 1.04 of its radius to 0.76 in even steps; no step changes the picture more
+// 4. Edge: the Cradle flown into from its bounding radius to 0.3 of it in even steps; no step changes the picture more
 //    than one and a half times the middle step does (no jump where the renderer hands over).
-// 5. Heart: the frame at 0.3 of the Cradle's radius keeps 0.6 of the contrast and a third of the dark share of the
+// 5. Round: the Veil and the Cradle seen whole from five radii; neither outline within 0.035 of an ellipse.
+// 6. Heart: the frame at 0.3 of the Cradle's radius keeps 0.6 of the contrast and a third of the dark share of the
 //    frame at 0.85 (a dim glow with dark lanes, not a veil).
 //
 // It starts the dev server (the poses are a DEV hook) unless --url names

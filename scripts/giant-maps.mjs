@@ -215,8 +215,11 @@ const PLANETS = {
     eddy: 0.45,
     shear: 0.11,
     wander: 0.55,
-    // the hexagon: Cassini and Voyager put its jet at 78° north, six sides, about a degree of latitude from corner to flat
-    hexagon: { lat: 77.6, depth: 1.25, width: 2.6 },
+    // the hexagon: Cassini and Voyager put its jet at 78° north, six straight sides (PIA21611, from above). Every band
+    // from `reach` degrees round the jet is laid out on hexagons, not circles: a corner stands 15% farther from the pole
+    // than a flat. Inside it the air is its own (a share darker), the jet a dark line with a bright one outside it; the
+    // pole a dark eye in a bright ring; and `dots` small bright storms scattered inside, as Cassini saw
+    hexagon: { lat: 77.6, turn: 18, reach: 9, inside: -0.07, ink: -0.09, rim: 0.06, eye: -0.22, dots: 260 },
     spots: [[-41, 48, 2.4, 2.2, -0.06, 1.5], [36, 212, 3.2, -1.9, 0.08, 1.7], [-57, 301, 1.6, 2.4, -0.05, 1.3], [-33, 160, 1.3, 2.0, 0.05, 1.4], [62, 95, 1.2, -2.0, -0.04, 1.3]],
     relief: 0.9,
   },
@@ -286,6 +289,48 @@ const PLANETS = {
     relief: 0.6,
   },
 };
+
+const D = Math.PI / 180;
+
+// Saturn's hexagon. `hexagonal` gives a texel's distance from the pole in degrees as a hexagon measures it: on a
+// regular hexagon of apothem a, the point at angle φ from the nearest side's middle lies a / cos φ out, so r cos φ is
+// the same all round it. Blended in round the jet only, so the eye stays round and the bands far out stay circles.
+//   hexagonal(lat, lon, H) → degrees from the pole
+export function hexagonal(lat, lon, H) {
+  const r = 90 - lat;
+  const phi = (((((lon - H.turn) % 60) + 60) % 60) - 30) * D;
+  const k = Math.exp(-(((r - (90 - H.lat)) / H.reach) ** 2));
+  return r * (1 - k * (1 - Math.cos(phi)));
+}
+
+// The small bright storms inside the hexagon: [degrees from the pole, longitude, radius in degrees, lift], from a seed.
+function storms(H, name) {
+  const rnd = seeded(`${name}-hexagon`).random;
+  return Array.from({ length: H.dots }, () => [2.2 + (90 - H.lat - 3) * Math.sqrt(rnd()), rnd() * 360, 0.12 + 0.4 * rnd() ** 2.5, 0.06 + 0.16 * rnd()]);
+}
+
+// What the hexagon adds to a texel's brightness at hexagonal distance h: the air inside, the jet's dark line and the
+// bright one outside it, the eye, the storms.
+function hexTone(h, lon, lat, H, dots) {
+  const a = 90 - H.lat;
+  let t = H.inside * (1 - 1 / (1 + Math.exp(-(h - a + 0.6) * 2)));
+  t += H.ink * Math.exp(-(((h - a) / 0.45) ** 2)) + H.rim * Math.exp(-(((h - a - 1.1) / 0.6) ** 2));
+  // the hexagons nested outside it, fading; the rings round the eye inside
+  for (const [at, s] of [[2.6, -0.045], [3.8, 0.035], [5.2, -0.035], [6.8, 0.025]]) t += s * Math.exp(-(((h - a - at) / 0.4) ** 2));
+  if (h < a - 1) t += 0.022 * Math.sin((h / 1.15) * 2 * Math.PI) * Math.min(1, (a - 1 - h) / 2);
+  const r = 90 - lat;
+  t += H.eye * Math.exp(-((r / 0.9) ** 2)) + 0.1 * Math.exp(-(((r - 1.5) / 0.35) ** 2));
+  if (r < a) {
+    for (const [dr, dl, size, lift] of dots) {
+      // (on the plane round the pole: a degree of latitude is a degree here)
+      const x = r * Math.cos(lon * D) - dr * Math.cos(dl * D);
+      const y = r * Math.sin(lon * D) - dr * Math.sin(dl * D);
+      const q = (x * x + y * y) / (size * size);
+      if (q < 9) t += lift * Math.exp(-q);
+    }
+  }
+  return t;
+}
 
 // Neptune's methane cirrus: `count` streaks from a seed, each where its belts say, kept in buckets by whole degree
 // of latitude so a texel looks only at those that can reach it.
@@ -512,6 +557,7 @@ async function bakePlanet(dir, name, W) {
   const c = [0, 0, 0];
   const dither = seeded(`${name}-dither`).random;
   const cirrus = P.cirrus ? streaks(P.cirrus, name) : null;
+  const hex = P.hexagon ? storms(P.hexagon, name) : null;
   const zone = P.zones ? byLatitude(P.zones) : null;
   const D = Math.PI / 180;
   const flow = eddies(P, wind, name);
@@ -583,7 +629,13 @@ async function bakePlanet(dir, name, W) {
       const pz = Math.sin(la * D);
       // the colour is the band's the cloud started in: so a band's edge is folded and drawn out as its clouds were
       let look = la;
-      if (P.hexagon && lat > 60) look += P.hexagon.depth * Math.cos(6 * lon * D) * Math.exp(-(((lat - P.hexagon.lat) / P.hexagon.width) ** 2));
+      if (hex && lat > 55) {
+        // the bands as hexagons: the texel looks up the latitude its hexagon crosses at a flat (the flow's own fold kept)
+        const h = hexagonal(lat, lon, P.hexagon);
+        look = 90 - h + (la - lat);
+        // (its lines where the cloud came from, so they fold with the flow; the eye and the storms where they are)
+        tone += hexTone(h - (la - lat), lon, lat, P.hexagon, hex);
+      }
       colourAt(look, c);
       if (zone) {
         // the made bands, carried with the rest: a darker band is a deeper blue as well
