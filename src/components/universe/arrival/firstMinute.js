@@ -122,7 +122,7 @@
 
 import { takeArrival as takeArrivalNow } from '../../../lib/arrival';
 import { RESTARTING } from '../../../lib/restart';
-import { HOME_KEEP } from '../../expanse/shared/gen';
+import { HOME_KEEP } from '../../expanse/shared/arrival';
 import { mapSectorOf } from '../layout';
 import { destinationById } from '../nav';
 import { atTime, isPlaceId } from '../places/ids';

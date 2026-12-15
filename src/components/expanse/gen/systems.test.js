@@ -4,7 +4,6 @@ import { PRINTED, plainSector } from "./fixtures/fingerprint";
 import { revsFor } from "./orbits";
 import { UNIVERSE, hash64, moonSeed, sectorSeed, sectorSeedOf } from "./seed";
 import { makeSector } from "./sector";
-import { DEAD, GIANT, WARM, kindsAt } from "./starlight";
 import { LAW, MINED, OUTER, WIDE_MAX, addBodies, lastReach, moonsOf, ringBandOf, systemClaim, systemReach } from "./systems";
 import { extentOf } from "./extent";
 import { lookup } from "../../../astra/expedition.js";
@@ -144,7 +143,6 @@ describe("planets, formed by their star's light", () => {
   // (a system too wide for WIDE_MAX even at its tightest is drawn in towards its slots, and its planets stand closer: a few in a thousand)
   const drawnIn = (s) => s.reach > WIDE_MAX - 1;
   const laid = wide.filter((s) => !drawnIn(s));
-  const GIANTS = new Set(["gas", "ringed"]);
 
   it("stands each planet its whole reach, its neighbour's and 40 more clear of the one inside it, the first four or more star sizes out", () => {
     let pairs = 0;

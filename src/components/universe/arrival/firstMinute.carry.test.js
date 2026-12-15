@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
 import { hereZone, orbitingPlace } from '../places/around';
-import { carry, carryFrames } from '../places/carry';
+import { carry, carryFrames, carryZone } from '../places/carry';
 import { atTime } from '../places/ids';
 import { resolvePlace } from '../places/resolve';
 import { createFirstMinute } from './firstMinute';
@@ -87,7 +87,10 @@ describe('the first minute’s settle and the scene’s carry', () => {
 
   it('starts the carry from the time it settled at, so the planet’s motion isn’t put on the ship twice', () => {
     const p0 = atTime(resolvePlace(PLANET, { t: T0 }), T0);
-    const saved = whereOf({ x: p0[0] + 300, y: p0[1] + 20, z: p0[2] - 40, heading: 1.2 }, { place: PLANET, t: T0 });
+    // (parked inside the planet's carry, the way (300, 20, −40) points, at 0.6 of where its whole carry ends: a fixed
+    // 300 out was inside it while the planet was the old law's, and is past a smaller Astra world's, 2026-12-15)
+    const k = (0.6 * carryZone(resolvePlace(PLANET, { t: T0 })).inner) / Math.hypot(300, 20, 40);
+    const saved = whereOf({ x: p0[0] + 300 * k, y: p0[1] + 20 * k, z: p0[2] - 40 * k, heading: 1.2 }, { place: PLANET, t: T0 });
     const body = resolvePlace(PLANET, { t: T0 + 600 });
     const r = rig({ saved, find: (id, n) => (n >= 3 && id === PLANET ? body : null), missing: (id, n) => n < 3, now: T0 + 580 });
     r.state.carryT = T0 + 580; // (the page's start, before its first frame)

@@ -5,7 +5,9 @@ import { spinAngle, spinOf, spinQuat } from '../../../lib/space/spin';
 import { SHED_MOST, SPIN_UP, inRing, ringCoords, ringFrame, ringPoint, struckAt } from './rigs';
 
 const moons = fullSector(UNIVERSE, 1, 0, 0, { lattice: false }).systems.flatMap((s) => (s.planets ?? []).flatMap((p) => p.moonList ?? []));
-const moon = moons.find((m) => m.mined && workingsOf(m).hulks.length > 0);
+// (the biggest mined moon with hulks, so its face turns fast enough to measure the carry by: since 2026-12-15 the
+// moons are Astra's and the first one found is a small one)
+const moon = moons.filter((m) => m.mined && workingsOf(m).hulks.length > 0).sort((a, b) => b.radius - a.radius)[0];
 const plain = moons.find((m) => !m.mined);
 const centre = [1000, -40, 2500];
 const t = 777.25;
