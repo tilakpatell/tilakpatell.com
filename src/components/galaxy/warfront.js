@@ -54,7 +54,7 @@
 // round it (dispose() when it goes). It counts nothing in the war: it's a
 // game you start, not the war's battle.
 //
-// createWarFront(scene, { models, small, reduced, tier, emit, makeScene,
+// createWarFront(scene, { models, small, reduced, tier, emit, audible, makeScene,
 //   now, allegiance, saves }) → { enter(sys, world), prepare(), update(dt, t, camera, live, you) → { busy, hurt,
 //   hurtFrom (the last shot at you, its side), ship?, speedCap?, kill? },
 //   hit(from, to, damage), targets, solids, bodies (shipHits.js's: the other side's fighters), setNet(client), onNet(e), battle,
@@ -108,7 +108,7 @@ export const FRONT = {
 };
 const UNSWORN = Object.freeze({ war: DEFAULT_WAR, side: null });
 
-export function createWarFront(scene, { models, small = false, reduced = false, tier = 'high', emit = () => {}, makeScene = createBattleScene, now = () => Date.now(), onSolids = () => {}, allegiance = () => UNSWORN, saves = localSaves() } = {}) {
+export function createWarFront(scene, { models, small = false, reduced = false, tier = 'high', emit = () => {}, audible = () => true, makeScene = createBattleScene, now = () => Date.now(), onSolids = () => {}, allegiance = () => UNSWORN, saves = localSaves() } = {}) {
   const draw = makeScene(scene, { models, small, reduced, metres: FRONT.metres });
   let sys = null;
   let world = null;
@@ -160,7 +160,14 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
   const side = () => allegiance()?.side ?? null;
   // (with the side the battle's against, from yours: the other of its two, or its defender while you're nobody's)
   const against = () => (!on ? null : side() ? (on.sides?.find((x) => x !== side()) ?? null) : (on.defender ?? null));
-  const say = (sub) => emit({ type: 'event', id: 'battle', sub, side: side(), against: against(), war: on?.war ?? allegiance()?.war ?? DEFAULT_WAR, sys: sys?.id ?? null });
+  // Calibration and the first full draw both run under the veil. Keep
+  // their lines in order until the page can show the comms panel.
+  const radio = [];
+  const say = (sub) => {
+    const event = { type: 'event', id: 'battle', sub, side: side(), against: against(), war: on?.war ?? allegiance()?.war ?? DEFAULT_WAR, sys: sys?.id ?? null };
+    if (audible()) emit(event);
+    else radio.push(event);
+  };
   // the attacker's objectives count only when you're the attacker
   const attacking = () => team !== null && team === on?.attackerTeam;
   // and the wallet's pay for them (universe/economy.js's warPoints, per
@@ -336,6 +343,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
     for (const p of pieces) p.dispose();
     pieces = [];
     said.clear();
+    radio.length = 0;
     for (const id of [...held.keys()]) ctx.solid(id, true);
     if (shown) draw.hide();
     shown = false;
@@ -497,6 +505,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
         if (b?.fighting) start(b, ms);
       }
       if (!battle) return { busy: false, hurt: 0 };
+      if (radio.length && audible()) for (const event of radio.splice(0)) emit(event);
       // sworn (or sworn again) while it's on: in it on that side
       const now2 = teamIn(on);
       if (now2 !== team) {

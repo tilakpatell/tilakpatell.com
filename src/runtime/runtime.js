@@ -110,7 +110,13 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   };
   let current = null; // { module, world, host, props }
   let seq = 0; // the latest mount or handover: an older one arriving is dropped
-  let making = null; // { module, token }: the one being made now
+  let making = null; // { module, token, cancelPrepare? }: the one being made now
+  const advance = () => {
+    const token = ++seq;
+    making?.cancelPrepare?.();
+    making = null;
+    return token;
+  };
   let last = 0; // the previous frame's time
   let kicked = false;
   let shown = true; // the host on screen (setVisible)
@@ -503,11 +509,19 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     // loading screen or the old world goes on drawing (a handover's flight
     // is its loading screen); its progress goes out as 'prepare' events
     if (world.prepare) {
-      const report = (value, step) => events.emit('prepare', { module: module.id, value, step });
+      const entry = making;
+      const alive = () => token === seq;
+      const report = (value, step) => alive() && events.emit('prepare', { module: module.id, value, step });
+      // Both flight maps check alive after their waits. They can let go
+      // of the scene and input listeners while shared files are in flight.
+      const left = module.fenceFirstDraw && new Promise((resolve) => { entry.cancelPrepare = resolve; });
       try {
-        await world.prepare(report, { alive: () => token === seq });
+        const pending = world.prepare(report, { alive });
+        await (left ? Promise.race([pending, left]) : pending);
       } catch (err) {
         if (dev) console.warn(`[${module.id}] prepare failed`, err);
+      } finally {
+        if (left) entry.cancelPrepare = null;
       }
       if (token !== seq) {
         world.dispose();
@@ -713,8 +727,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       lastLoss = on;
       losses += 1;
       lostModule = (current?.module ?? (making?.token === seq ? making.module : null))?.id ?? null;
-      seq += 1;
-      making = null;
+      advance();
       coming = null;
       const was = current;
       current = null;
@@ -732,7 +745,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     },
     async mount(module, props = {}, host) {
       const mod = validateModule(module);
-      const token = ++seq;
+      const token = advance();
       making = { module, token };
       const was = current;
       current = null;
@@ -789,7 +802,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       if (!current) return this.mount(module, { ...props, from: null }, host);
       if (!this.canHandOver(module)) return false;
       const mod = validateModule(module);
-      const token = ++seq;
+      const token = advance();
       making = { module, token };
       const old = current;
       let from = null;
@@ -997,7 +1010,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       }
     },
     unmount() {
-      seq += 1;
+      advance();
       const was = current;
       current = null;
       clearHost();

@@ -65,6 +65,31 @@ describe('the war’s battle in the system you’re in', () => {
     expect(k.drawn.show).toHaveBeenCalledTimes(1);
     expect(k.said.filter((e) => e.sub === 'ask')).toHaveLength(1);
   });
+  it('holds opening lines through calibration and the covered draw, then delivers each once', () => {
+    let live = false;
+    const k = kit(null, { audible: () => live });
+    k.front.enter(systemById(FRONT_ID), k.world);
+    k.front.prepare();
+    k.front.update(0, 0, camera, null);
+    k.front.update(1 / 30, 0, camera, null);
+    expect(k.said).toEqual([]);
+    live = true;
+    k.front.update(1 / 30, 0, camera, null);
+    k.front.update(1 / 30, 0, camera, null);
+    expect(k.said.slice(0, 2).map((e) => e.sub)).toEqual(['front', 'ask']);
+    expect(k.said.filter((e) => e.sub === 'ask')).toHaveLength(1);
+  });
+  it('drops the lines of a front left while still covered', () => {
+    let live = false;
+    const k = kit(null, { audible: () => live });
+    k.front.enter(systemById(FRONT_ID), k.world);
+    k.front.prepare();
+    k.front.update(0, 0, camera, null);
+    k.front.enter(systemById(QUIET_ID), k.world);
+    live = true;
+    k.front.update(1 / 30, 0, camera, null);
+    expect(k.said).toEqual([]);
+  });
   it('discards the prepared fleet and its lines if the front closed while loading', () => {
     const k = kit(null);
     k.front.enter(systemById(FRONT_ID), k.world);

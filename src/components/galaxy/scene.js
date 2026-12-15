@@ -400,7 +400,7 @@ export async function create(canvas, ctx) {
   // the war's battle in this system, if it's being fought over (and the clipping
   // planes a broken flagship's halves are cut with)
   renderer.localClippingEnabled = true;
-  const war = reduced ? null : createWarFront(scene, { models, small, reduced, tier, emit: (e) => emit(e), onSolids: () => respace(), allegiance: () => props.allegiance });
+  const war = reduced ? null : createWarFront(scene, { models, small, reduced, tier, audible: () => props.live !== false, emit: (e) => emit(e), onSolids: () => respace(), allegiance: () => props.allegiance });
 
   // your guns (their bolts flown by lib/combat/flight/guns.js), drawn as what
   // each crew's guns fire (the universe map's shotForms.js), as bright as the

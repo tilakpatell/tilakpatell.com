@@ -190,6 +190,22 @@ describe('createRuntime', () => {
     }
   });
 
+  it('releases an abandoned flight without waiting for an unfinished download', async () => {
+    const { rt } = make();
+    const wait = Promise.withResolvers();
+    const world = fakeWorld({ prepare: vi.fn(() => wait.promise) });
+    const loaded = rt.mount({ id: 'map', fenceFirstDraw: true, create: () => world }, {}, fakeHost());
+    await settled();
+    expect(world.prepare).toHaveBeenCalledOnce();
+    rt.unmount();
+    await settled();
+    expect(world.dispose).toHaveBeenCalledOnce();
+    wait.resolve();
+    await loaded;
+    expect(world.dispose).toHaveBeenCalledOnce();
+    expect(rt.status).toBe('idle');
+  });
+
   it('drops a world still preparing when something newer is mounted', async () => {
     const { rt } = make();
     let alive = null;

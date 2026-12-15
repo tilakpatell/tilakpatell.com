@@ -3,7 +3,7 @@
 2026-12-15, `codex/smooth-reveal`. The map and galaxy now leave the veil in
 place until the graphics chip finishes the first full draw. A fresh mount
 reports the final percentage on that signal. It stops submitting more
-frames while it waits. Leaving during the wait, or a failed handover, is
+frames while it waits. Leaving during a download, leaving during the wait and a failed handover are
 covered in `src/runtime/runtime.test.js`.
 
 A 9 Mbit/s line takes at least 69 s for the 14 station textures on High.
