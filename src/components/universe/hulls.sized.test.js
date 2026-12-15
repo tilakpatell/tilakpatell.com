@@ -11,7 +11,9 @@ import { CREWS } from './crews';
 import { TYPES } from './traffic';
 import { LENGTH as CAPITAL } from './capitalRules';
 import { POSITIONS } from './layout';
-import { SHIP, hullFlight, spawn, step } from './ship';
+import { SHIP, autopilot, hullFlight, parkAt, spawn, step } from './ship';
+import { byId } from './universes';
+import { ORDER } from './layout';
 import { ENTRY } from './entry';
 
 const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -115,5 +117,28 @@ describe('every crew’s ship flies at the table’s speeds', () => {
   });
   it('lands at cruise: every crew’s cruise is under what a landing allows through the air', () => {
     for (const c of CREWS) expect(hullFlight(c.id).cruise, c.id).toBeLessThan(ENTRY.fast);
+  });
+});
+
+describe('a hop between two of home’s stations, flown', () => {
+  // (the autopilot, parking at the next station along: up to speed, the hop, and slowing in to park)
+  const hop = (kind) => {
+    const order = ORDER.filter((id) => byId(id).kind === 'core');
+    let s = spawn(order[0]);
+    const park = parkAt(order[1], [s.x, s.z]);
+    let t = 0;
+    let done = false;
+    for (; t < 60 && !done; t += 1 / 60) {
+      const a = autopilot(s, order[1], park);
+      done = a.done;
+      s = step(s, { ...a.input, hull: hullFlight(kind) }, 1 / 60).ship;
+    }
+    return t;
+  };
+  it('takes the Falcon tens of seconds, not one, and nobody under eight', () => {
+    const falcon = hop('falcon');
+    expect(falcon).toBeGreaterThanOrEqual(12);
+    expect(falcon).toBeLessThanOrEqual(22);
+    for (const c of CREWS) expect(hop(c.id), c.id).toBeGreaterThanOrEqual(8);
   });
 });

@@ -274,7 +274,41 @@ export function ceilingAt(x, z) {
 // (`boost`, a boost of its own: boosters fitted, which push the boost at home
 // harder; the pulse drive out in the open is the same for everyone. `open`,
 // how open the drive is, if it's known: the way the ship's going, say)
-export const boostAt = (x, y, z, boost = SHIP.boost, open = driveAt(x, y, z)) => boost + (SHIP.pulse - boost) * open;
+// In the home system, flying at a station or the sun, the drive opens as it
+// always did but only to HOME_PULSE, not the pulse drive's speed: a hop
+// between two stations is the hull's boost and a little more, tens of
+// seconds (it was the pulse drive's 300 there, a hop in a second or two,
+// till 2026-12-15; the owner: “the millennium falcon should not be so fast
+// it goes from one planet to another in like a second”). Heading out of the
+// system, at nothing of it, the pulse drive is its own: leaving for another
+// is what it is for. (`home`: how much of the cap holds, homeAimed's; none
+// given, none)
+export const HOME_PULSE = 70;
+// (how much of it at a distance `d` from the sun: all of it inside the home
+// system's edge, none HOME_RAMP past it)
+const homeIn = (d) => {
+  const k = clamp((d - HOME_RADIUS) / HOME_RAMP, 0, 1);
+  return 1 - k * k * (3 - 2 * k);
+};
+// how much of the home cap holds at (x, y, z) going the way `f` points: a
+// station or the sun ahead (its room, and as much again, in the way), in the
+// home system; `round`, home as a ball (the open universe's)
+export function homeAimed(x, y, z, f, round = false) {
+  const w = homeIn(round ? Math.hypot(x, y, z) : Math.hypot(x, z));
+  if (w <= 0 || !f) return 0;
+  for (const b of HOME_BODIES) {
+    const cx = b.at[0] - x;
+    const cy = b.at[1] - y;
+    const cz = b.at[2] - z;
+    const along = cx * f[0] + cy * f[1] + cz * f[2];
+    if (along <= 0) continue;
+    const miss = Math.sqrt(Math.max(0, cx * cx + cy * cy + cz * cz - along * along));
+    if (miss < 2 * (b.r + b.room)) return w;
+  }
+  return 0;
+}
+const topAt = (home) => SHIP.pulse - (SHIP.pulse - HOME_PULSE) * home;
+export const boostAt = (x, y, z, boost = SHIP.boost, open = driveAt(x, y, z), home = 0) => boost + Math.max(0, topAt(home) - boost) * open;
 export const brakeAt = (x, y, z, open = driveAt(x, y, z)) => SHIP.brake * (1 + 14.5 * open);
 const coastAt = (x, y, z, open = driveAt(x, y, z)) => SHIP.coast * (1 + 18.5 * open);
 // how much of the full turn it has at a speed: all of it up to cruise,
@@ -410,7 +444,7 @@ export function spawn(id, start = HOME_EDGE) {
 // `roof` is what turns it back above and below (none: it flies on up or
 // down for ever); a space with no `roof` key has its `ceilingAt` for one
 // (the galaxy's), and `ceilingAt` is also where things are placed under it
-export const SPACE = { edge: EDGE, ceilingAt, roof: ceilingAt, openness, driveAt, driveAlong, homeAt, boostAt, brakeAt, coastAt, approachAt, solids: SOLIDS, goals: GOALS };
+export const SPACE = { edge: EDGE, ceilingAt, roof: ceilingAt, openness, driveAt, driveAlong, homeAt, homeAimed, boostAt, brakeAt, coastAt, approachAt, solids: SOLIDS, goals: GOALS };
 const roofOf = (space) => ('roof' in space ? space.roof : space.ceilingAt);
 // and the map with the Expanse past its edge (expanse/gen): nothing turns the
 // ship back at the main map's edge, it flies on out into the generated
@@ -424,6 +458,7 @@ export const OPEN_SPACE = {
   expanse: true,
   roof: null,
   homeAt: homeAt3,
+  homeAimed: (x, y, z, f) => homeAimed(x, y, z, f, true),
   driveAlong: (x, y, z, f) => driveAlong(x, y, z, f, OPEN),
   driveAt: (x, y, z) => driveAlong(x, y, z, null, OPEN),
 };
@@ -461,7 +496,7 @@ export function pulsedSpace(space, k = 1) {
   return {
     ...space,
     pulse,
-    boostAt: (x, y, z, boost = SHIP.boost, open = space.driveAt(x, y, z)) => space.boostAt(x, y, z, boost, open) + (pulse - base) * open ** 3,
+    boostAt: (x, y, z, boost = SHIP.boost, open = space.driveAt(x, y, z), home = 0) => space.boostAt(x, y, z, boost, open, home) + (pulse - base) * open ** 3 * (1 - home),
     brakeAt: (x, y, z, open = space.driveAt(x, y, z)) => space.brakeAt(x, y, z, open) * hard(open),
     coastAt: (x, y, z, open = space.driveAt(x, y, z)) => space.coastAt(x, y, z, open) * hard(open),
   };
@@ -547,7 +582,8 @@ function stepOnce(s, input, dt, solids, space) {
   const od = 1 + (clamp(input.overdrive ?? 1, 1, OVERDRIVE) - 1) * (1 - held);
   const odV = overdriveAt(open, od);
   const odK = odV * odV;
-  const limit = space.boostAt(s.x, s.y, s.z, boost, open) * odV;
+  const aimed = space.homeAimed ? space.homeAimed(s.x, s.y, s.z, f0) : 0; // (at a station or the sun, at home: HOME_PULSE)
+  const limit = space.boostAt(s.x, s.y, s.z, boost, open, aimed) * odV;
   // (the approach to a world only with the throttle all the way on: part throttle is the cruise's share, as anywhere)
   const near = space.approachAt ? space.approachAt(s.x, s.y, s.z) * clamp((throttle - 0.75) / 0.25, 0, 1) : 0;
   const top = input.boost && throttle > 0 ? limit : cruise + Math.max(0, SHIP.approach - cruise) * near;
@@ -557,7 +593,7 @@ function stepOnce(s, input, dt, solids, space) {
   // it and being pulled back)
   const [ax, ay, az] = [s.x + f0[0] * s.speed * dt, s.y + f0[1] * s.speed * dt, s.z + f0[2] * s.speed * dt];
   const ahead = openAt(ax, ay, az);
-  const next = space.boostAt(ax, ay, az, boost, ahead) * overdriveAt(ahead, od);
+  const next = space.boostAt(ax, ay, az, boost, ahead, aimed) * overdriveAt(ahead, od);
   const target = Math.min(want, next);
   const faster = Math.abs(target) > Math.abs(s.speed) && Math.sign(target) !== -Math.sign(s.speed);
   let accel;
