@@ -105,6 +105,26 @@ describe('calibrate', () => {
     expect(tried.length).toBeLessThan(5);
   });
 
+  // (a slow but real device: its frames take tens of milliseconds, so the walk takes a second or two and the
+  // deadline never comes; a step past three budgets was never going to be chosen, so leaving it early
+  // changes nothing; the level is the one the whole walk measured)
+  it('lands a slow but real device on the level the whole walk would, as before the bound', async () => {
+    for (const costs of [
+      [40, 40, 40, 40, 40],
+      [40, 30, 15, 10, 8],
+      [40, 38, 11, 6, 4],
+      [36, 24, 13, 12.5, 9],
+    ]) {
+      const state = { level: -1 };
+      let t = 0;
+      const gl = timedGl((l) => costs[l], state);
+      const level = await calibrate({ renderer: { getContext: () => gl }, draw: () => (t += costs[state.level]), setLevel: (l) => (state.level = l), budget: 12, frames: 12, frame: now, clock: () => t });
+      // (the whole walk: every step's twelve frames, the sharpest whose typical frame fits, else the softest)
+      const whole = pickLevel(costs.flatMap((ms, l) => Array.from({ length: 12 }, () => ({ level: l, ms }))), 12);
+      expect(level, costs.join(' ')).toBe(whole);
+    }
+  });
+
   it('keeps the sharpest step that fits when its deadline comes after one did', async () => {
     const state = { level: -1 };
     let t = 0;
