@@ -11,13 +11,13 @@
 // crew sat aboard are put away while someone is out walking (the one who
 // walks is one of them).
 //
-//   throttleOf(speed) → 0…1: how hard the engines burn at a speed (./flightRules.js's SHIP)
+//   throttleOf(speed, drive) → 0…1: how hard the engines burn at a speed
 //   PARKED: the landing's phases (./landing.js) the ship stands on the ground in
 //   CHASE: how far behind it the chase camera sits, of the wedge's; chaseOf(hero): that for a ship of its size
 //   createFlownShip(view, { load, warm }) → { ready: Promise<boolean> (worn, or the wedge stays),
 //     kind (null until it's worn), step(dt, ship, phase), dispose() }
 
-import { SHIP } from './flightRules';
+import { SHIP, driveOf } from './flightRules';
 import { LAND } from '../../../lib/land/flight/touchdown';
 import { METRE } from '../../universe/shared/foot';
 
@@ -28,7 +28,7 @@ export const CHASE = 0.72;
 // (and as far back again as the ship is longer than one ship length, scale.js's SHIP_SIZE, never nearer: a ship drawn
 // at its true length, a Falcon's 34.75 m or a Star Destroyer's, is framed as a ten-metre one was, not filling the view)
 export const chaseOf = (hero) => CHASE * Math.max(1, Number(hero?.size) || 1);
-export const throttleOf = (speed) => Math.max(0, Math.min(1, ((Number(speed) || 0) - SHIP.speedMin) / (SHIP.speedMax - SHIP.speedMin)));
+export const throttleOf = (speed, drive = SHIP) => Math.max(0, Math.min(1, ((Number(speed) || 0) - drive.speedMin) / (drive.speedMax - drive.speedMin)));
 
 // (nowhere to draw it: a check in Node flies the wedge)
 const faceOf = () => (typeof document === 'undefined' ? Promise.resolve(null) : import('../../universe/shared/ship'));
@@ -80,7 +80,7 @@ export function createFlownShip(view, { load = faceOf, warm = () => {} } = {}) {
       if (!hero) return;
       if (changed) dress();
       t += dt;
-      hero.setThrottle(PARKED.includes(phase) ? 0 : throttleOf(ship.speed));
+      hero.setThrottle(PARKED.includes(phase) ? 0 : throttleOf(ship.speed, driveOf(hero.kind)));
       hero.update(t);
     },
     dispose() {

@@ -46,3 +46,48 @@ describe('a 2017 figure’s stance at a phone’s level, where no stance pack is
     expect(actions.idle.clip).toBe(clips.idle);
   });
 });
+
+// (2026-12-15, the owner: "darth vader is holding a gun": a figure with empty hands
+// walks its unarmed stance from the moment it lands, at every level)
+describe('a 2017 figure’s empty hands', () => {
+  const track = (name) => new THREE.AnimationClip(name, 1, [new THREE.QuaternionKeyframeTrack('Hips.quaternion', [0, 1], [0, 0, 0, 1, 0, 0, 0, 1])]);
+  const packs = {
+    'clips-stance-u.glb': ['stance.u.walk', 'stance.u.run', 'stance.u.sprint'],
+    'clips-stance-u-iden.glb': ['stance.u-iden.walk', 'stance.u-iden.run', 'stance.u-iden.jump'],
+  };
+  const loader = { loadAsync: async (url) => ({ scene: new THREE.Group(), animations: (packs[url.split('/').pop()] ?? []).map(track) }) };
+  const body = () => {
+    const { fig, clips, actions } = figure(['idle', 'walk', 'run', 'jump']);
+    const hips = Object.assign(new THREE.Bone(), { name: 'Hips' });
+    fig.model.add(hips);
+    return { fig, clips, actions };
+  };
+
+  it('takes its rest stance as it lands, even where no gun’s stance is fetched, with the unarmed jump borrowed', async () => {
+    const { fig, clips, actions } = body();
+    withStance(fig, { clips, loader, enabled: false, rest: 'u' });
+    expect(fig.rest).toBe('u');
+    await new Promise((r) => setTimeout(r, 0));
+    await expect(fig.stance('u')).resolves.toBe('u');
+    expect(actions.walk.clip.userData.stance).toBe('u');
+    expect(actions.run.clip.name).toBe('run');
+    // (the game's one unarmed jump, from Iden's stance: never the humanoid's pistol jump)
+    expect(actions.jump.clip.userData.stance).toBe('u');
+    expect(actions.idle.clip).toBe(clips.idle);
+  });
+
+  it('goes back to its rest, not the humanoid pack’s rifle walk, when asked for the humanoid (a gun put away, a saber drawn)', async () => {
+    const { fig, clips, actions } = body();
+    withStance(fig, { clips, loader, enabled: false, rest: 'u' });
+    expect(await fig.stance('humanoid')).toBe('u');
+    expect(actions.walk.clip.userData.stance).toBe('u');
+  });
+
+  it('keeps a hero’s own pack where its rest is its own', async () => {
+    const { fig, clips, actions } = body();
+    withStance(fig, { clips, loader, enabled: false, rest: 'own' });
+    expect(fig.rest).toBe(null);
+    expect(await fig.stance('humanoid')).toBe('humanoid');
+    expect(actions.idle.clip).toBe(clips.idle);
+  });
+});

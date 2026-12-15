@@ -1,9 +1,15 @@
-// The fleet's actual 1,600 m hull, seen from the miniature's lighting angles.
-// The background is the generated orbital plate from the standalone viewer.
+// The fleet's 1,600 m hull, lit as in flight. The original orbital
+// backdrop keeps its stars. The sky's glow lights the hull through PMREM.
 import * as T from 'three';
-import { loadGLTF, cloneScene } from '../../lib/three/gltfCache';
-import { imperialHull, lightImperial } from '../../lib/three/imperial';
-
+import { detailLevel } from '../../lib/detail';
+import { lightDestroyer, loadDestroyer } from '../../lib/three/destroyer';
+import { lightImperial } from '../../lib/three/imperial';
+import { createDeckShadow } from '../../lib/three/light/detailShadow';
+import { aoOf, teachFinish } from '../../lib/three/light/finish';
+import { createHeroShadow, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
+import { joinPicture } from '../../lib/three/picture';
+import { envSize, shadowPlan } from '../../lib/three/pictureRules';
+import { fitTexture } from '../../lib/three/textures';
 
 const spots = [
   { name: 'Overview', position: [-1425, 565, -1190], target: [0, 42, -55], fov: 32 },
@@ -183,37 +189,48 @@ function compositor(renderer){
 }
 
 export async function exterior(_, { renderer, invalidate, reduced }) {
-  const file = await loadGLTF(imperialHull('destroyer').url);
-  if (!file) throw new Error('Could not load the Imperial hull');
-  const stars = await new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'models/imperial/orbit.png');
+  const model = await loadDestroyer();
+  if (!model) throw new Error('Could not load the Imperial hull');
+  const loader = new T.TextureLoader();
+  const [sky, stars] = await Promise.all([
+    loader.loadAsync(import.meta.env.BASE_URL + 'textures/universe/sky-glow-sm.webp'),
+    loader.loadAsync(import.meta.env.BASE_URL + 'models/imperial/orbit.png'),
+  ]);
   stars.colorSpace = T.SRGBColorSpace;
   stars.wrapS = stars.wrapT = T.MirroredRepeatWrapping;
+  const tier = detailLevel();
+  // Three takes a quarter of an equirect's width for each cube face.
+  fitTexture(sky, 4 * envSize(tier));
+  sky.colorSpace = T.SRGBColorSpace;
+  sky.mapping = T.EquirectangularReflectionMapping;
   const scene = new T.Scene();
-  const { crop, shift } = backdrop(scene, stars);
   const camera = new T.PerspectiveCamera(32, 1, 1, 12500);
-  const model = cloneScene(file);
-  model.traverse((o) => {
-    if (!o.isMesh || o.material.emissiveIntensity > 1) return;
-    o.castShadow = o.receiveShadow = true;
-  });
-  lightImperial('destroyer', model, { studio: true }); // (this room has its own sun, rim, bounce and sky)
-  // (no halo cards behind the bells: till 2026-12-15 seven sprites, each 6.1 bell radii across, shone through the
-  // hull from the bow. The bells' light is the engines' bank's, on their own faces and on the stern round them.)
-  const sun = new T.DirectionalLight(0xfff5e8, 5.15);
+  const sun = new T.DirectionalLight(0xfff5e8);
   sun.position.set(830, 1020, -1190);
-  sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -870, right: 870, top: 778, bottom: -778, near: 600, far: 3000 });
-  sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.mapSize.setScalar(Math.min(renderer.capabilities.maxTextureSize, 4096));
-  sun.shadow.normalBias = 0.34;
-  sun.shadow.bias = -0.000095;
+  scene.add(model, sun);
+  const picture = joinPicture({ renderer, scene, tier, sun, shadows: false, space: true });
+  scene.environment = sky;
+  const { crop, shift } = backdrop(scene, stars);
+  const size = Math.min(renderer.capabilities.maxTextureSize, shadowPlan(tier).size);
+  const shadow = createHeroShadow(sun, { size });
+  const deck = createDeckShadow(renderer, sun);
+  const plate = model.getObjectByName('Hull');
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    const { cast, receive } = shadowRoles(o.material);
+    o.castShadow = cast;
+    o.receiveShadow = receive;
+    teachFinish(o.material, { ...aoOf(o.geometry), detailShadow: o === plate ? deck : null });
+  });
+  // The tour moves only the eye. Both shadow maps stay valid for all six views.
+  const bounds = heroSphere(model, { at: new T.Vector3() });
+  shadow.fit(model.localToWorld(bounds.at), bounds.reach * model.matrixWorld.getMaxScaleOnAxis());
   sun.shadow.autoUpdate = false;
   sun.shadow.needsUpdate = true;
-  const rim = new T.DirectionalLight(0x9ccfff, 1.52);
-  rim.position.set(560, 360, 1490);
-  const bounce = new T.DirectionalLight(0x98c7ff, 0.64);
-  bounce.position.set(-300, -350, 840);
-  scene.add(model, sun, rim, bounce, new T.HemisphereLight(0xc4d7ff, 0x6689c3, 0.49));
+  lightImperial('destroyer', model);
+  lightDestroyer(model);
+  // (the bells' light on the stern is the engines' bank's, lib/three/engineBank.js: a light a nozzle on every level,
+  // where one to four point lights stood for seven bells)
   const shadows = renderer.shadowMap;
   const original = { enabled: shadows.enabled, type: shadows.type };
   const target = new T.Vector3(), direction = new T.Vector3();
@@ -235,13 +252,17 @@ export async function exterior(_, { renderer, invalidate, reduced }) {
       const v = Math.min(1, 2.3 / camera.aspect);
       crop.value.set((1 - u) / 2, (1 - v) * 0.22, u, v);
       shift.value.set(-0.072 * (direction.x - 0.76), 0.065 * (direction.y + 0.29));
+      deck.draw(plate, size);
       post.draw(scene, camera);
       return moving || (!reduced && direction.z < 0);
     },
     dispose() {
       input.dispose();
       post.dispose();
+      deck.dispose();
       sun.shadow.dispose();
+      picture.dispose();
+      sky.dispose();
       Object.assign(shadows, original);
     },
   };
