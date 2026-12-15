@@ -5,20 +5,22 @@
 // It is kept here so that every flight that launches from a carrier shares the one rule. Pure.
 //
 //   LAUNCH → { hold: s on the clamps, drop: s, clear: m under the keel before the engines light,
-//     bay: m from the hull's middle to the bay, aft, away: s before the hand-over, g }
+//     bay: m from the hull's middle to the bay, positive aft, height: m the bay stands above the
+//     keel's lowest point, away: s before the hand-over, g }
 //   launchAt(t, carrier, fighter) → { x, y, z, pitch, heading, speed, phase: 'bay' | 'drop' | 'away',
 //     engines: bool, handOver: bool }
 //     carrier: { x, keel, z, heading } (keel: the height of its keel); fighter: { length }
 
-export const LAUNCH = Object.freeze({ hold: 1.5, drop: 4, clear: 30, bay: 280, away: 3, g: 9.81 });
+// On the Imperial model the bay opens from z = -20 to -200, some 70 m
+// above the reactor dome at the lowest point of the keel.
+export const LAUNCH = Object.freeze({ hold: 1.5, drop: 5, clear: 30, bay: -110, height: 70, away: 3, g: 9.81 });
 
 export function launchAt(t, carrier, fighter) {
   const { hold, drop, clear, bay, away, g } = LAUNCH;
   const h = carrier.heading ?? 0;
-  // the bay is aft of the middle on the keel's line
   const bx = carrier.x + Math.sin(h) * bay;
   const bz = carrier.z + Math.cos(h) * bay;
-  const inBay = carrier.keel + fighter.length * 0.6;
+  const inBay = carrier.keel + LAUNCH.height + fighter.length * 0.6;
   if (t < hold) return { x: bx, y: inBay, z: bz, pitch: 0, heading: h, speed: 0, phase: 'bay', engines: false, handOver: false };
   const td = t - hold;
   // a free fall, eased off the clamps, until it is `clear` under the keel

@@ -90,6 +90,38 @@ describe('the ship you fly, for a world that is not the map', () => {
     expect(made.material.dispose).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the Destroyer hidden until its actual model has been prepared and mounted once', async () => {
+    const { model, told } = built();
+    const made = copyOf();
+    const textures = vi.fn();
+    let warmed;
+    const ready = vi.fn(() => new Promise((resolve) => { warmed = resolve; }));
+    const ship = await loadHeroShip({ kind: 'destroyer', saves, textures, build: () => model, take: async () => made, ready });
+    await tick();
+    expect(ready).toHaveBeenCalledExactlyOnceWith(made);
+    expect(textures).not.toHaveBeenCalled();
+    expect(ship.group.visible).toBe(false);
+    expect(told.some(([what]) => what === 'mount')).toBe(false);
+    warmed();
+    expect(await ship.whole).toBe(true);
+    expect(ship.group.visible).toBe(true);
+    expect(told.filter(([what]) => what === 'mount')).toHaveLength(1);
+    ship.dispose();
+  });
+
+  it('keeps a missing or unprepared Destroyer hidden and frees an unmounted copy', async () => {
+    for (const made of [null, copyOf()]) {
+      const { model, told } = built();
+      const ready = async () => { throw new Error('upload failed'); };
+      const ship = await loadHeroShip({ kind: 'destroyer', saves, build: () => model, take: async () => made, ready });
+      expect(await ship.whole).toBe(false);
+      expect(ship.group.visible).toBe(false);
+      expect(told.some(([what]) => what === 'mount')).toBe(false);
+      ship.dispose();
+      if (made) expect(made.material.dispose).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it('mounts the cruiser with what it brings: its crew’s clock, its own glow, its seats', async () => {
     const { model, told } = built();
     const cruiser = { group: { name: 'cruiser' }, drive: vi.fn(), update: vi.fn(), dispose: vi.fn(), tint: vi.fn(), setLooks: vi.fn(), seated: vi.fn() };
