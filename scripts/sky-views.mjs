@@ -1,3 +1,4 @@
+/* global window, document */
 // The map's sky from several directions round the ship, at one level, each shot measured
 // (docs/superpowers/evidence/sky/README.md: how dark the sky is, and how many stars stand out of it):
 //
