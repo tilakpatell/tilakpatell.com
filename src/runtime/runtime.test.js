@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fakeGl } from '../lib/three/gpuFake.fixture';
-import { createRuntime } from './runtime';
+import { createRuntime, FRAME_TRIES } from './runtime';
 
 // stand-ins: a backend, a loop the test ticks, a host box, and a world
 const fakeBackend = () => ({
@@ -331,11 +331,30 @@ describe('createRuntime', () => {
     expect(rt.failure).toBe(null);
   });
 
+  // (the owner's report of 2026-12-15: the flat map came up over the dead world's last frame, frozen)
+  it("takes a failed world's canvas off the page, so nothing frozen stays under the page's fallback", async () => {
+    const backend = fakeBackend();
+    const { rt, loop } = make({ makeBackend: vi.fn(() => backend) });
+    await rt.mount({ id: 'a', create: () => fakeWorld({ draw: () => { throw new Error('boom'); } }) }, {}, fakeHost());
+    for (let i = 1; i <= FRAME_TRIES; i++) loop.tick(16 * i);
+    expect(rt.status).toBe('failed');
+    expect(backend.canvas.remove).toHaveBeenCalled();
+  });
+
+  it("takes a lost world's canvas off the page", async () => {
+    const backend = fakeBackend();
+    const { rt } = make({ makeBackend: vi.fn(() => backend) });
+    await rt.mount({ id: 'a', create: () => fakeWorld() }, {}, fakeHost());
+    rt.lost();
+    expect(rt.status).toBe('lost');
+    expect(backend.canvas.remove).toHaveBeenCalled();
+  });
+
   it('keeps why a frame failed', async () => {
     const { rt, loop } = make();
     const trap = Object.assign(new Error('unreachable'), { name: 'RuntimeError' });
     expect(await rt.mount({ id: 'a', create: () => fakeWorld({ draw: () => { throw trap; } }) }, {}, fakeHost())).toBe(true);
-    loop.tick(16);
+    for (let i = 1; i <= FRAME_TRIES; i++) loop.tick(16 * i);
     expect(rt.status).toBe('failed');
     expect(rt.failure).toMatchObject({ world: 'a', name: 'RuntimeError', module: null });
   });
@@ -419,11 +438,39 @@ describe('createRuntime', () => {
     expect(next.draw).toHaveBeenCalledTimes(1);
   });
 
-  it('a frame that throws fails the world', async () => {
+  // (the owner's report of 2026-12-15: one bad frame put the Universe on its flat map for good; a frame that
+  // throws is reported and the next one drawn, and only FRAME_TRIES in a row fail the world)
+  it('a frame that throws once is reported, and the world draws on', async () => {
+    const { rt, loop } = make();
+    let throws = 1;
+    const world = fakeWorld({ draw: vi.fn(() => { if (throws-- > 0) throw new Error('boom'); }) });
+    await rt.mount({ id: 'a', create: () => world }, {}, fakeHost());
+    expect(loop.tick(16)).toBe(true);
+    expect(rt.status).not.toBe('failed');
+    expect(rt.failure).toMatchObject({ world: 'a', message: 'boom' });
+    expect(loop.tick(32)).toBe(true);
+    expect(world.draw).toHaveBeenCalledTimes(2);
+    expect(world.dispose).not.toHaveBeenCalled();
+    expect(rt.current).not.toBe(null);
+  });
+
+  it('frames that throw short of FRAME_TRIES in a row, with good ones between, never fail it', async () => {
+    const { rt, loop } = make();
+    let n = 0;
+    const world = fakeWorld({ draw: vi.fn(() => { if (++n % 3 !== 0) throw new Error('boom'); }) });
+    await rt.mount({ id: 'a', create: () => world }, {}, fakeHost());
+    for (let t = 16; t < 16 * 30; t += 16) loop.tick(t);
+    expect(rt.status).not.toBe('failed');
+    expect(world.dispose).not.toHaveBeenCalled();
+  });
+
+  it('a frame that keeps throwing fails the world, FRAME_TRIES in a row', async () => {
     const { rt, loop } = make();
     const world = fakeWorld({ draw: () => { throw new Error('boom'); } });
     await rt.mount({ id: 'a', create: () => world }, {}, fakeHost());
-    expect(loop.tick(16)).toBe(false);
+    for (let i = 1; i < FRAME_TRIES; i++) expect(loop.tick(16 * i)).toBe(true);
+    expect(rt.status).not.toBe('failed');
+    expect(loop.tick(16 * FRAME_TRIES)).toBe(false);
     expect(rt.status).toBe('failed');
     expect(world.dispose).toHaveBeenCalled();
     expect(rt.current).toBe(null);
@@ -934,7 +981,8 @@ describe('createRuntime', () => {
     const { rt, loop } = make({ quality });
     const world = fakeWorld({ lowerQuality: vi.fn(), draw: () => { throw new Error('boom'); } });
     await rt.mount({ id: 'a', create: () => world }, {}, fakeHost());
-    expect(loop.tick(16)).toBe(false);
+    for (let i = 1; i < FRAME_TRIES; i++) loop.tick(16 * i);
+    expect(loop.tick(16 * FRAME_TRIES)).toBe(false);
     expect(world.lowerQuality).toHaveBeenCalledWith(1);
     expect(rt.status).toBe('failed');
     expect(world.dispose).toHaveBeenCalled();

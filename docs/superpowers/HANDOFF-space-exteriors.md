@@ -36,7 +36,8 @@ The portals (the Curve Rift, the sector portals, the gun’s) are shaders with n
 ## Checks
 
 - `node scripts/space-exteriors-shots.mjs [--quality high|mid|low] [--views station,station-mouth,vault,gate,graveyard] [--tag before|after]`: each structure from its fixed camera, with the frame’s draw calls and triangles.
-- `scripts/preview/station-kit.html?model=st-own-mining&level=high` (or `?thing=outpost`, a lattice thing; `?gate=1`, the gate’s ring; `?wreck=0`, `1` or `2`, a wreck field ship) through the dev server: one planned station under the map’s light, from round it (`window.__kit.view({ az, el, dist, sun })`), in seconds where the map takes minutes.
+- `scripts/preview/station-kit.html?model=st-own-mining&level=high` (or `?thing=outpost`, a lattice thing; `?gate=1`, the gate’s ring; `?wreck=0`, `1` or `2`, a wreck field ship) through the dev server: one planned station in the map’s own picture in space (its film and exposure, the sky’s light in the shade, the key’s shadow; `&grime=0` the hull before its weathering, `&shadow=0`), from round it (`window.__kit.view({ az, el, dist, sun })`), in seconds where the map takes minutes.
+- `node scripts/station-grime-shots.mjs [--only refs,stills,film] [--levels ultra,low]`: the weathering’s sheet, NASA’s photographs, the old hull and the new from six cameras at native 3,840 × 2,160 (the capture fails on a smaller target), each frame’s numbers in `grime-numbers.json`, and a film stepped at a fixed 1/30 s, H.264 and BT.709, read back with ffprobe.
 - `npx vitest run src/lib/three/hull src/components/universe/places/stationPlans.test.js src/components/universe/places/stationMeshes.test.js`: the builder, every plan in the map’s frame at every detail, and its meshes.
 - `npx vitest run src/components/universe/places/stationKit.test.js src/components/universe/places/stationLook.test.js`, and `node scripts/dock-check.mjs` once a station’s mouth moves: docking runs the ship into it.
 

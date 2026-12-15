@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fakeServer } from './qwen-fake.mjs';
-import { chat, chatRetry, estimate, find, fromCommandLine, inlineCalls, opening, prune, slotFree, unthink, work } from './qwen-loop.mjs';
+import { addresses, chat, chatRetry, estimate, find, fromCommandLine, inlineCalls, opening, prune, slotFree, unthink, work } from './qwen-loop.mjs';
 import { tools } from './qwen-tools.mjs';
 
 let open = [];
@@ -43,7 +43,20 @@ describe('finding the server on the desktop', () => {
     expect(found).toEqual({ base: `http://127.0.0.1:${port}`, key: s.key, model: s.model });
   });
   it('says in one line which variable to set when nothing answers', async () => {
-    await expect(find({ env: {}, processes: () => [] })).rejects.toThrow(/set QWEN_BASE \(and QWEN_KEY if it has one\) in the runner's environment/);
+    await expect(find({ env: {}, processes: () => [] })).rejects.toThrow(/no llama-server process visible to the runner\): set QWEN_BASE \(and QWEN_KEY if it has one\) in the runner's environment/);
+  });
+  it('tries the ports a process really listens on, which its command line may not say', async () => {
+    const s = await serve([{ content: 'hi' }]);
+    const port = Number(new URL(s.base).port);
+    const proc = { pid: 7, line: 'llama-server.exe -m q.gguf', listen: [{ host: '0.0.0.0', port }] };
+    expect(addresses(proc).bases).toEqual([`http://127.0.0.1:${port}`, 'http://127.0.0.1:8080']);
+    expect(await find({ env: { QWEN_KEY: s.key }, processes: () => [proc] })).toEqual({ base: `http://127.0.0.1:${port}`, key: s.key, model: s.model });
+  });
+  it('says what each server it found answered', async () => {
+    const s = await serve([{ content: 'hi' }]);
+    const port = Number(new URL(s.base).port);
+    const err = await find({ env: {}, processes: () => [{ pid: 1, line: 'llama-server', listen: [{ host: '127.0.0.1', port }] }] }).catch((e) => e.message);
+    expect(err).toMatch(new RegExp(`1 llama-server process found; a llama-server on port ${port} said 401: it needs a key \\(QWEN_KEY\\)`));
   });
   it('tells whether a slot is free', async () => {
     const s = await serve([], { busy: [0, 1, 2, 3] });
