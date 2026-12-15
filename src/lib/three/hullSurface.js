@@ -15,7 +15,8 @@
 //   plateHull(root)        teaches the layer to the hull's painted materials, once each → how many
 //   scar(root, { kind: 'scorch' | 'hole' | 'fire', at: [x, y, z], size }) → whether it took
 //       a mark on the paint, `at` in the hull's metres and `size` its radius in metres; the newest SCARS are kept
-//   turretAt(root, id)     a mount to aim and recoil: null, the file has no turret of its own (its guns are part of the hull's one mesh)
+//   HARDPOINTS, turretAt(root, id)   the hull's eight heavy turrets, each a mount at the top of the owner's own
+//       stack of drums (ids 'port-1' … 'port-4', 'starboard-1' … 'starboard-4', bow to stern); null for any other id
 //
 // Classic renderer only (GLSL through onBeforeCompile, after whatever the
 // material was taught before and under whatever is taught after: the house
@@ -172,4 +173,23 @@ export function scar(root, { kind = 'scorch', at, size } = {}) {
   return true;
 }
 
-export const turretAt = () => null;
+// The owner's hull has its heavy turrets modelled in: four stepped drums a
+// side along the superstructure's flank (the file's `cyl` instances 3 to 34,
+// four to a stack), with no barrel. Nothing is added to them. A hardpoint is
+// an empty mount at a stack's top, in the hull's metres, +Y up and −Z to the
+// bow: something to aim, to fire from and to recoil, which draws nothing.
+const STACKS = [[207, 59.4, 162], [209, 62.2, 209], [211, 65, 256], [213, 67.8, 303]];
+export const HARDPOINTS = Object.freeze(Object.fromEntries(STACKS.flatMap(([x, y, z], i) => [[`port-${i + 1}`, Object.freeze([-x, y, z])], [`starboard-${i + 1}`, Object.freeze([x, y, z])]])));
+export function turretAt(root, id) {
+  if (!root?.isObject3D || !Object.hasOwn(HARDPOINTS, id)) return null;
+  const name = `Hardpoint ${id}`;
+  let mount = root.children.find((o) => o.name === name);
+  if (!mount) {
+    mount = new THREE.Group();
+    mount.name = name;
+    mount.position.fromArray(HARDPOINTS[id]);
+    mount.userData.hardpoint = id;
+    root.add(mount);
+  }
+  return mount;
+}
