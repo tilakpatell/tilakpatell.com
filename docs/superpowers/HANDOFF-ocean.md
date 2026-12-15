@@ -24,7 +24,7 @@ What has landed here is recorded in [`landed/ocean.md`](landed/ocean.md), an ent
 ## Checks
 
 - `npx vitest run src/components/expanse/flight/ocean src/components/expanse/flight/water.test.js`: the rules and the wiring.
-- `OUT=lab/sea QUALITY=low node scripts/flight-sea-shot.mjs e:2,3:7:0@noon e:2,3:7:0@dusk`, through `npx vite --port 5188`: the open sea from a walker’s eye and from low flight; `VIEWS=shore-eye,shore-low … e:2,3:7:0@noon@beach` finds a beach first. Restart the dev server after an edit: its watcher misses them in a container.
+- `OUT=lab/sea QUALITY=low node scripts/flight-sea-shot.mjs e:2,3:7:0@noon e:2,3:7:0@dusk`, through `npx vite --port 5188`: the open sea from a walker’s eye and from low flight; `VIEWS=shore-eye,shore-low … e:2,3:7:0@noon@beach` finds a beach first. Restart the dev server after an edit: its watcher misses them in a container. `WEATHER_T=<s>` puts the flight’s weather clock there and holds it for each shot, so a pair from two pages meets one sky (both pages need `__FLIGHT__.weather`).
 - `cd proofs && lake build`: the proofs, `Proofs/Ocean.lean` among them.
 
 ## The owner’s rules
