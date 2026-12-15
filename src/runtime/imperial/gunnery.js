@@ -1,7 +1,8 @@
 // The battery control room: a new compartment of the Star Destroyer tour, an
 // addition beside the owner's rooms and built from the decks' kit
-// (./deckKit.js). A low, dark fighting compartment behind a forward face of
-// the port terrace (./bow.js's GUNNERY_AT): four gun-layers' stations at a
+// (./deckKit.js). A low, dark fighting compartment in the foremost port heavy
+// turret's own stack, under its gun house (./bow.js's GUNNERY_AT, from the
+// hull's turret table): four gun-layers' stations at a
 // long armoured viewport that looks down the real hull, a fire-control dais
 // with its plot table aft of them, the capacitor bank that feeds the guns
 // along the aft wall, its coolant run overhead. A design of this site's own
