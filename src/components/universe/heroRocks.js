@@ -9,10 +9,15 @@
 // heroFrom(gltf) → { geometry, normalMap, aoMap } | null: the level's mesh in floats, its node's transform baked in
 //   (the file's positions are whole numbers scaled by their node), with its tangents; and its baked maps
 // HERO_FAR: the rung every far rock wears, whatever the tier
-// loadHero(id, { detail, loader }) → Promise of the same with `far`, the far rung's (or null), or null where the file did not come
+// loadHero(id, { detail, far, loader }) → Promise of the same with `far`, the far rung's (or null; not fetched at
+//   `far: false`), or null where the file did not come
+// heroMaterial(hero, { color, still }) → the rock's own material for one: its baked normal and occlusion maps, the
+//   airless light and the shader's finer cracks and grit, none of its noise pits (paint 0); `still`, rock.js's, for
+//   a rock that moves
 
 import * as THREE from 'three';
 import { loadGLTF } from '../../lib/three/gltfCache';
+import { rockMaterial } from '../../lib/three/rock';
 
 // (24 close rocks at most, belt.js: 3,600,000 triangles on Ultra, 720,000 on High, 138,000 on Mid, 28,000 on Low)
 export const HERO_LEVEL = Object.freeze({ ultra: 150000, high: 30000, mid: 6000, low: 1200 });
@@ -53,8 +58,17 @@ export function heroFrom(gltf) {
 // (the far batches: every tier, the ladder's last rung, 246 triangles and its own 512-pixel maps)
 export const HERO_FAR = 250;
 
-export async function loadHero(id, { detail = 'high', loader } = {}) {
-  const [close, far] = await Promise.all([loadGLTF(heroUrl(id, HERO_LEVEL[detail] ?? HERO_LEVEL.high), { loader }), loadGLTF(heroUrl(id, HERO_FAR), { loader })]);
+export async function loadHero(id, { detail = 'high', far: withFar = true, loader } = {}) {
+  const [close, far] = await Promise.all([loadGLTF(heroUrl(id, HERO_LEVEL[detail] ?? HERO_LEVEL.high), { loader }), withFar ? loadGLTF(heroUrl(id, HERO_FAR), { loader }) : null]);
   const near = heroFrom(close);
-  return near ? { ...near, far: heroFrom(far) } : null;
+  return near ? { ...near, far: withFar ? heroFrom(far) : null } : null;
+}
+
+export function heroMaterial(hero, { color = null, still = false } = {}) {
+  const material = rockMaterial({ paint: 0, still });
+  material.flatShading = false;
+  material.normalMap = hero.normalMap;
+  material.aoMap = hero.aoMap;
+  if (color) material.color.set(color);
+  return material;
 }

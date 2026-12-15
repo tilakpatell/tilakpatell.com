@@ -25,7 +25,7 @@ import * as THREE from 'three';
 import { drawBelt } from './beltCells';
 import { beltSurfaces } from './beltDetail';
 import { createBeltDust, createFines, farSmaller } from './beltFines';
-import { HERO_DEAL, loadHero } from './heroRocks';
+import { HERO_DEAL, heroMaterial, loadHero } from './heroRocks';
 import { DUST_BOX, flightDust } from './flightDust';
 import { BELT } from './layout';
 import { apart } from './beltSow';
@@ -131,11 +131,7 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
       belt.wear(
         heroes.map((hero) => {
           if (!made.has(hero)) {
-            const material = rockMaterial({ paint: 0 });
-            material.flatShading = false;
-            material.normalMap = hero.normalMap;
-            material.aoMap = hero.aoMap;
-            made.set(hero, { ...hero, material });
+            made.set(hero, { ...hero, material: heroMaterial(hero) });
           }
           return made.get(hero);
         }),
