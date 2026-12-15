@@ -3,8 +3,8 @@
 // from the same named cameras, first as main draws them (every switch off:
 // old.*), then with the lane's switches on (new.*): from orbit, from 60 km
 // over a deck, from flight height over broken cloud, from the ground looking
-// up and along the horizon, from inside a cloud, and toward and away from a
-// low sun. Ultra, then Low once for the views every level must draw alike.
+// up and along the horizon, from inside a cloud, toward and away from a low
+// sun, and three of the weather (rain under a deck, snow, distant showers). Ultra, then Low once for the views every level must draw alike.
 // The plan is scripts/lib/cloud-shots.mjs (tested); the page is
 // scripts/astra-clouds/ (no interface over the picture).
 //
@@ -60,6 +60,7 @@ for (const p of pages(rows)) {
   const page = await (await browser.newContext({ viewport: SIZE })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
+  page.on('console', (m) => m.type() === 'error' && !/^Failed to load resource/.test(m.text()) && errors.push(m.text().slice(0, 600))); // a shader that did not compile says so here
   await page.goto(`${base}/${HOST_AT}/${p.set}/index.html?${new URLSearchParams({ at: p.at, site: p.site.join(',') })}`);
   const up = await page.waitForFunction(() => window.shots?.ready || window.shots?.errors?.length, null, { timeout: 1200000, polling: 1000 }).then(() => true).catch(() => false);
   const broke = await page.evaluate(() => window.shots.errors).catch(() => ['the page did not answer']);
@@ -72,7 +73,7 @@ for (const p of pages(rows)) {
   for (const row of p.rows) {
     const v = row.view;
     const t = Date.now();
-    const shot = { h: v.h, look: v.look, sun: v.sun, sunUp: v.sunUp, level: row.level, heading: 0 };
+    const shot = { h: v.h, look: v.look, sun: v.sun, sunUp: v.sunUp, level: row.level, heading: 0, precip: v.precip };
     // placed once to learn where the sun stands over the site, then again facing as the view asks
     const first = await page.evaluate((s) => window.shots.place(s), shot);
     const spot = await page.evaluate((s) => window.shots.place(s), { ...shot, heading: headingOf(v.face, first.sunAzimuth) });
