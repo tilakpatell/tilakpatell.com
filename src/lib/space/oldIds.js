@@ -8,14 +8,17 @@
 // zig folds a signed sector number onto the naturals (0, −1, 1, −2, 2 … to 0, 1, 2, 3, 4 …). It is one to one for
 // every system number under 1,024 in every sector within 256 of the origin across (sx, sz in −256 … 255) and 16 up or
 // down (sy in −16 … 15), and n stays under 2³³, inside the 10¹¹ systems Astra's browser reaches; n is never 0, which
-// is Asterin, kept for the opening. An id outside that is no place, as a malformed one is. A planet or moon index is
-// carried on as Astra's suffix; one past what Astra's system holds resolves to the system (the reader's, which holds it).
+// is Asterin, kept for the opening. addressOf hashes sectors beyond that block separately.
+// Both carry the original planet and moon slots. heldBody resolves them against Astra’s actual bodies.
 // A wonder's id (`:w<n>`) is not a generated system and has no number here. Pure.
 //
 // zig(k), unzig(z); OLD_RANGE
 // astraOfOld(id) → 'u1:mw:<n>[:<planet>[:<moon>]]' or null
+// addressOf(id) → an Astra address for a system anywhere on the grid, or an Astra address as given
+// heldBody(planets, j, k, moonsOf) → { kind: 'planet' | 'moon', row } for that saved slot, or null
 // oldOfAstra(address) → the old id it came from ('E:…'), or null for a number no old id makes
 
+import { hash64 } from './hash64.js';
 import { parseSpaceId, sectorKey } from './address.js';
 
 export const OLD_RANGE = Object.freeze({ systems: 1024, across: 512, updown: 32 });
@@ -48,4 +51,36 @@ export function oldOfAstra(address) {
   const z = rest % OLD_RANGE.across;
   const y = (rest - z) / OLD_RANGE.across;
   return [sectorKey(unzig(x) + 0, unzig(y) + 0, unzig(z) + 0), system, ...(m[2] !== undefined ? [Number(m[2])] : []), ...(m[3] !== undefined ? [Number(m[3])] : [])].join(':');
+}
+
+// Beyond the one-to-one legacy block, keep using Astra's numbered systems.
+// Reserve the first 2³³ numbers for old links and hash the complete sector
+// key so no direction wraps at 2³². Keep a sector's 1,024 slots distinct.
+export function addressOf(id) {
+  if (typeof id !== 'string') return null;
+  if (ASTRA.test(id)) return id;
+  const parsed = parseSpaceId(id);
+  if (!parsed || parsed.system === undefined || parsed.system >= OLD_RANGE.systems) return null;
+  const { sx, sy, sz, key, system, planet, moon } = parsed;
+  if (![sx, sy, sz, system, planet ?? 0, moon ?? 0].every(Number.isSafeInteger)) return null;
+  const old = astraOfOld(id);
+  if (old) return old;
+  const block = Number(hash64(key) % (2n ** 42n));
+  const n = MOST + 1 + block * OLD_RANGE.systems + system;
+  return ['u1:mw:' + n, planet, moon].filter((x) => x !== undefined).join(':');
+}
+
+// Only slots the old generator could write may wrap. A missing moon
+// list means the worker has not restored it yet. An empty one means a
+// saved visit to a moon now reaches its parent.
+export function heldBody(planets, j, k, moonsOf) {
+  if (!planets?.length) return null;
+  const planet = planets[j < 7 ? j % planets.length : j];
+  if (!planet) return null;
+  if (k === undefined) return { kind: 'planet', row: planet };
+  const moons = moonsOf(planet);
+  if (!moons) return null;
+  if (k < 9 && !moons.length) return { kind: 'planet', row: planet };
+  const moon = moons[k < 9 ? k % moons.length : k];
+  return moon ? { kind: 'moon', row: moon } : null;
 }

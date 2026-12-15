@@ -110,6 +110,11 @@ jobs:
         run: node scripts/desktop/qwen-work.mjs --auto
         env:
           JOB_ISSUE: ${{ needs.queue.outputs.number || github.event.issue.number }}
+          # the server's key and address, when the owner keeps them on the repository (Settings, Secrets
+          # and variables, Actions: a secret QWEN_KEY, a variable QWEN_BASE); empty when not, and an empty
+          # one counts as not set, so the runner's .env and the server's own command line still serve
+          QWEN_KEY: ${{ secrets.QWEN_KEY }}
+          QWEN_BASE: ${{ vars.QWEN_BASE }}
           GCM_INTERACTIVE: never
           GIT_TERMINAL_PROMPT: '0'
       - name: Keep the transcript
