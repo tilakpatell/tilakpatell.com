@@ -35,7 +35,7 @@ export const SITE = {
     below: '#b8662a',
     haze: 1.2,
     hazeColor: '#e9d27e',
-    suns: [{ az: 0.8, el: 0.16, color: '#ffe6a8', size: 0.018, glow: 2.4 }],
+    suns: [{ az: 0.8, el: 0.09, color: '#ffe6a8', size: 0.016, glow: 2.8 }],
     clouds: { cover: 0.25, color: '#e8a040', shade: '#a85a20', scale: 0.5, speed: 0.002, sharp: 0.2 },
     bodies: [{ az: -1.0, el: 0.62, size: 0.34, color: '#a44211', color2: '#c0453a', bands: 7, twist: 1.4 }],
   },
@@ -58,12 +58,14 @@ export const SITE = {
       { type: 'island', at: [-210, 230], r: 90, height: 36, core: 0.8, ragged: 0.3 },
       { type: 'mountains', from: 700, to: 3000, height: 380, scale: 1200 },
     ],
+    // (set so the plain comes out at the entry's #dc9030 under its warm
+    // light: a first shot read #be5d1f, green a third short of the spec's)
     palette: {
-      low: '#dc9030',
-      high: '#e8a040',
+      low: '#dcc040',
+      high: '#e8cc56',
       rock: '#bd5c27',
-      accent: '#eb9e32',
-      deep: '#b06a28',
+      accent: '#ebd044',
+      deep: '#b88e36',
       hLow: -4,
       hHigh: 14,
       rockAt: 0.34,
