@@ -1,0 +1,61 @@
+02  Prime Earth
+section: Earths and their doubles
+checked by a second reader: yes
+
+KIND: region of a planet (the same suburban house on a post-collapse, overgrown Earth)
+
+WORTH GENERATING AS A WORLD: yes - the one Earth variant on these pages with a distinct look of its own: abandoned, vine-covered suburb under soft grey-green light.
+
+WHAT THE SCREENSHOTS SHOW: LEFT ('The abandoned house, production art by Jules Itzkoff'): a painted background, letterboxed in black and small on the page (about 450 x 255 px of actual picture), with a faint production label at the top (the left part reads 'Rick and Morty - Ep. 301'; the right part is not legible beyond a location line) and a small series logo at bottom left. High three-quarter view, as from a first-floor window across the street, of a suburban house in three parts: a two-storey block at right, a single-storey wing in the middle with the front door, and a gabled garage at left. Roofs are dark brown shingle and broken: sagging ridges, holes showing rafters, shingles missing. Olive-green vines and moss hang in curtains from the eaves and climb the walls; walls are pale sage-white over a dull red brick plinth; ground-floor windows are dark with jagged broken glass, the upstairs window still has pale glass; a small shingled balcony or porch roof with a railing sits over the lower right window. A basketball backboard and hoop hang above the garage opening; the garage door is buckled and has fallen out of its frame, lying askew across the opening and onto the drive. The lawn is long and yellow-green and is spreading over the path and driveway, whose pale slabs are still visible, cracked and tilted with grass in the joints. A discarded tyre lies on the lawn, a second dark tyre-like object lies further right and a short broken post lies by the path. Brick-edged planters hold dark overgrown shrubs in front of the house and a ragged hedge at lower left. A dark cracked road with a heaved, broken patch crosses the foreground; a blue-grey board fence with an arched gate closes the left side. Behind the house the ground rises as a hazy grassy bank with vine-draped hedges, round trees and two intact-looking houses (one pale blue-lilac, one pale green). No sky is in frame. No figures; one small dark bird by the upstairs window. The house is about 9 m to the ridge by proportion to its doors.
+
+RIGHT ('The surviving Smiths at home'): tight interior shot of four figures round a table edge: one seen from behind with orange hair, a magenta top and white trousers; a blonde woman with spiked pink hide shoulder armour; a bearded man in a pink reptile-skull hood with a tooth necklace; and a long-haired woman in a blue vest with a bandaged arm and a studded belt, holding a weapon. A framed butterfly picture hangs crooked on the wall between them. Behind them the room's walls and ceiling are dark olive-black, cracked, with plaster missing, holes in the ceiling and a ragged hole at left through which vines, pale green foliage and daylight show. At far right an opening leads to a dim blue-grey room with a blue chair back. Light is dim and cool, coming from the hole.
+
+PALETTE: 
+  - #a0b2c8 far house in haze (pale blue-lilac); no sky is in frame
+  - #688775 far trees and haze (grey-green)
+  - #5f5039 roof shingles (dark brown)
+  - #6e634b shingled gable, lighter brown
+  - #33332b holes in the collapsed roofs, darkest
+  - #434630 mossy roof
+  - #b0c8ad pale sage-white house wall
+  - #7f5a50 brick plinth and planter edging (dull red-brown)
+  - #949e4b overgrown lawn, lit yellow-green
+  - #757f49 overgrown lawn, mid
+  - #4c5841 shaded grass and vine mass
+  - #728749 vines on the roofs (olive green)
+  - #647f66 cool green of vines in shade
+  - #6a725e buckled garage door (grey-green)
+  - #8a997a driveway and pavement slabs (pale grey-green)
+  - #495241 cracked road surface
+  - #557071 board fence (blue-grey; about #3b514d in shade)
+  - #1e1f13 interior wall in shadow
+  - #292b20 interior ceiling
+  - #67785e daylight foliage seen through the torn wall
+  - #b3cfab daylight through the wall breach (pale green)
+  - #90a363 table top in dim light
+
+SKY AND LIGHT: Seen (left): no sky at all; the top of the painting is a hazy grassy bank with grey-green trees #688775 and pale houses #a0b2c8 fading into it, which reads as high overcast or mist. Light is soft and diffuse from above-left with weak shadows; the lawn carries the only warm note. Seen (right): interior lit only by daylight through a wall breach, cool green-grey. No sun disc, moon or stars shown.
+
+TERRAIN: Suburban lot gone to seed, flat at the house with a gentle grassy bank rising behind it to the next row of houses. Ground surfaces: cracked asphalt road with dark fissures and one heaved, broken patch; concrete driveway and pavement slabs heaved and split with turf in the joints; lawn grown to ankle or knee height encroaching on the path to the door. No natural rock. Erosion is the story here: collapse, subsidence and plant takeover rather than landforms.
+
+WATER AND WEATHER: No standing water visible. The drooping moss and vines and the grey-green air suggest a damp, rainy climate; the text says torn walls leave the room open to the weather. Fires are mentioned for the outbreak period but none are pictured.
+
+LIFE: Seen: dense vines and hanging moss on roof and walls (olive to mid green, draped in vertical curtains up to 2 to 3 m long); long yellow-green grass over the whole lot; a ragged dark hedge at left and dark shrubs in the brick planters; round-crowned trees and vine-draped hedges on the bank behind; one small dark bird; foliage outside the wall breach in the interior shot. The four figures wear hides, teeth and a reptile-skull hood, implying large creatures, but no creature is shown. Text mentions mutant bodies; none are in these pictures.
+
+BUILT THINGS: Wood-frame suburban house in three parts: two-storey block, single-storey wing with the front door, and an attached gabled double garage with a basketball hoop over the opening. Dark brown shingle roofs partly caved in, pale sage-white walls on a red brick plinth, broken windows, a shingled balcony or porch roof with railing, garage door crumpled and fallen out of its frame. Cracked driveway, path, pavement, kerb and road; brick-edged planters; board fence with arched gate; two old tyres. Neighbouring houses of the same type on the bank behind, intact in outline. Interior: dining room with cracked dark plaster, holes in wall and ceiling, a crooked framed picture, a table still in use, an opening to a further room. Scale: front door about 2 m, ridge about 9 m.
+
+PHOTOREAL TRANSLATION: Render as a real suburb a couple of decades after people stopped maintaining it, in a wet temperate climate (think Pacific Northwest or abandoned towns reclaimed by kudzu and ivy). Ground: real heaved asphalt with alligator cracking, moss in the cracks, leaf litter; concrete slabs tilted by roots; a lawn reverted to tall fescue, dandelion and bramble. House: sagging stud-frame structure, brown asphalt shingles slumped and furred with moss, exposed grey rafters, vinyl or painted siding in pale sage-white stained green-black by algae, a red brick plinth, window glass broken to shards. Plants: English ivy, Virginia creeper or kudzu in heavy mats, hanging moss or lichen from the eaves, saplings (alder, maple) rooted in the gutters and drive. Air and light: low overcast, thin mist so the next row of houses up the bank is a flat pale blue-green, soft shadowless light with wet surfaces giving mild specular. Kept as shapes: the three-part house-plus-garage massing, the caved roof line, the fallen garage door under the basketball hoop, the tyre on the lawn, the lawn eating the path. Become materials: the painted green washes turn into moss, algae stain and vine leaf. Interior: real water-damaged plaster and lath, mould bloom, one wall breached to the garden.
+
+CUSTOM TEXTURES NEEDED: 
+  - Moss- and vine-covered collapsed shingle roof: dark brown shingle #5f5039 breaking through moss #434630 and vine leaf #728749, black holes #33332b with exposed rafters, lumpy, very rough (0.95), with wet darker patches
+  - Algae-stained pale sage siding: #b0c8ad base with vertical green-black runs under the eaves, chalky, roughness about 0.7, over a dull red brick plinth #7f5a50
+  - Cracked road and heaved concrete with grass in the joints: #495241 asphalt, pale grey-green slabs #8a997a, yellow-green tufts #949e4b along the cracks, roughness 0.85
+  - Buckled sectional garage door: grey-green #6a725e painted steel with pale frame rails, creased and folded, rust at the creases, roughness 0.5
+  - Water-damaged interior plaster: olive-black #1e1f13 to #292b20, crazed cracks, patches of exposed lath, matte
+
+GENERATOR PARAMETERS: World class: rocky, Earth twin (same planet type as entry 1). Radius: Earth-like, because it is an Earth. Sea level and colour: not shown; Earth defaults. Atmosphere: Earth-thick, with heavier haze and humidity than entry 1; no sky is pictured, so the tint is inferred from the haze: pale grey overcast with distance going grey-green #688775 to blue-lilac #a0b2c8. Cloud cover: high, about 80 to 100 percent stratus/overcast. Dominant biome at the site: temperate rainforest regrowth over suburb on flat lots with gentle grassy banks; vegetation density very high on all built surfaces; elsewhere as Earth with cities in ruin (inferred). Moon: one (default, not shown). Star: single G-type sun, diffused by overcast. Landmark: the abandoned house with caved roofs, fallen garage door and basketball hoop on a cracked street of similar houses.
+
+TAKEN FROM TEXT ONLY: That this is the Earth where the series opens and Morty's birthplace; that a love potion outbreak replaced the orderly street with fires and mutant bodies; that 'Cronenberg World' is the usual name for this Earth after the outbreak; that survivors gather round the dining table with walls open to the weather; the later campfire. The vines on the roof and the sagging garage door are both stated and visible; the text says the lawn has 'swallowed' the path, while the picture shows the path slabs still visible with grass closing in from the edges and joints.
+
+NOT SHOWN: The outbreak-period look (fires, mutant bodies) is described but not pictured. No wide view of the street or town, no sky, no creatures, no campfire scene, no night. No view of the house interior beyond one dark corner. Nothing about how far the overgrowth extends across the planet. The left picture is production art, small and letterboxed, so fine detail (window count, the full production label) is uncertain.
+

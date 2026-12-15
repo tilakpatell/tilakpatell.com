@@ -9,9 +9,7 @@
 // wall's. (Each is capped at five minutes at most: at low, on a desktop's
 // window, the page can stall for most of a minute as the map opens.)
 //   0. The core keeps its names: at home, at the neighbourhood's widest, presses
-//      of − out from where the map opens, close in on the ship at a system's zoom
-//      (decisions/2026-11-30-the-nav-map-is-a-star-chart.md, “The map opens
-//      close in on the ship”; it opened at the universe's once), the hand-made names with the generated places held off
+//      of − out from the ship after 0 brings it close, the hand-made names with the generated places held off
 //      (__universeDebug.charted.hold) and let in, each on the same side, in
 //      the same run, compared only while no live mark came or went.
 //   1. Generated places on the chart, by Ledex (E:1,0:0): a planet at the
@@ -147,8 +145,9 @@ export async function endlessMode({ open, check, click, jpg, namesClash, errors 
   const hold = (on) => page.evaluate((o) => window.__universeDebug.charted.hold(o), on);
   await hold(true);
   await mapUp(page);
-  const opened = await level(page);
-  check(opened === 'system', `at home the map opens close in on the ship, at the system level (${opened})`);
+  check(Boolean(await page.$('.navmap-chart[data-solar]')), 'at home the map opens on the Solar System');
+  const opened = await zoom(page, () => page.keyboard.press('0'));
+  check(opened === 'system', `0 comes in on the ship, at the system level (${opened})`);
   const presses = await until(page, 'neighbourhood', () => page.keyboard.press('-'), 12);
   check((await level(page)) === 'neighbourhood', `− brings the neighbourhood round home (${times(presses, 'press')})`);
   const out0 = await widest(page);

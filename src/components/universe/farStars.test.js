@@ -339,6 +339,26 @@ describe('the far layer of the endless space', () => {
     stars.dispose();
   });
 
+  it('sorts a generated sun’s point with its disc and clears the slot when reused', () => {
+    const stars = make({ places: [], slots: 0 });
+    const { aBall } = stars.points.geometry.attributes;
+    stars.update(camAt(0, 0, 0));
+    const push = (z, near) => stars.discs.push(0, 0, z, 219, 2.2, 2, 1.9, 0, 0, 0, 1, -1, 0, null, near);
+    stars.discs.begin();
+    push(-4000, 5000);
+    push(-16380, 5000);
+    stars.discs.end();
+    expect(aBall.getX(0)).toBeLessThan(APPARENT.hand[0]);
+    expect(aBall.getZ(0)).toBeGreaterThan(0);
+    expect(aBall.getX(1)).toBeGreaterThan(100);
+    expect(aBall.getZ(1)).toBe(0);
+    stars.discs.begin();
+    push(-12000, 0);
+    stars.discs.end();
+    expect(new THREE.Vector3().fromBufferAttribute(aBall, 0).toArray()).toEqual([0, 0, 0]);
+    stars.dispose();
+  });
+
   it('draws discs far to near, keeps the nearest past its room, from the camera', () => {
     const stars = make();
     stars.update(camAt(100, 0, 0));

@@ -1,0 +1,57 @@
+12  The Central Finite Curve
+section: Cities, stations and crossings
+checked by a second reader: yes
+
+KIND: pocket or nested universe
+
+WORTH GENERATING AS A WORLD: no: the page itself says the golden spiral is a visualisation and has no room or ground of its own; the only renderable setting is the nebula around the yellow portal, which works as a sky backdrop rather than a planet.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 317 px.
+
+LEFT, 'Evil Morty's model of the Curve': a steep downward view (about 60 degrees) into a dark room. A grey-olive paved walkway or platform with darker olive edge strips crosses the frame diagonally; beside and below it is a very dark red-brown recess drawn with vertical folds or ribs, and a grey translucent panel overlaps the floor at upper right. Two small standing figures (one tall in a white coat, one short in yellow) are on the walkway near the top centre, about 1/4 and 1/5 of frame height. Curling across the frame is a spiral of glowing yellow discs: tiny beads tightly wound at the centre (right of middle), the arm several beads wide there, each successive disc larger along the outward arm, which sweeps up over the top and down the left side until the discs at lower left are larger than the figures and act as windows. Inside the big ones are separate scenes: two frightened faces in close-up, a figure on a staircase above another, a figure in a sandy landscape. Each large disc has a translucent, scalloped, layered rim. At lower right stands a glass bell-shaped dome on a round gold-banded base with pale mint-green lit panels; inside it a short figure in black stands beside a pale box-like console. The dome is about 2 to 2.5 figure heights tall.
+
+RIGHT, 'Evil Morty's yellow portal': a view from directly behind a figure in a pale lemon-yellow pressure suit with a smooth domed helmet striped in mustard, an olive-gold backpack with a brown collar ring, a dark belt and one dark glove, walking into a large yellow vortex that fills the centre of the frame. The vortex is about 1.6 figure heights wide in frame and taller than the frame (the figure is nearer the camera, so the true ratio is larger), with darker gold swirl bands, white flecks and an irregular lobed, wobbling edge. Around it is deep space: indigo at the corners, layered dark blue-grey and mauve cloud shapes at the left and bottom, and magenta, pink, coral and violet nebula at the right and upper left, with scattered soft white and pale yellow light points and fine star dust.
+
+PALETTE: 
+  - #f4f471 spiral discs (bright lemon yellow), hot centres toward #f8f682, #e6e158 where less blown out
+  - #e1d167 disc rims and the glow they cast (soft gold)
+  - #949d74 room floor panels (grey-olive), edge strips darker olive #585d2d
+  - #24110d room recess and walls (very dark red-brown), down to #120606, mid #4a2e30
+  - #b9c79a glass dome (pale green-grey, translucent), base rim #d4e3a9 with gold band #c9a43a (gold eyeballed) and pale mint lights #a9cd98
+  - #f5dc56 portal body (warm yellow)
+  - #d0b626 portal swirl bands (darker gold)
+  - #f8e994 portal highlights and flecks (pale yellow to white)
+  - #ede57a suit (pale lemon yellow); helmet #e2cc5d with mustard stripes #b09938
+  - #867425 backpack (olive-gold), collar ring brown #6b5125, glove and belt dark grey #393329
+  - #1d1744 space at the corners (deep indigo)
+  - #384b73 cloud layers at lower left (slate blue)
+  - #9b469b nebula (magenta-violet), pink areas near #c8648f, coral streaks near #ee9081 at upper right
+  - #4a4056 dark dust clouds near the portal edge (plum-grey)
+
+SKY AND LIGHT: Left: no sky; a dark interior lit almost entirely by the spiral's own yellow glow, which tints the floor and the dome. Right: open space with no sun, planet or horizon; a multi-coloured nebula (indigo, slate blue, plum, magenta, pink, coral) in billowing layered clouds with a scatter of soft glowing points; the portal is the dominant light source and rim-lights the suit in yellow.
+
+TERRAIN: None in either picture. The left shows a built floor; the right has no ground at all. The cloud forms in the right picture are nebula, not land.
+
+WATER AND WEATHER: None.
+
+LIFE: No plants or animals. Human figures only: two standing on the walkway, one in the dome, one in the suit, and several seen inside the spiral's large discs.
+
+BUILT THINGS: Seen: a paved platform of large rectangular grey-olive slabs with dark joints and darker olive edge strips, edged by a sunken dark-red recess with vertical folds or ribs; a glass bell jar about 4 m tall and 3 m wide on a round machined base with a gold band and pale mint indicator panels, containing a pedestal console; the spiral itself, which is a projection rather than an object: a logarithmic (nautilus-like) spiral of well over a hundred circular cells, several abreast near the centre, growing from a few centimetres to more than 2 m across. Right: a pressure suit with rounded striped helmet and ribbed backpack; the portal, an upright disc at least 3 m across.
+
+From text only: the Citadel's machinery; an escape craft.
+
+PHOTOREAL TRANSLATION: There is no world here to make photoreal; treat it as two effects in real settings. (1) The model: a dark machine hall in the Citadel (entry 10) with real materials, such as brushed grey-olive composite deck plates, a recessed service trench in dark oxidised red-brown ribbed metal, a thick blown-glass or acrylic bell jar with real refraction, edge reflections and a brass-and-steel base. Above the deck hangs a volumetric hologram: a golden logarithmic spiral of lens-like bubbles, each a small refracting sphere or disc with a soft scalloped corona, the larger ones showing a parallax view into a separate scene as if through a porthole. Its light should really illuminate the room in warm yellow with soft shadows. (2) The breach: a real astrophotography-grade nebula field, with emission regions in magenta, pink and coral (hydrogen), reflection regions in blue, and dark dust lanes in plum-grey, with a sparse foreground star field and a few bloom points; the portal as a self-luminous yellow plasma vortex with turbulent spiral flow, bright flecks, slight lensing of the background at its rim, and strong yellow rim light on the suit, which becomes pale lemon-yellow coated fabric with an olive-gold hard backpack, gold-anodised joints and a gold-tinted, striped helmet dome. What stays as shape: the nautilus spiral, the bell jar, the lobed portal disc. What becomes material: deck, glass, suit, nebula gas.
+
+CUSTOM TEXTURES NEEDED: 
+  - Curve bubble: emissive lemon-yellow (#f4f471) lens with a brighter core, a thin darker gold ring, and a translucent double scalloped fringe; the large ones carry a render-to-texture view of another scene
+  - Yellow portal surface: emissive vortex, #f5dc56 base with #d0b626 spiral bands and white-yellow flecks, irregular lobed edge that wobbles; animated, not PBR
+  - Citadel deck slab: grey-olive (#949d74) satin composite panels about 2 x 3 m with dark recessed joints and darker olive border strips, light scuffing, roughness 0.5
+  - Nebula sky backdrop: indigo base (#1d1744) with slate-blue layered cloud banks, plum dust lanes and magenta, pink and coral emission patches, sparse stars with a few large soft points; an HDR sky, not a surface
+  - Lemon pressure-suit fabric: #ede57a coated weave with stitched panels, roughness 0.6, and a smooth gold-tinted helmet dome with mustard stripes, roughness 0.1
+
+GENERATOR PARAMETERS: Not applicable as a planet: the page describes a boundary around a set of universes, shown as a hologram. Nothing here has a radius, sea, atmosphere, clouds, biomes, rings or moons. Usable inputs for the generator are limited to (a) a deep-space backdrop preset: no star in frame, nebula density high, colours indigo #1d1744, slate #384b73, magenta #9b469b, pink #c8648f, coral #ee9081, star density low with occasional large soft points; and (b) the hosting interior, which belongs to the artificial station of entry 10. If a symbolic body is wanted, the only honest form is the spiral of golden spheres itself, treated as an effect, not terrain.
+
+TAKEN FROM TEXT ONLY: That the spiral represents the set of universes in which one man is the smartest being, walled off from the rest; that each bubble holds a variation of the same two people (the picture shows a few such bubbles, not that all do); that there is no room inside the spiral and its contents are whole universes; that the escape uses the Citadel's machinery and a craft; that the yellow colour marks this character's own route (as opposed to the usual green, pictured in entry 09); that the wider multiverse beyond has other travellers and predators. The identity of the figure in the dome and in the suit is taken from the captions.
+
+NOT SHOWN: The whole spiral at once (the left picture crops it); the room's walls, ceiling and size; the projector or source of the model; the machinery used to break the barrier; the escape craft; what lies beyond the yellow portal; any view of the barrier itself as a physical thing in space, if it has one; any planet or ground. No text on this page reads as an instruction to an automated reader.
+

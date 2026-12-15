@@ -1,0 +1,159 @@
+THE ROUTE TO ASTRA 1:1 FOR GENERATED PLANETS: the judge's verdict
+========================================================================
+
+Status: three routes were designed and judged; the judge checked its load-bearing claims in the code (listed under WHY). The separate adversarial verification stage did not run (the study was stopped), so treat every number as the judge's, not yet independently confirmed. Nothing here is switched on without the owner's word; pull requests 1 to 3 of the plan (decision pages, vendoring Astra by script, the parity yardstick) change nothing drawn.
+
+
+CHOSEN
+------
+Astra draws the planet, the site plays on it (route 3), with grafts from the other two
+
+SCORES
+------
+ - name: Astra hosted: Astra's own renderer draws the generated planet inside the site's frame; identical: 9; feasible: 7; play_safe: 6; weak_machines: 6; speed_to_visible: 7; note: Same architecture as the chosen route, and the picture is Astra's own bytes. Marked down on three points found in the code. (1) It treats the patch twin as 'the surface the pixel shows' for every object, but Astra's near ground is drawn relative to the viewer, so things away from the camera would float or sink. (2) Its first steps are two pull requests in Astra's repository, which moves the reference the proof compares against and adds a cross-repo wait. (3) Its map step draws the orbit quad inside the map's scene, but the map draws through an HDR post chain (universe/module.js: canvas 'screen', sharpness 'own'), so that quad would be tone-mapped twice. Frame cost on Low and tablets is unmeasured.
+ - name: Raster hull, Astra's shade: Astra's world, field and shading text on the site's streamed mesh; identical: 5; feasible: 3; play_safe: 6; weak_machines: 4; speed_to_visible: 4; note: Orbit would be exact, and the route is honest that standing height cannot be. Astra's ground inside about 240 m is a tangent plane fitted at the eye plus patch relief (terrain.js:274-323, 743-786), which no baked leaf can hold; the route needs a camera-anchored grid and a per-pixel search to get close. It carries about four fifths of Astra's shader and adds a planet-scale mesh, a curved scene and reversed depth: 42 pull requests listed, 50 to 60 expected. Weak machines pay Astra's full fragment cost plus 0.8 to 15 million vertices (the route's own arithmetic, unmeasured). The ground picture arrives at step 23.
+ - name: Astra draws the planet, the site plays on it; identical: 9; feasible: 8; play_safe: 7; weak_machines: 6; speed_to_visible: 8; note: Chosen. Its load-bearing claims held when checked (listed under 'why'). It is the only route that found and designed for the viewer-relative near ground (a fixed rules ground for play, a per-viewer seat for drawing). It needs no change to Astra's repository, so the reference stays fixed. Weak points: frame cost on Low and tablets is unmeasured, its row binding is a family-matched pick that the open design in #2491 would replace, and on the map the planet is close to Astra, not identical.
+
+WHY
+---
+**The choice in plain words.** Run Astra's own renderer for every pixel of a generated planet, and let the site draw only its own things (ship, people, pads, shots) into the same depth afterwards. Play stands on Astra's own CPU copy of the ground instead of a mesh. This is the only way the picture is Astra's by construction; every earlier hand port ended at 0 to 3% shared lines.
+
+**Why route 3 over route 1.** They are the same idea. Route 3 wins on three points:
+- It needs no pull request in Astra's repository, so the thing we compare against cannot move.
+- It found that Astra's near ground is drawn relative to the viewer, and designed play around it.
+- It is honest that the map's post chain stands between Astra's orbit picture and the screen.
+
+**Why not route 2.** A mesh cannot equal a per-pixel march near the eye, by the route's own account, and it costs twice the pull requests for a weaker result.
+
+**What I checked before trusting it** (source read on both checkouts; two Node probes and Astra's test suite run; nothing rendered in a browser):
+- The flight draws with one `renderer.render(view.scene, view.camera)` and no composer (origin/main `flight/module.js`, `draw`). Confirmed.
+- A `glsl` module always gets the classic renderer (`src/runtime/backend.js`, `pickBackend`). Confirmed. The flight and the map are both `glsl`.
+- Both projects use three 0.186.1. Confirmed.
+- Astra makes its own renderer, resizes the canvas, awaits the Earth grid and copies the default framebuffer for its edge pass (`render.js:74-76, 106, 193`; `resolve.js`). Confirmed: a host patch is needed, and it is small.
+- Astra's near ground is viewer-relative. Confirmed in `terrainPatch` and `trCloseHit`, and measured here on one world: ground 10 m away differs from the true field by a median 0.5 m (up to 5.3 m), and at 150 m by a median 4.2 m.
+- The CPU ground is cheap: 1.7 microseconds a call here.
+- Astra's own tests run unchanged: 179 of 179 passed in 14.5 s.
+- A class is always found quickly: across 600 Astra systems (3,664 planets) the rarest class is at most 46 systems apart.
+- Vendoring outside `src/` stays outside the size measure (`scripts/health/context.mjs` scans `src` and `scripts` only); it needs one lint ignore row.
+
+**Two things the routes missed, found while checking.**
+- The runtime refuses a hand-over between two modules whose `antialias` differs (`src/runtime/runtime.js`, `sameBackend`). The planet module and the map must say the same, or the one-shot descent falls back to the route change. On Low the budget has no multisampling, which also changes Astra's leaf edges.
+- An open design, #2491, already proposes that every generated system is Astra's own, address for address, with a fixed map from old ids to `u1:mw:<n>`. The planet's binding should use that table, not a second rule that would be thrown away.
+
+**Still unknown.** Frame time and compile time of Astra's ground shader on a Low chip or a tablet. Pull request 6 measures it before any play work depends on it.
+
+**Scope.** This step is the planet judgement only. The home station hangars named in the relayed request were not touched here.
+
+GRAFTED FROM THE OTHER ROUTES
+-----------------------------
+ - From route 1: the hosted planet is a new world folder beside the flight (new files only), so it does not edit flight/module.js while #2438 and #2470 hold it open.
+ - From route 1: measure the CPU ground against the GPU ground by reading depth back along a grid of rays, in metres by distance band, and set the contact bar from that number.
+ - From route 1: the camera adapter is tested as a round trip against Astra's own nav.tick (eye, view, scale, clearance to 1e-9).
+ - From route 1: a frame-time table on real chips (integrated, M-series, a supported tablet, the GPU desktop) before any level is switched on; a level that fails keeps today's picture.
+ - From route 1: site things take Astra's own tree light (its sun, ambient and fog) and cast into Astra's tree shadow map; Astra's events stay off in phase one and are pinned off on both sides of the proof.
+ - From route 1: the later bridge for the node renderer (a runtime-owned WebGL 2 side canvas whose colour and depth cross as a texture), built only when the map or the flight moves to nodes.
+ - From route 1: thinning Low and Mid instance sets by a stable hash, used only if the measurement in pull request 6 says counts must fall.
+ - From route 2: orbit first, because the orbit program never displaces the ray and should match exactly; a mismatch there points at a host bug.
+ - From route 2: the wire carries height above ground, and each client seats others on the ground it draws.
+ - From route 2: the in-flight planet map is drawn from Astra's own groundmap on the same field.
+ - From route 2: both programs compile in the background before a descent is allowed, and the ground textures stay resident for the visit.
+ - From this review: the first visible link takes a literal Astra address, so the owner can compare before the meaning of 'same seed' is settled.
+ - From this review: the row binding follows the open design in #2491 (old id to u1:mw:<n>), and the real-galaxy lane imports Astra's generator from the one vendored copy instead of hand-porting it.
+ - From this review: the levels are measured at pull request 6, straight after the ground is visible, as a go or no-go before seven play pull requests are spent.
+
+PLAN (pull requests in order)
+-----------------------------
+ - order: 1; pr: Record the route and its decisions; what: Decision pages only, no code: the eleven listed under decisions_recorded. Built to the defaults in owner_questions until he answers.; lane: planet ground; closes: Answers MANDATE item 8 (the route study). No audit row yet.; depends_on: Nothing. The owner's answers can amend it later.
+ - order: 2; pr: Vendor Astra at the pin; what: `scripts/astra-vendor.mjs` copies Astra's src and tests at a9405ee to `vendor/astra/` with a hash manifest and `--verify`. `host.patch` is the only allowed difference and starts empty. One lint ignore row. CI runs Astra's own suite from the copy (179 tests, 14.5 s here). Stack page and architecture entry. No site code imports it yet.; lane: planet ground; closes: pipeline 9 (verbatim against re-implemented) begins; pipeline 15 stays 'same'.; depends_on: 1
+ - order: 3; pr: The yardstick: Astra against Astra; what: `scripts/astra-parity.mjs`, reference leg only. Drives the shipped /astra/explorer page through `window.astra` to an address, camera and graphics mode, clock stopped; reads Astra's frame object (`state.last`); redraws that frozen frame and shoots it. Run twice to measure the noise floor and set the pass line. Evidence under docs/superpowers/evidence/astra-1to1/.; lane: one picture for every world; closes: The audit's standing gap: no image comparison exists.; depends_on: Nothing; it uses the page already shipped.
+ - order: 4; pr: Orbit, hosted, by Astra address (first visible 1:1); what: `host.patch` gets its edits: take the runtime's renderer, no resize, skip the Earth grid with 1x1 dummies, asset paths, a hook before the edge resolve, save and restore renderer state. New folder `src/components/expanse/astra/` with a `look.js` that says `own`. A flagged link takes a literal Astra address and shows the orbit program from a free camera, no play. Orbit cameras join the parity table.; lane: planets from orbit; closes: terrain 5; pipeline 2; air 2, 5, 6, 12, 13 (inside the planet view).; depends_on: 2, 3
+ - order: 5; pr: Descent and ground, hosted; what: The ground program compiles in the background, as Astra does. The free camera goes from orbit to 1.7 m in one picture; Astra's whole draw runs (ground, sea, air, cloud, trees, rocks, weather). View only, behind the flag. Descent and ground cameras join the table.; lane: planet ground; closes: terrain 0, 1, 6, 10, 14; pipeline 1, 3, 4, 8, 13.; depends_on: 4
+ - order: 6; pr: The four levels, measured (go or no-go); what: A tested table from the site's level to Astra's quality and pixel ratio. Frame time and compile time measured on an integrated chip, an M-series Mac, a supported tablet and the GPU desktop. Records whether half-float targets and 16 sampler units are present on each. Parity run on all four rows against Astra at the same numbers.; lane: scaling (quality levels); closes: pipeline 5, 6, 7, 11, 12; the air audit's missed item 1 (display resolution).; depends_on: 5
+ - order: 7; pr: CPU ground against GPU ground, measured; what: Draw the ground into a target with a depth texture, read depth back along a grid of rays, compare with a ray cast on `terrainPatch`. Error in metres by distance band; the contact bar for feet and hulls is set from it. The first test that executes Astra's GLSL.; lane: planet ground; closes: The unknown both maps raise (how closely terrainHeight and patchAt match trHeight and trPatchAt).; depends_on: 5
+ - order: 8; pr: Acceptance set: relief; what: Parity cameras for rivers, lakes, erosion, glaciers and lava on one world of each solid class. Host-side fixes only.; lane: planet ground; closes: terrain 7, 8, 9, 12, 13.; depends_on: 5
+ - order: 9; pr: Acceptance set: plants, rocks and ice; what: Parity cameras in forest, jungle, marsh, grass, talus and among icebergs. Confirms the bark, leaf and scan files asked for are the byte-identical ones under public/astra.; lane: plants, rocks and ice; closes: terrain 2, 3, 4, 11; critic 5 and 8. Supersedes the generated-world half of #2469.; depends_on: 5
+ - order: 10; pr: Acceptance set: oceans; what: Parity cameras at a shore, on open sea, at glint and at dusk, with the wave targets warmed for a fixed number of frames. The pure files from #2473 stay for authored worlds.; lane: oceans; closes: air 1, 7, 10; critic 7.; depends_on: 5
+ - order: 11; pr: Acceptance set: sky and weather; what: Parity cameras for cloud decks, cloud shadows, rain, snow, dust and a storm wall. Maps the flight's clock onto Astra's frame fields; a site event Astra does not have waits.; lane: planet surfaces, sky and weather; closes: air 0, 3, 4, 8, 9, 11; critic 6; the air audit's missed item 2. Supersedes the generated-world half of #2470.; depends_on: 5
+ - order: 12; pr: A row is an Astra address; what: Pure `astraBodyOf(row)`: the address by #2491's table (old id to `u1:mw:<n>`), the world object from the vendored `generatedById`. Tests: deterministic, deep-equal to Astra for 200 golden addresses, Astra's hand-tuned home world kept out. The planet's panel shows the address.; lane: planet ground, agreed with the real-galaxy lane (#2491); closes: terrain 15 (corrects its 'same' verdict); deepspace 8 (addresses).; depends_on: 2; owner question 1
+ - order: 13; pr: One ground for play; what: A ground interface in the flight island with two makers: today's mesh ground (authored worlds, unchanged) and `astraGround`. Rules ground is `terrainHeight` in metres, the same for every player. Drawn seat is the viewer's `terrainPatch` height plus a thing's height above the rules ground. Camera adapter tested against Astra's `nav.tick`. Chart on the true radius. Pure and tested; Astra's continuity and landform tests run through it.; lane: planet ground; closes: What terrain 0 and pipeline 13 need for play.; depends_on: 2, 7
+ - order: 14; pr: The site's things composited by depth; what: The flight scene drawn in the hook before the edge resolve, with a camera on Astra's planes (0.045 m and 5500 m). Tone mapping set per pass. Astra's tree light as a light adapter. Near casters added to Astra's tree shadow map.; lane: one picture for every world; closes: The Astra map's unknowns on context sharing and state leakage.; depends_on: 5, 13
+ - order: 15; pr: The ship on Astra's ground; what: Crash test, camera floor and HUD altitude read the rules ground under the flag.; lane: planet landing and descent; closes: pipeline 3 for play.; depends_on: 13, 14
+ - order: 16; pr: Landing, take-off and walking; what: The touchdown search finds flat dry ground on Astra's field (slope from `terrainHeight`, dryness from `inlandWater` and sea level with tide). The walker stands at true radius. Landing stays a path on a clock.; lane: planet landing and descent; closes: pipeline 4 for play.; depends_on: 15
+ - order: 17; pr: Places, pads, landmarks and wonders; what: Surveyed with today's seeded rule on Astra's field, adding open ground by Astra's forest cover. A pad is a deck on a foundation; nothing is levelled. An ocean world with no dry spot gets a sea platform.; lane: planet ground; closes: Nothing in the audit; keeps the site's places alive.; depends_on: 13
+ - order: 18; pr: People, turrets and other pilots; what: Life, patrols, hostiles, turrets and peers seated through the ground interface. One table from Astra's biome ids to the cast's. The flight protocol sends height above ground and a grounded flag. Read HANDOFF-living-cast.md first; roster ids do not change.; lane: planet landing and descent, with the living cast's hand-off; closes: Nothing in the audit.; depends_on: 13, 14
+ - order: 19; pr: Saves, rooms and the planet map; what: `TERRAIN_VERSION` 8 with a pure refit rule (x and z kept, height refitted, a build now in water or on a cliff moved to the nearest valid spot). `?at=lat,lon` kept as a direction. Chart cells counted at true radius, with a protocol version bump. The in-flight map baked from Astra's groundmap. Roster worlds are held back.; lane: planet ground; closes: The 'revisit when' checks of the two 2026-12-14 planet decisions.; depends_on: 17, 18; owner question 3 for the roster worlds
+ - order: 20; pr: One descent, no cut; what: The map's dive hands its eye to the planet world on the runtime's hand-over, and Astra draws from there down; the 4,000 m ceiling goes. The planet module and the map must give the same `antialias` answer, or the runtime refuses the hand-over. Touch, reduced motion and failure keep their fallbacks.; lane: planet landing and descent; closes: pipeline 0 and 1 in full.; depends_on: 6, 15
+ - order: 21; pr: Flip the default, level by level; what: Read-only generated planets take the Astra path on each level that passed pull request 6 and the parity bar. The old path stays behind a flag for one release. Full parity table and before and after pairs on all four levels; touch play checked on a tablet.; lane: scaling (quality levels); closes: pipeline 6 in full.; depends_on: 6, 8 to 12, 16 to 20
+ - order: 22; pr: The map's near body is Astra's orbit program; what: A generated body inside build reach is Astra's orbit picture rendered to an image sized to its disc, shown through the map's chain with the inverse of its output transform, plus a depth-only sphere. The orbit-map bake stops for generated bodies. The galaxy-bodies twin case is narrowed in the same pull request. Held to a looser, measured gate.; lane: planets from orbit; closes: terrain 5, pipeline 2 and 10, air 2 and 6 on the map itself. Supersedes #2475.; depends_on: 4, 12
+ - order: 23; pr: Giants, greenhouse worlds and the hand-over frame; what: Gas and ice giants and the greenhouse class take Astra's deck through the same image. One paired camera measures the map's last frame against the planet world's first frame.; lane: planets from orbit; closes: air 12 and 13 held at 'same' by Astra's own code.; depends_on: 22
+ - order: 24; pr: Retire what only generated worlds drew; what: Generated worlds stop reading the old field, the orbit bake and the mesh-side Astra files; files nothing else reads are deleted. The flight-island remover is updated. Authored worlds are shot before and after and must not change.; lane: planet ground, each lane removing its own files; closes: pipeline 9 in full.; depends_on: 21, 22
+ - order: 25; pr: The record and the 'differentiate' backlog; what: The landed record, a hand-off for generated planets, and the list that waits: plates, the global river network, levelled pads, clearing plants under structures, things past 5.5 km, ray-marched air over ships, town lights, the 4K photograph, the roster worlds if still held.; lane: planet ground; closes: Lists pipeline 14 (4K photograph) as open.; depends_on: 24
+
+PROOF
+-----
+**One command, built before anything is drawn:** `node scripts/astra-parity.mjs` (pull request 3), rerun by every later pull request.
+
+**How a pair is made.**
+- Astra's side is the site's own shipped page at /astra/explorer, which `scripts/astra-explorer.mjs --verify` holds to a9405ee. The script drives `window.astra` to an address, camera and graphics mode with the clock stopped and the craft hidden, reads Astra's own frame object (`state.last`), redraws that frozen frame and shoots the canvas.
+- The site's side is fed the same frame object, number for number, with the site's things hidden and events off.
+- Same Chromium, same GPU, same canvas size (1440 by 900), same count of warm-up frames, one run. Committed stills are never the reference, because Astra's own notes say captures vary by GPU.
+
+**The measure.** PSNR over RGB and the share of pixels more than 16/255 off (the numbers `scripts/gpu-parity.mjs` already computes), plus the worst pixel.
+
+**The bar.** First Astra against Astra, twice, to find the noise floor (sea foam, the 45-second wet memory and late textures carry state). The site must sit within that floor, and never below the repository's line of 32 dB and 2%. A proposed ceiling of 45 dB and 0.1% stands only once the floor is measured.
+
+**The cameras.** Five worlds (one of each solid class and a giant) at 3 radii, 0.6, 0.3, 20 km, 2 km, 300 m, 30 m and standing at 1.7 m, plus a shore, a forest, a storm and a night: about 40 pairs, at all four levels. Each pull request commits Astra, site and difference pictures for the views it claims, and the table may only improve.
+
+**Checks beside the pictures.**
+- Astra's own suite runs unchanged from the vendored copy in CI (46 files, 179 tests).
+- The vendor gate: every file hashes to the pin; one patch is the only difference.
+- The binding: deterministic, and the world object deep-equal to Astra's for 200 golden addresses.
+- The camera adapter: a round trip against Astra's `nav.tick` to 1e-9.
+- CPU ground against GPU ground: depth read back along a grid of rays, in metres by distance band (pull request 7).
+- Frame time and compile time on four real machines, a supported tablet among them (pull request 6).
+- Play: the flight's existing arrival, landing and ground-hash tests re-pinned on the new ground, and one touch run on a tablet.
+- Authored worlds shot before and after the retirement; no pixel may change.
+
+**Sign-off.** The full table on the owner's GPU, since the container renders in software, plus his eye on the flagged link beside Astra.
+
+STOP DOING
+----------
+ - Stop hand-porting Astra code 'scaled to flight metres'. Astra's code enters the site by script, with hashes, or not at all.
+ - Stop extending the mesh-side stand-ins for generated planets: astraRelief, astraStone, astraSurface, astraAir, astraTrees, astraClimate, astraTectonics and the sphere field's own terms.
+ - Stop adding site-only ground to generated planets (plate uplift, the flood river network, terraces, the height clamp, the 36 m shore rule, levelled pads and raised islands). All of it waits for 'differentiate'.
+ - Stop tuning the compressed 15 to 60 km sphere for generated planets: its fog ranges, streaming radii, quadtree splits and leaf grids.
+ - Stop the generated-planet halves of the open pull requests that improve a picture this route stops drawing: #2469 (tree stands in kit clutter), #2470 (fog by optical depth, 'not Astra's march'), #2475 (orbit shading and smaller relief maps), the later drawn steps planned after #2473, and the generated-world parts of #2438. Retarget them to authored worlds or close them.
+ - Stop growing the orbit-map bake for generated bodies (the 2048 and 4096 maps, the strip workers).
+ - Stop using the rebuilt 4096 relief.webp as if it were Astra's atlas on generated ground; Astra's is the 2048 file at a 12.288 km repeat.
+ - Stop adding High-and-Ultra-only gates on generated planets. Every level draws the same program.
+ - Stop any TSL or node twin work for generated-planet shaders. None exists today; do not start one.
+ - Stop writing a second copy of Astra's generator: the port planned after #2491 should import generate.js, worlds.js and catalog.js from the one vendored tree.
+ - Stop judging parity from committed stills or software-GL pairs alone; use the same-run side-by-side.
+ - Do not stop: authored worlds (the 37 flight surfaces and 14 galaxy designs), flying inside a gas giant, the shedding and Auto work (#2466, #2471, #2476), the living cast, and custom planets staying on hold as the owner said.
+
+DECISIONS TO RECORD
+-------------------
+ - A generated planet is an Astra body drawn by Astra's own renderer at pin a9405ee; no terrain mesh is drawn on it. Supersedes 'one elevation field serves flight, collision and orbit' (2026-12-14-astra-planet-fields) for generated worlds only.
+ - One copy of Astra in the site: copied by script to vendor/astra with a hash manifest and one host patch, outside src and outside the size and lint measures. No hand ports. The pin moves in one pull request that reruns the whole parity table, and the explorer page moves with it.
+ - What 'same seed' means: a generated row resolves to one Astra address, by the table in #2491, and the world is exactly Astra's generatedById at that address.
+ - True planet size: a generated planet flies at Astra's radius. Supersedes 'the compressed flight distances' (2026-12-14-each-generated-world) for generated worlds; chart metres stay the unit of play; the 4,000 m ceiling goes with the one descent.
+ - The WebGPU twin: generated planets are pinned to the classic WebGL 2 renderer. No TSL port. The galaxy-bodies twin case is narrowed to non-generated bodies when the bake retires. Revisit when the map or the flight moves to nodes; the answer then is a runtime-owned side canvas, not a port. `scripts/astra-parity.mjs` is the gate in place of twin parity.
+ - Levels: one program on every level. A level sets Astra's quality and pixel ratio. High and Ultra run quality 1. Low holds quality 0.5, above every on/off gate in the shader (the highest is 0.48), and pays in pixels first.
+ - Two grounds: play's ground is Astra's terrainHeight, the same for every player; drawn things are seated per viewer on terrainPatch; the wire carries height above ground.
+ - The ground is not levelled while 1:1 holds: a pad is a deck on a foundation, and Astra's plants are not cleared under site structures.
+ - The look is its own: planet pixels take Astra's film curve and edge resolve; the site's things take Astra's mesh light; the house tone and post chain do not reach them.
+ - Saved builds: terrain version 8 and its refit rule; the roster worlds switch only on the owner's word.
+ - On the map the near body is Astra's orbit picture shown through the map's chain, held to a looser, measured gate than the planet view.
+
+OWNER QUESTIONS (with defaults)
+-------------------------------
+ - question: What does 'the same seed' mean: each old planet id maps to one Astra address by the fixed table in #2491 (the world there becomes Astra's, and its family can change), or keep each planet's family and pick a matching Astra planet for it?; default: The fixed table in #2491, one rule for the whole site. The first comparison link takes a literal Astra address, so nothing waits on this.
+ - question: May generated planets fly at Astra's true size (2,800 to 11,200 km radius, peaks to 6 to 10 km)? Surveyed places end up hundreds or thousands of kilometres apart, so travel between them goes through orbit.; default: Yes, true size, for generated planets only.
+ - question: May saved builds on the thirteen buildable roster worlds move? Their ground changes completely.; default: Hold the roster worlds on today's ground until you answer; switch read-only generated planets first.
+ - question: If a Low machine or a tablet cannot hold the full feature set at half resolution, which gives way?; default: Pixels first, down to half resolution. Then Astra's own Auto reductions (quality down to 0.24, which switches off ridge shadows, rock veins and the edge pass). A level that still fails keeps today's picture until it is fixed, and you are told which.
+ - question: Is it acceptable that generated planets stay on the classic WebGL 2 renderer, with no WebGPU twin, until the map or the flight itself moves?; default: Yes; pin them by a recorded decision.
+ - question: Should the small host changes live as a patch in the site, or go into Astra's own repository?; default: A patch in the site. Astra is left untouched so the reference cannot move during the work.
+ - question: In the planet view, whose sun and sky: Astra's star colour, moons and sister planets for that address, or the site's?; default: Astra's star, colour, moons and sky. The sun's direction comes from the site's shared clock.
+ - question: During the 1:1 phase, ships, people and structures get Astra's simple mesh light: no ray-marched haze over them, no hiding in cloud, ground shadows only within about 47 m, nothing drawn past 5.5 km. Acceptable for now?; default: Yes. Better treatment of the site's things is 'differentiate' work.
+ - question: Pads become decks on unlevelled ground, and Astra's trees and rocks are not cleared under site structures. Acceptable for now?; default: Yes. The survey picks flat, dry, open ground instead.
+ - question: Should Astra stay frozen at a9405ee until generated planets are switched on by default?; default: Yes. Any Astra change waits, or reruns the whole comparison table.
