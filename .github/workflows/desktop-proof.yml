@@ -28,10 +28,6 @@ run-name: >-
   ${{ format('desktop proof: {0}{1} on {2}', inputs.proof, inputs.script && format(' {0}', inputs.script) || '', inputs.ref) }}
 
 on:
-  # TEMPORARY, removed before the merge: registers the workflow so it can be dispatched from this branch
-  push:
-    branches: [claude/desktop-proof]
-    paths: [.github/workflows/desktop-proof.yml]
   workflow_dispatch:
     inputs:
       ref:
