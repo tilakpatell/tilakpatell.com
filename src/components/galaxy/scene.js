@@ -520,7 +520,7 @@ export async function create(canvas, ctx) {
   const sight = createSight(state);
   // what a hunter's shot does to you, as on the universe map (its struck.js, lane 2's slice 6): the bucket, the mark on
   // your plating, the shake, the ion hold, who hit you; the laser was a bare hurt here before
-  const struck = createStruck({ parent: scene, flashes, reduced, state, hurt: (n, from) => hurt(n, null, false, from), note: (text) => emit({ type: 'note', text }) });
+  const struck = createStruck({ parent: scene, flashes, reduced, state, reaches: false, hurt: (n, from) => hurt(n, null, false, from), note: (text) => emit({ type: 'note', text }) });
   // the ordnance line's missile lock (lib/combat/flight/ordnance.js): gathered on the guns' lock while the heavy line
   // is in hand, a round homing on a full one only; its tone's beat
   state.missile = createMissileLock();
@@ -1427,7 +1427,10 @@ export async function create(canvas, ctx) {
       return;
     }
     const loss = damage * state.stats.armor * (by ? 1 : state.stats.armorGame); // (less, with plating fitted; and the skill tree's against the game's own)
+    const shieldWas = state.shield;
     state.shield = by ? Math.max(0, state.shield - loss) : sliver.take(state.shield, loss); // (another pilot's hit gets no sliver)
+    // (and, the shields low, the system that faced it, whoever's shot it was: universe/struck.js, lib/combat/flight/shipDamage.js)
+    struck.reach(from ?? (by ? pilots.at(by) : null), shieldWas - state.shield);
     state.hitAt = state.clock;
     state.hurt = 1;
     if (!reduced) state.shake = Math.max(state.shake, 0.3);
