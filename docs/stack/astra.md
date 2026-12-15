@@ -9,7 +9,9 @@ Astra is the owner’s planet renderer: a generated world drawn per pixel, from 
 ## Where it is used
 
 - `scripts/astra-hosted-orbit.mjs` serves `src/astra/` to a host page (`scripts/astra-host/`) and shoots what it draws, from orbit and on the ground.
-- The standalone explorer under `public/astra/explorer/` is a bundled build of Astra at a9405ee, made by `scripts/astra-explorer.mjs` from a checkout of Astra’s repository; it does not read `src/astra/` and is not rebuilt.
+- `src/lib/space/world.js` is the one way into a generated world: Astra's planet or moon at an address (an old generated id through `oldIds.js`), its height (`terrain.js`'s `terrainHeight`) and its climate (`climate.js`'s `climateAt`, at the world's real size).
+- `src/lib/land/flight/hosted.js` and `astraSpec.js` make a generated planet's flight from that world: its spec, its ground on Astra's height in the terrain worker and in Node; `src/components/expanse/flight/hosted/` draws it with Astra's renderer on the flight's own (`render.js`'s `renderer`). <!-- planet flight -->
+- The standalone explorer under `public/astra/explorer/` is a bundled build of Astra at a9405ee, made by `scripts/astra-explorer.mjs` from a checkout of Astra's repository; it does not read `src/astra/` and is not rebuilt.
 
 ## How the site uses it
 

@@ -131,6 +131,8 @@ export const ISLAND = {
     'docs/stack/lean/FlightDay.md',
     'docs/stack/lean/FlightLight.md',
     'docs/stack/lean/Ocean.md',
+    // the hosted ground's row in Astra's page
+    'docs/stack/astra.md',
     'docs/stack/supabase.md',
   ],
   // what the remover leaves for a hand: prose that names the flight

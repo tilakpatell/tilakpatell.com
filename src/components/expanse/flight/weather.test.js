@@ -3,11 +3,14 @@ import * as THREE from 'three';
 import { FALL, FALLS, createPlanetWeather, fallColour, skyOf, weatherOf } from './weather';
 import { createFlightScene } from './scene';
 import flight from './module';
-import { PLANETS, planetSpecOf } from './planets';
+import { PLANETS, planetSpecOf as hostedSpecOf } from './planets';
 import { STRIP } from './look';
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 import DOME from './fixtures/skyDome.json';
+// (this file tests the site's own drawing of a generated planet, which stays behind ?astra=0: a hosted
+// planet is Astra's to draw, and ./hosted/ is tested apart)
+const planetSpecOf = (id, o = {}) => hostedSpecOf(id, { astra: false, ...o });
 
 // Vaeselil, a forest under spores (Xieequu, e:-13,-19:0:1, lane 5a's contact sheet's third, was, till its planets
 // formed by their star's light)
