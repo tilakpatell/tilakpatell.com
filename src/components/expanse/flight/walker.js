@@ -67,6 +67,7 @@
 import * as THREE from 'three';
 import { armOf } from '../../../lib/arms/hand';
 import { carried, colourOf } from '../../../lib/arms/carry';
+import { createFootStrokes } from '../../universe/shared/arms';
 import { local } from '../../../lib/hooks';
 import { METRE, chaseView, easeView, motionOf } from '../../universe/shared/foot';
 import { easeView as easeBlend, hidden } from '../../../lib/viewMode';
@@ -145,6 +146,8 @@ export function createWalker(root, { footing, load = () => import('../../univers
   const armed = (spec) => Boolean(kindOf(spec));
   const fromBody = (spec) => Boolean(armOf(kindOf(spec))?.body);
   let swung = -Infinity; // when the one played last swung a blade (the clock below)
+  let stroking = -Infinity; // till when the game's stroke has their arms (the hold on the hilt let go)
+  const strokes = createFootStrokes(); // (the game's strokes for a blade, the universe's: fetched at the first swing)
   let clock = 0;
 
   // a figure of the crew's, in its holder (the map's units scaled to metres), hidden till its
@@ -347,9 +350,9 @@ export function createWalker(root, { footing, load = () => import('../../univers
       const was = aim;
       aim = Math.max(0, aim - dt);
       if (was > 0 && aim <= 0) for (const g of [gp?.gun, hand?.gun]) g?.userData.portalGun?.harvest(false);
-      gp?.set(dt, { aim: aim > 0 ? 1 : 0, forward: frame.forward, up, move });
-      // (a blade's cut, down and across through SWING and back to the guard)
       clock += dt;
+      if (clock >= stroking) gp?.set(dt, { aim: aim > 0 ? 1 : 0, forward: frame.forward, up, move });
+      // (a blade's cut, down and across through SWING and back to the guard)
       if (gp?.gun && armOf(kindOf(crew[cur]))?.melee) gp.gun.rotation.x = clock - swung < SWING ? -Math.sin(((clock - swung) / SWING) * Math.PI) * 1.9 : 0;
       if (pending > 0) {
         pending -= dt;
@@ -363,7 +366,12 @@ export function createWalker(root, { footing, load = () => import('../../univers
           }
           const from = muzzleOf(w, at, p);
           const kind = kindOf(crew[cur]);
-          if (armOf(kind)?.melee && !fromBody(crew[cur])) swung = clock;
+          // (the game's stroke on their upper body where their rig takes it, else the cut drawn above)
+          if (armOf(kind)?.melee && !fromBody(crew[cur])) {
+            const secs = strokes.swing(mine()?.fig, crew[cur]?.id);
+            if (secs) stroking = clock + secs;
+            else swung = clock;
+          }
           if (from) onShot?.({ ...from, kind, colour: colourOf(crew[cur]?.id), melee: Boolean(armOf(kind)?.melee), reach: armOf(kind)?.range ?? null });
           onShot = null;
         }
