@@ -300,18 +300,28 @@ export function createHouse(look = {}) {
   // beam: an unlit material with `toneMapped: false`), in a frame of scene light: the light that
   // maps back to its colour, so it shows as it was painted and what is white in it glows. A
   // shader of the world's own is left to the world.
-  const paint = (m) => {
-    if (!hdr || !PAINTED(m) || m.userData.house || m.userData.noHouse) return false;
+  // (a material's compile, the house's work after whatever it did already, and its programs named apart)
+  const onCompile = (m, work, name) => {
     const before = m.onBeforeCompile;
     m.onBeforeCompile = (sh, r) => {
       before?.call(m, sh, r);
-      const out = shownShader(sh);
-      if (!out.swapped) return;
-      sh.uniforms.uLookExposure = uniforms.uLookExposure;
-      sh.fragmentShader = out.fragmentShader;
+      work(sh);
     };
     const key = m.customProgramCacheKey;
-    m.customProgramCacheKey = () => `${key ? key.call(m) : ''}|house:shown`;
+    m.customProgramCacheKey = () => `${key ? key.call(m) : ''}|${name()}`;
+  };
+  const paint = (m) => {
+    if (!hdr || !PAINTED(m) || m.userData.house || m.userData.noHouse) return false;
+    onCompile(
+      m,
+      (sh) => {
+        const out = shownShader(sh);
+        if (!out.swapped) return;
+        sh.uniforms.uLookExposure = uniforms.uLookExposure;
+        sh.fragmentShader = out.fragmentShader;
+      },
+      () => 'house:shown',
+    );
     Object.defineProperty(m.userData, 'house', { value: uniforms, enumerable: false, configurable: true });
     m.needsUpdate = true;
     return true;
@@ -321,16 +331,16 @@ export function createHouse(look = {}) {
   const patch = (m) => {
     if (paint(m)) return false;
     if (!LIT(m) || m.userData.house || m.userData.noHouse) return false;
-    const before = m.onBeforeCompile;
-    m.onBeforeCompile = (sh, r) => {
-      before?.call(m, sh, r);
-      Object.assign(sh.uniforms, uniforms);
-      const out = houseShader(sh, { ground: grounded, fog, air, hdr, form: !ownShade(m) });
-      sh.vertexShader = out.vertexShader;
-      sh.fragmentShader = out.fragmentShader;
-    };
-    const key = m.customProgramCacheKey;
-    m.customProgramCacheKey = () => `${key ? key.call(m) : ''}|house${grounded ? ':ground' : ''}${fog ? '' : ':nofog'}${air ? ':air' : ''}${hdr ? ':hdr' : ''}${ownShade(m) ? ':flat' : ''}`;
+    onCompile(
+      m,
+      (sh) => {
+        Object.assign(sh.uniforms, uniforms);
+        const out = houseShader(sh, { ground: grounded, fog, air, hdr, form: !ownShade(m) });
+        sh.vertexShader = out.vertexShader;
+        sh.fragmentShader = out.fragmentShader;
+      },
+      () => `house${grounded ? ':ground' : ''}${fog ? '' : ':nofog'}${air ? ':air' : ''}${hdr ? ':hdr' : ''}${ownShade(m) ? ':flat' : ''}`,
+    );
     m.userData.house = uniforms;
     patched.add(m);
     m.needsUpdate = true;
