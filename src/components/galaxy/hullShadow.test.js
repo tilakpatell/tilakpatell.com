@@ -1,0 +1,64 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { HULL_SHADOW, createHullShadow } from './hullShadow';
+
+const fakeRenderer = () => ({ shadowMap: { enabled: false } });
+
+function ship() {
+  const group = new THREE.Group();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 10), new THREE.MeshStandardMaterial());
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1, 0.5, 1), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.4 }));
+  glass.position.set(0, 0.8, 3);
+  group.add(hull, glass);
+  return { group, hull, glass };
+}
+
+function key() {
+  const light = new THREE.DirectionalLight(0xffffff, 2);
+  light.position.set(100, 60, 20);
+  return light;
+}
+
+describe('the galaxy’s hull shadow', () => {
+  it('turns the shadow map on and the key casting, at the level’s size', () => {
+    const renderer = fakeRenderer();
+    const light = key();
+    createHullShadow(renderer, light, 'ultra');
+    expect(renderer.shadowMap.enabled).toBe(true);
+    expect(light.castShadow).toBe(true);
+    expect(light.shadow.mapSize.x).toBe(HULL_SHADOW.ultra);
+    expect(Object.values(HULL_SHADOW)).toEqual([512, 1024, 2048, 4096]);
+  });
+
+  it('frames the box round the ship wherever it is, a texel along the normal', () => {
+    const light = key();
+    const s = createHullShadow(fakeRenderer(), light, 'high');
+    const { group } = ship();
+    group.position.set(500, 0, -300);
+    expect(s.follow(group)).toBe(true);
+    const cam = light.shadow.camera;
+    const across = cam.right - cam.left;
+    // (the box holds the ship's furthest part, a twentieth spare, and no more than its whole box)
+    expect(across).toBeGreaterThan(10);
+    expect(across).toBeLessThan(2 * Math.hypot(2, 0.5, 5) * 1.06 + 1);
+    expect(light.shadow.normalBias).toBeCloseTo(across / HULL_SHADOW.high, 6);
+  });
+
+  it('lets the hull cast and take, and the glass take without casting', () => {
+    const { group, hull, glass } = ship();
+    createHullShadow(fakeRenderer(), key()).follow(group);
+    expect([hull.castShadow, hull.receiveShadow]).toEqual([true, true]);
+    expect([glass.castShadow, glass.receiveShadow]).toEqual([false, true]);
+  });
+
+  it('keeps its last frame with no ship, and puts the renderer back as it was', () => {
+    const renderer = fakeRenderer();
+    const light = key();
+    const s = createHullShadow(renderer, light);
+    expect(s.follow(null)).toBe(false);
+    expect(light.castShadow).toBe(true);
+    s.dispose();
+    expect(renderer.shadowMap.enabled).toBe(false);
+    expect(light.castShadow).toBe(false);
+  });
+});

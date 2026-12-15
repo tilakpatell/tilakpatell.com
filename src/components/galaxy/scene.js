@@ -167,6 +167,7 @@ import { laneLinks } from './skyTraffic';
 import { FAR, PULSE, aligned, atGoal, makeSpace, parkBy, steerToward } from './space';
 import { createFinds } from './places';
 import { HOME_GATE, gateBehind, gateSolid, gateSpot, intoGate, throughGate } from './homeGate';
+import { createHullShadow } from './hullShadow';
 import { createHomeGate } from './homeGateDraw';
 import { asking } from './asking';
 import { jumpTime, routeBetween } from './routes';
@@ -322,6 +323,8 @@ export async function create(canvas, ctx) {
     k.userData.sun = true;
     scene.add(k, k.target);
   }
+  // the first sun's shadow from the ship you fly, on itself, as the map's (./hullShadow.js): on before anything is compiled
+  const hullShadow = createHullShadow(renderer, keys[0], device().detail);
   const ambient = new THREE.AmbientLight('#9fb0d8', 0.32);
   // (inside a level's area of its own, the scene under its light: areaLook.js)
   let areaLook = null;
@@ -2814,6 +2817,7 @@ export async function create(canvas, ctx) {
     house.follow({ adopt: houseFrames++ % 30 === 0 });
     // the system's black hole: its light traced round it close in, its meshes giving way (holeDraw.js)
     holeDraw.frame(camera, t, { shown: Boolean(state.world?.group.visible), reduced });
+    hullShadow.follow(state.model && flying() ? state.model.group : null);
     renderer.info.reset();
     post.render(size.w, size.h);
     if (first) {
@@ -3525,6 +3529,7 @@ export async function create(canvas, ctx) {
       disposeTree(scene);
       post.dispose();
       env?.dispose();
+      hullShadow.dispose();
       renderer.info.autoReset = autoReset;
       canvas.removeAttribute('aria-hidden');
       canvas.style.cursor = '';
