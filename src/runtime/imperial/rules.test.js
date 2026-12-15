@@ -25,6 +25,13 @@ describe('the Star Destroyer tour', () => {
     expect(destination('training', 0, TRAINING.door.z - 1, Math.PI)).toBe('corridor');
     expect(destination('training', 0, 0, Math.PI)).toBeNull();
   });
+  it('aligns the two side entrances with the doors on opposite walls', () => {
+    expect(entryView('deck')).toEqual({ room: 'deck' });
+    expect(destination('corridor', 1.5, -7.5, -Math.PI / 2)).toBe('deck');
+    expect(destination('corridor', 1.5, -7.5, Math.PI / 2)).toBeNull();
+    expect(destination('corridor', -1.5, 4.5, Math.PI / 2)).toBe('training');
+    expect(destination('corridor', 1.5, 4.5, -Math.PI / 2)).toBeNull();
+  });
   it('boards from a berth and leaves from the pilot seat', () => {
     const berths = [{ boarding: [7, 1.8, 16] }];
     expect(destination('hangar', 7, 15, 0, berths)).toBe('cockpit');
