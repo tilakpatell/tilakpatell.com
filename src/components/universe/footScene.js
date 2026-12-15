@@ -81,6 +81,7 @@ import { GUNS, buildGun, createGunplay } from './gunplay';
 import { armOf } from '../../lib/arms/hand';
 import { createFootArc } from './footArc';
 import { createFootStrokes } from './footStrokes';
+import { bladeGuard } from '../../lib/three/bladeGuard';
 import { CARRY } from '../../lib/arms/carry';
 import { createGunFx } from './gunfx';
 import { fallTurn } from './locomotion';
@@ -995,7 +996,9 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   const rand = Math.random;
   // the way in through the air (entry.js, reentry.js): made once and kept
   // hidden, so the map's warm-up makes its shaders before the first entry
-  const reentry = createReentry({ small, reduced });
+  const reentry = createReentry({ small, reduced, level: detailLevel() });
+  const entrySun = new V(0, 1, 0); // (toward the star the landing is lit by: the cloud's sun)
+  let entryLit = false;
   root.add(reentry.group);
   // the fallen leaves round you (landings/litter.js), made once and kept,
   // as many as the device steps easily; and the canopy's wind noise made
@@ -1430,7 +1433,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         // (in hand: the Hangar's pick, if they may carry it, else the wardrobe's gun or their own: footArms.js)
         const gun = spec.gun ? handGun({ gun: f.gun ?? spec.gun }, crewStyleOf(crew, spec.id), arms) : null;
         // (a weapon from the body, Artoo's arc, has nothing in a hand: lib/arms/carry.js)
-        const gp = gun && !armOf(gun)?.body ? createGunplay(f, gun, { unit: METRE, who: f.built ? 'built' : spec.id }) : null;
+        const gp = gun && !armOf(gun)?.body ? createGunplay(f, gun, { unit: METRE, who: f.built ? 'built' : spec.id, guard: bladeGuard }) : null;
         // (a blade lit in its own colour: the owner's blade takes the slot when it comes, carry.js's BLADE_SLOT)
         if (gp && armOf(gun)?.melee) gp.gun.getObjectByName('sleeve')?.material.color.set(CARRY[spec.id]?.colour ?? '#5cff6a');
         return { spec, fig: f, group, gp };
@@ -1764,6 +1767,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   // in ({ n, h }), how fast and which way (`vel`, `speed`); the ship's flown
   // down to the ground from there instead of set down from where it was
   const begin = ({ id, ship, model, kind, light, near = null, entry = null, who = null }) => {
+    entryLit = Array.isArray(light) && light.length === 3;
+    if (entryLit) entrySun.set(...light).normalize();
     const planet = planetOf[id];
     const u = byId(id);
     if (!planet || !u || u.kind === 'core' || u.portal || !model) return false; // (a station, or the gate into the galaxy: nowhere to walk)
@@ -1926,7 +1931,10 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // the place's name: flown in, once it's out under the clouds
     if (landing && S.entry) S.entry.title = { title: landing.title, sub: landing.sub };
     else if (landing) emit({ type: 'foot', id: 'arrive', title: landing.title, sub: landing.sub });
-    if (S.entry) reentry.start({ cloud: landing?.sky?.horizon ?? '#e9eef4' });
+    if (S.entry) {
+      reentry.wear(S.model); // (the plasma wraps the ship's own hull)
+      reentry.start({ cloud: landing?.sky?.horizon ?? '#e9eef4' });
+    }
     sides =S.band ? createTrenchSides(n, S.R, S.band) : null;
     if (sides) root.add(sides.mesh);
     // the whole landing readied at once, while the ship comes down: once
@@ -2115,7 +2123,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     entryCam.pos.copy(S.cam.pos).sub(S.c);
     entryCam.look.copy(S.cam.look).sub(S.c);
     entryCam.up.copy(S.cam.up);
-    reentry.update(dt, { ship: entryAt, dir: e.dir, up: e.up, size: 0.26 * parkedSpan(S.kind) * S.model.group.scale.x, cam: entryCam, fx: e.fx, t: e.t });
+    reentry.update(dt, { ship: entryAt, dir: e.dir, up: e.up, size: 0.26 * parkedSpan(S.kind) * S.model.group.scale.x, cam: entryCam, fx: e.fx, t: e.t, sun: entryLit ? entrySun : null });
   };
 
   // the people out of the door: beside the ship, on its right
@@ -2266,7 +2274,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       wk.group.add(fig.model);
       grounded(wk.group);
       if (wk.alt) otherDimension(fig.model, g.dim.hue, wk.own);
-      if (spec.gun && !armOf(fig.gun ?? spec.gun)?.body) wk.gp = createGunplay(fig, fig.gun ?? spec.gun, { unit: METRE, who: fig.built ? 'built' : spec.id });
+      if (spec.gun && !armOf(fig.gun ?? spec.gun)?.body) wk.gp = createGunplay(fig, fig.gun ?? spec.gun, { unit: METRE, who: fig.built ? 'built' : spec.id, guard: bladeGuard });
     })();
     return wk;
   };
@@ -3441,7 +3449,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       if (S.phase !== 'walk' || !me?.gp || !GADGETS.includes(me.spec.gun)) return false;
       const next = GADGETS.includes(kind) ? kind : GADGETS[(GADGETS.indexOf(gunOf(me)) + 1) % GADGETS.length];
       me.gp.dispose();
-      me.gp = createGunplay(me.fig, next, { unit: METRE, who: me.fig.built ? 'built' : me.spec.id });
+      me.gp = createGunplay(me.fig, next, { unit: METRE, who: me.fig.built ? 'built' : me.spec.id, guard: bladeGuard });
       S.gadgetAt = S.clock;
       S.acted = true;
       return next;

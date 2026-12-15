@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { createHullShadow } from './hullShadow';
+import { OPEN, SHEET_DEPTH, createHullShadow, openShare, sheetDepthMaterial } from './hullShadow';
 
 function rig(detail = 'high') {
   const scene = new THREE.Scene();
@@ -137,5 +137,40 @@ describe('the first sun over the galaxy', () => {
     expect(last.dispose).toHaveBeenCalledOnce();
     expect(renderer.shadowMap).toEqual({ enabled: false, type: THREE.BasicShadowMap, autoUpdate: false, needsUpdate: false });
     expect(key.castShadow).toBe(false);
+  });
+});
+
+describe('an open sheet on a ship', () => {
+  it('is told from a closed hull, its seams welded', () => {
+    expect(openShare(new THREE.PlaneGeometry(3, 3, 8, 8))).toBeGreaterThan(OPEN);
+    expect(openShare(new THREE.BoxGeometry(1, 1, 1, 4, 4, 4))).toBe(0);
+    expect(openShare(new THREE.SphereGeometry(1, 32, 16))).toBe(0);
+    expect(openShare(new THREE.BoxGeometry(1, 1, 1).toNonIndexed())).toBe(0);
+  });
+
+  it('casts from both sides, pushed back by its slope, where only open parts wear its material', () => {
+    const { shadows, camera, hero, ship } = rig();
+    const fin = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 4, 4), new THREE.MeshStandardMaterial());
+    // (a sheet sharing the hull's material: that material stays one-sided, as three takes the side from it)
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), ship.material);
+    hero.add(fin, plate);
+    shadows.frame(camera, hero, []);
+    expect(fin.material.shadowSide).toBe(THREE.DoubleSide);
+    expect(fin.customDepthMaterial).toBe(sheetDepthMaterial(fin.material));
+    expect(fin.customDepthMaterial).toMatchObject({ polygonOffset: true, polygonOffsetFactor: SHEET_DEPTH.factor, polygonOffsetUnits: SHEET_DEPTH.units, depthPacking: THREE.RGBADepthPacking });
+    expect(ship.material.shadowSide).toBeNull();
+    expect(ship.customDepthMaterial).toBeUndefined();
+    expect(plate.customDepthMaterial).toBeUndefined();
+  });
+
+  it('gives each open material a depth material of its own, so a cut-out sheet keeps its holes', () => {
+    const { shadows, camera, hero } = rig();
+    const plain = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 4, 4), new THREE.MeshStandardMaterial());
+    const grille = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 4, 4), new THREE.MeshStandardMaterial({ map: new THREE.Texture(), alphaTest: 0.5 }));
+    const twin = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5, 2, 2), plain.material);
+    hero.add(plain, grille, twin);
+    shadows.frame(camera, hero, []);
+    expect(grille.customDepthMaterial).not.toBe(plain.customDepthMaterial);
+    expect(twin.customDepthMaterial).toBe(plain.customDepthMaterial);
   });
 });

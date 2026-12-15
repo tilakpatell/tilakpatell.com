@@ -139,7 +139,7 @@ export function buildGateFleet(r, { small = false } = {}) {
       if (disposed || !model || close.length) return false;
       const unit = new THREE.Group();
       fitOf(model).decompose(unit.position, unit.quaternion, unit.scale);
-      const exhaust = lightImperial('destroyer', model);
+      const exhaust = lightImperial('destroyer', model, { fill: false }); // (on the one picture, as the one you fly: no fill)
       if (exhaust) {
         own(exhaust.geometry);
         own(exhaust.material.map);
@@ -164,7 +164,7 @@ export function buildGateFleet(r, { small = false } = {}) {
       const staged = new THREE.Group();
       const fit = fitOf(model);
       // One instanced exhaust part shared across the distant guard ships.
-      const exhaust = lightImperial('destroyer', model);
+      const exhaust = lightImperial('destroyer', model, { fill: false }); // (on the one picture, as the one you fly: no fill)
       model.updateMatrixWorld(true);
       model.traverse((o) => {
         if (!o.isMesh) return;

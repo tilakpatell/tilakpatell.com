@@ -5,7 +5,6 @@ import { speakerFor } from './speakers';
 import { playClip, playFile } from '../../lib/clips';
 import { useMouth } from '../../lib/mouth';
 import { preloadVoiced, voiceOf, voicedSrc } from '../../lib/voiced';
-import { afterFirstFrame } from '../../lib/afterFirstFrame';
 import { soundOn, voicesOn } from '../../lib/audio';
 import { retold } from './callers';
 import { shipSound } from './uniqueSounds';
@@ -60,15 +59,12 @@ export default function Comms({ crew, reduced, control }) {
 
   useEffect(() => {
     alive.current = true;
-    // the recordings' index fetched ahead of the first line, but in an idle
-    // moment after the map's first frame, not on its way (lib/afterFirstFrame);
-    // the first line said fetches it itself if it comes sooner; not at all
-    // with sound or voices off, when no line is heard
-    const cancel = soundOn() && voicesOn() ? afterFirstFrame(preloadVoiced) : null;
+    // The first line can play as the veil lifts. Start its shared index
+    // with the comms panel, while the system is being made.
+    if (soundOn() && voicesOn()) preloadVoiced();
     return () => {
       alive.current = false;
       clearTimeout(timer.current);
-      cancel?.();
     };
   }, []);
 

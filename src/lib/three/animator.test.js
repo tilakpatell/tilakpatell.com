@@ -277,7 +277,9 @@ describe('the base: locomotion, base states and full-body one-shots on the mixer
     const { anim, clips } = make();
     const rig = meshyRig();
     const salute = swingClip(rig, 'salute', 0.8, (n, t) => (n === 'RightArm' ? -1.5 * Math.sin((Math.PI * t) / 0.8) : 0));
+    expect(anim.has('salute')).toBe(false);
     expect(anim.add('salute', salute)).toBe(true);
+    expect(anim.has('salute')).toBe(true); // (what the calls over it ask before they play it: figureCalls.js)
     const p = anim.play('salute', { layer: 'upper' });
     expect(anim.playing('upper')).toBe('salute'); // (at once: nothing to wait for)
     run(anim, 1);

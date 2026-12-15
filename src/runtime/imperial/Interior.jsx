@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMediaQuery } from '../../lib/hooks';
 import { useScene } from '../../lib/three/useScene';
-import { Hud, Stick, Prompt, Exit, Menu, MiniMap } from '../hud';
+import { Hud, Stick, Prompt, Exit, Menu, MiniMap, TouchButton } from '../hud';
 import { entryView } from './rules';
 import './tour.css';
 
@@ -22,7 +22,14 @@ export default function Interior({ onLeave, way, start, loadDeck, aboard = false
   const touch = useMediaQuery('(pointer: coarse)');
   const entry = entryView(start);
   const [ui, report] = useState({ busy: true, entering: entry.room, spots: [] });
-  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, loadDeck, aboard } });
+  // the Force meter, written by the frame loop (numbers through refs, never state)
+  const meter = useRef(null);
+  const onForce = ({ meter: value, max }) => {
+    const el = meter.current;
+    if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
+  };
+  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, loadDeck, aboard, onForce } });
+  const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'hangar';
   const outside = ui.room === 'exterior';
   const orbitHint = touch ? 'Drag to orbit · Pinch to zoom · Two fingers to pan' : 'Drag to orbit · Scroll to zoom · Shift-drag to pan';
   const failed = status === 'failed' || status === 'lost';
@@ -41,6 +48,13 @@ export default function Interior({ onLeave, way, start, loadDeck, aboard = false
           {!ui.busy && !ui.error && (
             <p className="imperial-hint hud-chip" aria-live="polite">
               {outside ? orbitHint : ui.room === 'cockpit' ? 'Drag to look around' : touch ? 'Stick to move · Drag to look' : 'WASD to walk · Shift to run · Drag to look'}
+              {walked && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
+            </p>
+          )}
+          {walked && !ui.busy && (
+            <p className="imperial-force hud-chip" ref={meter}>
+              <span>Force</span>
+              <span className="imperial-force-bar" aria-hidden="true"><i /></span>
             </p>
           )}
         </>}
@@ -48,7 +62,16 @@ export default function Interior({ onLeave, way, start, loadDeck, aboard = false
           <Exit label={aboard ? 'Back to command deck' : 'Leave'} className="hud-btn" touch={touch} onLeave={onLeave} />
           {!aboard && <Menu way={way} controls={false} voices={false} renderer={false} />}
         </>}
-        thumbs={ui.room && !outside && ui.room !== 'cockpit' && <Stick onMove={(x, y) => view.current?.move(x, y)} />}
+        thumbs={ui.room && !outside && ui.room !== 'cockpit' && <>
+          <Stick onMove={(x, y) => view.current?.move(x, y)} />
+          {walked && touch && (
+            <div className="imperial-powers">
+              {[['push', 'Push'], ['pull', 'Pull'], ['grip', 'Grip'], ['slam', 'Slam'], ['sense', 'Sense']].map(([name, label]) => (
+                <TouchButton key={name} size={52} aria-label={label} onPress={() => view.current?.power(name)}>{label}</TouchButton>
+              ))}
+            </div>
+          )}
+        </>}
         foot={<>
           <div className="imperial-views">
             {ui.spots.map((name, index) => (

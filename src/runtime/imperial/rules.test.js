@@ -56,3 +56,11 @@ describe('the Star Destroyer tour', () => {
     expect(smallScans({ cap: 8192, maxTexture: 16384, saveData: true })).toBe(true);
   });
 });
+
+describe('the walked rooms’ exposure', () => {
+  it('is a share of the one exposure, under it', async () => {
+    const { DECK_EXPOSURE } = await import('./rules');
+    expect(DECK_EXPOSURE).toBeGreaterThan(0);
+    expect(DECK_EXPOSURE).toBeLessThan(1);
+  });
+});

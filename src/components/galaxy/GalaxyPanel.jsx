@@ -303,6 +303,12 @@ export default function GalaxyPanel({ system, at, ship, onShip, onHangar = null,
             Board a Star Destroyer
           </button>
         )}
+        {/* (a second station aboard: the training room, its holo-emitter ring) */}
+        {onBoard && kindsIn(system).includes('destroyer') && (
+          <button type="button" className="btn btn-ghost" onClick={() => onBoard('/deathstar/inside?ship=destroyer&view=training')}>
+            Start in its training room
+          </button>
+        )}
         {goals
           .filter((g) => g.board)
           .map((g) => (
