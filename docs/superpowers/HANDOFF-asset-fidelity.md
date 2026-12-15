@@ -77,7 +77,7 @@ The Rick and Morty worlds come to 270 models and 11,200 credits, and the other c
 
 ### The scripts that ask for no PBR
 
-Sixteen Meshy scripts send `enable_pbr: false`, and `scripts/meshy.mjs` turns it on for only two of its 291 assets. A flip costs either 10 credits a model for `/retexture` on the shipped mesh, plus a free rig transfer, or 30 for a new model plus 5 to rig it, as the scripts' headers give the prices. The counts are the models in each script's task file.
+Fifteen Meshy scripts send `enable_pbr: false`, and `scripts/meshy.mjs` turns it on for only two of its 291 assets. A flip costs either 10 credits a model for `/retexture` on the shipped mesh, plus a free rig transfer, or 30 for a new model plus 5 to rig it, as the scripts' headers give the prices. The counts are the models in each script's task file.
 
 | script | models | what it makes | retexture | remake and rig |
 | --- | ---: | --- | ---: | ---: |
@@ -95,7 +95,6 @@ Sixteen Meshy scripts send `enable_pbr: false`, and `scripts/meshy.mjs` turns it
 | `scripts/meshy-couriers.mjs` | 3 | the couriers' crate and wheel | 30 | 105 |
 | `scripts/hogwarts-creatures-meshy.mjs` | 2 | the Dementor and Mrs Norris | 20 | 70 |
 | `scripts/meshy-party.mjs` | 2 | the party pieces | 20 | 70 |
-| `scripts/meshy-rv.mjs` | 2 | the winged RV (pull request #2447 owns it) | 20 | 70 |
 | `scripts/meshy-deathstar.mjs` | 1 | the Death Star's figure | 10 | 35 |
 | `scripts/meshy-peoples.mjs` | — | the peoples' bodies and ships (no task file in the repository) | — | — |
 

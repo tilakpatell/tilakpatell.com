@@ -9,6 +9,9 @@
 //   LABEL=<word> …                 (in the file's name: before, after)
 //   FREEZE=<ms> …                  (the page's clock pinned there, so every run meets the same weather)
 //
+//   <planet>@t:noon | t:day | t:dusk | t:midnight   (one spot, where the planet spawns you, its
+//                                  day turned to that hour by __FLIGHT__.day: a planet that turns)
+//
 // An hour is the spot whose sun is that high (./flight-sky-shot.mjs's:
 // noon, day, dusk, midnight; a generated planet only; an authored planet is
 // shot where it spawns, whatever hours are asked). Each shot waits for the
@@ -69,7 +72,9 @@ for (const arg of asks) {
   };
   try {
     const HOURS = { noon: 1, day: 0.55, dusk: 0.07, midnight: -1 };
-    let at = spot && !(spot in HOURS) ? `${spot},0` : null;
+    // (`t:<hour>`: the planet's own spawn, its day turned to that hour once it is up)
+    const turned = spot?.startsWith('t:') ? spot.slice(2) : null;
+    let at = spot && !turned && !(spot in HOURS) ? `${spot},0` : null;
     if (spot in HOURS) {
       await page.goto(`${base}/?quality=${quality}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
       // (the spot whose sun is that high: noon turned a part of the way to the far side)
@@ -89,6 +94,27 @@ for (const arg of asks) {
     }
     await open(at);
     await page.waitForFunction(() => window.__FLIGHT__.stats().leaves > 60, null, { timeout: 180000 }).catch(() => {});
+    if (turned) {
+      // (the day walked once for the sun's height at each of 96 moments; the hour asked is the nearest,
+      // dusk on the setting side; then held there)
+      const t = await page.evaluate(([want]) => {
+        const f = window.__FLIGHT__;
+        if (!Number.isFinite(f.day?.period)) return null;
+        f.day.hold(true);
+        const hs = Array.from({ length: 96 }, (_, i) => {
+          f.day.at((i * f.day.period) / 96);
+          return [(i * f.day.period) / 96, f.day.sun().h];
+        });
+        const top = hs.reduce((a, b) => (b[1] > a[1] ? b : a));
+        const low = hs.reduce((a, b) => (b[1] < a[1] ? b : a));
+        const after = hs.filter((h) => h[0] > top[0]).concat(hs.filter((h) => h[0] <= top[0]));
+        const pick = want >= 1 ? top : want <= -1 ? low : (after.find((h) => h[1] <= want) ?? top);
+        f.day.at(pick[0]);
+        return pick;
+      }, [HOURS[turned] ?? 1]);
+      console.log(t ? `day ${arg}: t ${Math.round(t[0])} s, the sun's height ${t[1].toFixed(3)}` : `note ${arg}: this planet's day does not turn; shot at its own hour`);
+      await page.waitForTimeout(4000);
+    }
     // (the arrival's card gone: a shot through it is of the card)
     await page.waitForFunction(() => !document.body.innerText.includes('Coming down over'), null, { timeout: 180000 }).catch(() => {});
     await page.waitForTimeout(3000);
@@ -115,7 +141,7 @@ for (const arg of asks) {
       // a leaf given up on never holds a shot past the time-out, which says so)
       const settled = await page.waitForFunction(() => { const s = window.__FLIGHT__.stats(); return s.flying === 0 && s.pending === 0; }, null, { timeout: SETTLE_MS, polling: 250 }).then(() => true, () => false);
       if (!settled) console.log(`note ${arg} ${v}: the ground still streaming after ${SETTLE_MS / 1000} s; shot as it stands`);
-      const file = `${out}/${id.replace(/[:,]/g, "_")}${spot ? `-${spot}` : ""}${label}-${v}-${quality}${size.width < 600 ? '-narrow' : ''}${process.env.TOUCH ? '-touch' : ''}.png`;
+      const file = `${out}/${id.replace(/[:,]/g, "_")}${spot ? `-${spot.replace(':', '_')}` : ""}${label}-${v}-${quality}${size.width < 600 ? '-narrow' : ''}${process.env.TOUCH ? '-touch' : ''}.png`;
       await page.screenshot({ path: file, timeout: 180000 });
       const frame = await page.evaluate(() => new Promise((done) => {
         const gaps = [];
