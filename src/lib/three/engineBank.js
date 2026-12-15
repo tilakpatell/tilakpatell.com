@@ -97,6 +97,9 @@ class BankMark extends THREE.Object3D {
   get material() {
     return BLANK;
   }
+  // (a walk over a model that swaps every material, gltfCache's among them, may write here: the mark stays blank)
+  set geometry(_) {}
+  set material(_) {}
 }
 function stepBank() {
   BANKS.get(this.userData.engineBank?.uniforms.uBankGlow)?.step();
