@@ -5,6 +5,10 @@ import { createRenderer, disposeTree, maxRatio } from '../../lib/three/renderer'
 import { modelTexCap } from '../../lib/detail';
 import { DECK_HATCH, destination, smallScans, TRAINING, walk } from './rules';
 import { createPicture } from './picture';
+import { createForce, facingOf } from './force';
+
+// The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
+export const POWER_KEYS = Object.freeze({ KeyQ: 'push', KeyF: 'pull', KeyG: 'grip', KeyR: 'throw', KeyX: 'slam', KeyC: 'sense' });
 
 const rooms = {
   exterior: [() => import('./exterior')],
@@ -53,6 +57,28 @@ export function create(canvas, ctx) {
     keys.clear();
     stick.set(0, 0);
     drag = null;
+  }
+  // the room's loose things as bodies, and the powers over them (./force.js)
+  let force = null;
+  function arm(room) {
+    force?.dispose();
+    force = null;
+    if (!room.air) return;
+    createForce({ scene: room.scene, room, renderer: frame.renderer, picture }).then(
+      (f) => {
+        if (active && current === room) force = f;
+        else f.dispose();
+      },
+      (err) => import.meta.env.DEV && console.error('The Force is unavailable', err),
+    );
+  }
+  const caster = () => ({ at: current.camera.position.toArray(), facing: facingOf(current.camera) });
+  function power(name) {
+    if (!force || !current || busy) return { ok: false, why: 'unready' };
+    const out = force.cast(name, caster(), performance.now() / 1000);
+    ctx.onPower?.(name, out);
+    invalidate();
+    return out;
   }
   function sizePicture() {
     picture.setSize(width, height, frame.renderer.getPixelRatio());
@@ -163,6 +189,7 @@ export function create(canvas, ctx) {
       frame.setRatio(ratio);
       dress(current);
       sizePicture();
+      arm(current);
       place(Math.max(0, index), from);
       held = berth;
     } catch (err) {
@@ -220,15 +247,28 @@ export function create(canvas, ctx) {
     }
     if (!current || busy) return;
     if (e.code === 'KeyE' && !e.repeat) return enter();
+    if (POWER_KEYS[e.code] && !e.repeat) {
+      e.preventDefault();
+      return power(POWER_KEYS[e.code]);
+    }
     if (!/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) return;
     keys.add(e.code);
     e.preventDefault();
     invalidate();
   });
   change(ctx.entry.room);
+  if (import.meta.env.DEV && window.__imperialTour) {
+    // (the powers, their state and the eye, for scripts/imperial-force-check.mjs)
+    Object.assign(window.__imperialTour, {
+      power,
+      force: () => force,
+      camera: () => current?.camera ?? null,
+    });
+  }
 
   return {
-    change, enter, place,
+    change, enter, place, power,
+    forceState: () => force?.state(performance.now() / 1000) ?? null,
     drawMap: (ctx, size, target) => current?.drawMap?.(ctx, size, target) ?? null,
     move(x, z) { stick.set(x, z); invalidate(); },
     resize(w, h) {
@@ -270,6 +310,12 @@ export function create(canvas, ctx) {
         inform();
       }
       current.update?.(dt);
+      if (force) {
+        // (the Force's one clock, the same its casts are timed by)
+        const t = performance.now() / 1000;
+        force.step(Math.min(dt, 0.05), t, caster());
+        ctx.onForce?.(force.state(t));
+      }
       // (a room with a chain of its own draws itself: the training room's)
       if (current.post) current.post(frame.renderer, width, height);
       else if (current.air) {
@@ -282,6 +328,7 @@ export function create(canvas, ctx) {
     dispose() {
       active = false;
       signal.abort();
+      force?.dispose();
       release(current);
       picture.dispose();
       frame.dispose();
