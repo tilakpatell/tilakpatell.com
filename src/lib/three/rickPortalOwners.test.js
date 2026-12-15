@@ -23,7 +23,7 @@ const OWNERS = {
   'components/curve/fleet.js': 'the Council of Ricks’ saucers alone (traffic.js’s wayOf)',
   'components/curve/portalDraw.js': 'Rick’s gun and his portal home, in the Curve',
   'components/curve/portalTunnel.js': 'the tunnel behind his portal home',
-  'components/expanse/flight/walkerArms.js': 'Rick’s gun on a flown planet, carried by the cruiser’s two (walker.js’s ARMED)',
+  'components/expanse/flight/walkerArms.js': 'Rick’s gun on a flown planet, carried by the cruiser’s two (walker.js’s ARMED)', // planet flight
   'components/galaxy/surface/looks/nodes.js': 'the kills of Rick’s guns on the ground (portalFx)',
   'components/hyperspace3d/crossingRift.js': 'the Curve Rift’s crossing, Rick’s portal',
   'components/interests/cards.jsx': 'the Rick and Morty card: his gun, fired',
@@ -77,6 +77,6 @@ describe('the green portal is Rick’s alone', () => {
 
   it('lets no ship but the cruiser fire the gun on the map, and arms only the cruiser’s two on foot', () => {
     expect(readFileSync(join(SRC, 'components/universe/scene.js'), 'utf8')).toMatch(/state\.core\?\.signature !== 'cruiser'/);
-    expect(readFileSync(join(SRC, 'components/expanse/flight/walker.js'), 'utf8')).toMatch(/const ARMED = new Set\(\['rick', 'morty'\]\);/);
+    expect(readFileSync(join(SRC, 'components/expanse/flight/walker.js'), 'utf8')).toMatch(/const ARMED = new Set\(\['rick', 'morty'\]\);/); // planet flight
   });
 });
