@@ -1,12 +1,12 @@
 // The places on the universe map: the fandoms as planets, and (built by
-// stations.js) the site's own pages as stations round the sun. The planets
+// stations.js) the site's own pages as stations round Earth. The planets
 // wear maps baked for their worlds (scripts/build-fandom-planets.mjs, from
 // code; Earth's from Solar System Scope's maps and ambientCG's materials,
 // scripts/build-universe-textures.py), or are painted here (the Game Boy
 // world in pixels); each has air round it in its colour and
 // the things that make it that place, in orbit or on it: the sitar's strings,
 // the One Ring, Cybertron's energon seams, the Infinity Stones, the crystals
-// and element tiles, the mug, the portal, the travel routes. Star Wars isn't
+// and element tiles, the mug and the portal. Star Wars isn't
 // a planet but the way into a galaxy far, far away: the galaxy in miniature
 // behind a hyperspace gate (galaxy/gateway.js), Star Destroyers on guard.
 // The models (the site owner's, from Meshy: the sitar, Optimus Prime and
@@ -24,14 +24,12 @@
 
 import * as THREE from 'three';
 import { sphereGeometry } from '../../lib/three/sphere';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { gltfLoader } from '../../lib/three/gltf';
 import { imperialHull } from '../../lib/three/imperial';
 import { RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { createRickPortalMaterial } from '../../lib/three/rickPortalMaterial';
-import { globeData } from '../travel/globe3d/data';
-import { facing, fit, glowMat, orbit, paint, rng, rounded } from './kit';
+import { facing, fit, orbit, paint, rng, rounded } from './kit';
 import { POSITIONS } from './layout';
 import { STATIONS } from './stations';
 import { RM_WORLDS } from './rmWorlds';
@@ -1176,33 +1174,13 @@ const BUILDERS = {
       metalness: 0,
     });
     p.night = T['earth-night'] ?? null;
-    // the clouds, drifting a little faster than the ground
+    // The cloud composite and its shadow share the terrain’s geographic frame.
     if (T['earth-clouds']) {
       const clouds = new THREE.Mesh(
         new THREE.SphereGeometry(r * 1.012, 64, 40),
         new THREE.MeshStandardMaterial({ color: '#ffffff', alphaMap: T['earth-clouds'], transparent: true, depthWrite: false, roughness: 1 }),
       );
-      p.group.add(clouds);
-      p.tick.push((t) => (clouds.rotation.y = t * 0.075));
-    }
-    // a few routes from home, lifted off the surface (the travel globe's own)
-    const data = globeData();
-    const routes = data.arcs.filter(Boolean);
-    const pick = [0, 0.2, 0.4, 0.6, 0.8].map((k) => routes[Math.floor(k * routes.length)]).filter(Boolean);
-    const tubes = pick.map((pts) => {
-      const steps = pts.length / 3 - 1;
-      const curve = new THREE.CatmullRomCurve3(
-        Array.from({ length: 25 }, (_, i) => {
-          const k = Math.round((i / 24) * steps) * 3;
-          return new THREE.Vector3(pts[k] * r * 1.01, pts[k + 1] * r * 1.01, pts[k + 2] * r * 1.01);
-        }),
-      );
-      return new THREE.TubeGeometry(curve, 48, r * 0.01, 5, false);
-    });
-    if (tubes.length) {
-      const arcs = new THREE.Mesh(mergeGeometries(tubes), glowMat(u.swatch));
-      for (const t of tubes) t.dispose();
-      p.body.add(arcs);
+      p.body.add(clouds);
     }
   },
   ...STATIONS,
@@ -1238,7 +1216,7 @@ export { orbitSolids } from './heldSolids';
 // the ship, given back to a world still in its own star's light (universe/keyShade.js).
 // (its air's sun by luminance: the shell's own white sun, atmosphere.js's, at a share of 1)
 const AIR_SUN = 1.2;
-export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, share = null, fix = null } = {}) {
+export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, orientation = null, share = null, fix = null } = {}) {
   const core = u.kind === 'core';
   // the way to the star that lights it, in the world's axes (lighting.js's
   // sunFor, turned with the map by the scene each frame): one vector its
@@ -1249,7 +1227,10 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   const spinner = new THREE.Group(); // what turns about the planet's axis
   // (leaned onto its own axis, once: the body turns about +y inside it, so what reads the
   // body's turn, the clouds' and the landings', reads it as it did)
-  if (turns) spinner.quaternion.fromArray(spinQuat(turns, 0));
+  // Earth’s live pole and prime meridian already include its daily rotation.
+  const rotation = orientation && new THREE.Matrix4();
+  if (rotation) spinner.quaternion.setFromRotationMatrix(rotation.setFromMatrix3(orientation));
+  else if (turns) spinner.quaternion.fromArray(spinQuat(turns, 0));
   group.add(spinner);
   const body = new THREE.Mesh(new THREE.SphereGeometry(u.size, seg[0], seg[1]), new THREE.MeshStandardMaterial({ color: u.palette.base, roughness: 1 }));
   spinner.add(body);
@@ -1361,7 +1342,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   if (fade) p.tick.push(() => fade.uFadeMix.value < 1 && (fade.uFadeMix.value = fadeStep(fadeAt, performance.now() / 1000)));
   const spin = core ? 0 : 0.05 + rng(`${u.id}-spin`)() * 0.05;
   // how far it has turned by now: by its day on the shared clock, or as it did by the scene's
-  const turned = (t, clock) => (core ? 0 : turns ? spinAngle(turns, clock) : t * spin);
+  const turned = (t, clock) => (core || rotation ? 0 : turns ? spinAngle(turns, clock) : t * spin);
   let turn0 = body.rotation.y;
   let c0 = 0;
   let held = null; // the turn it's held at, while someone stands on it
@@ -1457,6 +1438,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     update(t, camera, live = true, clock = t, flow = t) {
       t0 = t;
       c0 = clock;
+      if (rotation && held === null) spinner.quaternion.setFromRotationMatrix(rotation.setFromMatrix3(orientation));
       body.rotation.y = held ?? turn0 + turned(t, clock);
       // (where the clouds have turned to over the ground: on the ground, or turning on their own)
       if (ground && cloudMesh) ground.uCloudTurn.value = (cloudMesh.rotation.y - (cloudMesh.parent === body ? 0 : body.rotation.y)) / (Math.PI * 2);

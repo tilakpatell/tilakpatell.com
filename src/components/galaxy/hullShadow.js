@@ -1,39 +1,31 @@
-// The key's shadow from the ship you fly, on itself, in the galaxy: the
-// universe map's own (universe/spaceLight.js, C; lib/three/light/heroShadow.js),
-// so a hull's towers, trenches and wings shade what's behind them as they do on
-// the map. Before it no light in the galaxy's space cast a shadow, though
-// lib/three/shipLook.js's dressShip has every ship mesh casting and taking one.
-//
-// The box is framed round the ship's bounds in its own frame, found again when
-// its meshes change and every 240 frames; glass takes the shadow and casts none
-// (heroShadow's shadowRoles). The light is the galaxy's first sun, wherever the
-// scene puts it; with no ship to follow the map keeps its last frame and is not
-// drawn again, and the key keeps casting, so no shader is made again.
-//
-// A part modelled as one open sheet (a fin, a wing's skin, a greeble panel)
-// casts nothing under three's default, which draws a one-sided material's back
-// faces into the map: its front is toward the sun. So a material only open
-// parts wear casts from both sides (openShare: the welded edges one triangle
-// owns, OPEN of them or more); a closed hull keeps the back faces, and the acne
-// they spare it. Measured: a 3 m sheet over a slab darkened no pixel by
-// default; from both sides it casts, and with its slope's offset (SHEET_DEPTH)
-// it does not acne on itself (scripts/hull-acne.mjs).
-//
-// The map's size is the level's (HULL_SHADOW, as the map's: 512 on Low to 4,096
-// on Ultra). Measured on a smooth hull and a creased one at those sizes and
-// three sun heights, the framing acnes nowhere and needs no depth offset of a
-// hull's own (scripts/hull-acne.mjs; docs/superpowers/evidence/ship-pbr/).
-//
-//   HULL_SHADOW: the map's size by detail level
-//   openShare(geometry) → the share of its edges (vertices welded by place) that one triangle alone owns
-//   createHullShadow(renderer, key, level) → { follow(group) → framed? (null: the map not drawn again), dispose() }
-
+// The system’s first sun, using the map’s ship-sized PCF shadow. A capital
+// beside the camera gets the same light and depth pass as the ship you fly.
+// Fit after both have moved, before the space pass. Neither the sun’s
+// position nor the direction read by the cockpit and the house look moves.
 import * as THREE from 'three';
-import { createHeroShadow, heroSignature, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
+import { createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
+import { SIZE } from './battles';
 
-export const HULL_SHADOW = { low: 512, mid: 1024, high: 2048, ultra: 4096 };
-// (a sheet's border is a large share of its edges; a closed hull's few holes, a nozzle's mouth, a tenth of a per cent)
+const SIZES = { low: 512, mid: 1024, high: 2048, ultra: 4096 };
+const takes = (o) => shadowRoles(o.material).receive;
+
+// A part modelled as one open sheet (a fin, a wing's skin, a panel) casts
+// nothing under three's default, which draws a one-sided material's back faces
+// into the map: its front is toward the sun. A 3 m sheet over a slab darkened no
+// pixel so (scripts/hull-acne.mjs). So a material only open parts wear (OPEN or
+// more of its edges, vertices welded by place, owned by one triangle) casts
+// from both sides. Its lit face then goes into the map too and acned on itself,
+// up to 88% of it (a 25° sun, 4,096), on the texel's normal offset alone; in a
+// depth material of its own pushed back by its slope (SHEET_DEPTH: three keeps
+// a custom one's offset and sets only its side) it acned on none, at any sun or
+// size. A closed hull keeps the back faces and three's own depth pass, and so
+// does a sheet that shares a closed part's material: three takes the shadow's
+// side from the material drawn, even over a custom depth material.
 export const OPEN = 0.02;
+export const SHEET_DEPTH = { factor: 4, units: 4 };
+let sheetDepth = null;
+export const sheetDepthMaterial = () =>
+  (sheetDepth ??= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, polygonOffset: true, polygonOffsetFactor: SHEET_DEPTH.factor, polygonOffsetUnits: SHEET_DEPTH.units }));
 
 const shares = new WeakMap();
 export function openShare(geometry) {
@@ -41,7 +33,6 @@ export function openShare(geometry) {
   const pos = geometry.attributes.position;
   const index = geometry.index;
   const n = index ? index.count : pos.count;
-  // (vertices welded by place, so a UV or normal seam is not a border)
   const ids = new Map();
   const id = (i) => {
     const k = `${Math.round(pos.getX(i) * 1e4)},${Math.round(pos.getY(i) * 1e4)},${Math.round(pos.getZ(i) * 1e4)}`;
@@ -65,20 +56,6 @@ export function openShare(geometry) {
   return share;
 }
 
-// Cast from both sides, a sheet's lit face goes into the map too, and acned on
-// itself up to 88% of its sunlit pixels (a 25° sun, 4,096) with the texel's
-// normal offset alone; pushed back by its slope as well (polygonOffset 4/4, in
-// a depth material of its own: three keeps a custom one's offset and sets only
-// its side) it acned on none, at any sun or size.
-export const SHEET_DEPTH = { factor: 4, units: 4 };
-let sheetDepth = null;
-export const sheetDepthMaterial = () =>
-  (sheetDepth ??= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, polygonOffset: true, polygonOffsetFactor: SHEET_DEPTH.factor, polygonOffsetUnits: SHEET_DEPTH.units }));
-
-// a one-sided material that only open parts wear casts from both sides (once a
-// material is seen on a closed part, never: a sheet that shares a hull's
-// material keeps the back faces, since three takes the side from the material
-// drawn), each such part with its slope's offset
 function castBothSides(group) {
   const open = new Map();
   group.traverse((o) => {
@@ -95,51 +72,114 @@ function castBothSides(group) {
     if (o.isMesh && o.castShadow && !o.isSkinnedMesh && o.customDepthMaterial === undefined && [].concat(o.material).some((m) => m.userData.bothSides)) o.customDepthMaterial = sheetDepthMaterial();
   });
 }
-// (frames between two measures of the same ship: a part still settling, a cloak's glass)
-const AGAIN = 240;
 
-export function createHullShadow(renderer, key, level = 'high') {
-  const was = { enabled: renderer.shadowMap.enabled, auto: renderer.shadowMap.autoUpdate, cast: key.castShadow };
-  // (on before anything is compiled: a material made without it would be made again)
-  renderer.shadowMap.enabled = true;
-  const shadow = createHeroShadow(key, { size: HULL_SHADOW[level] ?? HULL_SHADOW.high });
-  const bounds = { of: null, sig: 0, at: new THREE.Vector3(), r: 0, reach: 0, frames: 0 };
+function dress(group) {
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    const { cast, receive } = shadowRoles(o.material);
+    o.castShadow = cast;
+    o.receiveShadow = receive;
+  });
+  castBothSides(group);
+}
+
+// A fitted capital’s origin is its centre and size is its length. Allow
+// for the corners of the wings, and skip a whole hidden battle or system.
+function shown(holder, scene) {
+  for (let o = holder; o; o = o.parent) {
+    if (!o.visible) return false;
+    if (o === scene) return true;
+  }
+  return false;
+}
+
+export function createHullShadow(renderer, key, detail) {
+  const maps = renderer.shadowMap;
+  const saved = { enabled: maps.enabled, type: maps.type, needsUpdate: maps.needsUpdate };
+  const limit = renderer.capabilities?.maxTextureSize ?? 4096;
+  const base = Math.min(SIZES[detail] ?? SIZES.low, limit);
+  const shadow = createHeroShadow(key, { size: base });
+  const depth = key.shadow;
+  const bounds = { at: new THREE.Vector3() };
   const centre = new THREE.Vector3();
-  const takes = (o) => shadowRoles(o.material).receive;
+  const eye = new THREE.Vector3();
+  const frustum = new THREE.Frustum();
+  const projection = new THREE.Matrix4();
+  const sphere = new THREE.Sphere();
+  const dressed = new WeakSet();
+  let of, signature, age = 0, size = base;
+
+  maps.enabled = true;
+  maps.type = THREE.PCFShadowMap;
+  depth.autoUpdate = false;
+  depth.intensity = 0;
+  depth.needsUpdate = true; // initialise the sampler in the warm-up draw
+
+  function fighter(hero) {
+    if (!shown(hero, key.parent)) return null;
+    const sig = heroSignature(hero);
+    if (of !== hero || sig !== signature || age++ >= 120) {
+      of = hero;
+      signature = sig;
+      age = 0;
+      dress(hero);
+      heroSphere(hero, bounds, takes);
+    }
+    if (!bounds.reach) return null;
+    hero.updateWorldMatrix(true, false);
+    centre.copy(bounds.at).applyMatrix4(hero.matrixWorld);
+    return { at: centre.toArray(), r: bounds.reach * hero.matrixWorld.getMaxScaleOnAxis() };
+  }
+
+  function capital(camera, slots) {
+    camera.getWorldPosition(eye);
+    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    let near = Infinity, best = null;
+    for (const slot of slots) {
+      if (!slot.model || !Object.hasOwn(SIZE, slot.kind) || !shown(slot.model, key.parent)) continue;
+      slot.holder.getWorldPosition(sphere.center);
+      sphere.radius = 0.6 * slot.size * slot.holder.matrixWorld.getMaxScaleOnAxis();
+      const distance = sphere.center.distanceTo(eye);
+      if (distance >= near || distance > 3 * sphere.radius || !frustum.intersectsSphere(sphere)) continue;
+      near = distance;
+      best = { at: sphere.center.toArray(), r: sphere.radius, model: slot.model };
+    }
+    if (best && !dressed.has(best.model)) {
+      dress(best.model); // includes every LOD, and the next cut when it arrives
+      dressed.add(best.model);
+    }
+    return best;
+  }
+
+  function sleep() {
+    depth.intensity = 0;
+    depth.needsUpdate = false;
+  }
+
   return {
-    shadow,
-    follow(group) {
-      // (with no ship the map keeps its last frame and is not drawn again: the
-      // key keeps casting, so no shader is made again for the shadow's count)
-      renderer.shadowMap.autoUpdate = Boolean(group);
-      if (!group) return false;
-      const sig = heroSignature(group);
-      if (bounds.of !== group || bounds.sig !== sig || bounds.frames >= AGAIN) {
-        bounds.of = group;
-        bounds.sig = sig;
-        bounds.frames = 0;
-        heroSphere(group, bounds, takes);
-        group.traverse((o) => {
-          if (!o.isMesh) return;
-          const { cast, receive } = shadowRoles(o.material);
-          o.castShadow = cast;
-          o.receiveShadow = receive;
-        });
-        castBothSides(group);
-      }
-      bounds.frames += 1;
-      if (!(bounds.r > 0)) return false;
-      group.updateWorldMatrix(true, false);
-      centre.copy(bounds.at).applyMatrix4(group.matrixWorld);
-      shadow.fit(centre, bounds.reach * group.matrixWorld.getMaxScaleOnAxis());
-      return true;
+    sleep,
+    frame(camera, hero, slots) {
+      const own = fighter(hero);
+      const hull = capital(camera, slots);
+      if (!own && !hull) return sleep();
+      const fit = own && hull ? fitOf(own, hull, { reach: Infinity }) : own ?? hull;
+      maps.enabled = true;
+      maps.type = THREE.PCFShadowMap;
+      maps.needsUpdate = true;
+      shadow.setSize(size);
+      shadow.fit(centre.fromArray(fit.at), fit.r);
+      depth.intensity = 1;
+      depth.needsUpdate = true;
+    },
+    setStep(step) {
+      size = step >= 2 && (detail === 'low' || detail === 'mid') ? base / 2 : base;
     },
     dispose() {
-      key.castShadow = was.cast;
-      key.shadow.map?.dispose();
-      key.shadow.map = null;
-      renderer.shadowMap.enabled = was.enabled;
-      renderer.shadowMap.autoUpdate = was.auto;
+      sleep();
+      key.castShadow = false;
+      depth.dispose();
+      depth.map = null;
+      Object.assign(maps, saved);
     },
   };
 }

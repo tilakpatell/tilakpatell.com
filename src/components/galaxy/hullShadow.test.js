@@ -1,93 +1,165 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
-import { HULL_SHADOW, OPEN, SHEET_DEPTH, createHullShadow, openShare, sheetDepthMaterial } from './hullShadow';
+import { describe, expect, it, vi } from 'vitest';
+import { OPEN, SHEET_DEPTH, createHullShadow, openShare, sheetDepthMaterial } from './hullShadow';
 
-const fakeRenderer = () => ({ shadowMap: { enabled: false, autoUpdate: true } });
-
-function ship() {
-  const group = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 10), new THREE.MeshStandardMaterial());
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(1, 0.5, 1), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.4 }));
-  glass.position.set(0, 0.8, 3);
-  group.add(hull, glass);
-  return { group, hull, glass };
+function rig(detail = 'high') {
+  const scene = new THREE.Scene();
+  const key = new THREE.DirectionalLight();
+  key.position.set(30, 70, 60);
+  const camera = new THREE.PerspectiveCamera(60, 1.5, 0.01, 900);
+  camera.position.set(0, 0, 5);
+  camera.updateMatrixWorld();
+  const hero = new THREE.Group();
+  const ship = new THREE.Mesh(new THREE.BoxGeometry(1, 0.35, 2), new THREE.MeshStandardMaterial());
+  const pane = new THREE.Mesh(ship.geometry, new THREE.MeshStandardMaterial({ transparent: true }));
+  const flare = new THREE.Mesh(ship.geometry, new THREE.MeshBasicMaterial());
+  hero.add(ship, pane, flare);
+  scene.add(key, key.target, camera, hero);
+  const renderer = { shadowMap: { enabled: false, type: THREE.BasicShadowMap, autoUpdate: false, needsUpdate: false }, capabilities: { maxTextureSize: 4096 } };
+  const shadows = createHullShadow(renderer, key, detail);
+  function capital(z) {
+    const holder = new THREE.Group();
+    const model = ship.clone();
+    model.scale.setScalar(8);
+    holder.position.z = z;
+    holder.add(model);
+    scene.add(holder);
+    return { holder, size: 16, kind: 'destroyer', model };
+  }
+  return { renderer, key, shadows, camera, hero, ship, pane, flare, capital };
 }
 
-function key() {
-  const light = new THREE.DirectionalLight(0xffffff, 2);
-  light.position.set(100, 60, 20);
-  return light;
-}
-
-describe('the galaxy’s hull shadow', () => {
-  it('turns the shadow map on and the key casting, at the level’s size', () => {
-    const renderer = fakeRenderer();
-    const light = key();
-    createHullShadow(renderer, light, 'ultra');
-    expect(renderer.shadowMap.enabled).toBe(true);
-    expect(light.castShadow).toBe(true);
-    expect(light.shadow.mapSize.x).toBe(HULL_SHADOW.ultra);
-    expect(Object.values(HULL_SHADOW)).toEqual([512, 1024, 2048, 4096]);
+describe('the first sun over the galaxy', () => {
+  it('frames the flown hull as it moves and refits on a model swap', () => {
+    const { renderer, key, shadows, hero, ship, pane, flare, camera } = rig();
+    shadows.frame(camera, hero, []);
+    expect(renderer.shadowMap).toMatchObject({ enabled: true, type: THREE.PCFShadowMap, needsUpdate: true });
+    expect(key.castShadow && ship.castShadow && ship.receiveShadow).toBe(true);
+    expect(pane.receiveShadow && !pane.castShadow).toBe(true);
+    expect(flare.castShadow || flare.receiveShadow).toBe(false);
+    const c = key.shadow.camera;
+    const span = c.right - c.left;
+    expect(key.shadow.normalBias).toBeCloseTo(span / 2048);
+    expect(key.shadow.radius).toBe(2);
+    const before = c.left;
+    hero.position.x = 40;
+    hero.rotation.y = 2;
+    shadows.frame(camera, hero, []);
+    expect(c.left).not.toBeCloseTo(before);
+    expect(c.right - c.left).toBeCloseTo(span);
+    const larger = ship.clone();
+    larger.scale.setScalar(2);
+    hero.add(larger);
+    shadows.frame(camera, hero, []);
+    expect(c.right - c.left).toBeCloseTo(span * 2);
   });
 
-  it('frames the box round the ship wherever it is, a texel along the normal', () => {
-    const light = key();
-    const s = createHullShadow(fakeRenderer(), light, 'high');
-    const { group } = ship();
-    group.position.set(500, 0, -300);
-    expect(s.follow(group)).toBe(true);
-    const cam = light.shadow.camera;
-    const across = cam.right - cam.left;
-    // (the box holds the ship's furthest part, a twentieth spare, and no more than its whole box)
-    expect(across).toBeGreaterThan(10);
-    expect(across).toBeLessThan(2 * Math.hypot(2, 0.5, 5) * 1.06 + 1);
-    expect(light.shadow.normalBias).toBeCloseTo(across / HULL_SHADOW.high, 6);
+  it('covers the nearest visible capital and the fighter, then returns to the fighter alone', () => {
+    const { key, shadows, camera, hero, capital } = rig('ultra');
+    const near = capital(-10), far = capital(-19), behind = capital(19);
+    shadows.frame(camera, hero, [behind, far, near]);
+    expect(near.model.castShadow && near.model.receiveShadow).toBe(true);
+    expect(far.model.castShadow || behind.model.castShadow).toBe(false);
+    const c = key.shadow.camera;
+    expect(c.right - c.left).toBeGreaterThan(16);
+    key.shadow.updateMatrices(key);
+    for (const p of [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, -18)]) {
+      const v = p.project(c);
+      expect(Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z))).toBeLessThan(1);
+    }
+    const battle = new THREE.Group();
+    near.holder.parent.add(battle);
+    battle.add(near.holder, far.holder);
+    battle.visible = false;
+    shadows.frame(camera, hero, [near, far]);
+    expect(c.right - c.left).toBeLessThan(3);
+    battle.visible = true;
+    near.holder.position.z = -90;
+    shadows.frame(camera, hero, [near]);
+    expect(c.right - c.left).toBeLessThan(3);
   });
 
-  it('lets the hull cast and take, and the glass take without casting', () => {
-    const { group, hull, glass } = ship();
-    createHullShadow(fakeRenderer(), key()).follow(group);
-    expect([hull.castShadow, hull.receiveShadow]).toEqual([true, true]);
-    expect([glass.castShadow, glass.receiveShadow]).toEqual([false, true]);
+  it('uses the camera’s world position and covers the current capital model after a swap', () => {
+    const { key, shadows, camera, hero, capital } = rig('ultra');
+    const boom = new THREE.Group();
+    camera.parent.add(boom);
+    boom.add(camera);
+    boom.position.set(0, 0, -120);
+    const slot = capital(-130);
+    hero.visible = false;
+    shadows.setStep(3);
+    shadows.frame(camera, hero, [slot]);
+    expect(key.shadow.mapSize.x).toBe(4096);
+    expect(key.shadow.radius).toBe(4);
+    expect(slot.model.castShadow).toBe(true);
+    slot.holder.remove(slot.model);
+    slot.model = new THREE.Mesh(new THREE.BoxGeometry(5, 2, 16), new THREE.MeshStandardMaterial());
+    slot.holder.add(slot.model);
+    shadows.frame(camera, hero, [slot]);
+    expect(slot.model.castShadow && slot.model.receiveShadow).toBe(true);
+    slot.holder.removeFromParent();
+    shadows.frame(camera, hero, [slot]);
+    expect(key.shadow.intensity).toBe(0);
   });
 
-  it('keeps its last frame with no ship, and puts the renderer back as it was', () => {
-    const renderer = fakeRenderer();
-    const light = key();
-    const s = createHullShadow(renderer, light);
-    expect(s.follow(null)).toBe(false);
-    expect(light.castShadow).toBe(true);
-    // (and the map is not drawn again for a box nobody is in, till a ship comes)
-    expect(renderer.shadowMap.autoUpdate).toBe(false);
-    s.follow(ship().group);
-    expect(renderer.shadowMap.autoUpdate).toBe(true);
-    s.follow(null);
-    s.dispose();
-    expect(renderer.shadowMap.enabled).toBe(false);
-    expect(renderer.shadowMap.autoUpdate).toBe(true);
-    expect(light.castShadow).toBe(false);
+  it('keeps a nearby hull in the cockpit view and stops drawing an empty or inactive shadow', () => {
+    const { key, shadows, hero, camera, capital } = rig('mid');
+    hero.visible = false;
+    shadows.frame(camera, hero, [capital(-13)]);
+    expect(key.shadow.intensity).toBe(1);
+    shadows.frame(camera, hero, []);
+    expect(key.shadow.intensity).toBe(0);
+    hero.visible = true;
+    shadows.frame(camera, hero, []);
+    expect(key.shadow.intensity).toBe(1);
+    shadows.sleep();
+    expect(key.shadow.intensity).toBe(0);
+    expect(key.shadow.needsUpdate).toBe(false);
   });
 
-  it('tells an open sheet from a closed hull, its seams welded', () => {
+  it('follows the pace and returns the shared renderer and depth target on leaving', () => {
+    const { renderer, key, shadows, hero, camera } = rig('low');
+    shadows.frame(camera, hero, []);
+    const oldMap = { dispose: vi.fn() };
+    key.shadow.map = oldMap;
+    expect(key.shadow.mapSize.x).toBe(512);
+    shadows.setStep(2);
+    shadows.frame(camera, hero, []);
+    expect(oldMap.dispose).toHaveBeenCalledOnce();
+    expect(key.shadow.mapSize.x).toBe(256);
+    expect(key.shadow.radius).toBe(1.5);
+    shadows.setStep(0);
+    shadows.frame(camera, hero, []);
+    expect(key.shadow.mapSize.x).toBe(512);
+    const last = { dispose: vi.fn() };
+    key.shadow.map = last;
+    shadows.dispose();
+    expect(last.dispose).toHaveBeenCalledOnce();
+    expect(renderer.shadowMap).toEqual({ enabled: false, type: THREE.BasicShadowMap, autoUpdate: false, needsUpdate: false });
+    expect(key.castShadow).toBe(false);
+  });
+});
+
+describe('an open sheet on a ship', () => {
+  it('is told from a closed hull, its seams welded', () => {
     expect(openShare(new THREE.PlaneGeometry(3, 3, 8, 8))).toBeGreaterThan(OPEN);
     expect(openShare(new THREE.BoxGeometry(1, 1, 1, 4, 4, 4))).toBe(0);
     expect(openShare(new THREE.SphereGeometry(1, 32, 16))).toBe(0);
     expect(openShare(new THREE.BoxGeometry(1, 1, 1).toNonIndexed())).toBe(0);
   });
 
-  it('lets a material only open parts wear cast from both sides, and leaves a closed hull’s alone', () => {
-    const { group, hull } = ship();
-    const fin = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 4, 4), new THREE.MeshStandardMaterial());
-    // (a sheet sharing the hull's material: that material stays one-sided)
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), hull.material);
-    group.add(fin, plate);
-    createHullShadow(fakeRenderer(), key()).follow(group);
+  it('casts from both sides, pushed back by its slope, where only open parts wear its material', () => {
+    const { shadows, camera, hero, ship } = rig();
+    const fin = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 4, 4), new THREE.MeshStandardMaterial());
+    // (a sheet sharing the hull's material: that material stays one-sided, as three takes the side from it)
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), ship.material);
+    hero.add(fin, plate);
+    shadows.frame(camera, hero, []);
     expect(fin.material.shadowSide).toBe(THREE.DoubleSide);
-    expect(hull.material.shadowSide).toBeNull();
-    // (the sheet's own depth pushed back by its slope, so its lit face doesn't acne; the hull's left to three)
     expect(fin.customDepthMaterial).toBe(sheetDepthMaterial());
     expect(fin.customDepthMaterial).toMatchObject({ polygonOffset: true, polygonOffsetFactor: SHEET_DEPTH.factor, polygonOffsetUnits: SHEET_DEPTH.units, depthPacking: THREE.RGBADepthPacking });
-    expect(hull.customDepthMaterial).toBeUndefined();
+    expect(ship.material.shadowSide).toBeNull();
+    expect(ship.customDepthMaterial).toBeUndefined();
     expect(plate.customDepthMaterial).toBeUndefined();
   });
 });

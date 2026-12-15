@@ -1,0 +1,69 @@
+19  Dimension 35-C
+section: Alien landscapes and societies
+checked by a second reader: yes
+
+KIND: region of a planet
+
+WORTH GENERATING AS A WORLD: yes: the landing site is an open, strongly coloured landscape (lavender folds, yellow sky, a ringed body and the limb of a giant banded neighbour, fleshy yellow-crowned trees) that reads at planet scale; the customs terminal is a separate interior on the way home and belongs to no world shown here.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page, so fine detail is limited.
+
+1. 'The landing site in 35-C' (left). Wide exterior seen from a little above head height, behind two standing figures: a tall man in a white lab coat with both arms raised and a shorter boy in a yellow shirt. The man, head to feet, is a little under half the frame height, so the frame is about 4 to 4.5 m tall at his distance; the trees behind him are farther off and stand roughly 3 to 5 m. Rolling periwinkle ground fills the lower four fifths, drawn with darker contour lines that mark shallow folds and peppered with small dark dots. On it: flat oval pink-rimmed pools or pads 1 to 3 m across with concentric pink, orange and lilac rings and short tufts round the rim; glossy bean-shaped blobs, crimson at one end shading to violet-blue at the other, knee to chest high and 2 to 3 m long; trees with slender pale aqua trunks, some forked, carrying stacked, lobed, brain-like crowns in yellow-gold whose lobes have salmon-pink undersides; arch-shaped things on several legs or stalks, lime-green on top shading through yellow to orange legs (plant or animal is not clear) in the midground and right foreground, smaller ones farther off; pale blue-grey grass tufts in the foreground; a few small white lumpy puffs on the far folds (bushes, rocks or ground mist). At the left edge a very large amber-orange column of stacked lobes with green and salmon bands is cut by the frame. Right background: a skyline of perhaps 20 thin towers in teal, blue, green, yellow and orange with one small teal aeroplane-shaped craft above it; in front of the towers an orange slope crowded with salmon-pink and green stalked blobs that have eye-like spiral spots, and a purple band (road or stream) curving round its foot. Sky: flat yellow, turning pale green low at the right behind the city; several flat, lens-shaped pale mint clouds; the top left corner is filled by the curved limb of a very large body banded in orange-brown and sage green; a teal-green body with a yellow-green ring sits at top centre, cut by the top of the frame; two loose clouds of small orange specks hang upper right.
+
+2. 'The customs terminal on the return trip' (right). Interior, chest-height medium shot of the same two figures in a crowd. Behind them a barrel-vaulted hall: pale blue-white ceiling panels crossed by curved grey-blue tubular ribs with ringed joints, two oval recessed cream ceiling lights, and two pale green display boards with rows of dark alien glyphs in salmon-orange frames, each topped by pink coral-like branching finials. Low on the back wall, round mirror-like porthole fittings and a pipe elbow; at the right a round orange-rimmed porthole; the lower right wall is ribbed. Travellers around them: a pale three-eyed figure with crossed arms in a maroon ribbed robe, a pink feathered or furry one, a turquoise furry one-eyed one, a yellow one in a striped tie, a magenta one, and the olive-brown arm and pale club of something much larger crossing the top right. The room's full size cannot be read; the ribs suggest a span of well over 10 m.
+
+PALETTE: 
+  - #e6d86f sky at zenith (flat yellow)
+  - #dbd671 sky toward the horizon (almost the same yellow, a touch greener)
+  - #c8cd72 sky low at the right behind the city (turning pale green)
+  - #bee5a6 flat lens-shaped clouds (pale mint)
+  - #ca7a4b giant banded body filling the top left corner, orange-brown bands
+  - #95a77d giant banded body, sage-green bands
+  - #6ba483 ringed body in the sky (teal-green)
+  - #c8bd4e its ring (yellow-green)
+  - #b3c8e3 ground, lit crests of the folds
+  - #98a4e4 ground, nearer and shaded folds
+  - #704baa deepest ground shadow under pods (violet, by eye)
+  - #c6916c orange ground under the city at the right horizon
+  - #d9be55 tree crowns, main yellow
+  - #dbae5a tree crown shading (orange-gold)
+  - #de7987 undersides of the crown lobes (salmon pink)
+  - #96c1d6 tree trunks (pale aqua)
+  - #ad5563 pod blobs, red end
+  - #684ab3 pod blobs, violet-blue end
+  - #c86aa8 pool rims and pink pads (estimated by eye, small in frame)
+  - #bf7a1d large lobed growth at left edge
+  - #a8c850 arch-shaped stalk creatures, lime top (estimated by eye)
+  - #e0eaf3 terminal ceiling panels
+  - #afbdcc terminal ribs, lit; #7e919f in shadow
+  - #fdf5e0 terminal ceiling lights
+  - #aec290 terminal display boards (pale green) in #e19788 salmon-orange frames
+
+SKY AND LIGHT: Flat saturated yellow from top to horizon with almost no gradient; it turns pale green only low at the right behind the city. No sun disc in frame. Light is diffuse and shadowless on the ground apart from small contact shadows under the pods, which suggests a high haze. Clouds are few and flat: half a dozen thin lens-shaped pale mint clouds at mid height, about a tenth of the sky. Two bodies are in the sky. The top left corner holds the curved limb of a very large body with orange-brown and sage-green bands; its edge is a clean arc, so it reads as a neighbouring giant planet, far bigger in the sky than any moon from Earth. At top centre, cut by the frame, a teal-green body with a yellow-green ring; the body is about 1/9 of the frame width and about 1/6 with its ring. Two loose swarms of orange specks in the upper right could be airborne seeds, creatures or foliage. Time of day reads as bright midday.
+
+TERRAIN: Low, smooth, rounded folds like overlapping drumlins or soft dunes, a few metres to perhaps 20 m high, gentle slopes a person walks without effort, receding in overlapping ridgelines to a horizon where lavender meets the yellow sky directly. No exposed rock, cliffs or scree. The surface looks soft and continuous (soil or ground cover), periwinkle to lavender, with darker violet in the hollows and a peppering of small dark dots (pebbles or pores). Shallow oval pink pans sit flush in the surface. Toward the city the ground changes to orange. Nothing shows erosion channels or running water, unless the purple band at the foot of the city slope is a stream.
+
+WATER AND WEATHER: No open water for certain. The pink ovals may be shallow pools or flat growths; unclear at this size. A purple band curving below the city may be a road or a stream. No rain or wind. A few flat pale mint lens clouds; air is clear at short range (the skyline is crisp) with a uniform yellow cast.
+
+LIFE: Dense by the standard of the series, sparse by the standard of a forest: one tree or pod every 5 to 10 m on open ground. Trees: thin pale aqua trunks, some forked, 3 to 5 m tall, topped by stacked lobed crowns like brain coral or bracket fungus in yellow-gold with salmon-pink undersides to each lobe. Pods: glossy red-to-violet bean shapes lying on the ground. Arch-shaped forms on stalk legs, lime on top and orange in the legs, that look half plant, half animal; the smaller distant ones appear to be walking. One very large amber column of stacked lobes at the left edge. Toward the skyline the ground turns orange and is crowded with small salmon-pink and green stalked, bulbous forms with spiral eye-like spots, which may be creatures. Pale blue-grey grass tufts in the foreground only; a few small white puffs on the far folds.
+
+BUILT THINGS: Outside: a distant skyline of perhaps 20 thin towers, needle, bottle and slab shapes in teal, blue, green, yellow and orange, with one small teal aeroplane-shaped craft above; too small to read windows or materials. Inside (the terminal, a different place): a barrel vault of pale blue-white panels on curved grey-blue tubular ribs with ringed collars every metre or so, oval flush ceiling lights, two pale green glyph display boards in salmon-orange frames with pink coral-like finials, round wall fittings and exposed pipes, a ribbed lower wall; a queue of travellers gives a door-height scale of about 2.2 m, with one being several times taller.
+
+PHOTOREAL TRANSLATION: Treat it as a temperate, humid world lit through a sulphur-yellow aerosol haze, the way wildfire smoke or a Titan-like haze turns a whole sky one colour and removes hard shadows; keep the haze thin enough overhead that the two sky bodies still show, softened and desaturated so they sit behind the air. This world reads as a moon of, or close companion to, the banded giant: render that body as a real gas giant limb with soft orange and sage belts and a gentle terminator, and the ringed body as a second, smaller neighbour. The few mint clouds become thin lenticular or cirrostratus sheets tinted by the haze. Ground: rolling loess or glacial-till hills completely carpeted by a low, velvety blue-violet ground cover, a cross between blue fescue turf, lavender-grey lichen crust and moss, with wetter, darker violet growth in the hollows; bare soil only where a path is worn. The contour lines of the drawing become real micro-terraces and the nap direction of the ground cover. Trees: giant fungi or succulents, not wood. Trunks smooth, waxy and pale blue-green, like the glaucous skin of a blue columnar cactus or the fresh bark of a rainbow eucalyptus; crowns modelled on chicken-of-the-woods and brain coral, waxy, wet, with subsurface scattering at the lobe edges and salmon-pink gill-like undersides. Pods: turgid, leathery fruit or sea-cucumber-like organisms with aubergine gloss and a sharp specular highlight. Pink pans: shallow halophile brine pools with crusted pale rims, as at salt-lake margins. Arch creatures: keep the silhouette, give them translucent stalk tissue like a slime-mould or a nudibranch. The skyline stays as thin silhouettes softened by aerial perspective. What stays as shape: the overlapping folds, lobed crowns, bean pods, ring, banded limb. What becomes material: every flat colour (moss nap, fungus flesh, brine, glass and metal towers).
+
+CUSTOM TEXTURES NEEDED: 
+  - Blue-violet ground cover: short dense moss-and-lichen turf, periwinkle #b3c8e3 on crests shading to violet #704baa in hollows, fine directional nap, sparse dark pebbles, roughness high (0.85 to 0.95), no specular except when wet
+  - Fungal tree crown flesh: yellow-gold #d9be55 with orange-gold #dbae5a shading and salmon-pink #de7987 undersides following each lobe, waxy, roughness about 0.4, strong subsurface scattering at thin edges
+  - Aqua trunk skin: smooth pale blue-green #96c1d6 waxy stem with a powdery bloom and faint vertical ribs, roughness about 0.5
+  - Pod skin: glossy red #ad5563 to violet-blue #684ab3 gradient along the length, tight leathery pores, roughness 0.15 to 0.25, slight translucency
+  - Pink brine pan: milky pink water #c86aa8 with concentric orange and lilac mineral rings and a pale salt-crust rim, water roughness near 0, crust roughness 0.9
+  - Arch-creature skin: lime #a8c850 shading to yellow and orange in the legs, semi-translucent, damp sheen
+  - Banded giant map for the sky: soft orange-brown #ca7a4b and sage #95a77d belts, low contrast through haze
+  - Terminal ceiling panel: pale blue-white #e0eaf3 satin composite with ribbed tubular trusses in light grey-blue #afbdcc, roughness about 0.35 (interior only)
+
+GENERATOR PARAMETERS: World class: rocky, fully vegetated. Radius: Earth-like, a guess; two humans walk and stand normally and nothing in frame indicates gravity or curvature. Sea level: very low or none in view; surface water limited to scattered shallow pink pans (#c86aa8), under 5 percent of the visible land. Atmosphere: thick, uniform yellow tint (#e6d86f zenith, #dbd671 horizon, greener low down in places), strong forward scattering, no visible sun disc. Cloud cover: about 10 percent, thin flat lens-shaped clouds in pale mint (#bee5a6). Dominant biomes: lavender rolling fold-hills with open fungal-tree savanna everywhere in view; orange ground with dense small growth around a tower city on the horizon. Sky bodies: the limb of one very large banded body in orange-brown and sage green (#ca7a4b, #95a77d) filling a corner of the sky, so this world is probably a moon of it or one of a close pair; plus one teal-green ringed body (#6ba483, ring #c8bd4e) about 1/9 of the frame width. Star: not shown; a yellow-white star diffused by haze fits the light.
+
+TAKEN FROM TEXT ONLY: That the place is reached by portal to collect Mega Seeds and is identified only by its dimension code, with no planetary name. That strange animals 'blend into the vegetation' (the picture shows forms that could be either). That the terminal is interdimensional customs, a transit stop on the way home, with travellers of different heights in an orderly queue; the page itself says it gives little evidence about local homes. The text's 'yellow trunks swell into fleshy lobes' does not match the small trees in the picture, whose trunks are pale aqua under yellow crowns; it fits the amber lobed column at the left edge better. Episode: S01E01 Pilot.
+
+NOT SHOWN: The Mega Trees are not identified in the picture (the lobed column at the left edge may be part of one) and their seeds are not shown; any view of the ground close up (soil, rock, what the pools hold); the sun; night; weather; the city at any readable scale; the full disc of either sky body; where the customs terminal stands or what it looks like from outside; whether the arch forms, pods and eye-spotted blobs are plants or animals; anything beyond one valley. No text on this page reads as an instruction to the reader.
+

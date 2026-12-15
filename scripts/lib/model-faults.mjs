@@ -8,6 +8,8 @@
 //     materials with no colour map (a ship drawn white or flat grey)
 //   - a material slot bound to a texture with no picture, or with the import's
 //     1×1 stand-in for a map the bucket did not have (a missing texture)
+//   - a bound map without the coordinates its shader reads, or a vertex
+//     colour shader with no colour attribute on the primitive
 //   - a texture no material binds (an unbound map: carried, never drawn)
 //   - an alpha-tested material with no colour map: hair or cloth edges with
 //     nothing to cut their edges from, drawn as a flat white sheet (Leia's
@@ -19,9 +21,32 @@
 //     finite, or whose scale is out of 1/1000 to 1000 (bone lengths collapsed
 //     or exploded against the rest pose)
 
+import { layerFaults } from './model-faults-layers.mjs';
 import { listTextureSlots } from '@gltf-transform/functions';
 
 const SLOTS = ['getBaseColorTexture', 'getNormalTexture', 'getMetallicRoughnessTexture', 'getOcclusionTexture', 'getEmissiveTexture'];
+
+// The export keeps the glTF map bindings. Source layers that may be baked
+// together are checked separately by bf2017-layers-audit.mjs.
+function mapInfo(info) {
+  if (!info) return null;
+  const transform = info.getExtension('KHR_texture_transform');
+  return { index: 0, texCoord: transform?.getTexCoord() ?? info.getTexCoord() };
+}
+
+function attributesMissing(p, m) {
+  const material = {
+    pbrMetallicRoughness: {
+      baseColorTexture: mapInfo(m.getBaseColorTextureInfo()),
+      metallicRoughnessTexture: mapInfo(m.getMetallicRoughnessTextureInfo()),
+    },
+    normalTexture: mapInfo(m.getNormalTextureInfo()),
+    occlusionTexture: mapInfo(m.getOcclusionTextureInfo()),
+    emissiveTexture: mapInfo(m.getEmissiveTextureInfo()),
+  };
+  const attributes = Object.fromEntries(p.listSemantics().map((key) => [key, true]));
+  return layerFaults({ shader: m.getExtras().shader }, { material, attributes });
+}
 
 export function modelFaults(doc, { bare = null } = {}) {
   const out = [];
@@ -54,6 +79,13 @@ export function modelFaults(doc, { bare = null } = {}) {
   const skinned = new Set();
   for (const n of root.listNodes()) if (n.getMesh() && n.getSkin()) skinned.add(n.getMesh());
   for (const mesh of root.listMeshes()) {
+    for (const [i, p] of mesh.listPrimitives().entries()) {
+      const m = p.getMaterial();
+      if (!m) continue;
+      for (const { slot, role } of attributesMissing(p, m)) {
+        out.push(`${mesh.getName() || 'a mesh'} primitive ${i}: ${m.getName() || 'a material'} needs ${slot} for ${role}`);
+      }
+    }
     const weighted = mesh.listPrimitives().some((p) => p.getAttribute('JOINTS_0') && p.getAttribute('WEIGHTS_0'));
     if (weighted && !skinned.has(mesh)) out.push(`${mesh.getName() || 'a mesh'}: weighted to joints, but no skin binds it`);
   }

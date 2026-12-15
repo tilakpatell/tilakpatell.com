@@ -189,7 +189,7 @@ export function createLandmarks(parent, { skyFar }) {
   const sphere = new THREE.Sphere();
   return {
     mesh,
-    update(camera, t = 0, { sector = 'main', groups = () => null, orbitT = t, height = globalThis.innerHeight || 1080 } = {}) {
+    update(camera, t = 0, { sector = 'main', groups = () => null, orbitT = t, sunResolved = false, height = globalThis.innerHeight || 1080 } = {}) {
       const perRadian = pxPerRadian(camera.projectionMatrix.elements[5], height);
       mat.uniforms.uHeight.value = height;
       parent.updateWorldMatrix(true, false);
@@ -207,7 +207,9 @@ export function createLandmarks(parent, { skyFar }) {
         const dz = at[2] - camAt.z;
         const dist = Math.hypot(dx, dy, dz);
         const here = l.sector === sector;
-        const k = here ? landK(dist, l.real) : 0;
+        // The detailed solar mesh reaches past the far plane. Use this
+        // sky image only once that mesh is smaller than a pixel.
+        const k = here && !(sunResolved && l.id === 'sun') ? landK(dist, l.real) : 0;
         ks[i] = here ? k : 1;
         // a nebula: its row only (its name reads kOf); never drawn, its group never hidden
         if (l.kind === 'nebula') {

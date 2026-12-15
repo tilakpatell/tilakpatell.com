@@ -44,7 +44,7 @@
 //   non-finite t 0, unknown keys are dropped
 // shipOfWhere(where) → { x, y, z, heading }: the absolute position, in doubles
 // goesRound(place) → whether a save beside it keeps the worlds' clock and goes with it: a hand-made
-//   world that goes round its star (systems.js's MOVERS) or a deep star's planet (deep.js's DEEP_MOVERS)
+//   world that goes round its star, a deep star’s planet or a moving Solar System body
 // shipNow(where, t, { at, movers, laid }) → { x, y, z, heading }: the same,
 //   carried with a hand-made world that goes round its star (systems.js) or a deep star's planet
 //   (deep.js), when the save's place is one: at the same offset from where the world is at t as the ship was from it at the save's own
@@ -70,6 +70,7 @@ import { MAW } from '../maw';
 import { SHIP, SOLIDS, isGoal } from '../ship';
 import { MOVERS, systemOf, worldAt } from '../systems';
 import { DEEP_LAID, DEEP_MOVERS, deepAt } from '../deep';
+import { SOLAR_LAID, SOLAR_MOVERS, solarAt } from '../solarSystem';
 
 export const WHERE = Object.freeze({ key: 'tp-universe-where', version: 1, every: 5, moved: 20, settle: 10, air: 1.25, maw: 20, far: 54000, sectors: 8000 });
 
@@ -110,10 +111,10 @@ export function shipOfWhere(where) {
 }
 
 const far2 = (p, at) => (p.x - at[0]) ** 2 + (p.y - at[1]) ** 2 + (p.z - at[2]) ** 2;
-const GOING_ROUND = [...MOVERS, ...DEEP_MOVERS];
+const GOING_ROUND = [...MOVERS, ...DEEP_MOVERS, ...SOLAR_MOVERS];
 // (a wonder going round, Aurelia, Glacia or the Wanderer, has no row in LAID: its system's row keeps where it was laid)
-const ROUND_LAID = { ...LAID, ...Object.fromEntries(MOVERS.filter((id) => !LAID[id]).map((id) => [id, systemOf(id).at])), ...DEEP_LAID };
-const roundAt = (id, t, out) => worldAt(id, t, out) ?? deepAt(id, t, out);
+const ROUND_LAID = { ...LAID, ...Object.fromEntries(MOVERS.filter((id) => !LAID[id]).map((id) => [id, systemOf(id).at])), ...DEEP_LAID, ...SOLAR_LAID };
+const roundAt = (id, t, out) => worldAt(id, t, out) ?? deepAt(id, t, out) ?? solarAt(id, t, out);
 export const goesRound = (place) => GOING_ROUND.includes(place);
 
 export function shipNow(where, t, { at = roundAt, movers = GOING_ROUND, laid = ROUND_LAID } = {}) {

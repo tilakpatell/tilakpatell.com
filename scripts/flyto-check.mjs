@@ -26,6 +26,7 @@
 // the time is ignored, by callsign.
 import { chromium } from 'playwright-core';
 import { fakeRelays } from './lib/fake-relays.mjs';
+import { placeForFlyTo } from './lib/flyto-start.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, dflt) => {
@@ -325,25 +326,14 @@ try {
   // was a whole map's flight from Bravo, and three tries of 90 s weren't enough)
   const t0 = Date.now();
   const agree = await waitFor(async () => {
-    const [mine, theirs] = await Promise.all([a.evaluate(([d, id]) => window[d].pilots.pose(id), [DEBUG, bravoId]), b.evaluate((d) => window[d].state.ship, DEBUG)]);
-    const off = mine && theirs ? Math.hypot(mine.x - theirs.x, mine.y - theirs.y, mine.z - theirs.z) : Infinity;
-    return off < 20 ? { off } : null;
+    const parked = await b.evaluate((d) => {
+      const s = window[d].state.ship;
+      return s && { x: s.x, y: s.y, z: s.z };
+    }, DEBUG);
+    return a.evaluate(placeForFlyTo, [DEBUG, bravoId, parked]);
   }, 60000, 'Alpha’s pose for Bravo where Bravo is');
   console.log(`note Alpha's pose for Bravo within ${agree.off.toFixed(1)} of Bravo's own after ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-  // (Alpha put 40 units behind Bravo, side on, so the trip is a short one:
-  // in software a frame can take a second, and the scene's clock goes by frames)
-  const near = await a.evaluate(
-    ([d, id]) => {
-      const g = window[d];
-      const p = g.pilots.pose(id);
-      if (!p) return false;
-      g.state.auto = null;
-      g.state.ship = { ...g.state.ship, x: p.x + Math.sin(p.heading) * 40, y: p.y, z: p.z + Math.cos(p.heading) * 40, heading: p.heading + Math.PI / 2, speed: 0, vy: 0 };
-      return true;
-    },
-    [DEBUG, bravoId],
-  );
-  if (near) console.log('note Alpha put 40 units behind Bravo');
+  console.log('note Alpha put 40 units behind Bravo');
 
   // 1. Fly to: there within 90 s. (On public relays a pilot's poses can stop
   // coming for longer than STALE_MS while they're still online, and the trip
