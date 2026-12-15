@@ -2,13 +2,20 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { GateBody, InstallCard, InstallPill } from './InstallCard';
-import { cardState, leftText, sizeText, SMALL, timeText } from './usePack';
+import { cardState, leftText, packFor, sizeText, SMALL, timeText } from './usePack';
 
 const MB = 1048576;
 const big = { slug: 'galaxy', bytes: 184 * MB, v: 'a' };
 const card = (state, extra = {}) => renderToStaticMarkup(<InstallCard name="The galaxy" why="It’s a big download." state={state} pack={big} onInstall={() => {}} onOpen={() => {}} onLight={() => {}} {...extra} />);
 
 describe('the install card', () => {
+  it('checks the pack for the card or a possible install pill, even after Open once', () => {
+    expect(packFor('/invincible', false, 'load')).toBeNull();
+    expect(packFor('/invincible', false, null)).toBe('/invincible');
+    expect(packFor('/invincible', true, 'load')).toBe('/invincible');
+    expect(packFor('/invincible', true, null)).toBe('/invincible');
+  });
+
   it('says the pack’s true size and how long it takes', () => {
     expect(sizeText(184 * MB)).toBe('184 MB');
     expect(sizeText(2.44 * MB)).toBe('2.4 MB');
