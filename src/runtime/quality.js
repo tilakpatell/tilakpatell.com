@@ -27,7 +27,7 @@
 // still the tier.
 //
 // createQuality({ tier, detail, pace, floorAfter, dpr, minRatio, sharp }) → { tier, detail,
-//   budget, level, scale, ratio, ratioUnder(cap, { unscaled, screen }), on(fn) → undo,
+//   budget, level, scale, ratio, ratioUnder(cap, { unscaled, screen, ultra4k, viewport }), on(fn) → undo,
 //   frame(now) → the new level or null, reset(), hold(ms), retune(level),
 //   setSharpness(k), setLevel(step), tune(pace), follow() }
 // (`tune`: the pace's own settings for the world that follows, a module's
@@ -69,7 +69,8 @@
 import { BUDGETS, device, holdsSharp, rowOf, sharpness } from '../lib/device';
 import { setMipState } from '../lib/three/mipBias';
 import { STEPS, createPace } from '../lib/three/pace';
-import { ultraRatio } from '../lib/resolution';
+import { ultra4kRatio, ultraRatio } from '../lib/resolution';
+import { handheld } from '../lib/handheld';
 import { createDynres, dynresFor } from './dynres';
 
 // the internal resolutions the pace steps down through before shedding passes
@@ -114,6 +115,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
     const s = size?.() ?? null;
     return ultraRatio({ w: s?.w, h: s?.h, dpr, renderer: chip?.() ?? '', row: budget });
   };
+  const phone = handheld();
   const onUltra = () => detail === 'ultra' && minRatio == null && Number.isFinite(dpr);
   const most = () => (onUltra() ? Math.max(budget.ratio, ultra()) : budget.ratio);
   const least = () => minRatio ?? (onUltra() ? ultra() : (budget.minRatio ?? 0));
@@ -201,9 +203,13 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
     // `screen`: the screen's own pixels under the caps, neither the least nor
     // the visitor's sharpness, for one that draws those inside its passes and
     // so wants no canvas bigger than the screen, module.js's `canvas: 'screen'`)
-    ratioUnder(cap = Infinity, { unscaled = false, screen: own = false } = {}) {
-      const r = own ? Math.min(cap ?? Infinity, budget.ratio, dpr) : sharpest(cap);
-      return r * (unscaled ? 1 : scale);
+    ratioUnder(cap = Infinity, { unscaled = false, screen: own = false, ultra4k = false, viewport = null } = {}) {
+      const r = own ? Math.min(budget.ratio, dpr) : sharpest();
+      // On Ultra the map's output and its internal passes both need the
+      // target. Its render resolution control still scales the passes only.
+      const target = ultra4k && onUltra() && (own || k >= 1) && !phone
+        ? ultra4kRatio(viewport ?? size?.()) : 0;
+      return Math.min(cap ?? Infinity, Math.max(r, target)) * (unscaled ? 1 : scale);
     },
     retune,
     setSharpness(next) {

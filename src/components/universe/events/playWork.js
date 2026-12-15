@@ -4,15 +4,22 @@ import * as THREE from 'three';
 import { fadeIn } from '../arrive';
 import { EVENT } from '../words';
 import { planWork, SHIFT, WORK, workPose } from './worksites';
+import { GRIME } from '../../../lib/three/hull/materials';
+import { detailLevel } from '../../../lib/detail';
+import { kitProp } from '../things/kitProps';
+
+// (the detail level, where there is a device to ask: a test in Node has none)
+const safeLevel = () => {
+  try {
+    return detailLevel();
+  } catch {
+    return 'mid';
+  }
+};
 
 // Section through a salvaged engine's bell and flanges, or a transponder
 // with a tapered antenna, a broad equatorial band and a counterweight.
-const SECTION = {
-  salvage: [[1.4, -4.1], [2.6, -4.5], [3, -4.1], [2.4, -1.4], [2.4, 0.7], [3.4, 1], [3.4, 1.8], [2.2, 2.1], [1.8, 3.3], [0, 3.3]],
-  calibration: [[0, -5], [1.1, -4], [1.4, -1.6], [3.2, -0.7], [3.2, 0.7], [1.1, 1.8], [0.5, 5.2], [0, 6]],
-};
-
-function makeRig(kind, hull, fleet) {
+function makeRig(kind, hull, fleet, level) {
   const group = new THREE.Group();
   group.name = 'worksite-' + kind;
   const craft = fleet.make(hull);
@@ -35,30 +42,29 @@ function makeRig(kind, hull, fleet) {
 
   const towing = kind === 'salvage';
   const colour = towing ? 0xffae60 : 0x69dbff;
-  const target = new THREE.Mesh(
-    new THREE.LatheGeometry(SECTION[kind].map(([r, y]) => new THREE.Vector2(r, y)), 16),
-    new THREE.MeshStandardMaterial({ color: towing ? 0x8f7768 : 0x738f9c, metalness: 0.45, roughness: 0.52, emissive: colour, emissiveIntensity: 0.18, transparent: true }),
-  );
+  // what the job is about, built from the hull's kit (things/kitProps.js): an engine block towed, or a buoy
+  // being set; lit by the star and its own lamps, nothing glowing that does not give light
+  const kit = kitProp(towing ? 'engine' : 'buoy', { level, fade: true, grime: towing ? GRIME.wreck : GRIME.thing });
+  const target = kit.group;
   target.name = towing ? 'recovered-engine' : 'navigation-buoy';
-  const lamp = new THREE.Mesh(new THREE.TorusGeometry(towing ? 3.43 : 3.28, 0.25, 8, 20), new THREE.MeshBasicMaterial({ color: colour, transparent: true, toneMapped: false }));
-  lamp.rotation.x = Math.PI / 2;
-  lamp.position.y = towing ? 1.4 : 0;
-  target.add(lamp);
 
   const link = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12), new THREE.MeshBasicMaterial({ color: colour, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   link.name = towing ? 'tow-line' : 'alignment-beam';
   group.add(craft.group, target, link);
   const fades = [...copies.entries()].map(([original, copy]) => [copy, original.opacity]);
-  fades.push([target.material, 1], [lamp.material, 1], [link.material, towing ? 0.65 : 0.4]);
+  for (const m of kit.materials) fades.push([m, 1]);
+  fades.push([link.material, towing ? 0.65 : 0.4]);
   return { group, craft, target, link, hull, fades, dispose() {
     group.removeFromParent();
-    for (const item of [target, lamp, link]) { item.geometry.dispose(); item.material.dispose(); }
+    kit.dispose();
+    link.geometry.dispose();
+    link.material.dispose();
     for (const mat of copies.values()) mat.dispose();
     craft.dispose();
   } };
 }
 
-export function createWorkPlay({ group, fleet, prepare, spaceT = () => 0, reduced = false, note = () => {} }) {
+export function createWorkPlay({ group, fleet, prepare, spaceT = () => 0, reduced = false, note = () => {}, level = null }) {
   const rigs = new Map();
   const none = [];
   const pose = { craft: [], target: [] };
@@ -108,7 +114,7 @@ export function createWorkPlay({ group, fleet, prepare, spaceT = () => 0, reduce
       let rig = rigs.get(kind);
       if (rig?.hull !== hull) {
         rig?.dispose();
-        rig = makeRig(kind, hull, fleet);
+        rig = makeRig(kind, hull, fleet, level ?? safeLevel());
         rigs.set(kind, rig);
         const warming = prepare?.(rig.group);
         rig.ready = !warming;
