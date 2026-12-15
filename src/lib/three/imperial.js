@@ -154,7 +154,9 @@ class EngineLight extends THREE.Mesh {
   }
 }
 
-// Light the hull carries with it. The viewer stands the ship under a strong
+// Light the hull carries with it (`fill`, true unless asked: the Star Destroyer you fly on the universe map
+// takes none, lit as everything on the one picture is by its star and its sky alone: the Photoreal rule).
+// The viewer stands the ship under a strong
 // sun with a rim, a bounce and a sky. A flight scene has one key and a faint
 // ambient, so every face turned from the key went black. The paint map
 // modulates the fill, so panel seams stay dark on the unlit flank. `studio`
@@ -178,11 +180,11 @@ function hullFill(root, studio) {
   });
 }
 
-export function lightImperial(kind, root, { studio = false } = {}) {
+export function lightImperial(kind, root, { studio = false, fill = true } = {}) {
   if (!Object.hasOwn(models, kind) || !root || ![root, ...root.children].some(o => /^Imperial/.test(o.name))) return null;
   const found = root.children.find(o => o.userData.imperialExhaust);
   if (found) return found;
-  hullFill(root, studio);
+  if (fill) hullFill(root, studio);
   const mat = new THREE.MeshBasicMaterial({
     map: stream(), vertexColors: true, side: THREE.DoubleSide,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
