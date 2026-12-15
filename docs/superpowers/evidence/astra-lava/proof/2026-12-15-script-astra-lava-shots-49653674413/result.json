@@ -1,0 +1,125 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-15T22:39:01.638Z",
+ "minutes": 40.9,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49653674413",
+ "commit": "f18cbcc5f514649ea05547683e1be7430a165805",
+ "plan": {
+  "ref": "claude/astra-lava-ground",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "astra-lava",
+  "pr": true,
+  "script": {
+   "name": "astra-lava-shots",
+   "file": "scripts/astra-lava-shots.mjs",
+   "serve": "dev",
+   "draws": true,
+   "args": [
+    "--size",
+    "3840x2160",
+    "--wait",
+    "8000"
+   ],
+   "env": {}
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 30657
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\astra-lava-shots.mjs"
+  }
+ ],
+ "exit": 1,
+ "pictures": [
+  {
+   "file": "new-ultra-eye-day.jpg",
+   "bytes": 155772,
+   "blank": false
+  },
+  {
+   "file": "new-ultra-flight-day.jpg",
+   "bytes": 96932,
+   "blank": false
+  },
+  {
+   "file": "new-ultra-flight-night.jpg",
+   "bytes": 4564,
+   "blank": false
+  },
+  {
+   "file": "new-ultra-orbit-day.jpg",
+   "bytes": 38668,
+   "blank": false
+  },
+  {
+   "file": "new-ultra-orbit-night.jpg",
+   "bytes": 87428,
+   "blank": false
+  },
+  {
+   "file": "old-ultra-eye-day.jpg",
+   "bytes": 80294,
+   "blank": false
+  },
+  {
+   "file": "old-ultra-flight-day.jpg",
+   "bytes": 89904,
+   "blank": false
+  },
+  {
+   "file": "old-ultra-flight-night.jpg",
+   "bytes": 4878,
+   "blank": false
+  },
+  {
+   "file": "old-ultra-orbit-day.jpg",
+   "bytes": 42952,
+   "blank": false
+  },
+  {
+   "file": "old-ultra-orbit-night.jpg",
+   "bytes": 87708,
+   "blank": false
+  }
+ ],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 30657,
+  "vramFreeStartMb": 1950,
+  "vramPeakMb": 31436,
+  "hostFreeMinMb": 2697,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 31457,
+  "adapterSharedPeakMb": 11192,
+  "browserDedicatedPeakMb": 783,
+  "browserSharedPeakMb": 10279,
+  "vramAddedMb": 779,
+  "hostUsedMb": 191408
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "not a performance measurement: 1.9 GB of VRAM free at the start (the machine's other jobs hold the rest; under 8 GB a 4K scene spills into shared memory)",
+ "pass": false,
+ "why": [
+  "the script exited 1"
+ ]
+}
