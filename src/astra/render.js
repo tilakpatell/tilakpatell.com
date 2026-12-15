@@ -35,6 +35,7 @@ import {elevated} from './elevate.js'
 import {createCover,coverLevel} from './cover.js'
 import {createAirAtlas} from './airatlas.js'
 import {createCloudPass} from './cloudpass.js'
+import {precipUniform} from './precip.js'
 const V=T.Vector3
 const special={earthdem:'earthdem.gz',glaciers:'glaciers.png',khumbu:'khumbu.png',quasars:'quasars.gz',earth:'earth.jpg',topo:'topo.jpg',rings:'rings.png',hyg:'hyg.gz',galaxies:'galaxies.gz',exoplanets:'exoplanets.gz'}
 const packed=window.ASSETS||{}
@@ -100,6 +101,7 @@ export async function renderer(canvas,host={}){
  const airAtlas=elevated('air')?createAirAtlas(T,gl.capabilities.maxTextureSize):null
  if(airAtlas)for(const k of ['uAirTable','uAirAbs','uAirOzone','uAirBase'])u[k]=uniform(0)
  if(elevated('clouds'))for(const k of ['uAirFrame','uCloudTaps'])u[k]=uniform(k==='uCloudTaps'?2:0)
+ if(elevated('clouds'))u.uPrecip=uniform(new T.Vector4())
  const basis=uniform(new T.Matrix3()),planet=uniform(new T.Matrix3())
  u.uInv.value=new T.Matrix3()
  u.uContours.value=new Float32Array([3.1,1,7.4,.46,16.2,.23,41.9,.121,116,.065,234,.031,562,.014])
@@ -308,6 +310,7 @@ export async function renderer(canvas,host={}){
  v.flash=!v.reduced&&v.thunder>=0?.56*Math.exp(-((charge-1.37)**2)/.038):0
  if(v.storm){v.flash=v.storm.flash;v.thunder=v.storm.thunder}
  const region=new T.Vector4(),weatherInfo=new T.Vector2()
+ if(u.uPrecip)precipUniform(v,o,climate,1,u.uPrecip.value)
  if(climate){
   region.set(climate.snow*weight,climate.jungle*weight,precip,clamp((climate.humidity-.53)*1.8,0,1)*weight)
   weatherInfo.set(((climate.cloud-.41)*.54+precip*.32)*weight,clamp(climate.wind/9,0,2))

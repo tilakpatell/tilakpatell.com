@@ -5,8 +5,9 @@
 // and a compass heading, and says where the sun stands there so a view can
 // face it. No interface is drawn: the canvas is the picture.
 //   ?at=<address>&site=<lon>,<lat>   (degrees)
-//   window.shots.place({ h, look, sun | sunUp, heading, level }) → { hour, sunAzimuth, sunAltitude, ... }
-//   (sun: its hour angle at the site in radians; sunUp: its height over the horizon in degrees)
+//   window.shots.place({ h, look, sun | sunUp, heading, level, precip }) → { hour, sunAzimuth, sunAltitude, ... }
+//   (sun: its hour angle at the site in radians; sunUp: its height over the horizon in degrees;
+//   precip: { rate, snow, far, farSnow }, what falls there, for a weather view)
 import { renderer, assets } from './src/render.js';
 import { catalogs, earth, all } from './src/catalog.js';
 import { makeNav, startDate } from './src/nav.js';
@@ -66,6 +67,7 @@ try {
   shots.place = (shot) => {
     s.quality = shot.level === 'low' ? 0.22 : 1;
     s.graphics = shot.level === 'low' ? 'Eco' : 'Ultra';
+    shots.precip = shot.precip ?? null;
     let hour = shot.sun ?? 0;
     // a view that names the sun's height (degrees): the hour that puts it there, halving between noon and midnight
     if (shot.sunUp !== undefined) {
@@ -87,6 +89,7 @@ try {
     const dt = Math.min(0.067, Math.max(0, (t - prev) * 0.001));
     prev = t;
     const f = nav.tick(dt);
+    if (shots.precip) f.precip = shots.precip; // a view's own weather, as a host with a forecast gives it (src/astra/precip.js)
     weatherClock(s, f);
     flightCamera(f, s);
     view.draw(f);

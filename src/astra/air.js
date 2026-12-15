@@ -3,6 +3,7 @@ import {frontsGLSL} from './fronts.js'
 import {elevated} from './elevate.js'
 import {airTableGLSL,AIR_GRADE} from './airtables.js'
 import {cloudLightGLSL} from './cloudlight.js'
+import {precipGLSL} from './precip.js'
 // A periodic weather map shares one sampler with a small volume of smooth
 // turbulent noise (red) and cellular erosion (green). Each 64x64 slice has
 // a wrapping border for hardware bilinear filtering across tile boundaries.
@@ -293,7 +294,7 @@ ${elevated('clouds')?`// Cloud body: the weather's density, edged so thin fringe
 // 20 to 100 per km).
 const float cloudK=160.;
 float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
-`+cloudLightGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
+`+cloudLightGLSL+precipGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
   if(uCloud<=0. || uAir<=0.) return 1.;
   float H=airH(), h=(length(p)-1.)/H, mu=dot(p,sunDir);
   if(h>1.44 || mu<0.) return 1.;${elevated('clouds')?`
@@ -467,6 +468,22 @@ bool airClear=false;
         ambient+=.12*direct*max(0.,mu)+vec3(.0014,.0019,.0034)${elevated('air')?`*uAirBase.y`:``};
         source+=dC*(direct*lit+ambient);
         extinction+=dC;
+      }
+      // What falls under the cloud (precip.js): rain and snow are a medium
+      // too, lit by what reaches them. The cloud they fall from is read
+      // once overhead and once along the sun, so a shower is grey in its
+      // cloud's shade and bright where the sun gets under it.
+      vec3 fall=precipAt(p,h,footprint);
+      float dP=fall.x+fall.y;
+      if(dP>.0001) {
+        float snow=fall.y/dP,wide=max(4.*footprint,.00008),lift=max(0.,fall.z+.14-h),slant=1./max(mu,.1);
+        float over=.3*cloudBody(airDensity(p*(1.+H*lift/r),h+lift,wide,false));
+        float shade=mu>.02?.3*slant*cloudBody(airDensity(p+sunDir*(H*lift*slant),h+lift,wide,false)):60.;
+        // Drops throw light forward, flakes every way.
+        float phase=mix(airPhase(muView,.72),airPhase(muView,-.2),.12+.5*snow);
+        vec3 sky=${elevated('air')?`airSkyLight(mu)`:`vec3(.40,.56,.83)*.3*daylight`};
+        source+=dP*(direct*(exp(-shade)*phase+.25*max(0.,mu)*cloudStreams(shade,0.).y)+.25*sky/(1.+cloudBeta*over));
+        extinction+=dP;
       }
     }
 `:`if(uCloud>0. && i>=nFront && i<nFront+nBody) {
