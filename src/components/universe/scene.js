@@ -482,7 +482,7 @@ export async function create(canvas, ctx) {
   // the asteroid belt, and dust round the camera to feel the speed by (belt.js)
   // (more rocks for the wider band the home system grew to, scale.js: not
   // the band's whole growth in area, so the triangles grow less than it)
-  const belt = createBelt({ small: (window.matchMedia?.('(pointer: coarse)').matches ?? false) || Math.min(window.innerWidth, window.innerHeight) < 600, count: Math.round(3200 * HOME_SPREAD * (SUN_SCALE * HOME_OUT) ** 2), tier: device().tier }); // (as thick with rocks, the belt grown about the sun, scale.js's SUN_SCALE, and moved out with the ring, layout.js's HOME_OUT)
+  const belt = createBelt({ small: (window.matchMedia?.('(pointer: coarse)').matches ?? false) || Math.min(window.innerWidth, window.innerHeight) < 600, count: Math.round(3200 * HOME_SPREAD * (SUN_SCALE * HOME_OUT) ** 2), tier: device().tier, detail: device().detail }); // (as thick with rocks, the belt grown about the sun, scale.js's SUN_SCALE, and moved out with the ring, layout.js's HOME_OUT)
   map.add(belt.group);
   // and the rim: a ring of ice right round the edge of the map (layout.js's RIM)
   const rim = createBelt({ small: Math.min(window.innerWidth, window.innerHeight) < 600, band: RIM, seed: 2049, tones: ['#c9d8e8', '#9fb4c8', '#dfe8f2', '#8ea0b4'], scale: 14, spin: 0.0012, count: 700, tier: device().tier });
