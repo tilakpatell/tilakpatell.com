@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BODIES, PACE, WAIT, beatAt, lengthOf } from './deckCrew';
 import { BRIDGE_CREW } from './bridge';
+import { CORRIDOR_CREW } from './corridor';
+import { HANGAR_CREW } from './hangar';
 
 describe('a crew member’s beat', () => {
   const post = { id: 'p', kind: 'officer', at: [0, 5], beat: [[0, 5], [0, -5]] };
@@ -45,5 +47,27 @@ describe('the bridge’s crew', () => {
   });
   it('keeps the head of the command walk clear: the capital lane’s command station stands there', () => {
     for (const post of BRIDGE_CREW) for (const [x, z] of [post.at, ...(post.beat ?? [])]) expect(Math.hypot(x, z + 4.4)).toBeGreaterThan(0.9);
+  });
+});
+
+describe('the passage’s and the flight deck’s crew', () => {
+  it('walks the passage inside its walls, clear of the things left along them', () => {
+    for (const post of CORRIDOR_CREW) for (const [x, z] of [post.at, ...(post.beat ?? [])]) {
+      expect(Math.abs(x)).toBeLessThan(0.9);
+      expect(Math.abs(z)).toBeLessThan(17.3);
+    }
+  });
+  it('keeps the flight deck’s crew on the open deck between the berths, off the hangar station’s spot', () => {
+    for (const post of HANGAR_CREW) for (const [x, z] of [post.at, ...(post.beat ?? [])]) {
+      expect(Math.abs(x)).toBeLessThan(5);
+      expect(z).toBeGreaterThan(-29.5);
+      expect(z).toBeLessThan(30.8);
+      expect(Math.hypot(x, z - 24)).toBeGreaterThan(1.5);
+    }
+  });
+  it('gives no one a name or a line, and every post its own id', () => {
+    const all = [...BRIDGE_CREW, ...CORRIDOR_CREW, ...HANGAR_CREW];
+    expect(all.every((p) => p.name === undefined && p.line === undefined && Object.keys(BODIES).includes(p.kind))).toBe(true);
+    expect(new Set(all.map((p) => p.id)).size).toBe(all.length);
   });
 });
