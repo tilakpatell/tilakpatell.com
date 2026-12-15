@@ -173,23 +173,5 @@ export function scar(root, { kind = 'scorch', at, size } = {}) {
   return true;
 }
 
-// The owner's hull has its heavy turrets modelled in: four stepped drums a
-// side along the superstructure's flank (the file's `cyl` instances 3 to 34,
-// four to a stack), with no barrel. Nothing is added to them. A hardpoint is
-// an empty mount at a stack's top, in the hull's metres, +Y up and −Z to the
-// bow: something to aim, to fire from and to recoil, which draws nothing.
-const STACKS = [[207, 59.4, 162], [209, 62.2, 209], [211, 65, 256], [213, 67.8, 303]];
-export const HARDPOINTS = Object.freeze(Object.fromEntries(STACKS.flatMap(([x, y, z], i) => [[`port-${i + 1}`, Object.freeze([-x, y, z])], [`starboard-${i + 1}`, Object.freeze([x, y, z])]])));
-export function turretAt(root, id) {
-  if (!root?.isObject3D || !Object.hasOwn(HARDPOINTS, id)) return null;
-  const name = `Hardpoint ${id}`;
-  let mount = root.children.find((o) => o.name === name);
-  if (!mount) {
-    mount = new THREE.Group();
-    mount.name = name;
-    mount.position.fromArray(HARDPOINTS[id]);
-    mount.userData.hardpoint = id;
-    root.add(mount);
-  }
-  return mount;
-}
+// (the hull's hardpoints and what sits on them: ./destroyerTurrets.js, which holds no GLSL)
+export { HARDPOINTS, turretAt } from './destroyerTurrets';

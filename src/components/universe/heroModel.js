@@ -30,8 +30,8 @@ async function falcon(file) {
 // Each caller gets its own paint, with the geometry and maps shared as usual.
 // `plate`: the Star Destroyer's paint layer (lib/three/hullSurface.js's plateHull), handed in by a scene on the
 // classic renderer; this file is reached by node scenes, which may reach no GLSL.
-export async function loadHeroModel(file, { wait = pause, plate = null } = {}) {
-  if (isDestroyer(file)) return loadDestroyer(file, { plate });
+export async function loadHeroModel(file, { wait = pause, plate = null, turrets = false } = {}) {
+  if (isDestroyer(file)) return loadDestroyer(file, { plate, turrets });
   if (file !== FULL && file !== SMALL) {
     const model = await loadGLTF(file);
     return model && dressShip(cloneScene(model));

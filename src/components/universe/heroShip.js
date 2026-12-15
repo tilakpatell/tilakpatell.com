@@ -49,7 +49,7 @@ export function heroFit(kind, saves) {
 export function takePlain(kind) {
   // (the cruiser's code a chunk of its own: only its pilots fetch it)
   if (kind === 'cruiser') return import('../rickmorty/shared/plain').then((m) => m.buildPlainCruiser({ ink: LENGTH / 2.7, crewInk: CREW_INK }));
-  if (SHIP_MODELS[kind]) return loadHeroModel(heroFile(kind, SHIP_MODELS[kind]), { plate: plateHull });
+  if (SHIP_MODELS[kind]) return loadHeroModel(heroFile(kind, SHIP_MODELS[kind]), { plate: plateHull, turrets: true });
   return Promise.resolve(null);
 }
 

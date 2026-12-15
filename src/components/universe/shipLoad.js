@@ -33,7 +33,7 @@ const spares = createSpares({
     // the C-137 page's cruiser, crew aboard; its ink drawn to the map's
     // scale (it's 2.7 across there, LENGTH here), theirs finer (they're drawn big)
     if (file === 'cruiser') return import('../rickmorty/cruiser3d').then((m) => atPriority(SHIP_PRIORITY, () => m.buildCruiser({ ink: LENGTH / 2.7, crewInk: CREW_INK, fine: true, keep: true })));
-    return file ? loadHeroModel(file, { plate: plateHull }) : null;
+    return file ? loadHeroModel(file, { plate: plateHull, turrets: true }) : null;
   },
 });
 
