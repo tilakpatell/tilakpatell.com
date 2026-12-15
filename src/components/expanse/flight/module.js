@@ -308,15 +308,11 @@ export default {
     const light = createFlightLight({ renderer, view, plan, tier });
     // the day's clock: seconds since the visit began, and the moment the sky was last asked
     let dayT = 0, lookedT = 0, dayHeld = false, goal = renderer.toneMappingExposure;
-    // the developed frame's own meter (./lightRules.js's frameExposure): the prediction above is its
-    // base, and what the prediction cannot see (a hull over the walker, a storm, lamps at night)
-    // moves the exposure from it; read back every FRAME_METER.every seconds
+    // the developed frame's own meter (./lightRules.js's frameExposure): an eye's adaptation on top
+    // of the prediction above, read back every FRAME_METER.every seconds
     const metering = post?.composer.passes?.find((p) => p.develop)?.develop ?? null;
     let meterIn = 0;
     let frameStops = 0;
-    const lum3 = (c) => lumaOf([c.r, c.g, c.b]);
-    // (the light the prediction meters by, on sunward ground: the hour's, or the lights' own)
-    const lightNow = () => (view.skyLook ? litOf(view.skyLook) : faceLight({ sun: lum3(view.sun.color) * view.sun.intensity, sunEl: Math.asin(Math.max(-1, Math.min(1, view.sunDir.y))), sky: lum3(view.hemi.color) * view.hemi.intensity }));
     const meterFrame = (dt) => {
       if (!metering) return false;
       meterIn -= dt;
@@ -325,9 +321,8 @@ export default {
         metering.meter();
       }
       if (metering.light == null) return false;
-      const expected = albedo * lightNow();
       const base = goal;
-      renderer.toneMappingExposure = frameExposure({ light: metering.light, expected, base, last: renderer.toneMappingExposure, dt, reduced: Boolean(props.reduced) });
+      renderer.toneMappingExposure = frameExposure({ light: metering.light, base, last: renderer.toneMappingExposure, dt, reduced: Boolean(props.reduced) });
       frameStops = Math.log2(renderer.toneMappingExposure / base);
       return true;
     };
@@ -752,7 +747,7 @@ export default {
         sun: () => view.skyLook?.sun ?? null,
       },
       // (the light's state, for the checks: shadows drawn, the sky baked, its gain, the casters)
-      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure, developed: post ? { level: tier, ...post.state } : null, metered: metering?.light == null ? null : { light: metering.light, expected: albedo * lightNow(), base: goal, stops: frameStops } }),
+      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure, developed: post ? { level: tier, ...post.state } : null, metered: metering?.light == null ? null : { light: metering.light, base: goal, stops: frameStops } }),
       // (the checks: the shadows held on whatever the frames, as software GL runs too slow to keep them)
       pinLight: (on) => light.pin(on),
       // (the checks: the developed chain itself, its passes to turn off one at a time and weigh)

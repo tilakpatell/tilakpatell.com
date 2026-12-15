@@ -135,18 +135,20 @@ describe('develops', () => {
 
 describe('the frame meter', () => {
   const settle = { last: 1, dt: 100 };
-  it('keeps the prediction where the frame measures what it expects', () => {
-    expect(frameExposure({ light: Math.log2(0.3 * FRAME_METER.key), expected: 0.3, base: 0.8, ...settle })).toBeCloseTo(0.8, 6);
+  const at = (stops) => frameExposure({ light: Math.log2(FRAME_METER.key) + stops, base: 0.8, ...settle });
+  it('keeps the prediction where the frame measures a day’s light', () => {
+    expect(at(0)).toBeCloseTo(0.8, 6);
   });
-  it('opens half the stops a frame darker than expected (a hull over the walker), never past its bound', () => {
-    const e = (stops) => frameExposure({ light: Math.log2(0.3 * FRAME_METER.key) - stops, expected: 0.3, base: 0.8, ...settle });
-    expect(e(2)).toBeCloseTo(0.8 * 2 ** (2 * FRAME_METER.follow), 6);
-    expect(e(20)).toBeCloseTo(0.8 * 2 ** FRAME_METER.up, 6);
-    expect(e(-20)).toBeCloseTo(0.8 * 2 ** -FRAME_METER.down, 6);
+  it('follows a share of the stops a frame stands from a day’s, darker opening and brighter closing, within its bounds', () => {
+    expect(at(-2)).toBeCloseTo(0.8 * 2 ** (2 * FRAME_METER.follow), 6);
+    expect(at(2)).toBeCloseTo(0.8 * 2 ** (-2 * FRAME_METER.follow), 6);
+    expect(at(-40)).toBeCloseTo(0.8 * 2 ** FRAME_METER.up, 6);
+    expect(at(40)).toBeCloseTo(0.8 * 2 ** -FRAME_METER.down, 6);
+    // (a dark world stays darker than day: only a share is followed)
+    expect(FRAME_METER.follow).toBeLessThan(1);
   });
   it('eases in stops, as the film’s meter does', () => {
-    const at = frameExposure({ light: -40, expected: 0.3, base: 0.8, last: 0.8, dt: 0.1 });
-    expect(at).toBeCloseTo(0.8 * 2 ** (FRAME_METER.rise * 0.1), 6);
+    const e = frameExposure({ light: -40, base: 0.8, last: 0.8, dt: 0.1 });
+    expect(e).toBeCloseTo(0.8 * 2 ** (FRAME_METER.rise * 0.1), 6);
   });
 });
-
