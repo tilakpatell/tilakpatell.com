@@ -23,9 +23,10 @@
 import * as THREE from 'three';
 import { detailLevel } from '../detail';
 import { cloneScene, loadGLTF } from './gltfCache';
+import { HARDPOINTS, HEAVY_BATTERIES, TURRET } from '../capital/destroyerHardpoints';
 
-const STACKS = [[207, 59.4, 162], [209, 62.2, 209], [211, 65, 256], [213, 67.8, 303]];
-export const HARDPOINTS = Object.freeze(Object.fromEntries(STACKS.flatMap(([x, y, z], i) => [[`port-${i + 1}`, Object.freeze([-x, y, z])], [`starboard-${i + 1}`, Object.freeze([x, y, z])]])));
+export { HARDPOINTS, TURRET, HEAVY_BATTERIES };
+
 export function turretAt(root, id) {
   if (!root?.isObject3D || !Object.hasOwn(HARDPOINTS, id)) return null;
   const name = `Hardpoint ${id}`;
@@ -40,8 +41,6 @@ export function turretAt(root, id) {
   return mount;
 }
 
-// The house is 26 m across its flats: inside the 30 m top drum of his stack.
-export const TURRET = Object.freeze({ span: 26, pitch: Object.freeze([-0.09, 1.05]), recoil: 2.4 });
 export const turretFile = (level = detailLevel()) => `/models/imperial/turrets/turbolaser${level === 'low' || level === 'mid' ? '.lo' : ''}.glb`;
 
 export function mountTurrets(root, gun) {
@@ -79,10 +78,6 @@ export function mountTurrets(root, gun) {
   return n;
 }
 
-// An Imperial II carries eight heavy turbolaser turrets, four a side of the superstructure: the owner's eight
-// stacks. Each lays its fire over its own beam (yaw 0 the bow, +π/2 starboard), a half circle wide, from just
-// under level to steeply up; it cannot fire down through the deck or across the tower.
-export const HEAVY_BATTERIES = Object.freeze(Object.entries(HARDPOINTS).map(([id, at]) => Object.freeze({ id, kind: 'heavy', at, facing: at[0] > 0 ? Math.PI / 2 : -Math.PI / 2, arc: Object.freeze({ yaw: Math.PI / 2, up: TURRET.pitch[1], down: -TURRET.pitch[0] }) })));
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function aimTurret(mount, yaw = 0, pitch = 0) {
