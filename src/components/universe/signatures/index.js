@@ -1,4 +1,4 @@
-// The four crews' signatures, as rules: what each ship does that no other
+// The crews' signatures, as rules (four of them: the Star Destroyer's is a line that says what its profile and its decks already give it, with no rule here): what each ship does that no other
 // does, each growing with one of its systems' tiers (ships/profiles.js's
 // `signature`). The design: docs/superpowers/specs/2026-11-18-ships-market-
 // exploration-design.md, section 1, "The signatures". Pure.
@@ -32,6 +32,8 @@ export const SIGNATURE_LINE = Object.freeze({
   falcon: 'Smuggling compartments: a third of the hold hidden, kept when the ship goes down and never seen at a check. The Kessel Run: the longest jump there is.',
   cruiser: 'Portal gun: a jump to any sector you’ve charted, past the range, every few minutes.',
   rv: 'The lab: turns ore, gas and scrap in the hold into goods worth half as much again, as you fly.',
+  // (no system of its own behind this one: what is true of the ship already, its profile's shields and the decks aboard/ gives it)
+  destroyer: 'Deflector grid: its shields take two and a half times the fire a fighter’s do. And decks of its own: L goes below to walk them.',
 });
 
 export const rangeOf = (core) => (core?.range ?? 1) + (core?.signature === 'xwing' ? 1 : 0);

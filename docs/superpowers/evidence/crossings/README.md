@@ -1,7 +1,3 @@
-# Crossings, driven as a visitor meets them
+# Crossings
 
-Made on 2026-12-15 with `node scripts/crossings-check.mjs --url http://127.0.0.1:5199 --quality low --only jump,rift` against the dev server, in headless Chromium with SwiftShader (no graphics card), the visitor flying the Millennium Falcon. It passed five of five: the hyperspace jump arrives, the Rift takes the ship into the Curve, the Curve flies the visitor’s own ship (`falcon`, where it flew Rick’s cruiser before), the portal home brings the ship back to the map, and the map flies the same ship after.
-
-The frames are remade by that command (a frame every ten seconds and at each end, in `--out`); the pull request’s copies are on the branch `claude/pocket-space-pictures`, under `docs/superpowers/evidence/pocket/crossings/`. The Rift crossing: into the goo, the ride down the flume with the Falcon, the Falcon in the Curve beside the Citadel. The hyperspace jump: the jump begun, the tunnel, out beside Glacia.
-
-The same day, by the scripts these came from: the jump arrived on Ultra; the Rift, the portal home and the Star Wars gate (flown forward into it, out at `#/galaxy/tatooine`) completed on High; `node scripts/curve-check.mjs` passed every step on High (the portal gun’s portal to Bird World and through it, the portal home). No page errors in any run. The owner’s report that the portals do not work was not reproduced in this browser as a crossing that fails; the ship that changed on the way into the Curve was found and fixed.
+The universe’s crossings driven in a browser as a visitor meets them (`scripts/crossings-check.mjs`): the map’s hyperspace jump, the Curve Rift, the portal home and the Star Wars gate, and whether the ship flown after a crossing is the one flown before. Each run is a dated file here; the frames are remade by the script.

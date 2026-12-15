@@ -288,7 +288,7 @@ describe('crews on foot', () => {
     expect(readFoot(writeFoot({ ...crew, planet: 'home' }))).toBeNull(); // (no landing on a station)
     expect(readFoot(writeFoot({ ...crew, planet: 'starwars' }))).toBeNull(); // (nor on the gate into the galaxy)
     expect(readFoot(writeFoot({ ...crew, planet: 'nowhere' }))).toBeNull();
-    expect(readFoot(writeFoot({ ...crew, lead: walker('vader') }))).toBeNull();
+    expect(readFoot(writeFoot({ ...crew, lead: walker('tarkin') }))).toBeNull(); // (Vader walks now, the Star Destroyer's lead: a stranger is someone no crew has)
     expect(readFoot({ ...writeFoot(crew), s: [0, 0, 0, 1, 0, 0] })).toBeNull(); // (no way up)
     expect(readFoot({ ...writeFoot(crew), a: ['walt', NaN, 1, 0, 0, 0, 1, 0, 0, 0, 0] })).toBeNull();
     expect(readFoot([1, 2, 3])).toBeNull();
@@ -708,7 +708,7 @@ describe('down on a world in the galaxy', () => {
   it('turns away what isn’t a crew on a world', async () => {
     const { readWalk } = await import('./protocol');
     expect(readWalk(null)).toBeNull();
-    expect(readWalk({ w: 'tatooine', a: ['vader', 0, 0, 0, 0, 0] })).toBeNull();
+    expect(readWalk({ w: 'tatooine', a: ['tarkin', 0, 0, 0, 0, 0] })).toBeNull();
     expect(readWalk({ w: '../etc', a: ['luke', 0, 0, 0, 0, 0] })).toBeNull();
     expect(readWalk({ w: 'tatooine', a: ['luke', 'x', 0, 0, 0, 0] })).toBeNull();
     expect(readWalk({ w: 'tatooine', a: ['luke', 1, 2, 3, 0, 0], r: 'deathstar' }).ride).toBeNull();

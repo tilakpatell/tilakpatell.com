@@ -11,8 +11,10 @@
 
 import { audioContext, loadBuffer, output, voiceOutput, voicesOn } from '../../lib/audio';
 import { playClip } from '../../lib/clips';
+import { rickSound } from '../../lib/rickSounds';
 import { speech } from '../../lib/speech';
 import { CANNON, FLYBY, artooPhrase } from './recordings';
+import { playsOf } from './shipPowers';
 import { blip, burst, noise, tones, whoosh } from './synth';
 import { handShowSound, handSound, isUniqueGun } from './uniqueSounds';
 
@@ -31,6 +33,9 @@ const ENGINES = {
   falcon: { src: '/audio/engines/falcon-run.mp3', period: 7, was: { src: '/audio/engines/falcon.mp3', period: 3.45 }, gain: 0.7, rate: [0.84, 1.1], tone: [900, 5500] },
   cruiser: { src: '/audio/engines/cruiser.mp3', period: 4.1, gain: 0.4, rate: [0.88, 1.22], tone: [1400, 7000] },
   rv: { src: '/audio/engines/rv.mp3', period: 6.4, gain: 0.5, rate: [0.8, 1.45], tone: [800, 5000] },
+  // (no recording of a capital ship's drive is in the site: the heaviest there is, the Falcon's long run,
+  // played two fifths lower and kept dark, so it rumbles where the Falcon roars)
+  destroyer: { src: '/audio/engines/falcon-run.mp3', period: 7, was: { src: '/audio/engines/falcon.mp3', period: 3.45 }, gain: 0.8, rate: [0.56, 0.72], tone: [420, 2400] },
 };
 const FLAT_OUT = 12; // the speed (map units a second) where an engine is at its highest
 
@@ -192,9 +197,10 @@ function growl(ac, out, t) {
 }
 
 // A portal opening: the show's own swirl (the portal gun's sound past its
-// shot), or the rising swirl made for it
+// shot), else the match designed for it, else the rising swirl made here
+// (lib/rickSounds.js keeps that order)
 export function portalSound() {
-  playClip('portalOpen', { gain: 0.25 }).then((h) => h || madePortal()); // (about a fly-by's level: portals open all round you)
+  rickSound('portal-open').then((h) => h || madePortal()); // (about a fly-by's level: portals open all round you)
 }
 function madePortal() {
   whoosh(0.8, 250, 1800, 0.14);
@@ -310,8 +316,8 @@ export async function arrivalSound(id) {
 // A burst of speed, each ship its own way (the RV's jets roar over its
 // engine)
 // recorded, each ship's own where there is one (the X-wing's pass and the
-// Falcon's roar from the films), a thruster's burst for the other two
-const BOOST = { xwing: 'xwingPass', falcon: 'falconPass', cruiser: 'thruster', rv: 'thruster' };
+// Falcon's roar from the films), a thruster's burst for the rest
+const BOOST = { xwing: 'xwingPass', falcon: 'falconPass', cruiser: 'thruster', rv: 'thruster', destroyer: 'thruster' };
 export function boostSound(kind, first) {
   if (kind === 'falcon' && first) playClip('hyperspaceEnter', { duration: 2.6 });
   else if (BOOST[kind]) playClip(BOOST[kind], { gain: 0.8 });
@@ -320,11 +326,12 @@ export function boostSound(kind, first) {
 // A shot: the Falcon's quad lasers and the X-wing's cannons, from the films
 // (recordings.js's CANNON; if one won't play, Han's DL-44 and the made laser
 // as before), the portal gun from the cruiser, a cork popping out of a
-// flask from the RV
+// flask from the RV, a turbolaser from the Star Destroyer
 export function fireSound(kind) {
   if (kind === 'falcon') playClip(CANNON.falcon, { gain: 0.75 }).then((h) => h || playClip('dl44', { gain: 0.8 }));
   else if (kind === 'xwing') playClip(CANNON.xwing, { gain: 0.7 }).then((h) => h || laser());
-  else if (kind === 'cruiser') playClip('portalGun', { gain: 0.8, duration: 1.4 });
+  else if (kind === 'destroyer') playClip(CANNON.destroyer, { gain: 0.6 }).then((h) => h || laser());
+  else if (kind === 'cruiser') rickSound('gun'); // (the show's portal gun, else the match designed for it)
   else {
     const ac = audioContext();
     const out = ac ? output() : null;
@@ -743,6 +750,8 @@ export function powerSound(id, what) {
   }
   if (what === 'launch') return launchSound(id === 'heisenberg' ? 'rv' : 'xwing');
   if (what === 'blast') return boomSound(true);
+  // (a Destroyer's barrage: its turbolasers, the films' own, or the Falcon's way below if it won't play)
+  if (what === 'shot' && id === 'barrage') return void playClip(CANNON.destroyer, { gain: 0.5 });
   if (what === 'shot') {
     // Chewie's quad laser: the Falcon's own, from the films, or the quick
     // falling zap made for it, a little lower than an X-wing's
@@ -773,8 +782,8 @@ export function powerSound(id, what) {
       { type: 'sawtooth', gain: 0.05 },
     );
     whoosh(3.5, 2400, 900, 0.05);
-  } else if (id === 'magnets') {
-    // the magnet winding up: a rising electric whine
+  } else if (playsOf(id) === 'magnets') {
+    // the magnet winding up: a rising electric whine (a tractor beam's too)
     const ac = audioContext();
     const out = ac ? output() : null;
     if (!ac || !out) return;

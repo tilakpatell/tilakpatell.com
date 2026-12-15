@@ -4,11 +4,13 @@ import GuideCue from '../guide/GuideCue';
 // controller's buttons while one's in use (lib/padInUse.js; footInput.js says what each does),
 // and the touch screen's words, which universe.css shows on a coarse pointer in the keys' place.
 // In a station there's no gun and no ability: walking, your own eyes and the way back in.
-export default function FootHint({ inStation = false, pad = false }) {
+// Aboard your own ship (`aboard`: scene.js's foot 'out' says so) the way back is the turbolift's.
+export default function FootHint({ inStation = false, pad = false, aboard = false }) {
+  const back = aboard ? 'at the turbolift, back to the bridge' : 'at the ship, back in';
   const keys = pad ? (
     inStation ? (
       <>
-        <kbd className="hud-cap map-key">LS</kbd> walk, <kbd className="hud-cap map-key">RS</kbd> turn, <kbd className="hud-cap map-key">LT</kbd> run, <kbd className="hud-cap map-key">Y</kbd> first person, <kbd className="hud-cap map-key">X</kbd> at the ship, back in
+        <kbd className="hud-cap map-key">LS</kbd> walk, <kbd className="hud-cap map-key">RS</kbd> turn, <kbd className="hud-cap map-key">LT</kbd> run, <kbd className="hud-cap map-key">Y</kbd> first person, <kbd className="hud-cap map-key">X</kbd> {back}
       </>
     ) : (
       <>
@@ -17,7 +19,7 @@ export default function FootHint({ inStation = false, pad = false }) {
     )
   ) : inStation ? (
     <>
-      <kbd className="hud-cap map-key">W</kbd> <kbd className="hud-cap map-key">A</kbd> <kbd className="hud-cap map-key">S</kbd> <kbd className="hud-cap map-key">D</kbd> walk, <kbd className="hud-cap map-key">Shift</kbd> run, <kbd className="hud-cap map-key">P</kbd> first person, <kbd className="hud-cap map-key">E</kbd> at the ship, back in
+      <kbd className="hud-cap map-key">W</kbd> <kbd className="hud-cap map-key">A</kbd> <kbd className="hud-cap map-key">S</kbd> <kbd className="hud-cap map-key">D</kbd> walk, <kbd className="hud-cap map-key">Shift</kbd> run, <kbd className="hud-cap map-key">P</kbd> first person, <kbd className="hud-cap map-key">E</kbd> {back}
     </>
   ) : (
     // (the four that matter on foot; the guide has the rest)
@@ -32,7 +34,7 @@ export default function FootHint({ inStation = false, pad = false }) {
         <GuideCue />
       </span>
       <span className="universe-hint-touch">
-        {inStation ? 'Drag to walk, View for your own eyes, Board by the ship to get back in' : 'Drag to walk, Fire to shoot, the two round buttons your abilities, Board to get back in, Enter to go into the world'}
+        {aboard ? 'Drag to walk, View for your own eyes, Board at the turbolift to go back up' : inStation ? 'Drag to walk, View for your own eyes, Board by the ship to get back in' : 'Drag to walk, Fire to shoot, the two round buttons your abilities, Board to get back in, Enter to go into the world'}
         <GuideCue touch />
       </span>
     </p>
