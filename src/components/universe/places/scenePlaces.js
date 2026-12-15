@@ -468,6 +468,8 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       aimKey = key;
       return aimList;
     },
+    // the nearest planned station drawn, its sphere where it is drawn now (stationLook.js's nearest): the key's shadow's
+    nearStation: (out) => look3.nearest(out),
     debug: {
       resolve,
       parkAt(id, from, t0, t1) {

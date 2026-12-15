@@ -52,6 +52,26 @@ describe('generated stations drawn', () => {
       return { meshes, blink: meshes[2], triangles: 36, dispose: vi.fn() };
     };
 
+    it('says where the nearest one drawn is, its sphere in the world, for the key’s shadow round it', async () => {
+      const group = new THREE.Group();
+      group.position.set(0, 0, 1000); // (the map moved round the camera)
+      group.scale.setScalar(2);
+      let t = 100;
+      const look = createStationLook(group, { meshes: vi.fn(async () => cutOf()), clock: () => t });
+      const out = { at: new THREE.Vector3(), r: 0 };
+      expect(look.nearest(out)).toBe(null);
+      look.update([row(100), { ...row(40), at: [-50, 0, 0] }]);
+      await settle();
+      t += EASE * 2;
+      look.update([row(100), { ...row(40), at: [-50, 0, 0] }]);
+      expect(look.nearest(out)).toBe(out);
+      expect(out.at.toArray()).toEqual([-100, 0, 1000]);
+      expect(out.r).toBeCloseTo(20 * SPAN * (Math.sqrt(3) / 2) * 2, 6);
+      look.update([]);
+      expect(look.nearest(out)).toBe(null);
+      look.dispose();
+    });
+
     it('is never drawn as the stand-in: nothing till its cut is whole, then the cut, eased in, turned and tinted, on the low tier too', async () => {
       const group = new THREE.Group();
       const prepare = vi.fn();
