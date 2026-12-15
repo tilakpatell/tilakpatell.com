@@ -212,7 +212,7 @@ import { SKY_REFLECT, createSkyReflect, reflectTier } from './skyReflect';
 import { spaceLightAt } from './sky/place';
 import { RING_CLEAR, createTwinkle, lightOf } from './sky/twinkle';
 import { expanseNebulae } from './nebula/expanse';
-import { aimFrom, jumpCoversFlight, jumpLock, jumpPhase, nameShows } from './aim';
+import { aimFrom, jumpCoversFlight, jumpLock, jumpPhase, nameNear, nameShows } from './aim';
 import { wonderTags } from './wonderTags';
 import { aligned, steerToward } from '../galaxy/space';
 import { createSectorPortals } from './sectorPortals';
@@ -1164,7 +1164,7 @@ export async function create(canvas, ctx) {
   // the whole map in view), all
   // (asked for every name, every frame: the nose worked out once for the way it
   // points, and one record handed to nameShows, not one made for each name)
-  const nameIn = { id: null, k: 1, station: false, picked: false, viewAll: false, onFoot: false, noseDot: -1, aimed: null };
+  const nameIn = { id: null, k: 1, near: false, station: false, picked: false, viewAll: false, onFoot: false, noseDot: -1, aimed: null };
   const nameNose = { h: NaN, p: NaN, b: NaN, at: null };
   const namedNose = (s) => {
     const p = s.pitch || 0;
@@ -1179,15 +1179,21 @@ export async function create(canvas, ctx) {
   };
   const named = (id, at) => {
     let noseDot = -1;
+    let dist = Infinity;
     const s = state.ship;
-    if (s && at && flying() && !onFoot()) {
-      const n = namedNose(s);
+    if (s && at) {
       const dx = at[0] - s.x;
       const dy = at[1] - s.y;
       const dz = at[2] - s.z;
-      noseDot = (n[0] * dx + n[1] * dy + n[2] * dz) / (Math.sqrt(dx * dx + dy * dy + dz * dz) || 1);
+      dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (flying() && !onFoot()) {
+        const n = namedNose(s);
+        noseDot = (n[0] * dx + n[1] * dy + n[2] * dz) / (dist || 1);
+      }
     }
     nameIn.k = farStars.kOf(id) ?? landmarks.kOf(id) ?? 1;
+    // (on approach, not merely drawn as itself: aim.js's nameNear)
+    nameIn.near = nameNear(dist, REACH[id] ?? 0, nameIn.k);
     nameIn.id = id; // (a far neighbourhood's worlds named by one: aim.js's crowded)
     nameIn.station = byId(id)?.kind === 'core';
     nameIn.picked = id === state.sel || id === state.aim || id === state.auto?.id || id === state.jump?.id;
