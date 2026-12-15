@@ -606,7 +606,7 @@ export async function create(canvas, ctx) {
   const universe = typeof ctx.universe === 'bigint' ? ctx.universe : UNIVERSE;
   const mapSky = createMapSky(map, { renderer, universe, small, compact, level: device().detail, post, prepFrame, lead: leadThunk, out: (sys) => Boolean(disturbed?.star(sys)?.gone) }); // (a star blown or torn up shines no more in the sky)
   const { sky, followDrawn } = mapSky;
-  // (what metal reflects is that sky and what's near, taken at the ship as it changes: ./skyReflect.js; the weakest tier keeps the picture)
+  // (what metal reflects is that sky and what's near, taken at the ship as it changes: ./skyReflect.js; on every level, Low's small and slow)
   const reflectAt = reflectTier({ small, level: device().detail });
   const skyReflect = reflectAt ? createSkyReflect({ renderer, sky: sky.group, root: scene, ...reflectAt }) : null; // (stepped by the space light, just after the frame is drawn: ./spaceLight.js)
   const reflectWhole = () => {
