@@ -55,6 +55,7 @@ export default function DeathStarInsidePage() {
     };
   }, [at]);
   const ready = placed === (at ?? '');
+  const station = query.get('station'); // (a capital-ship station to board at: command, gunnery or hangar)
   const title = destroyer ? 'Aboard the Star Destroyer' : 'Aboard the Death Star';
   const way = wayOut(pathname); // (the way out, by the view the visitor keeps: lib/words)
   useDocumentTitle(title);
@@ -66,7 +67,7 @@ export default function DeathStarInsidePage() {
       <div className="pt-[var(--nav-h)]">
         {three.on ? (
           <Suspense fallback={<div style={{ height: 'calc(100svh - var(--nav-h, 64px))', background: '#07080a' }} aria-hidden="true" />}>
-            {!destroyer ? <Inside mode="page" onExit={back} /> : ready ? <Interior loadDeck={loadDeck} key={start} start={start} onLeave={back} way={way} /> : null}
+            {!destroyer ? <Inside mode="page" onExit={back} /> : ready ? <Interior loadDeck={loadDeck} key={`${start}|${station}`} start={start} station={station} onLeave={back} way={way} /> : null}
           </Suspense>
         ) : (
           <section className="shell py-16">
