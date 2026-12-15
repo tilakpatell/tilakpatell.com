@@ -11,7 +11,7 @@ vi.mock('../../lib/three/picture', () => ({
 }));
 vi.mock('../../lib/device', () => ({ device: () => ({ detail: 'low' }) }));
 
-const { heartFlicker, portalDome, ridePicture, tunnelDome } = await import('./ridePicture');
+const { heartFlicker, portalAt, portalDome, ridePicture, tunnelAt, tunnelDome } = await import('./ridePicture');
 const { TUNNEL_LOOK } = await import('./tunnel');
 
 const keyAt = (from, to = [0, 0, 0]) => {
@@ -31,7 +31,7 @@ describe('a jump in the one picture', () => {
     expect(opts).toMatchObject({ renderer, scene, sun: key, space: true, span: 2, tier: 'low' });
     expect(opts.sunDir.toArray().map((v) => +v.toFixed(6))).toEqual([0, 0, -1]); // (toward the light: ahead)
     expect(opts.dome.drawn).toBe('picture'); // (the tunnel's colours as they show)
-    expect(opts.dome.material.uniforms.uCore.value.toArray()).toEqual(TUNNEL_LOOK.core);
+    expect(opts.dome.material.isMeshBasicMaterial).toBe(true); // (no shader of its own)
     expect(opts.dome.material.toneMapped).toBe(false);
     // (no ground, no air: in space)
     expect(opts.ground).toBeUndefined();
@@ -47,16 +47,46 @@ describe('a jump in the one picture', () => {
     ridePicture({ renderer: {}, scene: new THREE.Scene(), sun: keyAt([-0.6, 0.62, 0.48]), crossing: 'rift', rim: [0.72, 1, 0.42], tier: 'high' });
     const { opts } = joined.at(-1);
     expect(opts.tier).toBe('high');
-    expect(opts.dome.material.uniforms.uRim.value.toArray()).toEqual([0.72, 1, 0.42]);
+    expect(opts.dome.material.map.image.width).toBeGreaterThan(0);
     expect(opts.sunDir.y).toBeGreaterThan(0);
   });
 
-  it('draws its domes on the inside, as light all round', () => {
+  it('draws its domes on the inside, as light all round, the heart ahead where the camera looks', () => {
+    const close = (a, b, eps = 0.01) => a.every((v, i) => Math.abs(v - b[i]) < eps);
+    // (the tunnel: its white heart dead ahead, its walls round it, near black behind)
+    expect(close(tunnelAt([0, 0, -1]), TUNNEL_LOOK.core)).toBe(true);
+    expect(close(tunnelAt([0, 0, 1]), TUNNEL_LOOK.deep)).toBe(true);
+    const wall = tunnelAt([1, 0, 0]);
+    expect(wall[2]).toBeGreaterThan(wall[0]); // (blue)
+    // (the portal: its light ahead, the dark of space elsewhere)
+    expect(close(portalAt([0, 0, -1], [1, 0.82, 0.6]), [3 / 255 + 0.85, 7 / 255 + 0.85 * 0.82, 18 / 255 + 0.85 * 0.6])).toBe(true);
+    expect(close(portalAt([0, 1, 0], [1, 0.82, 0.6]), [3 / 255, 7 / 255, 18 / 255])).toBe(true);
     for (const m of [tunnelDome(), portalDome([1, 0.82, 0.6])]) {
       expect(m.side).toBe(THREE.BackSide);
       expect(m.depthWrite).toBe(false);
-      expect(m.fragmentShader).toContain('-d.z'); // (ahead is −z, as the camera looks)
+      expect(m.toneMapped).toBe(false);
+      expect(m.map.type).toBe(THREE.HalfFloatType);
     }
+    // (laid as three's SphereGeometry lays its UVs: straight ahead, −z, is the middle row, three quarters round)
+    const { data, width, height } = tunnelDome().map.image;
+    const i = (Math.floor(height / 2) * width + Math.floor(width * 0.75)) * 4;
+    const texel = [0, 1, 2].map((k) => THREE.DataUtils.fromHalfFloat(data[i + k]));
+    expect(close(texel, TUNNEL_LOOK.core, 0.05)).toBe(true);
+    // (and a sphere's own vertex there is ahead)
+    const sphere = new THREE.SphereGeometry(1, 4, 2);
+    const at = new THREE.Vector3().fromBufferAttribute(sphere.attributes.position, 1 * 5 + 3);
+    expect(sphere.attributes.uv.getX(1 * 5 + 3)).toBeCloseTo(0.75, 9);
+    expect(at.z).toBeCloseTo(-1, 6);
+  });
+
+  it('makes each dome’s picture once, and frees only its own texture', () => {
+    const a = tunnelDome();
+    const b = tunnelDome();
+    expect(a.map.image.data).toBe(b.map.image.data);
+    expect(a.map).not.toBe(b.map);
+    const gone = vi.spyOn(a.map, 'dispose');
+    a.dispose();
+    expect(gone).toHaveBeenCalled();
   });
 
   it('flickers its heart between 0.7 and 1 of its light, as the tunnel’s rim did', () => {
