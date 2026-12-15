@@ -15,6 +15,8 @@
 //   LABEL=before|after …           (the end of the file's name: <name>-<view>-<quality>-<label>.jpg)
 //   FRAMES=<n> …                   (frames timed after each shot, 30 by default)
 //   FREEZE=<ms> …                  (the page's clock pinned there, so every run meets the same weather)
+//   WEATHER_T=<s> …                (the flight's weather clock put there and held for each shot, so a pair from
+//                                   two pages meets one sky and one sea: __FLIGHT__.weather)
 //   WIDTH=1024 HEIGHT=768 TOUCH=1 … (a tablet's screen, by touch)
 //
 // `@noon` and `@dusk` stand in for the spot under the planet's sun and one
@@ -174,6 +176,11 @@ for (const arg of process.argv.slice(2)) {
       const settled = await page.waitForFunction(() => { const s = window.__FLIGHT__.stats(); return s.flying === 0 && s.pending === 0; }, null, { timeout: SETTLE_MS, polling: 250 }).then(() => true, () => false);
       if (!settled) console.log(`note ${arg} ${v}: the ground still streaming after ${SETTLE_MS / 1000} s; shot as it stands`);
       await page.evaluate((p) => (window.__FLIGHT__.ship = { x: p.x, z: p.z, y: p.y, yaw: p.yaw, pitch: p.pitch, roll: 0, speed: 0 }), plan);
+      if (process.env.WEATHER_T) {
+        await page.evaluate((t) => { const w = window.__FLIGHT__.weather; w?.at(t); w?.hold(true); }, Number(process.env.WEATHER_T));
+        // (a few frames for the weather to take its sample at that time)
+        await page.waitForFunction(() => new Promise((done) => { let n = 3; const tick = () => (--n ? requestAnimationFrame(tick) : done(true)); requestAnimationFrame(tick); }), null, { timeout: 120000 });
+      }
       await page.waitForTimeout(800);
       const file = `${out}/${name}-${v}-${quality}${process.env.TOUCH ? '-touch' : ''}${label}.jpg`;
       await page.screenshot({ path: file, type: 'jpeg', quality: 86, timeout: 180000 });
@@ -194,6 +201,7 @@ for (const arg of process.argv.slice(2)) {
         requestAnimationFrame(tick);
       }), [frames]);
       if (plan.cockpit) await page.keyboard.press('v');
+      if (process.env.WEATHER_T) await page.evaluate(() => window.__FLIGHT__.weather?.hold(false));
       console.log(file, JSON.stringify({ x: Math.round(plan.x), z: Math.round(plan.z), y: Math.round(plan.y * 10) / 10 }), JSON.stringify(frame));
     }
   } catch (e) {
