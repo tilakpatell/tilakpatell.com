@@ -62,7 +62,9 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle
 const settle = async (page, ground) => {
   const start = await page.evaluate(() => window.judge.frames);
   // a few frames for the camera and the clouds; on the ground, the terrain's tiles too (capped)
-  await page.waitForFunction(([f0, g]) => window.judge.frames >= f0 + FRAMES && (!g || window.judge.terrain !== false), [start, ground], { timeout: 180000, polling: 500 }).catch(() => null);
+  // (the predicate runs in the page: everything it reads comes in as an argument)
+  const settled = await page.waitForFunction(([f0, g, n]) => window.judge.frames >= f0 + n && (!g || window.judge.terrain !== false), [start, ground, FRAMES], { timeout: 180000, polling: 500 }).then(() => true).catch(() => false);
+  return { settled, frames: (await page.evaluate(() => window.judge.frames)) - start };
 };
 
 async function survey(w) {
@@ -85,11 +87,11 @@ async function survey(w) {
       if (shotsOnly.length && !shotsOnly.includes(name)) continue;
       const t = Date.now();
       const spot = shot.again ? await page.evaluate(() => window.judge.spot) : await page.evaluate((s) => window.judge.place(s), shot).catch((e) => ({ error: String(e) }));
-      await settle(page, shot.view !== 'orbit' && !giant);
+      const settled = await settle(page, shot.view !== 'orbit' && !giant);
       const url = await page.evaluate(() => document.getElementById('host').toDataURL('image/png')).catch(() => null);
       const ok = !!url && url.length > 1000;
       if (ok) await sharp(Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')).jpeg({ quality: 95 }).toFile(join(dir, `${name}.jpg`));
-      rows.push({ name, ...shot, spot, frameMs: await page.evaluate(() => window.judge.frameMs).catch(() => null), terrain: await page.evaluate(() => window.judge.terrain).catch(() => null), ok, ms: Date.now() - t });
+      rows.push({ name, ...shot, spot, ...settled, frameMs: await page.evaluate(() => window.judge.frameMs).catch(() => null), terrain: await page.evaluate(() => window.judge.terrain).catch(() => null), ok, ms: Date.now() - t });
       console.log(w.id, name, ok, Date.now() - t, 'ms');
     }
   }
