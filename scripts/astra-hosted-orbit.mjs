@@ -7,12 +7,11 @@
 //   node scripts/astra-hosted-orbit.mjs --astra ../astra-universe [--at u1:mw:0:2] [--round 0.45] [--up 0.12] [--off 2.6] [--fov 43] [--no-thing] [--level high] [--out lab/universe/orbit-planet/hosted] [--name hosted]
 //   … --ground --km 2 --look -0.3 --wait 40000      (Astra's ground program too: `km` over dry land near that sub-point, pitched `look` radians from level)
 //
-// What it does. It copies the checkout's src/ (Astra at a9405ee, the pin of
-// scripts/astra-explorer.mjs) to lab/astra-host/src, applies
-// scripts/astra-host/host.patch (render.js alone: take the host's renderer,
-// do not resize its canvas, stand 1 x 1 maps in for the Earth grids, keep
-// and give back the renderer's state, a hook before the edge resolve), and
-// serves scripts/astra-host/'s page: the page makes a WebGLRenderer as the
+// What it does. It copies Astra's renderer, the site's own code (src/astra:
+// its render.js takes a host's renderer, does not resize its canvas, stands
+// 1 x 1 maps in for the Earth grids, keeps and gives back the renderer's
+// state, and calls a hook before the edge resolve) to lab/astra-host/src, and serves
+// scripts/astra-host/'s page: the page makes a WebGLRenderer as the
 // site's runtime does, hands it to Astra's renderer(), drives Astra's own
 // nav to a literal address and a free camera (`round` radians from the
 // star's side, `up` above the equator, `off` radii out), draws, and then
@@ -29,11 +28,10 @@
 // to that level's list of Astra's switches (scripts/astra-host/index.html's
 // ELEVATE, empty for now) before Astra's modules load.
 //
-// The patch is the file the vendored copy's host.patch starts from. Textures
-// come from the checkout's assets/ and the catalogues from the bundled
+// The checkout (--astra) is asked for its pictures alone: textures come from
+// its assets/ and the catalogues from the bundled
 // build's .bin copies (a .gz would be inflated by the dev server).
 // Software GL here: a frame's time says nothing of a real chip.
-import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,11 +48,10 @@ const OUT = join(ROOT, arg('out', 'lab/universe/orbit-planet/hosted'));
 const NAME = arg('name', 'hosted');
 const HOST = join(ROOT, 'lab/astra-host');
 
-// the patched copy, made afresh: what vendor/astra will hold once it lands
+// Astra's renderer as the site has it (src/astra, docs/stack/astra.md)
 rmSync(HOST, { recursive: true, force: true });
 mkdirSync(HOST, { recursive: true });
-cpSync(join(ASTRA, 'src'), join(HOST, 'src'), { recursive: true });
-execFileSync('patch', ['-p1', '--quiet', '-i', join(ROOT, 'scripts/astra-host/host.patch')], { cwd: HOST, stdio: 'inherit' });
+cpSync(join(ROOT, 'src/astra'), join(HOST, 'src'), { recursive: true, filter: (f) => !f.includes('/tests') });
 cpSync(join(ROOT, 'scripts/astra-host/host.js'), join(HOST, 'host.js'));
 writeFileSync(join(HOST, 'index.html'), readFileSync(join(ROOT, 'scripts/astra-host/index.html'), 'utf8').replaceAll('__ASTRA_ASSETS__', `/@fs${join(ASTRA, 'assets')}/`));
 

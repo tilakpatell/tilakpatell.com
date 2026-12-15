@@ -157,8 +157,8 @@ async function patch(path, [x0, y0, x1, y1]) {
   for (let i = 0; i < data.length; i += 3) for (let c = 0; c < 3; c++) sum[c] += toLinear(data[i + c] / 255);
   return sum.map((v) => v / (data.length / 3));
 }
-const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-const toDisplay = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+export const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+export const toDisplay = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 
 const table = (path, cols) =>
   readFileSync(path, 'utf8')
@@ -169,7 +169,7 @@ const table = (path, cols) =>
     .map((r) => cols.map((c) => r[c]));
 
 // A value by latitude from rows of [latitude, value], between its samples.
-function byLatitude(rows) {
+export function byLatitude(rows) {
   const sorted = [...rows].sort((a, b) => a[0] - b[0]);
   return (lat) => {
     if (lat <= sorted[0][0]) return sorted[0][1];
@@ -252,22 +252,82 @@ const PLANETS = {
     filters: [['neptune-2026a_f657n', 0.00413], ['neptune-2026a_f547m', 0.00257], ['neptune-2026a_f467m', 0.00495]],
     rgb: (c) => c,
     photo: ['PIA01492.tif', [0.42, 0.25, 0.58, 0.4]],
+    // (Voyager's portrait is stretched until its blue fills the channel, which no albedo does: at the photograph's
+    // own brightness the disc washes to a pale violet under a sun. At this share of it, the disc lit 20 degrees off
+    // the camera has the photograph's hue, red and green a quarter and nearly a half of the blue)
+    exposure: 0.72,
     radius: 24764e3,
     // Sromovsky et al. 1993, Voyager 2, as quoted by Fitzpatrick et al. 2014 (arXiv:1312.2676, table 1)
     wind: () => (lat) => -398 + 0.188 * lat * lat - 1.2e-5 * lat ** 4,
     wound: 1.1e5,
-    grain: 0.075,
+    grain: 0.035,
     streak: 0.065,
-    thin: 0.085,
-    eddy: 0.8,
+    thin: 0.05,
+    eddy: 0.55,
     shear: 0.06,
     wander: 0.45,
-    // a dark anticyclone with bright methane cloud on its poleward edge, as Voyager's and Hubble's were; a small one south
-    spots: [[-21, 205, 6.2, 1.5, -0.2, 2.0], [-54, 80, 2.0, 1.7, -0.14, 1.5], [33, 310, 1.6, -1.5, 0.1, 2.4]],
-    bright: [[-27.5, 207, 5.5, 0.9, 1.1], [-24.5, 190, 2.2, 0.5, 0.9], [28, 40, 9, 0.6, 0.5], [27, 120, 6, 0.45, 0.4], [-42, 300, 7, 0.5, 0.5], [-70, 150, 4, 0.5, 0.55], [-33, 20, 5, 0.4, 0.45]],
+    // Hubble's profile of Neptune is nearly flat; the bands a camera shows are made here, where Voyager, Hubble and
+    // Webb see them: the dark band from 50 to 72 south with a paler collar round the pole inside it, the pale belt
+    // from 20 to 45 south the dark spot sat in, a dimmer equator, and the darker blue from 45 to 65 north. A share of
+    // brightness; darker blue is deeper too (red and green fall faster than blue)
+    zones: [[-90, 0.08], [-77, 0.07], [-73, -0.2], [-63, -0.26], [-53, -0.2], [-47, -0.02], [-38, 0.07], [-25, 0.06], [-14, 0.01], [-5, -0.06], [5, -0.06], [14, 0.0], [30, 0.03], [44, -0.05], [55, -0.15], [66, -0.11], [76, 0.0], [90, 0.04]],
+    // the methane cirrus: thin streaks of bright cloud high above the blue, long along the wind (Voyager saw them up
+    // to thousands of kilometres long and tens wide, casting shadows on the deck below), carried by the eddies with
+    // everything else, but only the last of the way (`carried`: they are young, and Voyager's are long and nearly straight). [south, north, weight] of where they form: most on the flanks of the mid-latitudes, fewer near
+    // the equator and the southern pole
+    cirrus: { count: 110, carried: 0.25, colour: [0.6, 0.8, 1], belts: [[20, 42, 3], [-48, -24, 2], [-72, -60, 0.6], [-12, 12, 0.3], [44, 62, 0.7], [-58, 58, 0.6]] },
+    // the Great Dark Spot as Voyager saw it, 13,000 by 6,600 km at 21 south: a deep blue anticyclone; Dark Spot 2 at
+    // 55 south; a small dark one north as Hubble has seen
+    spots: [[-21, 205, 9.5, 1.3, -0.42, 2.0], [-54, 150, 2.6, 1.6, -0.32, 1.5], [33, 310, 2.2, -1.4, -0.22, 2.2]],
+    // bright cloud of its own, by the spots: [latitude, longitude, half-length, half-width, opacity]: the companion
+    // along the dark spot's southern edge, the arcs on its northern rim and the streak trailing east; Dark Spot 2's
+    // bright core; the Scooter, a small bright cloud at 42 south
+    bright: [[-29, 200, 6, 1.1, 1], [-27.5, 210, 4, 0.7, 1], [-13, 204, 9, 0.45, 0.55], [-26.5, 232, 18, 0.55, 0.5], [-30.5, 186, 7, 0.45, 0.45], [-54, 150, 1.3, 0.9, 0.85], [-42, 128, 2.6, 1.2, 0.95], [-41.5, 134, 5, 0.5, 0.45]],
     relief: 0.6,
   },
 };
+
+// Neptune's methane cirrus: `count` streaks from a seed, each where its belts say, kept in buckets by whole degree
+// of latitude so a texel looks only at those that can reach it.
+//   streaks(spec, name) → (lon, lat) → [lat] → the streaks near that latitude
+function streaks(spec, name) {
+  const rnd = seeded(`${name}-cirrus`).random;
+  const total = spec.belts.reduce((s, b) => s + b[2], 0);
+  const near = Array.from({ length: 181 }, () => []);
+  for (let n = 0; n < spec.count; n++) {
+    let pick = rnd() * total;
+    const belt = spec.belts.find((b) => (pick -= b[2]) <= 0) ?? spec.belts[0];
+    const lat = belt[0] + (belt[1] - belt[0]) * rnd();
+    // most are short and faint, a few long and bright (the way Voyager's frames show them)
+    const big = rnd() ** 2.2;
+    const s = {
+      lat,
+      lon: rnd() * 360,
+      half: 4 + 30 * big + 6 * rnd(),
+      w: 0.1 + 0.4 * rnd() ** 2 + 0.3 * big,
+      tilt: (rnd() - 0.5) * 1.6,
+      a: Math.min(1, 0.1 + 0.55 * rnd() ** 2 + 0.4 * big),
+      ph: rnd() * 6.28,
+      lean: rnd() < 0.5 ? -1 : 1,
+    };
+    const reach = Math.abs(s.tilt) + s.w * 9.5 + 0.6;
+    for (let d = Math.floor(lat - reach); d <= Math.floor(lat + reach); d++) if (d >= -90 && d <= 90) near[d + 90].push(s);
+  }
+  return near;
+}
+
+// How much of a streak covers (lon, lat): tapered to its ends, thinner there, wandering a little in latitude,
+// brightest toward one end, and broken by the carried texture `rough` (about −1 to 1).
+function streakCover(s, lon, lat, rough) {
+  const t = ((((lon - s.lon + 540) % 360) - 180)) / s.half;
+  if (t <= -1 || t >= 1) return 0;
+  const mid = s.lat + s.tilt * t + 0.35 * s.w * Math.sin(3.1 * t + s.ph);
+  const across = (lat - mid) / (s.w * (0.3 + 0.7 * (1 - t * t)));
+  if (across * across > 90) return 0;
+  const along = (1 - t * t) ** 1.4 * (0.55 + 0.45 * (1 + s.lean * t) * 0.5);
+  // (a bright core in a soft glow some times wider: the cloud thins out, it has no hard edge)
+  return s.a * along * (0.62 * Math.exp(-across * across) + 0.38 * Math.exp(-across * across * 0.1)) * Math.min(1, Math.max(0, 0.75 + 0.8 * rough));
+}
 
 // The eddies a planet's clouds are carried through. Where the measured wind
 // shears most, on the flanks of its jets, waves and eddies grow (that is
@@ -281,7 +341,7 @@ const PLANETS = {
 // all of it for the days this takes, every cloud would be a hair-thin streak.
 //
 //   eddies(P, wind, name) → { G, GH, S, steps, u, v, drift(lat) }: u and v in degrees a step on a G × GH grid at S moments
-function eddies(P, wind, name) {
+export function eddies(P, wind, name) {
   const G = 2048;
   const GH = G / 2;
   const S = 12;
@@ -399,7 +459,7 @@ async function bakePlanet(dir, name, W) {
     area += wgt;
   }
   const want = await patch(join(dir, P.photo[0]), P.photo[1]);
-  const gain = want.map((v, c) => v / (mean[c] / area));
+  const gain = want.map((v, c) => ((P.exposure ?? 1) * v) / (mean[c] / area));
   profile = profile.map((c) => c.map((v, k) => v * gain[k]));
   // The contrast between bands, and its colour, is the photograph's too: a line down the lit disc is measured for
   // how far each colour strays from its own broad trend (which takes the limb's shading out), the profile likewise,
@@ -451,6 +511,8 @@ async function bakePlanet(dir, name, W) {
   const height = new Float32Array(W * H);
   const c = [0, 0, 0];
   const dither = seeded(`${name}-dither`).random;
+  const cirrus = P.cirrus ? streaks(P.cirrus, name) : null;
+  const zone = P.zones ? byLatitude(P.zones) : null;
   const D = Math.PI / 180;
   const flow = eddies(P, wind, name);
   const { G, GH, S, steps, u: FU, v: FV, drift } = flow;
@@ -478,7 +540,15 @@ async function bakePlanet(dir, name, W) {
       // (the flow is known on a grid at S moments; between them and between its points it is taken in proportion)
       let lo = lon;
       let la = lat;
+      // (where the young cirrus started: part of the way back)
+      const young = P.cirrus ? Math.round(steps * (1 - P.cirrus.carried)) : -1;
+      let loC = lon;
+      let laC = lat;
       for (let n = steps; n > 0; n--) {
+        if (n === young) {
+          loC = lo;
+          laC = la;
+        }
         const ts = (n / steps) * (S - 1);
         const s0 = Math.min(S - 2, Math.floor(ts));
         const ft = ts - s0;
@@ -515,24 +585,45 @@ async function bakePlanet(dir, name, W) {
       let look = la;
       if (P.hexagon && lat > 60) look += P.hexagon.depth * Math.cos(6 * lon * D) * Math.exp(-(((lat - P.hexagon.lat) / P.hexagon.width) ** 2));
       colourAt(look, c);
+      if (zone) {
+        // the made bands, carried with the rest: a darker band is a deeper blue as well
+        // (and the spots' shade with them, so the dark spot is a deeper blue too)
+        const f = Math.max(0.2, 1 + zone(look) + tone);
+        c[0] *= f ** 1.7;
+        c[1] *= f ** 1.35;
+        c[2] *= f;
+      }
       // the clouds' own texture, laid down round at the start and carried: broad, fine, and the thin bands
       const calm = Math.min(1, Math.cos(lat * D) * 2.2 + 0.25);
       const broad = fbm(noise, px * 26 + 11, py * 26, pz * 26, 5);
       const fine = fbm(noise, px * 120 - 7, py * 120, pz * 120, 5);
       const thin = fbm(noise, px * 1.3 + 40, py * 1.3, look * 2.3, 6);
-      let k = 1 + calm * (P.grain * (1.1 * broad + 0.7 * fine) + P.thin * thin) + tone;
+      let k = 1 + calm * (P.grain * (1.1 * broad + 0.7 * fine) + P.thin * thin) + (zone ? 0 : tone);
+      // high bright cloud, over the deck: how much of the texel it covers (Neptune's), laid over as white is
+      let cover = 0;
       for (const [bLat, bLon, bw, bh, lift] of P.bright ?? []) {
         // bright cloud: long along the wind, thin across it, broken by the carried texture
         const dx = (((lon - bLon + 540) % 360) - 180) * Math.cos(bLat * D);
         const dy = lat - bLat;
         const q = (dx / bw) ** 2 + (dy / bh) ** 2;
-        if (q < 6) k += lift * Math.exp(-q) * Math.max(0, 0.55 + 1.6 * broad + 0.8 * fine);
+        if (q >= 6) continue;
+        if (cirrus) cover = 1 - (1 - cover) * (1 - Math.min(1, lift * Math.exp(-q) * Math.max(0, 0.6 + 1.3 * broad + 0.9 * fine)));
+        else k += lift * Math.exp(-q) * Math.max(0, 0.55 + 1.6 * broad + 0.8 * fine);
+      }
+      if (cirrus) {
+        // the streaks are where the cloud started, so the eddies fold them as they fold the bands
+        const rough = 0.8 * fine + 0.6 * broad;
+        for (const s of cirrus[Math.min(180, Math.max(0, Math.floor(laC) + 90))]) cover = 1 - (1 - cover) * (1 - streakCover(s, loC, laC, rough));
       }
       const i = (y * W + x) * 3;
       const d = (dither() - 0.5) / 255;
-      for (let ch = 0; ch < 3; ch++) rgb[i + ch] = Math.min(255, Math.max(0, Math.round((toDisplay(Math.max(0, c[ch] * k)) + d) * 255)));
+      for (let ch = 0; ch < 3; ch++) {
+        const deck = Math.max(0, c[ch] * k);
+        const v = cirrus ? deck * (1 - cover) + P.cirrus.colour[ch] * cover : deck;
+        rgb[i + ch] = Math.min(255, Math.max(0, Math.round((toDisplay(v) + d) * 255)));
+      }
       // the cloud tops' height: bright cloud stands higher, and the texture is its relief
-      height[y * W + x] = (0.6 * (c[1] * k) + 0.35 * broad + 0.12 * fine + 0.1 * thin + 0.5 * tone) * calm;
+      height[y * W + x] = (0.6 * (c[1] * k) + 0.35 * broad + 0.12 * fine + 0.1 * thin + 0.5 * tone + 0.5 * cover) * calm;
     }
     if (y % 256 === 0) process.stdout.write(`  row ${y} of ${H}\r`);
   }
@@ -571,7 +662,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   else {
     const at = rest.indexOf('--width');
     const W = at >= 0 ? Number(rest[at + 1]) : 8192;
-    const only = rest.filter((a, i) => !a.startsWith('--') && i !== at + 1);
+    const only = rest.filter((a, i) => !a.startsWith('--') && (at < 0 || i !== at + 1));
     for (const name of Object.keys(PLANETS)) if (!only.length || only.includes(name)) await bakePlanet(dir, name, W);
   }
 }
