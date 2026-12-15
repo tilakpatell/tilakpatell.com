@@ -374,9 +374,12 @@ and gh's token are blanked from anything it is shown.
 
 **Finding the server.** Nothing about it is in the repository, an issue or
 a log. The job reads `QWEN_BASE` (and `QWEN_KEY`) from the runner's
-environment (its `.env`), else finds the running `llama-server` process and
-reads its `--port` and `--api-key` (or `--api-key-file`) from its own
-command line, and talks to it on `127.0.0.1`. `QWEN_MODEL` names another
+environment (its `.env`), else finds the running `llama-server` processes,
+tries each port one really listens on (a port set by `LLAMA_ARG_PORT` is not
+on its command line) and the `--port` its command line names, with the
+`--api-key` (or `--api-key-file`) from there or `QWEN_KEY`, on `127.0.0.1`.
+When none answers with the model, the failure says what each one said (a 401
+means the key is set by its environment: give the runner `QWEN_KEY`). `QWEN_MODEL` names another
 model id. If none answers, the job fails with one line saying to set
 `QWEN_BASE`; the doctor shows it under "worker". It waits (`qwen:waiting`)
 while all four of the server's slots are busy.
