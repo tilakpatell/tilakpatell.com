@@ -22,7 +22,7 @@ import { addressOf } from '../../../lib/space/world.js';
 import { familyOf } from '../../../lib/land/flight/astraSpec.js';
 import { POWER } from '../../../lib/space/milkyway.js';
 
-export const EARTH_AT = 24;
+export const EARTH_AT = 16;
 export const MOON_MOST = 0.25;
 export const MOON_LEAST = 3;
 const EARTH_KM = 6371;

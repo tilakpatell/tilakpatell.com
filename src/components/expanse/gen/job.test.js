@@ -9,7 +9,9 @@ describe('a sector made in a worker', () => {
   it('is fullSector, once its moons are put back', () => {
     const { answer } = sectorJob({ type: 'sector', key: 'E:1,0', universe: UNIVERSE, sx: 1, sy: 0, sz: 0 });
     expect(answer.key).toBe('E:1,0');
-    expect(answer.sector.systems.some((s) => s.planets.some((p) => 'moonList' in p))).toBe(false); // (left behind)
+    // (left behind: the moons, and a system's Astra bodies whole, made on the other side when read, 2026-12-15)
+    expect(answer.sector.systems.some((s) => s.planets?.some((p) => 'moonList' in p))).toBe(false);
+    expect(answer.sector.systems.filter((s) => !('planets' in s)).length).toBeGreaterThan(0);
     expect(withMoons(answer.sector)).toEqual(fullSector(UNIVERSE, 1, 0, 0));
   });
 

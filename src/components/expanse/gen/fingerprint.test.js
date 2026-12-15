@@ -21,10 +21,7 @@ describe('the middle layer, fingerprinted', () => {
     // 2026-12-09: its four beacons are the home system's, which moved out past its wider edge, 572 to 727, with
     // the home sun grown, scale.js's SUN_SCALE; its systems and wonders are as they were, field for field. And again
     // 2026-12-12: its beacons out with the home system's edge, 727 to 918, as the stations' ring moved out of the sun's
-    // glow, layout.js's HOME_OUT; its systems and wonders as they were. And all 25 taken again 2026-12-15, at the owner's
-    // word, "replace tilakpatells logic for astra for world generation completely": every generated system's planets
-    // and moons are the Astra system its id opens (astraBodies.js), in number, kind, size and name, laid by the same
-    // law round the same star; every system, its place, its star and every wonder are as they were, count for count)
+    // glow, layout.js's HOME_OUT; its systems and wonders as they were)
     if (!existsSync(FILE) && process.env.FINGERPRINT_WRITE) writeFileSync(FILE, `${JSON.stringify(today(), null, 2)}\n`);
     expect(today()).toEqual(JSON.parse(readFileSync(FILE, 'utf8')));
   });

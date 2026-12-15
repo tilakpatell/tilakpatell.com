@@ -75,7 +75,9 @@ export function beltOf(system, region = null) {
   const own = rng();
   const seed = Math.floor(rng() * 4294967296);
   if (roll >= BELT.share * lean.share) return null;
-  const [gap] = gapsOf(system);
+  // (a gap out past three of its star's sizes, as the old law's first planet always stood: a system packed close,
+  // its bodies Astra's, can open one nearer in, systems.js)
+  const [gap] = gapsOf(system).filter((g) => g.inner > system.star.size * 3);
   let inner;
   let outer;
   if (gap) {

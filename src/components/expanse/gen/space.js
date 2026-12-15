@@ -58,7 +58,7 @@ import { clearOfKeepOuts, keepOutsNear } from './keepOuts';
 import { UNIVERSE, hash64, int, range, rngOf, sectorSeedOf, systemSeed } from './seed';
 import { beaconsOf, legacyLead, makeSector } from './sector';
 import { STATION_BASE, stationsOf } from './stations';
-import { addBodies, localFactions, starOf, systemAt } from './systems';
+import { WIDE_MAX, addBodies, localFactions, starOf, systemAt } from './systems';
 import { factionBand } from './tables';
 import { THING_BASE, thingRow, thingsOf } from './things';
 import { regionFor } from './extras/region';
@@ -151,17 +151,14 @@ function appendSystems(sector, outs, { most = Infinity, light = false } = {}) {
       ];
       if (!grid.clear(p) || fixed.some((f) => near(p, f, NEAR))) continue;
       if (outs.length) {
-        // (its claim, the reach it had before its planets were spaced out: systems.js. Measured by the old law's own
-        // bodies, as it always was: the bodies are Astra's since 2026-12-15, and one kept by this check is laid within
-        // that reach, below, so the same systems stand and none after it is renumbered)
-        if (claim < 0) ({ claim, reach } = built(sSeed, { ...ctx, lay: { old: true } }, origin));
+        if (claim < 0) ({ claim, reach } = built(sSeed, ctx, origin)); // (its claim, the reach it had before its planets were spaced out: systems.js)
         if (!clearOfKeepOuts(p, claim, spheres) || (rings.length && !clearOfKeepOuts(p, reach, rings))) continue;
       }
       at = p;
     }
     if (!at) continue;
     grid.add(at);
-    sector.systems.push(light ? { id: `${id}:${i}`, i, at, star: starOf(sSeed, d) } : built(sSeed, rings.length && reach > 0 ? { ...ctx, lay: { cap: reach } } : ctx, at));
+    sector.systems.push(light ? { id: `${id}:${i}`, i, at, star: starOf(sSeed, d) } : built(sSeed, ctx, at));
   }
 }
 
@@ -236,6 +233,7 @@ export function fullSector(universe, sx, sy, sz, { things = true, lattice = thin
   }
   // Keep every ordinary stream, station and slot in its original order.
   appendFamilies(sector, universe);
+  roomRound(sector);
   return sector;
 }
 
@@ -301,4 +299,41 @@ export function placeIn(sector, p) {
   if (p.moon === undefined) return { kind: 'planet', row: planet, sector };
   const moon = planet.moonList?.[p.moon];
   return moon ? { kind: 'moon', row: moon, sector } : null;
+}
+
+// Each system's room (`room`, enumerable, so it goes over from a worker with the row): how far out from its star
+// nothing else stands, everything placed round it in the sector (the lattice's things, the lists' rows, the
+// stations, every other system's star and reach, and no more than half the way to it), less each one's size. Its bodies are Astra's, made when first
+// read, and laid within the further of its old reach and this room (systems.js's astraBodiesOf): nothing in the
+// sector comes near them, and making it reads no Astra. Measured on a grid of the systems, ROOM_CELL a side.
+const ROOM_CELL = 9000;
+function roomRound(sector) {
+  const grid = new Map();
+  const keyOf = (at) => at.map((v) => Math.floor(v / ROOM_CELL)).join(',');
+  for (const s of sector.systems) {
+    s.room = Infinity;
+    const k = keyOf(s.at);
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(s);
+  }
+  // (`half`: another system, which may grow into its own room too: each keeps to its half of the gap)
+  const touch = (at, size, own, half = false) => {
+    const [cx, cy, cz] = at.map((v) => Math.floor(v / ROOM_CELL));
+    for (let x = cx - 1; x <= cx + 1; x++)
+      for (let y = cy - 1; y <= cy + 1; y++)
+        for (let z = cz - 1; z <= cz + 1; z++)
+          for (const s of grid.get(`${x},${y},${z}`) ?? []) {
+            if (s === own) continue;
+            const gap = Math.hypot(at[0] - s.at[0], at[1] - s.at[1], at[2] - s.at[2]);
+            const d = half ? Math.min(gap - size, gap / 2) : gap - size;
+            if (d < s.room) s.room = d;
+          }
+  };
+  const t = sector.things;
+  for (let i = 0; i < (t?.count ?? 0); i++) touch([sector.origin[0] + t.at[i * 3], sector.origin[1] + t.at[i * 3 + 1], sector.origin[2] + t.at[i * 3 + 2]], t.size[i], null);
+  for (const rows of Object.values(sector.extras ?? {})) for (const e of rows) touch(e.at, e.size ?? 0, null);
+  for (const st of sector.stations ?? []) touch(st.at, st.size, null);
+  for (const w of sector.wonders ?? []) touch(w.at, w.size ?? 0, null);
+  for (const o of sector.systems) touch(o.at, Math.max(o.reach ?? 0, o.star.size), o, true);
+  for (const s of sector.systems) s.room = Math.min(s.room, WIDE_MAX);
 }

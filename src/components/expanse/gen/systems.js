@@ -49,8 +49,9 @@ import {
   weighted,
 } from "./seed";
 import { kindsIn, radiusAt, zoneOf } from "./starlight";
-import { STATION_SIZE } from "./stations";
+import { STATION_SIZE, stationOf } from "./stations";
 import { astraMoonsOf, astraPlanets } from "./astraBodies";
+import { addressOf } from "../../../lib/space/world.js";
 import {
   FACTION_KINDS,
   PLANET_TYPES,
@@ -105,7 +106,7 @@ export function localFactions(rng, id, d) {
   });
 }
 
-export function planetsOf(sysId, sysSeed, at, star, culture, { count, cap = Infinity, old = false } = {}) {
+export function planetsOf(sysId, sysSeed, at, star, culture, { astra: wantAstra = false, count, cap = Infinity } = {}) {
   const rng = rngOf(hash64(sysSeed, "planets"));
   const want = int(rng, 1, 7);
   // The systems the flight's roster flies keep the old law whole, and so does the Core's own sector, E:0,0,
@@ -126,13 +127,12 @@ export function planetsOf(sysId, sysSeed, at, star, culture, { count, cap = Infi
     drawn.push({ ...d, slot });
     lastR = d.wasRadius;
   }
-  // The bodies are Astra's (astraBodies.js): the Astra system this id opens, its planets in its order (a count
-  // asked for, a family's, wraps round them as world.js wraps an old id's index), laid by the law round this star.
-  // The old law's planets stay as the system's slots, which its claim and its station's pole are measured by.
-  // (`old`: the old law's own bodies, for what a check measured by before; `cap`: the most the laid system may
-  // reach, where a check by that old reach let it stand)
-  const astra = old ? null : astraPlanets(sysId);
-  if (astra?.length) return astraLaid(sysId, sysSeed, star, culture, drawn, astra, count ?? astra.length, at, cap);
+  // (`astra`: the Astra system this id opens, its planets in its order, laid by the law round this star: a count
+  // asked for, a family's, wraps round them as world.js wraps an old id's index. A system the sector makes keeps the
+  // old law's bodies here, which everything round it is placed by, and its Astra bodies come when first read:
+  // addBodies, astraBodiesOf)
+  const astra = wantAstra ? astraPlanets(sysId) : null;
+  if (astra?.length) return astraLaid(sysId, sysSeed, star, culture, astra, count ?? astra.length, at, cap);
   // Then the body each one is: of the kind that forms where it goes round (starlight.js), made once a kind
   // however often the system is laid out. A kind tried needs only how far it reaches, which its ring's and its
   // moons' draws give (drawsFor, made once a planet whatever kind it is tried as); the moons themselves are made
@@ -227,15 +227,11 @@ function planetDraw(sysId, sysSeed, j, culture) {
   return { id: `${sysId}:${j}`, seed, u, v, gap, was, wasRadius, a, name, c, y, m, ringDraw };
 }
 
-// the old law's planet in its slot, for the claim and the pole: its slot, how far it reached past it, its extent
-const slotsOf = (drawn) =>
-  drawn.map((d) => slotOf({ id: d.id, type: d.was.type, radius: d.wasRadius, moons: int(() => d.m, ...d.was.moons), rings: d.ringDraw < d.was.rings, seed: d.seed }, d.slot, drawsFor(d.seed)));
-
 const COLOURS = Object.fromEntries(PLANET_TYPES.map((t) => [t.type, t.colors]));
 
 // Astra's planets laid by the law round this star (LAW, as planetsOf lays its own; WIDE_MAX the hard edge)
-function astraLaid(sysId, sysSeed, star, culture, drawn, astra, count, at, cap = Infinity) {
-  const ds = Array.from({ length: count }, (_, j) => (j < drawn.length ? drawn[j] : planetDraw(sysId, sysSeed, j, culture)));
+function astraLaid(sysId, sysSeed, star, culture, astra, count, at, cap = Infinity, near = () => 0) {
+  const ds = Array.from({ length: count }, (_, j) => planetDraw(sysId, sysSeed, j, culture));
   const draws = ds.map((d) => drawsFor(d.seed));
   const bodies = ds.map((d, j) => {
     const A = astra[j % astra.length];
@@ -243,7 +239,8 @@ function astraLaid(sysId, sysSeed, star, culture, drawn, astra, count, at, cap =
     return { ...body, color: pick(() => d.c, COLOURS[A.type] ?? COLOURS.rock), ...reachOf(body, draws[j]) };
   });
   const lr = rngOf(hash64(sysSeed, "orbits"));
-  const first = range(lr, ...LAW.first) * star.size;
+  // (`near`: the least orbit a body of a reach may go round at, clear of the system's station over its pole)
+  const first = Math.max(range(lr, ...LAW.first) * star.size, ...bodies.map((b) => near(b.out)));
   const spread = range(lr, ...LAW.spread);
   const last = Math.min(LAW.most * star.size, LAW.edge);
   const step = count > 1 ? clamp(Math.pow(last / first, 1 / (count - 1)), LAW.least, spread) : spread;
@@ -266,19 +263,49 @@ function astraLaid(sysId, sysSeed, star, culture, drawn, astra, count, at, cap =
     }
     laid = best;
   }
-  // (past the hard edge, or the reach it is held to: every orbit drawn in by one share, the least that brings each
-  // body's whole reach inside)
+  // (past the hard edge, or the reach it is held to: packed as close as each body's whole reach and LAW.clear let
+  // it, the room left shared over the gaps, outermost the most, so no two come nearer than the law's least; and a
+  // giant whose own moons reach past all of it, a few in a thousand, has its moons go round on a span drawn in, just
+  // enough, its size and theirs Astra's still)
   if (endOf(laid) > most) {
-    const k = Math.min(...laid.map((p) => (most - p.out) / p.orbit));
-    laid = laid.map((p) => placed(p.body, p.orbit * Math.max(k, 0.05)));
+    // (packed with every moon span drawn in by `span`, and `clear` between bodies)
+    const pack = (span, clear) => {
+      const out = [];
+      for (const [j, p] of laid.entries()) {
+        const body = span < 1 && p.body.moons ? { ...p.body, moonSpan: span } : p.body;
+        const b = span < 1 && p.body.moons ? { ...body, ...reachOf(body, draws[j]) } : body;
+        const prev = out[j - 1];
+        const orbit = prev ? prev.orbit + prev.out + b.out + clear : Math.max(star.size + b.out + clear, near(b.out));
+        out.push(placed(b, orbit));
+      }
+      return out;
+    };
+    let packed = pack(1, LAW.clear);
+    if (endOf(packed) > most) {
+      // (still too wide, a few in a hundred: every moon span drawn in, the least that fits, by halving)
+      let lo = 0.02;
+      let hi = 1;
+      if (endOf(pack(lo, LAW.clear)) <= most) {
+        for (let n = 0; n < 12; n++) {
+          const mid = (lo + hi) / 2;
+          if (endOf(pack(mid, LAW.clear)) <= most) lo = mid;
+          else hi = mid;
+        }
+        packed = pack(lo, LAW.clear);
+      } else packed = pack(lo, MOON_CLEAR);
+    }
+    const slack = most - endOf(packed);
+    if (slack > 0) packed = packed.map((p, j) => placed(p.body, p.orbit + (slack * (j + 1)) / packed.length));
+    laid = packed.map((p) => ({ ...p, packed: true }));
   }
   const planets = laid.map(({ body: p, orbit }, j) => {
     const d = ds[j];
     const planet = { id: d.id, name: p.name, type: p.type, radius: p.radius, color: p.color, at: [at[0] + Math.cos(d.a) * orbit, at[1] + d.y, at[2] + Math.sin(d.a) * orbit], orbit, moons: p.moons, rings: p.rings, seed: d.seed, astra: p.astra };
+    if (p.moonSpan !== undefined) planet.moonSpan = p.moonSpan;
+    if (laid[j].packed) planet.packed = true; // (laid packed, not by the law's step: held within its room)
     MADE.set(planet, { moonList: moonsOf({ ...planet, astraMoons: p.astraMoons }, draws[j]), ringBand: p.ringBand });
     return planet;
   });
-  Object.defineProperty(planets, "slots", { value: slotsOf(drawn) });
   return planets;
 }
 
@@ -384,7 +411,7 @@ function reachOf(body, draws) {
   const ringBand = ringFrom(body, draws);
   let out = Math.max(r, ringBand?.outer ?? 0);
   const lo = Math.max(1.8 * r, ringBand ? ringBand.outer : 0);
-  const slot = (4.4 * r - lo) / (body.moons || 1);
+  const slot = ((4.4 * r - lo) * (body.moonSpan ?? 1)) / (body.moons || 1);
   for (let k = 0; k < body.moons; k++) {
     const [o, , s] = draws.moon(k);
     const radius = body.astraMoons ? body.astraMoons[k].radius : Math.max(3, range(() => s, 0.08, 0.25) * r);
@@ -444,10 +471,7 @@ function headOf(sr, d) {
 
 export const starOf = (sSeed, d) => headOf(rngOf(sSeed), d).star;
 
-// (the planets, and the old law's slots where the bodies are Astra's: the system's claim and pole go by those)
-export const withSlots = (planets) => (planets.slots ? { planets, slots: planets.slots } : { planets });
-
-export function systemAt(sSeed, { id, i, at, d, band, local, lay }) {
+export function systemAt(sSeed, { id, i, at, d, band, local }) {
   const sr = rngOf(sSeed);
   const { culture, star } = headOf(sr, d);
   const f = weighted(sr, band);
@@ -463,7 +487,7 @@ export function systemAt(sSeed, { id, i, at, d, band, local, lay }) {
     seed: sSeed,
     culture,
     star,
-    ...withSlots(planetsOf(sysId, sSeed, at, star, culture, lay)),
+    planets: planetsOf(sysId, sSeed, at, star, culture),
     faction,
     traffic: clamp(0.9 - 0.08 * d + range(sr, -0.15, 0.15), 0.05, 1),
     hazard: weighted(sr, hazardWeights(d), ([, w]) => w)[0],
@@ -487,7 +511,7 @@ export function moonsOf(planet, draws = drawsFor(planet.seed)) {
   const r = planet.radius;
   const ring = ringFrom(planet, draws);
   const lo = Math.max(1.8 * r, ring ? ring.outer : 0);
-  const slot = (4.4 * r - lo) / (planet.moons || 1);
+  const slot = ((4.4 * r - lo) * (planet.moonSpan ?? 1)) / (planet.moons || 1); // (moonSpan: a span drawn in, astraLaid)
   const moons = [];
   const astra = planet.astraMoons ?? (planet.astra ? astraMoonsOf(planet.astra) : null);
   for (let k = 0; k < planet.moons; k++) {
@@ -542,8 +566,8 @@ export function moonsOf(planet, draws = drawsFor(planet.seed)) {
 // reached from its slot (`slot` and `slotReach`, which planetsOf keeps, its body and moons being another's now)
 function reachBy(system, old) {
   let reach = system.star.size * 3;
-  if (old && system.slots) return Math.max(reach, ...system.slots.map((t) => t.slot + t.slotReach));
-  for (const p of system.planets) {
+  // (the claim by the old law's bodies where the row's are Astra's, made when first read: astraBodiesOf)
+  for (const p of (old && system.oldPlanets) || system.planets) {
     if (old && p.slot !== undefined) {
       reach = Math.max(reach, p.slot + p.slotReach);
       continue;
@@ -560,8 +584,7 @@ function reachBy(system, old) {
 }
 export const systemReach = (system) => reachBy(system, false);
 // (by each planet's slot and the old law's planet there: the claim is what the reach was before the planets
-// were spaced out and formed by their star's light, so nothing the generator places by it moved; where the
-// bodies are Astra's, by the old law's planets in the system's slots)
+// were spaced out and formed by their star's light, so nothing the generator places by it moved)
 export const systemClaim = (system) => reachBy(system, true);
 
 // The old chart radius is the apocentre. Eccentricity only spends spare
@@ -585,23 +608,84 @@ export function archOrbits(planets) {
 }
 
 export function addBodies(sector) {
-  return {
-    ...sector,
-    systems: sector.systems.map((s) => {
-      const planets = s.planets.map((p) => {
-        const made = MADE.get(p);
-        MADE.delete(p);
-        return {
-          ...p,
-          centre: s.at,
-          revs: revsFor(p.orbit),
-          moonList: made ? made.moonList : moonsOf(p),
-          ringBand: made ? made.ringBand : ringBandOf(p),
-        };
-      });
-      if (!s.host && !ROSTER_SYSTEMS.has(String(s.id).toLowerCase()) && !/^e:0,0:/i.test(String(s.id))) archOrbits(planets);
-      const withBodies = { ...s, planets };
-      return { ...withBodies, reach: systemReach(withBodies), claim: systemClaim(withBodies) };
-    }),
-  };
+  return { ...sector, systems: sector.systems.map((s) => astraLazy(bodied(s))) };
+}
+
+// (a row with its bodies: centre, revs, moons and ring band, its reach and claim. One already made is as it was)
+function bodied(s) {
+  if (Object.prototype.hasOwnProperty.call(s, "oldPlanets")) return s;
+  const planets = s.planets.map((p) => {
+    const made = MADE.get(p);
+    MADE.delete(p);
+    return {
+      ...p,
+      centre: s.at,
+      revs: revsFor(p.orbit),
+      moonList: made ? made.moonList : moonsOf(p),
+      ringBand: made ? made.ringBand : ringBandOf(p),
+    };
+  });
+  if (keptOld(s)) archOrbits(planets);
+  const withBodies = { ...s, planets };
+  return { ...withBodies, reach: systemReach(withBodies), claim: systemClaim(withBodies) };
+}
+const keptOld = (s) => !s.host && !ROSTER_SYSTEMS.has(String(s.id).toLowerCase()) && !/^e:0,0:/i.test(String(s.id));
+
+// A generated system's bodies are Astra's (astraBodies.js), the Astra system its id opens, laid by the law round
+// its star within the reach its old law's bodies had: everything the generator places round a system (its claim,
+// its station, the fields, comets and things, the sector's lists) is placed by those as it always was, so nothing
+// moves, and nothing placed by that reach comes near an Astra planet. They are made when first read (the owner's
+// budget for making a sector holds: space.test.js), once a system and seed (ASTRA_KEPT of them). The old law's
+// bodies stay on the row, unlisted, for what the generator measures by (stations.js's poleHeight). A family's
+// system (`host`) is Astra's already (families.js)
+export const ASTRA_KEPT = 4096;
+const MOON_CLEAR = 8; // (the least between two bodies' reaches where nothing wider fits)
+const PLANE = 40; // (stations.js's: every planet within this of its star's height)
+const astraMade = new Map();
+export function astraBodiesOf(row) {
+  // (its station, where it has one, over its pole: stationsOf puts it on the row; a row made by addBodies alone
+  // works it out from the old law's bodies it keeps. No Astra planet comes nearer)
+  let pole = row.pole;
+  if (pole === undefined && row.oldPlanets) {
+    const st = stationOf(row, { sx: 0, sy: 0, sz: 0 });
+    pole = st ? { h: Math.abs(st.at[1] - row.at[1]), size: st.size } : null;
+  }
+  // (within the further of the reach its old law's bodies had and the room round it: space.js's roomRound)
+  const room = Math.max(row.reach, row.room ?? 0);
+  const key = `${row.id}|${row.seed}|${room}|${pole?.h ?? ""}|${pole?.size ?? ""}`;
+  let planets = astraMade.get(key);
+  if (planets) return planets;
+  const astra = astraPlanets(row.id);
+  if (!astra?.length) return row.oldPlanets ?? [];
+  const near = pole ? (out) => Math.sqrt(Math.max(0, (out + 3 * pole.size) ** 2 - (pole.h - PLANE) ** 2)) + 1e-6 : () => 0;
+  planets = astraLaid(row.id, row.seed, row.star, row.culture, astra, astra.length, row.at, room, near).map((p) => {
+    const made = MADE.get(p);
+    MADE.delete(p);
+    return { ...p, centre: row.at, revs: revsFor(p.orbit), moonList: made.moonList, ringBand: made.ringBand };
+  });
+  if (keptOld(row)) archOrbits(planets);
+  astraMade.set(key, planets);
+  if (astraMade.size > ASTRA_KEPT) astraMade.delete(astraMade.keys().next().value);
+  return planets;
+}
+export function astraLazy(row) {
+  if (row.host || Object.prototype.hasOwnProperty.call(row, "oldPlanets") || !addressOf(String(row.id))) return row;
+  Object.defineProperty(row, "oldPlanets", { value: row.planets, enumerable: false });
+  return withAstraBodies(row);
+}
+// (the getter alone, on a row that came over from a worker without its bodies: job.js's withMoons)
+export function withAstraBodies(row) {
+  Object.defineProperty(row, "planets", {
+    get() {
+      const planets = astraBodiesOf(row);
+      Object.defineProperty(row, "planets", { value: planets, enumerable: true, configurable: true, writable: true });
+      return planets;
+    },
+    set(v) {
+      Object.defineProperty(row, "planets", { value: v, enumerable: true, configurable: true, writable: true });
+    },
+    enumerable: true,
+    configurable: true,
+  });
+  return row;
 }

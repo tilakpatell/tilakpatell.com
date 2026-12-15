@@ -17,7 +17,12 @@ describe('the legacy prefix', () => {
     const old = makeSector(UNIVERSE, sx, sz);
     expect(s.legacy).toEqual({ systems: old.systems.length, wonders: old.wonders.length });
     expect(s.wonders).toHaveLength(old.wonders.length);
-    expect(digest(plainSector(s, s.legacy))).toBe(fingerprint[s.id].sha256);
+    // (the old law's bodies, which everything in the sector is placed by, as makeSector made them: the bodies the map
+    // draws are Astra's since 2026-12-15, made when first read, systems.js's astraBodiesOf, and astraMatch.test.js
+    // holds those to Astra's worlds)
+    const laid = { ...s, systems: s.systems.map((y) => ({ ...y, planets: y.oldPlanets ?? y.planets })) };
+    expect(digest(plainSector(laid, s.legacy))).toBe(fingerprint[s.id].sha256);
+    for (const y of s.systems.slice(0, s.legacy.systems)) for (const p of y.planets) expect(p.astra, p.id).toMatch(/^u1:mw:\d+:\d+$/);
   });
   it('indexes straight on from the legacy part', () => {
     for (const [sx, sy, sz] of [[1, 0, 0], [5, 0, 5], [2, -3, 1], [0, 0, 0]]) {

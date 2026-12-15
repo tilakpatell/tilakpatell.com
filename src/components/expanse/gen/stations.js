@@ -31,26 +31,17 @@ const PLANE = 40; // planetsOf keeps every planet within this of its star's heig
 // (for h past PLANE, a planet is never nearer the pole than hypot(orbit, h - PLANE))
 export function poleHeight(system, size) {
   let h = system.star.size + 4 * size;
-  // (where the bodies are Astra's, the old law's planets are the system's slots: whether a station stands, and how
-  // high, is by those as it always was, so no station is lost; an Astra planet whose whole extent comes nearer the
-  // pole raises it further, past its reach if need be)
-  const old = system.slots ?? system.planets.filter((p) => p.slot !== undefined).map((p) => ({ slot: p.slot, slotExtent: p.slotExtent }));
-  const astra = !!system.slots;
-  for (const t of old) {
-    const clear = (t.slotExtent ?? 0) + 3 * size;
-    if (clear > t.slot) h = Math.max(h, PLANE + Math.sqrt(clear * clear - t.slot * t.slot));
+  // (by the old law's bodies where the row's are Astra's, made when first read: systems.js's astraBodiesOf lays
+  // those within the reach these had)
+  for (const p of system.oldPlanets ?? system.planets) {
+    // (by the planet the old law laid in its slot, nearer in than where its planet goes round now, so
+    // further from the pole, and its whole extent where that could reach it: the station stays where it was)
+    const old = p.slot !== undefined;
+    const clear = (old ? (p.slotExtent ?? 0) : extentOf(p)) + 3 * size;
+    const orbit = old ? p.slot : p.orbit;
+    if (clear > orbit) h = Math.max(h, PLANE + Math.sqrt(clear * clear - orbit * orbit));
   }
-  for (const p of astra ? [] : system.planets.filter((q) => q.slot === undefined)) {
-    // (by its whole extent where it goes round)
-    const clear = extentOf(p) + 3 * size;
-    if (clear > p.orbit) h = Math.max(h, PLANE + Math.sqrt(clear * clear - p.orbit * p.orbit));
-  }
-  if (h > (system.claim ?? system.reach) - size) return null;
-  for (const p of astra ? system.planets : []) {
-    const clear = extentOf(p) + 3 * size;
-    if (clear > p.orbit) h = Math.max(h, PLANE + Math.sqrt(clear * clear - p.orbit * p.orbit));
-  }
-  return h;
+  return h > (system.claim ?? system.reach) - size ? null : h;
 }
 
 export function stationOf(system, { sx, sy, sz }) {
@@ -80,7 +71,12 @@ export function stationsOf(sector) {
   const out = [];
   for (const system of sector.systems) {
     const st = stationOf(system, sector);
-    if (st) out.push(st);
+    // (its height over the pole and its size, on the row, so the system's Astra bodies, made when first read on
+    // either side of a worker, keep clear of it: systems.js's astraBodiesOf)
+    if (st) {
+      out.push(st);
+      system.pole = { h: Math.abs(st.at[1] - system.at[1]), size: st.size };
+    }
   }
   return out;
 }
