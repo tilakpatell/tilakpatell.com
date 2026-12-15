@@ -22,6 +22,7 @@ import { SIDES } from './sides';
 import { systemById } from './systems';
 import cruiser from './battleCrews/cruiser';
 import xwing from './battleCrews/xwing';
+import destroyer from './battleCrews/destroyer';
 import falcon from './battleCrews/falcon';
 import rv from './battleCrews/rv';
 import stages from './battleCrews/stages';
@@ -33,7 +34,7 @@ export const PLACES = { endor: 'gcw', hoth: 'gcw', scarif: 'gcw', yavin: 'gcw', 
 
 // (each crew's own, with its stages' lines among its battle's)
 const withStages = (crew, id) => ({ ...crew, battle: { ...crew.battle, ...stages[id] } });
-export const BATTLE_LINES = { cruiser: withStages(cruiser, 'cruiser'), xwing: withStages(xwing, 'xwing'), falcon: withStages(falcon, 'falcon'), rv: withStages(rv, 'rv') };
+export const BATTLE_LINES = { cruiser: withStages(cruiser, 'cruiser'), xwing: withStages(xwing, 'xwing'), falcon: withStages(falcon, 'falcon'), rv: withStages(rv, 'rv'), destroyer: withStages(destroyer, 'destroyer') };
 
 const theSide = (side) => (side === 'hutt' ? 'the Hutts' : SIDES[side] ? `the ${SIDES[side].short}` : 'them');
 

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import * as T from 'three';
-import { liquidContact } from './liquidContact';
+import { FAR, liquidContact } from './liquidContact';
 
 it('cuts actual sloping triangles at liquid level and keeps the result through a rebase', () => {
   const scene = new T.Scene(), root = new T.Group();
@@ -109,4 +109,43 @@ it('keeps rock contacts and the foam boundary unchanged while ignoring vertical 
   expect(data[2 * (128 * 256 + 176) + 1]).toBe(0);
   lava.texture.dispose();
   sea.texture.dispose();
+});
+
+it('keeps a wider, coarser chart of the bed alone for a sea, out where the near one has none', () => {
+  const scene = new T.Scene(), root = new T.Group();
+  root.name = 'flight-ground';
+  scene.add(root);
+  // (a beach 180 m off: out of the near chart's 64 m, inside the far one's 256)
+  const g = new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, -2 - .1 * pos.getX(i));
+  g.computeBoundingBox();
+  const beach = new T.Mesh(g);
+  beach.material.name = 'flight-ground';
+  beach.position.set(180, 0, 0);
+  const rocks = new T.InstancedMesh(new T.BoxGeometry(6, 6, 6), new T.MeshBasicMaterial(), 1);
+  rocks.name = 'flight-rock';
+  rocks.setMatrixAt(0, new T.Matrix4().makeTranslation(180, 0, 0));
+  root.add(beach, rocks);
+  const near = liquidContact(scene, 0, { depth: true });
+  const far = liquidContact(scene, 0, { depth: true, bank: false, ...FAR });
+  near.update(0, 0);
+  far.update(0, 0);
+  expect(far.width).toBe(512);
+  expect(near.texture.image.data.some(Boolean)).toBe(false);
+  const { data, width } = far.texture.image;
+  // (the texel at 180 m, the middle row: 2 m a texel)
+  const at = (x) => 2 * (128 * width + Math.round(x / 2 + 127.5)) + 1;
+  expect(Math.abs((255 - data[at(180)]) * 12 / 254 - 2)).toBeLessThan(.1);
+  expect(Math.abs((255 - data[at(170)]) * 12 / 254 - 1)).toBeLessThan(.15);
+  // (no bank, no rock: the bed's depth alone)
+  expect(data.filter((_, i) => i % 2 === 0).some(Boolean)).toBe(false);
+  // (redrawn at an eighth of its width: 64 m)
+  const v = far.texture.version;
+  far.update(30, 0);
+  expect(far.texture.version).toBe(v);
+  far.update(40, 0);
+  expect(far.texture.version).toBeGreaterThan(v);
+  near.texture.dispose();
+  far.texture.dispose();
 });

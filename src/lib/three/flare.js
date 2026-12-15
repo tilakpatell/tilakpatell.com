@@ -154,6 +154,9 @@ export const PARTS = [
 ];
 
 export const POINT = 0.016;
+// the radius (the tangent of its angle) over which a star's two wide skirts go: all of them to `from` (a sun from a
+// world's ground keeps them), none from `to` (a sun that is a disc on the map)
+export const WIDE = Object.freeze({ from: 0.02, to: 0.05 });
 
 // Astra shader.js measures the angle between view and source rays by
 // their chord. A resolved disc already has a hot photosphere, so fade
@@ -183,7 +186,12 @@ function stellarGlare() {
         float rim = smoothstep(.84, 1.09, z);
         float resolved = smoothstep(.002, .018, uSunSize);
         float core = 8. * (1. - rim) * (1. - resolved);
-        float halo = .46*exp(-z*.84) + .073*exp(-z*.077) + .008*exp(-z*.013);
+        // The two wide skirts are a point's: Astra draws them for a sun a degree or two across. Their reach is counted
+        // in the disc's own radii, so round a disc filling a fifth of the frame they stood as an even grey veil a
+        // third of the picture wide (the home sun over the map, 29 of 255 where the sky is 8). They go as the disc
+        // grows from WIDE.from to WIDE.to; the fall that hugs the limb stays at every size.
+        float wide = 1. - smoothstep(${WIDE.from.toFixed(3)}, ${WIDE.to.toFixed(3)}, uSunSize);
+        float halo = .46*exp(-z*.84) + wide * (.073*exp(-z*.077) + .008*exp(-z*.013));
         gl_FragColor = vec4(uTint * uStrength * fade * (core + halo*mix(1., rim, resolved)), 1.);
         #include <colorspace_fragment>
       }`,

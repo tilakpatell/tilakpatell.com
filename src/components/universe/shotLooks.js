@@ -26,7 +26,8 @@ export const BOLT_FORMS = Object.freeze(['laser', 'quad', 'ion', 'plasma', 'trac
 export const ROUND_FORMS = Object.freeze(['torpedo', 'missile', 'grenade', 'crystal']);
 
 // (the RV's were a laser's blue: they're a pistol's bullets, so a tracer's brass)
-export const BOLT_COLOURS = Object.freeze({ xwing: '#ff3b30', falcon: '#ff4a3d', cruiser: '#9df06b', rv: '#ffcf6a' });
+// (and the Star Destroyer's the Empire's green)
+export const BOLT_COLOURS = Object.freeze({ xwing: '#ff3b30', falcon: '#ff4a3d', cruiser: '#9df06b', rv: '#ffcf6a', destroyer: '#3dff5a' });
 const PLAIN = '#ff4a3d';
 
 // each crew's three lines as they come (the guns, the stock scatter, the stock rack)
@@ -35,6 +36,7 @@ const CREW = {
   falcon: { blaster: 'quad', spread: ['flak', '#ffb347'], heavy: 'missile' },
   cruiser: { blaster: 'laser', spread: ['plasma', '#8dff5a'], heavy: 'grenade' },
   rv: { blaster: 'tracer', spread: ['pellet', '#ffcf6a'], heavy: 'crystal' },
+  destroyer: { blaster: 'laser', spread: ['ion', '#7fd4ff'], heavy: 'missile' },
 };
 // a part's weapon, whichever crew fires it (outfit.js's secondary and ordnance parts)
 const PARTS = {

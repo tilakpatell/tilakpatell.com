@@ -23,6 +23,25 @@ describe('the flight rig, every map’s', () => {
     expect(Math.asin(-look.y)).toBeCloseTo(CHASE.tilt);
   });
 
+  it('stands off a bigger ship by its size: the aim and the distance both, so it fills the view as a fighter does', () => {
+    const camQ = new THREE.Quaternion();
+    const one = chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1 });
+    const dist = one.dist;
+    const big = chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1, size: 3.5 });
+    expect(big.dist).toBeCloseTo(dist * 3.5);
+    expect(big.target.y).toBeCloseTo(2 + CHASE.up * 3.5);
+    expect(big.target.z).toBeCloseTo(3 - CHASE.ahead * 3.5);
+    // (a capital ship's own framing: nearer by its reach, the aim lower over it by its rise, nothing else moved)
+    const near = chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1, size: 3.5, reach: 0.58, rise: 0.14 });
+    expect(near.dist).toBeCloseTo(dist * 3.5 * 0.58);
+    expect(near.target.y).toBeCloseTo(2 + CHASE.up * 3.5 * 0.14);
+    expect(near.target.z).toBeCloseTo(big.target.z);
+    for (const reach of [undefined, 1, 0, -2, NaN]) expect(chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1, reach }).dist).toBeCloseTo(dist);
+    for (const rise of [undefined, 1, -2, NaN]) expect(chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1, rise }).target.y).toBeCloseTo(one.target.y);
+    // (no size, or a size that isn't one, is a fighter's)
+    for (const size of [undefined, 1, 0, -2, NaN]) expect(chaseViewOf(ship(), camQ, { pace: SHIP.boost, streak: 1, size }).dist).toBeCloseTo(dist);
+  });
+
   it('comes in as the pilot leans in, and writes into the view it’s given', () => {
     const out = newView();
     const v = chaseViewOf(ship(), new THREE.Quaternion(), { lean: 1 }, out);
@@ -77,7 +96,7 @@ describe('the flight rig, every map’s', () => {
     expect(m.pivot.rotation.z).toBeCloseTo(-0.2);
     const set = [];
     const sound = [];
-    const out = driveShip(m, { set: (...a) => set.push(a) }, { set: (o) => sound.push(o) }, ship(), { throttle: 0.5, boost: true }, { boosting: true });
+    const out = driveShip(m, { set: (...a) => set.push(a) }, { set: (o) => sound.push(o) }, ship(), { throttle: 0.5, boost: true }, { streak: 1 });
     expect(out).toEqual({ drive: 0.5, afterburner: 0.5 });
     expect(set).toEqual([[0.5, 0.5]]);
     expect(m.throttle).toBe(0.5);

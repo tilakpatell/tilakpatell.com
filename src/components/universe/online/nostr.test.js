@@ -231,6 +231,60 @@ describe('joinRoom over Nostr relays', () => {
     await until(() => b.got.some((m) => m.data.n === 'Now'));
     await settle();
     expect(b.got.map((m) => m.data.n)).toEqual(['Now']);
+    expect(b.stats().stale).toBe(1);
+  });
+
+  it('keeps what a pilot said while your page was stalled, read late but no older than their others', async () => {
+    const net = createRelays(URLS);
+    const b = join(net);
+    await b.ready;
+    const { secretKey, publicKey } = schnorr.keygen();
+    const x = hex(publicKey);
+    const tags = [['x', 'test-app/room-1']];
+    const t = Math.floor(Date.now() / 1000);
+    net.inject(URLS[0], await signEvent(secretKey, x, { tags, content: JSON.stringify([['hi', { n: 'Before' }]]), created_at: t }));
+    await until(() => b.got.some((m) => m.data.n === 'Before'));
+    // (your page stalls 55 s: what they said 15 s in is read at the thaw, 40 s after it was said)
+    const real = Date.now;
+    Date.now = () => real() + 55000; // (the clock from the thaw on)
+    try {
+      net.inject(URLS[0], await signEvent(secretKey, x, { tags, content: JSON.stringify([['hi', { n: 'In the stall' }]]), created_at: t + 15 }));
+      await until(() => b.got.some((m) => m.data.n === 'In the stall'));
+    } finally {
+      Date.now = real;
+    }
+    expect(b.got.map((m) => m.data.n)).toEqual(['Before', 'In the stall']);
+    expect(b.stats().stale).toBe(0);
+  });
+
+  it('a pose a relay forged, dated ahead, doesn’t make the pilot’s own words look old', async () => {
+    const net = createRelays(URLS);
+    const a = join(net);
+    const b = join(net);
+    await until(() => b.joined.includes(a.selfId));
+    // (a pose is taken on the relay's word: one signed by someone else, dated ten minutes on)
+    const { secretKey } = schnorr.keygen();
+    const t = Math.floor(Date.now() / 1000);
+    net.inject(URLS[0], await signEvent(secretKey, a.selfId, { tags: [['x', 'test-app/room-1']], content: JSON.stringify([['pose', [9, 9, 9]]]), created_at: t + 600 }));
+    await settle();
+    a.action('hi').send({ n: 'Still me' });
+    await until(() => b.got.some((m) => m.ns === 'hi' && m.data.n === 'Still me'));
+  });
+
+  it('an hour-old event from a pilot never heard, played back first, is dropped', async () => {
+    const net = createRelays(URLS);
+    const b = join(net);
+    await b.ready;
+    // (their newest starts from their first word: so a first word an hour old must never be one, SKEW_S's to turn away)
+    const { secretKey, publicKey } = schnorr.keygen();
+    const x = hex(publicKey);
+    const tags = [['x', 'test-app/room-1']];
+    const t = Math.floor(Date.now() / 1000);
+    net.inject(URLS[0], await signEvent(secretKey, x, { tags, content: JSON.stringify([['hi', { n: 'An hour ago' }]]), created_at: t - 3600 }));
+    net.inject(URLS[0], await signEvent(secretKey, x, { tags, content: JSON.stringify([['hi', { n: 'An hour ago, later' }]]), created_at: t - 3590 }));
+    await settle();
+    expect(b.got).toEqual([]);
+    expect(b.joined).toEqual([]);
   });
 
   it('an event from a past visit, played back first, is dropped', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCK_PHASES, LIFT, SEAL, VENT, bayAt, docking, dockStep, launching, liftGoes, liftLamps, liftTime, onMap, takesBack, venting, walkable } from './dockStates';
+import { DOCK_PHASES, LIFT, SEAL, VENT, bayAt, boarding, docking, dockStep, launching, liftGoes, liftLamps, liftTime, onMap, takesBack, venting, walkable } from './dockStates';
 
 const station = { id: 'E:1,0:w10003', name: 'Dykry Dock', size: 'middle' };
 // a run of events from the start, each { type, now }
@@ -208,5 +208,39 @@ describe('the dock’s states', () => {
     expect(liftGoes(run([['arrived', 1]]))).toBe('down'); // (and its lift goes down from its bay, back up to it)
     expect(liftGoes(run([['arrived', 1], ['ready', 2], ['tick', 9], ['leave', 12]]))).toBe('up');
     expect(liftGoes(docking(home, 0))).toBeNull();
+  });
+});
+
+describe('your own ship’s decks', () => {
+  const ship = { id: 'aboard:destroyer', type: 'ship', size: 'small' };
+  it('start at the turbolift, with no run in to take back', () => {
+    const s = boarding(ship, 10);
+    expect(s).toMatchObject({ phase: 'lift', station: ship, since: 10, ready: false, failed: false });
+    expect(takesBack(s)).toBe(false);
+    expect(onMap(s)).toBe(false);
+    expect(liftGoes(s)).toBe('down');
+  });
+  it('hold the lift until the decks are made, then walk', () => {
+    let s = boarding(ship, 0);
+    s = dockStep(s, { type: 'tick', now: liftTime('small') + 1 });
+    expect(s.phase).toBe('lift');
+    s = dockStep(s, { type: 'ready', now: liftTime('small') + 1 });
+    s = dockStep(s, { type: 'tick', now: liftTime('small') + 1.1 });
+    expect(s.phase).toBe('inside');
+    expect(walkable(s)).toBe(true);
+  });
+  it('end flying once the turbolift is back up: no vent, no launch', () => {
+    let s = { ...boarding(ship, 0), phase: 'inside', ready: true };
+    s = dockStep(s, { type: 'board', now: 20 });
+    expect(s.phase).toBe('rise');
+    expect(liftGoes(s)).toBe('up');
+    expect(dockStep(s, { type: 'tick', now: 20 + liftTime('small') - 0.1 })?.phase).toBe('rise');
+    expect(dockStep(s, { type: 'tick', now: 20 + liftTime('small') })).toBeNull();
+  });
+  it('go back up when the decks cannot be made', () => {
+    let s = boarding(ship, 0);
+    s = dockStep(s, { type: 'fail', now: 1 });
+    expect(s).toMatchObject({ phase: 'rise', failed: true });
+    expect(dockStep(s, { type: 'tick', now: 1 + liftTime('small') })).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIM, ASSIST_BY, REACH, aimHand, helpAt, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sideOf, sweptHit, track } from './targeting';
+import { AIM, ASSIST_BY, REACH, aimPoint, convergeFrom, aimHand, helpAt, trackNudge, aimAngles, assist, assistAmount, bearing, dirTo, edgeOf, intercept, nose, onScreen, sideOf, sweptHit, track } from './targeting';
 
 const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, speed: 0 }; // nose along −z
 const hunter = (id, at, vel = [0, 0, 0]) => ({ id, at, vel, size: 0.3 });
@@ -8,6 +8,27 @@ const follow = (s, cands, lock, seconds, opts) => {
   for (let t = 0; t < seconds; t += 1 / 60) lock = track(s, cands, lock, 1 / 60, opts);
   return lock;
 };
+
+describe('where the guns meet (aimPoint, convergeFrom)', () => {
+  it('is AIM.converge out along the nose, inside the bolts’ own reach', () => {
+    expect(aimPoint(ship).map((v) => v + 0)).toEqual([0, 0, -AIM.converge]);
+    expect(aimPoint({ x: 1, y: 2, z: 3, heading: 0, pitch: 0 }, 10)).toEqual([1, 2, -7]);
+    expect(AIM.converge).toBeLessThan(AIM.bolt * AIM.life);
+    expect(AIM.converge).toBeLessThanOrEqual(AIM.range);
+  });
+  it('sends a bolt from any muzzle through that point, and one from the middle straight down the nose', () => {
+    for (const m of [[0.3, 0, 0], [-0.3, 0.05, -0.1], [0, -0.2, 0.2]]) {
+      const d = convergeFrom(m, ship);
+      expect(Math.hypot(...d)).toBeCloseTo(1, 9);
+      const t = (-AIM.converge - m[2]) / d[2];
+      expect(m[0] + d[0] * t).toBeCloseTo(0, 9);
+      expect(m[1] + d[1] * t).toBeCloseTo(0, 9);
+    }
+    const d = convergeFrom({ x: 0, y: 0, z: -0.16 }, ship);
+    expect(d[0]).toBeCloseTo(0, 12);
+    expect(d[2]).toBeCloseTo(-1, 12);
+  });
+});
 
 describe('the nose', () => {
   it('points along the heading, tipped by the pitch', () => {
