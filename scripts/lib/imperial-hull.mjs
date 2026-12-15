@@ -5,7 +5,8 @@
 // attached without it) and its one material named "hull" (the flight fill's).
 //
 //   SIZE[name] → [x, y, z], the hull it replaces' extent in metres
-//   shape(doc, nodeName, name, { yaw }) → { scale, size }: turned by yaw
+//   shape(doc, nodeName, name, { yaw, length }) → { scale, size }: turned by yaw
+//       (length: nose to tail in metres, for a ship outside SIZE)
 //       (radians about +Y, for a result that came out facing elsewhere),
 //       scaled, centred and named in place
 
@@ -20,7 +21,7 @@ export const SIZE = {
   'tie-striker': [9.25, 2.16, 8.66],
 };
 
-export function shape(doc, nodeName, name, { yaw = 0 } = {}) {
+export function shape(doc, nodeName, name, { yaw = 0, length = SIZE[name]?.[2] } = {}) {
   const root = doc.getRoot();
   const scene = root.getDefaultScene() ?? root.listScenes()[0];
   const top = doc.createNode(nodeName);
@@ -32,7 +33,7 @@ export function shape(doc, nodeName, name, { yaw = 0 } = {}) {
   top.setRotation([0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)]);
   const { min, max } = getBounds(scene);
   const size = max.map((v, i) => v - min[i]);
-  const scale = SIZE[name][2] / size[2];
+  const scale = length / size[2];
   top.setScale([scale, scale, scale]);
   const b = getBounds(scene);
   const c = b.max.map((v, i) => (v + b.min[i]) / 2);

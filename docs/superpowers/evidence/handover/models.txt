@@ -1,0 +1,34 @@
+HANDOVER: models (asset-fidelity lane), 2026-12-14. Branch claude/space-three, worktree was /home/user/tie.
+
+RECIPE (one ship)
+1. Search: NODE_USE_ENV_PROXY=1 OUT=<dir> node scripts/sketchfab-scout.mjs "<ship>" 24 (CC-BY family and CC0 only, rips filtered). Read each page: GET https://api.sketchfab.com/v3/models/<uid> (licence, publishedAt, tags, description).
+2. Provenance, "when in doubt, out": reject a page naming a game, numbered .dds maps (Tex_0157_2.dds), "Original model: <someone else>", or a squadron in one file. Accept an author's own work (ArtStation or turnaround links, "made in Blender/C4D/Substance").
+3. Download GLB to judge: GET .../models/<uid>/download (the token is proxy-injected; never handle it). The glb comes at maps ≤1,024; the 'gltf' archive keeps the author's size: use it to pack.
+4. Judge under the galaxy's light (scene.js: key 2.2 white, ambient #9fb0d8 0.32, systemEnvironment, Neutral) beside the Star Destroyer: wide, close, lit and shade; top-down for proportions against the films (the Lambda's 20 × 16.6 × 21.8 m killed Kasra's). Viewer: a gate.html/gate.mjs like the one in this lane's scratchpad (lost with the container; ~60 lines, three.js + playwright-core, /opt/pw-browsers/chromium, SwiftShader).
+5. Accurate but flat-colour (DanielAndersson's series, DrEgguin's): Meshy /retexture, 15 credits at 8K: node scripts/meshy-imperial.mjs retexture <name> <mesh.glb> <style.jpg | "style text">. Body from scripts/lib/meshy-spec.mjs retextureBody (ai_model meshy-7, enable_pbr, 8k, enable_original_uv false). A picture style can go wrong (the Lambda came back dark): a sentence of style ("clean off-white painted metal, fine panel lines, light wear, matte, photoreal, no logos") fixed it. Tasks land in scripts/meshy-imperial-tasks.json (two runs at once race on that file).
+6. Pack: node scripts/sketchfab-imperial.mjs <gltf|glb> <name> [--length <m> --node "<top>" --out <dir under public/models>] --rough 0.45,0.9 [--metal 0.2] [--grey 0.47] [--sat 0.15] [--lamps] [--glass-from <source.glb> --glass <GlassMaterial>] [--tris N] [--tex 2048|4096]. painted(): roughness 0.30 mirrored black space, remap it; bare metal (B 0.9-1.0) where films have paint → --metal 0.2; pale paint → --grey; Meshy's olive cast → --sat 0.15. glassFrom gives a retexture's merged glass back from the source mesh's own glass faces (counts must match the source). Match today's frame (length, nose axis): check top-down.
+7. Cuts: Mid = node scripts/lighter-cuts.mjs --only models/<path> (writes src/lib/three/lighterCuts.js; it drops 'rv-wings' from models/universe each run: put it back by hand). Low = node scripts/galaxy-lod.mjs <kind> (galaxy kinds) or <world>-hd/<name> (.far beside it).
+8. Credits: put the new file IN PLACE of the one it replaces (same path) so both tests pass: src/data/modelCredits.test.js (credit only drawn files) and vitest.ai.config.js scripts/ai-e2e/assets/credits.test.mjs (every model credited, allow-uncredited.json only shrinks; edit that file by line, not by rewriting it). Edit the CREDITS.md row by hand (npm run credits rewrites other lanes' rows).
+9. Pair + evidence: before/after lit, shade, close (+ Mid/Low) into docs/superpowers/evidence/tie-remake/ with a README section; five checks once per head; PR; head to the captain.
+
+FAULTS, most visible first
+1. claude/space-three: 2 unit tests fail (not in galaxy/universe/hyperspace3d/lib/data); find with npm test | grep FAIL, fix, then PR (Lambda, X-wing traffic, B-wing in place, credits moved, allow-list -1). Also git rm public/models/imperial-hd/ on main (orphaned since #2525).
+2. Venator: no found hull passed (ForkyForklift wrong colours, A308 soft at 2K on 1.1 km, s28011 voxel). Try retexture of an accurate mesh.
+3. TIE Striker: no accurate mesh found (Mannerberg too simple).
+4. Vaders: all met in play are already bf2017. Left: Endor pyre armour is code-built (galaxy/surface/props/forest.js:1131; needs a posed bf2017 cut from the bucket); deathstar/inside/pack.js:21 packs the old crew/vader.glb not bf2017; heroes.js:83 hard-codes the bf2017 URL (use bodyOf). Old crew/vader.glb and surface/vader.glb are fallbacks only.
+5. HANDOFF-crewed-ships "Left" list: saucer, 20 stations, code-built traffic, planet orbit models, props, peoples, Middle-earth, Cybertron, wonders.
+6. X-wing traffic canopy is painted into its colour map (no glass of its own).
+7. Engine centres for bomber/interceptor/defender unmeasured (fleet lane kept its old table).
+Not doable here: frame timings on a real GPU, tablet touch.
+
+SPACE-FIRST LIST, next in order (docs/superpowers/evidence/asset-census/space-first-2026-12-14.json):
+galaxy/pickups, galaxy/gunboat, games/meshy/saucer (Rick and Morty: drawn design, full PBR), galaxy/lightcruiser, galaxy/moncal, galaxy/venator, cockpit/rv-wing, universe/gaming, breakingbad, marvel, universe/tie-interceptor, universe/rv-wings, universe/cr90, piranha, mario, galaxy/corvette, naboocruiser, coreship, providence, universe/star-destroyer, galaxy/transport, freighter, universe/trench, galaxy/lucrehulk, munificent, destroyer, arc170, n1, tieadvanced, hyena, awing, tiebomber, vulture, cloudcar, universe/props jelly and skitter, trifighter, then the rest of the file.
+
+BRANCHES AND PULL REQUESTS
+#2524 claude/tie-remake: merged (6e2935c0).
+#2535 claude/tie-classes 650bd5d8: all green, clean, with the captain for train 6.
+claude/space-three: pushed WIP (this file's head); 2 failing unit tests; no PR yet.
+Meshy spend today: 40 (rejected fighter) + 45 (TIEs) + 45 (B-wing, Lambda ×2) = 130.
+
+LOST WITH THE CONTAINER
+lab/ (gitignored): Sketchfab downloads and archives (lab/sketchfab/*), Meshy raw outputs (lab/meshy/imperial/raw/*: 8K retextures, re-downloadable from the task ids in scripts/meshy-imperial-tasks.json), style pictures, the rejected Venator pack. The scratchpad viewers gate.html/gate.mjs, lineup, pose and every render. Nothing else unpushed.

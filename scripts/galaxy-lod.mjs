@@ -12,7 +12,7 @@
 //                                          public/models/galaxy/space/, to its own
 //                                          .far.glb beside it, published with it)
 //   node scripts/galaxy-lod.mjs imperial-hd/tie-bomber
-//                                          an Imperial hull made again, its .far.glb
+//                                          a ship made again (any models/<world>-hd/), its .far.glb
 //                                          beside it (4,000 triangles: Low draws it close)
 //
 // For each kind it reads the GLB (meshopt-compressed, as they all are), puts
@@ -320,11 +320,12 @@ const all = kinds();
 const asked = process.argv.slice(2);
 const made = [];
 for (const kind of asked.length ? asked : [...all.keys()]) {
-  // (a space level's model, by its slug: scripts/bf2017-space.mjs; or an
-  // Imperial hull made again in high definition, scripts/sketchfab-imperial.mjs,
+  // (a space level's model, by its slug: scripts/bf2017-space.mjs; or a
+  // ship made again in high definition (models/<world>-hd/), scripts/sketchfab-imperial.mjs,
   // its far cut beside it, drawn close on Low as the fleet's own .far is)
-  const own = kind.startsWith('space/') || kind.startsWith('imperial-hd/');
-  const url = kind.startsWith('space/') ? `/models/galaxy/${kind}.glb` : kind.startsWith('imperial-hd/') ? `/models/${kind}.glb` : all.get(kind);
+  const hd = /^[a-z]+-hd\//.test(kind);
+  const own = kind.startsWith('space/') || hd;
+  const url = kind.startsWith('space/') ? `/models/galaxy/${kind}.glb` : hd ? `/models/${kind}.glb` : all.get(kind);
   if (!url || (own && !existsSync(`public${url}`))) {
     console.log(`${kind}: not a kind the galaxy loads`);
     process.exitCode = 1;
@@ -335,6 +336,6 @@ for (const kind of asked.length ? asked : [...all.keys()]) {
   made.push({ kind, from: baked.idx.length / 3, lod: simplify(weld(baked), target) });
 }
 for (const { kind, from, lod } of made) {
-  const { vertices, bytes } = await write(kind, lod, io, kind.startsWith('space/') ? `public/models/galaxy/${kind}.far.glb` : kind.startsWith('imperial-hd/') ? `public/models/${kind}.far.glb` : undefined);
+  const { vertices, bytes } = await write(kind, lod, io, kind.startsWith('space/') ? `public/models/galaxy/${kind}.far.glb` : /^[a-z]+-hd\//.test(kind) ? `public/models/${kind}.far.glb` : undefined);
   console.log(`${kind.padEnd(12)} ${String(from).padStart(7)} → ${String(lod.idx.length / 3).padStart(5)} triangles (${lod.how}), ${String(vertices).padStart(5)} vertices, ${(bytes / 1024).toFixed(1).padStart(6)} KB`);
 }
