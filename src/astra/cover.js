@@ -1,0 +1,439 @@
+// Ground cover: which material lies where, decided per pixel.
+//
+// The baseline draws one scan pair for the whole frame, chosen from the
+// climate under the camera. With the 'cover' elevation on, every pixel of the
+// near ground runs a rule table of slope boxes and altitude bands and blends
+// up to two of six scanned materials held in one texture array (one sampler):
+// rock on steep faces, scree at the angle of repose, soil and litter under
+// trees and in wet hollows, grass on flats, snow by temperature, height and
+// aspect, sand and gravel by water. Biomes come from the same moisture and
+// warmth fields that colour the far ground, so a biome edge is an irregular
+// line on the ground and does not move when the camera does.
+//
+// The table and its stochastic edge adapt the biome splat rules of
+// SuperTerrain+ (Stephen Haoqian Xu, MIT): altitude rules and gradient rules give
+// one region per sample, and the regions of several jittered samples are
+// averaged. Here the jitter is applied to the rule's inputs by ground-anchored
+// noise instead of to 25 texture taps, and the layers are joined by their
+// scanned heights so stones stand through grass and snow fills hollows first.
+//
+// The same table is compiled to GLSL and to JavaScript, so plants and rocks
+// can ask the CPU what the shader will draw at a point.
+import {elevated} from './elevate.js'
+
+export const COVER_LAYERS=['rock','scree','soil','grass','snow','sand']
+const L=Object.fromEntries(COVER_LAYERS.map((n,i)=>[n,i]))
+// Ground size of one tile in metres (as published with each scan) and the
+// relief, in metres, that the 8-bit height channel spans (set by eye against
+// each scan's subject: a rock face, fist stones, litter, turf, crust, sand).
+export const COVER_SIZE=[2.7,3,2,2,2,3.94]
+export const COVER_DEPTH=[.19,.085,.04,.045,.05,.03]
+export const COVER_BIOMES=['forest','steppe','arid','tundra','polar','barren','ice']
+// Each row: the layer it gives and the box of field values it applies in.
+// Rows are tried in order and the first whose box holds the sample wins; the
+// last row of a biome has no box. Fields:
+//  s      slope of the ground at the metre scale, rise over run
+//  z      height above the datum as a fraction of the world's relief
+//  shore  metres above the nearest water line (sea, lake or river)
+//  wet    0..1 standing moisture: banks, hollows on wet land, soaking rain
+//  wood   0..1 tree cover the climate supports here
+const INF=1e9
+const box=(layer,o={})=>({layer:L[layer],s:o.s||[0,INF],z:o.z||[-INF,INF],shore:o.shore||[-INF,INF],wet:o.wet||[-INF,INF],wood:o.wood||[-INF,INF]})
+export const COVER_RULES={
+ forest:[box('rock',{s:[.85,INF]}),box('scree',{s:[.58,.85]}),box('sand',{shore:[-INF,1.5],s:[0,.3]}),
+  box('soil',{wet:[.62,INF]}),box('scree',{z:[.52,INF]}),box('soil',{wood:[.64,INF]}),box('soil',{s:[.5,.58]}),box('grass')],
+ steppe:[box('rock',{s:[.85,INF]}),box('scree',{s:[.56,.85]}),box('sand',{shore:[-INF,1.5],s:[0,.3]}),
+  box('soil',{wet:[.7,INF]}),box('scree',{z:[.5,INF]}),box('soil',{s:[.49,.56]}),box('grass')],
+ arid:[box('rock',{s:[.8,INF]}),box('scree',{s:[.47,.8]}),box('soil',{wet:[.78,INF]}),
+  box('scree',{z:[.45,INF]}),box('scree',{s:[.27,.33]}),box('sand')],
+ tundra:[box('rock',{s:[.8,INF]}),box('scree',{s:[.5,.8]}),box('sand',{shore:[-INF,1.2],s:[0,.3]}),
+  box('soil',{wet:[.6,INF]}),box('scree',{z:[.5,INF]}),box('scree',{s:[.34,.5]}),box('grass')],
+ polar:[box('rock',{s:[.92,INF]}),box('scree',{s:[.74,.92]}),box('snow')],
+ barren:[box('rock',{s:[.75,INF]}),box('scree',{s:[.4,.75]}),box('sand')],
+ ice:[box('rock',{s:[.92,INF]}),box('snow')]
+}
+// Biome of a sample on a world with a water cycle, from long-term moisture
+// and warmth (the fields the far ground is coloured by). Other worlds have
+// one table: bare rock and dust, or ice.
+const BIOME_TEXT='w<0.?4:w<.14?3:m<.27?2:m<.5?1:0'
+const num=x=>{const t=String(+x.toFixed(4));return /[.e]/.test(t)?t:t+'.'}
+function condition(row){
+ const parts=[]
+ for(const f of ['s','z','shore','wet','wood']){
+  const [lo,hi]=row[f]
+  if(lo>-INF&&!(f==='s'&&lo<=0))parts.push(f+'>='+num(lo))
+  if(hi<INF)parts.push(f+'<'+num(hi))
+ }
+ return parts.join('&&')
+}
+// One body of text, valid as GLSL and as JavaScript.
+const ruleBody=COVER_BIOMES.map((name,b)=>` if(biome==${b}){\n`+COVER_RULES[name].map(row=>{
+ const c=condition(row)
+ return c?`  if(${c})return ${row.layer};\n`:`  return ${row.layer};\n`
+}).join('')+' }\n').join('')+' return 0;\n'
+export const coverRule=new Function('biome','s','z','shore','wet','wood',ruleBody)
+export const coverBiome=new Function('kind','m','w',`if(kind!==1)return kind===6?6:5;return ${BIOME_TEXT.replace(/(\d)\.(?!\d)/g,'$1')}`)
+// What the table gives at a point, with the same jittered samples as the
+// shader when two noise values in -1..1 are supplied. Returns layer weights.
+export function coverWeights(kind,f,taps=9,n0=0,n1=0,n2=0){
+ const W=new Float32Array(COVER_LAYERS.length)
+ for(let k=0;k<taps;k++){
+  const a=2.399963*k,t=(k+.5)/taps-.5
+  const e1=.5*n0+.3*(n1*Math.cos(a)+n2*Math.sin(a))+.3*t
+  const e2=.3*n0+.45*(n2*Math.cos(a)-n1*Math.sin(a))-.3*t
+  const cold=.07*(f.aspect||0)*Math.min(1,f.s*3)+.02*(f.hollow||0)
+  const ice=f.ice??coverFrost(f.warmth)
+  const biome=kind===1&&ice+(8*cold+.25*e2)*coverNear(ice)>.5?4:coverBiome(kind,f.moisture+.06*e1,Math.max(0,f.warmth-cold+.035*e2))
+  W[coverRule(biome,f.s+.11*e2,f.z+.02*e1,f.shore+.7*e1,f.wet+.22*e2,f.wood+.25*e1)]+=1/taps
+ }
+ return W
+}
+// Where the far ground lies under snow: trLand's own ice, from warmth alone
+// when the CPU has nothing better. Snow in the layers follows it, so the
+// near ground never shows snow the far ground and the regional climate do not.
+export function coverFrost(warmth){
+ const x=Math.max(0,Math.min(1,(warmth+.067)/.134))
+ return 1-x*x*(3-2*x)
+}
+// Aspect and jitter move the snow line only where frost already reaches.
+const coverNear=ice=>{const x=Math.max(0,Math.min(1,ice/.15));return x*x*(3-2*x)}
+// Whether rooted plants can stand at a point: none on rock, loose scree,
+// snow or the wash of a shore, fewer on bare sand.
+export function coverGrowth(W){return W[L.grass]+.85*W[L.soil]+.12*W[L.sand]}
+
+// Level of detail: the picture is the same at every level; a level changes
+// the size of the layers, how many jittered samples soften an edge, and how
+// many steps find the displaced surface near the eye.
+export function coverLevel(quality){
+ return {size:quality<.5?1024:2048,taps:quality<.44?1:quality<.7?4:9,steps:quality>.93?3:quality>.6?1:0}
+}
+export const coverMemory=size=>Math.round(2*COVER_LAYERS.length*size*size*4*4/3/1048576)
+
+const f6=a=>'float[6]('+a.map(num).join(',')+')'
+export const coverGLSL=/* glsl */`
+uniform highp sampler2DArray uCover;
+// x: jittered samples, y: displacement steps, z: texels across a tile, w: show regions.
+uniform vec4 uCoverInfo;
+const float cvSize[6]=${f6(COVER_SIZE)};
+const float cvDepth[6]=${f6(COVER_DEPTH)};
+// How much of this pixel the far-grass colour may tint: all of it beyond
+// the layers, only the grass layer within them.
+float cvTurf=1.;
+// Height of the scanned surface at this pixel, 0..1: seasonal powder
+// settles in its hollows first.
+float cvLift=.5;
+int cvRule(int biome,float s,float z,float shore,float wet,float wood){
+${ruleBody}}
+int cvBiome(float m,float w){return ${BIOME_TEXT};}
+// One layer through Astra's triangular lattice of turned scan patches. With
+// relief false only the height is read (three taps).
+void cvSample(int layer,vec2 m,float px,bool relief,out vec3 col,out vec3 mean,out float height,out vec2 grad,out float gloss){
+  float size=cvSize[layer],la=float(2*layer);
+  vec2 tile=m/size;
+  vec2 g=mat2(1.,0.,-.57735027,1.15470054)*tile*.82;
+  vec2 f=fract(g);
+  bool low=f.x+f.y<1.;
+  vec3 w=low?vec3(1.-f.x-f.y,f):vec3(f.x+f.y-1.,1.-f.x,1.-f.y);
+  w=w*w*(3.-2.*w);
+  w/=max(1e-6,w.x+w.y+w.z);
+  ivec2 base=ivec2(floor(g));
+  vec4 centre=textureLod(uCover,vec3(.5,.5,la),12.);
+  float lod=clamp(log2(max(1.,px/size*uCoverInfo.z))-.21,0.,12.);
+  vec4 sum=vec4(0.);grad=vec2(0.);gloss=0.;
+  for(int j=0;j<3;j++){
+    if(w[j]<.001)continue;
+    ivec2 offset=j==0?ivec2(0):j==1?ivec2(1,0):ivec2(0,1);
+    ivec2 at=base+(low?offset:ivec2(1)-offset);
+    vec4 seed=texelFetch(uTerrainNoise,(at*ivec2(47,61)+ivec2(int(mod(uSeed,509.))+53*layer))&ivec2(511),0);
+    float theta=seed.r*6.2831853;
+    float c=cos(theta),s=sin(theta);
+    mat2 turn=mat2(c,s,-s,c);
+    float k=.79+.46*seed.g;
+    vec3 st=vec3(turn*(tile*k)+seed.ba*13.4,la);
+    sum+=w[j]*(textureLod(uCover,st,lod+log2(k))-centre);
+    if(relief){
+      vec3 surface=textureLod(uCover,st+vec3(0.,0.,1.),lod+log2(k)).rgb;
+      grad+=w[j]*((surface.xy*2.-1.)*turn);
+      gloss+=w[j]*surface.z;
+    }
+  }
+  float correction=inversesqrt(max(.33,dot(w,w)));
+  vec4 r=clamp(centre+sum*mix(1.,correction,.88),.01,1.);
+  col=pow(r.rgb,vec3(2.2));mean=pow(centre.rgb,vec3(2.2));
+  height=r.a;grad*=correction;
+}
+// The colour a layer takes on this world. Worlds with a water cycle show
+// the scans' own colour drawn towards the regional soil and leaf colour; on
+// every other world a scan gives relief and tone to the world's own mineral.
+vec3 cvTint(int layer,vec3 col,vec3 mean,vec3 land,vec3 rockTone,vec3 sandTone,float moss,float lush){
+  vec3 tone=clamp(col/max(mean,vec3(.018)),.17,2.6);
+  if(layer==0)return rockTone*mix(tone,vec3(dot(tone,vec3(.24,.69,.07))),.45);
+  if(layer==1)return mix(mix(col,rockTone*1.6*tone,.45),sandTone*tone,clamp(uDesert*1.4,0.,1.)*.8);
+  if(layer==2)return col*mix(vec3(.79,.64,.53),vec3(.57,.91,.59),moss*lush*.7)*.8;
+  if(layer==3)return mix(mix(vec3(.2,.17,.068),vec3(.085,.16,.04),lush),land*1.3,.55)*pow(tone,vec3(1.35));
+  if(layer==4)return vec3(.78,.849,.948)*mix(vec3(1.),tone,.55);
+  return mix(col*2.1,sandTone*mix(vec3(1.),tone,.7),mix(.6,1.,clamp(uDesert*1.4,0.,1.)));
+}
+void coverShade(vec2 uv,float metres,float pixel,float dist,vec3 n,vec3 rd,float z,float fine,float drift,
+                inout float stone,float contact,float water,float ice,float bank,
+                inout vec3 albedo,inout vec3 macro,inout float rough,inout float finish,inout float scan,inout float puddle){
+  float px=pixel*uRadius*1000.;
+  scan=trActive*(1.-water)*(1.-smoothstep(.09,.52,px));
+  if(scan<=.002)return;
+  vec2 m=uv*metres;
+  // Slope of the ground at the metre scale: the regional grade plus the
+  // patch without its stones, which are material, not slope.
+  float e=1.2,c0=trPatch(uv,500.).x;
+  vec3 grade=vec3(trPatch(uv+vec2(e,0.),500.).x-c0,trPatch(uv+vec2(0.,e),500.).x-c0,0.)/e;
+  vec3 axis=abs(trUp);
+  if(axis.x>axis.y&&axis.x>axis.z)grade=grade.zyx;
+  else if(axis.y>axis.z)grade=grade.xzy;
+  grade=trLocalSlope+(grade-trUp*dot(grade,trUp))*trActive;
+  float s=length(grade);
+  vec3 pole=vec3(0.,n.y<0.?-1.:1.,0.);
+  pole-=n*dot(pole,n);
+  float aspect=clamp(-dot(grade,pole)*inversesqrt(max(1e-8,dot(pole,pole))),-1.,1.);
+  float hollow=clamp((1.-contact)*2.2,0.,1.);
+  float H=trRelief();
+  float shore=(bank<.24?bank*.041:trShore*.25)*H*uRadius*1000.;
+  float moisture=.5,warmth=.5,ochre=.5;
+  if(uKind==1.){
+    if(uMapped>.5){
+      float green=smoothstep(-.027,.055,albedo.g-albedo.r)*smoothstep(.016,.114,albedo.g-albedo.b);
+      moisture=.2+.55*green;warmth=.3-.6*ice;
+    }else{
+      // The climate fields of the far ground, at this pixel.
+      float seed=fract(uSeed*(35./2048.))*13.;
+      vec3 off=seed*vec3(1.,-1.,2.);
+      float geology=trN(n*27.+off)*.53+trN(n*83.+off)*.26+trN(n*201.+off)*.17;
+      float polar=abs(n.y);
+      float warm=uClimate>0.?smoothstep(182.,327.,uClimate):.5;
+      warmth=warm+.24-.89*polar*polar-.94*z+.094*geology+.18*trN(6.1*n+off);
+      float saltWind=trN(n*5.6+off);
+      float lee=trN(n*15.7+off+saltWind*.91);
+      float shelf=trShore+.13+4.*trTide()/H;
+      moisture=.5+.47*saltWind+.22*geology+.153*fine+.08*lee-.17*cos((polar-.46)*12.)
+        -.28*max(0.,warmth-.5)+.082*(1.-smoothstep(.13,.36,shelf));
+      ochre=smoothstep(-.21,.34,geology+.16*fine+.34*lee);
+    }
+  }
+  // The near ground lies in the region under the camera: where that region
+  // is desert, the table reads it as dry whatever the far field says.
+  moisture=mix(moisture,min(moisture,.08),clamp(uDesert*1.4,0.,1.));
+  float lush=smoothstep(.31,.68,moisture)*smoothstep(.027,.32,warmth);
+  float wood=smoothstep(.19,.58,moisture)*smoothstep(.025,.247,warmth)*(1.-smoothstep(.218,.495,z))*smoothstep(.003,.016,z);
+  float damp=uKind==1.?smoothstep(.3,.62,moisture):0.;
+  float wet=uKind==1.?max(max(1.-smoothstep(.5,3.2,shore),hollow*damp),uSoak.x):0.;
+  // Jittered samples of the rule table. The noise is anchored to the ground
+  // at three scales, so an edge is a fixed irregular line with clumps.
+  float n0=trField(uv/23.+7.),n1=trField(uv/2.7+3.),n2=trField(uv*2.9);
+  float W[6]=float[6](0.,0.,0.,0.,0.,0.);
+  int taps=int(uCoverInfo.x);
+  float cold=.07*aspect*min(1.,s*3.)+.02*hollow;
+  for(int k=0;k<taps;k++){
+    float a=2.399963*float(k),t=(float(k)+.5)/float(taps)-.5;
+    float e1=.5*n0+.3*(n1*cos(a)+n2*sin(a))+.3*t;
+    float e2=.3*n0+.45*(n2*cos(a)-n1*sin(a))-.3*t;
+    int biome=uKind==1.?(ice+(8.*cold+.25*e2)*smoothstep(0.,.15,ice)>.5?4:cvBiome(moisture+.06*e1,max(0.,warmth-cold+.035*e2))):uKind==6.?6:5;
+    W[cvRule(biome,s+.11*e2,z+.02*e1,shore+.7*e1,wet+.22*e2,wood+.25*e1)]+=1./float(taps);
+  }
+  // Ledges and boulders of the patch are rock whatever lies around them.
+  float block=smoothstep(.45,.8,stone)*(1.-W[4]);
+  for(int i=1;i<6;i++)W[i]*=1.-block;
+  W[0]+=block*(1.-W[0]);
+  int first=0,second=1;
+  for(int i=1;i<6;i++)if(W[i]>W[first])first=i;
+  second=first==0?1:0;
+  for(int i=0;i<6;i++)if(i!=first&&W[i]>W[second])second=i;
+  // Displace the dominant layer along the view ray near the eye.
+  vec2 at=m;
+  float near=1.-smoothstep(.004,.016,px);
+  vec3 colA,meanA,colB,meanB;vec2 gradA,gradB=vec2(0.);float hA,hB=.5,glossA,glossB=.8;
+  if(near>.01){
+    vec2 slide=trOffset(-rd)/max(.55,dot(-rd,trUp))*(cvDepth[first]*near);
+    int steps=int(uCoverInfo.y);
+    for(int i=0;i<steps;i++){
+      cvSample(first,at,px,false,colA,meanA,hA,gradA,glossA);
+      at=mix(at,m+slide*(hA-.62),.72);
+    }
+  }
+  cvSample(first,at,px,true,colA,meanA,hA,gradA,glossA);
+  float wa=1.;
+  if(W[second]>.035){
+    cvSample(second,at,px,true,colB,meanB,hB,gradB,glossB);
+    // Join by height: the higher surface shows, within a band that widens
+    // as a pixel comes to cover more ground than a stone.
+    float ta=hA*cvDepth[first]+.14*W[first],tb=hB*cvDepth[second]+.14*W[second];
+    float top=max(ta,tb)-(.018+.2*px);
+    float ba=max(ta-top,0.),bb=max(tb-top,0.);
+    wa=ba/max(1e-5,ba+bb);
+  }
+  float moss=smoothstep(-.51,.45,drift+.17*fine);
+  vec3 rockTone=uKind==1.?mix(vec3(.068,.06,.052),vec3(.237,.194,.142),ochre)*2.1:albedo;
+  vec3 sandTone=mix(mix(mix(vec3(.55,.398,.214),vec3(.347,.2,.1),ochre),vec3(.267,.221,.133),lush),vec3(.54,.298,.119),clamp(uDesert*1.4,0.,1.));
+  vec3 tA=clamp(colA/max(meanA,vec3(.018)),.17,2.6);
+  vec3 tone=tA;vec2 slope=gradA;
+  float height=hA*cvDepth[first],gloss=glossA,snow=first==4?wa:0.,soil=first==2?wa:0.;
+  vec3 col=cvTint(first,colA,meanA,albedo,rockTone,sandTone,moss,lush);
+  if(wa<1.){
+    vec3 tB=clamp(colB/max(meanB,vec3(.018)),.17,2.6);
+    col=mix(cvTint(second,colB,meanB,albedo,rockTone,sandTone,moss,lush),col,wa);
+    tone=mix(tB,tA,wa);slope=mix(gradB,gradA,wa);gloss=mix(glossB,glossA,wa);
+    height=mix(hB*cvDepth[second],height,wa);
+    snow+=second==4?1.-wa:0.;soil+=second==2?1.-wa:0.;
+  }
+  vec3 relief=vec3(slope,0.);
+  if(axis.x>axis.y&&axis.x>axis.z)relief=relief.zyx;
+  else if(axis.y>axis.z)relief=relief.xzy;
+  finish=gloss;
+  // Hollows of the relief see less sky than its tops.
+  float lift=wa*hA+(1.-wa)*hB;
+  cvLift=mix(.5,lift,scan);
+  col*=mix(1.,.36+.92*lift,.85*(1.-smoothstep(.02,.2,px)));
+  if(uKind==1.){
+    // Water darkens soil and stands in the low parts of its relief first.
+    float soak=clamp(wet*(1.-snow),0.,1.);
+    col*=1.-.42*soak*(1.-.5*W[0]);
+    float pool=soil*smoothstep(.62,.95,wet)*(1.-smoothstep(.0,.014,height-.012));
+    float cover=scan*(1.-.75*ice*(1.-snow));
+    albedo=mix(albedo,col,cover);
+    macro-=cover*1.05*(relief-n*dot(n,relief))*(1.-.9*pool);
+    rough*=1.-.66*cover*(1.-W[0]-.6*W[1]);
+    finish=mix(finish,.3,.6*soak);
+    puddle=max(puddle,scan*pool);
+    albedo=mix(albedo,vec3(.018,.042,.033),scan*pool*.8);
+  }else{
+    float rocky=W[0]+.5*W[1];
+    float cover=scan*mix(.51,.94,rocky)*(1.-.53*uDesert)*(1.-.5*ice);
+    float repave=smoothstep(-.6,.56,drift+.8*fine);
+    vec3 dry=mix(vec3(.92,.88,.79),vec3(.83,.85,.88),repave);
+    albedo*=mix(vec3(1.),dry*mix(tone,vec3(dot(tone,vec3(.24,.69,.07))),.67),cover);
+    macro-=cover*.83*(relief-n*dot(n,relief));
+    rough*=1.-.64*cover;
+  }
+  // Astra's special grounds keep their marks on top of the layers.
+  if(uHabitat.x>.5){
+    float crack=trBrine(m*1.12+.13*drift+.032*trField(uv*6.));
+    float seam=1.-smoothstep(.007,.052,crack);
+    vec3 crust=vec3(.77,.727,.64)*(.93+.11*drift+.057*fine-.46*seam);
+    albedo=mix(albedo,crust*mix(vec3(1.),tone,.12),scan);
+    finish=mix(.73,.38,seam);
+  }
+  if(uHabitat.y>.5){
+    float marsh=scan*(1.-W[0])*smoothstep(.06,.42,.42*trField(uv*.44)-drift*.56-.24*fine);
+    puddle=max(puddle,marsh);
+    albedo=mix(albedo,vec3(.018,.042,.033),marsh);
+    macro*=1.-.94*marsh;
+    rough*=1.-.86*marsh;
+  }
+  if(uHabitat.z>.5){
+    float ore=smoothstep(.29,.59,drift+.27*fine+.24*trField(uv*3.4));
+    albedo=mix(albedo,vec3(.184,.067,.044)*tone,ore*.78*scan);
+    finish*=1.-.32*ore;
+  }
+  if(uHabitat.w>.5){
+    float spores=smoothstep(.31,.82,drift+.44*trField(uv*4.71));
+    trEmission+=vec3(.003,.147,.106)*spores*scan*smoothstep(.59,.92,trField(uv*101.));
+  }
+  cvTurf=1.-scan*(1.-(wa*float(first==3)+(1.-wa)*float(second==3)));
+  // Rock and scree are stone to everything drawn after: snow, turf, gloss.
+  stone=max(stone,scan*(wa*float(first<2)*(first==0?1.:.7)+(1.-wa)*float(second<2)*(second==0?1.:.7)));
+  if(uCoverInfo.w>.5){
+    vec3 key[6]=vec3[6](vec3(1.,0.,0.),vec3(1.,.5,0.),vec3(.1,.25,1.),vec3(0.,1.,0.),vec3(0.,1.,1.),vec3(1.,0.,1.));
+    vec3 id=key[wa>=.5?first:second];
+    albedo=vec3(0.);trEmission=id*.4;
+  }
+}
+`
+// The one statement that replaces the baseline's scan block in trShadeSolid.
+export const coverCall=`coverShade(uv,uRadius*1000./trCell,pixel,dist,n,rd,h/H,grain.w,drift,rock,contact,water,ice,bank,albedo,macro,rough,finish,scan,puddle);`
+
+// The six scans as one array texture: layer 2i is colour with height in
+// alpha, layer 2i+1 is normal XY with roughness in blue. Images are decoded
+// without premultiplication and uploaded layer by layer.
+export function createCover(T,renderer,assets,quality=1){
+ const gl=renderer.getContext(),{size}=coverLevel(quality),depth=2*COVER_LAYERS.length
+ const texture=new T.DataArrayTexture(null,size,size,depth)
+ const levels=Math.floor(Math.log2(size))+1
+ const handle=gl.createTexture()
+ const bind=()=>{renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY,handle)}
+ bind()
+ gl.texStorage3D(gl.TEXTURE_2D_ARRAY,levels,gl.RGBA8,size,size,depth)
+ const plain=()=>{
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4)
+ }
+ plain()
+ // Until a scan arrives its layer is flat mid-grey at mid-height.
+ const flat=new Uint8Array(4*4*4).fill(128)
+ for(let i=0;i<depth;i++)gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,levels-3>=0?levels-3:0,0,0,i,Math.min(4,size),Math.min(4,size),1,gl.RGBA,gl.UNSIGNED_BYTE,flat)
+ gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_S,gl.REPEAT)
+ gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_WRAP_T,gl.REPEAT)
+ gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_BASE_LEVEL,Math.max(0,levels-3))
+ const aniso=renderer.extensions.get('EXT_texture_filter_anisotropic')
+ if(aniso)gl.texParameterf(gl.TEXTURE_2D_ARRAY,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,renderer.capabilities.getMaxAnisotropy()))
+ // Hand the finished object to three.js: version 0 means it never uploads.
+ const slot=renderer.properties.get(texture)
+ slot.__webglTexture=handle;slot.__webglInit=true
+ async function layer(key,index){
+  const blob=await (await fetch(assets[key])).blob()
+  const image=await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none',resizeWidth:size,resizeHeight:size,resizeQuality:'high'})
+  bind()
+  plain()
+  gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,index,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,image)
+  image.close()
+ }
+ const ready=(async()=>{
+  for(let i=0;i<COVER_LAYERS.length;i++){
+   await layer('cover_'+COVER_LAYERS[i],2*i)
+   await layer('cover_'+COVER_LAYERS[i]+'_n',2*i+1)
+   // Yield between layers so the page keeps painting while scans decode.
+   await new Promise(resolve=>setTimeout(resolve,0))
+  }
+  bind()
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY,gl.TEXTURE_BASE_LEVEL,0)
+  gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
+  renderer.state.unbindTexture()
+ })()
+ return {texture,ready,size,megabytes:coverMemory(size)}
+}
+export const coverOn=()=>elevated('cover')
+
+// The CPU's reading of the same fields, for plants and rocks. `pixels` is
+// the terrain noise tile (512 x 512 RGBA) that the shader samples.
+export function coverSampler(pixels){
+ const cubic=x=>x*x*(3-2*x),fract=x=>x-Math.floor(x),mix=(a,b,t)=>a+(b-a)*t
+ const smooth=(a,b,x)=>cubic(Math.max(0,Math.min(1,(x-a)/(b-a))))
+ const at=(x,y,c)=>pixels[((x&511)+(y&511)*512)*4+c]/255
+ const read=(x,y,c)=>{
+  const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j
+  return mix(mix(at(i,j,c),at(i+1,j,c),a),mix(at(i,j+1,c),at(i+1,j+1,c),a),b)
+ }
+ // trN and trField of the shader.
+ const noise=(x,y,z)=>{
+  const iz=Math.floor(z),u=Math.floor(x)+iz*37+cubic(fract(x)),v=Math.floor(y)+iz*17+cubic(fract(y))
+  return 2*mix(read(u,v,0),read(u,v,1),cubic(fract(z)))-1
+ }
+ const field=(x,y)=>{
+  const i=Math.floor(x),j=Math.floor(y),a=cubic(x-i),b=cubic(y-j)
+  return 2*mix(mix(at(i,j,0),at(i+1,j,0),a),mix(at(i,j+1,0),at(i+1,j+1,0),a),b)-1
+ }
+ // Long-term moisture and warmth at a direction n on world o, z = h/H.
+ function climate(o,n,z){
+  if(o.k!==1||o.map)return {moisture:.5,warmth:.5}
+  const seed=fract(o.seed*(35/2048))*13,polar=Math.abs(n.y)
+  const N=(f,d=0)=>noise(n.x*f+seed+d,n.y*f-seed+d,n.z*f+2*seed+d)
+  const geology=N(27)*.53+N(83)*.26+N(201)*.17
+  const kelvin=o.eq||o.temp||0,warm=kelvin>0?smooth(182,327,kelvin):.5
+  const warmth=warm+.24-.89*polar*polar-.94*z+.094*geology+.18*N(6.1)
+  const saltWind=N(5.6),lee=N(15.7,saltWind*.91)
+  const moisture=.5+.47*saltWind+.22*geology+.08*lee-.17*Math.cos((polar-.46)*12)-.28*Math.max(0,warmth-.5)
+  return {moisture,warmth}
+ }
+ const wood=(c,z)=>smooth(.19,.58,c.moisture)*smooth(.025,.247,c.warmth)*(1-smooth(.218,.495,z))*smooth(.003,.016,z)
+ // The three ground-anchored noises that jitter the rule, at chart (u,v).
+ const jitter=(u,v)=>[field(u/23+7,v/23+7),field(u/2.7+3,v/2.7+3),field(u*2.9,v*2.9)]
+ return {climate,wood,jitter,noise,field}
+}
