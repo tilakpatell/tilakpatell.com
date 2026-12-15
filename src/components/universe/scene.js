@@ -235,7 +235,7 @@ import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
 import { DEEP, DEEP_MOVERS, WONDERS, openness, reachOf, wonderById } from './deep';
-import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, SUN_LIGHT, dayYaw, holeLight, lightAt, sunFor } from './lighting';
+import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, SUN_LIGHT, SUN_METER, dayYaw, holeLight, keyToward, lightAt, sunFor } from './lighting';
 import { readSkyLevel } from './skyLevel';
 import { MOVERS, systemOf } from './systems';
 import { rampOf } from './waypoints';
@@ -683,8 +683,8 @@ export async function create(canvas, ctx) {
   // The Sun lights the stations from one orbit away.
   const sun = buildSun(T);
   map.add(sun.group);
-  // (from the Sun an orbit off, whole through its system, as bright on the
-  // stations as the home sun's light was on its ring: lighting.js's SUN_LIGHT)
+  // (from the Sun an orbit off, by the square of the distance, as bright on
+  // the stations as the home sun's light was on its ring: lighting.js's SUN_LIGHT)
   const sunLight = new THREE.PointLight('#ffd6a8', SUN_LIGHT.intensity, SUN_LIGHT.range, SUN_LIGHT.decay);
   map.add(sunLight);
   sunLight.position.set(SUN.at[0], SUN.at[1], SUN.at[2]); // (the Sun's light from where the Sun is: it sat at the map's middle unsaid)
@@ -6394,7 +6394,8 @@ export async function create(canvas, ctx) {
       post.shafts(shaft);
     } else post.shafts(null);
     share = Math.min(1, share);
-    exposure = meteredExposure({ key: litBy.key.strength, full: KEY_FULL, sunShare: share, last: exposure, dt, reduced });
+    // (the map's own meter: it follows the Sun's key to the Sun's face, lighting.js's SUN_METER)
+    exposure = meteredExposure({ key: litBy.key.strength, full: KEY_FULL, sunShare: share, last: exposure, dt, reduced, meter: SUN_METER });
     // (in a home station: its room's grade, places/homeLights.js; and while a ship lands in a station's own hangar,
     // drawn in the station's space with the ship still flown: the dock's indoors(), with the place's own glare)
     ownLook.exposure = onFoot() || dock.indoors() ? (dock.exposure() ?? 1) * CARD : exposure;
@@ -6493,7 +6494,8 @@ export async function create(canvas, ctx) {
     tint(fill.color, lightColour.setRGB(...day.fill), k);
     // (dimmed by a moon across it: the eclipse)
     const covered = play.eclipse && l.key.id === play.eclipse.star.id ? 1 - ECLIPSE.dim * play.eclipseK : 1;
-    keyFull.intensity += Math.max(-k, Math.min(k, l.key.strength * covered - keyFull.intensity));
+    // (over home's whole light by stops, at the meter's rate, so the hull is never left dark or white: lighting.js)
+    keyFull.intensity = keyToward(keyFull.intensity, l.key.strength * covered, k === Infinity ? Infinity : dt);
     // (under a day sky the fill, a star's from below and behind, gives way to the sky's own light)
     const skyOn = skyLight.step(footOn() ? foot.sky : null, { key: keyFull.intensity, ground: foot.sky?.ground, dt });
     setToonSky(scene, skyOn); // (and in a drawn figure's shade: lib/three/toonSky.js; nought off the ground, where the probe lights it)
