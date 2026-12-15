@@ -77,12 +77,21 @@ describe('the hull’s materials', () => {
     c.grime.value = GRIME.rm;
     expect(mats.plating.grime.value).toBe(GRIME.sw);
     expect(c).toBeInstanceOf(HullMaterial);
-    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>' };
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <metalnessmap_fragment>\n#include <normal_fragment_maps>' };
     c.onBeforeCompile(shader);
     expect(shader.uniforms.uGrime).toBe(c.grime);
     expect(shader.vertexShader).toContain('vHullAt = position;');
     expect(shader.fragmentShader).toContain(GRIME_FRAG);
     expect(shader.fragmentShader).toContain('roughnessFactor = clamp(');
+    // (on every channel the light reads, so the sun and the hull's own shadow show it: the dirt matt and no
+    // metal, the scuffed paint bright and all metal, the normal pitted and buckled; each after the set's own map)
+    const f = shader.fragmentShader;
+    expect(f.indexOf('hullDirt = clamp(')).toBeGreaterThan(f.indexOf('#include <color_fragment>'));
+    expect(f.indexOf('roughnessFactor = mix(')).toBeGreaterThan(f.indexOf('#include <roughnessmap_fragment>'));
+    expect(f.indexOf('metalnessFactor = mix(')).toBeGreaterThan(f.indexOf('#include <metalnessmap_fragment>'));
+    expect(f.indexOf('normal = hullBump(')).toBeGreaterThan(f.indexOf('#include <normal_fragment_maps>'));
+    // (and none of it where there is none: every term is scaled by the grime)
+    for (const line of f.split('\n').filter((l) => /hullDirt = clamp|^ +hullBare = |float h = /.test(l))) expect(line).toMatch(/uGrime|g1/);
     expect(GRIME.sw).toBeGreaterThan(GRIME.own);
     expect(GRIME.own).toBeGreaterThan(GRIME.rm);
   });

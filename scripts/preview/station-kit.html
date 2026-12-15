@@ -22,10 +22,20 @@
            or ?gate=1&level=high (the Star Wars gate's ring, galaxy/gateRing.js, its mouth a station's size)
            or ?wreck=0&level=high (one of the wreck field's ships, universe/wrecks.js, a station's size)
          window.__kit = { ready, view({ az, el, dist, sun: [az, el], look: [x, y, z] }), info() }:
-         az and el in degrees round the station, dist in its sizes; sun where the star is. -->
+         az and el in degrees round the station, dist in its sizes; sun where the star is.
+         The picture is the map's in space (scene.js): its film at its one exposure (createPost's `film`,
+         filmTone's exposureOf), no fill and no ambient, the sky's own light in the shade (skyLevel.js),
+         and the key's shadow from the station on itself (a box round it, the level's map: 4,096 on High
+         and Ultra, 1,024 on Mid, 512 on Low; &shadow=0 for none). &grime=0 … 2 sets every hull material's
+         weathering (0: the hull before it was weathered); left out, each keeps its family's.
+         info() gives the size the scene was last drawn at (`target`) and the canvas's own (`buffer`),
+         which a capture checks (scripts/station-grime-shots.mjs). -->
     <script type="module">
       import * as THREE from 'three';
       import { MAP_LENS, createPost, createSpaceEnvironment } from '/src/components/universe/post.js';
+      import { KEY as KEY_FULL } from '/src/components/universe/lighting.js';
+      import { readSkyLevel } from '/src/components/universe/skyLevel.js';
+      import { exposureOf } from '/src/lib/three/filmTone.js';
       import { PHYSICAL, houseOn } from '/src/lib/three/house.js';
       import { loadTextures } from '/src/components/universe/planets.js';
       import { FOV } from '/src/components/universe/flight.js';
@@ -44,13 +54,18 @@
       renderer.setSize(W, H);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       document.body.appendChild(renderer.domElement);
+      // (the key's shadow, turned on before anything is compiled, as spaceLight.js does)
+      const SHADOW_MAP = q.get('shadow') === '0' ? 0 : ({ low: 512, mid: 1024 }[q.get('level')] ?? 4096);
+      renderer.shadowMap.enabled = SHADOW_MAP > 0;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(FOV, W / H, 0.05, 60000);
 
       // the map's own light (scene.js): a key from the star, a cool fill from the far side, a little ambient
       const key = new THREE.DirectionalLight('#fff8f0', 2.35);
-      const fill = new THREE.DirectionalLight('#8497e6', 0.36);
-      const ambient = new THREE.AmbientLight('#a9b6ea', 0.31);
+      // (out in space: no fill with no star behind it and no ambient, the sky's own light in the shade)
+      const fill = new THREE.DirectionalLight('#8497e6', 0);
+      const ambient = new THREE.AmbientLight('#a9b6ea', 0);
       fill.position.set(0.7, -0.4, -0.3).multiplyScalar(50);
       scene.add(key, key.target, fill, ambient);
       const T = await loadTextures({ small: false });
@@ -59,7 +74,35 @@
       const sky = new THREE.Mesh(new THREE.SphereGeometry(40000, 64, 32), new THREE.MeshBasicMaterial({ map: T['sky-glow'], side: THREE.BackSide, depthWrite: false, toneMapped: false }));
       sky.renderOrder = -10;
       scene.add(sky);
-      const post = createPost(renderer, scene, camera, { chain: true });
+      const skyOwn = readSkyLevel(T['sky-glow'], KEY_FULL);
+      if (skyOwn) {
+        ambient.color.setRGB(...skyOwn);
+        ambient.intensity = 1;
+      }
+      if (SHADOW_MAP) {
+        key.castShadow = true;
+        key.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+        const c = key.shadow.camera;
+        c.left = c.bottom = -SIZE * 0.8;
+        c.right = c.top = SIZE * 0.8;
+        c.near = 500 - SIZE * 1.2;
+        c.far = 500 + SIZE * 1.2;
+        c.updateProjectionMatrix();
+        key.shadow.bias = -0.0006;
+        key.shadow.normalBias = 0.02;
+      }
+      // (the size the scene itself is drawn at, whatever the canvas is: a capture checks both)
+      const drawn = { target: [0, 0] };
+      const draw = renderer.render.bind(renderer);
+      renderer.render = (s, c) => {
+        if (s === scene) {
+          const t = renderer.getRenderTarget();
+          drawn.target = t ? [t.width, t.height] : [renderer.domElement.width, renderer.domElement.height];
+        }
+        draw(s, c);
+      };
+      const post = createPost(renderer, scene, camera, { chain: true, film: q.get('film') !== '0' });
+      post.exposure(exposureOf(KEY_FULL));
       post.setToe(...MAP_LENS.toe);
       post.contrast(MAP_LENS.contrast);
 
@@ -87,6 +130,8 @@
         m.instanceMatrix.needsUpdate = true;
         scene.add(m);
       }
+      // (&grime: every hull material's weathering set to it, 0 the hull as it was before)
+      if (q.get('grime') !== null) scene.traverse((o) => o.material?.grime && (o.material.grime.value = Number(q.get('grime'))));
       const rad = (d) => (d * Math.PI) / 180;
       const dir = (az, el) => new THREE.Vector3(Math.sin(rad(az)) * Math.cos(rad(el)), Math.sin(rad(el)), Math.cos(rad(az)) * Math.cos(rad(el)));
       let envNow = null;
@@ -104,7 +149,7 @@
       window.__kit = {
         ready: true,
         view,
-        info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, built: built.triangles, textures: renderer.info.memory.textures }),
+        info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, built: built.triangles, textures: renderer.info.memory.textures, target: drawn.target, buffer: [renderer.getContext().drawingBufferWidth, renderer.getContext().drawingBufferHeight], shadow: SHADOW_MAP }),
         scene,
         renderer,
         built,
