@@ -7,14 +7,18 @@
 //   fight.arm(side, opts)   the enemy's line laid out, once (./foeLine.js; the fighters circle the ship)
 //   fight.manned: the battery the gunner has taken (the ship's own fire leaves it alone), or null
 //   fight.mounts: { [battery id]: [x, y, z] } where a view has found the guns on the hull's surface
-//   fight.step(dt)   the ship's fire, then the battle's step; its events onto fight.events
+//   fight.world, fight.ground: a world the ship stands off ({ dir }: its way in the ship's frame) and a
+//     ground target marked on it, for the attacks that need them (./attackRules.js)
+//   fight.step(dt)   the heavy attacks' work, the ship's fire, then the battle's step; its events onto fight.events
 //   fight.drain() → [event]   the events since the last drain (a view that draws takes them; kept to KEEP)
 //   fight.nextTarget() → { ok, why, foe }   the command station's target moved on to the next ship
 //     of the line (the player's `target` order: refused away from the command station)
 
 import { addFoe, createBattle, stepBattle } from './battle';
 import { lineFrom } from './foeLine';
+import { stepAttacks } from './attackRules';
 import { shipFire } from './gunnery';
+import { turnToShip } from './space';
 
 export const KEEP = 64;
 
@@ -27,6 +31,12 @@ export function createFight(watch) {
     battle,
     manned: null,
     mounts: null,
+    // a world the ship stands off (its way in the ship's frame), and a ground target marked on it
+    world: null,
+    ground: null,
+    sides: {},
+    // where that world lay with the ship on its first heading (space): its way aboard follows the helm
+    standing: null,
     get armed() { return armed; },
     arm(side, opts = {}) {
       if (armed) return;
@@ -34,6 +44,8 @@ export function createFight(watch) {
       for (const f of lineFrom(side, { round: () => watch.pose.at, ...opts })) addFoe(battle, f).name = f.name;
     },
     step(dt) {
+      if (fight.standing) fight.world = { dir: turnToShip({ at: [0, 0, 0], yaw: watch.pose.yaw, pitch: watch.pose.pitch }, fight.standing.dir) };
+      stepAttacks(watch, fight);
       cursor = shipFire(watch, battle, cursor, { manned: fight.manned, mounts: fight.mounts });
       for (const e of stepBattle(battle, Math.min(Math.max(0, dt), 0.1))) events.push(e);
       if (events.length > KEEP) events = events.slice(-KEEP);

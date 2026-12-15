@@ -19,7 +19,7 @@ const names = {
 };
 // the stations' views are reached from their stations, not from the rooms' row
 const all = { ...names, ...STATION_NAMES };
-const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · Drag to look · E leave the helm'];
+const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · 1–5 attacks · G ground target · Drag to look · E leave the helm'];
 const HINTS = {
   sortie: ['Stick to fly · Hold Boost', 'W S pitch · A D turn · ↑ ↓ throttle · Shift boost'],
   battery: ['Stick or drag to lay the gun · Hold Fire · lead the mark', 'Drag or W A S D to lay the gun · Space fire · Tab next battery · lead the mark'],
@@ -112,6 +112,16 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
                 aria-pressed={ui.spot === index} onClick={() => view.current?.place(index)}>{name}</button>
             ))}
           </div>
+          {ui.helm && ui.attacks && !ui.busy && (
+            <div className="imperial-views" role="group" aria-label="Heavy attacks">
+              {ui.attacks.map(({ id, label, wait }, i) => (
+                <button key={id} type="button" className="hud-btn" disabled={wait > 0} onClick={() => view.current?.attack(id)}>
+                  {touch ? label : `${i + 1} ${label}`}{wait > 0 ? ` · ${wait} s` : ''}
+                </button>
+              ))}
+              <button type="button" className="hud-btn" onClick={() => view.current?.ground()}>{touch ? 'Ground target' : 'G Ground target'}</button>
+            </div>
+          )}
           {ui.note && !ui.busy && <p className="hud-chip" role="status">{ui.note}</p>}
           {ui.door && !ui.busy && <Prompt touch={touch} verb={STATION_VERBS[ui.door] ?? (ui.door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + all[ui.door].toLowerCase())} onClick={() => view.current?.enter()} />}
         </>}

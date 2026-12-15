@@ -13,13 +13,28 @@
 //     A bolt strikes the first foe whose sphere its step crosses. An ion bolt takes shields and
 //     nothing else; a heavy bolt takes shields first and hull after; a point-defence bolt harms only
 //     a fighter. A bolt is spent at RANGE metres flown.
+//   addFriend(battle, { id, kind, at, target }) → friend   one of the ship's own fighters, sent at a foe:
+//     it flies to within FRIEND.range of it and fires its own guns (BOLTS.fighter) every FRIEND.every
+//     seconds until the foe is gone, then holds where it is
+//   A foe with `held` set (a point's velocity: () => [x, y, z]) moves as that point does: a tractor's hold.
 //   foeById(battle, id) → foe | null; nearest(battle, at, pick) → the nearest foe `pick` allows | null
 
 import { KINDS } from '../../../lib/capital/batteries';
 
+// what each bolt does: the ship's batteries' (lib/capital), and a fighter's own light guns
+export const BOLTS = Object.freeze({ ...KINDS, fighter: Object.freeze({ speed: 900, damage: 3, against: 'hull', small: false }) });
+
 export const RANGE = 14000;
 
-export const createBattle = () => ({ foes: [], bolts: [], time: 0 });
+export const FRIEND = Object.freeze({ speed: 320, range: 900, every: 0.4 });
+
+export const createBattle = () => ({ foes: [], bolts: [], friends: [], time: 0 });
+
+export function addFriend(battle, { id, kind, at, target }) {
+  const friend = { id, kind, at: [...at], velocity: [0, 0, 0], target, next: 0 };
+  battle.friends.push(friend);
+  return friend;
+}
 
 export function addFoe(battle, { id, kind, small = false, at, velocity = [0, 0, 0], radius, hull, shields = 0, orbit = null }) {
   const foe = { id, kind, small, at: [...at], velocity: [...velocity], radius, hull, hullMax: hull, shields, shieldsMax: shields, orbit };
@@ -46,6 +61,11 @@ export function nearest(battle, at, pick = () => true) {
 }
 
 function moveFoe(f, dt, time) {
+  if (f.held) {
+    f.velocity = [...f.held()];
+    for (let i = 0; i < 3; i++) f.at[i] += f.velocity[i] * dt;
+    return;
+  }
   if (f.orbit) {
     const o = f.orbit;
     const c = o.round();
@@ -74,7 +94,7 @@ function crosses(bolt, foe, dt) {
 }
 
 function strike(bolt, foe) {
-  const k = KINDS[bolt.kind];
+  const k = BOLTS[bolt.kind];
   if (k.small && !foe.small) return false;
   if (k.against === 'shields') {
     foe.shields = Math.max(0, foe.shields - k.damage);
@@ -113,6 +133,23 @@ export function stepBattle(battle, dt) {
   battle.bolts = kept;
   battle.time += t;
   for (const foe of battle.foes) moveFoe(foe, t, battle.time);
+  for (const fr of battle.friends) {
+    const foe = battle.foes.find((f) => f.id === fr.target && f.hull > 0);
+    if (!foe) {
+      fr.velocity = [0, 0, 0];
+      continue;
+    }
+    const d = [foe.at[0] - fr.at[0], foe.at[1] - fr.at[1], foe.at[2] - fr.at[2]];
+    const n = Math.hypot(d[0], d[1], d[2]) || 1;
+    const far = n > FRIEND.range + foe.radius;
+    // closing at its speed, then keeping station on the foe's own way and firing
+    fr.velocity = far ? d.map((v) => (v / n) * FRIEND.speed) : [...foe.velocity];
+    for (let i = 0; i < 3; i++) fr.at[i] += fr.velocity[i] * t;
+    if (!far && battle.time >= fr.next) {
+      fr.next = battle.time + FRIEND.every;
+      battle.bolts.push({ kind: 'fighter', at: [...fr.at], velocity: d.map((v, i) => (v / n) * BOLTS.fighter.speed + foe.velocity[i]), by: 'ship', flown: 0 });
+    }
+  }
   if (events.some((e) => e.type === 'kill')) battle.foes = battle.foes.filter((f) => f.hull > 0);
   return events;
 }

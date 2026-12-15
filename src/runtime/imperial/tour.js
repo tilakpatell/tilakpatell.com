@@ -6,7 +6,8 @@ import { modelTexCap } from '../../lib/detail';
 import { DECK_HATCH, destination, smallScans, TRAINING, walk } from './rules';
 import { createPicture } from './picture';
 import { createForce, facingOf } from './force';
-import { IN_PLACE, spotOf, stationNear } from './capital/deck';
+import { IN_PLACE, spotOf, stationNear, TOUR_WORLD } from './capital/deck';
+import { attackRows, readyAttack } from './capital/attackRules';
 import { helmInput, helmNote, steer } from './capital/helmRules';
 import { whyWords } from './capital/words';
 import { STATION_ROOMS } from './capital/rooms';
@@ -14,6 +15,9 @@ import { createWatch } from './capital/watch';
 import { createFight } from './capital/fight';
 
 // The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
+// At the helm, the ship's heavy attacks (lib/capital/attacks.js's), one key each.
+export const ATTACK_KEYS = Object.freeze({ Digit1: 'broadside', Digit2: 'ionBarrage', Digit3: 'tractor', Digit4: 'squadrons', Digit5: 'orbitalStrike' });
+
 export const POWER_KEYS = Object.freeze({ KeyQ: 'push', KeyF: 'pull', KeyG: 'grip', KeyR: 'throw', KeyX: 'slam', KeyC: 'sense' });
 
 const rooms = {
@@ -62,13 +66,14 @@ export function create(canvas, ctx) {
   // the fight round it (./capital/fight.js): the enemy's line is one of the galaxy's own battles,
   // lent by the page (ctx.loadFoes: the galaxy's shared face), laid out once it has come
   const fight = createFight(watch);
+  fight.standing = TOUR_WORLD;
   let loadFoe = null;
   ctx.loadFoes?.().then((galaxy) => {
     if (!active) return;
     loadFoe = galaxy.loadFoe;
     fight.arm(galaxy.foeSide(ctx.system));
   }, () => {});
-  let viaDeck = false, pending = null, said, helm = false, aimed = '';
+  let viaDeck = false, pending = null, said, helm = false, aimed = '', rows = '', attacks = null;
   let current, busy = false, drag, active = true, door, entering, held, error;
   let width = 1, height = 1;
 
@@ -128,6 +133,7 @@ export function create(canvas, ctx) {
       destinations: current?.destinations,
       note: current?.note?.() || said || null,
       helm,
+      attacks: helm ? attacks : null,
       spots: current?.spots.map((s) => s.name) ?? [],
     });
   }
@@ -256,6 +262,18 @@ export function create(canvas, ctx) {
     invalidate();
     return r;
   }
+  function attack(id) {
+    const r = readyAttack(watch, fight, id);
+    aimed = r.ok ? `${attackRows(watch.ship(), watch.now).find((a) => a.id === id).label} away` : whyWords(r.why);
+    rows = '';
+    invalidate();
+    return r;
+  }
+  function ground() {
+    fight.ground = fight.ground ? null : 'under the keel';
+    aimed = fight.ground ? 'Ground target marked under the keel' : 'Ground target cleared';
+    invalidate();
+  }
   // a boarding player put at a station (lib/capital/stations.js's spawnAt, by the watch)
   function spawn(station) {
     const at = watch.spawn(station);
@@ -306,6 +324,9 @@ export function create(canvas, ctx) {
     if (e.code === 'KeyE' && !e.repeat) return enter();
     // at the helm, T lays the ship's batteries on the next ship of the enemy's line
     if (helm && e.code === 'KeyT' && !e.repeat) return target();
+    // and 1 to 5 ready the ship's heavy attacks; G marks the ground under the keel for the last
+    if (helm && /^Digit[1-5]$/.test(e.code) && !e.repeat) return attack(ATTACK_KEYS[e.code]);
+    if (helm && e.code === 'KeyG' && !e.repeat) return ground();
     if (POWER_KEYS[e.code] && !e.repeat) {
       e.preventDefault();
       return power(POWER_KEYS[e.code]);
@@ -331,11 +352,14 @@ export function create(canvas, ctx) {
       helm: () => helm,
       fight,
       target,
+      attack,
+      ground,
+      change,
     });
   }
 
   return {
-    change, enter, place, power, spawn, watch, target,
+    change, enter, place, power, spawn, watch, target, attack, ground,
     next: () => current?.next?.(),
     // a touch button held as a key is (a station's throttle, a fighter's boost)
     press(code, on) { if (on) keys.add(code); else keys.delete(code); invalidate(); },
@@ -375,8 +399,13 @@ export function create(canvas, ctx) {
         // at the helm the keys and the stick steer the ship; the eye still looks about by the drag
         steer(watch, helmInput(key, stick), dt);
         const note = helmNote(watch.ship(), watch.pose, whyWords(watch.why)) + (aimed && !watch.why ? ` · ${aimed}` : '');
-        if (note !== said) {
+        // (each attack and the seconds until it is ready: told again only when a second ticks over)
+        const next = attackRows(watch.ship(), watch.now);
+        const key2 = next.map((a) => a.wait).join();
+        if (note !== said || key2 !== rows) {
           said = note;
+          rows = key2;
+          attacks = next;
           inform();
         }
       } else watch.walk(id, camera.position.x, camera.position.z);
