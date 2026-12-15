@@ -39,6 +39,10 @@
 // ship that had not left the floor stays on it.
 // (proofs/Proofs/BayLift.lean: `hoist_top`, `lower_starts_top`, `lower_down`, `fail_from`)
 //
+// A station that lands its ships in its own hangar (its `hangar: true`, hangarRun.js) has neither doors nor a
+// lift: the ship stops on the deck you walk, so `arrived` is `inside` at once (the dock holds the ship at the
+// door's field until the inside is ready), and boarding is the launch.
+//
 // Your own ship's decks (a station of type 'ship': ../aboard/) are gone down to from the bridge, not flown
 // into: `boarding` starts at the lift, and its rise ends flying again.
 //
@@ -101,6 +105,8 @@ export const VENT = Object.freeze({ time: 3.9, lower: Object.freeze([0, 1.4]), a
 
 // (a home station's bay has doors: its going in and out filmed)
 const doors = (s) => s?.station?.type === 'home';
+// (a station that lands its ships in its own hangar, hangarRun.js: no doors and no lift, the ship down where you walk)
+const hangar = (s) => s?.station?.hangar === true;
 
 export const liftTime = (size) => (size === 'small' || size === 'middle' || size === 'big' ? LIFT[size] : LIFT.middle);
 
@@ -138,7 +144,7 @@ export function dockStep(s, ev) {
       if (ev.type === 'field') return s.field ? s : { ...s, field: true };
       if (ev.type === 'ready') return s.ready ? s : { ...s, ready: true };
       if (ev.type === 'page') return s.field ? to(s, 'page', now) : s;
-      if (ev.type === 'arrived') return to(s, doors(s) ? 'seal' : 'lift', now);
+      if (ev.type === 'arrived') return to(s, hangar(s) ? 'inside' : doors(s) ? 'seal' : 'lift', now);
       if (ev.type === 'fail') return null;
       return s;
     case 'seal':
@@ -156,7 +162,7 @@ export function dockStep(s, ev) {
       }
       return s;
     case 'inside':
-      if (ev.type === 'board' || ev.type === 'leave') return to(s, 'rise', now);
+      if (ev.type === 'board' || ev.type === 'leave') return to(s, hangar(s) ? 'launch' : 'rise', now);
       if (ev.type === 'page') return to(s, 'page', now);
       return s;
     case 'rise':
