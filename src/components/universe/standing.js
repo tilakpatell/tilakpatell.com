@@ -66,6 +66,8 @@ export const WHO = {
   starwars: { law: 'the Empire', civil: 'the galaxy’s spacers', outlaw: 'the Weequay pirates' },
   rickmorty: { law: 'the Federation', civil: 'the people of C-137', outlaw: 'the Gromflomite raiders' },
   breakingbad: { law: 'the DEA', civil: 'the people of Albuquerque', outlaw: 'Uncle Jack’s crew' },
+  // (the Empire's own side: who watches a Star Destroyer and reports it is the Rebellion)
+  imperial: { law: 'the Rebel Alliance', civil: 'the Empire’s shipping', outlaw: 'the Weequay pirates' },
 };
 
 const clamp = (v) => (v < -RANGE ? -RANGE : v > RANGE ? RANGE : v);

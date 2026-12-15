@@ -5,10 +5,11 @@
 // storm's puffs, a beacon's lamp, a pulsar's beams, a wormhole's swirl) glow
 // over 1 so the bloom takes them; the rest are lit by the scene's suns.
 //
-// partsOf(kind, tier) → [{ name, geometry, material, additive, billboard, many, tint, prop, lazy }]: made
+// partsOf(kind, tier) → [{ name, of, geometry, material, additive, billboard, many, tint, prop, lazy }]: made
 //   once a kind. prop: the model Meshy made in the built part's place (../meshyProps.js), which the
 //   drawer puts in from mid up when it comes (`lazy`: asked for only once the part is first drawn: a
 //   herd's three kinds, of which one is near); the shapes here are what's drawn till then, and on low.
+//   of: the part a kit-built part stands for (built.js: an outpost's hub is a part a material, each put where the hub is);
 //   billboard: a soft glow on a quad the drawer turns to the camera; many: drawn many an entry (a field's rocks); tint: the instances' colour (a rock material reads it)
 // softDot() → the round glow's texture; emberBands() → a brown dwarf's bands (each made once, in code)
 // PALETTE colours are the catalogue's (KINDS[kind].color), the four lattice kinds lane 2's own.
@@ -19,6 +20,8 @@ import { hot } from '../../../lib/three/canvasTexture';
 import { grained, rockMaterial, stone } from '../../../lib/three/rock';
 import { KINDS } from '../../expanse/shared/gen';
 import { creatureMaterial, paint } from '../creatureLook';
+import { detailLevel } from '../../../lib/detail';
+import { BUILT, builtParts } from './built';
 
 // (each part keeps its own normals: a box's faces flat, a mast or a dish round. Worked out again
 // over the merge, every face was lit flat and a mast read as a hexagon)
@@ -99,7 +102,6 @@ const SHAPES = {
   outpost: (tier) => [
     {
       name: 'hub',
-      prop: 'outpost',
       geometry: merged([box(0.6, 0.35, 0.6), box(1.4, 0.08, 0.12), box(0.12, 0.08, 1.4), new THREE.CylinderGeometry(0.06, 0.06, 0.9, 16).translate(0.3, 0.5, 0.3)]),
       material: lit('outpost', { metalness: 0.5 }),
       tier,
@@ -108,7 +110,6 @@ const SHAPES = {
   relay: () => [
     {
       name: 'mast',
-      prop: 'relay',
       geometry: merged([new THREE.CylinderGeometry(0.05, 0.08, 1.2, 16), new THREE.SphereGeometry(0.5, 32, 12, 0, Math.PI * 2, 0, 0.9).rotateX(-0.5).translate(0, 0.7, 0)]),
       material: lit('relay', { side: THREE.DoubleSide, metalness: 0.6 }),
     },
@@ -116,7 +117,7 @@ const SHAPES = {
   ],
   monolith: () => [{ name: 'slab', geometry: box(0.28, 1.2, 0.7), material: new THREE.MeshStandardMaterial({ color: '#0c0d10', roughness: 0.15, metalness: 0.8 }) }],
   beacon: () => [
-    { name: 'body', prop: 'beacon', geometry: merged([new THREE.SphereGeometry(0.3, 28, 18).scale(1, 1.35, 1), new THREE.CylinderGeometry(0.03, 0.03, 1.6, 12)]), material: lit('beacon', { color: '#8a8f99' }) },
+    { name: 'body', geometry: merged([new THREE.SphereGeometry(0.3, 28, 18).scale(1, 1.35, 1), new THREE.CylinderGeometry(0.03, 0.03, 1.6, 12)]), material: lit('beacon', { color: '#8a8f99' }) },
     { name: 'lamp', geometry: PLANE(), material: puff(KINDS.beacon.color, 3, 0.9), additive: true, billboard: true },
   ],
   comet: () => [
@@ -138,7 +139,7 @@ const SHAPES = {
   ],
   rig: (tier) => [
     { name: 'rock', prop: 'asteroid', geometry: stone(11, { smooth: tier !== 'low' }), material: grained(rockMaterial({ tier })), tint: KINDS.rock.color },
-    { name: 'tower', prop: 'rig', geometry: merged([new THREE.CylinderGeometry(0.06, 0.1, 1.2, 16).translate(0, 0.9, 0), box(0.9, 0.06, 0.06, 0, 1.3, 0), box(0.06, 0.06, 0.9, 0, 1.1, 0)]), material: lit('rig', { color: '#7d7466' }) },
+    { name: 'tower', geometry: merged([new THREE.CylinderGeometry(0.06, 0.1, 1.2, 16).translate(0, 0.9, 0), box(0.9, 0.06, 0.06, 0, 1.3, 0), box(0.06, 0.06, 0.9, 0, 1.1, 0)]), material: lit('rig', { color: '#7d7466' }) },
     { name: 'lights', geometry: new THREE.SphereGeometry(0.05, 6, 4).translate(0, 1.5, 0), material: glow(KINDS.rig.color, 3), additive: true },
     { name: 'haulers', prop: 'hauler', geometry: hullGeometry(), material: lit('fleet'), many: 'haulers' },
   ],
@@ -151,8 +152,8 @@ const SHAPES = {
   ],
   // (its body is lane 1's nebula volume, the storm's own cloud: here only the lightning inside it)
   storm: () => [{ name: 'sparks', geometry: PLANE(), material: puff('#e8f4ff', 3, 0.9), additive: true, many: 'sparks', billboard: true }],
-  // (a lattice derelict: lane 2's broken hull, drawn here so Meshy's wreck stands in it from mid up, when one's first near)
-  derelict: () => [{ name: 'hull', prop: 'derelict', lazy: true, geometry: new THREE.CylinderGeometry(0.22, 0.32, 1.6, 7, 1).rotateZ(Math.PI / 2), material: lit('derelict', { roughness: 0.55, metalness: 0.6 }) }],
+  // (a lattice derelict: lane 2's broken hull; built.js's hulk stands in its place on every level)
+  derelict: () => [{ name: 'hull', geometry: new THREE.CylinderGeometry(0.22, 0.32, 1.6, 7, 1).rotateZ(Math.PI / 2), material: lit('derelict', { roughness: 0.55, metalness: 0.6 }) }],
   // (a herd is one of three kinds, by where it lives (creatures.js): each its own part, the one its
   // herd is drawn in; built here nose −z, back up, as their models are turned to)
   herd: () => [
@@ -216,5 +217,28 @@ const SHAPES = {
   ],
 };
 
+// (the level a built thing's maps and detail are: the tier's, and past it the device's own detail)
+const levelOf = (tier) => {
+  if (tier !== 'high') return tier === 'low' ? 'low' : 'mid';
+  try {
+    return detailLevel();
+  } catch {
+    return 'high';
+  }
+};
+
 export const DRAWN = Object.keys(SHAPES);
-export const partsOf = (kind, tier = 'mid') => SHAPES[kind]?.(tier) ?? [];
+// A kind built from the hull's kit (built.js) has that in its part's place, a part a material, each `of` the
+// part it stands for, and no model to wait for: the same structure on every level.
+export function partsOf(kind, tier = 'mid') {
+  const parts = SHAPES[kind]?.(tier) ?? [];
+  const kit = BUILT[kind];
+  if (!kit) return parts;
+  const made = builtParts(kind, { level: levelOf(tier) });
+  return parts.flatMap((p) => {
+    if (p.name !== kit.part) return [p];
+    p.geometry.dispose();
+    p.material.dispose();
+    return made;
+  });
+}

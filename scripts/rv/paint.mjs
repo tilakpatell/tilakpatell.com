@@ -97,9 +97,9 @@ function side(p, G, right) {
   for (const [x, y, w, h] of WINDOWS[right ? 'right' : 'left']) {
     glass(p, X(x - w / 2), Y(y + h / 2), W(w), W(h), 16);
     if (w > 0.6 && x > -3.5) curtains(p, X(x - w / 2), Y(y + h / 2), W(w), W(h));
-    for (let i = 0; i < 4; i++) {
-      const sx = X(x - w / 2 + w * (0.12 + 0.25 * i));
-      p.rect(sx, Y(y - h / 2) + 14, 9 + 4 * (i % 2), W(0.35 + 0.12 * ((i * 7) % 3)), { c: p.gradient([[0, '#4a3f2c', 0.34], [1, '#4a3f2c', 0]]), blur: 3 }); // the rain's streaks under it
+    for (let i = 0; i < 7; i++) {
+      const sx = X(x - w / 2 + w * (0.06 + 0.145 * i));
+      p.rect(sx, Y(y - h / 2) + 14, 7 + 5 * (i % 3), W(0.3 + 0.16 * ((i * 7) % 4)), { c: p.gradient([[0, '#43382a', 0.5], [1, '#43382a', 0]]), blur: 3 }); // the rain's streaks under it
     }
   }
   if (right) {
@@ -116,6 +116,23 @@ function side(p, G, right) {
       if (i % 2 === 0) p.put('rect', `x="${hx - 34}" y="${Y(y) - 17}" width="68" height="34" transform="rotate(${-14 + i * 9} ${hx} ${Y(y)})"`, { c: '#8e9296', r: 0.5, h: 0.58, m: 0 });
     });
   }
+  // years in the desert: the sun's fade down from the roof and in patches on the stripes, chalk on the gelcoat,
+  // scuffs and chips, and the dust a dry road leaves on everything below the belt
+  p.rect(r.x, Y(3.06), r.w, Y(1.9) - Y(3.06), { c: p.gradient([[0, '#fff6e2', 0.2], [1, '#fff6e2', 0]]) });
+  for (let i = 0; i < 26; i++) {
+    const [y0, y1] = STRIPES[i % 3];
+    p.put('ellipse', `cx="${r.x + ((i * 0.618034) % 1) * r.w}" cy="${Y((y0 + y1) / 2)}" rx="${90 + (i % 5) * 60}" ry="${26 + (i % 3) * 8}"`, { c: '#e2d6bd', o: 0.13 + 0.1 * ((i * 0.37) % 1), r: 0.55, blur: 6 });
+  }
+  for (let i = 0; i < 70; i++) {
+    const x = r.x + ((i * 0.754877) % 1) * r.w;
+    const y = Y(0.6 + ((i * 0.569840) % 1) * 2.3);
+    const l = 14 + ((i * 0.31) % 1) * 70;
+    const a = ((i * 0.43) % 1) * 0.5 - 0.25;
+    p.line(x, y, x + l * Math.cos(a), y + l * Math.sin(a), 1.2 + (i % 3) * 0.5, { c: i % 4 ? '#8e8068' : '#f1ead9', o: 0.45, h: 0.44, r: 0.7 });
+  }
+  for (let i = 0; i < 40; i++) p.circle(r.x + ((i * 0.3247) % 1) * r.w, Y(0.5 + ((i * 0.8191) % 1) * 2.4), 2 + (i % 4), { c: '#b9b2a2', o: 0.6, h: 0.38, r: 0.8 }); // chips, down to the primer
+  for (let i = 0; i < 30; i++) p.circle(r.x + ((i * 0.4142) % 1) * r.w, Y(0.45 + ((i * 0.7321) % 1) * 0.75), 40 + (i % 6) * 26, { c: '#a98f66', o: 0.16, r: 0.9, blur: 18 }); // dust, caked low
+  p.rect(r.x, Y(1.95), r.w, Y(0.38) - Y(1.95), { c: p.gradient([[0, '#b39a72', 0], [0.55, '#b39a72', 0.1], [1, '#a08458', 0.34]]), r: 0.75 });
   // the dirt: thrown up from the road, and the roof's run-off
   p.rect(r.x, Y(1.25), r.w, Y(0.38) - Y(1.25), { c: p.gradient([[0, '#5d4b33', 0], [0.6, '#5d4b33', 0.22], [1, '#4a3a26', 0.6]]) });
   p.rect(r.x, Y(3.06), r.w, 60, { c: p.gradient([[0, '#57493a', 0.4], [1, '#57493a', 0]]) });
@@ -136,7 +153,8 @@ function roof(p, G) {
     p.seam(X(x), r.y, X(x), r.y + r.h, 4);
     p.line(X(x) + 9, r.y, X(x) + 9, r.y + r.h, 5, { h: 0.6, c: '#efe9da', o: 0.35 }); // the sealant's bead
   }
-  for (let i = 0; i < 60; i++) p.circle(r.x + ((i * 0.6180339) % 1) * r.w, r.y + ((i * 0.3819) % 1) * r.h, 30 + (i % 7) * 22, { c: i % 3 ? '#6e6250' : '#8d806a', o: 0.13, blur: 22 });
+  for (let i = 0; i < 110; i++) p.circle(r.x + ((i * 0.6180339) % 1) * r.w, r.y + ((i * 0.3819) % 1) * r.h, 30 + (i % 7) * 22, { c: i % 3 ? '#6e6250' : '#8d806a', o: 0.17, blur: 22 });
+  for (let i = 0; i < 50; i++) p.rect(r.x + ((i * 0.7548) % 1) * r.w, r.y + ((i * 0.5698) % 1) * r.h, 6 + (i % 4) * 4, 60 + (i % 5) * 50, { c: '#5a4d3a', o: 0.22, blur: 4 }); // where the rain pools and runs to the gutters
   for (const [x, z, w, d] of [[0.6, 0, 1.2, 0.85], [-2.2, 0, 0.5, 0.5], [2.6, 0.3, 0.5, 0.5]]) p.rect(X(x - w / 2), Y(z + d / 2), (w * r.w) / 9.7, (d * r.w) / 9.7, { a: 0.4, c: '#3b3327', o: 0.5, blur: 18 }, 10);
   p.rect(r.x, r.y, r.w, 40, { c: p.gradient([[0, '#4f4332', 0.45], [1, '#4f4332', 0]]) });
   p.rect(r.x, r.y + r.h - 40, r.w, 40, { c: p.gradient([[0, '#4f4332', 0], [1, '#4f4332', 0.45]]) });
@@ -172,6 +190,8 @@ function ends(p, G, front) {
     p.rect(r.x, Y(1.6), r.w, 0.9 * KY, { c: p.gradient([[0, '#3d3226', 0], [1, '#2a221a', 0.5]]) }); // the exhaust's soot and the road's dust
   }
   for (let y = 0.44; y < 0.8; y += 0.036) p.line(r.x, Y(y), r.x + r.w, Y(y), 2.4, { h: 0.38, c: '#6b5f48', o: 0.2 });
+  p.rect(r.x, Y(1.95), r.w, Y(0.38) - Y(1.95), { c: p.gradient([[0, '#b39a72', 0], [0.55, '#b39a72', 0.1], [1, '#a08458', 0.34]]), r: 0.75 });
+  for (let i = 0; i < 24; i++) p.circle(r.x + ((i * 0.3247) % 1) * r.w, Y(0.5 + ((i * 0.8191) % 1) * 2.4), 1.5 + (i % 3), { c: '#b9b2a2', o: 0.6, h: 0.38 });
   p.rect(r.x, Y(3.06), r.w, 40, { c: p.gradient([[0, '#57493a', 0.4], [1, '#57493a', 0]]) });
 }
 
@@ -285,7 +305,9 @@ function wingFace(p, G, top) {
     for (let i = 0; i < 9; i++) p.rect(X(0.4 + i * 0.55), V(0.6), 6, r.h * (0.15 + 0.2 * ((i * 0.37) % 1)), { c: p.gradient([[0, '#3b2a18', 0.5], [1, '#3b2a18', 0]]), blur: 3 });
   }
   // streaks back from the rivet lines, and a patch or two
-  for (let i = 0; i < 30; i++) p.rect(r.x + ((i * 0.618) % 1) * r.w, V(0.06 + 0.5 * ((i * 0.27) % 1)), 4 + (i % 3) * 2, r.h * (0.1 + 0.25 * ((i * 0.41) % 1)), { c: p.gradient([[0, '#4f4332', 0.28], [1, '#4f4332', 0]]), blur: 2.5 });
+  for (let i = 0; i < 64; i++) p.rect(r.x + ((i * 0.618) % 1) * r.w, V(0.06 + 0.5 * ((i * 0.27) % 1)), 4 + (i % 3) * 2, r.h * (0.1 + 0.25 * ((i * 0.41) % 1)), { c: p.gradient([[0, '#4f4332', 0.4], [1, '#4f4332', 0]]), blur: 2.5 });
+  for (let i = 0; i < 36; i++) p.circle(r.x + ((i * 0.3247) % 1) * r.w, V(((i * 0.8191) % 1)), 3 + (i % 4), { c: '#aeb2b6', o: 0.7, h: 0.4, r: 0.35, m: 1 }); // paint chipped to the metal
+  for (let i = 0; i < 18; i++) p.circle(r.x + ((i * 0.4142) % 1) * r.w, V(((i * 0.7321) % 1)), 40 + (i % 5) * 30, { c: '#a98f66', o: 0.14, r: 0.85, blur: 16 });
   const [ps, pf] = top ? [3.45, 0.34] : [1.2, 0.36];
   p.rect(X(ps), V(pf), 120, 84, { c: '#a9adb1', r: 0.36, m: 1, h: 0.6 }, 4);
   for (const [dx, dy] of [[8, 8], [112, 8], [8, 76], [112, 76], [60, 8], [60, 76]]) p.circle(X(ps) + dx, V(pf) + dy, 3.2, { h: 0.8, c: '#55585c' });

@@ -89,6 +89,22 @@ export const BUDGETS = {
   low: { tier: 'low', ratio: 1, antialias: true, samples: 2, shadows: true, shadowMap: 512, bloom: 0.25, aniso: 1, stars: 0.35 },
 };
 
+// Low on a software renderer (SwiftShader, llvmpipe: lib/gpu's `software`,
+// the device's why 'software'): Low's row without the multisampling. There
+// every sample of every pixel is a turn of the processor, so the two samples
+// that cost a graphics chip next to nothing cost a software one most of its
+// frame again (measured over a planet at Low, two pages on four cores:
+// 137 ms a frame without, 232 ms with; on CI's runner a frame went from
+// 0.1 s to 0.8 s). Low is the only level that has this floor: a software renderer is
+// Low by Auto, and a higher level there is one the visitor pinned.
+const SOFTWARE_LOW = Object.freeze({ ...BUDGETS.low, antialias: false, samples: 0 });
+
+// The row a level draws by on this device, or null where it names no level.
+export const rowOf = (level, d = device()) => {
+  const row = BUDGETS[level] ?? null;
+  return row === BUDGETS.low && d?.why?.includes('software') ? SOFTWARE_LOW : row;
+};
+
 // Auto by the chip's score where its name gives one (lib/gpuGrade, a GTX
 // 1060 at 100), on the grade's own lines (GRADE_AT), so the level Auto
 // names is the one the readout's grade says: under 50 (old and basic
@@ -411,7 +427,7 @@ export const budget = (tier, video = videoValues()) => {
     const d = device();
     tier = LEVELS.includes(d.detail) ? d.detail : d.tier;
   }
-  const row = BUDGETS[tier] ?? BUDGETS.high;
+  const row = rowOf(tier) ?? BUDGETS.high;
   // (the video settings, lib/video.js: multisampling and anisotropy under
   // the row's own, never over it)
   const samples = samplesFor(video);

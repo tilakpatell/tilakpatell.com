@@ -1,0 +1,3 @@
+# `proofs/Proofs/BeltFines.lean`
+
+a belt’s small bodies, the orbits’ line and the sun’s own light (`src/components/universe/beltFines.js`, `stationOrbits.js`, `sun.js`). `fineSize` starts at the least, ends at the most, lies between and never falls; a Lambert ball’s phase is whole with the sun behind the eye, nothing from its night side, never rises as the angle opens and lies in [0, 1]; the H–G law a speck is lit by is whole at opposition, lies in [0, 1] and only falls as the phase opens; a speck’s cover lies in [0, 1]; a rock drawn smaller far off is between `least` of itself and itself; an orbit’s fade lies in (0, 1] and only falls; the corona with no streamers is above nought, only falls with height and is never more than at the limb.
