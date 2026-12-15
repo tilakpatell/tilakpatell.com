@@ -20,10 +20,15 @@
 //   profileOf(world) → Astra's numbers as the site's profile names them (lib/space/astra.js's shape)
 //   coloursOf(world) → { palette, sky }: the colours the site's things are lit and keyed in (Astra's tint, its air)
 //   PLACES → the places a world may have, and their names
+//   dayside(world) → where a visit comes down so that it has a day (the equator; 40° off the star on a locked
+//     world)
 //   astraSpecOf(id, { id: siteId }) → the spec for an Astra world (or an old generated id), or null
 
 import { landsOn, worldOf } from '../../space/world.js';
 import { DRY, dryLandNear, hostedOf, placedRound } from './hosted.js';
+import { frame } from '../../../astra/catalog.js';
+import { updateGenerated } from '../../../astra/generate.js';
+import { Vector3 } from 'three';
 
 export const PLACES = Object.freeze({ ruins: 'Ruins', wreck: 'A crashed ship', outpost: 'An outpost', monolith: 'A monolith', signal: 'A signal' });
 
@@ -75,6 +80,21 @@ function placesOf(o) {
   return out;
 }
 
+// Where a visit comes down so that it has a day: on a world that turns, the equator of Astra's body frame
+// (whose y is the pole), which every turn brings into the light where a spot nearer a pole may stay in
+// polar night on a tilted world; on a world locked to its star, 40° from the point under the star, where the
+// sun stands high for good. → a unit direction in the body frame
+export function dayside(o) {
+  if (!o.locked) return [Math.SQRT1_2, 0, Math.SQRT1_2];
+  updateGenerated(o.star || o, 0);
+  const toward = o.localPos.clone().normalize().negate().applyMatrix3(frame(o, 0).transpose());
+  const across = new Vector3(0, 1, 0).cross(toward);
+  if (across.lengthSq() < 1e-9) across.set(1, 0, 0);
+  across.normalize();
+  const c = Math.cos((40 * Math.PI) / 180), s = Math.sin((40 * Math.PI) / 180);
+  return toward.multiplyScalar(c).addScaledVector(across, s).normalize().toArray();
+}
+
 export function astraSpecOf(id, { id: siteId = id } = {}) {
   // (the world itself, an old id's index wrapped onto what Astra holds: its own address is the spec's)
   const o = worldOf(id);
@@ -115,9 +135,9 @@ export function astraSpecOf(id, { id: siteId = id } = {}) {
   };
   if (!landsOn(o)) return { ...common, pois: [], soft: true, water: null, round: null };
   const hosted = hostedOf(common.astra);
-  // (round dry land near the planet's own north-east, the same spot every visit; a world with none keeps it)
-  const north = [0.57735, 0.57735, 0.57735];
-  const at = dryLandNear(hosted, north, DRY) ?? north;
+  // (round dry land near where the day comes, the same every visit; a world with none keeps the spot)
+  const day = dayside(o);
+  const at = dryLandNear(hosted, day, DRY) ?? day;
   const water = wet ? { kind: 'sea', level: 0, colour: palette.deep } : null;
   return placedRound({ ...common, hosted, water, soft: false, pois: placesOf(o), round: { radius: o.r * 1000, at } }, at);
 }

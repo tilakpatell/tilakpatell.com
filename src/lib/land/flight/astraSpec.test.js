@@ -6,6 +6,9 @@ import { DRY, GENTLE, heightOn } from './hosted';
 import { planetField } from './field';
 import { chartOf } from './sphere';
 import { astraOf } from '../../space/astra';
+import { frame } from '../../../astra/catalog.js';
+import { updateGenerated } from '../../../astra/generate.js';
+import { Vector3 } from 'three';
 
 // worlds of every kind, from Astra's own numbered systems
 const worlds = [];
@@ -79,5 +82,23 @@ describe('a generated planet’s spec, from Astra’s world alone', () => {
     expect(astraSpecOf('e:2,1:3:0').address).toBe(worldOf('e:2,1:3:0').id);
     expect(astraSpecOf('e:2,1:3:0', { id: 'e:2,1:3:0' }).id).toBe('e:2,1:3:0');
     for (const no of ['u1:mw:42', 'hoth', 'e:1,0:w3']) expect(astraSpecOf(no), no).toBeNull();
+  });
+
+  it('lands where the day comes: the sun well up at the spot at some hour of every turn', () => {
+    let seen = 0;
+    for (const o of worlds) {
+      const s = astraSpecOf(o.id);
+      if (s.soft || Math.abs(o.tilt ?? 0) > 60) continue;
+      const light = () => o.localPos.clone().normalize().negate();
+      let best = -1;
+      for (let i = 0; i < 48; i++) {
+        const d = (i * (o.spin || 16)) / 48;
+        updateGenerated(o.star || o, d);
+        best = Math.max(best, new Vector3(...s.round.at).applyMatrix3(frame(o, d)).dot(light()));
+      }
+      expect(best, o.id).toBeGreaterThan(0.5);
+      seen++;
+    }
+    expect(seen).toBeGreaterThan(10);
   });
 });
