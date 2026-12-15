@@ -44,7 +44,7 @@ export const MARCH = Object.freeze({
 export const DECK = Object.freeze({ low: -0.5, high: 0.9, far: 14, freq: 0.34, belowShip: 0.25, wisp: 5 });
 // extinction per unit at the deck's densest; the murk's reach past the ship and the white-out's span, in
 // ship lengths, so a held dive sees as far into the cloud whatever its scale
-export const THICK = Object.freeze({ deck: 9, murkLengths: 12, whiteLengths: 0.6 });
+export const THICK = Object.freeze({ deck: 3.5, murkLengths: 12, whiteLengths: 0.6 });
 // between the eye and the ship: the share of the murk let veil the ship, and of the deck's density
 export const NEAR = Object.freeze({ murk: 0.12, deck: 0.3 });
 
@@ -318,7 +318,7 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
       shared.uLo.value = Math.min(deckAt + DECK.low, r - DECK.belowShip);
       shared.uHi.value = deckAt + DECK.high;
       // (a thin deck is billows with sky between them, a thick one closes up: never an even haze)
-      shared.uCover.value = Math.min(1, cloud) > 0.001 ? 0.3 + 0.55 * Math.min(1, cloud) : 0;
+      shared.uCover.value = Math.min(1, cloud) > 0.001 ? 0.25 + 0.5 * Math.min(1, cloud) : 0;
       shared.uShip.value.copy(ship);
       shared.uSize.value = size;
       shared.uWispFreq.value = 1 / (size * DECK.wisp);
