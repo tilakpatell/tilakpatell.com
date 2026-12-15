@@ -28,7 +28,7 @@
 //     hangar (ownBay), whose door is the mouth, in metres (METRE), and whose hull is met (`shape`, hullShape)
 //   ownBay(id) → the station's module where it has its own hangar (a berth and a hull), else null
 //   ownDoorAt(own, size) → [x, y, z]: that hull's door's middle in the bay's frame before it turns, the hull's middle
-//     under the station's on a mast MAST long; MAST: map units
+//     under the station's where the old bay's was (BAY.drop of its size down)
 //   hullShape(berth, hull) → { s, hull, tunnel }: the hull's boxes in the mouth's frame, what bayMeets meets
 //   screenUrl(id, tier, mode) → the picture of a station’s page (scripts/home-screens.mjs), in the site’s
 //     mode ('light' | 'dark', the page’s html[data-mode]): on its screen inside (homeDress.js), and over
@@ -134,10 +134,10 @@ export function hullShape(berth, hull) {
   return Object.freeze({ s: METRE, hull: Object.freeze(hull.solid.map(box)), tunnel: Object.freeze(hull.open.map(box)) });
 }
 
-// A station's own hull hangs under it on a short mast, its middle under the station's: where its door's middle is
-// then, in the bay's frame before it turns (the station's middle the origin, the face +z, the dock's +x +x), map
-// units; homeHull.js draws the hull round it
-export const MAST = 0.6; // map units of mast between the station's underside (half its size down) and the hull's roof
+// A station's own hull hangs under it on a mast where the old bay hung (BAY.drop of its size down, clear of the
+// station's own trusses, which a run in toward a hull close under it flew through), its middle under the
+// station's: where its door's middle is then, in the bay's frame before it turns (the station's middle the
+// origin, the face +z, the dock's +x +x), map units; homeHull.js draws the hull round it
 export function ownDoorAt(own, size) {
   const d = own.berth.door;
   const all = own.hull.solid;
@@ -145,8 +145,9 @@ export function ownDoorAt(own, size) {
   const x1 = Math.max(...all.map((b) => b.x1));
   const z0 = Math.min(...all.map((b) => b.z0));
   const z1 = Math.max(...all.map((b) => b.z1));
-  const roof = Math.max(...all.map((b) => b.y1));
-  return [(d.x - (x0 + x1) / 2) * METRE, -0.5 * size - MAST - (roof - d.y) * METRE, (d.z - (z0 + z1) / 2) * METRE];
+  const y0 = Math.min(...all.map((b) => b.y0));
+  const y1 = Math.max(...all.map((b) => b.y1));
+  return [(d.x - (x0 + x1) / 2) * METRE, -BAY.drop * size + (d.y - (y0 + y1) / 2) * METRE, (d.z - (z0 + z1) / 2) * METRE];
 }
 
 export function mouthAt(at, size, yaw, own = null) {

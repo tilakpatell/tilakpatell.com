@@ -3,7 +3,7 @@
 // station's inside is built in (home/station/exterior.js) hangs under it in
 // the bay's place, its true size (METRE a metre), so the run in goes into
 // the same door the landing then comes through (places/hangarRun.js). Its
-// middle is under the station's on a short mast, its door where
+// middle is under the station's on a mast where the old bay hung, its door where
 // homeBays.js's ownDoorAt says, and it turns toward you as the old bay did,
 // about the station's axis, held while a ship docks or launches.
 //
