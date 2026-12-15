@@ -41,24 +41,21 @@
 import * as THREE from 'three';
 import { SUN, skyLight } from '../../lib/three/pictureRules';
 import { CLOUD_GRAIN, bakeCloudNoise } from './cloudNoise';
+import { CLOUD_REFLECT, DECK, THICK, deckReturn } from './cloudMarch';
 
 export const MARCH = Object.freeze({
   far: Object.freeze({ low: 20, mid: 28, high: 40, ultra: 56 }),
   near: Object.freeze({ low: 6, mid: 8, high: 10, ultra: 12 }),
 });
-// the deck, in the planet frame's units (the map's): its floor and top from where the ship met it,
-// how far the far pass looks at most, the grain's size there (a cell about three units across), and the
-// murk's grain in ship lengths (the grain's cube across five of them)
-export const DECK = Object.freeze({ low: -0.5, high: 0.9, far: 14, freq: 0.34, belowShip: 0.25, wisp: 5 });
-// extinction per unit at the deck's densest; the murk's reach past the ship and the white-out's span, in
-// ship lengths, so a held dive sees as far into the cloud whatever its scale
-export const THICK = Object.freeze({ deck: 3.5, murkLengths: 12, whiteLengths: 0.6 });
+// the deck and its thickness are the march's sums' (./cloudMarch.js), which calibrate its light
+export { DECK, THICK };
 // between the eye and the ship: the share of the murk let veil the ship, and of the deck's density
 export const NEAR = Object.freeze({ murk: 0.12, deck: 0.3 });
 // the light, in the picture's unit (pictureRules.js: a white face square-on to the key is SUN / π): the key's
-// share that a thick deck lit from above shows as a white diffuse face times a cloud's reflectance (0.75), its
-// three octaves summing to 1.75 at their most; and the share of the sky's light, from half the sphere round
-export const CLOUD_LIGHT = Object.freeze({ key: 0.75 / (Math.PI * 1.75), sky: 0.5 });
+// share that a thick deck lit from straight above and seen from above gives back as a white diffuse face times
+// a cloud's reflectance, by what the march returns through the deck's depth (./cloudMarch.js's deckReturn, not
+// the octaves' sum at its skin); and the share of the sky's light, from half the sphere round
+export const CLOUD_LIGHT = Object.freeze({ key: CLOUD_REFLECT / (Math.PI * deckReturn()), sky: 0.5 });
 // the twilight, by the cosine of the sun's height over a point's horizon: where the sun's light goes (the
 // planet's shadow, softened by the air's own scattering round the terminator) and, a little later, the sky's
 export const TWILIGHT = Object.freeze({ sun: Object.freeze([-0.15, 0.1]), sky: Object.freeze([-0.25, 0.15]) });
@@ -193,15 +190,15 @@ void main() {
     float day = dot(normalize(p), uSun);
     float lit = smoothstep(${TWILIGHT.sun[0].toFixed(2)}, ${TWILIGHT.sun[1].toFixed(2)}, day);
     float dusk = smoothstep(${TWILIGHT.sky[0].toFixed(2)}, ${TWILIGHT.sky[1].toFixed(2)}, day);
-    // (the light scattered more than once is only as much as the medium here is thick: a thin wisp or edge
-    // takes the single scattering alone, a deck's inside all three octaves)
-    float thick = 1.0 - exp(-sigma * ls);
+    // (the light scattered more than once only as deep as the cloud toward the sun is: a wisp's sunlit skin
+    // takes the single scattering alone, a deck's inside all three octaves; cloudMarch.js's octaveLight)
+    float edge = 1.0 - exp(-tau);
     vec3 sun = vec3(0.0);
     float a = 1.0;
     float b = 1.0;
     float c = 1.0;
     for (int k = 0; k < 3; k++) {
-      sun += a * exp(-b * tau) * mix(iso, phase, c) * (k == 0 ? 1.0 : thick);
+      sun += a * exp(-b * tau) * mix(iso, phase, c) * (k == 0 ? 1.0 : edge);
       a *= 0.5;
       b *= 0.5;
       c *= 0.5;

@@ -49,7 +49,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased } from '../../lib/three/grain';
-import { hullMapUrl } from '../../lib/three/hull/materials';
+import { GRIME, HullMaterial, fineNormal, hullMapUrl } from '../../lib/three/hull/materials';
 import { loadTexture } from '../../lib/three/textures';
 import { detailLevel } from '../../lib/detail';
 
@@ -333,28 +333,8 @@ function pylonGeometry(small) {
   return creased(geo);
 }
 
-// the plating's relief again at DETAIL times its repeat, laid over its own (the panels a hull's size from far, their
-// rivets and fine seams close), and faded out where a repeat of it is under a few dozen pixels, so it never
-// glitters; the one normal map, a second read of it
-export const DETAIL_NORMAL = `
-  {
-    vec2 fineUv = vNormalMapUv * ${DETAIL.toFixed(1)};
-    vec3 fineN = texture2D( normalMap, fineUv ).xyz * 2.0 - 1.0;
-    #if defined( USE_PACKED_NORMALMAP )
-      fineN = vec3( fineN.xy, sqrt( saturate( 1.0 - dot( fineN.xy, fineN.xy ) ) ) );
-    #endif
-    float fine = 1.0 - smoothstep( 0.04, 0.15, max( length( dFdx( fineUv ) ), length( dFdy( fineUv ) ) ) );
-    mapN.xy += fineN.xy * normalScale * 0.7 * fine;
-  }`;
-function finer(material) {
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <normal_fragment_maps>',
-      THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale;${DETAIL_NORMAL}`),
-    );
-  };
-  material.customProgramCacheKey = () => 'gate-ring-detail';
-}
+// the plating's relief again at DETAIL times its repeat, laid over its own (the hull's materials' fineNormal)
+export const DETAIL_NORMAL = fineNormal(DETAIL);
 
 // (the detail level, where there is a device to ask: a test in Node has none)
 const safeLevel = () => {
@@ -382,8 +362,8 @@ export function buildRing({ small = false, node = [1.6, 2.1, 2.8], glow = [0.05,
   ramp.channel = 1;
   ramp.needsUpdate = true;
   const fieldGain = top * GLOW_GAIN;
-  const hull = own(new THREE.MeshStandardMaterial({ color: '#a9abae', vertexColors: true, metalness: 0.3, roughness: 0.55, lightMap: ramp, lightMapIntensity: fieldGain }));
-  finer(hull);
+  // (the kit's own lit material: weathered as the lattice's built things are, its relief read again DETAIL times finer)
+  const hull = own(new HullMaterial({ color: '#a9abae', vertexColors: true, metalness: 0.3, roughness: 0.55, lightMap: ramp, lightMapIntensity: fieldGain, grime: GRIME.thing, fine: DETAIL }));
   // its plating, at the level's size: laid on as it comes in (the ring is far off when a visit first sees it)
   let gone = false;
   const size = level ?? (small ? 'mid' : safeLevel());

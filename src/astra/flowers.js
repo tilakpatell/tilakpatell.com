@@ -1,4 +1,5 @@
 import {BufferGeometry,Float32BufferAttribute,Vector3 as V} from 'three'
+import {eachCell} from './cells.js'
 
 // Metres, linear reflectances. These are modeled growth forms, not
 // assertions about the species present on any particular planet.
@@ -241,16 +242,16 @@ export function createFlowers({mesh,place,rnd}){
   const key=seed+45431,desert=c.biomeId==='desert'
   const stature=min(1.23,max(.77,(9.81/(o.g||9.81))**.21))
   const flat=o.map&&shore<.2&&!c.water
-  for(let x=x0-R;x<=x0+R;x++)for(let z=z0-R;z<=z0+R;z++){
+  eachCell(x0,z0,R,(x,z)=>{
    const a=(x%period+period)%period,b=(z%period+period)%period
    const patch=.5+.27*sin(a*.59+b*.79+seed)+.23*cos(a*.79-b*.53)
-   if(rnd(a,b,key)>density*(.52+.96*patch))continue
+   if(rnd(a,b,key)>density*(.52+.96*patch))return
    const cx=((x+.19+.62*rnd(a,b,key+1))*step-u)/scale
    const cz=((z+.19+.62*rnd(a,b,key+2))*step-w)/scale
-   if(cx*cx+cz*cz>(reach+spacing)**2)continue
+   if(cx*cx+cz*cz>(reach+spacing)**2)return
    const name=names[Math.floor(rnd(a,b,key+3)*names.length)]
    const dry=desert&&name==='poppy'
-   if(dry&&rnd(a,b,key+4)>.37+moisture*2.3)continue
+   if(dry&&rnd(a,b,key+4)>.37+moisture*2.3)return
    const broad=['heliconia','maranta','bromeliad','aloe','agave'].includes(name)
    const height=name==='lupine'&&c.biomeId==='tundra'?.43:1
    const members=1+Math.floor(count*(.51+.73*rnd(a,b,key+5)))
@@ -275,6 +276,6 @@ export function createFlowers({mesh,place,rnd}){
     const plant=model(name,+(rnd(a,b,id+4)>.5))
     place(plant,tau*rnd(a,b,id+5),width,spot,.76+.42*rnd(a,b,id+6),stretch)
    }
-  }
+  })
  }
 }
