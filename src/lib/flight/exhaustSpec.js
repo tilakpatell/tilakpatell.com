@@ -82,6 +82,8 @@ export const SHIPS = Object.freeze({
   slave1: ship('ion', '#ffb36a', 21.5, 'The stern’s engines glowing orange (The Empire Strikes Back)'),
   corvette: ship('ion', '#ff7f6a', 150, 'A bank of eleven engines glowing red-orange across the stern (A New Hope, Rogue One)'),
   destroyer: ship('ion', '#9fd8ff', 1600, 'Great engine bells glowing blue-white (A New Hope)'),
+  venator: ship('ion', '#aae1ff', 1137, 'Four great bells and six small between and beside them, glowing blue-white (Revenge of the Sith, The Clone Wars)'),
+  moncal: ship('ion', '#aae1ff', 1200, 'Nine bells in the stern’s pods, glowing blue-white, as the site’s kit has drawn them'),
   councilship: ship('cruiser', '#50dfff', 40, 'The Council’s saucer: the cruiser’s two cans, cyan-white (Rick and Morty)'),
   saucer: ship('plasma', '#7dff9a', 12, 'A ring of green-white jets round the back of the saucer (Rick and Morty)'),
   federation: ship('plasma', '#7dff9a', 60, 'Green-white jets round the back (Rick and Morty, the Galactic Federation)'),

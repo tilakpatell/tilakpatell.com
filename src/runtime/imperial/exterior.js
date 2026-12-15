@@ -2,11 +2,10 @@
 // backdrop keeps its stars. The sky's glow lights the hull through PMREM.
 import * as T from 'three';
 import { detailLevel } from '../../lib/detail';
-import { exhaustOf } from '../../lib/flight/exhaustSpec';
-import { mouthLights, thrust } from '../../lib/flight/nozzle';
 import { lightDestroyer, loadDestroyer } from '../../lib/three/destroyer';
+import '../../lib/three/engineBank'; // (the engines' bank, for lightImperial to put on the hull: this room is on the classic renderer)
 import { plateHull } from '../../lib/three/hullSurface';
-import { imperialEngines, lightImperial } from '../../lib/three/imperial';
+import { lightImperial } from '../../lib/three/imperial';
 import { createDeckShadow } from '../../lib/three/light/detailShadow';
 import { aoOf, teachFinish } from '../../lib/three/light/finish';
 import { createHeroShadow, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
@@ -113,19 +112,6 @@ function backdrop(scene, map) {
   sky.renderOrder=-999
   scene.add(sky)
   return sky.material.uniforms;
-}
-
-// The same nozzle lights as in flight, resting at idle. The engines
-// stay fixed relative to the plates, the largest mouths first.
-function stern(model, tier) {
-  const mouths = imperialEngines('destroyer').map(([x, y, z, r]) => ({ at: [x, y, z], r }));
-  const lamps = mouthLights(mouths, thrust(0, 0), [0, 0, 1]);
-  const count = tier === 'low' ? 1 : tier === 'mid' ? 2 : 4;
-  for (const { at, strength, reach } of lamps.slice(0, count)) {
-    const lamp = new T.PointLight(exhaustOf('destroyer').rim, strength, reach);
-    lamp.position.fromArray(at);
-    model.add(lamp);
-  }
 }
 
 // A depth-based contact shading and lens pass. Use the resolved multisample
@@ -245,7 +231,8 @@ export async function exterior(_, { renderer, invalidate, reduced }) {
   sun.shadow.needsUpdate = true;
   lightImperial('destroyer', model);
   lightDestroyer(model);
-  stern(model, tier);
+  // (the bells' light on the stern is the engines' bank's, lib/three/engineBank.js: a light a nozzle on every level,
+  // where one to four point lights stood for seven bells)
   const shadows = renderer.shadowMap;
   const original = { enabled: shadows.enabled, type: shadows.type };
   const target = new T.Vector3(), direction = new T.Vector3();
