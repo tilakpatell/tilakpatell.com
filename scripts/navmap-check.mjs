@@ -2,7 +2,7 @@
 // A browser check of the universe nav map (NavMap.jsx). With the dev server
 // up (npx vite --port 5173) and Chrome at $CHROME (or /opt/google/chrome):
 //   OUT=/tmp/shots node scripts/navmap-check.mjs [desktop|minimap|far|endless]
-// The chart (universe/chart/): it opens on the ship, the wheel and − zoom
+// The chart (universe/chart/): it opens on the Solar System at home, 0 centres the ship, the wheel and − zoom
 // it, typing in the search doesn't, a drag from a place's name moves it and
 // picks nothing, a Shift-drag tilts it; far out the ship is still on it.
 // (BASE says which server, http://localhost:5173 by default; CHROME or
@@ -104,7 +104,7 @@ if (run('desktop')) {
   });
   check(!squashed, 'the place list doesn’t run under the key hints');
 
-  // the chart: on the ship, close in at a system's zoom (marks.js's navOpen), its sector and height under it
+  // Home opens on the Sun. Back to the ship still opens the local chart with its sector and height.
   const level = () => page.$eval('.navmap-chart', (e) => e.dataset.level);
   const pitched = () => page.$eval('.navmap-chart', (e) => e.hasAttribute('data-pitched'));
   const near = async (dx, dy, px) => {
@@ -119,8 +119,11 @@ if (run('desktop')) {
     return false;
   };
   const opened = (await state(page)).ship;
-  check(await until(() => near(0, 0, 3)), 'the chart opens on the ship, in its middle');
-  check((await level()) === 'system', `it opens close in on the ship, at a system’s zoom (${await level()})`);
+  const solar = await page.$$eval('.navmap-chart[data-solar] .navmap-places > li:not([data-quiet])', (places) => places.map((p) => p.dataset.id));
+  check(['sun', 'mercury', 'venus', 'travel', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'].every((id) => solar.includes(id)), 'the Sun and eight planets are named on opening at home');
+  await page.keyboard.press('0');
+  check(await until(async () => (await level()) === 'system' && near(0, 0, 3)), '0 returns to the ship, in the middle');
+  check((await level()) === 'system', `the ship is close in, at a system’s zoom (${await level()})`);
   const readoutNow = await page.textContent('.navmap-readout');
   check(readoutNow.startsWith(sectorWords(opened)), `the readout says the ship’s sector and height (${readoutNow})`);
   const c = await page.$eval('.navmap-chart', (e) => {
@@ -315,7 +318,7 @@ if (run('desktop')) {
   // the home system, and Escape
   await page.keyboard.press('m');
   await navOpen(page);
-  await click(page, '.navmap-views button', 1);
+  await click(page, '.navmap-views button', 2);
   await page.waitForTimeout(500);
   await shot(page, '7-home-system');
   await page.keyboard.press('Escape');

@@ -8,7 +8,7 @@ import { moneyName, priced } from '../../lib/money';
 // What the map is, in one sentence, as the panel says it. The start choice,
 // the guide's entry (guide/abouts.js) and the tour's briefs say the same in
 // their own words; when one is next rewritten, it should read this.
-export const ABOUT = 'the stations round the sun are my pages, and the planets out in deep space are worlds I love';
+export const ABOUT = 'the stations orbiting Earth are my pages, and the planets out in deep space are worlds I love';
 
 // The first minute (arrival/): the line a new pilot reads as they arrive in
 // the Core, parked at the home system's edge facing its stations

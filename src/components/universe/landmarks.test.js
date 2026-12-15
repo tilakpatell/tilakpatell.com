@@ -60,6 +60,10 @@ describe('the rules', () => {
     const sun = LANDMARKS.findIndex((l) => l.id === 'sun');
     expect(at(lm).aImage.getX(sun)).toBeCloseTo(pxAcross(deg(0.533), p11, 1080), 1);
     expect(at(lm).aImage.getX(sun)).toBeLessThan(pxAcross(drawnAngle(SUN.r, Math.hypot(...SUN.at), 0), p11, 1080));
+    expect(at(lm).aK.getX(sun)).toBe(1);
+    lm.update(camAt(0, 0, 0), 0, { sunResolved: true });
+    expect(at(lm).aK.getX(sun)).toBe(0);
+    expect(lm.kOf('sun')).toBe(0);
     lm.dispose();
   });
 

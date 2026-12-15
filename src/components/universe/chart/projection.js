@@ -3,7 +3,7 @@
 // has always had, re-centred wherever the focus is. Near detail opens up and
 // far places still fit, at any zoom from a system to everything known.
 // Pure: numbers in and out. A view is
-//   { focus: [x, y, z], range, yaw, pitch, follow, lens? }
+//   { focus: [x, y, z], range, yaw, pitch, follow, lens?, solar? }
 // range is how far out the chart's rim is; yaw turns it about the vertical;
 // pitch tilts it from straight down (0) towards the side (CHART.pitchMax);
 // follow says the focus rides with the ship. A view whose lens is 'camera'
@@ -71,6 +71,7 @@ export function createView(partial = {}) {
     yaw: wrap(partial.yaw ?? 0),
     pitch: clamp(partial.pitch ?? 0, 0, pitchMaxOf(partial)),
     follow: Boolean(partial.follow),
+    ...(partial.solar ? { solar: true } : {}),
     ...(partial.lens === 'camera' ? { lens: 'camera' } : {}),
   };
 }
@@ -141,12 +142,12 @@ export function orbitBy(view, [dyaw, dpitch]) {
 
 export const flatten = (view) => (view.yaw === 0 && view.pitch === 0 ? view : { ...view, yaw: 0, pitch: 0 });
 
-export const recentre = (view, ship) => ({ ...view, focus: [ship.x, ship.y ?? 0, ship.z], follow: true });
+export const recentre = (view, ship) => ({ ...view, ...(view.solar ? { solar: false } : {}), focus: [ship.x, ship.y ?? 0, ship.z], follow: true });
 
 // on every look at the ship: following, the focus is the ship; otherwise only
 // its height is, so the stems stay measured from the ship's level
 export function track(view, ship) {
-  if (!ship || !Number.isFinite(ship.x) || !Number.isFinite(ship.z)) return view;
+  if ((view.solar && !view.follow) || !ship || !Number.isFinite(ship.x) || !Number.isFinite(ship.z)) return view;
   const y = Number.isFinite(ship.y) ? ship.y : 0;
   const [fx, fy, fz] = view.focus;
   if (view.follow) return fx === ship.x && fy === y && fz === ship.z ? view : { ...view, focus: [ship.x, y, ship.z] };
@@ -207,6 +208,7 @@ export function between(from, to, k) {
     yaw: wrap(from.yaw + turn * k),
     pitch: lerp(from.pitch, to.pitch),
     follow: to.follow,
+    ...(to.solar && from.solar ? { solar: true } : {}),
     ...(to.lens ? { lens: to.lens } : {}),
   };
 }

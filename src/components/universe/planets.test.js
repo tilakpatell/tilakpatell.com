@@ -441,6 +441,21 @@ describe('a planet’s near maps', () => {
     expect(nearSet('transformers', 'mid').map((m) => m.file).sort()).toEqual(['transformers-normal.webp', 'transformers.webp']);
     expect(nearSet('middleearth', 'low')).toEqual([]);
   });
+  it('turns Earth and its cloud shadows together with the supplied pole and meridian', async () => {
+    const THREE = await import('three');
+    const { buildPlanet } = await import('./planets');
+    const { byId } = await import('./universes');
+    const orientation = new THREE.Matrix3();
+    const p = buildPlanet(byId('travel'), { 'earth-clouds': new THREE.Texture() }, { orientation });
+    for (const angle of [0, 0.5, -0.9]) {
+      orientation.setFromMatrix4(new THREE.Matrix4().makeRotationX(angle));
+      p.update(50, null, true, 1000);
+      const actual = p.body.getWorldQuaternion(new THREE.Quaternion());
+      expect(actual.angleTo(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), angle))).toBeLessThan(1e-7);
+      expect(p.body.material.userData.ground.uCloudTurn.value).toBe(0);
+    }
+  });
+
   it('restores Earth’s far map, flat relief and cloud shadows after leaving orbit', async () => {
     const THREE = await import('three');
     const { buildPlanet } = await import('./planets');
@@ -454,7 +469,7 @@ describe('a planet’s near maps', () => {
       expect(mat.normalMap).toBe(T['earth-normal']);
       expect(mat.userData.air.uNight.value).toBe(T['earth-night']);
       expect(mat.userData.ground.uClouds.value).toBe(T['earth-clouds']);
-      expect(p.group.children.some((o) => o.material?.alphaMap === T['earth-clouds'])).toBe(true);
+      expect(p.body.children.some((o) => o.material?.alphaMap === T['earth-clouds'])).toBe(true);
     };
     check(far);
     const version = mat.version;

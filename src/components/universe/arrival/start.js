@@ -30,7 +30,7 @@
 //   universe) is no save here: the page takes that pilot to /curve
 //   (curve/wayIn.js's fromSave), so the map never starts inside it
 // - the arrival (arrival/parks.js), in the shared universe: a first visit's
-//   park above the home system's edge, the giant behind it, made for the
+//   park above Earth with the Sun in view, made for the
 //   part of the screen the view is drawn in (`view`)
 // - otherwise (a pocket universe, where nothing is saved): startAt, as
 //   before
@@ -48,7 +48,7 @@
 //   places: { park(id, from) → Start | null, missing(id) → boolean, rise(id) → Start with its speed | null },
 //   lane 3's scenePlaces; risen: the link is the way back up out of that place's flight
 // Plan = { kind, ship, place?, settle?, saved?, travel?, rose?, rise?, arrival? }, kind one of
-//   'sel' | 'link' | 'resume' | 'arrival' | 'fallback'; ship = Start = { x, y, z, heading }, what
+//   'sel' | 'link' | 'resume' | 'arrival' | 'fallback'; ship = Start = { x, y, z, heading, pitch? }, what
 //   spawn(id, start) takes. A 'link' to a generated place carries `travel` (jump there once its sector
 //   lands); a 'resume' carries `saved` (as read), `place` and `settle`; an 'arrival' carries parks.js's
 //   arrivalAt object

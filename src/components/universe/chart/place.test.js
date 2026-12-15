@@ -52,6 +52,7 @@ describe('placing marks', () => {
     expect(levelOf(shown.range)).toBe('system');
     expect(shown).toMatchObject({ focus: [300, 0, 0], follow: false });
     expect(reveal(away, M('n', [41000, 0, 0]))).toBe(away);
+    expect(reveal({ ...away, solar: true }, marks[1]).solar).toBe(false);
   });
   it('fits the mini-map’s range round what it shows, at its old tilt', () => {
     expect(fitRange([0, 0, 0], marks.slice(0, 2))).toBeCloseTo(2100);
