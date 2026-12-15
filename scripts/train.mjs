@@ -6,6 +6,7 @@
 //   node scripts/train.mjs 6 --continue          # after a conflict was settled by hand and committed
 //   node scripts/train.mjs 6 2496 2538 --no-open # build and check; push and open nothing
 //   node scripts/train.mjs 6 2496 --no-checks    # build and open; the checks are CI’s alone
+//   node scripts/train.mjs 6 --continue --stale-ok   # past the wording check, once each line it named was read
 //
 // What it does, in a worktree of its own (../train-<name> beside this
 // checkout, so no session’s files are touched):
@@ -17,7 +18,11 @@
 //   3. moves whatever the train’s pull requests added to a frozen page into
 //      files (docs-entries.mjs unshare), so the train itself adds no line to
 //      a page another pull request adds to; and fails on a conflict marker
-//      left in a file
+//      left in a file; and stops on stale wording: a line the train puts
+//      on a page (any .md) that main had once and has since replaced, as when
+//      a lane’s own merge of main kept its older line and git or the union
+//      rule took the lane’s side. Put main’s line back and commit, then
+//      --continue; or --stale-ok when the older line is meant
 //   4. runs the five checks (npm ci first when the lockfile is not this checkout’s)
 //   5. pushes the branch and opens the pull request, its body naming each one
 //      it carries; merging it with a merge commit lands them all, and GitHub
@@ -37,14 +42,36 @@ export const CHECKS = [['npm', 'run', 'lint'], ['npm', 'test'], ['npm', 'run', '
 export function plan(argv) {
   const flags = new Set(argv.filter((a) => a.startsWith('--')));
   const [name, ...rest] = argv.filter((a) => !a.startsWith('--'));
-  const unknown = [...flags].filter((f) => !['--continue', '--no-open', '--no-checks'].includes(f));
+  const unknown = [...flags].filter((f) => !['--continue', '--no-open', '--no-checks', '--stale-ok'].includes(f));
   if (unknown.length) throw new Error(`unknown flag ${unknown[0]}`);
-  if (!name || !/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error('usage: train.mjs <name> <pull request numbers…> [--continue] [--no-open] [--no-checks]: the name is letters, digits and hyphens (6, 6b)');
+  if (!name || !/^[a-z0-9][a-z0-9-]*$/.test(name)) throw new Error('usage: train.mjs <name> <pull request numbers…> [--continue] [--no-open] [--no-checks] [--stale-ok]: the name is letters, digits and hyphens (6, 6b)');
   const prs = rest.map((n) => Number(String(n).replace(/^#/, '')));
   if (prs.some((n) => !Number.isInteger(n) || n <= 0)) throw new Error(`not a pull request’s number: ${rest.find((n) => !/^#?\d+$/.test(n))}`);
   if (new Set(prs).size !== prs.length) throw new Error('a pull request is listed twice');
   if (!prs.length && !flags.has('--continue')) throw new Error('no pull request listed');
-  return { name, prs, continue: flags.has('--continue'), open: !flags.has('--no-open'), checks: !flags.has('--no-checks') };
+  return { name, prs, continue: flags.has('--continue'), open: !flags.has('--no-open'), checks: !flags.has('--no-checks'), staleOk: flags.has('--stale-ok') };
+}
+
+// [{ file, line }] that `git diff -U0` says were added, from its text
+export function addedLines(diff) {
+  const out = [];
+  let file = null;
+  for (const l of diff.split('\n')) {
+    if (l.startsWith('+++ ')) file = l === '+++ /dev/null' ? null : l.slice(4).replace(/^b\//, '');
+    else if (file && l.startsWith('+') && !l.startsWith('+++')) out.push({ file, line: l.slice(1) });
+  }
+  return out;
+}
+
+// a line worth asking about: long enough to be wording, not a table's rule
+// or a blank, which recur on every page
+export const wording = (line) => line.trim().length >= 40 && !/^\|[\s|:-]+\|$/.test(line.trim());
+
+// stale wording: the added lines main does not have now but had once.
+// `now(file)` is the page on main, `once(file, line)` whether main's history
+// ever added and later dropped the line
+export function staleWording(added, now, once) {
+  return added.filter(({ file, line }) => wording(line) && !now(file).includes(line) && once(file, line));
 }
 
 export const branchOf = (name) => `claude/merge-train-${name}`;
@@ -99,7 +126,7 @@ function main() {
     if (!existsSync(state) || !existsSync(dir)) throw new Error(`no train ${p.name} to continue`);
     s = JSON.parse(readFileSync(state, 'utf8'));
     if (git('status', '--porcelain')) throw new Error(`${dir} has changes not committed: settle the conflict, commit, then --continue`);
-    s.done.push(s.todo.shift()); // the one settled by hand
+    if (s.todo.length) s.done.push(s.todo.shift()); // the one settled by hand (none when a wording was put back)
   } else {
     if (existsSync(dir)) throw new Error(`${dir} is there already: --continue it, or take it away (git worktree remove ${dir})`);
     const prs = p.prs.map((n) => JSON.parse(run(ROOT, 'gh', ['api', `repos/${slug}/pulls/${n}`, '--jq', '{number, title, state, draft, sha: .head.sha}'])));
@@ -136,6 +163,21 @@ function main() {
   }
   const marks = spawnSync('node', ['scripts/conflict-markers.mjs'], { cwd: dir, encoding: 'utf8' });
   if (marks.status !== 0) throw new Error(`a conflict marker was left in:\n${marks.stdout}`);
+
+  if (!p.staleOk) {
+    const added = addedLines(git('diff', '-U0', '--no-color', '--no-ext-diff', s.base, 'HEAD', '--', '*.md'));
+    const pages = new Map();
+    const now = (file) => {
+      if (!pages.has(file)) pages.set(file, spawnSync('git', ['show', `${s.base}:${file}`], { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).stdout || '');
+      return pages.get(file);
+    };
+    const once = (file, line) => Boolean(git('log', '-n', '1', '--format=%h', `-S${line}`, s.base, '--', file));
+    const stale = staleWording(added, now, once);
+    if (stale.length) {
+      console.error(`train: ${stale.length} line${stale.length === 1 ? '' : 's'} main once had and has since replaced, put back by the train (a lane’s merge of main kept its older wording):\n${stale.map((x) => `  ${x.file}: ${x.line.slice(0, 160)}`).join('\n')}\nPut main’s wording back in ${dir} and commit, then: node scripts/train.mjs ${p.name} --continue\n(or, when the older line is meant: --continue --stale-ok)`);
+      process.exit(1);
+    }
+  }
 
   const checks = [];
   if (p.checks) {

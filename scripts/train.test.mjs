@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CHECKS, bodyOf, branchOf, plan, titleOf } from './train.mjs';
+import { CHECKS, addedLines, bodyOf, branchOf, plan, staleWording, titleOf, wording } from './train.mjs';
 import { COMMANDS } from './docs-tree.mjs';
 
 describe('a train’s plan', () => {
   it('is a name and the pull requests in the order given', () => {
-    expect(plan(['6', '2496', '#2538', '2532'])).toEqual({ name: '6', prs: [2496, 2538, 2532], continue: false, open: true, checks: true });
+    expect(plan(['6', '2496', '#2538', '2532'])).toEqual({ name: '6', prs: [2496, 2538, 2532], continue: false, open: true, checks: true, staleOk: false });
+    expect(plan(['6', '--continue', '--stale-ok'])).toMatchObject({ staleOk: true });
     expect(plan(['6b', '--continue'])).toMatchObject({ name: '6b', prs: [], continue: true });
     expect(plan(['6', '1', '--no-open', '--no-checks'])).toMatchObject({ open: false, checks: false });
   });
@@ -28,5 +29,30 @@ describe('a train’s pull request', () => {
   });
   it('runs the five checks every session runs', () => {
     expect(CHECKS.map((c) => c.join(' '))).toEqual(COMMANDS);
+  });
+});
+
+describe('stale wording', () => {
+  const OLD = 'The suite runs on one runner, twelve minutes of the job’s sixteen.';
+  const NEW = 'The suite runs on four runners, a quarter each, beside the CI job.';
+  const diff = ['diff --git a/docs/SESSION.md b/docs/SESSION.md', '--- a/docs/SESSION.md', '+++ b/docs/SESSION.md', '@@ -3 +3 @@', `-${NEW}`, `+${OLD}`, '+| --- | --- |', '+short', `+A line the lane wrote itself, new to every page on main.`].join('\n');
+
+  it('reads the lines a diff adds, by page', () => {
+    expect(addedLines(diff)).toEqual([
+      { file: 'docs/SESSION.md', line: OLD },
+      { file: 'docs/SESSION.md', line: '| --- | --- |' },
+      { file: 'docs/SESSION.md', line: 'short' },
+      { file: 'docs/SESSION.md', line: 'A line the lane wrote itself, new to every page on main.' },
+    ]);
+  });
+  it('asks only of wording, not of a table’s rule or a short line', () => {
+    expect([OLD, '| --- | :-: |', 'short', ''].map(wording)).toEqual([true, false, false, false]);
+  });
+  it('is a line main once had, has no more, and the train puts back', () => {
+    const history = new Set([OLD]);
+    const stale = staleWording(addedLines(diff), () => `# Session\n${NEW}\n`, (_, line) => history.has(line));
+    expect(stale).toEqual([{ file: 'docs/SESSION.md', line: OLD }]);
+    // a line main still has (moved, say) is not stale
+    expect(staleWording(addedLines(diff), () => `${OLD}\n`, (_, line) => history.has(line))).toEqual([]);
   });
 });

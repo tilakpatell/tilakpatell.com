@@ -77,7 +77,7 @@ Then mark it ready if it was a draft, and merge it **with a merge commit** (not 
 
 ### A train
 
-When many pull requests are ready at once, the merge captain lands them as one: `node scripts/train.mjs <name> <their numbers, in order>` cuts `claude/merge-train-<name>` from today’s `main` in a worktree of its own, merges each head with a merge commit (git merges, so `.gitattributes` is honoured), moves what they added to a frozen page into files, runs the five checks and opens the train’s pull request. A merge that conflicts stops it: settle it there, commit, and run it again with `--continue`. The script merges nothing into `main`; the captain does, with a merge commit, once the train’s checks are green.
+When many pull requests are ready at once, the merge captain lands them as one: `node scripts/train.mjs <name> <their numbers, in order>` cuts `claude/merge-train-<name>` from today’s `main` in a worktree of its own, merges each head with a merge commit (git merges, so `.gitattributes` is honoured), moves what they added to a frozen page into files, runs the five checks and opens the train’s pull request. A merge that conflicts stops it: settle it there, commit, and run it again with `--continue`. So does stale wording: a line it puts on a page that `main` once had and has since replaced (a lane’s own merge of `main` kept its older line); put `main`’s line back, commit, `--continue`, or add `--stale-ok` when the older line is meant. The script merges nothing into `main`; the captain does, with a merge commit, once the train’s checks are green.
 
 A check that stays red and cannot be fixed in the session is not merged round. The pull request stays open, and the report says which check and why.
 
