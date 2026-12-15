@@ -79,6 +79,9 @@ export const CORRIDOR_FIXTURES = Object.freeze([
   ...[-12.75, -6.75, -0.75, 5.25, 11.25, 17.25].map((z, i) => ({ id: 'roof-' + i, kind: 'bank', at: [0, 3.36, z], size: [0.9, 0.72], power: 36 })),
   ...[-1, 1].flatMap((s) => [-16.5, -10.5, -4.5, 1.5, 7.5, 13.5].map((z, i) => ({ id: `wall-${s < 0 ? 'port' : 'starboard'}-${i}`, kind: 'glow', at: [s * 1.78, 1.72, z], size: [0.44, 2.9], power: 3.8, reach: 6 }))),
   ...[-12, -6, 0, 6, 12].map((z, i) => ({ id: 'frame-' + i, kind: 'glow', at: [0, 3.05, z], size: [1.1, 0.09], power: 1.6, reach: 3.5 })),
+  // (each hatch's lit sign and code plate: the recess is read by its own light)
+  { id: 'hatch-training', kind: 'glow', at: [-1.7, 1.62, TRAINING.panel], size: [1.34, 0.21], power: 1.8, reach: 3.2 },
+  { id: 'hatch-deck', kind: 'glow', at: [1.7, 1.62, DECK_HATCH], size: [1.34, 0.21], power: 1.8, reach: 3.2 },
   ...[-1, 1].map((f) => ({ id: f < 0 ? 'lift-bridge' : 'lift-hangar', kind: 'glow', at: [0, 2.79, f * 17.3], size: [1.15, 0.06], colour: [1, 0.05, 0.03], power: 2.2, reach: 4 })),
 ])
 export const CORRIDOR_AIR = Object.freeze({
