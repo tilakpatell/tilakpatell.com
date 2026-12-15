@@ -5,15 +5,16 @@
 // performance or lower draw distance”).
 //
 //   OCEAN_LEVELS[tier] → { tile: a wave tile's texels a side, reach: metres of displaced water round
-//     the eye, cell: the finest grid's metres, rings: how many times the grid doubles outward,
-//     every: frames between the wave tiles' redraws, wake: the wake chart's texels a side }
+//     the eye, cell: the finest grid's metres, grid: the sheet's rows either side of the eye
+//     (./seaGrid.js), every: frames between the wave tiles' redraws, wake: the wake chart's texels a side,
+//     detail: the ripples' map it fetches (the 4096 master, or its lighter copy) }
 //   oceanLevel(tier, touch?) → the row a device draws (a touch screen one row down, never below Low)
 
 export const OCEAN_LEVELS = Object.freeze({
-  low: Object.freeze({ tile: 128, reach: 150, cell: 2.5, rings: 4, every: 2, wake: 128 }),
-  mid: Object.freeze({ tile: 256, reach: 400, cell: 1.5, rings: 5, every: 1, wake: 256 }),
-  high: Object.freeze({ tile: 512, reach: 1200, cell: 1, rings: 6, every: 1, wake: 512 }),
-  ultra: Object.freeze({ tile: 1024, reach: 2500, cell: 0.5, rings: 7, every: 1, wake: 1024 }),
+  low: Object.freeze({ tile: 128, reach: 150, cell: 2.5, grid: 96, every: 2, wake: 128, detail: '/astra/seadetail-1024.webp' }),
+  mid: Object.freeze({ tile: 256, reach: 400, cell: 1.5, grid: 144, every: 1, wake: 256, detail: '/astra/seadetail-2048.webp' }),
+  high: Object.freeze({ tile: 512, reach: 1200, cell: 1, grid: 224, every: 1, wake: 512, detail: '/astra/seadetail.webp' }),
+  ultra: Object.freeze({ tile: 1024, reach: 2500, cell: 0.5, grid: 320, every: 1, wake: 1024, detail: '/astra/seadetail.webp' }),
 });
 
 const ORDER = ['low', 'mid', 'high', 'ultra'];

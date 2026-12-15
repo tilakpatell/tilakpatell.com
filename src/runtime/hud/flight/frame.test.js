@@ -16,6 +16,13 @@ const GOAL = { at: [720, 450, 100], reach: 10, way: true, name: 'Tatooine', text
 const FOOT = { foot: true, gun: false, ship: null, hot: true, lock: { id: 't1', at: P(700, 400, 40), size: 1.8, dist: 12.4 }, lockText: '12 m', bracket: { k: 1.6, min: 26, max: 120 }, goal: { ...GOAL, reach: 0, way: false, text: '35 m', dist: 35.2 }, navMin: 40, navMax: 40 };
 
 describe('the flight HUD’s record', () => {
+  it('puts the gun line’s mark `reach` out along the nose (six by default), the flight path’s with it', () => {
+    // (SHIP heads π/2: its nose is −x)
+    expect(fill().reticle).toMatchObject({ on: true, x: 714, y: 450 });
+    expect(fill({ reach: 40 }).reticle).toMatchObject({ on: true, x: 680, y: 450 });
+    const slid = fill({ reach: 40, course: { direction: [0, 1, 1], danger: false } }).path;
+    expect([slid.on, slid.x, slid.y]).toEqual([true, 720, 490]);
+  });
   it('brackets the lock ×2.6, 30 to 140, and leads it', () => {
     const { lock } = fill({ lock: LOCK, lockName: 'TIE', hot: true });
     expect(lock).toMatchObject({ on: true, x: 700, y: 400, z: 50, hot: true, name: 'TIE', text: null, tough: true });

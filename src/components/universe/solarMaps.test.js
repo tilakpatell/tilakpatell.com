@@ -34,6 +34,8 @@ describe('the real Solar System’s measured maps', () => {
     expect(solarMap('moon', 'normal', 8192).width).toBe(4096);
     expect(solarMap('jupiter', 'normal', 4096)).toBeNull();
     expect(solarMap('pluto')).toBeNull();
+    expect(solarMap('venus', 'clouds', solarWidth('low')).url).toBe('/textures/solar/venus-clouds-1k.webp');
+    expect(solarMap('mars', 'clouds')).toBeNull();
   });
 
   it('names Saturn’s ring strips at every size, and says where they start and end', () => {
