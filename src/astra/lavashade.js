@@ -116,8 +116,12 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
  // use; the raster in uCirculation and uSwell, the sea's units, idle here.
  vec4 lfA=vec4(1.e4,0.,0.,0.),lfB=vec4(1.e4,0.,0.,0.);
  vec2 lfP=vec2(0.),lfUV=vec2(-1.);
+ float lfLen=length(uEye+rd*dist);
  if(uBasins[2].w>.5){
-   lfP=vec2(dot(n,uBasins[1].xyz),dot(n,uBasins[2].xyz))*uRadius*1000.;
+   // The eye's place in the frame (uBasins[0].xy, from the CPU in double
+   // precision) plus the ray's offset, over the point's distance from the
+   // centre: the trace's own projection, to millimetres at any distance.
+   lfP=(uBasins[0].xy+vec2(dot(rd,uBasins[1].xyz),dot(rd,uBasins[2].xyz))*metres)/lfLen;
    lfUV=lfP/uBasins[0].w+.5;
    if(lfUV.x>0.&&lfUV.y>0.&&lfUV.x<1.&&lfUV.y<1.){
      lfA=textureLod(uCirculation,lfUV,0.);
@@ -129,7 +133,7 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
  // reaches: the channel's place, width, edge and crust at a few metres,
  // fading to the coarse raster over its outer tenth.
  if(uBasins[5].w>.5){
-   vec2 fP=vec2(dot(n,uBasins[4].xyz),dot(n,uBasins[5].xyz))*uRadius*1000.;
+   vec2 fP=(uBasins[3].xy+vec2(dot(rd,uBasins[4].xyz),dot(rd,uBasins[5].xyz))*metres)/lfLen;
    vec2 fUV=fP/uBasins[3].w+.5;
    float inner=1.-smoothstep(.4,.48,max(abs(fUV.x-.5),abs(fUV.y-.5)));
    if(inner>0.){
@@ -161,7 +165,9 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
  bool lfIn=false;
  float lfT=0.,lfSpeed=0.,lfGlow=0.,lfLevee=0.,lfStream=0.;
  vec2 lfDir=vec2(0.,1.);
- if(lfNear&&coverage<.99){
+ // A traced flow draws on the vent's apron too: it starts at the breach,
+ // inside the apron, where the vent's own channel has already ended.
+ if(lfNear){
    float aa=clamp(px*1.1,.35,max(2.,lfA.y));
    lfT=lfA.z;lfSpeed=lfA.w;
    // Direction of flow: along the centre line, from the gradient of its
@@ -169,7 +175,7 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    vec2 g=vec2(textureLod(uCirculation,lfUV+vec2(1./512.,0.),0.).x,textureLod(uCirculation,lfUV+vec2(0.,1./512.),0.).x)-lfA.x;
    lfDir=length(g)>1.e-4?normalize(vec2(-g.y,g.x)):vec2(0.,1.);
    float w=lfPool?40.:2.*max(lfA.y,.5);
-   float lfInside=(1.-smoothstep(-aa,aa,lfEdge))*(1.-coverage);
+   float lfInside=1.-smoothstep(-aa,aa,lfEdge);
    lfStream=lfInside*(1.-lfRoof);
    float stream0=lfStream;
    // Older flows: black glass when young, then oxidised brown and red,
@@ -190,7 +196,7 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    }
    // The levee: chilled glassy rock at the channel's margin, a third of
    // its width either side, lit by the melt beside it.
-   lfLevee=(1.-smoothstep(0.,.35*w+aa,lfEdge))*smoothstep(-aa,aa,lfEdge)*(1.-coverage);
+   lfLevee=(1.-smoothstep(0.,.35*w+aa,lfEdge))*smoothstep(-aa,aa,lfEdge);
    // A tube's roof: fresh, glassy pahoehoe crust over the channel, with the
    // levees either side, as black as the youngest flows and as smooth.
    float roof=lfInside*lfRoof;
@@ -352,8 +358,10 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
     float center=1.-smoothstep(.04,.89,abs(delta)/width);
     // A traced flow's skin moves down its channel at the flow's own surface
     // speed, in real time.
-    vec2 lfAcross=vec2(lfDir.y,-lfDir.x);
-    vec2 pos=lfIn?vec2(dot(q,lfAcross),dot(q,lfDir)-lfSpeed*uTime):localVent?lavaFlow(q,m,max(1.,scale)):q+vec2(.033,.118)*uTime;
+    // (Carried, not turned: q is kilometres from the frame's origin, so
+    // turning it by a direction that bends slightly from pixel to pixel
+    // would swing the skin by metres and draw it as glitter.)
+    vec2 pos=lfIn?q-lfDir*lfSpeed*uTime:localVent?lavaFlow(q,m,max(1.,scale)):q+vec2(.033,.118)*uTime;
     vec2 warped=lavaSkin(pos);
     vec2 drift=lavaNoise(pos*.0243)+.32*lavaNoise(pos*.073);
     vec2 fine=lavaNoise(pos*.41+.84*drift);
@@ -438,6 +446,7 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
  // share is the open share; at a distance, that share as a mean), and the
  // plates between the cracks are as hot as a crust of their age is on top.
  float lfSkinT=0.;
+ vec3 lfOpen=vec3(0.);
  if(lfIn){
    float across=lfPool?0.:clamp(abs(delta)/max(.5,.5*width),0.,1.);
    float cover=mix(min(lfCrust,.995),1.,smoothstep(.55,1.,across));
@@ -447,13 +456,14 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    // thinner than a pixel keeps its share of light; past a quarter of a
    // plate a pixel sees the share itself.
    float L=clamp(.1*width,.8,4.);
-   vec2 skinAt=vec2(dot(q,vec2(lfDir.y,-lfDir.x)),dot(q,lfDir)-lfSpeed*uTime);
+   vec2 skinAt=q-lfDir*lfSpeed*uTime;
    // Seams open widest where the crust is stretched: along the centre
    // line, where the stream is fastest across a shear.
    float W=(1.-cover)*L*.5*(1.6-1.2*across);
    // At a grazing angle a pixel covers 1/cos of its width along the view.
    float pxG=px/max(.06,abs(dot(rd,n)));
-   float crack=clamp((.5*W-lavaPlates(skinAt/L)*L)/max(pxG,.02)+.5,0.,1.);
+   float seam=lavaPlates(skinAt/L)*L;
+   float crack=clamp((.5*W-seam)/max(pxG,.02)+.5,0.,1.);
    molten=mix(crack,1.-cover,smoothstep(.15*L,.6*L,pxG));
    crust=max(crust,cover*.8);
    float Te=lavaGround(n);
@@ -461,6 +471,19 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    // The melt in a crack near the margin has crept there through cooler
    // walls: a little cooler than at the centre line.
    lfT-=60.*across*across;
+   // Across a crack: down its middle the eye sees deep into the seam, melt
+   // at the core's temperature; at its walls the torn edge of the crust, a
+   // skin seconds old (a second on the centre line, a minute at the
+   // margins, where seams opened long ago and have narrowed). Resolved, a
+   // pixel takes the temperature where it falls; narrower than a pixel, the
+   // mean of the radiance across the crack (Simpson's rule over T falling
+   // as the square of the distance from the middle), never the mean
+   // temperature's radiance, which is far dimmer and redder.
+   float Twall=max(Te,lavaCrustT(lfT,1.+60.*across*across,Te));
+   float u=clamp(seam/max(.5*W,.001),0.,1.);
+   vec3 sharp=lavaPlanck(mix(lfT,Twall,u*u));
+   vec3 mean=(lavaPlanck(lfT)+4.*lavaPlanck(mix(lfT,Twall,.25))+lavaPlanck(Twall))/6.;
+   lfOpen=mix(sharp,mean,smoothstep(.25*W,W,pxG));
  }
  lavaGloss=heat*min(.92,.32+.48*molten+.36*crust)*(1.-.56*shelf)*(1.-.7*clinker);
  micro=mix(micro,gradient.x*uVentX+gradient.y*uVentY,heat*.91);
@@ -478,7 +501,7 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
  float skin=lfIn?max(lavaGround(n),lfSkinT)
    :localVent?max(lavaGround(n),780.+120.*(1.-crust))
    :max(lavaGround(n),lavaCrustT(core,1800.*(1.+crust),lavaGround(n)));
- vec3 melt=heat*adapt*(molten*lavaPlanck(core)+(1.-molten)*lavaPlanck(skin));
+ vec3 melt=heat*adapt*(molten*(lfIn?lfOpen:lavaPlanck(core))+(1.-molten)*lavaPlanck(skin));
  trEmission=mix(trEmission,melt+vec3(.008,.0005,.0001)*haze*adapt/41.5,coverage)
             +lavaLight*(1.-heat*.89);
  if(coverage<1.)trEmission=mix(melt,trEmission,coverage);

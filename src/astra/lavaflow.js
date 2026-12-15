@@ -514,6 +514,12 @@ export function lavaUniforms(v){
   basins.set([F.c.x,F.c.y,F.c.z,F.size,F.X.x,F.X.y,F.X.z,F.R,F.Y.x,F.Y.y,F.Y.z,1])
   held={key:F.key,o,A:texture(r.A,F.N),B:texture(r.B,F.N),basins,flows:r.flows}
  }
+ // Where the eye stands in the frame, in metres, here in double precision:
+ // the shader adds the ray's own offset to it. A unit direction in single
+ // precision places a point on a 5,600 km world only to 0.3 m, which drew
+ // a channel's edge and its crust plates as steps.
+ const at=(c,X,Y,R,k)=>{held.basins[k]=(v.eye.x*X.x+v.eye.y*X.y+v.eye.z*X.z)*R;held.basins[k+1]=(v.eye.x*Y.x+v.eye.y*Y.y+v.eye.z*Y.z)*R;held.basins[k+2]=0}
+ at(F.c,F.X,F.Y,F.R,0)
  const out={uBasins:held.basins,uCirculation:held.A,uSwell:held.B}
  // The fine raster round the walker, in uBasins[3..5] and uChop (the sea's
  // second layer, idle here).
@@ -525,6 +531,7 @@ export function lavaUniforms(v){
    fine={key:G.key,o,T:texture(lavaFinePack(r,G.N),G.N),frame:[G.c.x,G.c.y,G.c.z,G.size,G.X.x,G.X.y,G.X.z,G.R,G.Y.x,G.Y.y,G.Y.z,1]}
   }
   held.basins.set(fine.frame,12)
+  at(G.c,G.X,G.Y,G.R,12)
   out.uChop=fine.T
  }else held.basins.fill(0,12)
  return out
