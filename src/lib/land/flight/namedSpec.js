@@ -66,6 +66,8 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
     palette,
     // (the kit's scattered models are the owner's and are carried whole: only the ground changes)
     clutter: w.clutter ?? [],
+    // (and dressed as they were: the hand-made world's own palette, for its own things alone)
+    dress: { palette: w.palette },
     step: 0,
     landmarks: w.landmarks ?? [],
     hero: w.hero ?? null,
