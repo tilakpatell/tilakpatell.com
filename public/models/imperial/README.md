@@ -17,8 +17,8 @@ A cut keeps the site’s suffixes: `<name>.glb` is the master, `<name>.lo.glb` t
 | File | Bytes | Triangles | Maps | Drawn |
 | --- | ---: | ---: | --- | --- |
 | `star-destroyer.glb` | 7,224,472 | 57,271 | 8,192 colour; 2,048 normal and roughness; 1,024 machinery; two 256 | close, on High and Ultra |
-| `star-destroyer.lo.glb` | 4,138,636 | 57,271 | four 1,024; two 256 | close, on Mid |
-| `star-destroyer.far.glb` | 148,676 | 8,742 | none | far off; close on Low |
+| `star-destroyer.lo.glb` | 4,138,636 | 57,271 | four 1,024; two 256 | close on Mid and for the player on Low |
+| `star-destroyer.far.glb` | 148,676 | 8,742 | none | far off, Low fleet and close fallback |
 | `tie-fighter.glb` | 5,378,572 | 174,821 | colour, normal and metal-roughness at 2,048 for the wings, the hull and the lit ball; one more 2,048 normal and emissive | close, on High and Ultra |
 | `tie-fighter.lo.glb` | 1,970,276 | 39,918 | the same maps at 1,024 | close, on Low and Mid |
 | `tie-fighter.far.glb` | 240,180 | 13,829 | none | far off |

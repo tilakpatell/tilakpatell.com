@@ -37,7 +37,8 @@ import { seg as segments } from '../../lib/detail';
 import { SHIP_PROFILE, tune } from '../../lib/three/gltf';
 import { sharpenMaterial } from '../../lib/three/textures';
 import { FLEET_FALCON } from '../../lib/heroFile';
-import { imperialEngines, imperialHull, lightImperial } from '../../lib/three/imperial';
+import { lightDestroyer } from '../../lib/three/destroyer';
+import { imperialEngines, imperialHull } from '../../lib/three/imperial';
 import { tiled } from './kit';
 import { buildModules } from './modules';
 import { FALCON_ENGINES, XWING_ENGINES, buildFalcon, buildXwing } from './hulls';
@@ -238,8 +239,9 @@ function destroyer() {
   stand.add(hull);
   const glowM = glowMat('#bfe4ff');
   const mouths = [...DESTROYER.big.map((p) => [new THREE.CircleGeometry(DESTROYER.bigR, segments(20)), p]), ...DESTROYER.small.map((p) => [new THREE.CircleGeometry(DESTROYER.smallR, segments(14)), p])];
-  group.add(stand, new THREE.Mesh(parts(mouths), glowM));
-  return { group, glow: [{ mat: glowM, color: new THREE.Color('#bfe4ff') }], stand };
+  const glowMesh = new THREE.Mesh(parts(mouths), glowM);
+  group.add(stand, glowMesh);
+  return { group, glow: [{ mat: glowM, color: new THREE.Color('#bfe4ff') }], stand, glowMesh, glowFixed: true };
 }
 
 // Where each ship's engines are, inside its pivot (in BUILT units, nose −z):
@@ -311,15 +313,6 @@ const SHIFT = { falcon: [0, 0, -0.047] };
 // Falcon's was clay at roughness 1)
 const PAINT = { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1] };
 const FINISH = { xwing: { metalnessMap: null, roughnessMap: null, ...PAINT }, falcon: PAINT };
-// The Star Destroyer's hull carries a little light of its own (lib/three/imperial.js's lightImperial: a flight
-// scene has one key, and every face turned from it went black; the fleet's Star Destroyers on this map wear the
-// same). Its own exhaust comes with that and is put out: the ship you fly burns the drives engines.js lights,
-// which follow the throttle as every ship's do.
-const lit = (kind, model) => {
-  if (kind !== 'destroyer') return;
-  const exhaust = lightImperial(kind, model);
-  if (exhaust) exhaust.visible = false;
-};
 // a model's hull in its finish (before its shaders are made: a map gone is a different shader)
 const finish = (kind, model) =>
   FINISH[kind] &&
@@ -360,10 +353,14 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
   let hull = null; // the model mounted over the stand-in, which they sit on
   let fittedTiers = null; // (the tiers that show, as last fitted)
   let lights = []; // the model's own engine glow, once it's mounted
+  // The Imperial hull's two emissive maps are the actual bell cores and
+  // liners. Their exported strengths are independent of the nozzle plume.
+  const bells = new Map();
   let parked = false;
   const glow = () => {
     const k = parked ? 0.15 : 0.5 + 2.8 * throttle; // (past 1 at speed, so it blooms)
     for (const g of ship.glow) g.mat.color.copy(g.color).multiplyScalar(k);
+    for (const [m, strength] of bells) m.emissiveIntensity = parked ? 0 : strength;
     for (const m of lights) {
       m.emissive.set(coat?.glow ?? (m.emissiveMap ? '#ffffff' : ship.glow[0]?.own ?? '#ffffff'));
       // The grille has its own HDR lamp. Keep its full blue at idle and
@@ -440,7 +437,6 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
     // materials are shared with others
     dress(model, { clone = false } = {}) {
       if (!model) return model;
-      lit(kind, model);
       livery.apply(model, FIT[kind] ?? FIT.built, { clone, only: PAINTABLE[kind] });
       finish(kind, model);
       return model;
@@ -457,7 +453,6 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
     mount(model, extra = {}) {
       if (!ship.stand || !model) return false;
       mounted = extra;
-      lit(kind, model);
       livery.apply(model, FIT[kind] ?? FIT.built, { only: PAINTABLE[kind] }); // (if it wasn't dressed already)
       finish(kind, model);
       if (coat) extra.tint?.(coat.glow);
@@ -474,14 +469,25 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       model.traverse((o) => {
         if (!o.isMesh) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+          // The viewer's authored materials have their own metal, roughness
+          // and emission. A paint map used as a fill here used to become a
+          // white engine light on the whole deck as the throttle rose.
+          if (kind === 'destroyer') {
+            if (m.emissiveMap && /^Engine (core|liner)$/.test(m.name)) bells.set(m, m.emissiveIntensity);
+            continue;
+          }
           if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE); // (unless it has its own finish, or was made with one)
           else if ('envMapIntensity' in m) m.envMapIntensity = SHIP_PROFILE.envMapIntensity;
           sharpenMaterial(m);
           if (m.emissive && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);
         }
       });
+      if (kind === 'destroyer' && model.userData.destroyer) {
+        group.userData.destroyer = true;
+        lightDestroyer(model, holder.scale.x * pivot.scale.x);
+      }
       if (SHIFT[kind]) holder.position.set(...SHIFT[kind]);
-      if (lights.length) extra = { ...extra, ownGlow: true };
+      if (lights.length || bells.size) extra = { ...extra, ownGlow: true };
       ship.stand.visible = false;
       ship.group.add(holder);
       hull = holder;
