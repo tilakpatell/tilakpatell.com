@@ -92,7 +92,7 @@
 //     spot: the stall, the exchange's board or the service (spots.js's) you're at and facing (spotNear), not by the ship
 //       (a home station's: an exhibit, the screen, or someone to talk to, kind 'talk': homeFolk.js's near)
 //   board() → inside and by the ship: up and out (true); leave() → up and out from anywhere inside
-//   turn(dx, dy), first() → the look, and out of your eyes or back
+//   turn(dx, dy), first() → the look, and out of your eyes or back; zoom(notches) → the wheel (lib/footCamera.js)
 //   light(key, fill, ambient) → the scene's lights set for indoors, the ship's rim and the hangar's reflections
 //     with them (while it hides the map; the ship's own back once it doesn't); and the sun's taken down behind a
 //     home bay's shut doors, the camera in with the ship
@@ -122,7 +122,8 @@ import { buildLayout } from '../../../lib/rooms/layout';
 import { BODY, createBody, lineClear, stepBody } from '../../../lib/rooms/walker';
 import { clearDoorway, createDoors, passable, stepDoors } from '../../../lib/rooms/doors';
 import { createNav, route } from '../../../lib/rooms/nav';
-import { CAM, METRE, chaseView, easeView } from '../foot';
+import { METRE, chaseView, easeView } from '../foot';
+import { FOOT_CAMERA, firstPerson, lookPrefs, zoomCamera } from '../../../lib/footCamera';
 import { SHOT, approachView, chaseOut, dockPath, dockShipAt, doorsShot, fieldOf, hoistShot, inBay, inField, launchShot, sealShot, sideOf, ventShot } from './dockRun';
 import { launchOut, launchPose, launchStep, launchWay, liftRest, restOf, scrapeAt, wrecked } from './bayEntry';
 import { SHIP, headingTo } from '../ship';
@@ -202,6 +203,9 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let jumpHeld = false;
   let yaw = 0;
   let pitch = PITCH;
+  // (how far behind: the wheel's, lib/footCamera.js; in to your eyes is `eyes`)
+  const rig = { pitch: PITCH, dist: FOOT_CAMERA.home };
+  const store = typeof window !== 'undefined' ? window.localStorage : null;
   let eyes = false;
   let round = 0; // (the checks': the walk's camera brought round your lead by this much, to shoot them from the front; orbit())
   let eased = null;
@@ -780,7 +784,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     if (dolly) return dollyView(dt);
     const tall = eyes ? BODY.eyes : BODY.h;
     const head = [body.x, body.y + tall * 0.9, body.z];
-    const want = chaseView({ head, n: [0, 1, 0], f: [-Math.sin(yaw + round), 0, -Math.cos(yaw + round)], pitch, first: eyes, metre: 1 });
+    const want = chaseView({ head, n: [0, 1, 0], f: [-Math.sin(yaw + round), 0, -Math.cos(yaw + round)], pitch, first: eyes, metre: 1, dist: rig.dist });
     const a = { x: head[0], y: head[1], z: head[2] };
     const b = { x: want.pos[0], y: want.pos[1], z: want.pos[2] };
     if (!eyes && !lineClear(built.layout, open, a, b)) {
@@ -1210,11 +1214,20 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       return true;
     },
     turn(dx, dy) {
-      yaw -= dx;
-      pitch = Math.max(CAM.pitch[0], Math.min(CAM.pitch[1], pitch + dy));
+      // (the visitor's own speed and way up, as on every ground: lib/footCamera.js)
+      const { sense, invert } = lookPrefs(store);
+      yaw -= dx * sense;
+      pitch = Math.max(FOOT_CAMERA.pitch[0], Math.min(FOOT_CAMERA.pitch[1], pitch + dy * sense * (invert ? -1 : 1)));
     },
     first() {
       eyes = !eyes;
+      rig.dist = eyes ? 0 : FOOT_CAMERA.home;
+      return eyes;
+    },
+    // the wheel: a notch out (+) or in (−), all the way in to your eyes
+    zoom(notches) {
+      zoomCamera(rig, notches);
+      eyes = firstPerson(rig);
       return eyes;
     },
     // (the checks': the camera round your lead, radians from behind them; they walk and face as they did)
