@@ -3,7 +3,7 @@
 // (docs/superpowers/evidence/sky/README.md: how dark the sky is, and how many stars stand out of it):
 //
 //   node scripts/sky-views.mjs [--quality ultra|high|mid|low] [--pose far-rim] [--size 1280x720] [--out <dir>]
-//     [--seen dim,lit,band,sat;dim,lit,band,sat] (sky/seen.js's control, each setting shot in turn from the same
+//     [--seen dim,lit,band,sat:dim,lit,band,sat] (or ; between) (sky/seen.js's control, each setting shot in turn from the same
 //       page: <out>/<pose>-<view>-<n>.png, n the setting's place in the list; none: as the tree has it)
 //     [--url http://127.0.0.1:5173] [--chromium /path]
 //
@@ -40,7 +40,7 @@ const [W, H] = String(args.size ?? "1280x720")
 const OUT = resolve(ROOT, args.out ?? "lab/sky-views");
 const SEENS =
   typeof args.seen === "string"
-    ? args.seen.split(";").map((s) => s.split(",").map(Number))
+    ? args.seen.split(/[;:]/).map((s) => s.split(",").map(Number))
     : [null];
 // (yaw and pitch of the camera round the ship, radians)
 const VIEWS = {
