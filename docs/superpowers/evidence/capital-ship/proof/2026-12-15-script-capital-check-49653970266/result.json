@@ -1,0 +1,74 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-15T23:50:27.452Z",
+ "minutes": 28.2,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49653970266",
+ "commit": "08bda3701733191bdeed0039e0019f16d250c7c0",
+ "plan": {
+  "ref": "claude/capital-turrets",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "capital-ship",
+  "pr": true,
+  "script": {
+   "name": "capital-check",
+   "file": "scripts/capital-check.mjs",
+   "serve": "none",
+   "draws": true,
+   "args": [
+    "--quality",
+    "ultra",
+    "--size",
+    "3840x2160",
+    "--steps",
+    "angles"
+   ],
+   "env": {}
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 30937
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\capital-check.mjs"
+  }
+ ],
+ "exit": 0,
+ "pictures": [],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 30937,
+  "vramFreeStartMb": 1670,
+  "vramPeakMb": 31578,
+  "hostFreeMinMb": 7591,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 31515,
+  "adapterSharedPeakMb": 7181,
+  "browserDedicatedPeakMb": 604,
+  "browserSharedPeakMb": 6525,
+  "vramAddedMb": 641,
+  "hostUsedMb": 186514
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "not a performance measurement: 1.6 GB of VRAM free at the start (the machine's other jobs hold the rest; under 8 GB a 4K scene spills into shared memory)",
+ "pass": true,
+ "why": []
+}
