@@ -8,6 +8,7 @@ import { createPicture } from './picture';
 import { createForce, facingOf } from './force';
 import { IN_PLACE, spotOf, stationNear, TOUR_WORLD } from './capital/deck';
 import { attackRows, readyAttack } from './capital/attackRules';
+import { outWords } from './capital/damageRules';
 import { helmInput, helmNote, steer } from './capital/helmRules';
 import { whyWords } from './capital/words';
 import { STATION_ROOMS } from './capital/rooms';
@@ -398,7 +399,7 @@ export function create(canvas, ctx) {
       if (helm) {
         // at the helm the keys and the stick steer the ship; the eye still looks about by the drag
         steer(watch, helmInput(key, stick), dt);
-        const note = helmNote(watch.ship(), watch.pose, whyWords(watch.why)) + (aimed && !watch.why ? ` · ${aimed}` : '');
+        const note = helmNote(watch.ship(), watch.pose, whyWords(watch.why)) + (aimed && !watch.why ? ` · ${aimed}` : '') + (outWords(watch.ship()) ? ` · ${outWords(watch.ship())}` : '');
         // (each attack and the seconds until it is ready: told again only when a second ticks over)
         const next = attackRows(watch.ship(), watch.now);
         const key2 = next.map((a) => a.wait).join();

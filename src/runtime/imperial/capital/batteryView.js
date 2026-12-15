@@ -10,6 +10,7 @@ import { KINDS } from '../../../lib/capital/batteries';
 import { detailLevel } from '../../../lib/detail';
 import { gaugeOf, lookOf, markedFoe, nextBattery, SLEW, turnOf } from './batteryRules';
 import { createFightDraw } from './fightDraw';
+import { sensorReach } from './damageRules';
 import { fireByHand, layIn, leadOn, muzzleOf } from './gunnery';
 import { buildOutside } from './outside';
 import { fromShip, turnFromShip } from './space';
@@ -66,7 +67,7 @@ export async function battery(_, { renderer, watch, fight, loadFoe }) {
   const out = await buildOutside({ renderer, watch });
   watch.stand('gunnery');
   const tier = detailLevel();
-  const draw = createFightDraw({ scene: out.scene, fight, loadFoe, tier });
+  const draw = createFightDraw({ scene: out.scene, fight, loadFoe, tier, hull: out.hull, watch });
   out.sync();
   fight.mounts = mountsOn(out.hull, out.hull.children[0], watch.ship());
   let id = fight.manned && watch.ship().batteries[fight.manned] ? fight.manned : 'heavy-s1';
@@ -143,7 +144,9 @@ export async function battery(_, { renderer, watch, fight, loadFoe }) {
       gauge.set(gaugeOf(b, watch.now));
       const from = fromShip(watch.pose, muzzleOf(b, fight.mounts));
       const foe = markedFoe(fight.battle, from, turnFromShip(watch.pose, dir), { small: KINDS[b.kind].small });
-      const aim = foe && leadOn(watch, b, foe, fight.mounts);
+      // (the lead is the sensors' work: past what they still see, or blind, the gunner has their eye alone)
+      const seen = foe && Math.hypot(foe.at[0] - from[0], foe.at[1] - from[1], foe.at[2] - from[2]) <= sensorReach(ship);
+      const aim = seen ? leadOn(watch, b, foe, fight.mounts) : null;
       mark.visible = Boolean(aim);
       if (aim) {
         mark.position.fromArray(aim.at);

@@ -8,12 +8,21 @@
 //   BOLT_LOOK: each kind's colour (linear, past white), size (metres), light (candela, reach)
 //   boltLights(bolts, cap) → candidates for the pool (pure): the newest `cap` bolts of each kind
 //   shieldSize(metres) → [x, y, z] the shell's half sizes for a ship that long (pure)
-//   createFightDraw({ scene, fight, loadFoe, tier }) → { update(dt, camera, height), dispose() }
+//   createFightDraw({ scene, fight, loadFoe, tier, hull, watch }) → { update(dt, camera, height), dispose() }
+//     with `hull` (the ship's own drawn frame) and `watch`, the enemy's hits on the ship are drawn too:
+//     a mark struck white-hot on the plating where it landed, cooling as it rides with the ship (a
+//     ripple in its place while the shields stand: lib/three/fx/hullScars.js), a burst there, and a
+//     fire that keeps burning, with its light, on every system knocked out (lib/capital/systems.js's scarsOf)
+//   FIRE_EVERY: seconds between a burning system's bursts
 
 import * as T from 'three';
 import { boltGeometry, boltMaterials } from '../../../lib/three/bolts';
 import { createExplosions } from '../../../lib/three/explosions';
+import { createHullScars, scarTexture } from '../../../lib/three/fx/hullScars';
 import { choose, createLightPool } from '../../../lib/three/light/lightPool';
+import { scarsOf } from '../../../lib/capital/systems';
+import { mountsOf } from './damageRules';
+import { fromShip } from './space';
 
 export const BOLT_LOOK = Object.freeze({
   heavy: Object.freeze({ colour: [0.35, 6.5, 0.55], radius: 1.5, length: 70, max: 192, candela: 90000, reach: 320, blast: 34 }),
@@ -22,6 +31,7 @@ export const BOLT_LOOK = Object.freeze({
   // the ship's own fighters' guns
   fighter: Object.freeze({ colour: [0.3, 5, 0.5], radius: 0.3, length: 14, max: 192, candela: 4000, reach: 60, blast: 5 }),
 });
+export const FIRE_EVERY = 0.7;
 export const POOL = Object.freeze({ low: 4, mid: 6, high: 8, ultra: 10 });
 
 export function boltLights(bolts, cap = 12) {
@@ -55,7 +65,7 @@ const SHELL_FRAG = `uniform vec4 uHits[4]; varying vec3 vLocal; varying vec3 vNo
     gl_FragColor = vec4(vec3(0.5, 0.85, 1.6) * light * (0.55 + rim), 1.0);
   }`;
 
-export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high' }) {
+export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high', hull = null, watch = null }) {
   const { battle } = fight;
   const meshes = {};
   const dummy = new T.Object3D();
@@ -72,6 +82,9 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high' })
   const blasts = createExplosions({ parent: scene, small: tier === 'low', pool: tier === 'low' ? 6 : 10 });
   const shellGeo = new T.SphereGeometry(1, 48, 32);
   const drawn = new Map(); // foe id → { root, shell, hits, at }
+  const marks = hull ? createHullScars({ texture: scarTexture(), max: tier === 'low' ? 16 : 28 }) : null;
+  const at = new T.Vector3(), out = new T.Vector3();
+  let burn = 0;
   const glows = [];
   const eye = new T.Vector3();
   let dead = false;
@@ -125,6 +138,16 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high' })
       }
       for (const e of fight.drain()) {
         const look = BOLT_LOOK[e.kind];
+        if (e.type === 'struck') {
+          if (marks) {
+            // on the plating where it landed, facing out from the ship's middle
+            at.fromArray(e.local);
+            out.copy(at).sub(way.set(0, 40, 200)).normalize();
+            marks.add(hull, at, out, { size: look.blast * (e.shield ? 3 : 1.6), life: e.shield ? 1.2 : 5, shield: e.shield });
+          }
+          blasts.burst(way.fromArray(e.at), look.blast * (e.shield ? 0.4 : 1), e.shield ? [0.5, 0.8, 1.6] : null);
+          continue;
+        }
         const row = drawn.get(e.foe.id);
         if (e.type === 'kill') {
           blasts.burst(way.fromArray(e.foe.at), (e.foe.metres ?? 20) * 0.9, null);
@@ -168,6 +191,14 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high' })
         mesh.count = n[kind];
         mesh.instanceMatrix.needsUpdate = true;
       }
+      marks?.update(dt);
+      // what is knocked out burns where it sits
+      burn -= dt;
+      if (watch && burn <= 0) {
+        burn = FIRE_EVERY;
+        const ship = watch.ship();
+        for (const s of scarsOf(ship.systems, mountsOf(ship, fight.mounts))) if (s.kind === 'fire') blasts.burst(way.fromArray(fromShip(watch.pose, s.at)), Math.min(60, s.size * 0.5), [1.6, 0.7, 0.3]);
+      }
       blasts.update(dt);
       blasts.glows(glows);
       camera.getWorldPosition(eye);
@@ -183,6 +214,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high' })
         mesh.dispose();
       }
       for (const row of drawn.values()) row.shell?.material.dispose();
+      marks?.dispose();
       shellGeo.dispose();
       pool.dispose();
       blasts.dispose();

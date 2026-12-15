@@ -60,3 +60,19 @@ Not judged in software: the bloom round a bolt’s core, the lights’ falloff o
 | bridge knocked out | the broadside is refused, “Bridge out of action” | (run cut short by the software frame rate: held in the tests) |
 
 The pictures, on the desktop at 3,840 × 2,160, Ultra and Low: **the broadside** (three heavy bolts abreast leaving the beam, the plating under them lit green), **the ion barrage** (the blue bolts, and their rings on the cruiser’s shield shell), **a fighter strike** (the six TIEs with their maps closing on the target, their fire and its hits), **the orbital strike** (bolts leaving under the keel).
+
+## Systems and damage (2026-12-15)
+
+`node scripts/capital-check.mjs --steps damage`, from a battery’s seat:
+
+| step | must hold | measured at Low, software GL |
+| --- | --- | --- |
+| 14 s under the enemy’s line | their bolts have reached the shields | shields at 74% |
+| shields and engines knocked out, a course ordered | the engines out, no turn and no way on | 0 rad/s, 0 m/s |
+| 12 s on, the enemy gone | the crews have the engines back and the ship answers | engines at 31%, turning |
+
+The pictures, on the desktop at 3,840 × 2,160, Ultra and Low: **under fire** (the enemy’s bolts arriving, a ripple where one meets the shields), **damage on the hull** (the drives burning, the marks cooling on the plating), **repaired**.
+
+## The battle’s frame time
+
+A full battle runs by itself from a battery’s seat (the enemy’s line of four and six fighters firing, the ship’s point-defence and, with a target, her batteries): `node scripts/desktop/proof.mjs frames --ref claude/capital-systems --routes "/deathstar/inside?ship=destroyer&view=battery" --levels ultra,high,mid,low --seconds 30`. Its numbers are relative while the owner’s model holds the card. Not yet taken. What bounds the cost, by construction: four instanced draws for every bolt in flight (192 heavy, 384 point-defence, 96 ion, 192 fighters’ at most), 4 lights on Low to 10 on Ultra whatever the count of bolts, three of the ship’s batteries and two of the enemy’s looked at a frame, and the hull’s shadow drawn again only when the ship has turned 0.002 rad.

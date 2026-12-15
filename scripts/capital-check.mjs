@@ -19,7 +19,7 @@ const args = {};
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 const quality = String(args.quality ?? 'high');
-const steps = String(args.steps ?? 'stations,helm,sortie,battery,attacks,touch').split(',');
+const steps = String(args.steps ?? 'stations,helm,sortie,battery,attacks,damage,touch').split(',');
 const out = resolve(HERE, String(args.out ?? 'lab/capital'));
 const port = Number(args.port ?? 5299);
 const tag = String(args.tag ?? 'new');
@@ -253,6 +253,36 @@ try {
     await page.evaluate(() => window.__imperialTour.watch.holder.hurt('bridge', 1000));
     await run(46);
     hold((await order('broadside')).why === 'bridge', 'with the bridge knocked out there is no broadside');
+  }
+  if (steps.includes('damage')) {
+    const hurt = () => page.evaluate(() => {
+      const t = window.__imperialTour;
+      const sys = t.watch.ship().systems;
+      const share = (id) => Math.round((sys[id].health / sys[id].max) * 100);
+      return { shields: share('shields'), engines: share('engines'), out: Object.keys(sys).filter((id) => sys[id].out), enemy: t.fight.battle.bolts.filter((b) => b.by !== 'ship').length, motion: t.watch.ship().motion,
+        note: document.querySelector('.hud-foot [role=status]')?.textContent?.trim() ?? null };
+    });
+    await open('view=battery');
+    hold(await room('battery'), 'a battery’s seat loads');
+    await page.waitForFunction(() => window.__imperialTour.fight.battle.foes.length > 0, null, { timeout: 120000, polling: 250 }).catch(() => {});
+    // the enemy's line shoots back: its bolts take their time, then land on the shields
+    await run(14);
+    const d1 = await hurt();
+    hold(d1.shields < 100, `the enemy’s fire has reached the shields: ${JSON.stringify(d1)}`);
+    await shot('damage', 'under-fire', { shields: d1.shields, enemyBolts: d1.enemy });
+    // the shields and the engines knocked out: hits now land on the hull itself, and the drives burn
+    await page.evaluate(() => { const h = window.__imperialTour.watch.holder; h.hurt('shields', 1000); h.hurt('engines', 1000); });
+    await page.evaluate(() => { const t = window.__imperialTour; t.watch.stand('command'); t.watch.give({ type: 'course', yaw: 1, pitch: 0, throttle: 1 }); t.watch.stand('gunnery'); });
+    // (and the enemy gone, so what is seen next is the crews' work alone)
+    await page.evaluate(() => { window.__imperialTour.fight.battle.foes.length = 0; });
+    await run(4);
+    const d2 = await hurt();
+    hold(d2.out.includes('engines') && d2.motion.yawRate === 0 && d2.motion.speed === 0, `engines out: the helm’s course is taken and the ship does not answer: ${JSON.stringify(d2.motion)}`);
+    await shot('damage', 'engines-burning', { out: d2.out, engines: d2.engines });
+    await run(12);
+    const d3 = await hurt();
+    hold(d3.engines > d2.engines && !d3.out.includes('engines') && d3.motion.yawRate > 0, `the crews have the engines back, and the ship answers: ${d3.engines}%, ${d3.motion.yawRate}`);
+    await shot('damage', 'repaired', { engines: d3.engines, out: d3.out });
   }
   if (steps.includes('touch')) {
     // a supported tablet: a coarse pointer, no keys. The helm's stick and its two engine buttons give the same orders.
