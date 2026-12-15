@@ -64,7 +64,8 @@ async function rate(page, other, at, ms, extra = () => {}) {
 export async function flyCheck({ a, b, relays, durable, base, check, waitFor }) {
   await durable.attach(a.context(), 'alpha-uid');
   await durable.attach(b.context(), 'bravo-uid');
-  await Promise.all([a.goto(base + '/fly/hoth'), b.goto(base + '/fly/hoth')]);
+  // (the page's load, not the room: the 120 s the warm-up's own goto has)
+  await Promise.all([a.goto(base + '/fly/hoth', { timeout: 120000 }), b.goto(base + '/fly/hoth', { timeout: 120000 })]);
   await Promise.all([ready(a), ready(b)]);
   console.log('ok   both in the planet’s room');
   const numbers = {};

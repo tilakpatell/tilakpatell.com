@@ -13,10 +13,10 @@ export const ABOUT = 'the stations round the sun are my pages, and the planets o
 // The first minute (arrival/): the line a new pilot reads as they arrive in
 // the Core, parked at the home system's edge facing its stations
 // (arrival/parks.js), and a returning pilot's as they come back where they
-// left off; and the supergiant rising behind the home system, by name.
+// left off; and the supergiant charted on arrival, by name.
 export const ARRIVAL_WORDS = {
   giant: 'Tempest', // (the arrival's supergiant: expanse/gen/arrivalGiant.js's row says the same)
-  here: 'The home system: my pages round the sun, with Tempest rising behind them',
+  here: 'My pages orbit Earth in the home system. Find Tempest on the map.',
   back: (name) => (name ? `Back where you left off: ${name}` : 'Back where you left off'),
 };
 
