@@ -157,8 +157,8 @@ async function patch(path, [x0, y0, x1, y1]) {
   for (let i = 0; i < data.length; i += 3) for (let c = 0; c < 3; c++) sum[c] += toLinear(data[i + c] / 255);
   return sum.map((v) => v / (data.length / 3));
 }
-const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-const toDisplay = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
+export const toLinear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+export const toDisplay = (v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 
 const table = (path, cols) =>
   readFileSync(path, 'utf8')
@@ -169,7 +169,7 @@ const table = (path, cols) =>
     .map((r) => cols.map((c) => r[c]));
 
 // A value by latitude from rows of [latitude, value], between its samples.
-function byLatitude(rows) {
+export function byLatitude(rows) {
   const sorted = [...rows].sort((a, b) => a[0] - b[0]);
   return (lat) => {
     if (lat <= sorted[0][0]) return sorted[0][1];
@@ -341,7 +341,7 @@ function streakCover(s, lon, lat, rough) {
 // all of it for the days this takes, every cloud would be a hair-thin streak.
 //
 //   eddies(P, wind, name) → { G, GH, S, steps, u, v, drift(lat) }: u and v in degrees a step on a G × GH grid at S moments
-function eddies(P, wind, name) {
+export function eddies(P, wind, name) {
   const G = 2048;
   const GH = G / 2;
   const S = 12;
