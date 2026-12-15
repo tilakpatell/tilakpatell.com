@@ -7350,6 +7350,20 @@ export async function create(canvas, ctx) {
     onLock: () => sendLook(),
   });
   looker.attach();
+  // on foot, the wheel pulls the view in to your eyes and out behind you (lib/footCamera.js), a notch
+  // a flick: a trackpad sends dozens of wheel events for one
+  let wheeled = 0;
+  const onWheel = (e) => {
+    if (!onFoot()) return;
+    e.preventDefault();
+    if (e.timeStamp - wheeled < 120) return;
+    wheeled = e.timeStamp;
+    const notch = Math.sign(e.deltaY);
+    if (dock.hides()) dock.zoom(notch);
+    else foot.zoom(notch);
+    ctx.invalidate();
+  };
+  canvas.addEventListener('wheel', onWheel, { passive: false });
   // (the page shows the look's prompt on foot from these)
   let lookSent = '';
   const sendLook = () => {
@@ -8059,6 +8073,13 @@ export async function create(canvas, ctx) {
     lookLock() {
       looker.request();
     },
+    // on foot, the tablet's look pad (runtime/hud/LookPad.jsx): radians, as the pointer's onTurn
+    padLook(dx, dy) {
+      if (!onFoot()) return;
+      if (dock.hides()) dock.turn(dx, dy);
+      else foot.turn(dx, dy);
+      ctx.invalidate();
+    },
     // the HUD's “Enter Albuquerque” button: into the world you're down on
     enter() {
       heard();
@@ -8303,6 +8324,7 @@ export async function create(canvas, ctx) {
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerdown', onTouchSeen, true);
       looker.detach();
+      canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onCancel);

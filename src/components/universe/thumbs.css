@@ -55,6 +55,9 @@
   :root .universe-map .universe-thumbs > .universe-weapon { grid-area: weapon; width: var(--touch-secondary); height: var(--touch-secondary); }
   :root .universe-map .universe-thumbs > .universe-view { grid-area: view; width: var(--touch-secondary); height: var(--touch-secondary); }
   :root .universe-map .universe-thumbs > .universe-out { grid-area: out; width: var(--touch-secondary); height: var(--touch-secondary); }
+  /* on foot, the look pad (runtime/hud/LookPad.jsx) stands beside the grid, left of it, where the right thumb
+     reaches without covering a button: out of the grid's flow, its foot on the grid's */
+  :root .universe-map .universe-thumbs > .universe-lookpad { position: absolute; right: calc(100% + 16px); bottom: 0; pointer-events: auto; }
   /* (the kit's button sets its words in capitals and bold: these keep the
      map's, as View and Weapon have them) */
   :root .universe-map .universe-thumbs > :is(.universe-fire, .universe-boost) { font-weight: 400; letter-spacing: 0.04em; line-height: normal; text-transform: none; }
