@@ -8,7 +8,7 @@
 // (./stageSky.js, never drawn: the canvas stays clear) as the only light in
 // the shade, the film at the one exposure. No fill, rim, bounce or
 // hemisphere. The dock's key is high over the ship's left shoulder; the
-// Falcon's exterior keeps the key it was lit by, low from ahead. The key's
+// Falcon's comes from ahead on its exterior's bearing, 35° up. The key's
 // shadow is framed here, round the ship at its own scale (a ship is LENGTH,
 // 0.26, long, where the picture's own key frames a world in metres).
 //
@@ -46,7 +46,10 @@ export function stageRenderer(canvas) {
 
 // where the key stands (toward it) and what is under the ship
 export const DOCK = Object.freeze({ key: [-1.5, 2.2, 1.6], ground: 0x141a26 });
-export const EXTERIOR = Object.freeze({ key: [3, 6, -13], ground: 0x929fb9 });
+// (the Falcon's exterior's bearing, raised from its 24° to 35°: at 24° the air took the key to 1.76 and the
+// hull read blue-grey; 35° keeps the raking light that models its panels. falcon/exterior.js takes the same
+// key when it joins the one picture)
+export const EXTERIOR = Object.freeze({ key: [3, 9.34, -13], ground: 0x929fb9 });
 
 // The exterior was lit in a 14.47-unit frame. The mount reduces the whole
 // freighter to LENGTH, including the shadow's square and its normal offset.

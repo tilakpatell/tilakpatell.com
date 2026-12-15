@@ -125,6 +125,7 @@ describe('the key’s shadow, framed round a ship', () => {
 
   it('keeps the dock’s and the exterior’s keys above the ship', () => {
     expect(dir(DOCK.key).y).toBeGreaterThan(0.5);
-    expect(dir(EXTERIOR.key).y).toBeGreaterThan(0.3);
+    // (the Falcon's at 35°, on its exterior's bearing)
+    expect(Math.asin(dir(EXTERIOR.key).y) * (180 / Math.PI)).toBeCloseTo(35, 0);
   });
 });

@@ -52,10 +52,10 @@ Worse after: the floor and the skin lose some of their warmth to the sky’s blu
 
 The Shipyard’s showroom and the chart’s ship view share one stage (`src/components/universe/shipyard/shipStage.js`). These are shot through it as the chart builds it, without the showroom’s floor disc, from the key’s side and from the other, 960 × 600 on software WebGL, cropped about the ship. Before: the dock’s hemisphere, key, fill and rim, raw; the Falcon’s exterior with its hemisphere, key, rim and bounce under ACES. After: `joinPicture`, one key and the painted sky. The X-wing is the hull built in code: its model had not loaded in the time the shot gave it, the same before and after.
 
-- `shipyard-falcon-lit-before.jpg`, `shipyard-falcon-lit-after.jpg`: from the key’s side. Look at the panels’ recesses, blue with the sky after, and the hull, greyer: its mean brightness fell from 141 to 104 with the rim and the bounce gone.
+- `shipyard-falcon-lit-before.jpg`, `shipyard-falcon-lit-after.jpg`: from the key’s side. Look at the panels’ recesses, blue with the sky after, and the hull, sunlit and near neutral under its key at 35°: its mean brightness 117 against 141, the rim, the bounce and the hemisphere gone.
 - `shipyard-falcon-unlit-before.jpg`, `shipyard-falcon-unlit-after.jpg`: from the other side. Look at the dish’s shadow on the hull, none before, and the shade, blue after.
 - `shipyard-xwing-lit-before.jpg`, `shipyard-xwing-lit-after.jpg`: look at the engines’ shadows on the lower wing, none before, and the canopy, black before.
 - `shipyard-xwing-unlit-before.jpg`, `shipyard-xwing-unlit-after.jpg`: the shade takes the sky, (120, 121, 139) on average after against (136, 136, 143).
 
-Worse after: the Falcon’s lit side is darker and flatter, lit by its own low key alone.
+Worse after: the Falcon’s lit side is darker, lit by its key alone. At its exterior’s own 24° it read 104 and blue-grey; the key went to 35° on the PBR review.
 
