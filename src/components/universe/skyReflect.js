@@ -20,8 +20,7 @@
 // old environment did (scene.js's environmentRotation).
 //
 // SKY_REFLECT → { size by tier, every (seconds between captures), gain }
-// reflectTier({ small, level }) → its row of SKY_REFLECT, or null (the weakest
-//   tier keeps the old picture: no capture, no remake)
+// reflectTier({ small, level }) → its row of SKY_REFLECT (every level has one: Low's small and slow)
 // captureClock({ every }) → { tick(dt, { ready, soon }) → the face to draw this
 //   frame (0 … 5) or -1, whole() → true once, after the sixth face of a capture } (pure)
 // createSkyReflect({ renderer, sky, root, size, every }) → { texture, step(dt, { ready, at, hide, drawn }) → true
@@ -38,6 +37,10 @@ import * as THREE from 'three';
 export const SKY_REFLECT = Object.freeze({
   high: Object.freeze({ size: 256, every: 3 }),
   mid: Object.freeze({ size: 128, every: 6 }),
+  // (Low takes the same sky and what's near at Mid's texels, half as often (at 32 texels a face the sun's
+  // disc filled whole texels and flooded every reflection, its shade near white): the light in a
+  // hull's shade out in space is what this cube reflects, so without it Low's ship is another picture)
+  low: Object.freeze({ size: 128, every: 12 }),
   // (how bright the sky is in what metal reflects, against what it is on the
   // screen: the old picture was the glow at three times over, for the hull to
   // catch the stars; the sky itself carries its stars and lanes, so less)
@@ -45,7 +48,7 @@ export const SKY_REFLECT = Object.freeze({
 });
 
 export function reflectTier({ small = false, level = null } = {}) {
-  if (level === 'low') return null;
+  if (level === 'low') return SKY_REFLECT.low;
   return small || level === 'mid' ? SKY_REFLECT.mid : SKY_REFLECT.high;
 }
 
