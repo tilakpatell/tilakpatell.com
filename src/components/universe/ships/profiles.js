@@ -6,9 +6,9 @@
 // exploration-design.md, section 1. Pure (no React, DOM or three.js).
 //
 // SYSTEMS, SYSTEM_LABEL, MAX_TIER, LADDER, PROFILES
-// profileOf(kind, build) → the crew's profile, or the neutral one for a
-//   garage build flown in its place, or a kind it doesn't know
-// coreStats(kind, tiers = {}, { build }) → { engines, agility, pulse,
+// profileOf(kind) → the crew's profile, or the neutral one for a kind it
+//   doesn't know
+// coreStats(kind, tiers = {}) → { engines, agility, pulse,
 //   shields, recharge (multipliers on today's: recharge on the hyperdrive's
 //   5 s), scanReach (map units; Infinity is the whole sector), scanEvery (s),
 //   hold (units), range (sectors), reactor (MW added), signature (or null) }
@@ -45,17 +45,17 @@ export const PROFILES = Object.freeze({
   falcon: profile('falcon', 'Smuggler and runner', { engines: 1, agility: 0.9, pulse: 1.1, shields: 1.1, scan: 1, scanEvery: 8, hold: 12, recharge: 0.9 }, [3, 6, 12, 22, 40], [0, 1, 2, 4, 6]),
   cruiser: profile('cruiser', 'Explorer and scientist', { engines: 1, agility: 1, pulse: 1, shields: 0.9, scan: 1.25, scanEvery: 6, hold: 10, recharge: 0.8 }, [2, 4, 8, 16, 32]),
   rv: profile('rv', 'Hauler and cook', { engines: 0.88, agility: 0.88, pulse: 0.95, shields: 1.15, scan: 0.9, scanEvery: 9, hold: 16, recharge: 1.1 }, [2, 4, 7, 13, 24], [0, 1, 3, 5, 8]),
-  // (a garage build in a crew's place: today's numbers, its own plant, no signature)
-  neutral: profile('neutral', 'Garage build', { engines: 1, agility: 1, pulse: 1, shields: 1, scan: 1, scanEvery: 8, hold: 10, recharge: 1 }, [2, 4, 8, 16, 32], REACTOR, null),
+  // (a kind it doesn't know: today's numbers, no signature)
+  neutral: profile('neutral', 'Ship', { engines: 1, agility: 1, pulse: 1, shields: 1, scan: 1, scanEvery: 8, hold: 10, recharge: 1 }, [2, 4, 8, 16, 32], REACTOR, null),
 });
 
-export const profileOf = (kind, build = null) => (!build && typeof kind === 'string' && Object.hasOwn(PROFILES, kind) ? PROFILES[kind] : PROFILES.neutral);
+export const profileOf = (kind) => (typeof kind === 'string' && Object.hasOwn(PROFILES, kind) ? PROFILES[kind] : PROFILES.neutral);
 
 // a tier from anything: a whole number held to 1…MAX_TIER, 1 for junk
 const tierIn = (v) => (Number.isFinite(v) ? Math.min(MAX_TIER, Math.max(1, Math.floor(v))) : 1);
 
-export function coreStats(kind, tiers = {}, { build = null } = {}) {
-  const p = profileOf(kind, build);
+export function coreStats(kind, tiers = {}) {
+  const p = profileOf(kind);
   const t = (system) => tierIn(tiers?.[system]) - 1;
   return {
     engines: p.mk1.engines * LADDER.engines[t('engines')],

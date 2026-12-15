@@ -6,10 +6,10 @@ import { useSkills } from './skills/useSkills';
 
 // What a page that brings its own Hangar door needs (Rick and Morty's: the
 // street, the Citadel, the planets): the ship's yard as the universe map and
-// the galaxy keep it (useShipyardPage, so a fit made here flies there too),
-// the tab last used, a way to open it, on a tab or the last one, and what
-// the ship does as it's fitted and skilled (outfit.js's statsOf, with the
-// skill tree's fx) for a world that flies it. The panel is HangarAboard.jsx's.
+// the galaxy keep it (useShipyardPage, so a paint put on here flies there
+// too), the tab last used, a way to open it, on a tab or the last one, and
+// what the ship does as it's skilled (outfit.js's statsOf, with the skill
+// tree's fx) for a world that flies it. The panel is HangarAboard.jsx's.
 //
 // useHangarAboard(ship) → { yard (useShipyardPage's), tab, setTab, open(tab?), stats, fx, picks }
 export function useHangarAboard(ship = 'cruiser') {
@@ -25,7 +25,6 @@ export function useHangarAboard(ship = 'cruiser') {
     [setTab, setYard],
   );
   const { fx, picks } = useSkills();
-  const { loadout, build, tune } = yard;
-  const stats = useMemo(() => statsOf(ship, loadout, build, tune, fx), [ship, loadout, build, tune, fx]);
+  const stats = useMemo(() => statsOf(ship, fx), [ship, fx]);
   return { yard, tab, setTab, open, stats, fx, picks };
 }

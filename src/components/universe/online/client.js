@@ -58,8 +58,8 @@
 // told to you (hunterHit → a 'hunterHit' event, once it's checked: they'd
 // just fired, and were close to it), so a friend can shoot one off your tail.
 //
-// createClient({ name, kind, loadout, build, looks, where, level, marks, tiers, allies, party }) → { selfId, factions, on(fn) → off, snapshot() (with `away`: the saved allies who aren't here, { id, name, seen }; `party`: partyLink.js's snapshot(), { party, invites, follow }),
-//   setProfile({ name, kind, loadout, build, looks, where, level, marks, tiers }) (tiers: the
+// createClient({ name, kind, loadout, looks, where, level, marks, tiers, allies, party }) → { selfId, factions, on(fn) → off, snapshot() (with `away`: the saved allies who aren't here, { id, name, seen }; `party`: partyLink.js's snapshot(), { party, invites, follow }),
+//   setProfile({ name, kind, loadout, looks, where, level, marks, tiers }) (tiers: the
 //   ship's, { hold, scanner }, the hull's pods and dish for the others to see; level: the
 //   wallet's; marks: its marks(), your standing and oath, read into factions
 //   for the side of the ship you fly: relations.js's factionsFrom), pose(ship, { hidden, boost, safe,
@@ -95,11 +95,10 @@
 // where }, { type: 'quip', id, text } (partyLink.js), and { type: 'x', id }
 // (a pack's state changed: expansions/link.js).
 
-import { readBuildWire, writeBuild } from '../shipyard/build';
 import { EVERYONE, readLooks, writeLook } from '../../rickmorty/wardrobe/looks';
 import { APP_ID, CURSOR_MS, DAMAGE, DAMAGE_MAX, FLAG, FOOT_MS, GUARD, PACK_MS, POSE_MS, PUNCH_MAX, ROOM, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, readTiersWire, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot, writeTiersWire, WALK_MS, readWalk, writeWalk } from './protocol';
 import { UNIVERSE, isFlight, placeName } from './where';
-import { STOCK_LOADOUT, readLoadout, writeOutfit } from '../outfit';
+import { STOCK_LOADOUT, readLoadout } from '../outfit';
 import { readSiege } from '../siege';
 import { readTally } from '../tally';
 import { NO_FACTIONS, factionsFrom } from './relations';
@@ -123,8 +122,8 @@ const ALLY_AGAIN_MS = 60000; // after you turn someone down, how long before the
 const levelOf = (lv) => (Number.isInteger(lv) && lv >= 1 ? lv : 1);
 const loadRoom = () => import('./nostr').then((m) => ({ joinRoom: m.joinAsVisitor }));
 
-export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build = null, looks = null, where = UNIVERSE, level = 1, marks = null, tiers = null, allies = null, party = null, expansions = EXPANSIONS, load = loadRoom, now = () => performance.now() }) {
-  const self = { id: null, name: cleanName(name) ?? 'Pilot', kind, loadout: readLoadout(loadout), build: build ? readBuildWire(writeBuild(build)) : null, looks: looks ? readLooks(looks) : null, kills: 0, where, level: levelOf(level), tiers: readTiersWire(writeTiersWire(tiers)), marks, factions: factionsFrom(sideOf(kind), marks) };
+export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, looks = null, where = UNIVERSE, level = 1, marks = null, tiers = null, allies = null, party = null, expansions = EXPANSIONS, load = loadRoom, now = () => performance.now() }) {
+  const self = { id: null, name: cleanName(name) ?? 'Pilot', kind, loadout: readLoadout(loadout), looks: looks ? readLooks(looks) : null, kills: 0, where, level: levelOf(level), tiers: readTiersWire(writeTiersWire(tiers)), marks, factions: factionsFrom(sideOf(kind), marks) };
   const peers = new Map();
   // the alliances you've asked for, kept apart from the rows (allyAsks.js): said again at the heartbeat, let go of at INVITE_MS
   const asks = createAllyAsks({ now, peers, say: (id) => send?.ally(allies?.isAlly(id) ? { t: 'ask', k: 1 } : { t: 'ask' }, id), unanswered: (name) => (feed(`${name ?? 'Someone'} didn’t answer`, 'info'), roster()) });
@@ -170,7 +169,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     const t = writeTiersWire(self.tiers);
     const pt = link.helloField();
     saidParty = fieldKey(pt);
-    return { n: self.name, k: self.kind, p: self.loadout.paint, o: writeOutfit(self.loadout), ...(self.build ? { b: writeBuild(self.build) } : {}), ...writeLooksWire(self.looks), c: self.kills, w: self.where, lv: self.level, ...(f ? { f } : {}), ...(t ? { t } : {}), ...pt };
+    return { n: self.name, k: self.kind, p: self.loadout.paint, ...writeLooksWire(self.looks), c: self.kills, w: self.where, lv: self.level, ...(f ? { f } : {}), ...(t ? { t } : {}), ...pt };
   };
   // the party’s side; a party joined or left, or its new epoch, is said in a hello now, not at the next heartbeat
   const link = createPartyLink({
@@ -189,7 +188,6 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
   // the expansions' side (a party's pack reads the party as the link has it now)
   x = createExpansionLink({ self, peers, party: () => link.snapshot().party, feed, emit, now, list: expansions });
   const same = (a, b) => Object.keys(STOCK_LOADOUT).every((slot) => a[slot] === b[slot]);
-  const sameBuild = (a, b) => (a ? writeBuild(a).join() : '') === (b ? writeBuild(b).join() : '');
   const tiersKey = (t) => String(writeTiersWire(t) ?? '');
   const factionsKey = (f) => JSON.stringify(writeFactions(f));
   const looksKey = (l) => (l ? JSON.stringify(EVERYONE.map((who) => (l[who] ? writeLook(l[who]) : null))) : ''); // (a peer’s may have one cast’s and not the other’s)
@@ -203,7 +201,6 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
         name: blocked ? '' : null, // (a blocked pilot's hello isn't read: listed nameless, to be unblocked)
         kind: null,
         loadout: STOCK_LOADOUT,
-        build: null, // the garage build they fly, or null: their stock ship
         looks: null, // how they dress their Rick and Morty, their Walt and Jesse (the wardrobe’s), or null: as the show has them
         kills: 0, // the ones this browser saw
         where: null,
@@ -368,12 +365,11 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       if (!p) return;
       const first = p.name === null;
       const was = p.where;
-      const changed = first || p.name !== h.name || p.kind !== h.kind || !same(p.loadout, h.loadout) || !sameBuild(p.build, h.build) || looksKey(p.looks) !== looksKey(h.looks) || p.where !== h.where || p.level !== h.level || factionsKey(p.factions) !== factionsKey(h.factions) || tiersKey(p.tiers) !== tiersKey(h.tiers);
+      const changed = first || p.name !== h.name || p.kind !== h.kind || !same(p.loadout, h.loadout) || looksKey(p.looks) !== looksKey(h.looks) || p.where !== h.where || p.level !== h.level || factionsKey(p.factions) !== factionsKey(h.factions) || tiersKey(p.tiers) !== tiersKey(h.tiers);
       // (their own count of their kills isn't taken: p.kills is what this browser saw)
       p.name = h.name;
       p.kind = h.kind;
       p.loadout = h.loadout;
-      p.build = h.build;
       p.looks = h.looks;
       p.where = h.where;
       p.level = h.level;
@@ -445,7 +441,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       p.shotAt = t;
       p.shots.push({ p: s.p, v: s.v, at: t });
       if (p.shots.length > AIMS) p.shots.shift();
-      shots.push({ id: peerId, kind: p.kind, paint: p.loadout.paint, guns: p.loadout.guns, ...s });
+      shots.push({ id: peerId, kind: p.kind, paint: p.loadout.paint, ...s });
       if (shots.length > SHOTS) shots.shift();
     };
     hit.onMessage = (data, { peerId }) => {
@@ -592,22 +588,21 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
     // for the page: who's here, as plain data
     snapshot() {
       const list = [];
-      for (const p of peers.values()) if (p.name !== null) list.push({ id: p.id, name: p.name, kind: p.kind, loadout: p.loadout, build: p.build, looks: p.looks, kills: p.kills, where: p.where, level: p.level, factions: p.factions, tiers: p.tiers, ally: p.ally, blocked: p.blocked, mate: p.mate });
+      for (const p of peers.values()) if (p.name !== null) list.push({ id: p.id, name: p.name, kind: p.kind, loadout: p.loadout, looks: p.looks, kills: p.kills, where: p.where, level: p.level, factions: p.factions, tiers: p.tiers, ally: p.ally, blocked: p.blocked, mate: p.mate });
       list.sort((a, b) => a.name.localeCompare(b.name));
       // (saved allies who aren't here, newest seen first)
       const away = (allies?.allies() ?? []).filter((a) => !peers.get(a.id)?.name).map(({ id, name, seen }) => ({ id, name, seen }));
       return { status, self: { name: self.name, kind: self.kind, loadout: self.loadout, kills: self.kills, where: self.where, level: self.level, factions: self.factions }, peers: list, away, party: link.snapshot(), x: x.snapshot() };
     },
-    setProfile({ name: n = self.name, kind: k = self.kind, loadout: l = self.loadout, build: b = self.build, looks: lk = self.looks, where: w = self.where, level: lv = self.level, marks: m = self.marks, tiers: tr = self.tiers } = {}) {
+    setProfile({ name: n = self.name, kind: k = self.kind, loadout: l = self.loadout, looks: lk = self.looks, where: w = self.where, level: lv = self.level, marks: m = self.marks, tiers: tr = self.tiers } = {}) {
       const clean = cleanName(n) ?? self.name;
       const fit = readLoadout(l);
-      const hull = b ? readBuildWire(writeBuild(b)) : null;
       const dressed = lk ? readLooks(lk) : null;
       const level = levelOf(lv);
       const factions = factionsFrom(sideOf(k), m);
       const worn = readTiersWire(writeTiersWire(tr));
       self.marks = m;
-      if (tiersKey(worn) === tiersKey(self.tiers) && clean === self.name && k === self.kind && same(fit, self.loadout) && sameBuild(hull, self.build) && looksKey(dressed) === looksKey(self.looks) && w === self.where && level === self.level && factionsKey(factions) === factionsKey(self.factions)) return;
+      if (tiersKey(worn) === tiersKey(self.tiers) && clean === self.name && k === self.kind && same(fit, self.loadout) && looksKey(dressed) === looksKey(self.looks) && w === self.where && level === self.level && factionsKey(factions) === factionsKey(self.factions)) return;
       self.level = level;
       self.tiers = worn;
       self.factions = factions;
@@ -615,7 +610,6 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, build
       self.name = clean;
       self.kind = k;
       self.loadout = fit;
-      self.build = hull;
       const moved = w !== self.where;
       self.where = w;
       if (!k) me = null;

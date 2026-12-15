@@ -15,7 +15,7 @@ function preview(chart = false) {
 describe('the Falcon in the Shipyard and the chart', () => {
   it('lights the stock hull with the exterior’s key, sky, rim and bounce at unit exposure', () => {
     const { renderer, stage, lights } = preview();
-    stage.show('falcon', null, BUDGETS.ultra);
+    stage.show('falcon', BUDGETS.ultra);
     expect(renderer.toneMapping).toBe(THREE.ACESFilmicToneMapping);
     expect(renderer.toneMappingExposure).toBe(1);
     expect(lights().map((l) => [l.color.getHex(), l.intensity])).toEqual([
@@ -39,27 +39,27 @@ describe('the Falcon in the Shipyard and the chart', () => {
 
   it('budgets the shadow pass for each canvas, and keeps it on Low at Low’s map', () => {
     const { renderer, stage, lights } = preview(true);
-    stage.show('falcon', null, BUDGETS.high);
+    stage.show('falcon', BUDGETS.high);
     expect(lights()[0].shadow.mapSize.x).toBe(512);
     expect(lights()[0].shadow.bias).toBeCloseTo(-0.00009 * 8, 7);
     expect(lights()[0].shadow.normalBias).toBeCloseTo((LENGTH / 14.47) * 0.006 * 8, 7);
     // (no row leaves the shadows out: Low casts at its 512 map)
-    stage.show('falcon', null, BUDGETS.low);
+    stage.show('falcon', BUDGETS.low);
     expect(lights()[0].castShadow).toBe(true);
     expect(lights()[0].shadow.mapSize.x).toBe(512);
     // (a row that says none is still obeyed: a visitor's own setting)
-    stage.show('falcon', null, { ...BUDGETS.low, shadows: false });
+    stage.show('falcon', { ...BUDGETS.low, shadows: false });
     expect(renderer.shadowMap.enabled).toBe(false);
     expect(lights().some((l) => l.castShadow)).toBe(false);
   });
 
-  it('releases the shadow map and restores the original brighter chart rig for builds and other ships', () => {
+  it('releases the shadow map and restores the original brighter chart rig for other ships', () => {
     const { renderer, stage, lights } = preview(true);
     const dock = lights();
     expect(dock[1].intensity).toBeCloseTo(2.2 * 1.5);
-    stage.show('falcon', null, BUDGETS.mid);
+    stage.show('falcon', BUDGETS.mid);
     const release = vi.spyOn(lights()[0].shadow, 'dispose');
-    stage.show('falcon', { hull: 'dart' });
+    stage.show('xwing');
     expect(release).toHaveBeenCalledOnce();
     expect(lights()).toEqual(dock);
     expect(renderer.toneMapping).toBe(THREE.NoToneMapping);

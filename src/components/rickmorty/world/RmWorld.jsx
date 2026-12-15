@@ -122,10 +122,10 @@ const { addDone, startDone, royDone, readBest, postersRead, keepBest } = saved(l
 // opens its Hangar, which then has the C key and the chip that was the
 // Wardrobe's; `cruiser`: the ship's numbers as fitted and skilled, the
 // universe's statsOf, for the street's cruiser to fly on: rules.js's cruiserOf;
-// `loadout`, `skillFx` and `powerPicks`: its guns and its powers, for the street's fight;
+// `skillFx` and `powerPicks`: its guns and its powers, for the street's fight;
 // `menu`: the page's useWorldMenu(), the menu every world has (universe/shared/menu.js), opened by an Esc
 // nothing else here took, and from the HUD's Menu chip)
-export default function RmWorld({ start = null, space = null, onLeave = null, frozen = false, onHangar = null, menu = null, cruiser = null, loadout = null, skillFx = null, powerPicks = null }) {
+export default function RmWorld({ start = null, space = null, onLeave = null, frozen = false, onHangar = null, menu = null, cruiser = null, skillFx = null, powerPicks = null }) {
   const planet = useMemo(() => planetOf(start), [start]);
   const back = backLink(planet, space);
   const three = use3D();
@@ -259,7 +259,7 @@ export default function RmWorld({ start = null, space = null, onLeave = null, fr
   return (
     <section className="rm-world" aria-labelledby="rm-world-title" data-mode={world ? '3d' : 'cards'}>
       {world ? (
-        <World back={back} arrival={arrival?.showing} api={api} done={done} open={open} openPlace={openPlace} complete={complete} unlock={unlock} gl={gl} setGl={setGl} toast={toast} say={say} due={due} waiting={waiting} dropWaiting={dropWaiting} reading={reading} planet={planet} onLeave={onLeave} earn={earn} earned={earned} frozen={frozen || arrival?.showing} onHangar={onHangar} menu={menu} cruiser={cruiser} loadout={loadout} skillFx={skillFx} powerPicks={powerPicks} tell={tell} card={card} closeCard={closeCard} onLive={onLive} />
+        <World back={back} arrival={arrival?.showing} api={api} done={done} open={open} openPlace={openPlace} complete={complete} unlock={unlock} gl={gl} setGl={setGl} toast={toast} say={say} due={due} waiting={waiting} dropWaiting={dropWaiting} reading={reading} planet={planet} onLeave={onLeave} earn={earn} earned={earned} frozen={frozen || arrival?.showing} onHangar={onHangar} menu={menu} cruiser={cruiser} skillFx={skillFx} powerPicks={powerPicks} tell={tell} card={card} closeCard={closeCard} onLive={onLive} />
       ) : (
         <Cards back={back} done={done} openPlace={openPlace} three={three} gl={gl} toast={toast} retry={() => setGl('loading')} planet={planet} />
       )}
@@ -274,7 +274,7 @@ export default function RmWorld({ start = null, space = null, onLeave = null, fr
 // hence the reach)
 const ROOM = { bound: boundOf(AREAS), motion: true };
 
-function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl, setGl, toast, say, due, waiting, dropWaiting, reading, planet, onLeave, earn, earned, frozen, onHangar, menu, cruiser, loadout, skillFx, powerPicks, tell, card, closeCard, onLive }) {
+function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl, setGl, toast, say, due, waiting, dropWaiting, reading, planet, onLeave, earn, earned, frozen, onHangar, menu, cruiser, skillFx, powerPicks, tell, card, closeCard, onLive }) {
   const { owns, won } = usePurse(); // (what's owned at Rick's bench: the place games' perks, ../adventure/perks.js; won: a replay's pay)
   // (the cruiser's numbers, read by the frame loop)
   const fitted = useMemo(() => cruiserOf(cruiser), [cruiser]);
@@ -296,19 +296,19 @@ function World({ back, arrival, api, done, open, openPlace, complete, unlock, gl
   const chaseRef = useRef(null);
   const chaseLine = useRef(null);
   const [chaseMeter] = useState(createFlightCluster);
-  const armsFor = useRef({ loadout, skillFx, powerPicks });
-  armsFor.current = { loadout, skillFx, powerPicks };
+  const armsFor = useRef({ skillFx, powerPicks });
+  armsFor.current = { skillFx, powerPicks };
   useEffect(() => {
     if (gl !== 'on' || planet || fightRef.current) return undefined;
     let gone = false;
     import('./streetFight').then((m) => {
-      if (!gone && !fightRef.current) fightRef.current = m.createStreetFight({ loadout: armsFor.current.loadout, fx: armsFor.current.skillFx, picks: armsFor.current.powerPicks });
+      if (!gone && !fightRef.current) fightRef.current = m.createStreetFight({ fx: armsFor.current.skillFx, picks: armsFor.current.powerPicks });
     });
     return () => {
       gone = true;
     };
   }, [gl, planet]);
-  useEffect(() => fightRef.current?.refit(loadout, skillFx), [loadout, skillFx]);
+  useEffect(() => fightRef.current?.refit(skillFx), [skillFx]);
   useEffect(() => fightRef.current?.setPowers(powerPicks, skillFx), [powerPicks, skillFx]);
   // G or X in the cruiser: the power, if it can be (./streetFight.js); the
   // portal brings the cruiser out where it says, else a refusal's word on its tile

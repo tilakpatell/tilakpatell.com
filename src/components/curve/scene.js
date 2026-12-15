@@ -132,7 +132,7 @@ export function create(canvas, ctx) {
     if (key === tiersAt) return;
     tiersAt = key;
     const core = coreStats(KIND, tiers ?? {});
-    stats = statsOf(KIND, undefined, null, null, undefined, core);
+    stats = statsOf(KIND, undefined, core);
     space = pulsedSpace(plain, core.pulse);
     exhaust.paint(null, tiers?.engines ?? 1);
   };

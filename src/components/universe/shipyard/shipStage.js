@@ -8,10 +8,10 @@
 //   null with no WebGL
 // dockLights() → [the sky's, the warm key, the blue fill, the rim from behind]
 // stageLighting(scene, renderer, { chart }) → the dock or the Falcon's exterior light
-// mountHero(shown, kind, build, { still, mounted }) : the iconic ship's own
+// mountHero(shown, kind, { still, mounted }) : the iconic ship's own
 //   model (the X-wing, the Falcon, the RV; the cruiser, built) put over the
 //   stand-in `shown` once it has loaded, if still() says it's still the ship
-//   shown; mounted(model) then. A garage build has none: it is its modules.
+//   shown; mounted(model) then.
 
 import * as THREE from 'three';
 import { budget } from '../../../lib/device';
@@ -87,9 +87,9 @@ export function stageLighting(scene, renderer, { chart = false } = {}) {
     get falcon() {
       return !!exterior;
     },
-    show(kind, build, quality = budget()) {
+    show(kind, quality = budget()) {
       dispose();
-      if (kind !== 'falcon' || build) return;
+      if (kind !== 'falcon') return;
       scene.remove(...dock);
       exterior = exteriorLights(quality, chart);
       scene.add(...exterior);
@@ -110,8 +110,8 @@ export function stageLighting(scene, renderer, { chart = false } = {}) {
   };
 }
 
-export function mountHero(shown, kind, build, { still, mounted }) {
-  const hero = heroOf(kind, build, SHIP_MODELS);
+export function mountHero(shown, kind, { still, mounted }) {
+  const hero = heroOf(kind, SHIP_MODELS);
   if (!hero) return;
   if (hero.glb)
     loadHeroModel(heroFile(kind, hero.glb))

@@ -9,21 +9,19 @@
 // draws.
 //
 // Any of them can wear a paint job (paint.js, put on by livery.js): its
-// hull and markings recoloured, its engines' glow too; and carry the parts
-// fitted in the hangar (outfit.js), bolted on by modules.js.
+// hull and markings recoloured, its engines' glow too; and wear the core
+// systems that show (the Systems tab's tiers: cargo pods, a scanner dish),
+// built by modules.js.
 //
-// buildShip(kind, textures, { build }) → { group, setThrottle(0…1),
-//   paint(paint), rim({ colour, dir, key }), outfit(loadout, tiers) → modules, modules, engines, drive(dt,
+// buildShip(kind, textures) → { group, setThrottle(0…1),
+//   paint(paint), rim({ colour, dir, key }), outfit(tiers) → modules, modules, engines, drive(dt,
 //   motion), dress(model, { clone }), mount(model, extra), update(t),
 //   dispose() }
-// With a build (shipyard/build.js), the ship is that garage build, put
-// together from its modules (shipyard/modules3d.js), whatever crew flies it:
-// no model is mounted over it, and its engines are its own.
 // Every ship points along −z, centred, about LENGTH long (they're built at
 // BUILT long and scaled down as a whole).
 //
 // The ships are built here with their livery and their parts' ink line
-// handed in, buildShipWith(createLivery, kind, textures, { build }, inkHull):
+// handed in, buildShipWith(createLivery, kind, textures, inkHull):
 // ./shipModels.js builds them in livery.js's and ink.js's GLSL,
 // ./shipModelsNodes.js in liveryNodes.js's and inkNodes.js's nodes, for a
 // world on the node renderer.
@@ -36,10 +34,8 @@ import { sharpenMaterial } from '../../lib/three/textures';
 import { FLEET_FALCON } from '../../lib/heroFile';
 import { tiled } from './kit';
 import { buildModules } from './modules';
-import { FALCON_ENGINES, XWING_ENGINES, buildFalcon, buildXwing, panelMaps } from './hulls';
-import { assemble } from './shipyard/modules3d';
+import { FALCON_ENGINES, XWING_ENGINES, buildFalcon, buildXwing } from './hulls';
 import { LENGTH } from './scale';
-import { hasCanvas } from '../../lib/canvas';
 
 // (small against the planets, and much smaller than the stations: scale.js)
 export { LENGTH };
@@ -183,10 +179,9 @@ const BUILD = { xwing: buildXwing, falcon: buildFalcon, cruiser, rv };
 // stripe and trim), and below what it's glass or a vent and left alone.
 // FIT is for each ship's model; HULL_FIT for the X-wing and the Falcon built
 // in code (hulls.js), which stand in while their models load; `built` for
-// the RV's and the cruiser's stand-ins (and the parts bolted on: modules.js).
+// the RV's and the cruiser's stand-ins (and the tiers that show: modules.js).
 const FIT = {
   built: { mid: 0.4, marks: [0.5, 0.7], keep: 0.04 },
-  build: { mid: 0.5, marks: [0.45, 0.65], keep: 0.03 }, // (a garage build: shipyard/modules3d.js's panel skin)
   xwing: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 },
   falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 },
   rv: { mid: 0.32, marks: [0.58, 0.7], dark: [0.06, 0.1, 0.7], keep: 0.03 },
@@ -232,12 +227,9 @@ const finish = (kind, model) =>
 // here (scripts/build-rv.mjs), and their stand-ins are built whole (hulls.js)
 export const SHIP_MODELS = { xwing: '/models/galaxy/surface/xwing.glb', falcon: FLEET_FALCON, rv: '/models/universe/rv-wings.glb' }; // (the fleet’s gear-up Falcon, also the fallback for the one you fly)
 
-// the garage builds' panel skin (made once, in the browser)
-const buildMaps = () => (!hasCanvas() ? null : panelMaps('build', { base: '#c4c8ce', seed: 11, cols: 5, rows: 9, grime: 0.18 }));
-
-export function buildShipWith(createLivery, kind, T = {}, { build = null } = {}, inkHull = null) {
-  const ship = build ? assemble(build, { maps: buildMaps() }) : (BUILD[kind] ?? cruiser)(T);
-  const engines = build ? ship.engines : (ENGINES[kind] ?? []);
+export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
+  const ship = (BUILD[kind] ?? cruiser)(T);
+  const engines = ENGINES[kind] ?? [];
   const pivot = new THREE.Group(); // banks and bobs inside the group the scene moves
   pivot.scale.setScalar(LENGTH / BUILT);
   pivot.add(ship.group);
@@ -246,14 +238,13 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
   let mounted = null;
   let ownGlow = false;
   const livery = createLivery();
-  livery.apply(ship.group, build ? FIT.build : (HULL_FIT[kind] ?? FIT.built));
+  livery.apply(ship.group, HULL_FIT[kind] ?? FIT.built);
   for (const g of ship.glow) g.own = g.color.clone();
   let throttle = 0;
   let coat = null; // the paint it wears
-  let modules = null; // the parts bolted on
-  let hull = null; // the model mounted over the stand-in, which the parts sit on
-  let fitted = null; // and the loadout they're from
-  let fittedTiers = null; // (and the tiers that show, as last fitted)
+  let modules = null; // the core systems that show
+  let hull = null; // the model mounted over the stand-in, which they sit on
+  let fittedTiers = null; // (the tiers that show, as last fitted)
   let lights = []; // the model's own engine glow, once it's mounted
   let parked = false;
   const glow = () => {
@@ -278,12 +269,10 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
       modules?.dispose();
       livery.dispose();
     },
-    build, // (the garage build it is, or null)
     // the wardrobe's looks on a crew its model seats (the cruiser's Rick and Morty)
     setLooks(looks) {
       mounted?.setLooks?.(looks);
     },
-    nozzles: ship.nozzles, // the garage build’s engine mouths and factory colour
     engines, // (where its exhaust leaves, in BUILT units)
     group,
     pivot,
@@ -291,20 +280,19 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
       throttle = k;
       glow();
     },
-    // the parts fitted (outfit.js's loadout): the old ones off, these on, in
-    // the ship's paint
-    outfit(loadout, tiers = null) {
-      // (the parts just fitted swing into place, and the tiers that show just bought; a ship's first fit is just there)
-      const fresh = fitted ? Object.keys(loadout).filter((slot) => loadout[slot] !== fitted[slot]) : [];
+    // the core systems that show (the ship's tiers): the old ones off, these
+    // on, in the ship's paint
+    outfit(tiers = null) {
+      // (the tiers that show just bought swing into place; a ship's first fit is just there)
+      const fresh = [];
       if (fittedTiers && (tiers?.hold ?? 1) !== (fittedTiers.hold ?? 1)) fresh.push('cargo');
       if (fittedTiers && (tiers?.scanner ?? 1) !== (fittedTiers.scanner ?? 1)) fresh.push('scanner');
-      fitted = { ...loadout };
       fittedTiers = { ...(tiers ?? {}) };
       if (modules) {
         modules.group.removeFromParent();
         modules.dispose();
       }
-      modules = buildModules(kind, loadout, engines, { fresh, mounts: ship.mounts ?? null, tiers, ink: inkHull });
+      modules = buildModules(kind, { fresh, tiers, ink: inkHull });
       livery.apply(modules.group, modules.fit ?? FIT.built); // (the parts' skin, read as its own)
       ship.group.add(modules.group);
       modules.seat?.(hull ?? ship.stand ?? null); // (flush on the hull it has: the model's once it's mounted)
@@ -313,10 +301,10 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
     get modules() {
       return modules;
     },
-    // the parts' lights and vanes, as it flies: { throttle, boost, turn, climb }
+    // as it flies: { throttle, boost, turn, climb } (the model's own moving parts; the scanner's dish turning)
     drive(dt, motion) {
       mounted?.drive?.(motion);
-      modules?.update(dt, motion);
+      modules?.update(dt);
     },
     // the light on its edges from the stars that aren't its key (livery.js), each frame
     rim(light) {
@@ -349,7 +337,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
     // `extra` is what a built model brings: update(t) each frame, dispose(),
     // whether it has its own engine glow and tint(color) for it
     mount(model, extra = {}) {
-      if (!ship.stand || !model || build) return false; // (a garage build is its own model)
+      if (!ship.stand || !model) return false;
       mounted = extra;
       livery.apply(model, FIT[kind] ?? FIT.built, { only: PAINTABLE[kind] }); // (if it wasn't dressed already)
       finish(kind, model);

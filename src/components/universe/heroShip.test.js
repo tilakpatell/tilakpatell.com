@@ -5,7 +5,6 @@ import { STOCK_LOADOUT } from './outfit';
 import { PAINTS, paintById } from './paint';
 import { MAP_NAMES } from './planetMaps';
 import { LENGTH } from './shipModels';
-import { STOCK_BUILD } from './shipyard/build';
 
 const store = (v) => ({ get: (k) => (k === SHIP_KEY ? v : null) });
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -16,7 +15,6 @@ function built({ mounts = true } = {}) {
   const model = {
     group: { name: 'ship' },
     paint: (p) => told.push(['paint', p.id]),
-    outfit: (l) => told.push(['outfit', l]),
     dress: (root) => (told.push(['dress', root]), root),
     mount: (root, extra) => (told.push(['mount', root, extra]), mounts),
     update: vi.fn(),
@@ -39,19 +37,17 @@ describe('which ship the visitor flies', () => {
     expect(heroKind(store('a ship that never was'))).toBe('falcon');
   });
 
-  it('wears the paint and the parts fitted in the hangar, stock with none', () => {
+  it('wears the paint picked in the hangar, stock with none', () => {
     const paint = PAINTS.find((p) => p.id !== 'stock');
-    const fit = heroFit('falcon', { loadouts: { falcon: { ...STOCK_LOADOUT, paint: paint.id } }, hulls: {} });
-    expect(fit.build).toBeNull();
+    const fit = heroFit('falcon', { loadouts: { falcon: { ...STOCK_LOADOUT, paint: paint.id } } });
     expect(fit.loadout.paint).toBe(paint.id);
     expect(fit.paint).toBe(paint);
     const none = heroFit('rv', null);
-    expect(none).toEqual({ build: null, loadout: STOCK_LOADOUT, paint: paintById('stock') });
+    expect(none).toEqual({ loadout: STOCK_LOADOUT, paint: paintById('stock') });
   });
 
-  it('flies the garage build kept for the hull, and the crew’s own where it no longer reads', () => {
-    expect(heroFit('falcon', { hulls: { falcon: STOCK_BUILD } }).build).toMatchObject({ hull: STOCK_BUILD.hull });
-    expect(heroFit('falcon', { hulls: { falcon: 7 } }).build).toBeNull();
+  it('flies the crew’s own ship whatever an old save kept of a garage build', () => {
+    expect(heroFit('falcon', { hulls: { falcon: { hull: 'needle' } }, loadouts: { falcon: { paint: 'aws', booster: 'srb' } } })).toEqual({ loadout: { paint: 'aws' }, paint: paintById('aws') });
   });
 
   it('asks for the maps a built hull wears, and no planet’s', () => {
@@ -61,10 +57,10 @@ describe('which ship the visitor flies', () => {
 });
 
 describe('the ship you fly, for a world that is not the map', () => {
-  const saves = { loadouts: {}, hulls: {} };
+  const saves = { loadouts: {} };
   const T = { plates: 1 };
 
-  it('builds the hull, paints and fits it, then mounts its own model once its shaders are made', async () => {
+  it('builds the hull and paints it, then mounts its own model once its shaders are made', async () => {
     const { model, told } = built();
     const made = copyOf();
     const order = [];
@@ -77,12 +73,12 @@ describe('the ship you fly, for a world that is not the map', () => {
       take: async (kind) => (order.push(`take:${kind}`), made),
       ready: async (root) => void order.push(root === made ? 'ready' : 'ready:other'),
     });
-    expect(build).toHaveBeenCalledWith('falcon', T, { build: null });
+    expect(build).toHaveBeenCalledWith('falcon', T);
     expect(ship).toMatchObject({ kind: 'falcon', group: model.group, length: LENGTH });
-    expect(told.slice(0, 2)).toEqual([['paint', 'stock'], ['outfit', STOCK_LOADOUT]]);
+    expect(told.slice(0, 1)).toEqual([['paint', 'stock']]);
     expect(await ship.whole).toBe(true);
     expect(order).toEqual(['take:falcon', 'ready']);
-    expect(told.slice(2)).toEqual([['dress', made], ['mount', made, undefined]]);
+    expect(told.slice(1)).toEqual([['dress', made], ['mount', made, undefined]]);
     ship.update(3);
     ship.setThrottle(0.5);
     ship.park(true);
@@ -115,12 +111,10 @@ describe('the ship you fly, for a world that is not the map', () => {
     }
   });
 
-  it('takes no model for a garage build: it is its own', async () => {
+  it('takes no model for a ship that has none', async () => {
     const { model } = built();
     const take = vi.fn();
-    const build = vi.fn(() => model);
-    const ship = await loadHeroShip({ kind: 'falcon', saves: { hulls: { falcon: STOCK_BUILD } }, textures: async () => T, build, take });
-    expect(build.mock.calls[0][2].build).toMatchObject({ hull: STOCK_BUILD.hull });
+    const ship = await loadHeroShip({ kind: 'nobody', saves, textures: async () => T, build: () => model, take });
     expect(await ship.whole).toBe(false);
     expect(take).not.toHaveBeenCalled();
   });
@@ -129,7 +123,7 @@ describe('the ship you fly, for a world that is not the map', () => {
     const { model } = built();
     const build = vi.fn(() => model);
     await loadHeroShip({ kind: 'rv', saves, textures: async () => Promise.reject(new Error('offline')), build, take: async () => null });
-    expect(build).toHaveBeenCalledWith('rv', {}, { build: null });
+    expect(build).toHaveBeenCalledWith('rv', {});
   });
 
   it('frees a model that comes after the ship has gone, or that the hull won’t take', async () => {

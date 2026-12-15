@@ -185,7 +185,7 @@ export default function Universe({ ask = false }) {
   const [ship, setShip] = useState(() => parseShip(local.get(SHIP_KEY)));
   const crew = crewById(ship);
   const online = useOnline(); // (OnlineProvider, above the pages: the link stays up off the map)
-  const { setKind, setLoadout, setBuild: tellBuild } = online;
+  const { setKind, setLoadout } = online;
   useEffect(() => setKind(ship), [setKind, ship]);
   // (the crew's own jump and Rick's portal, which any ship flies into here, fetched as the map opens: jumps/styles.js)
   useEffect(() => {
@@ -213,14 +213,12 @@ export default function Universe({ ask = false }) {
   // (a level is paid for once a visit: lost and won back with a shot at the
   // law and a hunter down, it's no living)
   const [stood] = useState(createPayLedger);
-  // what each ship's fitted with in the hangar (kept between visits): the
-  // paint job and parts it flies with, while they're still earned
+  // each ship's paint job (kept between visits), while it's still earned
   const { unlocked, unlock } = useAchievements();
-  // (the loadouts, hulls and garage builds, the Shipyard's door and what Apply and a sale do: shipyard/useShipyardPage.js, which the galaxy uses too)
-  const { loadout, build, tune, garage, dropped, yard, setYard, applyDraft, sellPart, yardNote, live, yardSaves } = useShipyardPage({ ship, unlocked });
+  // (the paint jobs, the Shipyard's door and what Apply does: shipyard/useShipyardPage.js, which the galaxy uses too)
+  const { loadout, yard, setYard, applyDraft, yardNote, live } = useShipyardPage({ ship, unlocked });
   const { fx: skillFx, picks: powerPicks } = useSkills(); // (the skill tree's effects and the powers picked, the Hangar's: on the ship as its loadout is)
   useEffect(() => setLoadout(loadout), [setLoadout, loadout]);
-  useEffect(() => tellBuild?.(build), [tellBuild, build]);
   // the Hangar's tab, the one last used (this browser's: hangarRules.js's TAB_KEY)
   const [hangarTab, setHangarTabState] = useState(() => readTab(local.get(TAB_KEY)));
   const setHangarTab = useCallback((t) => {
@@ -953,7 +951,7 @@ export default function Universe({ ask = false }) {
           live={map.current.live}
           onTravel={shut((id, d, o) => travel(id, d, o))}
           onHelm={(pose) => Boolean(map.current.moveTo?.(pose))}
-          fit={{ build, loadout }}
+          fit={{ loadout }}
           onEnter={shut(enterDest)}
           onTour={shut(startTour)}
           onWhole={shut(() => {
@@ -988,7 +986,6 @@ export default function Universe({ ask = false }) {
         leaving={Boolean(leaving)}
         ship={ship}
         loadout={loadout}
-        build={build}
         onShip={pickShip}
         onHangar={() => {
           setHangarTab('shipyard');
@@ -1030,8 +1027,6 @@ export default function Universe({ ask = false }) {
         onControls={setControls}
         ship={ship}
         loadout={loadout}
-        build={build}
-        tune={tune}
         skillFx={skillFx}
         powerPicks={powerPicks}
         canFit={Boolean(ship)}
@@ -1075,11 +1070,7 @@ export default function Universe({ ask = false }) {
             ship={ship}
             shipName={crew?.ship ?? ''}
             live={live}
-            lastBuild={garage[ship] || null}
-            saves={yardSaves}
-            dropped={dropped}
             onApply={applyDraft}
-            onSell={sellPart}
           />
         </Suspense>
       )}
@@ -1097,7 +1088,6 @@ export default function Universe({ ask = false }) {
           enabled={menuOk}
           ship={ship}
           loadout={loadout}
-          build={build}
           picks={powerPicks}
           carry={skillFx?.carry}
           fx={skillFx}
@@ -1112,11 +1102,7 @@ export default function Universe({ ask = false }) {
           hangarTab={hangarTab}
           onHangarTab={setHangarTab}
           live={live}
-          lastBuild={garage[ship] || null}
-          saves={yardSaves}
-          dropped={dropped}
           onApply={applyDraft}
-          onSell={sellPart}
           onShip={pickShip}
           onFly={fromMenu((id) => travel(id, drive))}
           dockMarket={dockMarketOf()}
