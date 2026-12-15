@@ -4,7 +4,7 @@ import { release } from '../../../lib/capital/flown';
 import { HARDPOINTS, TURRET, turretAt } from '../../../lib/three/destroyerTurrets';
 import { createFight } from './fight';
 import { fireByHand } from './gunnery';
-import { createTurretsAim, turnsFor } from './turretsAim';
+import { createTurretsAim, nextBarrel, turnsFor } from './turretsAim';
 import { createWatch } from './watch';
 
 afterEach(() => release('destroyer'));
@@ -30,6 +30,17 @@ describe('the hull’s turrets, worked', () => {
     expect(turnsFor([-1, 0, 0])[0]).toBeCloseTo(Math.PI / 2, 9);
     expect(turnsFor([1, 0, 0])[0]).toBeCloseTo(-Math.PI / 2, 9);
     expect(turnsFor([1, 1, 0])[1]).toBeCloseTo(Math.PI / 4, 9);
+  });
+
+  it('fires from every barrel a house has in turn: two, or eight', () => {
+    const round = (n, shots) => {
+      const seen = [];
+      let at = n - 1;
+      for (let i = 0; i < shots; i++) seen.push((at = nextBarrel(at, n)));
+      return seen;
+    };
+    expect(round(2, 4)).toEqual([0, 1, 0, 1]);
+    expect(round(8, 9)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 0]);
   });
 
   it('works nothing on a hull with no gun houses, and leaves the fight’s muzzles alone', () => {
@@ -65,7 +76,9 @@ describe('the hull’s turrets, worked', () => {
     expect(gunNow.barrels.position.z - before).toBeLessThanOrEqual(TURRET.recoil * gunNow.metre + 1e-9);
     // the bolt left from the mouth the fight was handed
     fight.battle.bolts[0].at.forEach((v, i) => expect(v).toBeCloseTo(at[i], 6));
-    // and the next shot is the other barrel's
+    // and the next shot is the next barrel's, round every barrel the house has
     expect(fight.mounts['starboard-1']).not.toEqual(at);
+    // (as many mouths as the hull lane's muzzleOf tells apart: two on the file as it is on main)
+    fireByHand(w, fight.battle, 'starboard-1', [1, 0, 0], fight.mounts);
   });
 });

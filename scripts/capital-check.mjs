@@ -10,7 +10,7 @@
 // Shots are <step>-<what>-<quality>-<tag>.jpg; the rows (the ship's numbers at each) go to report-<quality>-<tag>.json.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
 
@@ -27,7 +27,7 @@ const [sw, sh] = String(args.size ?? '1280x720').split('x').map(Number);
 const screen = { width: sw || 1280, height: sh || 720 };
 await mkdir(out, { recursive: true });
 
-const { createServer } = await import(join(HERE, 'node_modules/vite/dist/node/index.js'));
+const { createServer } = await import(pathToFileURL(join(HERE, 'node_modules/vite/dist/node/index.js')).href); // (a file URL: a bare path is no import on Windows, where the desktop's proofs run)
 process.chdir(HERE);
 const server = await createServer({ root: HERE, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
 await server.listen();
