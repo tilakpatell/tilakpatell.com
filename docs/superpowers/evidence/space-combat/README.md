@@ -8,7 +8,7 @@ The owner, 2026-12-15: “The current space combat is lackluster and targetting 
 
 - [`2026-12-15-the-sight-never-empty.json`](2026-12-15-the-sight-never-empty.json): the same fights after the sight takes what is after you (the design’s §3.1 to 3.3). Nothing locked: 0% in every row, from 4% to 36%. A pack’s first hit by mouse: 2.0 s, from 4.6 s. No foe in the picture: 24% to 49%, as before, so the lock is held off the screen for 24% to 48% of its time (the camera’s piece and the pilot’s brain’s, still to come).
 
-- [`2026-12-15-the-lead-round-a-turn.json`](2026-12-15-the-lead-round-a-turn.json): after the lead goes round a turn and the help is measured in the target (§3.4, §3.5). Shots that hit: up two to eleven points in every row. A duel’s first hit by mouse: 6.0 s, from 7.2 s. An ace’s shots a kill by touch: 55.5, from 72.1.
+- [`2026-12-15-the-lead-round-a-turn.json`](2026-12-15-the-lead-round-a-turn.json): after the lead goes round a turn and the help is measured in the target (§3.4, §3.5). Shots that hit: up three to ten points in every row. An ace’s kill by touch: 15.0 s, from 18.6 s. A mouse’s first hit in a duel: 7.2 s still.
 
 ## How it was taken
 
