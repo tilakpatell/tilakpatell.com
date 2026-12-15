@@ -177,7 +177,8 @@ export function bindPlates(root, kind, maps) {
 
 export async function plateShip(root, kind, options = {}) {
   if (kind === 'lucrehulk') completeRing(root);
-  if (!Object.hasOwn(ships, kind)) return;
+  // (a file with its own full maps, galaxy/models.js's PBR, takes no plates)
+  if (!Object.hasOwn(ships, kind) || options.ownMaps) return;
   const ship = ships[kind];
   const { load = loadTexture, size = deviceSize() } = options;
   let colour = false, relief = false;

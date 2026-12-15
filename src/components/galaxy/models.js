@@ -280,12 +280,20 @@ export const HD_MAPS = {
   deathstar: '/models/universe/death-star.hq.glb',
   deathstar2: '/models/galaxy/deathstar2.hq.glb',
 };
+// The owner's finest cuts (2026-12-15): each the same mesh and UVs as the
+// file it stands over, with its full colour, normal and metal-rough maps,
+// drawn on High and Ultra, where it takes the place of any cut above; Mid and
+// Low keep the existing file and its plates. The maps are the truth: such a
+// row is `asMade` and `ownMaps` (finishShip binds it no plate sidecar).
+export const PBR = {};
 const HQ_DETAILS = new Set(['high', 'ultra']);
 // (a table of kind → url laid over the models that have the kind, the same nose)
 const over = (models, table) => Object.fromEntries(Object.entries(table).filter(([k]) => models[k]).map(([k, url]) => [k, { ...models[k], url }]));
+// (over the row it stands on, so its nose and far copy hold; no `max` above it)
+const finest = (models) => ({ ...models, ...Object.fromEntries(Object.entries(PBR).filter(([k]) => models[k]).map(([k, url]) => [k, { ...models[k], max: undefined, url, asMade: true, ownMaps: true }])) });
 export const withHq = (models, detail) =>
   HQ_DETAILS.has(detail)
-    ? {
+    ? finest({
         ...models,
         ...Object.fromEntries(Object.entries(HQ).filter(([k]) => models[k]).map(([k, d]) => [k, { url: d.url, nose: d.nose, hq: true }])),
         ...Object.fromEntries(Object.entries(HIGH_CUTS).filter(([k]) => models[k]).map(([k, d]) => [k, { ...models[k], url: d.url, nose: d.nose, farNose: models[k].nose }])),
@@ -294,7 +302,7 @@ export const withHq = (models, detail) =>
         ...over(models, { falcon: heroFile('falcon', FLEET_FALCON, detail) }),
         ...(detail === 'ultra' ? over(models, HD_MAPS) : {}),
         ...(detail === 'ultra' ? Object.fromEntries(Object.entries(MAX).filter(([k]) => models[k]).map(([k, max]) => [k, { ...models[k], ...(HIGH_CUTS[k] ? { url: HIGH_CUTS[k].url, nose: 0, farNose: models[k].nose } : ULTRA[k] ? { url: ULTRA[k] } : {}), max }])) : {}),
-      }
+      })
     : LIGHT_DETAILS.has(detail)
       ? { ...models, ...over(models, LIGHT_CUTS) }
       : models;
@@ -414,9 +422,9 @@ const bare = (m) => !m.map && !m.emissiveMap && m.color?.getHex() === 0xffffff;
 // `asMade` keeps its surfaces as they were made, its glow alone turned up:
 // a map is the truth, and the clamp would scale every texel of it; the
 // X-wing's glass, rough 0.04, and its steel are what its cut gave them)
-export async function finishShip(kind, root, { asMade = false } = MODELS[kind] ?? {}) {
+export async function finishShip(kind, root, { asMade = false, ownMaps = false } = MODELS[kind] ?? {}) {
   paintCapital(root, kind);
-  await plateShip(root, kind);
+  await plateShip(root, kind, { ownMaps });
   root.traverse((o) => {
     if (!o.isMesh || !o.material) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {

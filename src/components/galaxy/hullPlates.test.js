@@ -219,3 +219,22 @@ describe('the galaxy’s hull plates', () => {
     expect(painted.geometry.attributes.uv).toBeTruthy();
   });
 });
+
+describe('a file with its own full maps', () => {
+  it('takes no plates (galaxy/models.js PBR)', async () => {
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'ScratchedMetal' }));
+    const load = vi.fn();
+    await plateShip(new THREE.Group().add(hull), 'executor', { load, size: 1024, ownMaps: true });
+    expect(load).not.toHaveBeenCalled();
+    expect(hull.geometry.attributes.uv3).toBeUndefined();
+    expect(hull.material.normalMap).toBeNull();
+  });
+
+  it('still plates the existing file', async () => {
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'ScratchedMetal' }));
+    const load = vi.fn(async () => new THREE.Texture());
+    await plateShip(new THREE.Group().add(hull), 'executor', { load, size: 1024 });
+    expect(load).toHaveBeenCalled();
+    expect(hull.geometry.attributes.uv3).toBeTruthy();
+  });
+});
