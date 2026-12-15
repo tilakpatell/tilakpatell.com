@@ -87,7 +87,8 @@
 //   frame(dt, input) → steps the lift, the inside or the rise. input: { move, turn, strafe, run, jump }
 //   view(dt) → { pos, look, up } in the scene's space (lift, inside, rise; the launch's
 //     shot outside the mouth, and a home station's run in, seal and vent, in the map's) or null; it steps the blink
-//   info() → { phase, station, lamps, bay, near, spot, room, roomName, eyes } or null   eyes: in first person;
+//   info() → { phase, station, ready, lamps, bay, near, spot, room, roomName, eyes } or null (ready: the inside built
+//     and its shaders made, dockStates.js's)   eyes: in first person;
 //     bay: a home bay's doors and air in its seal and vent (dockStates.js's bayAt), else null;
 //     spot: the stall, the exchange's board or the service (spots.js's) you're at and facing (spotNear), not by the ship
 //       (a home station's: an exhibit, the screen, or someone to talk to, kind 'talk': homeFolk.js's near)
@@ -1364,7 +1365,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
       // (by the ship on its pad; aboard your own, at the turbolift's door)
       const by = built?.boardAt ?? pad;
       const near = s.phase === 'inside' && body && by ? Math.hypot(body.x - by.x, body.z - by.z) < (by.reach ?? Math.max(BOARD, (by.step ?? 0) + 2)) : false;
-      return { phase: s.phase, station: s.station, failed: s.failed, goes: liftGoes(s), lamps: liftLamps(s, clock), bay: bayAt(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly), entry: path?.entry ?? null, burst: Boolean(s.burst), out: out?.way ?? null, shake: this.owns() ? (flown?.shake ?? 0) : 0, skid: this.owns() && flown?.touch === 'bay' && !scrape ? { at: carriedAt([flown.x, flown.y - 0.05, flown.z]), speed: flown.speed ?? 0 } : null, scrape: scrape && mouth ? { ...scrape, at: carriedAt(scrape.at), face: [...mouth.face] } : null };
+      return { phase: s.phase, station: s.station, ready: Boolean(s.ready), failed: s.failed, goes: liftGoes(s), lamps: liftLamps(s, clock), bay: bayAt(s, clock), near, spot: s.phase === 'inside' && !near ? spot : null, room, roomName: clock - roomAt < SAY ? roomName(built?.layout, room) : null, eyes, home: s.station?.type === 'home' ? s.station.home : null, way, field: Boolean(s.field), from: pageFrom, stepping: step.on || Boolean(dolly), entry: path?.entry ?? null, burst: Boolean(s.burst), out: out?.way ?? null, shake: this.owns() ? (flown?.shake ?? 0) : 0, skid: this.owns() && flown?.touch === 'bay' && !scrape ? { at: carriedAt([flown.x, flown.y - 0.05, flown.z]), speed: flown.speed ?? 0 } : null, scrape: scrape && mouth ? { ...scrape, at: carriedAt(scrape.at), face: [...mouth.face] } : null };
     },
     // E at a thing to use in a home station (homePlan.js's use spots): the station's own scene answers
     // (homeDress.js's use), null where there is nothing at hand
