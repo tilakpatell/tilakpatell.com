@@ -1,6 +1,7 @@
 import { FlightControls } from '../FlightSettings';
 import { useMediaQuery } from '../../../lib/hooks';
 import { SettingsContent } from '../../settings';
+import FootLook from './FootLook';
 
 // The pause menu contributes the controls for the current flight or world.
 // The site supplies every graphics, audio, device and data setting.
@@ -16,6 +17,7 @@ export default function SettingsTab({ controls, onControls, onLeave, first = nul
     <SettingsContent className="fm-settings" onNavigate={onLeave} at={at} onFocused={onFocused} inFlight={!first}>
       <div className="fm-set-side">
         {flying}
+        <FootLook />
         {touch && acts?.length > 0 && (
           <section className="fm-set" aria-label="In flight">
             <h3 className="fm-h">In flight</h3>

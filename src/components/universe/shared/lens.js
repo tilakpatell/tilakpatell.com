@@ -5,5 +5,5 @@
 // curve/scene.js and curve/sun.js). What metal reflects is ./ride.js's
 // createSpaceEnvironment.
 
-export { createPost } from '../post';
+export { aberrationFor, createPost } from '../post';
 export { fitCorona, solarSurface } from '../solarLimb';
