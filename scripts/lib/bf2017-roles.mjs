@@ -70,6 +70,9 @@ export const ROLE_SOURCES = {
   gzdust: { ...desertDetail(1), metres: 3, keep: 0.2, mean: 0.8 },
   gzplaya: { ...desertDetail(0), metres: 3, keep: 0.15, mean: 0.82 },
   gzshelf: { color: `${NAT}/desert/desertcanyon/_terraintextures/t_desertcanyon_rock_01_c.ktx2`, normal: `${NAT}/desert/desertcanyon/_terraintextures/t_desertcanyon_rock_01_n__normal.ktx2`, metres: 4, keep: 0.3, mean: 0.78 },
+  // (and Bird World's forest floor and tannin bank, as leaves' and swampmud's)
+  bwfloor: { ...forestMud, metres: 2, keep: 0.2, mean: 0.76 },
+  bwbank: { ...forestMud, metres: 4, keep: 0.25, mean: 0.72 },
   paving: { color: `${NAT}/yavin/_yavintemple/_commontextures/t_yavintemple_floor_tile_01_co.ktx2`, normal: `${NAT}/yavin/_yavintemple/_commontextures/t_yavintemple_floor_tile_01_nss__normal.ktx2`, orm: `${NAT}/yavin/_yavintemple/_commontextures/t_yavintemple_floor_tile_01_nss__orm_9093a788.ktx2`, metres: 3, keep: 0.1, mean: 0.82 },
 };
 
