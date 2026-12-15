@@ -73,7 +73,7 @@ export const SITE = {
       rock: '#8a8478',
       accent: '#88927b',
       deep: '#4e6a34',
-      road: '#a9a8a0',
+      road: '#c1beaf',
       hLow: -2,
       hHigh: 10,
       rockAt: 0.5,
@@ -90,8 +90,8 @@ export const SITE = {
     ...LOTS.map((lot) => ({ a: [lot[0] + 8, STREET], b: [lot[0] + 8, STREET + lot[1] * 26], w: 5 })),
   ],
   grass: { h: [0.08, 0.22], w: 0.04, root: '#3e5a2a', mid: '#5a8c48', tip: '#8aa85a', dry: '#88927b', cover: 0.75, scale: 60, wind: 0.3 },
-  // (lawn weeds and shrubs gone ragged, kept off the paving by the living ground; the street's own trees are placed)
-  flora: { biome: 'temperate', density: 0.4, trees: false },
+  // (lawn weeds, clipped shrubs gone ragged and the woods beyond the streets; the street's own trees are placed)
+  flora: { biome: 'temperate', density: 0.5, trees: false },
   // (what falls and drifts is the forecast's, ../../air.js: a fair sky most hours, pollen, a front's rain)
   weather: [],
   sound: { wind: 0.3, rain: 0, sea: 0, lava: 0, critters: 0.5, ground: 'grass' },
@@ -122,9 +122,10 @@ export const SITE = {
       things: [{ kind: 'croncar', at: [0, 0], yaw: 0.7 }],
     },
   ],
-  things: LOTS.map((lot) => ({ kind: 'brokenhouse', at: lotAt(lot), yaw: lot[1] < 0 ? 0 : Math.PI, opts: { look: lot[2], seed: lot[3] } })),
-  // (the street's trees, a row a kit tree: each row one instanced draw, where a placed thing is its own)
-  scatter: [1, 2, 3].map((n) => ({ kind: 'tree', model: `kit:naturemega/CommonTree_${n}`, solid: 0.4, items: TREES.filter((t) => t[4] === n).map(([x, z, scale, yaw]) => ({ at: [x, z], yaw, scale })) })),
+  things: [
+    ...LOTS.map((lot) => ({ kind: 'brokenhouse', at: lotAt(lot), yaw: lot[1] < 0 ? 0 : Math.PI, opts: { look: lot[2], seed: lot[3] } })),
+    ...TREES.map(([x, z, scale, yaw, n]) => ({ kind: 'tree', model: `kit:naturemega/CommonTree_${n}`, at: [x, z], yaw, scale, solid: true })),
+  ],
   quests: [
     {
       id: 'cronenberg',

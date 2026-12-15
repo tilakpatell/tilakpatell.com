@@ -65,7 +65,7 @@ const paveBox = (s) => {
   const e = (s.w ?? 0) / 2 + EDGE;
   return s.a ? [Math.min(s.a[0], s.b[0]) - e, Math.min(s.a[1], s.b[1]) - e, Math.max(s.a[0], s.b[0]) + e, Math.max(s.a[1], s.b[1]) + e] : round({ at: s.at, r: s.r + e });
 };
-export const paveOff = (s, x, z) => {
+const paveOff = (s, x, z) => {
   if (!s.a) {
     const d = Math.hypot(x - s.at[0], z - s.at[1]) - s.r;
     return s.w ? Math.abs(d) - s.w / 2 : d;

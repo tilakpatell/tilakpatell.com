@@ -50,9 +50,7 @@ describe('Earth C-137, a whole world', () => {
     expect(site.paving.length).toBeGreaterThanOrEqual(houses.length + 3);
     // (every house, tree and person stands back from the street's lane)
     const z = street.a[1];
-    const trees = site.scatter.flatMap((row) => row.items);
-    expect(trees).toHaveLength(16);
-    for (const t of [...site.things, ...trees]) expect(Math.abs(t.at[1] - z), `${t.kind ?? 'tree'} at ${t.at}`).toBeGreaterThan(street.w / 2 + 2);
+    for (const t of site.things) expect(Math.abs(t.at[1] - z), `${t.kind} at ${t.at}`).toBeGreaterThan(street.w / 2 + 2);
     const made = planetSite('cronenberg');
     for (const t of made.things) expect(standable(made, t.at), `${t.kind} at ${t.at}`).toBe(true);
   });
