@@ -6,10 +6,10 @@ The ground layers of `src/astra/cover.js` (its entry: `docs/stack/astra.md`), ea
 
 | Picture | What it shows |
 | --- | --- |
-| `grassland-three-up.jpg` | Pelara (`u1:mw:0:2`), a = −0.7583, b = −0.1383, 1.8 m up, heading −1.1, look −0.12, 960 x 540, level Ultra: baseline, cover, and a photograph of an alpine meadow under Glacier National Park’s Garden Wall (NPS, public domain, via usgs.gov). |
+| `grassland-three-up.jpg` | Pelara (`u1:mw:0:2`), a = −0.7583, b = −0.1383, 1.8 m up, heading −1.1, look −0.12, 960 x 540, level Ultra: left to right the baseline, cover on, and a photograph of an alpine meadow under Glacier National Park’s Garden Wall (NPS, public domain, via usgs.gov). |
 | `grassland-key.jpg` | The same cover frame and its region key: the layer drawn at each pixel in a key colour (rock red, scree orange, soil blue, grass green, snow cyan, sand magenta). |
-| `desert-pair.jpg` | Pelara, a = −1.1519, b = 0.3491 (the ground lane’s site, where the region under the camera is desert): baseline and cover. |
-| `hosted-pair.jpg` | Astra hosted by the site (`scripts/astra-hosted-orbit.mjs --ground --km 0.0018 --look -0.12 --no-thing`, `--elevate none` and `--elevate cover`): baseline and cover on the dry land the harness found on Pelara. Both drew with no errors, the host’s hook on every frame, and the host’s renderer handed back as lent. |
+| `desert-pair.jpg` | Pelara, a = −1.1519, b = 0.3491 (the ground lane’s site, where the region under the camera is desert): left the baseline, right cover on. |
+| `hosted-pair.jpg` | Astra hosted by the site (`scripts/astra-hosted-orbit.mjs --ground --km 0.0018 --look -0.12 --no-thing`, `--elevate none` and `--elevate cover`): left the baseline, right cover on (each labelled in the picture), on the dry land the harness found on Pelara. Both drew with no errors, the host’s hook on every frame, and the host’s renderer handed back as lent. |
 
 The named number: **layers over 2 % of the ground pixels in frame**, from the picture and its key (`node authoring/capture/cover-regions.cjs picture.png key.png` in Astra’s old repository).
 
