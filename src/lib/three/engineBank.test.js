@@ -90,9 +90,16 @@ describe('a ship’s engines as one bank on its own model', () => {
     // each bell as deep as its throat plate: two units down a bell two units across
     expect(bank.nozzles[0].depth).toBeCloseTo(1, 1);
     // the model's own engine layer gives way to the bank's glow; the hull is taught the light
+    // (its own colour and map stay on it as the file made them; its strength is the bank's, and the bank's colour its own)
     expect(core.userData.engineLayer).toBe(true);
-    expect(core.emissive.getHex()).toBe(0);
-    expect(core.emissiveMap).toBeNull();
+    expect(core.emissiveIntensity).toBe(0);
+    expect(core.userData.authoredEmissive).toBe(1);
+    expect(core.emissive.getHex()).toBe(0xffffff);
+    expect(core.emissiveMap).not.toBeNull();
+    expect(bank.authored).toEqual([1, 1, 1]);
+    expect(taughtNozzles(core).uniforms.uBankColour.value.toArray()).toEqual([1, 1, 1]);
+    // a colour the caller names is taken over the file's; a model with no layer takes its kind's
+    expect(createEngineBank(model().root, { kind: 'destroyer', nozzles, colour: '#ff0000' }).driver.parent.children[0].material.userData.engineBank.uniforms.uBankColour.value.toArray()).toEqual([1, 0, 0]);
     expect(taughtNozzles(hull.material)?.count).toBe(3);
     expect(taughtNozzles(core)?.count).toBe(3);
     expect(hull.material.userData.engineLayer).toBeUndefined();

@@ -317,8 +317,9 @@ export const HERO_NOZZLES = {
   xwing: [-1, 1].flatMap((sx) => [1, -1].map((sy) => ({ at: [sx * 1.495, sy * 0.7665, 5.52], aft: [0, 0, 1], r: 0.26, depth: 1.6 }))),
   destroyer: imperialNozzles('destroyer'),
 };
-// The glow card a model's file lays across each mouth: out when the bank lights the nozzle's own faces (the X-wing's
-// was a pink disc 1.4 nozzles wide at up to 3.3 times white: the starburst over each engine).
+// The part a model's file lays across each mouth (the X-wing's 'xwingEngineGlowTrans'): the owner's own, so it
+// stays as its file made it, drawn at its authored strength. What went is the throttle driving it to 3.3 times
+// white (the starburst over each engine): the nozzle's light is the bank's.
 const MOUTH_CARD = { xwing: /^xwingEngineGlowTrans$/ };
 // where a model sits once it's centred (BUILT units): the Falcon's saucer
 // on the stand-in's, so the parts and the exhaust are where they should be
@@ -490,7 +491,6 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       // glow on its nozzles' own faces, a light a nozzle, its thrust from engines.js. Made before the materials are read below, so the
       // file's engine layer ('Engine core', 'Engine liner') is the bank's and not a flat emissive (`bells`).
       const banked = HERO_NOZZLES[kind] ? (bankOf(model) ?? createEngineBank(model, { kind, nozzles: HERO_NOZZLES[kind] })) : null;
-      if (banked && MOUTH_CARD[kind]) model.traverse((o) => o.isMesh && MOUTH_CARD[kind].test(o.material?.name ?? '') && (o.visible = false));
       model.traverse((o) => {
         if (!o.isMesh) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {

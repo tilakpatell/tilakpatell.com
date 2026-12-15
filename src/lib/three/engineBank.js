@@ -221,7 +221,7 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames }) {
   return bank;
 }
 
-export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cruise } = {}) {
+export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cruise, colour = null } = {}) {
   const list = (table ?? []).slice(0, MOST).map((n) => {
     const l = Math.hypot(...n.aft) || 1;
     return { at: [...n.at], aft: n.aft.map((v) => v / l), r: n.r, depth: n.depth };
@@ -234,6 +234,7 @@ export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cr
   const count = new Array(list.length).fill(0);
   const deepest = new Array(list.length).fill(0);
   const mid = [0, 0, 0];
+  let layer = null; // the file's own engine colour: its layer's emissive, the dimmer of them where it has two (the rim's, not the core's)
   root.traverse((o) => {
     if (!o.isMesh || o.isInstancedMesh || !o.geometry?.attributes?.position) return;
     m.multiplyMatrices(inv, o.matrixWorld);
@@ -245,11 +246,15 @@ export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cr
     // goes; its own flat emissive (a file's, or one a name match turned up) gives way to the bank's.
     if (f.faces.length && f.faces.length === (index ? index.length : positions.length / 3) / 3)
       for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
-        if (!mat?.emissive) continue;
-        mat.emissive.setRGB(0, 0, 0);
-        mat.emissiveMap = null;
+        // (a see-through part laid across a mouth is not the nozzle's inside: it stays as its file made it)
+        if (!mat?.emissive || mat.userData.engineLayer || mat.transparent) continue;
+        // (the file's own colour and map stay on the material as they were made; only its strength is the bank's now,
+        // and the bank's colour starts from the file's: `authored`)
+        const strength = mat.emissiveIntensity ?? 1;
+        if (strength > 0 && mat.emissive.getHex() !== 0 && (!layer || strength * Math.max(mat.emissive.r, mat.emissive.g, mat.emissive.b) < layer.weight)) layer = { colour: [mat.emissive.r, mat.emissive.g, mat.emissive.b], weight: strength * Math.max(mat.emissive.r, mat.emissive.g, mat.emissive.b) };
         mat.userData.engineLayer = true;
-        mat.needsUpdate = true;
+        mat.userData.authoredEmissive = strength;
+        mat.emissiveIntensity = 0;
       }
     for (let k = 0; k < f.faces.length; k++) {
       const i = f.of[k];
@@ -273,11 +278,13 @@ export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cr
   const uniforms = {
     uBankAt: { value: nozzles.map((n) => new THREE.Vector4(...n.at, n.r)) },
     uBankAft: { value: nozzles.map((n) => new THREE.Vector4(...n.aft, n.depth)) },
-    uBankColour: { value: new THREE.Vector3(...linearOf(exhaustOf(kind).rim)) },
+    // (the model's own emissive where its file has an engine layer, unless the caller names a colour; else the kind's on screen)
+    uBankColour: { value: new THREE.Vector3(...(colour ? linearOf(colour) : (layer?.colour ?? linearOf(exhaustOf(kind).rim)))) },
     uBankGlow: { value: new THREE.Vector4() },
     uBankLight: { value: new THREE.Vector4() },
   };
   const bank = makeBank(root, { kind, nozzles, level, found, uniforms, frames: {} });
+  bank.authored = layer?.colour ?? null;
   bank.teach();
   return bank;
 }

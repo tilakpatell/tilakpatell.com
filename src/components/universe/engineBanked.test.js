@@ -86,7 +86,11 @@ describe('a ship whose engines are a bank: nothing else draws them', () => {
     for (const d of discs) expect(d.visible, 'a stand-in disc').toBe(false);
     // and the model's engine layer is the bank's to light: the throttle no longer drives it to white
     expect(core.userData.engineLayer).toBe(true);
-    expect(core.emissive.getHex()).toBe(0);
+    expect(core.emissiveIntensity).toBe(0);
+    // (its own colour and map stay as the file made them, and the bank burns in that colour)
+    expect(core.emissive.r).toBeCloseTo(0.93);
+    expect(core.emissiveMap).not.toBeNull();
+    expect(bankOf(ship.group)?.authored?.[0]).toBeCloseTo(0.93);
     expect(bankOf(ship.group)?.nozzles).toHaveLength(7);
     // no light object and no sprite anywhere on the ship
     ship.group.traverse((o) => {
@@ -109,7 +113,7 @@ describe('a ship whose engines are a bank: nothing else draws them', () => {
     }
   }
 
-  it('puts the X-wing you fly on the bank: its cans’ own faces glow, the card across each mouth and the wake go', () => {
+  it('puts the X-wing you fly on the bank: its cans’ own faces glow in the model’s own colour, and no wake is left', () => {
     // the file's engines, as far as they go: the inside of each can, and a disc laid across its mouth
     const root = new THREE.Group();
     const layer = new THREE.MeshStandardMaterial({ name: 'xwingEngineGlow', emissive: new THREE.Color(1, 0.45, 0.5) });
@@ -134,11 +138,15 @@ describe('a ship whose engines are a bank: nothing else draws them', () => {
     expect(bank.nozzles).toHaveLength(4);
     expect(bank.lights()).toHaveLength(4);
     expect(bank.found.unmapped).toEqual([]);
-    for (const d of cards) expect(d.visible).toBe(false);
-    // the throttle no longer drives the file's flat pink to 3.3 times white: the layer is the bank's
-    expect(layer.userData.engineLayer).toBe(true);
-    expect(layer.emissive.getHex()).toBe(0);
+    // the owner's own parts stay as his file made them: the part across each mouth is still drawn, at its authored
+    // strength; what went is the throttle driving it and the layer to 3.3 times white (the starburst)
+    for (const d of cards) expect(d.visible).toBe(true);
     expect(card.emissiveIntensity).toBe(1);
+    expect(card.emissive.r).toBeCloseTo(1);
+    expect(layer.userData.engineLayer).toBe(true);
+    expect(layer.emissive.g).toBeCloseTo(0.45);
+    // and the engines burn in the model's own colour
+    expect(bank.authored[1]).toBeCloseTo(0.4, 1);
     // and nothing is left behind it: no disc, no flame, no wake
     const scene = new THREE.Scene();
     scene.add(ship.group);

@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
-import { blackbody } from '../../lib/flight/engineKinds';
-import { exhaustOf, linearOf } from '../../lib/flight/exhaustSpec';
 import { facesIn } from '../../lib/three/nozzleFaces';
 import { HERO_NOZZLES } from './shipModelsCore';
 
 // The X-wing you fly, as its own file has it: each of its four nozzles must hold the file's engine layer (the
 // inside of each can), all of it, and the glow card the file lays across each mouth must lie in that same opening,
-// so the bank lights the one and the mount puts the other out.
+// which stays as his file made it, drawn at its authored strength.
 async function read(file) {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
@@ -50,12 +48,4 @@ describe('the X-wing’s nozzles on its own file', () => {
       expect(card.length).toBeGreaterThan(0);
     }, 60000);
 
-  it('burns by temperature: a blackbody near 3,200 K, orange with no pink in it', () => {
-    const rim = linearOf(exhaustOf('xwing').rim);
-    const hot = blackbody(3200);
-    for (let c = 0; c < 3; c++) expect(rim[c]).toBeCloseTo(hot[c], 1);
-    // (pink is blue over green: a blackbody this cool has less blue than green)
-    expect(rim[2]).toBeLessThan(rim[1]);
-    expect(rim[1]).toBeLessThan(rim[0]);
-  });
 });
