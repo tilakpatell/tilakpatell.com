@@ -238,8 +238,10 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
           o.receiveShadow = receive;
           if (group.userData.destroyer && o.material?.userData?.destroyer && cast) bounds.deck = o;
         });
-        // (a fin or a panel modelled as one open sheet casts from both sides, as in the galaxy: lib/three/light/sheetShadow.js)
-        castBothSides(group);
+        // (a fin or a panel modelled as one open sheet casts from both sides, as in the galaxy:
+        // lib/three/light/sheetShadow.js; not the Star Destroyer, whose hull reads 11% open and
+        // whose deck shadow was measured on the back faces, till its own lane measures it)
+        if (!group.userData.destroyer) castBothSides(group);
       }
     }
     bounds.frames += 1;

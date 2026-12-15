@@ -10,14 +10,17 @@ import { SIZE } from './battles';
 const SIZES = { low: 512, mid: 1024, high: 2048, ultra: 4096 };
 const takes = (o) => shadowRoles(o.material).receive;
 
-function dress(group) {
+// (the Star Destroyer's hull reads open, 11% of its edges a single triangle's,
+// so the sheet rules would cast all of it from both sides: unmeasured on a hull
+// that size, so it keeps three's back faces until its own lane measures it)
+function dress(group, { sheets = true } = {}) {
   group.traverse((o) => {
     if (!o.isMesh) return;
     const { cast, receive } = shadowRoles(o.material);
     o.castShadow = cast;
     o.receiveShadow = receive;
   });
-  castBothSides(group);
+  if (sheets) castBothSides(group);
 }
 
 // A fitted capital’s origin is its centre and size is its length. Allow
@@ -79,10 +82,10 @@ export function createHullShadow(renderer, key, detail) {
       const distance = sphere.center.distanceTo(eye);
       if (distance >= near || distance > 3 * sphere.radius || !frustum.intersectsSphere(sphere)) continue;
       near = distance;
-      best = { at: sphere.center.toArray(), r: sphere.radius, model: slot.model };
+      best = { at: sphere.center.toArray(), r: sphere.radius, model: slot.model, kind: slot.kind };
     }
     if (best && !dressed.has(best.model)) {
-      dress(best.model); // includes every LOD, and the next cut when it arrives
+      dress(best.model, { sheets: best.kind !== 'destroyer' }); // includes every LOD, and the next cut when it arrives
       dressed.add(best.model);
     }
     return best;
