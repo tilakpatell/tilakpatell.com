@@ -52,4 +52,18 @@ describe('a built thing on ground that changed', () => {
   it('waits where no height is known yet', () => {
     expect(grounded(turret, 2, () => NaN)).toBe(turret);
   });
+  it('is moved to the nearest land that will hold it where the new ground under it will not, never deleted', () => {
+    // (a named world turned onto Astra's ground: the spot is sea now, gentle dry land 30 m east)
+    const moved = grounded(turret, 2, heightAt, (x, z) => [x + 30, z]);
+    expect(moved).toMatchObject({ id: 't', x: 33, z: 4, y: 37 + STAND.turret, terrainVersion: 2 });
+    expect(moved.adrift).toBeUndefined();
+    // (where the spot itself will do, it stays where it was built)
+    expect(grounded(turret, 2, heightAt, (x, z) => [x, z])).toMatchObject({ x: 3, z: 4, y: 7 + STAND.turret });
+  });
+  it('is kept as stored and marked adrift where no land is in reach', () => {
+    const kept = grounded(turret, 2, heightAt, () => null);
+    expect(kept).toEqual({ ...turret, adrift: true });
+    // (and on the ground it was built on, nothing is asked)
+    expect(grounded(turret, 1, heightAt, () => null)).toBe(turret);
+  });
 });

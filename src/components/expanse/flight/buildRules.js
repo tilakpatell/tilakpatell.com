@@ -47,8 +47,18 @@ export const STAND = { turret: 0, structure: 0, beacon: 0, wreck: -1 };
 // A thing built on an older ground (planetSpec.js's TERRAIN_VERSION moved
 // on since) stands where the ground is now, not at the height it was stored
 // at; drawn there, and left so in the database (only its owner may write it).
-export function grounded(e, version, heightAt) {
+// Where the new ground is another world's (a named world turned onto Astra's ground, whose sea or cliffs may lie
+// where a thing was built), `standNear(x, z)` gives the nearest gentle dry land to stand it on, the spot itself
+// where that will do: the thing is moved there, never deleted; with none in reach (null) it is kept as stored and
+// marked `adrift`, which is not drawn and is listed (shared.js's adrift()).
+export function grounded(e, version, heightAt, standNear = null) {
   if ((e.terrainVersion ?? 1) >= version) return e;
-  const h = heightAt(e.x, e.z);
-  return Number.isFinite(h) ? { ...e, y: h + (STAND[e.type] ?? 0), terrainVersion: version } : e;
+  let { x, z } = e;
+  if (standNear) {
+    const to = standNear(x, z);
+    if (!to) return { ...e, adrift: true };
+    [x, z] = to;
+  }
+  const h = heightAt(x, z);
+  return Number.isFinite(h) ? { ...e, x, z, y: h + (STAND[e.type] ?? 0), terrainVersion: version } : e;
 }
