@@ -8,8 +8,10 @@
 // frame's time says nothing of a real chip (its draw calls and triangles do).
 //
 //   node scripts/astra-cover-proof.mjs <subject> [SIZE=3840x2160] [ONLY=forest-foot,forest-60m] [FRAMES=40]
-//   subjects: plants (trees at their kind's height, the sward, leaf light),
-//             relief (the ground's detail), drainage (relief and rivers)
+//   subjects: plants (trees at their kind's height, the sward, light in shade),
+//             cover (the near ground's scanned layers), relief (the ground's detail),
+//             drainage (relief and rivers), together (cover, plants and relief: the set
+//             proposed as every level's default)
 //
 // Writes to OUT (the proof job's folder; lab/astra-cover-proof/<subject> by
 // hand): <subject>.<angle>.<level>.<old|new>.png, named for what each shows,
@@ -27,12 +29,12 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { findChromium } from './lib/chromium.mjs';
-import { holes, shimmerExcess } from './lib/photoreal.mjs';
+import { aerial, holes, repetition, shimmerExcess, straightness } from './lib/photoreal.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PELARA = 'u1:mw:0:2';
 // Astra's own surveyed biome sites on Pelara (src/astra/biomes.js), in degrees
-const FOREST = [-160.2, -28.2], GRASS = [-151.2, -27.91], SWAMP = [-146.47621, 23.98206], TAIGA = [-140.64, -47.8], ALPINE = [-34.56, -11.14], JUNGLE = [-56.045, 6.18];
+const COAST = [-54.099336, -15.125088], FOREST = [-160.2, -28.2], GRASS = [-151.2, -27.91], SWAMP = [-146.47621, 23.98206], TAIGA = [-140.64, -47.8], ALPINE = [-34.56, -11.14], JUNGLE = [-56.045, 6.18];
 const foot = (site, heading = 0) => ({ site, km: 0.0017, look: 0.03, heading });
 export const SUBJECTS = {
   plants: {
@@ -47,6 +49,34 @@ export const SUBJECTS = {
       'taiga-on-foot': foot(TAIGA, 2.1),
       'grassland-on-foot': foot(GRASS),
       'grassland-from-20m': { site: GRASS, km: 0.02, look: -0.35 },
+    },
+  },
+  cover: {
+    at: PELARA, old: [], new: ['cover'], low: 'coast-on-foot',
+    shots: {
+      'grassland-from-orbit': { site: GRASS, orbit: 1.6 },
+      'grassland-from-2km': { site: GRASS, km: 2, look: -0.28, shimmer: true },
+      'coast-on-foot': foot(COAST),
+      'coast-on-foot-at-dusk': { ...foot(COAST), time: 'dusk' },
+      'coast-close-ground': { site: COAST, km: 0.0017, look: -0.9 },
+      'grassland-on-foot': foot(GRASS),
+      'alpine-on-foot': foot(ALPINE),
+      'taiga-on-foot': foot(TAIGA, 2.1),
+    },
+  },
+  // the set proposed as every level's default: the near ground's layers, the plants on them, the relief under both
+  together: {
+    at: PELARA, old: [], new: ['cover', 'plants', 'relief'], low: 'forest-on-foot',
+    shots: {
+      'forest-from-orbit': { site: FOREST, orbit: 1.6 },
+      'forest-from-60km': { site: FOREST, km: 60, look: -0.45 },
+      'forest-from-2km': { site: FOREST, km: 2, look: -0.28, shimmer: true },
+      'jungle-from-2km': { site: JUNGLE, km: 2, look: -0.28, shimmer: true },
+      'forest-on-foot': foot(FOREST),
+      'grassland-on-foot': foot(GRASS),
+      'coast-on-foot': foot(COAST),
+      'alpine-on-foot': foot(ALPINE),
+      'grassland-close-ground': { site: GRASS, km: 0.0017, look: -0.9 },
     },
   },
   relief: {
@@ -121,7 +151,7 @@ async function main() {
     mkdirSync(HOST, { recursive: true });
     cpSync(join(ROOT, 'src/astra'), join(HOST, 'src'), { recursive: true, filter: (f) => !f.includes(`${sep}tests`) });
     cpSync(join(ROOT, 'scripts/astra-cover-proof/host.js'), join(HOST, 'host.js'));
-    writeFileSync(join(HOST, 'index.html'), readFileSync(join(ROOT, 'scripts/astra-judge/index.html'), 'utf8').replace('globalThis.__ASTRA_ELEVATE__ = [];', `globalThis.__ASTRA_ELEVATE__ = ${JSON.stringify(S[side])};`));
+    writeFileSync(join(HOST, 'index.html'), readFileSync(join(ROOT, 'scripts/astra-cover-proof/index.html'), 'utf8').replace('globalThis.__ASTRA_ELEVATE__ = [];', `globalThis.__ASTRA_ELEVATE__ = ${JSON.stringify(S[side])};`));
     const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
@@ -143,7 +173,16 @@ async function main() {
         const png = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
         writeFileSync(join(OUT, file), png);
         const a = await raw(png);
-        if (!shot.orbit && shot.km < 0.002) measures.nearBlack = holes(a);
+        if (!shot.orbit && shot.km < 0.002) {
+          measures.nearBlack = holes(a);
+          // the judge's tiling and straight-line measures, at the judge's size (their limits are tuned to 512 px)
+          const small = await raw(await sharp(png).resize(512).png().toBuffer());
+          const top = aerial(small)?.horizonRow ?? Math.floor(small.height * 0.2);
+          const n = Math.min(256, 2 ** Math.floor(Math.log2(Math.min(small.width, small.height - top))));
+          measures.repetition = repetition(small, { x: Math.floor((small.width - n) / 2), y: Math.max(top, small.height - n), n });
+          const line = straightness(small, { top: top + 12 });
+          measures.straight = { line: line.line, axial: line.axial };
+        }
         if (shot.shimmer) {
           const still = await grab(page, null, false);
           const moved = await grab(page, { ...shot, heading: (shot.heading ?? 0) + TURN }, true);
