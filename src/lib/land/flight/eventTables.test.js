@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { eventsFor } from './eventTables.js';
-import { planetSpecOf } from './fixtures/expanse.js';
+import { rowSpecOf as planetSpecOf } from './fixtures/expanse.js';
 
 const dead = { air: [], ground: [] };
 const live = { air: [{}], ground: [] };

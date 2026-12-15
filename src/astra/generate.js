@@ -100,7 +100,7 @@ function separated(inner,m,e,central,k) {
 function roche(center,m,er,e) {
   return 2.5*earth.r*er*cbrt(center.m/m)/((1-e)*AU)
 }
-function elements(o,center,plane,r,profile) {
+function elements(o,center,plane,r,profile,sketch) {
   o.period=TAU*sqrt((o.axis*AU)**3/(MU*(center.m+o.m)))/86400
   o.inclination=r()**2*(o.primary?2.3:6)
   o.node=360*r()
@@ -112,6 +112,8 @@ function elements(o,center,plane,r,profile) {
     o.anomaly=127
   }
   o.epoch=0
+  // (a sketch reads the draws and no direction: ./generate.js's systemSketch)
+  if(sketch)return
   const w=o.peri*rad, n=o.node*rad, i=o.inclination*rad
   // frame() uses the left-handed (prime meridian, north, east) convention.
   const ascending=new V(cos(n),0,sin(n)).applyMatrix3(plane)
@@ -147,7 +149,7 @@ const palettes=[
   [0xf2ba6f,0xe4a563,0xfad6a8],
   [0xd6edff,0xbacde3,0xded6ca,0xcce6e4,0xd7e1eb]
 ]
-function finish(o,profile) {
+function finish(o,profile,sketch) {
   const {star,primary,m,r,axis}=o, rng=stream(o.id+'/climate')
   const giant=!primary&&m>=7, home=profile==='Pelara', icy=profile==='Irid'
   const distance=primary?primary.axis:axis
@@ -183,6 +185,13 @@ function finish(o,profile) {
     eq=te*(1-albedo)**.25
     temp=(eq**4+internalHeat**4)**.25+greenhouse
   }
+  // A sketch stops here, with the class, the heat and the sea's share: the first of the draws the whole body
+  // goes on to take, so a sketch and the world it sketches never differ in what a sketch holds. Its colour is
+  // the whole world's alone (worlds.js sets it from the air and the deck).
+  if(sketch) {
+    Object.assign(o,{er,locked,eq,temp,pressure,k,ocean:k===1?.56+.24*rng():0})
+    return
+  }
   const kind=profile==='Neris'?'Rocky moon':k===0?(primary?'Rocky moon':er>.88?'Iron-rich world':'Airless world'):
     k===1?(locked?'Tidally locked ocean world':er>1.25?'Ocean super-Earth':'Temperate ocean world'):
     k===2?(eq>1100?'Lava world':primary?(tidalHeating>.15?'Volcanic moon':'Desert moon'):pressure?'Desert planet':'Scorched world'):
@@ -213,7 +222,7 @@ function finish(o,profile) {
   characterizeWorld(o,stream(o.id+'/atmosphere'),home)
 }
 
-function body(star,i,m,er,axis,e,primary,profile) {
+function body(star,i,m,er,axis,e,primary,profile,sketch) {
   const center=primary||star,id=(!primary&&star.catalogModel?'c1:':'')+center.id+':'+i,rng=stream(id+'/elements')
   const seed=profile==='Pelara'?614:floor(rng()*524288)/512
   const name=profile||nameFor(id)
@@ -224,8 +233,9 @@ function body(star,i,m,er,axis,e,primary,profile) {
   if(star.catalogModel)o.catalogModel=true
   if(primary) o.primary=primary
   else o.moons=[]
-  elements(o,center,frame(center,0),rng,profile)
-  finish(o,profile)
+  elements(o,center,sketch?null:frame(center,0),rng,profile,sketch)
+  finish(o,profile,sketch)
+  if(sketch)return o
   o.pole=new V().crossVectors(o.periDir,o.quadDir).normalize().applyAxisAngle(o.periDir,o.tilt*rad)
   // The average substellar longitude is stable in body coordinates. Keep
   // permanent ecosystems there while orbital libration moves the weather.
@@ -239,7 +249,7 @@ function body(star,i,m,er,axis,e,primary,profile) {
   return o
 }
 
-function satellites(p,intro) {
+function satellites(p,intro,sketch) {
   const r=stream(p.id+'/moons'),giant=p.k===3||p.k===4
   const count=intro?[0,0,1,5,3,2,1][p.index]:giant?2+floor(r()*5):floor(r()**2*3.4)
   p.hill=p.axis*(1-p.e)*cbrt(p.m/(3*p.star.m))
@@ -254,7 +264,7 @@ function satellites(p,intro) {
     if(irid)axis=5.6*p.r/AU
     axis=max(axis,roche(p,m,er,e))
     if(axis*(1+e)>.39*p.hill)break
-    p.moons.push(body(p.star,j,m,er,axis,e,p,neris?'Neris':irid?'Irid':null))
+    p.moons.push(body(p.star,j,m,er,axis,e,p,neris?'Neris':irid?'Irid':null,sketch))
   }
 }
 
@@ -276,6 +286,14 @@ export function generatedStar(galaxy,index=0) {
 export function systemFor(galaxy,index=0) {
   const id=address(galaxy,index),intro=galaxy.id==='mw'&&index===0
   return formDisk(generatedStar(galaxy,index),id,intro)
+}
+// A system as a chart needs it: its star, and each planet and moon with its id, name, size, orbit (axis, e,
+// inclination, anomaly), rings, class (k), heat (eq, temp) and ocean, the very values systemFor gives. It
+// leaves out each body's air, climate, composition, colour, pole and place in space, which is most of the cost: a map
+// lays out hundreds of systems a sector and visits few.
+export function systemSketch(galaxy,index=0) {
+  const id=address(galaxy,index),intro=galaxy.id==='mw'&&index===0
+  return formDisk(generatedStar(galaxy,index),id,intro,true)
 }
 
 // A separate namespace keeps the synthetic planets of HYG stars distinct
@@ -301,7 +319,7 @@ export function customDisk(source){
     habitableZone:[.95*sqrt(luminosity),1.67*sqrt(luminosity)]}
   return formDisk(star,id,false)
 }
-function formDisk(star,id,intro){
+function formDisk(star,id,intro,sketch){
   const disk=stream(id+'/disk')
   const count=intro?opening.length:3+floor(disk()*7)
   const scale=sqrt(star.luminosity)
@@ -319,8 +337,8 @@ function formDisk(star,id,intro){
     axis=max(axis,roche(star,m,er,e))
     if(i)axis=max(axis,separated(star.planets[i-1],m,e,star.m,8))
     if(axis>1500&&i>=3)break
-    const p=body(star,i,m,er,axis,e,null,profile)
-    satellites(p,intro)
+    const p=body(star,i,m,er,axis,e,null,profile,sketch)
+    satellites(p,intro,sketch)
     star.planets.push(p)
   }
   star.bodies.push(star,...star.planets,...star.planets.flatMap(p=>p.moons))
@@ -330,7 +348,7 @@ function formDisk(star,id,intro){
     for(let i=2;names.has(o.name);i++)o.name=base+' '+i
     names.add(o.name)
   }
-  return updateGenerated(star,0)
+  return sketch?star:updateGenerated(star,0)
 }
 export function generatedById(id) {
   if(typeof id!=='string'||id.length>120)return
