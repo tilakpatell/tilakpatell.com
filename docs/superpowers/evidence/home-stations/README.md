@@ -31,27 +31,25 @@ Flat, even light with no source you can see and no shadow under anything; walls 
 
 `port-hangar-reference-left-site-right.jpg`: the reference’s hangar stop at its High preset. Left, the reference itself on three r170 (its own code, rendered here); right, the site’s conversion of it on three r186, classic renderer, staged alone (not yet in the dock), under the reference’s own post chain. Mean light 59.5 against 60.4 of 255; 18.5% of pixels differ by more than 16 in 255 (the film grain, the shadows’ filter, which r186 changed from PCF soft to PCF, and a painted height blurred in code where the reference used the canvas’s filter). Two things r186 changed that the conversion answers: its bloom no longer multiplies the glow by its own alpha, so the reference’s strength of 0.22 is its square here; and its occlusion pass’s hook for leaving things out was renamed. Software rendering only.
 
-## Projects, in the dock (2026-12-14)
+## Projects, in the dock, at true scale (2026-12-15)
 
-The converted station in the dock in the foundry’s place, at High, through your own eyes, 1,600 by 900 (`node scripts/home-stations-shots.mjs --tag dock --station projects --quality high --views "" --at "hangar:-12,12.5,-2.6;board:4,14,0;prom:-30,18,1.5708"`). Software GL: nothing here was drawn on a graphics chip, and no frame time is given.
+The hangar rebuilt for ships their true length ([the decision](../../../decisions/2026-12-14-a-ship-in-a-hangar-is-its-true-size.md)): 72 by 104 m under 24 m, a door 50 by 16 m, pad 01 of 21 m and two fighter pads of 9 m, nothing scaled up; with the contact shade on every level, the station’s own glare (0.08 of the map’s), the cones that a crash throws and no blink between landing and stepping out. The pictures of the old 44 by 60 m hangar, with a 10 m ship, are removed. Software GL (SwiftShader) at 1,600 by 900, the whole frame counted, every pass: nothing here was drawn on a graphics chip, and no frame time is given.
 
-| picture | the whole frame, every pass | beside it |
+| picture | how | the whole frame |
 | --- | --- | --- |
-| `projects-hangar-after.jpg` | 291 draw calls, 3,217,885 triangles, 463 textures | `reference-hangar.jpg`; before, `projects-bay-before.jpg` |
-| `projects-board-after.jpg` | 246 draw calls, 2,615,510 triangles | before, `projects-door-before.jpg` |
-| `projects-promenade-after.jpg` | 692 draw calls, 609,012 triangles | `reference-promenade.jpg`; before, `projects-middle-before.jpg` |
-| `projects-deck-after.jpg` | 538 draw calls, 955,175 triangles | the observation deck’s consoles, their words from `src/data/roles.js` |
+| `projects-freighter-pad01-after.jpg` | the freighter (34.75 m) on pad 01, whoever walks stood by it for scale, High: `--ship falcon --third --at "freighter-pad01:16,90,0.6"` | 1,598 draw calls, 4,372,405 triangles, 478 textures |
+| `projects-freighter-pad01-low-after.jpg` | the same at Low, beside it: the same picture, its mirror and its shade cheaper | 1,127 draw calls, 684,929 triangles, 279 textures |
+| `projects-fighter-pad02-after.jpg` | a fighter (13.4 m) on pad 02, High: `--ship xwing --third --at "fighter-pad02:-5,38,0.55"` | 621 draw calls, 551,599 triangles |
+| `projects-freighter-pad01-near-after.jpg` | the freighter nearer, from the first true-scale run (2026-12-14) | |
+| `projects-promenade-after.jpg` | the promenade, untouched by the rebuild (2026-12-14) | 692 draw calls, 609,012 triangles |
 
-What is still worse than the reference’s own pictures: the sun’s patch on the hangar floor blooms into a white pool (the map’s glare is about twelve times the reference’s bloom; the station’s own pixels are clamped at 14 as his clamp pass did, which does not cure it); the visitor’s pale ship stands in that patch and reads near white, where the reference’s darker ship held its detail; there is no ambient occlusion, so the corners and the undersides are lighter than his; the promenade’s floor mirrors the bays’ signs more brightly than his. On the deck, the RTX console’s text, longer in the site’s data than the reference typed, runs under its small roadmap chart. Low and Mid are not shot yet. (`projects-board-after.jpg` is from the first run in the dock, before the clamp.)
+The figure that walks is the dock’s stand-in in both runs: the check draws it before the crew’s own figure has come.
 
-## The landing (2026-12-14)
+## The landing (2026-12-15)
 
-A ship lands in the hangar you walk ([the decision](../../../decisions/2026-12-14-a-station-lands-its-ships-in-its-own-hangar.md)). Filmed at 800 by 450, a picture every few frames, from the press to the walk and from boarding to the map (`node scripts/home-stations-shots.mjs --tag slow --station projects --quality high --views "" --film`, and `--tag hot --film --launch --every 3 --speed 12` for the crash and the way out).
+Filmed at 800 by 450, a picture every frame, from the press to the walk (`node scripts/home-stations-shots.mjs --tag gentle --station projects --quality high --views "" --film --every 1`; the crash `--tag crash --speed 12 --third --at "after:16,90,0.6"`).
 
-- The approach, drawn in the station’s own space from the door’s field on: `projects-landing-approach-after.jpg`, the dock’s doorstep camera on the reference’s hull, the ship going in through the door.
-- Gentle (parked, then E): `projects-landing-gentle-1-after.jpg`, over the pad’s edge on its way down; `projects-landing-gentle-2-after.jpg`, down on pad 01. The dock’s deck camera, a long lens opening as the ship comes.
-- Crashed (pressed at 12 units a second): `projects-landing-crash-1-after.jpg` and `-2-`, the hit’s camera low on the deck, the ship bouncing with its shadow under it and smoke off it; `projects-landing-crash-3-after.jpg`, where it stopped, past the pad, slewed and listing.
-- The way out: `projects-launch-1-after.jpg`, lifting off where it lay; `projects-launch-2-after.jpg`, out through the door’s field.
+- Gentle: `projects-landing-gentle-1-after.jpg`, the freighter coming in through the door’s field; `-2-`, over the deck, its shadow on it; `-3-`, settling on pad 01.
+- Crashed: `projects-landing-crash-after.jpg`, where it stopped, past the pad toward the back wall, slewed, smoke coming off it, from beside the pad once out on foot. Software GL draws so few frames a second that the hit and the slide fall between two pictures; the dock’s own test holds them (`places/dockHangarScene.test.js`).
 
-What is wrong in them: the ship waits at the field while the inside builds, about a quarter of a minute here in software; the frames between the field and the pad are few at this pace, so the approach through the door itself is not in a picture yet; the crashed ship’s nose came within a ship’s width of a work light’s stand (the berth’s slide across was five metres, and is four since).
-
+What these runs found and this pull request fixed: a black blink between landing and stepping out, and between boarding and lifting off (`dockScene.js`’s `placeNow`); the hangar dimmed for a moment as you stepped out (the pool faded as for a door: a cut now lights the room at once). What is still to see: the frames from the field to the door are drawn from the doorstep camera, which looks at the hull in shade; the sun’s patch through the door is bright on the deck; the launch is not filmed in the larger hangar.
