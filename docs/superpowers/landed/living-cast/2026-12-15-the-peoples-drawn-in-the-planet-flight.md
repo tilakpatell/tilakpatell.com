@@ -1,0 +1,3 @@
+# The peoples drawn in the planet flight
+
+**The peoples drawn in the planet flight** (2026-12-15, `claude/peoples-made`; [the evidence](../../evidence/living-cast/2026-12-15-peoples-in-flight.md)). The planet flight's predators, patrols and hostiles wear their people's body at its true size: the far cut in the life's instanced draw, the whole rigged model within `near` metres playing its walk or run (`components/expanse/flight/peopleRules.js`, `peopleBodies.js`, through `lifeScene.js`'s pool as the Imperial patrols are drawn). Meshy's clip files' turned armature is levelled into their root's keys (`levelArmature`), which had stood the hunter on its tail.
