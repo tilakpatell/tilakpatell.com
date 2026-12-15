@@ -38,6 +38,8 @@ import { dressBays, dressDeck, dressPromenade } from './dress';
 import { buildHangarControls, buildMarkers } from './interact';
 import { knock, stepCone } from './cones';
 
+const CUT_M = 6; // metres the eye moves in a frame that is a cut, not a walk (frame())
+
 export const ZONES = ['bayA', 'bayB', 'bayC', 'bayD', 'deck', 'hangar', 'prom'];
 
 export async function createStation({ renderer, scene, root = scene, level, act = {}, ship = null, step = async () => {}, now = () => 0 }) {
@@ -237,6 +239,8 @@ export async function createStation({ renderer, scene, root = scene, level, act 
   let exposure = 1;
   let frames = 0;
   const eye = new THREE.Vector3();
+  const lastEye = new THREE.Vector3();
+  let seen = false;
   // the cones round pad 01 against the hull flying in: its box and its way, in the station’s frame
   const hullBox = new THREE.Box3();
   const was = new THREE.Vector3();
@@ -288,7 +292,16 @@ export async function createStation({ renderer, scene, root = scene, level, act 
       const cp = root.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
       const z = zoneAt(cp) || (outside ? Z.ext : pool.applied === Z.ext ? Z.hangar : pool.applied);
       if (z !== pool.target) pool.target = z;
-      if (pool.target !== pool.applied) {
+      // (a cut, the eye further in a frame than anyone walks: the room it lands in is lit at once, where a walk
+      // through a door fades the lamps down and up; the landing’s cameras handing on to whoever steps out)
+      const cut = seen && cp.distanceTo(lastEye) > CUT_M;
+      seen = true;
+      lastEye.copy(cp);
+      if (cut && pool.target !== pool.applied) {
+        pool.applied = pool.target;
+        applyRig(pool.applied);
+        setPoolK(1);
+      } else if (pool.target !== pool.applied) {
         setPoolK(Math.max(0, pool.k - dt / 0.28));
         if (pool.k <= 0) {
           pool.applied = pool.target;
