@@ -132,6 +132,7 @@ export const ISLAND = {
     'src/styles/corners.test.js',
     // the flight's proofs, their notes (docs/stack/lean/<Module>.md)
     'docs/stack/lean/Aerial.md',
+    'docs/stack/lean/ClimbOn.md',
     'docs/stack/lean/FlightDay.md',
     'docs/stack/lean/FlightLight.md',
     'docs/stack/lean/Ocean.md',
