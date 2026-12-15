@@ -1,0 +1,9 @@
+# Astra's variants on at every level
+
+Astra's `variants` switch builds the ground program for one world's kind and one level's quality, and cuts the longest frame of a flight's load by 2 to 6 times in software GL ([the measure](../../evidence/astra-compile/README.md)). It is in no level's list in `src/components/expanse/flight/hosted/levels.js` yet; `?elevate=variants` asks for it. Still to do, in this order:
+
+- **A frame held still, lit, at each level, off against on.** `levels.js` takes a switch only once it has been shown at that level. The shots taken so far are of a running flight: Ultra's lit ground is the same to 0.001 of 255, Low's differs in 1.66 % of its bytes where the site's own things stand, untraced. Stop the flight's clock (as `scripts/astra-parity.mjs` stops Astra's), shoot both, and compare the whole frame with `scripts/astra-compile-same.mjs`. Then add `variants` to every level's `elevate`.
+- **A real chip.** Every number is software GL's, which builds a program in the page's thread at its first draw. On a chip with `KHR_parallel_shader_compile` the build may not block at all: measure `scripts/astra-compile-times.mjs` there before claiming the gain.
+- **The ocean world's second long frame** (about 34 s in software GL, the same off and on): another program's build, the sea's own pass most likely (`sea.compile()` in `render.js`'s `prepareGround`). Find which, and build it on its own frame.
+- **One program a frame.** `compile()` and `prepareGround()` each start several programs at once; where the browser does not compile in parallel, start them one a frame so no single frame holds two builds.
+- **`warmAstra` from the map**, with the kind of the planet the ship nears, so the descent finds the variant made. The map's generated planets must be Astra's first (the `ASTRA_WORLDS` switch).
