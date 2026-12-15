@@ -12,7 +12,7 @@ import { gpuHint, HINT, HINT_KEY, whereOf } from '../../lib/gpuHint';
 import { useAchievements } from '../Achievements';
 import { openSettings } from '../../lib/palette';
 import { IconChip } from '../icons';
-import { bytesHere, cardState, sizeText, usePack } from './usePack';
+import { bytesHere, cardState, packFor, sizeText, usePack } from './usePack';
 import { GateBody, InstallCard, InstallPill } from './InstallCard';
 import { GateAsk } from './gateAsk';
 import './worldgate.css';
@@ -143,7 +143,8 @@ export default function WorldGate({ pathname, children }) {
   };
 
   const held = Boolean(to) && choice !== 'load' && check.ask;
-  const p = usePack(to);
+  const always = local.get(ALWAYS);
+  const p = usePack(packFor(to, held, always));
   const state = cardState({ held, pack: p.pack, installed: p.installed, busy: p.busy, error: p.error });
   const [offer, setOffer] = useState(true);
   useEffect(() => setOffer(storage.get(offerKey(to)) !== 'no'), [to]);
@@ -173,7 +174,7 @@ export default function WorldGate({ pathname, children }) {
     );
   } else if (held) {
     prompt = <InstallCard {...ask} onLight={light} />;
-  } else if (p.pack && offer && state !== 'open' && local.get(ALWAYS) !== 'load') {
+  } else if (p.pack && offer && state !== 'open' && always !== 'load') {
     prompt = <InstallPill state={state} pack={p.pack} progress={p.progress} onInstall={p.install} onClose={noOffer} />;
   }
 

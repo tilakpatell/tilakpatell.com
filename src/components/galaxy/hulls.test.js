@@ -8,6 +8,17 @@ const bytes = () => BIN.buffer.slice(BIN.byteOffset, BIN.byteOffset + BIN.byteLe
 const later = () => new Promise((r) => setTimeout(r, 0));
 
 describe('createHulls', () => {
+  it('waits for the shapes already requested at arrival', async () => {
+    const bin = Promise.withResolvers();
+    const hulls = createHulls({ load: () => bin.promise });
+    hulls.want(['xwing']);
+    const done = hulls.ready();
+    bin.resolve(bytes());
+    await done;
+    expect(hulls.get('xwing')).not.toBeNull();
+    hulls.dispose();
+  });
+
   it('get is null before the load resolves and a Hull after', async () => {
     let done;
     const load = vi.fn(() => new Promise((r) => (done = r)));

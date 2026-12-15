@@ -6,6 +6,8 @@
 //   node scripts/desktop/ask.mjs gen3d NAME --what "a TIE fighter" --image URL [--image URL2 …] [--prompt "…"] [--faces 30000] [--options "tex: 2048  seed: 7"] [--note "why"]
 //   node scripts/desktop/ask.mjs voices [NAME] [--only rick,morty] [--line "rick: Wubba lubba dub dub."]… [--note "why"]
 //   node scripts/desktop/ask.mjs motion NAME --prompt "a two-handed overhead sword strike, stepping forward" [--seconds 3] [--seed 42] [--options "model: lite  with: sword.a"] [--note "why"]
+//   node scripts/desktop/ask.mjs qwen NAME --task "what to change" --files "a.js,a.test.js" --proof "npx vitest run a.test.js" [--proof …] --docs "none, why" [--rules "…"] [--turns 80] [--minutes 50]
+//     (the desktop's worker: a draft pull request a Claude session reviews; scripts/desktop/qwen-work.mjs)
 //   add --dry-run to see the issue without opening it
 //
 // Then: node scripts/desktop/status.mjs (or the issue, which says when it's
@@ -18,13 +20,14 @@ async function pipelineFor(name) {
   if (name === 'gen3d') return (await import('../gen3d/runner.mjs')).pipeline;
   if (name === 'voices') return (await import('../voices/runner.mjs')).pipeline;
   if (name === 'motion') return (await import('../motion/runner.mjs')).pipeline;
-  throw new Error(`no pipeline "${name}": gen3d, voices or motion`);
+  if (name === 'qwen') return (await import('./qwen-work.mjs')).pipeline;
+  throw new Error(`no pipeline "${name}": gen3d, voices, motion or qwen`);
 }
 
 // argv after the pipeline's name → the request's inputs (repeated flags collected)
 export function inputs(kind, argv) {
   const out = {};
-  const many = { image: [], line: [] };
+  const many = { image: [], line: [], proof: [], rules: [] };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const m = argv[i].match(/^--([a-z-]+)$/);
@@ -45,6 +48,8 @@ export function inputs(kind, argv) {
   if (rest[0]) out.name = rest[0];
   if (many.image.length) out.image = many.image.join(', ');
   if (many.line.length) out.lines = many.line.join('\n');
+  if (many.proof.length) out.proof = many.proof.join('\n');
+  if (many.rules.length) out.rules = many.rules.join('\n');
   if (kind === 'voices' && out.only) out.only = out.only.split(/[,\s]+/).filter(Boolean).join(', ');
   return out;
 }
@@ -62,7 +67,7 @@ export async function ask(kind, argv) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [kind, ...argv] = process.argv.slice(2);
   if (!kind || kind === '--help') {
-    console.log('usage:\n  node scripts/desktop/ask.mjs gen3d NAME --what "…" (--image URL | --prompt "…") [--faces N] [--options "tex: 2048  seed: 7"] [--note "…"] [--dry-run]\n  node scripts/desktop/ask.mjs voices [NAME] [--only rick,morty] [--line "who: text"]… [--dry-run]\n  node scripts/desktop/ask.mjs motion NAME --prompt "…" [--seconds 3] [--seed 42] [--options "model: lite  with: sword.a"] [--note "…"] [--dry-run]');
+    console.log('usage:\n  node scripts/desktop/ask.mjs gen3d NAME --what "…" (--image URL | --prompt "…") [--faces N] [--options "tex: 2048  seed: 7"] [--note "…"] [--dry-run]\n  node scripts/desktop/ask.mjs voices [NAME] [--only rick,morty] [--line "who: text"]… [--dry-run]\n  node scripts/desktop/ask.mjs motion NAME --prompt "…" [--seconds 3] [--seed 42] [--options "model: lite  with: sword.a"] [--note "…"] [--dry-run]\n  node scripts/desktop/ask.mjs qwen NAME --task "…" --files "a,b" --proof "npx vitest run x.test.js" [--proof …] --docs "none, why" [--rules "…"] [--turns 80] [--minutes 50] [--dry-run]');
     process.exit(kind ? 0 : 1);
   }
   try {

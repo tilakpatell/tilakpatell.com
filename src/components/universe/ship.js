@@ -71,6 +71,7 @@ import { planetHeight } from '../../lib/flight/planetArrival';
 import { springStep } from '../../lib/spring';
 import { hullOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
 import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
+import { capitalHelm, stepTurns } from './ships/capitalHelm';
 
 // (the speeds as they were till October 2026, cruise 5.5, boost 20 and the
 // pulse drive 420, got there in under a second and felt far too fast for a
@@ -148,7 +149,7 @@ const FLOWN = new Map();
 export const hullFlight = (kind) => {
   if (FLOWN.has(kind)) return FLOWN.get(kind);
   const h = hullOf(kind);
-  const out = h && Object.freeze({ capital: massOf(kind) === 'capital', length: mapLength(kind), cruise: mapSpeed(h.cruise), boost: mapSpeed(h.boost), accel: mapSpeed(h.accel), brake: mapSpeed(h.brake), turn: h.turn, roll: h.roll });
+  const out = h && Object.freeze({ capital: massOf(kind) === 'capital', helm: capitalHelm(kind), length: mapLength(kind), cruise: mapSpeed(h.cruise), boost: mapSpeed(h.boost), accel: mapSpeed(h.accel), brake: mapSpeed(h.brake), turn: h.turn, roll: h.roll });
   FLOWN.set(kind, out);
   return out;
 };
@@ -655,8 +656,13 @@ function stepOnce(s, input, dt, solids, space) {
   const ease = (from, to, k) => easeRate(from, to, k, stop, dt); // (braked coming to rest, with the assist)
   const pitch0 = s.pitch || 0;
   const bank0 = s.bank || 0;
-  const rate = ease(s.rate || 0, -turn * SHIP.turn * turnK * agile, SHIP.yawEase * Math.sqrt(turnK));
-  const tipRate = ease(s.tipRate || 0, climb * SHIP.pitch * pitchK * agile, SHIP.pitchEase * Math.sqrt(pitchK));
+  // (a capital's yaw and pitch are its helm's, ships/capitalHelm.js: a few degrees a second at most,
+  // built up and wound down over its true seconds, the crew's agility and the visitor's sensitivity
+  // a share on top, and no other easing: one inertia; its roll keeps the levelling below)
+  const helm = input.hull?.helm;
+  const turned = helm && stepTurns({ yawRate: s.rate || 0, pitchRate: s.tipRate || 0 }, { yaw: -turn, pitch: climb }, helm, dt, { agility: (agileK / helm.agility) * clamp(input.turnRate ?? 1, 0.25, 3) });
+  const rate = turned ? turned.yawRate : ease(s.rate || 0, -turn * SHIP.turn * turnK * agile, SHIP.yawEase * Math.sqrt(turnK));
+  const tipRate = turned ? turned.pitchRate : ease(s.tipRate || 0, climb * SHIP.pitch * pitchK * agile, SHIP.pitchEase * Math.sqrt(pitchK));
   const free = (1 - Math.abs(roll)) * (1 - Math.abs(climb)) ** 2;
   const upright = -clamp(bank0 * 2, -1, 1) * SHIP.level * levelK * free * Math.cos(pitch0) ** 2;
   const rollRate = ease(s.rollRate || 0, roll * SHIP.roll * rollK * agile + upright, SHIP.rollEase);

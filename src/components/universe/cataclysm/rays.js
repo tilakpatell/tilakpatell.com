@@ -215,6 +215,7 @@ export function createRays(parent, { tier = 'mid' } = {}) {
   holdShell.visible = false;
 
   let shardList = [];
+  let shownShards = 0;
   let sunAtFn = null;
   let held = null; // (the Force's: { group, r, k })
 
@@ -403,12 +404,15 @@ export function createRays(parent, { tier = 'mid' } = {}) {
         g.visible = true;
         n++;
       }
-      for (let i = n; i < SHARDS; i++) {
+      // The unused slots started empty. Clear only those vacated this frame.
+      for (let i = n; i < shownShards; i++) {
         shardRocks.set(i, m4.makeScale(0, 0, 0));
         shardGlows[i].visible = false;
       }
+      shownShards = n;
       shardMesh.visible = n > 0;
-      shardRocks.commit();
+      // A commit asks for all three models. Nothing to send on an empty flight.
+      if (n) shardRocks.commit();
       if (n && sunAtFn) {
         const first = shardList[0];
         const sun = sunAtFn(first.pos);

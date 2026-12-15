@@ -81,6 +81,9 @@ export const ISLAND = {
     'scripts/flight-soils.mjs',
     // (the dive onto a generated planet, filmed: it fails on a loading card)
     'scripts/descent-film.mjs',
+    // (how long the page stops while Astra's programs are built as a flight loads, and whether two of its shots are one picture)
+    'scripts/astra-compile-times.mjs',
+    'scripts/astra-compile-same.mjs',
     // (the wonders' Meshy lane, and its tasks)
     'scripts/meshy-wonders.mjs',
     'scripts/meshy-wonders-tasks.json',
