@@ -346,11 +346,11 @@ describe('the walker’s crew: either one played, the portal gun in their hand',
     const footing = createFooting(SPEC, flat());
     const { figs, face, load } = cruiserFace();
     const walker = createWalker(root, { footing, load });
-    expect(walker.crew()).toEqual({ who: null, mate: null, armed: false });
+    expect(walker.crew()).toEqual({ who: null, mate: null, armed: false, weapon: null });
     expect(walker.swap()).toBeNull(); // (nobody's out)
     walker.begin();
     await settle();
-    expect(walker.crew()).toEqual({ who: 'Rick', mate: 'Morty', armed: true });
+    expect(walker.crew()).toEqual({ who: 'Rick', mate: 'Morty', armed: true, weapon: 'portal' });
     expect(face.loadCrewFigure).toHaveBeenCalledTimes(1);
     const bodyOf = (id) => figs[id].model.parent;
     expect(bodyOf('rick').visible).toBe(true);
@@ -362,7 +362,7 @@ describe('the walker’s crew: either one played, the portal gun in their hand',
     await settle();
     await settle();
     expect(face.loadCrewFigure).toHaveBeenCalledTimes(2);
-    expect(walker.crew()).toEqual({ who: 'Morty', mate: 'Rick', armed: true });
+    expect(walker.crew()).toEqual({ who: 'Morty', mate: 'Rick', armed: true, weapon: 'laser' });
     expect(bodyOf('morty').visible).toBe(true);
     expect(stand.visible).toBe(false);
     // (and back: nothing loaded again, Rick at once)
@@ -381,17 +381,19 @@ describe('the walker’s crew: either one played, the portal gun in their hand',
     expect(figs.morty.dispose).toHaveBeenCalled();
   });
 
-  it('has nobody to swap to in a crew of one, and no gun outside the cruiser', async () => {
+  // (every character armed since 2026-12-15, lib/arms/carry.js: Chewie is handed his bowcaster; with no gun made
+  // of it here, as with none in a hand, nothing fires)
+  it('has nobody to swap to in a crew of one, and hands each their own weapon', async () => {
     const root = new THREE.Group();
     const { face, load } = fakeFace();
     face.createGunplay = vi.fn();
     const walker = createWalker(root, { footing: createFooting(SPEC, flat()), load });
     walker.begin();
     await settle();
-    expect(walker.crew()).toEqual({ who: 'Chewie', mate: null, armed: false });
+    expect(walker.crew()).toEqual({ who: 'Chewie', mate: null, armed: false, weapon: 'bowcaster' });
     expect(walker.swap()).toBeNull();
     expect(walker.fire(vi.fn())).toBe(false);
-    expect(face.createGunplay).not.toHaveBeenCalled();
+    expect(face.createGunplay).toHaveBeenCalledWith(expect.anything(), 'bowcaster', expect.anything());
     walker.dispose();
   });
 

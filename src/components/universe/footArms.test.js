@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BURST_GAP, cool, footWeapon, handGun, heatView, newTrigger, press, ventNow } from './footArms';
+import { BURST_GAP, cool, footWeapon, handGun, heatView, newTrigger, press, swingHits, ventNow } from './footArms';
 import { SHOT_FLOOR, VENT, withMods } from '../../lib/arms/handRules';
 import { WEAPONS } from '../../lib/arms/hand';
 import { PARTY } from './footFigures';
@@ -25,7 +25,8 @@ describe('the gun in a crew member’s hand on the universe’s planets', () => 
     expect(handGun(han, { gun: 'm60' }, [])).toBe('blaster'); // (a unique one, its node not taken)
     expect(handGun(han, { gun: 'm60' }, ['m60'])).toBe('m60');
     const artoo = PARTY.xwing.find((p) => p.id === 'artoo');
-    expect(handGun(artoo, { gun: 'blaster' }, [])).toBeNull();
+    // (armed since every character is, lib/arms/carry.js: his arc, from his body, whatever is picked)
+    expect(handGun(artoo, { gun: 'blaster' }, [])).toBe('arc');
   });
 
   it('every crew member’s own gun is one of the table’s', () => {
@@ -121,5 +122,33 @@ describe('the gun in a crew member’s hand on the universe’s planets', () => 
     expect(tap.charge).toBeLessThan(big.charge);
     expect(big.charge).toBe(1);
     expect(big.damage).toBeGreaterThan(tap.damage);
+  });
+});
+
+describe('a swing or an arc', () => {
+  const R = 1000;
+  const UP = [0, 1, 0];
+  const me = { n: UP, f: [0, 0, -1] };
+  // (one standing `d` metres off along the ground, `a` radians round to the right of the way I face)
+  const at = (d, a, alive = true) => {
+    const t = d / R;
+    const dir = [Math.sin(a), 0, -Math.cos(a)];
+    return { id: `${d}:${a}`, alive, n: [dir[0] * Math.sin(t), Math.cos(t), dir[2] * Math.sin(t)] };
+  };
+  it('reaches whoever is within its range in front of you, nearest first', () => {
+    const near = at(1, 0.2);
+    const nearer = at(0.5, -0.3);
+    const behind = at(1, Math.PI);
+    const far = at(WEAPONS.saber.range + 1, 0);
+    const down = at(1, 0, false);
+    expect(swingHits(WEAPONS.saber, me, [near, behind, far, nearer, down], R)).toEqual([nearer, near]);
+  });
+  it('reaches nothing with a gun, or nobody there', () => {
+    expect(swingHits(WEAPONS.blaster, me, [at(1, 0)], R)).toEqual([]);
+    expect(swingHits(WEAPONS.saber, me, [], R)).toEqual([]);
+  });
+  it('goes as far as Artoo’s arc goes, and no wider', () => {
+    expect(swingHits(WEAPONS.arc, me, [at(3.5, 0.5)], R)).toHaveLength(1);
+    expect(swingHits(WEAPONS.arc, me, [at(3.5, 1.2)], R)).toHaveLength(0);
   });
 });

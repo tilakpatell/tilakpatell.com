@@ -5,7 +5,7 @@
 // heat, the vent and the sights' rules are galaxy/surface/weaponRules.js's,
 // which re-exports all of this for the callers it had. Pure data.
 //
-//   WEAPONS       by kind: { name, about, side ('galaxy' | 'elsewhere'), damage (hits a shot is worth: a stormtrooper has 2), every (seconds between shots), spread (radians of scatter), heat (0…1 a shot adds), cool (a second), range (metres), zoom (the sights' magnification), burst? (shots a pull fires), pellets? (a shotgun's), kick, unique? (one of UNIQUE_HAND), beam? (held: a hit every `every`), stream? (past the surface's floor between shots), climb? (radians a shot walks the aim up), charge? (seconds held to a full charge, fired on letting go) }
+//   WEAPONS       by kind: { name, about, side ('galaxy' | 'elsewhere'), damage (hits a shot is worth: a stormtrooper has 2), every (seconds between shots), spread (radians of scatter), heat (0…1 a shot adds), cool (a second), range (metres), zoom (the sights' magnification), burst? (shots a pull fires), pellets? (a shotgun's), kick, melee? (swung: `range` and `arc` radians either side, no bolt), body? (from the body, nothing in a hand), unique? (one of UNIQUE_HAND), beam? (held: a hit every `every`), stream? (past the surface's floor between shots), climb? (radians a shot walks the aim up), charge? (seconds held to a full charge, fired on letting go) }
 //   WEAPON_IDS, PICKABLE (anyone may pick), SHOW_KILLS (a kill that's a show), UNIQUE_HAND (gun → node)
 //   pickableWith(arms) → PICKABLE and the unique guns opened
 //   MODS by id: { name, about, ...multipliers on the numbers }, MOD_IDS, MAX_MODS
@@ -36,6 +36,10 @@ export const WEAPONS = {
   shrink: { ...base, name: 'Shrink ray', about: 'Rick’s. Down to a tenth, a squeak, a pop.', side: 'elsewhere', damage: 3, every: 0.6, spread: 0.008, heat: 0.22, cool: 0.32, range: 70, kick: 0.7 },
   laser: { ...base, name: 'Laser pistol', about: 'Morty’s ray gun.', side: 'elsewhere', damage: 1, every: 0.2, spread: 0.015, heat: 0.08, cool: 0.35, range: 70 },
   coppistol: { ...base, name: 'Service pistol', about: 'Citadel issue.', side: 'elsewhere', damage: 1, every: 0.2, spread: 0.015, heat: 0.08, cool: 0.35, range: 70 },
+  // ── Swung, not shot (melee: within `range` metres and `arc` radians of the way you face, every `every`) ──
+  // (the blade is the owner's to make: lib/arms/carry.js's BLADE_SLOT; gunplay.js's hilt stands in)
+  saber: { ...base, name: 'Lightsaber', about: 'Luke’s. A swing cuts whatever is within a blade’s reach in front of you.', side: 'galaxy', damage: 3, every: 0.45, spread: 0, heat: 0, cool: 1, range: 2.4, zoom: 1, kick: 0.3, melee: true, arc: 1.1 },
+  arc: { ...base, name: 'Arc prod', about: 'Artoo’s. A crackling arc from his body to whatever is close in front of him.', side: 'galaxy', damage: 2, every: 0.7, spread: 0, heat: 0.2, cool: 0.4, range: 4, zoom: 1, kick: 0.2, melee: true, arc: 0.8, body: true },
   // ── The unique four (the skill tree's, UNIQUE_HAND: galaxy/surface/handArms.js plays what each does past a shot) ──
   amban: { ...base, name: 'Amban rifle', about: 'The Mandalorian’s phase-pulse rifle: one heavy shot at a time, a long reach and a scope. Whoever it drops goes in a flash of light.', side: 'galaxy', damage: 6, every: 1.5, spread: 0.002, heat: 0.45, cool: 0.3, range: 240, zoom: 5, kick: 2.2, unique: true },
   particle: { ...base, name: 'Particle beam', about: 'Rick’s. Held, not fired: a beam that hits ten times a second, and heats as fast. Whoever it drops is ash.', side: 'elsewhere', damage: 1, every: 0.1, spread: 0, heat: 0.06, cool: 0.4, range: 45, zoom: 1.3, kick: 0.15, beam: true, unique: true },

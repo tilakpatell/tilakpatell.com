@@ -78,6 +78,9 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { borrowClips } from '../rickmorty/portal/clips';
 import { readLooks } from '../rickmorty/wardrobe/looks';
 import { GUNS, buildGun, createGunplay } from './gunplay';
+import { WEAPONS } from '../../lib/arms/hand';
+import { createFootArc } from './footArc';
+import { CARRY } from '../../lib/arms/carry';
 import { createGunFx } from './gunfx';
 import { fallTurn } from './locomotion';
 import { MATE, followMove, mateDown, mateHit, mateStand, readWalkerExtras, walkerExtras } from './footLife';
@@ -117,7 +120,7 @@ import { AIR, ENTRY, entryPath, entrySpot, fxAt } from './entry';
 import { createReentry } from './reentry';
 import { PARTY, built, getLoader, loadSharedFigure, rigScene, seedFor, templateIn, warmGameFigure } from './footFigures';
 import { MESHY, crewCast, loadParty, partyUrl } from './crewFigures';
-import { cool as coolGun, footWeapon, handGun, heatView, newTrigger, press, ventNow } from './footArms';
+import { cool as coolGun, footWeapon, handGun, heatView, newTrigger, press, swingHits, ventNow } from './footArms';
 import { createFootAbilities } from './footAbilityPlay';
 import { spreadAt } from '../../lib/arms/handRules';
 import { SHOW_KILLS } from '../../lib/arms/hand';
@@ -133,6 +136,7 @@ const arr = (v) => [v.x, v.y, v.z];
 const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
 
 const TROOP_BOLT = '#62c8ff';
+const SWING = 0.32; // seconds: a blade's cut, down and across and back to the guard
 // Rick's gadgets: B on foot goes round them, the one carrying the portal gun
 export const GADGETS = ['portal', 'freeze', 'shrink'];
 const GADGET_NAMES = { portal: 'Portal gun', freeze: 'Freeze ray', shrink: 'Shrink ray' };
@@ -1078,6 +1082,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   const gfx = createGadgetFx({ parent: root });
   // the skill tree's guns past a bolt (footHand.js): the particle beam, the gauntlet's charge and blast
   const footHand = createFootHand({ root, metre: METRE, palm: () => (meP() ? handAt(meP(), new V()).sub(S.c) : null) });
+  // Artoo's arc, drawn from his body to what it strikes (./footArc.js)
+  const footArc = createFootArc(root);
 
   // out of your own eyes (V): your gun in your hands at the bottom right of
   // the view, swaying as you walk, lagging a little behind a turn, coming up
@@ -1275,6 +1281,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     aimed: null, // where a shot would go now (footAim's), this frame
     landed: null, // when your last shot hit someone (S.clock), for the reticle
     cam: { pos: null, look: null, pitch: 0.18, dist: FOOT_CAMERA.home, first: false, kick: { x: 0, v: 0 } },
+    swings: {}, // when you and the one with you last swung (a blade, an arc), for the cut drawn
     done: null,
     // the leaves: the ship down on them yet (its blast), the wind's strength
     // here, and how high your jump took you (its landing's blast)
@@ -1404,7 +1411,10 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         root.add(group);
         // (in hand: the Hangar's pick, if they may carry it, else the wardrobe's gun or their own: footArms.js)
         const gun = spec.gun ? handGun({ gun: f.gun ?? spec.gun }, crewStyleOf(crew, spec.id), arms) : null;
-        const gp = gun ? createGunplay(f, gun, { unit: METRE, who: f.built ? 'built' : spec.id }) : null;
+        // (a weapon from the body, Artoo's arc, has nothing in a hand: lib/arms/carry.js)
+        const gp = gun && !WEAPONS[gun]?.body ? createGunplay(f, gun, { unit: METRE, who: f.built ? 'built' : spec.id }) : null;
+        // (a blade lit in its own colour: the owner's blade takes the slot when it comes, carry.js's BLADE_SLOT)
+        if (gp && WEAPONS[gun]?.melee) gp.gun.getObjectByName('sleeve')?.material.color.set(CARRY[spec.id]?.colour ?? '#5cff6a');
         return { spec, fig: f, group, gp };
       });
     })();
@@ -1666,6 +1676,25 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   // is, bent toward a trooper within the input's cone (footAim.js), each of
   // a scattergun's pellets scattered by the gun (less with steady hands),
   // the gun's kick and the M60's climb; a locked gun clicks. The gun shot, or false
+  // a swing by `p` (you, or the one with you): the cut drawn (S.swings, the gun turned through it in the
+  // draw), what it reaches struck, its sound (Comms.jsx's gunSound) and its light (the blade's, the arc's flash)
+  const swingAt = (p, kind, w, damage, by) => {
+    const who = by === 'me' ? S.me : S.mate;
+    if (!who) return [];
+    S.swings[by] = S.clock;
+    const hits = swingHits(w, who, S.troops, S.R, METRE).slice(0, w.body ? 1 : 2);
+    for (const t of hits) strikeTroop(t, damage, vec.unit(vec.add(t.n, who.n, -1)), { by, how: kind });
+    // (an arc is seen: from his body to the one it strikes, or to the ground at its reach)
+    if (w.body) {
+      const tall = (p.spec.tall ?? 1) * METRE;
+      const from = new V(...at(who, S.R)).addScaledVector(new V(...who.n), tall * 0.55);
+      const end = hits[0] ? new V(...at(hits[0], S.R)).addScaledVector(new V(...hits[0].n), (TROOPS[hits[0].kind]?.tall ?? 1.8 * METRE) * 0.6) : new V(...at(offset(who, w.range * METRE, 0, S.R), S.R)).addScaledVector(new V(...who.n), 0.1 * METRE);
+      footArc.fire(from, end, CARRY[p.spec.id]?.colour ?? '#9fd8ff');
+    }
+    emit({ type: 'fire', gun: kind, soft: by !== 'me' });
+    if (hits.length) emit({ type: 'foot', id: 'swing', gun: kind, hit: hits.length, by });
+    return hits;
+  };
   const pull = (down, c = cone()) => {
     if (S.phase !== 'walk') return false;
     const me = meP();
@@ -1677,6 +1706,13 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     if (r.locked) {
       emit({ type: 'foot', id: 'locked', gun: kind });
       return false;
+    }
+    // swung, not shot (a blade, Artoo's arc: lib/arms/carry.js's melee): whoever is within its reach in
+    // front of you, the blade through the nearest two, the arc to the nearest one
+    if (w.melee) {
+      swingAt(me, kind, w, r.damage * own().damage, 'me');
+      S.acted = true;
+      return kind;
     }
     const aimed = aimNow(c);
     const target = aimed?.target ? (S.troops.find((o) => o.id === aimed.target.id && o.alive) ?? null) : null;
@@ -2210,7 +2246,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       wk.group.add(fig.model);
       grounded(wk.group);
       if (wk.alt) otherDimension(fig.model, g.dim.hue, wk.own);
-      if (spec.gun) wk.gp = createGunplay(fig, fig.gun ?? spec.gun, { unit: METRE, who: fig.built ? 'built' : spec.id });
+      if (spec.gun && !WEAPONS[fig.gun ?? spec.gun]?.body) wk.gp = createGunplay(fig, fig.gun ?? spec.gun, { unit: METRE, who: fig.built ? 'built' : spec.id });
     })();
     return wk;
   };
@@ -2668,7 +2704,12 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       // the one they're on: gun up at it while it's near enough, a shot now and then (not while down)
       S.mateTarget = !down && near && apart(S.mate, near, S.R) < 30 * METRE ? near : null;
       if (S.mateTarget && mate?.spec.gun) S.mateAim = 1;
-      if (!down && near && mate?.spec.gun && S.mateCool <= 0 && apart(S.mate, near, S.R) < 26 * METRE && (mate.gp?.aim ?? 1) > 0.6) {
+      const mw = WEAPONS[gunOf(mate)];
+      if (!down && near && mw?.melee && S.mateCool <= 0 && apart(S.mate, near, S.R) < mw.range * METRE) {
+        // (his own weapon, swung: lib/arms/carry.js)
+        S.mateCool = mw.every * 2 + rand() * 0.6;
+        swingAt(mate, gunOf(mate), mw, damageOf(mate), 'mate');
+      } else if (!down && near && mate?.spec.gun && !mw?.melee && S.mateCool <= 0 && apart(S.mate, near, S.R) < 26 * METRE && (mate.gp?.aim ?? 1) > 0.6) {
         S.mateCool = 0.9 + rand() * 0.9;
         shoot(mate, near, 'mate', damageOf(mate), 0.06);
         emit({ type: 'fire', soft: true, gun: gunOf(mate) });
@@ -2747,6 +2788,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       if (gun) emit({ type: 'fire', gun });
     }
     footHand.frame(dt, gunOf(me) && S.phase === 'walk' ? weaponNow(me) : null, S.trigger.chargeAt, S.clock);
+    footArc.step(dt);
     // the gun stays up a while after the last shot, longer with a lock still there
     S.aim = Math.max(0, S.aim - dt / (S.lock ? 6 : 2.5));
     S.mateAim = Math.max(0, S.mateAim - dt / 2.5);
@@ -2958,6 +3000,9 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         const mark = mine && S.aimed && aim > 0.05 ? S.aimed.at : null;
         const dir = mark ? dirToWorld(new V(...mark).sub(new V(...vec.add(at(p.w, S.R), p.w.n, p.spec.tall * METRE * 0.62))).normalize()) : target && (!mine || S.aimed?.locked) ? dirToWorld(shotDir(p, target)) : null;
         p.gp.set(dt, { aim: down ? 0 : aim, look: target && !down ? Math.max(aim, 0.8) : aim, dir, forward: frame.forward, up: frame.up, move });
+        // (a swing: the blade cut down and across through SWING seconds, back to the guard after)
+        const since = S.clock - (S.swings[mine ? 'me' : 'mate'] ?? -Infinity);
+        if (p.gp.gun && WEAPONS[gunOf(p)]?.melee) p.gp.gun.rotation.x = since < SWING ? -Math.sin((since / SWING) * Math.PI) * 1.9 : 0;
       }
     });
   };
@@ -3640,6 +3685,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       partyModels.clear();
       abilities.dispose();
       footHand.dispose();
+      footArc.dispose();
       boltGeo.dispose();
       sleeveGeo.dispose();
       fx.dispose();

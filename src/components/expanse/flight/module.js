@@ -406,7 +406,14 @@ export default {
       }
       return Boolean(who);
     };
-    const fire = () => landing.phase === 'walk' && walker.fire((shot) => arms?.shoot(shot.from, shot.dir));
+    // (each one's own weapon, lib/arms/carry.js: only Rick's opens a portal; its sound, the universe's own)
+    // (the universe's sounds, fetched the first time anyone fires: the flight's chunk carries none)
+    let sounds = null;
+    const gunSound = (kind) => {
+      sounds ??= import('../../universe/sounds').catch(() => null);
+      sounds.then((m) => m?.gunSound?.(kind));
+    };
+    const fire = () => landing.phase === 'walk' && walker.fire((shot) => (arms?.shoot(shot.from, shot.dir, shot), gunSound(shot.kind)));
     const harvest = () => {
       if (landing.phase !== 'walk' || !walker.harvest()) return false;
       arms?.harvest();
