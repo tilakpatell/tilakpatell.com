@@ -29,3 +29,62 @@ describe('reveal-check', () => {
     for (const url of ['/audio/voiced/manifest.json', '/api/presence', 'blob:/x']) expect(LATE.test(url), url).toBe(false);
   });
 });
+
+describe('the whole visit after reveal', () => {
+  it('counts a stall before the first tick and one straddling the far edge', () => {
+    const times = [490, ...Array.from({ length: 289 }, (_, i) => 800 + i * 50), 15600];
+    const s = summarise(frames(times), 500);
+    expect(s.overFirst5).toBe(1);
+    expect(s.over).toBe(2);
+    expect(s.series[0]).toEqual([300, 300]);
+    expect(s.worst[0].ms).toBe(400);
+  });
+
+  it('fails the same way on every route, including after the first five seconds', async () => {
+    const { failed, JOURNEYS } = await import('./reveal-check.mjs');
+    expect(JOURNEYS).toHaveProperty('classic');
+    const clean = { frames: 600, overFirst5: 0, over: 0, lateFirst5: 0, errors: [], log: [] };
+    for (const name of Object.keys(JOURNEYS)) {
+      const run = { name, ...clean, ...(name === 'classic' ? { scroll: { frames: 50, over50: 0, foot: true } } : {}) };
+      expect(failed(run)).toBe(false);
+      for (const change of [{ over: 1 }, { lateFirst5: 1 }, { frames: 0 }, { errors: ['oops'] }, { log: [[-1, '[reveal] start-ahead timed out']] }]) {
+        expect(failed({ ...run, ...change }), name).toBe(true);
+      }
+    }
+    for (const scroll of [undefined, { foot: false, frames: 10, over50: 0 }, { foot: true, frames: 10, over50: 1 }]) {
+      expect(failed({ ...clean, name: 'classic', scroll })).toBe(true);
+    }
+  });
+
+  it('allows exactly 50 ms on a phone and fails even one slower frame', () => {
+    expect(summarise(frames([0, 50, 100, 150.1]), 0, { absolute: 50 }).over).toBe(1);
+    expect(summarise(frames([0, 17, 35]), 0, { absolute: 17 }).over).toBe(1);
+  });
+
+  it('catches other shipped image, audio and module types, even through hashes', () => {
+    for (const url of ['x.svg', 'x.gif?1', 'x.aac', 'x.mjs#v', 'x.opus', 'x.mp4', 'x.css', 'x.webm', 'x.basis']) expect(LATE.test(url)).toBe(true);
+  });
+});
+
+it('counts scene data and extensionless media but distinguishes the browser’s own tab icon', async () => {
+  const { sceneRequest } = await import('./reveal-check.mjs');
+  expect(sceneRequest({ url: 'https://test/icon.svg', type: 'Other' })).toBe(false);
+  expect(sceneRequest({ url: 'https://test/icon.svg', type: 'Image' })).toBe(true);
+  expect(sceneRequest({ url: 'https://test/audio/voiced/manifest.json', type: 'Fetch' })).toBe(true);
+  expect(sceneRequest({ url: 'https://test/h/123a/models/scene.json', type: 'Fetch' })).toBe(true);
+  expect(sceneRequest({ url: 'https://test/ui/bf2017/strings/hud.json', type: 'Fetch' })).toBe(true);
+  expect(sceneRequest({ url: 'https://test/api/presence.json', type: 'Fetch' })).toBe(false);
+  expect(sceneRequest({ url: 'https://test/stream', type: 'Media' })).toBe(true);
+  expect(sceneRequest({ url: 'blob:https://test/stream', type: 'Image' })).toBe(false);
+  expect(sceneRequest({ url: 'data:image/svg+xml,hello', type: 'Image' })).toBe(false);
+});
+
+it('keeps worker requests that the page CDP session misses, even for a repeated URL', async () => {
+  const { workerRequests } = await import('./reveal-check.mjs');
+  const url = 'https://test/astra/sky/hyg.bin';
+  const page = [{ url, wall: 1000 }, { url, wall: 9000 }];
+  const requests = [1030, 5500, 9008].map((wall) => ({ url, wall }));
+  expect(workerRequests(page, requests)).toEqual([{ url, wall: 5500 }]);
+  expect(workerRequests([], requests)).toEqual(requests);
+  expect(workerRequests(page, requests.slice(0, 1))).toEqual([]);
+});

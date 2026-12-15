@@ -18,6 +18,7 @@ export default fromScene('galaxy', (canvas, ctx) => import('./scene').then((m) =
   mb: 35, // (WORLD_MB['/galaxy']: the galaxy and its worlds' surfaces)
   ratio: 2, // (the canvas's most; the scene's is 1.5, scene.js's mostRatio)
   sharpness: 'own', // (the pace's steps are the post's: lowerQuality)
+  fenceFirstDraw: true,
   canvas: 'screen', // (the least and the render resolution are the post's: its finish)
   calibrateAs: 'galaxy-fsr', // (a level kept from the stretched canvas says nothing of this one)
 });

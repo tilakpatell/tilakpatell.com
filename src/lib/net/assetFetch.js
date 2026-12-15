@@ -11,6 +11,7 @@
 //
 // createAssetFetch({ fetch, size, retries, waits, timeout, sleep })
 //   → { fetch(url, { priority, signal, bytes }) → Promise<ArrayBuffer>,
+//       watch((url, bytes, total) => …) → stop(), bytes read in this attempt, total null if unknown
 //       progress() → { bytes, total, inFlight, queued, waiting: { url, ms } | null (the request running longest) }, abortAll(), resize(n) }
 //   a 404 rejects at once with { status: 404, missing: true }; an abort with
 //   an AbortError; anything else after three retries (0.5, 1, 2 s; a 429's
@@ -60,6 +61,16 @@ export function createAssetFetch({ fetch = globalThis.fetch?.bind(globalThis), s
   let seq = 0;
   let limit = size;
   const count = { bytes: 0, total: 0 };
+  const watchers = new Set();
+  const report = (url, bytes, total) => {
+    for (const tell of watchers) {
+      try {
+        tell(url, bytes, total);
+      } catch {
+        watchers.delete(tell); // a broken loading bar cannot spoil the file
+      }
+    }
+  };
 
   const settle = (entry, fn) => {
     if (entry.over) return;
@@ -123,6 +134,7 @@ export function createAssetFetch({ fetch = globalThis.fetch?.bind(globalThis), s
           parts.push(value);
           got += value.byteLength;
           count.bytes += value.byteLength;
+          if (watchers.size) report(entry.url, got, want);
         }
         const all = new Uint8Array(got);
         let at = 0;
@@ -135,6 +147,7 @@ export function createAssetFetch({ fetch = globalThis.fetch?.bind(globalThis), s
         buf = await res.arrayBuffer();
         got = buf.byteLength;
         count.bytes += got;
+        if (watchers.size) report(entry.url, got, want);
       }
       if (want && got < want) {
         count.bytes -= got;
@@ -208,6 +221,10 @@ export function createAssetFetch({ fetch = globalThis.fetch?.bind(globalThis), s
         }
         pump();
       });
+    },
+    watch(fn) {
+      watchers.add(fn);
+      return () => watchers.delete(fn);
     },
     progress: () => {
       let waiting = null;

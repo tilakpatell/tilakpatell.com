@@ -51,6 +51,29 @@ beforeEach(() => resetWar());
 afterEach(() => resetWar());
 
 describe('the war’s battle in the system you’re in', () => {
+  it('prepares the first fleet once and opens comms on the first frame at the shared time', () => {
+    const k = kit(null);
+    k.front.enter(systemById(FRONT_ID), k.world);
+    k.front.prepare();
+    expect(k.drawn.show).toHaveBeenCalledTimes(1);
+    expect(k.said).toEqual([]);
+    const start = k.front.on.start;
+    k.at(k.ms + 20000);
+    k.front.update(1 / 30, 0, camera, null);
+    k.front.update(1 / 30, 0, camera, null);
+    expect(k.front.battle.clock).toBeGreaterThanOrEqual((k.ms - start) / 1000);
+    expect(k.drawn.show).toHaveBeenCalledTimes(1);
+    expect(k.said.filter((e) => e.sub === 'ask')).toHaveLength(1);
+  });
+  it('discards the prepared fleet and its lines if the front closed while loading', () => {
+    const k = kit(null);
+    k.front.enter(systemById(FRONT_ID), k.world);
+    k.front.prepare();
+    k.at(k.front.on.fightEnd + 1);
+    k.front.update(1 / 30, 0, camera, null);
+    expect(k.front.battle).toBeNull();
+    expect(k.said).toEqual([]);
+  });
   it('is there as you drop in, you’re in it on the Rebels’ side, and the system’s own fleets stand aside', () => {
     const k = kit();
     k.front.enter(systemById(FRONT_ID), k.world);

@@ -50,6 +50,7 @@
 // (null until then, or when it could not say), `rt.tierWhy` its reason
 // where the decider returns { tier, why }. A classic world never asks.
 
+import { fence } from '../lib/three/gpuWork';
 import { createLoop } from '../lib/three/loop';
 import { guardOf as pipelinesOf } from '../lib/three/pipelineGuard';
 import { createCadence } from './cadence';
@@ -167,8 +168,14 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     fresh = null;
   };
 
+  const reveal = () => {
+    unmark();
+    gfx.sweep?.();
+    failure = null;
+    setStatus('on');
+  };
   const frame = (t) => {
-    if (!current) return false;
+    if (!current || current.presenting) return false;
     const dt = last ? Math.min(MAX_DT, (t - last) / 1000) : 0.016;
     const interval = last ? t - last : 0;
     last = t;
@@ -253,10 +260,24 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       snapped?.();
     }
     if (status === 'ready') {
-      unmark(); // (drawn: the canvas fades in from here)
-      gfx.sweep?.(); // (the last world's draws let go, now this one's have their own: unmount)
-      failure = null;
-      setStatus('on');
+      // The warm draw is tiny. The first screen-sized draw allocates the
+      // real targets and can still leave seconds of work on the chip. On
+      // a fresh mount keep the veil up until that draw has drained. A
+      // handover already has a picture and its own clock.
+      if (fresh && current.module.fenceFirstDraw) {
+        const entry = current;
+        entry.presenting = true;
+        fence(gfx.renderer, { cap: 30000 }).then(() => {
+          if (current !== entry || status !== 'ready') return;
+          entry.presenting = false;
+          last = 0;
+          events.emit('prepare', { module: entry.module.id, value: 1, step: 'first draw' });
+          reveal();
+          loop.kick();
+        });
+        return false;
+      }
+      reveal();
     }
     if (snap && timeline && holding) {
       if (holdSince === null) holdSince = t;
@@ -492,7 +513,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
         world.dispose();
         return null;
       }
-      report(1, 'first draw');
+      if (!early || !module.fenceFirstDraw) report(1, 'first draw');
     }
     return world;
   };
@@ -578,6 +599,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     }
     last = 0;
     setStatus('ready');
+    if (fresh && module.fenceFirstDraw) events.emit('prepare', { module: module.id, value: 0.99, step: 'first draw' });
     loop.kick();
   };
 
@@ -816,6 +838,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
         making = null;
         if (current === old) letGo(old); // (unless a thrown frame took it already)
         current = null;
+        unmark();
         input.detach();
         start(mod); // (under the cover: the canvas is the new world's from here)
         place(world, host, mod);
@@ -837,7 +860,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
           snap?.remove();
           snap = null;
           if (kept) input.bind(kept.actions, { axes: kept.axes });
-          setStatus(old ? 'on' : 'failed');
+          setStatus(old?.presenting ? 'ready' : old ? 'on' : 'failed');
         }
         return false;
       }

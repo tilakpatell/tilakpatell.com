@@ -35,8 +35,10 @@
 
 import * as THREE from 'three';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
+import { drawables, nextFrame } from '../../lib/three/gpuWork';
 import { imperialHull, lightImperial } from '../../lib/three/imperial';
 import { farCut } from '../galaxy/shared/models';
+import { reserveHull } from './startAhead';
 import { fitScale } from './shipFit';
 import { buildTraffic } from './trafficModels';
 
@@ -81,18 +83,64 @@ function unseen() {
   return { group, length: 1, size: new THREE.Vector3(0.6, 0.4, 1), waiting: true, update() {}, dispose() {} };
 }
 
+// One slice of the reserve in the spare time after a frame. Keep making
+// progress on a busy page, as prepFrame does under the cover.
+const spare = () => nextFrame().then(() => {
+  if (typeof requestIdleCallback === 'function') return new Promise((resolve) => requestIdleCallback(resolve, { timeout: 500 }));
+});
+
+// The same precise box as Box3.setFromObject(root, true), including
+// nested turns and scales. The Defender alone has 87,000 vertices.
+// Walk its meshes in small batches while it is still out of sight.
+async function reserveBox(root, pause, alive) {
+  const parts = [];
+  root.traverse((o) => {
+    if (o.geometry) parts.push(o);
+  });
+  const box = new THREE.Box3();
+  // Leave special geometry (e.g. instances) to Three’s own path.
+  if (parts.some((o) => !o.isMesh || o.isInstancedMesh || !o.geometry.attributes.position)) return box.setFromObject(root, true);
+  root.updateWorldMatrix(false, true);
+  const p = new THREE.Vector3();
+  let left = 2048;
+  for (const mesh of parts) {
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      box.expandByPoint(mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld));
+      if (--left === 0) {
+        await pause();
+        if (!alive()) return null;
+        left = 2048;
+      }
+    }
+  }
+  return box;
+}
+
+// The copies only shared these. The page’s cached parse does too, so
+// what else draws them uploads them again.
+function release(holder) {
+  holder.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.isInstancedMesh) o.dispose();
+    o.geometry.dispose();
+    for (const value of Object.values(o.material)) if (value?.isTexture) value.dispose();
+    o.material.dispose();
+  });
+}
+
 // (`build` makes a built one: the universe's own, unless another fleet's
 // builder is given, as the galaxy gives its own, galaxy/fleet.js; `glb` is
 // which are models, GLB's unless another fleet has more, as the galaxy's
 // hunters are, galaxy/models.js; and `load` is the page's one parse of a
 // file, gltfCache.js, unless a test hands in its own)
-export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, load = loadGLTF, dress = null, taken = null } = {}) {
+export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, load = loadGLTF, dress = null, taken = null, pause = spare } = {}) {
   const templates = {};
   const stocked = {}; // kind → built ones made ahead, handed out first
   const loading = new Set();
   const lost = new Set(); // Imperial kinds whose file never came: the built one flies
   const waits = (kind) => IMPERIAL_KINDS.includes(kind) && Boolean(glb[kind]) && !glb[kind].built && !templates[kind] && !lost.has(kind);
   let dead = false;
+  let reserve = Promise.resolve();
   // (every model handed out says how it's fitted to its size, so whatever flies
   // it scales a ship by its length and the rest by their biggest side)
   const fitted = (kind, m) => {
@@ -102,23 +150,34 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
   return {
     // start loading these (the ones that are models), if they aren't yet
     want(list) {
+      if (dead) return;
       for (const kind of list) {
         const def = glb[kind];
         if (!def || loading.has(kind)) continue;
         loading.add(kind);
         // (the parse is the page's, shared with the galaxy's own models and the planets'
         // models; the roughness clamp and the rest are done on this fleet's copy of it)
-        load(def.url)
-          .then((gltf) => {
+        // Files can travel together. Only one reserve ship at a time gets
+        // the page and the chip, even if both files came in the same frame.
+        const sliced = glb === GLB && prepare && reserveHull(kind);
+        const file = load(def.url);
+        const pending = sliced ? Promise.all([reserve, file]).then(([, gltf]) => gltf) : file;
+        const done = pending
+          .then(async (gltf) => {
             if (!gltf) lost.add(kind);
             if (dead || !gltf) return;
+            if (sliced) await pause();
+            if (dead) return;
             const root = cloneScene(gltf);
             // centred, nose to +z, 1 long nose to tail (or 1 at its biggest
             // side, for the kinds shipFit.js fits that way)
             const turn = new THREE.Group();
             turn.rotation.y = def.nose;
             turn.add(root);
-            const box = new THREE.Box3().setFromObject(turn, true); // (precise: the vertices, as galaxy/models.js normalise measures)
+            if (sliced) await pause();
+            if (dead) return release(turn);
+            const box = sliced ? await reserveBox(turn, pause, () => !dead) : new THREE.Box3().setFromObject(turn, true);
+            if (dead) return release(turn);
             // The light belongs to the nozzles in the file’s own frame.
             // Measure the metal alone so exhaust cannot shift the ship.
             const ownExhaust = Boolean(lightImperial(kind, root));
@@ -141,15 +200,22 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
               } else if (m.emissiveMap) m.emissiveIntensity = 2.4;
             });
             dress?.(kind, holder);
-            const ready = () => {
-              if (dead) return;
-              templates[kind] = { holder, ownExhaust, size: size.multiplyScalar(k) };
-              // (the model's here: built stand-ins made ahead won't be wanted)
-              for (const m of stocked[kind]?.splice(0) ?? []) m.dispose();
-            };
-            return prepare ? prepare(holder).then(ready) : ready();
+            if (sliced) {
+              // prepare sends the pictures and links the shaders. Give
+              // each material a turn of its own and wait for the link.
+              for (const mesh of drawables([holder])) {
+                await pause();
+                if (dead) return release(holder);
+                await prepare(mesh);
+              }
+            } else if (prepare) await prepare(holder);
+            if (dead) return release(holder);
+            templates[kind] = { holder, ownExhaust, size: size.multiplyScalar(k) };
+            // (the model's here: built stand-ins made ahead won't be wanted)
+            for (const m of stocked[kind]?.splice(0) ?? []) m.dispose();
           })
           .catch(() => lost.add(kind));
+        if (sliced) reserve = done;
       }
     },
     // its model is here
@@ -211,17 +277,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
     dispose() {
       dead = true;
       for (const list of Object.values(stocked)) for (const m of list.splice(0)) m.dispose();
-      // the models' own geometry and textures (the copies only shared them; the
-      // page's cached parse does too, so what else draws them uploads them again)
-      for (const t of Object.values(templates)) {
-        t.holder.traverse((o) => {
-          if (!o.isMesh) return;
-          if (o.isInstancedMesh) o.dispose();
-          o.geometry.dispose();
-          for (const value of Object.values(o.material)) if (value?.isTexture) value.dispose();
-          o.material.dispose();
-        });
-      }
+      for (const t of Object.values(templates)) release(t.holder);
     },
   };
 }

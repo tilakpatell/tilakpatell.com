@@ -180,6 +180,8 @@ import { drawSpaceLevel } from './spaceLevel';
 import { createAreaLook } from './areaLook';
 import { assetUrl } from '../../lib/assetBase';
 import { shareSteps } from '../worlds/loadingSteps';
+import { startAhead } from '../universe/shared/ahead';
+import { arrivalAhead } from './arrivalAhead';
 
 const BOLTS = 40; // (a flak burst is seven bolts, with room for the next)
 const ROUNDS = 8; // the heavy rounds in flight at once (the universe map's)
@@ -732,7 +734,6 @@ export async function create(canvas, ctx) {
   // built whole, no ship): the veil stays up till it's in
   // (prepare), so the galaxy's never shown with its stand-in hull
   let shipIn = null;
-  const shipBy = performance.now() + 10000; // (no longer than the universe map waits for its own)
   const setShip = (kind) => {
     if (kind === state.kind) return;
     cancelJump('ship');
@@ -3176,6 +3177,7 @@ export async function create(canvas, ctx) {
   setShip(props.ship ?? null);
   setCores(props.tiers);
   setNet(props.net);
+  war?.prepare();
   const spares = new THREE.Group();
   spares.visible = false;
   const stock = [];
@@ -3275,18 +3277,32 @@ export async function create(canvas, ctx) {
     // (lib/three/gpuWork)
     // The veil's three stages, as the universe map's (worlds/loadingSteps'
     // flightStages): the system built and dressed, part by part; your ship,
-    // its own model in (ten seconds at most, from the start, as the map
-    // waits on it); then first light, everything on the chip.
+    // its own model in (the same bounded wait as the system’s models),
+    // then first light, everything on the chip.
     async prepare(onProgress, { alive = () => true } = {}) {
       const step = shareSteps((v, s) => onProgress?.(v, s));
       const live = () => alive() && !disposed;
       step('world', 0, 'load');
       let done = 0;
-      for (const part of readyParts) Promise.resolve(part).then(() => live() && step('world', ++done / readyParts.length, 'load'), () => {});
-      await settleWithin(ready, 20000);
+      const pilot = startAhead([['pilot', () => shipIn]]);
+      let loading = true;
+      // Leave a share of the system’s bar for its fleet, props and recordings.
+      // The shaders’ shorter wait must never cut the model queue loose.
+      let ahead = 0;
+      const report = () => loading && live() && step('world', (done + ahead) / (readyParts.length + 1), done === readyParts.length ? 'ahead' : 'load');
+      const fetched = arrivalAhead({ tier, ship: props.ship, system: start.id, allegiance: props.allegiance, reduced, battle: war?.on, models }, (k) => {
+        ahead = k;
+        report();
+      });
+      for (const part of readyParts) Promise.resolve(part).then(() => {
+        done++;
+        report();
+      }, () => {});
+      await Promise.all([settleWithin(ready, 20000), fetched]);
+      loading = false;
       if (!live()) return;
       step('ship', 0, 'ship');
-      await settleWithin(shipIn, Math.max(0, shipBy - performance.now()));
+      await pilot;
       if (!live()) return;
       step('ship', 1, 'ship');
       await prepareScene({ renderer, roots: [scene], scene, camera, target: post.target, render: () => post.render(64, 64), onProgress: (v, s) => step('prepare', v, s), alive: live });

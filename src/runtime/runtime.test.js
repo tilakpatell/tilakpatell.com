@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { fakeGl } from '../lib/three/gpuFake.fixture';
 import { createRuntime } from './runtime';
 
 // stand-ins: a backend, a loop the test ticks, a host box, and a world
@@ -155,6 +156,38 @@ describe('createRuntime', () => {
       ['p', 0.5, 'shaders'],
       ['p', 1, 'first draw'],
     ]);
+  });
+
+  it.each([true, false])('holds the first full draw for its fence and ignores a stale one (leave %s)', async (leave) => {
+    vi.useFakeTimers();
+    try {
+      const gl = fakeGl();
+      const { rt, loop } = make({ makeBackend: () => ({ ...fakeBackend(), renderer: { getContext: () => gl } }) });
+      const world = fakeWorld({ prepare: async () => {} });
+      const host = { ...fakeHost(), dataset: {} };
+      const progress = [];
+      rt.events.on('prepare', ({ value }) => progress.push(value));
+      await rt.mount({ id: 'first', fenceFirstDraw: true, create: () => world }, {}, host);
+      loop.tick(16);
+      expect(rt.status).toBe('ready');
+      expect(host.dataset.fresh).toBeDefined();
+      expect(progress).not.toContain(1);
+      rt.invalidate();
+      loop.tick(32);
+      expect(world.draw).toHaveBeenCalledOnce();
+      if (leave) rt.unmount();
+      else {
+        expect(await rt.handover({ id: 'bad', create: () => { throw new Error('no'); } }, {}, host)).toBe(false);
+        expect(rt.status).toBe('ready');
+      }
+      await vi.advanceTimersByTimeAsync(50);
+      expect(rt.status).toBe(leave ? 'idle' : 'on');
+      expect(host.dataset.fresh).toBeUndefined();
+      expect(gl.deleted).toBe(1);
+      expect(progress.includes(1)).toBe(!leave);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('drops a world still preparing when something newer is mounted', async () => {

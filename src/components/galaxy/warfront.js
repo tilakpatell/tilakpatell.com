@@ -55,7 +55,7 @@
 // game you start, not the war's battle.
 //
 // createWarFront(scene, { models, small, reduced, tier, emit, makeScene,
-//   now, allegiance, saves }) → { enter(sys, world), update(dt, t, camera, live, you) → { busy, hurt,
+//   now, allegiance, saves }) → { enter(sys, world), prepare(), update(dt, t, camera, live, you) → { busy, hurt,
 //   hurtFrom (the last shot at you, its side), ship?, speedCap?, kill? },
 //   hit(from, to, damage), targets, solids, bodies (shipHits.js's: the other side's fighters), setNet(client), onNet(e), battle,
 //   director, info, win(team), respawn() → { x, y, z, heading } | null, dispose() }
@@ -126,6 +126,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
   const saidSide = new Set(); // and the side objectives' (a wave in, an ace up)
   let planned = new Set(); // the tally keys the battle's plan reads (yours on them count for less the more of you)
   let shown = false;
+  let prepared = false; // the opening fleet is in place, waiting for the first frame
   let joined = false; // in among it (said once a battle)
   let tookPart = false; // you were in it at some point (a win's yours too)
   let ended = false; // its end's been counted
@@ -338,6 +339,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
     for (const id of [...held.keys()]) ctx.solid(id, true);
     if (shown) draw.hide();
     shown = false;
+    prepared = false;
     battle = null;
     on = null;
     laid = null;
@@ -367,7 +369,14 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
 
   // (your team in it: a Starfighter Assault's is the side it was asked for)
   const teamIn = (b) => (b?.starfighter ? b.sides.indexOf(b.starfighter.side) : teamFor(side(), b));
-  const start = (b, ms) => {
+  const announce = () => {
+    say('front');
+    if (team === null) {
+      asked = true;
+      say('ask');
+    }
+  };
+  const start = (b, ms, preparing = false) => {
     const sf = b.starfighter ?? null;
     laid = sf ? layStarfighter(sys, b, sf.level, { now: ms, tier }) : layBattle(sys, b, { now: ms, tier });
     fight.reset(b.id);
@@ -421,11 +430,8 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
     // (the set pieces are the films' own, the Civil War's; a Starfighter Assault's is the level's, its pack)
     pieces = b.war === 'gcw' && !sf ? piecesFor(sys.id).map((make) => make(ctx)) : [];
     level = sf?.draw?.(laid, { unhide: (id) => capOf.get(id) && draw.setVisible?.(capOf.get(id), true) }) ?? null;
-    say('front');
-    if (team === null) {
-      asked = true;
-      say('ask');
-    }
+    prepared = preparing;
+    if (!prepared) announce();
   };
 
   // the war as it stands (a step's worth at a time, or when what the players did changes)
@@ -444,7 +450,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
   const sendNet = (dt) => {
     clock += dt;
     if (!net) return;
-    if (battle && !battle.over && (fightDirty ? clock - fightSent > FRONT.fightEvery : clock - fightSent > FRONT.fightAgain)) {
+    if (battle && !prepared && !battle.over && (fightDirty ? clock - fightSent > FRONT.fightEvery : clock - fightSent > FRONT.fightAgain)) {
       net.fight?.(fight.message());
       fightSent = clock;
       fightDirty = false;
@@ -469,6 +475,15 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
       world = w;
     },
 
+    // Build the actual slots before the veil gathers models and pictures.
+    // Keep the simulation and radio quiet until the first update.
+    prepare() {
+      if (!sys || on) return;
+      const ms = now();
+      const b = battleAt(warState(ms), sys.id, ms);
+      if (b?.fighting) start(b, ms, true);
+    },
+
     update(dt, t, camera, live, you = null) {
       last.t = t;
       last.camera = camera;
@@ -476,7 +491,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
       if (!sys) return { busy: false, hurt: 0 };
       const ms = now();
       const b = forced ? on : battleAt(warState(ms), sys.id, ms);
-      if (b?.id !== on?.id) {
+      if (b?.id !== on?.id || (prepared && !b?.fighting)) {
         stop();
         // (not in its lull: the next one's along when the step's up)
         if (b?.fighting) start(b, ms);
@@ -487,6 +502,11 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
       if (now2 !== team) {
         team = now2;
         battle.setYou(team);
+      }
+      if (prepared) {
+        prepared = false;
+        battle.clock = Math.max(0, Math.round(sharedT(ms)));
+        announce();
       }
       let hurt = 0;
       let hurtFrom = null;

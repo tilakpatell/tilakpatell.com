@@ -590,6 +590,37 @@ describe('the galaxy’s models', () => {
     };
     const lodIn = (slot) => slot.inner.children.find((c) => c.isLOD);
 
+    it('holds the arrival through the fitted middle, far and maximum cuts and the hit shapes', async ({ onTestFinished }) => {
+      const was = MODELS.ywing;
+      MODELS.ywing = modelsAt('ultra').ywing;
+      onTestFinished(() => { MODELS.ywing = was; });
+      const gates = new Map([MODELS.awing.mid, lodUrl('awing'), MAX.ywing, 'hulls'].map((k) => [k, Promise.withResolvers()]));
+      const load = vi.fn(async (url) => {
+        await gates.get(url)?.promise;
+        return fakeModel();
+      });
+      const models = createModels({ load, hulls: { want() {}, dispose() {}, ready: () => gates.get('hulls').promise } });
+      const slot = models.slot('awing', 0.3);
+      models.want(['ywing', 'awing']);
+      const sent = vi.fn();
+      const done = Promise.all(models.arrivals().map(([name, wait]) => wait().then(() => sent(name))));
+      await settle();
+      expect(slot.real).toBe(true);
+      expect(sent).not.toHaveBeenCalled();
+      gates.get(MODELS.awing.mid).resolve();
+      await settle();
+      expect(sent).not.toHaveBeenCalled();
+      gates.get(lodUrl('awing')).resolve();
+      await settle();
+      expect(slot.mid).toBe(true);
+      expect(sent.mock.calls).toEqual([['awing']]);
+      gates.get(MAX.ywing).resolve();
+      gates.get('hulls').resolve();
+      await done;
+      expect(sent).toHaveBeenCalledTimes(3);
+      models.dispose();
+    });
+
     it('swaps in an LOD of three levels once the model and its LOD are both here', async () => {
       const { models, slot, load } = await loaded();
       expect(load).toHaveBeenCalledWith(MODELS.n1.url);
