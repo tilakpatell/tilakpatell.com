@@ -23,7 +23,7 @@ Astra’s own page (`main.js`, panels, UI, sound) is in the folder with the rest
 ## Rules
 
 - `src/astra/` is the site’s code: changed here, by pull request, like any other folder. Astra’s repository is not worked on.
-- With every switch off, Astra is its commit a9405ee: `src/astra/tests/elevate-baseline.mjs` holds the assembled shader text and the CPU ground to the record it made at that commit, and must not be recorded again. A change to the picture goes behind a switch until it has been shown; `scripts/astra-parity.mjs` measures the picture against a9405ee.
+- With every switch off, Astra is its commit a9405ee: `src/astra/tests/elevate-baseline.mjs` holds the assembled shader text and the CPU ground to the record it made at that commit, and must not be recorded again. A change to the picture goes behind a switch until it has been shown; the parity measure ([#2544](https://github.com/tilakpatell/tilakpatell.com/pull/2544)) measures the picture against a9405ee.
 - Astra’s suite (`src/astra/tests/`, node’s test runner) runs in `npm test` through `src/astra/tests/suite.test.js`, which also fails on a test file it does not name. `tests/erosion.mjs` and `tests/reference.py` are run by hand, as they were.
 - The folder is linted, but for the five rules `eslint.config.js` names for it; a rule comes off that list once the folder holds to it.
 - Code adapted from others keeps its notice in `src/astra/CREDITS.md` (Bruneton’s Precomputed Atmospheric Scattering, BSD, among it).
