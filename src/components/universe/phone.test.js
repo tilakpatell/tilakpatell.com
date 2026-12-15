@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { PHONE, createPhonePicker } from './phone';
-import { BAND, BEACON } from './vault';
+import * as vaultFile from './vault';
 import { HOME_RADIUS, sectorOf } from './layout';
 import { SHIP, SOLIDS, ceilingAt, parkAt } from './ship';
 import { DEEP, PLACES, wonderById } from './deep';
@@ -11,6 +11,8 @@ import { UNIVERSES } from './universes';
 import { DESTINATIONS } from './nav';
 import { regionAt } from './regions';
 import { HOME_KEEP, KEEP_OUTS, keepGap } from '../expanse/shared/gen';
+
+const { BAND } = vaultFile;
 
 const at = (path) => new URL(`../../../${path}`, import.meta.url);
 // every .js and .jsx under src, by path
@@ -38,13 +40,29 @@ describe('the phone in the Vault, a short flight out of the home system', () => 
     // (it was laid 34,500 out the same day, two minutes on the drive, and nobody found it)
     expect((out - HOME_RADIUS) / SHIP.pulse).toBeLessThan(15);
     expect(out).toBeLessThan(6 * HOME_RADIUS);
-    // (its skin and its beacon are drawn from the far side of the home system, and twice as far again)
+    // (its skin is drawn from the far side of the home system, and twice as far again)
     expect(PHONE.far).toBeGreaterThan((out + HOME_RADIUS) * 3);
     expect(PHONE.far).toBeLessThan(45000 / 2);
-    // (the beacon: taller than anything else out there, to deep space's ceiling and past it)
-    expect(y + BEACON.half).toBeGreaterThan(DEEP.ceiling);
-    // (and wide enough to be more than a pixel of a 720 px view, 34 degrees tall, from the home sun)
-    expect(((2 * BEACON.r) / out) * (720 / ((34 * Math.PI) / 180))).toBeGreaterThan(4);
+    // (and from the home sun the skin itself is more than a few pixels of a 720 px view, 34 degrees tall: it is
+    // what the place is found by, now that no beacon stands over it)
+    expect(((2 * PHONE.skin) / out) * (720 / ((34 * Math.PI) / 180))).toBeGreaterThan(4);
+  });
+
+  it('stands under no beacon: nothing of it reaches past its own hoops (the owner, 2026-12-14)', () => {
+    expect(vaultFile.BEACON).toBeUndefined();
+    const vault = vaultFile.createVault({ r: PHONE.skin });
+    vault.update(0, true);
+    // (every drawn part's own shape ends within the band's reach of the skin, lamps and all)
+    const reach = PHONE.skin + BAND.off + BAND.tube + BAND.lamp;
+    let parts = 0;
+    vault.group.traverse((o) => {
+      if (!o.isMesh) return;
+      parts++;
+      o.geometry.computeBoundingSphere();
+      expect(o.geometry.boundingSphere.radius, o.name || o.type).toBeLessThanOrEqual(reach + 1e-6);
+    });
+    expect(parts).toBeGreaterThan(2);
+    vault.dispose();
   });
 
   it('is in the Core’s own space, and unmakes nothing: all of its keep-out is inside the one the generator keeps round home', () => {
