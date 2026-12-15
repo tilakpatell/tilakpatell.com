@@ -43,6 +43,7 @@
 // no network (CI's Multiplayer job runs it so) and only Alpha and Bravo meet:
 // each must see exactly one other pilot. On the public relays anyone else
 // online at the time is counted too: there it checks for at least one.
+// CPU_THROTTLE=4: each page's CPU slowed four times, as a slow runner's.
 // Headless Chromium draws in software, slowly.
 import { chromium } from 'playwright-core';
 import { fakeRelays } from './lib/fake-relays.mjs';
@@ -127,6 +128,10 @@ async function visitor(name, ship = null, options = {}) {
       ws.onClose(() => up.close());
     });
   const page = await ctx.newPage();
+  // CPU_THROTTLE=<n>: each page's CPU slowed n times (Chrome's own
+  // throttling, as DevTools' does), so its frames come as slowly as on CI's
+  // runners in software, a few seconds apart: a check's flakes found here
+  if (Number(process.env.CPU_THROTTLE) > 1) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU_THROTTLE) });
   page.on('pageerror', (e) => errors.push(`${name}: ${e}`));
   page.on('console', (m) => m.type() === 'error' && errors.push(`${name}: ${m.text()}`));
   return page;

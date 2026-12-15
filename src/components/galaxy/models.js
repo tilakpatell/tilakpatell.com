@@ -40,6 +40,7 @@ import { createHulls } from './hulls';
 import { imperialHull } from '../../lib/three/imperial';
 import { freeImperial, imperialCuts, imperialModel } from './imperialFleet';
 import { drawnHull } from '../../lib/three/drawnHull';
+import { dressShip } from '../../lib/three/shipLook';
 
 // The Star Destroyer and the six TIEs are the site’s own (lib/three/imperial.js),
 // at every level and range: their rows name the masters, and load() below
@@ -427,6 +428,8 @@ function tune(root, { asMade = false } = {}) {
       } else if (m.emissiveMap) m.emissiveIntensity = 2.2;
     }
   });
+  // (every layer the file holds bound, in its colour space, sharp, in shadow: lib/three/shipLook.js)
+  dressShip(root);
 }
 
 // centred, nose to +z (a turn of `nose` about y), 1 long nose to tail (or 1

@@ -1259,13 +1259,15 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   // through (lib/three/atmosphere.js: 16 steps on ultra, 8 on high, 5 on mid, its sun the
   // planet's own vector); the halo kept for low and for the pace's last
   // steps (setAir), only one of them shown
-  const haloMesh = core || u.airless ? null : halo(u.size, u.rim ?? u.swatch, seg, sunW); // (a station has no air round it)
+  // (the air's own colour, where the world says what its air is; none tinted by the world's identity swatch, and
+  // none round a world with no air of its own: the owner's rule, docs/health/RULES.md, 2026-12-15)
+  const haloMesh = core || u.airless || !u.air ? null : halo(u.size, u.air.colour, seg, sunW); // (a station has no air round it)
   // (its own star, on the map: its colour, and its light where the world is, for its air)
   const sys = key && !core ? systemOf(u.id) : null;
   const hue = sys ? hueOf(sys.light) : null;
   const airSun = new THREE.Color(...(hue ?? [1, 1, 1])).multiplyScalar(AIR_SUN * (sys ? sys.share : 1));
   const shell =
-    haloMesh && u.air && tier !== 'low'
+    haloMesh && u.air
       ? createAtmosphere({ radius: u.size, top: u.air.top, colour: u.air.colour, density: u.air.density, sunset: u.air.sunset, segments: T.small ? [64, 40] : [96, 64], steps: stepsFor(tier, 8), inner: Math.cos(Math.PI / seg[1]), flat: Boolean(u.air.flat), scatter: true, uniforms: { uSunDir: { value: [sunW, new THREE.Vector3(0, 1, 0)] }, ...(sys ? { uSunCol: { value: [airSun, new THREE.Color(0, 0, 0)] } } : {}) } })
       : null;
   if (shell) shell.mesh.renderOrder = 2;

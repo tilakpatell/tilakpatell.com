@@ -7,10 +7,10 @@
 // swatch, a quarter of the way to white), steady: no glare, no spikes, no
 // waver (lib/space/starSky.js's SHIMMER is 0; the sums stay, should a sky
 // with air want them). That it is a place is the interface's to say.
-// Nearer is brighter and bigger
-// (brightness: 7 to 20 px sprites), and the one you're aimed at or going to
-// (`focus`) steadily brighter, sky/twinkle.js twinkling over it as the
-// galaxy's picked beacon does. Its real mesh is hidden
+// Its size and light are its true ones (lib/space/apparent.js): nothing
+// floors them, nothing makes the one aimed at or flown to bigger or brighter
+// (sky/twinkle.js marks the aim; the owner's rule, docs/health/RULES.md,
+// 2026-12-15, "Nothing is drawn to be found"). Its real mesh is hidden
 // out there (its lights ride in its group); over the last fifth before it's
 // real the star fades and the real thing takes over. A world (a planet or a
 // moon, given its body) is held real out to WORLD_HOLD of that, and past it
@@ -35,7 +35,7 @@
 //   share }, linear), `light` the way to its star from it, in the map's axes (lighting.js's
 //   sunFor, read each frame); with r and tones it's held real out to WORLD_HOLD and is a
 //   ball past it, its two colours mottled)
-//   → { points, update(camera, dt, { focus, sector, live }), kOf(id) → 0 (real) … 1 (far), dispose(),
+//   → { points, update(camera, dt, { sector, live }), kOf(id) → 0 (real) … 1 (far), dispose(),
 //       setSlot, showSlots, hideSlots, fadeSlot, discs, pops }
 // `at` is in the parent's space (the map's), and the points are added to it.
 //
@@ -141,7 +141,6 @@ const VERT = /* glsl */ `
   attribute vec3 aColor;
   attribute float aK;
   attribute float aBright;
-  attribute float aFocus;
   attribute float aKind; // 0 a place, 1 a speck in a slot, 2 a disc
   attribute float aSlot;
   attribute float aR;
@@ -159,7 +158,6 @@ const VERT = /* glsl */ `
   varying float vK;
   varying float vBright;
   varying float vLum;
-  varying float vFocus;
   varying float vDisc;
   varying float vPx;
   varying float vHalo;
@@ -270,7 +268,6 @@ const VERT = /* glsl */ `
     vK = k;
     vBright = bright;
     vLum = lum;
-    vFocus = aFocus;
   }
 `;
 // (a star: Astra's point, by its light; a disc a ball lit from one side, or
@@ -292,7 +289,6 @@ const FRAG = /* glsl */ `
   varying float vK;
   varying float vBright;
   varying float vLum;
-  varying float vFocus;
   varying float vDisc;
   varying float vPx;
   varying float vHalo;
@@ -446,7 +442,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
   const base = places.map((p) => new THREE.Color(p.color).lerp(WHITE, 0.25));
   const attr = (size) => new THREE.BufferAttribute(new Float32Array(total * size), size).setUsage(THREE.DynamicDrawUsage);
   const geo = new THREE.BufferGeometry();
-  const A = { position: attr(3), aSize: attr(1), aColor: attr(3), aK: attr(1), aBright: attr(1), aFocus: attr(1), aKind: attr(1), aSlot: attr(1), aR: attr(1), aLight: attr(3), aBall: attr(3), aBall2: attr(4) };
+  const A = { position: attr(3), aSize: attr(1), aColor: attr(3), aK: attr(1), aBright: attr(1), aKind: attr(1), aSlot: attr(1), aR: attr(1), aLight: attr(3), aBall: attr(3), aBall2: attr(4) };
   for (const [k, a] of Object.entries(A)) geo.setAttribute(k, a);
   for (let i = 0; i < nSlots * slotSize; i++) {
     A.aKind.array[slotBase + i] = 1;
@@ -670,7 +666,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
 
   return {
     points,
-    update(camera, dt = 1 / 60, { focus = null, sector = null, live = true } = {}) {
+    update(camera, dt = 1 / 60, { sector = null, live = true } = {}) {
       clock += dt;
       mat.uniforms.uTime.value = clock;
       mat.uniforms.uLive.value = live ? 1 : 0;
@@ -708,7 +704,6 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
         A.aBright.setX(i, world[i] ? seen.px : 0);
         A.aColor.setXYZ(i, tint[i][0] * light, tint[i][1] * light, tint[i][2] * light);
         A.aK.setX(i, shown);
-        A.aFocus.setX(i, p.id === focus ? 1 : 0);
         // the real thing hidden once it's all star (or nothing, for another
         // sector or a station far from home); a world held out to WORLD_HOLD
         // of its realAt, its ball under it till then
@@ -717,7 +712,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
         if (g && hide !== hidden[i]) g.visible = !hide;
         hidden[i] = hide;
       }
-      if (n) for (const a of [A.position, A.aSize, A.aBright, A.aColor, A.aK, A.aFocus, A.aLight]) range(a, 0, n);
+      if (n) for (const a of [A.position, A.aSize, A.aBright, A.aColor, A.aK, A.aLight]) range(a, 0, n);
       // the slots: their centres from the camera, worked out here in doubles, and eased in or out
       let any = false;
       for (let i = 0; i < nSlots; i++) {

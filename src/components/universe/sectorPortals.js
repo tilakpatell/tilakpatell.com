@@ -4,8 +4,8 @@
 // show's own greens (sectorPortalsGlsl.js): goo going down a plughole,
 // three arms on a spiral wound down to the light at the bottom, inked along
 // them, flecks riding in, a pale lip that lumps, ripples and throws drops
-// off; round it a close glow and a wide faint haze so it's found from far
-// off; and gobs of goo falling into it on a tightening spiral, each a drop
+// off; round it a close glow of its own light (nothing wide to find it by);
+// and gobs of goo falling into it on a tightening spiral, each a drop
 // with its tail behind it, in front of the face and behind, so it has depth
 // as you come round it. Each has a show of its own (portalShow.js): it
 // turns all the time, and every so often surges, its swirl spinning up, its

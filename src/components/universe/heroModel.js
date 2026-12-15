@@ -8,6 +8,7 @@ import { detailLevel } from '../../lib/detail';
 import { FAR_FALCON, FULL, SMALL, heroFile as fileAt } from '../../lib/heroFile';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { imperialHull } from '../../lib/three/imperial';
+import { dressShip } from '../../lib/three/shipLook';
 
 export const AGAIN = [1500, 6000]; // ms before the second and the third try
 
@@ -30,7 +31,7 @@ async function falcon(file) {
 export async function loadHeroModel(file, { wait = pause } = {}) {
   if (file !== FULL && file !== SMALL) {
     const model = await loadGLTF(file);
-    return model && cloneScene(model);
+    return model && dressShip(cloneScene(model));
   }
   let model = await falcon(file);
   for (const ms of AGAIN) {
@@ -38,5 +39,5 @@ export async function loadHeroModel(file, { wait = pause } = {}) {
     await wait(ms);
     model = await falcon(file);
   }
-  return model && cloneScene(model);
+  return model && dressShip(cloneScene(model));
 }
