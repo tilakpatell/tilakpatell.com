@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { PORT, dimPorts, portGlow } from './destroyer';
-import { KEY } from '../../components/universe/lighting';
+import { PORT, dimPorts, portGlow } from '../../lib/three/destroyer';
+import { KEY } from './lighting';
 
 // The Star Destroyer's ports and bridge windows against the paint beside them: lost in the sun, read in the shade.
 const AUTHORED = 2.5; // (the file's strength on both, KHR_materials_emissive_strength)
@@ -52,7 +52,7 @@ describe('the Star Destroyer’s ports, in the same units as its paint', () => {
     expect(mats['Warm lights'].emissive.toArray()).toEqual(COLOURS['Warm lights']);
   });
   it('holds lib’s copy of the key to the map’s', async () => {
-    const src = (await import('node:fs')).readFileSync(new URL('./destroyer.js', import.meta.url), 'utf8');
+    const src = (await import('node:fs')).readFileSync(new URL('../../lib/three/destroyer.js', import.meta.url), 'utf8');
     expect(src).toContain(`const KEY = ${KEY};`);
   });
 });
