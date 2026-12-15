@@ -27,9 +27,9 @@ describe('the video settings on the universe map', () => {
 });
 
 describe('Universe graphics', () => {
-  it('starts with the boost’s Edge rush, the corners clear and adaptive for every preset; an old save without it, clear', () => {
+  it('starts each preset and an old save with clear edges in flight', () => {
     for (const level of ['low', 'mid', 'high', 'ultra']) {
-      expect(universeVideo(presetValues(level), level)).toMatchObject({ grain: 0, flightBlur: 1, cornerBlur: 0, fixedResolution: level === 'high' || level === 'ultra', bloomAmount: 1 });
+      expect(universeVideo(presetValues(level), level)).toMatchObject({ grain: 0, flightBlur: 0, cornerBlur: 0, fixedResolution: level === 'high' || level === 'ultra', bloomAmount: 1 });
     }
     expect(universeVideo(null, 'mid')).toMatchObject({ flightBlur: 0, cornerBlur: 0, fixedResolution: false, grain: 0 });
     expect(universeVideo(null, 'high')).toMatchObject({ flightBlur: 0, cornerBlur: 0, fixedResolution: true, grain: 0 });
@@ -45,6 +45,7 @@ describe('Universe graphics', () => {
   });
 
   it('maps the live choices independently and respects the shared bloom switch', () => {
+    expect(universeVideo({ universeBlur: 'full' }, 'high').flightBlur).toBe(1);
     expect(universeVideo({ universeBlur: 'low', universeDefocus: 'full', universeResolution: 'fixed', universeBloom: 'low', filmGrain: 'low' }, 'high'))
       .toMatchObject({ flightBlur: 0.4, cornerBlur: 1, fixedResolution: true, bloom: true, bloomAmount: 0.5, grain: 0.3 });
     expect(universeVideo({ universeBloom: 'off' }, 'low').bloom).toBe(false);

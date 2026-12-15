@@ -25,16 +25,10 @@ const PAD = 18; // px kept clear around the overview
 const LABEL = 30; // px under each planet for its label
 const TAN = Math.tan((FOV * Math.PI) / 360);
 
-// The chase camera, flying: it looks at a point `ahead` of the ship and
-// `up` above it, from `dist` back, and `speed` further back at the boost
-// (the speed's share capped at one and a half boosts' worth) and `streak`
-// further in the lightspeed streak, and `surge` further as a boost lights
-// (speedFeel's look.surge: the ship leaps ahead and the camera catches it
-// up, the Engine burn's). Near enough that the ship is a fifth to
-// a quarter of the frame's width at cruise and not under a seventh at the
-// boost (the hero, the biggest thing on screen); `tilt` is the radians the
-// camera looks down at it (scene.js's TILT).
-export const CHASE = { ahead: 0.15, up: 0.1, dist: 1.1, speed: 0.24, streak: 0.12, surge: 0.09, tilt: 0.21 };
+// The ship stays a steady point of reference. Ease back less than 5% of
+// the ship’s depth from rest to boost, then hold even at super speed.
+// Aim just above the hull so even the lower engines clear the flight panel.
+export const CHASE = { ahead: 0.15, up: 0.04, dist: 1.1, speed: 0.04, tilt: 0.21 };
 
 // How quickly the chase camera's way round comes after the ship's, a second
 // (scene.js's follow slerps after it at this): in the pilot's seat it's your
@@ -46,7 +40,10 @@ export const CHASE = { ahead: 0.15, up: 0.1, dist: 1.1, speed: 0.24, streak: 0.1
 export const CAMERA_FOLLOW = { chase: 6.5, seat: 20 };
 export const camFollowK = (setting = 1, seat = false) => (seat ? CAMERA_FOLLOW.seat : CAMERA_FOLLOW.chase * setting);
 
-export const chaseDist = ({ speed = 0, boost = 1, streak = 0, surge = 0 } = {}) => CHASE.dist + Math.min(Math.abs(speed) / boost, 1.5) * CHASE.speed + streak * CHASE.streak + surge * CHASE.surge;
+// Frame the whole hull, but cap the speed allowance in world space. Multiplying
+// that motion by the Destroyer's full length would sweep the camera back 153 m.
+export const chaseDist = ({ speed = 0, boost = 1, size = 1 } = {}) =>
+  CHASE.dist * size + Math.min(Math.abs(speed) / boost, 1) * CHASE.speed * Math.min(1, size);
 
 // How far in front of the camera, along its view, the ship sits at a chase
 // distance: the target is ahead of the ship and above it, and the camera
