@@ -537,6 +537,7 @@ export function create(canvas, ctx) {
   if (import.meta.env?.DEV) {
     window.__CURVE__ = {
       ...api,
+      kind: KIND, // (the ship flown: scripts/crossings-check.mjs holds it to the one the visitor came in with)
       state,
       traffic,
       hunt,
