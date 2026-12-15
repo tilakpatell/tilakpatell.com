@@ -71,4 +71,6 @@ Each view’s whole frame, every pass in it: draw calls, triangles, and a frame 
 
 - The panels’ bounce. The walls are lit by the rooms’ own point lights and their environment, not by the emissive panels themselves: a baked bounce (a lightmap, or a probe grid) from the panels onto the walls, the floor and whoever stands there is the next step for the light.
 - Shadows. Nothing in the tour casts a real-time shadow yet: the rooms have no one in them. When someone walks (the on-foot pull request), the key panels over them take a soft shadow.
+- The command deck (`deck`, opened by #2697 the same day, after these pictures) draws straight under ACES, as the hull outside does: it takes the chain once its lamps are listed as beams (a `DECK_AIR` beside the others).
+- The key shadow #2697 gave the bridge and the hangar (`deckLight.js`) came after these pictures; the chain draws it (its scene pass uses the renderer’s shadow maps), but the sheets were not shot again with it.
 - A real chip’s frame times, and a tablet’s, are not measured here.
