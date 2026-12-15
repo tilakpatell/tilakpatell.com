@@ -6255,7 +6255,8 @@ export async function create(canvas, ctx) {
       text = HOME_WORDS.land(homeLandable().station.name);
       cap = 'E';
       shown = keyCap() ?? 'E';
-    } else if (!onFoot() && flying() && !state.auto && !state.jump && !state.at && thingPlay.near()) {
+    } else if (!onFoot() && flying() && !state.dive && !state.auto && !state.jump && !state.at && thingPlay.near()) {
+      // (never under a dive: its shots hold for the flight, and nothing is offered while they do)
       // (a thing in space or a generated planet near enough to act on: E does it, things/index.js's
       // press; nearer to hand than a star on the nose, so before J's line)
       const near = thingPlay.near();
