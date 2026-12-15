@@ -18,6 +18,7 @@
 // frame the gate first came into view, three of them stopped it for 133 ms.
 
 import * as THREE from 'three';
+import '../../lib/three/engineBank'; // (the engines' bank, for lightImperial to put on a Star Destroyer's own hull)
 import { lightImperial } from '../../lib/three/imperial';
 import { LANES, SPAT, STATIONS, arrivalAt, headingOf, spatShipAt } from './gateFleetPlan';
 import { SHOWS } from './portalShow';

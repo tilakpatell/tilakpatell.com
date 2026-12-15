@@ -57,19 +57,19 @@ describe('the traffic coming out of the portal', () => {
     const source = model();
     source.name = 'Imperial_II';
     const t = crossingTraffic('gate', new Map([['destroyer', source]]));
-    const [hull, light] = meshes(t.holder);
+    const [hull, ...more] = meshes(t.holder);
     expect(hull.parent.scale.z).toBe(TRAFFIC.gate.ships[0].len / 2);
-    expect(light.userData.imperialExhaust).toBe(true);
-    expect(light.material.opacity).toBe(0);
-    // (a Star Destroyer's engines are a bank on its own hull, lib/three/engineBank.js: the bank's driver is their
-    // part of the ship, with no picture of its own; the glow is in the hull's materials and fades with them)
+    // (a Star Destroyer's engines are a bank on its own hull, lib/three/engineBank.js: no mesh of their own, the
+    // glow in the hull's materials, which fade and are freed with the hull; its mark on the hull draws nothing)
+    expect(more).toHaveLength(0);
     expect(bankOf(t.holder)?.nozzles).toHaveLength(7);
-    expect(light.material.map).toBeNull();
-    const dispose = vi.spyOn(light.geometry, 'dispose');
+    const mark = t.holder.getObjectByName('Engine bank');
+    expect(mark.userData.imperialExhaust).toBe(true);
+    const dispose = vi.spyOn(hull.material, 'dispose');
     t.update(1, 0);
-    expect(light.material.userData.rideFade).toBeGreaterThan(0);
+    expect(hull.material.opacity).toBeGreaterThan(0);
     t.dispose();
-    expect(dispose).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalled();
     expect(meshes(source)).toHaveLength(1);
   });
 

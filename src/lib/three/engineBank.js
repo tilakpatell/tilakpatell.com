@@ -26,13 +26,15 @@
 // createEngineBank(root, { kind, nozzles, level, colour }) → the bank, or null with no nozzles:
 //   { kind, nozzles, found: { count, unmapped }, lights(), level, set(level), teach() → how many materials
 //     were taught this time (again after a livery copies them), copy(rootCopy) → a bank of its own for a
-//     copy of the model (its materials copied, so each copy has its own thrust), driver, dispose() }
-// bankOf(object) → the bank of a model (found by its driver, so a clone of the model finds its template's)
+//     copy of the model (its materials copied, so each copy has its own thrust), driver (its mark on the model: an
+//     Object3D that draws nothing), dispose() }
+// bankOf(object) → the bank of a model (found by the materials it taught, so a clone of the model finds its template's)
 
 import * as THREE from 'three';
 import { ENGINE_KINDS, LEVELS, brightness, kindOf } from '../flight/engineKinds';
 import { exhaustOf, linearOf } from '../flight/exhaustSpec';
 import { prefersReducedMotion } from '../hooks';
+import { setBanks } from './bankHook';
 import { DEPTH, facesIn, mapped, placeIn } from './nozzleFaces';
 import { BANK_TIME, GLOW, MOST, taughtNozzles, teachNozzles } from './nozzleGlow';
 
@@ -73,27 +75,38 @@ export function depthsOf(deepest, nozzles) {
   return nozzles.map((n, i) => n.depth ?? Math.max(0.35, Math.min(3, Number.isFinite(deepest[i]) && deepest[i] > 0.05 ? deepest[i] : DEPTH * 0.25)));
 }
 
-// A bank is found from its model by a driver: a mesh of nothing that is drawn with the ship, so the bank's clock
-// runs while the ship is on screen and stands when it is not. Its step is a method (a copy of the model made by
-// Object3D.clone keeps it, where an assigned callback is lost) and its bank is its material's (a clone shares the
-// material, so it finds its template's bank; a copy made by bank.copy has its own).
+// A bank adds no mesh to its ship. It is found from the model by the materials it taught (a clone of the model
+// shares them, so it finds its template's bank; a copy made by bank.copy has its own), and its clock is stepped as
+// one of those materials is drawn (three's Material.onBeforeRender), so it runs while the ship is on screen and
+// stands when it is not. What it leaves on the model is a mark: an Object3D that draws nothing, the engines' part
+// of the hull as lib/three/imperial.js's callers look for it (`userData.imperialExhaust`), with a geometry and a
+// material of nothing for those that free or fade the part they are handed.
 const BANKS = new WeakMap();
-class BankDriver extends THREE.Mesh {
-  onBeforeRender() {
-    BANKS.get(this.material)?.step();
+const NOTHING = new THREE.BufferGeometry();
+const BLANK = new THREE.MeshBasicMaterial({ visible: false });
+class BankMark extends THREE.Object3D {
+  get geometry() {
+    return NOTHING;
+  }
+  get material() {
+    return BLANK;
   }
 }
-// (a geometry a bank: whoever frees a ship's parts may free it)
-const nothing = () => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
+function stepBank() {
+  BANKS.get(this.userData.engineBank?.uniforms.uBankGlow)?.step();
+}
 
 export function bankOf(object) {
   let found = null;
   object?.traverse?.((o) => {
-    if (!found && o instanceof BankDriver) found = BANKS.get(o.material) ?? null;
+    if (found || !o.isMesh) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) found ??= BANKS.get(taughtNozzles(m)?.uniforms.uBankGlow) ?? null;
   });
   return found;
 }
 
+// (the same place, to what a float keeps: a model moved under its holder comes back a hair off, and is not another mesh)
+const near = (a, b) => a.elements.every((v, i) => Math.abs(v - b.elements[i]) <= 1e-5 * Math.max(1, Math.abs(v)));
 const now = () => (typeof performance !== 'undefined' ? performance.now() / 1000 : 0);
 const lit = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial));
 
@@ -117,9 +130,8 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames }) {
     uniforms.uBankLight.value.set(...u.light);
   };
   const shared = {};
-  const driver = new BankDriver(nothing(), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }));
+  const driver = new BankMark();
   driver.name = 'Engine bank';
-  driver.frustumCulled = false;
   driver.userData.imperialExhaust = true; // (what lib/three/imperial.js's callers look for: the engines' part of a hull)
   driver.userData.engineBank = true;
   root.add(driver);
@@ -163,7 +175,7 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames }) {
           const t = taughtNozzles(m);
           if (t) {
             // (taught for another mesh that sits elsewhere in the model, or is not instanced as this is: a copy for this one)
-            if (t.uniforms !== uniforms || (t.parts === parts && t.frame.uBankFromModel.value.equals(from))) return m;
+            if (t.uniforms !== uniforms || (t.parts === parts && near(t.frame.uBankFromModel.value, from))) return m;
             const kept = (shared[`${m.uuid}|${parts}|${from.elements.map((v) => v.toFixed(4)).join()}`] ??= m.clone());
             if (taughtNozzles(kept)) return kept;
             kept.onBeforeCompile = t.before ?? THREE.Material.prototype.onBeforeCompile;
@@ -172,7 +184,10 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames }) {
             m = kept;
           }
           const frame = { uBankFromModel: { value: from.clone() }, uBankToModel: { value: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().copy(from).invert()) } };
-          if (teachNozzles(m, uniforms, nozzles.length, frame, { parts })) taught++;
+          if (teachNozzles(m, uniforms, nozzles.length, frame, { parts })) {
+            m.onBeforeRender = stepBank;
+            taught++;
+          }
           return m;
         };
         o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
@@ -190,6 +205,7 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames }) {
           const c = m.clone();
           c.onBeforeCompile = m.onBeforeCompile;
           c.customProgramCacheKey = m.customProgramCacheKey;
+          c.onBeforeRender = stepBank;
           // (what the other teachers left on it, not enumerable either, goes with it: a copy taught twice would not compile)
           for (const [k, d] of Object.entries(Object.getOwnPropertyDescriptors(m.userData))) if (!d.enumerable) Object.defineProperty(c.userData, k, d);
           Object.defineProperty(c.userData, 'engineBank', { value: { ...t, uniforms: own }, enumerable: false, configurable: true });
@@ -199,7 +215,7 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames }) {
       };
       let old = null;
       rootCopy.traverse((o) => {
-        if (o instanceof BankDriver) old = o;
+        if (o instanceof BankMark) old = o;
         else if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(copyOf) : copyOf(o.material);
       });
       // (its driver where the template's was: in the model's own frame, the nozzles' frame)
@@ -211,12 +227,11 @@ function makeBank(root, { kind, nozzles, level, found, uniforms, frames }) {
     },
     dispose() {
       driver.removeFromParent();
-      driver.geometry.dispose();
-      driver.material.dispose();
+      BANKS.delete(uniforms.uBankGlow);
       for (const m of bank.copies ?? []) m.dispose();
     },
   };
-  BANKS.set(driver.material, bank);
+  BANKS.set(uniforms.uBankGlow, bank);
   write();
   return bank;
 }
@@ -248,13 +263,12 @@ export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cr
       for (const mat of Array.isArray(o.material) ? o.material : [o.material]) {
         // (a see-through part laid across a mouth is not the nozzle's inside: it stays as its file made it)
         if (!mat?.emissive || mat.userData.engineLayer || mat.transparent) continue;
-        // (the file's own colour and map stay on the material as they were made; only its strength is the bank's now,
-        // and the bank's colour starts from the file's: `authored`)
+        // (the material stays exactly as its file exported it, colour, map and strength; the shader draws the bank's
+        // glow on its faces in place of its flat emissive, nozzleGlow.js's uBankLayer, and the bank's colour starts
+        // from the file's: `authored`)
         const strength = mat.emissiveIntensity ?? 1;
         if (strength > 0 && mat.emissive.getHex() !== 0 && (!layer || strength * Math.max(mat.emissive.r, mat.emissive.g, mat.emissive.b) < layer.weight)) layer = { colour: [mat.emissive.r, mat.emissive.g, mat.emissive.b], weight: strength * Math.max(mat.emissive.r, mat.emissive.g, mat.emissive.b) };
         mat.userData.engineLayer = true;
-        mat.userData.authoredEmissive = strength;
-        mat.emissiveIntensity = 0;
       }
     for (let k = 0; k < f.faces.length; k++) {
       const i = f.of[k];
@@ -288,3 +302,6 @@ export function createEngineBank(root, { kind, nozzles: table, level = LEVELS.cr
   bank.teach();
   return bank;
 }
+
+// (said to whoever asks through ./bankHook.js, as this module loads)
+setBanks({ make: createEngineBank, find: bankOf });

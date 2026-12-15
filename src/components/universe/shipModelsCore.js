@@ -38,7 +38,7 @@ import { SHIP_PROFILE, tune } from '../../lib/three/gltf';
 import { sharpenMaterial } from '../../lib/three/textures';
 import { FLEET_FALCON } from '../../lib/heroFile';
 import { lightDestroyer } from '../../lib/three/destroyer';
-import { bankOf, createEngineBank } from '../../lib/three/engineBank';
+import { findBank, makeBank } from '../../lib/three/bankHook';
 import { imperialEngines, imperialHull, imperialNozzles } from '../../lib/three/imperial';
 import { tiled } from './kit';
 import { buildModules } from './modules';
@@ -490,7 +490,7 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       // The Star Destroyer's and the X-wing's engines are a bank on the model itself (lib/three/engineBank.js): the
       // glow on its nozzles' own faces, a light a nozzle, its thrust from engines.js. Made before the materials are read below, so the
       // file's engine layer ('Engine core', 'Engine liner') is the bank's and not a flat emissive (`bells`).
-      const banked = HERO_NOZZLES[kind] ? (bankOf(model) ?? createEngineBank(model, { kind, nozzles: HERO_NOZZLES[kind] })) : null;
+      const banked = HERO_NOZZLES[kind] ? (findBank(model) ?? makeBank(model, { kind, nozzles: HERO_NOZZLES[kind] })) : null;
       model.traverse((o) => {
         if (!o.isMesh) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {

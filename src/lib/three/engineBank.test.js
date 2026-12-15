@@ -90,10 +90,9 @@ describe('a ship’s engines as one bank on its own model', () => {
     // each bell as deep as its throat plate: two units down a bell two units across
     expect(bank.nozzles[0].depth).toBeCloseTo(1, 1);
     // the model's own engine layer gives way to the bank's glow; the hull is taught the light
-    // (its own colour and map stay on it as the file made them; its strength is the bank's, and the bank's colour its own)
+    // (it stays exactly as its file made it, colour, map and strength: the shader draws the glow in place of its flat emissive, in its own colour)
     expect(core.userData.engineLayer).toBe(true);
-    expect(core.emissiveIntensity).toBe(0);
-    expect(core.userData.authoredEmissive).toBe(1);
+    expect(core.emissiveIntensity).toBe(1);
     expect(core.emissive.getHex()).toBe(0xffffff);
     expect(core.emissiveMap).not.toBeNull();
     expect(bank.authored).toEqual([1, 1, 1]);
@@ -106,20 +105,26 @@ describe('a ship’s engines as one bank on its own model', () => {
     expect(createEngineBank(root, { kind: 'destroyer', nozzles: [] })).toBeNull();
   });
 
-  it('adds no light, no sprite, no plane and no cone to the ship: one driver that draws nothing', () => {
-    const { root } = model();
+  it('adds no mesh, light, sprite, plane or cone to the ship: one mark that draws nothing', () => {
+    const { root, hull } = model();
     const before = [];
     root.traverse((o) => before.push(o));
     const bank = createEngineBank(root, { kind: 'destroyer', nozzles });
     const added = [];
     root.traverse((o) => !before.includes(o) && added.push(o));
     expect(added).toEqual([bank.driver]);
+    expect(bank.driver.isMesh ?? false).toBe(false);
     expect(bank.driver.isLight ?? false).toBe(false);
-    expect(bank.driver.material.colorWrite).toBe(false);
     expect(bank.driver.userData.imperialExhaust).toBe(true);
+    // (for a caller that frees or fades the part it is handed: a geometry and a material of nothing)
+    expect(bank.driver.geometry.isBufferGeometry).toBe(true);
+    expect(bank.driver.material.visible).toBe(false);
     expect(bankOf(root)).toBe(bank);
+    // its clock is stepped as one of its own materials is drawn
+    expect(Object.hasOwn(hull.material, 'onBeforeRender')).toBe(true);
     bank.dispose();
     expect(bankOf(root)).toBeNull();
+    expect(root.children).not.toContain(bank.driver);
   });
 
   it('steps once a frame by its clock, and writes what the shader reads', () => {
@@ -133,8 +138,8 @@ describe('a ship’s engines as one bank on its own model', () => {
     expect(glow.x).toBeCloseTo(ENGINE_KINDS.ion.glow.throat * brightness('ion', LEVELS.cruise));
     bank.set(LEVELS.boost);
     t += 1 / 60;
-    bank.driver.onBeforeRender();
-    bank.driver.onBeforeRender(); // (drawn twice in a frame: one step)
+    hull.material.onBeforeRender();
+    hull.material.onBeforeRender(); // (drawn twice in a frame: one step)
     expect(glow.x).toBeCloseTo(ENGINE_KINDS.ion.glow.throat);
     expect(light.x).toBeCloseTo(LIGHT_K);
     bank.set(0);

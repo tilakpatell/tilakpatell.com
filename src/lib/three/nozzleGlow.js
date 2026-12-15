@@ -117,6 +117,8 @@ float bankFlicker(float seed) {
 // (after the material's own emissive: the glow of every nozzle this face is inside)
 const FRAG_GLOW = /* glsl */ `
 float bankInside = 0.0;
+// (the model's own engine layer: its flat emissive, left on the material as exported, gives way here to the glow)
+totalEmissiveRadiance *= 1.0 - uBankLayer;
 {
   #ifdef FLAT_SHADED
     vec3 bankN = normalize(cross(dFdx(vBankPos), dFdy(vBankPos)));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture, Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { bankOf } from './engineBank';
 import { exhaustColours, imperialHull, imperialEngines, imperialNozzles, lightImperial } from './imperial';
@@ -104,15 +104,14 @@ describe('The Imperial fleet outside Battlefront', () => {
     const root = new Group();
     expect(lightImperial('destroyer', root)).toBeNull();
     root.name = 'Imperial_II';
+    root.add(new Mesh(new BoxGeometry(970, 300, 1600), new MeshStandardMaterial({ name: 'Painted alloy' })));
     const driver = lightImperial('destroyer', root);
     expect(lightImperial('destroyer', root)).toBe(driver);
     expect(imperialEngines('destroyer')).toHaveLength(7);
-    expect(root.children).toHaveLength(1);
-    // (no shell, no card, no disc: the driver is a mesh of nothing, drawn so the bank's clock runs with the ship)
+    expect(root.children).toHaveLength(2);
+    // (no shell, no card, no disc and no mesh at all: the bank's mark on the hull draws nothing)
     expect(driver.userData.imperialExhaust).toBe(true);
-    expect(driver.material.colorWrite).toBe(false);
-    driver.geometry.computeBoundingBox();
-    expect(driver.geometry.boundingBox.getSize(new Vector3()).length()).toBe(0);
+    expect(driver.isMesh ?? false).toBe(false);
     const bank = bankOf(root);
     expect(bank.nozzles).toHaveLength(7);
     expect(bank.lights()).toHaveLength(7);
@@ -124,9 +123,8 @@ describe('The Imperial fleet outside Battlefront', () => {
     }
     expect(imperialNozzles('tie')[0].aft).toEqual([0, 0, -1]);
     const copy = root.clone();
-    expect(copy.children[0].onBeforeRender).toBe(driver.onBeforeRender);
-    expect(copy.children[0].userData.imperialExhaust).toBe(true);
-    expect(copy.children[0].material).toBe(driver.material);
+    const mark = copy.children.find((o) => o.userData.imperialExhaust);
+    expect(lightImperial('destroyer', copy)).toBe(mark);
     expect(bankOf(copy)).toBe(bank);
   });
   it('keeps a fighter’s shell, its animation retained on a clone, until the fighters move onto the bank', () => {

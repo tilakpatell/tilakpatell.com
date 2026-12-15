@@ -33,6 +33,7 @@
 // ownMaterial(m, pictures, metal) → a classic twin | null
 
 import * as THREE from 'three';
+import '../../lib/three/engineBank'; // (the engines' bank, for lightImperial to put on a Star Destroyer's own hull)
 import { lightImperial } from '../../lib/three/imperial';
 import { rampOn } from '../../lib/three/picture';
 

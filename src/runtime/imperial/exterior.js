@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { detailLevel } from '../../lib/detail';
 import { lightDestroyer, loadDestroyer } from '../../lib/three/destroyer';
+import '../../lib/three/engineBank'; // (the engines' bank, for lightImperial to put on the hull: this room is on the classic renderer)
 import { lightImperial } from '../../lib/three/imperial';
 import { createDeckShadow } from '../../lib/three/light/detailShadow';
 import { aoOf, teachFinish } from '../../lib/three/light/finish';

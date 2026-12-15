@@ -36,7 +36,7 @@
 
 import * as THREE from 'three';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
-import { bankOf } from '../../lib/three/engineBank';
+import { findBank } from '../../lib/three/bankHook';
 import { drawables, nextFrame } from '../../lib/three/gpuWork';
 import { imperialHull, lightImperial } from '../../lib/three/imperial';
 import { farCut } from '../galaxy/shared/models';
@@ -208,7 +208,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
               } else if (m.emissiveMap) m.emissiveIntensity = 2.4;
             });
             dress?.(kind, holder);
-            bankOf(holder)?.teach(); // (whatever the dress copied is taught the engines' light too)
+            findBank(holder)?.teach(); // (whatever the dress copied is taught the engines' light too)
             if (sliced) {
               // prepare sends the pictures and links the shaders. Give
               // each material a turn of its own and wait for the link.
@@ -243,7 +243,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
         group.add(t.holder.clone());
         if (t.ownExhaust) group.userData.ownExhaust = true;
         // (a banked hull's engines, lib/three/engineBank.js: each copy its own materials, so each has its own thrust)
-        const bank = bankOf(t.holder)?.copy(group);
+        const bank = findBank(t.holder)?.copy(group);
         // The hull and textures are shared. Cloning the Destroyer’s
         // instanced detailing gives each copy its own matrix buffers.
         made = {

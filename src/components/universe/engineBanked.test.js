@@ -86,7 +86,6 @@ describe('a ship whose engines are a bank: nothing else draws them', () => {
     for (const d of discs) expect(d.visible, 'a stand-in disc').toBe(false);
     // and the model's engine layer is the bank's to light: the throttle no longer drives it to white
     expect(core.userData.engineLayer).toBe(true);
-    expect(core.emissiveIntensity).toBe(0);
     // (its own colour and map stay as the file made them, and the bank burns in that colour)
     expect(core.emissive.r).toBeCloseTo(0.93);
     expect(core.emissiveMap).not.toBeNull();
