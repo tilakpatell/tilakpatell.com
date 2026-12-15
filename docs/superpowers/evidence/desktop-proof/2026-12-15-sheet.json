@@ -1,0 +1,145 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-15T16:39:17.970Z",
+ "minutes": 3.7,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49586802157",
+ "commit": "caceffd87ed986ec0960d0b0e9fb895e6d8d3f88",
+ "plan": {
+  "ref": "claude/desktop-proof",
+  "proof": "sheet",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [
+   "/universe",
+   "/galaxy/hoth/surface"
+  ],
+  "evidence": null,
+  "pr": false
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 30539
+ },
+ "browser": "159.0.4402.55",
+ "rows": [
+  {
+   "route": "/universe",
+   "level": "ultra",
+   "name": "universe.ultra",
+   "loadS": 29.8,
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "landed": "/universe",
+   "drawn": [
+    3840,
+    2160
+   ],
+   "evidenceBytes": 201046,
+   "blank": false,
+   "contextLost": 0
+  },
+  {
+   "route": "/universe",
+   "level": "low",
+   "name": "universe.low",
+   "loadS": 18.6,
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "landed": "/universe",
+   "drawn": [
+    3840,
+    2160
+   ],
+   "evidenceBytes": 111906,
+   "blank": false,
+   "contextLost": 0
+  },
+  {
+   "route": "/galaxy/hoth/surface",
+   "level": "ultra",
+   "name": "galaxy-hoth-surface.ultra",
+   "loadS": 26.6,
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "landed": "",
+   "error": "landed on /, not /galaxy/hoth/surface",
+   "drawn": [
+    3840,
+    2160
+   ],
+   "evidenceBytes": 200162,
+   "blank": false,
+   "contextLost": 0
+  },
+  {
+   "route": "/galaxy/hoth/surface",
+   "level": "low",
+   "name": "galaxy-hoth-surface.low",
+   "loadS": 16.1,
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "landed": "",
+   "error": "landed on /, not /galaxy/hoth/surface",
+   "drawn": [
+    3840,
+    2160
+   ],
+   "evidenceBytes": 110484,
+   "blank": false,
+   "contextLost": 0
+  }
+ ],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "webgpu": null,
+   "where": "the probe"
+  },
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "webgpu": "nvidia blackwell",
+   "where": "/universe ultra"
+  },
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "webgpu": "nvidia blackwell",
+   "where": "/universe low"
+  },
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "webgpu": "nvidia blackwell",
+   "where": "/galaxy/hoth/surface ultra"
+  },
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "webgpu": "nvidia blackwell",
+   "where": "/galaxy/hoth/surface low"
+  }
+ ],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 30539,
+  "vramFreeStartMb": 2068,
+  "vramPeakMb": 32019,
+  "hostFreeMinMb": 2893,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 31939,
+  "adapterSharedPeakMb": 9213,
+  "browserDedicatedPeakMb": 1388,
+  "browserSharedPeakMb": 8133,
+  "vramAddedMb": 1480,
+  "hostUsedMb": 191212
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "not a performance measurement: 2.0 GB of VRAM free at the start (the machine's other jobs hold the rest; under 8 GB a 4K scene spills into shared memory)",
+ "pass": false,
+ "why": [
+  "/galaxy/hoth/surface at ultra: landed on /, not /galaxy/hoth/surface",
+  "/galaxy/hoth/surface at low: landed on /, not /galaxy/hoth/surface"
+ ]
+}
