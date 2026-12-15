@@ -69,7 +69,7 @@ describe('the main universe is unbounded', () => {
       for (const at of [[far, 0, 0], [0, 0, far], [far * 0.6, -far * 0.8, far * 0.3]]) {
         const near = galaxiesNear(at, 1.5 * CELL);
         expect(near.length, String(at)).toBeGreaterThan(0);
-        expect(near.every((g) => g.generated && g.id.startsWith('g1:'))).toBe(true);
+        expect(near.every((g) => g.generated && g.id.startsWith('g1.'))).toBe(true);
       }
     }
   });
