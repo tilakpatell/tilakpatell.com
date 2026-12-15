@@ -8,18 +8,29 @@
 //
 // The switches of Astra's lifted picture (its src/elevate.js, read from
 // `globalThis.__ASTRA_ELEVATE__` as its modules load) are named here by
-// level, every one off until it has been shown at that level against
-// Astra's own page (scripts/astra-parity.mjs). Astra's main moves as its
-// elevations merge; the parity line stays its pinned commit with all off.
+// level. Every level names the same ones: a switch is part of the picture,
+// and a level that cannot afford one is given fewer steps of it inside
+// Astra, never the picture without it. A switch that moves the ground
+// (elevate.js's TERRAIN_ELEVATIONS) must be on at every level or none, or
+// two visitors would stand on different ground.
+//
+// `plants` (2026-12-15, the owner's ruling that features land before their
+// desktop pictures): trees at their kind's true height, the far cards with
+// them, the sward, and shade that keeps the sky's light. It is what clears
+// the photoreal judge's tree-scale and black-foliage faults. Its cost in
+// draws is counted in docs/superpowers/landed/orbit-planets/; its frame
+// time is the desktop run's to say.
 //
 //   LEVEL → { low, mid, high, ultra }: { quality, elevate }
 //   levelOf(tier) → the row for a site tier (Mid's for one it does not know)
 
+const ELEVATE = Object.freeze(['plants']);
+
 export const LEVEL = Object.freeze({
-  low: Object.freeze({ quality: 0.5, elevate: Object.freeze([]) }),
-  mid: Object.freeze({ quality: 0.7, elevate: Object.freeze([]) }),
-  high: Object.freeze({ quality: 1, elevate: Object.freeze([]) }),
-  ultra: Object.freeze({ quality: 1, elevate: Object.freeze([]) }),
+  low: Object.freeze({ quality: 0.5, elevate: ELEVATE }),
+  mid: Object.freeze({ quality: 0.7, elevate: ELEVATE }),
+  high: Object.freeze({ quality: 1, elevate: ELEVATE }),
+  ultra: Object.freeze({ quality: 1, elevate: ELEVATE }),
 });
 
 export const levelOf = (tier) => LEVEL[tier] ?? LEVEL.mid;
