@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { UNIVERSE, fullSector, thingRow } from './gen';
 import { addBodies } from '../gen/systems';
+import { addressOf, worldOf } from '../../../lib/space/world.js';
 
 // A shared link from the live site opens what it did there. The endless
 // lanes (4b, 5b, 6b) merged main at b676d71f5 with gen.js and things/index.js
@@ -30,25 +31,23 @@ import { addBodies } from '../gen/systems';
 // decisions/2026-12-08-planets-form-by-their-stars-light.md.)
 // So the arrival's list (w4, lane 4c's Tempest),
 // which main left empty in every sector, is held by its own test below and
-// left out of `extras`: main's list rows hash as they did. (And, 2026-12-15, every sector's `planets` and `moons`, and
-// its `extras` where a field, a rig or a comet goes out with its system's new edge, at the owner's word, "replace
-// tilakpatells logic for astra for world generation completely": a generated system's planets and moons are the Astra
-// system its id opens (gen/astraBodies.js), in number, kind, size and name, so the planet a link names is the world
-// the flight opens there; and the Core's `stations`, seven of whose fifty stand a little higher or lower over their
-// pole, which is measured now by the old law's planets in their slots and then clear of the Astra planets there. No
-// system, thing or wonder moved, no station was lost, and no list row was lost, added or renumbered: each field, rig
-// and comet keeps its id and name, a comet held off another system's planets on a shorter path.)
+// left out of `extras`: main's list rows hash as they did. (And, 2026-12-15, every sector's `planets` and `moons` alone,
+// at the owner's word, "replace tilakpatells logic for astra for world generation completely": a generated system's
+// planets and moons are the Astra system its id opens (gen/astraBodies.js, made when first read, systems.js's
+// astraBodiesOf), so the planet a link names is the world the flight opens there. `systems`, `stations`, `things`,
+// `extras` and `wonders` are main's still, hash for hash: nothing placed round a system moved, and no row was lost,
+// added or renumbered. The test after the digests holds that a link to a planet opens the same slot of the same system.)
 const MAIN = {
-  'E:0,0': { systems: '113:058430df10fc012b', planets: '688:bf1347869d4163cb', moons: '774:17d213e5391c9f3a', stations: '50:0cf1121caa7fb096', things: '7877:54e75f4eb64c99bc', extras: '64:c94bdec10629f2b6', wonders: '0:4f53cda18c2baa0c' },
-  'E:1,0': { systems: '276:1e83246db3f7c95d', planets: '1677:4a072f3880335197', moons: '1727:8969ce35f397050c', stations: '87:3183f747b9c06b28', things: '7957:6e23075e67158a66', extras: '256:7d92b4a0cf07fcc5', wonders: '0:4f53cda18c2baa0c' },
-  'E:-1,0': { systems: '236:ec7e72a1089645b4', planets: '1420:13c1c017cd12c161', moons: '1353:166318f7285463a0', stations: '81:72b3f7c7d1dff1cb', things: '7962:041669aab5ec51db', extras: '256:0ab94564560fcd84', wonders: '2:029c8981959f055d' },
-  'E:0,1': { systems: '302:b2b115f75fc5c9d7', planets: '1856:0013491e2e22b693', moons: '2034:ae68e541d9288f14', stations: '101:1dd6a3386aacc561', things: '7964:a368469751b90869', extras: '296:7440043ab0187df0', wonders: '0:4f53cda18c2baa0c' },
-  'E:0,-1': { systems: '271:a54223419d508dc3', planets: '1626:0a1ebff3c8b93263', moons: '1635:4eda59071be91259', stations: '90:7630cbf3560bb782', things: '7923:c445da68c56bd4f8', extras: '298:759197422d810863', wonders: '1:64add61391aa5bab' },
-  'E:2,1': { systems: '297:a8e8e92488845ee4', planets: '1802:2d56c2b3daf940a6', moons: '1869:f59dd345b47ecda7', stations: '106:bf963fedb5024bdc', things: '7953:c473afa19d122fb0', extras: '307:776e00aee9cf3309', wonders: '1:ca78423a69562a0a' },
-  'E:1,0,1': { systems: '221:2906ba248fbdb0f3', planets: '1326:c6021c3a2dac80b2', moons: '1352:173cbada7007588c', stations: '69:f79d44b12fe50d7f', things: '7961:3243414a41ed8d31', extras: '220:efa163e35b7f1757', wonders: '0:4f53cda18c2baa0c' },
-  'E:-3,2': { systems: '318:d039158540839bba', planets: '1958:23e897e7a9373118', moons: '1943:e7e84c33a8fc7068', stations: '105:23899f6a0d6fdbd0', things: '7949:e9751f6aff76f08b', extras: '335:09cb9ac67a53ba3a', wonders: '2:8d8553754347c183' },
-  'E:5,-3': { systems: '311:cce8929c2be1267b', planets: '1824:949b080c1a426f50', moons: '1683:4a667e17c1d2c83b', stations: '104:7c0fac07e3be2d19', things: '7943:1a8c891f374e9923', extras: '120:28958f598a007fe6', wonders: '1:92b8f9cff61ea366' },
-  'E:40,-3': { systems: '290:485738c30c27aada', planets: '1758:fe51659c9d20a667', moons: '1844:80e3b91a1bc8af06', stations: '90:1a52a76f0078d3c9', things: '7954:06cb127d8bd9c13a', extras: '285:4ddbce2ef0d42f0d', wonders: '3:6b98801a15c5fb96' },
+  'E:0,0': { systems: '113:058430df10fc012b', planets: '688:0d20b95f4fb8ea1a', moons: '774:3574fdb6d6b78dd8', stations: '50:187434ea9b7e194d', things: '7877:54e75f4eb64c99bc', extras: '64:67d8794d05471008', wonders: '0:4f53cda18c2baa0c' },
+  'E:1,0': { systems: '276:1e83246db3f7c95d', planets: '1677:74b318b712ce6127', moons: '1727:378569693ba0709a', stations: '87:3183f747b9c06b28', things: '7957:6e23075e67158a66', extras: '256:4026a80a4cfc8cbe', wonders: '0:4f53cda18c2baa0c' },
+  'E:-1,0': { systems: '236:ec7e72a1089645b4', planets: '1420:549812a4a502679c', moons: '1353:ba096e41908a5c6e', stations: '81:72b3f7c7d1dff1cb', things: '7962:041669aab5ec51db', extras: '256:45480c0ee00757c8', wonders: '2:029c8981959f055d' },
+  'E:0,1': { systems: '302:b2b115f75fc5c9d7', planets: '1856:dead8e1bbf233ccf', moons: '2034:6571e264eea39876', stations: '101:1dd6a3386aacc561', things: '7964:a368469751b90869', extras: '296:e435006b190a0cd2', wonders: '0:4f53cda18c2baa0c' },
+  'E:0,-1': { systems: '271:a54223419d508dc3', planets: '1626:f739a98d6ae30748', moons: '1635:5386d263ef82f592', stations: '90:7630cbf3560bb782', things: '7923:c445da68c56bd4f8', extras: '298:b1d21855f93e9960', wonders: '1:64add61391aa5bab' },
+  'E:2,1': { systems: '297:a8e8e92488845ee4', planets: '1802:ef9b10eeb2657107', moons: '1869:bcdba2ade84e99a4', stations: '106:bf963fedb5024bdc', things: '7953:c473afa19d122fb0', extras: '307:be9580c0e445046e', wonders: '1:ca78423a69562a0a' },
+  'E:1,0,1': { systems: '221:2906ba248fbdb0f3', planets: '1326:48d30dd91d575d6b', moons: '1352:33428f78938d8073', stations: '69:f79d44b12fe50d7f', things: '7961:3243414a41ed8d31', extras: '220:0b0645e5cfd9c0f4', wonders: '0:4f53cda18c2baa0c' },
+  'E:-3,2': { systems: '318:d039158540839bba', planets: '1958:f2077bfe3f427023', moons: '1943:ae91604096923ed2', stations: '105:23899f6a0d6fdbd0', things: '7949:e9751f6aff76f08b', extras: '335:f94d2f8d6d867acb', wonders: '2:8d8553754347c183' },
+  'E:5,-3': { systems: '311:cce8929c2be1267b', planets: '1824:11f14045b05c6fee', moons: '1683:4983d1c8d3b54daa', stations: '104:7c0fac07e3be2d19', things: '7943:1a8c891f374e9923', extras: '120:9d510b696ba6eccc', wonders: '1:92b8f9cff61ea366' },
+  'E:40,-3': { systems: '290:485738c30c27aada', planets: '1758:7e1a9bda980754a2', moons: '1844:750db56d0b90ab7b', stations: '90:1a52a76f0078d3c9', things: '7954:06cb127d8bd9c13a', extras: '285:dbdd9289483f2419', wonders: '3:6b98801a15c5fb96' },
 };
 
 const r = (a) => (Array.isArray(a) ? a.map((n) => Math.round(n * 1000) / 1000) : (a ?? null));
@@ -84,5 +83,24 @@ describe('a shared link opens what it did on main', () => {
     const [, sx, sz, sy = '0'] = /^E:(-?\d+),(-?\d+)(?:,(-?\d+))?$/.exec(key);
     const arrival = (fullSector(UNIVERSE, Number(sx), Number(sy), Number(sz), { lattice: false }).extras.arrival ?? []).map((e) => [e.id, e.kind, e.name, r(e.at)]);
     expect(arrival).toEqual(key === 'E:0,0' ? [['E:0,0:w4', 'giant', 'Tempest', [-50000, -3500, -20000]]] : []);
+  }, 60000);
+});
+
+describe('an old link to a planet or a moon opens the same slot of the same system, now Astra’s world', () => {
+  it.each(Object.keys(MAIN))('%s: every planet and moon the sector lists', (key) => {
+    const [, sx, sz, sy = '0'] = /^E:(-?\d+),(-?\d+)(?:,(-?\d+))?$/.exec(key);
+    const s = addBodies(fullSector(UNIVERSE, Number(sx), Number(sy), Number(sz), { things: false }));
+    let n = 0;
+    for (const sys of s.systems) {
+      if (sys.host) continue;
+      sys.planets.forEach((p, j) => {
+        n++;
+        // (its id names its system and its slot, as it always did, and opens Astra's world in that slot)
+        expect(p.id).toBe(`${sys.id}:${j}`);
+        expect(worldOf(p.id)?.id, p.id).toBe(`${addressOf(sys.id)}:${j}`);
+        p.moonList.forEach((m, k) => expect(worldOf(m.id)?.id, m.id).toBe(`${addressOf(sys.id)}:${j}:${k}`));
+      });
+    }
+    expect(n).toBeGreaterThan(100);
   }, 60000);
 });
