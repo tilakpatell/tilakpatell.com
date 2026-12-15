@@ -9,6 +9,9 @@
 //     swell, windHeight, offshore, significant, waveLength, period, windShare, breaking, roughness, fresh }
 //     body: { seed, g, pressure }; wind m/s; local: { fresh, reach, depth, duration, windHeading, gust, following }
 //   whitecapCover(speed) → 0…1: the share of the sea that is breaking white under a wind
+//   foamCover(state) → 0…FOAM_MOST: the share of the sea that is breaking now, by its wind and its weather
+//   probit(p) → the standard normal's quantile: how many deviations a share p of a bell lies under
+//   windAtSea(share) → m/s: the weather's wind, 0…1, as the sea's surface feels it (WIND_GALE at most)
 //   seaOf(spec, weathering?, local?) → a generated planet's sea state from its own spec and weather
 
 const { sin, min, max, sqrt, tanh, hypot, PI } = Math;
@@ -17,8 +20,11 @@ export const G_EARTH = 9.80665;
 // (the textures' summed root mean square times four: a sea's and a lake's significant height at strength 1)
 export const RMS4 = Object.freeze({ salt: 2.11, fresh: 0.139 });
 export const STRENGTH = Object.freeze([0.065, 2.74]);
-// the weather's wind is kept as a share of this many m/s (./../weathering.js)
-export const WIND_FULL = 33;
+// The weather keeps its wind as a share, 0…1, of 33 m/s of the air's wind (../weathering.js), which
+// over water runs to hurricane force in any rain. At the sea's surface that share is read as far as
+// a whole gale and no further, more gently at first, so a wet day is a rough sea and not a white one.
+export const WIND_GALE = 22;
+export const windAtSea = (share) => WIND_GALE * Math.min(1, Math.max(0, share)) ** 1.3;
 
 export function windWaveHeight(speed, reach, seconds, g = G_EARTH) {
   if (!(speed > 0 && reach > 0 && seconds > 0 && g > 0)) return 0;
@@ -63,6 +69,32 @@ export function whitecapCover(speed) {
   return sat(3.84e-6 * max(0, speed) ** 3.41);
 }
 
+// The share breaking at this moment: the wind's measured cover, more of it in rain or against a
+// current (the state's `breaking`), far less on a lake, whose fetch is short. Even a hurricane's sea
+// is breaking over only a tenth of itself at once; the rest of its white is foam left behind, which
+// the tiles keep (./waveTiles.js's LINGER) and the sheet draws as lace.
+export const FOAM_MOST = 0.12;
+export function foamCover(state) {
+  return min(FOAM_MOST, whitecapCover(state.speed) * (1 + 2 * state.breaking) * (state.fresh ? 0.25 : 1));
+}
+
+// Acklam's rational fit of the normal quantile (its error under 1.2e-9 over (0, 1)).
+const PA = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+const PB = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+const PC = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+const PD = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+export function probit(p) {
+  if (!(p > 0)) return -Infinity;
+  if (!(p < 1)) return Infinity;
+  if (p < 0.02425 || p > 1 - 0.02425) {
+    const q = sqrt(-2 * Math.log(p < 0.5 ? p : 1 - p));
+    const x = (((((PC[0] * q + PC[1]) * q + PC[2]) * q + PC[3]) * q + PC[4]) * q + PC[5]) / ((((PD[0] * q + PD[1]) * q + PD[2]) * q + PD[3]) * q + 1);
+    return p < 0.5 ? x : -x;
+  }
+  const q = p - 0.5, r = q * q;
+  return ((((((PA[0] * r + PA[1]) * r + PA[2]) * r + PA[3]) * r + PA[4]) * r + PA[5]) * q) / (((((PB[0] * r + PB[1]) * r + PB[2]) * r + PB[3]) * r + PB[4]) * r + 1);
+}
+
 // A generated planet's own: its gravity and air from its physical profile (lib/space/astra.js), its
 // wind the weather's where there is weather, else what its sea's chop says of its usual wind.
 export function seaOf(spec, weathering, local = {}) {
@@ -70,7 +102,7 @@ export function seaOf(spec, weathering, local = {}) {
   const w = spec.water ?? {};
   const fresh = local.fresh ?? w.kind === 'lake';
   const usual = 2 + 14 * (w.chop ?? (fresh ? 0.23 : min(0.92, 0.42 + 0.32 * (a.jet ?? 0.5))));
-  const blown = weathering ? WIND_FULL * (weathering.wind ?? 0) : 0;
+  const blown = weathering ? windAtSea(weathering.wind ?? 0) : 0;
   const wind = max(blown, weathering ? 0.35 * usual : usual);
   const body = { seed: a.seed ?? ((spec.seed ?? 0) % 1024), g: a.gravity, pressure: a.pressure || 1 };
   return seaState(body, wind, weathering?.rain ?? 0, 0, { ...local, fresh, windHeading: local.windHeading ?? weathering?.heading });

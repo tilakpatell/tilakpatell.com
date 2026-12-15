@@ -23,7 +23,7 @@ import { systemOf, yearWords } from '../systems';
 export const HALLS = Object.freeze({
   home: { name: 'The atrium', screen: 'The Home screen', way: 'The atrium · the Home screen' },
   experience: { name: 'The hall of roles', screen: 'The Experience screen', way: 'Six roles · the Experience screen' },
-  projects: { name: 'The foundry floor', screen: 'The Projects screen', way: 'The workshop · the Projects screen' },
+  projects: { name: 'Hangar bay 01', screen: 'The Projects screen', way: 'Hangar bay 01 · the Projects screen' },
   resume: { name: 'The archive', screen: 'The Résumé screen', way: 'The archive · the Résumé screen' },
   contact: { name: 'The control room', screen: 'The Contact screen', way: 'The control room · the Contact screen' },
   terminal: { name: 'The server hall', screen: 'The Terminal screen', way: 'The server hall · the Terminal screen' },
@@ -45,20 +45,6 @@ function roleWords(r) {
   return {
     panel: { title: r.company, sub: r.shortTitle ?? r.title, lines: [when, short(r.summary, 120)], foot: r.result ? `${r.result.value} · ${r.result.label}` : r.sector, badge: r.short },
     card: { title: r.company, sub: r.title, lines: [when, r.summary, ...r.bullets.map((b) => `• ${b}`), `Stack: ${r.stack.join(', ')}`], links: [{ label: `${r.short} on the Experience page`, href: roleLink(r.id), page: true }] },
-  };
-}
-
-// a project’s plaque and card (the workshop: one a case, the Game Boy’s the console)
-function projectWords(p) {
-  const source = p.links?.find((l) => /source|repository|merged/i.test(l.label));
-  return {
-    panel: { title: p.title, sub: p.subtitle, lines: [short(p.summary ?? p.subtitle, 130)], foot: p.stack.join(' · '), badge: p.title.split(/\s|\//)[0].slice(0, 8) },
-    card: {
-      title: p.title,
-      sub: p.subtitle,
-      lines: [p.summary ?? p.subtitle, ...(p.bullets ?? []).map((b) => `• ${b}`), `Stack: ${p.stack.join(', ')}`].filter(Boolean),
-      links: [{ label: 'Its page', href: `/projects/${p.id}`, page: true }, ...(source ? [{ label: source.label, href: source.href }] : [])],
-    },
   };
 }
 
@@ -122,33 +108,10 @@ function experience() {
   return out;
 }
 
+// (the Projects station is the owner’s own, home/station/: its words are painted on its exhibits, from the same
+// data, home/station/data.js; it has no cards of the dock’s)
 function projects() {
-  const out = {};
-  const [lead, ...rest] = featuredProjects;
-  out.console = projectWords(lead);
-  rest.forEach((p, i) => (out[`project${i}`] = projectWords(p)));
-  out.bench = {
-    panel: { title: 'On the bench', lines: otherProjects.map((p) => p.title) },
-    card: { title: 'On the bench', sub: 'Coursework, earlier builds and past research', lines: otherProjects.map((p) => `• ${p.title}: ${p.subtitle}`), links: [{ label: 'The Projects page', href: '/projects', page: true }] },
-  };
-  // (the foundry’s own, home/projects.js: a bench each for the rest, the range, the arcade’s way on, the fabricator)
-  otherProjects.forEach((p, i) => (out[`other${i}`] = projectWords(p)));
-  out.range = {
-    panel: { title: 'The test range', sub: lead.title, lines: lead.bullets, foot: lead.stack.join(' · ') },
-    card: { title: 'The test range', sub: lead.subtitle, lines: [lead.summary, ...lead.bullets.map((b) => `• ${b}`)], links: [{ label: 'Its page', href: `/projects/${lead.id}`, page: true }] },
-  };
-  if (lead.world)
-    out.world = {
-      panel: { title: lead.world.label, sub: lead.title, lines: [lead.subtitle] },
-      card: { title: lead.world.label, sub: lead.title, lines: [lead.summary], links: [{ label: lead.world.label, href: lead.world.to, page: true }, { label: 'Its page', href: `/projects/${lead.id}`, page: true }] },
-    };
-  const all = [...featuredProjects, ...otherProjects];
-  const stack = [...new Set(all.flatMap((p) => p.stack))];
-  out.fab = {
-    panel: { title: 'The fabricator', sub: `What ${all.length} projects are made of`, lines: [stack.join(' · ')] },
-    card: { title: 'The fabricator', sub: `What ${all.length} projects are made of`, lines: all.map((p) => `• ${p.title}: ${p.stack.join(', ')}`), links: [{ label: 'The Projects page', href: '/projects', page: true }] },
-  };
-  return out;
+  return {};
 }
 
 function resumeHall() {

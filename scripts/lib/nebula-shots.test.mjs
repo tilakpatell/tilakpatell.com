@@ -12,15 +12,24 @@ afterEach(() => vi.unstubAllGlobals());
 // fixed in the frame's middle. In the nebula, the fog over the top `fog` of the frame. `far`: the veil-side pose that
 // far off, not 8,000. `stuck`: a view the roll's turn doesn't take (its quaternion's multiply does nothing). `lags`: the
 // share of the camera's move since its pose that the cloud keeps up with across its plane (none: a place, still).
+// `late`: a sky that is not all there when a pose is held, a glow behind everything that takes that many frames after
+// the pose to arrive (none: a black sky from the start). The Cradle (deep.js's, its gas `cloud` units round it): the
+// frame lit evenly, the brighter the deeper the eye is, and by `jump` more once it is past 0.9 of the way in (a
+// renderer that hands over there).
 const W = 640;
 const H = 360;
 const F = 360;
-function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = false, lags = 0 } = {}) {
+function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = false, lags = 0, late = 0, jump = 0 } = {}) {
   const camera = new THREE.PerspectiveCamera((2 * Math.atan(H / 2 / F) * 180) / Math.PI, W / H, 1, 1e7);
   const veil = new THREE.Object3D();
   veil.name = 'deep-veil';
   veil.position.set(20000, 1500, -40000);
   veil.updateMatrixWorld();
+  const cradle = new THREE.Object3D();
+  cradle.name = 'deep-cradle';
+  cradle.position.set(-300000, 0, 0);
+  cradle.updateMatrixWorld();
+  const CLOUD = 6000; // (deep.js's Cradle's gas)
   const nebulae = { visible: true };
   const view = { target: new THREE.Vector3(), quat: new THREE.Quaternion(), dist: 8000 };
   if (stuck) view.quat.multiply = () => view.quat;
@@ -30,7 +39,9 @@ function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = fals
     'veil-side': () => view.target.copy(veil.position), // (face on, 8,000 off)
     'in-nebula': () => view.target.copy(veil.position).add(new THREE.Vector3(0, 0, 8000)), // (the camera at its middle)
   };
+  let since = 0; // (frames since the pose)
   const frame = () => {
+    since++;
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(view.quat);
     camera.position.copy(view.target).addScaledVector(fwd, -view.dist);
     camera.quaternion.copy(view.quat);
@@ -59,8 +70,10 @@ function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = fals
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const i = (y * W + x) * 4;
-        const lit = !nebulae.visible ? 0 : pose === 'in-nebula' ? (y < fog * H ? 40 : 0) : cloudAt(x, y);
-        d[i] = d[i + 1] = d[i + 2] = Math.round(lit);
+        const deep = 1 - camera.position.distanceTo(cradle.position) / CLOUD;
+        const lit = !nebulae.visible ? 0 : pose === 'in-nebula' ? (y < fog * H ? 40 : 0) : deep > -0.1 ? 40 + 200 * Math.max(0, deep) + (deep > 0.1 ? jump : 0) : cloudAt(x, y);
+        const sky = late ? 80 * Math.min(1, since / late) : 0;
+        d[i] = d[i + 1] = d[i + 2] = Math.round(Math.max(lit, sky * (1 - lit / 160)));
         d[i + 3] = 255;
       }
     return sharp(d, { raw: { width: W, height: H, channels: 4 } }).png().toBuffer();
@@ -71,6 +84,7 @@ function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = fals
     __universe: () => ({
       pose: (name) => {
         pose = name;
+        since = 0;
         eye = null;
         view.quat.identity();
         view.dist = name === 'veil-side' ? far : 8000;
@@ -78,12 +92,13 @@ function nebulaPage({ rides = false, fog = 1, size = 1, far = 8000, stuck = fals
       },
       frames: async () => frame(),
     }),
-    __universeDebug: { scene: { getObjectByName: (n) => ({ nebulae, 'deep-veil': veil })[n] ?? null }, camera, THREE, state: { held: { view } }, post: { grain: () => {} } },
+    __universeDebug: { scene: { getObjectByName: (n) => ({ nebulae, 'deep-veil': veil, 'deep-cradle': cradle })[n] ?? null }, camera, THREE, state: { held: { view } }, post: { grain: () => {} } },
   };
   return {
     shots: 0,
     evaluate: async (fn, arg) => {
       vi.stubGlobal('window', win);
+      win.__nebulaEdgeFrom = undefined; // (a fresh page each time: the walk's line is found again)
       return fn(arg);
     },
     async screenshot() {
@@ -100,22 +115,34 @@ const measured = async (page) => {
   return { out, said, kept };
 };
 
-describe('lane 1’s three measures', () => {
+describe('lane 1’s four measures', () => {
   it('pass a cloud that is a place: it moves as it’s projected to, turns with the view, and fills the frame inside', async () => {
     const page = nebulaPage();
     const { out, said, kept } = await measured(page);
-    expect(said.map(([name, ok]) => [name, ok])).toEqual([['parallax', true], ['roll', true], ['inside', true]]);
+    expect(said.map(([name, ok]) => [name, ok])).toEqual([['parallax', true], ['roll', true], ['inside', true], ['edge', true]]);
     expect(out.parallax.predicted).toBeCloseTo(112.5, 0); // (2,500 to the side at 8,000 off: 2,500 × 360 / 8,000)
     expect(Math.abs(out.parallax.measured - out.parallax.predicted)).toBeLessThan(2);
     expect(Math.abs(out.roll.turn)).toBeCloseTo(30, 0);
     expect(Math.abs(out.roll.cloud - out.roll.turn)).toBeLessThanOrEqual(3);
     expect(out.inside).toEqual({ ok: true, share: 1 });
-    expect(kept).toHaveLength(page.shots); // (each shot kept as it's taken)
-    expect(page.shots).toBe(10); // (on and off: twice for the parallax, twice for the roll, once inside)
+    expect(kept).toHaveLength(18); // (each measure's shot kept as it's taken: on and off, twice for the parallax, twice for the roll, once inside; eight on the walk in)
+    expect(page.shots).toBe(46); // (and two more each time the view is set, fourteen times: the sky looked at till it is still, none of them kept)
+    // (flying in evenly, each step changes the frame the same, 8 of 255 a step, once the eye is in: none outside)
+    expect(out.edge.steps.map(Math.round)).toEqual([0, 8, 8, 8, 8, 8, 8]);
+  });
+  it('let the sky arrive before they shoot: a glow that comes over the frames after a pose is in both of a measure’s shots', async () => {
+    // (unsettled, the cloud's shot would have less of the sky behind it than the shot without the cloud, and the
+    // difference would be the whole frame, not the cloud)
+    const page = nebulaPage({ late: 5 });
+    const { out, said, kept } = await measured(page);
+    expect(said.map(([name, ok]) => [name, ok])).toEqual([['parallax', true], ['roll', true], ['inside', true], ['edge', true]]);
+    expect(Math.abs(out.parallax.measured - out.parallax.predicted)).toBeLessThan(2);
+    expect(kept).toHaveLength(18);
+    expect(page.shots).toBeGreaterThan(46);
   });
   it('fail a picture riding the camera, which neither moves nor turns, and a thin fog', async () => {
     const { out, said } = await measured(nebulaPage({ rides: true, fog: 0.3 }));
-    expect(said.map(([name, ok]) => [name, ok])).toEqual([['parallax', false], ['roll', false], ['inside', false]]);
+    expect(said.map(([name, ok]) => [name, ok]).slice(0, 3)).toEqual([['parallax', false], ['roll', false], ['inside', false]]);
     expect(out.parallax.measured).toBeLessThan(1);
     expect(out.roll.cloud).toBe(0);
     expect(out.inside.share).toBeCloseTo(0.3, 2);
@@ -129,6 +156,15 @@ describe('lane 1’s three measures', () => {
     expect(off).toBeGreaterThan(8);
     expect(off).toBeGreaterThan(0.1 * out.parallax.predicted);
     expect(out.parallax.ok).toBe(false);
+  });
+  it('fail a jump as the eye crosses into the gas: one step changing the frame half again as much as the rest', async () => {
+    // (a hand-over of 6 of 255 past 0.1 of the way in, on steps of 8: 14, 1.75 times the middle step)
+    const { out } = await measured(nebulaPage({ jump: 6 }));
+    expect(out.edge.most).toBeCloseTo(14, 0);
+    expect(out.edge.middle).toBeCloseTo(8, 0);
+    expect(out.edge.ok).toBe(false);
+    // (and a smaller one, 3 of 255, a step of 11: 1.4 times, inside what an edge's own change may be)
+    expect((await measured(nebulaPage({ jump: 3 }))).out.edge.ok).toBe(true);
   });
   it('throw on a shot of the wrong size', async () => {
     await expect(measureNebulae(nebulaPage(), { width: 1280, height: 720 })).rejects.toThrow('a shot of 640 × 360');
