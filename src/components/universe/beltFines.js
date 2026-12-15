@@ -41,6 +41,7 @@
 // createBeltDust({ band, tint, strength }) → THREE.Mesh
 // farSmaller(material, band): the band's rocks drawn smaller far off (FAR)
 
+import { patchBelt } from './beltShader';
 import * as THREE from 'three';
 import { rng } from '../../lib/three/rock';
 import { PHASE, PHASE_GLSL } from '../../lib/three/phase';
@@ -283,20 +284,18 @@ export const FAR = Object.freeze({ near: 0.5, far: 2.6, least: 0.3 }); // (near 
 
 export function farSmaller(mat, band) {
   const mid = (band.inner + band.outer) / 2;
-  const prev = Object.hasOwn(mat, 'onBeforeCompile') ? mat.onBeforeCompile : null;
-  const prevKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
-  mat.onBeforeCompile = (shader, renderer) => {
-    prev?.call(mat, shader, renderer);
+  const near = (FAR.near * mid).toFixed(1);
+  const far = (FAR.far * mid).toFixed(1);
+  patchBelt(mat, `far-smaller:${near}:${far}`, (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
       '#include <project_vertex>',
       `#ifdef USE_INSTANCING
       {
         float beltAway = length((modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
-        transformed *= mix(1.0, ${FAR.least.toFixed(2)}, smoothstep(${(FAR.near * mid).toFixed(1)}, ${(FAR.far * mid).toFixed(1)}, beltAway));
+        transformed *= mix(1.0, ${FAR.least.toFixed(2)}, smoothstep(${near}, ${far}, beltAway));
       }
       #endif
       #include <project_vertex>`,
     );
-  };
-  mat.customProgramCacheKey = () => `${prevKey?.call(mat) ?? ''}|far-smaller`;
+  });
 }

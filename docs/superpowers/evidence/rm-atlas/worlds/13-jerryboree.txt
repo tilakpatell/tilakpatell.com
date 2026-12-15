@@ -1,0 +1,67 @@
+13  Jerryboree
+section: Cities, stations and crossings
+checked by a second reader: yes
+
+KIND: interior
+
+WORTH GENERATING AS A WORLD: interior only: both pictures are indoor rooms; the asteroid and its plaza are described in text but never pictured, so there is no surface look to generate from.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page, so fine detail is soft.
+1) 'The reception desk': a three-quarter view into a lobby from just behind two visitors (a boy in a yellow shirt and a tall man with spiky pale blue hair in a white lab coat, seen from behind at right foreground). Mint-teal walls with rounded corners, a tan coffered ceiling with pale green glowing square panels, a faceted pale-yellow reception counter in the centre with a matching faceted pale-yellow canopy hanging over it (small downlights under the canopy). Behind the counter: two dark monitors, a small reddish seated figure at the left and a spiky yellow-green alien receptionist at the right monitor, a blue board with rows of yellow-green lines, and a framed picture of an orange landscape with red-brown mountains and a small ringed planet. A teal-green staircase with a handrail rises to the right of the desk. Framed abstract posters on both side walls. Doors: peach-orange rounded door panels on the left wall, an orange doorway at the back left holding a mint door with a small triangular window, and a coral-salmon door with two pale lozenge windows at the right. Two pale teal moulded chairs and two orange side tables on the left; a mint column at the far left edge. The floor is light teal in large angular panels, with one big angular pale yellow-green panel (rug or inlay) crossed by a wavy tan line lying between the viewer and the desk. The counter top is about chest height on the adult; the ceiling is roughly 2 to 2.5 adult heights (about 4 m at the desk).
+2) 'The indoor play space': a wide eye-level view of a warehouse-sized hall dressed as a miniature golf-themed landscape. Exposed beige roof trusses, strip lights and heater or vent boxes above; three pale green dimpled spheres hanging on rods, drawn as giant golf balls; a painted wall mural of pale yellow hills, pale sage conifers, pale blue sky and a few white birds; a fake brown tree trunk with green foliage top and an arched tunnel door at left; a giant golf club prop (the first reading as a cannon or telescope is wrong): a dark slate club head with horizontal grooves resting on a turf island, its pale blue-grey shaft leaning up to the roof, one man sitting on the head and one standing in front of it; a rack of ordinary-sized golf clubs at lower left. Centre background: a wide dark-framed opening onto a blue-walled room holding a white ocean liner with two funnels and a white iceberg-shaped prop with brown steps (a ship-and-iceberg tableau; it cannot be read as a ball pit), with small figures standing in front. A coral-red ribbed tube slide comes down at its right. Green artificial-turf mounds; a blue painted 'stream' edged with salmon tubular kerbs winding through the foreground; a cream tiled path curving round the club head; a sand-coloured bunker patch at right; a small yellow flag sign with red lettering (illegible). About eighteen identical adult men: most in olive polo shirts with a tan chest stripe, several in pink shirts, two in pale blue pyjamas, one in white underwear; three lie on the ground. They give scale: the club head is about one body height tall and two wide, the visible shaft about 2.5 body lengths, the roof about 3 body heights (5 to 6 m).
+
+PALETTE: 
+  - #6fb29e lobby wall, mint-teal (sampled #69ae98 to #76b6a5)
+  - #cebf94 lobby ceiling coffers, tan
+  - #ddeeba ceiling light panels, pale green glow
+  - #e6e49c reception counter and canopy, pale yellow (sampled #e5df91 to #e8eea8)
+  - #d3826d right-hand door, coral-salmon
+  - #f5ae8b left-hand door panels, peach-orange (rear doorway #e09f5f)
+  - #91d6bc lobby floor, light teal
+  - #c4df92 floor panel or rug, pale yellow-green
+  - #f7a079 side tables, coral-orange
+  - #5d977d staircase, teal-green
+  - #9bce6b play-space artificial turf
+  - #70bfdd painted stream, sky blue
+  - #e09a8a tubular kerbs, salmon
+  - #d97774 tube slide, coral red
+  - #d7d08c play-space path, cream-yellow
+  - #fee7a7 sand bunker patch
+  - #f8f6a9 mural hills, pale yellow
+  - #9aeef5 mural sky, pale cyan-blue
+  - #aac385 mural conifers, pale sage
+  - #bbb68e roof trusses, beige
+  - #d1e4c8 hanging golf-ball spheres, pale green-white
+  - #394a4a giant golf-club head, dark slate
+  - #a9c3c4 giant golf-club shaft, pale blue-grey
+  - #c48364 fake tree trunk, red-brown
+  - #656f3b guests' polo shirts, olive
+
+SKY AND LIGHT: No sky in either picture. Lobby: even, shadowless light from recessed pale-green ceiling panels. Play space: flat overhead strip lighting from a warehouse ceiling; the only 'sky' is a painted mural (pale cyan-blue with pale yellow hills and white birds). No sun, moons or exterior view.
+
+TERRAIN: None real. The play space fakes a landscape at garden scale: turf mounds about knee to waist high, a flat painted-blue stream 1 to 2 m wide between tubular kerbs, a cream tiled path, a sand-coloured bunker patch, a hollow fake tree trunk about 2 adult heights tall. The asteroid's actual ground is not pictured.
+
+WATER AND WEATHER: No water and no weather. The blue stream is a painted or resin floor strip, not liquid: a man lies flat on it.
+
+LIFE: No plants or animals visible; all greenery is artificial turf, a fake tree and painted mural trees. The occupants are about eighteen identical adult human men in mixed clothes (olive polos, pink shirts, pale blue pyjamas, one in underwear), plus two small staff behind the lobby counter (one reddish, one spiky yellow-green; too small to describe further).
+
+BUILT THINGS: Lobby: rounded-corner room about 10 m deep, faceted angular counter about 4 m wide and 1.1 m high with two monitors and a faceted canopy of the same pale yellow above it, a straight flight of teal-green stairs behind it, pill-shaped doors about 2.2 m high, two moulded bucket chairs and two orange side tables. Play space: truss-roofed warehouse shell perhaps 25 to 30 m across (guess from figure sizes) and 5 to 6 m to the trusses, hanging golf-ball spheres roughly 1 to 1.5 m across, a giant golf club with a head about 1.8 m tall and 3.5 m wide and a shaft reaching the roof, a rack of normal golf clubs, a central opening onto a blue room with a ship and iceberg prop, a coral tube slide about 0.8 m diameter, everything sized for adults.
+
+PHOTOREAL TRANSLATION: Render as a real commercial interior, not a planet. Lobby: painted plaster walls in satin mint, acoustic ceiling tiles with backlit acrylic diffusers, a laminate and solid-surface counter and canopy in butter yellow, vinyl sheet floor in teal with an inlaid pale yellow-green panel and a tan wavy line, powder-coated doors in peach-orange and coral, moulded polypropylene seats. Play space: a real indoor adventure-golf and soft-play hall inside a light industrial shed: painted steel trusses, LED battens, artificial grass with visible seams, poured rubber safety flooring for the blue stream, a sand-coloured rubber or real sand bunker, rotomoulded polyethylene tube slide, fibreglass tree and giant golf-club props with slightly scuffed paint, dimpled fibreglass or acrylic golf-ball pendants, a hand-painted scenic mural on the walls, a painted ship-and-iceberg set in the far room. Keep as shapes: the faceted counter and its canopy, the winding stream, the leaning giant golf club, the three hanging golf balls. Becomes material: the flat colour fields (give them wear, seams, scuffs and specular variation).
+
+CUSTOM TEXTURES NEEDED: 
+  - Mint-teal satin wall paint, faint roller texture, low-mid roughness
+  - Vinyl sheet floor, light teal with an inlaid pale yellow-green angular panel and a wavy tan line, semi-gloss with scuff marks
+  - Poured rubber safety floor in sky blue (the 'stream'), matte, fine granular speckle
+  - Artificial turf, bright yellow-green, short pile with visible roll seams
+  - Hand-painted scenic mural: flat pale yellow hills, simplified pale sage conifers, pale cyan-blue sky with white birds, matte
+  - Coral-pink rotomoulded plastic (slide, kerbs), mid roughness with orange-peel surface
+  - Pale green-white dimpled golf-ball surface for the hanging spheres, semi-gloss
+  - Dark slate painted fibreglass with horizontal grooves (giant golf-club face), satin
+
+GENERATOR PARAMETERS: Not a generator target. If a host body is wanted, text only says an asteroid: world class rocky, radius far below small-moon scale (asteroid, a few km at most, because the text calls it an asteroid), no sea, no pictured atmosphere, no clouds, no biomes, star unknown. Everything about the exterior would be invented.
+
+TAKEN FROM TEXT ONLY: That it sits in Furp Rock Plaza on an unregistered asteroid shared across timelines, coordinates 3924917; that the outside has alien pedestrians, traffic and signs; that there is a ball pit, that the playroom is carpeted and that a numbered ticket system exists; 'pink doors' is in the text and roughly matches the coral-salmon and peach-orange doors seen. The golf theme is not in the text; it is read from the picture.
+
+NOT SHOWN: The asteroid's surface, the plaza exterior, any sky, the size or shape of the body, how the hall connects to the lobby, the ball pit, and what the ship-and-iceberg room is for. No text on this page reads as an instruction to the reader.
+

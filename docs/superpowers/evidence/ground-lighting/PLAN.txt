@@ -1,0 +1,385 @@
+# Lighting on a planet's ground and on foot: the build plan
+
+14 December 2026. Site read at origin/main 75c465b2e (worktree `/tmp/claude-0/s/470385022829/scratchpad/lighting/site-wt`), Astra at `/home/user/astra-universe` (HEAD 73fb9e2, one commit past a9405ee; `git diff --stat a9405ee HEAD -- src` is empty, so the source is a9405ee's), three 0.186.1 (MIT, `node_modules/three/package.json:89`).
+
+**Nothing here was measured on a real graphics chip.** Every picture is software GL at 1280x720; every millisecond quoted is a published figure for someone else's hardware; every cost of my own is a count of texture reads (taps), not time.
+
+**What I checked myself this session** (file:line below are from my own reads): the flight's direct render (`src/components/expanse/flight/module.js:644`), its shadow plan (`module.js:200`, `lightRules.js:62-68`), the level rows (`src/lib/device.js:80-83`), the classic chain's vocabulary (`src/runtime/chain.js:28`, `src/runtime/webgl.js:71`), contact shadows' rows (`src/lib/three/light/contact.js:25-28`), the film and Astra's reference levels (`src/lib/three/filmTone.js:22-27,45-55`), `picture.js` and `pictureRules.js` on `origin/claude/one-physical-pipeline`, the host patch on `origin/claude/astra-hosted-orbit` (`scripts/astra-host/host.patch`, `host.js`), Astra's film, depth write, shadow lookup and output (`src/shader.js:66-70,129-138,183-185`), its one shadow map (`src/grove.js:238-240,666-683`), its mesh rig (`src/grove.js:232,474-483`), its draw order (`src/render.js:299-311`), and the three files named in section 3. Four of the site pictures were looked at (`site/e_1_0_0_6-noon-pinned-landed-high.jpg`, `...-dusk-landed-high.jpg`, `...-midnight-pinned-landed-high.jpg`, `e_1_0_0_1-day-landed-low.jpg`). Everything else is taken from the three research returns handed to me, and is marked "(lane)" where I lean on it. Those returns reached me cut off part-way: the AAA list stops inside item 6, the browser list inside the probe-grid item. Where a source's URL was in the cut part I name the extraction file under `/tmp/claude-0/s/470385022829/scratchpad/lighting/dl/` instead and say so.
+
+## 0. The decisions, first
+
+1. **One scale.** Sun, sky, moon, lamps and emissive surfaces are written in one scene-linear unit, Astra's: a white Lambert face square on to the star returns 1 (`filmTone.js:22-27`). One constant ties it to photometry: full sun = 100,000 lux, so 1 lux = 1e-5 of the sun's irradiance and 1 unit of radiance = 31,831 cd/m2 (100,000 / pi). A lamp is authored in lumens. Nothing is "made readable" by raising a light; exposure does that.
+2. **One frame shape for both cases.** A half-float colour target that holds pre-exposed scene light, a depth texture, and three small ground attachments (sun share, albedo and roughness, normal and occlusion). Whoever draws the ground fills it: Astra's program on a generated planet, the site's own materials elsewhere. Everything after that (object shadow on ground, feet, occlusion, contact, bounce, lamps, air, bloom, meter, film, anti-aliasing) is one chain written once in GLSL for the classic renderer and once as TSL nodes, from one rules module each.
+3. **Astra stays Astra by default.** Every change to the vendored Astra is a named switch that is off by default; with all switches off and the host meter at gain 1 the ground pixels are Astra's own numbers. Each switch is shown against that baseline before it is turned on.
+4. **Every level gets every feature.** Low's `shadows: false, bloom: 0` (`device.js:83`), contact shadows' missing Mid and Low rows (`contact.js:25-28`), the flight's "High and Ultra only" plan (`lightRules.js:64`), the stations' shadow on High and Ultra only (lane: `homeLights.js:102-107`) and Astra's two quality gates (lane: `terrain.js` ridge shadow under quality 0.36, concavity under 0.44) all go. Section 3 gives each level's samples, range and resolution.
+5. **Temporal reuse pays for Low.** The cheap forms of soft shadow, occlusion, bounce and fog are noisy by design and are resolved over frames. So a classic temporal anti-aliasing pass is a dependency of the cheap forms, not a finish.
+6. **The present generated-planet flight gets no new lighting system of its own.** It joins the picture (`joinPicture`) because authored worlds flown in the same folder need that anyway, and that alone gives Low and Mid a shadow and a sky environment. Everything deeper is built in the shared chain, which the hosted Astra frame then uses unchanged.
+
+## 1. The gap
+
+### 1.1 One table
+
+AAA column: from the research lane (sources in section 3). Astra and site columns: lane summaries, spot-checked as listed above.
+
+| element | what a AAA game does | Astra today | the site today (generated planet, flown or walked) | what the eye sees because of the gap |
+| --- | --- | --- | --- | --- |
+| Sun and its shadow at every scale | Sun in lux; cascades each about 4x the last round the player plus a distant shadow (Cyberpunk: `dl/cp2077shadows.txt:12-13`); penumbra widens with distance; terrain, cloud and object shadow all multiply the same direct term | One analytic sun; terrain self-shadow by horizon tests (far ridges to about 65 km, near patch to about 80 m); cloud shadow by 2 to 5 density taps; one 2048 map over +/-47 m for vegetation only, a fixed 3-texel edge, multiplying the whole colour by 0.255 (`shader.js:136-138`). No object can cast on the ground | One PCF map over +/-120 or 160 m round the parked ship, High and Ultra only, never by touch (`lightRules.js:62-68`); the walker is not a caster (lane: `module.js:277-281`, `walker.js:86`); Low and Mid have none | At dusk a low pink sun and not one long shadow (`site/e_1_0_0_6-dusk-landed-high.jpg`); the figure floats (`...noon-pinned-landed-high.jpg`); Low reads as flat paint (`e_1_0_0_1-day-landed-low.jpg`) |
+| Contact shadow and occlusion | Half-resolution horizon occlusion with temporal reuse (0.5 ms on a PS4 at 1080p, `dl/gtao2016.txt:25`), multi-bounce and specular occlusion; a short screen-space march toward the sun for heel-scale shadow; capsules under figures for shade without sun | A 4-tap concavity term and a texture cavity term on the ground. Nothing under a tree trunk, a rock mesh or a craft | Texture cavity terms inside the ground shader; a per-vertex sky share on High and Ultra. No screen-space pass at all (no chain: `module.js:644`) | Rocks, the ship's feet and the walker meet the ground with a hard line and no darkening: pasted on |
+| Sky light and bounce | The sky is a coloured area light that is blocked (sky visibility probes) and bounced (probe grids relit by time of day, or screen probes); a figure's shade side is blue and its underside takes the ground's colour | One RGB sky colour from the Rayleigh numbers, not directional; a 5.7% same-albedo bounce and a sky/ground hemisphere blend. No colour from any other surface | A hemisphere light; on High and Ultra the dome baked to a 128 or 256 px environment; below the horizon a flat colour. Nothing samples lit ground | Shade is one flat tone everywhere; under the ship is as bright as open ground; red rock does not warm the sand beside it |
+| Local lights | Many small lights in the same units as the sun, each lighting fog and reflecting in wet ground, the nearest casting shadow | None on the ground | Two point lights for a gadget's glow; emissive facades that clip at white and light nothing | Night has no pools of light, no ship lights, no town glow: `...midnight-pinned-landed-high.jpg` is one dim tone |
+| Air and shafts | Scattering tables for sky and aerial perspective; a froxel volume (160x90x64, about 1.1 ms on 2013 consoles, `dl/wronski2014.txt:278,502`) lit and shadowed by every light | A per-pixel atmosphere march for aerial perspective, analytic transmittance on the sun. No shafts, no fog shadow | A depth fog mixed toward a sky gradient after the tone map, in display numbers (lane: `house.js:203-214`) | Distance fades, but haze never shows a shadow edge or a beam, and bright ground bleaches wrongly near the shoulder |
+| Reflections | Relit probes, screen-space reflection with occlusion, wet ground mirroring lamps | Analytic sky only on wet ground; one marsh world with a planar mirror | The dome's environment on High and Ultra; nothing on Mid and Low; no screen-space reflection | Wet ground on Mid and Low shows only a sun glint; puddles at night reflect nothing |
+| Exposure and night | Metered exposure in stops, eased, with a compensation curve; night is dim light plus an open exposure; bloom with no threshold | A fixed user slider (0.84); night ground is albedo x 0.00024, no moon | Fixed exposure that is only ever lowered for bright ground (`lightRules.js:55-59`); night made by raising the one light; no bloom | Dusk does not deepen, night looks like under-lit day, a lamp cannot glow |
+| Materials' response | Every surface is a physically based material; foliage transmits, skin scatters, specular is occluded | A rough-dielectric ground with GGX; standard-material trees | Standard ground and kit trees; Lambert grass, canopy, creatures and landmarks; unlit flat-colour event props (lane) | Half the scene shows no highlight and takes no environment, so new light has nothing to show on |
+| Anti-aliasing that pays for it | Temporal anti-aliasing is the denoiser for every stochastic pass | An edge resolve with no history | Canvas MSAA 8/4/2/0 | The cheap, noisy forms of everything above cannot be used until a temporal pass exists |
+
+### 1.2 The ten changes that move the picture most
+
+Ranked by me from the pictures and the lane's ranking of the published material. "Rank" is per time of day; item numbers are section 3's.
+
+| change | day | dusk | night |
+| --- | --- | --- | --- |
+| Sun (or moon) shadow from every object on every level, following the walker, soft by distance (L2) | 1 | 2 | 6 |
+| Figure and object grounding: contact march, capsule and box sky occlusion, screen-space occlusion (L3, L4, L5) | 2 | 4 | 4 |
+| One physical scale with an HDR frame, bloom and a metered exposure (L1, L11) | 3 | 1 | 2 |
+| Sky as an occluded, coloured light with ground bounce on every object (L6, L7) | 4 | 3 | 7 |
+| Local lights in the same units: ship lights, torch, lamps, windows, fire, nearest ones shadowed (L8) | 10 | 7 | 1 |
+| Air before the tone map, shadowed near fog and shafts (L9) | 6 | 5 | 3 |
+| A day that turns, with moon, planetshine and sky glow as real lights (L14) | 9 | 6 | 5 |
+| No Lambert or unlit material left; foliage translucency; skin and eyes (L12) | 5 | 8 | 9 |
+| Reflections: screen-space plus the local sky cube, wet ground (L10) | 8 | 9 | 8 |
+| Temporal anti-aliasing (enables the cheap forms of rows 1, 2, 4, 6) (L13) | 7 | 10 | 10 |
+
+## 2. Two cases, then the join
+
+### 2a. A generated planet drawn by Astra, with the site's ship, figures and structures in the frame
+
+**What exists.** `origin/claude/astra-hosted-orbit` proves the route: the site makes the `WebGLRenderer`, Astra's `renderer(canvas, { gl, noEarth, beforeResolve })` draws into it and gives its state back, and a host object is drawn into the same frame (`scripts/astra-host/host.patch`, `host.js`). Astra's ground writes `gl_FragDepth` as a perspective depth for near 0.045 m and far 5500 m (`shader.js:129-131`), so a host camera with those planes depth-tests against the marched ground. That is the whole of the joint today: the host object has its own two lights and takes nothing from Astra.
+
+**The frame, in order** (each numbered piece is a switch; "tile" and "cube" are small cadenced passes, not per-frame):
+
+1. **Tiles** (H3). A 256x256 height tile over +/-128 m round the camera (1 m a texel), drawn by a small pass that calls Astra's own height function from the vendored `terrainGLSL` (`src/terrain.js:440`). From it two more 256x256 tiles: sun visibility (16 steps toward the sun, soft edge by the sun's disc) and sky visibility (8 directions x 4 steps, kept as a bent direction and an open share). A 64x64 cloud-shadow tile over +/-2 km from Astra's cloud density function (`airGLSL`, `src/air.js:110`). Redrawn when the camera has moved 8 m or the sun 1 degree. Cost: 65,536 texels x 16 = 1.0 M taps for the sun tile, 2.1 M for the sky tile, about once every several seconds.
+2. **Sky cube** (H8). Astra's scene program drawn into one cube face per frame from the walker's chest, so the cube holds the real sky, the real lit terrain and its silhouette. Faces 128/64/32/32 px (Ultra to Low). Turned into nine spherical-harmonic numbers (`examples/jsm/lights/LightProbeGenerator.js`) and a prefiltered environment (`src/extras/PMREMGenerator.js`). This one relit probe is the objects' sky light, their sky occlusion by hills and their bounce from the ground, in one. Needs a small exported function in the vendored `render.js` that draws the scene program with a given view matrix into a given target (the draw is one closed function today, `render.js:190`). Cost: 6 x 128x128 = 98,304 ground-program pixels per refresh on Ultra, 6,144 on Low, against 0.9 to 8.3 M per frame for the main view: under 1% a frame when spread over 6 frames.
+3. **Host shadow cascades** (L2). Only host casters (ship, figures, structures, host props) are drawn, so the pass is a few dozen draws.
+4. **Astra's draw** into the host's target (H5): the ground program writes pre-exposed light and the three ground attachments; Astra's own meshes (grove, rocks, craft) follow into attachment 0 and depth.
+5. **Host objects, forward** (H2): standard or physical materials lit by one directional light and the cube's SH and environment (numbers below), shadowed by the host cascades, Astra's vegetation map, the sun tile and the cloud tile.
+6. **Ground pass, deferred** (H4, H7): on ground pixels, the host casters' shadow on the direct share only, the capsule and box sky occlusion on the indirect share, and local lights from albedo and normal.
+7. **The shared chain** (H6): occlusion, contact march, near bounce, reflection, fog march, bloom, meter, film, anti-aliasing (section 3).
+
+**How host objects are lit by Astra's sun, sky, fog and exposure** (H2, `hostRig`). All from values Astra already computes on the CPU or from JS twins of short formulas:
+
+- Sun colour and gain: `surfaceLight(body)` (`src/photometry.js:7`), the `uTint` the ground uses.
+- Sun through the air at the object: a JS twin of `airLight` (lane: `air.js:121-145`), an analytic exponential column, so the object's sun reddens and dims exactly as the ground's does. The key's intensity is pi x tint x transmittance (pi because a three.js directional of intensity pi returns 1 off a white Lambert face, Astra's unit).
+- Sky and bounce: the sky cube's SH and environment at intensity 1. Until H8 lands, the ground's own formula (lane: `terrain.js:1640-1650`): sky = 0.023 + 0.39 (1 - exp(-uRay x 2.76)), scaled by 0.18 + 0.82 sqrt(mu), on a hemisphere light whose ground colour is the albedo under the object times (sky + sun x mu).
+- Terrain shadow on the object: the sun tile (near), plus a JS twin of the 8-tap ridge test (lane: `terrain.js:1363-1378`) at the object's position four times a second for far ridges. Cloud shadow: the cloud tile. Vegetation shadow: Astra's own map and matrix, which `grove.prepare` already returns as plain three objects (`grove.js:683`).
+- Air on the object: a stencil-masked pass over host-object pixels that runs Astra's `applyAir` (`shader.js:173`) with the object's depth as the distance. Near the walker it is a no-op; it matters for the ship in flight and a structure a kilometre off.
+- Exposure and tone: Astra's exposure is a state field (`s.exposure`, 0.84 in `host.js`), a uniform on the ground (`shader.js:67`) and a multiplier on its mesh rigs (`grove.js:474-475`). The host's meter drives that one field. No shader change is needed for exposure.
+
+**How host objects cast on Astra's ground, and take its occlusion and bounce.**
+
+- *First, with a three-line patch* (H1, `hostCasters`): Astra's ground already reads one shadow map through `uGroveShadow` and `uGroveProjection` (`shader.js:132-138`). A hook in `grove.prepare`'s shadow pass (`grove.js:666-677`) lets the host draw its casters into that same 2048 map (4.6 cm a texel, +/-47 m). Where a world has no vegetation the slot is aliased to a colour texture and `uGrove` is 0 (`render.js:257`); the host then supplies its own depth map and matrix and sets `uGrove` to 1. No new sampler: the ground program is at the 16-sampler floor (lane: `render.js:254-257`). Limits, stated: +/-47 m only; the shadow multiplies ambient too (the 0.255 floor); molten worlds read that sampler as rock colour (`lava.js:146,254-261`), so they get no host shadow by this route.
+- *Then, properly* (H5 + deferred pass): the ground writes its **sun share**, direct / (direct + indirect), into the colour target's alpha. The host darkens `colour x (1 - share x (1 - V_sun))` from its own cascades, on its own sampler budget, on every world kind and at every range. Shade under the ship keeps its blue sky light.
+- *Sky occlusion under objects* (H4, `hostFeet`): figures as capsules, the ship and structures as up to 4 oriented boxes; the cosine-weighted share of the sky each hides is closed-form and multiplies the indirect share, `colour x (1 - (1 - share) x (1 - V_sky))`.
+- *Bounce onto objects*: the sky cube sees the lit ground, so a jaw or a hull's belly takes the sand's colour with no further work. *Bounce from objects onto ground* (a red hull warming the sand): the near-field screen-space pass (L7).
+
+**How Astra's own ground lighting is lifted where it is short.** Named switches on the vendored copy, each off by default and each shot against the baseline from the same camera:
+
+| switch | what it changes | why (Astra's shortfall) |
+| --- | --- | --- |
+| `A1 everyLevel` | The site never runs Astra under quality 0.45: Ultra 1.0, High 0.94, Mid 0.62, Low 0.45 with the drawn size scaled 1, 1, 0.85, 0.73. Below 0.45 (a pace step) the ridge test keeps 2 taps and the concavity term 2 taps instead of turning off | Ridge shadow is off under 0.36 and concavity under 0.44: a feature cut by level |
+| `A2 skyKeepsShade` | Vegetation shadow multiplies the direct share, not the whole colour x 0.255 | Tree shade is grey, not sky-blue |
+| `A3 nightSky` | The constant 0.00024 is replaced by moon, planetshine and sky glow as lights (section 4) | Night ground is albedo x 0.00024 with no source |
+| `A4 skyHasShape` | In the deferred pass the ground's indirect share is scaled by the sky tile's open share and tinted by the sky cube's SH in the bent direction | One RGB sky colour, no direction, no blocking by terrain |
+| `A5 truePenumbra` | The soft-edge floor of 0.021 rad (4.5 solar radii, lane) falls to max(uSunSize, 2 pixels) on High and Ultra | Near shadows are softer than the sun makes them. Off until judged: the floor hides aliasing |
+| `A6 meshesReceive` | Astra's trees and rocks take the cloud tile and the sun tile | Lane: trees, rocks and particles receive no cloud or ridge shadow |
+| `A7 wetReflects` | Screen-space reflection on ground flagged wet, falling back to the sky cube | Wet ground reflects an analytic sky only |
+| `A8 oneFilm` | Astra's mesh families are mapped through the ground's film, not three's ACES | Two curves in one frame. Off by default: it changes Astra's trees |
+
+**The patch to the vendored Astra, whole** (on top of the branch's host patch): (a) the hook and the forced `uGrove` for H1; (b) a `HOST_LINEAR` define: the ground's last line `frag=vec4(film(col)*vignette,1.)` (`shader.js:184-185`) writes `vec4(col*uExposure, sunShare)` and two more outputs, the film and vignette moving to the host's last pass with the same numbers (2.51, 0.03, 2.43, 0.59, 0.14, power 0.46: `shader.js:66-70`); (c) the same define on the passes that write display colour with `toneMapped:false` (weather, splashes, storms, flight effects, ship light: lane and my grep of `toneMapped` in `src/`), each wrapped by the film's inverse; (d) the scene-program-to-target function for H8; (e) A1's two tap floors. Astra's meshes need no change to write linear light into a target: three maps tone only when the target is the screen (`node_modules/three/src/renderers/webgl/WebGLPrograms.js:181`). To keep them looking exactly as Astra draws them, the last pass maps pixels where depth is nearer than a copy of the ground's depth, taken before the host's objects, through three's ACES and sRGB, and the rest through Astra's film, until `A8` is judged.
+
+**Not possible on this route:** a WebGPU twin. Astra is classic WebGL 2 only (lane), so a generated planet's frame is the classic chain. The node twin applies to case (b).
+
+### 2b. A scene the site draws itself (on foot at a place, a hand-made world, a station's outside)
+
+**The base is `joinPicture`** (`origin/claude/one-physical-pipeline:src/lib/three/picture.js:1-45`): the film as the tone mapper at one exposure, one sun through the air's mass (`pictureRules.js` `keyLevel`), a shadow on every level, the dome turned into the only shade light, ground bounce under the horizon, air as e^(-sigma d) before the tone map. It has no caller in `src` (lane). **The stack on top is `src/lib/three/light/`**, which already gives the hand-made surfaces cascades with PCSS, GTAO, SSGI, SSR, fog march, volumes, bloom, god rays and TRAA on the node renderer (lane: `post.js:142-146,181-182`, `sun.js:105`, `shadows.js:70`).
+
+What changes:
+
+1. **Every on-foot and flown scene joins the picture**: the flight (`flight/scene.js` lights and `module.js:644`), the universe's foot scene (lane: `footScene.js`), the surfaces' classic base. Each drops its own hemisphere light, fog and exposure.
+2. **The classic chain grows to the node chain's order.** Today it holds `render, ao, bloom, shader, output, smaa` (`chain.js:28`). It gains `contact`, `gi`, `ssr`, `fog`, `meter`, `taa` and a ground-attachment option on `render`, each the GLSL twin of a node pass and each from one rules module (section 3).
+3. **`joinPicture`'s one map becomes the library's cascades** on both renderers, with the same splits (`sun.js` `splitsFor`) and the same penumbra numbers.
+4. **The ground attachments** (sun share, albedo and roughness, normal and occlusion) are written by the site's ground materials through `house.adopt`'s patch, so the deferred ground pass and the lamps are the same code as on an Astra planet.
+5. **Sky visibility** comes from the per-vertex horizon the flight already bakes (lane: `horizon.js`), on every level and kept as 8 directions so a turning sun needs no re-bake; on a hand-made world from `aoBake.js` and the probe grid (`probes.js:75-78`).
+
+### 2c. The join
+
+| shared thing | where it lives | case (a) fills it with | case (b) fills it with |
+| --- | --- | --- | --- |
+| Unit and lamp table | `src/lib/three/light/units.js` (new, pure) | Astra's unit directly | `filmTone.js` `unitOf(SUN)` |
+| Film and meter | `filmTone.js`, `light/meter.js` (new) | Astra's film numbers, meter drives `s.exposure` | the film as tone mapper, meter drives its exposure |
+| Colour, depth and ground attachments | the chain's `render` pass | Astra's ground program (`HOST_LINEAR`) | ground materials through `house.adopt` |
+| Sun direction, colour, disc size | `hostRig` / `joinPicture.set` | `uLight`, `surfaceLight`, `uSunSize` | the world's sun, `keyLevel` |
+| Sun visibility other than maps | tiles / baked horizon | height tile and ridge twin | per-vertex horizon, `farShadowAt` (`shadows.js:224`) |
+| Sky light | sky cube to SH and environment | Astra's scene program into a cube | the dome through `picture.js`'s develop pass |
+| Level table | `light/levels.js` (new, pure): section 3's numbers | same rows | same rows |
+
+## 3. Each element as a build item
+
+Reference drawn sizes for arithmetic (an assumption, not a measurement): Ultra 3840x2160 = 8.29 MP, High 2560x1440 = 3.69 MP, Mid 1920x1080 = 2.07 MP, Low 1280x720 = 0.92 MP. "Half" is half each way, a quarter of the pixels. Paths under three are relative to `node_modules/three`.
+
+**Twin rule for every item**: one pure rules module (numbers and maths, tested in Node), one GLSL string for the classic renderer, one TSL function for the node renderer, both built from the module's constants. A fixed scene is drawn by both and compared (section 6). WebGPU itself was not available in this machine's browser (lane), so the node twin is checked on the WebGL 2 backend here and on a real WebGPU device by the owner.
+
+### L1. One unit, an HDR frame, pre-exposure
+
+- **Technique and why**: photometric authoring with one exposure mapping scene light to display; exposure applied before writing so half-float never overflows. Without it nothing else can be balanced.
+- **Source**: Lagarde and de Rousiers, "Moving Frostbite to PBR" course notes, table 11 and section 5.1: sun 123,100 lux against sky 19,600 lux at 1 pm, 25,800 against 14,000 at 6:30 pm (https://seblagarde.wordpress.com/wp-content/uploads/2015/07/course_notes_moving_frostbite_to_pbr_v32.pdf). Pre-exposure: https://dev.epicgames.com/documentation/en-us/unreal-engine/auto-exposure-in-unreal-engine. Method only; no code.
+- **three provides**: half-float targets, multiple colour attachments (`src/core/RenderTarget.js:41`).
+- **To write**: `units.js` (LUX = 1e-5 of the sun; lumens to candela; cd/m2 to radiance); the `render` pass's target; the level rows' `shadows` and `bloom` made amounts.
+- **WebGL 2 / TSL**: identical data. Classic: `WebGLRenderTarget` with `count: 3`. Node: `mrt()` (ran in the lane's smoke test).
+- **Levels**: all the same. Target bytes per pixel: 8 (RGBA16F) + 4 + 4 + 4 (depth) = 20. Ultra 166 MB, High 74 MB, Mid 41 MB, Low 18 MB at the reference sizes.
+- **Cost**: fill only; no added taps.
+
+### L2. Sun shadow at every scale
+
+- **Technique and why**: camera-centred cascades each 4x the last, contact-hardening filter (blocker search then a filter as wide as the sun's disc makes it), far cascades redrawn on a cadence, terrain's own shadow by horizon (not by map), cloud shadow as a multiplier. One map cannot be both 1 cm at a heel and reach a hill.
+- **Source**: Dybisz and Witanowski, "Shadows Optimizations in Cyberpunk 2077" (`dl/cp2077shadows.txt:12-13`; URL in the lane's cut part). Fernando, "Percentage-Closer Soft Shadows" (`dl/pcss.txt`; URL in the cut part). Method only.
+- **three provides**: `examples/jsm/csm/CSMShadowNode.js` (node), `examples/jsm/csm/CSM.js` (classic), `examples/jsm/lights/SunLight.js` (2 cascades fixed, `SunLightShadow.js:44`), 5-tap PCF. No PCSS anywhere in the package (lane). The site already has PCSS as a node filter with 256/32/16/8 samples (`shadows.js:70`) and cadence rules (`sun.js:113`).
+- **To write**: the classic PCSS chunk (the same Vogel disc and penumbra maths as `shadows.js`); the host cascade set for case (a); the walker, creatures and LOD-1 trees as casters in the flight; the 8-direction horizon on every level.
+- **Levels**, half-width of each cascade round the camera and map size (texel in brackets):
+
+| | Ultra | High | Mid | Low |
+| --- | --- | --- | --- | --- |
+| cascades | 4 x 2048: 10 m (1.0 cm), 40 m (3.9 cm), 160 m (15.6 cm), 640 m (62.5 cm) | 3 x 2048: 10, 40, 160 m | 3 x 1024: 10 m (2.0 cm), 40 m (7.8 cm), 160 m (31 cm) | 2 x 1024: 8 m (1.6 cm), 48 m (9.4 cm) |
+| redraw | all each frame | third every 2nd frame | second every 2nd, third every 4th | second every 4th |
+| PCSS taps (blocker + filter) | 16 + 64 | 8 + 32 | 8 + 16 | 4 + 8 |
+| beyond the last cascade | horizon or ridge test, cloud tile | same | same | same |
+
+  The site's present 256 PCSS taps on Ultra (`shadows.js:70`) are kept for the hand-made surfaces if a chip holds them; this table is the planet's.
+- **Penumbra check, plain arithmetic**: width = distance to caster x 2 tan(sun radius). At Astra's Earth value 0.00465 rad (lane): 0.9 mm at 0.1 m, 1.9 cm at 2 m, 19 cm at 20 m. Low's 1.6 cm texel resolves the last two; the first is the contact march's job (L3).
+- **Cost**: texels drawn per frame, counting cadence: Ultra 4 x 4.19 M = 16.8 M; High 4.19 x 2.5 = 10.5 M; Mid 1.05 x 1.75 = 1.8 M; Low 1.05 x 1.25 = 1.3 M. Published anchor: three cascades of 2048 cost about +3.2 ms on an Intel Xe-LPG at 1600x900 in a village scene (7.08 against 3.84 ms; https://github.com/increasinglyHuman/poqpoq-sundial, MIT; not my measurement). The host's cascades hold far fewer casters than that scene.
+- **Optional, Ultra on WebGPU only, case (b)**: Sundial's paged virtual shadow map (same repository, MIT, WebGPU only, leans on three's internals: lane). Not in the first order.
+
+### L3. Contact shadow (the sun, heel scale)
+
+- **Technique and why**: a short ray march in the depth buffer toward the sun, for the gap no map resolves (pebbles, grass, a boot, panel seams).
+- **Source**: Bend Studio's screen-space shadows page (https://www.bendstudio.com/blog/inside-bend-screen-space-shadows/; lane: overview only, no licence stated, so method only). Code base: three's own `examples/jsm/tsl/display/SSSNode.js` (MIT).
+- **three provides**: `SSSNode` on the node renderer: `maxDistance` 0.1, `thickness` 0.01, `quality` 0.5, `resolutionScale` (`SSSNode.js:79,87,109,120`). Its ray is light position minus light target (`SSSNode.js:384`), so it wants a `DirectionalLight` with a target: the site hands it a proxy light holding the sun's direction. Nothing for the classic renderer.
+- **To write**: the classic pass, a GLSL port of the same march (MIT source); a 3x3 depth-aware blur; the proxy light.
+- **Levels**: march length 0.5 / 0.4 / 0.3 / 0.15 m; steps 16 / 12 / 8 / 6; drawn at half size on every level; resolved by TAA on Ultra to Mid, by the blur alone on Low. Skipped where the sun share is 0 and past 60 m.
+- **Cost** (upper bound, before the skips): Ultra 2.07 MP x 16 = 33 M taps; High 0.92 x 12 = 11 M; Mid 0.52 x 8 = 4.1 M; Low 0.23 x 6 = 1.4 M. No published time (lane).
+
+### L4. Ambient occlusion that is not grey dirt
+
+- **Technique and why**: horizon-based occlusion (GTAO) at reduced size with temporal reuse, plus the multi-bounce fit (bright materials keep their brightness in creases), specular occlusion, and a bent normal so sky light comes from the open side.
+- **Source**: Jimenez et al., "Practical Real-Time Strategies for Accurate Indirect Occlusion": half size, one direction a pixel, 4x4 spatial and 6-frame temporal reuse = 96 effective directions, 0.5 ms on a PS4 at 1080p (`dl/gtao2016.txt:25,265-274`; https://iryoku.com/downloads/Practical-Realtime-Strategies-for-Accurate-Indirect-Occlusion.pdf). Method only; the cubic fit's coefficients are taken from the paper.
+- **three provides**: `examples/jsm/tsl/display/GTAONode.js` (node), `examples/jsm/postprocessing/GTAOPass.js` (classic; the site already runs it at half size, `src/runtime/webgl.js:71`). Neither has multi-bounce, specular occlusion or a bent normal (lane).
+- **To write**: the multi-bounce and specular-occlusion arithmetic where the occlusion is applied (both renderers); the bent normal as a second output of the horizon loop (a patch-by-copy of the MIT node and pass); occlusion applied to the indirect share only, never to the sun.
+- **Levels**: Ultra half size, 16 samples, temporal; High half, 12; Mid half, 8; Low quarter each way, 8, blur only. Radius 0.25 m near (the site's number, lane) plus a second 1.5 m radius at half the samples on Ultra and High.
+- **Cost**: Ultra 2.07 MP x 16 = 33 M taps (+ 16.6 M for the wide radius); High 0.92 x 12 = 11 M (+5.5 M); Mid 0.52 x 8 = 4.1 M; Low 0.058 x 8 = 0.46 M. Anchor: the paper's 0.5 ms above.
+
+### L5. Grounding by shape: capsules and boxes
+
+- **Technique and why**: in shade there is no sun shadow, so a figure needs the ambient one: each limb a capsule, the ship a few boxes, their blocking of the sky (and of the dominant light direction taken from the sky's SH) evaluated analytically on the receiver. No map, no screen data, so it works off-screen and on Low.
+- **Source**: "Lighting Technology of The Last of Us Part II" (https://s3.amazonaws.com/nd.images/research/2020_siggraph/LightingTechTlou2.pptx; `dl/tlou2_lighting.txt:65-71`: capsules shadow the extracted dominant light, with an object id so a figure does not shadow itself). The 2013 talk it builds on and the capsule article the lane tried both failed to open (lane); the closed forms are derived in the rules module and tested against a Monte Carlo integral there, not copied.
+- **three provides**: nothing.
+- **To write**: `light/grounding.js` (pure: capsule and box occlusion of a cosine lobe and of a cone), its GLSL and TSL; a capsule set per rig (from bone pairs); the uniform arrays; in case (a) the deferred ground pass, in case (b) the same pass or the ground material.
+- **Levels**: figures 8 / 6 / 4 / 2 nearest; capsules a figure 12 / 8 / 5 / 2 (torso and legs on Low); boxes 4 / 4 / 2 / 1; reach 4 m from a figure, 1.5 hull-heights from a ship.
+- **Cost**: per ground pixel inside a figure's 4 m circle only (scissored): capsules x a dozen multiplies. At most 96 capsule tests a covered pixel on Ultra, 4 on Low. No taps.
+
+### L6. The sky as an occluded, coloured light
+
+- **Technique and why**: store how much sky a place sees, by direction, and multiply by the live sky each frame, so time of day and weather stay dynamic.
+- **Source**: Patry, "Real-Time Samurai Cinema" (sky visibility as SH per probe times the sky's SH; 8x8 tiles relit a frame; https://advances.realtimerendering.com/s2021/jpatry_advances2021.pdf). Bauer, RDR2 (32x32 sky irradiance probes, 0.22 ms on PS4; https://advances.realtimerendering.com/s2019/slides_public_release.pptx). Method only.
+- **three provides**: `PMREMGenerator`, `LightProbeGenerator`, `examples/jsm/lighting/LightProbeGrid.js` and `LightProbeGridWebGL.js` (irradiance, not visibility: lane).
+- **To write**: case (a) the sky cube and the sky tile (2a); case (b) the 8-direction horizon per terrain vertex on every level and `picture.js`'s dome bake on its existing throttle; SH sampled at two heights on a figure (0.2 m and 1.6 m) so feet are darker and warmer than the head.
+- **Levels**: cube face 128 / 64 / 32 / 32; one face a frame on Ultra and High, one every 2nd frame on Mid, every 4th on Low; environment 256 / 128 / 64 / 32 (`pictureRules.js` `envSize`); terrain horizon read on every 4th / 4th / 8th / 8th vertex with 4 / 4 / 3 / 2 samples a direction.
+- **Cost**: case (a) under 1% of the ground program's pixels a frame (2a); case (b) the dome bake as today.
+
+### L7. Bounce
+
+- **Technique and why**: three layers by range. Far: the ground's own bounce under the horizon of the sky light (`pictureRules.js` `groundLight`; in case (a) the cube sees it). Near: screen-space bounce by visibility bitmask. Placed interiors and caves: the baked probe grid.
+- **Source**: Therrien et al., visibility bitmask (https://arxiv.org/pdf/2301.11376). Stachowiak, AC4 probe grid, 1.2 ms on a PS3 (https://bartwronski.com/wp-content/uploads/2014/03/ac4_gdc.pdf). Code base: three's `SSGINode.js` (MIT).
+- **three provides**: `examples/jsm/tsl/display/SSGINode.js` (presets 1x12, 2x8, 3x16 slices x steps, `SSGINode.js:27-29`; no resolution scale of its own; temporal filter needs TRAA); `LightProbeGrid` both renderers. Nothing classic for screen-space bounce.
+- **To write**: the classic pass (GLSL port of the MIT node's horizon loop, half size, with an accumulation buffer); both drawn into a half-size target by lowering the pass's size, since the node has no scale.
+- **Levels**: half size everywhere but Low (quarter each way). Slices x steps: Ultra 2x12, High 2x8, Mid 1x6, Low 1x6. Radius 4 m (the site's, lane). Samples a pixel = slices x steps x 2.
+- **Cost**: Ultra 2.07 MP x 48 = 99 M taps; High 0.92 x 32 = 29 M; Mid 0.52 x 12 = 6.2 M; Low 0.058 x 12 = 0.7 M. A warning from arithmetic alone: the site's present rows (lane: Ultra 3x16 at full size) are 8.29 MP x 96 = 796 M taps a frame at 4K. Unmeasured, but that is 24 times this plan's whole occlusion pass and is very unlikely to hold; this table replaces it for outdoor scenes.
+
+### L8. Local lights and emissive, in the sun's units
+
+- **Technique and why**: a lamp authored in lumens is invisible at noon and is the scene at night with no retuning. A fixed pool handed to the nearest lamps, the nearest few casting shadow.
+- **Source**: Frostbite notes above (units). Method only.
+- **three provides**: `examples/jsm/lighting/ClusteredLighting.js` (node; unshadowed point lights only: lane); point and spot shadows both renderers. The site has a clustered pool of 1024 and a Low pool of 8 points + 2 spots (`placed.js:37-46`) and `lumensToCandela` (`placed.js:58`).
+- **To write**: the lamp table in `units.js`; on the ground attachments, a deferred loop over the pool (the marched ground cannot take three's forward lights); the ship's landing lights, the walker's torch, a settlement's lamps and windows as real lights; shadows for the nearest.
+- **Defaults** (my arithmetic from typical lumen figures; the lumen figures are not sourced and are to be tuned by eye on the owner's screen): torch 400 lm in a 20 degree half-cone = 1,056 cd, 42 lux at 5 m; ship landing light 20,000 lm in 30 degrees = 23,750 cd, 59 lux at 20 m, four of them; settlement lamp 8,000 lm downward = 1,273 cd, 51 lux on ground 5 m below; lit window 300 cd/m2 = 0.0094 units of radiance. Against the sun's 100,000 lux these are 11 stops down, which is the exposure the meter must open in a town (section 4).
+- **Levels**: lights in the pool 64 / 32 / 16 / 8; shadowed 4 / 2 / 1 / 1 (512 px spot maps; 256 on Low); deferred loop scissored to each light's screen rectangle.
+- **Cost**: per lit ground pixel, lights overlapping it x one BRDF; shadow texels 4 x 0.26 M = 1.0 M on Ultra, 0.07 M on Low.
+
+### L9. Air and shafts
+
+- **Technique and why**: aerial perspective applied to scene light before the tone map (case (b): `picture.js`'s e^(-sigma d); case (a): Astra's own march, already so). On top, a near-field march through local haze (mist, dust, rain) with the sun's visibility at each step, which is what makes a beam and a shadow in fog. Astra's atmosphere stays the far air; the host's haze is only what Astra's weather state says is in the air near the ground, so the two do not count the same light twice (over 300 m Astra's own aerosol depth is a few percent: my arithmetic from the lane's `airMie` range 0.01 to 0.1 a km).
+- **Source**: Wronski, "Volumetric Fog" (160x90x64 volume, about 1.1 ms; `dl/wronski2014.txt:278,502`; URL in the cut part). Hillaire, "A Scalable and Production Ready Sky and Atmosphere" for the tables (https://sebh.github.io/publications/egsr2020.pdf; code sebh/UnrealEngineSkyAtmosphere, MIT per the lane). Method only for both; the site keeps its own aerial maths (`aerial.js`) and Astra's.
+- **three provides**: `GodraysNode.js` (wants a `DirectionalLight`'s own map: `post.js:17-27` header), `VolumeNodeMaterial` (the lane's test frame was near black: unverified). The site has a node fog march at 32/16/12/8 steps and god rays off a helper map (lane: `post.js`, `sun.js:96`). Nothing classic.
+- **To write**: the classic half-size march (jittered by blue noise, resolved by TAA), reading the first two cascades, the cloud tile and the nearest lights; density from weather state; in the flight, the fog moved before the tone map (it follows from joining the picture).
+- **Decision**: a per-pixel march, not froxels, because the node side already marches and both twins must match. Froxels are the later upgrade if night towns need many lights in fog.
+- **Levels**: steps 32 / 16 / 12 / 8 at half size; reach 300 / 300 / 200 / 150 m; lights in the march 4 / 4 / 2 / 1.
+- **Cost**: Ultra 2.07 MP x 32 = 66 M shadow taps; High 0.92 x 16 = 14.7 M; Mid 0.52 x 12 = 6.2 M; Low 0.23 x 8 = 1.8 M. Skipped entirely when the haze density is 0 (clear dry air).
+
+### L10. Reflections
+
+- **Technique and why**: screen-space reflection where roughness is low (wet ground, water, hull), falling back to the local sky cube, both dimmed by specular occlusion (L4).
+- **Source**: `dl/sssr2015.txt` (stochastic screen-space reflections; URL in the cut part). Code base: three's `SSRNode.js` and `postprocessing/SSRPass.js` (MIT).
+- **three provides**: `examples/jsm/tsl/display/SSRNode.js` (node); `SSRPass.js` (classic, but it draws its own normals from scene meshes, so it cannot see a marched ground).
+- **To write**: a classic pass on the ground attachments' normal and roughness (linear march, binary refine).
+- **Levels**: size 0.5 / 0.5 / 0.35 / 0.25 each way (the site's rows, lane); steps 24 / 16 / 12 / 8; reach 40 m; roughness under 0.4.
+- **Cost**: Ultra 2.07 MP x 24 = 50 M taps on the reflective fraction only; High 0.92 x 16 = 14.7 M; Mid 0.25 x 12 = 3.0 M; Low 0.058 x 8 = 0.46 M.
+
+### L11. Exposure, bloom and the display curve
+
+- **Technique and why**: a meter in stops with percentile clipping, a compensation curve so night stays night, eased; bloom with no threshold so a lamp glows by how bright it is; one film.
+- **Source**: Frostbite notes (EV100 = log2(avg luminance x 100 / 12.5), `dl/frostbite2014.txt:1129-1149`); Unreal's auto-exposure page above. Bloom: `dl/jimenez2014.txt` (URL in the cut part). Method only.
+- **three provides**: `BloomNode.js`, `UnrealBloomPass.js`; AgX and Neutral tone mapping (`src/constants.js:473,483`). No auto exposure (lane).
+- **To write**: `light/meter.js`: the colour target reduced to 64x36, read back every 0.2 s (the site's interval, `apply.js:64`), log-average of the 50th to 95th percentile, target key from the curve in section 4, eased at 1.5 stops a second up and 4 down (`filmTone.js:55`), at once under reduced motion. Bloom as an energy-conserving mix of 0.04 with the blurred pyramid.
+- **Decision**: the film stays the site's (Astra's fit). AgX is not adopted: the owner's baseline is Astra's curve.
+- **Levels**: meter identical; bloom mips 6 / 5 / 4 / 3 from a half-size first step.
+- **Cost**: read-back 2,304 pixels five times a second; bloom about one third of a full-size pass x (13 + 9) taps: Ultra 8.29/3 x 22 = 61 M, Low 0.92/3 x 22 = 6.7 M.
+
+### L12. Materials' response
+
+- **Technique and why**: light can only show on a surface that responds. Every Lambert and unlit material in the flight becomes a standard one in the picture; leaves transmit; skin and eyes get their own terms (section 5).
+- **three provides**: `MeshPhysicalMaterial` (sheen, clearcoat, transmission) both renderers; `src/materials/nodes/MeshSSSNodeMaterial.js` (node only).
+- **To write**: grass tufts, canopy, creatures, landmarks and event props moved to `joinPicture.material()` (lane lists them: `tuftGrass.js:110`, `canopy.js:134`, `lifeScene.js:270`, `landmarkScene.js:71`, `occurrenceScene.js:36-79`); a two-sided leaf term (back-lit share = albedo x transmission 0.3 x sun x shadow) as one chunk and one TSL function; the specular anti-aliasing the ground already has, shared.
+- **Levels**: identical maths; map sizes by `src/lib/detail.js`.
+- **Cost**: none beyond the standard material's.
+
+### L13. Temporal anti-aliasing
+
+- **Technique and why**: the resolver for PCSS, the contact march, occlusion, bounce and fog, and the only thing that lets Low use their cheap forms.
+- **three provides**: `TRAANode.js`, `TAAUNode.js` (node). Classic: only `TAARenderPass.js`, which re-renders the scene per sample and is not usable here.
+- **To write**: a classic pass: Halton-8 jitter in the projection the host hands both Astra and three (the ground's ray comes from the same matrices), reprojection by depth and last frame's view-projection, a velocity attachment for skinned figures (`light/velocity.js` exists), variance clipping. Astra's edge resolve stays on while the switch is off.
+- **Levels**: on at every level; Low draws at 0.75 each way and upscales in the same pass.
+- **Cost**: 9 + 1 taps a pixel at full size: Ultra 83 M, Low 9.2 M.
+
+### L14. The day's turn and night's sources
+
+Section 4.
+
+### The whole chain's reads, added up
+
+Taps a frame at the reference sizes, every pass on, upper bounds (L3 + L4 + L7 + L9 + L10 + L11 bloom + L13): Ultra 33 + 50 + 99 + 66 + 50 + 61 + 83 = 442 M; High 11 + 16.5 + 29 + 14.7 + 14.7 + 27 + 37 = 150 M; Mid 4.1 + 4.1 + 6.2 + 6.2 + 3.0 + 15 + 21 = 60 M; Low 1.4 + 0.46 + 0.7 + 1.8 + 0.46 + 6.7 + 9.2 = 21 M. Low is a twentieth of Ultra with every feature present. Whether 442 M holds at 4K on the owner's chips is the first thing to measure (section 8).
+
+## 4. Night, and the day's turn
+
+**The turn.** `origin/claude/flight-day-moves` turns a generated planet's day once in 48 minutes, asks the sky again every 0.086 degrees and moves exposure 1 to 1.35 (lane). Rebased (52 behind) it becomes the clock for both cases; in case (a) the clock drives Astra's own date and star direction. The sun moves 0.125 degrees a second, so: near cascades redraw every frame anyway; tiles and the sky cube refresh each degree (8 s); the baked horizon is kept as 8 directions so no leaf is re-baked.
+
+**What lights a night**, all in the sun's unit (E_sun = 1 at the planet):
+
+| source | formula | example | in stops under the sun |
+| --- | --- | --- | --- |
+| A moon | E = p x (R/d)^2 x phase share, p its albedo | Earth's Moon: 0.12 x (1737/384400)^2 = 2.45e-6, which is 0.245 lux at 100,000 lux | 18.6 |
+| Planetshine, on a giant's moon | same formula with the parent | p 0.5, R/d 0.17: 1.4e-2 | 6.1: a night by a giant is a bright blue twilight |
+| Stars and the galaxy's band, air glow | a constant times the sky's own drawn light, measured off the sky cube | 2e-8 (0.002 lux) | 25.6 |
+| Twilight | Astra's sky light already runs to the sun 4.9 degrees under (lane); `A3` extends the scattering term to 18 degrees | | |
+| A town | the lamp table (L8) | 50 lux under a lamp | 11 |
+| The visitor's own | ship landing lights, torch | 59 lux at 20 m, 42 lux at 5 m | 10.7, 11.2 |
+
+The moon is a real directional light with its own (single 1024) shadow map and the cascades' filter; with two moons the brighter casts. This replaces the flight's "the directional becomes a moon at a strength that returns 5%" (lane: `skyLook.js:231-254`) and Astra's constant.
+
+**How exposure follows.** The meter (L11) measures the frame; its target key falls with the light: 0.18 when the metered light is within 4 stops of daylight, falling in a straight line in stops to 0.05 at 17 stops under and staying there. 0.05 is the site's own night number (`NIGHT.back`, lane). The gain is limited to +24 stops. So: by a giant the night is bright and blue with hard planet-shadows; under a full moon the ground returns about 5% with a visible moon shadow; with no moon the ground returns about 5% only where the stars can lift it and the visitor's lamps are the picture; in a town the meter sees the lamps, opens about 10 stops, and the lit street sits near middle grey with the sky black. Night vision: below 12 stops under daylight, saturation falls to 0.4 and the hue shifts 15% toward blue (a rod response), applied before the film. Both numbers are to be set by eye; neither is from a source I opened.
+
+**The owner's two existing limits are kept**: exposure eases at 1.5 stops a second up and 4 down, and a reduced-motion visitor gets the target at once (`filmTone.js:33-36,55`).
+
+## 5. Figures
+
+What makes a person standing on the ground read as there, in the order the eye checks it:
+
+1. **The feet meet the ground.** First cascade 1.0 to 2.0 cm a texel round the walker (L2), the contact march closing the last centimetres (L3), screen-space occlusion in the crease (L4). Target: no bright line between sole and shadow at any level.
+2. **A shadow in shade.** Capsules under the figure darken the ground and nearby walls by the sky they hide (L5): 12 capsules on Ultra, 2 on Low. The universe foot scene's blob (lane: `footScene.js:1134-1148`) is retired in its favour; `origin/claude/on-foot-grounding`'s walker box becomes cascade 1.
+3. **The body takes the sky and the ground.** SH from the sky cube at two heights (L6): the head and shoulders blue from above, shins warm from the ground. Self-occlusion from the bent normal.
+4. **The sun rims it.** No added rim light: a back sun gives a rim through grazing specular, cloth sheen (`MeshPhysicalMaterial.sheen`) and hair. What must be true for it to show is the HDR frame and bloom (L1, L11).
+5. **Skin.** Wrap diffuse with a red-shifted terminator (wrap 0.3, tint toward [1, 0.35, 0.25] across the terminator) and thin-part translucency (ears, fingers: back-lit share 0.15 x sun x shadow). On the node renderer `MeshSSSNodeMaterial` carries the same numbers. Not sourced from a paper I opened: set against a reference photograph on the owner's screen.
+6. **Eyes.** A clear coat on the eye (roughness 0.05, F0 0.025 for a cornea of index 1.376: my arithmetic) so the sun and sky leave a catch light; specular occlusion from the lids.
+7. **Drawn figures (Rick and Morty).** The same sun colour, shadow maps, capsule and contact shadow, SH, air and exposure as everyone. Only the direct term is stepped: NoL x shadow quantised to 3 bands at 0.05, 0.35 and 0.7 with 0.02 of smoothing, the specular to 1 band, the SH left smooth. On the classic renderer `MeshToonMaterial` with a 3-texel gradient map takes lights, shadows and light probes; the node twin is `MeshToonNodeMaterial`. Their design stays; the light is the world's.
+
+Levels: figures with the full set 8 / 6 / 4 / 2; beyond that a figure keeps the cascade shadow and one capsule.
+
+## 6. Proof
+
+**The rig.** A test-only "light card" prop placed by a URL flag: an 18% grey card, a white card, a matte ball and a chrome ball, 0.3 m, standing beside the walker. It makes every number below readable off the frame.
+
+**Cameras, the same before and after each item**: C1 third person 4 m behind the walker, sun 60 degrees to one side; C2 the walker's feet and the card at 1.5 m; C3 the parked ship from 30 m, low; C4 under the ship's hull and under a tree; C5 across a valley to a ridge at 2 km; C6 a settlement's street. **Places**: the two already shot (`e_1_0_0_6` Vaemalo, desert; `e_1_0_0_1` Selimo, forest), an ice world, a shore, a giant's moon, a settlement. **Hours**: noon, sun at 8 degrees, sun 4 degrees under, night with a moon, night with none. **Levels**: Ultra, with High, Mid and Low beside it. For case (a), every switch on and off against the Astra baseline from the same camera.
+
+**Numbers to report with each picture.**
+
+| item | number | target |
+| --- | --- | --- |
+| L1 | grey card lit : shaded | about 6 : 1 at noon and 2 : 1 at a low sun (Frostbite's 123,100 : 19,600 and 25,800 : 14,000) |
+| L2 | shadow edge width at 0.1, 2 and 20 m from the caster; reach of the last cascade | 0.9 mm (below a texel: one texel), 1.9 cm, 19 cm; 640 / 160 / 160 / 48 m |
+| L3 | pixels of light between a sole and its shadow in C2 | 0 at every level |
+| L4, L5 | darkening of shaded ground at the feet; of ground under the hull | 30 to 60%; over 50% at the hull's centre |
+| L6, L7 | white card facing the sky against facing the ground: RGB ratio | blue-heavy up, ground-coloured down; neither equal |
+| L8 | a 1,056 cd torch: card at 5 m against the same card in sun | 42 : 100,000 before exposure |
+| L9 | a black card's contrast at 100 m, 1 km, 10 km | e^(-sigma d) within 5% |
+| L11 | the grey card's display value at noon, dusk, moon night, town night; seconds to settle after turning to the sun | 0.18 through the film by day; 0.05 at night; under 2 s |
+| L13 | mean difference of a still frame against a 64-sample reference | under 2/255 |
+| twins | classic against node, mean absolute difference on the fixed scene | under 2/255 |
+| levels | Low against Ultra, both reduced to 320x180: mean difference; overlap of the shadow masks | under 6/255; over 0.7 |
+| Astra baseline | all switches off against unpatched Astra | 0/255 on ground pixels |
+| cost | passes, draw calls, triangles, taps by the section 3 arithmetic | reported, with "software GL, no chip" on every time |
+
+Tools that exist: `scripts/flight-survey-shot.mjs` and `window.__FLIGHT__.light()` (flight hand-off, `docs/superpowers/HANDOFF-flight-light.md`), `scripts/picture-check.mjs` on the pipeline branch, `scripts/astra-hosted-orbit.mjs --ground --km 0.0017` on the hosted branch. A limit to plan round: Astra's ground program crashed the tab twice on software GL before a ground frame could be taken (lane), so hosted ground pictures may only be obtainable on the owner's machine.
+
+## 7. Order, as small pull requests
+
+Biggest visible change first. "Today" means it needs nothing from the Astra vendoring. Each is one pull request with its page under `docs/` in the same commits (CLAUDE.md, step 3).
+
+| # | pull request | lane | starts | needs |
+| --- | --- | --- | --- | --- |
+| 1 | `joinPicture` rebased and merged; the flight joins it: a shadow and a sky environment on every level, the shadow square following the walker, walker and creatures cast, fog before the tone map | one picture; planet surfaces | today | the pipeline branch (9 behind) |
+| 2 | Level rows: Low's `shadows` and `bloom` become amounts, contact shadows get Mid and Low rows, stations' insides get their shadow on Mid and Low, RULES.md's "anything that costs a frame is High's and Ultra's" rewritten to the owner's newer word; a decision page | scaling; home stations' insides | today | none |
+| 3 | Grounding by shape (L5) as a shared module, on the flight's walker, the universe's foot scene and the surfaces; the blob retired | figures and walking on foot | today | 1 for the flight |
+| 4 | The flight on the runtime's chain with the HDR target: occlusion with multi-bounce and specular occlusion (L4), bloom with no threshold, the meter (L1, L11) | materials and light chain | today | 1 |
+| 5 | Cascades with PCSS on the classic renderer to match the node's, level table of L2 | traced light | today | 1 |
+| 6 | Contact march (L3): classic pass and the node's wired through a proxy light | materials and light chain | today | 4 |
+| 7 | The day turns (rebase `flight-day-moves`), the moon, planetshine and sky glow as lights, exposure's night curve | planet surfaces, sky and weather | today | 4 |
+| 8 | Lamps in the sun's units: ship landing lights, torch, settlement lamps and windows; the ground attachments and the deferred ground loop in case (b) | materials and light chain; on foot | today | 4, 7 |
+| 9 | No Lambert or unlit material left in the flight; leaf translucency; skin, eyes, the stepped direct term for drawn figures | figures; materials | today | 1 |
+| 10 | Classic temporal anti-aliasing (L13) | materials and light chain | today | 4 |
+| 11 | Near fog march with shadows and cloud shadow in the air (L9) | planet surfaces, sky and weather | today | 5, 10 |
+| 12 | Near bounce (L7) and reflections (L10) on the classic chain; the node rows brought to L7's table | traced light | today | 8, 10 |
+| A1 | Host casters in Astra's shadow map and the host rig: site objects lit by Astra's sun, sky formula and exposure, and casting on its ground (H1, H2); quality map of `A1 everyLevel` | planet surfaces; one picture | prototype today on `scripts/astra-host`; lands with the vendoring | vendoring |
+| A2 | Tiles and the sky cube: objects take terrain and cloud shadow, sky occlusion and ground bounce (H3, H8); grounding by shape on Astra's ground through uniforms | planet surfaces; figures | prototype today | A1, 3 |
+| A3 | `HOST_LINEAR`: Astra's ground into the HDR target with its attachments; the shared chain over it; the meter driving `s.exposure` (H5, H6) | one picture | with the vendoring | A1, 4, 10 |
+| A4 | Deferred host shadow on the sun share, lamps on Astra's ground, `A3 nightSky` (H4, H7) | planet surfaces; traced light | with the vendoring | A3, 7, 8 |
+| A5 | The remaining switches, one a pull request, each with its picture against the baseline: `A2`, `A4`, `A6`, `A7`, then `A5` and `A8` for the owner to judge | planet surfaces | with the vendoring | A3 |
+
+Pull requests 1 to 3 change the pictures already shot (Low gets shadows, the walker lands on the ground). 4 to 8 are the depth. A1 and A2 give a hosted planet its first joint light with a patch of a few lines.
+
+## 8. Costs, risks, unknowns, and the owner's decisions
+
+**Costs.** Code to write, by size: seven classic passes that have a node twin in three or the site (contact, bounce, reflection, fog march, temporal anti-aliasing, PCSS chunk, deferred ground loop); four pure modules (units, meter, grounding, levels); the host's five pieces for Astra (rig, casters, tiles, cube, frame). Memory: section L1's targets plus cascades (Ultra 4 x 2048 x 2048 x 4 bytes = 67 MB; Low 2 x 1024 x 1024 x 4 = 8.4 MB) plus half-size pass buffers. First paint: Astra's ground program is already large and compiles slowly (lane: its uniform loop bounds exist to keep the compiler from unrolling); three more outputs lengthen it by an unknown amount.
+
+**Risks.**
+- *Astra's licence.* No LICENSE file; `package.json` is private (lane). It is the owner's own project, so vendoring is his to allow, but it should be written down in the vendored folder.
+- *The sampler floor.* The ground program uses 16 samplers (lane). This plan adds none to it: H1 reuses a slot and everything else is done by the host. Any later step that wants a new texture in the ground shader must drop one.
+- *Molten worlds* read the shadow slot as colour (`lava.js:146`), so H1 gives them nothing; they wait for A3's deferred shadow.
+- *Depth.* Host cameras must use Astra's planes exactly (0.045 m and 5500 m; molten worlds differ, `shader.js:131`). A mismatch shows as objects sinking or floating.
+- *Display-colour passes in Astra* (weather, splashes, storms, effects) need the film's inverse under `HOST_LINEAR`; blending in linear light will not match Astra's display-space blend exactly. Shown per pass against the baseline.
+- *Two curves in one frame* until `A8`: a depth-mask per pixel. If the mask shows at tree edges under bloom, `A8` moves forward.
+- *Classic and node drift.* Fourteen twins is a lot to keep equal. The picture check in section 6 runs in CI on the WebGL 2 backend; real WebGPU is not covered by any machine here.
+- *three's internals.* The PCSS chunk patch and the copied GTAO loop are pinned to 0.186.1 and need a test that fails loudly on an upgrade (as `picture.js` `filmChunk` does by returning null).
+- *The older rule* "anything that costs a frame is High's and Ultra's" (flight hand-off, last line) contradicts the owner's word today. Pull request 2 settles it in RULES.md.
+
+**What cannot be judged without a real graphics chip.** Every frame time; whether the Ultra chain's 442 M taps holds at 4K on the RTX-class and at 1440p on an Apple M chip; whether Low's 21 M holds on an old integrated chip at 720p; the ladder's thresholds (20 and 15 ms, lane); shader compile time with the attachments; MSAA against temporal anti-aliasing on the marched ground; noise and ghosting of the temporal passes in motion; banding at +17 stops; the skin, eye, night-vision and lamp numbers, which are looks. Also unverified here: WebGPU itself, the hosted ground on software GL, and how many surfaces run the node stack today (lane).
+
+**The owner's decisions, each with the default this plan takes.**
+
+1. Does the host change Astra's picture at all? *Default: no. Every switch is off until its before-and-after is shown; `A1 everyLevel` alone is on from the start, because it only stops Low losing features.*
+2. One film for Astra's trees and rocks (`A8`)? *Default: off; decide from the pictures.*
+3. How dark is a moonless night? *Default: the ground returns 5%, the site's present number, reached by exposure and not by raising a light; the visitor's torch and ship lights are on by default at night.*
+4. Should exposure adapt by day? Astra holds one exposure and the map's meter was set to follow nothing "like Astra" (`filmTone.js:53-55`). *Default: within 1.5 stops down and 2 up by day (the limits already in `METER`), free at night.*
+5. Frame targets by level. *Default: 60 a second on Ultra and High, 60 on Mid, 30 as Low's floor; the pace ladder sheds samples, range and size in that order and never a pass.*
+6. Reference chips for those targets. *Default from the Photoreal rule's words: an RTX 5090 at 4K for Ultra, an Apple M chip at 1440p for High; Mid and Low need the owner to name machines.*
+7. Lamp strengths and which lamps exist (torch, landing lights, settlement lamps). *Default: the table in L8, tuned by eye once on the owner's screen.*
+8. Is the present generated-planet flight worth anything beyond pull requests 1 to 9, given it is to be replaced by the hosted Astra? *Default: no; 10 to 12 are built for authored worlds and the hosted frame, and the old flight gets them only because it shares the chain.*
+9. Sundial's virtual shadow map on Ultra with WebGPU (MIT, leans on three's internals)? *Default: not now.*
+10. Astra vendoring: may `terrainGLSL` and `airGLSL` be imported by host passes (tiles), and may `render.js` gain the three hooks named in 2a? *Default: yes; it is the smallest patch that gives a joint light.*

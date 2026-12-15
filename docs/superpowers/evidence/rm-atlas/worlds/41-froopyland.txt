@@ -1,0 +1,65 @@
+41  Froopyland
+section: Worlds within worlds
+checked by a second reader: yes
+
+KIND: pocket or nested universe
+
+WORTH GENERATING AS A WORLD: yes: bright cliff-top meadows, tiered red trees and a rainbow river give three landmarks that survive a photoreal treatment.
+
+WHAT THE SCREENSHOTS SHOW: Two small pictures. LEFT (caption 'The soft landscape at the edge of a cliff'): a wide exterior from about cliff-top level. A blonde woman in a red top and blue trousers stands on a grassy cliff top; a man in a lab coat is tipping stiffly forward over the edge, feet still on the grass, body leaning far out and arms spread wide. The grass is a thick layer, lime green on top and deeper bright green where it laps over the cliff lip in rounded scallops like icing; the cliff face under it is lavender-purple rock, undercut, with tan-brown curved creases. Behind rises a very large, steep, rounded hill in teal-green and lighter mint diagonal bands, filling the right half of the sky and tall enough that white clouds drift across its face. Sky is clear bright blue with rounded cumulus, white with pale cyan shading, and a larger pale cyan cloud bank at top left. At left stand rows of trees set further back than the woman, roughly one and a half to three times her height: thin pale blue trunks carrying crowns of three stacked tiers with scalloped lower edges, a maroon-brown bottom tier, a red-pink middle tier and a rounded orange-yellow top, with small orange mushroom-like caps on thin blue stalks sprouting from the crown, like layered sweets; the further trees fade to pink. Bottom left: a stream drawn in curved parallel red, orange, yellow and green bands with white sparkles, bending or falling beside a lumpy cream bank (sand or foam), with pale sparkle dots drifting across that corner. Bottom right, far below: a pale sage-green lowland packed with small rounded bushes or tree crowns. RIGHT (caption 'Tommy's court'): an interior. A tall, thin, bearded man in a small gold crown with red jewels, a green-and-yellow striped fur collar, a purple cloak and ragged pale blue shorts holds a cane with a cyan and gold top and stands before a big glossy periwinkle-blue rounded arch whose inside is dark red and quilted, with red padded bolsters at either side like the arms of an oversized upholstered throne; the arch's top is cut off by the frame. Walls are hot pink with a repeating darker outlined heart pattern; the floor is blue. Behind him, through a lower rounded blue arch about as high as his shoulder, is a pink heart-papered room holding a small four-poster bed with a pale cyan scalloped canopy, purple-blue curtains tied with pale bows and a yellow valance. Around him are small fluffy hybrid creatures in yellow, blue, pink, red and cyan, the mid-ground ones reaching his knee to hip.
+
+PALETTE: 
+  - #69caf7 sky at zenith (bright blue)
+  - #a3eefa sky near horizon (pale cyan)
+  - #f6fdfb clouds (white, shaded pale cyan #cbfbfa)
+  - #24a677 banded hill, darker bands (teal-green)
+  - #5fd0a8 banded hill, lighter bands (mint)
+  - #b0e050 cliff-top grass in full light (lime)
+  - #5aa628 grass drape over the lip and nearer turf (bright green)
+  - #3f8a1f grass shadow scallops (by eye)
+  - #8d6f9d cliff rock (lavender)
+  - #796191 cliff rock, shaded (purple)
+  - #f16168 tree crown middle tier (red-pink)
+  - #a54747 tree crown bottom tier (maroon-brown)
+  - #fdc269 tree crown top and bud caps (orange-yellow)
+  - #6e94c0 tree trunks (pale blue)
+  - #f6812d river, orange band
+  - #e8f799 river, yellow-green band
+  - #e9d3ad river bank (cream)
+  - #cfce9c lowland far below (pale sage)
+  - #c1316c court wall (hot pink)
+  - #a62658 heart pattern (darker pink)
+  - #97123f arch lining (dark red)
+  - #89b3fd court arch (periwinkle blue)
+  - #398cbb court floor (blue)
+  - #91f2fa bed canopy (pale cyan)
+
+SKY AND LIGHT: Seen: a saturated clear blue sky, slightly paler low down, with well-separated rounded fair-weather clouds, some of them passing in front of the big hill. No sun disc, moon or ring in frame. Light is bright, high and even, like late morning, with very soft shading. The interior is lit flat and warm with no visible source.
+
+TERRAIN: Seen: a cliff-top meadow ending in an undercut, overhanging edge several metres high at least (its base is out of frame); the grass forms a thick continuous mat that drapes over the lip. Cliff rock is lavender-purple with curved tan-brown creasing. A huge rounded, steep hill with diagonal colour banding rises behind, much taller than the cliff and reaching cloud height. A lower plain lies far below at right. All forms are rounded and soft, with no sharp ridges or scree.
+
+WATER AND WEATHER: A stream runs at lower left, drawn as curved lengthwise colour bands (red, orange, yellow, green) with white foam or sparkle, edged by a cream bank; whether it is bending along the ground or falling over a lip cannot be told from the corner shown. Weather is fair, with scattered cumulus.
+
+LIFE: Plants: dense lawn-like grass with small tufts; rows of tiered trees with thin pale blue trunks and three-tier crowns (maroon-brown, red-pink, orange-yellow) carrying small orange caps on blue stalks, standing in orderly ranks; small rounded pale green bushes or crowns packed across the low ground. Creatures: small plush-like hybrids in pastel and primary colours, knee to hip height to an adult, with mixed animal features (long ears, insect-like wings, manes, pom-poms on stalks).
+
+BUILT THINGS: Outdoors nothing built is visible. Indoors: a court room with pink heart-patterned walls and a blue floor; a glossy rounded blue arch taller than the man (its top is out of frame) with dark red quilted lining and red padded bolsters at the sides; and, through a second blue arch only shoulder-high on him, a child-size four-poster bed with pale cyan canopy, blue curtains with bows and yellow valance. Everything is scaled for a child, so the adult would have to stoop at the inner arch.
+
+PHOTOREAL TRANSLATION: An oceanic cliff-top landscape, Faroe or Azores in feel: deep, springy turf and moss that really does overhang the cliff lip in rounded lobes, which keeps the 'icing' shape and can also explain the ground rebounding. Cliff rock is a real purple stone, purple slate or lilac-weathered rhyolite, undercut, with curved jointing stained tan. The banded hill becomes a very steep, cloud-wreathed volcanic cone whose diagonal bands are alternating vegetation belts, darker fern and lighter grass, or terraces. Trees: keep the three-tier silhouette with a real species trained in cloud-pruned tiers, copper-maroon older foliage below, red-leaved maple or smoke bush in the middle and orange new growth on top, on pale blue-grey smooth bark like a gum tree; the small caps on stalks become orange seed heads or bracket fungi on bare shoots. The river is the clearest real match: Cano Cristales in Colombia, where red aquatic plants, yellow sand, green algae and clear water run in lengthwise coloured streaks; render it that way with real refraction and white riffles, with pale sand bars. Sky is clean maritime blue with small cumulus and a high sun. Because the world is engineered and enclosed, let the horizon sit close and slightly too tidy. Court interior: glossy blue lacquered arch, padded dark red velvet lining and bolsters, pink flocked wallpaper with a heart repeat, faded and worn at child height, blue painted floor.
+
+CUSTOM TEXTURES NEEDED: 
+  - Overhanging turf and moss mat: lime to saturated green, short dense blades with moss cushions, soft and rough, with rounded lobed edges
+  - Purple cliff rock: lavender to dusky purple slate, curved joints and tan-stained creases, matt, medium-high roughness
+  - Tiered foliage: dense small leaves in shaggy layers, maroon-brown at the bottom, red-pink in the middle, orange-yellow on the top tier
+  - Pale blue-grey smooth bark: powdery blue-grey, thin vertical peel lines, low-medium roughness
+  - Rainbow riverbed: lengthwise streaks of crimson water plant, orange and yellow sand, green algae under clear water with caustics
+  - Banded hillside cover: alternating teal-green and lighter mint diagonal belts
+  - Pink heart wallpaper: hot pink field, darker pink outlined heart repeat, flocked and slightly worn
+  - Quilted dark red velvet for the arch lining and bolsters, soft sheen
+  - Glossy periwinkle-blue lacquer for the arches, low roughness with long highlights
+
+GENERATOR PARAMETERS: World class: artificial (an engineered, enclosed pocket world) with rocky, temperate, wet surface. Radius: small moon or smaller; it was made as one child's play space, so a tiny world with a near horizon fits. Sea level: low; open water is rivers, not oceans; river colour is multi-band (crimson, orange, yellow, green over clear water), any pooled water clear turquoise. Atmosphere: Earth-like thickness, clean, tint bright blue (#69caf7 overhead, #a3eefa low). Cloud cover: 20 to 30 percent small cumulus, low enough to cross the big hills. Biomes: lime-green grass meadow on plateaus and cliff tops; orchards of red tiered trees in rows; steep green-teal banded hills; pale green shrub plains in the lowlands. Rings and moons: none shown. Star: not visible; a single sun-like source high in the sky, possibly artificial.
+
+TAKEN FROM TEXT ONLY: That the world was built for a child and is enclosed; that it is entered through an outline drawn in glowing chalk; that the ground rebounds from falls and the water can be breathed; that the trees 'look like sweets' is the text's simile for what is drawn; that the river 'runs across the landscape' (only one corner of it is in frame); the name Tommy and his long isolation; that the small court figures are attendants and a community that grew up there.
+
+NOT SHOWN: The base of the cliff and its full height; the river's course beyond one corner of the frame; the sun; the world's edge or boundary; the outside of the court building; the top of the court arch; the entry outline; any night or weather change; the creatures in clear detail.
+

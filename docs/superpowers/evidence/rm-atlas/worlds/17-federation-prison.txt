@@ -1,0 +1,60 @@
+17  Federation prison
+section: Cities, stations and crossings
+checked by a second reader: yes
+
+KIND: city or station
+
+WORTH GENERATING AS A WORLD: yes: the exterior shot gives a red sky, cloud, a rock plateau and a deep cleft, enough for a harsh barren world with the fortress as its landmark; the cell block is interior only.
+
+WHAT THE SCREENSHOTS SHOW: 1) 'The prison under a red sky': a wide exterior from a raised position at one end of a long approach. A fortress wall of slanted wedge-shaped buttresses recedes left and right; each buttress has one dark slate-mauve face carrying a tall glowing pink-red slit shaped like a stretched hexagon and one plain tan-brown face, mirrored either side of the centre; a diagonal shadow cuts across the left wing. At the centre a taller tapering keep with two short prongs on top, vertical green glowing strips, small green triangles and triangular emblem panels, and a very small doorway with a ramp at its foot. Stalk-and-bulb watchtowers: a large near-black one cropped at the left edge with a round yellow lamp and red lights, a small one at left middle, and one at right with a banded spherical head, yellow lamps and an antenna with red lights. A small insect-like craft with green lights, red eyes and a cyan-green exhaust glow flies at centre left; a second tiny dark craft is high at upper right. In front of the wall a wide grey-mauve paved apron with pale dashed lane marks, two circular pad markings and a low mesh fence on posts topped with coiled wire; its edge drops off a jagged cliff into a chasm lit red from below. Lower left foreground: more angular structures with red triangular lights and a large pipe with lit segments. A small teal-lit structure and an orange glow sit on the far left horizon. The sky is deep wine-magenta with darker cloud whose thin wavy rims are lit orange-red. No figures; the wall is about 7 doorway-heights tall, so roughly 20 m if the door is person-sized and 40 to 50 m if it is a vehicle gate (the picture does not say which).
+2) 'The detention racks': a frontal close view of a wall of cells. Trapezoid-fronted dark green compartments outlined in glowing pink-red trim, in a grid with rows continuing above and below. Three prisoners in orange jumpsuits are held upright, arms out, by wrist and ankle clamps: a thin man with spiky pale blue hair in the centre, a bulky brown-green alien at left and a lumpy grey-mauve three-eyed alien at right. Bright green indicator panels above and below each cell, yellow and red tell-tales on the side panels, mechanical claws at top left and top right, pale light shafts from above. Each cell is about 2.5 m tall and 2 m wide judged from the figures.
+
+PALETTE: 
+  - #461532 sky at zenith, deep wine-magenta
+  - #5c193d lower sky, wine-crimson (no brighter horizon band is visible; the wall hides most of the horizon)
+  - #3b2638 cloud bands, dark maroon-purple
+  - #9e4a43 cloud rims, orange-red (thin lines; brightest look nearer orange)
+  - #3e3244 fortress wall, slit-bearing faces, dark slate-mauve (to #45495a)
+  - #966359 fortress wall, plain faces, tan-brown
+  - #ec5d6a wall light slits, pink-red
+  - #58f78a keep indicator lights, bright green (dimmer strips #338251)
+  - #5a555c approach apron, grey-mauve
+  - #6a767d perimeter fence, grey
+  - #472728 cliff rock, dark red-brown
+  - #ad2429 chasm glow, red
+  - #333646 watchtowers, dark slate (nearest one #141818 near-black)
+  - #bab642 tower lamps, dull yellow
+  - #344827 cell interior, dark green (to #3e592d)
+  - #060b08 cell block shadow, green-black
+  - #ef8486 cell trim, glowing pink-red
+  - #cd8142 prisoner jumpsuits, orange
+  - #1acb5e cell indicator lights, bright green
+
+SKY AND LIGHT: Deep wine-magenta sky, slightly redder low down, with heavy bands of darker maroon cloud whose thin wavy edges are rimmed orange-red, as if lit from below the cloud deck by a low source out of frame; no sun, moon or stars visible. Ambient light is dim and red; most local light comes from the building's own pink-red slits and green indicators and from a red glow rising out of the chasm. Time of day cannot be told; reads as permanent dusk.
+
+TERRAIN: A flat rock plateau cut by a deep, steep-walled cleft directly below the approach apron. Cliff edges are jagged and broken, dark red-brown rock with vertical cracks, and red light at depth. No soil or loose cover visible; distant terrain is hidden by the wall.
+
+WATER AND WEATHER: No water. Thick banded overcast; no rain or lightning shown.
+
+LIFE: No plants or wildlife. Prisoners of several species in the cell block.
+
+BUILT THINGS: A long faceted curtain wall of repeated slanted wedge buttresses, each with one dark face holding a tall hexagonal light slit and one plain tan-brown face; a central tapering keep with two prongs, green lights and a tiny door with a ramp; stalked watchtowers with bulb heads and antennae, standing in front of the wall and reaching very roughly half to two thirds of its height; a paved apron several wall-heights deep with a mesh-and-coiled-wire perimeter fence, dashed lane marks and circular pad markings; pipework and angular outbuildings on the chasm side; small insect-like patrol craft. Interior: cells stacked in a regular grid like drawers, trapezoid frames with red light trim, restraint clamps, green status lamps, overhead service claws.
+
+PHOTOREAL TRANSLATION: Place it on a real volcanic rift: dark basalt plateau with a fissure canyon like Iceland's Eldgja or the Afar rift, columnar and rubbly cliff faces, the red glow as incandescent lava or lava-lit fume far below. Sky as dense ash or dust overcast lit by a low red sun, the colour of a wildfire-smoke sunset, with the undersides and edges of the cloud bands catching orange; ambient light red with soft shadows. Fortress as brutalist military engineering: gunmetal alloy and dark basalt-aggregate concrete on the slit faces, a paler rust-tan weathering steel or ochre cast panel on the plain faces so the two-tone wedge rhythm survives, panel seams, streaking and scorch marks, the light slits as recessed emissive channels behind thick glass, the keep's green as signal lighting. The apron as cast slabs with expansion joints and painted pad markings, fenced with galvanised mesh and razor coil. Cell block: dark green anodised metal frames, red LED edge strips, fabric jumpsuits with real cloth folds. Stay as shapes: the repeated slanted buttress rhythm, the hexagonal slits, the pronged tapering keep, the bulb-headed towers, the cleft. Become materials: flat dark fills (give them panelling, grime and wet-look speculars from the red sky).
+
+CUSTOM TEXTURES NEEDED: 
+  - Dark basalt cliff rock, red-brown to black, blocky jointing, rough
+  - Gunmetal armour panelling, slate-mauve, seams and vertical streaking, mid roughness
+  - Tan-brown weathered panel for the plain buttress faces, matte with rust streaks
+  - Recessed emissive slit: pink-red light behind thick ribbed glass
+  - Cast slab paving, grey-mauve, expansion joints, worn pale dashed lines and circle markings
+  - Dark green anodised cell frame metal, satin
+  - Red LED edge strip, emissive, diffused
+  - Orange prison jumpsuit cloth, coarse weave
+
+GENERATOR PARAMETERS: World class: rocky, barren, volcanic or lava-rift. Radius: unknown; Earth-like as a default guess, nothing in frame fixes gravity or horizon curvature. Sea level: no sea shown; treat as dry, with glowing rifts instead of water. Atmosphere: thick, tinted deep wine-magenta (#461532 zenith, #5c193d lower sky), strong haze. Cloud cover: heavy, about 70 to 90 percent, in dark bands with orange-red lit edges. Dominant biomes: bare dark rock plateau everywhere pictured, cut by deep fissures with red glow. Ring or moons: none visible. Star: not visible; the red light would fit a red dwarf or a heavily filtered sun (guess).
+
+TAKEN FROM TEXT ONLY: That it belongs to the Galactic Federation and is maximum security; that interrogation happens in a mental construct while the body stays wired to a machine (that room is not pictured); the computer systems; 'a long approach' is text but matches the apron seen.
+
+NOT SHOWN: Whether this is a planet, moon or station surface (the sky and rock suggest a planetary surface but the page does not say), any orbital view, the sun, the far side of the wall, the bottom of the cleft and what makes it glow, the true size of the doorway and so of the wall, the interrogation chamber, the overall plan of the complex. No text on this page reads as an instruction to the reader.
+

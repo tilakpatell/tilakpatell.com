@@ -33,7 +33,7 @@ import { grain, lumpy } from '../../../lib/three/grain';
 import { groundMaterial as shadeGround } from '../../../lib/three/groundLook';
 import { teachShade } from './flightShade';
 import { codeOf } from './horizon';
-import { astraSurface, scanFor } from './astraSurface';
+import { astraSurface, scanFor, soilFor } from './astraSurface';
 import { cloudWorld } from './astraGiant';
 import { CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
@@ -77,7 +77,7 @@ function groundMaterial(spec, tier, touch, fronts) {
   // A cloud deck has no opaque floor. Keep the leaf and its heights alive
   // for navigation while the sky integrates the gas along the whole ray.
   if (cloudWorld(spec)) material.visible = false;
-  const surface = astraSurface(material, spec, { tier, scans, fronts, grass: grassRadius(tier, touch ?? touchScreen()) });
+  const surface = astraSurface(material, spec, { tier, scans, fronts, grass: grassRadius(tier, touch ?? touchScreen()), soil: soilFor(spec, tier, touch ?? touchScreen()) });
   const shore = shoreBand(material, spec, { tier, ...(touch === undefined ? {} : { touch }) });
   return { material, surface, shore };
 }

@@ -24,6 +24,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { glbFile } from './lib/glb-file.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PALETTE = 64;
@@ -96,17 +97,7 @@ export function sizeOf(b) {
 }
 
 export function readGlb(file) {
-  const b = readFileSync(file);
-  if (b.readUInt32LE(0) !== 0x46546c67) return null;
-  const jlen = b.readUInt32LE(12);
-  const json = JSON.parse(b.toString('utf8', 20, 20 + jlen));
-  const binStart = 20 + jlen + 8;
-  const sizes = (json.images ?? []).map((img) => {
-    if (img.bufferView == null) return null;
-    const v = json.bufferViews[img.bufferView];
-    return sizeOf(b.subarray(binStart + (v.byteOffset ?? 0), binStart + (v.byteOffset ?? 0) + Math.min(v.byteLength, 65536)));
-  });
-  return { json, sizes };
+  return glbFile(file, sizeOf);
 }
 
 const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : p.endsWith('.glb') ? [p] : []);
