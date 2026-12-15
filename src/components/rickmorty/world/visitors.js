@@ -17,7 +17,7 @@ import { newFedShip } from './ship';
 import { fitModel, mergeParts, at } from './kit';
 import { makeRoom } from './interiors/shell';
 import { toonPerson } from './interiors/people';
-import { fadeUp } from './interiors/lab';
+import { fadeUp } from './interiors/glow';
 import { createNpcs } from './npc';
 import { attend, stepMotion } from './living';
 import { MESHY } from '../portal/meshyCast';

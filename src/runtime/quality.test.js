@@ -585,6 +585,38 @@ describe('Ultra’s ratio by the window (lib/resolution: Astra’s rule, or the 
     expect(q.ratioUnder(2, { unscaled: true, screen: true })).toBe(1);
   });
 
+  it('matches the map canvas, post passes and flight on Ultra, even on an unnamed GPU', () => {
+    const q = at(1920, 1080, 1);
+    const map = { screen: true, unscaled: true, ultra4k: true };
+    expect(q.ratioUnder(undefined, map)).toBe(2);
+    expect(q.ratioUnder(undefined, { ...map, screen: false })).toBe(2);
+    expect(q.ratioUnder(undefined, { ultra4k: true })).toBe(2);
+    expect(q.ratioUnder(undefined, { ...map, viewport: { w: 1280, h: 720 } })).toBe(3);
+    expect(q.ratioUnder(1.5, map)).toBe(1.5);
+    expect(q.ratioUnder(undefined, { screen: true })).toBe(1);
+    q.setSharpness(1.25);
+    expect(q.ratioUnder(undefined, { ultra4k: true })).toBe(2);
+    q.setSharpness(0.75);
+    expect(q.ratioUnder(undefined, { ultra4k: true })).toBe(0.75);
+    q.retune('high');
+    expect(q.ratioUnder(undefined, map)).toBe(1);
+    q.retune('mid');
+    expect(q.ratioUnder(undefined, map)).toBe(1);
+  });
+
+  it('keeps the phone rule separate from tablet Ultra and preserves higher native pixel counts', () => {
+    const map = { screen: true, unscaled: true, ultra4k: true };
+    vi.stubGlobal('window', { navigator: { maxTouchPoints: 5 }, screen: { width: 390, height: 844 } });
+    try {
+      expect(at(390, 844, 2).ratioUnder(undefined, map)).toBe(2);
+      vi.stubGlobal('window', { navigator: { maxTouchPoints: 5 }, screen: { width: 768, height: 1024 } });
+      expect(at(768, 1024, 2).ratioUnder(undefined, map)).toBe(3.75);
+      expect(at(2560, 1440, 2).ratioUnder(undefined, map)).toBe(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('draws 3840 on the long edge of a 1080p monitor on a card Astra names', () => {
     expect(at(1920, 1080, 1, RTX5090).ratio).toBe(2);
   });
