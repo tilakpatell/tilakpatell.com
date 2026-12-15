@@ -68,7 +68,9 @@ export const setTheatre = (a, war) => (WARS[war] && a.war !== war ? { ...a, war 
 // never chosen for you): the X-wing and the Falcon the war's light side, a
 // hero by their own lean (an id in heroes.js, or an object with `lean`:
 // a hero's `stance` there is how they hold a saber)
-const CREW_LEAN = { xwing: 'light', falcon: 'light' };
+// (and the Star Destroyer the dark: Vader's own. Shown as the others' are, never sworn for him: until the ship
+// is sworn, whoever holds a system comes for it there as for any unsworn ship, the Empire's garrison among them)
+const CREW_LEAN = { xwing: 'light', falcon: 'light', destroyer: 'dark' };
 export function suggestSide({ crew, hero } = {}, war = DEFAULT_WAR) {
   const w = WARS[war];
   if (!w) return null;

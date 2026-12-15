@@ -1,0 +1,3 @@
+# `proofs/Proofs/Arrive.lean`
+
+coming into sight and going (`src/components/universe/arrive.js`). `fadeIn` lies in [0, 1], starts at nothing, ends whole, never falls and never jumps; `hyperIn`’s share still to come, `(1 − t)³`, is all of it at the start and none at the end, only ever less, and a frame of `dt` moves it no more than `3 dt / time`; the ship is drawn between `thin` and whole across, whole to `stretch` long, no further back than `from`, and lands as itself, so the plain draw that takes over is the same picture; `hyperOut` starts from the ship as it is. It keeps its own `clamp01` and `ease`, and `Fine.lean` its own `smooth` too, since Sky’s bodies are that module’s.

@@ -338,6 +338,7 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
           model.dispose();
         }
         model = buildShip(kind, {}, { build });
+        model.group.scale.setScalar(1 / model.size); // (the room frames one ship length: a Star Destroyer is shown at a fighter's, not at its size on the map)
         model.setThrottle?.(0.2);
         turn.add(model.group);
         shownKey = k;
