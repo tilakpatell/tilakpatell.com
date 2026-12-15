@@ -62,8 +62,19 @@ uniform vec4 uRegion;
 uniform vec2 uWeather;
 uniform float uFlash,uDesert,uStress;
 uniform sampler2D uForestFloor,uForestNormal;
-uniform float uForest,uHole,uMapped,uKind,uSeed,uRadius,uQuality,uExposure,uRings,uEarth,uClimate,uSunSize,uDraw,uPx,uContrast;
-`+airGLSL+terrainGLSL+giantGLSL+quasarGLSL+`
+${elevated('variants')?`uniform float uForest,uHole,uMapped,uSeed,uRadius,uExposure,uRings,uEarth,uClimate,uSunSize,uDraw,uPx,uContrast;
+#ifdef ASTRA_KIND
+#define uKind ASTRA_KIND
+#else
+uniform float uKind;
+#endif
+#ifdef ASTRA_QUALITY
+#define uQuality ASTRA_QUALITY
+#else
+uniform float uQuality;
+#endif
+`:`uniform float uForest,uHole,uMapped,uKind,uSeed,uRadius,uQuality,uExposure,uRings,uEarth,uClimate,uSunSize,uDraw,uPx,uContrast;
+`}`+airGLSL+terrainGLSL+giantGLSL+quasarGLSL+`
 vec3 film(vec3 a) {
  a=max(vec3(0.),a*uExposure);
  a=a*(2.51*a+.03)/(a*(2.43*a+.59)+.14);

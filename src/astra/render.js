@@ -117,9 +117,26 @@ export async function renderer(canvas,host={}){
  const resolve=edgeResolve(T,quad,vert,cam)
  const ctx=gl.getContext(),debug=ctx.getExtension('WEBGL_debug_renderer_info')
  const highEnd=!!(debug&&/RTX (?:4090|50[89]0|6000)/i.test(ctx.getParameter(debug.UNMASKED_RENDERER_WEBGL)))
+ const programs=[]
  function pass(scene,fragmentShader,uView){
  let material=new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms:{...u,uView},vertexShader:vert,fragmentShader,depthTest:scene!==sky,depthWrite:scene!==sky,depthFunc:T.AlwaysDepth})
  let m=new T.Mesh(quad,material);m.frustumCulled=false;m.renderOrder=-100;scene.add(m)
+ if(scene!==sky)programs.push(material)
+ }
+ // With 'variants' on, the ground and orbit programs are built for one world's kind and one level's
+ // quality as constants, so each compiles only what that world draws (elevate.js). Off, nothing changes.
+ function variant({kind,quality}={}){
+  if(!elevated('variants'))return false
+  const k=Number.isFinite(kind)?kind.toFixed(1):null,q=Number.isFinite(quality)?quality.toFixed(3):null
+  let changed=false
+  for(const m of programs){
+   const d={...m.defines}
+   if(k===null)delete d.ASTRA_KIND;else d.ASTRA_KIND=k
+   if(q===null)delete d.ASTRA_QUALITY;else d.ASTRA_QUALITY=q
+   if(d.ASTRA_KIND!==m.defines?.ASTRA_KIND||d.ASTRA_QUALITY!==m.defines?.ASTRA_QUALITY){m.defines=d;m.needsUpdate=true;changed=true}
+  }
+  if(changed)surfaceReady=false
+  return changed
  }
  // High orbits use the same surface, weather, height and illumination.
  // Only compile the local ray intersections for the descent program.
@@ -345,5 +362,5 @@ export async function renderer(canvas,host={}){
   await programs
   surfaceReady=true
  }
- return {gl,highEnd,addPoints,draw,texture,compile,prepareGround,orbital,get terrainReady(){return surfaceReady}}
+ return {gl,highEnd,addPoints,draw,texture,compile,prepareGround,orbital,variant,get terrainReady(){return surfaceReady}}
 }
