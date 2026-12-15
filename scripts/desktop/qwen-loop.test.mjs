@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fakeServer } from './qwen-fake.mjs';
-import { addresses, chat, chatRetry, estimate, find, fromCommandLine, inlineCalls, opening, prune, slotFree, unthink, work } from './qwen-loop.mjs';
+import { addresses, chat, isOwn, chatRetry, estimate, find, fromCommandLine, inlineCalls, opening, prune, slotFree, unthink, work } from './qwen-loop.mjs';
 import { tools } from './qwen-tools.mjs';
 
 let open = [];
@@ -43,7 +43,7 @@ describe('finding the server on the desktop', () => {
     expect(found).toEqual({ base: `http://127.0.0.1:${port}`, key: s.key, model: s.model });
   });
   it('says in one line which variable to set when nothing answers', async () => {
-    await expect(find({ env: {}, own: [], processes: () => [] })).rejects.toThrow(/no llama-server process visible to the runner\): set QWEN_BASE \(and QWEN_KEY if it has one\) in the runner's environment/);
+    await expect(find({ env: {}, own: [], processes: () => [] })).rejects.toThrow(/no llama-server process visible to the runner\): set QWEN_BASE \(and QWEN_KEY if it has one\) as the repository's Actions variable and secret, or in the runner's .env file/);
   });
   it('tries the ports a process really listens on, which its command line may not say', async () => {
     const s = await serve([{ content: 'hi' }]);
@@ -67,6 +67,32 @@ describe('finding the server on the desktop', () => {
     expect(await slotFree(s)).toBe(false);
     const t = await serve([], { busy: [0, 1] });
     expect(await slotFree(t)).toBe(true);
+  });
+});
+
+describe("this machine's own addresses", () => {
+  it('takes literal loopback and private addresses only, never a name that looks like one', () => {
+    for (const h of ['127.0.0.1', 'localhost', '[::1]', '10.0.0.5', '192.168.1.20', '172.20.1.1', '100.101.102.103', 'fd00::1']) expect(isOwn(h, []), h).toBe(true);
+    for (const h of ['10.example.com', '192.168.evil.org', '100.example.net', '8.8.8.8', '172.32.0.1', '100.1.2.3', 'example.com']) expect(isOwn(h, []), h).toBe(false);
+    expect(isOwn('203.0.113.9', ['203.0.113.9'])).toBe(true); // this machine's own LAN address, whatever its range
+  });
+});
+
+describe("the server's key", () => {
+  it('takes an empty QWEN_BASE or QWEN_KEY as not set (an unset secret arrives empty)', async () => {
+    const s = await serve([{ content: 'hi' }]);
+    const port = Number(new URL(s.base).port);
+    const proc = { pid: 1, line: 'llama-server', listen: [{ host: '127.0.0.1', port }] };
+    const found = await find({ env: { QWEN_BASE: '', QWEN_KEY: '' }, own: [], processes: () => [proc], saved: () => s.key });
+    expect(found).toEqual({ base: `http://127.0.0.1:${port}`, key: s.key, model: s.model });
+  });
+  it("finds llama-server's own LLAMA_API_KEY when no QWEN_KEY is given, and never says it", async () => {
+    const s = await serve([{ content: 'hi' }]);
+    const port = Number(new URL(s.base).port);
+    const lines = [];
+    const found = await find({ env: { LLAMA_API_KEY: s.key }, own: [], processes: () => [{ pid: 1, line: 'llama-server', listen: [{ host: '127.0.0.1', port }] }], log: (l) => lines.push(l) });
+    expect(found.key).toBe(s.key);
+    expect(lines.join('\n')).not.toContain(s.key);
   });
 });
 

@@ -172,12 +172,14 @@ describe('speed', () => {
     const u = process.cpuUsage();
     return (u.user + u.system) / 1000;
   };
-  it('makes ten middle-layer sectors in under 600 ms', () => {
+  it('makes ten middle-layer sectors it has never made in under 600 ms', () => {
     fullSector(UNIVERSE, 9, 0, 9);
     let best = Infinity;
     for (let b = 0; b < 3; b++) {
       const t = cpu();
-      for (let k = 0; k < 10; k++) fullSector(UNIVERSE, 10 + k, 0, 3);
+      // (ten new ones each pass: a sector made again comes from astraSystems.js's kept layouts, which is not what
+      // a pilot crossing into new space waits for)
+      for (let k = 0; k < 10; k++) fullSector(UNIVERSE, 10 + 10 * b + k, 0, 3);
       best = Math.min(best, cpu() - t);
     }
     expect(best).toBeLessThan(600);

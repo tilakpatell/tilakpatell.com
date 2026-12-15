@@ -4,7 +4,7 @@ import { SEA_SNAP, createWater } from './water';
 import { waveMap } from './waveMap';
 import { OCEAN_LEVELS } from './ocean/levels';
 import { WRAP } from './ocean/seaSurface';
-import { planetSpecOf } from '../../../lib/land/flight/planetSpec';
+import { rowSpecOf as planetSpecOf } from '../../../lib/land/flight/planetSpec';
 import { lookupOf, randomSystems } from '../../../lib/land/flight/fixtures/generated';
 import { planetSpecOf as rosterSpecOf } from '../../../lib/land/flight/fixtures/expanse.js';
 
