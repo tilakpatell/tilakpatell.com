@@ -183,7 +183,7 @@ async function stepper(page) {
       await new Promise((done, stuck) => {
         const late = setTimeout(() => stuck(new Error('the page’s clock did not step')), 300000);
         cdp.once('Emulation.virtualTimeBudgetExpired', () => (clearTimeout(late), done()));
-        cdp.send('Emulation.setVirtualTimePolicy', { policy: 'advance', budget: 1000 / fps });
+        cdp.send('Emulation.setVirtualTimePolicy', { policy: 'advance', budget: 1000 / fps, maxVirtualTimeTaskStarvationCount: 1 });
       });
       await page.evaluate(() => window.__universe().frames(1));
     },
