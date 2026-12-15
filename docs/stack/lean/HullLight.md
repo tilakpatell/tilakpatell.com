@@ -1,0 +1,3 @@
+# `proofs/Proofs/HullLight.lean`
+
+The deck cascade in `src/lib/three/light/detailShadow.js` takes the darker of the two visibilities once. The result stays in [0, 1], and the main map stands alone outside the deck map. In `src/lib/three/destroyer.js`, scaling the lights’ intensity by the square of a metre and their reach by one metre preserves the inverse-square term and the distance-to-reach ratio. Trimming galleries keeps exactly the indices that exist, including the last partial group. The corner samples that `scripts/destroyer-ao.mjs` averages and rounds for each part stay within the byte range.
