@@ -55,7 +55,8 @@ export function fight({ seed, level, pilot, assist = 1, track = 1, cadence = gun
   const KINDS = hull === 1 ? hr.HUNTER_KINDS : Object.fromEntries(Object.entries(hr.HUNTER_KINDS).map(([k, v]) => [k, { ...v, size: v.size * hull }]));
   const hunt = hr.createHunt({ rand, kinds: KINDS, pressure: d.pressure ?? {} }); // (the level's hit budget, as hunters.js tunes it)
   const skill = packSkill(d.skill, { heat: 0, promote: d.promote, rand: seeded(seed * 7 + 1) });
-  let ship = { ...spawn(null), x: 0, y: 0, z: 0, heading: 0, pitch: 0, speed: pilot === 'lazy-parked' ? 0 : SHIP.cruise };
+  let ship = { ...spawn(null), x: 350, y: 0, z: 0, // (home's open space, ship.test.js's spot: the origin is inside Earth now)
+    heading: 0, pitch: 0, speed: pilot === 'lazy-parked' ? 0 : SHIP.cruise };
   hunt.pack(faction, ship, { skill, more: d.size, heat: 0, first: false, size, kinds });
   const n0 = hunt.live.length;
   const hp0 = hunt.live.reduce((a, h) => a + h.hp, 0);
