@@ -1,0 +1,631 @@
+[
+ {
+  "world": "cronenberg",
+  "build": "new",
+  "level": "low",
+  "at": "2026-12-16T03:30:00.000Z",
+  "seconds": 36,
+  "engine": "c137",
+  "calls": 19,
+  "triangles": 31552,
+  "frameMs": 193.9,
+  "air": {
+   "layers": {
+    "rain": 0.9916756800643148,
+    "pollen": 0
+   },
+   "deck": 0.7176815022332067,
+   "haze": 0.0004821222252410432,
+   "gust": 1,
+   "dim": 0.35541080795819535,
+   "flashes": 1.319050468826069
+  },
+  "tier": "low"
+ },
+ {
+  "world": "cronenberg",
+  "build": "new",
+  "level": "ultra",
+  "at": "2026-12-16T03:30:00.000Z",
+  "seconds": 91,
+  "engine": "c137",
+  "calls": 23,
+  "triangles": 82003,
+  "frameMs": 653.7,
+  "air": {
+   "layers": {
+    "rain": 1,
+    "pollen": 0
+   },
+   "deck": 0.7266329591648829,
+   "haze": 0.0005473270864442426,
+   "gust": 1,
+   "dim": 0.35,
+   "flashes": 1.6469427022522127
+  },
+  "tier": "high"
+ },
+ {
+  "world": "cronenberg",
+  "build": "old",
+  "level": "low",
+  "at": "2026-12-16T03:30:00.000Z",
+  "seconds": 40,
+  "engine": "c137",
+  "calls": 18,
+  "triangles": 31552,
+  "frameMs": 199.2,
+  "air": null,
+  "tier": "low"
+ },
+ {
+  "world": "cronenberg",
+  "build": "old",
+  "level": "ultra",
+  "at": "2026-12-16T03:30:00.000Z",
+  "seconds": 86,
+  "engine": "c137",
+  "calls": 22,
+  "triangles": 82003,
+  "frameMs": 763.2,
+  "air": null,
+  "tier": "high"
+ },
+ {
+  "world": "gazorpazorp",
+  "build": "new",
+  "level": "low",
+  "at": "2026-12-19T07:30:00.000Z",
+  "seconds": 232,
+  "engine": "surface",
+  "calls": 180,
+  "triangles": 756272,
+  "frameMs": null,
+  "air": {
+   "layers": {
+    "sand": 0.4752825489286635
+   },
+   "deck": 0.4718833848714077,
+   "haze": 0.004245545775806147,
+   "gust": 1,
+   "dim": 0.6910663431963687,
+   "flashes": 0
+  }
+ },
+ {
+  "world": "gazorpazorp",
+  "build": "new",
+  "level": "ultra",
+  "at": "2026-12-19T07:30:00.000Z",
+  "seconds": 403,
+  "engine": "surface",
+  "calls": 298,
+  "triangles": 2012756,
+  "frameMs": null,
+  "air": {
+   "layers": {
+    "sand": 0.4752825489286635
+   },
+   "deck": 0.4718833848714077,
+   "haze": 0.004245545775806147,
+   "gust": 1,
+   "dim": 0.6910663431963687,
+   "flashes": 0
+  }
+ },
+ {
+  "world": "gazorpazorp",
+  "build": "old",
+  "level": "low",
+  "at": "2026-12-19T07:30:00.000Z",
+  "seconds": 230,
+  "engine": "surface",
+  "calls": 180,
+  "triangles": 754472,
+  "frameMs": null,
+  "air": null
+ },
+ {
+  "world": "gazorpazorp",
+  "build": "old",
+  "level": "ultra",
+  "at": "2026-12-19T07:30:00.000Z",
+  "seconds": 342,
+  "engine": "surface",
+  "calls": 0,
+  "triangles": 0,
+  "frameMs": null,
+  "air": null
+ },
+ {
+  "world": "gearworld",
+  "build": "new",
+  "level": "low",
+  "at": "2026-12-15T15:15:00.000Z",
+  "seconds": 33,
+  "engine": "c137",
+  "calls": 0,
+  "triangles": 0,
+  "frameMs": 190.2,
+  "air": {
+   "layers": {
+    "ash": 1,
+    "sand": 1
+   },
+   "deck": 0,
+   "haze": 0.008254474548454866,
+   "gust": 1,
+   "dim": 0.35,
+   "flashes": 0.46273586781467885
+  },
+  "tier": "low"
+ },
+ {
+  "world": "gearworld",
+  "build": "new",
+  "level": "ultra",
+  "at": "2026-12-15T15:15:00.000Z",
+  "seconds": 80,
+  "engine": "c137",
+  "calls": 32,
+  "triangles": 132427,
+  "frameMs": 687.6,
+  "air": {
+   "layers": {
+    "ash": 1,
+    "sand": 0.9648785580985455
+   },
+   "deck": 0,
+   "haze": 0.007412643458480389,
+   "gust": 1,
+   "dim": 0.37282893723594546,
+   "flashes": 0.41499185831365126
+  },
+  "tier": "high"
+ },
+ {
+  "world": "gearworld",
+  "build": "old",
+  "level": "low",
+  "at": "2026-12-15T15:15:00.000Z",
+  "seconds": 37,
+  "engine": "c137",
+  "calls": 0,
+  "triangles": 0,
+  "frameMs": 215.6,
+  "air": null,
+  "tier": "low"
+ },
+ {
+  "world": "gearworld",
+  "build": "old",
+  "level": "ultra",
+  "at": "2026-12-15T15:15:00.000Z",
+  "seconds": 85,
+  "engine": "c137",
+  "calls": 30,
+  "triangles": 132427,
+  "frameMs": 652.3,
+  "air": null,
+  "tier": "high"
+ },
+ {
+  "world": "nuptia",
+  "build": "new",
+  "level": "low",
+  "at": "2026-12-17T18:30:00.000Z",
+  "seconds": 42,
+  "engine": "c137",
+  "calls": 0,
+  "triangles": 0,
+  "frameMs": 214.5,
+  "air": {
+   "layers": {
+    "pollen": 0,
+    "rain": 1
+   },
+   "deck": 0.7826731349234332,
+   "haze": 0.00053259641713977,
+   "gust": 0.3561026895239588,
+   "dim": 0.35,
+   "flashes": 1.7563412003604424
+  },
+  "tier": "low"
+ },
+ {
+  "world": "nuptia",
+  "build": "new",
+  "level": "ultra",
+  "at": "2026-12-17T18:30:00.000Z",
+  "seconds": 92,
+  "engine": "c137",
+  "calls": 24,
+  "triangles": 82005,
+  "frameMs": 687.3,
+  "air": {
+   "layers": {
+    "pollen": 0,
+    "rain": 1
+   },
+   "deck": 0.7836556803332295,
+   "haze": 0.0005484719691088149,
+   "gust": 0.4141330375627742,
+   "dim": 0.35,
+   "flashes": 1.8238554852938633
+  },
+  "tier": "high"
+ },
+ {
+  "world": "nuptia",
+  "build": "old",
+  "level": "low",
+  "at": "2026-12-17T18:30:00.000Z",
+  "seconds": 34,
+  "engine": "c137",
+  "calls": 0,
+  "triangles": 0,
+  "frameMs": 176.7,
+  "air": null,
+  "tier": "low"
+ },
+ {
+  "world": "nuptia",
+  "build": "old",
+  "level": "ultra",
+  "at": "2026-12-17T18:30:00.000Z",
+  "seconds": 86,
+  "engine": "c137",
+  "calls": 23,
+  "triangles": 82005,
+  "frameMs": 722,
+  "air": null,
+  "tier": "high"
+ },
+ {
+  "world": "pluto",
+  "build": "new",
+  "level": "low",
+  "at": "2026-12-23T17:45:00.000Z",
+  "seconds": 32,
+  "engine": "c137",
+  "calls": 20,
+  "triangles": 31552,
+  "frameMs": 174.4,
+  "air": {
+   "layers": {
+    "snow": 0.7035181496902676,
+    "motes": 0.010455441999008734
+   },
+   "deck": 0.54916933762829,
+   "haze": 0.008414068105124397,
+   "gust": 1,
+   "dim": 0.5427132027013261,
+   "flashes": 0
+  },
+  "tier": "low"
+ },
+ {
+  "world": "pluto",
+  "build": "new",
+  "level": "ultra",
+  "at": "2026-12-23T17:45:00.000Z",
+  "seconds": 94,
+  "engine": "c137",
+  "calls": 24,
+  "triangles": 82003,
+  "frameMs": 774.7,
+  "air": {
+   "layers": {
+    "snow": 0.7040916138011695,
+    "motes": 0.010510150065400986
+   },
+   "deck": 0.5489162351162081,
+   "haze": 0.008419389882129555,
+   "gust": 1,
+   "dim": 0.5423404510292398,
+   "flashes": 0
+  },
+  "tier": "high"
+ },
+ {
+  "world": "pluto",
+  "build": "old",
+  "level": "low",
+  "at": "2026-12-23T17:45:00.000Z",
+  "seconds": 34,
+  "engine": "c137",
+  "calls": 18,
+  "triangles": 31552,
+  "frameMs": 177.7,
+  "air": null,
+  "tier": "low"
+ },
+ {
+  "world": "pluto",
+  "build": "old",
+  "level": "ultra",
+  "at": "2026-12-23T17:45:00.000Z",
+  "seconds": 92,
+  "engine": "c137",
+  "calls": 22,
+  "triangles": 82003,
+  "frameMs": 666.2,
+  "air": null,
+  "tier": "high"
+ },
+ {
+  "world": "purge",
+  "build": "new",
+  "level": "low",
+  "at": "2026-12-22T11:45:00.000Z",
+  "seconds": 34,
+  "engine": "c137",
+  "calls": 0,
+  "triangles": 0,
+  "frameMs": 174.8,
+  "air": {
+   "layers": {
+    "ash": 1,
+    "sand": 0.5853422664058174
+   },
+   "deck": 0,
+   "haze": 0.00499177777426448,
+   "gust": 0.5468109452506889,
+   "dim": 0.6195275268362186,
+   "flashes": 0
+  },
+  "tier": "low"
+ },
+ {
+  "world": "purge",
+  "build": "new",
+  "level": "ultra",
+  "at": "2026-12-22T11:45:00.000Z",
+  "seconds": 104,
+  "engine": "c137",
+  "calls": 25,
+  "triangles": 82531,
+  "frameMs": 670.9,
+  "air": {
+   "layers": {
+    "ash": 1,
+    "sand": 0.3876392317535802
+   },
+   "deck": 0,
+   "haze": 0.003617015224954649,
+   "gust": 0.4776875816342386,
+   "dim": 0.7480344993601729,
+   "flashes": 0
+  },
+  "tier": "high"
+ },
+ {
+  "world": "purge",
+  "build": "old",
+  "level": "low",
+  "at": "2026-12-22T11:45:00.000Z",
+  "seconds": 43,
+  "engine": "c137",
+  "calls": 0,
+  "triangles": 0,
+  "frameMs": 182.6,
+  "air": null,
+  "tier": "low"
+ },
+ {
+  "world": "resort",
+  "build": "new",
+  "level": "low",
+  "at": "2026-12-15T13:45:00.000Z",
+  "seconds": 31,
+  "engine": "c137",
+  "calls": 0,
+  "triangles": 0,
+  "frameMs": 159.9,
+  "air": {
+   "layers": {
+    "motes": 0.9155961677704191,
+    "pollen": 1
+   },
+   "deck": 0,
+   "haze": 0.0018701481869074729,
+   "gust": 0,
+   "dim": 1,
+   "flashes": 0
+  },
+  "tier": "low"
+ },
+ {
+  "world": "resort",
+  "build": "new",
+  "level": "ultra",
+  "at": "2026-12-15T13:45:00.000Z",
+  "seconds": 79,
+  "engine": "c137",
+  "calls": 24,
+  "triangles": 82003,
+  "frameMs": 646.8,
+  "air": {
+   "layers": {
+    "motes": 0.9161883374775565,
+    "pollen": 1
+   },
+   "deck": 0,
+   "haze": 0.0018713457730311928,
+   "gust": 0,
+   "dim": 1,
+   "flashes": 0
+  },
+  "tier": "high"
+ },
+ {
+  "world": "resort",
+  "build": "old",
+  "level": "low",
+  "at": "2026-12-15T13:45:00.000Z",
+  "seconds": 33,
+  "engine": "c137",
+  "calls": 0,
+  "triangles": 0,
+  "frameMs": 168,
+  "air": null,
+  "tier": "low"
+ },
+ {
+  "world": "resort",
+  "build": "old",
+  "level": "ultra",
+  "at": "2026-12-15T13:45:00.000Z",
+  "seconds": 83,
+  "engine": "c137",
+  "calls": 22,
+  "triangles": 82003,
+  "frameMs": 694.5,
+  "air": null,
+  "tier": "high"
+ },
+ {
+  "world": "snakeplanet",
+  "build": "new",
+  "level": "low",
+  "at": "2026-12-17T15:30:00.000Z",
+  "seconds": 39,
+  "engine": "c137",
+  "calls": 20,
+  "triangles": 31564,
+  "frameMs": 208,
+  "air": {
+   "layers": {
+    "rain": 1,
+    "pollen": 0
+   },
+   "deck": 0.7323202559424343,
+   "haze": 0.000609536204027914,
+   "gust": 0.8462167858995316,
+   "dim": 0.35,
+   "flashes": 0.3212169564095772
+  },
+  "tier": "low"
+ },
+ {
+  "world": "snakeplanet",
+  "build": "new",
+  "level": "ultra",
+  "at": "2026-12-17T15:30:00.000Z",
+  "seconds": 80,
+  "engine": "c137",
+  "calls": 24,
+  "triangles": 82015,
+  "frameMs": 721.1,
+  "air": {
+   "layers": {
+    "rain": 1,
+    "pollen": 0
+   },
+   "deck": 0.7326686449325712,
+   "haze": 0.0006107930810550035,
+   "gust": 0.8512110210651553,
+   "dim": 0.35,
+   "flashes": 0.3212169627731715
+  },
+  "tier": "high"
+ },
+ {
+  "world": "snakeplanet",
+  "build": "old",
+  "level": "low",
+  "at": "2026-12-17T15:30:00.000Z",
+  "seconds": 30,
+  "engine": "c137",
+  "calls": 0,
+  "triangles": 0,
+  "frameMs": 110.3,
+  "air": null,
+  "tier": "low"
+ },
+ {
+  "world": "snakeplanet",
+  "build": "old",
+  "level": "ultra",
+  "at": "2026-12-17T15:30:00.000Z",
+  "seconds": 75,
+  "engine": "c137",
+  "calls": 23,
+  "triangles": 82015,
+  "frameMs": 610.1,
+  "air": null,
+  "tier": "high"
+ },
+ {
+  "world": "squanch",
+  "build": "new",
+  "level": "low",
+  "at": "2026-12-15T19:15:00.000Z",
+  "seconds": 38,
+  "engine": "c137",
+  "calls": 20,
+  "triangles": 31552,
+  "frameMs": 227.6,
+  "air": {
+   "layers": {
+    "rain": 0.6698137477961056,
+    "spray": 1
+   },
+   "deck": 0.4804604669968062,
+   "haze": 0.00038602100273770547,
+   "gust": 1,
+   "dim": 0.5646210639325313,
+   "flashes": 0.042667418913924296
+  },
+  "tier": "low"
+ },
+ {
+  "world": "squanch",
+  "build": "new",
+  "level": "ultra",
+  "at": "2026-12-15T19:15:00.000Z",
+  "seconds": 88,
+  "engine": "c137",
+  "calls": 24,
+  "triangles": 82003,
+  "frameMs": 742,
+  "air": {
+   "layers": {
+    "rain": 0.6950532298282035,
+    "spray": 1
+   },
+   "deck": 0.4846115921425026,
+   "haze": 0.0003946016192139969,
+   "gust": 1,
+   "dim": 0.5482154006116677,
+   "flashes": 0.042667418913924296
+  },
+  "tier": "high"
+ },
+ {
+  "world": "squanch",
+  "build": "old",
+  "level": "low",
+  "at": "2026-12-15T19:15:00.000Z",
+  "seconds": 41,
+  "engine": "c137",
+  "calls": 18,
+  "triangles": 31552,
+  "frameMs": 212.1,
+  "air": null,
+  "tier": "low"
+ },
+ {
+  "world": "squanch",
+  "build": "old",
+  "level": "ultra",
+  "at": "2026-12-15T19:15:00.000Z",
+  "seconds": 88,
+  "engine": "c137",
+  "calls": 22,
+  "triangles": 82003,
+  "frameMs": 689,
+  "air": null,
+  "tier": "high"
+ }
+]

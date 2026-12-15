@@ -235,7 +235,18 @@ for (const name of names.length ? names : Object.keys(VIEWS)) {
   await page.locator('.rm-world-canvas').screenshot({ path: `${OUT}/${name}.png`, timeout: 120000 });
   console.log(`${OUT}/${name}.png`);
   if (INFO) {
-    const info = await page.evaluate((a) => ({ ...window.__C137__.api.info(), crowd: window.__C137__.api.act?.(a, 'crowd') ?? null }), area);
+    // (the busiest of a dozen frames: a level that draws every other frame reads nothing on the frame between)
+    const info = await page.evaluate((a) => new Promise((done) => {
+      let best = null;
+      let n = 0;
+      const tick = () => {
+        const i = window.__C137__.api.info();
+        if (!best || i.calls > best.calls) best = i;
+        if (++n < 12) window.requestAnimationFrame(tick);
+        else done({ ...best, crowd: window.__C137__.api.act?.(a, 'crowd') ?? null });
+      };
+      window.requestAnimationFrame(tick);
+    }), area);
     // (the frame's time: the median gap of twenty frames drawn there; and the weather as drawn, on one of the ten worlds)
     const frameMs = await page.evaluate(() => new Promise((done) => {
       const gaps = [];
@@ -244,10 +255,10 @@ for (const name of names.length ? names : Object.keys(VIEWS)) {
         const now = performance.now();
         gaps.push(now - last);
         last = now;
-        if (gaps.length < 20) requestAnimationFrame(tick);
+        if (gaps.length < 20) window.requestAnimationFrame(tick);
         else done(gaps.sort((a, b) => a - b)[10]);
       };
-      requestAnimationFrame(tick);
+      window.requestAnimationFrame(tick);
     }));
     const air = await page.evaluate(() => window.__C137__.api.air?.() ?? null);
     console.log(JSON.stringify({ view: name, readyS: Math.round(readyS), calls: info.calls, triangles: info.triangles, geometries: info.geometries, textures: info.textures, quality: info.quality, tier: info.tier, crowd: info.crowd, frameMs: Math.round(frameMs * 10) / 10, air }));
