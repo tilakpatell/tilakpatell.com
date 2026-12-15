@@ -6,6 +6,8 @@ export const PACK = {
   urls: [
     '/models/imperial/star-destroyer.glb',
     '/models/imperial/orbit.png',
+    '/models/galaxy/kits/venator-corridor.glb',
+    '/models/galaxy/kits/venator-corridor.lo.glb',
     '/models/universe/arrivals/falcon.glb',
     '/models/universe/arrivals/falcon-sm.glb',
     '/models/galaxy/surface/lambda.glb',

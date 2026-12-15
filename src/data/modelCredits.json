@@ -6765,7 +6765,7 @@
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
     "source": "https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36",
     "where": "galaxy",
-    "as": "the TIE fighters",
+    "as": "the TIE fighters (with new enamel and collector textures)",
     "file": "/models/imperial/tie-fighter.glb",
     "also": [
       "universe"
@@ -6779,7 +6779,7 @@
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
     "source": "https://sketchfab.com/3d-models/darth-vaders-tie-advanced-x1-83654f360e1e4c72b716a2a60ed09031",
     "where": "galaxy",
-    "as": "Darth Vader’s TIE Advanced x1",
+    "as": "Darth Vader’s TIE Advanced x1 (with new enamel and collector textures)",
     "file": "/models/imperial/tie-advanced.glb",
     "also": [
       "universe"
@@ -6877,7 +6877,7 @@
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
     "source": "https://sketchfab.com/3d-models/star-wars-the-clone-wars-venator-prefab-8a1e1760391c4ac6a50373c2bf5efa2e",
     "where": "universe",
-    "as": "the Star Destroyer’s deck, walked: its walls, doors, lights and floor",
+    "as": "the Star Destroyer’s walls, doors, lights and floor, with a new 4K finish",
     "file": "/models/galaxy/kits/venator-corridor.glb",
     "also": []
   },

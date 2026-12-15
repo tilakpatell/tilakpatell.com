@@ -5964,6 +5964,10 @@ export async function create(canvas, ctx) {
   const openSpot = () => {
     const d = dock.phase === 'inside' ? dock.info() : null;
     if (!d?.spot) return false;
+    if (d.spot.kind === 'shipLift') {
+      emit({ type: 'shipLift' });
+      return true;
+    }
     // (a home station's: an exhibit's card, or the screen, the way on into the page)
     if (d.home) {
       if (d.spot.kind === 'page') return dock.page();
@@ -6159,7 +6163,7 @@ export async function create(canvas, ctx) {
         shown = keyCap() ?? 'E';
       } else if (d.phase === 'inside' && d.spot) {
         // (at a stall, the exchange's board or a service, facing it: E, a pad's X or a tap opens it)
-        text = DOCK_WORDS.at(d.spot.kind, d.spot.sign);
+        text = d.spot.kind === 'shipLift' ? 'Take lift to hangar' : DOCK_WORDS.at(d.spot.kind, d.spot.sign);
         cap = 'E';
         shown = keyCap() ?? 'E';
       } else if (d.station.type === 'ship') {
