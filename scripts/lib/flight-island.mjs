@@ -126,8 +126,8 @@ export const ISLAND = {
     // its corners' look, and its sheets held to the roles
     'src/theme/themes.js',
     'src/styles/corners.test.js',
-    // the flight's light's proof, its row in the Lean page
-    'docs/stack/lean.md',
+    // the flight's proofs, their rows in the Lean page's list
+    'docs/stack/lean/proofs.md',
     'docs/stack/supabase.md',
   ],
   // what the remover leaves for a hand: prose that names the flight
@@ -193,8 +193,8 @@ export const NAMES = [
 // are history, and the remover never rewrites them), not what a run writes.
 // The stack pages are the exception: docs/stack/stack.test.js holds the
 // paths they name to the tree, so their flight rows are marked and go too
-const SCANNED = /\.(?:js|jsx|mjs|cjs|json|ya?ml|sql|toml|html|css)$|(?:^|\/)\.env\.example$|^docs\/stack\/[^/]+\.md$/;
-const UNSCANNED = [/^docs\/(?!stack\/[^/]+\.md$)/, /^\.claude\//, /^\.agents\//, /^lab\//, /^public\//, /^dist\//, /^node_modules\//, /^src\/data\/health\//, /^package-lock\.json$/, /^(?!docs\/stack\/).*\.md$/];
+const SCANNED = /\.(?:js|jsx|mjs|cjs|json|ya?ml|sql|toml|html|css)$|(?:^|\/)\.env\.example$|^docs\/stack\/(?:lean\/)?[^/]+\.md$/;
+const UNSCANNED = [/^docs\/(?!stack\/(?:lean\/)?[^/]+\.md$)/, /^\.claude\//, /^\.agents\//, /^lab\//, /^public\//, /^dist\//, /^node_modules\//, /^src\/data\/health\//, /^package-lock\.json$/, /^(?!docs\/stack\/).*\.md$/];
 
 const DEP_LISTS = ['package.json', 'docs/stack/README.md'];
 const under = (file, dir) => file === dir || file.startsWith(`${dir}/`);
