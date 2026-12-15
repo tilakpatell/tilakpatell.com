@@ -113,7 +113,7 @@ import { borrow } from './borrow';
 import { DIVE_MS, FOV, camFollowK, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
 import { diveOf, undiveOf } from './dive';
 import { createChaseFollow } from './chaseFollow';
-import { FLIGHT_FEEL, HITSTOP, SCRAPE_SHAKE, chaseViewOf, cockpitViewOf, driveShip, feelSpeed, lensOf, poseShip, rushOf } from './flightRig';
+import { FLIGHT_FEEL, HITSTOP, SCRAPE_SHAKE, chaseViewOf, cockpitViewOf, driveShip, feelSpeed, lensOf, poseShip, rushOf, swapFlight } from './flightRig';
 import { boostingAt, dustToward, fadeFlare, fadeKick, flareShown, readSpeed, shakeAtLeast } from './speedLook';
 import { GLANCE, catchUp, fightSteps, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
@@ -1975,7 +1975,7 @@ export async function create(canvas, ctx) {
     // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean; and back at the speed
     // eased, speedFeel's pace, so it never turns a corner as the ship's does: every map's, flightRig.js)
     // (and further off a bigger ship by its size, the model's own: scale.js's SHIP_SIZE)
-    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, lean: state.cabLean, size: state.model?.size, ...state.model?.chase });
+    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, boost: speedFeel.look.boost, lean: state.cabLean, size: state.model?.size, ...state.model?.chase });
 
   // From the pilot's seat: the eye a little ahead of the ship's middle and
   // above it, looking along the nose, the horizon tilting a little more with
@@ -2717,6 +2717,7 @@ export async function create(canvas, ctx) {
       dressed = null;
     }
     const was = state.kind;
+    swapFlight(state, kind, speedFeel);
     state.kind = kind;
     shipPending(kind); // (the cockpit's flash holds its white on it: lib/shipReady)
     powers.setCrew(kind, crewSkills(kind));
@@ -4329,7 +4330,7 @@ export async function create(canvas, ctx) {
     // (in a ship: the speed against the boost's top, and the kills; on foot, neither)
     const s = c.flying && !c.onFoot ? state.ship : null;
     if (s) {
-      readSpeed(speedPart, s, { held: state.keys.boost || state.boostBtn, tune: state.stats }); // (against its own boost's, as the galaxy's: speedLook.js)
+      readSpeed(speedPart, s, { held: state.keys.boost || state.boostBtn || state.pad?.boost, tune: state.auto ? null : state.stats, hull: state.build ? null : hullFlight(state.kind) }); // (against its own boost's, as the galaxy's: speedLook.js)
       // (the speed the throttle's set to, its mark on the bar: only with the flight settings' Set it)
       speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(state.stats, state.build ? null : hullFlight(state.kind)) : null;
       speedPart.nudging = speedPart.set !== null && throttleSet.nudging; // (the touch stick moving it: the readout says SET)
@@ -5210,7 +5211,7 @@ export async function create(canvas, ctx) {
     else if (emergeShot.on) input = emergeShot.input; // (out of a great portal's mouth: lit coming out, cold held in it)
     else if (state.auto) {
       const od = state.interdicted ? 1 : (state.auto.od ?? 1);
-      const a = autopilot(state.ship, state.auto.id, state.auto.park, state.auto.space ?? state.flySpace, od, null, moving);
+      const a = autopilot(state.ship, state.auto.id, state.auto.park, state.auto.space ?? state.flySpace, od, null, moving, state.build ? null : hullFlight(state.kind));
       input = a.input;
       if (a.done && !portalShot.owns) endTrip(state.auto.id); // (a trip into a great portal ends through it: the page's jump)
       // the crew's word on super speed, the first time it's past the pulse drive
@@ -5242,6 +5243,7 @@ export async function create(canvas, ctx) {
     const before = state.ship;
     solidsNow = solidsWith(siegeSt.down ? SOLIDS_OPEN : SOLIDS, moving);
     // (a big ship with shapes of its own is met on them, after the step: the balls it keeps for the autopilot and the hunters to steer round are left out of the step)
+    const drive = input && !state.build ? { ...input, hull: hullFlight(state.kind) } : input;
     const flight = state.jump?.flight;
     const held = flight || jumpRun.launching || gunTake || approach || docking || state.dive || state.crash || powers.mods.ghost ? NO_HULLS : bigHulls();
     const ran = approach && !flight && !jumpRun.launching ? approachStep(approach, state.ship, dt * state.catchUp) : null; // (E's run in owns the motion, as the portal's pull does)
@@ -5257,7 +5259,7 @@ export async function create(canvas, ctx) {
       ? { ship: gunPullAt(gunTake.path, (gunTake.t += dt)), events: [] }
       : portalShot.owns
       ? { ship: state.ship, events: [] } // (a great portal's haul has it: pull.js moves it, into the mouth, bumping nothing)
-      : step(state.ship, input && !state.build ? { ...input, hull: hullFlight(state.kind) } : input, dt * state.catchUp, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace); // (the wall clock's time on a slow device: handling.js; flown on its own hull's numbers, hulls.js, a garage build on the map's)
+      : step(state.ship, drive, dt * state.catchUp, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace); // (the wall clock's time on a slow device: handling.js; flown on its own hull's numbers, hulls.js, a garage build on the map's)
     const steppedRaw = held.length ? keepOut(state.ship, steppedFree, held, stepEvents, dt * state.catchUp) : steppedFree;
     if (state.point) state.point = pointStep(state.point, steppedRaw, dt * state.catchUp); // (a drag's aim, less what it turned)
     const stepped = powers.afterStep(steppedRaw, dt); // (Han's corkscrew: its sidestep)
@@ -5370,7 +5372,7 @@ export async function create(canvas, ctx) {
 
     // a burst of speed, super speed and the drop back out (lib/flight/speedFeel.js:
     // its streak is the boost's, as it always was, for the engines and the crew)
-    const look = feelSpeed(speedFeel, ship, input, { pulse: state.flySpace.pulse ?? SHIP.pulse, dt, reduced, velocity: travelVelocity });
+    const look = feelSpeed(speedFeel, state.ship, drive, { pulse: state.flySpace.pulse ?? SHIP.pulse, dt, reduced, velocity: travelVelocity });
     if (look.lit) emit({ type: 'boost', first: state.boosts++ === 0 });
     feltBy(look, state);
 
@@ -6993,7 +6995,7 @@ export async function create(canvas, ctx) {
     bend();
     sky.group.position.copy(camLocal);
     mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
-    dustAmount = dustToward(dustAmount, state.ship?.speed ?? 0, !reduced && flying() && !onFoot() && state.view !== 'map', dt);
+    dustAmount = dustToward(dustAmount, state.ship?.speed ?? 0, !reduced && flying() && !onFoot() && state.view !== 'map', dt, speedFeel.look.cruise);
     // (brighter looking towards the key star, as strong as its light is here: flightDust.js, lib/three/phase.js)
     const dustStar = dustAmount > 0.01 ? lensStar(litBy.key, starOf, lightsNow) : null;
     if (dustStar) dustSun.set(dustStar.at[0] - camLocal.x, dustStar.at[1] - camLocal.y, dustStar.at[2] - camLocal.z).setLength(Math.min(1, litBy.key.strength / KEY_FULL));

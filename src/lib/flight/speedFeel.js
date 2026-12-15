@@ -44,7 +44,7 @@ const follow = (lv, to, k) => {
 };
 
 export function createSpeedFeel() {
-  const look = { rush: 0, warp: 0, pace: 0, blur: 0, lines: { stretch: 0, speed: 0 }, boosting: false, lit: false };
+  const look = { cruise: undefined, boost: undefined, rush: 0, warp: 0, pace: 0, blur: 0, lines: { stretch: 0, speed: 0 }, boosting: false, lit: false };
   const rushL = { m: 0, v: 0 };
   const warpL = { m: 0, v: 0 };
   const paceL = { m: 0, v: 0 };
@@ -61,6 +61,8 @@ export function createSpeedFeel() {
   return {
     look,
     step({ speed = 0, along = speed, cruise = 1, boost = 2, top = boost * 2, pressing = false, dt = 0, reduced = false } = {}) {
+      look.cruise = cruise;
+      look.boost = boost;
       // Ignition is still an event for the engine and crew, even with reduced motion.
       const boosting = pressing && speed > cruise * 0.7;
       look.lit = boosting && !look.boosting;
@@ -75,9 +77,10 @@ export function createSpeedFeel() {
         const k = 1 - Math.exp(-FEEL.rate * step);
         look.rush = follow(rushL, want.rush, k);
         look.warp = follow(warpL, want.warp, k);
-        // Cap before easing so a drop from super speed never has a long tail.
-        const pace = Math.min(Math.abs(along), boost);
-        look.pace = fresh ? hold(paceL, pace) : follow(paceL, pace, 1 - Math.exp(-FEEL.pace.rate * step));
+        // Ease a share of this hull's boost. A pickup or different engine
+        // setting can change that speed mid-flight without moving the camera in a single frame.
+        const pace = clamp01(Math.abs(along) / Math.max(boost, 1e-6));
+        look.pace = boost * (fresh ? hold(paceL, pace) : follow(paceL, pace, 1 - Math.exp(-FEEL.pace.rate * step)));
       }
       fresh = false;
       return draw();
@@ -93,6 +96,7 @@ export function createSpeedFeel() {
       look.rush = hold(rushL, 0);
       look.warp = hold(warpL, 0);
       look.pace = hold(paceL, 0);
+      look.cruise = look.boost = undefined;
       fresh = true;
       look.lit = look.boosting = false;
       draw();

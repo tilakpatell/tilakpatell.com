@@ -20,16 +20,16 @@
 //   flareShown(flare, fighting) → the flare the post draws: held to
 //     `flare.fight` while there's a fight round the ship
 //   fadeKick(kick, dt) → the kick a frame on
-//   dustToward(amount, speed, on, dt) → the dust a frame on (`on`: flying,
+//   dustToward(amount, speed, on, dt, cruise = SHIP.cruise) → the dust a frame on (`on`: flying,
 //     nothing over it, no reduced motion)
 //   shakeAtLeast(feel, k): the camera's shake (lib/three/feel.js) held at
 //     least at the trauma `k` asked this frame (a hit’s, a crash’s)
-//   readSpeed(part, ship, { held, tune, mods }) → part: the HUD's speed
+//   readSpeed(part, ship, { held, tune, hull, mods }) → part: the HUD's speed
 //     ({ v, top, boosting }): the ship's speed against its own boost's (the
 //     tune's, the tiers', times `mods`: a pickup's), boosting while the boost
 //     is held past the cruise
 
-import { SHIP, boostOf } from './ship';
+import { SHIP, boostOf, cruiseOf } from './ship';
 
 export const SPEED_LOOK = Object.freeze({
   boosting: 0.3,
@@ -52,9 +52,9 @@ export const flareShown = (flare, fighting) => (fighting ? Math.min(flare, SPEED
 
 export const fadeKick = (kick, dt) => (kick > 0 ? Math.max(0, kick - dt * SPEED_LOOK.kick) : 0);
 
-export function dustToward(amount, speed, on, dt) {
+export function dustToward(amount, speed, on, dt, cruise = SHIP.cruise) {
   const { least, rate } = SPEED_LOOK.dust;
-  const want = on ? least + (1 - least) * clamp01(Math.abs(speed) / SHIP.cruise) : 0;
+  const want = on ? least + (1 - least) * clamp01(Math.abs(speed) / cruise) : 0;
   return amount + (want - amount) * clamp01(dt * rate);
 }
 
@@ -63,9 +63,9 @@ export function shakeAtLeast(feel, k) {
   if (k > has) feel.trauma(k - has);
 }
 
-export function readSpeed(part, ship, { held = false, tune = null, mods = 1 } = {}) {
+export function readSpeed(part, ship, { held = false, tune = null, hull = null, mods = 1 } = {}) {
   part.v = Number.isFinite(ship?.speed) ? ship.speed : 0; // (never a NaN on the HUD)
-  part.top = boostOf(tune) * mods;
-  part.boosting = Boolean(held) && part.v > SHIP.cruise;
+  part.top = boostOf(tune, hull) * mods;
+  part.boosting = Boolean(held) && part.v > cruiseOf(tune, hull);
   return part;
 }

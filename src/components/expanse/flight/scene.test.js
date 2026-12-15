@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { BOOM, boomIn, createFlightScene } from './scene';
 import { SHIP, stepShip } from './flightRules';
+import { chaseOf } from './flownShip';
 import { planetSpecOf } from './planets';
 import { STRIP } from './look';
-import { FOOT_FOV } from '../../universe/shared/foot';
+import { FOOT_FOV, METRE } from '../../universe/shared/foot';
+import { loadHeroShip } from '../../universe/shared/ship';
 import { GROUND_CLEAR } from './walker';
 
 // whether the camera's projection is the one its fov, near and far make
@@ -55,6 +57,34 @@ describe('the flight’s camera', () => {
     view.place(ship, at, 0);
     expect(turning).toBeGreaterThan(0);
     expect(turning).toBeLessThan(view.camera.position.x - view.ship.position.x);
+    view.dispose();
+  });
+
+  it.each(['cruiser', 'destroyer'])('follows a %s through a tight turn and resets only on a jump', async (kind) => {
+    const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+    // The built hull arrives over the wedge, before its model file.
+    const hero = await loadHeroShip({ kind, saves: {}, textures: () => ({}), take: () => null });
+    view.place(ship, at, 0);
+    view.wear(hero.group, { scale: 1 / METRE, chase: chaseOf(hero) });
+    const dt = 1 / 60;
+    let s = { ...ship, speed: SHIP.speedMax };
+    view.place(s, at, dt);
+    expect(view.sight().boom).toBeGreaterThan(hero.length / METRE);
+    view.place(s, at, 0); // finish the change of boom length before measuring its turn
+    const angle = () => Math.atan2(view.camera.position.x - view.ship.position.x, view.camera.position.z - view.ship.position.z);
+    let previous = angle();
+    for (let i = 0; i < 60; i++) {
+      // Exercise the camera at the same angular rate even on the longest boom.
+      s = stepShip(s, { yaw: 1 }, dt);
+      view.place(s, at, dt);
+      const now = angle();
+      expect(now - previous).toBeGreaterThan(0);
+      expect(now - previous).toBeLessThanOrEqual(SHIP.yawRate * dt + 1e-9);
+      previous = now;
+    }
+    view.place({ ...s, x: s.x + 1000, yaw: 0 }, at, dt);
+    expect(angle()).toBeCloseTo(0, 9);
+    hero.dispose();
     view.dispose();
   });
 

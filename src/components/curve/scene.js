@@ -37,7 +37,7 @@
 // { type: 'arrived', id }, { type: 'leave', to } (the page goes).
 
 import * as THREE from 'three';
-import { FOV, SHIP, camFollowK, catchUp, chaseViewOf, coreStats, createDust, createShipFollow, boostSound, cruiseOf, driveShip, dustToward, feelSpeed, newView, readSpeed, rushOf, noseOf, padAxes, poseShip, pulsedSpace, readControls, shipEngine, spawn, step, steerInput, throttleMem } from '../universe/shared/rig';
+import { FOV, SHIP, camFollowK, capitalFlight, catchUp, chaseViewOf, coreStats, createDust, createShipFollow, boostSound, cruiseOf, driveShip, dustToward, feelSpeed, newView, readSpeed, rushOf, noseOf, padAxes, poseShip, pulsedSpace, readControls, shipEngine, spawn, step, steerInput, throttleMem } from '../universe/shared/rig';
 import { createEngines, createShipExhaust } from '../universe/shared/flying';
 import { aberrationFor, createPost } from '../universe/shared/lens';
 import { createSpaceEnvironment } from '../universe/shared/ride';
@@ -136,6 +136,7 @@ export function create(canvas, ctx) {
   // for it (ships/profiles.js's coreStats), stock otherwise, as on the map; and
   // the Curve's space at its pulse drive's tier (ship.js's pulsedSpace)
   const plain = curveSpace();
+  const hull = capitalFlight(KIND);
   let tiersAt = null;
   let stats = null;
   let space = plain;
@@ -324,7 +325,7 @@ export function create(canvas, ctx) {
       return;
     }
     const place = startOf(to);
-    state.ship = { ...spawn(null, arrival(place)), speed: SHIP.cruise };
+    state.ship = { ...spawn(null, arrival(place)), speed: cruiseOf(stats, hull) };
     camQOn = false;
     emit({ type: 'arrived', id: place.id });
   };
@@ -339,6 +340,7 @@ export function create(canvas, ctx) {
     }
     const input = steerInput({ keys: held.keys, ease, throttle: throttleSet, boost: Boolean(held.keys.boost || gamepad?.a), pad, padRaw: gamepad, c, dt });
     input.tune = stats;
+    input.hull = hull;
     if (input.boost && input.throttle > 0) {
       const n = noseOf(state.ship);
       input.overdrive = space.overdriveAt(state.ship.x, state.ship.y, state.ship.z, n);
@@ -406,7 +408,7 @@ export function create(canvas, ctx) {
     followShip(s, camFollowK(controls().camera, false), dt * state.catchUp, !camQOn || reduced);
     camQOn = true;
     // (further off a bigger ship, as the map frames it: its true size, scale.js's, and how the chase frames it)
-    chaseViewOf(s, camQ, { pace: speedFeel.look.pace, size: model.size, ...model.chase }, view);
+    chaseViewOf(s, camQ, { pace: speedFeel.look.pace, boost: speedFeel.look.boost, size: model.size, ...model.chase }, view);
     if (pose) shotView(pose, s, camQ, view, camera);
     else {
       camera.quaternion.copy(view.quat);
@@ -416,7 +418,7 @@ export function create(canvas, ctx) {
     driveShip(model, exhaust, engine, s, input, { dt, streak: state.streak, warp: speedFeel.look.warp, on: !state.crossing && !document.hidden });
     sunLight.target.position.set(s.x, s.y, s.z);
   };
-  const IDLE = Object.freeze({ throttle: 0, turn: 0, climb: 0, boost: false });
+  const IDLE = Object.freeze({ hull, throttle: 0, turn: 0, climb: 0, boost: false });
   // the rift’s shot while the pilot’s hands are off it: the ship held in the goo, then out at its rush (emergeOut.js’s
   // flyOut), its speed felt as any flight’s is; the model’s throttle and burner the shot’s
   const shoot = (shot, dt) => {
@@ -498,12 +500,12 @@ export function create(canvas, ctx) {
       speedEls = bar ? { bar, figure: bar.parentElement.querySelector('.fc-speed-n') } : null;
     }
     if (speedEls) {
-      readSpeed(speedPart, state.ship, { held: held.keys.boost || gamepad?.a, tune: stats });
-      speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(stats) : null;
+      readSpeed(speedPart, state.ship, { held: held.keys.boost || gamepad?.a, tune: stats, hull });
+      speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(stats, hull) : null;
       speedPart.nudging = speedPart.set !== null && Boolean(throttleSet.nudging);
       writeSpeed(speedEls.bar, speedEls.figure, speedPart);
     }
-    dustAmount = dustToward(dustAmount, state.ship.speed, !reduced && !state.crossing, dt);
+    dustAmount = dustToward(dustAmount, state.ship.speed, !reduced && !state.crossing, dt, speedFeel.look.cruise);
     dust.update(camera.position, dustAmount, drawnAt);
     const rush = state.crossing ? 0 : rushOf(speedFeel.look, reduced ? 0 : video.flightBlur);
     rushFrom(post, rush, { ship: model.group, camera, heading: speedFx.heading });

@@ -12,16 +12,16 @@
 //   HITSTOP { crash, kill }: ms the game holds on each
 //   SCRAPE_SHAKE: the shake while it scrapes along something solid (scrapeSound.js's rasp with it)
 //   newView() → { target, quat, dist }: a view to write into
-//   chaseViewOf(ship, camQ, { bias, pace, lean, size, reach, rise }, out) → view:
+//   chaseViewOf(ship, camQ, { bias, pace, boost, lean, size, reach, rise }, out) → view:
 //     behind the ship and a little above it (above as the ship sees it), the
 //     camera's own way round `camQ` (easing after the ship's: createShipFollow),
 //     looking down at it by CHASE.tilt, eased back a little up to the boost
 //     (speedFeel’s pace), sliding out the way it leans into a turn, and
-//     closer as the pilot leans in (`lean`, seatSwap.js's stepLean); all of it
+//     closer as the pilot leans in (`lean`, seatSwap.js's stepLean). The base view is
 //     `size` times as far for a ship that many ship lengths long (scale.js's
 //     sizeOf: the aim ahead and above it and the distance back alike, so a
 //     Star Destroyer fills the view as a fighter does and is never flown from
-//     inside its own stern)
+//     inside its own stern). Speed adds at most CHASE.speed in world units.
 //   cockpitViewOf(ship, camQ, eye, out) → view: from the pilot's seat, `eye`
 //     { ahead, up } off the ship's middle, the horizon tilting with the lean
 //   createShipFollow(camQ) → follow(ship, rate, dt, snap) → camQ: the camera's
@@ -35,7 +35,7 @@
 //   rushOf(look, blur) → the post's rush, the look's blur times the visitor's
 //     Flight motion blur (lib/videoLook.js's universeVideo `flightBlur`)
 //   poseShip(model, ship, input, { t, dt, reduced, roll }): the model on the ship's
-//     pose, bobbing a little, leaning into the turn and dipping its nose with
+//     pose, leaning into the turn and dipping its nose with
 //     the throttle; `roll` a power's own roll on top
 //   driveShip(model, exhaust, engine, ship, input, { held, spool, dt, streak, warp, on }):
 //     the throttle and the afterburner to the model, the exhaust and the
@@ -45,7 +45,7 @@
 
 import * as THREE from 'three';
 import { CHASE, camFollowK, chaseDist } from './flight';
-import { OVERDRIVE, SHIP } from './ship';
+import { OVERDRIVE, SHIP, boostOf, cruiseOf, hullFlight, pulseLimit, spawn } from './ship';
 import { flightVelocity } from './flightPath';
 import { createChaseFollow } from './chaseFollow';
 import { boostingAt } from './speedLook';
@@ -68,9 +68,29 @@ const u = new THREE.Vector3();
 const r = new THREE.Vector3();
 const p = new THREE.Vector3();
 
+// The galaxy and Curve have their own small-ship handling. A capital ship
+// keeps its own inertia and drive limits wherever the pilot takes control.
+export function capitalFlight(kind) {
+  const hull = hullFlight(kind);
+  return hull?.capital ? hull : null;
+}
+
+// Keep the pilot's location and heading through a crew change. A capital
+// hull can't inherit a fighter's sideways momentum or angular rates.
+export function swapFlight(state, kind, feel) {
+  feel.reset();
+  state.streak = 0;
+  state.boosting = false;
+  if (!state.kind || !kind || !state.ship || !(capitalFlight(state.kind) || capitalFlight(kind))) return;
+  const { x, y, z, heading, pitch, bank } = state.ship;
+  state.ship = { ...spawn(null, { x, y, z, heading }), pitch, bank, side: 0, slip: [0, 0, 0] };
+}
+
+const responseOf = (size) => 1 / Math.sqrt(Math.max(1, Number.isFinite(size) ? size : 1));
+
 export const newView = () => ({ target: new THREE.Vector3(), quat: new THREE.Quaternion(), dist: 1 });
 
-export function chaseViewOf(ship, camQ, { bias = NO_BIAS, pace = 0, lean: leanIn = 0, size = 1, reach = 1, rise = 1 } = {}, out = newView()) {
+export function chaseViewOf(ship, camQ, { bias = NO_BIAS, pace = 0, boost = SHIP.boost, lean: leanIn = 0, size = 1, reach = 1, rise = 1 } = {}, out = newView()) {
   const k = size > 0 ? size : 1; // (a fighter's for no size, or one that isn't)
   // (and a fighter's framing for none of its own: scale.js's CHASE_FIT, a capital ship flown from nearer with the aim on its hull)
   const far = reach > 0 ? reach : 1;
@@ -82,9 +102,9 @@ export function chaseViewOf(ship, camQ, { bias = NO_BIAS, pace = 0, lean: leanIn
     .set(ship.x + bias[0], ship.y + bias[1], ship.z + bias[2])
     .addScaledVector(f, CHASE.ahead * k)
     .addScaledVector(u, CHASE.up * k * over)
-    .addScaledVector(r, (ship.lean || 0) * 0.45 * k);
+    .addScaledVector(r, (ship.lean || 0) * 0.45 * k * responseOf(k));
   out.quat.copy(camQ).multiply(TILT);
-  out.dist = chaseDist({ speed: pace, boost: SHIP.boost }) * (1 - SEAT_LEAN * leanIn) * k * far;
+  out.dist = chaseDist({ speed: pace, boost, size: k }) * (1 - SEAT_LEAN * leanIn) * far;
   return out;
 }
 
@@ -107,8 +127,14 @@ export function createShipFollow(camQ) {
 }
 export { camFollowK };
 
-export const feelSpeed = (feel, ship, input, { pulse = SHIP.pulse, dt, reduced = false, velocity = [0, 0, 0] }) =>
-  feel.step({ speed: flightVelocity(ship, velocity), along: ship.speed, cruise: SHIP.cruise, boost: SHIP.boost, top: pulse * OVERDRIVE, pressing: Boolean(input.boost) && input.throttle > 0, dt, reduced });
+export function feelSpeed(feel, ship, input, { pulse = SHIP.pulse, dt, reduced = false, velocity = [0, 0, 0] }) {
+  const { tune, hull } = input;
+  const cruise = cruiseOf(tune, hull);
+  const boost = boostOf(tune, hull) * clamp(input.surge ?? 1, 1, 2);
+  const top = pulseLimit(pulse, boost, hull) * OVERDRIVE;
+  const travel = flightVelocity(ship, velocity);
+  return feel.step({ speed: ship.speed < 0 ? 0 : travel, along: ship.speed, cruise, boost, top, pressing: Boolean(input.boost) && input.throttle > 0, dt, reduced });
+}
 
 export const lensOf = ({ kick = 0, esc = 0, plunge = 0 }) => esc + 4 * kick * (1 - kick * 0.5) + 18 * plunge ** 2;
 
@@ -116,13 +142,13 @@ export const rushOf = (look, blur = 1) => look.blur * blur;
 
 export function poseShip(m, ship, input, { t = 0, dt = 0, reduced = false, roll = 0 } = {}) {
   m.update(t);
-  m.group.position.set(ship.x, ship.y + (reduced ? 0 : Math.sin(t * 2.1) * 0.012 / Math.max(1, Number.isFinite(m.size) ? m.size : 1) ** 0.25), ship.z);
+  m.group.position.set(ship.x, ship.y, ship.z);
   // which way round it is, exactly (loops, rolls, upside down); inside
   // that, the lean into a turn and a dip of the nose with the throttle
   m.group.rotation.set(ship.pitch || 0, ship.heading, -(ship.bank || 0), 'YXZ');
   // A small change in pitch reads as thrust without swinging a long bow.
   // Follow flight time even when the quality floor parks the scenery clock.
-  const heft = 1 / Math.sqrt(Math.max(1, Number.isFinite(m.size) ? m.size : 1));
+  const heft = responseOf(m.size);
   const want = -clamp(input.throttle ?? 0, -1, 1) * 0.025 * heft;
   m.nod = reduced ? 0 : THREE.MathUtils.damp(m.nod ?? 0, want, 7, dt);
   m.pivot.rotation.set(m.nod, 0, -(ship.lean || 0) * heft - roll);

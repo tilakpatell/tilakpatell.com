@@ -58,3 +58,17 @@ With the dev server on port 3000, use Low quality and turn on software rendering
 | `/#/curve`, `__CURVE__` | W, Shift, release both, S with reduced motion | 28 | 58.82 | 34° throughout |
 
 All four engines cleared the panel in the universe boost shot. The galaxy run started and ended at rest. The Curve’s streak level stayed at zero.
+
+## Hull-specific checks
+
+The hulls below use stock engines on the universe map. Local cruise and boost exclude pulse travel, overdrive and approach assistance. A pilot’s core multiplies the hull table’s speeds. Run `npm test -- src/components/universe/shipSpeed.test.js src/components/universe/capitalFlight.test.js` to check the shared speed cues, camera, controls and station approach. The test reads `cruiseOf` and `boostOf` with each crew’s `hullFlight` and `coreStats`.
+
+| Ship | Length (m) | Local cruise (map units/s) | Local boost (map units/s) |
+| --- | ---: | ---: | ---: |
+| Cruiser | 6 | 8.991 | 24.030 |
+| RV | 8.2 | 4.396 | 8.791 |
+| X-wing | 13.4 | 8.791 | 20.790 |
+| Falcon | 34.75 | 7.020 | 14.040 |
+| Star Destroyer | 1,600 | 1.134 | 2.079 |
+
+At 30 Hz, from rest in open space, the stock Destroyer reaches 13.37 map units/s after two seconds of boost, down from 216.41. Its maximum without overdrive is 109.25, down from 270. From local boost, coasting takes about 5.8 seconds and braking takes about 1.0 second. The 0.62 chase reach limits the added distance to 0.0248 map units, or 0.92 m, and the view stays centred on the hull. For direct planet flight `npm test -- src/components/expanse/flight/flightRules.test.js src/components/expanse/flight/scene.test.js` covers the ship’s own 60 m/s cruise, 110 m/s burn and smooth turning with the long camera boom.

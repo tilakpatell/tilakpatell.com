@@ -9,7 +9,7 @@
 // the camera (the boost's own draws: super speed's lines; the streaks before).
 // With the dev server up (npx vite --port 5173):
 //   node scripts/boost-shots.mjs [ship] [out dir] [quality]
-//     ship: falcon (the default), xwing, cruiser, rv …; quality: high (the default), mid or low
+//     ship: falcon (the default), xwing, cruiser, rv, destroyer; quality: high (the default), mid or low
 //   W, H (1280 × 720), PORT (5173), CHROME
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -78,12 +78,17 @@ try {
     await page.screenshot({ path: `${out}/${ship}-${name}.png`, timeout: 180000 });
     console.log(name, JSON.stringify(await st()), JSON.stringify(await frame()));
   };
+  const cruise = await page.evaluate(async () => {
+    const { cruiseOf, hullFlight } = await import('/src/components/universe/ship.js');
+    const { state } = window.__universeDebug;
+    return cruiseOf(state.stats, state.build ? null : hullFlight(state.kind));
+  });
   await page.keyboard.down('KeyW');
-  await until((v) => v.speed > 3, 120000, 'cruise');
+  await until((v) => v.speed > cruise * 0.9, 300000, 'cruise');
   await new Promise((r) => setTimeout(r, 4000));
   await shot('1-cruise');
   await page.keyboard.down('ShiftLeft');
-  await until((v) => v.streak > 0.2, 60000, 'lighting');
+  await until((v) => v.streak > 0.2, 300000, 'lighting');
   await shot('2-lighting');
   await until((v) => v.streak > 0.97, 120000, 'boost');
   await new Promise((r) => setTimeout(r, 1500));

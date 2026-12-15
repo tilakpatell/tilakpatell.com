@@ -6,7 +6,7 @@ The owner reported nausea when accelerating and slowing down. The [shared effect
 
 ## Decision
 
-Keep each flight view’s lens steady through throttle changes. On every map the chase distance eases from 1.10 to 1.14 by boost and stays there at higher speeds. Reduced motion holds it at 1.10. Aim just above the hull to leave space below the engines for the flight panel. The existing engine burn, sound, dust and speed readout carry the feedback. Super speed has shorter, fewer lines. The existing Flight motion blur control defaults to Off. Low and Full remain available.
+Keep each flight view’s lens steady through throttle changes. For a reference hull the chase distance eases from 1.10 to 1.14 by boost and stays there at higher speeds. Reduced motion holds the base distance. Aim just above the hull to leave space below the engines for the flight panel. The existing engine burn, sound, dust and speed readout carry the feedback. Super speed has shorter, fewer lines. The existing Flight motion blur control defaults to Off. Low and Full remain available.
 
 Over a planet the camera travels with the ship. Ease only the offset for turns and clearance. Keep both seats at 62° and remove burn shake. The short air streaks disappear under reduced motion.
 
@@ -14,7 +14,7 @@ The [game references](../research/2026-12-15-flight-at-speed.md) informed the ch
 
 ## Consequences
 
-The reference hull keeps 97% of its apparent cruise width at boost and at top speed. Switching seats, taking a hit and making a scripted jump still have their own camera work. The drive, turning rates, braking distances and control bindings are unchanged.
+The reference hull keeps 97% of its apparent cruise width at boost and at top speed. Switching seats, taking a hit and making a scripted jump still have their own camera work. The control bindings are unchanged. The [capital ship decision](2026-12-15-the-capital-ship-builds-speed-slowly.md) covers the Destroyer’s slower handling.
 
 ## Revisit when
 

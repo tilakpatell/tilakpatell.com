@@ -205,6 +205,7 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const landmarks = createLandmarks(scene, { spec });
 
   const eye = new THREE.Vector3();
+  const anchor = new THREE.Vector3();
   const boom = new THREE.Vector3();
   const want = new THREE.Vector3();
   const look = new THREE.Vector3();
@@ -327,8 +328,9 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
       } else {
         const [fx, fy, fz] = forwardOf(s);
         want.set(x - fx * CHASE.back * chaseBy, y - fy * CHASE.back * chaseBy + CHASE.up * chaseBy, z - fz * CHASE.back * chaseBy);
-        // Carry the boom with the ship. Only a turn or a change in clearance needs easing.
-        if (!primed || eye.distanceTo(want) > 400) {
+        // Carry the boom with the ship. Only the ship can jump: on a long boom
+        // the camera itself travels hundreds of metres in an ordinary turn.
+        if (!primed || anchor.distanceTo(ship.position) > 400) {
           eye.copy(want);
           holdFor = 0;
         } else {
@@ -352,7 +354,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
         const f = floor?.(eye.x, eye.z, eye.y);
         const lifted = Number.isFinite(f) && eye.y < f + CAM_CLEAR;
         if (lifted) eye.y = f + CAM_CLEAR;
-        boom.subVectors(eye, ship.position);
+        anchor.copy(ship.position);
+        boom.subVectors(eye, anchor);
         // (kept off where it wanted to be: looking the more at the ship the further, eased both ways)
         const off = pulled || lifted || holdFor > 0 ? Math.min(1, eye.distanceTo(want) / (Math.hypot(CHASE.back, CHASE.up) * chaseBy)) : 0;
         aim = primed && dt > 0 ? aim + (off - aim) * (1 - Math.exp(-dt * 4)) : off;
@@ -406,6 +409,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
           worn.position.y = -rest - box.min.y;
           box.translate(new THREE.Vector3(0, worn.position.y, 0));
           hull = reachOf(box);
+          // A capital ship replacing the wedge would put the old eye inside its hull.
+          if (boom.length() < hull + NEAR.chase) primed = false;
         }
         ship.add(worn);
       };
@@ -433,8 +438,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
     },
     // the origin moved: what's kept between frames moves with it
     shift([dx, , dz]) {
-      eye.x -= dx;
-      eye.z -= dz;
+      anchor.x -= dx;
+      anchor.z -= dz;
     },
     resize(w, h) {
       camera.aspect = w / Math.max(1, h);

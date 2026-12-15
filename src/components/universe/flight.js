@@ -41,7 +41,10 @@ export const CHASE = { ahead: 0.15, up: 0.04, dist: 1.1, speed: 0.04, tilt: 0.21
 export const CAMERA_FOLLOW = { chase: 6.5, seat: 20 };
 export const camFollowK = (setting = 1, seat = false) => (seat ? CAMERA_FOLLOW.seat : CAMERA_FOLLOW.chase * setting);
 
-export const chaseDist = ({ speed = 0, boost = 1 } = {}) => CHASE.dist + Math.min(Math.abs(speed) / boost, 1) * CHASE.speed;
+// Frame the whole hull, but cap the speed allowance in world space. Multiplying
+// that motion by the Destroyer's full length would sweep the camera back 153 m.
+export const chaseDist = ({ speed = 0, boost = 1, size = 1 } = {}) =>
+  CHASE.dist * size + Math.min(Math.abs(speed) / boost, 1) * CHASE.speed * Math.min(1, size);
 
 // How far in front of the camera, along its view, the ship sits at a chase
 // distance: the target is ahead of the ship and above it, and the camera

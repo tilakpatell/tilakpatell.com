@@ -55,7 +55,8 @@ import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
 import { LEVELS, budget, device } from '../../../lib/device';
-import { SHIP, burning, crashed, hoverOf, settles, stepShip } from './flightRules';
+import { local } from '../../../lib/hooks';
+import { SHIP, burning, crashed, driveOf, hoverOf, settles, stepShip } from './flightRules';
 import { LEAVE } from '../../../lib/land/flight/touchdown';
 import { createFlightFx } from './flightFx';
 import { createWonders } from './wonderScene';
@@ -106,7 +107,7 @@ const KIT_WAIT = 8000; // ms prepare waits for the kit's models at most (one slo
 export const PORTAL_WORDS = 'Through the portal: back by the ship.';
 export const HOVER_WORDS = 'Hovering: W and S sink and rise, A and D slide, Q and E turn. Let down on flat ground to land.';
 // the HUD's mode: hovering once the jets hold most of it, burning past the top speed
-export const modeOf = (ship) => (burning(ship) ? 'burn' : hoverOf(ship.speed) > 0.5 ? 'hover' : 'fly');
+export const modeOf = (ship, drive) => (burning(ship, drive) ? 'burn' : hoverOf(ship.speed) > 0.5 ? 'hover' : 'fly');
 // the compass: degrees round from north (−z, yaw 0), clockwise as a map reads
 export const headingOf = (yaw) => Math.round((((-yaw * 180) / Math.PI) % 360) + 360) % 360;
 
@@ -358,7 +359,11 @@ export default {
     const wonders = createWonders(ground.root, { spec, heightAt: field.heightAt, tier, touch: coarse, adopt: (m) => house.adopt(new THREE.Mesh(undefined, m)) });
     for (const m of wonders.materials) house.adopt(new THREE.Mesh(undefined, m));
 
+    // Read crews.js’s saved selection before the model loads so a Destroyer starts at its own pace.
+    const drive = driveOf(local.get('tp-universe-ship'));
+    const restartSpeed = Math.min(drive.speedMax, Math.max(SHIP.speedMin, 120));
     let ship = props.landing ? arrivalShip(props.landing, groundAt) : spawnOf(spec, groundAt);
+    ship.speed = Math.min(ship.speed, drive.speedMax);
     // (as `create` made it, for the checks)
     const first = Object.freeze({ ...ship });
     let hudIn = 0;
@@ -686,7 +691,7 @@ export default {
           ground.update(ship);
           const h = ground.heightUnder(ship.x, ship.z);
           if (Number.isFinite(h)) {
-            ship = { ...ship, y: h + RESPAWN_UP, pitch: 0, roll: 0, speed: Math.max(SHIP.speedMin, 120) };
+            ship = { ...ship, y: h + RESPAWN_UP, pitch: 0, roll: 0, speed: restartSpeed };
             down = false;
           }
           view.place(ship, rt.origin?.at ?? [0, 0, 0], dt);
@@ -697,7 +702,7 @@ export default {
         if (landing.phase === 'fly') {
           const input = inputOf(snap);
           input.throttle = Math.max(-1, Math.min(1, input.throttle + touchThrottle));
-          ship = stepShip(ship, input, dt);
+          ship = stepShip(ship, input, dt, drive);
         }
         // the ground streams round whoever is out: the walker on foot, where the last step left it,
         // so the step's place for it (`me`, the landing's, worked out once for the figure and the
@@ -720,7 +725,7 @@ export default {
         const struck = landing.phase === 'fly' ? (wonders.hit(ship) ?? (view.landmarks?.hit(ship) ? 'A building' : null)) : null;
         if (struck) {
           tell('toast', { text: `Hit ${struck.replace(/^(A|An|The) /, (w) => w.toLowerCase())}: back up you go.` });
-          ship = { ...ship, y: ship.y + RESPAWN_UP, pitch: 0, roll: 0, speed: Math.max(SHIP.speedMin, 120) };
+          ship = { ...ship, y: ship.y + RESPAWN_UP, pitch: 0, roll: 0, speed: restartSpeed };
         }
         const seen = landing.phase === 'fly' ? wonders.spotted(ship) : null;
         if (seen) tell('toast', { text: `${seen} nearby.` });
@@ -737,7 +742,7 @@ export default {
           sync();
         } else if (landing.phase === 'fly' && !spec.soft && crashed(ship, onThing ? top : g)) {
           tell('toast', { text: onThing ? 'Hit something standing there: back up you go.' : 'Too low: back up you go.' });
-          ship = { ...ship, y: g + RESPAWN_UP, pitch: 0, roll: 0, speed: Math.max(SHIP.speedMin, 120) };
+          ship = { ...ship, y: g + RESPAWN_UP, pitch: 0, roll: 0, speed: restartSpeed };
         }
         if (landing.phase === 'fly' && !hinted && hoverOf(ship.speed) > 0.5) {
           hinted = true;
@@ -789,7 +794,7 @@ export default {
             alt: ship.y - groundAt(ship.x, ship.z),
             heading: headingOf(ship.yaw),
             climb: flying ? (ship.vy ?? 0) : 0,
-            mode: landing.phase === 'fly' ? modeOf(ship) : 'fly', // (an arrival coming to rest is no hover)
+            mode: landing.phase === 'fly' ? modeOf(ship, drive) : 'fly', // (an arrival coming to rest is no hover)
             orbit: generated && props.from === 'universe' ? LEAVE.alt : null,
           });
         }

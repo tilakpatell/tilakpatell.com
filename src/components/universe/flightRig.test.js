@@ -47,12 +47,12 @@ describe('the flight rig, every map’s', () => {
     const one = chaseViewOf(ship(), camQ, { pace: SHIP.boost });
     const dist = one.dist;
     const big = chaseViewOf(ship(), camQ, { pace: SHIP.boost, size: 3.5 });
-    expect(big.dist).toBeCloseTo(dist * 3.5);
+    expect(big.dist).toBeCloseTo(CHASE.dist * 3.5 + CHASE.speed);
     expect(big.target.y).toBeCloseTo(2 + CHASE.up * 3.5);
     expect(big.target.z).toBeCloseTo(3 - CHASE.ahead * 3.5);
     // (a capital ship's own framing: nearer by its reach, the aim lower over it by its rise, nothing else moved)
     const near = chaseViewOf(ship(), camQ, { pace: SHIP.boost, size: 3.5, reach: 0.58, rise: 0.14 });
-    expect(near.dist).toBeCloseTo(dist * 3.5 * 0.58);
+    expect(near.dist).toBeCloseTo(big.dist * 0.58);
     expect(near.target.y).toBeCloseTo(2 + CHASE.up * 3.5 * 0.14);
     expect(near.target.z).toBeCloseTo(big.target.z);
     for (const reach of [undefined, 1, 0, -2, NaN]) expect(chaseViewOf(ship(), camQ, { pace: SHIP.boost, reach }).dist).toBeCloseTo(dist);
