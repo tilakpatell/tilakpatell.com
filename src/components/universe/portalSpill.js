@@ -2,7 +2,10 @@
 // when and where; portalSpillProps.js the things): somebody's things flung
 // out of the goo and tumbling off, still green with it for a moment, and now
 // and then a ship that noses out, looks about and is away. Each leaves
-// toward the viewer and keeps that course as the viewer moves.
+// toward the viewer and keeps that course as the viewer moves. A thing is
+// its true size (portalSpillProps.js's METRES at the map's METRE, foot.js: a
+// couch beside the ship is a couch), a physical surface the sun, the sky and
+// the portal's green light, worn (portalSpillWear.js), on every level alike.
 //
 // Nothing is built or drawn till the camera is near (SPILL.see): from across
 // the map it costs nothing. Near, it is a draw a thing (six at once, three on
@@ -19,24 +22,36 @@
 
 import * as THREE from 'three';
 import { ALL_SHIPS, ALL_THINGS, SPILL, TRICKLES, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
-import { PROPS } from './portalSpillProps';
+import { METRES, PROPS } from './portalSpillProps';
+import { wearMaps } from './portalSpillWear';
+import { METRE } from './foot';
 
 const GOO = new THREE.Color(0.5, 1.9, 0.62); // a thing fresh out of the portal: its own colours under this
-// The portal's own light on a thing it threw out: the thing stays drawn (its tones are painted on it,
-// portalSpillProps.js), and the side of it that faces the portal takes the gas's green besides, as much as a
-// disc of that light the portal's size gives at the thing's distance (1 at the face, a half one radius out, a
-// fifth at two), so it sits in the light it came out of. The light is the light face's gas (lib/three/rickPortal.js).
+// The portal's own light on a thing it threw out: the side of it that faces the portal takes the gas's green
+// as light (what the thing's colour gives back of it), as much as a disc of that light the portal's size gives
+// at the thing's distance (1 at the face, a half one radius out, a fifth at two), so it sits in the light it
+// came out of. The light is the light face's gas (lib/three/rickPortal.js).
 export const GLOW = Object.freeze({ colour: Object.freeze([0.13, 1.0, 0.09]), gain: 1.1 });
 export const glowAt = (radii) => GLOW.gain / (1 + radii * radii);
+// The thing's own surfaces, part by part (portalSpillProps.js's `surface`: roughness, metalness, its glow
+// from inside), under the wear's maps (portalSpillWear.js), and the portal's green on it.
 function lit(shader) {
   shader.uniforms.uPortal = this.userData.portal;
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nuniform vec4 uPortal;\nvarying float vPortal;')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPortal = max(dot(normal, uPortal.xyz), 0.0) * uPortal.w;');
+    .replace('#include <common>', '#include <common>\nattribute vec3 surface;\nvarying vec3 vSurface;\nuniform vec4 uPortal;\nvarying float vPortal;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurface = surface;\nvPortal = max(dot(normal, uPortal.xyz), 0.0) * uPortal.w;');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying float vPortal;')
-    .replace('#include <color_fragment>', `#include <color_fragment>\ndiffuseColor.rgb *= 1.0 + vec3(${GLOW.colour.map((x) => x.toFixed(2)).join(', ')}) * vPortal;`);
+    .replace('#include <common>', '#include <common>\nvarying vec3 vSurface;\nvarying float vPortal;')
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurface.x;\n#ifdef USE_ROUGHNESSMAP\n  roughnessFactor *= texture2D( roughnessMap, vRoughnessMapUv ).g;\n#endif')
+    .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurface.y;')
+    .replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vSurface.z + vec3(${GLOW.colour.map((x) => x.toFixed(2)).join(', ')}) * vPortal);`,
+    );
 }
+// the wear's maps, made once and shared by every spill (a page has one Rift)
+let wear = null;
+const wearOf = () => (wear ??= wearMaps());
 const CLEAN = new THREE.Color(1, 1, 1);
 const FRONT = new THREE.Vector3(0, 0, 1);
 const ASKED = 3; // how many asked-for things can be out at once (a rush of them)
@@ -54,7 +69,8 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
   const geoOf = (kind) => (geos[kind] ??= own(PROPS[kind]()));
   // the pool: a place for each of the trickle's, and a few more for things that were asked for
   const things = Array.from({ length: most + ASKED }, () => {
-    const mesh = new THREE.Mesh(undefined, own(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+    const { grime, rough } = wearOf();
+    const mesh = new THREE.Mesh(undefined, own(new THREE.MeshStandardMaterial({ vertexColors: true, map: grime, roughnessMap: rough, bumpMap: rough, bumpScale: 0.6 })));
     mesh.material.userData.portal = { value: new THREE.Vector4() }; // the way to the portal in the thing's own frame, and how much of its light reaches
     mesh.material.onBeforeCompile = lit;
     mesh.visible = false;
@@ -104,7 +120,8 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
     mesh.geometry = geoOf(kind);
     mesh.position.set(p.at[0] * r, p.at[1] * r, p.at[2] * r);
     mesh.rotation.set(...p.turn);
-    mesh.scale.setScalar(Math.max(1e-4, p.size * r * p.grown));
+    // (at its true size, the map's metre: a couch beside the ship is a couch, not a building)
+    mesh.scale.setScalar(Math.max(1e-6, METRES[kind] * METRE * p.grown));
     mesh.material.color.copy(CLEAN).lerp(GOO, p.goo);
     mesh.visible = p.grown > 0;
   };
