@@ -2,8 +2,8 @@
 // The generated stations as they're drawn (universe/places/stationLook.js):
 // in a browser, at the high quality level, the ship put beside the nearest
 // station of each sector asked for, nose on it, and a shot once that
-// station's Meshy model is in. Each shot says which model drew it
-// (__universeDebug.places.drawn(), by file), so a station still drawn as the
+// station's cut is in. Each shot says which model drew it
+// (__universeDebug.places.drawn(), by its name), so a station still drawn as the
 // built stand-in is told apart; a sector with no station, or a model that
 // never comes in two minutes, says so and fails.
 //
@@ -13,8 +13,7 @@
 // --models: then, at the first sector's station, every station dressed as each
 // model in turn (__universeDebug.places.lookAs), the built one first, a shot
 // of each once its full cut is in, with the frame's draw calls and triangles
-// (renderer.info, the whole frame), the chip's textures and geometries held
-// and the mouths lit; `all` is the twenty. Last, the ship 60,000 off, out of
+// (renderer.info, the whole frame) and the chip's textures and geometries held; `all` is the twenty. Last, the ship 60,000 off, out of
 // the system's reach, for stationLook's LINGER and a little: the row `away`,
 // the models it drew let go.
 //
@@ -71,13 +70,13 @@ const until = (fn, arg, timeout = 300000) => page.waitForFunction(fn, arg, { tim
 );
 
 const report = { sectors: [], errors };
-// (the frame's draw calls and triangles, and the mouths lit, two frames after `wait` says it's ready)
+// (the frame's draw calls and triangles, two frames after `wait` says it's ready)
 const frame = () =>
   page.evaluate(() => {
     const d = window.__universeDebug;
     const r = d.renderer.info.render;
     const m = d.renderer.info.memory;
-    return { calls: r.calls, triangles: r.triangles, lit: d.places.lit(), held: d.places.held(), textures: m.textures, geometries: m.geometries };
+    return { calls: r.calls, triangles: r.triangles, held: d.places.held(), textures: m.textures, geometries: m.geometries };
   });
 // every station dressed as each model in turn, the ship where it is: the built one first, as `main` draws them
 async function dress(st) {
@@ -93,7 +92,7 @@ async function dress(st) {
       const heading = Math.atan2(-(st.at[0] - at[0]), -(st.at[2] - at[2]));
       await page.evaluate(([x, y, z, h]) => window.__universeDebug.teleport(x, y, z, h, 0), [...at, heading]);
     }
-    const file = `/models/universe/stations/${model.replace(/^st-/, '')}.glb`;
+    const file = model; // (a planned station's cut is drawn under its model's name: stationLook.js)
     const ok = model === 'built' || (await until((f) => Boolean(window.__universeDebug.places.drawn()[f]), file, 120000));
     await page.waitForTimeout(2500);
     const row = { model, in: ok, ...(await frame()), shot: `${st.id.replace(/[:,]/g, '_')}-${model.replace(/^st-/, '')}.jpg` };
@@ -138,7 +137,7 @@ try {
     const at = [st.at[0] + 0.6 * k, st.at[1] + 0.25 * k, st.at[2] + k];
     const heading = Math.atan2(-(st.at[0] - at[0]), -(st.at[2] - at[2]));
     await page.evaluate(([x, y, z, h]) => window.__universeDebug.teleport(x, y, z, h, 0), [...at, heading]);
-    const file = `/models/universe/stations/${st.model.replace(/^st-/, '')}.glb`;
+    const file = st.model;
     row.inAfter = (await until((f) => Boolean(window.__universeDebug.places.drawn()[f]), file, 120000)) ? 'in' : 'never';
     await page.waitForTimeout(2500);
     row.drawn = await page.evaluate(() => window.__universeDebug.places.drawn());

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { ARCHETYPES, FAMILIES, MOUTHS, MOUTH_GLOW, SPAN, archetypeOf, familyOf, mouthIn, mouthOf, stationKindOf, stationModelOf, stationUrl } from './stationKit';
+import { ARCHETYPES, FAMILIES, SPAN, archetypeOf, familyOf, mouthIn, mouthOf, stationKindOf, stationModelOf } from './stationKit';
 import { PLANS, planned } from './stationPlans';
 import { AREAS } from '../market/areas';
 import { stationFor } from '../market/trade';
@@ -36,15 +36,15 @@ describe('a station’s look', () => {
     expect(archetypeOf('nonsense', area('rift'))).toBe('frontier');
   });
 
-  it('has a station for every family and archetype and nothing else: a plan built from the kit, or a model made and its light cut', () => {
+  it('has a station for every family and archetype and nothing else, each a plan built from the kit, no model of it left', () => {
     const want = FAMILIES.flatMap((f) => ARCHETYPES[f].map((a) => stationModelOf(f, a))).sort();
     expect(Object.keys(STATION_MODELS).sort()).toEqual(want);
-    for (const m of Object.keys(PLANS)) expect(want, m).toContain(m);
+    expect(Object.keys(PLANS).sort()).toEqual(want);
     for (const m of want) {
-      for (const light of [false, true]) {
-        const file = new URL(`../../../../public${stationUrl(m, { light })}`, import.meta.url);
-        // (a planned station's old model is gone from the site: nothing fetches it)
-        expect(existsSync(file), file).toBe(!planned(m));
+      for (const cut of ['', 'lo']) {
+        const file = new URL(`../../../../public/models/universe/stations/${m.replace(/^st-/, '')}${cut}.glb`, import.meta.url);
+        // (its old generated model is gone from the site: nothing fetches it)
+        expect(existsSync(file), file).toBe(false);
       }
     }
   });
@@ -69,14 +69,9 @@ describe('a station’s look', () => {
     expect(new Set(kinds.map((s) => s.archetype)).size).toBeGreaterThanOrEqual(4);
   });
 
-  it('points at its file, and its light cut beside it', () => {
-    expect(stationUrl('st-sw-military')).toBe('/models/universe/stations/sw-military.glb');
-    expect(stationUrl('st-own-haven', { light: true })).toBe('/models/universe/stations/own-havenlo.glb');
-  });
-
-  it('has a hangar mouth on every station, inside its box, opening sideways: read off a Meshy model, built into a plan', () => {
+  it('has a hangar mouth on every station, inside its box, opening sideways, built into its plan', () => {
     const models = Object.keys(STATION_MODELS);
-    expect(Object.keys(MOUTHS).sort()).toEqual(models.filter((m) => !planned(m)).sort());
+    for (const model of models) expect(planned(model), model).toBe(true);
     for (const model of models) {
       const { at, face, r } = mouthIn(model);
       for (const v of at) expect(Math.abs(v), model).toBeLessThanOrEqual(0.5);
@@ -85,7 +80,6 @@ describe('a station’s look', () => {
       expect(r, model).toBeGreaterThan(0.04);
       expect(r, model).toBeLessThanOrEqual(0.15);
     }
-    for (const f of FAMILIES) expect(MOUTH_GLOW[f]).toMatch(/^#[0-9a-f]{6}$/);
   });
 
   it('puts a station’s mouth where the map draws it: turned, tipped and SPAN × its size across, as three.js would', () => {
