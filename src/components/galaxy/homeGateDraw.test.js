@@ -1,19 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { ARRIVE, GOLD_HYPERSPACE, createHomeGate, paintGlint } from './homeGateDraw';
+import { ARRIVE, GOLD_HYPERSPACE, createHomeGate } from './homeGateDraw';
 import { HOME_GATE } from './homeGate';
 import { buildGateway } from './gateway';
 import { HYPERSPACE, MOUTH_EDGE } from './gatewayGlsl';
 
-// a canvas that only counts what's drawn on it (Node has none)
-const fakeCanvas = (size) => {
-  const calls = [];
-  const ctx = new Proxy(
-    { createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }) },
-    { get: (t, k) => (k in t ? t[k] : (...a) => void calls.push([k, ...a])), set: (t, k, v) => ((t[k] = v), true) },
-  );
-  return { width: size, height: size, calls, getContext: () => ctx };
-};
 const find = (root, name) => {
   let hit = null;
   root.traverse((o) => (hit ??= o.name === name ? o : null));
@@ -28,18 +19,8 @@ const cameraAt = (x, y, z, look = [0, 0, 0]) => {
 };
 const luma = ([r, g, b]) => r * 0.2126 + g * 0.7152 + b * 0.0722;
 
-describe('paintGlint', () => {
-  it('paints a heart and two streaks, the same every time', () => {
-    const [a, b] = [fakeCanvas(128), fakeCanvas(128)];
-    paintGlint(a.getContext('2d'), 128);
-    paintGlint(b.getContext('2d'), 128);
-    expect(a.calls.filter(([k]) => k === 'fill')).toHaveLength(3);
-    expect(a.calls).toEqual(b.calls);
-  });
-});
-
 describe('createHomeGate', () => {
-  const make = (o) => createHomeGate({ canvasOf: fakeCanvas, ...o });
+  const make = (o) => createHomeGate({ ...o });
   it('is hidden till it’s placed, then stands where it’s put', () => {
     const g = make();
     const cam = cameraAt(0, 0, 100);
@@ -125,13 +106,13 @@ describe('createHomeGate', () => {
     expect(g.light.intensity).toBe(0);
     g.dispose();
   });
-  it('shows its glint from across the system and not up close, where the mouth itself is seen', () => {
+  it('draws nothing to be found by from across the system: no sprite kept its size on the screen (the owner, 2026-12-15)', () => {
     const g = make();
     g.place([0, 0, 0]);
     g.update(0, 1 / 60, cameraAt(0, 0, 800));
-    expect(find(g.group, 'glint').visible).toBe(true);
-    g.update(0, 1 / 60, cameraAt(0, 0, 60));
-    expect(find(g.group, 'glint').visible).toBe(false);
+    const kept = [];
+    g.group.traverse((o) => (o.isSprite || o.material?.sizeAttenuation === false) && kept.push(o.name));
+    expect(kept).toEqual([]);
     g.dispose();
   });
   it('flares as you go through, and lets go of everything it made', () => {

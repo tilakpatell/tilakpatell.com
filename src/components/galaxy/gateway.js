@@ -4,9 +4,8 @@
 //
 // The galaxy is a barred spiral of thousands of stars over its own gas: two
 // bright arms and two faint, dust lanes dark along them, pink where stars
-// are being made, turning slowly, with the galaxy's own systems lit where
-// they are on it (names.js SYSTEM_MARKS: Coruscant in the bright middle,
-// Tatooine out on the rim, Sorgan far out west).
+// are being made, turning slowly; its own systems are among its stars, none
+// lit apart to be found.
 //
 // The gate is an Imperial hyperspace gate (gateRing.js): a massive ring of
 // grey hull in armoured sections, a trench round its face, four emitter
@@ -49,7 +48,6 @@
 // opens) and sets the ring's lights by the uniforms' clock and show.
 
 import * as THREE from 'three';
-import { SYSTEM_MARKS } from './names';
 import { SHOWS, spatAt, spinAt, surgeAt } from '../universe/portalShow';
 import { CRACKLE_FRAG, DISC_FRAG, HYPERSPACE, MOUTH_EDGE, MOUTH_FRAG, MOUTH_VERT, PLAIN_VERT, STAR_FRAG, STAR_VERT, hues } from './gatewayGlsl';
 import { NODE_AT, buildRing, sectionsOf } from './gateRing';
@@ -269,20 +267,8 @@ export function buildGateway(r, { small = false, face = [0, 0, 1] } = {}) {
   const gasGeo = own(new THREE.PlaneGeometry(R * 2, R * 2).rotateX(-Math.PI / 2));
   spin.add(new THREE.Mesh(gasGeo, shader({ fragmentShader: DISC_FRAG, uniforms: { uGain: { value: 1 }, uHole: { value: CLEAR / DISC }, uGate, uLane, uClear: { value: r * LANE } }, defines: { OCTAVES }, side: THREE.DoubleSide })));
 
-  // the galaxy's own systems, each a bright point in its own colour, where
-  // the galaxy map has it (a little bigger than a star, so it's found)
-  const marks = Object.values(SYSTEM_MARKS);
-  const mark = { pos: new Float32Array(marks.length * 3), col: new Float32Array(marks.length * 3), size: new Float32Array(marks.length) };
-  const c = new THREE.Color();
-  marks.forEach(([mx, mz, hex], i) => {
-    // (one in the bright middle stands out to where the galaxy keeps clear of the mouth, the way it lies)
-    const out = Math.max(1, (r * CLEAR * 1.08) / (Math.hypot(mx, mz) * R * 0.92 || 1));
-    mark.pos.set([mx * R * 0.92 * out, R * 0.012, mz * R * 0.92 * out], i * 3);
-    c.set(hex).multiplyScalar(2.4);
-    mark.col.set([c.r, c.g, c.b], i * 3);
-    mark.size[i] = r * 0.05;
-  });
-  spin.add(points(mark, starry(small ? 7 : 9)));
+  // (the galaxy's own systems are among its stars, none drawn brighter or bigger to be found: the owner,
+  // 2026-12-15, "If we want to go there we will see the name or open the map")
 
   // the way the gate faces: the tunnel runs away from it, and the lane out along it is kept clear
   const lane = stand(new THREE.Group(), face);

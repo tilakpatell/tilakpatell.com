@@ -9,7 +9,7 @@
 // node sharing its object), every flag as the original had it. What
 // differs on the node renderer, and why:
 //
-// - The stars and the other systems' stars: the node renderer draws a point
+// - The stars: the node renderer draws a point
 //   one pixel wide, so each is a quad, instanced once a star (a Mesh on an
 //   InstancedBufferGeometry: the GLSL's attributes per instance, and its
 //   corner per vertex), sized in pixels as gl_PointSize was; a draw range
@@ -40,13 +40,13 @@
 import * as THREE from 'three';
 import { CubeRenderTarget, MeshBasicNodeMaterial } from 'three/webgpu';
 import {
-  Fn, If, abs, acos, asin, atan, attribute, cameraProjectionMatrix, clamp, cos, cubeTexture, dot, exp, float, floor, fract, fwidth, length, max, min,
+  Fn, If, abs, acos, asin, atan, cameraProjectionMatrix, clamp, cos, cubeTexture, dot, exp, float, floor, fract, fwidth, length, max, min,
   mix, modelViewMatrix, modelWorldMatrix, normalize, positionLocal, pow, sRGBTransferEOTF, sRGBTransferOETF, screenCoordinate, select, sin,
-  smoothstep, sqrt, step, texture, uniform, uv, vec2, vec3, vec4, viewportSize,
+  smoothstep, sqrt, step, texture, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
 import { tileFbm } from '../../../lib/texture';
 import { RIM, coreBearing } from '../systems';
-import { BEACON_MOST, beaconsOf } from '../skyBeacons';
+import { beaconsOf } from '../skyBeacons';
 import { aimStars, skyStarsOf } from '../skyStars';
 import { starNodeUniforms, starNodes } from '../../../lib/three/starLookNodes';
 import { panoramaUrl } from '../skyPanorama';
@@ -378,16 +378,7 @@ function bakeMaterial() {
   return mat;
 }
 
-// a point as the GLSL drew it, gl_PointSize pixels square: a quad, its
-// corner (−½…½) out from the star's place by that many pixels; the corner
-// as gl_PointCoord (0…1, y down) for the fragment
-const corner = attribute('aCorner', 'vec2');
-const pointCoord = vec2(corner.x.add(0.5), float(0.5).sub(corner.y)).toVarying('vPointCoord');
-const pointClip = (sizePx, k) => {
-  const p = farClip(modelViewMatrix.mul(vec4(attribute('position', 'vec3'), 1)), k);
-  const off = corner.mul(sizePx).div(viewportSize.mul(0.5)).mul(p.w);
-  return vec4(p.xy.add(off), p.z, p.w);
-};
+// a point as the GLSL drew it, as a quad per point: its corners (aCorner)
 function pointsGeometry(n, attrs) {
   const geo = new THREE.InstancedBufferGeometry();
   geo.setIndex([0, 1, 2, 0, 2, 3]);
@@ -407,30 +398,6 @@ function starMaterial() {
   const { vertexNode, colorNode } = starNodes(SKY_R * 0.98, u);
   mat.vertexNode = vertexNode;
   mat.colorNode = colorNode;
-  return mat;
-}
-
-// the other systems' stars: each a hot point in a glare with a cross of
-// spikes, a size on screen whatever the screen; the picked one pulses
-// (BEACON_VERT, BEACON_FRAG)
-function beaconMaterial() {
-  const u = { uDpr: uniform(1), uTime: uniform(0) };
-  const mat = additive();
-  mat.uniforms = u;
-  const focusV = attribute('aFocus', 'float');
-  const pulse = focusV.mul(sin(u.uTime.mul(6)).mul(0.2).add(0.45)).add(1);
-  mat.vertexNode = pointClip(attribute('aSize', 'float').mul(u.uDpr).mul(pulse), 0.99998);
-  const color = attribute('aColor', 'vec3').toVarying('vColor');
-  const focus = focusV.toVarying('vFocus');
-  mat.colorNode = Fn(() => {
-    const q = pointCoord.mul(2).sub(1).toVar();
-    const r = length(q).toVar();
-    const core = rev(0.2, 0.05, r);
-    const glow = exp(r.negate().mul(5.5)).mul(0.9);
-    const spikes = exp(abs(q.x).negate().mul(30)).add(exp(abs(q.y).negate().mul(30))).mul(float(1).sub(r)).mul(focus.mul(0.8).add(0.5));
-    const c = color.mul(glow.add(spikes)).add(vec3(focus.mul(1.4).add(1.6)).mul(core));
-    return c.mul(rev(1, 0.75, r));
-  })();
   return mat;
 }
 
@@ -566,18 +533,8 @@ export function createSky({ small = false, level = null, renderer = null, beacon
   });
   const sunDirs = [];
 
-  // the other systems' stars (all but the one you're in, and the nearest uncharted)
-  const nb = BEACON_MOST;
-  const beaconGeo = pointsGeometry(nb, { position: 3, aSize: 1, aColor: 3, aFocus: 1 });
-  const beaconMat = beaconMaterial();
-  const beaconPoints = new THREE.Mesh(beaconGeo, beaconMat);
-  beaconPoints.frustumCulled = false;
-  beaconPoints.renderOrder = -17;
-  beaconPoints.visible = showBeacons;
-  group.add(beaconPoints);
-  made.push(beaconGeo, beaconMat);
+  // the other systems a jump can take you to (../skyBeacons.js): the way to each, nothing drawn (../sky.js's)
   const beacons = [];
-  const beaconColor = new THREE.Color();
   let focused = null;
   let starList = null; // (the atlas's stars from the system it's at: ../skyStars.js's)
   let aims = null; // (and the ones the nose can be put on, made when first asked for)
@@ -631,9 +588,9 @@ export function createSky({ small = false, level = null, renderer = null, beacon
         u.uNebShape.value[i].set(nb.size, nb.warp);
       });
       // the stars: the atlas's systems, each where it lies from here (../skyStars.js), but the ones drawn as
-      // beacons below, as ../sky.js lays them: its way, how much of its light arrives, its tint, its seed
+      // the stars, as ../sky.js lays them: the atlas's systems, the named among them at their true light
       const shown = beaconsOf(sys, showBeacons && wilds ? wilds(sys) : []);
-      starList = n && atlas ? skyStarsOf(sys, atlas(), { most: n, skip: showBeacons ? new Set(shown.map((o) => o.id)) : null }) : null;
+      starList = n && atlas ? skyStarsOf(sys, atlas(), { most: n }) : null;
       aims = null;
       if (starList) {
         starGeo.attributes.position.array.set(starList.dir);
@@ -656,41 +613,15 @@ export function createSky({ small = false, level = null, renderer = null, beacon
         m.scale.setScalar(SUN_R * 0.11 * s.size);
         m.material.uniforms.uColor.value.set(s.color).multiplyScalar(2.2);
       });
-      // the other systems: their stars where they are, the nearer the bigger
-      // and brighter (each in its own star's colour; two suns, a bit more),
-      // the uncharted smaller and dimmer (skyBeacons.js)
+      // the other systems a jump can take you to: the way to each (../skyBeacons.js)
       beacons.length = 0;
       focused = null;
-      const bp = beaconGeo.attributes.position.array;
-      const bs = beaconGeo.attributes.aSize.array;
-      const bc = beaconGeo.attributes.aColor.array;
-      const bf = beaconGeo.attributes.aFocus.array;
-      for (const o of shown) {
-        const i = beacons.length;
-        const dir = new THREE.Vector3(...o.dir);
-        beacons.push({ id: o.id, dir });
-        bp[i * 3] = dir.x * SKY_R * 0.97;
-        bp[i * 3 + 1] = dir.y * SKY_R * 0.97;
-        bp[i * 3 + 2] = dir.z * SKY_R * 0.97;
-        bs[i] = o.size;
-        beaconColor.set(o.color).lerp(new THREE.Color('#ffffff'), o.white).multiplyScalar(o.gain);
-        bc[i * 3] = beaconColor.r;
-        bc[i * 3 + 1] = beaconColor.g;
-        bc[i * 3 + 2] = beaconColor.b;
-        bf[i] = 0;
-      }
-      // (the draw range: no more than there's room for, as the GLSL's buffer had)
-      beaconGeo.instanceCount = Math.min(beacons.length, nb);
-      for (const a of Object.values(beaconGeo.attributes)) a.needsUpdate = true;
+      for (const o of shown) beacons.push({ id: o.id, dir: new THREE.Vector3(...o.dir) });
     },
-    // the star picked (an id, or null): it pulses
+    // the star the nose is on (an id, or null): it beats where it is, the aim's cue
     focus(id) {
       if (id === focused) return;
       focused = id;
-      const bf = beaconGeo.attributes.aFocus.array;
-      beacons.forEach((b, i) => (bf[i] = b.id === id ? 1 : 0));
-      beaconGeo.attributes.aFocus.needsUpdate = true;
-      // (or one of the atlas's stars: it beats where it is)
       starMat.uniforms.uFocus.value = id && starList ? starList.ids.indexOf(id) : -1;
     },
     // the atlas's stars bright enough from here to put the nose on: [{ id, dir, seen }] (../skyStars.js's aimStars)
@@ -700,13 +631,11 @@ export function createSky({ small = false, level = null, renderer = null, beacon
     // the sky and its stars round the camera, wherever it flies; `live: false` holds the stars' waver still
     update(camera, t = 0, { live = true } = {}) {
       group.position.copy(camera.position);
-      beaconMat.uniforms.uTime.value = t;
       starMat.uniforms.uTime.value = t;
       starMat.uniforms.uLive.value = live ? 1 : 0;
     },
     setRatio(dpr) {
       starMat.uniforms.uDpr.value = dpr;
-      beaconMat.uniforms.uDpr.value = dpr;
     },
     // how deep the dark between is, 0 (as baked) to 1, and to 2 the whole dimmed too (../sky.js's setDeep)
     setDeep(k) {

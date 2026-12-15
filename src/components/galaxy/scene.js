@@ -256,6 +256,11 @@ function takeOff(sys) {
   return { x: dx * d, y: r * 0.12, z: dz * d, heading: Math.atan2(-dx, -dz) };
 }
 
+// a place's name shows within this of the nose (radians, 8°: universe/aim.js's NAME_CONE), or nearer than this
+// many of its reach (on approach)
+const NAME_CONE = 0.14;
+const NAME_NEAR = 8;
+
 export async function create(canvas, ctx) {
   const { reduced, rt } = ctx;
   let props = ctx;
@@ -1024,13 +1029,24 @@ export async function create(canvas, ctx) {
     // (inside a level's area of its own, the system's places are shut out: no names; nor falling into a
     // black hole, as the universe map's)
     const hidden = Boolean(state.jump && state.jump.phase === 'tunnel') || state.enclosed || Boolean(state.crash?.swallow);
+    // (a name only when asked for: the place you're at, the one aimed at, one you're coming up to, or one
+    // within NAME_CONE of the nose; the owner, 2026-12-15: "If we want to go there we will see the name or open
+    // the map", the universe's own rule, universe/aim.js's nameShows)
+    const s = state.ship;
+    const [nx, ny, nz] = s ? nose(s) : [0, 0, 0];
+    const aimed = state.aim?.id ?? null;
     for (const g of world.goals) {
       const el = els[g.id];
       if (!el) continue;
+      const dx = g.at[0] - (s?.x ?? 0);
+      const dy = g.at[1] - (s?.y ?? 0);
+      const dz = g.at[2] - (s?.z ?? 0);
+      const dist = Math.hypot(dx, dy, dz) || 1;
+      const asked = state.at === g.id || g.id === aimed || dist < (g.reach ?? g.r ?? 0) * NAME_NEAR || (dx * nx + dy * ny + dz * nz) / dist > Math.cos(NAME_CONE);
       toScreen(g.at[0], g.at[1], g.at[2], labelAt);
       const r = labelAt.z > 0 ? ((g.reach ?? g.r) / (labelAt.z * tanHalf)) * (size.h / 2) : 0;
       const ly = labelAt.y + Math.min(r * 0.55, size.h * 0.3) + 8;
-      const off = hidden || labelAt.z <= 0.5 || labelAt.x < -60 || labelAt.x > size.w + 60 || ly < -40 || ly > size.h + 40 || state.view === 'cockpit';
+      const off = hidden || !asked || labelAt.z <= 0.5 || labelAt.x < -60 || labelAt.x > size.w + 60 || ly < -40 || ly > size.h + 40 || state.view === 'cockpit';
       const near = state.at === g.id;
       // (the gate home's name kept whole on the screen: it hangs beside the planet as you come out, by the edge of a phone's)
       let lx = labelAt.x;
@@ -1049,23 +1065,22 @@ export async function create(canvas, ctx) {
     }
   };
 
-  // ── The other systems' names, over their stars near the nose (the page's
-  // buttons), and the one it's on (or a jump's coming round to) bracketed ──
+  // ── The other systems' names: the one the nose is on (or a jump's coming
+  // round to), named and bracketed (the page's buttons) ──
   const starAt = { x: 0, y: 0, z: 0 };
   const starPoint = new THREE.Vector3();
   const shownStar = new Map();
-  const STAR_NEAR = Math.cos((30 * Math.PI) / 180);
   const placeStars = () => {
     const els = props.stars?.current;
     if (!els) return;
-    const s = state.ship;
     const on = flying() && !state.crash && !props.frozen && !(state.jump && state.jump.phase !== 'align') && !state.enclosed;
-    const [nx, ny, nz] = on ? nose(s) : [0, 0, 0];
     const target = state.jump?.phase === 'align' ? state.jump.to.id : (state.aim?.id ?? null);
     for (const b of sky.beacons) {
       const el = els[b.id];
       if (!el) continue;
-      let shown = on && (b.dir.x * nx + b.dir.y * ny + b.dir.z * nz > STAR_NEAR || b.id === target);
+      // (named only when aimed at or a jump is coming round to it: nothing names the stars near the nose
+      // unasked; the owner, 2026-12-15)
+      let shown = on && b.id === target;
       let tf = '';
       if (shown) {
         starPoint.copy(b.dir).multiplyScalar(1000).add(camera.position);

@@ -9,20 +9,17 @@ const tatooine = systemById('tatooine');
 const far = allWilds().find((w) => w.region === 'Unknown Regions');
 const core = allWilds().find((w) => w.region === 'Core Worlds');
 
-describe('the stars in a system’s sky', () => {
+describe('the systems a sky can take you to', () => {
   it('are every other film and charted world, as the sky always had them, and the nearest uncharted after them', () => {
     const wilds = seen(tatooine);
     const list = beaconsOf(tatooine, wilds);
     const canon = list.filter((b) => !b.wild);
     expect(canon.map((b) => b.id)).toEqual(SYSTEMS.filter((s) => s !== tatooine).map((s) => s.id));
-    for (const b of canon) {
-      const o = systemById(b.id);
-      const near = 1 / (1 + distance(tatooine, o) * 0.35);
-      expect(b.dir).toEqual(courseTo(tatooine, o));
-      expect(b.size).toBeCloseTo(9 + 16 * near + (o.suns.length > 1 ? 3 : 0), 9);
-      expect(b.gain).toBeCloseTo(1.1 + 2.4 * near, 9);
-      expect([b.color, b.white]).toEqual([o.suns[0].color, 0.25]);
-    }
+    for (const b of canon) expect(b.dir).toEqual(courseTo(tatooine, systemById(b.id)));
+    // (the way to each and no more: nothing here sizes, brightens or colours one to be found; the owner, 2026-12-15:
+    // "I dont like how the current sky highlights our custom planets ... If we want to go there we will see the
+    // name or open the map")
+    for (const b of list) expect(Object.keys(b).sort()).toEqual(['dir', 'id', 'wild']);
     expect(wilds.length).toBeGreaterThan(0);
     expect(wilds.length).toBeLessThanOrEqual(SKY_WILDS.most);
     expect(list.slice(canon.length).map((b) => b.id)).toEqual(wilds.map((w) => w.id));
@@ -52,17 +49,6 @@ describe('the stars in a system’s sky', () => {
     // (near the core, crowded: only the nearest few dozen)
     expect(wildsNear(core.pos, SKY_WILDS.within).length).toBeGreaterThan(SKY_WILDS.most);
     expect(seen(core)).toHaveLength(SKY_WILDS.most);
-  });
-
-  it('draws the uncharted smaller and dimmer than any film world, each in its own main star’s colour', () => {
-    for (const sys of [tatooine, systemById('coruscant'), systemById('hoth'), far, core]) {
-      const list = beaconsOf(sys, seen(sys));
-      const canon = list.filter((b) => !b.wild);
-      const wild = list.filter((b) => b.wild);
-      expect(Math.max(...wild.map((b) => b.size)), sys.id).toBeLessThan(Math.min(...canon.map((b) => b.size)));
-      expect(Math.max(...wild.map((b) => b.gain)), sys.id).toBeLessThan(Math.min(...canon.map((b) => b.gain)));
-      for (const b of wild) expect(b.color).toBe(systemById(b.id).suns[0].color);
-    }
   });
 
   it('lets the nose pick an uncharted star as it does a film world’s, along the sky’s own bearings', () => {
