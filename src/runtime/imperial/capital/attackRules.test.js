@@ -66,7 +66,7 @@ describe('each heavy attack', () => {
     readyAttack(w, fight, 'broadside');
     w.step(0.05);
     fight.step(0.05);
-    const heavy = fight.battle.bolts.filter((b) => b.kind === 'heavy');
+    const heavy = fight.battle.bolts.filter((b) => b.kind === 'heavy' && b.by === 'ship');
     expect(heavy).toHaveLength(3);
     expect(heavy.every((b) => b.velocity[0] > 0)).toBe(true);
   });
