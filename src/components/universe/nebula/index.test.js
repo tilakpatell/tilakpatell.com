@@ -4,7 +4,7 @@ import { reservedIn } from '../__fixtures__/glsl';
 import { nebulaAtStep, nebulaBudget } from '../budget';
 import { createNebulae } from './index';
 import { SHADE, SHARP } from './nursery';
-import { FORMS, MID_STEPS, midSteps, slotShare } from './rules';
+import { FORMS, MID_OUT, MID_STEPS, midSteps, slotShare } from './rules';
 
 const cam = (p, look, far = 45000) => {
   const c = new THREE.PerspectiveCamera(34, 16 / 9, 0.08, far);
@@ -347,6 +347,14 @@ it.each(['cloud', 'shell', 'nursery'])('renders %s with the same Astra volume in
     n.dispose();
     vi.unstubAllGlobals();
   }
+});
+
+it('attenuates unresolved gas and dust together beyond the last detailed march', () => {
+  const { n } = made('low');
+  const shader = clouds(n).material.fragmentShader;
+  expect(shader).toContain(`min(1., ${MID_OUT.toFixed(1)} * vRadius / max(length(vCentre), vRadius))`);
+  expect(shader).toContain('vec4(light, 1.0 - trans) * (scale * scale)');
+  n.dispose();
 });
 
 it('marches the same gas on the smallest tier, in fewer steps', () => {

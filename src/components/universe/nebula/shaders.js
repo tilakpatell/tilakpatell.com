@@ -21,7 +21,7 @@
 
 // the forms' numbers (rules.js's FORMS, as uniforms) and the field: the
 // envelope is rules.js's envelope, line for line
-import { MARCH_CORE, MARCH_NEWTON, VORTEX } from './rules';
+import { MARCH_CORE, MARCH_NEWTON, MID_OUT, VORTEX } from './rules';
 import { NURSERY } from './nursery';
 import { REACH_MID, REACH_SPAN, SHELL_GAPS, WAVES } from './outline';
 import { ASTRA_SKY_LIGHT } from '../sky/astraLight';
@@ -479,7 +479,13 @@ vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0
   // (the eye adapted to the glow round it: index.js's uGain, rules.js's adaptGain)
   light *= uGain;
   #ifdef ASTRA_NURSERY
-  if (form <= 2) light = astraSkyLight(1. - exp(-1.59*light));
+  if (form <= 2) {
+    light = astraSkyLight(1. - exp(-1.59*light));
+    // Beyond the detailed march a single filament can light a whole
+    // pixel. Reduce its coverage with angular area, including its dust.
+    float scale = min(1., ${MID_OUT.toFixed(1)} * vRadius / max(length(vCentre), vRadius));
+    return vec4(light, 1.0 - trans) * (scale * scale);
+  }
   #endif
   return vec4(light, 1.0 - trans);
 }
