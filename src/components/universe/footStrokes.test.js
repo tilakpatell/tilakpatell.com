@@ -28,13 +28,13 @@ describe('the game’s strokes, swung', () => {
     const fetch = vi.fn(async () => bin());
     const s = createFootStrokes({ fetch });
     const fig = figure();
-    expect(s.swing(fig)).toBe(false); // (asked for: the cut drawn in code this time)
+    expect(s.swing(fig)).toBe(0); // (asked for: the cut drawn in code this time)
     await settle();
     await settle();
     expect(fetch).toHaveBeenCalledWith('/models/duel/strokes-duelist.bin');
     expect(Object.keys(fig.added)).toEqual(STROKES.map((n) => `stroke.${n}`));
     expect(s.ready(fig)).toBe(true);
-    for (let i = 0; i < STROKES.length + 1; i++) expect(s.swing(fig)).toBe(true);
+    for (let i = 0; i < STROKES.length + 1; i++) expect(s.swing(fig)).toBeGreaterThan(0.5); // (each its stroke's seconds)
     expect(fig.play.mock.calls.map(([n]) => n)).toEqual([...STROKES, STROKES[0]].map((n) => `stroke.${n}`));
     expect(fig.play.mock.calls[0][1]).toEqual({ layer: 'upper', fade: 0.06 });
     // (the hips move in the rig's own units: centimetres here)
@@ -51,7 +51,7 @@ describe('the game’s strokes, swung', () => {
     s.swing(off);
     await settle();
     await settle();
-    expect(s.swing(off)).toBe(false);
+    expect(s.swing(off)).toBe(0);
     expect(off.anim.add).not.toHaveBeenCalled();
   });
   it('says so, loudly, when the strokes do not arrive', async () => {
@@ -61,7 +61,7 @@ describe('the game’s strokes, swung', () => {
     s.swing(fig);
     await settle();
     await settle();
-    expect(s.swing(fig)).toBe(false);
+    expect(s.swing(fig)).toBe(0);
     expect(err).toHaveBeenCalledWith(expect.stringContaining('the strokes did not arrive'));
     err.mockRestore();
   });

@@ -6,7 +6,9 @@
 // game's take them; a built figure has none, and keeps the cut drawn in code.
 //
 //   STROKES: the strokes played in turn, a swing each
-//   createFootStrokes({ fetch }) → { swing(fig, who) → whether a stroke was played, ready(fig) → bool }
+//   createFootStrokes({ fetch }) → { swing(fig, who) → the stroke's seconds (0: none played: the caller draws
+//     its own cut), ready(fig) → bool }. While a stroke plays the caller lets the hand go where it
+//     takes it (gunplay.js's set, the hold on the hilt, is not called), or the arms would be put back
 //     who: 'vader' for his own set, anyone else the duelist's
 
 import { parseStrokes, rigNames, rigTarget, strokeClip } from '../../lib/three/strokes';
@@ -38,12 +40,16 @@ export function createFootStrokes({ fetch: get = (url) => fetch(url).then((r) =>
     if (!strokes || !fig?.anim?.add || !names) return done.set(fig, 'none');
     const target = rigTarget(byName, { names });
     const played = [];
+    const secs = [];
     for (const s of STROKES) {
       const clip = strokeClip(strokes, s, target);
       const name = `stroke.${s}`;
-      if (clip && (fig.anim.add(name, clip) || fig.anim.actions?.[name])) played.push(name);
+      if (clip && (fig.anim.add(name, clip) || fig.anim.actions?.[name])) {
+        played.push(name);
+        secs.push(clip.duration);
+      }
     }
-    done.set(fig, played.length ? { names: played, next: 0 } : 'none');
+    done.set(fig, played.length ? { names: played, secs, next: 0 } : 'none');
   };
   return {
     ready: (fig) => typeof done.get(fig) === 'object',
@@ -51,12 +57,12 @@ export function createFootStrokes({ fetch: get = (url) => fetch(url).then((r) =>
       const st = done.get(fig);
       if (st === undefined) {
         prepare(fig, who === 'vader' ? 'vader' : 'duelist');
-        return false;
+        return 0;
       }
-      if (typeof st !== 'object') return false;
-      const name = st.names[st.next++ % st.names.length];
-      fig.play?.(name, { layer: 'upper', fade: 0.06 });
-      return true;
+      if (typeof st !== 'object') return 0;
+      const i = st.next++ % st.names.length;
+      fig.play?.(st.names[i], { layer: 'upper', fade: 0.06 });
+      return st.secs[i];
     },
   };
 }

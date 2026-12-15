@@ -1291,6 +1291,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     landed: null, // when your last shot hit someone (S.clock), for the reticle
     cam: { pos: null, look: null, pitch: 0.18, dist: FOOT_CAMERA.home, first: false, kick: { x: 0, v: 0 } },
     swings: {}, // when you and the one with you last swung (a blade, an arc), for the cut drawn
+    stroking: {}, // till when the game's stroke has your arms, and the other one's (the hold on the hilt let go)
     done: null,
     // the leaves: the ship down on them yet (its blast), the wind's strength
     // here, and how high your jump took you (its landing's blast)
@@ -1691,8 +1692,9 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     const who = by === 'me' ? S.me : S.mate;
     if (!who) return [];
     // (the game's stroke on their upper body where their rig takes it; else the cut drawn below)
-    const stroked = !w.body && footStrokes.swing(p.fig, p.spec.id);
-    S.swings[by] = stroked ? -Infinity : S.clock;
+    const secs = w.body ? 0 : footStrokes.swing(p.fig, p.spec.id);
+    S.swings[by] = secs ? -Infinity : S.clock;
+    S.stroking[by] = secs ? S.clock + secs : -Infinity;
     const hits = swingHits(w, who, S.troops, S.R, METRE).slice(0, w.body ? 1 : 2);
     for (const t of hits) strikeTroop(t, damage, vec.unit(vec.add(t.n, who.n, -1)), { by, how: kind });
     // (an arc is seen: from his body to the one it strikes, or to the ground at its reach)
@@ -3010,7 +3012,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         // (yours at the aim point while it's up, where the bolt will go; the lock's only if it's in the cone)
         const mark = mine && S.aimed && aim > 0.05 ? S.aimed.at : null;
         const dir = mark ? dirToWorld(new V(...mark).sub(new V(...vec.add(at(p.w, S.R), p.w.n, p.spec.tall * METRE * 0.62))).normalize()) : target && (!mine || S.aimed?.locked) ? dirToWorld(shotDir(p, target)) : null;
-        p.gp.set(dt, { aim: down ? 0 : aim, look: target && !down ? Math.max(aim, 0.8) : aim, dir, forward: frame.forward, up: frame.up, move });
+        if (!(S.clock < (S.stroking[mine ? 'me' : 'mate'] ?? -Infinity))) p.gp.set(dt, { aim: down ? 0 : aim, look: target && !down ? Math.max(aim, 0.8) : aim, dir, forward: frame.forward, up: frame.up, move });
         // (a swing: the blade cut down and across through SWING seconds, back to the guard after)
         const since = S.clock - (S.swings[mine ? 'me' : 'mate'] ?? -Infinity);
         if (p.gp.gun && armOf(gunOf(p))?.melee) p.gp.gun.rotation.x = since < SWING ? -Math.sin((since / SWING) * Math.PI) * 1.9 : 0;
