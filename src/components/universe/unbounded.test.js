@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { OPEN_SPACE, SOLIDS, spawn, step } from './ship';
 import { sectorById } from './layout';
 import { parseSectorKey, sectorAt, sectorCentre, sectorKey } from '../../lib/space/address.js';
-import { UNIVERSE, fullSector } from '../expanse/gen/space';
+import { UNIVERSE, fullSector } from '../expanse/shared/gen';
 import { U } from '../../lib/space/milkyway';
 import { galaxyIn } from '../../lib/space/galaxies';
 import { CELL, galaxiesNear } from '../../lib/space/galaxyLattice';
