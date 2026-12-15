@@ -27,6 +27,7 @@
 //   SHADOW_SPAN: metres each way from its middle, by its size
 //   shadowPlan(row, { coarse }) → { size, span } | null
 //   SKY[level] → { size, minMs }: the sky's cube on every level, touch screens too (./flightLight.js's skyLight)
+//   skyOf(tier, why?) → that level's row, or SKY.software on a software renderer at Low
 //   texelOf(span, size), snapTo(v, texel)
 //   shadowReach({ up, sinEl }) → metres the map's box reaches down past the ship, to its shadow
 //
@@ -126,7 +127,13 @@ export const SKY = {
   mid: { size: 128, minMs: 5000 },
   high: { size: 128, minMs: 3000 },
   ultra: { size: 256, minMs: 3000 },
+  // (Low on a software renderer, lib/device's why 'software': the cube still baked, at 32 texels
+  // and once a minute, since there its measure and bake are the processor's. Measured with two
+  // pages on four cores, scripts/online-check.mjs --fly: 33.3 s against main's 29.2 at Low's 64
+  // every 8 s; the floor beside develops' and Low's samples.)
+  software: { size: 32, minMs: 60000 },
 };
+export const skyOf = (tier, why = []) => (tier === 'low' && why.includes('software') ? SKY.software : SKY[tier] ?? SKY.low);
 export const texelOf = (span, size) => (2 * span) / size;
 export const snapTo = (v, texel) => Math.round(v / texel) * texel;
 
