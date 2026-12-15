@@ -1584,7 +1584,7 @@ export async function create(canvas, ctx) {
     return [removerTarget];
   };
   const leviathans = createLeviathans(map, { small }); // (purrgil, or a Cromulon)
-  const meteors = createMeteors(map, { small, tier }); // (a stream of rocks across your path)
+  const meteors = createMeteors(map, { small, tier, detail: device().detail }); // (a stream of rocks across your path)
   const mines = createMines(map, { small, tier }); // (a minefield across your way)
   // an open rift as a black hole: what it brings and what's near, drawn in (riftFeed.js; riftAte has what it ate)
   const riftFeed = createRiftFeed({ meteors, hunters, traffic, side: () => sideHere() ?? undefined, reduced });

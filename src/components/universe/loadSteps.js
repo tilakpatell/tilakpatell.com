@@ -37,7 +37,7 @@ export function loadSteps(emit) {
   const at = (share, step, k) => {
     const [a, b] = SHARES[share];
     shown = Math.max(shown, a + (b - a) * clamp01(k));
-    emit(shown, step);
+    return emit(shown, step); // scene.js returns false on disposal, so startAhead can stop
   };
   return {
     maps: (k) => at('maps', 'load', k),

@@ -65,6 +65,7 @@ export const SUITE = [
   'system-browser.mjs',
   'thermal-geology.mjs',
   'tides.mjs',
+  'variants.mjs',
   'volcanism.mjs',
   'weather-ground.mjs',
   'woodforms.mjs',

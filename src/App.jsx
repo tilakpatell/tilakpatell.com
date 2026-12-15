@@ -20,7 +20,7 @@ import TourHost from './components/tour/TourHost';
 import { audioContext } from './lib/audio';
 import { local, prefersReducedMotion } from './lib/hooks';
 import { viewOf } from './lib/view';
-import { mayFetchMap } from './lib/viewWay';
+import { mayFetchMap, mayProbeMap } from './lib/viewWay';
 import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
@@ -429,12 +429,14 @@ const warmView = (view) => {
 // classic page. The graphics chip is looked at here, at idle, not in the shell.
 let mapCode = null;
 let mapRest = null;
+// Check the address before fetching the probe, then again in case it changed.
+const currentView = () => viewOf(window.location.hash.slice(1).split(/[?#]/)[0] || '/');
 const mayMap = () =>
-  handheld()
+  !mayProbeMap(handheld(), currentView())
     ? Promise.resolve(false)
     : Promise.all([import('./lib/gpu'), import('./lib/device'), import('./components/worlds/worlds')]).then(([g, d, w]) => {
         const three = g.resolve3D(g.mode3D(), g.gpu()); // (the chip looked at first, so a weak one counts: WorldGate's look)
-        return mayFetchMap({ phone: handheld(), three, ask: d.worldCheck(w.WORLD_MB['/universe'] ?? 6, d.device()).ask, view: viewOf(window.location.hash.slice(1).split(/[?#]/)[0] || '/') });
+        return mayFetchMap({ phone: handheld(), three, ask: d.worldCheck(w.WORLD_MB['/universe'] ?? 6, d.device()).ask, view: currentView() });
       });
 const fetchMap = () => (mapCode ??= Promise.all([import('./pages/Front'), import('./components/universe/scene'), import('./runtime/browser')]).catch(() => (mapCode = null)));
 const fetchMapRest = () =>
