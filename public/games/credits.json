@@ -4603,7 +4603,7 @@
       "Quaternius"
     ],
     "license": "CC0 1.0",
-    "use": "pickups.glb, the galaxy's pickups in flight, packed from the kit's glTF files by scripts/galaxy-pickups.mjs"
+    "use": "pickups.glb, the galaxy's pickups in flight, packed from the kit's glTF files by scripts/galaxy-pickups.mjs; the meshes, painted by Meshy's retexture (scripts/pickups-hd.mjs)"
   },
   "quaternius/CommonTree_4": {
     "source": "https://quaternius.com",
