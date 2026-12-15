@@ -53,6 +53,7 @@ describe('a landing in the Projects station’s own hangar', () => {
     expect(dock.info().field).toBe(false);
     expect(map.visible).toBe(true);
     expect(dock.indoors()).toBe(false);
+    expect(dock.occlusion()).toBeNull(); // (space has no corners)
     const waiting = model.group.position.clone();
     for (let i = 0; i < 30; i++) tick();
     expect(model.group.position.distanceTo(waiting)).toBeLessThan(1e-6);
@@ -67,6 +68,11 @@ describe('a landing in the Projects station’s own hangar', () => {
     expect(dock.indoors()).toBe(true);
     expect(dock.hides()).toBe(false);
     expect(map.visible).toBe(false);
+    // (the hangar's contact shade, on this level too, the same numbers frame after frame)
+    const shade = dock.occlusion();
+    expect(shade.samples).toBeGreaterThan(0);
+    expect(shade.share).toBeGreaterThan(0);
+    expect(dock.occlusion()).toBe(shade);
     expect(model.group.parent).toBe(scene.getObjectByName('dock-flight'));
     view = tick();
     expect(view.map).toBeFalsy();

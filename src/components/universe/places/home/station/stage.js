@@ -11,8 +11,9 @@
 //     ctx, zones, pool, planar, maps,
 //     zoneAt(point) → the room a point stands in, or null
 //     resize(width, height): the drawn size (the mirror’s is a share of it)
-//     frame(dt, time, camera, { outside, moving }) → { zone, exposure } (outside: an eye in no room is out in space; moving: a ship is flying in, so the sun’s shadow is drawn again): the pool handed on, the rooms’ own
-//       clocks, the shadows’ turn, the mirror drawn; the caller draws the picture after it
+//     frame(dt, time, camera, { outside, moving, hull }) → { zone, exposure } (outside: an eye in no room is out in space; moving: a ship is flying in, so the sun’s shadow is drawn again;
+//       hull: the ship flying in, an Object3D, whose box throws the cones it reaches, ./cones.js): the pool handed on, the rooms’ own
+//       clocks, the shadows’ turn, the cones, the mirror drawn; the caller draws the picture after it
 //     dispose() }>
 //     scene: the three scene it is drawn in; root: what its things stand under (the scene, or a group turned
 //       and moved in it: a point given to zoneAt is in the station’s own frame, `local(point)`)
@@ -35,6 +36,7 @@ import { exDeck, exDevspace, exGPU, exGameBoy, exOpenSource } from './exhibits';
 import { buildExterior } from './exterior';
 import { dressBays, dressDeck, dressPromenade } from './dress';
 import { buildHangarControls, buildMarkers } from './interact';
+import { knock, stepCone } from './cones';
 
 export const ZONES = ['bayA', 'bayB', 'bayC', 'bayD', 'deck', 'hangar', 'prom'];
 
@@ -235,6 +237,35 @@ export async function createStation({ renderer, scene, root = scene, level, act 
   let exposure = 1;
   let frames = 0;
   const eye = new THREE.Vector3();
+  // the cones round pad 01 against the hull flying in: its box and its way, in the station’s frame
+  const hullBox = new THREE.Box3();
+  const was = new THREE.Vector3();
+  const mid = new THREE.Vector3();
+  const vel = [0, 0, 0];
+  let tracking = false;
+  const toLocal = new THREE.Matrix4();
+  const room = { x0: HANGAR.x0, x1: HANGAR.x1, z0: HANGAR.z0, z1: HANGAR.z1 };
+  const cones = (dt, hull) => {
+    if (!ctx.cones?.length) return;
+    if (hull && dt > 0) {
+      toLocal.copy(root.matrixWorld).invert();
+      hullBox.setFromObject(hull).applyMatrix4(toLocal);
+      hullBox.getCenter(mid);
+      if (tracking) mid.clone().sub(was).divideScalar(dt).toArray(vel);
+      was.copy(mid);
+      tracking = true;
+      const box = { min: hullBox.min.toArray(), max: hullBox.max.toArray() };
+      for (const c of ctx.cones) knock(c, box, vel);
+    } else tracking = false;
+    for (const c of ctx.cones) {
+      if (!c.moving) continue;
+      stepCone(c, dt, room);
+      // (it turns about its middle: lying, that middle is its radius off the deck)
+      const lean = Math.abs(Math.sin(c.tilt));
+      c.group.position.set(c.x, c.y + 0.28 - lean * 0.08, c.z);
+      c.group.rotation.set(c.tilt, c.yaw, 0, 'YXZ');
+    }
+  };
   return {
     ctx,
     zones: Z,
@@ -250,8 +281,9 @@ export async function createStation({ renderer, scene, root = scene, level, act 
       planar.setSize(width, height);
       if (ctx.dust) ctx.dust.material.uniforms.uPx.value = height / 900;
     },
-    frame(dt, time, camera, { outside = false, moving = false } = {}) {
+    frame(dt, time, camera, { outside = false, moving = false, hull = null } = {}) {
       frames += 1;
+      cones(dt, hull);
       // (the eye, in the station’s own frame)
       const cp = root.worldToLocal(eye.setFromMatrixPosition(camera.matrixWorld));
       const z = zoneAt(cp) || (outside ? Z.ext : pool.applied === Z.ext ? Z.hangar : pool.applied);

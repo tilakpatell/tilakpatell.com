@@ -97,6 +97,8 @@
 //     with them (while it hides the map; the ship's own back once it doesn't); and the sun's taken down behind a
 //     home bay's shut doors, the camera in with the ship
 //   exposure() → the picture's exposure where you stand in a home station (its room's grade, homeLights.js), else 1
+//   occlusion() → the contact shade a station's own space is drawn with (post.js's occlusion(): the reference's
+//     numbers, the tier's taps and size from lib/three/built/roomRules.js, what its scene leaves out), else null
 //   haul({ good, n, way, spot }) → whether a loader takes it: what was just bought ('load') or sold ('unload') at a
 //     spot, carried between the stall and the ship (haul.js, drawn by haulDraw.js); the trade itself is done already
 //   debug() → { x, y, z, yaw, room, layout, pad, spots, sleds, folk } while you walk, else null (folk: homeFolk.js's debug)
@@ -144,6 +146,7 @@ import { CUT, STEP, berthOf, buildHome, glareOf, createBlink, createStep, hopOf 
 import { hangarMouth, hullOf, padFor, stageOf, stopOf } from './hangarRun';
 import { homeSpotNear } from './homePlan';
 import { createIndoorEnv, indoorLights, shedEnv, wearEnv } from './insideLight';
+import { levelOf } from '../../../lib/three/built/roomRules';
 
 const TURN = 2.6; // radians a second, the keys turning you
 const EASE = 12; // the camera's ease, a second
@@ -211,6 +214,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
   let model = null;
   let kind = null;
   let built = null; // { layout, inside, doors, ship: { r, y } }
+  let shade = null; // the contact shade's numbers for `built` (occlusion())
   let wanted = 0; // (a build asked for, so one that comes after an abort is thrown away)
   let body = null;
   let walkSolids = null; // (what the walker goes round: the ship on its pad and the kit, made once a walk)
@@ -974,7 +978,7 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     },
     blinkAt(camera) {
       // (a station’s own scene that draws by the frame’s camera, its floor’s mirror: once the camera has its place)
-      if ((s?.phase === 'inside' || staging) && built?.dress?.view) built.dress.view(camera, { outside: staging, moving: staging });
+      if ((s?.phase === 'inside' || staging) && built?.dress?.view) built.dress.view(camera, { outside: staging, moving: staging, hull: staging ? (model?.group ?? null) : null }); // (hull: what throws the cones it skids into)
       blink.place(camera);
     },
     launchFrom({ station, mouth: m, ship, model: md, kind: k, moves: mv = null }) {
@@ -1224,6 +1228,18 @@ export function createDock({ scene, map, prepare = () => Promise.resolve(), load
     // the picture's exposure in the room you are in (a home station's grade, homeLights.js), 1 anywhere else
     exposure() {
       return built?.lamps && (this.hides() || staging) ? built.lamps.exposure() : 1;
+    },
+    // the contact shade indoors, the same object while the station stands (so post.js is not told it again):
+    // the reference's GTAO (radius 0.7 m, thickness 1.4, scale 1.2, distance exponent 1.3, 0.95 of it) on
+    // every level, a lighter level's at fewer taps and a smaller share of the frame
+    occlusion() {
+      if (!this.indoors() || !built) return null;
+      // (made again once the station's scene has said what it leaves out: it builds after the dock)
+      if (shade?.of !== built || (!shade.opts.hide && built.dress?.noAO?.())) {
+        const { samples, scale: share } = levelOf(tier).occlusion;
+        shade = { of: built, opts: { radius: 0.7, thickness: 1.4, scale: 1.2, exponent: 1.3, intensity: 0.95, samples, share, hide: built.dress?.noAO?.() ?? null } };
+      }
+      return shade.opts;
     },
     // whether what is drawn is a station's own space: its rooms, or a landing in its own hangar (hangarRun.js)
     indoors() {

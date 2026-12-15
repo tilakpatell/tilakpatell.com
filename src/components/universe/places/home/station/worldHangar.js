@@ -13,6 +13,9 @@ import * as THREE from 'three';
 import { createBuilder, mesh, glow, screenMat, TAU, canvasTex, paintDecal, FONT_D, FONT_M, seeded } from '../../../../../lib/three/built/kit';
 import { SUN, floor, decal, sign } from './worldKit';
 import { HANGAR } from './plan';
+import { createCone } from './cones';
+
+const CONE_MID = 0.28; // metres up a cone's middle, what it turns about when thrown (./cones.js)
 
 export function buildHangar(ctx) {
   const { L, zones } = ctx,
@@ -206,12 +209,21 @@ export function buildHangar(ctx) {
   b.box(L.redGloss, 1.5, 0.95, 0.62, TX, 0.62, TZ, { ry: 0.5 });
   b.box(L.blackMetal, 1.52, 0.04, 0.64, TX, 1.11, TZ, { ry: 0.5 });
   for (const y of [0.36, 0.62, 0.88]) b.box(L.steel, 1.1, 0.03, 0.02, TX - 0.149, y, TZ + 0.273, { ry: 0.5 });
+  // (each cone a piece of its own about its middle: a crash that reaches one throws it, ./cones.js)
+  ctx.cones = [];
+  const coneBody = new THREE.CylinderGeometry(0.04, 0.2, 0.55, 16);
+  const coneFoot = new THREE.BoxGeometry(0.46, 0.04, 0.46);
+  const coneBand = new THREE.CylinderGeometry(0.12, 0.145, 0.1, 16);
   for (const a of [0.35, Math.PI - 0.35, Math.PI + 0.35, -0.35]) {
     const x = PAD1.x + Math.cos(a) * (PAD1.r + 1.6);
     const z = PAD1.z + Math.sin(a) * (PAD1.r + 1.6);
-    b.cyl(L.pOrange, 0.2, 0.55, x, 0.3, z, { r2: 0.04, seg: 16 });
-    b.box(L.pOrange, 0.46, 0.04, 0.46, x, 0.02, z);
-    b.cyl(L.pWhite, 0.145, 0.1, x, 0.36, z, { r2: 0.12, seg: 16 });
+    const cone = new THREE.Group();
+    cone.position.set(x, CONE_MID, z);
+    mesh(cone, coneBody, L.pOrange, 0, 0.3 - CONE_MID, 0);
+    mesh(cone, coneFoot, L.pOrange, 0, 0.02 - CONE_MID, 0);
+    mesh(cone, coneBand, L.pWhite, 0, 0.36 - CONE_MID, 0);
+    G.add(cone);
+    ctx.cones.push({ group: cone, ...createCone(x, z) });
   }
   ctx.workLights = [];
   for (const [x, z, ry] of [

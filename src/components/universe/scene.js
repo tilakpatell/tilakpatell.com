@@ -6280,6 +6280,7 @@ export async function create(canvas, ctx) {
     // drawn in the station's space with the ship still flown: the dock's indoors(), with the place's own glare)
     ownLook.exposure = onFoot() || dock.indoors() ? (dock.exposure() ?? 1) * CARD : exposure;
     post.place(dock.glare() ?? 1);
+    post.occlusion?.(dock.occlusion?.() ?? null); // (a station's own rooms: their corners' contact shade)
     post.exposure(mixPost(ownLook, powerLook, mixedLook).exposure * seatLight); // (dimmed between the seats: lib/flight/seatSwap.js)
   };
 

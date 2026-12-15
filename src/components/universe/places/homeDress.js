@@ -40,7 +40,7 @@
 //       that adds spots of its own adds them for both); stage: { renderer, scene }, handed to the
 //       station’s scene with `add(object)` (drawn whatever room you are in): a scene that takes its own
 //       cubes and draws its own mirror (home/projectsScene.js) needs them
-//     cube(), view(camera, more): the scene’s own, where it has them (its bay’s cube for what is lent into
+//     noAO(): what it keeps out of the contact shade; cube(), view(camera, more): the scene’s own, where it has them (its bay’s cube for what is lent into
 //       it to reflect; the frame’s camera once it has its place)
 
 import * as THREE from 'three';
@@ -388,6 +388,8 @@ export function createHomeDress(id, { tier = 'high', accent = '#cfe8ff', load = 
     // reflect, or null; and the frame’s camera once it has its place, for a scene that draws by it (a mirror)
     cube: () => mine?.cube?.() ?? null,
     view: (camera, more) => mine?.view?.(camera, more),
+    // what the scene keeps out of the contact shade (its glass, its dust), or null (dockScene.js’s occlusion())
+    noAO: () => mine?.noAO?.() ?? null,
     // the flags the station’s scene has set: its doors locked by `flag:<name>` open to them (dockScene.js’s doors)
     flags: () => mine?.flags?.() ?? null,
     // what the station’s scene says its lamps read: its clock, a flag, a carrier’s place (homeLamps.js)

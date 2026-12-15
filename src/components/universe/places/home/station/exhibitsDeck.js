@@ -300,11 +300,13 @@ export function exDeck(ctx) {
             c.textAlign = 'left';
           });
         }),
-        0.95,
-        0.37,
+        // (the reference hung it at Y + 1.55, in front of the role's panel, whose text it covered: it stands as a
+        // readout over the plinth's front, under the engine, where nothing is behind it)
+        0.8,
+        0.31,
         0,
-        Y + 1.55,
-        -0.3,
+        Y + 0.2,
+        0.5,
         0,
         1.5,
       );

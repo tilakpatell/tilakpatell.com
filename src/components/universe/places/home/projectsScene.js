@@ -7,7 +7,8 @@
 // so E, the prompt and a touch are the dock’s own.
 //
 // createScene({ tier, things, add, stage: { renderer, scene }, keep }) → { ready, update(dt, me), view(camera, more),
-//   cube(), offers(spot), use(spot), dispose() }
+//   cube(), noAO(), offers(spot), use(spot), dispose() }
+//   noAO(): what the contact shade leaves out (dockScene.js’s occlusion())
 //   cube(): the hangar’s cube, for the ship and who walks to reflect (dockScene.js wears it on them)
 
 import * as THREE from 'three';
@@ -69,6 +70,8 @@ export function createScene({ tier, things, add, stage: host, keep }) {
       since = 0;
     },
     cube: () => station?.zones.hangar.env ?? null,
+    // what the reference keeps out of its GTAO (its glass, its dust, its sky): the dock's occlusion()
+    noAO: () => station?.ctx.noAO ?? null,
     offers(spot) {
       const hot = hots.get(spot.id);
       return hot ? { verb: 'Use', sign: signOf(hot) } : false;

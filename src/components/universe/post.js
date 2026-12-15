@@ -125,6 +125,7 @@ import { ShaftsPass, tapsAt } from '../../lib/three/light/shafts';
 import { createDepthMask } from '../../lib/three/depthMask';
 import { RUSH, RUSH_GLSL, rushUniforms } from './rush';
 import { FILM_GLSL, glareLine } from '../../lib/three/filmTone';
+import { createOcclusion } from '../../lib/three/stageOcclusion';
 
 // (the key's and the fill's ways, and what metal reflects: spaceEnvironment.js,
 // which the jump's overlay takes without this file's passes)
@@ -610,6 +611,14 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   composer.addPass(covered);
   const main = new RenderPass(scene, camera);
   composer.addPass(main);
+  // a room's contact shade, for a place that asks (occlusion(): a station's own rooms, places/dockScene.js's
+  // occlusion()): lib/three/stageOcclusion over the scene as drawn, made the first time it is asked for, off
+  // in space and while another scene is drawn in the first's place
+  let occlusion = null;
+  let occluding = false;
+  const syncOcclusion = () => {
+    if (occlusion) occlusion.enabled = occluding && !viewing;
+  };
   // the key star's light in the dust (lib/three/light/shafts.js), for a scene that asks: marched small off
   // the scene's own depth, straight after it is drawn (the hole's trace and the cockpit each leave a depth of
   // their own behind), into a picture of its own the last pass adds; off, and no draw, until it is aimed
@@ -810,6 +819,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       main.scene = s ?? scene;
       main.camera = cam ?? camera;
       viewing = Boolean(s);
+      syncOcclusion();
     },
     // a scene drawn over the first, from `cam` (null: nothing)
     overlay(s, cam) {
@@ -882,6 +892,16 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       if (to === placeGlow) return;
       placeGlow = to;
       if (glow) syncBloom();
+    },
+    // A place's own contact shade (lib/three/stageOcclusion's numbers, `share` its size against the frame's,
+    // `hide` what it leaves out), or null for none: space has no corners. The same object again is no change.
+    occlusion(opts = null) {
+      if (opts && opts !== occluding) {
+        if (!occlusion) composer.insertPass((occlusion = createOcclusion(scene, camera, opts)), composer.passes.indexOf(main) + 1);
+        else occlusion.tune(opts);
+      }
+      occluding = opts || false;
+      syncOcclusion();
     },
     // the boost's rush, 0…1 (./rush.js): still round (x, y) on the canvas
     // (0…1, y up), poured back toward (vx, vy), where the flight heads
@@ -1053,6 +1073,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       cover.dispose();
       holePass?.dispose();
       shaftsPass?.dispose();
+      occlusion?.dispose();
       smaaPass?.dispose();
       bloom.dispose();
       grade.material.dispose();
