@@ -7728,7 +7728,7 @@ export async function create(canvas, ctx) {
     window.__universeDebug.planets = Object.assign([...planets], planetPlay.debug); // (the planets, as the landings' checks find one, and the planet powers: cataclysm/play.js)
     window.__universeDebug.gunner = (kind, aim = null, opts = null) => (kind !== undefined && ride.preview(kind, aim, opts), ctx.invalidate(), ride.debug()); // (a gun station from your own ship, ride/ride.js; null leaves it, { tail: true } a foe closing from behind; nothing reads it)
     window.__universe = () => ({
-      diving: landing.diving(), t: state.spaceT, place: places.here()?.id ?? null, docked: places.docked(),
+      diving: landing.diving(), t: state.spaceT, drawnFrames: houseFrames, place: places.here()?.id ?? null, docked: places.docked(),
       start: first.debug.plan()?.kind ?? null, // (where the ship started: arrival/start.js's plan)
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
