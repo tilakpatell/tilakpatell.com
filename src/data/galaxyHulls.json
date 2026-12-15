@@ -85,9 +85,9 @@
   },
   "gunboat": {
     "source": "site",
-    "bytes": 17464,
+    "bytes": 10024,
     "parts": 1,
-    "radius": 0.9606,
+    "radius": 0.9595,
     "from": "/models/galaxy/gunboat.glb",
     "property": 68
   },
