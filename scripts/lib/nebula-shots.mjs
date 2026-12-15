@@ -271,8 +271,9 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   // it, nothing lifting the blacks. At 0.3 of the Cradle's radius the frame must keep a third of the dark pixels (under
   // 40 of 255) the same frame has with the nebulae hidden, and 0.6 of the contrast (the luminance's spread over its
   // mean) of the rim, the frame where the eye is first a quarter deep in the gas on the same line. On Low, with the
-  // eye adapting by half at the heart (2026-12-15), the heart was an even veil (main's figures to be measured);
-  // by Weber's law, a quarter there, 39 % of the bare frame's dark pixels and 0.92 of the rim's contrast.
+  // eye adapting by half at the heart (main at 05e61316, 2026-12-15), the heart was an even veil: 2 % of the frame
+  // dark against the bare frame's 97 %, and it fails; by Weber's law, a quarter there, 38 % dark (39 % of the bare
+  // frame's) and 0.89 of the rim's contrast.
   const stats = (img) => {
     let sum = 0, sq = 0, dark = 0;
     const n = img.length / 4;
