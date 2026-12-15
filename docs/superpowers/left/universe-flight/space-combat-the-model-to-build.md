@@ -9,7 +9,7 @@ Start with [the design](../../specs/2026-12-15-space-combat-design.md) (its §10
 5. How long a fight lasts and what is at stake (§4.4): one downing in six for an inattentive pilot on Normal.
 6. Every ship hit on its own hull with its own parts, and the ray-fit script the design names (§4.5): the owner’s “rn its just a box but it needs to be tangible and really go into each ship”.
 7. What a shot is made of and each ship’s mounts (§4.6): the owner’s “how different bullets and bolts and ships shoot and affect differently”.
-8. What a hit tells, with real light (§4.3, §9): a sheet and frame times from the owner’s desktop (`node scripts/desktop/proof.mjs`).
+8. What a hit tells, with real light (§4.3, §9): a sheet and frame times from the owner’s desktop (`scripts/desktop/proof.mjs` (owed by #2720)).
 9. The camera’s lean and the glance; the corner band and the slide (§4.1, 4.2). Read [the framing decision](../../../decisions/2026-12-15-the-ship-keeps-its-framing-at-speed.md) first.
 10. The marking drawn in the picture (§3.7).
 11. A fighter against a capital ship’s systems, then the four points asked of the capital-ship lane (§6).
