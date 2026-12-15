@@ -24,7 +24,9 @@
 //     edge's softness, and 1 while it is the sun that lights the ground:
 //     the moons' light at night is not held by this horizon).
 //
-//   - the sun's two shadow squares (./flightSun.js, where the sun is three's SunLight): three's
+//   - the sun's two shadow squares (./flightSun.js: a black SunLight that only casts; here its
+//     squares cut the sun's own light, the first directional light's, and three's loop for the
+//     black light itself is left out, since it would light nothing): three's
 //     filter blurs an edge by a count of texels, which is 5 cm on Ultra's near square and 80 on
 //     Low's far one. Here each square's edge is the same width on the ground (`filter.penumbra`
 //     metres, ./sunShadowRules.js), its disc worked out from the square's own texel, read off its
@@ -34,7 +36,7 @@
 //
 //   teachShade(material, { horizon, sun }) → whether the loop took its changes
 //   shadowFilter({ taps, penumbra } | null): the filter every material taught from here on is given
-//   HORIZON_LINE, SHADOW_LINE, SUN_LINE, SUN_SHADOW_LINE: the lines of three's chunk it changes
+//   HORIZON_LINE, SHADOW_LINE, SUN_LOOP: the lines of three's chunk it changes
 
 import * as THREE from 'three';
 import { CODE } from './horizon';
@@ -46,9 +48,12 @@ export const SHADOW_LINE =
 const SHADOW_FADED =
   'directLight.color *= ( directLight.visible && receiveShadow ) ? mix( 1.0, getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ), flightShadowIn( vDirectionalShadowCoord[ i ] ) ) : 1.0;';
 
-export const SUN_LINE = 'getSunLightInfo( sunLight, directLight );';
-export const SUN_SHADOW_LINE = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getSunShadow( sunShadowMap[ i ], sunLightShadow, UNROLLED_LOOP_INDEX ) : 1.0;';
-const SUN_SHADOW_OURS = 'directLight.color *= ( directLight.visible && receiveShadow ) ? flightSunShadow( sunShadowMap[ i ], sunLightShadow, UNROLLED_LOOP_INDEX ) : 1.0;';
+export const SUN_LOOP = '#if ( NUM_SUN_LIGHTS > 0 ) && defined( RE_Direct )';
+// (the squares on the sun's light: the first directional light is the sun, ./scene.js adds it first)
+const SQUARES = `
+		#if defined( USE_SHADOWMAP ) && NUM_SUN_LIGHT_SHADOWS > 0
+		if ( UNROLLED_LOOP_INDEX == 0 && directLight.visible && receiveShadow ) directLight.color *= flightSunShadow( sunShadowMap[ 0 ], sunLightShadows[ 0 ], 0 );
+		#endif`;
 // texels of its own square a point is lifted along its face's normal before the look-up
 export const LIFT = 1.6;
 
@@ -131,14 +136,12 @@ export function teachShade(material, { horizon = false, sun = null } = {}) {
   material.userData.flightShade = { ok, horizon };
   if (!ok) return false;
   const shaded = (line) => (horizon ? `${line}\n\t\t#ifdef FLIGHT_HORIZON\n\t\tdirectLight.color *= FLIGHT_SUN;\n\t\t#endif` : line);
-  const sunLoop = chunk.includes(SUN_LINE) && chunk.includes(SUN_SHADOW_LINE);
   // (the squares' filter is the one set as the program is made, not as the material was taught:
   // the ground's is taught before the light is)
-  const squaresNow = () => (sunLoop ? filter : null);
+  const squaresNow = () => (chunk.includes(SUN_LOOP) ? filter : null);
   const loopFor = (squares) => {
-    let loop = chunk.replace(SHADOW_LINE, SHADOW_FADED).replace(HORIZON_LINE, shaded(HORIZON_LINE));
-    if (chunk.includes(SUN_LINE)) loop = loop.replace(SUN_LINE, shaded(SUN_LINE));
-    return squares ? loop.replace(SUN_SHADOW_LINE, SUN_SHADOW_OURS) : loop;
+    const loop = chunk.replace(SHADOW_LINE, SHADOW_FADED).replace(HORIZON_LINE, `${shaded(HORIZON_LINE)}${squares ? SQUARES : ''}`);
+    return squares ? loop.replace(SUN_LOOP, '#if 0') : loop;
   };
   if (horizon) material.defines = { ...(material.defines ?? {}), FLIGHT_HORIZON: '', ...(sun ? { FLIGHT_WAYS: '' } : {}) };
   const before = material.onBeforeCompile;
@@ -151,6 +154,10 @@ export function teachShade(material, { horizon = false, sun = null } = {}) {
       .replace('#include <shadowmap_pars_fragment>', squares ? `#include <shadowmap_pars_fragment>${sunPars(squares)}` : '#include <shadowmap_pars_fragment>')
       .replace('#include <lights_fragment_begin>', loopFor(squares))
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>${SKY}`);
+    // (a hook taught before this one may have written three's loop out already, the crew's body
+    // light does: the squares go on the sun's line where it stands)
+    if (squares && !sh.fragmentShader.includes('flightSunShadow( sunShadowMap') && sh.fragmentShader.includes(HORIZON_LINE))
+      sh.fragmentShader = sh.fragmentShader.replace(HORIZON_LINE, `${HORIZON_LINE}${SQUARES}`).replace(SUN_LOOP, '#if 0');
     if (horizon)
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', sun ? '#include <common>\nattribute vec3 aLight;\nvarying vec3 vFlightLight;' : '#include <common>\nattribute vec2 aLight;\nvarying vec2 vFlightLight;')

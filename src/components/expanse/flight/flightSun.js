@@ -1,6 +1,9 @@
-// The flight's sun where it casts shadows: three's SunLight (two shadow squares in one map, side
-// by side: a near one and a far one, each sampled by how far ahead of the lens a point is), with
-// the squares placed by ./sunShadowRules.js in place of three's own split of the view.
+// The sun's shadow on a planet, as a light of its own: three's SunLight (two shadow squares in one
+// map, side by side: a near one and a far one, each sampled by how far ahead of the lens a point
+// is), black, so it lights nothing and only casts. The flight's sun stays the directional light
+// every other part reads (the sea, the crew's bodies, the ships' liveries hook three's directional
+// loop); ./flightShade.js lays these squares on that light. The squares are placed by
+// ./sunShadowRules.js in place of three's own split of the view.
 //
 // three's SunLightShadow splits the view between the lens and the shadows' reach half by rule and
 // half by logarithm, which puts the near square's end at a quarter of the reach: 40 m of a 160 m
@@ -10,16 +13,15 @@
 // stands still as the lens moves), and its box reaches CASCADE.back metres toward the sun past the
 // sphere, for whatever stands outside the view and casts into it.
 //
-// The direction is three's: from the light's position toward the origin. `target` is kept (a
-// plain object nothing reads) for code that sets a directional light's.
+// The direction is three's: from the light's position toward the origin.
 //
-//   createFlightSun(colour, strength, { size }) → SunLight, its shadow a FlightSunShadow
+//   createShadowSun({ size }) → SunLight (black), its shadow a FlightSunShadow
 //   FlightSunShadow: { reach (m: where the far square ends; ./sunShadowRules.js's reachOf),
 //     penumbra, squares() → the last frame's cascades (cascadesOf's) }
 
 import * as THREE from 'three';
-import { SunLight } from 'three/addons/lights/SunLight.js';
-import { SunLightShadow } from 'three/addons/lights/SunLightShadow.js';
+import { SunLight } from 'three/examples/jsm/lights/SunLight.js';
+import { SunLightShadow } from 'three/examples/jsm/lights/SunLightShadow.js';
 import { CASCADE, PENUMBRA, cascadesOf } from './sunShadowRules';
 
 const orient = new THREE.Matrix4();
@@ -87,11 +89,12 @@ export class FlightSunShadow extends SunLightShadow {
   }
 }
 
-export function createFlightSun(colour, strength, { size = 2048 } = {}) {
-  const sun = new SunLight(colour, strength);
+export function createShadowSun({ size = 2048 } = {}) {
+  const sun = new SunLight(0x000000, 0);
+  sun.name = 'flight-shadow-sun';
   sun.shadow.dispose();
   sun.shadow = new FlightSunShadow();
   sun.shadow.mapSize.set(size, size);
-  sun.target = new THREE.Object3D();
+  sun.castShadow = true;
   return sun;
 }

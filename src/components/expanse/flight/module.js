@@ -215,7 +215,7 @@ export default {
     // row's map, a near one and a far one, reaching as far on each level and as soft at the edge
     // (./flightLight.js, ./flightSun.js, ./lightRules.js's shadowPlan)
     const plan = shadowPlan(budget(), { why: force ? [] : device().why });
-    const view = createFlightScene({ spec, palette: STRIP, tier, renderer, hdr, shadows: plan });
+    const view = createFlightScene({ spec, palette: STRIP, tier, renderer, hdr });
     // a hosted planet is Astra's to draw, from orbit to the ground, sky, air, weather and water with it
     // (./hosted/astra.js: loading from now, as the visitor commits to it); the site draws what is played with
     const hosted = spec.hosted ? createHostedAstra({ renderer, spec, tier }) : null;

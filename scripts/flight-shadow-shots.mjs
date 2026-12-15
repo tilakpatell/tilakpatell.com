@@ -14,8 +14,8 @@
 // (?develop, pinLight). Each sun is the spot of the planet where it stands that high (the day held
 // still there), the same spot on every level; the weather's clock is held at one moment for all.
 //
-// Beside each picture a .json: the level's shadow plan (map, span, texels a metre, taps, the
-// penumbra in metres), the frame's draw calls and triangles with the shadow map drawn and without
+// Beside each picture a .json: the level's shadow plan (map, samples a pixel, and each square's
+// end, texel and edge in metres), the frame's draw calls and triangles with the shadow map drawn and without
 // (the difference is the map's own pass), the buffers' sizes, the sun's height.
 // There is no graphics chip here: the counts are work, never a frame time.
 
@@ -36,12 +36,15 @@ const out = process.env.OUT ?? 'lab/shadow';
 const base = process.env.BASE ?? 'http://127.0.0.1:5188';
 const size = { width: Number(process.env.WIDTH ?? 3840), height: Number(process.env.HEIGHT ?? 2160) };
 const working = size.width < 3840 || size.height < 2160;
+const SETUP = { width: 960, height: 540 };
 mkdirSync(out, { recursive: true });
 
 // the sun's height (the sine of its elevation) at each sun's spot: 55° up, and 11.5°
 const SUN = { high: 0.82, low: 0.2 };
 // the weather's moment (s), the same on every level
 const WEATHER_T = 40;
+// m: how far from where they got out the walker stands for the shot on foot
+const AWAY = 34;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 let failed = 0;
@@ -53,7 +56,8 @@ const frames = (page, n) => page.evaluate((n) => new Promise((done) => {
 }), n);
 
 for (const level of levels) for (const sun of suns) {
-  const ctx = await browser.newContext({ viewport: size, deviceScaleFactor: 1 });
+  // (set up on a small frame, software GL being slow; the frame asked is put on for the shot alone)
+  const ctx = await browser.newContext({ viewport: SETUP, deviceScaleFactor: 1 });
   await ctx.addInitScript((q) => {
     const set = (k, v) => window.localStorage.setItem(k, v);
     set('tp-intro', '1');
@@ -102,7 +106,9 @@ for (const level of levels) for (const sun of suns) {
       f.weather.hold(true);
       f.weather.at(t);
     }, WEATHER_T);
-    await page.addStyleTag({ content: 'body *:not(canvas):not(:has(canvas)) { visibility: hidden !important; }' });
+    // (the frame alone: the HUD, the map and every other canvas hidden)
+    await page.evaluate(() => (window.__RUNTIME__.gfx.renderer.domElement.dataset.shot = '1'));
+    await page.addStyleTag({ content: 'body *:not([data-shot]):not(:has([data-shot])) { visibility: hidden !important; }' });
     await page.waitForFunction(() => window.__FLIGHT__.stats().leaves > 60, null, { timeout: 600000 }).catch(() => {});
     // the ship set down, nose across the sun's bearing, so its shadow falls to the side
     await page.evaluate(() => {
@@ -118,6 +124,15 @@ for (const level of levels) for (const sun of suns) {
       if (view === 'foot') {
         await page.evaluate(() => window.__FLIGHT__.landing.out());
         await page.waitForFunction(() => window.__FLIGHT__.landing.phase === 'walk', null, { timeout: 120000 });
+        // (walked clear of the hull, AWAY metres out across the sun's way, so their own shadow lies on open ground)
+        await page.evaluate((away) => {
+          const f = window.__FLIGHT__;
+          const d = f.day.sun().dir;
+          const n = Math.hypot(d[0], d[2]) || 1;
+          const [x, , z] = f.landing.walker.at();
+          f.landing.walker.teleport(x + (d[2] / n) * away, z - (d[0] / n) * away);
+        }, AWAY);
+        await frames(page, 4);
       }
       {
         if (view === 'foot') {
@@ -143,11 +158,12 @@ for (const level of levels) for (const sun of suns) {
             if (!gain && Math.abs(moved) > 1e-3) gain = Math.atan2(Math.sin(moved), Math.cos(moved)) / px;
           }
         }
-        await sharp();
         await page.waitForTimeout(view === 'foot' ? 6000 : 3000);
         await page.waitForFunction(() => { const s = window.__FLIGHT__.stats(); return s.flying === 0 && s.pending === 0; }, null, { timeout: 180000, polling: 500 }).catch(() => console.log(`note ${level} ${view} ${sun}: the ground still streaming; shot as it stands`));
+        await page.setViewportSize(size);
+        await page.waitForFunction((w) => window.innerWidth === w, size.width);
         await sharp();
-        await frames(page, 6);
+        await frames(page, 5);
         const facts = await page.evaluate(async () => {
           const f = window.__FLIGHT__;
           const r = window.__RUNTIME__.gfx.renderer;
@@ -174,7 +190,7 @@ for (const level of levels) for (const sun of suns) {
           f.pinLight(true);
           await count();
           info.autoReset = auto;
-          const sunLight = f.scene.getObjectByProperty('isDirectionalLight', true);
+          const sunLight = f.scene.getObjectByProperty('isSunLight', true) ?? f.scene.getObjectByProperty('isDirectionalLight', true);
           return {
             canvas: [r.domElement.width, r.domElement.height],
             target: t ? [t.width, t.height] : null,
@@ -200,10 +216,12 @@ for (const level of levels) for (const sun of suns) {
         }
         await frames(page, 3);
         await page.screenshot({ path: `${out}/${name}.png`, timeout: 600000 });
-        const texel = facts.light.span ? (2 * facts.light.span) / facts.light.map : null;
-        const row = { tag, view, sun, level, size: [size.width, size.height], ...facts, texel, texelsPerMetre: texel ? 1 / texel : null, penumbra: facts.light.penumbra ?? (texel && facts.shadow ? facts.shadow.radius * texel : null), taps: facts.light.shadows ? 5 : 0, fetches: facts.light.shadows ? 20 : 0, mapCalls: facts.withMap.calls - facts.without.calls, mapTris: facts.withMap.tris - facts.without.tris };
+        // (the squares as the light says them; a single square, the lane before this, by its span)
+        const squares = facts.light.squares ?? (facts.light.span ? [{ end: facts.light.span, texel: (2 * facts.light.span) / facts.light.map, edge: (facts.shadow?.radius ?? 0) * ((2 * facts.light.span) / facts.light.map) }] : []);
+        const row = { tag, view, sun, level, size: [size.width, size.height], ...facts, squares, taps: facts.light.shadows ? (facts.light.taps ?? 5) : 0, mapCalls: facts.withMap.calls - facts.without.calls, mapTris: facts.withMap.tris - facts.without.tris };
         writeFileSync(`${out}/${name}.json`, JSON.stringify(row, null, 1));
-        console.log(`${out}/${name}.png`, JSON.stringify({ canvas: row.canvas, target: row.target, sun: +row.sun.toFixed(3), map: row.light.map, span: row.light.span, texel, penumbra: row.penumbra, calls: row.withMap.calls, tris: row.withMap.tris, mapCalls: row.mapCalls, mapTris: row.mapTris }));
+        console.log(`${out}/${name}.png`, JSON.stringify({ canvas: row.canvas, target: row.target, sun: +row.sun.toFixed(3), map: row.light.map, taps: row.taps, squares: squares.map((q) => [q.end, +(q.texel * 100).toFixed(2), +(q.edge * 100).toFixed(1)]), calls: row.withMap.calls, tris: row.withMap.tris, mapCalls: row.mapCalls, mapTris: row.mapTris }));
+        await page.setViewportSize(SETUP);
       }
     }
   } catch (e) {

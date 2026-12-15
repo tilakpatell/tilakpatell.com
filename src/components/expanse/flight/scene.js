@@ -42,7 +42,6 @@ import { withOccurrences } from './occurrenceScene';
 import { SKY_R, skyDome, sunDirOf } from './dome';
 import { createSky, shownOf } from './sky';
 import { dayOf, skyLookOf } from './skyLook';
-import { createFlightSun } from './flightSun';
 import { moonsSeen } from './moonsSeen';
 import { terrainView } from '../../../lib/land/flight/quadtree';
 import { touchScreen } from './water';
@@ -134,7 +133,7 @@ export function reachOf(box) {
 
 // (`hdr`: the scene is drawn into a frame of scene light and mapped by a later pass, ./module.js's
 // chain: the dome writes the light that maps to its colours at the exposure in `shown`)
-export function createFlightScene({ spec, palette, tier = 'mid', renderer = null, hdr = false, shadows = null }) {
+export function createFlightScene({ spec, palette, tier = 'mid', renderer = null, hdr = false }) {
   const p = spec.palette;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR.chase, SKY_R * 1.2);
@@ -173,11 +172,9 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   // (the sky's light strong enough that a mountain's face turned from the sun
   // still shows its rock: at 1.1 the Misty Mountains' shade was near black)
   scene.add(hemi);
-  // (where it casts shadows, `shadows` the level's plan, it is the light of two shadow squares,
-  // ./flightSun.js; its way is its place from the origin, where a directional light's is to its target)
-  const sunColour = skyLook ? new THREE.Color(skyLook.light.colour) : new THREE.Color(suns ? suns[0].color : palette[5]).lerp(new THREE.Color('#ffffff'), suns ? 0.3 : 0.6);
-  const sunStrength = skyLook ? skyLook.light.strength : 2.2;
-  const sun = shadows ? createFlightSun(sunColour, sunStrength, { size: shadows.size }) : new THREE.DirectionalLight(sunColour, sunStrength);
+  const sun = skyLook
+    ? new THREE.DirectionalLight(new THREE.Color(skyLook.light.colour), skyLook.light.strength)
+    : new THREE.DirectionalLight(new THREE.Color(suns ? suns[0].color : palette[5]).lerp(new THREE.Color('#ffffff'), suns ? 0.3 : 0.6), 2.2);
   // low and to one side: long light across the ridges (or where the world's own sun is; on a
   // generated planet, where its hour puts it, the moons' light by night)
   const sunDir = skyLook ? new THREE.Vector3(...skyLook.light.dir) : suns ? sunDirOf(suns[0]) : new THREE.Vector3(0.55, 0.45, -0.7).normalize();
@@ -386,11 +383,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
       sky.position.copy(camera.position);
       clock += dt;
       own?.tick(clock, camera.position, at);
-      if (sun.isSunLight) sun.position.copy(sunDir).multiplyScalar(1000);
-      else {
-        sun.target.position.copy(ship.position);
-        sun.position.copy(ship.position).addScaledVector(sunDir, 1000);
-      }
+      sun.target.position.copy(ship.position);
+      sun.position.copy(ship.position).addScaledVector(sunDir, 1000);
       if (second) {
         second.target.position.copy(ship.position);
         second.position.copy(ship.position).addScaledVector(secondDir, 1000);
