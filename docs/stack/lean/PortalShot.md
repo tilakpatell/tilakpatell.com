@@ -1,0 +1,3 @@
+# `proofs/Proofs/PortalShot.lean`
+
+the great portals’ framing shot and haul (`src/components/universe/portalShot.js`, `pull.js`). Standing `fitDistance` off, a mouth’s rim lies inside the view’s narrower half-angle for any margin of 1 or more, across and up, and a tall screen stands further off; `standOff` is never nearer than the fit, always behind the ship, stops at the fit, and never moves further than the ship; the haul’s speed comes round toward the one wanted by a share in [0, 1), landing between the two and only closing the gap; `haulTarget` is the glide out past the park, between the dip and the dive inside it, rising the nearer the middle, the dive at it; a step of `min(v dt, d)` never passes the middle; the camera’s turn round the Rift is at most `rate · dt`.

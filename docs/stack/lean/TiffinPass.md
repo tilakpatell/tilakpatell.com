@@ -1,0 +1,3 @@
+# `proofs/Proofs/TiffinPass.lean`
+
+what the Tiffin House’s pass adds to a guest’s verdict (`src/components/dickansh/tiffin/pass.js`). A streak’s share of the tip is never below nought nor above `step · cap` (`share_bounds`) and one more in a row never adds less (`share_mono`); a regular’s loyalty pays one visit’s worth at least and `lcap`’s at most (`loyal_bounds`); whatever the streak and the visits, the pass adds no more to a tip `t` than `t · step · cap`, the loyalty’s cap and half a five’s rounding (`tip_le`); the special no more than a quarter of the points and half a point (`points_le`).

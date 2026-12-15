@@ -31,7 +31,8 @@
 //   each linear [r, g, b]): its walls and deck, its roof's strips' tint, the band and the bay's mouth
 // ENV_SIZE: the PMREM's size
 // createIndoorEnv(renderer) → { make(glow, colours?) → a PMREM render target (yours to dispose), dispose() }
-// wearEnv(roots, texture, worn) → the PBR materials under roots given this one, what each wore before kept
+// wearEnv(roots, texture, worn) → the PBR materials under roots given this one (but one that keeps a cube of
+//   its own room’s, userData.keepEnv: lib/three/built/room.js’s), what each wore before kept
 //   in `worn` (a Map); shedEnv(worn, texture) → each given back what it wore (its own cube, or the scene's)
 
 import * as THREE from 'three';
@@ -128,7 +129,7 @@ export function wearEnv(roots, texture, worn) {
     root?.traverse?.((o) => {
       if (!o.isMesh) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material])
-        if (pbr(m) && m.envMap !== texture) {
+        if (pbr(m) && !m.userData.keepEnv && m.envMap !== texture) {
           worn.set(m, m.envMap ?? null); // (what it wore, the map's sky cube or the scene's, kept to give back)
           m.envMap = texture;
         }

@@ -1,0 +1,61 @@
+ON-FOOT LANE: HAND-OVER, 2026-12-14
+WHAT THE LANE IS FOR (the owner's words)
+- "On the ground when playing as characters we also can't really move our views and use our mouse"
+- "Rick and Morty should both be playing like gta 6 the other npc should be working and you can switch"
+- "all characters should have weapons"
+MERGED
+- #2464 the audit: docs/research/2026-12-14-a-person-on-foot-audit.md (read it first).
+- #2482 the sky as the light on foot: universe/landings/skyLight.js, skyEnv.js.
+- #2538 the walker's shadow: universe/landings/grounding.js, foot.shade, snapTo (texel snap).
+OPEN PULL REQUEST
+- #2560 claude/toon-sky, head 35e68767: src/lib/three/toonSky.js (a toon material takes the sky).
+  Five checks green on that head; with the merge captain. GitHub now says it CONFLICTS with main:
+  merge origin/main into it once (expect docs/superpowers/landed/universe.md or the evidence README,
+  both grow at the end: keep both), run docs-check, push, tell the captain the new head.
+BRANCHES
+- claude/on-foot-look (this branch): WIP, not checked whole, no pull request. On it:
+  src/lib/footCamera.js + test (pure, 12 tests green): pitch limits, wheel zoom to first person,
+  clearDist, lookPrefs/keepLookPrefs (tp-look-sense, tp-look-invert), turned(f, n, yaw).
+  universe/foot.js chaseView takes `dist`. expanse/flight/landing.js has turn(yaw).
+  expanse/flight/walker.js view(..., rig) takes the camera. expanse/flight/module.js makes a
+  runtime/look.js look on rt.gfx.canvas while landing.phase === 'walk' and a wheel listener.
+  Lint clean; the flight's and foot's unit tests pass (850). NOT yet seen working in a browser.
+THE MOUSE LOOK: WHAT IS KNOWN
+- Works on an authored planet's ground (universe map, C-137, measured): a click takes pointer
+  lock, moving turns the facing and the pitch, nothing covers the canvas (scene.js's createLook,
+  footScene.js's turnBy). There the camera is fixed behind the figure: no orbit, no wheel.
+- Does NOT exist on a generated planet after landing (#/fly/e:..., expanse/flight): the walk took
+  keys, stick and controller only; walker.js's pitch was a constant. This is the likeliest fault.
+- Not yet tested: a station's dock (places/dockScene.js), the Curve, a tablet (no look pad in the flight).
+NEXT THREE STEPS
+1. Prove the WIP in a browser: #/fly/e:1,0:0:1 with ?quality=low&gpu=webgl and the localStorage
+   that scripts/flight-ground-life-shot.mjs sets; window.__FLIGHT__.landing.land(), wait 'down',
+   .out(), wait 'walk'; click, move the mouse, wheel; three frames. My probe died on its own state
+   reader, not on the page: landing.at() works, read nothing else from it.
+2. Give the universe's foot scene and the dock the same camera (footCamera's prefs, wheel, pitch
+   limits), a sensitivity and invert control in the settings, a look pad on a tablet; then the pull
+   request as a live fix, five checks, to the captain.
+3. Then the pair (search docs/superpowers/landed for the two character-switching entries;
+   expanse/flight/walker.js already holds crew and cur), then the weapons table (lib/arms/hand.js
+   is the one table today; the saber is a slot for the owner's blade, build none).
+LEARNED THE HARD WAY
+- A landing comes down where the planet has turned to, and the ground takes the planet's colour
+  there: pin it with scripts/foot-figure-shots.mjs --spot, or a before and after differ for no reason.
+- The sun stands overhead wherever a crew lands; no frame shows a figure's shaded side.
+- The merge captain (session_01HdSkfDQSaGRStJy86gr7Xx) merges; never merge your own.
+FAULT LIST (mine, open)
+- The on-foot camera cuts the lead at the knee and the prompts sit over them (audit, point 5).
+- scene.js's AmbientLight is still on under the sky; the ground and rocks take the sky at
+  envMapIntensity 0.35 and 0.3 while a figure takes it whole (footScene.js createGround, createRocks).
+- No contact shadow under the regulars inside a station (places/homeFolk.js); home-hall-before.jpg
+  in evidence/on-foot has no after.
+- Low's grounding pair (evidence/on-foot/grounding/albuquerque-feet-low-*) predates Low's shadow
+  map (#2496): reshoot once.
+- snapTo and toonSky have tests and no Lean proof. Shadow edge while walking unseen on a real chip.
+- #2538's Multiplayer check failed once on two timeouts (fly, grid), re-run not read before it merged.
+AGREED WITH OTHER LANES
+- One-picture lane (session_01HdSkfDC8uSEUc1JU4aQstf): its adopt() will call skyOnToon; nobody
+  patches toon materials per world.
+- Traced-light lane: PLAN.low.shadow is theirs (spaceLight.js); grounding needs no more for Low.
+- Rick and Morty lane (session_01HdSkfF6XMsrhwk4DQxRBWv) is owed a line on what the walker's
+  portal back to the ship becomes for characters other than Rick: NOT yet sent.

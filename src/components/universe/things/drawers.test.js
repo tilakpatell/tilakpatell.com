@@ -35,7 +35,10 @@ describe('lane 4a’s drawers', () => {
     const dd = drawers.derelict(dg, {});
     const hulk = { id: 'E:1,0,0:d0', kind: 'derelict', at: [100, 0, 0], size: 90, seed: 5n };
     dd.update([entry(hulk)], cam, 1000);
-    expect(meshes(dg).map((m) => [m.name, m.count])).toEqual([['things:derelict:hull', 1]]);
+    // (its hull is built from the hull's kit: a mesh a material, each put where the hull is)
+    const built = meshes(dg).map((m) => [m.name, m.count]);
+    expect(built.every(([name, n]) => name.startsWith('things:derelict:hull:') && n === 1)).toBe(true);
+    expect(built.map(([name]) => name.split(':')[3]).sort()).toEqual(['dark', 'glow', 'plating', 'worn']);
     for (const x of [d, sw, dd]) x.dispose();
   });
 

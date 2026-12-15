@@ -14,11 +14,14 @@
 
 import { HAND_WEAPONS, HILTS, SABER_COLORS, heroById, pickableWith, skinsOf } from '../galaxy/shared/arms';
 
-const CREWS = { cruiser: ['rick', 'morty'], rv: ['walt', 'jesse'], xwing: ['luke', 'artoo'], falcon: ['han', 'chewie'] };
+const CREWS = { cruiser: ['rick', 'morty'], rv: ['walt', 'jesse'], xwing: ['luke', 'artoo'], falcon: ['han', 'chewie'], destroyer: ['vader', 'officer'] };
 export const crewOf = (ship) => CREWS[ship] ?? [];
 
-// (Artoo isn't one of the galaxy's heroes: no body to dress, nothing in his hand but a shock prod)
+// (Artoo isn't one of the galaxy's heroes: no body to dress, nothing in his hand but a shock prod;
+// nor is the officer of the Star Destroyer's bridge, who walks behind Vader in the uniform he was issued)
 const ARTOO = { name: 'R2-D2', blurb: 'An astromech who has saved the galaxy more times than anyone has thanked him for. Flies in the X-wing’s socket.' };
+const OFFICER = { name: 'Admiral Piett', blurb: 'The officer of the Star Destroyer’s bridge: correct, dry and very careful. He wears the uniform and carries the sidearm the Navy gave him.' };
+const PLAIN = { artoo: ARTOO, officer: OFFICER };
 
 const jedi = (who) => heroById(who)?.weapon === 'saber';
 export const carries = (who, gun, arms = []) => {
@@ -34,7 +37,7 @@ export function gunOf(who, style, arms = []) {
 
 export function cardOf(who, style = {}, arms = []) {
   const hero = heroById(who);
-  if (!hero) return { name: who === 'artoo' ? ARTOO.name : who, outfit: null, blade: null, gun: null, line: who === 'artoo' ? ARTOO.blurb : '' };
+  if (!hero) return { name: PLAIN[who]?.name ?? who, outfit: null, blade: null, gun: null, line: PLAIN[who]?.blurb ?? '' };
   const looks = skinsOf(who);
   const outfit = (looks.find((l) => l.id === style.skin) ?? looks[0])?.name ?? null;
   let blade = null;
