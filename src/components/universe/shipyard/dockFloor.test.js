@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { LENGTH } from '../shipModels';
 import { FLOOR, disposeFloor, dressFloor, floorRepeat } from './dockFloor';
 
-const tex = () => new THREE.Texture();
+const tex = () => Object.assign(new THREE.Texture(), { anisotropy: 16 });
 const scan = () => ({ map: tex(), normalMap: tex(), arm: tex() });
 
 describe('the Shipyard’s floor, a worn deck', () => {
@@ -21,11 +21,15 @@ describe('the Shipyard’s floor, a worn deck', () => {
     expect(asked).toEqual([[FLOOR.role, { small: false }]]);
     expect(m.map).not.toBe(s.map); // (its own copies, its own repeat)
     expect(m.map.source).toBe(s.map.source);
+    // (the floor is seen at grazing angles: its copies keep the page's anisotropy)
+    expect([m.map.anisotropy, m.normalMap.anisotropy, m.aoMap.anisotropy]).toEqual([16, 16, 16]);
     expect(m.normalMap.source).toBe(s.normalMap.source);
     expect(m.aoMap).toBe(m.roughnessMap);
     expect(m.roughnessMap).toBe(m.metalnessMap);
     expect(m.aoMap.source).toBe(s.arm.source);
-    expect([m.roughness, m.metalness]).toEqual([1, 1]);
+    // (painted plate: the scan's roughness whole, its metalness scaled to paint's)
+    expect([m.roughness, m.metalness]).toEqual([1, FLOOR.metal]);
+    expect(FLOOR.metal).toBeLessThan(0.3);
     expect(m.map.repeat.x).toBeCloseTo(floorRepeat(LENGTH, 2), 9);
     expect(m.color.getHex()).toBe(FLOOR.tint);
   });
