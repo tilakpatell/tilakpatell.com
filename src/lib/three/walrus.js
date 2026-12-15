@@ -82,15 +82,17 @@ export const packUrls = (hero = null, { extras = true, whole = null } = {}) =>
 // download the world's budget counts (worlds.js's WORLD_MB)
 export const richClips = (level) => level === 'high' || level === 'ultra';
 
-export const cutFor = (url, level) => (level === 'low' || level === 'mid' ? url.replace(/\.glb$/, '.lod1.glb') : level === 'ultra' ? url.replace(/\.glb$/, '.ultra.glb') : url);
+// (`full`: a full-fidelity row, scripts/bf2017-import.mjs --full, whose plain
+// cut is already the game's LOD 0 at its own maps and which has no `.ultra`)
+export const cutFor = (url, level, { full = false } = {}) => (level === 'low' || level === 'mid' ? url.replace(/\.glb$/, '.lod1.glb') : level === 'ultra' && !full ? url.replace(/\.glb$/, '.ultra.glb') : url);
 
 // The cuts a figure fetches, in order: its light one first where the level
 // wants a bigger one (the full cut of a 2017 hero is 10 to 45 MB of the
 // game's own maps), then that one, which swapBody puts on the figure as it
 // lands; on a saver connection the light one only.
-export function cutsToLoad(url, level, { lowData = false } = {}) {
+export function cutsToLoad(url, level, { lowData = false, full = false } = {}) {
   const light = cutFor(url, 'low');
-  const want = cutFor(url, level);
+  const want = cutFor(url, level, { full });
   return want === light || lowData ? [light] : [light, want];
 }
 
