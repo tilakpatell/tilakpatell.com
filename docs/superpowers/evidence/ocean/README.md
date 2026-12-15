@@ -49,3 +49,13 @@ The sea’s state in the afters, by the planet’s own weather as the sea reads 
 - At the beach in a gale the foam is heavy and grey; the weather gives that coast 21 to 23 m/s on an ordinary day (the weather lane has the lines).
 - The bed and the shoaling stop where the 128 m contact chart ends.
 - The numbers above were taken before the last changes to the foam and the light; the draws and triangles are as they are, the frame means within the run’s noise.
+
+## The beach, foam as lace and the shallows to 200 m (2026-12-15)
+
+`lace-shore-eye-high-three.jpg`, `lace-shore-low-high-three.jpg` and their `-low-` twins: each is before (this branch at 7442f3aa, before the change), after (the change) and Astra’s own sea (its open-sea frames above; it has no beach), the same pose and pinned clock, shot once by the commands above with `VIEWS=shore-eye,shore-low … e:2,3:7:0@noon@beach`, the before from a checkout of #2562 on port 5189.
+
+- From 12 m up: the foam that lay in flat, hard-edged sheets like ice floes is torn patches and streaks; the brown streaks in the water are gone; the water over the sand shoals green-blue to the beach, where before it stopped 55 m from the ship.
+- At the waterline: the dark band where the near chart ended is gone; the sand shows through clear shallows and the water deepens to blue.
+- Low and High are the same picture. The weather still runs on the page’s clock: the High pair at 12 m up meets a storm in the after and a clear sky in the before (fault 5 in the hand-over).
+- Cost: no draw and no triangle more (85 / 845,954 on Low at the waterline, before and after); one more 256 × 256 texture, redrawn on the CPU when the ship has crossed 64 m. Software GL’s frame times moved within its noise.
+
