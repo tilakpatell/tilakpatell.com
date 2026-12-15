@@ -22,12 +22,13 @@
 // it brakes, and faded onto the page’s own ship in the same place
 // (reversion.js, through crossingScene.js’s shipAt).
 //
-// rideShip(ship, look, { crossing }) → { holder, lights, scene?, camera?,
+// rideShip(ship, look, { crossing }) → { holder, lights, key?, scene?, camera?,
 //   prepare(renderer)?, screen()?, pictures(), update(t, clock, amount), dispose() } | null
 //   (`ship` lib/jumpShip.js’s { object, engines, look }; `look` the tunnel’s,
 //   scene.js, or the crossing’s (its engines’ colour); `crossing` { from,
 //   name, aspect() }: the crossing’s join, which it is and the camera’s
-//   aspect now; or null for the tunnel. A crossing’s ship brings its own
+//   aspect now; or null for the tunnel. The tunnel’s `key` is its light
+//   ahead, for scene.js to join to the one picture: ./ridePicture.js. A crossing’s ship brings its own
 //   `scene` and `camera`, to be drawn after the rest, and `prepare`, which
 //   makes what it reflects before its shaders are made)
 
@@ -92,32 +93,27 @@ const added = {
 
 const rgb = (c) => new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace);
 
-function tunnelLights(look, holder) {
-  const sky = new THREE.HemisphereLight(rgb(look.pale), rgb(look.deep), 1.6);
-  const key = new THREE.DirectionalLight(rgb([0.86, 0.92, 1]), 1.2);
-  key.position.set(2.4, 3.2, 2);
-  key.target = holder;
-  const rim = new THREE.DirectionalLight(rgb(look.pale), 2.5);
-  rim.position.set(0.5, 1.1, -14);
-  rim.target = holder;
-  return { lights: [sky, key, rim], rim, strength: 2.5 };
+// The tunnel's key (./ridePicture.js joins it to the one picture): the light
+// at its far end, its small white heart, the ship flying into it. Aimed at
+// a mark of its own where the ship rides (the picture moves its key's
+// target with the shadow's square), never at the ship.
+function tunnelKey(look) {
+  const key = new THREE.DirectionalLight(rgb(look.core ?? look.pale), 1);
+  key.target = new THREE.Object3D();
+  key.target.position.set(PLACE.x, PLACE.y, PLACE.z);
+  key.position.set(PLACE.x + 0.5, PLACE.y + 1.1, PLACE.z - 14);
+  return key;
 }
 
-// The map’s lights (universe/scene.js: its key '#fff8f0' 2.35 from up on
-// the left and toward the eye, post.js’s LIGHT; its fill '#8497e6' 0.36 from
-// down on the right and ahead, FILL; its ambient '#a9b6ea' 0.31), as the
-// camera sees them, and a rim from ahead in the portal’s colour. Each a
-// direction, aimed at the middle. The crossing’s scene has them (scene.js):
-// the traffic coming out through the portal is lit by them too.
-export function mapLights(rim) {
-  const key = new THREE.DirectionalLight('#fff8f0', 2.35);
+// The map's key (universe/scene.js: '#fff8f0', from up on the left and
+// toward the eye, post.js's LIGHT), as the camera sees it, aimed at the
+// middle: a crossing's key in the one picture (./ridePicture.js), which
+// lights its traffic. The map's fill and ambient went with the map's own
+// join (#2563); the portal's light is its dome's (ridePicture.js's portalDome).
+export function mapLights() {
+  const key = new THREE.DirectionalLight('#fff8f0', 1);
   key.position.set(-0.6, 0.62, 0.48);
-  const fill = new THREE.DirectionalLight('#8497e6', 0.36);
-  fill.position.set(0.7, -0.4, -0.3);
-  const ambient = new THREE.AmbientLight('#a9b6ea', 0.31);
-  const from = new THREE.DirectionalLight(rgb(rim), 1.1);
-  from.position.set(0.3, 0.6, -1);
-  return [key, fill, ambient, from];
+  return [key];
 }
 
 // the engines: a soft round light at each nozzle, in its kind’s colour
@@ -176,16 +172,18 @@ function tunnelShip(ship, look) {
   holder.add(root);
   holder.position.set(PLACE.x, PLACE.y, PLACE.z);
 
-  // Lit by the tunnel: the sky its colours round it, a key from behind the
-  // camera, up and to the right, and a rim from the far end, so its outline
-  // catches the light it’s flying into. Never switched off (a light more or
-  // less is another shader): it fades by its materials instead.
-  const { lights, rim, strength } = tunnelLights(look, holder);
+  // Lit by the tunnel, in the one picture (scene.js joins it, ./ridePicture.js):
+  // its walls round it and, ahead, the heart it's flying into, the key. Never
+  // switched off (a light more or less is another shader): it fades by its
+  // materials instead.
+  const key = tunnelKey(look);
+  const lights = [key];
   const fade = fader([...copy.materials, [glowMat, 1], [flames.material, 1]], holder);
 
   return {
     holder,
     lights,
+    key,
     // every picture it draws, for the renderer to send ahead of its first frame
     pictures: () => [...copy.pictures, glowMat.map],
     // `t` ms along the jump, `clock` the tunnel’s own seconds, `amount` how
@@ -197,7 +195,6 @@ function tunnelShip(ship, look) {
       // banking into a slow drift either way, and on into the way out
       holder.position.set((PLACE.x - 0.25 * roll) * (1 - on), (PLACE.y + 0.012 * Math.sin(clock * 1.3)) * (1 - on), PLACE.z + (AWAY - PLACE.z) * on);
       holder.rotation.set(-0.04 + 0.01 * Math.sin(clock * 1.3 + 1), 0.35 * roll, roll);
-      rim.intensity = strength * (0.85 + 0.15 * Math.sin(clock * 11) * Math.sin(clock * 6.3 + 1));
       fade(amount * (1 - ease(clamp(out / GONE_BY))));
       // (a cruise through the tunnel, opened up as it flies on into the way out)
       flames.update(clock, 0.25 + 0.75 * on);

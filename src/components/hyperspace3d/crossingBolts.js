@@ -342,6 +342,7 @@ export function crossingBolts(look, { make = makeFoe, rand = Math.random } = {})
         vertexShader: BOLT_VERT,
         fragmentShader: BOLT_FRAG,
         uniforms: { uWidth: { value: 0.1 }, uColour: { value: colour.clone() }, uAlpha: { value: 1 }, uHot: { value: hot } },
+        toneMapped: false,
         transparent: true,
         depthWrite: false,
         depthTest: false,
