@@ -42,4 +42,11 @@ export default [
     languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { ...globals.es2021, ...globals.node } },
     rules: { ...js.configs.recommended.rules },
   },
+  {
+    // Astra's renderer, the site's own since 2026-12-15 (docs/stack/astra.md): linted as everything is,
+    // but for the five rules its code broke as it came from Astra's repository. Cleaned as it is worked on;
+    // a change here takes a rule off this list once its folder holds to it.
+    files: ['src/astra/**/*.js'],
+    rules: { 'no-unused-vars': 'off', 'no-loss-of-precision': 'off', 'no-case-declarations': 'off', 'no-empty': 'off' },
+  },
 ]

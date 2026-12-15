@@ -1,0 +1,3 @@
+# `proofs/Proofs/ViewWay.lean`
+
+the way between the two views (`src/lib/viewWay.js`). `liftAt`, when the veil lifts, is never before the veil has covered the page nor after its longest (`lift_ge_cover`, `lift_le_most`); a view drawn in time is lifted on exactly `settle` after its drawn frame, never before it (`lift_after_drawn`, `lift_on_drawn`); a view that draws later is never lifted on sooner, and a map being made is waited on at least as long (`lift_mono`, `making_waits_longer`). The classic page’s scroll, kept from its section’s top (`keepScroll`, `scrollFor`), comes back where it was, as far down the section wherever that now begins (`scroll_same`, `scroll_offset`, `nothing_at_top`).

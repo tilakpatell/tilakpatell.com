@@ -5,25 +5,24 @@
 // shader works out which way its star lies and how much of its light
 // arrives, and hands both to starOut.
 //
-// A star is a point of light in a vacuum, as Astra draws one (its render.js):
-// two Gaussians, exp(-25 r²) + 0.13 exp(-5.5 r²) across its sprite, steady,
-// with no halo, no spikes and no waver, since there is no air or lens out
-// here to make them. A sprite is STAR_SPRITE times the star's size, so the
-// smallest is Astra's smallest (3.1 pixels) and its core a third of a pixel.
-// A core narrower than the pixels can carry is drawn STAR_WIDTH wide and
-// dimmed by the share of that width it truly covers (starProfile), so its
-// summed light is the same wherever in a pixel it lies: it neither hops
-// from pixel to pixel as the ship turns nor is fattened to be seen. Its
-// colour is starSky.js's starHue: a faint star near white and a bright one
-// in its own colour. The one the nose is on (uFocus, its place in the
-// buffer) is brighter and beats, an aim cue and not a twinkle (held bright,
-// not beating, at uLive 0: reduced motion).
+// A star is a point of light in a vacuum, exactly as Astra draws one (its
+// render.js, the baseline): exp(-25 r²) + 0.13 exp(-5.5 r²) across its
+// sprite, r from 0 at its middle to 1 at the sprite's edge, steady, with no
+// halo, no spikes, no waver and no least width. Its amplitude is in Astra's
+// units, the sky target's before its decode, and goes through that decode,
+// 0.48 x^2.2 + 0.009 x (ASTRA_SKY_LIGHT), as Astra's whole sky does: a faint
+// star is far fainter than a bright one, not a carpet of equal dots. A
+// sprite is STAR_SPRITE times the star's size, so the smallest is Astra's
+// smallest (3.1 pixels); a core under a pixel falls on the pixels as it may,
+// as Astra's does. Its colour is starSky.js's starHue. The one the nose is
+// on (uFocus, its place in the buffer) is brighter and beats, an aim cue
+// and not a twinkle (held bright, not beating, at uLive 0).
 //
-// STAR_WIDTH → the narrowest core drawn, its e-folding radius in pixels
 // STAR_SPRITE → how many times a star's size its sprite is across
-// STAR_PROFILE → GLSL: float starProfile(vec2 p, float across), the light at `p` pixels from a star whose
-//   sprite is `across` pixels wide (the catalogue's stars draw by it too: universe/sky/catalogDraw.js)
-// starQuad(across) → GLSL: the point size that holds that profile whole
+// ASTRA_SKY_LIGHT → GLSL: vec3 astraSkyLight(vec3 image), Astra's decode of its sky into linear light
+// STAR_PROFILE → GLSL: float starProfile(vec2 p, float across), the amplitude at `p` pixels from a star whose
+//   sprite is `across` pixels wide (the catalogue's and the far places' stars draw by it too)
+// starQuad(across) → GLSL: the point size, Astra's max(1, across)
 // starDefines(radius) → the defines STAR_OUT and STAR_FRAG need (radius: how far out the points sit)
 // STAR_UNIFORMS → GLSL: uDpr, uTime, uLive, uFocus
 // STAR_OUT → GLSL for a vertex shader: void starOut(vec3 dir, float stops, vec3 tint, float seed, float fade),
@@ -33,20 +32,19 @@
 
 import { SKY_STAR } from '../space/starSky';
 
-export const STAR_WIDTH = 0.75;
 export const STAR_SPRITE = 3.9;
-// (the quad that holds the widest a narrow core is drawn: its light under a thousandth at the edge)
-const STAR_QUAD = Math.ceil(5.3 * STAR_WIDTH);
+
+export const ASTRA_SKY_LIGHT = /* glsl */ `
+vec3 astraSkyLight(vec3 image) {
+  return .48 * pow(max(image, vec3(0.)), vec3(2.2)) + .009 * image;
+}`;
 
 export const STAR_PROFILE = /* glsl */ `
 float starProfile(vec2 p, float across) {
-  // Astra's two widths, as e-folding radii squared in pixels
-  vec2 natural = across * across / vec2(100.0, 22.0);
-  vec2 width = max(vec2(${(STAR_WIDTH * STAR_WIDTH).toFixed(4)}), natural);
-  vec2 lobes = natural / width * exp(-dot(p, p) / width);
-  return lobes.x + 0.13 * lobes.y;
+  float r = 2.0 * length(p) / max(across, 1.0);
+  return exp(-r * r * 25.0) + 0.13 * exp(-r * r * 5.5);
 }`;
-export const starQuad = (across) => `max(${across}, ${STAR_QUAD.toFixed(1)})`;
+export const starQuad = (across) => `max(1.0, ${across})`;
 
 const glsl = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 
@@ -103,10 +101,11 @@ varying vec3 vColor;
 varying float vBig;
 varying float vPx;
 varying float vWant;
+${ASTRA_SKY_LIGHT}
 ${STAR_PROFILE}
 void main() {
   vec2 p = (gl_PointCoord - 0.5) * vPx; // pixels from where the star is
-  gl_FragColor = vec4(vColor * starProfile(p, vWant), 1.0);
+  gl_FragColor = vec4(astraSkyLight(vColor * starProfile(p, vWant)), 1.0);
   #include <colorspace_fragment>
 }`;
 

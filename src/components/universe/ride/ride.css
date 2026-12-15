@@ -31,6 +31,8 @@ body:has(.gunner-hud[data-on='true']) .universe-cluster { visibility: hidden; }
 .gunner-faces[data-face='luke'] .gunner-face[data-face='luke'],
 .gunner-faces[data-face='r2'] .gunner-face[data-face='r2'],
 .gunner-faces[data-face='walt'] .gunner-face[data-face='walt'],
+.gunner-faces[data-face='vader'] .gunner-face[data-face='vader'],
+.gunner-faces[data-face='piett'] .gunner-face[data-face='piett'],
 .gunner-faces[data-face='jesse'] .gunner-face[data-face='jesse'] { display: block; }
 
 /* the gunner's target, on the pilot's screen: a bracket in the gunner's colour */
@@ -60,6 +62,7 @@ body:has(.gunner-hud[data-on='true']) .universe-cluster { visibility: hidden; }
 .gunner-hud[data-kind='falcon'] .gunner-reticle[data-for='falcon'],
 .gunner-hud[data-kind='xwing'] .gunner-reticle[data-for='xwing'],
 .gunner-hud[data-kind='cruiser'] .gunner-reticle[data-for='cruiser'],
+.gunner-hud[data-kind='destroyer'] .gunner-reticle[data-for='destroyer'],
 .gunner-hud[data-kind='rv'] .gunner-reticle[data-for='rv'] { display: inline; }
 .gunner-heat-track { stroke: rgb(255 255 255 / 0.14); stroke-width: 3; }
 .gunner-heat { stroke: var(--gun-ink); stroke-width: 3; stroke-dasharray: calc(var(--heat) * 289px) 289px; }

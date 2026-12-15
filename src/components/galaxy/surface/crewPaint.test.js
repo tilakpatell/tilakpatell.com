@@ -39,7 +39,7 @@ describe('paintPlan', () => {
       expect(new Set(plan.map((p) => p.cut))).toEqual(new Set([cut]));
       // (and the same finish at every level: the lacquer coated, the leather and the wool not)
       expect(Object.fromEntries(plan.map((p) => [p.material, p.coat]))).toEqual({ mat_helmet: true, mat_body: true, mat_beltEmGreen: false, mat_glove: false, mat_cape: false, mat_innercape: false, mat_innercape1: false });
-      expect(plan.find((p) => p.material === 'mat_cape').look.sheen).toBe(1);
+      expect(plan.find((p) => p.material === 'mat_cape').look.sheen).toBe(0.35); // (a third of full: black cloth reads black under a lamp)
     }
     // (a limit under the smallest cut: the model's own maps)
     expect(paintPlan('vader', 'low', 256)).toEqual([]);
@@ -93,7 +93,7 @@ describe('paintCrew', () => {
     expect(helmet.aoMap).toBe(helmet.roughnessMap);
     expect(helmet.clearcoat).toBe(1);
     expect(helmet.clearcoatMap.url).toBe('/models/galaxy/paint/vader/helmet-coat.8k.webp');
-    expect(wears(model, 'mat_cape').sheen).toBe(1);
+    expect(wears(model, 'mat_cape').sheen).toBe(0.35);
     expect(wears(model, 'mat_glove').map.url).toBe('/models/galaxy/paint/vader/glove-color.4k.webp');
     expect(wears(model, 'mat_beltEmGreen').map.url).toBe('/models/galaxy/paint/vader/body-color.8k.webp');
     expect(wears(model, 'mat_beltEmGreen').metalnessMap.url).toBe('/models/galaxy/paint/vader/belt-orm.8k.webp');
@@ -128,7 +128,7 @@ describe('paintCrew', () => {
       expect(await paintCrew(light, 'vader', { tier, loadTexture: load(), cache: new Map() })).toBe(LIGHT.length);
       expect(wears(light, 'mat_innercape1').map.url).toBe(`/models/galaxy/paint/vader/cape-color.${cut}.webp`);
       expect(wears(light, 'mat_innercape').map.url).toBe(`/models/galaxy/paint/vader/innercape-color.${cut}.webp`);
-      expect(wears(light, 'mat_innercape1').sheen).toBe(1);
+      expect(wears(light, 'mat_innercape1').sheen).toBe(0.35);
       const model = vader();
       expect(await paintCrew(model, 'vader', { tier, loadTexture: load(), cache: new Map() })).toBe(6);
       const helmet = wears(model, 'mat_helmet');
@@ -137,7 +137,7 @@ describe('paintCrew', () => {
       expect(helmet.normalMap.url).toBe(`/models/galaxy/paint/vader/helmet-normal.${cut}.webp`);
       expect(helmet.roughnessMap.url).toBe(`/models/galaxy/paint/vader/helmet-orm.${cut}.webp`);
       expect(wears(model, 'mat_beltEmGreen').metalnessMap.url).toBe(`/models/galaxy/paint/vader/belt-orm.${cut}.webp`);
-      expect(wears(model, 'mat_cape').sheen).toBe(1);
+      expect(wears(model, 'mat_cape').sheen).toBe(0.35);
     }
   });
 

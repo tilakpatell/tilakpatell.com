@@ -47,6 +47,11 @@ const PLAYS = [
   ['a TIE Interceptor going past', "s.flybySound('interceptor')", true, 3200],
   ['the cruiser’s portal gun', "s.fireSound('cruiser')", true],
   ['a portal opening', 's.portalSound()', true, 1800],
+  ['a portal shutting (designed)', "r.rickSound('portal-close')", true, 1400],
+  ['through a portal (designed)', "r.rickSound('portal-through')", true, 1600],
+  ['a step on a hard floor (designed)', "r.rickSound('step-hard')", true],
+  ['a step on soft ground (designed)', "r.rickSound('step-soft')", true],
+  ['a hit taken (designed)', "r.rickSound('hit')", true],
   ['the RV back after a crash', "s.respawnSound('rv')", true, 3600],
   ['climbing into the RV (its start)', "c.playClip('rvStart', { gain: 0.6 })", true, 3600],
   ['the X-wing’s engine at speed', "(window.__e = s.shipEngine('xwing'), setTimeout(() => window.__e.set({ speed: 8 }), 300), setTimeout(() => window.__e.stop(), 1500))", true],
@@ -81,6 +86,7 @@ const got = await page.evaluate(
     const c = await import('/src/lib/clips.js');
     const s = await import('/src/components/universe/sounds.js');
     const f = await import('/src/components/universe/fightSounds.js');
+    const r = await import('/src/lib/rickSounds.js');
     window.localStorage.setItem('tp-sound', 'on');
     const ac = a.audioContext();
     await ac.resume();
@@ -132,7 +138,7 @@ const got = await page.evaluate(
     const plays = [];
     for (const [what, code, heard, ms = 1200] of PLAYS) {
       await new Promise((r) => setTimeout(r, 900)); // (the last one's tail gone)
-      new Function('s', 'f', 'c', code)(s, f, c);
+      new Function('s', 'f', 'c', 'r', code)(s, f, c, r);
       plays.push({ what, heard, rms: await loudest(ms) });
       if (ms > 1200) await new Promise((r) => setTimeout(r, 600)); // (a long one's fade too)
     }

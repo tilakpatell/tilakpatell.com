@@ -14,13 +14,16 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, edited, ready_for_review]
+  # GitHub's merge queue (docs/SESSION.md, step 7): there is no pull request
+  # to read, so the tree alone, every page in its shape, on the queue's commit
+  merge_group:
 
 permissions:
   contents: read
   pull-requests: read
 
 concurrency:
-  group: docs-${{ github.event.pull_request.number }}
+  group: docs-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -42,6 +45,7 @@ jobs:
       # the pull request says goes in by the environment, never into the
       # command line.
       - name: The change and its pages, and every page in its shape
+        if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -52,3 +56,7 @@ jobs:
           $(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits?per_page=100&page=$page" --jq '.[].commit.message')"
           done
           DOCS_TEXT="$text" node scripts/docs-check.mjs --base HEAD^1
+
+      - name: Every page in its shape (the merge queue)
+        if: github.event_name == 'merge_group'
+        run: node scripts/docs-check.mjs --tree

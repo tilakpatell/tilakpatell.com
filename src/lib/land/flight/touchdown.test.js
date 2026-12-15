@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LAND, LEAVE, LIFT, TOUCH, TOUCH_SLOPE, canLand, flatSpot, flatUnder, landPath, leaving, liftPath, risePath, touchPath } from './touchdown';
+import { LAND, LEAVE, LIFT, TOUCH, TOUCH_SLOPE, canLand, climbOn, flatSpot, flatUnder, landPath, leaving, liftPath, risePath, touchPath } from './touchdown';
 import { planetField } from './field';
 import { roundSpec } from './fixtures/generated';
 
@@ -176,5 +176,52 @@ describe('letting a ship down by hand, and rising off the ground into a hover', 
     expect(end.x).toBe(rest.x);
     expect(end.z).toBe(rest.z);
     expect(end.speed).toBe(0);
+  });
+});
+
+describe('a ship that has left goes on climbing', () => {
+  const left = (over = {}) => ({ x: 10, y: 400, z: -20, pitch: 0, yaw: 0, roll: 0.4, speed: 0, ...over });
+
+  it('takes up where the lift ended: the same place, nose and speed with no time passed', () => {
+    const end = liftPath(left({ y: LAND.rest }), () => 0, 40).at(LIFT.rise + LIFT.climb);
+    expect(climbOn(end, 0, 40)).toEqual({ ...end, vy: 0 });
+  });
+
+  it('climbs every step, along its nose, for as long as it is asked', () => {
+    let s = liftPath(left({ y: LAND.rest, yaw: Math.PI / 2 }), () => 0, 40).at(LIFT.rise + LIFT.climb);
+    const from = { ...s };
+    for (let i = 0; i < 600; i++) {
+      const next = climbOn(s, 1 / 30, 40);
+      expect(next.y).toBeGreaterThan(s.y);
+      s = next;
+    }
+    // (twenty seconds on: kilometres up, and gone the way its nose points, −x at this yaw)
+    expect(s.y - from.y).toBeGreaterThan(1500);
+    expect(s.x).toBeLessThan(from.x);
+    expect(s.z).toBeCloseTo(from.z, 6);
+  });
+
+  it('brings a level ship that left by T up to the climb, never past it, and levels its wings', () => {
+    let s = left({ speed: 90 });
+    const pitches = [];
+    for (let i = 0; i < 300; i++) {
+      s = climbOn(s, 1 / 60, 40);
+      pitches.push(s.pitch);
+    }
+    expect(pitches.every((p, i) => i === 0 || p >= pitches[i - 1])).toBe(true);
+    expect(s.pitch).toBeCloseTo(0.9, 6);
+    expect(s.speed).toBeCloseTo(120, 6);
+    expect(Math.abs(s.roll)).toBeLessThan(0.01);
+  });
+
+  it('keeps a faster ship its speed, and a steeper one its nose', () => {
+    const s = climbOn(left({ speed: 300, pitch: 1.2 }), 0.5, 40);
+    expect(s.speed).toBe(300);
+    expect(s.pitch).toBe(1.2);
+  });
+
+  it('stays put on a step of no time, or of none that reads', () => {
+    const s = left({ speed: 100, pitch: 0.9 });
+    for (const dt of [0, -1, NaN]) expect(climbOn(s, dt, 40)).toMatchObject({ x: s.x, y: s.y, z: s.z });
   });
 });

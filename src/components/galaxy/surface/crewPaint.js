@@ -35,7 +35,9 @@ import { sharpenPack } from './level/levelGltf.js';
 const CUT = { 8192: '8k', 4096: '4k', 1024: '1k', 512: '512' };
 // (the cuts under High: every part has both, so Mid and Low are painted whole, the one look at their own size)
 const SMALL = [1024, 512];
-const WOOL = { sheen: 1, sheenRoughness: 0.55, sheenColor: [0.045, 0.045, 0.055] };
+// (the wool's sheen at a third of full: at full a black cape read light grey wherever a lamp struck it at a glancing
+// angle, a ship's deck under its panels most of all, where the nap's lobe is at its strongest; black cloth is black)
+const WOOL = { sheen: 0.35, sheenRoughness: 0.55, sheenColor: [0.045, 0.045, 0.055] };
 
 // (a part baked from a 2,048 colour map, and one from a 1,024, which has no 8,192 cut)
 const BIG = [8192, 4096, ...SMALL];

@@ -1,0 +1,61 @@
+HAND-OVER: the sun, belt and asteroids lane (2026-12-14, 23:55 UTC)
+WHAT THE LANE IS FOR. The owner: "why are we not fixing all of these issues as i want tilakpatell.com to replicate astra";
+"Asterioids also have no detail and PBR and effect and model needs improvement. Also how they generate"; "Fix any faults the
+things found don't stop them until they are done". Rules that bind: no questions to the owner; the merge captain
+(session_01HdSkfDQSaGRStJy86gr7Xx) merges, never you; five checks once per head; before/after pairs in the repository;
+Ultra is the picture and lower levels the same picture cheaper; one sun, no fill. Orchestrator: session_01HdSkfCu4yof4aLdWVpXt7t.
+MERGED. #2467 the home sun (no rays, no ghosts, Astra's strength), each orbit one faint line, the belt's small bodies
+(beltFines.js) and dust. #2536 rock lit as airless rock (lib/three/airless.js in rock.js), the belt's six measured tones,
+H-G phase on the specks, universe-check's one-rock views (scripts/lib/rock-views.mjs).
+OPEN PULL REQUESTS.
+- #2550 claude/home-sun-grey-veil, head 214307ea, READY, with the captain as a live fix: flare.js's wide glare skirts go
+  round a resolved disc (WIDE). GitHub shows it conflicting with main: the captain's train resolves; do not push to it.
+- #2507 claude/asteroids-photoreal, DRAFT, this branch: the baker, Bennu and frag-a baked, the belt wearing Bennu.
+  The full five checks have NOT been run on it since the split; run them once before making it ready.
+WHAT IS ON THIS BRANCH. scripts/asteroid-bake.mjs + scripts/asteroid-bake/bake.py (README beside them): a measured shape
+(NASA DSK kernel) or a generated fragment -> five GLBs (150000/30000/6000/1200/250 triangles; normal, ORM, height maps at
+4096/2048/1024/512/512) in public/models/universe/rocks/ with <id>.json and credits.json. Bennu 11.8 MB, frag-a 8.2 MB.
+src/components/universe/heroRocks.js loads a rung by tier; belt.js's createBelt makes the home belt wear 'bennu' (close
+rocks: tier's rung with a rock material at paint 0.2; far batches: the 250 rung with its maps on the belt's material).
+frag-a is baked and committed as WIP but NOTHING draws it.
+IN THE MIDDLE OF, AND THE NEXT THREE STEPS.
+1. Judge the generated rock. Renders (software, 60 degrees phase) are in evidence/asteroids-photoreal/baked-*.jpg. The
+   baker's own verdict on frag-a: skin too smooth (clay), small craters read as pumice holes, faint contour lines from the
+   ridged noise, facet edges pillow-soft. Fix by parameters in GENERATED (asteroid-bake.mjs): boulders toward 50,000 in the
+   1 to 7 % range, sharper facet blend, soften the youngest small craters; each try is one 9-minute re-bake.
+2. Shoot the belt in a browser with Bennu near AND far (never yet seen with the far rung or paint 0.2):
+   node scripts/universe-check.mjs --quality high --level 0 --poses belt-rock,belt-boulder,belt,overview ; then Low.
+   Send the orchestrator the pair Bennu + generated rock beside real photographs of Bennu, Ryugu, Eros, Itokawa BEFORE
+   building the library (its ruling).
+3. Then the library (Eros, Vesta, Dimorphos/Didymos, Phobos, Arrokoth are CC0 on reachable hosts; Itokawa and Ryugu need
+   the credit "ISAS/JAXA"; leave 67P out), several rocks dealt across the belt's four shapes, the types, the fill rule,
+   spin, breaking into rocks, then storms, streams, fields, rings, rim. The design: specs/2026-12-14-asteroids-design.md.
+LEARNED THE HARD WAY.
+- Shots: ALWAYS --level 0, or the pace softens the picture in software and everything reads twice its size. A pose takes
+  2 to 4 minutes. The belt turns on the page's wall clock under a held pose: use the rock views, which stop it.
+- Memory: do not run npm test, a bake and a browser at once; the kernel kills one of them.
+- proofs/.lake (Lean, Mathlib) makes vite choke on file watchers when it sits in the repo: it is parked at
+  /tmp/claude-0/s/556760272371/scratchpad/split/proofs/.lake ; move it into proofs/ to run lake build, then out again.
+  Lean lives in ~/.elan/bin. New maths is proved (Proofs/BeltFines.lean, Proofs/Airless.lean).
+- The baker's venv, kernels and work files: --dir /tmp/claude-0/s/556760272371/scratchpad/bake (a fresh container must
+  run --setup --fetch; NAIF resets TLS for the first minutes, retry).
+- Model credits: src/data/modelCredits.json is Sketchfab-only (a test holds each row to a Sketchfab URL). A baked rock's
+  credit goes in public/models/universe/rocks/credits.json. Never run scripts/credits.mjs casually: any argument
+  regenerates CREDITS.md and README.md with every lane's drift.
+- Pages near their 64,000-byte cap: docs/stack/lean.md, docs/architecture/universe-space.md, shared.md. Belt entries now
+  live in docs/architecture/universe.md. Do not whole-file checkout across branches: apply a diff (git diff --binary | git
+  apply --3way), or newer main is undone.
+- rock.js writes three's lights_physical_pars_fragment out itself; keep lights_fragment_begin and lights_fragment_maps as
+  plain includes (the traced-light lane hooks them). rockNodes.js must export what rock.js exports (a twin test).
+FAULT LIST (open). Every near rock is one Bennu. Hero relief reads softly while scene.js's second light, ambient and
+environment fill shade (the one-picture lane, session_01HdSkfDC8uSEUc1JU4aQstf, is removing them). The belt from the
+overview is dimmer than it was (real rock is dark; specks already lit 3.2 times a rock face). Storm rocks, streams,
+fields, rings, rim untouched. Rocks do not turn or break into rocks. rockNodes.js not taught the airless law; beltNodes.js
+has no fines or hero rocks. No after picture for the boulder and debris rock; no view of a storm or a generated field.
+The 150,000 rung is baked and not worn. Low was not shot for #2550. Nothing timed on a graphics chip (cannot be, here).
+AGREED WITH OTHER LANES. sun.js, sunNodes.js, flare.js now belong to the universe-picture lane
+(session_01HdSkfEL2wQ6CXqJrYfgKUh), which keeps WIDE until its flux-weighted glare replaces it and takes the glare on Low.
+The real-galaxy lane (session_01HdSkfCmnvzT1RMekih3u4W) makes the belt's and orbits' centre edits itself (BELT.at,
+HOME_AT); beltFines.js assumes the sun at the belt group's origin. The exteriors lane (session_01HdSkfD35S8MXGqp6xXXd3g):
+every rock and ice chunk is this lane's; it imports lib/three/stone.js and must be told if stone()'s radius or signature
+changes. The traced-light lane (session_01HdSkfFDQqqcg6AbSQWjUye) needs no hook in the rock shader.
