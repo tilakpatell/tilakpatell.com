@@ -185,7 +185,8 @@ const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // the ships you land in: how long they are (m), how high their belly sits
-const SHIPS = { xwing: { metres: 12.5, lift: 0.4 }, falcon: { metres: 34.7, lift: 1.2 }, cruiser: { metres: 6.5, lift: 0.3 }, rv: { metres: 11, lift: 0.3 } };
+// (the Star Destroyer the size it flies at beside the X-wing, 3.5 of its lengths: the pocket ship that lands, not a mile of hull)
+const SHIPS = { xwing: { metres: 12.5, lift: 0.4 }, falcon: { metres: 34.7, lift: 1.2 }, cruiser: { metres: 6.5, lift: 0.3 }, rv: { metres: 11, lift: 0.3 }, destroyer: { metres: 44, lift: 1.4 } };
 const LAND = { descend: 7.5, settle: 1.2, out: 1.6 }; // seconds
 // the crew who have models of their own on the worlds (catalog/people.js), by
 // who they are in the universe's crews (footScene.js's PARTY)
@@ -858,7 +859,7 @@ export async function create(canvas, ctx) {
   const shipBuild = ctx.build ? readBuildWire(writeBuild(ctx.build)) : null; // (a garage build from the hangar's shipyard)
   const ship = buildShip(hull, {}, { build: shipBuild });
   ship.group.rotation.y = Math.PI; // (built nose to −z: the world's things face +z)
-  ship.group.scale.setScalar(S.metres / LENGTH);
+  ship.group.scale.setScalar(S.metres / (LENGTH * (ship.size ?? 1))); // (S.metres is its whole length here, whatever its size on the map: universe/scale.js)
   shipTilt.add(ship.group);
   const loadout = readLoadout(ctx.loadout ?? STOCK_LOADOUT);
   ship.paint?.(paintById(loadout.paint));

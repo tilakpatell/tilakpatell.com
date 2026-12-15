@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AGAIN, heroFile, loadHeroModel } from './heroModel';
 import { shipAhead, takeShip } from './shipLoad';
 import { FAR_FALCON as far, FLEET_FALCON as fleet, FULL as full, SMALL as small } from '../../lib/heroFile';
+import { imperialHull } from '../../lib/three/imperial';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 
 vi.mock('../../lib/detail', async (actual) => ({ ...await actual(), detailLevel: () => 'high' }));
@@ -64,5 +65,13 @@ describe('the model of the ship you fly', () => {
     loadGLTF.mockResolvedValueOnce(null);
     expect(await loadHeroModel(file)).toBeNull();
     expect(loadGLTF.mock.calls).toEqual([['/models/universe/rv-wings.glb']]);
+  });
+  it('takes the Star Destroyer’s cut from the fleet’s own rule: its plain far mesh on Low, the master above', () => {
+    const master = imperialHull('destroyer', 'near', 'high').url;
+    for (const level of ['mid', 'high', 'ultra']) expect(heroFile('destroyer', master, level), level).toBe(master);
+    const low = heroFile('destroyer', master, 'low');
+    expect(low).toBe(imperialHull('destroyer', 'near', 'low').url);
+    expect(low).not.toBe(master);
+    expect(low).toMatch(/\.far\.glb$/);
   });
 });

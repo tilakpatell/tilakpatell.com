@@ -82,16 +82,8 @@ export const SPAN = 1.7;
 
 const m = (at, face, r) => Object.freeze({ at: Object.freeze(at), face: Object.freeze(face), r });
 const X = [1, 0, 0];
-const NX = [-1, 0, 0];
 const Z = [0, 0, 1];
 export const MOUTHS = Object.freeze({
-  'st-own-industry': m([0.5, 0, 0], X, 0.06), // (the spindle's lit end)
-  'st-own-farming': m([-0.47, -0.1, 0], NX, 0.12), // (the framed bay between the drums)
-  'st-own-research': m([-0.27, -0.07, 0], NX, 0.1), // (the end of the hab under the spire)
-  'st-own-military': m([0, 0, 0.48], Z, 0.12), // (the lit bay in the ring)
-  'st-own-frontier': m([0.5, 0, 0], X, 0.07), // (the end of the truss)
-  'st-own-haven': m([-0.13, 0, 0.38], Z, 0.11), // (the lit door in the rock)
-  'st-own-grave': m([-0.47, 0, 0], NX, 0.06), // (the ring at the end of the spine)
   'st-rm-mining': m([0, 0.06, 0.3], Z, 0.08), // (the lit door under the sign)
   'st-rm-industry': m([0, -0.11, 0.25], Z, 0.1), // (the hatch under the green core)
   'st-rm-farming': m([0, -0.21, 0.36], Z, 0.1), // (the window in the dome's base)

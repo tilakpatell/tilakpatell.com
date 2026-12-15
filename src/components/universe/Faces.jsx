@@ -123,7 +123,41 @@ function HankFace({ className }) {
   );
 }
 
-const FACES = { rick: RickFace, morty: MortyFace, meeseeks: MeeseeksFace, luke: LukeFace, r2: R2Face, han: HanFace, chewie: ChewieFace, walt: WaltFace, jesse: JesseFace, hank: HankFace };
+// Vader: the helmet's flare, the mask's two lenses and its grille (no mouth to move: the frame's meter moves for him)
+function VaderFace({ className }) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
+      <path d="M10 100 Q14 76 50 74 Q86 76 90 100 Z" fill="#17181d" stroke={INK} strokeWidth="2" />
+      <path d="M20 66 Q14 20 50 12 Q86 20 80 66 L70 62 Q72 34 50 30 Q28 34 30 62 Z" fill="#1d1f26" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M32 40 Q50 28 68 40 L66 68 Q50 88 34 68 Z" fill="#2a2d36" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M36 47 Q42 42 48 47 Q43 54 37 52 Z M64 47 Q58 42 52 47 Q57 54 63 52 Z" fill="#0d0e12" stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M44 62 L56 62 L60 76 L40 76 Z" fill="#3a3e49" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M46 65 V73 M50 65 V73 M54 65 V73" stroke={INK} strokeWidth="1.4" />
+      <path d="M40 84 H47 M53 84 H60" stroke="#d2262b" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// Piett: the Navy's grey-green cap and tunic, a narrow, careful face
+function PiettFace({ className }) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
+      <path d="M16 100 Q18 76 50 74 Q82 76 84 100 Z" fill="#6c7568" stroke={INK} strokeWidth="2" />
+      <path d="M44 76 L50 84 L56 76" fill="none" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M32 80 H40 M32 85 H40" stroke="#d2262b" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M32 40 Q50 32 68 40 L66 68 Q50 84 34 68 Z" fill="#efcdb2" stroke={INK} strokeWidth="2" />
+      <path d="M28 38 Q30 16 50 15 Q70 16 72 38 Q50 30 28 38 Z" fill="#6c7568" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M26 40 Q50 31 74 40 L72 44 Q50 36 28 44 Z" fill="#4f574d" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <circle cx="50" cy="24" r="2.6" fill="#c9ced2" stroke={INK} strokeWidth="1.2" />
+      <path d="M37 46 L45 47 M63 46 L55 47" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="41" cy="51" r="2.2" fill={INK} />
+      <circle cx="59" cy="51" r="2.2" fill={INK} />
+      <Mouth d="M44 66 Q50 64 56 66" cx={50} cy={66} rx={5} />
+    </svg>
+  );
+}
+
+const FACES = { rick: RickFace, morty: MortyFace, meeseeks: MeeseeksFace, luke: LukeFace, r2: R2Face, han: HanFace, chewie: ChewieFace, walt: WaltFace, jesse: JesseFace, hank: HankFace, vader: VaderFace, piett: PiettFace };
 
 // (a voice with no head drawn, the radio's callers and the war's commanders, gets the `fallback`: the comms' mark)
 export default function Face({ who, className, fallback = null }) {

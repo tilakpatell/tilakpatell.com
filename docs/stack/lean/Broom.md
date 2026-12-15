@@ -1,0 +1,3 @@
+# `proofs/Proofs/Broom.lean`
+
+Hogwarts’ broom coming down (`src/components/hogwarts/rules/flight.js`’s `cushionOf`, `sinkFor` and the flare). The charm’s cushion is `soft` within the clearance, never less, never falls with height and changes by at most its gain a metre (`cushion_at`, `cushion_ge`, `cushion_mono`, `cushion_lip`); sinking under a top speed it falls by no more than the broom can slow in the same step (`tracks`); what C asks is never faster than the cushion or the top (`ask_le`, `ask_cushioned`), exactly `soft` at the clearance held all the way (`ask_touch`), and so never a slam there (`touch_safe`); the flare’s step stays between nought and the way it had, and stops it once its steps add up (`flare_mem`, `flare_stops`).
