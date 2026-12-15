@@ -35,3 +35,7 @@ Wire (after, High): [xwing-wire](xwing-wire.jpg), [eta2-wire](eta2-wire.jpg).
 Map memory is width × height × 4 bytes × 4/3 for the mips, per map. KTX2 maps upload compressed, so the game’s figures are upper bounds. On High and Ultra, past 6 lengths a ship steps down to its light cut (X-wing 153,860, Eta-2 39,996), and past 45 to its far copy (3,999 and 1,499). The galaxy’s first arrival (the Star Destroyer, the corvette, the X-wing and the interceptor, with their far copies) measures 3.21 MB at Low, 7.35 at Mid and 21.10 on a desktop. It is held under 4, 8 and 25, up from 2, 6 and 15 (`models.test.js`; [the decision](../../../decisions/2026-12-14-the-hero-ships-on-every-tier.md)).
 
 Not measured: frame times on a graphics chip, and the pilot’s seat, which still shows the game’s cockpit.
+
+## 2026-12-15: the Eta-2’s light cut mended
+
+The 39,996-triangle light cut was torn: at Low the Eta-2 flew without its wings (`eta2-low-mend.jpg`, left). It is remade from the committed master by `node scripts/hero-ships.mjs --eta2-lo`: 73,798 triangles, 1.89 MB (was 1.52), maps at 1,024, its box within 0.03 units of the master’s on 524. `eta2-low-mend.jpg` is `scripts/ship-shot.mjs --kind eta2`, a row a pose: Low before, Low after, Ultra. Software rendering, so no timing is read from it. Low’s maps on the chip stay six at 512 (8.4 MB). The Eta-2 is not in the galaxy’s first arrival, so its ceilings are unchanged.

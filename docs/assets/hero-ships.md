@@ -17,7 +17,7 @@ Both are credited in `src/data/modelCredits.json` (`galaxy-xwinghd`, `galaxy-eta
 | `public/models/galaxy/hero/xwing.lo.glb` | 153,860 | 11 | colour 1,024 ×2 | 2.7 MB | Mid, Low; High, Ultra from 6 to 45 lengths |
 | `public/models/galaxy/lod/xwing.glb`, `xwing65.glb` | 3,999 | 1 | none (vertex colour) | 26 KB | past 45 lengths |
 | `public/models/galaxy/hero/eta2.glb` | 369,032 | 2 | colour, metal-roughness, normal: 2,048 and 1,024 | 6.0 MB | High, Ultra, within 6 lengths |
-| `public/models/galaxy/hero/eta2.lo.glb` | 39,996 | 2 | all at 1,024 | 1.5 MB | Mid, Low; High, Ultra from 6 to 45 lengths |
+| `public/models/galaxy/hero/eta2.lo.glb` | 73,798 | 2 | all at 1,024 | 1.9 MB | Mid, Low; High, Ultra from 6 to 45 lengths |
 | `public/models/galaxy/lod/eta2.glb` | 1,499 | 1 | none | 12 KB | past 45 lengths |
 
 The rows are `galaxy/models.js`’s `xwing`, `xwing65` and `eta2`: `asMade`, with the light cut as `mid`. The loader fetches the light cut in place of the model wherever a device keeps no map over 1,024 (`lib/three/lighter.js`; the folder is in `lighterCuts.js`, each light cut carrying `scripts/lighter-cuts.mjs`’s stamp). The far copies are `scripts/galaxy-lod.mjs`’s. The X-wing’s is baked from its light cut (`FROM_LIGHT`): baked from the model it lost its engines.
@@ -32,10 +32,13 @@ git show FETCH_HEAD:public/models/galaxy/kits/xwing-source.glb > /tmp/xwing-sour
 git show FETCH_HEAD:public/models/galaxy/kits/jedi-starfighter-source.glb > /tmp/jedi-starfighter-source.glb
 node scripts/hero-ships.mjs /tmp/xwing-source.glb /tmp/jedi-starfighter-source.glb
 node scripts/galaxy-lod.mjs xwing xwing65 eta2
+node scripts/hero-ships.mjs --eta2-lo
 node scripts/lighter-cuts.mjs --only models/galaxy/hero
 ```
 
 `scripts/hero-ships.mjs` joins each model into one mesh per material, with its parts’ places baked in; the X-wing’s 47 objects would otherwise be about 70 draws. Its full cut holds the simplifier at 0.2% error with its borders locked. Its light cut leaves the cockpit’s insides out (keeping the tub and seat, so the canopy is not hollow). It simplifies each big mesh with meshoptimizer’s Prune, which also removes the many small separate pieces the plain simplifier must keep, at 4% error. The fuselage and nose are held at 3%; at 5% the nose cone’s tip went. The wings are held at 1.5%, because the engine nozzles are part of that mesh and broke up at 3%. Clustering (the sloppy simplifier) lost the cannons and the engines.
+
+The Eta-2’s light cut is made apart, from the committed `eta2.glb` alone (`--eta2-lo`, `eta2Lo`): Prune tore it, holes in the hull, wings and canopy, because its thin panels are pieces of their own, and the plain simplifier smeared its shading. It is welded, then each primitive simplified with its normals as attributes (weights 0.5) on the master’s own quantized numbers, with no error ceiling, to a fifth of the master (`ETA2_LO_SHARE`): 73,798 triangles, 1.9 MB. Seen at Low beside Ultra it matches ([the evidence](../superpowers/evidence/hero-ships/README.md)).
 
 ## The materials
 
