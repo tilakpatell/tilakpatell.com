@@ -3,9 +3,8 @@
 // outpost's rings on their spar, a comet's head, a beacon's body, a knot of
 // rocks: icosahedra, cylinders and rings pushed about by the seed, one
 // material, the colour in the vertices), and every glow in one cloud of
-// points under one shader (a soft marker over each place so it reads from
-// far off, the comet's tail streaming away from the sun, the nebula's puffs,
-// the beacon's blink): no textures, the glow's worked out in the fragment
+// points under one shader (the comet's tail streaming away from the sun, the
+// nebula's puffs, the beacon's blink; no marker over a place to find it by): no textures, the glow's worked out in the fragment
 // shader. The mesh is lit by the system's suns like everything else. On a
 // small tier the solids are the same (one draw, a few thousand triangles)
 // and the glows are fewer.
@@ -174,8 +173,8 @@ export function createPlaces({ places, sun = [0, 1, 0], small = false, rand = rn
   const up = away.clone().cross(side).normalize();
   const k = small ? 0.4 : 1;
   for (const p of places) {
-    // the marker: a soft point over every place, so it reads from across the system
-    glow(p.at, p.kind === 'nebula' ? [0.5, 0.35, 0.9] : [0.55, 0.7, 1], 70, 2, rand() * TAU);
+    // (no marker over a place to find it by: it is found by approach, the scanner or the map; the owner,
+    // 2026-12-15: "If we want to go there we will see the name or open the map")
     if (p.kind === 'beacon') glow(add(p.at, [0, 1.5, 0]), [1.6, 0.25, 0.1], 18, 1, rand() * TAU);
     else if (p.kind === 'comet') {
       const n = Math.round(80 * k);

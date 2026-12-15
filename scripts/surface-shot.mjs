@@ -23,6 +23,7 @@
 //   HASH=<#/route> …  (another page on the same engine: #/c-137/gazorpazorp,
 //                  a Rick and Morty planet's site, RmSurface)
 //   VIEW=<w>x<h> …  (the page's size: 1280x720 unless said)
+//   SHIP=<crew> …   (the ship you come down in: xwing unless said; destroyer holds overhead)
 //   MOVE_WAIT=<ms> … (how long the free roam's ground may take to move round
 //                  a view far out, and the living ground to grow in round it)
 // The clock is held and the random numbers seeded as galaxy-check does, so
@@ -43,10 +44,10 @@ const browser = await chromium.launch({ executablePath: chrome, args: ['--use-gl
 // (VIEW=640x360: a smaller page, as galaxy-check takes it: a software GL's frame is a quarter the time)
 const asked = /^(\d+)x(\d+)$/.exec(process.env.VIEW ?? '');
 const ctx = await browser.newContext({ viewport: asked ? { width: +asked[1], height: +asked[2] } : { width: 1280, height: 720 } });
-await ctx.addInitScript(() => {
+await ctx.addInitScript((ship) => {
   localStorage.setItem('tp-intro', '1');
   localStorage.setItem('tp-start', '"universe"');
-  localStorage.setItem('tp-universe-ship', '"xwing"');
+  localStorage.setItem('tp-universe-ship', JSON.stringify(ship)); // (SHIP=destroyer …: the ship you come down in; the X-wing unless said)
   localStorage.setItem('tp-galaxy-panel', '"tucked"');
   sessionStorage.setItem('tp-galaxy-intro', '1');
   localStorage.setItem('tp-worlds', JSON.stringify('load')); // (the 3D, without the gate's asking)
@@ -55,7 +56,7 @@ await ctx.addInitScript(() => {
   Date.now = () => held;
   let seed = 7;
   Math.random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-});
+}, process.env.SHIP ?? 'xwing');
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));

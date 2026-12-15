@@ -46,7 +46,7 @@ import {
   PointsNodeMaterial,
   SpriteNodeMaterial,
 } from 'three/webgpu';
-import { OnBeforeFrameUpdate, buffer, cameraPosition, densityFogFactor, diffuseColor, float, instanceIndex, instancedBufferAttribute, instancedDynamicBufferAttribute, mat4, mix, positionLocal, positionWorld, rangeFogFactor, reference, renderGroup, uniform, vec4 } from 'three/tsl';
+import { OnBeforeFrameUpdate, buffer, cameraPosition, densityFogFactor, diffuseColor, exp, float, instanceIndex, instancedBufferAttribute, instancedDynamicBufferAttribute, mat4, mix, positionLocal, positionWorld, rangeFogFactor, reference, renderGroup, uniform, vec4 } from 'three/tsl';
 
 const NODE_OF = {
   LineBasicMaterial: LineBasicNodeMaterial,
@@ -273,7 +273,10 @@ export function onFog(material, fn, tag, nodes) {
       const f = builder.scene?.fog;
       if (!f || builder.scene.fogNode || !builder.fogNode || !(f.isFog || f.isFogExp2)) return out;
       const color = reference('color', 'color', f).setGroup(renderGroup);
-      const factor = f.isFogExp2 ? densityFogFactor(reference('density', 'float', f).setGroup(renderGroup)) : rangeFogFactor(reference('near', 'float', f).setGroup(renderGroup), reference('far', 'float', f).setGroup(renderGroup));
+      // (a thing far off in a world's air, lib/three/skyHaze.js's `air`: the clear air's own extinction, 1 − e^(−k·d),
+      // in place of the scene's fog, which is tuned for the ground's few hundred metres and would blank it)
+      const air = material.userData.air;
+      const factor = Number.isFinite(air?.k) ? float(1).sub(exp(float(air.k).negate().mul(positionWorld.sub(cameraPosition).length()))) : f.isFogExp2 ? densityFogFactor(reference('density', 'float', f).setGroup(renderGroup)) : rangeFogFactor(reference('near', 'float', f).setGroup(renderGroup), reference('far', 'float', f).setGroup(renderGroup));
       return vec4(mix(outputNode.rgb, fn(color, builder), factor), outputNode.a);
     },
     tag,

@@ -138,6 +138,8 @@ export const panelBack = ({ pick = null, query = '', kind = 'all', mode = 'chart
 // Frame both the full disc of inner orbits and the outer world where
 // it is on the shared clock. Keep the chart at planet detail.
 export function familyView(view, sun, world) {
+  // (a family whose named world has left it, Halcyon's: its star and its inner orbits alone)
+  if (!world) return { ...view, focus: [...sun.at], range: FAMILY_REACH * 1.16, follow: false };
   const d = world.at.map((x, k) => x - sun.at[k]);
   const gap = Math.hypot(...d);
   const offset = Math.max(0, (gap + world.reach - FAMILY_REACH) / 2);

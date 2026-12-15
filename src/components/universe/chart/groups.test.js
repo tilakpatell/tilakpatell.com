@@ -13,7 +13,10 @@ describe('the parts of space the hand-made places belong to', () => {
     for (const m of places) expect(groupOf(m.id), m.id).not.toBeNull();
     const all = GROUPS.flatMap((g) => g.members.filter((id) => !id.startsWith('chart:')));
     expect(new Set(all).size).toBe(all.length);
-    expect(all.length).toBe(places.length);
+    // (all of them members of one, but Earth: the Home system's ground, in it and counted among no one's places)
+    expect(groupOf('travel')).toBe('chart:home');
+    expect(all).not.toContain('travel');
+    expect(all.length).toBe(places.length - 1);
   });
   it('knows the Home system’s six stations, the Core round it and the neighbourhoods', () => {
     expect(groupById('chart:home')).toMatchObject({ key: 'home', parent: 'chart:core', sub: '6 stations', levels: ['system'] });

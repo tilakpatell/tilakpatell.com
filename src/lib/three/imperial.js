@@ -1,5 +1,6 @@
 // A ship is fitted on its hull alone. Add the engine light afterwards in
 // the original metre frame. Nothing here changes a game archive or a hit box.
+import { HAZE, MOUTH } from '../flight/nozzle';
 import * as THREE from 'three';
 import { detailLevel } from '../detail';
 import { prefersReducedMotion } from '../hooks';
@@ -114,16 +115,22 @@ function exhaustGeometry(kind) {
       }
     }
   }
+  // The glow is the mouth's own: hottest at the throat, falling along the bell's inner wall to nothing at its
+  // lip, never wider than the nozzle (lib/flight/nozzle.js's MOUTH). Till 2026-12-15 it spread to nearly three
+  // radii, a round light over the stern, and five shells reached out behind each bell, the blue cones; a capital
+  // ship now has none (the owner: “a star destroyer does not have a tail”, the films' engines glow in their
+  // bells), a fighter a short haze, its drive's in vacuum.
   for (const [i, engine] of imperialEngines(kind).entries()) {
-    const phase = i * 0.391, tail = capital ? 1.92 : 3.75;
-    shell(engine, phase, [[0, 0.016, 0.96, hot], [0.52, 0.02, 0.61, hot],
-      [0.96, 0.03, 0.33, cold], [1.21, 0.05, 0.13, cold], [1.87, 0.09, 0.039, cold], [2.91, 0.13, 0, cold]]);
+    const phase = i * 0.391, tail = HAZE.ion.vacuum;
+    shell(engine, phase, [[0, 0.016, 0.96, hot], [0.45, 0.018, 0.7, hot],
+      [0.75, 0.022, 0.38, cold], [MOUTH, 0.026, 0, cold]]);
+    if (capital) continue;
     for (let j = 0; j < 5; j++) {
-      const start = 0.15 + 0.18 * j;
+      const start = (0.15 + 0.18 * j) * MOUTH;
       const reach = tail * (1 - j * 0.117);
       shell(engine, phase + j * 0.13, [[start, 0.015, 0.29, j < 3 ? hot : cold],
         [start * 1.08, reach * 0.08, 0.167, cold], [start * 1.1, reach * 0.24, 0.069, cold],
-        [start * 1.21, reach * 0.57, 0.021, cold], [start * 1.37, reach, 0, cold]]);
+        [start * 1.1, reach * 0.57, 0.021, cold], [start * 1.1, reach, 0, cold]]);
     }
   }
   const g = new THREE.BufferGeometry();

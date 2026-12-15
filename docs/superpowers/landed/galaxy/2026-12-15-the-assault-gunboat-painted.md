@@ -1,0 +1,3 @@
+# The assault gunboat painted
+
+**The assault gunboat painted** (2026-12-15, `claude/gunboat-hd`; [the evidence](../../evidence/tie-remake/2026-12-15-gunboat.md)). `public/models/galaxy/gunboat.glb`, flat colours at 14,043 triangles, is now Daniel Andersson’s whole Xg-1 mesh with Meshy’s PBR paint: 56,551 triangles, colour 4,096, 3.29 MB, with `gunboat.lo.glb` (1,024 maps, 0.98 MB) for Mid, a new far copy (3,640) and its site hull refitted. Its glass and four lamps come back from the source as their own materials (`scripts/lib/imperial-hull.mjs`’s `glassFrom` with `keep`, `--keep` on `scripts/sketchfab-imperial.mjs`), and `painted()` leaves a part named for its light or glass alone.

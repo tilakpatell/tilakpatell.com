@@ -53,7 +53,7 @@ function fit(kept, inner) {
 const built = new Map();
 function makeFamily(universe, f) {
   const anchor = WONDERS.find((w) => w.id === f.sun);
-  const custom = systemOf(f.world);
+  const custom = f.world ? systemOf(f.world) : null; // (a family whose named world has left it: Halcyon's, lib/space/families.js)
   const star = { size: anchor.r, color: anchor.color, class: f.spectral };
   const at = [...anchor.at];
   const name = anchor.name;
@@ -62,7 +62,7 @@ function makeFamily(universe, f) {
   for (let attempt = 0; attempt <= 128; attempt++) {
     const seed = attempt === 128 ? hash64(UNIVERSE, 'family', f.sun, f.salt) : hash64(universe, 'family', f.sun, f.salt + attempt);
     const raw = planetsOf(f.id, seed, at, star, culture);
-    if (raw.length !== f.slots.length) continue;
+    if (raw.length !== f.count) continue;
     const candidate = addBodies({ systems: [{ ...base, seed, planets: raw }] }).systems[0];
     const worlds = candidate.planets;
     if (companionsOf(candidate).length) continue;
@@ -73,7 +73,7 @@ function makeFamily(universe, f) {
     if (reach > FAMILY_REACH) continue;
     // Use the planet's public id and authored orbit in place of the
     // generated body. Never issue a second landing id for the same place.
-    const replacement = { id: f.world, slot: worlds.at(-1).id, orbit: custom.ring.r, at: custom.at };
+    const replacement = custom ? { id: f.world, slot: worlds.at(-1).id, orbit: custom.ring.r, at: custom.at } : null;
     const planets = archOrbits(kept.map((p, j) => ({ ...p, name: `${name} ${f.slots[j].number}` })));
     return { ...candidate, planets, replacement, reach, claim: reach };
   }

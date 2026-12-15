@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_RADIUS, MAP_RADIUS, ORDER, POSITIONS, REACH, RIM, SECTORS, SUN, UNIVERSE_RADIUS, keyStep, mapSectorOf, next, nextWorld, parseId, prev, sectorById, sectorOf, sectorOut } from './layout';
+import { EARTH, HOME_AT, HOME_RADIUS, MAP_RADIUS, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SUN, UNIVERSE_RADIUS, keyStep, mapSectorOf, next, nextWorld, parseId, prev, sectorById, sectorOf, sectorOut } from './layout';
 import { byId } from './universes';
 import { DEEP, WONDERS } from './deep';
 
@@ -22,10 +22,12 @@ describe('the map layout', () => {
   });
 
   it('keeps the stations in the home system and sends the fandoms far out, well apart, with a journey between any two', () => {
-    const fandoms = ORDER.filter((id) => byId(id).kind !== 'core');
+    // (Earth, the travel world, is home itself: the middle of the stations' ring, not a fandom sent out)
+    const fandoms = ORDER.filter((id) => byId(id).kind !== 'core' && id !== EARTH);
+    expect(POSITIONS[EARTH]).toEqual([...HOME_AT]);
     for (const id of ORDER) {
       const r = Math.hypot(POSITIONS[id][0], POSITIONS[id][2]);
-      if (byId(id).kind === 'core') expect(r + REACH[id], id).toBeLessThan(HOME_RADIUS);
+      if (byId(id).kind === 'core' || id === EARTH) expect(r + REACH[id], id).toBeLessThan(HOME_RADIUS);
       else {
         expect(r - REACH[id], id).toBeGreaterThan(HOME_RADIUS + 750); // out past the home system: a real trip
         expect(Math.abs(POSITIONS[id][1]) + REACH[id], id).toBeLessThan(DEEP.ceiling); // under deep space's ceiling
@@ -54,7 +56,8 @@ describe('the map layout', () => {
   });
 
   it('keeps the sun clear of everything', () => {
-    for (const id of ORDER) expect(Math.hypot(POSITIONS[id][0], POSITIONS[id][2]), id).toBeGreaterThan(SUN.r + REACH[id] + 0.5);
+    // (from where the Sun is, Earth's orbit off: nothing hand-made is within ten of its radii)
+    for (const id of ORDER) expect(Math.hypot(POSITIONS[id][0] - SUN.at[0], POSITIONS[id][2] - SUN.at[2]), id).toBeGreaterThan(SUN.r * 10 + REACH[id]);
   });
 
   it('reads only real ids from the URL', () => {
@@ -95,13 +98,15 @@ describe('the asteroid belt', () => {
       const r = Math.hypot(POSITIONS[id][0], POSITIONS[id][2]);
       expect(r + REACH[id] < BELT.inner || r - REACH[id] > BELT.outer, id).toBe(true);
     }
-    expect(BELT.inner).toBeGreaterThan(SUN.r);
+    // (round home still, outside the stations' ring and all Earth reaches, till it is rebuilt as the main belt)
+    expect(BELT.at).toBe(HOME_AT);
+    expect(BELT.inner).toBeGreaterThan(RING + 37);
   });
 });
 
 // (scale.js's SPREAD: the places six times as far apart as they were on 2026-10-07)
 describe('the spread', () => {
-  const fandoms = ORDER.filter((id) => byId(id).kind !== 'core');
+  const fandoms = ORDER.filter((id) => byId(id).kind !== 'core' && id !== EARTH); // (Earth is home)
   const far = (id) => Math.hypot(POSITIONS[id][0], POSITIONS[id][2]);
   it('puts the nearest fandom a sector and more out, in its neighbourhood, and the main edge at 54,000', () => {
     expect(Math.min(...fandoms.map(far))).toBeGreaterThan(120000);
@@ -112,7 +117,7 @@ describe('the spread', () => {
 
   it('keeps every fandom at least 3,900 from every other place, planets and wonders', () => {
     // (a portal is its planet's own door, beside it: not a place of its own)
-    const others = [...ORDER.filter((id) => byId(id).kind !== 'core').map((id) => ({ id, at: POSITIONS[id] })), ...WONDERS.filter((w) => !w.sector && w.kind !== 'portal')];
+    const others = [...ORDER.filter((id) => byId(id).kind !== 'core' && id !== EARTH).map((id) => ({ id, at: POSITIONS[id] })), ...WONDERS.filter((w) => !w.sector && w.kind !== 'portal')];
     for (const id of fandoms) {
       for (const o of others) {
         if (o.id === id) continue;

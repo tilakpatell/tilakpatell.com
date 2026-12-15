@@ -7,6 +7,7 @@ import { NEIGHBOURHOODS } from './neighbourhoods';
 import { byId } from './universes';
 import { WONDERS } from './deep';
 import { WORLD_CYCLE } from '../../lib/space/year';
+import { orbitOf } from '../../lib/space/milkyway';
 
 const starOf = (id) => STARS.find((s) => s.id === id);
 
@@ -32,12 +33,16 @@ describe('the hand-made worlds’ systems', () => {
     expect(systemOf('nowhere')).toBeNull();
   });
 
-  it('puts the stations, the outer giants and the Wanderer round the home sun, the stations nearest, the Wanderer farthest', () => {
+  it('puts Earth, the stations round it, the outer giants and the Wanderer in the Sun’s system, Earth an orbit out', () => {
     const home = SYSTEMS.find((s) => s.star === 'sun');
     const stations = BODIES.filter((id) => byId(id).kind === 'core');
-    expect(home.worlds.slice(0, stations.length).sort()).toEqual([...stations].sort());
-    expect(home.worlds.slice(stations.length)).toEqual(['aurelia', 'glacia', 'wanderer']);
-    for (const id of stations) expect(systemOf(id).out).toBeCloseTo(RING, -1);
+    expect([...home.worlds].sort()).toEqual([...stations, 'travel', 'aurelia', 'glacia', 'wanderer'].sort());
+    // Earth is Earth's orbit from the Sun on the law (lib/space/milkyway.js), and the stations within their ring of that
+    expect(systemOf('travel').out).toBeCloseTo(orbitOf(1), 6);
+    for (const id of stations) {
+      expect(Math.abs(systemOf(id).out - orbitOf(1)), id).toBeLessThanOrEqual(RING + 10);
+      expect(systemOf(id).ring.r, id).toBeCloseTo(RING, -1);
+    }
   });
 
   it('turns the stations round home, the middle of their ring, and the belt round the Sun: two places that are one point today', () => {
@@ -48,10 +53,15 @@ describe('the hand-made worlds’ systems', () => {
       expect([ring.centre[0], ring.centre[2]]).toEqual([HOME_AT[0], HOME_AT[2]]);
       expect(ring.r).toBeCloseTo(RING, 6);
     }
-    expect(BELT.at).toBe(SUN.at);
+    // (the belt is still home's, until it is rebuilt as the main belt round the Sun: the home system's plan)
+    expect(BELT.at).toBe(HOME_AT);
     // a world goes round its star, where its star is
-    const giant = systemOf('aurelia');
-    expect([giant.ring.centre[0], giant.ring.centre[2]]).toEqual([SUN.at[0], SUN.at[2]]);
+    // a world goes round its star, where its star is: Earth round the Sun; but the giants that went round the home
+    // sun while it stood at home keep the rings they were laid on, round home, until each goes to its real host
+    const earth = systemOf('travel');
+    expect([earth.ring.centre[0], earth.ring.centre[2]]).toEqual([SUN.at[0], SUN.at[2]]);
+    expect(earth.ring.r).toBeCloseTo(orbitOf(1), 6);
+    for (const id of ['aurelia', 'glacia', 'wanderer']) expect([systemOf(id).ring.centre[0], systemOf(id).ring.centre[2]], id).toEqual([HOME_AT[0], HOME_AT[2]]);
   });
 
   it('puts each fandom round its neighbourhood’s star, where it has one', () => {
@@ -59,7 +69,9 @@ describe('the hand-made worlds’ systems', () => {
     expect(by.ember).toEqual(['marvel']);
     expect(by.brio).toEqual(['invincible']);
     expect(by.volt).toEqual(['transformers']);
-    expect(by.halcyon).toEqual(['travel']);
+    // (Earth was Halcyon's; it is home now, the Sun's, and Halcyon lights no fandom's world)
+    expect(by.halcyon).toBeUndefined();
+    expect(by.sun).toContain('travel');
     expect(by.laurel).toEqual(['office']);
     expect(by.maris).toEqual(['caribbean']);
     expect(by.solano).toEqual(['breakingbad']);
@@ -92,8 +104,8 @@ describe('the hand-made worlds’ systems', () => {
       if (star) expect(share, id).toBeGreaterThanOrEqual(WORLD_LIGHT.least);
       expect(share, id).toBeLessThanOrEqual(WORLD_LIGHT.most);
     }
-    // the outer giants are a long way out: at the least
-    expect(systemOf('aurelia').share).toBe(WORLD_LIGHT.least);
+    // the outer giants stand in the Sun's system with Earth, and are in the light Earth is in
+    expect(systemOf('aurelia').share).toBe(systemOf('travel').share);
   });
 
   it('gives every hand-made world a star, the owner’s “all worlds have a sun”: no neighbourhood is lit by a glow alone, and the Wanderer is the home sun’s', () => {
@@ -107,8 +119,8 @@ describe('the hand-made worlds’ systems', () => {
     // (the gate is lit as the Maelstrom's glare lit it: a share of about 1)
     expect(systemOf('starwars')).toMatchObject({ star: 'lodestar', light: 'lodestar' });
     expect(systemOf('starwars').share).toBeCloseTo(1, 1);
-    // (the Wanderer: a rogue caught by the home sun, its farthest world, in the least of its light)
-    expect(systemOf('wanderer')).toMatchObject({ kind: 'planet', star: 'sun', light: 'sun', share: WORLD_LIGHT.least });
+    // (the Wanderer: a rogue caught by the Sun, in the light Earth is in while it stands in its system)
+    expect(systemOf('wanderer')).toMatchObject({ kind: 'planet', star: 'sun', light: 'sun', share: systemOf('travel').share });
     expect(WONDERS.find((w) => w.id === 'wanderer').kind).toBe('rogue');
   });
 
@@ -129,12 +141,14 @@ describe('the hand-made worlds’ systems', () => {
   it('says a world’s system in a sentence for its card, a station’s too, and nothing for a world with no star', () => {
     // (a world that goes round has its year too; one held still has none to say)
     expect(systemLine('marvel')).toBe('In Ember’s system, 4,100 out from its star, a year of 1.6 days.');
-    expect(systemLine('travel')).toBe('In Halcyon’s system, 8,200 out from its star, a year of 4.4 days.');
+    // (Earth: the Sun's, an orbit out on the law the system is drawn on, and held, so no year is said)
+    expect(systemLine('travel')).toBe('In the Sun’s system, 150,000 out from its star.');
     expect(systemLine('transformers')).toBe('In Volt’s system, 4,100 out from its star, a year of 1.6 days.');
     expect(systemLine('middleearth')).toBe('In Vesper’s system, 8,200 out from its star, a year of 4.4 days.');
     expect(systemLine('music')).toBe('In Chorus’ system, 4,000 out from its star, a year of 1.5 days.');
-    expect(systemLine('aurelia')).toBe('In the home sun’s system, 21,600 out from its star, a year of 16 days.');
-    expect(systemLine('wanderer')).toBe('In the home sun’s system, 40,000 out from its star, a year of 49 days.');
+    // (the giants that went round the home sun while it stood at home go round Earth till each goes to its own host)
+    expect(systemLine('aurelia')).toBe('Round Earth, 21,600 out, a year of 16 days.');
+    expect(systemLine('wanderer')).toBe('Round Earth, 40,000 out, a year of 49 days.');
     expect(systemLine('starwars')).toBe('In Lodestar’s system, 7,300 out from its star, a year of 3.7 days.');
     expect(systemLine('gazorpazorp')).toBe('In The Curve’s Sun’s system, 1,200 out from its star, a year of 3.9 hours.');
     expect(systemLine('gaming')).toMatch(/^In The Twins’ system, 5,[0-9]00 out from its star, a year of 2\.6 days\.$/);
@@ -142,8 +156,8 @@ describe('the hand-made worlds’ systems', () => {
     // a station's, under a thousand out, to the nearest ten, with its year in minutes; and its card says it
     // after its own line
     if (STATIONS_ORBIT) {
-      expect(systemLine('contact')).toBe('In the home sun’s system, 290 out from its star, a year of 42 minutes.');
-      expect(destination('contact').about).toBe('Say hello. In the home sun’s system, 290 out from its star, a year of 42 minutes.');
+      expect(systemLine('contact')).toBe('Round Earth, 290 out, a year of 42 minutes.');
+      expect(destination('contact').about).toBe('Say hello. Round Earth, 290 out, a year of 42 minutes.');
     } else {
       expect(systemLine('contact')).toBe('');
       expect(destination('contact').about).toBe('Say hello');
@@ -217,7 +231,9 @@ describe('the hand-made worlds’ systems', () => {
       } else expect(worldAt(id, t), id).toEqual([...s.at]);
     }
     expect(MOVERS).toEqual(WORLD_IDS.filter((id) => systemOf(id).round));
-    expect(MOVERS).toHaveLength(STATIONS_ORBIT ? WORLD_IDS.length : WORLD_IDS.length - 6);
+    // (every world but Earth, which is home and held)
+    expect(MOVERS).toHaveLength((STATIONS_ORBIT ? WORLD_IDS.length : WORLD_IDS.length - 6) - 1);
+    expect(MOVERS).not.toContain('travel');
     // the owner's yes: the stations go round the home sun, as one, with their switch on; and his word of
     // 2026-12-06, every world round a sun: the gate goes round Lodestar, holding its face as a station does
     const stations = BODIES.filter((b) => byId(b).kind === 'core');

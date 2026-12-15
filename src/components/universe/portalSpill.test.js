@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createPortalSpill } from './portalSpill';
+import { GLOW, createPortalSpill, glowAt } from './portalSpill';
 import { SHIPS, SPILL, THINGS, shipAt } from './portalSpillPlan';
 
 const AT = [-3000, 40, 900];
@@ -165,6 +165,35 @@ describe('what comes out of the portal, drawn', () => {
       spill.update(t, from(600));
     }
     expect(made.filter((m) => m.kind === 'meeseeks')).toHaveLength(1);
+  });
+
+  it('lights each thing from the portal it came out of: its near side, less the further it has gone', () => {
+    // (a disc of light the portal's size: all of it at the face, a half one radius out, a fifth at two)
+    expect(glowAt(0)).toBe(GLOW.gain);
+    expect(glowAt(1)).toBeCloseTo(GLOW.gain / 2, 6);
+    expect(glowAt(2)).toBeCloseTo(GLOW.gain / 5, 6);
+    expect(GLOW.colour[1]).toBeGreaterThan(5 * Math.max(GLOW.colour[0], GLOW.colour[2])); // (the gas's green)
+    const { spill, from, things } = setup();
+    spill.throwOut('couch');
+    spill.update(30, from(600));
+    spill.update(32, from(600));
+    const out = things().filter((m) => m.visible);
+    expect(out.length).toBeGreaterThan(0);
+    for (const m of out) {
+      const u = m.material.userData.portal.value;
+      // the way back to the portal (the group's origin), in the thing's own frame
+      const back = new THREE.Vector3(u.x, u.y, u.z).applyQuaternion(m.quaternion);
+      expect(back.length()).toBeCloseTo(1, 5);
+      expect(back.dot(m.position.clone().normalize())).toBeCloseTo(-1, 5);
+      expect(u.w).toBeCloseTo(glowAt(m.position.length() / R), 6);
+      expect(m.material.onBeforeCompile).toBeTypeOf('function');
+      // its shader takes the light on the faces turned that way, over its painted tones, and none on the ink (no normal)
+      const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
+      m.material.onBeforeCompile(shader);
+      expect(shader.uniforms.uPortal).toBe(m.material.userData.portal);
+      expect(shader.vertexShader).toContain('vPortal = max(dot(normal, uPortal.xyz), 0.0) * uPortal.w;');
+      expect(shader.fragmentShader).toContain('diffuseColor.rgb *= 1.0 + vec3(0.13, 1.00, 0.09) * vPortal;');
+    }
   });
 
   it('lets go of what it made, the ships too', () => {

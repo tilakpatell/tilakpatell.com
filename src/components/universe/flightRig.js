@@ -117,11 +117,19 @@ export const rushOf = (look, blur = 1) => look.blur * blur;
 
 export function poseShip(m, ship, input, { t = 0, reduced = false, roll = 0 } = {}) {
   m.update(t);
-  m.group.position.set(ship.x, ship.y + (reduced ? 0 : Math.sin(t * 2.1) * 0.012), ship.z);
+  m.group.position.set(ship.x, ship.y + (reduced ? 0 : Math.sin(t * 2.1) * 0.012 / Math.max(1, Number.isFinite(m.size) ? m.size : 1) ** 0.25), ship.z);
   // which way round it is, exactly (loops, rolls, upside down); inside
   // that, the lean into a turn and a dip of the nose with the throttle
   m.group.rotation.set(ship.pitch || 0, ship.heading, -(ship.bank || 0), 'YXZ');
-  m.pivot.rotation.set(reduced ? 0 : clamp(-(input.throttle ?? 0) * 0.06, -0.08, 0.08), 0, -(ship.lean || 0) - roll);
+  // (both a fighter's, and less the longer the hull, by the root of its size: a fighter's nod on the 1.6 km Star
+  // Destroyer swung its bow some 50 m up and down at a touch of the throttle, the owner's “animation of up and down”,
+  // 2026-12-15. The nod eases in, `m.nod`, where it was there the frame the throttle moved)
+  const heft = 1 / Math.sqrt(Math.max(1, Number.isFinite(m.size) ? m.size : 1));
+  const want = reduced ? 0 : clamp(-(input.throttle ?? 0) * 0.06, -0.08, 0.08) * heft;
+  const dt = Number.isFinite(m.posedAt) ? clamp(t - m.posedAt, 0, 0.1) : 1;
+  m.posedAt = t;
+  m.nod = Number.isFinite(m.nod) ? m.nod + (want - m.nod) * Math.min(1, dt * 6) : want;
+  m.pivot.rotation.set(m.nod, 0, -(ship.lean || 0) * heft - roll);
 }
 
 export function driveShip(m, exhaust, engine, ship, input, { held = false, spool = 0, dt = 0, streak = 0, warp = 0, on = true } = {}) {

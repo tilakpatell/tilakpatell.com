@@ -29,4 +29,9 @@ export const LOOK = {
 // blink as they cross the threshold. flareMax caps brief flashes. The
 // threshold here is where it starts; the scene moves it each frame to where
 // the film runs out of white at the exposure held (filmTone.js's glareLine).
-export const CHAIN = Object.freeze({ threshold: 1.8, knee: 0.6, strength: 1.8, veil: 0.02, sharpness: 0.68, flareMax: 2.5 });
+// Retuned 2026-12-15 for a photographed look (the owner: “the bloom looks cheap”): the glare at 0.85 of what is
+// over the line, so the chain, whose weights sum to one, spreads less light than it was given and adds none (1.8
+// threw nearly twice the light past white back over the frame: halos like a UI's glow); a wider, softer tail
+// (sharpness 0.5, the lens's long skirt, not a tight ring); a softer knee (0.8); the veil a lens's 1.2 %; and a
+// moment's flare held to 1.35, where 2.5 blew a boost's ignition to white. Till then 1.8, 0.68, 0.6, 2 %, 2.5.
+export const CHAIN = Object.freeze({ threshold: 1.8, knee: 0.8, strength: 0.85, veil: 0.012, sharpness: 0.5, flareMax: 1.35 });

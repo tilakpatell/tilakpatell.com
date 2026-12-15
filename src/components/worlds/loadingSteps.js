@@ -3,6 +3,7 @@
 export const STEP_WORDS = {
   load: 'Fetching the world',
   ship: 'Bringing your ship in',
+  ahead: 'Fetching what is near',
   pictures: 'Sending pictures to the graphics chip',
   shaders: 'Compiling shaders',
   'first draw': 'Drawing it once',

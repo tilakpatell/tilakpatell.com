@@ -20,7 +20,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshLambertNodeMaterial } from 'three/webgpu';
-import { attribute, float, mix, uniform, vec3 } from 'three/tsl';
+import { attribute, float, mix, texture, uniform, vec3 } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { noise2 } from '../../../lib/land/layers.js';
 import { landmarksOf, rangesOf } from './stages/ranges';
@@ -248,12 +248,15 @@ export function createBackdrop({ road = null, tier = 'high', load = null } = {})
   group.add(mesh);
   // a landmark’s material: its stone in the same haze as the ranges at its distance
   const mats = [];
-  const stoneOf = (colour, dist) => {
+  // `from`: a model's own material, whose maps (scripts/model-skins.mjs) the stone wears where it has them
+  const stoneOf = (colour, dist, from = null) => {
     const m = road ? road.material({ color: colour }) : new MeshLambertNodeMaterial({ color: colour });
     m.fog = false;
     const h = mix(float(1 - Math.exp(-dist / HAZE_FAR)), float(1), uThick);
-    // (the colour node is the whole of its colour: the stone’s own, lessened by the haze)
-    m.colorNode = uniform(new THREE.Color(colour)).mul(h.oneMinus());
+    // (the colour node is the whole of its colour: the stone’s own, its scan's grain in it, lessened by the haze)
+    const grain = from?.map ? texture(from.map).rgb : float(1);
+    if (from?.normalMap) m.normalMap = from.normalMap;
+    m.colorNode = uniform(new THREE.Color(colour)).mul(grain).mul(h.oneMinus());
     m.emissiveNode = uHaze.mul(h);
     mats.push(m);
     return m;
@@ -285,7 +288,7 @@ export function createBackdrop({ road = null, tier = 'high', load = null } = {})
         eye.position.y = l.height * EYE_AT;
         g.add(eye);
       } else if (l.kind === 'city' && load) {
-        const stone = stoneOf(0xe2ddd2, l.dist);
+        let stone = null; // (made from the model's own maps once it is in)
         Promise.resolve(load(l.model))
           .then((gltf) => {
             if (!gltf?.scene || !out.parent) return;
@@ -300,6 +303,7 @@ export function createBackdrop({ road = null, tier = 'high', load = null } = {})
               o.geometry = o.geometry.clone();
               if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
               built.push(o.geometry);
+              stone ??= stoneOf(0xe2ddd2, l.dist, o.geometry.attributes.uv ? o.material : null);
               o.material = stone;
             });
             g.add(city);
