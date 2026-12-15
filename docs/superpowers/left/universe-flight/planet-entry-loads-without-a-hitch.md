@@ -2,13 +2,13 @@
 
 The owner, 2026-12-15: “Make sure the loading is fully done in the entry so there are no lag spikes or freezes and it seems continuous and very smooth.” Not built yet: the Universe’s own loader now waits for its first view (`src/components/universe/startAhead.js`, [the proof](../../evidence/loader-reveal/README.md)), but a planet’s entry does not.
 
-**The hook, agreed with the planet-landing lane.** Adopt its `revealGate` from branch `claude/planet-entry-shots` (`docs/superpowers/left/universe-flight/planet-entry-wiring.md` there), and add no second gate:
+**The hook, agreed with the planet-landing lane.** Adopt its `revealGate` from branch `claude/planet-entry-shots` (its left file there, planet-entry-wiring.md), and add no second gate:
 
 ```
 revealGate = { progress() → 0…1, passed() → bool, whenPassed() → Promise }
 ```
 
-- Build it on `src/lib/land/flight/readiness.js`’s `readyFor`, which covers the ground, the shaders, the ship, the sky and the first draw.
+- Build it on the landing lane’s readiness rule (readiness.js’s `readyFor`, on that branch), which covers the ground, the shaders, the ship, the sky and the first draw.
 - Give every step its share of `progress()`, as `loadSteps.js` does for the map.
 - Wrap the world’s first-view assets in a `startAhead` of its own (bounded, with the timeout logged), so `passed()` is true only once they are in.
 - `entryShots.js` / `entryCinematic.js`’s `cinematicStep(state, dt, gate)` plays its shots until `gate.passed()` and its last shot has held. A skip jumps to the held shot and still waits.
