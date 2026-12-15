@@ -20,6 +20,7 @@
          a station's size, from round it (through the dev server):
            ?model=st-own-mining&level=high&far=0&w=1280&h=720   or   ?thing=outpost&level=high
            or ?gate=1&level=high (the Star Wars gate's ring, galaxy/gateRing.js, its mouth a station's size)
+           or ?wreck=0&level=high (one of the wreck field's ships, universe/wrecks.js, a station's size)
          window.__kit = { ready, view({ az, el, dist, sun: [az, el], look: [x, y, z] }), info() }:
          az and el in degrees round the station, dist in its sizes; sun where the star is. -->
     <script type="module">
@@ -32,6 +33,7 @@
       import { SPAN } from '/src/components/universe/places/stationKit.js';
       import { builtParts } from '/src/components/universe/things/built.js';
       import { buildRing } from '/src/components/galaxy/gateRing.js';
+      import { wreckParts } from '/src/components/universe/wrecks.js';
 
       const q = new URLSearchParams(location.search);
       const W = Number(q.get('w') ?? 1280);
@@ -69,8 +71,11 @@
         gate.group.scale.setScalar(SIZE / 2);
         scene.add(gate.group);
       }
+      const wreck = q.get('wreck');
       const built = gate
         ? { triangles: 0, meshes: [] }
+        : wreck
+        ? { triangles: 0, meshes: wreckParts({ level: q.get('level') ?? 'high' }).wrecks[Number(wreck)].map((p) => new THREE.InstancedMesh(p.geometry, p.material, 1)) }
         : thing
         ? { triangles: 0, meshes: builtParts(thing, { level: q.get('level') ?? 'high' }).map((p) => Object.assign(new THREE.InstancedMesh(p.geometry, p.material, 1), { name: p.name })) }
         : await stationMeshes(q.get('model') ?? 'st-own-mining', { level: q.get('level') ?? 'high', far: q.get('far') === '1', renderer, max: 1 });

@@ -210,9 +210,8 @@ const LIGHT_DETAILS = new Set(['low', 'mid']);
 // `_source`: src/data/galaxyAssets.json (the surface files' bytes: the TIE
 // fighter's 2,152 KB against the fleet's 669; the Y-wing's 3,692 against
 // 1,476) and the catalog's `tex: 1024`.
-export const HIGH_CUTS = Object.fromEntries(
-  Object.entries({ ywing: 'ywing', uwing: 'uwing', n1: 'n1fighter', arc170: 'arc170', vulture: 'vulture', trifighter: 'trifighter', cloudcar: 'cloudcar', vwing: 'vwing', hyena: 'hyena' }).map(([kind, file]) => [kind, { url: `/models/galaxy/surface/${file}.glb`, nose: 0 }]),
-);
+const SURFACE_FILES = { ywing: 'ywing', uwing: 'uwing', n1: 'n1fighter', arc170: 'arc170', vulture: 'vulture', trifighter: 'trifighter', cloudcar: 'cloudcar', vwing: 'vwing', hyena: 'hyena' };
+export const HIGH_CUTS = Object.fromEntries(Object.entries(SURFACE_FILES).map(([kind, file]) => [kind, { url: `/models/galaxy/surface/${file}.glb`, nose: 0 }]));
 
 // The Nebulon-B's close-up cut: the game's own frigate at its first LOD
 // (16,029 triangles, `_source`: lab/assets/bf2017/web/models.jsonl) with its
@@ -253,6 +252,27 @@ export const ULTRA = {
 // the two take about a quarter of a gigabyte of graphics memory between
 // them. The same hulls as the 2048 cuts, so each keeps its own far-off copy
 // (and the first Death Star none: the world draws its sphere).
+// The bucket's best (2026-12-15, docs/assets/bucket-best.md): what Ultra
+// draws once a ship of the kind is up close, each the game's own model at
+// full detail from the owner's bucket. The fighters' surface `.ultra.glb`
+// (lane V's: the game's LOD 0, its maps at the game's size, 2,048), where
+// High keeps the plain surface cut (LOD 0 or 1, 1,024 maps) and Mid and Low
+// the game's light LOD of the same model; and the capitals' max cuts
+// (scripts/bf2017-fleet.mjs --max: every part of the kit at LOD 0, nothing
+// simplified, every map the library's native master as UASTC), where High
+// keeps the kit's capped ultra cut above and Mid and Low the fleet's cut.
+// Ultra arrives on the High file and takes this one in place once it lands
+// (createModels' loadMax), so a system's arrival waits on no more than High's.
+// (the four whose game maps are larger than the web tier's 2,048 take their
+// `.max.glb`, that ultra cut with those maps at 4,096 from the library:
+// scripts/bf2017-native-up.mjs)
+const NATIVE_UP = new Set(['xwing', 'ywing', 'arc170', 'vwing']);
+export const MAX = {
+  ...Object.fromEntries(Object.entries({ ...SURFACE_FILES, slave1: 'slave1', scimitar: 'scimitar' }).map(([kind, file]) => [kind, `/models/galaxy/surface/${file}.${NATIVE_UP.has(file) ? 'max' : 'ultra'}.glb`])),
+  venator: '/models/galaxy/venator.max.glb',
+  moncal: '/models/galaxy/moncal.max.glb',
+  corvette: '/models/galaxy/corvette.max.glb',
+};
 export const HD_MAPS = {
   deathstar: '/models/universe/death-star.hq.glb',
   deathstar2: '/models/galaxy/deathstar2.hq.glb',
@@ -270,6 +290,7 @@ export const withHq = (models, detail) =>
         // (the whole Falcon near the camera, the one you fly: lib/heroFile.js; its far copy is the small cut’s on every tier)
         ...over(models, { falcon: heroFile('falcon', FLEET_FALCON, detail) }),
         ...(detail === 'ultra' ? over(models, HD_MAPS) : {}),
+        ...(detail === 'ultra' ? Object.fromEntries(Object.entries(MAX).filter(([k]) => models[k]).map(([k, max]) => [k, { ...models[k], ...(HIGH_CUTS[k] ? { url: HIGH_CUTS[k].url, nose: 0, farNose: models[k].nose } : ULTRA[k] ? { url: ULTRA[k] } : {}), max }])) : {}),
       }
     : LIGHT_DETAILS.has(detail)
       ? { ...models, ...over(models, LIGHT_CUTS) }
@@ -456,6 +477,18 @@ function tinted(root, color) {
   return [...swapped.values()];
 }
 
+// a loaded model's geometry, materials and maps let go of on the graphics chip
+function freeHolder(holder) {
+  holder.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.dispose();
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+      m.dispose();
+    }
+  });
+}
+
 // triangles kept of a hull made from a drawn model (a capital ship's wants its wings' edges)
 const DRAWN_HULL_TRIS = 2500;
 
@@ -533,6 +566,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
         for (const s of slots) if (s.kind === kind && !s.real) fill(s);
         fitLod(kind);
         loadMid(kind);
+        loadMax(kind);
       })
       .catch(() => {});
     loading.set(kind, p);
@@ -558,6 +592,31 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
         if (dead) return;
         mids.set(kind, holder);
         for (const s of slots) if (s.kind === kind && s.lod && !s.mid) fill(s);
+      })
+      .catch(() => {});
+  };
+
+  // a row's `max` cut (Ultra's: MAX above), fitted where the model it
+  // replaces sits and warmed, then put in every slot of the kind; the cut it
+  // replaces freed (its geometry and maps are the page's cached ones, uploaded
+  // again if a fleet draws them later)
+  const maxed = new Set();
+  const loadMax = (kind) => {
+    const url = MODELS[kind]?.max;
+    const full = loaded.get(kind);
+    if (!url || !full || full.skinned || maxed.has(kind)) return;
+    maxed.add(kind);
+    fetchModel(url)
+      .then(async (gltf) => {
+        if (!gltf || dead) return;
+        const root = cloneScene(gltf);
+        tune(root, MODELS[kind]);
+        const holder = fitLike(root, full.fit);
+        if (prepare) await prepare(holder);
+        if (dead || loaded.get(kind) !== full) return;
+        loaded.set(kind, { ...full, holder, max: true });
+        for (const s of slots) if (s.kind === kind && s.real) fill(s);
+        freeHolder(full.holder);
       })
       .catch(() => {});
   };
@@ -790,14 +849,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
           l.levels.forEach(freeImperial);
           continue;
         }
-        l.holder.traverse((o) => {
-          if (!o.isMesh) return;
-          o.geometry.dispose();
-          for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-            for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
-            m.dispose();
-          }
-        });
+        freeHolder(l.holder);
       }
       loaded.clear();
       for (const l of lods.values()) l.traverse((o) => o.isMesh && o.geometry.dispose());

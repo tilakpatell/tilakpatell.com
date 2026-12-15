@@ -9,6 +9,12 @@
 // the new files by scripts/galaxy-lod.mjs, as every ship's is.
 //
 //   node scripts/bf2017-fleet.mjs [file,file…] [--dry]
+//   node scripts/bf2017-fleet.mjs [file,file…] --max: only the rows' max cuts
+//     (`max: true`: `<file>.max.glb`, the kit at the bucket's best: every part
+//     at LOD 0 and every map the library's native master as UASTC,
+//     bf2017-space.mjs --max; galaxy/models.js's MAX row, loaded at ultra
+//     alone, docs/assets/bucket-best.md), nothing else written; a kit already
+//     built under lab/bf2017-fleet/ is taken as it is
 //
 // Lane V kept the close-up Star Destroyer, Nebulon-B and MC80 as Daniel
 // Andersson's and the Sketchfab one, the game's backdrop ships looking the
@@ -77,9 +83,9 @@ export const FLEET = [
   // and the corvette's along +z, the Venator's along −z, the Providence's
   // along +x, each read off a shot of the written file, 2026-10-11;
   // `turn` brings it to +z)
-  ['moncal', 0, 'galaxy-moncal', { space: 'endor', model: 'endor-mc80', as: 'the Mon Calamari cruisers', turn: Math.PI, ultra: true }],
-  ['venator', 0, 'galaxy-venator', { space: 'kamino', model: 'kamino-venator', as: 'the Venator-class Star Destroyers', turn: Math.PI, ultra: true }],
-  ['corvette', 0, 'galaxy-corvette', { space: 'endor', model: 'corvettecr90-01', as: 'the CR90 corvettes', turn: 0, ultra: true }],
+  ['moncal', 0, 'galaxy-moncal', { space: 'endor', model: 'endor-mc80', as: 'the Mon Calamari cruisers', turn: Math.PI, ultra: true, max: true }],
+  ['venator', 0, 'galaxy-venator', { space: 'kamino', model: 'kamino-venator', as: 'the Venator-class Star Destroyers', turn: Math.PI, ultra: true, max: true }],
+  ['corvette', 0, 'galaxy-corvette', { space: 'endor', model: 'corvettecr90-01', as: 'the CR90 corvettes', turn: 0, ultra: true, max: true }],
   ['providence', 0, 'galaxy-providence', { space: 'kamino', model: 'providenceclassdreadnaught-01', as: 'the Providence-class dreadnoughts', turn: Math.PI / 2, ultra: true }],
 ];
 
@@ -95,10 +101,10 @@ async function io() {
 
 // the source file: a surface kind's light cut, or the drop's model imported
 // at its cut into lab/ (the import's own scratch: its row and credit go there)
-async function source([file, , , from], { ultra = false } = {}) {
+async function source([file, , , from], { ultra = false, max = false } = {}) {
   if (from.space) {
-    const out = join(ROOT, 'lab/bf2017-fleet', `${file}${ultra ? '.ultra' : ''}.glb`);
-    execFileSync('node', ['scripts/bf2017-space.mjs', from.space, '--fleet', from.model, '--out', out, ...(ultra ? ['--ultra'] : [])], { cwd: ROOT, stdio: 'inherit' });
+    const out = join(ROOT, 'lab/bf2017-fleet', `${file}${max ? '.max' : ultra ? '.ultra' : ''}.glb`);
+    if (!(max && existsSync(out))) execFileSync('node', ['scripts/bf2017-space.mjs', from.space, '--fleet', from.model, '--out', out, ...(max ? ['--max'] : ultra ? ['--ultra'] : [])], { cwd: ROOT, stdio: 'inherit' });
     return { path: out, title: `${from.as} (${from.model}: its kit as the space level places it)`, as: from.as, turn: from.turn };
   }
   if (from.kind) return { path: join(ROOT, 'public/models/galaxy/surface', `${from.kind}.lod1.glb`), title: SURFACE_FROM(from.kind), as: null };
@@ -113,7 +119,7 @@ async function source([file, , , from], { ultra = false } = {}) {
 }
 let SURFACE_FROM = () => null;
 
-async function writeFleet(rows) {
+async function writeFleet(rows, { max = false } = {}) {
   const reader = await io();
   const credits = JSON.parse(await readFile(join(ROOT, 'src/data/modelCredits.json'), 'utf8'));
   const { MODELS } = await import('../src/components/galaxy/surface/catalog/bf2017-vehicles.js');
@@ -139,6 +145,13 @@ async function writeFleet(rows) {
   };
   for (const row of rows) {
     const [file, nose, key] = row;
+    if (max) {
+      if (!row[3].max) continue;
+      const big = await source(row, { max: true });
+      const bytes = await turned(big, nose, join(ROOT, 'public/models/galaxy', `${file}.max.glb`));
+      console.log(`${file}.max.glb ${(bytes / 1024).toFixed(1)} KB`);
+      continue;
+    }
     const src = await source(row);
     if (!existsSync(src.path)) {
       console.log(`${file}: no ${src.path} (import its kind first: node scripts/bf2017-vehicles.mjs)`);
@@ -175,5 +188,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const only = args._[0] ? new Set(String(args._[0]).split(',')) : null;
   const rows = FLEET.filter((r) => !only || only.has(r[0]));
   if (args.dry) for (const r of rows) console.log(r[0], r[3]);
-  else await writeFleet(rows);
+  else await writeFleet(rows, { max: Boolean(args.max) });
 }

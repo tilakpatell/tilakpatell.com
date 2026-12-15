@@ -1457,6 +1457,12 @@
     "from": "models/galaxy/bf2017/crew/hothtrooper.recipes.json",
     "tier": "pack"
   },
+  "models/galaxy/bf2017/crew/iden.ultra.glb": {
+    "hash": "1ee67127e066",
+    "bytes": 3803800,
+    "from": "characters/hero/iden/act1/iden_act1_01/iden_act1_01_mesh",
+    "tier": "ultra"
+  },
   "models/galaxy/bf2017/crew/lando.glb": {
     "hash": "5aae2ffed10e",
     "bytes": 11757328,
@@ -462269,6 +462275,12 @@
     "from": "the CR90 corvettes (corvettecr90-01: its kit as the space level places it)",
     "tier": "surface"
   },
+  "models/galaxy/corvette.max.glb": {
+    "hash": "85581bdf5dd8",
+    "bytes": 21175696,
+    "from": "the CR90 corvettes (corvettecr90-01: its kit as the space level places it)",
+    "tier": "ultra"
+  },
   "models/galaxy/corvette.ultra.glb": {
     "hash": "92c2c54f0ae4",
     "bytes": 1921512,
@@ -462406,6 +462418,12 @@
     "bytes": 818252,
     "from": "the Mon Calamari cruisers (endor-mc80: its kit as the space level places it)",
     "tier": "surface"
+  },
+  "models/galaxy/moncal.max.glb": {
+    "hash": "50db8ce5b748",
+    "bytes": 67021320,
+    "from": "the Mon Calamari cruisers (endor-mc80: its kit as the space level places it)",
+    "tier": "ultra"
   },
   "models/galaxy/moncal.ultra.glb": {
     "hash": "893a66b23936",
@@ -463018,6 +463036,12 @@
     "bytes": 917968,
     "from": "gameplay/vehicles/air/arc170/vehicle_air_arc170_static_donotuse_mesh",
     "tier": "surface"
+  },
+  "models/galaxy/surface/arc170.max.glb": {
+    "hash": "a276cfab41e3",
+    "bytes": 32953360,
+    "from": "gameplay/vehicles/air/arc170/vehicle_air_arc170_static_donotuse_mesh",
+    "tier": "ultra"
   },
   "models/galaxy/surface/arc170.ultra.glb": {
     "hash": "dd5384c5e6f8",
@@ -464639,6 +464663,12 @@
     "from": "gameplay/vehicles/air/vwing/vehicle_air_vwing_static_donotuse_mesh",
     "tier": "surface"
   },
+  "models/galaxy/surface/vwing.max.glb": {
+    "hash": "5983cdd51800",
+    "bytes": 25151580,
+    "from": "gameplay/vehicles/air/vwing/vehicle_air_vwing_static_donotuse_mesh",
+    "tier": "ultra"
+  },
   "models/galaxy/surface/vwing.ultra.glb": {
     "hash": "8a5eaad3fac6",
     "bytes": 8900284,
@@ -464674,6 +464704,12 @@
     "bytes": 688496,
     "from": "gameplay/vehicles/air/xwing_t65/vehicle_air_xwing_t65_static_donotuse_mesh",
     "tier": "surface"
+  },
+  "models/galaxy/surface/xwing.max.glb": {
+    "hash": "809d4dc42d44",
+    "bytes": 44378292,
+    "from": "gameplay/vehicles/air/xwing_t65/vehicle_air_xwing_t65_static_donotuse_mesh",
+    "tier": "ultra"
   },
   "models/galaxy/surface/xwing.ultra.glb": {
     "hash": "3c46d9239319",
@@ -464711,6 +464747,12 @@
     "from": "gameplay/vehicles/air/ywing/vehicle_air_ywing_static_donotuse_mesh",
     "tier": "surface"
   },
+  "models/galaxy/surface/ywing.max.glb": {
+    "hash": "332f98d16265",
+    "bytes": 49738044,
+    "from": "gameplay/vehicles/air/ywing/vehicle_air_ywing_static_donotuse_mesh",
+    "tier": "ultra"
+  },
   "models/galaxy/surface/ywing.ultra.glb": {
     "hash": "0eb682632057",
     "bytes": 19613640,
@@ -464740,6 +464782,12 @@
     "bytes": 1054480,
     "from": "the Venator-class Star Destroyers (kamino-venator: its kit as the space level places it)",
     "tier": "surface"
+  },
+  "models/galaxy/venator.max.glb": {
+    "hash": "c48601726e9e",
+    "bytes": 93538248,
+    "from": "the Venator-class Star Destroyers (kamino-venator: its kit as the space level places it)",
+    "tier": "ultra"
   },
   "models/galaxy/venator.ultra.glb": {
     "hash": "dd8ab3cf225c",
