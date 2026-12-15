@@ -56,12 +56,23 @@ describe('the metered exposure', () => {
     expect(film(ASTRA.starCap * ASTRA.exposure)).toBeGreaterThan(0.9);
   });
 
-  it('holds one exposure wherever the key and the sun are, as Astra does', () => {
+  it('holds one exposure in shade and wherever the sun is in the frame, as Astra does', () => {
     const k = exposureOf(full);
-    expect(METER.follow).toBe(0);
+    expect(METER.followUp).toBe(0);
     expect(METER.sun).toBe(0);
     expect(meteredExposure({ key: full / 4, full, last: 1, dt: 100 })).toBeCloseTo(k, 6);
     expect(meteredExposure({ key: full, full, sunShare: 1, last: 1, dt: 100 })).toBeCloseTo(k, 6);
+  });
+
+  it('stops down stop for stop under a key over full, to ten stops, so a sunlit face is drawn as at home', () => {
+    const k = exposureOf(full);
+    expect(METER.followDown).toBe(1);
+    // (four of the Sun's radii out under a square law: about 755 times home's light, 9.6 stops)
+    const near = meteredExposure({ key: full * 755, full, last: 1, dt: 100 });
+    expect(near).toBeCloseTo(k / 755, 6);
+    expect(film((full * 755 * near) / Math.PI)).toBeCloseTo(film((full * k) / Math.PI), 6);
+    // (past ten stops the meter holds, and the film's shoulder takes the rest)
+    expect(meteredExposure({ key: full * 2 ** 12, full, last: 1, dt: 100 })).toBeCloseTo(k * 2 ** -METER.down, 6);
   });
 
   it('eases a stop and a half a second up, four down, at once under reduced motion', () => {
