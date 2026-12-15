@@ -206,7 +206,7 @@
         if (kind !== 'mine') return kitProp(kind, { level, grime: kind === 'engine' ? GRIME.wreck : GRIME.thing }).group;
         // (as universe/mines.js draws one: a mesh a slot, the kit's materials, its lamp in the housing on its pole)
         const g = new THREE.Group();
-        const mats = hullMaterialsNow({ level: level === 'ultra' ? 'high' : level, live: true, grime: GRIME.thing });
+        const mats = hullMaterialsNow({ level, live: true, grime: GRIME.thing });
         for (const [slot, b] of Object.entries(buildMine({ detail: { low: 0.3, mid: 0.6 }[level] ?? 1 }).slots)) if (mats[slot] && b.position.length) g.add(new THREE.Mesh(hullGeometry(b), mats[slot]));
         const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.35, 0.2), toneMapped: false }));
         lamp.position.y = 0.56;
