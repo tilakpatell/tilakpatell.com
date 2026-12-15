@@ -6,8 +6,9 @@ import CurveChart from './CurveChart';
 // top row, the landing's prompt at the foot ("E Land on · Bird World"), the
 // one toast for Rick's and Morty's lines, the Citadel's console while J has
 // it open (CurveChart.jsx: the Curve's chart and the places a portal can open
-// on; `where` the scene's), and on touch the stick, the throttle and the boost.
-export default function CurveHud({ touch, near, toast, picking, places, here, where, onPick, onJump, onHome, onLand, onStick, onPress }) {
+// on; `where` the scene's; `gun`: the ship is Rick's cruiser, whose gun opens
+// them, else "Jump to…" by its own drive), and on touch the stick, the throttle and the boost.
+export default function CurveHud({ gun = true, touch, near, toast, picking, places, here, where, onPick, onJump, onHome, onLand, onStick, onPress }) {
   const held = (key) => ({ onPress: () => onPress(key, true), onRelease: () => onPress(key, false) });
   return (
     <Hud
@@ -17,7 +18,7 @@ export default function CurveHud({ touch, near, toast, picking, places, here, wh
       tools={
         <div className="curve-tools">
           <button type="button" className="hud-btn curve-gun" onClick={onPick} aria-expanded={picking}>
-            <kbd className="hud-cap">J</kbd> Portal to…
+            <kbd className="hud-cap">J</kbd> {gun ? 'Portal to…' : 'Jump to…'}
           </button>
           <button type="button" className="hud-btn curve-gun" onClick={onHome}>
             <kbd className="hud-cap">U</kbd> Home

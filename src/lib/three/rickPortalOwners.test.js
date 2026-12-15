@@ -79,4 +79,19 @@ describe('the green portal is Rick’s alone', () => {
     expect(readFileSync(join(SRC, 'components/universe/scene.js'), 'utf8')).toMatch(/state\.core\?\.signature !== 'cruiser'/);
     expect(readFileSync(join(SRC, 'components/expanse/flight/walker.js'), 'utf8')).toMatch(/const ARMED = new Set\(\['rick', 'morty'\]\);/); // planet flight
   });
+
+  it('opens Rick’s portal in the Curve for his cruiser alone: any other ship goes by its own drive', () => {
+    const scene = readFileSync(join(SRC, 'components/curve/scene.js'), 'utf8');
+    expect(scene).toMatch(/const GUN = KIND === RICKS;/);
+    // (J and U: a ship not Rick's leaves before a portal is opened, by its own drive)
+    const jump = scene.slice(scene.indexOf('    jump(id) {'), scene.indexOf('    land() {'));
+    expect(jump.match(/if \(!GUN\) return byDrive\([^)]*\);/g)).toHaveLength(2);
+    expect(jump.indexOf("if (!GUN) return byDrive(p.id);")).toBeLessThan(jump.indexOf('openPortal(state.ship, p.id'));
+    expect(jump.indexOf("if (!GUN) return byDrive('home');")).toBeLessThan(jump.indexOf("openPortal(state.ship, 'home'"));
+    // (and the page plays that ship's own jump, not Rick's portal ride)
+    const page = readFileSync(join(SRC, 'pages/Curve.jsx'), 'utf8');
+    expect(page).toMatch(/e\.type === 'drive' && e\.home && !homeTrip\.current/);
+    expect(page).toMatch(/jumpOut\(\{ style: crew\?\.jump, to: e\.home/);
+    expect(page).toMatch(/jumpEvent\(crew\?\.jump, \{ onPeak: e\.arrive \}\)/);
+  });
 });
