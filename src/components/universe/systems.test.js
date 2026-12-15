@@ -104,8 +104,14 @@ describe('the hand-made worlds’ systems', () => {
       if (star) expect(share, id).toBeGreaterThanOrEqual(WORLD_LIGHT.least);
       expect(share, id).toBeLessThanOrEqual(WORLD_LIGHT.most);
     }
-    // the outer giants stand in the Sun's system with Earth, and are in the light Earth is in
-    expect(systemOf('aurelia').share).toBe(systemOf('travel').share);
+    // the outer giants stand in the Sun's system with Earth, lit by it by the square of their own distance from it
+    // (rewritten 2026-12-15: the Sun's light was whole across its system, so they had Earth's share; light falls by
+    // the square, and they ring home on its sunward side, so a little brighter)
+    for (const id of ['aurelia', 'travel']) {
+      const { at, share } = systemOf(id);
+      expect(share, id).toBeCloseTo(Math.min(WORLD_LIGHT.most, (orbitOf(1) / Math.hypot(at[0] - SUN.at[0], at[1] - SUN.at[1], at[2] - SUN.at[2])) ** 2), 9);
+    }
+    expect(systemOf('travel').share).toBeCloseTo(1, 9);
   });
 
   it('gives every hand-made world a star, the owner’s “all worlds have a sun”: no neighbourhood is lit by a glow alone, and the Wanderer is the home sun’s', () => {
@@ -120,7 +126,9 @@ describe('the hand-made worlds’ systems', () => {
     expect(systemOf('starwars')).toMatchObject({ star: 'lodestar', light: 'lodestar' });
     expect(systemOf('starwars').share).toBeCloseTo(1, 1);
     // (the Wanderer: a rogue caught by the Sun, in the light Earth is in while it stands in its system)
-    expect(systemOf('wanderer')).toMatchObject({ kind: 'planet', star: 'sun', light: 'sun', share: systemOf('travel').share });
+    // (by the square of its distance from the Sun, as Earth is: within a tenth of Earth's light, ringing home)
+    expect(systemOf('wanderer')).toMatchObject({ kind: 'planet', star: 'sun', light: 'sun' });
+    expect(Math.abs(systemOf('wanderer').share - systemOf('travel').share)).toBeLessThan(0.1);
     expect(WONDERS.find((w) => w.id === 'wanderer').kind).toBe('rogue');
   });
 

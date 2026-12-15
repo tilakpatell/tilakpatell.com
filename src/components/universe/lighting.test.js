@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FULL, GLOWS, HOLES, HOLE_LIGHT, KEY, LIGHTS, SPACE, STARS, WORLD_LIGHT, dayYaw, daySideApproach, holeLight, hueOf, lightAt, litBy, shareOf, sunFor, weightOf, worldShare } from './lighting';
+import { FULL, GLOWS, HOLES, HOLE_LIGHT, KEY, LIGHTS, SPACE, STARS, SUN_MOST, WORLD_LIGHT, dayYaw, daySideApproach, holeLight, hueOf, lightAt, litBy, shareOf, sunFor, weightOf, worldShare } from './lighting';
 import { HOME_RADIUS, POSITIONS, SUN } from './layout';
 
 const FLOOR = 0.9; // (the key's least: lighting.js's)
@@ -111,35 +111,43 @@ describe('arriving on the day side', () => {
 describe('the worlds in their stars’ light', () => {
   // (the map scaled up puts the worlds thousands out from the home sun: they
   // must still be lit as brightly as the map always lit them)
-  it('the key at a world goes by the square of how far it is from its star, never over the old light, never under the floor', () => {
+  it('the key at a world goes by the square of how far it is from its star, never over the old light but in the Sun’s system, never under the floor', () => {
+    // (rewritten 2026-12-15: the Sun's light goes by the square all the way in, its most at its face (SUN_MOST), so a
+    // world on the ring's sunward side is a little over the old light; every other star is whole to its full distance)
     for (const [id, at] of Object.entries(POSITIONS)) {
       const l = lightAt(at);
       const star = LIGHTS.find((x) => x.id === l.key.id);
       const d = len(at.map((v, i) => v - star.at[i]));
-      const want = Math.max(FLOOR, KEY * Math.min(1, (star.full / d) ** 2));
+      const want = Math.max(FLOOR, KEY * Math.min(star.most ?? 1, (star.full / d) ** 2));
       expect(l.key.strength, id).toBeCloseTo(want, 6);
-      expect(l.key.strength, id).toBeLessThanOrEqual(KEY);
+      expect(l.key.strength, id).toBeLessThanOrEqual(KEY * (star.id === 'sun' ? 1.2 : 1));
       expect(l.key.strength, id).toBeGreaterThanOrEqual(FLOOR);
     }
-    // the home system is lit as it always was, and so is a world in a glow
-    for (const id of ['home', 'terminal', 'middleearth', 'music', 'rickmorty', 'starwars']) expect(lightAt(POSITIONS[id]).key.strength, id).toBe(KEY);
+    // the home system is lit as it always was, within its ring's share of an orbit, and so is a world in a glow
+    for (const id of ['home', 'terminal', 'middleearth', 'music', 'rickmorty', 'starwars']) expect(Math.abs(lightAt(POSITIONS[id]).key.strength / KEY - 1), id).toBeLessThan(0.01);
     // a star's near world and its far one are in different light
     expect(lightAt(POSITIONS.marvel).key.strength).toBe(KEY);
     expect(lightAt(POSITIONS.transformers).key.strength).toBeLessThan(KEY * 0.65);
     // Earth is home, in the Sun's whole light
     expect(lightAt(POSITIONS.travel).key).toMatchObject({ id: 'sun', strength: KEY });
   });
-  it('falls away from the home sun by the square: whole across the home system, dusk by two thousand out, the floor past that', () => {
-    // (measured from the Sun, straight up off the plane the neighbourhoods lie on, so no other star is nearer: whole
-    // out to a fifth past Earth's orbit, which takes in home, then the square, down to the floor, the Sun's all the way)
+  it('falls away from the Sun by the square: whole at Earth’s orbit, where home is, brighter in, dusk out, the floor past that', () => {
+    // (rewritten 2026-12-15: the Sun's light was whole to a fifth past Earth's orbit, then the square; it goes by the
+    // square all the way now, whole at Earth's orbit, and in toward the Sun up to its face, where the camera's meter
+    // stops down for it: lib/three/filmTone.js. Measured from the Sun, straight up off the plane the neighbourhoods
+    // lie on, so no other star is nearer)
     const out = (d) => [SUN.at[0], SUN.at[1] + d, SUN.at[2]];
-    expect(FULL.sun).toBeCloseTo(1.2 * len(SUN.at), 6);
-    expect(lightAt([HOME_RADIUS, 0, 0]).key.strength).toBe(KEY);
-    expect(lightAt([0, 0, 0]).key.id).toBe('sun');
+    expect(FULL.sun).toBeCloseTo(len(SUN.at), 6);
+    expect(SUN_MOST).toBeCloseTo((len(SUN.at) / SUN.r) ** 2, 6);
+    expect(lightAt([0, 0, 0]).key).toMatchObject({ id: 'sun' });
+    expect(lightAt([0, 0, 0]).key.strength).toBeCloseTo(KEY, 9);
+    expect(Math.abs(lightAt([HOME_RADIUS, 0, 0]).key.strength / KEY - 1)).toBeLessThan(0.01);
     expect(lightAt(out(FULL.sun)).key.strength).toBeCloseTo(KEY, 9);
+    expect(lightAt(out(FULL.sun / 2)).key.strength).toBeCloseTo(KEY * 4, 6);
     expect(lightAt(out(FULL.sun * 1.25)).key.strength).toBeCloseTo(KEY / 1.5625, 6);
+    expect(lightAt(out(SUN.r * 1.01)).key.strength).toBeCloseTo(KEY * SUN_MOST / 1.01 ** 2, 3);
     let last = Infinity;
-    for (let d = 20000; d < 3000000; d *= 1.2) {
+    for (let d = SUN.r * 1.01; d < 3000000; d *= 1.2) {
       const k = lightAt(out(d)).key.strength;
       expect(k).toBeLessThanOrEqual(last);
       last = k;

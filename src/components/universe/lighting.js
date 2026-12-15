@@ -77,16 +77,19 @@ const solidAt = (id) => DEEP_SOLIDS.find((o) => o.id === id)?.at;
 // more than the old light and the farthest in less; the Curve's sun's is the
 // middle of its sector's spiral of worlds; a pulsar and a white dwarf, small
 // as they are, light little past their own fields)
-// SUN_LIGHT: the map's own light from the Sun (scene.js's sunLight), from where the Sun is, an orbit off. It is whole
-// through the Sun's system, as its key is (FULL.sun: whole at Earth's orbit and past it), so the ring is as bright as
-// the old home sun's light made it (890 · (RING / 85)^1.4 falling off as d^1.4: 890 / 85^1.4 wherever the ring stood),
-// a ship flown in near the Sun is not lit hundreds of times brighter than at home, and it ends at the heliopause
-export const SUN_LIGHT = Object.freeze({ intensity: 890 / 85 ** 1.4, range: orbitOf(120), decay: 0 });
-export const FULL = Object.freeze({ sun: 1.2 * orbitOf(1), star: 950 * SPREAD, curve: 3000, pulsar: 1500, dwarf: 1200, glow: 1500 * SPREAD });
+// SUN_LIGHT: the map's own light from the Sun (scene.js's sunLight), from where the Sun is, an orbit off. Light falls
+// by the square of the distance (the owner: "make sure everything follows space physics"), here by the true distance
+// from the Sun, its strength set so home, an orbit out, is as bright as the old home sun's light made the ring
+// (890 · (RING / 85)^1.4 falling off as d^1.4: 890 / 85^1.4 wherever the ring stood); out to the heliopause. Nearer
+// the Sun it is brighter, as the key is (SUN_MOST), and the camera stops down for it (lib/three/filmTone.js's meter)
+export const SUN_LIGHT = Object.freeze({ intensity: (890 / 85 ** 1.4) * orbitOf(1) ** 2, range: orbitOf(120), decay: 2 });
+// SUN_MOST: the most the Sun's key is of the whole light home has, by the square law, at the Sun's own face
+export const SUN_MOST = (orbitOf(1) / SUN.r) ** 2;
+export const FULL = Object.freeze({ sun: orbitOf(1), star: 950 * SPREAD, curve: 3000, pulsar: 1500, dwarf: 1200, glow: 1500 * SPREAD });
 export const STARS = [
-  // (the Sun lights its whole system, out to the heliopause on the law the system is drawn on, lib/space/milkyway.js:
-  // whole at Earth's orbit and a fifth past it, where home is, and by the square of the distance from there)
-  { id: 'sun', at: SUN.at, r: SUN.r, colour: '#fff6eb', strength: 1, reach: orbitOf(120), full: FULL.sun },
+  // (the Sun lights its whole system, out to the heliopause on the law the system is drawn on, lib/space/milkyway.js,
+  // by the square of the distance all the way: whole at Earth's orbit, where home is, brighter nearer, to SUN_MOST)
+  { id: 'sun', at: SUN.at, r: SUN.r, colour: '#fff6eb', strength: 1, reach: orbitOf(120), full: FULL.sun, most: SUN_MOST },
   // (a star can light further, as the home sun does, `light` says: the Rick and Morty sector's sun lights all of its sector, deep.js)
   ...WONDERS.filter((w) => w.kind === 'star').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: w.color, strength: w.light?.strength ?? 0.8, reach: w.light?.reach ?? 7000 * SPREAD, full: w.light?.full ?? (w.sector ? FULL.curve : FULL.star) })),
   ...WONDERS.filter((w) => w.kind === 'binary').flatMap((w) => [
@@ -150,7 +153,7 @@ const FULL_WEIGHT = HOME.strength / (FULL_AT * FULL_AT);
 export function shareOf(star, point) {
   const d = len(sub(point, star.at));
   const cut = smooth(star.reach * 1.5, star.reach, d);
-  if (star.full > 0) return lightShare(d, star.full, { most: 1, least: 0 }) * cut;
+  if (star.full > 0) return lightShare(d, star.full, { most: star.most ?? 1, least: 0 }) * cut; // (most: the Sun's, the square law to its face)
   return Math.min(1, weightOf(star, point) / FULL_WEIGHT);
 }
 

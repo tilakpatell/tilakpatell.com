@@ -657,8 +657,8 @@ export async function create(canvas, ctx) {
   // the sun in the middle, warming the stations round it
   const sun = buildSun(T);
   map.add(sun.group);
-  // (from the Sun an orbit off, whole through its system, as bright on the
-  // stations as the home sun's light was on its ring: lighting.js's SUN_LIGHT)
+  // (from the Sun an orbit off, by the square of the distance, as bright on
+  // the stations as the home sun's light was on its ring: lighting.js's SUN_LIGHT)
   const sunLight = new THREE.PointLight('#ffd6a8', SUN_LIGHT.intensity, SUN_LIGHT.range, SUN_LIGHT.decay);
   map.add(sunLight);
   sunLight.position.set(SUN.at[0], SUN.at[1], SUN.at[2]); // (the Sun's light from where the Sun is: it sat at the map's middle unsaid)

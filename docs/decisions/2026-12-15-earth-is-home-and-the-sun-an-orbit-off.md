@@ -20,6 +20,10 @@ Home stays the map's origin for good, and Earth stands there, held: `layout.js` 
 - Past the Solar System the Sun is still drawn at its size from home, not a point; the other planets and the Moon are constants, not bodies.
 - The star field lane moves the sky's eye to `pcOf(ship, SUN.at)`.
 
+## Revisited
+
+- 2026-12-15, on the owner's “make sure everything follows space physics” (the orchestrator's ruling): the Sun's light and its key go by the square of the true distance all the way in, whole at Earth's orbit (`FULL.sun`) and up to `SUN_MOST` at its face; the white ship was the exposure's, not the law's, and the one-picture lane's meter (`lib/three/filmTone.js`'s `METER`) stops the camera down for a key over home's.
+
 ## Revisit when
 
 - The main belt is built: the belt leaves home and `belt_clear` goes with it.
