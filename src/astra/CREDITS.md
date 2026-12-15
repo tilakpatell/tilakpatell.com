@@ -167,3 +167,10 @@ These references informed the approximations in this release. No figures or simu
 - Ice flow and sediment use [NPS on glacier motion](https://www.nps.gov/articles/howglaciersmove.htm), [NPS on glacier features](https://www.nps.gov/mora/learn/nature/glacier-features.htm), [glacial flour](https://www.nps.gov/articles/glacialtillandglacialflour.htm), [USGS on meanders](https://www.usgs.gov/educational-resources/find-feature-meander) and [NASA on Stonebreen](https://science.nasa.gov/earth/earth-observatory/stonebreens-beating-heart/).
 - Eruption geometry and hillslope movement draw on USGS examples of [lava channels](https://www.usgs.gov/media/images/december-1-2022-branching-lava-channels-mauna-loa), [pyroclastic flows](https://pubs.usgs.gov/gip/msh/pyroclastic.html), [rainfall-induced landslides](https://www.usgs.gov/programs/landslide-hazards/science/overview-rainfall-induced-landslides) and [debris segregation](https://www.usgs.gov/publications/grain-size-segregation-and-levee-formation-geophysical-mass-flows).
 
+
+## Elevations
+
+Optional lifts above the baseline picture, off unless asked for with `?elevate=`. Each is Astra's own code unless a source is named here.
+
+- Plates: mountain belts, island arcs and rifts are placed by an additively weighted Voronoi diagram on the sphere, whose cell edges are small circles. The curved-arc geometry follows [Frank on the curvature of island arcs](https://doi.org/10.1038/220363a0); belt widths follow the textbook sizes of the Andes, Tibet and the East African Rift. No code or constants were taken from another project.
+- The comparison picture `docs/elevate/plates-3up.jpg` includes NASA photograph [ISS072-E-572361](https://images.nasa.gov/details/iss072e572361) of the Andes, taken from the International Space Station on 28 January 2025. NASA imagery is in the public domain.
