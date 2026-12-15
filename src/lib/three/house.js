@@ -34,13 +34,18 @@
 //   houseShader(shader, { fog, ground }, chunks) → { vertexShader, fragmentShader, swapped }
 //
 // A look: { shadow, edge: [from, to], mix, form, formFloor, formCap, fogLow, fogHigh, fogBelow, halo,
-// fogMix, exposure, fog (false: leave the world's own fog as it is) }. All the materials of one world share one set of uniforms, so a
+// fogMix, exposure, fog (false: leave the world's own fog as it is), hdr (true, under the physical
+// look: the scene is drawn into a frame of scene light and mapped by a later pass, so the fog's
+// sky, given in the screen's numbers, is turned into the light that maps to them, lib/three/
+// light/develop.js's shownLight, at the exposure in `uniforms.uLookExposure`: the air is then
+// mixed before the tone map) }. All the materials of one world share one set of uniforms, so a
 // frame sets them once. Call adopt() after anything else that patches the
 // world's materials (lib/three/groundwork's groundWorld): its shade then
 // replaces their tints, and one shadow colour reaches everything.
 
 import * as THREE from 'three';
 import { GROUND_GLSL } from './groundmap';
+import { LIGHT_GLSL } from './light/develop';
 import { guardOf } from './frameGuard';
 
 export const LOOK = {
@@ -186,7 +191,10 @@ const BOUNCE_FS = /* glsl */ `
 // out, and says so in `swapped`.
 // (`form: false`: the flat shade, for a material whose shade has its form
 // another way: lib/three/light/finish.js's)
-export function houseShader({ vertexShader, fragmentShader, defines }, { fog = true, ground = false, form = true, air = false } = {}, chunks = THREE.ShaderChunk) {
+// (`hdr`: the fog's sky as light, for a frame mapped later: HDR_PARS)
+const HDR_PARS = `uniform float uLookExposure;\n${LIGHT_GLSL}`;
+const HDR_SKY = 'shownLight(houseSky(lkDir), uLookExposure)';
+export function houseShader({ vertexShader, fragmentShader, defines }, { fog = true, ground = false, form = true, air = false, hdr = false } = {}, chunks = THREE.ShaderChunk) {
   const swapped = { look: false, fog: false, ground: false };
   if (!fragmentShader.includes('#include <opaque_fragment>')) return { vertexShader, fragmentShader, swapped };
   let vs = vertexShader;
@@ -208,11 +216,21 @@ export function houseShader({ vertexShader, fragmentShader, defines }, { fog = t
     // if only camera depth counts. Measure the radius at the fragment:
     // a four-corner sea has no vertices anywhere near the camera.
     if (defines?.HOUSE_RADIAL_FOG) fogged = fogged.replaceAll('vFogDepth', 'length( vViewPosition )');
+    if (hdr) fogged = fogged.replaceAll('houseSky(lkDir)', HDR_SKY);
     fs = fs.replace('#include <fog_fragment>', fogged);
     if (air) fs = fs.replace('#include <common>', `#include <common>\n${AIR_PARS}`);
+    if (hdr) fs = fs.replace('#include <common>', `#include <common>\n${HDR_PARS}`);
     swapped.fog = true;
   }
   return { vertexShader: vs, fragmentShader: fs, swapped };
+}
+
+// An unlit material kept from the tone map, drawn into a frame of scene light: its colour (linear,
+// where three's tone map would have stood) as the light that maps to it.
+const PAINTED = (m) => Boolean(m && m.toneMapped === false && (m.isMeshBasicMaterial || m.isPointsMaterial || m.isSpriteMaterial || m.isLineBasicMaterial));
+export function shownShader({ fragmentShader }) {
+  if (!fragmentShader.includes('#include <tonemapping_fragment>') || !fragmentShader.includes('#include <common>')) return { fragmentShader, swapped: false };
+  return { fragmentShader: fragmentShader.replace('#include <common>', `#include <common>\n${HDR_PARS}`).replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = displayLight(gl_FragColor.rgb, uLookExposure);'), swapped: true };
 }
 
 // the standard variant's finish, where it says none
@@ -232,7 +250,10 @@ export function createHouse(look = {}) {
   const physical = look.physical === true;
   // (`air: true`: the fog is the planet's air, by its depth: FOG_AIR; air() gives it its numbers)
   const air = fog && look.air === true;
+  // (`hdr: true`: drawn into a frame of scene light, the fog's sky turned into light)
+  const hdr = fog && physical && look.hdr === true;
   const uniforms = {
+    ...(hdr ? { uLookExposure: { value: look.exposure ?? 1 } } : {}),
     ...(air ? { uLookAirRay: { value: new THREE.Vector4(0, 0, 0, 1 / 8000) }, uLookAirMie: { value: new THREE.Vector4(0, 1 / 1280, 0.72, 1e9) }, uLookAirEye: { value: 0 } } : {}),
     uLookRef: { value: new THREE.Color(1, 1, 1) },
     uLookShadow: { value: new THREE.Color() },
@@ -280,19 +301,41 @@ export function createHouse(look = {}) {
   };
   set({ ...LOOK, ...look });
 
+  // What a world painted in the screen's numbers and kept from the tone map (an engine's glow, a
+  // beam: an unlit material with `toneMapped: false`), in a frame of scene light: the light that
+  // maps back to its colour, so it shows as it was painted and what is white in it glows. A
+  // shader of the world's own is left to the world.
+  const paint = (m) => {
+    if (!hdr || !PAINTED(m) || m.userData.house || m.userData.noHouse) return false;
+    const before = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => {
+      before?.call(m, sh, r);
+      const out = shownShader(sh);
+      if (!out.swapped) return;
+      sh.uniforms.uLookExposure = uniforms.uLookExposure;
+      sh.fragmentShader = out.fragmentShader;
+    };
+    const key = m.customProgramCacheKey;
+    m.customProgramCacheKey = () => `${key ? key.call(m) : ''}|house:shown`;
+    Object.defineProperty(m.userData, 'house', { value: uniforms, enumerable: false, configurable: true });
+    m.needsUpdate = true;
+    return true;
+  };
+
   // the look onto one material, once
   const patch = (m) => {
+    if (paint(m)) return false;
     if (!LIT(m) || m.userData.house || m.userData.noHouse) return false;
     const before = m.onBeforeCompile;
     m.onBeforeCompile = (sh, r) => {
       before?.call(m, sh, r);
       Object.assign(sh.uniforms, uniforms);
-      const out = houseShader(sh, { ground: grounded, fog, air, form: !ownShade(m) });
+      const out = houseShader(sh, { ground: grounded, fog, air, hdr, form: !ownShade(m) });
       sh.vertexShader = out.vertexShader;
       sh.fragmentShader = out.fragmentShader;
     };
     const key = m.customProgramCacheKey;
-    m.customProgramCacheKey = () => `${key ? key.call(m) : ''}|house${grounded ? ':ground' : ''}${fog ? '' : ':nofog'}${air ? ':air' : ''}${ownShade(m) ? ':flat' : ''}`;
+    m.customProgramCacheKey = () => `${key ? key.call(m) : ''}|house${grounded ? ':ground' : ''}${fog ? '' : ':nofog'}${air ? ':air' : ''}${hdr ? ':hdr' : ''}${ownShade(m) ? ':flat' : ''}`;
     m.userData.house = uniforms;
     patched.add(m);
     m.needsUpdate = true;

@@ -25,6 +25,11 @@ describe('the classic chain’s vocabulary', () => {
     expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'ao' }])).toThrow('an ao pass needs its scene and camera');
   });
 
+  it('takes an output that develops its frame, and no bloom beside it: the veil is the bloom', () => {
+    expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'ao', scene, camera }, { kind: 'output', develop: { level: 'low' } }, { kind: 'smaa' }])).not.toThrow();
+    expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'bloom' }, { kind: 'output', develop: { level: 'high' } }])).toThrow('a developed output is its own bloom');
+  });
+
   it('wants SMAA after the output, on the encoded picture its edges are found in', () => {
     expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'smaa' }, { kind: 'output' }])).toThrow('an smaa pass follows output');
     expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'output' }, { kind: 'smaa' }, { kind: 'smaa' }])).toThrow('one smaa pass');

@@ -11,9 +11,16 @@
 //       sharpest step: the first thing shed when frames run late.
 //   { kind: 'bloom', strength?, radius?, threshold?, knee?, peak?, falloff? }
 //   { kind: 'shader', material, textureID? }
-//   { kind: 'output' }   the tone map and the sRGB encode, with a static
-//       blue-noise dither under a step of 8 bits, so a dark gradient does
-//       not band
+//   { kind: 'output', develop? }   the tone map and the sRGB encode, with a
+//       static blue-noise dither under a step of 8 bits, so a dark gradient
+//       does not band. With `develop: { level }` (a world lit in scene
+//       light: lib/three/light/develop.js) the same draw is the lens, the
+//       eye and the print: a veil of the frame's own blur with no
+//       threshold, an exposure opened and closed by the neighbourhood, and
+//       the grade on the mapped picture; `level` (low, mid, high, ultra)
+//       says how large its chain of mips starts and how far it reaches,
+//       never whether a part is there. A chain that develops names no
+//       bloom of its own: the veil is its bloom.
 //   { kind: 'smaa' }   three's SMAAPass, on the encoded picture: after
 //       output. Drawn where the target has no samples because the pixels
 //       are small (lib/three/finish's edgesAt); a chain that names none
@@ -47,6 +54,7 @@ export function checkChain(passes) {
       if (!output) throw new Error('an smaa pass follows output');
       if (++smaa > 1) throw new Error('one smaa pass to a chain');
     }
+    if (kind === 'output' && p.develop && after.has('bloom')) throw new Error('a developed output is its own bloom: the chain names no other');
     if (kind === 'render') rendered = true;
     if (kind === 'output') output = true;
     after.add(kind);
