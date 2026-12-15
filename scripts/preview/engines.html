@@ -1,0 +1,406 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Engines</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Any ship's engines as the universe map draws them, for scripts/engine-shots.mjs
+         (through the dev server): its stern looked at and measured. The ship you
+         fly is built and mounted as the map does (shipModels.js, shipExhaust.js,
+         the light pool as spaceLight.js hands the nozzles to it); a fleet ship is
+         made by the map's fleet (glbFleet.js) with the map's engines on it
+         (traffic.js's take). The map's post (post.js: the chain bloom, the film,
+         its one exposure) draws the frame; the key is one sun at the map's full
+         strength with a little even light standing in for the map's sky (a stage: the
+         shade is not the map's).
+           ?mode=hero|fleet &kind=destroyer &quality=ultra|low &w=1280&h=720 &air=0
+         window.__engines = { state: { ready, error }, kinds: { hero, fleet }, info(), shot(view, state), measure(state) }
+           view: close (dead astern, the nozzles filling the frame), astern, quarter,
+             side, below, far
+           state: idle, cruise or boost
+           measure(state) → the numbers of docs/architecture/engines.md's table: each
+             bell's luminance at its centre, middle and rim, what clips past its lip,
+             how far its bloom reaches, the hull's light beside it and 50 m off, the
+             hull's clipped share in the sun, the lights and the draw's cost. -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { createEngines } from '/src/components/universe/engines.js';
+      import { createShipExhaust } from '/src/components/universe/shipExhaust.js';
+      import { buildShip, CREW_INK, LENGTH } from '/src/components/universe/shipModels.js';
+      import { mountHero } from '/src/components/universe/shipyard/shipStage.js';
+      import { createPost } from '/src/components/universe/post.js';
+      import { GLB, createFleet } from '/src/components/universe/glbFleet.js';
+      import { BUILT_KINDS } from '/src/components/universe/trafficModels.js';
+      import { SHIP_SIZE } from '/src/components/universe/scale.js';
+      import { planOf } from '/src/components/universe/spaceLight.js';
+      import { KEY } from '/src/components/universe/lighting.js';
+      import { choose, createLightPool } from '/src/lib/three/light/lightPool.js';
+      import { imperialEngines } from '/src/lib/three/imperial.js';
+      import { exposureOf } from '/src/lib/three/filmTone.js';
+      import { exhaustOf } from '/src/lib/flight/exhaustSpec.js';
+      import { hullOf } from '/src/data/hulls.js';
+      import { profile, bloomReach, clippedShare, luminance } from '/scripts/engine-samples.mjs';
+
+      const q = new URLSearchParams(location.search);
+      const mode = q.get('mode') ?? 'hero';
+      const kind = q.get('kind') ?? 'destroyer';
+      const level = q.get('quality') ?? 'ultra';
+      const W = Number(q.get('w') ?? 1280);
+      const H = Number(q.get('h') ?? 720);
+      const air = Number(q.get('air') ?? 0);
+      const state = { ready: false, error: null };
+      const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(W, H);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#000000');
+      const camera = new THREE.PerspectiveCamera(30, W / H, 0.001, 4000);
+      const map = new THREE.Group();
+      scene.add(map);
+      // the map's key at its full strength, and a little even light where the map has its sky's (SKY: the stage has no
+      // sky to take it from; out, with the key, wherever the engines' own light is measured)
+      const key = new THREE.DirectionalLight('#ffffff', KEY);
+      const SKY = 0.12;
+      const sky = new THREE.AmbientLight('#aab8d0', SKY);
+      scene.add(key, key.target, sky);
+      let t = 0;
+      const steps = level === 'low' ? 8 : 18;
+      const engines = createEngines({ parent: map, steps, clock: () => t, air });
+      const handles = [];
+      const add = engines.add;
+      engines.add = (...a) => {
+        const h = add(...a);
+        handles.push(h);
+        return h;
+      };
+      const remove = engines.remove;
+      engines.remove = (h) => {
+        const i = handles.indexOf(h);
+        if (i >= 0) handles.splice(i, 1);
+        return remove(h);
+      };
+      const plan = planOf(level);
+      const pool = createLightPool(map, plan.lights);
+      const post = createPost(renderer, scene, camera, { chain: true, film: true, small: level === 'low' });
+      post.setSize?.(W, H);
+      post.exposure?.(exposureOf(KEY));
+
+      // The ship: `ship` is its group, `aft` the way its exhaust leaves in that group's space, `drive(throttle,
+      // boost)` sets its engines, `nozzles()` each mouth where it is drawn ({ at, r }, in the map's space).
+      let ship = null;
+      let aft = new THREE.Vector3(0, 0, 1);
+      let drive = () => {};
+      let tick = () => {};
+      let exhaust = null;
+      let own = null; // an Imperial hull's own shells (lib/three/imperial.js's lightImperial)
+      const v = new THREE.Vector3();
+      const fromHandles = () =>
+        handles.flatMap((h) => {
+          if (!h.object?.parent) return [];
+          h.object.updateWorldMatrix(true, false);
+          const s = v.setFromMatrixColumn(h.object.matrixWorld, 0).length();
+          return h.list.map((e) => ({ at: new THREE.Vector3().fromArray(e.at).applyMatrix4(h.object.matrixWorld), r: e.r * s * (e.heightRatio ?? 1) ** 0.5 }));
+        });
+      const fromShells = () => {
+        if (!own) return [];
+        own.updateWorldMatrix(true, false);
+        const s = v.setFromMatrixColumn(own.matrixWorld, 0).length();
+        return imperialEngines(kind).map(([x, y, z, r]) => ({ at: new THREE.Vector3(x, y, z).applyMatrix4(own.matrixWorld), r: r * s }));
+      };
+      // (the flown Star Destroyer's shells are put out: it burns the drives engines.js lights, shipModelsCore.js's lit)
+      const shells = () => Boolean(own) && !(mode === 'hero' && kind === 'destroyer');
+      const nozzles = () => [...fromHandles(), ...(shells() ? fromShells() : [])];
+
+      async function build() {
+        if (mode === 'hero') {
+          const model = buildShip(kind, {});
+          map.add(model.group);
+          exhaust = createShipExhaust({ parent: map, engines, small: level === 'low' });
+          exhaust.mount(kind, model);
+          exhaust.paint(null, 1);
+          ship = model.group;
+          aft.set(0, 0, 1);
+          drive = (throttle, boost) => {
+            model.setThrottle(throttle);
+            exhaust.set(throttle, boost, 1);
+          };
+          tick = (dt) => {
+            model.update(t);
+            exhaust.update(dt, t, camera);
+          };
+          await new Promise((done) => {
+            const wait = setTimeout(done, 120000);
+            const ok = () => (clearTimeout(wait), done());
+            if (kind === 'cruiser')
+              import('/src/components/rickmorty/cruiser3d.js')
+                .then((mod) => mod.buildCruiser({ ink: LENGTH / 2.7, crewInk: CREW_INK, fine: true }))
+                .then((c) => {
+                  if (model.mount(c.group, { update: c.update, dispose: c.dispose, ownGlow: true, tint: c.tint, setLooks: c.setLooks })) exhaust.mounted(c.engines);
+                  ok();
+                }, ok);
+            else mountHero(model, kind, { still: () => true, mounted: () => (exhaust.mounted(undefined), ok()) });
+          });
+        } else {
+          const fleet = createFleet({});
+          fleet.want([kind]);
+          const t0 = performance.now();
+          while (fleet.isModel(kind) && !fleet.loaded(kind) && performance.now() - t0 < 120000) await new Promise((r) => setTimeout(r, 250));
+          const model = fleet.make(kind);
+          model.fit ??= 1 / Math.max(model.size?.x ?? 1, model.size?.y ?? 1, model.size?.z ?? 1);
+          // (a ship one map unit long: a fighter's few pixels on the map tell nothing; its bloom is read in its own bell's widths)
+          model.group.scale.setScalar(model.fit);
+          map.add(model.group);
+          const handle = engines.add(kind, model.group, { list: model.jets?.length ? model.jets : null, size: model.size });
+          model.group.traverse((o) => o.userData.imperialExhaust && (own = o));
+          ship = model.group;
+          aft.set(0, 0, -1);
+          drive = (throttle, boost) => engines.set(handle, { throttle, boost });
+          tick = () => model.update?.(t);
+          state.model = Boolean(model.model);
+          state.waiting = Boolean(model.waiting);
+        }
+      }
+
+      // the hull alone, for where it is on the screen and how big: everything of the ship but what glows of the engines'
+      const isEngine = (o) => o === engines.mesh || o === engines.flames || o.userData.imperialExhaust || o.name === 'Ion exhaust';
+      const box = new THREE.Box3();
+      const size = new THREE.Vector3();
+      const centre = new THREE.Vector3();
+      function measureHull() {
+        ship.updateWorldMatrix(true, true);
+        box.makeEmpty();
+        ship.traverse((o) => {
+          if (!o.isMesh || !o.visible || isEngine(o) || o.material?.blending === THREE.AdditiveBlending) return;
+          let shown = true;
+          for (let a = o.parent; a && a !== ship.parent && shown; a = a.parent) shown = a.visible;
+          if (shown) box.expandByObject(o);
+        });
+        box.getSize(size);
+        box.getCenter(centre);
+      }
+
+      const STATES = { idle: [0, 0], cruise: [1, 0], boost: [1, 1], off: [0, 0] };
+      const up = new THREE.Vector3(0, 1, 0);
+      const right = new THREE.Vector3();
+      function frameOn(view) {
+        measureHull();
+        const list = nozzles();
+        right.crossVectors(up, aft).normalize();
+        const mid = new THREE.Vector3();
+        let spread = 0;
+        if (list.length) {
+          for (const n of list) mid.add(n.at);
+          mid.divideScalar(list.length);
+          for (const n of list) spread = Math.max(spread, n.at.distanceTo(mid) + n.r);
+        } else {
+          mid.copy(centre).addScaledVector(aft, size.z / 2);
+          spread = Math.min(size.x, size.y) / 2;
+        }
+        const whole = size.length() / 2;
+        const half = THREE.MathUtils.degToRad(camera.fov / 2);
+        const fit = (r) => r / Math.tan(half) / Math.min(1, camera.aspect);
+        const VIEWS = {
+          close: [aft.clone(), mid, fit(spread * 1.25)],
+          astern: [aft.clone(), centre, fit(whole * 0.75)],
+          quarter: [aft.clone().addScaledVector(right, 0.85).addScaledVector(up, 0.45), centre, fit(whole * 0.8)],
+          side: [right.clone().addScaledVector(aft, 0.12), centre, fit(whole * 0.8)],
+          below: [aft.clone().multiplyScalar(0.55).addScaledVector(up, -1), centre, fit(whole * 0.8)],
+          far: [aft.clone().addScaledVector(right, 0.85).addScaledVector(up, 0.45), centre, fit(whole * 4.5)],
+        };
+        const [dir, at, dist] = VIEWS[view] ?? VIEWS.close;
+        camera.position.copy(at).addScaledVector(dir.normalize(), dist);
+        camera.near = Math.max(1e-4, dist / 2000);
+        camera.far = dist * 20 + whole * 4;
+        camera.updateProjectionMatrix();
+        camera.lookAt(at);
+        camera.updateMatrixWorld();
+        // the sun: over the starboard quarter, astern of the ship, so the stern plates and the side the views look at stand in it
+        key.position.copy(centre).addScaledVector(aft, 0.6).addScaledVector(right, 0.8).addScaledVector(up, 0.9);
+        key.target.position.copy(centre);
+        key.target.updateMatrixWorld();
+        return { list, mid, spread };
+      }
+
+      const candidates = [];
+      function lightPool(on) {
+        candidates.length = 0;
+        const mouths = on && mode === 'hero' ? exhaust?.plume?.mouths : null;
+        if (mouths?.length) for (const m of mouths) if (m.strength > 0) candidates.push({ at: m.at, colour: new THREE.Color(exhaust.colour), strength: m.strength, reach: m.reach });
+        const focal = H / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+        const eye = map.worldToLocal(camera.position.clone());
+        pool.set(choose(candidates, plan.lights, { eye, focal }));
+        return candidates.length;
+      }
+
+      function settle(name, seconds = 6) {
+        const [throttle, boost] = STATES[name] ?? STATES.cruise;
+        const lit = name !== 'off';
+        engines.mesh.visible = engines.flames.visible = lit;
+        const n = Math.ceil(seconds * 30);
+        for (let i = 0; i < n; i++) {
+          t += 1 / 30;
+          drive(throttle, boost);
+          tick(1 / 30);
+          engines.update(t, camera, H);
+        }
+        if (!lit) engines.mesh.visible = engines.flames.visible = false;
+        if (own) own.visible = lit && shells();
+        if (exhaust) for (const m of exhaust.meshes) m.visible = lit && m.visible;
+        if (exhaust?.sparks?.mesh && !lit) exhaust.sparks.mesh.visible = false;
+        return lightPool(lit);
+      }
+
+      const draw = () => post.render(W, H);
+      const gl = renderer.getContext();
+      function grab() {
+        const px = new Uint8Array(W * H * 4);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        return px; // (rows bottom up: read with y from the bottom, as the projection gives it)
+      }
+      const white = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+      function hullMask() {
+        const hidden = [];
+        scene.traverse((o) => {
+          if ((isEngine(o) || o.material?.blending === THREE.AdditiveBlending || o.isPoints || o.isSprite || o.isLine) && o.visible) {
+            hidden.push(o);
+            o.visible = false;
+          }
+        });
+        scene.overrideMaterial = white;
+        const bg = scene.background;
+        scene.background = new THREE.Color('#000000');
+        renderer.setRenderTarget(null);
+        renderer.toneMapping = THREE.NoToneMapping;
+        renderer.render(scene, camera);
+        const px = grab();
+        scene.overrideMaterial = null;
+        scene.background = bg;
+        for (const o of hidden) o.visible = true;
+        const mask = new Uint8Array(W * H);
+        for (let i = 0; i < W * H; i++) mask[i] = px[i * 4] > 127 ? 1 : 0;
+        return mask;
+      }
+
+      async function shot(view = 'close', name = 'cruise') {
+        frameOn(view);
+        settle(name);
+        frameOn(view);
+        draw();
+        await new Promise((r) => requestAnimationFrame(r));
+        return true;
+      }
+
+      // what draws and lights the engines now, counted off the scene itself
+      function info() {
+        const draws = [];
+        const lights = [];
+        scene.traverse((o) => {
+          if (o.isLight) lights.push({ type: o.type, intensity: +o.intensity.toFixed(4), distance: +(o.distance ?? 0).toFixed(4), engine: pool.lights.includes(o) });
+          if (o.isSprite) draws.push({ what: 'Sprite', name: o.name });
+          if ((o.isMesh || o.isPoints) && o.visible && (isEngine(o) || o.material?.blending === THREE.AdditiveBlending))
+            draws.push({ what: o.isInstancedMesh ? `instanced ${o.geometry.type} × ${o.count}` : o.geometry.type, name: o.name || o.parent?.name || '', additive: o.material?.blending === THREE.AdditiveBlending, shader: o.material?.type });
+        });
+        const glow = [];
+        ship.traverse((o) => {
+          const m = o.material;
+          if (o.isMesh && m?.emissive && (m.emissiveMap || m.emissive.getHex()) && m.emissiveIntensity > 0) glow.push({ material: m.name, intensity: +m.emissiveIntensity.toFixed(2), colour: `#${m.emissive.getHexString()}`, map: Boolean(m.emissiveMap) });
+        });
+        const metres = hullOf(kind)?.metres ?? exhaustOf(kind).metres;
+        measureHull();
+        return { mode, kind, level, model: state.model ?? true, drive: exhaustOf(kind).drive, metres, nozzles: nozzles().length, shells: shells() ? imperialEngines(kind).length : 0, draws, lights, poolLights: plan.lights, glow, size: size.toArray().map((n) => +n.toFixed(4)) };
+      }
+
+      async function measure(name = 'cruise') {
+        const { list } = frameOn('close');
+        const metres = hullOf(kind)?.metres ?? exhaustOf(kind).metres;
+        const unit = Math.max(size.x, size.y, size.z) / metres; // (scene units in a metre)
+        const bg = scene.background;
+        const pass = async ({ lit, sun, bloom }) => {
+          key.intensity = sun ? KEY : 0;
+          sky.intensity = sun ? SKY : 0;
+          const lightsOn = settle(lit ? name : 'off', lit ? 6 : 0.2);
+          frameOn('close');
+          post.glowing?.(bloom);
+          renderer.info.autoReset = false;
+          renderer.info.reset();
+          const t0 = performance.now();
+          draw();
+          gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); // (waits for the frame: finish() does not, here)
+          const ms = performance.now() - t0;
+          const cost = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ms: +ms.toFixed(1) };
+          renderer.info.autoReset = true;
+          await new Promise((r) => requestAnimationFrame(r));
+          return { px: grab(), lightsOn, cost };
+        };
+        const dark = await pass({ lit: true, sun: false, bloom: true });
+        const darkFlat = await pass({ lit: true, sun: false, bloom: false });
+        const sunOn = await pass({ lit: true, sun: true, bloom: true });
+        const sunOff = await pass({ lit: false, sun: true, bloom: true });
+        const blackOff = await pass({ lit: false, sun: false, bloom: false });
+        const mask = hullMask();
+        post.glowing?.(true);
+        key.intensity = KEY;
+        sky.intensity = SKY;
+        settle(name, 0.2);
+        scene.background = bg;
+        // each bell on the screen
+        const p = new THREE.Vector3();
+        const e = new THREE.Vector3();
+        const camRight = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+        const bells = list.map((n) => {
+          p.copy(n.at).project(camera);
+          e.copy(n.at).addScaledVector(camRight, n.r).project(camera);
+          const cx = (p.x * 0.5 + 0.5) * W;
+          const cy = (p.y * 0.5 + 0.5) * H;
+          const rpx = Math.abs(e.x - p.x) * 0.5 * W;
+          const fifty = (50 * unit * rpx) / Math.max(n.r, 1e-9); // (50 m on the screen, at the bell's depth)
+          const lum = profile(dark.px, W, H, cx, cy, rpx);
+          const reach = bloomReach(dark.px, darkFlat.px, W, H, cx, cy, rpx);
+          // the hull beside the bell, lit by the engine alone: no sun, no bloom, against the same frame unlit
+          const lightAt = (r0, r1) => {
+            let sum = 0;
+            let n2 = 0;
+            for (let y = Math.max(0, Math.floor(cy - r1)); y <= Math.min(H - 1, Math.ceil(cy + r1)); y++)
+              for (let x = Math.max(0, Math.floor(cx - r1)); x <= Math.min(W - 1, Math.ceil(cx + r1)); x++) {
+                const d = Math.hypot(x - cx, y - cy);
+                if (d < r0 || d > r1 || !mask[y * W + x]) continue;
+                const i = (y * W + x) * 4;
+                sum += luminance(darkFlat.px, i) - luminance(blackOff.px, i);
+                n2++;
+              }
+            return n2 >= 12 ? { light: +(sum / n2).toFixed(4), pixels: n2 } : { light: null, pixels: n2 };
+          };
+          // (beside: from just past the lip out a third of a bell, 12 m at the most; then the same hull 50 m past the lip)
+          const near = Math.min(rpx * 0.35, fifty * 0.24);
+          return { px: { x: +cx.toFixed(1), y: +cy.toFixed(1), r: +rpx.toFixed(1) }, ...lum, bloom: reach, beside: lightAt(rpx * 1.08, rpx * 1.08 + Math.max(near, 2)), fiftyMetres: { px: +fifty.toFixed(1), ...lightAt(rpx + fifty * 0.9, rpx + fifty * 1.1) } };
+        });
+        // (the frame with the engines lit beside the same frame with them out: what the engines cost, on this renderer)
+        const cost = { lit: sunOn.cost, out: sunOff.cost };
+        return { state: name, lightsOn: dark.lightsOn, bells, hull: { pixels: mask.reduce((a, b) => a + b, 0), clippedSunEnginesOn: clippedShare(sunOn.px, mask), clippedSunEnginesOff: clippedShare(sunOff.px, mask) }, cost };
+      }
+
+      window.__engines = { state, info, shot, measure, kinds: { hero: Object.keys(SHIP_SIZE), fleet: [...new Set([...Object.keys(GLB), ...BUILT_KINDS])] }, engines, scene, camera, renderer, post };
+      build().then(
+        () => (state.ready = true),
+        (err) => {
+          state.error = String(err?.stack ?? err);
+          state.ready = true;
+        },
+      );
+    </script>
+  </body>
+</html>
