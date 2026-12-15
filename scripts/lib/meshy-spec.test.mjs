@@ -37,7 +37,7 @@ describe('the Meshy settings every generation takes', () => {
     expect(() => retextureBody({})).toThrow(/input_task_id/);
   });
   it('retextures with the same texture rules', () => {
-    expect(retextureBody({ input_task_id: 't' })).toMatchObject({ texture_model: 'meshy-7', enable_pbr: true, texture_resolution: '4k', enable_original_uv: true });
+    expect(retextureBody({ input_task_id: 't' })).toMatchObject({ ai_model: 'meshy-7', enable_pbr: true, texture_resolution: '4k', enable_original_uv: true });
     expect(() => retextureBody({ input_task_id: 't', texture_resolution: '2k' })).toThrow(/4k/);
     expect(() => retextureBody({ input_task_id: 't', enable_pbr: false })).toThrow(/enable_pbr/);
   });

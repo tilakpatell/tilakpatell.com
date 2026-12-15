@@ -56,6 +56,7 @@
 
 import { GRADE_AT, gpuGrade, gpuScore } from './gpuGrade';
 import { raises, readHeadroom, screenKey } from './headroom';
+import { ultraRatio } from './resolution';
 import { readTier, tierHold, TIER_KEY } from './gpuProbe';
 import { anisotropyOf, read as readVideo, resolve as resolveVideo, samplesFor } from './video.js';
 
@@ -76,11 +77,16 @@ const MOBILE_UA = /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i;
 // ultra, and a quarter more at high (Active Theory's `getDPR` does the same,
 // max(1.25, dpr) on most desktops), smoothing every edge and every highlight,
 // as long as the frames keep up: each renderer's watchdog drops it when not.
+// No row leaves a feature out (the owner, 2026-12-14: "Give low everything
+// too just make it work"; docs/health/RULES.md, "Photoreal"): Low has its
+// edges smoothed, its shadows and its bloom, each at the least amount (two
+// samples, a 512 map, a quarter of the glow), and is made to run by its
+// resolution and its counts.
 export const BUDGETS = {
   ultra: { tier: 'high', ratio: 2, minRatio: 1.5, antialias: true, samples: 8, shadows: true, shadowMap: 4096, bloom: 1, aniso: 16, stars: 1 },
   high: { tier: 'high', ratio: 2, minRatio: 1.25, antialias: true, samples: 4, shadows: true, shadowMap: 2048, bloom: 1, aniso: 16, stars: 1 },
   mid: { tier: 'mid', ratio: 1.5, antialias: true, samples: 2, shadows: true, shadowMap: 1024, bloom: 0.5, aniso: 4, stars: 0.6 },
-  low: { tier: 'low', ratio: 1, antialias: false, samples: 0, shadows: false, shadowMap: 512, bloom: 0, aniso: 1, stars: 0.35 },
+  low: { tier: 'low', ratio: 1, antialias: true, samples: 2, shadows: true, shadowMap: 512, bloom: 0.25, aniso: 1, stars: 0.35 },
 };
 
 // Auto by the chip's score where its name gives one (lib/gpuGrade, a GTX
@@ -433,6 +439,12 @@ if (typeof window !== 'undefined') window.addEventListener('tp:video', resetVide
 export function pixelRatio(cap = 2, tier) {
   const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
   const b = budget(tier);
+  // (Ultra: Astra's rule where that is more than the row's, lib/resolution)
+  const level = tier ?? device().detail;
+  if (level === 'ultra' && typeof window !== 'undefined') {
+    const u = ultraRatio({ w: window.innerWidth, h: window.innerHeight, dpr, renderer: gpuLook?.renderer ?? '', row: b });
+    return Math.min(cap, Math.max(b.ratio, u), Math.max(dpr, u) * sharpness());
+  }
   return Math.min(cap, b.ratio, Math.max(dpr, b.minRatio ?? 0) * sharpness());
 }
 

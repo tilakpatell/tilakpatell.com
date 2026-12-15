@@ -5898,19 +5898,6 @@
     "where": "dickansh",
     "use": "the bell in the porch (src/components/dickansh/mandapam.js)"
   },
-  "meshy/universe/stations/own-mining": {
-    "source": "https://www.meshy.ai",
-    "id": "01a25c57-e8ae-749e-9484-9e7d37cb9066",
-    "files": [
-      "public/models/universe/stations/own-mining.glb",
-      "public/models/universe/stations/own-mininglo.glb"
-    ],
-    "name": "A space mining station bolted into the side of a large asteroid, one of the generated stations of the Expanse on the universe map (its mining kind, and the same cut light), generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-stations.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
   "meshy/universe/stations/own-industry": {
     "source": "https://www.meshy.ai",
     "id": "01a25c57-f184-76b0-81a3-87064145dc37",

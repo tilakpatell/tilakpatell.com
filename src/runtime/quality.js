@@ -69,6 +69,7 @@
 import { BUDGETS, device, holdsSharp, sharpness } from '../lib/device';
 import { setMipState } from '../lib/three/mipBias';
 import { STEPS, createPace } from '../lib/three/pace';
+import { ultraRatio } from '../lib/resolution';
 import { createDynres, dynresFor } from './dynres';
 
 // the internal resolutions the pace steps down through before shedding passes
@@ -94,7 +95,7 @@ export function headroomAt(level = 0, { tier = null } = {}) {
 // high tier with a strong card)
 const tierOf = (level) => (level === 'ultra' || !BUDGETS[level] ? 'high' : level);
 
-export function createQuality({ tier, detail, pace = createPace(), floorAfter = 2500, dpr = Infinity, minRatio = null, sharp = sharpness(), source: asked = 'cpu', gpuTime = null, fps = null, follow: level_ = null } = {}) {
+export function createQuality({ tier, detail, pace = createPace(), floorAfter = 2500, dpr = Infinity, minRatio = null, sharp = sharpness(), source: asked = 'cpu', gpuTime = null, fps = null, follow: level_ = null, size = null, chip = null } = {}) {
   // (a tier given alone is its own level: the tests, a forced tier; a
   // level given alone, or the device's, is its own tier, ultra being the
   // high tier: a laptop Auto holds at Low is drawn on the low tier)
@@ -105,9 +106,18 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
   // the screen's ratio, or the budget row's least where that's more (its
   // own row's unless given); a sharpness the visitor set scales the
   // screen's alone
-  const least = () => minRatio ?? budget.minRatio ?? 0;
+  // (Ultra's least and most are Astra's rule where that is more than the
+  // row's: lib/resolution, from the window's size, `size()` → { w, h } in
+  // CSS pixels, and the card's name, `chip()`. Without a size it is the row's)
+  const ultra = () => {
+    const s = size?.() ?? null;
+    return ultraRatio({ w: s?.w, h: s?.h, dpr, renderer: chip?.() ?? '', row: budget });
+  };
+  const onUltra = () => detail === 'ultra' && minRatio == null && Number.isFinite(dpr);
+  const most = () => (onUltra() ? Math.max(budget.ratio, ultra()) : budget.ratio);
+  const least = () => minRatio ?? (onUltra() ? ultra() : (budget.minRatio ?? 0));
   const screen = () => (k === 1 ? Math.max(dpr, least()) : dpr * k);
-  const sharpest = (cap) => Math.min(cap ?? Infinity, budget.ratio, screen());
+  const sharpest = (cap) => Math.min(cap ?? Infinity, most(), screen());
   // (the pace's own steps: the runtime's softest is 0.67, lib/three/pace's RUNTIME_STEPS)
   const steps = pace.steps ?? STEPS;
   const last = steps.length - 1;
@@ -224,7 +234,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
       }
       const changed = pace.frame(now);
       if (changed !== null && !floored) {
-        scale = pace.scale;
+        scale = held() ? 1 : pace.scale;
         if (pace.level !== level) {
           level = pace.level;
           atLastSince = level === last ? now : null;
@@ -232,7 +242,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
           return level;
         }
       } else if (floored) {
-        scale = steps[last];
+        scale = held() ? 1 : steps[last];
       }
       // (only with frames still late at the last step: it used to floor on
       // the clock alone, even once frames there had caught up)
@@ -252,7 +262,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
       if (onGpu()) return;
       pace.set?.(l);
       level = pace.level ?? l;
-      scale = pace.scale ?? steps[level];
+      scale = held() ? 1 : (pace.scale ?? steps[level]);
       atLastSince = null;
       tell(level);
     },

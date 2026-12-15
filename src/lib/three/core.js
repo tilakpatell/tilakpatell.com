@@ -246,10 +246,12 @@ function standIn(mean) {
 // picture folded into its colour (and its own relief dropped), and the
 // role's scan put on, at its real size. `keep` leaves the picture and the
 // relief where they carry the design (cobbles, ruts, coursed blocks) and
-// lays the scan's grain over them. Not on the lowest tier, where
-// everything stays as it was. Resolves to how many it dressed.
+// lays the scan's grain over them. On every tier: the lowest wears the
+// scan's 512 set where it is made (coreFiles' `small`: a quarter of the 1K
+// set's texels, 0.7 MB a map with its mips, uncompressed), the same two more
+// samples a pixel. Resolves to how many it dressed.
 export async function dress(materials, roles, { strength = 0.55, normal = 0.9, keep = false, load = loadCore, tier = budget().tier } = {}) {
-  if (tier === 'low') return 0;
+  const sized = tier === 'low' ? { small: true } : undefined;
   const jobs = Object.entries(roles).map(async ([name, role]) => {
     const m = materials[name];
     if (!LIT(m) || m.userData.core) return 0;
@@ -257,7 +259,7 @@ export async function dress(materials, roles, { strength = 0.55, normal = 0.9, k
     // (with `keep` nothing of the material changes when the scan comes but
     // its pictures, so it's worn at once, on stand-ins)
     if (keep) wear(m, standIn(centre), { metres, mean: centre, strength, normal });
-    const scan = await load(role);
+    const scan = await load(role, sized);
     if (keep) {
       const u = m.userData.core;
       if (!scan?.map) {

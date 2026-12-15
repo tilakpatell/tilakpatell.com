@@ -97,6 +97,7 @@
 // headroom(passes, { scale, shed }, kind) → passes   (the pace's step: under the screen first, then shed;
 //   src/runtime/quality.js's headroomAt(level) says which)
 
+import { shedOrder } from '../../shed.js';
 import { BLOOM } from '../bloom.js';
 import { readEntry } from './entry.js';
 import { flareElements, lensflareParams } from './flare.js';
@@ -171,7 +172,9 @@ export const UPSCALERS = ['fsr1', 'taau'];
 // the sharpen after TAAU: its strength (RCAS's lobe weight) by the internal scale
 export const SHARPEN = { base: 0.2, slope: 0.4, max: 0.4, _source: 'the GPU-first spec §4 “N2” (strength 0.2 to 0.4 by scale); RCAS, GPUOpen FidelityFX' };
 export const sharpenFor = (scale = 1) => Math.min(SHARPEN.max, SHARPEN.base + SHARPEN.slope * (1 - Math.max(0, Math.min(1, scale))));
-const SHED = [['ssgi', 'denoise'], ['ssr'], ['godrays', 'lensflare'], ['ao']];
+// the passes each of lib/shed's rows takes out of a chain, in its order
+const SHED_PASSES = { gi: ['ssgi', 'denoise'], reflections: ['ssr'], rays: ['godrays', 'lensflare'], occlusion: ['ao'] };
+export const SHED = shedOrder(SHED_PASSES).map((r) => SHED_PASSES[r.key]);
 
 // (high ends in TRAA since lane V1: PCSS, the fog march and the volumes
 // dither with a static per-pixel noise that only a temporal pass integrates;
