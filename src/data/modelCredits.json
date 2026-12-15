@@ -1,36 +1,4 @@
 {
-  "arrivals-falcon": {
-    "title": "Millennium Falcon",
-    "author": "Johnson Martin",
-    "authorUrl": "https://sketchfab.com/Johnson-Martin",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1",
-    "where": "universe",
-    "as": "the Millennium Falcon in flight, the Shipyard and arrivals. Adapted geometry, baked occlusion, new paint, surface maps and lighting",
-    "file": "/models/universe/arrivals/falcon.glb",
-    "also": [
-      "galaxy",
-      "galaxy-surface",
-      "hogwarts"
-    ]
-  },
-  "arrivals-falcon-sm": {
-    "title": "Millennium Falcon",
-    "author": "Johnson Martin",
-    "authorUrl": "https://sketchfab.com/Johnson-Martin",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1",
-    "where": "universe",
-    "as": "the Millennium Falcon in flight, the Shipyard and arrivals. Adapted geometry, baked occlusion, new paint, surface maps and lighting at reduced detail",
-    "file": "/models/universe/arrivals/falcon-sm.glb",
-    "also": [
-      "galaxy",
-      "galaxy-surface",
-      "hogwarts"
-    ]
-  },
   "avengers-anim-basic": {
     "title": "Basic Human Male",
     "author": "enzinogenie",
@@ -2243,17 +2211,6 @@
       "galaxy"
     ]
   },
-  "dickansh-cooler": {
-    "title": "Water Dispenser",
-    "author": "Dmytro Nikonov",
-    "authorUrl": "https://sketchfab.com/dmytronikonov",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/water-dispenser-457cd4e59d634c4cafc67d32b8212032",
-    "where": "dickansh",
-    "as": "the water cooler in the net centre",
-    "file": "/models/dickansh/terrace/cooler.glb"
-  },
   "dickansh-diya": {
     "title": "diwali diya",
     "author": "sinuboy072",
@@ -2308,17 +2265,6 @@
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
     "where": "dickansh",
     "file": "/models/dickansh/palm.glb"
-  },
-  "dickansh-sewing": {
-    "title": "Sewing Machine",
-    "author": "Akram090",
-    "authorUrl": "https://sketchfab.com/Akram090",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/sewing-machine-78c947841f4c4c27bf169b4e78ad189f",
-    "where": "dickansh",
-    "as": "the treadle sewing machine at the towel stall",
-    "file": "/models/dickansh/terrace/sewing.glb"
   },
   "earth-plane": {
     "title": "737 MAX Lion Air",
@@ -2446,34 +2392,6 @@
       "galaxy"
     ]
   },
-  "galaxy-delta7hq": {
-    "title": "Delta-7 Aethersprite-class Light Interceptor",
-    "author": "DrEgguin",
-    "authorUrl": "https://sketchfab.com/DrEgguin",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/delta-7-aethersprite-class-light-interceptor-b4a8ad8a1e8b4e5b961cf4726d8a8646",
-    "where": "galaxy",
-    "as": "the Jedi starfighters, close up",
-    "file": "/models/galaxy/hq/delta7.glb",
-    "also": [
-      "galaxy"
-    ]
-  },
-  "galaxy-eta2hd": {
-    "title": "Jedi Star Fighter",
-    "author": "Petri Liuhto",
-    "authorUrl": "https://sketchfab.com/petri.liuhto",
-    "license": "CC-BY-NC-4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
-    "source": "https://sketchfab.com/3d-models/jedi-star-fighter-0b641c2f2b854f1f9ae7f2a731e44dbd",
-    "where": "galaxy",
-    "as": "the Jedi starfighters (Eta-2)",
-    "file": "/models/galaxy/hero/eta2.glb",
-    "also": [
-      "galaxy"
-    ]
-  },
   "galaxy-executor": {
     "title": "Star Wars: Executor Class Star Destroyer",
     "author": "Daniel",
@@ -2486,6 +2404,38 @@
     "file": "/models/galaxy/executor.glb",
     "also": [
       "galaxy"
+    ]
+  },
+  "arrivals-falcon": {
+    "title": "Millennium Falcon",
+    "author": "Johnson Martin",
+    "authorUrl": "https://sketchfab.com/Johnson-Martin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1",
+    "where": "universe",
+    "as": "the Millennium Falcon in flight, the Shipyard and arrivals. Adapted geometry, baked occlusion, new paint, surface maps and lighting",
+    "file": "/models/universe/arrivals/falcon.glb",
+    "also": [
+      "galaxy",
+      "galaxy-surface",
+      "hogwarts"
+    ]
+  },
+  "arrivals-falcon-sm": {
+    "title": "Millennium Falcon",
+    "author": "Johnson Martin",
+    "authorUrl": "https://sketchfab.com/Johnson-Martin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1",
+    "where": "universe",
+    "as": "the Millennium Falcon in flight, the Shipyard and arrivals. Adapted geometry, baked occlusion, new paint, surface maps and lighting at reduced detail",
+    "file": "/models/universe/arrivals/falcon-sm.glb",
+    "also": [
+      "galaxy",
+      "galaxy-surface",
+      "hogwarts"
     ]
   },
   "galaxy-far-falcon": {
@@ -2571,21 +2521,6 @@
       "galaxy"
     ]
   },
-  "galaxy-hyena": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/hyenabomber/vehicle_air_hyenabomber_static_donotuse_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "hyena",
-    "file": "/models/galaxy/hyena.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "galaxy-ig2000": {
     "title": "IG-2000",
     "author": "CorelliaStar Shipyards",
@@ -2596,20 +2531,6 @@
     "where": "galaxy",
     "as": "IG-88’s IG-2000",
     "file": "/models/galaxy/ig2000.glb",
-    "also": [
-      "galaxy"
-    ]
-  },
-  "galaxy-ig2000hq": {
-    "title": "IG-2000",
-    "author": "CorelliaStar Shipyards",
-    "authorUrl": "https://sketchfab.com/corelliastarshipyards",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/ig-2000-527958c20fdb4d4d9f3e858db62e6139",
-    "where": "galaxy",
-    "as": "IG-88’s IG-2000, close up",
-    "file": "/models/galaxy/hq/ig2000.glb",
     "also": [
       "galaxy"
     ]
@@ -2718,21 +2639,6 @@
       "galaxy"
     ]
   },
-  "galaxy-providence": {
-    "title": "Star Wars Battlefront II (2017): the Providence-class dreadnoughts (providenceclassdreadnaught-01: its kit as the space level places it)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "the Providence-class dreadnoughts",
-    "file": "/models/galaxy/providence.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "galaxy-shuttle": {
     "title": "Star Wars: Lambda Shuttle",
     "author": "Daniel",
@@ -2791,21 +2697,6 @@
     ],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
-  "galaxy-venator": {
-    "title": "Star Wars Battlefront II (2017): the Venator-class Star Destroyers (kamino-venator: its kit as the space level places it)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "the Venator-class Star Destroyers",
-    "file": "/models/galaxy/venator.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "galaxy-vulture": {
     "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/vulturedroid/vehicle_air_vulturedroid_static_donotuse_mesh",
     "author": "EA DICE",
@@ -2821,49 +2712,6 @@
     ],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
-  "galaxy-vwing": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/vwing/vehicle_air_vwing_static_donotuse_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "vwing",
-    "file": "/models/galaxy/vwing.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "galaxy-xwing65hd": {
-    "title": "High Poly X-Wing Fighter",
-    "author": "charles.woods",
-    "authorUrl": "https://sketchfab.com/charles.woods",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/high-poly-x-wing-fighter-f2170d4a3ee04e8588c0ad29d4f91767",
-    "where": "galaxy",
-    "as": "Starfighter Assault's X-wings, far off",
-    "file": "/models/galaxy/lod/xwing65.glb",
-    "also": [
-      "galaxy"
-    ]
-  },
-  "galaxy-xwinghd": {
-    "title": "High Poly X-Wing Fighter",
-    "author": "charles.woods",
-    "authorUrl": "https://sketchfab.com/charles.woods",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/high-poly-x-wing-fighter-f2170d4a3ee04e8588c0ad29d4f91767",
-    "where": "universe",
-    "as": "the X-wing you fly, and the galaxy's X-wings",
-    "file": "/models/galaxy/hero/xwing.glb",
-    "also": [
-      "galaxy"
-    ]
-  },
   "galaxy-ywing": {
     "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/ywing/vehicle_air_ywing_static_donotuse_mesh",
     "author": "EA DICE",
@@ -2878,186 +2726,6 @@
       "galaxy"
     ],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "hogwarts-bench": {
-    "title": "Medieval Old Wooden Bench",
-    "author": "MaX3Dd",
-    "authorUrl": "https://sketchfab.com/MaX3Dd",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/medieval-old-wooden-bench-76017263f0ea4d46915c0f48edc04923",
-    "where": "hogwarts",
-    "as": "a plain oak bench",
-    "file": "/models/hogwarts/hall/bench.glb"
-  },
-  "hogwarts-boat": {
-    "title": "Victorian Row Boat",
-    "author": "Ashley Aslett",
-    "authorUrl": "https://sketchfab.com/AshleyAslett",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/victorian-row-boat-3e9093b6f0ce474da4d8cfea7e01f420",
-    "where": "hogwarts",
-    "as": "one of the first-years’ boats",
-    "file": "/models/hogwarts/props/boat.glb"
-  },
-  "hogwarts-candle": {
-    "title": "Candle Low",
-    "author": "Batuhan13",
-    "authorUrl": "https://sketchfab.com/Batuhan13",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/candle-low-f9ccd7e51c004c9e8354a4c723d20010",
-    "where": "hogwarts",
-    "as": "one of the floating candles",
-    "file": "/models/hogwarts/hall/candle.glb"
-  },
-  "hogwarts-express-coach": {
-    "title": "GWR Coach",
-    "author": "ThomasBeerens",
-    "authorUrl": "https://sketchfab.com/ThomasBeerens",
-    "license": "CC-BY-NC-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by-nc/4.0/",
-    "source": "https://sketchfab.com/3d-models/gwr-coach-b29f47bbd3fe474fb105513f0e7d0d50",
-    "where": "hogwarts",
-    "as": "one of the Express’s carriages",
-    "file": "/models/hogwarts/props/express-coach.glb"
-  },
-  "hogwarts-express-engine": {
-    "title": "Hogwarts Express - Locomotive",
-    "author": "Nathaniel Onandia",
-    "authorUrl": "https://sketchfab.com/nathanielonandia",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/hogwarts-express-locomotive-373a1594ecd24ee59f4517cb2d5a7b96",
-    "where": "hogwarts",
-    "as": "the Hogwarts Express’s engine and tender",
-    "file": "/models/hogwarts/props/express-engine.glb"
-  },
-  "hogwarts-greenhouse": {
-    "title": "Greenhouse Victorian",
-    "author": "Ryoce",
-    "authorUrl": "https://sketchfab.com/Ryoce",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/greenhouse-victorian-e00471c89eec45ae8ddb9b06e3f1966e",
-    "where": "hogwarts",
-    "as": "a greenhouse",
-    "file": "/models/hogwarts/props/greenhouse.glb"
-  },
-  "hogwarts-hourglass": {
-    "title": "Hourglass",
-    "author": "noitamina_",
-    "authorUrl": "https://sketchfab.com/noitamina_",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/hourglass-45347868524748a1bcdeba3b579a2e3c",
-    "where": "hogwarts",
-    "as": "a house-points hourglass",
-    "file": "/models/hogwarts/hall/hourglass.glb"
-  },
-  "hogwarts-house-table": {
-    "title": "Banquet Table",
-    "author": "Kevin.Piemontois",
-    "authorUrl": "https://sketchfab.com/Kevin.Piemontois",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/banquet-table-15bb05a31c7645bfa50640683f98d3ad",
-    "where": "hogwarts",
-    "as": "a length of a house table",
-    "file": "/models/hogwarts/hall/house-table.glb"
-  },
-  "hogwarts-sorting-hat": {
-    "title": "Sorting Hat With Texture",
-    "author": "felipeesquivel",
-    "authorUrl": "https://sketchfab.com/felipeesquivel",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/sorting-hat-with-texture-7717cff94177400ea68d89f835731f49",
-    "where": "hogwarts",
-    "as": "the Sorting Hat",
-    "file": "/models/hogwarts/hall/sorting-hat.glb"
-  },
-  "hogwarts-teacher-chair": {
-    "title": "Hogwarts Great Hall Teacher's chair",
-    "author": "pantherarossa",
-    "authorUrl": "https://sketchfab.com/pantherarossa",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/hogwarts-great-hall-teachers-chair-ac4970731bd14d4ebb8e0025e0c83970",
-    "where": "hogwarts",
-    "as": "a high-backed chair at the staff table",
-    "file": "/models/hogwarts/hall/teacher-chair.glb"
-  },
-  "imperial-tie-advanced": {
-    "title": "Darth Vader's TIE Advanced x1",
-    "author": "Mimmus",
-    "authorUrl": "https://sketchfab.com/mariusaskvik",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/darth-vaders-tie-advanced-x1-83654f360e1e4c72b716a2a60ed09031",
-    "where": "galaxy",
-    "as": "Darth Vader’s TIE Advanced x1 (with new enamel and collector textures)",
-    "file": "/models/imperial/tie-advanced.glb",
-    "also": [
-      "universe"
-    ]
-  },
-  "imperial-tie-bomber": {
-    "title": "Star Wars: TIE/sa Bomber",
-    "author": "Daniel",
-    "authorUrl": "https://sketchfab.com/DanielAndersson",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/star-wars-tiesa-bomber-f7047bcf9c464236b315a4daea9d8c31",
-    "where": "galaxy",
-    "as": "the TIE bombers (the mesh; its paint by Meshy’s retexture)",
-    "file": "/models/imperial/tie-bomber.glb",
-    "also": [
-      "universe"
-    ]
-  },
-  "imperial-tie-defender": {
-    "title": "Star Wars: TIE/d Defender",
-    "author": "Daniel",
-    "authorUrl": "https://sketchfab.com/DanielAndersson",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/star-wars-tied-defender-53b9db83fd474ad6bf1013d4f193bbab",
-    "where": "galaxy",
-    "as": "the TIE Defenders (the mesh; its paint by Meshy’s retexture)",
-    "file": "/models/imperial/tie-defender.glb",
-    "also": [
-      "universe"
-    ]
-  },
-  "imperial-tie-fighter": {
-    "title": "Tie Fighter",
-    "author": "Cristianolop",
-    "authorUrl": "https://sketchfab.com/Cristianolop",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36",
-    "where": "galaxy",
-    "as": "the TIE fighters (with new enamel and collector textures)",
-    "file": "/models/imperial/tie-fighter.glb",
-    "also": [
-      "universe"
-    ]
-  },
-  "imperial-tie-interceptor": {
-    "title": "Star Wars: TIE/in Interceptor",
-    "author": "Daniel",
-    "authorUrl": "https://sketchfab.com/DanielAndersson",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/star-wars-tiein-interceptor-92a477bf7373414bbbce3b75e6ebb1b8",
-    "where": "galaxy",
-    "as": "the TIE interceptors (the mesh; its paint by Meshy’s retexture)",
-    "file": "/models/imperial/tie-interceptor.glb",
-    "also": [
-      "universe"
-    ]
   },
   "kit-frontendstage": {
     "title": "Star Wars Battlefront II (2017): levels/frontend/objects",
@@ -3119,96 +2787,6 @@
     ],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
-  "level-endor-bunker": {
-    "title": "Star Wars Battlefront II (2017): levels/mp/endor_01 (bunker)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "endor/bunker: the game's level",
-    "file": "/models/galaxy/bf2017/levels/endor/bunker/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-endor-deathstar": {
-    "title": "Star Wars Battlefront II (2017): levels/mp/deathstar02_01 (deathstar)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "endor/deathstar: the game's level",
-    "file": "/models/galaxy/bf2017/levels/endor/deathstar/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-endor-station": {
-    "title": "Star Wars Battlefront II (2017): s8_1/endor_04 (station)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "endor/station: the game's level",
-    "file": "/models/galaxy/bf2017/levels/endor/station/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-endor-village": {
-    "title": "Star Wars Battlefront II (2017): s2_1/levels/endor_02 (village)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "endor/village: the game's level",
-    "file": "/models/galaxy/bf2017/levels/endor/village/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-geonosis": {
-    "title": "Star Wars Battlefront II (2017): s5_1/levels/mp/geonosis_01",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "geonosis: the game's level",
-    "file": "/models/galaxy/bf2017/levels/geonosis/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-geonosis-second": {
-    "title": "Star Wars Battlefront II (2017): s6_2/geonosis_02/levels/geonosis_02 (second)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "geonosis/second: the game's level",
-    "file": "/models/galaxy/bf2017/levels/geonosis/second/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "level-hoth": {
     "title": "Star Wars Battlefront II (2017): levels/mp/hoth_01",
     "author": "EA DICE",
@@ -3254,135 +2832,6 @@
     ],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
-  "level-kamino": {
-    "title": "Star Wars Battlefront II (2017): levels/mp/kamino_01",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "kamino: the game's level",
-    "file": "/models/galaxy/bf2017/levels/kamino/level.json",
-    "also": [],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-kamino-venator": {
-    "title": "Star Wars Battlefront II (2017): s7_1/levels/kamino_03 (venator)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "kamino/venator: the game's level",
-    "file": "/models/galaxy/bf2017/levels/kamino/venator/level.json",
-    "also": [],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-kashyyyk": {
-    "title": "Star Wars Battlefront II (2017): levels/mp/kashyyyk_01",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "kashyyyk: the game's level",
-    "file": "/models/galaxy/bf2017/levels/kashyyyk/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-kashyyyk-second": {
-    "title": "Star Wars Battlefront II (2017): s7/levels/kashyyyk_02 (second)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "kashyyyk/second: the game's level",
-    "file": "/models/galaxy/bf2017/levels/kashyyyk/second/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-kessel": {
-    "title": "Star Wars Battlefront II (2017): s3/levels/kessel_01",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "kessel: the game's level",
-    "file": "/models/galaxy/bf2017/levels/kessel/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-naboo": {
-    "title": "Star Wars Battlefront II (2017): levels/mp/naboo_01",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "naboo: the game's level",
-    "file": "/models/galaxy/bf2017/levels/naboo/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-naboo-hangar": {
-    "title": "Star Wars Battlefront II (2017): levels/mp/naboo_02 (hangar)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "naboo/hangar: the game's level",
-    "file": "/models/galaxy/bf2017/levels/naboo/hangar/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-naboo-market": {
-    "title": "Star Wars Battlefront II (2017): s7_2/levels/naboo_03 (market)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "naboo/market: the game's level",
-    "file": "/models/galaxy/bf2017/levels/naboo/market/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-sb_droidbattleship": {
-    "title": "Star Wars Battlefront II (2017): levels/space/sb_droidbattleship_01",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "sb_droidbattleship: the game's level",
-    "file": "/models/galaxy/bf2017/levels/sb_droidbattleship/level.json",
-    "also": [],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "level-sb_endor": {
     "title": "Star Wars Battlefront II (2017): levels/space/sb_endor_01",
     "author": "EA DICE",
@@ -3393,19 +2842,6 @@
     "where": "galaxy",
     "as": "sb_endor: the game's level",
     "file": "/models/galaxy/bf2017/levels/sb_endor/level.json",
-    "also": [],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-sb_fondor": {
-    "title": "Star Wars Battlefront II (2017): levels/space/sb_fondor_01",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy",
-    "as": "sb_fondor: the game's level",
-    "file": "/models/galaxy/bf2017/levels/sb_fondor/level.json",
     "also": [],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
@@ -3432,51 +2868,6 @@
     "where": "galaxy-surface",
     "as": "scarif: the game's level",
     "file": "/models/galaxy/bf2017/levels/scarif/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-tatooine": {
-    "title": "Star Wars Battlefront II (2017): levels/mp/tatooine_01",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "tatooine: the game's level",
-    "file": "/models/galaxy/bf2017/levels/tatooine/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-tatooine-jabba": {
-    "title": "Star Wars Battlefront II (2017): s2_2/levels/jabbaspalace_01 (jabba)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "tatooine/jabba: the game's level",
-    "file": "/models/galaxy/bf2017/levels/tatooine/jabba/level.json",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
-  "level-tatooine-jabba-inside": {
-    "title": "Star Wars Battlefront II (2017): s2_2/levels/jabbaspalace_01 (jabba-inside)",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "tatooine/jabba-inside: the game's level",
-    "file": "/models/galaxy/bf2017/levels/tatooine/jabba-inside/level.json",
     "also": [
       "galaxy"
     ],
@@ -6167,21 +5558,6 @@
     ],
     "permission": "From Harrisonfog’s Battlefront 2 Remaster for Star Wars Battlefront II (2005), used with its author’s permission on this non-commercial fan site; Star Wars and everything in it belong to Lucasfilm."
   },
-  "surface-scimitar": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/scimitar/vehicle_air_scimitar_static_donotuse_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "Maul’s Scimitar",
-    "file": "/models/galaxy/surface/scimitar.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "surface-scouttrooper": {
     "title": "Battlefront 2 Remaster: imp_inf_scout",
     "author": "Harrisonfog",
@@ -6578,21 +5954,6 @@
     ],
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
-  "surface-tiestriker": {
-    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/tiestriker/tiestriker_01_static_mesh",
-    "author": "EA DICE",
-    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "license": "permission",
-    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
-    "where": "galaxy-surface",
-    "as": "the TIE strikers",
-    "file": "/models/galaxy/surface/tiestriker.glb",
-    "also": [
-      "galaxy"
-    ],
-    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
-  },
   "surface-trifighter": {
     "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/droidtrifighter/vehicle_air_droidtrifighter_static_donotuse_mesh",
     "author": "EA DICE",
@@ -6881,29 +6242,6 @@
     "as": "the Death Star’s trench",
     "file": "/models/universe/trench.glb"
   },
-  "universe-xwing-traffic": {
-    "title": "Star Wars; X-wing Fighter",
-    "author": "Heataker",
-    "authorUrl": "https://sketchfab.com/Heataker",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/star-wars-x-wing-fighter-e6b85951f85940c1b26505eda7d73ef9",
-    "where": "universe",
-    "as": "the X-wings crossing the universe map",
-    "file": "/models/universe/xwing-traffic.glb"
-  },
-  "venator-corridor": {
-    "title": "Star Wars: The Clone Wars: Venator Prefab",
-    "author": "ShineyFX",
-    "authorUrl": "https://sketchfab.com/ShineyFX",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/star-wars-the-clone-wars-venator-prefab-8a1e1760391c4ac6a50373c2bf5efa2e",
-    "where": "universe",
-    "as": "the Star Destroyer’s walls, doors, lights and floor, with a new 4K finish",
-    "file": "/models/galaxy/kits/venator-corridor.glb",
-    "also": []
-  },
   "wardrobe-portalgun": {
     "title": "Portal Gun from The Rick and Morty show",
     "author": "Bob.Ho",
@@ -6918,6 +6256,668 @@
       "universe",
       "galaxy",
       "galaxy-surface"
+    ]
+  },
+  "galaxy-hyena": {
+    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/hyenabomber/vehicle_air_hyenabomber_static_donotuse_mesh",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy",
+    "as": "hyena",
+    "file": "/models/galaxy/hyena.glb",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "galaxy-providence": {
+    "title": "Star Wars Battlefront II (2017): the Providence-class dreadnoughts (providenceclassdreadnaught-01: its kit as the space level places it)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy",
+    "as": "the Providence-class dreadnoughts",
+    "file": "/models/galaxy/providence.glb",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "galaxy-venator": {
+    "title": "Star Wars Battlefront II (2017): the Venator-class Star Destroyers (kamino-venator: its kit as the space level places it)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy",
+    "as": "the Venator-class Star Destroyers",
+    "file": "/models/galaxy/venator.glb",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "galaxy-vwing": {
+    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/vwing/vehicle_air_vwing_static_donotuse_mesh",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy",
+    "as": "vwing",
+    "file": "/models/galaxy/vwing.glb",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-endor-deathstar": {
+    "title": "Star Wars Battlefront II (2017): levels/mp/deathstar02_01 (deathstar)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "endor/deathstar: the game's level",
+    "file": "/models/galaxy/bf2017/levels/endor/deathstar/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-sb_droidbattleship": {
+    "title": "Star Wars Battlefront II (2017): levels/space/sb_droidbattleship_01",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy",
+    "as": "sb_droidbattleship: the game's level",
+    "file": "/models/galaxy/bf2017/levels/sb_droidbattleship/level.json",
+    "also": [],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-sb_fondor": {
+    "title": "Star Wars Battlefront II (2017): levels/space/sb_fondor_01",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy",
+    "as": "sb_fondor: the game's level",
+    "file": "/models/galaxy/bf2017/levels/sb_fondor/level.json",
+    "also": [],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-tatooine": {
+    "title": "Star Wars Battlefront II (2017): levels/mp/tatooine_01",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "tatooine: the game's level",
+    "file": "/models/galaxy/bf2017/levels/tatooine/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-tatooine-jabba": {
+    "title": "Star Wars Battlefront II (2017): s2_2/levels/jabbaspalace_01 (jabba)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "tatooine/jabba: the game's level",
+    "file": "/models/galaxy/bf2017/levels/tatooine/jabba/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-tatooine-jabba-inside": {
+    "title": "Star Wars Battlefront II (2017): s2_2/levels/jabbaspalace_01 (jabba-inside)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "tatooine/jabba-inside: the game's level",
+    "file": "/models/galaxy/bf2017/levels/tatooine/jabba-inside/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-kamino": {
+    "title": "Star Wars Battlefront II (2017): levels/mp/kamino_01",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy",
+    "as": "kamino: the game's level",
+    "file": "/models/galaxy/bf2017/levels/kamino/level.json",
+    "also": [],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-kamino-venator": {
+    "title": "Star Wars Battlefront II (2017): s7_1/levels/kamino_03 (venator)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy",
+    "as": "kamino/venator: the game's level",
+    "file": "/models/galaxy/bf2017/levels/kamino/venator/level.json",
+    "also": [],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-naboo": {
+    "title": "Star Wars Battlefront II (2017): levels/mp/naboo_01",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "naboo: the game's level",
+    "file": "/models/galaxy/bf2017/levels/naboo/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-naboo-hangar": {
+    "title": "Star Wars Battlefront II (2017): levels/mp/naboo_02 (hangar)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "naboo/hangar: the game's level",
+    "file": "/models/galaxy/bf2017/levels/naboo/hangar/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-naboo-market": {
+    "title": "Star Wars Battlefront II (2017): s7_2/levels/naboo_03 (market)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "naboo/market: the game's level",
+    "file": "/models/galaxy/bf2017/levels/naboo/market/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-endor-bunker": {
+    "title": "Star Wars Battlefront II (2017): levels/mp/endor_01 (bunker)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "endor/bunker: the game's level",
+    "file": "/models/galaxy/bf2017/levels/endor/bunker/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-endor-station": {
+    "title": "Star Wars Battlefront II (2017): s8_1/endor_04 (station)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "endor/station: the game's level",
+    "file": "/models/galaxy/bf2017/levels/endor/station/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-endor-village": {
+    "title": "Star Wars Battlefront II (2017): s2_1/levels/endor_02 (village)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "endor/village: the game's level",
+    "file": "/models/galaxy/bf2017/levels/endor/village/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-geonosis": {
+    "title": "Star Wars Battlefront II (2017): s5_1/levels/mp/geonosis_01",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "geonosis: the game's level",
+    "file": "/models/galaxy/bf2017/levels/geonosis/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-geonosis-second": {
+    "title": "Star Wars Battlefront II (2017): s6_2/geonosis_02/levels/geonosis_02 (second)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "geonosis/second: the game's level",
+    "file": "/models/galaxy/bf2017/levels/geonosis/second/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-kashyyyk": {
+    "title": "Star Wars Battlefront II (2017): levels/mp/kashyyyk_01",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "kashyyyk: the game's level",
+    "file": "/models/galaxy/bf2017/levels/kashyyyk/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-kashyyyk-second": {
+    "title": "Star Wars Battlefront II (2017): s7/levels/kashyyyk_02 (second)",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "kashyyyk/second: the game's level",
+    "file": "/models/galaxy/bf2017/levels/kashyyyk/second/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "surface-scimitar": {
+    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/scimitar/vehicle_air_scimitar_static_donotuse_mesh",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "Maul’s Scimitar",
+    "file": "/models/galaxy/surface/scimitar.glb",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "surface-tiestriker": {
+    "title": "Star Wars Battlefront II (2017): gameplay/vehicles/air/tiestriker/tiestriker_01_static_mesh",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "the TIE strikers",
+    "file": "/models/galaxy/surface/tiestriker.glb",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "level-kessel": {
+    "title": "Star Wars Battlefront II (2017): s3/levels/kessel_01",
+    "author": "EA DICE",
+    "authorUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "license": "permission",
+    "licenseUrl": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "source": "https://www.ea.com/games/starwars/battlefront/star-wars-battlefront-2",
+    "where": "galaxy-surface",
+    "as": "kessel: the game's level",
+    "file": "/models/galaxy/bf2017/levels/kessel/level.json",
+    "also": [
+      "galaxy"
+    ],
+    "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
+  },
+  "hogwarts-boat": {
+    "title": "Victorian Row Boat",
+    "author": "Ashley Aslett",
+    "authorUrl": "https://sketchfab.com/AshleyAslett",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/victorian-row-boat-3e9093b6f0ce474da4d8cfea7e01f420",
+    "where": "hogwarts",
+    "as": "one of the first-years’ boats",
+    "file": "/models/hogwarts/props/boat.glb"
+  },
+  "hogwarts-express-engine": {
+    "title": "Hogwarts Express - Locomotive",
+    "author": "Nathaniel Onandia",
+    "authorUrl": "https://sketchfab.com/nathanielonandia",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/hogwarts-express-locomotive-373a1594ecd24ee59f4517cb2d5a7b96",
+    "where": "hogwarts",
+    "as": "the Hogwarts Express’s engine and tender",
+    "file": "/models/hogwarts/props/express-engine.glb"
+  },
+  "hogwarts-greenhouse": {
+    "title": "Greenhouse Victorian",
+    "author": "Ryoce",
+    "authorUrl": "https://sketchfab.com/Ryoce",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/greenhouse-victorian-e00471c89eec45ae8ddb9b06e3f1966e",
+    "where": "hogwarts",
+    "as": "a greenhouse",
+    "file": "/models/hogwarts/props/greenhouse.glb"
+  },
+  "hogwarts-sorting-hat": {
+    "title": "Sorting Hat With Texture",
+    "author": "felipeesquivel",
+    "authorUrl": "https://sketchfab.com/felipeesquivel",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/sorting-hat-with-texture-7717cff94177400ea68d89f835731f49",
+    "where": "hogwarts",
+    "as": "the Sorting Hat",
+    "file": "/models/hogwarts/hall/sorting-hat.glb"
+  },
+  "hogwarts-teacher-chair": {
+    "title": "Hogwarts Great Hall Teacher's chair",
+    "author": "pantherarossa",
+    "authorUrl": "https://sketchfab.com/pantherarossa",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/hogwarts-great-hall-teachers-chair-ac4970731bd14d4ebb8e0025e0c83970",
+    "where": "hogwarts",
+    "as": "a high-backed chair at the staff table",
+    "file": "/models/hogwarts/hall/teacher-chair.glb"
+  },
+  "hogwarts-house-table": {
+    "title": "Banquet Table",
+    "author": "Kevin.Piemontois",
+    "authorUrl": "https://sketchfab.com/Kevin.Piemontois",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/banquet-table-15bb05a31c7645bfa50640683f98d3ad",
+    "where": "hogwarts",
+    "as": "a length of a house table",
+    "file": "/models/hogwarts/hall/house-table.glb"
+  },
+  "hogwarts-bench": {
+    "title": "Medieval Old Wooden Bench",
+    "author": "MaX3Dd",
+    "authorUrl": "https://sketchfab.com/MaX3Dd",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/medieval-old-wooden-bench-76017263f0ea4d46915c0f48edc04923",
+    "where": "hogwarts",
+    "as": "a plain oak bench",
+    "file": "/models/hogwarts/hall/bench.glb"
+  },
+  "hogwarts-hourglass": {
+    "title": "Hourglass",
+    "author": "noitamina_",
+    "authorUrl": "https://sketchfab.com/noitamina_",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/hourglass-45347868524748a1bcdeba3b579a2e3c",
+    "where": "hogwarts",
+    "as": "a house-points hourglass",
+    "file": "/models/hogwarts/hall/hourglass.glb"
+  },
+  "hogwarts-candle": {
+    "title": "Candle Low",
+    "author": "Batuhan13",
+    "authorUrl": "https://sketchfab.com/Batuhan13",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/candle-low-f9ccd7e51c004c9e8354a4c723d20010",
+    "where": "hogwarts",
+    "as": "one of the floating candles",
+    "file": "/models/hogwarts/hall/candle.glb"
+  },
+  "hogwarts-express-coach": {
+    "title": "GWR Coach",
+    "author": "ThomasBeerens",
+    "authorUrl": "https://sketchfab.com/ThomasBeerens",
+    "license": "CC-BY-NC-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-nc/4.0/",
+    "source": "https://sketchfab.com/3d-models/gwr-coach-b29f47bbd3fe474fb105513f0e7d0d50",
+    "where": "hogwarts",
+    "as": "one of the Express’s carriages",
+    "file": "/models/hogwarts/props/express-coach.glb"
+  },
+  "dickansh-sewing": {
+    "title": "Sewing Machine",
+    "author": "Akram090",
+    "authorUrl": "https://sketchfab.com/Akram090",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/sewing-machine-78c947841f4c4c27bf169b4e78ad189f",
+    "where": "dickansh",
+    "as": "the treadle sewing machine at the towel stall",
+    "file": "/models/dickansh/terrace/sewing.glb"
+  },
+  "dickansh-cooler": {
+    "title": "Water Dispenser",
+    "author": "Dmytro Nikonov",
+    "authorUrl": "https://sketchfab.com/dmytronikonov",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/water-dispenser-457cd4e59d634c4cafc67d32b8212032",
+    "where": "dickansh",
+    "as": "the water cooler in the net centre",
+    "file": "/models/dickansh/terrace/cooler.glb"
+  },
+  "imperial-tie-fighter": {
+    "title": "Tie Fighter",
+    "author": "Cristianolop",
+    "authorUrl": "https://sketchfab.com/Cristianolop",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36",
+    "where": "galaxy",
+    "as": "the TIE fighters (with new enamel and collector textures)",
+    "file": "/models/imperial/tie-fighter.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "imperial-tie-advanced": {
+    "title": "Darth Vader's TIE Advanced x1",
+    "author": "Mimmus",
+    "authorUrl": "https://sketchfab.com/mariusaskvik",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/darth-vaders-tie-advanced-x1-83654f360e1e4c72b716a2a60ed09031",
+    "where": "galaxy",
+    "as": "Darth Vader’s TIE Advanced x1 (with new enamel and collector textures)",
+    "file": "/models/imperial/tie-advanced.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "imperial-tie-interceptor": {
+    "title": "Star Wars: TIE/in Interceptor",
+    "author": "Daniel",
+    "authorUrl": "https://sketchfab.com/DanielAndersson",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-tiein-interceptor-92a477bf7373414bbbce3b75e6ebb1b8",
+    "where": "galaxy",
+    "as": "the TIE interceptors (the mesh; its paint by Meshy’s retexture)",
+    "file": "/models/imperial/tie-interceptor.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "imperial-tie-bomber": {
+    "title": "Star Wars: TIE/sa Bomber",
+    "author": "Daniel",
+    "authorUrl": "https://sketchfab.com/DanielAndersson",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-tiesa-bomber-f7047bcf9c464236b315a4daea9d8c31",
+    "where": "galaxy",
+    "as": "the TIE bombers (the mesh; its paint by Meshy’s retexture)",
+    "file": "/models/imperial/tie-bomber.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "imperial-tie-defender": {
+    "title": "Star Wars: TIE/d Defender",
+    "author": "Daniel",
+    "authorUrl": "https://sketchfab.com/DanielAndersson",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-tied-defender-53b9db83fd474ad6bf1013d4f193bbab",
+    "where": "galaxy",
+    "as": "the TIE Defenders (the mesh; its paint by Meshy’s retexture)",
+    "file": "/models/imperial/tie-defender.glb",
+    "also": [
+      "universe"
+    ]
+  },
+  "galaxy-xwinghd": {
+    "title": "High Poly X-Wing Fighter",
+    "author": "charles.woods",
+    "authorUrl": "https://sketchfab.com/charles.woods",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/high-poly-x-wing-fighter-f2170d4a3ee04e8588c0ad29d4f91767",
+    "where": "universe",
+    "as": "the X-wing you fly, and the galaxy's X-wings",
+    "file": "/models/galaxy/hero/xwing.glb",
+    "also": [
+      "galaxy"
+    ]
+  },
+  "galaxy-eta2hd": {
+    "title": "Jedi Star Fighter",
+    "author": "Petri Liuhto",
+    "authorUrl": "https://sketchfab.com/petri.liuhto",
+    "license": "CC-BY-NC-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "source": "https://sketchfab.com/3d-models/jedi-star-fighter-0b641c2f2b854f1f9ae7f2a731e44dbd",
+    "where": "galaxy",
+    "as": "the Jedi starfighters (Eta-2)",
+    "file": "/models/galaxy/hero/eta2.glb",
+    "also": [
+      "galaxy"
+    ]
+  },
+  "galaxy-xwing65hd": {
+    "title": "High Poly X-Wing Fighter",
+    "author": "charles.woods",
+    "authorUrl": "https://sketchfab.com/charles.woods",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/high-poly-x-wing-fighter-f2170d4a3ee04e8588c0ad29d4f91767",
+    "where": "galaxy",
+    "as": "Starfighter Assault's X-wings, far off",
+    "file": "/models/galaxy/lod/xwing65.glb",
+    "also": [
+      "galaxy"
+    ]
+  },
+  "venator-corridor": {
+    "title": "Star Wars: The Clone Wars: Venator Prefab",
+    "author": "ShineyFX",
+    "authorUrl": "https://sketchfab.com/ShineyFX",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-the-clone-wars-venator-prefab-8a1e1760391c4ac6a50373c2bf5efa2e",
+    "where": "universe",
+    "as": "the Star Destroyer’s walls, doors, lights and floor, with a new 4K finish",
+    "file": "/models/galaxy/kits/venator-corridor.glb",
+    "also": []
+  },
+  "universe-xwing-traffic": {
+    "title": "Star Wars; X-wing Fighter",
+    "author": "Heataker",
+    "authorUrl": "https://sketchfab.com/Heataker",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-x-wing-fighter-e6b85951f85940c1b26505eda7d73ef9",
+    "where": "universe",
+    "as": "the X-wings crossing the universe map",
+    "file": "/models/universe/xwing-traffic.glb"
+  },
+  "galaxy-delta7hq": {
+    "title": "Delta-7 Aethersprite-class Light Interceptor",
+    "author": "DrEgguin",
+    "authorUrl": "https://sketchfab.com/DrEgguin",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/delta-7-aethersprite-class-light-interceptor-b4a8ad8a1e8b4e5b961cf4726d8a8646",
+    "where": "galaxy",
+    "as": "the Jedi starfighters, close up",
+    "file": "/models/galaxy/hq/delta7.glb",
+    "also": [
+      "galaxy"
+    ]
+  },
+  "galaxy-ig2000hq": {
+    "title": "IG-2000",
+    "author": "CorelliaStar Shipyards",
+    "authorUrl": "https://sketchfab.com/corelliastarshipyards",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/ig-2000-527958c20fdb4d4d9f3e858db62e6139",
+    "where": "galaxy",
+    "as": "IG-88’s IG-2000, close up",
+    "file": "/models/galaxy/hq/ig2000.glb",
+    "also": [
+      "galaxy"
     ]
   }
 }

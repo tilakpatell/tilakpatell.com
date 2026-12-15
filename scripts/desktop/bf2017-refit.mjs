@@ -49,13 +49,12 @@ export const ITEMS = [
   { name: 'gozanti', route: 'lookup', fixes: 'no metal-rough, 512 colour', url: '/models/galaxy/gozanti.glb', find: /gozanti/ },
   { name: 'coreship', route: 'lookup', fixes: 'colour only at 512', url: '/models/galaxy/coreship.glb', find: /core_?ship/ },
   { name: 'acclamator', route: 'lookup', fixes: 'colour only', url: '/models/galaxy/acclamator.glb', find: /acclamator/ },
-  { name: 'delta7', route: 'lookup', fixes: '512 colour', url: '/models/galaxy/delta7.glb', find: /delta_?7|aethersprite|jedistarfighter/ },
   { name: 'freighter', route: 'lookup', fixes: 'no normal, 512 colour', url: '/models/galaxy/freighter.glb', find: /yt_?2400|outrider/ },
   { name: 'transport', route: 'lookup', fixes: 'no normal, 512 colour', url: '/models/galaxy/transport.glb', find: /gr_?75|mediumtransport/ },
   // (the Star Destroyer the site flies is the owner's own model, public/models/imperial/README.md: its layers
   // are not in the bucket, so the game's own Imperial Star Destroyer kit is looked up, for the owner's choice)
   { name: 'destroyer', route: 'lookup', fixes: 'flat metal-rough, a weak normal, no occlusion', url: '/models/imperial/star-destroyer.glb', find: /galacticempire\/stardestroyer_01\/stardestroyer_hull_01/ },
-  { name: 'ig2000', route: 'lookup', fixes: 'colour only', url: '/models/galaxy/ig2000.glb', find: /ig_?2000/ },
+  { name: 'ig2000', route: 'lookup', fixes: 'colour only (its close-up cut, at 2,048)', url: '/models/galaxy/hq/ig2000.glb', find: /ig_?2000/ },
 ];
 
 // the file a capital's route writes, by its fleet row

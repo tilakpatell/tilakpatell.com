@@ -23,8 +23,9 @@ import { compactPrimitive, dedup, dequantize, flatten, join, meshopt, metalRough
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
-import { dirname, join as path } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join as path, sep } from 'node:path';
+import { unzipSync } from 'fflate';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path(dirname(fileURLToPath(import.meta.url)), '..');
@@ -118,7 +119,10 @@ const json = async (url, headers = {}) => {
 };
 
 // the download, fetched once
-async function download(kind, uid) {
+// A close-up cut (`maps` over 1,024) reads the glTF archive: the API's GLB
+// caps its maps at 1,024, the archive keeps the original's own size.
+async function download(kind, uid, archive = false) {
+  if (archive) return unpacked(kind, uid);
   const file = path(CACHE, `${kind}.glb`);
   if (existsSync(file)) return file;
   if (!token) throw new Error('SKETCHFAB_API_TOKEN is not set');
@@ -128,6 +132,25 @@ async function download(kind, uid) {
   if (!r.ok) throw new Error(`${kind}: download ${r.status}`);
   await writeFile(file, Buffer.from(await r.arrayBuffer()));
   return file;
+}
+
+async function unpacked(kind, uid) {
+  const dir = path(CACHE, `${kind}.gltf`);
+  const find = () => readdirSync(dir, { recursive: true }).find((f) => f.endsWith('.gltf'));
+  if (existsSync(dir) && find()) return path(dir, find());
+  if (!token) throw new Error('SKETCHFAB_API_TOKEN is not set');
+  const { gltf } = await json(`${API}/${uid}/download`, { Authorization: `Token ${token}` });
+  if (!gltf?.url) throw new Error(`${kind}: no glTF archive to download`);
+  const r = await fetch(gltf.url);
+  if (!r.ok) throw new Error(`${kind}: download ${r.status}`);
+  for (const [name, bytes] of Object.entries(unzipSync(new Uint8Array(await r.arrayBuffer())))) {
+    if (name.endsWith('/')) continue;
+    const to = path(dir, name);
+    if (!to.startsWith(dir + sep)) throw new Error(`${kind}: ${name} leaves the archive`);
+    mkdirSync(dirname(to), { recursive: true });
+    writeFileSync(to, bytes);
+  }
+  return path(dir, find());
 }
 
 // who made it, from the model's public page
@@ -284,7 +307,7 @@ const simplified = (tris) => (doc) => {
 };
 
 async function bring(io, kind, spec) {
-  const src = await download(kind, spec.uid);
+  const src = await download(kind, spec.uid, (spec.maps ?? 0) > 1024);
   const doc = await io.read(src);
   doc.setLogger(new Logger(Logger.Verbosity.ERROR));
   const root = doc.getRoot();
