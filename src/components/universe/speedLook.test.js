@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { FEEL } from '../../lib/flight/speedFeel';
 import { SPEED_LOOK, boostingAt, dustToward, fadeFlare, fadeKick, flareShown, readSpeed, shakeAtLeast } from './speedLook';
 import { SHIP, boostOf } from './ship';
 
@@ -11,11 +12,11 @@ const fakeFeel = () => {
 
 describe('speedLook: how fast looks, one set of numbers', () => {
   it('lets the flare go smoothly, and to none', () => {
-    let f = 2.2; // (the boost lighting: speedFeel.js's FEEL.flash.lit)
+    let f = FEEL.flash.lit; // (the boost lighting: speedFeel.js's)
     const seen = [f];
     for (let i = 0; i < 240; i++) seen.push((f = fadeFlare(f, 1 / 60)));
     for (let i = 1; i < seen.length; i++) expect(seen[i]).toBeLessThanOrEqual(seen[i - 1]);
-    expect(seen[1]).toBeCloseTo(1 + 1.2 * Math.exp(-SPEED_LOOK.flare.fade / 60), 6); // (no snap: an ease, not a cut)
+    expect(seen[1]).toBeCloseTo(1 + (FEEL.flash.lit - 1) * Math.exp(-SPEED_LOOK.flare.fade / 60), 6); // (no snap: an ease, not a cut)
     expect(f).toBe(1);
     expect(fadeFlare(1, 0.016)).toBe(1);
     expect(fadeFlare(1.005, 0.016)).toBe(1);
