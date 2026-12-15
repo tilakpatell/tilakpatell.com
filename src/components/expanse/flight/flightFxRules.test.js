@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BURST, DUST, VAPOUR, burstOf, vapourRate, dustColourOf, dustRate, lensKick, puffAlpha, shakeOf, streakLook } from './flightFxRules';
+import { BURST, DUST, VAPOUR, burstOf, vapourRate, dustColourOf, dustRate, puffAlpha, streakLook } from './flightFxRules';
 import { SHIP } from './flightRules';
 
 describe('the air’s streaks', () => {
@@ -11,7 +11,8 @@ describe('the air’s streaks', () => {
     expect(cruise.opacity).toBeGreaterThan(0);
     expect(burn.opacity).toBeGreaterThan(cruise.opacity);
     expect(burn.length).toBeGreaterThan(cruise.length);
-    expect(burn.opacity).toBeLessThanOrEqual(1);
+    expect(burn.opacity).toBeLessThanOrEqual(0.1);
+    expect(burn.length).toBeLessThanOrEqual(8);
   });
 });
 
@@ -35,16 +36,6 @@ describe('the wash’s dust', () => {
     expect(dustColourOf({ palette: { low: '#000000' } }, false)).toBe('#74716b');
     expect(dustColourOf({}, false)).toMatch(/^#[0-9a-f]{6}$/);
     expect(dustColourOf({ palette: { low: '#000000' } }, true)).toBe('#e6f1fb');
-  });
-});
-
-describe('the lens and the tremble', () => {
-  it('widen with the speed, most on the burn, and never shake short of it', () => {
-    expect(lensKick(0)).toBe(0);
-    expect(lensKick(SHIP.speedMax)).toBeCloseTo(4, 9);
-    expect(lensKick(SHIP.burn)).toBeCloseTo(13, 9);
-    expect(shakeOf(SHIP.speedMax)).toBe(0);
-    expect(shakeOf(SHIP.burn)).toBeGreaterThan(0);
   });
 });
 

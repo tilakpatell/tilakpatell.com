@@ -3,10 +3,8 @@
 // (lib/flight/speedFeel.js): the long lines of super speed
 // (./speedStreaks.js's createWarpLines), one group the caller adds to its
 // camera. The boost draws no streaks of its own (the owner, 2026-12-09:
-// lines on the glass read as lines, not speed): its speed is the post's
-// Edge rush, the picture's edges poured back toward where the ship is going
-// (rushFrom, below; universe/rush.js draws it), the engines' burn, the lens
-// and, on the universe map, the sky's light bent ahead (lib/three/starlight.js).
+// lines on the glass read as lines, not speed). The engines and dust show
+// the boost, with an optional blur at the edges (rushFrom, below).
 //
 // createSpeedFx({ small }) → { group (the camera's child), lines,
 //   heading (the way the ship is going, in the camera's space: a Vector3),

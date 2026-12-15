@@ -187,8 +187,8 @@ export function shipFrom(ms, look, aspect = 16 / 9, from = 0) {
 // lens, and how it sits on the ship, in the page’s own units. It looks at a
 // point `ahead` of the ship and `up` above it, `dist` back, tilted `tilt`
 // down: at an easy cruise’s distance (its least, 1.1, and a quarter of the
-// boost’s 0.24 on).
-export const CHASE_VIEW = Object.freeze({ fov: 34, ahead: 0.15, up: 0.1, dist: 1.16, tilt: 0.21 });
+// boost’s 0.04 on).
+export const CHASE_VIEW = Object.freeze({ fov: 34, ahead: 0.15, up: 0.04, dist: 1.11, tilt: 0.21 });
 // Where that camera has its ship (rideShip.js’s place through a portal): how
 // far ahead (`depth`, the page’s units) and how far below the view’s middle
 // (`y`, the same units; `eye`, half-heights of the screen), its nose turned
