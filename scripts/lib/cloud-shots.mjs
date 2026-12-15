@@ -24,8 +24,8 @@ export const VIEWS = Object.freeze([
   { name: 'ground-looking-up', shows: 'cumulus from the ground at eye level, looking up at the bases with the sun behind the camera', at: PELARA, site: FOREST, h: 0.0017, look: 0.5, sunUp: 50, face: 'away' },
   { name: 'ground-horizon', shows: 'the ground at eye level, level with the horizon: the air between here and the far land', at: PELARA, site: FOREST, h: 0.0017, look: 0.03, sunUp: 50, face: 'across' },
   { name: 'inside-the-cloud-2km', shows: 'inside the deck at 2 km over the tundra', at: PELARA, site: TUNDRA, h: 2, look: -0.1, sun: 0, face: 0 },
-  { name: 'low-sun-toward', shows: 'cumulus against a sun 8 degrees up: lit rims, dark bodies', at: PELARA, site: FOREST, h: 2.5, look: 0.05, sunUp: 8, face: 'toward' },
-  { name: 'low-sun-away', shows: 'cumulus with a sun 8 degrees up behind the camera: the lit faces warm, the shade grey-violet', at: PELARA, site: FOREST, h: 2.5, look: 0.05, sunUp: 8, face: 'away' },
+  { name: 'low-sun-toward', shows: 'cumulus against a sun 8 degrees up: lit rims, dark bodies', at: PELARA, site: FOREST, h: 0.6, look: 0.12, sunUp: 8, face: 'toward' },
+  { name: 'low-sun-away', shows: 'cumulus with a sun 8 degrees up behind the camera: the lit faces warm, the shade grey-violet', at: PELARA, site: FOREST, h: 0.6, look: 0.12, sunUp: 8, face: 'away' },
 ].map(Object.freeze));
 
 /** Low's one round: the views every level must draw as the same cloud. */
