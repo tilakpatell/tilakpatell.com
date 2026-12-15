@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aerial, banding, clipping, colour, fft, holes, lab, likeness, repetition, shimmer, straightness } from './photoreal.mjs';
+import { aerial, banding, clipping, colour, fft, holes, lab, likeness, repetition, sample, shimmer, shimmerExcess, straightness } from './photoreal.mjs';
 
 // pictures made for each measure: { width, height, data } RGB bytes
 const make = (w, h, fn) => {
@@ -106,6 +106,88 @@ describe('photoreal measures', () => {
     expect(s.ratio).toBeLessThan(0.05);
     const c = make(96, 72, () => { const v = 40 + 160 * rnd(); return [v, v, v]; });
     expect(shimmer(a, c).ratio).toBeGreaterThan(0.8);
+  });
+
+  // a ground with no detail finer than `cut` cycles a pixel, read exactly at any position: what a stable renderer draws
+  const ground = (cut, count = 160) => {
+    const waves = Array.from({ length: count }, () => {
+      const f = cut * Math.sqrt(rnd()), th = rnd() * 2 * Math.PI;
+      return [2 * Math.PI * f * Math.cos(th), 2 * Math.PI * f * Math.sin(th), rnd() * 2 * Math.PI];
+    });
+    return (x, y) => { let s = 0; for (const [kx, ky, ph] of waves) s += Math.cos(kx * x + ky * y + ph); return 128 + (60 * s) / Math.sqrt(count / 2); };
+  };
+  const grey = (w, h, fn) => make(w, h, (x, y) => { const v = fn(x, y); return [v, v, v]; });
+
+  it('sample: the picture’s own value on a pixel, and between two of a ramp', () => {
+    const Y = Float32Array.from({ length: 8 * 4 }, (_, i) => 10 * (i % 8));
+    expect(sample(Y, 8, 4, 3, 2)).toBeCloseTo(30, 5);
+    expect(sample(Y, 8, 4, 3.25, 1.5)).toBeCloseTo(32.5, 5);
+  });
+
+  // the judge's own fault, 2026-12-15: the survey's 0.23 degree turn moves a 512 pixel frame 1.46 pixels at its
+  // middle and 2.2 at its edges, and a whole-pixel alignment read a perfectly stable picture as a third to a half changed
+  it('shimmer: a stable picture turned by part of a pixel, more at the edges, is still read as stable', () => {
+    const fn = ground(0.35), W = 192, H = 96, f = 137;
+    const turn = (x) => { const th = Math.atan((x - W / 2) / f); return f * (Math.tan(th + 0.0107) - Math.tan(th)); }; // 1.46 px at the middle, 2.2 at the edges
+    const a = grey(W, H, fn), b = grey(W, H, (x, y) => fn(x + turn(x), y));
+    expect(turn(W / 2)).toBeCloseTo(1.46, 1);
+    expect(turn(0)).toBeGreaterThan(2.1);
+    const whole = shimmer(a, b, { block: 0 }), fine = shimmer(a, b);
+    expect(whole.ratio).toBeGreaterThan(0.3); // the old reading: over the 25% threshold with nothing wrong
+    expect(fine.ratio).toBeLessThan(0.12);
+    expect(fine.drift).toBeGreaterThan(0.3);
+    expect(fine.drift).toBeLessThanOrEqual(1.9);
+  });
+
+  it('shimmer: detail that is new in the second frame still reads as changed, however it is aligned', () => {
+    const W = 192, H = 96;
+    const a = grey(W, H, ground(0.35)), other = grey(W, H, ground(0.35));
+    expect(shimmer(a, other).ratio).toBeGreaterThan(0.8);
+  });
+
+  // the judge's own fault, 2026-12-15: 2 km over Pelara's jungle the haze leaves fine detail of 0.5 to 1.4 levels,
+  // rounding and nothing else, and it was read as 76% shimmer
+  it('shimmer: grain of a level in a flat picture is rounding, not detail, and is not counted', () => {
+    const W = 160, H = 96;
+    const flat = () => grey(W, H, (x) => 128 + 0.02 * x + 1.6 * (rnd() - 0.5));
+    const a = flat(), b = flat();
+    expect(shimmer(a, b, { floor: 0 }).ratio).toBeGreaterThan(0.8); // every pixel counted: the old reading
+    const s = shimmer(a, b);
+    expect(s.visible).toBeLessThan(0.005);
+    expect(shimmerExcess(a, a, b).measurable).toBe(false);
+    // a picture with real detail is counted nearly everywhere
+    const real = shimmerExcess(grey(W, H, ground(0.3)), grey(W, H, ground(0.3)), grey(W, H, ground(0.3)));
+    expect(real.moved.visible).toBeGreaterThan(0.8);
+    expect(real.measurable).toBe(true);
+  });
+
+  it('shimmer: a stable picture whose detail is faint, three levels deep and rounded, is still read as stable', () => {
+    const fn = ground(0.35, 96), W = 128, H = 72;
+    const faint = (dx) => grey(W, H, (x, y) => 128 + (fn(x + dx, y) - 128) / 20);
+    const s = shimmer(faint(0), faint(1.46));
+    expect(s.visible).toBeGreaterThan(0.2); // enough of it is over two levels to be read
+    expect(s.ratio).toBeLessThan(0.2); // under the 25% threshold
+  });
+
+  it('shimmerExcess: what changes with the camera still is taken off what changes with it turned', () => {
+    const fn = ground(0.3, 96), W = 128, H = 72;
+    // wind: a patch of the ground whose detail is different a few frames later, whether or not the camera moved
+    const gust = ground(0.3, 96);
+    const windy = (dx) => grey(W, H, (x, y) => (x > 30 && x < 90 && y > 20 && y < 56 ? gust(x + dx, y) : fn(x + dx, y)));
+    const a = grey(W, H, fn);
+    const calm = shimmerExcess(a, a, grey(W, H, (x, y) => fn(x + 1.46, y)));
+    expect(calm.still.ratio).toBe(0);
+    expect(calm.excess).toBeLessThan(0.12);
+    const wind = shimmerExcess(a, windy(0), windy(1.46));
+    expect(wind.still.ratio).toBeGreaterThan(0.15); // the wind alone moves the fine detail
+    expect(wind.moved.ratio).toBeGreaterThan(0.15); // and would be read as the camera's shimmer
+    expect(wind.excess).toBeLessThan(0.12); // but for the still recapture
+    // a picture that sparkles when the camera turns and not when it is still: all of it is the move's
+    const sparkle = shimmerExcess(a, a, grey(W, H, ground(0.3, 96)));
+    expect(sparkle.excess).toBeGreaterThan(0.8);
+    expect(sparkle.excess).toBeCloseTo(sparkle.moved.ratio, 10);
+    // more change still than moved is no shimmer at all, never a negative one
+    expect(shimmerExcess(a, grey(W, H, ground(0.3, 96)), a).excess).toBe(0);
   });
 
   it('holes: a black pinhole in a lit field and error magenta are found', () => {
