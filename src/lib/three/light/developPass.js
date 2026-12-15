@@ -52,6 +52,7 @@ export function createVeil(level) {
   let asked = false;
   let reading = false;
   let light = null;
+  let read = null;
   const quad = new FullScreenQuad(first);
   const step = new THREE.Vector2();
   const draw = (renderer, mat, to) => {
@@ -68,6 +69,10 @@ export function createVeil(level) {
     },
     get light() {
       return light;
+    },
+    // (the cells last read, for the checks: { bytes, width, height })
+    get cells() {
+      return read;
     },
     get veil() {
       return ups[0].texture;
@@ -106,7 +111,10 @@ export function createVeil(level) {
         const { width: mw, height: mh } = meterTarget;
         const bytes = new Uint8Array(mw * mh * 4);
         Promise.resolve(renderer.readRenderTargetPixelsAsync(meterTarget, 0, 0, mw, mh, bytes))
-          .then(() => (light = frameLight(bytes, mw, mh)))
+          .then(() => {
+            read = { bytes, width: mw, height: mh };
+            light = frameLight(bytes, mw, mh);
+          })
           .catch(() => {})
           .finally(() => (reading = false));
       }
