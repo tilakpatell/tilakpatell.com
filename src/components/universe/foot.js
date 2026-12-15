@@ -27,7 +27,7 @@
 import { FIRST, lead, scatter } from '../../lib/combat/accuracy';
 import { segCapsule } from '../../lib/combat/bolt';
 import { createPress } from '../../lib/press';
-import { MAP_METRE } from '../../data/hulls';
+import { MAP_METRE, hullOf, mapLength } from '../../data/hulls';
 import { LENGTH, SHIP_SIZE, sizeOf } from './scale';
 
 // map units in a metre: the map's own (src/data/hulls.js), so a ship drawn as
@@ -97,7 +97,7 @@ const STANDS = 2.2 * METRE; // the least a solid stands (a rock you can't see ov
 // LENGTH), for what stands clear of it, walks round it and boards it;
 // shipLength in map units. A kind with no row of its own is `other` (a
 // fighter's, one ship length, unless the caller says)
-export const parkedSpan = (kind, other = 1) => (typeof kind === 'string' && Object.hasOwn(SHIP_SIZE, kind) ? sizeOf(kind) : other);
+export const parkedSpan = (kind, other = 1) => (typeof kind === 'string' && Object.hasOwn(SHIP_SIZE, kind) ? sizeOf(kind) : hullOf(kind) ? mapLength(kind) / LENGTH : other); // (a hull the table has that you don't fly, a hovering ship's TIE, by its own length)
 export const shipLength = (kind) => LENGTH * sizeOf(kind);
 
 // ── vectors (arrays of three) ──

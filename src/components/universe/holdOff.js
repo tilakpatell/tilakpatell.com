@@ -17,10 +17,12 @@ const noseOf = (s) => {
   return [-Math.sin(h) * Math.cos(p), Math.sin(p), -Math.cos(h) * Math.cos(p)];
 };
 
-// what it says, holding off a station (dock), a world, the map's or a generated one (land), or anything else (in)
+// what it says, holding off a station (dock), a world it can't come down to (land), a world it comes down to hover over when
+// you land (descend: the map's own, footScene.js), or anything else (in)
 export const HOLD_LINES = Object.freeze({
   dock: 'Too large to dock: holding station outside.',
   land: 'Too large to land: holding station outside.',
+  descend: 'Holding over the air: land to come down and hover.',
   in: 'Too large to go in: holding station outside.',
 });
 

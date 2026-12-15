@@ -329,7 +329,7 @@ import { setToonSky } from '../../lib/three/toonSky';
 import { sayVoiced, stopVoiced } from '../../lib/voiced';
 import { ENTRY, LANDABLE, airTop, entryGuess } from './entry';
 import { HOLD_LINES, holdOff as holdStation } from './holdOff';
-import { bayOf } from '../../data/hulls';
+import { bayOf, mapLength } from '../../data/hulls';
 import { createNearMaps } from './nearMaps';
 import { poseFor } from './poses';
 import { REMOVER, hitRemover, hpLeft, landingOpen, newRemover, stepRemover } from './remover';
@@ -1202,7 +1202,7 @@ export async function create(canvas, ctx) {
   // lit shaders for them, so the landing code coming doesn't change the count)
   const footLights = reserveLights(map, { small, reduced });
   const footCode = createLazy(
-    () => import('./footScene').then(({ createFoot }) => createFoot({ map, emit: (e) => emit(e), reduced, small, planetOf, renderer, shadowOf: () => key.shadow, prepare: (roots, alive) => prepareLanding(roots, alive), cone: () => footCone(), skills: () => state.fx, lights: footLights })),
+    () => import('./footScene').then(({ createFoot }) => createFoot({ map, emit: (e) => emit(e), reduced, small, planetOf, renderer, craft: (kind) => craftOf(kind), shadowOf: () => key.shadow, prepare: (roots, alive) => prepareLanding(roots, alive), cone: () => footCone(), skills: () => state.fx, lights: footLights })),
     (f) => f.dispose(),
   );
   const foot = standIn(footCode, { props: { phase: null, id: null, debug: null, spots: null }, methods: { begin: () => (footCode.want(), false) } });
@@ -1294,6 +1294,21 @@ export async function create(canvas, ctx) {
   siege.load(siegeSaves?.get(SIEGE_KEY, null), Date.now());
   const siegeView = citadelGeo ? createCitadelSiege({ parent: map, model: deep.groupOf('citadel'), geo: citadelGeo, small }) : null;
   const SOLIDS_OPEN = SOLIDS.filter((o) => o.id !== 'citadel' && !o.id.startsWith('citadel-')); // (with it gone, there's nothing there to hit)
+  // a hovering ship's TIE (footScene.js's craft): the fleet's own (the models lane's GLB, or its built stand-in), its nose
+  // turned to −z as the crews' ships fly, at its true length (src/data/hulls.js)
+  const craftOf = (kind) => {
+    const made = fleet?.make?.(kind);
+    if (!made) return null;
+    const pivot = new THREE.Group();
+    const holder = new THREE.Group();
+    holder.rotation.y = Math.PI;
+    holder.scale.setScalar(mapLength(kind) * (made.fit ?? 1));
+    holder.add(made.group);
+    pivot.add(holder);
+    const group = new THREE.Group();
+    group.add(pivot);
+    return { group, pivot, size: mapLength(kind) / LENGTH, length: mapLength(kind), park() {}, setThrottle() {}, update: (t) => made.update?.(t), dispose: () => made.dispose?.() };
+  };
   let holdSaid = null; // (the body it last said it holds off, and till when it won't say so again)
   let holdUntil = 0;
   let solidsNow = SOLIDS; // (the frame's, handed to step: the map's and the big ships moving through it, shipHits.js's solidsWith)
@@ -1966,7 +1981,7 @@ export async function create(canvas, ctx) {
   // a hull too big for any bay (src/data/hulls.js's bayOf: over 44 m, the Star Destroyer's 1,600): it docks, lands and
   // dives nowhere, and holds station outside (holdOff.js; the owner: “if we can't dock we can't; we just linger outside”)
   // what it says holding off a body: a station's dock, a world's landing (the map's or a generated one's), anything else
-  const holdWords = (id, core) => HOLD_LINES[core ? 'dock' : LANDING_IDS.has(id) || landing.near().some((b) => b.id === id) ? 'land' : 'in'];
+  const holdWords = (id, core) => HOLD_LINES[core ? 'dock' : LANDING_IDS.has(id) ? 'descend' : landing.near().some((b) => b.id === id) ? 'land' : 'in'];
   const outsized = () => !state.build && bayOf(state.kind) === 'none';
   const eyeOf = (k) => ({ ahead: EYE.ahead * k, up: EYE.up * k }); // (the pilot's seat, as far in for the hull's size)
   const chaseView = () =>
@@ -5562,7 +5577,6 @@ export async function create(canvas, ctx) {
   // ship flies on down through it onto the ground; without one (the dev
   // hooks' way, and the landing checks'), it's set down from where it is
   const startFoot = ({ id = state.landable, entry = null } = {}) => {
-    if (outsized()) return false; // (it lands nowhere: holdOff.js)
     if (!flying() || onFoot() || state.crash || state.dive || props.frozen || !state.model) return false;
     powers.cancel(); // (a power is the ship's: out of it, whatever's on stops)
     unique.clear();
@@ -5575,6 +5589,7 @@ export async function create(canvas, ctx) {
       return false;
     }
     handOff(entry ? 600 : 1400);
+    if (outsized()) fleet.want?.(['tie']); // (its TIE, ready by the time it hovers: footScene.js's craft)
     // (anyone already down on this planet: come down beside them)
     const near = friendOn(id);
     // (and you step out as whoever flew it down)
@@ -6674,7 +6689,7 @@ export async function create(canvas, ctx) {
     if (onFoot() || !flying() || state.dive || props.frozen || state.crash) scraper?.set(0); // (no rasp but while it flies and scrapes)
     if (flying() && (!state.dive || state.dive.generated) && !onFoot()) follow(dt);
     // somewhere to land and step out: a planet you're at (not a station)
-    const landable = !outsized() && flying() && !onFoot() && !state.crash && !state.dive && state.at && byId(state.at)?.kind !== 'core' && !byId(state.at)?.portal ? state.at : null; // (not a station, nor the gate into the galaxy)
+    const landable = flying() && !onFoot() && !state.crash && !state.dive && state.at && byId(state.at)?.kind !== 'core' && !byId(state.at)?.portal ? state.at : null; // (not a station, nor the gate into the galaxy)
     if (landable !== state.landable) {
       state.landable = landable;
       if (landable) footCode.want(); // (nearby.js asked already, unless it's come some other way)

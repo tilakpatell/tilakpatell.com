@@ -62,7 +62,7 @@
 // you where one's between you and the camera. None of it moves with
 // motion turned down.
 //
-// createFoot({ map, emit, reduced, small, planetOf, renderer, prepare, lights, shadowOf }) → { phase, prefetch(id, kind),
+// createFoot({ map, emit, reduced, small, planetOf, renderer, prepare, lights, shadowOf, craft(kind) → a ship model }) → { phase, prefetch(id, kind),
 //   prefetchAt(id, { light, near, entry }), begin(...),
 //   update(dt, t, input), view(dt) → camera, fire(), trigger(down), vent(), ability(slot, down), cycle(), swap(),
 //   board(), look(dx, dy) (px), turn(dx, dy) (radians), first(), aimPoint(), info(), crew(),
@@ -125,6 +125,15 @@ import { createFootHand } from './footHand';
 import { CREW_KEY, readCrew, registerCrew, styleOf as crewStyleOf } from '../../lib/crew/crewStyle';
 import { localSaves } from '../../runtime/local';
 import { FOOT_CAMERA, firstPerson, lookPrefs, zoomCamera } from '../../lib/footCamera';
+import { bayOf } from '../../data/hulls';
+import { HOVER } from '../../lib/land/flight/hover';
+
+// a hull too big for any bay (src/data/hulls.js: the Star Destroyer you fly, 1,600 m) comes down to hover
+// over its spot, never touching it (HOVER.clear over the ground: a named world's is its sphere), and its
+// crew go down and back in a TIE fighter from its belly (`craft`, the scene's: the fleet's TIE). The owner,
+// 2026-12-15: “Star destroyer can land on planet is just huge. Or stay in air and fly in tie fighter and land.”
+const hovers = (kind) => bayOf(kind) === 'none';
+const CRAFT = 'tie';
 
 export { PARTY, loadSharedFigure, templateIn };
 
@@ -942,7 +951,7 @@ const blobMat = () => new THREE.MeshBasicMaterial({ map: blobTexture(), transpar
 // (`prepare(roots, alive)`: the map's way of readying a landing before it's
 // shown, its look put on, its pictures sent and its shaders made, a slice at
 // a time; a promise)
-export function createFoot({ map, emit, reduced = false, small = false, planetOf, renderer = null, prepare = null, cone = () => ASSIST.mouse, skills = () => null, lights = null, shadowOf = () => null }) {
+export function createFoot({ map, emit, reduced = false, small = false, planetOf, renderer = null, prepare = null, cone = () => ASSIST.mouse, skills = () => null, lights = null, shadowOf = () => null, craft = null }) {
   // the skill tree's ground branch (foot.js's footSkills, of the scene's fx),
   // worked out again only when the skills change
   let skillsOf;
@@ -1164,7 +1173,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   const shadeBall = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
   shadeBall.visible = false; // (never drawn: its bounds are all it is for)
   // (half the reach: the space light takes the ball of the box round it, which comes out about twice the size)
-  shadeBall.scale.setScalar((shadeReach(device().detail) * METRE) / 2);
+  const SHADE_BALL = (shadeReach(device().detail) * METRE) / 2;
+  shadeBall.scale.setScalar(SHADE_BALL);
   shade.add(shadeBall);
   root.add(shade);
   const shadowMapped = () => Boolean(renderer?.shadowMap?.enabled);
@@ -1718,6 +1728,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     S.id = id;
     S.kind = kind;
     S.model = model;
+    S.craft = kind; // (the ship parked on the ground: the crew's own, or a hovering ship's TIE)
+    S.mother = null; // (a hovering ship, while its TIE is down: { model, from })
     S.R = u.size;
     S.c.set(...POSITIONS[id]);
     // a trench round its middle: its rim (a little out from the trench run's
@@ -1771,7 +1783,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     model.pivot.rotation.set(0, 0, 0);
     model.group.quaternion.copy(S.from.q);
     const box = restOf(model);
-    S.rest = -box.min.y + 0.04 * METRE;
+    S.rest = -box.min.y + 0.04 * METRE + (hovers(kind) ? HOVER.clear * METRE : 0); // (a ship too big to land holds its keel HOVER.clear over the ground)
     S.hover = vec.add(vec.scale(n, S.R + 14 * METRE + S.rest), [0, 0, 0]);
     // down through the air on entry.js's path, onto the spot (the land
     // phase's own last frame holds it parked there after, as before)
@@ -2067,12 +2079,12 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
 
   // the people out of the door: beside the ship, on its right
   const doorSpot = (side = 1) => {
-    const half = 0.62 * 0.26 * parkedSpan(S.kind);
+    const half = 0.62 * 0.26 * parkedSpan(S.craft);
     const ship = person(S.spot.n, S.spot.f);
     const out = offset(ship, -half * 0.15, side * (half + 0.8 * METRE), S.R);
     return person(out.n, vec.add(vec.scale(rightOf(ship), side), ship.f, 0.3));
   };
-  const shipObstacle = () => ({ n: S.spot.n, r: 0.62 * 0.26 * parkedSpan(S.kind) * 0.55 });
+  const shipObstacle = () => ({ n: S.spot.n, r: 0.62 * 0.26 * parkedSpan(S.craft) * 0.55 });
 
   const startOut = () => {
     const [a, b] = party;
@@ -2440,7 +2452,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       focusN: out ? S.me.n : S.spot.n,
       facing: out ? S.me.f : S.spot.f,
       walkers: leafWalkers,
-      hole: S.phase === 'land' || S.phase === 'lift' ? null : { n: S.spot.n, r: shipObstacle().r },
+      hole: S.phase === 'land' || S.phase === 'lift' || S.phase === 'hover' ? null : { n: S.spot.n, r: shipObstacle().r },
     });
     leaves.mesh.visible = Boolean(ground?.mesh.visible);
   };
@@ -2484,7 +2496,13 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         S.touched = true;
         leaves.blast(vec.scale(S.spot.n, S.R), 7, 12);
       }
-      if (k >= 1 && party) startOut();
+      if (k >= 1 && hovers(S.kind) && !S.mother) {
+        // (a ship too big to land: it holds over the spot, and G sends a TIE down from its belly)
+        S.phase = 'hover';
+        S.t = 0;
+        S.restAt = -Infinity;
+        emit({ type: 'foot', id: 'hover' });
+      } else if (k >= 1 && party) startOut();
       else if (k >= 1 && S.t > LAND.down + 8) {
         // they never came: take off again
         S.phase = 'lift';
@@ -2532,12 +2550,21 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         // (and off them, blowing them out again)
         leaves.blast(vec.scale(S.spot.n, S.R), 7, 12);
       }
+    } else if (S.phase === 'hover') {
+      // (its keel measured again now and then: the model that takes over from the stand-in can hang lower than it)
+      if (!(S.restAt > S.t - 2)) {
+        S.restAt = S.t;
+        S.rest = -restOf(S.model).min.y + 0.04 * METRE + HOVER.clear * METRE;
+      }
+      placeShip(1);
+    } else if (S.phase === 'lift' && S.mother) {
+      tieHome();
     } else if (S.phase === 'lift') {
       liftFrame();
     }
     physicsFrame(dt);
     // the figures where the people are
-    if (party && S.phase !== 'land' && S.phase !== 'lift') drawPeople(dt);
+    if (party && S.phase !== 'land' && S.phase !== 'lift' && S.phase !== 'hover') drawPeople(dt);
     drawTroops(dt);
     guestsFrame(dt);
     moveBolts(dt);
@@ -3034,13 +3061,54 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     }
   };
 
+  // G over the spot: a TIE drops from the hovering ship's belly and sets down on it as any ship does
+  const launch = () => {
+    const tie = craft?.(CRAFT);
+    if (!tie) return false;
+    const mother = S.model;
+    mother.group.parent?.add(tie.group);
+    S.mother = { model: mother, p: mother.group.position.clone(), q: mother.group.quaternion.clone() };
+    const belly = new V(...S.spot.n).multiplyScalar(-(S.rest - HOVER.clear * METRE * 0.5)).add(mother.group.position);
+    tie.group.position.copy(belly);
+    tie.group.quaternion.copy(mother.group.quaternion);
+    S.model = tie;
+    S.craft = CRAFT;
+    S.from = { p: belly.clone(), q: mother.group.quaternion.clone() };
+    const box = restOf(tie);
+    S.rest = -box.min.y + 0.04 * METRE;
+    S.entry = null;
+    S.arc = null;
+    S.touched = false;
+    S.phase = 'land';
+    S.t = 0;
+    emit({ type: 'foot', id: 'launch' });
+    return true;
+  };
+  // the TIE back up into the belly it came from, then the ship it serves climbs out of the air (liftFrame)
+  const tieHome = () => {
+    const tie = S.model;
+    const k = Math.min(1, S.t / LAND.lift);
+    const belly = new V(...S.spot.n).multiplyScalar(HOVER.clear * METRE * 0.5).add(new V(...S.spot.n).multiplyScalar(S.R + 0.04 * METRE).add(S.c));
+    tie.group.position.copy(S.from.p).lerp(belly, ease(k));
+    if (k < 1) return;
+    tie.group.removeFromParent();
+    tie.dispose?.();
+    const { model, p, q } = S.mother;
+    S.mother = null;
+    S.model = model;
+    S.craft = S.kind;
+    model.group.position.copy(p);
+    model.group.quaternion.copy(q);
+    S.from = { p: p.clone(), q: q.clone() };
+    S.t = 0; // (and on into liftFrame, the hovering ship rising out)
+  };
   const liftFrame = () => {
     const m = S.model;
     const k = Math.min(1, S.t / LAND.lift);
     const e = ease(k);
     const P0 = S.from.p.clone();
     // up and out of the air, and well clear of it (entry.js's ENTRY.clear)
-    const up = new V(...vec.scale(S.spot.n, S.R * AIR + ENTRY.clear + 0.6)).add(S.c);
+    const up = new V(...vec.scale(S.spot.n, S.R * AIR + ENTRY.clear + 0.6 + (hovers(S.kind) ? 0.26 * parkedSpan(S.kind) + 0.6 : 0))).add(S.c); // (a hovering ship its own length clear too, past where it holds station: holdOff.js)
     m.group.position.copy(P0).lerp(up, e);
     // turning level as it rises (the map's level: that's how it flies),
     // nose the way it was facing, or else out away from the planet: never
@@ -3118,14 +3186,25 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       out.pos.lerp(landCam.copy(p).addScaledVector(spotF.set(...S.spot.f), -1.1).addScaledVector(n, 0.45), k);
       out.look.lerp(p, k);
       out.up.copy(e.up).lerp(n, k).normalize();
-    } else if (S.phase === 'land' || S.phase === 'lift' || (S.phase === 'board' && !S.me)) {
-      // over the ship, from behind and above, as it comes down (or goes up)
+    } else if (S.phase === 'land' || S.phase === 'lift' || S.phase === 'hover' || (S.phase === 'board' && !S.me)) {
+      // over the ship, from behind and above, as it comes down (or goes up), as far off as it is big (a
+      // fighter's framing for a fighter or smaller: its size in ship lengths, scale.js's SHIP_SIZE)
       const m = S.model.group;
       const n = new V(...S.spot.n);
       const f = new V(...S.spot.f);
       const p = m.position;
-      out.look.copy(p);
-      out.pos.copy(p).addScaledVector(f, -1.1).addScaledVector(n, 0.45);
+      const z = Math.max(1, S.model.size ?? 1);
+      if (S.phase === 'hover') {
+        // (hovering: from the ground a little off its bow, back along the hull over the land and its shadow: the
+        // landing's ground is only drawn a few hundred metres round the spot, and the ship is far bigger)
+        const ground = new V(...S.spot.n).multiplyScalar(S.R).add(S.c);
+        const r = new V().crossVectors(f, n);
+        out.pos.copy(ground).addScaledVector(f, 150 * METRE).addScaledVector(r, 40 * METRE).addScaledVector(n, 2 * METRE);
+        out.look.copy(ground).addScaledVector(f, -400 * METRE).addScaledVector(n, HOVER.clear * METRE * 0.55); // (back along it: the hull over the land, and the land under it in the shade)
+      } else {
+        out.look.copy(p);
+        out.pos.copy(p).addScaledVector(f, -1.1 * z).addScaledVector(n, 0.45 * z);
+      }
       out.up.copy(n);
     } else {
       const w = S.me;
@@ -3291,6 +3370,13 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // the ground round whoever walks, as an object whose bounds the key's shadow box is framed round
     // (null: nobody out yet)
     get shade() {
+      // (a hovering ship over its spot, before anyone's out: the box round all of it, so its own shadow falls on the ground)
+      if (S.phase === 'hover' && S.spot) {
+        shadeBall.scale.setScalar(Math.max(SHADE_BALL, 0.26 * (S.model.size ?? 1) * 0.6));
+        placeShade(new V(...at({ n: S.spot.n, h: 0 }, S.R)), S.spot.n);
+        return shade;
+      }
+      if (shadeBall.scale.x !== SHADE_BALL) shadeBall.scale.setScalar(SHADE_BALL);
       return S.me && party ? shade : null;
     },
     // (development: how far off a whole texel of the shadow map the shade last sat, [x, y] in texels)
@@ -3301,7 +3387,11 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // null: as far as it sees. Under a full day's sky, only as far as the
     // sky (landings/sky.js's seenTo): it hides the rest of the universe.
     far() {
-      return S.phase && S.spot ? (haze?.seenTo ?? null) : null;
+      if (!S.phase || !S.spot) return null;
+      // (a hovering ship is longer than the day's sky lets you see: as far as all of it, while it's in view)
+      const big = S.mother?.model ?? (hovers(S.kind) ? S.model : null);
+      const seen = haze?.seenTo ?? null;
+      return big && seen !== null ? Math.max(seen, 0.26 * (big.size ?? 1) * 1.5) : seen;
     },
     // the day where you are: how much the haze shows (light: the key light's direction, in the map's space)
     day(light) {
@@ -3393,8 +3483,9 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     },
     // G: back in the ship, if you're by it
     board() {
+      if (S.phase === 'hover') return launch();
       if (S.phase !== 'walk' && S.phase !== 'out') return false;
-      if (apart(S.me, S.spot, S.R) > FOOT.board + 0.26 * parkedSpan(S.kind) * 0.6) return false;
+      if (apart(S.me, S.spot, S.R) > FOOT.board + 0.26 * parkedSpan(S.craft) * 0.6) return false;
       S.phase = 'board';
       S.t = 0;
       S.troops = S.troops.filter((o) => !o.alive);
@@ -3448,7 +3539,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         gun: Boolean(me?.spec.gun),
         locked: Boolean(S.aimed?.locked),
         landed: S.landed != null ? (S.clock - S.landed) * 1000 : null,
-        ship: { at: new V(...S.spot.n).multiplyScalar(S.R + S.rest).add(S.c), dist: apart(S.me, S.spot, S.R) / METRE, near: apart(S.me, S.spot, S.R) <= FOOT.board + 0.26 * parkedSpan(S.kind) * 0.6 },
+        ship: { at: new V(...S.spot.n).multiplyScalar(S.R + S.rest).add(S.c), dist: apart(S.me, S.spot, S.R) / METRE, near: apart(S.me, S.spot, S.R) <= FOOT.board + 0.26 * parkedSpan(S.craft) * 0.6 },
         health: S.health / FOOT.health,
         hurt: Math.max(0, 1 - (S.clock - S.hitAt) / 0.4),
         who: me?.spec.name ?? null,
@@ -3471,7 +3562,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // lifting off (or not down at all)
     crew() {
       if (!S.phase || S.phase === 'lift' || !S.spot) return null;
-      const out = S.phase !== 'land';
+      const out = S.phase !== 'land' && S.phase !== 'hover' && Boolean(S.me);
       return {
         planet: S.id,
         kind: S.kind,
