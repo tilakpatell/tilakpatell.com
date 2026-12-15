@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {createFlowers} from './flowers.js'
 import {createMarshPlants} from './marshplants.js'
+import {eachCell} from './cells.js'
 const {sin,cos,PI,sqrt,pow,max,min}=Math
 const tau=PI*2, gold=2.39996323, V=T.Vector3
 const up=new V(0,1,0)
@@ -316,25 +317,25 @@ export function createEcology({mesh,place,rnd,scene,wave,daylight,herbs,hay,bloo
    const count=name==='palm'||models.has(name)?1:3
    const variants=Array.from({length:count},(_,i)=>model(name,i))
    const dist=reach*(quality?1:.74),R=Math.ceil(dist/step),key=seed+Math.floor(step*331)
-   for(let a=x0-R;a<=x0+R;a++)for(let b=z0-R;b<=z0+R;b++){
+   eachCell(x0,z0,R,(a,b)=>{
     const patch=.5+.17*sin(a*step*.39+b*step*.63+key)+.17*cos(a*step*.71-b*step*.19)+
       .16*sin((a*.21-b*.31)*step+2.2*cos(a*step*.062+b*step*.09))
-    if(rnd(a,b,key)>density*(.39+1.2*patch))continue
+    if(rnd(a,b,key)>density*(.39+1.2*patch))return
     const x=((a+.12+.76*rnd(a,b,91))*stride-u)/scale
     const z=((b+.12+.76*rnd(a,b,26))*stride-w)/scale
     const range=Math.hypot(x,z)
-    if(range>dist||params.landAt&&!params.landAt(x,z))continue
-    if(params.growth&&!mineralForms.has(name)&&rnd(a,b,907)>=params.growth(step+':'+a+':'+b,x,z))continue
+    if(range>dist||params.landAt&&!params.landAt(x,z))return
+    if(params.growth&&!mineralForms.has(name)&&rnd(a,b,907)>=params.growth(step+':'+a+':'+b,x,z))return
     const clear=lo>.4&&step>2?1.94:min(.77,step*.58)
     const blend=clamp((range-clear)/(clear+.41))*clamp((dist-range)/(.28*dist))*clamp(2-alt/reach)
-    if(blend<.02)continue
+    if(blend<.02)return
     const size=(lo+(hi-lo)*rnd(a,b,126)**1.5)*blend
     const spot=point(x,z,.035*size)
-    if(v.obj.k===1&&spot.y+shore<.34&&!v.obj.map)continue
+    if(v.obj.k===1&&spot.y+shore<.34&&!v.obj.map)return
     const yaw=tau*rnd(a,b,779),shade=.61+.49*rnd(a,b,862)+.18*patch
     const meshes=variants[Math.floor(count*rnd(a,b,435))]
     for(const m of meshes)place(m,yaw,size,spot,shade)
-   }
+   })
   }
  }
  return {plant,glow}

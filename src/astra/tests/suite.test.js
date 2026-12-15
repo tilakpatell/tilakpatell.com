@@ -19,6 +19,7 @@ export const SUITE = [
   'biome-edges.mjs',
   'biomes.mjs',
   'catalog-planets.mjs',
+  'cells.mjs',
   'chart.mjs',
   'circulation.mjs',
   'climate.mjs',

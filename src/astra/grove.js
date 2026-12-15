@@ -12,6 +12,7 @@ import {leafShadow} from './penumbra.js'
 import {standVisibility} from './stand.js'
 import {terrainPatch,terrainHeight,createTerrainTexture,inlandWater} from './terrain.js'
 import {elevated} from './elevate.js'
+import {eachCell} from './cells.js'
 import {coverSampler,coverWeights,coverGrowth} from './cover.js'
 import {surfaceLight} from './photometry.js'
 const V=T.Vector3
@@ -632,24 +633,24 @@ export function createGrove(texture){
     // unit terrain chart boundary. Only the last cell has irregular width.
     const N=Math.round(8192/stride),seedShift=(v.obj.seed*.135-Math.floor(v.obj.seed*.135))*84
     const first=Math.floor(seedShift/stride),end=first+N-1,last=8192-(N-1)*stride
-    for(let ai=ix-R;ai<=ix+R;ai++)for(let bi=iy-R;bi<=iy+R;bi++){
+    eachCell(ix,iy,R,(ai,bi)=>{
       const xTile=Math.floor((ai-first)/N),zTile=Math.floor((bi-first)/N)
       const a=ai-N*xTile,b=bi-N*zTile
       let d=rnd(a,b,seed)
       const density=marsh?marsh.weight:(grass?.77+.13*wood:sparse?(biome==='wetland'?.24:.12):Math.min(.89,.11+.65*v.forest+.17*wood))*coast
-      if(d>density)continue
+      if(d>density)return
       let x=(a*stride+xTile*8192+rnd(a,b,77)*(a===end?last:stride)-u)/scale
       let z=(b*stride+zTile*8192+rnd(b,a,919)*(b===end?last:stride)-w)/scale
       const range=Math.hypot(x,z,grass?0:alt*.68)
-      if(range>=reach||landAt&&!landAt(x,z))continue
-      if(coverOn&&!marsh&&rnd(a,b,907)>=growth(step+':'+a+':'+b,x,z))continue
+      if(range>=reach||landAt&&!landAt(x,z))return
+      if(coverOn&&!marsh&&rnd(a,b,907)>=growth(step+':'+a+':'+b,x,z))return
       const k=rnd(a,b,574),q=rnd(a,b,35),f=clamp01((reach-range)/(reach*.22))
       const patch=.50+.26*Math.sin(a*step*.45+b*step*.21+seed)+.24*Math.sin(b*step*.72-a*step*.22)
       const tone=.68+.41*rnd(a,b,53)+.14*patch
       if(grass){
-       if(range<.24||frost.value>.91)continue
+       if(range<.24||frost.value>.91)return
        let m=point(x,z,.023)
-       if(!flatLand&&m.y+shore<.85)continue
+       if(!flatLand&&m.y+shore<.85)return
        const avoid=clamp01((range-.24)/1.36)
        const size=(.48+q*.88)*f*groundFade*(1-.86*frost.value)*(.73+.47*patch)
        const pick=rnd(a,b,155)
@@ -662,7 +663,7 @@ export function createGrove(texture){
         }
         else if(pick<.197+.109*wood){plant=fern;height*=1.48*avoid}
         else if(pick<.309+.14*wood){plant=tropical.litter;height*=.85}
-        else continue
+        else return
        }else if(pick<.045+.062*dry){plant=brush;height*=.96*avoid}
        else if(pick<.057+.064*dry+.113*moisture*patch+.067*wood){plant=fern;height*=(1.16+.2*maritime)*avoid}
        else if(pick<.093+.04*dry+.105*moisture*patch&&patch>.46&&frost.value<.12&&latitude<.83)plant=fern
@@ -671,14 +672,14 @@ export function createGrove(texture){
       }else{
        const elevation=marsh?peat(x,z):0
        const pool=marsh?marshForm(marsh.type,elevation,patch,k,d/density):null
-       if(marsh&&!pool)continue
+       if(marsh&&!pool)return
        const m=point(x,z,.32)
        if(marsh){
         // Bury each root in the peat datum, including when submerged.
         const ground=elevation-Math.max(0,marsh.elevation)-.11
         m.y+=marsh.weight*(ground-m.y)
        }
-       if(!flatLand&&m.y+shore<1.5+4*q)continue
+       if(!flatLand&&m.y+shore<1.5+4*q)return
        const tropicalTree=!sparse&&jungle>.001&&rnd(a,b,111)<jungle
        const mix=rnd(a,b,77+seed)
        const form=tropicalTree?jungleForm(region,a,b,seed,k,q,mix):null
@@ -687,10 +688,10 @@ export function createGrove(texture){
        const pair=(tropicalTree?tropical.rows:trees)[which][range<36+15*rnd(a,b,21)?0:1]
        const rootRoom=clamp01((range-.67-.43*maritime)/(1.18+.42*maritime))
        const size=(pool?.64+.58*q:tropicalTree?form.size:.37+.91*q**1.26)*f*(sparse?.91:clamp01(v.forest*5))*rootRoom
-       if(size<.045)continue
+       if(size<.045)return
        const yaw=tau*rnd(a,b,713)
        const stretch=stature*(pool?.stretch??form?.stretch??1)
-       if((!sparse||pool&&elevation>-.19)&&deadwood(a,b,seed,x,z,range,point,shore,flatLand,size,stretch))continue
+       if((!sparse||pool&&elevation>-.19)&&deadwood(a,b,seed,x,z,range,point,shore,flatLand,size,stretch))return
        if(form?.epiphytes&&which!==2&&range<43)place(tropical.liana,yaw,size,m,.93,stretch)
        for(let idx=0;idx<pair.length;idx++){
         if(idx===2&&(form?!form.epiphytes:mix>(pool?.88:.36)))continue
@@ -705,27 +706,27 @@ export function createGrove(texture){
         emitters.push({id:v.obj.id+'@'+missing+':'+a+':'+b,x:m.x,y:m.y,z:m.z,height,radius,family})
        }
       }
-    }
+    })
    }
    // Elevation 'plants': the sward goes on past the near clumps in wider
    // tufts, a ring at a time, each tuft as wide as its cell.
    const tufts=plantsOn?[]:null
    const spread=(step,inner,reach,density)=>{
     const stride=step*scale,ix=Math.floor(u/stride),iy=Math.floor(w/stride),R=Math.ceil(reach/step)+1,wide=step/.95
-    for(let a=ix-R;a<=ix+R;a++)for(let b=iy-R;b<=iy+R;b++){
-     if(rnd(a,b,seed+311)>density*(.77+.13*wood)/.77)continue
+    eachCell(ix,iy,R,(a,b)=>{
+     if(rnd(a,b,seed+311)>density*(.77+.13*wood)/.77)return
      const x=(a*stride+rnd(a,b,79)*stride-u)/scale,z=(b*stride+rnd(b,a,917)*stride-w)/scale
      const range=Math.hypot(x,z)
-     if(range<inner-3||range>=reach||landAt&&!landAt(x,z))continue
-     if(coverOn&&rnd(a,b,907)>=growth('s'+step+':'+a+':'+b,x,z))continue
+     if(range<inner-3||range>=reach||landAt&&!landAt(x,z))return
+     if(coverOn&&rnd(a,b,907)>=growth('s'+step+':'+a+':'+b,x,z))return
      const m=point(x,z,.02)
-     if(!flatLand&&m.y+shore<.85)continue
+     if(!flatLand&&m.y+shore<.85)return
      const patch=.50+.26*Math.sin(a*step*.45+b*step*.21+seed)+.24*Math.sin(b*step*.72-a*step*.22)
      const size=(.82+.42*rnd(a,b,41))*(.8+.3*patch)*clamp01((range-inner+3)/6)*clamp01((reach-range)/(reach*.15))*(1-.86*frost.value)*wide
-     if(size<.05)continue
+     if(size<.05)return
      place(sward,tau*rnd(a,b,574),size,m,.68+.41*rnd(a,b,53)+.14*patch,1/wide)
      tufts.push([x,z,.55*size])
-    }
+    })
    }
    ecology.plant(biome,{u,w,scale,alt,quality:1,seed,point,shore,v,axes,patch,landAt,growth:coverOn?growth:null})
    if(sparse&&alt<(marsh?.type==='glades'?406:300))grow(marsh?6.03:8.75,marsh?.type==='glades'?272:marsh?200:158,false)
