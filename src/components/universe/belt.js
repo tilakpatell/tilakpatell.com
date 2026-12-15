@@ -105,7 +105,7 @@ export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, 
 // ships' metal, is no light on stone a sunlit asteroid's night side shows; at rockMaterial's 0.4 it laid a pale
 // pink sheen on the lit side and lifted the night side off black. One hard sun, a hard terminator, as the
 // photographs of Eros, Itokawa and Bennu show them)
-export const BELT_ENV = 0;
+export const BELT_ENV = 0.4;
 const airless = (m) => {
   m.envMapIntensity = BELT_ENV;
   return m;

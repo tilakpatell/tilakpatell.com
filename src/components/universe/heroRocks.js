@@ -70,7 +70,7 @@ export function heroMaterial(hero, { color = null, still = false } = {}) {
   material.normalMap = hero.normalMap;
   material.aoMap = hero.aoMap;
   // (an airless rock out in space, the belt's or a storm's: its sun alone lights it, no sky fill; belt.js's BELT_ENV)
-  material.envMapIntensity = 0;
+  material.envMapIntensity = 0.4;
   if (color) material.color.set(color);
   return material;
 }
