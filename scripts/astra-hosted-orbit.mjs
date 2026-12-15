@@ -7,11 +7,10 @@
 //   node scripts/astra-hosted-orbit.mjs --astra ../astra-universe [--at u1:mw:0:2] [--round 0.45] [--up 0.12] [--off 2.6] [--fov 43] [--no-thing] [--level high] [--out lab/universe/orbit-planet/hosted] [--name hosted]
 //   … --ground --km 2 --look -0.3 --wait 40000      (Astra's ground program too: `km` over dry land near that sub-point, pitched `look` radians from level)
 //
-// What it does. It copies the vendored Astra (vendor/astra/src: Astra at the
-// pin of its MANIFEST.json, with vendor/astra/host.patch on render.js alone:
-// take the host's renderer, do not resize its canvas, stand 1 x 1 maps in
-// for the Earth grids, keep and give back the renderer's state, a hook
-// before the edge resolve) to lab/astra-host/src, and serves
+// What it does. It copies Astra's renderer, the site's own code (src/astra:
+// its render.js takes a host's renderer, does not resize its canvas, stands
+// 1 x 1 maps in for the Earth grids, keeps and gives back the renderer's
+// state, and calls a hook before the edge resolve) to lab/astra-host/src, and serves
 // scripts/astra-host/'s page: the page makes a WebGLRenderer as the
 // site's runtime does, hands it to Astra's renderer(), drives Astra's own
 // nav to a literal address and a free camera (`round` radians from the
@@ -49,10 +48,10 @@ const OUT = join(ROOT, arg('out', 'lab/universe/orbit-planet/hosted'));
 const NAME = arg('name', 'hosted');
 const HOST = join(ROOT, 'lab/astra-host');
 
-// the vendored copy, patched already (vendor/astra: scripts/astra-vendor.mjs holds it to its manifest)
+// Astra's renderer as the site has it (src/astra, docs/stack/astra.md)
 rmSync(HOST, { recursive: true, force: true });
 mkdirSync(HOST, { recursive: true });
-cpSync(join(ROOT, 'vendor/astra/src'), join(HOST, 'src'), { recursive: true });
+cpSync(join(ROOT, 'src/astra'), join(HOST, 'src'), { recursive: true, filter: (f) => !f.includes('/tests') });
 cpSync(join(ROOT, 'scripts/astra-host/host.js'), join(HOST, 'host.js'));
 writeFileSync(join(HOST, 'index.html'), readFileSync(join(ROOT, 'scripts/astra-host/index.html'), 'utf8').replaceAll('__ASTRA_ASSETS__', `/@fs${join(ASTRA, 'assets')}/`));
 
