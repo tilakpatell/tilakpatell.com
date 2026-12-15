@@ -64,6 +64,7 @@ import { createFlightScene } from './scene';
 import { createGround, heroOf, siteOf } from './ground';
 import { createMap } from './map';
 import { createWater, touchScreen } from './water';
+import { handheld } from '../../../lib/handheld';
 import { createFlightLight, meterOf } from './flightLight';
 import { FRAME_METER, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
@@ -74,7 +75,7 @@ import { hostedHook } from './hosted/hook';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
-import { netKeyOf } from './flightProtocol';
+import { netKeyOf, worldKeyOf } from './flightProtocol';
 import { inputOf } from './keys';
 import { contactPrompt, createFlightSocial } from '../../../lib/ai/flightSocial';
 import { createFlightPadGate } from './padGate';
@@ -199,12 +200,11 @@ export default {
     const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, shadows: renderer.shadowMap.enabled, autoUpdate: renderer.shadowMap.autoUpdate };
     renderer.shadowMap.enabled = false;
 
-    // High and Ultra share a device tier. On desktop use the chosen
-    // detail for Astra’s terrain, vegetation and sky. Tablets keep the
-    // shorter view and lighter materials of their existing tier.
+    // Touch controls and shadow budgets stay independent of the selected
+    // terrain quality. A tablet may choose Ultra just like a desktop.
     const coarse = touchScreen();
     const base = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
-    const tier = spec.astra && !coarse && rt.quality?.detail === 'ultra' ? 'ultra' : base;
+    const tier = spec.astra && rt.quality?.detail === 'ultra' && !handheld() ? 'ultra' : base;
     // The frame is scene light, developed by the runtime's chain (lib/three/light/develop.js: the
     // lens's veil with no threshold, an exposure opened and closed by the neighbourhood, the tone
     // map, the grade), on every level: the dome and the air write light, not the screen's numbers.
@@ -514,7 +514,7 @@ export default {
     };
     // the other pilots and what's built (./shared.js): joined by the page (world.shared.join)
     // (its room heard by the planet's occurrences too: ./occurrenceScene.js, so pilots together see one event)
-    const shared = createSharedWorld({ parent: view.scene, spec, net: netKeyOf(spec.id, props.landing?.chart ?? null), palette: STRIP, groundAt, tell, respawn, makeOnline: (o) => view.occurrences.link(createFlightOnline(o)) });
+    const shared = createSharedWorld({ parent: view.scene, spec, net: netKeyOf(worldKeyOf(spec), props.landing?.chart ?? null), palette: STRIP, groundAt, tell, respawn, makeOnline: (o) => view.occurrences.link(createFlightOnline(o)) });
     const unOrigin =
       rt.origin?.on?.((shift) => {
         view.shift(shift);
