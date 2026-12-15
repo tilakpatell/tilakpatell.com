@@ -29,9 +29,9 @@ function blockedOn(d, grid, path) {
   return null;
 }
 
-describe('the nine walkable sector planets', () => {
+describe('the eight walkable sector planets', () => {
   it('have distinct 300 × 197 m walking areas clear of every other active area', () => {
-    expect(worlds).toHaveLength(9);
+    expect(worlds).toHaveLength(8);
     for (const d of worlds) {
       const area = AREAS[d.id];
       expect(area.x1 - area.x0, d.id).toBe(300);

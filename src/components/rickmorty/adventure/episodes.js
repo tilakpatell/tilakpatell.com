@@ -149,7 +149,7 @@ export const EPISODES = [
         type: 'all',
         text: 'Four sets are out on the sector’s planets. Dial each one.',
         steps: [
-          task('birdworld', 'Bird World: pick up the crystals in the grass and on the clay towers’ tops.', 'birdworld'),
+          task('birdworld', 'Bird World: pick up the crystals round Birdperson’s house, under the giant trees.', 'birdworld'),
           task('gearworld', 'Gear World: wind the city’s cogs in order while the gear police hunt you.', 'gearworld'),
           task('pluto', 'Pluto: tell the king what he wants to hear, and only the true parts.', 'pluto'),
           task('squanch', 'Planet Squanch: raise a glass at the wedding, then get back to the portal in time.', 'squanch'),

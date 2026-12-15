@@ -18,6 +18,7 @@
 
 import { keptOver } from '../../../lib/kept';
 import { TASKS } from './rules';
+import { DESTINATIONS, isBigPlanet } from './dimensions/destinations';
 import { MORTY_BEST } from './roy/rules';
 import { POSTERS } from './town/plan';
 import { arcadeBests } from './arcadeBests';
@@ -26,6 +27,10 @@ export const DONE = 'tp-c137-done';
 export const ROY = 'tp-c137-roy';
 export const POSTERS_READ = 'tp-c137-posters';
 const TASK_IDS = new Set(TASKS.map((t) => t.id));
+// a big planet's retired box tasks: no longer C-137's to count, but kept as a
+// save has them, since the adventure still reads them (a step done in the old
+// place stays done: Bird World's crystals, picked up before its world was made)
+const RETIRED_IDS = new Set(DESTINATIONS.filter((d) => isBigPlanet(d.id)).flatMap((d) => d.tasks.map((t) => t.id)));
 const POSTER_IDS = new Set(POSTERS.map((p) => p.id));
 
 export function saved(store) {
@@ -34,7 +39,7 @@ export function saved(store) {
     return Array.isArray(d) ? d.filter((x, i) => TASK_IDS.has(x) && d.indexOf(x) === i) : [];
   };
   const addDone = (mine = [], ...ids) => {
-    const next = keptOver(store.get(DONE, []), mine, ids, (id) => TASK_IDS.has(id));
+    const next = keptOver(store.get(DONE, []), mine, ids, (id) => TASK_IDS.has(id) || RETIRED_IDS.has(id));
     store.set(DONE, next);
     return next;
   };
