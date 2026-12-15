@@ -40,7 +40,7 @@ describe('the orbit-map worker', () => {
     expect(out.data.rgba).toEqual(bakeOrbitMap(planetSpecOf(MOONS[0].id, { expanse: MOONS }), { width: 16, height: 8 }).rgba);
   });
 
-  it('samples the same terrain at preview, 2K and 4K, even on neighbouring forests', () => {
+  it('samples the same terrain at preview, 2K and 4K, across neighbouring Astra planets', () => {
     const forest = { id: 'e:2,-7:2:1', name: 'Test', seed: '197403838342', type: 'forest', radius: 30, moons: 0, rings: false };
     const sibling = { ...forest, id: 'e:2,-7:2:2' };
     for (const width of [512, 2048, 4096]) {
@@ -48,6 +48,7 @@ describe('the orbit-map worker', () => {
       const range = { width, height, start: height / 2, rows: 2, skinReady: true };
       const read = (row) => ask({ key: 'band', row, ...range }).data;
       const spec = planetSpecOf(forest.id, { expanse: [forest] });
+      expect(spec.hosted).toBeTruthy();
       const reference = bakeOrbitStrip(spec, { ...range, skinReady: false });
       const band = read(forest);
       for (const [src, dst] of [[0, width], [width, 0]]) {

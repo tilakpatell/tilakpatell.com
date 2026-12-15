@@ -17,11 +17,8 @@ describe('the middle layer, fingerprinted', () => {
     expect(PRINTED.slice(0, 5)).toEqual([[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1]]);
   });
   it('makeSector makes today’s sectors, field for field', () => {
-    // (written once, from the generator as it was on main; never rewritten. The core sector's, E:0,0, taken again
-    // 2026-12-09: its four beacons are the home system's, which moved out past its wider edge, 572 to 727, with
-    // the home sun grown, scale.js's SUN_SCALE; its systems and wonders are as they were, field for field. And again
-    // 2026-12-12: its beacons out with the home system's edge, 727 to 918, as the stations' ring moved out of the sun's
-    // glow, layout.js's HOME_OUT; its systems and wonders as they were)
+    // Regenerated at the switch to Astra’s numbered systems, including the roster.
+    // E:0,0 keeps the four beacons pinned at layout.js’s HOME_OUT.
     if (!existsSync(FILE) && process.env.FINGERPRINT_WRITE) writeFileSync(FILE, `${JSON.stringify(today(), null, 2)}\n`);
     expect(today()).toEqual(JSON.parse(readFileSync(FILE, 'utf8')));
   });

@@ -435,12 +435,14 @@ describe('the scene’s generated places', () => {
     });
     it('brackets only where the ship is going by default, every named place on All, and names nothing on Off (finding.js)', () => {
       const tan = Math.tan((17 * Math.PI) / 180);
-      // (5,000 back from the station, nose on it: the places the nose names from there)
-      const far = { ...spawn(null), x: dest.at[0], y: dest.at[1], z: dest.at[2] + 5000, heading: 0, speed: 0 };
+      // A small body straight ahead, just under 20 pixels across, keeps a full bracket.
+      const body = s.systems.flatMap((x) => x.planets).find((p) => p.radius < 25 && !p.rings);
+      const target = resolvePlace(body.id, { t: 0 });
+      const far = { ...spawn(null), x: target.at[0], y: target.at[1], z: target.at[2] + 120 * target.reach, heading: 0, speed: 0 };
       // Route, the default with no setting handed in: what the nose names wears no bracket
       const route = make();
       route.tick(far);
-      const [first] = route.shown.at(-1);
+      const first = route.shown.at(-1).find((r) => r.id === target.id);
       expect(first.mark).toEqual({ bracket: 0, size: 22, tick: false });
       for (const r of route.shown.at(-1)) expect(r.mark.bracket).toBe(0);
       // going to one, it does (the lens is the update's own camera where the scene hands none)

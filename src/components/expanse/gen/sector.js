@@ -5,7 +5,7 @@
 // of each side, facing the next sector. Sector (0, 0) is the authored map:
 // it has no generated systems, and its beacons are the home system's four
 // (waypoints.js's). Further out the names get
-// stranger, the space less held and the hazards worse. Pure (no three.js).
+// stranger, the space less held and the hazards worse.
 // (the systems themselves are built by systems.js)
 // Sides: n is -z, s +z, e +x, w -x. Everything is in plain map coordinates.
 //
@@ -33,6 +33,7 @@ import { REGIONS } from "../../universe/regions";
 import { SECTOR, sectorId } from "./grid";
 import { nameOf } from "./names";
 import {
+  UNIVERSE,
   hash64,
   int,
   range,
@@ -142,7 +143,7 @@ export function legacyLead(universe, sx, sz, most = Infinity, { whole = false } 
     clear.push({ at, r: GAP });
     const i = out.length;
     const sSeed = systemSeed(seed, i);
-    out.push(whole ? systemAt(sSeed, { id, i, at, d, band, local }) : { i, at, seed: sSeed });
+    out.push(whole ? systemAt(sSeed, { id, i, at, d, band, local, pocket: universe !== UNIVERSE }) : { i, at, seed: sSeed });
   }
   return out;
 }
@@ -183,7 +184,7 @@ export function makeSector(universe, sx, sz) {
     clear.push({ at, r: GAP });
     const i2 = sector.systems.length;
     sector.systems.push(
-      systemAt(systemSeed(seed, i2), { id, i: i2, at, d, band, local }),
+      systemAt(systemSeed(seed, i2), { id, i: i2, at, d, band, local, pocket: universe !== UNIVERSE }),
     );
   }
 
