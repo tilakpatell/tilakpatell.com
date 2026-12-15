@@ -8312,5 +8312,95 @@
     ],
     "license": "From the owner’s own Seven Forms duel game; the owner fills in the licence. Mixamo animations (Adobe), from the owner’s Seven Forms duel game",
     "use": "The training room’s sparring hologram, driven by duelist.anim through src/lib/three/sevenFormsAnim.js."
+  },
+  "gen3d/rift-death-crystal": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b86-362f-7130-b466-96497265ca72",
+    "name": "an alien crystal shard, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/rift-microverse-battery": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b85-f7ff-7307-b023-1357bbe66847",
+    "name": "a car-battery-sized device with a glowing porthole, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/rift-interdimensional-cable-box": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b86-0cf4-76b8-90f6-62e077525eef",
+    "name": "a modified cable television box, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/rift-dog-intelligence-helmet": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b86-4c6b-722f-9da0-554f4d1a7b5d",
+    "name": "a small steel helmet with indicator bulbs, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/rift-butter-robot": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b86-622b-72ce-b9cb-e3b66af73e27",
+    "name": "a small tabletop robot on treads, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/rift-mega-seeds": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b86-7678-7739-9446-71bab21ca374",
+    "name": "a cluster of three alien seed pods, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/rift-freeze-ray": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b86-a6e3-7795-a8f0-6ee04da61844",
+    "name": "a freeze ray pistol, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/rift-szechuan-sauce-tub": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b86-bf98-745f-af59-368dc95ca974",
+    "name": "a dipping sauce tub, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/rift-dark-matter-fuel-cell": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b86-23a9-71c9-9d83-8172d430fbd8",
+    "name": "a glass and steel fuel cell, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   }
 }
