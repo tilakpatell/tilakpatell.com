@@ -28,8 +28,9 @@ void main() {
   gl_FragColor = rickPortalLightFace(p, uTime, uSeed, uReach, uBurp, uSpin, uSurge, uArc, uBolt);
 }`;
 
-// The haze: the portal's light in the thin dust round it, wide and very faint, so it is found from far off
-// without a fog standing over the sky (the lens's own glare does the rest). Added light.
+// The glow: close round the portal, its own light, nothing wide to find it
+// by from far off (the owner's rule, docs/health/RULES.md, 2026-12-15).
+// Added light.
 export const HAZE_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uSeed;
@@ -39,10 +40,9 @@ ${RICK_PORTAL_NOISE}
 void main() {
   vec2 o = vUv * 2.0 - 1.0;
   float r = length(o);
-  float a = atan(o.y, o.x) + uTime * 0.02;
-  float rays = rf_fbm(vec2(cos(a), sin(a)) * 3.0 + uSeed);
-  float k = (exp(-r * r * 9.0) * 0.07 + exp(-r * r * 3.0) * 0.016 * (0.5 + rays)) * (1.0 - smoothstep(0.7, 1.0, r)) * (1.0 + uSurge * 0.8);
-  gl_FragColor = vec4(vec3(0.13, 1.0, 0.09) * k, 1.0);
+  float k = exp(-r * r * 8.0) * 0.22 * (0.9 + 0.1 * sin(uTime * 1.3)) * smoothstep(1.0, 0.7, r) * (1.0 + uSurge * 0.8);
+  gl_FragColor = vec4(rf_paint(vec3(0.3, 0.9, 0.34)) * k, 1.0);
+  #include <colorspace_fragment>
 }`;
 
 // The goo falling into it: gobs that come in on a tightening spiral, each a

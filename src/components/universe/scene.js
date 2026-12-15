@@ -421,6 +421,9 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const apart = (ax, ay, az, bx, by, bz) => Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
+// a station's big sign shows in flight within this many of its reach (on approach), or picked or aimed at
+const SIGN_NEAR = 10;
+
 export async function create(canvas, ctx) {
   const { reduced } = ctx;
   let props = ctx;
@@ -2128,7 +2131,10 @@ export async function create(canvas, ctx) {
       }
       // The printed sign takes over when you can read it up close. On the
       // overview its screen-space label does the job at any zoom or DPI.
-      m.visible = state.view !== 'map' && (!overview || (state.sel === g.id && g.x1 - g.x0 >= 96));
+      // In flight a station's sign shows on approach, or picked or aimed at: not across the whole home system
+      // (the owner's rule, docs/health/RULES.md, 2026-12-15; aim.js's nameShows, the names' own).
+      const asked = state.sel === g.id || state.aim?.id === g.id || g.z < (REACH[g.id] ?? 0) * SIGN_NEAR;
+      m.visible = state.view !== 'map' && (overview ? state.sel === g.id && g.x1 - g.x0 >= 96 : asked);
     }
   };
 
@@ -2272,7 +2278,10 @@ export async function create(canvas, ctx) {
   };
 
   const paintStates = () => {
-    for (const p of planets) p.setState({ hover: state.hover === p.id, selected: state.sel === p.id, dim: Boolean(state.sel) && state.sel !== p.id });
+    // (a world's air brightens for the hover and the pick in the map's own view only: in flight nothing is drawn
+    // brighter to be found, the owner's rule, docs/health/RULES.md, 2026-12-15)
+    const mapView = (!flying() && !onFoot()) || state.view === 'map';
+    for (const p of planets) p.setState({ hover: mapView && state.hover === p.id, selected: mapView && state.sel === p.id, dim: Boolean(state.sel) && state.sel !== p.id });
     const els = props.labels?.current;
     if (els) for (const [id, el] of Object.entries(els)) el?.toggleAttribute('data-hover', state.hover === id);
   };
@@ -3523,24 +3532,12 @@ export async function create(canvas, ctx) {
   const podTag = { at: { x: 0, y: 0, z: 0 }, name: '' }; // (your cargo pod's tag in flight: frame.js's pod)
   const navIn = { at: null, reach: 0, way: false, name: '', text: null }; // (the way to go in flight)
   const footBack = { at: [0, 0, 0], reach: 0, way: false, name: '', text: '', dist: 0 }; // (on foot, the way back to the ship)
-  // where you're going: the autopilot's goal, the picked place you're not
-  // yet at, or, out in deep space with nowhere picked, the nearest wonder
-  // ahead (as a waypoint, fainter)
-  const navGoal = (s) => {
+  // where you're going: the autopilot's goal, or the picked place you're not yet at; nothing unasked (a wonder
+  // ahead was shown as a waypoint with nothing picked: the owner's rule, docs/health/RULES.md, 2026-12-15,
+  // "Nothing is drawn to be found")
+  const navGoal = () => {
     const id = state.auto?.id ?? (state.sel && state.sel !== state.at ? state.sel : null);
-    if (id) return { id, way: false };
-    if (openness(s.x, s.y, s.z) < 0.25) return null;
-    let best = null;
-    for (const wd of WONDERS) {
-      const d = apart(s.x, s.y, s.z, wd.at[0], wd.at[1], wd.at[2]);
-      if (d > 6500 || d < reachOf(wd) * 1.3) continue;
-      const [nx, ny, nz] = nose(s);
-      const ahead = ((wd.at[0] - s.x) * nx + (wd.at[1] - s.y) * ny + (wd.at[2] - s.z) * nz) / d;
-      if (ahead < 0.45) continue; // within about 63° of the nose
-      const score = d * (2 - ahead);
-      if (!best || score < best.score) best = { id: wd.id, way: true, score };
-    }
-    return best;
+    return id ? { id, way: false } : null;
   };
   // the goal as the HUD draws it: where it is and how big round it, or
   // null where there's nothing to point at
@@ -6933,7 +6930,7 @@ export async function create(canvas, ctx) {
     if (houseFrames++ % 30 === 0) house.adopt(scene);
     deep.update(t, eye, camLocal, { plasmaTime, orbitT: state.worldT, names: footOn() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
     const skySector = mapSectorOf(camLocal.x, camLocal.y, camLocal.z);
-    farStars.update(eye, dt, { focus: state.jump?.id ?? state.aim ?? state.auto?.id ?? null, sector: skySector, live: !reduced });
+    farStars.update(eye, dt, { sector: skySector, live: !reduced });
     mapSky.focus(state.jump?.id ?? state.aim ?? state.auto?.id ?? null); // (and the sky's own, the far stars and galaxies)
     landmarks.update(eye, t, { sector: skySector, groups: landmarkGroup, orbitT: state.worldT });
     aimAt();

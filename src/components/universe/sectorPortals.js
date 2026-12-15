@@ -1,17 +1,16 @@
 // The portals between the map's sectors, drawn (portals.js has the numbers,
-// scene.js the transit): each one of Rick's portals, at the size of a moon,
-// always turned to the camera. In a photographed space it is light, not a
-// cel (docs/decisions/2026-12-14-rick-portals-are-light-in-space.md): its
-// face is hot gas going down a throat (lib/three/rickPortal.js's
-// RICK_PORTAL_LIGHT, in the show's own green and on the cel's own lip), in
-// the map's unit of light, so the lens exposes it, burns its core out and
-// throws its glare; round it a very faint haze of its light in the dust, so
-// it is found from far off; and clots of the same gas falling into it on a
-// tightening spiral, in front of the face and behind, so it has depth as
-// you come round it. Each has a show of its own (portalShow.js): it turns
-// all the time, and every so often surges, its swirl spinning up, its gas
-// falling in faster, lightning over its face, and a ring of light as it
-// settles. Space scenery, so it's all shaders: no model.
+// scene.js the transit): each a Rick portal as the show draws it, at the
+// size of a moon, always turned to the camera. Its face is a cel in the
+// show's own greens (sectorPortalsGlsl.js): goo going down a plughole,
+// three arms on a spiral wound down to the light at the bottom, inked along
+// them, flecks riding in, a pale lip that lumps, ripples and throws drops
+// off; round it a close glow of its own light (nothing wide to find it by);
+// and gobs of goo falling into it on a tightening spiral, each a drop
+// with its tail behind it, in front of the face and behind, so it has depth
+// as you come round it. Each has a show of its own (portalShow.js): it
+// turns all the time, and every so often surges, its swirl spinning up, its
+// goo falling in faster, lightning over its face, and spits as it settles.
+// Space scenery, so it's all shaders: no model.
 //
 // createSectorPortals(parent, { small }) → { group, update(t, camera), burp(id), onScreen(id, camera), lip(id), dispose() }
 // t: the portals' own clock (scene.js: the quality floor never parks it).

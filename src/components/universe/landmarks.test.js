@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { LANDMARKS, LANDMARK_IDS, NEBULAE, createLandmarks, drawnAngle, landK, quadAxes } from './landmarks';
+import { LANDMARKS, LANDMARK_IDS, NEBULAE, SHOWN, createLandmarks, drawnAngle, landK, pxAcross, quadAxes } from './landmarks';
 import { checkDesc } from './nebula/rules';
 import { RESERVED } from './__fixtures__/glsl';
 import { FAR_STARS } from './farStars';
@@ -14,6 +14,7 @@ const camAt = (x, y, z) => {
   return c;
 };
 const byId = (id) => LANDMARKS.find((l) => l.id === id);
+const at = (lm) => lm.mesh.geometry.attributes;
 
 describe('the rules', () => {
   it('lists the big things', () => {
@@ -24,24 +25,50 @@ describe('the rules', () => {
     for (const p of FAR_STARS) expect(LANDMARK_IDS.has(p.id), p.id).toBe(false);
   });
 
-  it('draws at least the least size, then the true size', () => {
+  it('draws a row with a least size at least that big, then the true size', () => {
     const least = deg(4);
     expect(drawnAngle(500, 100000, least)).toBeCloseTo(least);
     expect(drawnAngle(500, 5000, least)).toBeCloseTo(2 * Math.atan(500 / 5000));
+  });
+
+  it('holds no star, hole or pulsar at a least size: each is its true angle from anywhere', () => {
+    for (const l of LANDMARKS.filter((x) => x.kind !== 'nebula')) {
+      expect(l.least, l.id).toBe(0);
+      for (const d of [l.r * 3, 40000, 250000]) expect(drawnAngle(l.r, d, l.least), l.id).toBeCloseTo(2 * Math.atan(l.r / d), 12);
+    }
+  });
+
+  it('counts a landmark’s pixels by the lens and the screen, and draws none under one', () => {
+    // (the map's 34 degree lens on a 1080 px screen: a degree is 31 px or so)
+    const p11 = 1 / Math.tan(deg(17));
+    expect(pxAcross(deg(1), p11, 1080)).toBeCloseTo(Math.tan(deg(0.5)) * p11 * 1080, 9);
+    expect(pxAcross(deg(1), p11, 1080)).toBeGreaterThan(30);
+    expect(pxAcross(deg(1), p11, 2160)).toBeCloseTo(2 * pxAcross(deg(1), p11, 1080), 9);
+    expect(SHOWN.least).toBe(1);
+    expect(SHOWN.plain).toBeLessThan(SHOWN.whole);
+    const lm = createLandmarks(new THREE.Group(), { skyFar: 24000 });
+    const ember = WONDERS.find((w) => w.id === 'ember');
+    const i = LANDMARKS.findIndex((l) => l.id === 'ember');
+    const cam = (d) => {
+      return camAt(ember.at[0] + d, ember.at[1], ember.at[2]);
+    };
+    // (far enough that its disc is under a pixel: nothing; near enough to be a few: drawn, at its true angle)
+    const lost = (ember.r / Math.tan(deg(17))) * 1080 * 1.5;
+    lm.update(cam(lost), 0, { sector: 'main', groups: () => null, height: 1080 });
+    expect(at(lm).aK.getX(i)).toBe(0);
+    lm.update(cam(lost / 6), 0, { sector: 'main', groups: () => null, height: 1080 });
+    expect(at(lm).aK.getX(i)).toBe(1);
+    expect(at(lm).aSize.getX(i)).toBeCloseTo(2 * Math.atan(ember.r / (lost / 6)), 9);
+    expect(lm.mesh.material.fragmentShader).toContain(`smoothstep(${SHOWN.plain.toFixed(1)}, ${SHOWN.whole.toFixed(1)}, vPx)`);
+    lm.dispose();
   });
 
   it('hands over where the true size meets the least', () => {
     // (the Maw's disk is wider than its true size meets the least inside the
     // camera's far plane: it hands over nearer, and bigger than the least)
     const maw = WONDERS.find((w) => w.id === 'maw');
-    expect(byId('maw').real).toBe(Math.min(maw.disk / Math.tan(deg(2)), 34000));
+    expect(byId('maw').real).toBe(34000);
     expect(byId('maw').real * 1.2 + maw.disk).toBeLessThan(45000);
-    expect(drawnAngle(byId('maw').r, byId('maw').real, byId('maw').least)).toBeGreaterThanOrEqual(byId('maw').least);
-    // (the Sun, a whole orbit from home: it hands over inside the far plane as the Maw does, and home sees it its true size)
-    expect(byId('sun').real).toBe(34000);
-    expect(byId('sun').real * 1.2 + byId('sun').r).toBeLessThan(45000);
-    expect(drawnAngle(byId('sun').r, 150000, byId('sun').least)).toBeCloseTo(2 * Math.atan(byId('sun').r / 150000), 9);
-    expect(byId('sun').least).toBeLessThan(deg(1.2));
     expect(byId('veil').real).toBeCloseTo(700 / Math.tan(deg(7)), -1);
     expect(byId('cradle').real).toBeCloseTo(600 / Math.tan(deg(7)), -1);
     expect(byId('ember').real).toBe(180 * 40);
@@ -74,7 +101,6 @@ describe('drawn', () => {
     const made = {};
     return { made, of: (id) => (made[id] ??= new THREE.Group()) };
   };
-  const at = (lm) => lm.mesh.geometry.attributes;
 
   it('stands in for the real thing far off, and gives it back near', () => {
     const parent = new THREE.Group();
@@ -85,7 +111,7 @@ describe('drawn', () => {
     lm.update(camAt(maw.at[0] + 42000, maw.at[1], maw.at[2]), 0, { sector: 'main', groups: g.of });
     expect(at(lm).aK.getX(i)).toBe(1);
     expect(g.made.maw.visible).toBe(false);
-    expect(at(lm).aSize.getX(i)).toBeCloseTo(drawnAngle(maw.disk, 42000, deg(4))); // (its true size, this near: wider than the least)
+    expect(at(lm).aSize.getX(i)).toBeCloseTo(2 * Math.atan(maw.disk / 42000)); // (its true size)
     lm.update(camAt(maw.at[0] + 3000, maw.at[1], maw.at[2]), 0, { sector: 'main', groups: g.of });
     expect(at(lm).aK.getX(i)).toBe(0);
     expect(g.made.maw.visible).toBe(true);
