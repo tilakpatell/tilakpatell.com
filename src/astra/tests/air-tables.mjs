@@ -71,7 +71,9 @@ test('The air elevation is off unless asked for, and then swaps the stand-in for
   try{
     setElevations(['air'])
     const on=(await import('../air.js?elevated-air')).airGLSL
-    assert.ok(on.includes('uniform sampler2D uAirTable')&&on.includes('airPsi(r,mu)*(dR+dM)'))
+    assert.ok(on.includes('uniform sampler2D uAirTable')&&on.includes('airPsi(r,mu)*(dR+dS)'))
+    // Desert dust is aerosol in the march, not a blend toward a flat colour.
+    assert.ok(on.includes('airDustTint(mie)')&&on.includes('if(uDesert>0.&&false)'))
     assert.ok(!on.includes('daylight*(dR*.10*spectral+dM*.13)'))
     const main=(await import('../shader.js?elevated-air')).mainFrag
     // The tables ride in the ring's unit: no sampler is added.

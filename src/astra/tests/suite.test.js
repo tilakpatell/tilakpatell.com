@@ -22,6 +22,7 @@ export const SUITE = [
   'chart.mjs',
   'circulation.mjs',
   'climate.mjs',
+  'clouds.mjs',
   'companions.mjs',
   'continuity.mjs',
   'currents.mjs',
