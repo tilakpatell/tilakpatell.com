@@ -14,7 +14,7 @@
 // (supabase/migrations' planets check); an Expanse planet is its sector.js id
 // lowered, 'e:sx,sz:i:j', and either case is read back.
 //
-// Pure: no three.js, nothing from a world. An Expanse row is
+// Pure: runs in Node and in a terrain worker. An Expanse row is
 // { id (lower case), name, type, seed (the generator's bigint, as a string),
 // system: { faction, traffic, hazard } }; `expanse` is the rows or a lookup,
 // id → row | null.
@@ -29,11 +29,13 @@
 //     (an id in either case, its sector with or without its height; a moon is 'e:sx,sz:i:j:k';
 //     a rogue world is 'e:sx,sz:w<n>', flown only from a row that says `rogue: true`)
 
+import { familyOf as namedFamily } from '../../space/families.js';
 import { astraSpecOf } from './astraSpec.js';
 import { fold } from './fnl.js';
 import { canonicalId, expanseLookup } from './expanse.js';
 import { hash64 } from './hash.js';
 import { generatedSpecOf } from './generated.js';
+import { namedAstraSpecOf } from './namedSpec.js';
 import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, WORLDS, expand, familyOf } from './planetTables.js';
 
 // The ground's version, for what's built on it (the shared world's
@@ -52,7 +54,13 @@ import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, WORLDS, expand, familyOf } 
 // (6: tectonic margins, volcanic provinces and spillways on generated spheres.)
 // (7: the 13 seeded roster sites now use their generated surfaces and decks.
 // Shared builds keep their local coordinates and resample their height.)
-export const TERRAIN_VERSION = 7;
+// (8: generated worlds use Astra's own address, terrain and full radius.
+// Keep saved local x,z and sample the new height, including on old aliases.)
+export const TERRAIN_VERSION = 8;
+// the ground version a spec's builds are stored with: the generated worlds' TERRAIN_VERSION, and for a named world
+// Astra draws its own count over it (./namedAstra.js's `ground`), so each named world's ground moves alone and a
+// build made on the hand-made ground takes its height again the day its world turns on
+export const groundVersionOf = (spec) => TERRAIN_VERSION + (spec?.groundVersion ?? 0);
 
 export { TYPE_BIOMES };
 
@@ -66,8 +74,9 @@ const SEEDED = new Set(SEEDED_EXPANSE.map(([id]) => id));
 // a named world's seed is its own where it has one (Hoth's), else its id hashed
 const seedOf = (w) => w.seed ?? fold(hash64('fly', w.id));
 
-// an Expanse row's seed is the generator's, folded as it always was
-const expanseSeed = (row) => fold(BigInt(row.seed));
+// The map's Astra profile carries the terrain seed. Gameplay rows retain their own
+// integer seeds for encounters and for worlds with no Astra address.
+const expanseSeed = (row) => row.astra?.seed ?? fold(BigInt(row.seed));
 
 export const planetsOf = (expanse = []) => [
   ...WORLDS.map((w) => ({ id: w.id, name: w.name, type: w.type, seed: seedOf(w) })),
@@ -96,24 +105,29 @@ const specOf = ({ id, name, type, seed }, w) => ({
   suns: w.suns ?? null,
 });
 
-// Astra's worlds for generated planets, the switch (the orchestrator's ruling, 2026-12-15): off until the
-// map's systems are Astra's too, so the planet seen from the map is the world landed on. It turns on in the
-// same pull request as the map's (the real-galaxy lane's B3); `astra` overrides it for the checks.
-export const ASTRA_WORLDS = false;
+// The map and flight both resolve generated worlds by address. A restored
+// history row can supply traffic, but can never change the world or ground.
+export function planetSpecOf(planetId, { expanse = null, asAstra = false } = {}) {
+  if (typeof planetId !== 'string') return null;
+  if (planetId.startsWith('u1:')) return astraSpecOf(planetId);
+  const id = canonicalId(planetId);
+  if (!id || /:w\d+$/.test(id) || namedFamily(id)) return rowSpecOf(planetId, { expanse, asAstra });
+  // The unused last slot of a named family is reserved, even on old links.
+  if (namedFamily(id.split(':').slice(0, 3).join(':'))) return null;
+  const spec = astraSpecOf(id);
+  return spec && SEEDED.has(id) ? { ...spec, buildable: true } : spec;
+}
 
-export function planetSpecOf(planetId, { expanse = null, astra = ASTRA_WORLDS } = {}) {
+// Authored worlds, the named families' satellite worlds and rogue rows.
+export function rowSpecOf(planetId, { expanse = null, asAstra = false } = {}) {
   if (typeof planetId !== 'string') return null;
   const named = planetId.toLowerCase();
   const w = WORLDS.find((x) => x.id === named);
-  if (w) return { ...specOf({ id: named, name: w.name, type: w.type, seed: seedOf(w) }, w), ...ROSTER_EXTRA };
-  // a generated planet or moon is Astra's world at its address (./astraSpec.js), an old id's too
-  if (astra && /^u1:/.test(planetId)) return astraSpecOf(planetId);
+  // (a named world Astra draws, once its own switch is on: ./namedSpec.js; off, the hand-made spec as it always
+  // was. `asAstra` asks for it before its switch is on, for the checks and the shots)
+  if (w) return namedAstraSpecOf(w, { force: asAstra }) ?? { ...specOf({ id: named, name: w.name, type: w.type, seed: seedOf(w) }, w), ...ROSTER_EXTRA };
   const id = canonicalId(planetId);
   if (!id) return null;
-  if (astra && !/:w\d+$/.test(id)) {
-    const spec = astraSpecOf(id, { id });
-    return spec && SEEDED.has(id) ? { ...spec, buildable: true } : spec;
-  }
   const p = expanseLookup(expanse)(id);
   // (a wonder's id is flown only as a rogue world, and only from a rogue's row)
   if (!p || /:w\d+$/.test(id) !== (p.rogue === true)) return null;

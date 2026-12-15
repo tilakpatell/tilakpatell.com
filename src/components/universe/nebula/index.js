@@ -350,6 +350,11 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     }
   }
 
+  // which cloud holds a point of the map (its own coordinates), and how deep: the HUD's, and on the group for a check
+  // in the page (scripts/nebula-check.mjs's `heart` finds where the gas begins on its way in)
+  const inside = (position) => (disposed ? null : position ? insideOf([...entries.values()].map((e) => ({ id: e.desc.id, at: e.desc.at, r: e.desc.r, form: e.desc.form, seed: e.seed })), position) : lastInside);
+  group.userData.inside = inside;
+
   return {
     group,
     add,
@@ -364,7 +369,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     setLevel(step) {
       paced = nebulaAtStep(row, step);
     },
-    inside: (position) => (disposed ? null : position ? insideOf([...entries.values()].map((e) => ({ id: e.desc.id, at: e.desc.at, r: e.desc.r, form: e.desc.form, seed: e.seed })), position) : lastInside),
+    inside,
     dispose() {
       if (disposed) return;
       disposed = true;

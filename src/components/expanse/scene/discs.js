@@ -94,7 +94,8 @@ function worldDisc(row, kind) {
   const giant = type === 'gas' || type === 'ringed' ? planetLook(rogue ? rogueLookRow(rogue.row, type) : planetRowOf(row)) : null;
   const swatch = giant?.swatch ?? (rogue ? rogueSwatch(row.id, row.seed, type) : planetSwatch(row));
   disc = { colour: readRgb(swatch), weather: null };
-  if (giant) {
+  // A greenhouse world is a cloud deck but has no giant storms.
+  if (giant && giant.astra.k !== 5) {
     // The broad belts and primary oval are all that resolve at this distance.
     // Use the orbital deck's seed, jet rate and first track at rest. A negative
     // frequency identifies an ice giant in the far layer.

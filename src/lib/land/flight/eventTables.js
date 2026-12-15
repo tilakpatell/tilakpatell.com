@@ -258,7 +258,10 @@ export function eventsFor(spec, life = null, { expanse = null } = {}) {
   const rows = isDead(life) ? weatherOf(spec) : (WORLD_EVENTS[spec.id] ?? expanseEvents(spec, systemOf(spec.id, { expanse })));
   const choices = [...rows];
   if (plateGeology(spec)) choices.push(e('quake', 'Seismic activity detected.', { play: 'seismic' }));
-  if (spec.astra && spec.round && spec.water?.kind === 'lava') {
+  // (Astra's own world, ./astraSpec.js's, has no lava sea of the site's: it is volcanic by Astra's own word, a dry
+  // world over 1,100 K, astra/lava.js's prepareVent)
+  const molten = spec.address ? spec.astra?.k === 2 && (spec.astra.eq || spec.astra.temp || 0) > 1100 : spec.water?.kind === 'lava';
+  if (spec.astra && spec.round && molten) {
     choices.push(e('eruption', 'A nearby vent erupts.', { play: 'vent', ttl: 54, weight: 3 }));
   }
   return choices.map((row) => ({ ...EVENTS[row.kind], ...row }));

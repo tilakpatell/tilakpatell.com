@@ -10,7 +10,9 @@
 // within the wider AIM.hold (a dogfight swings about), dropping once it's
 // been outside that for AIM.lose seconds (AIM.loseManual for one picked by
 // hand: T, Shift+T or a tap, however far it has gone). When its target goes down the guns move
-// straight on to the next one inside the hold, so a fight flows; and a lock
+// straight on to the next one inside the hold, so a fight flows; with nothing
+// ahead to pick up they take the nearest one after you, wherever it is, and
+// keep it while it stays after you and in range; and a lock
 // the guns picked themselves gives way when its target has sat wide of the
 // nose (outside the pick-up cone) or out of the bolts' reach for AIM.swap
 // seconds while another is squarely ahead: they don't stay on one flying
@@ -150,8 +152,8 @@ export function bearing(s, p) {
 // The lock, one step on: `lock` is { id, out, manual?, wide? } (out: seconds
 // its target has been outside the hold cone; manual: picked by hand; wide:
 // seconds it's been held but outside the pick-up cone or out of reach) or null;
-// `candidates` are { id, at, vel, size, threat?, side? } (hunters.targets; threat
-// 0 to 1, how much it's coming at you; side, sideOf's: a friend is never
+// `candidates` are { id, at, vel, size, threat?, after?, side? } (hunters.targets; threat
+// 0 to 1, how much it's coming at you; after, of a pack that hunts you; side, sideOf's: a friend is never
 // picked up nor cycled to, only kept once a hand has picked it, a tap). Returns the new lock, or null. With
 // `cycle` (true or 1, or −1 the other way), moves on to the next candidate (or
 // 'threat': to what's on you, onYou, locked as by hand; the lock as it was with none)
@@ -195,7 +197,8 @@ export function track(s, candidates, lock, dt, { cycle = false, ring = null } = 
     }
   }
   if (current) {
-    if (held(current)) {
+    // (one the guns picked that is on you is kept wherever it goes, inside the look's range: it is the fight)
+    if (held(current) || (!lock.manual && pressing(current))) {
       if (lock.manual) return keep(lock, 0);
       // held, but wide of the nose or out of reach: after a moment of that,
       // the guns take one that's squarely ahead, if there is one
@@ -211,8 +214,23 @@ export function track(s, candidates, lock, dt, { cycle = false, ring = null } = 
   }
   // a fresh one. Its target just gone (shot down), the guns look as wide as
   // the hold for the next, so the fight goes on
-  const best = pick(seen, lock && !current ? AIM.hold : AIM.cone);
+  const best = pick(seen, lock && !current ? AIM.hold : AIM.cone) ?? pressingNearest(seen);
   return best ? { id: best.c.id, out: 0 } : null;
+}
+
+// one after you, a foe, inside the look's range, wherever it is round the ship
+// (`after`: of a pack that hunts you, swinging out to come in again as much as on its run; `threat`, on its run now)
+const pressing = (e) => (e.c.threat > 0 || e.c.after === true) && sideOf(e.c) === 'foe' && e.dist <= AIM.range * 1.3;
+// The sight is never empty while something is on you (the space combat design, §3.2): with nothing to pick up
+// ahead, the guns take the nearest one after you, as their own pick, so the arrow at the edge points at the
+// fight and the nose has somewhere to go. (A bot's fights on main had nothing locked for 15% to 36% of them.)
+function pressingNearest(seen) {
+  let best = null;
+  for (let i = 0; i < seen.length; i++) {
+    const e = seen[i];
+    if (pressing(e) && (!best || e.dist < best.dist)) best = e;
+  }
+  return best;
 }
 
 // What track reads of each candidate, a frame: { c, dist, off }, in order
@@ -275,6 +293,8 @@ export function onYou(s, candidates) {
   return best;
 }
 
+// the angle a candidate's half-length fills at its distance (radians; nought with no size)
+const apparent = (e) => (e.c.size > 0 && e.dist > 1e-6 ? Math.atan2(e.c.size / 2, e.dist) : 0);
 const held = (e) => e.off < AIM.hold && e.dist <= AIM.range * 1.3;
 
 function find(seen, id) {
@@ -292,7 +312,8 @@ function pick(seen, cone, not = null) {
     if (e === not || e.off > cone || e.dist > AIM.range) continue;
     const side = sideOf(e.c);
     if (side === 'friend') continue;
-    const k = e.off / AIM.cone + 0.35 * (e.dist / AIM.range) - AIM.threat * clamp(e.c.threat || 0, 0, 1) + (side === 'neutral' ? AIM.neutral : 0);
+    // (how far off the nose its edge is, not its middle: a near ship filling the sight beats a dot beside it, §3.1)
+    const k = Math.max(0, e.off - apparent(e)) / AIM.cone + 0.35 * (e.dist / AIM.range) - AIM.threat * clamp(e.c.threat || 0, 0, 1) + (side === 'neutral' ? AIM.neutral : 0);
     if (k < score) {
       score = k;
       best = e;

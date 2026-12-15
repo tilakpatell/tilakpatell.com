@@ -204,6 +204,94 @@ and its frame time read by PresentMon when `PRESENTMON` names it
 `docs/superpowers/evidence/bf2017-picture/r2/`, whose README says what to
 run and what the numbers decide.
 
+## Proofs on the desktop's GPU
+
+A branch drawn on the RTX 5090 instead of the cloud's software GL: a
+picture at 4K, a frame time, or a lane's own shot or measure script, in Edge
+on the chip (ANGLE on Direct3D 11, WebGPU on). One script does it on the
+desktop, `proof-run.mjs`; the desktop's worker calls it, and a person can
+start it from anywhere through the workflow **desktop proof**.
+
+On the desktop (the worker, or by hand):
+
+```
+node scripts/desktop/proof-run.mjs --ref <branch> --out <dir> --proof sheet  --routes /universe,/galaxy/hoth/surface [--levels ultra,low] [--size 3840x2160]
+node scripts/desktop/proof-run.mjs --ref <branch> --out <dir> --proof frames --routes /universe [--levels ultra,high,mid,low] [--seconds 10] [--budget-ms 16.7]
+node scripts/desktop/proof-run.mjs --ref <branch> --out <dir> --proof script --script <name> [--args "universe CHECK=1"] [--serve dev|dist|none]
+```
+
+or `import { prove } from './proof-run.mjs'` with the same options, which
+returns the result. `--ref` is checked out in a checkout of its own
+(`~/.desktop-jobs/proof-subject`), installed again only when its lockfile
+changed. Exit 0 on a pass, 1 on a fail.
+
+From anywhere `gh` is signed in (the workflow, `.github/workflows/desktop-proof.yml`):
+
+```
+node scripts/desktop/proof.mjs <sheet|frames|script> --ref <branch> [the same options] [--evidence <lane> --pr] [--dry-run]
+```
+
+| proof | what it does | what comes back |
+| --- | --- | --- |
+| `sheet` | builds the branch, serves `dist/`, opens each route at each level (`?quality=<level>&calibrate=off`, past the intro, the worlds' gate and the battle menu, with the X-wing, as `galaxy-check.mjs` does) at the size asked, lets it settle, takes the picture | a PNG a route and level at full size, named `<subject>.as-opened.<level>`, nothing hidden (the labels and the HUD as a visitor sees them); a WebP under 1 MB of each. Several angles of a subject are its own shot script's: run that as a `script` proof (its views as `VIEWS=…` in `--args`) |
+| `frames` | the same, then every frame's time over `--seconds`, vsync and the frame cap off so a frame's time is what it cost | median, p95, p99, worst, frames over `--budget-ms`, fps, a route and level |
+| `script` | any `scripts/<name>.mjs` on the ref, with every browser it launches moved onto the chip (`proof-hook.mjs`); `--serve` says what it needs up (dev on 5173 by default; the known ones in `proof-plan.mjs` `SCRIPTS` know their own) | its log, its pictures as WebPs, what it wrote as JSON |
+
+`<dir>` holds `result.json`, `README.md`, `full/` (every picture at its own
+size) and `evidence/` (the README, `result.json` and WebPs under 1 MB, what
+a pull request may add). `result.json` has `pass` and `why`; `gpu` (name,
+driver); `renderers` (every WebGL and WebGPU string); `browser`; `rows`
+(each route and level: `landed`, the address it ended on; `drawn`, the
+canvas's own size; `blank`; `contextLost`; `frameTimes`); `pictures` for a
+script; `contextLost` and `blank` for the run; `memory` (nvidia-smi's VRAM in
+use at the start and its peak; Windows' counters' dedicated and shared peaks
+for the card and for the proof's own browser; the host's); and
+`measurement`.
+
+**What fails a proof:** a software renderer (SwiftShader, WARP, llvmpipe,
+none), a lost GL context, a blank picture, a page that landed elsewhere or
+did not load, a script that exited red. **What only stamps it:** the VRAM.
+The model server holds about 30 of the 5090's 32 GB, so a start under 8 GB
+free is `measurement: "not a performance measurement: …"`: the picture is
+the chip's, the frame times are not the card's own. The proof waits for 1 GB
+free, never touches the model server, and keeps one browser and a 4 GB heap.
+
+A sheet's route must land on the site: a Star Wars world the engine plays
+(Hoth) or one it does not play yet (the ten `MAP_WORLDS`) leaves the site for
+`/battlefront/…` or its system (`surfaceTo`, `src/components/galaxy/gameLevels.js`),
+and the row fails as "landed on …". The hand-made worlds land: Yavin,
+Dagobah, Mustafar, Coruscant, Nevarro, Mandalore, Lothal, Sorgan.
+
+**A shot script that runs on the desktop runs on Windows.** The lanes write
+on Linux; three things break there, and the preflight (`proof-preflight.mjs`,
+on GitHub's `windows-latest` before the GPU slot is taken, and again on the
+desktop before the build) fails the first two in minutes:
+
+1. **A dynamic `import()` of a path.** Windows refuses `import('C:\\…')`
+   (`ERR_UNSUPPORTED_ESM_URL_SCHEME`): import `pathToFileURL(path).href`,
+   or `new URL('./x.mjs', import.meta.url)`. A static import is fine.
+2. **A POSIX shell or path.** There is no `bash`, `sh -c`, `/tmp` or `/dev/null`:
+   spawn the tool itself with an argument array, and build paths with
+   `path.join` and `os.tmpdir()`. (A browser's Linux default such as
+   `/opt/pw-browsers/…` is harmless: the proof replaces the browser; the
+   preflight only warns on it.)
+3. **Quoting `--args`.** It is split on spaces with no shell and no quotes:
+   one token per argument, `NAME=a,b` for a list, never a space inside one.
+
+A setting a script reads from its environment is `NAME=value` in `--args`,
+any upper-case name but those `ENV_DENIED` holds back (the runtime's, the
+browser's, the proof's, git's, a network's, anything that looks like a
+secret); arguments are tokens of letters, digits and
+`_ . , : = / @ + -`, spawned without a shell, and a script gets a plain
+environment (no token, no key) and 40 minutes. The workflow checks the
+inputs on GitHub's runner first, runs main's tools against the ref, refuses
+pull request refs, and makes the evidence pull request (`--pr`) on GitHub's
+runner, never the desktop. The runner takes one job at a time, so a proof
+waits behind gen3d, voices, bf2017 and the nightly.
+
+Off the desktop, `PROOF_ANGLE=swiftshader node scripts/desktop/proof-run.mjs --subject . --out <dir> …`
+proves the plumbing: it runs every route and is red at the end, which is the point.
+
 ## The files
 
 | file | what |
@@ -218,6 +306,8 @@ run and what the numbers decide.
 | `../../.github/ISSUE_TEMPLATE/gen3d.yml`, `voices.yml`, `motion.yml` | the issue forms |
 | `bf2017-desk.mjs`, `bf2017-<job>.mjs` | lane W’s picture jobs (above) and what they share |
 | `../../.github/workflows/bf2017-desktop.yml` | their workflow, started by hand |
+| `proof-run.mjs`, `proof-desk.mjs`, `proof-gpu.mjs`, `proof-hook.mjs`, `proof-plan.mjs`, `proof-preflight.mjs`, `proof.mjs` | a real-GPU proof of a branch: the run on the desktop, what it needs of the machine (checkout, memory), its pure half, the browser moved onto the chip, the inputs and their checks, a lane script looked over for Windows, the ask from anywhere (above) |
+| `../../.github/workflows/desktop-proof.yml` | their workflow |
 
 ## bf2-web's play site
 
@@ -242,6 +332,21 @@ node scripts/desktop/ask.mjs qwen ship-lint \
   --docs "none, a lint fix changes no behaviour" [--rules "keep every export name"] [--turns 80] [--minutes 50] [--dry-run]
 gh workflow run qwen.yml -f name=… -f task=… -f files=… -f proof="a | b" -f docs="none, …"   # the same, from the Actions tab's form
 ```
+
+Cheaper ways to ask, from any session:
+
+```
+node scripts/desktop/ask.mjs qwen NAME --from task.md --files … --proof … --docs …   # the task's words from a file
+node scripts/desktop/ask.mjs qwen --batch tasks.json                                 # several at once: [{ name, task, files, proof, docs, … }] or JSON lines
+node scripts/desktop/ask.mjs qwen NAME … --wait [MINUTES]                            # follow it and print its end: the PR, the answer or the failure
+```
+
+Two more kinds of task, by `--mode` (or `mode:` in the body):
+
+- **`answer`**: a question only the desktop can answer (the GPU's state, a file there, a quick measurement). The worker looks with the same tools, changes nothing in its checkout, and its answer (with every command it ran) is the issue's closing comment. No proof or docs needed: `ask.mjs qwen gpu-now --mode answer --task "How much VRAM is free, and what holds it?" --wait`.
+- **`picture`**: pictures and numbers on the real GPU, with **no model at all** (no tokens). The job runs `scripts/desktop/proof-run.mjs` (the desktop proofs' runner) with `--ref` and the `--picture` arguments, keeps `result.json` and the pictures as the run's artifact, and comments what it found (pass, the GPU, the renderers, context lost, blank pictures, VRAM, and that a frame time beside the loaded model is not a performance measurement) on the issue and, with `--pr N`, on that lane's pull request. It never judges a picture: the lane does. `ask.mjs qwen hoth-sheet --mode picture --ref claude/x --picture "--proof sheet --routes /universe --levels ultra,low" --pr 2711`.
+
+A code task's draft reads in the reviewer's order: the task as given, what the worker says it did, the diff, the proof's output, the tally, and every command it ran and file it wrote on the desktop (also the run's `commands.log`). `--effort low|medium|high` sets the model's reasoning effort (low by default: it is quicker).
 
 The issue's body, if you write it by hand (label `qwen`): `files:`, one
 `proof:` a line, `docs:`, optional `rules:` lines and `turns: 80  minutes: 50`,
@@ -283,13 +388,22 @@ machine (a relative one is in the checkout). Publishing stays the job's:
 and gh's token are blanked from anything it is shown.
 
 **Finding the server.** Nothing about it is in the repository, an issue or
-a log. The job reads `QWEN_BASE` (and `QWEN_KEY`) from the runner's
-environment (its `.env`), else finds the running `llama-server` processes,
+a log. The job reads `QWEN_BASE` (and `QWEN_KEY`) from the repository's
+Actions variable and secret of those names (Settings, Secrets and variables,
+Actions), or from the runner's environment (its `.env`); an empty one counts
+as unset. With no `QWEN_KEY` it takes llama-server's own `LLAMA_API_KEY`,
+from its environment or the user's and machine's saved ones. Then it finds the running `llama-server` processes,
 tries each port one really listens on (a port set by `LLAMA_ARG_PORT` is not
 on its command line) and the `--port` its command line names, with the
 `--api-key` (or `--api-key-file`) from there or `QWEN_KEY`, on `127.0.0.1`.
-When none answers with the model, the failure says what each one said (a 401
-means the key is set by its environment: give the runner `QWEN_KEY`). `QWEN_MODEL` names another
+It also tries the host the command line names and this machine's own
+addresses (`localhost`, `::1`, the LAN's), each by http and by https (a
+self-signed certificate is taken on this machine's own addresses only), with
+Node's own http and no proxy from the environment, asking `/health` (no key)
+before `/v1/models`. Every attempt is a line in the run's log (address,
+scheme, what came back); when none answers with the model, the failure lists
+them (a 401 on `/v1/models` means the key is set by its environment: give the
+runner `QWEN_KEY`). `QWEN_MODEL` names another
 model id. If none answers, the job fails with one line saying to set
 `QWEN_BASE`; the doctor shows it under "worker". It waits (`qwen:waiting`)
 while all four of the server's slots are busy.
