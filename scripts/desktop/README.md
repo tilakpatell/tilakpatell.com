@@ -206,53 +206,67 @@ run and what the numbers decide.
 
 ## Proofs on the desktop's GPU
 
-Any lane can get a real-GPU proof of its branch: a picture or a frame time
-from the RTX 5090 instead of the cloud's software GL. One workflow,
-**desktop proof** (`.github/workflows/desktop-proof.yml`), started from
-anywhere `gh` is signed in, a cloud session included:
+A branch drawn on the RTX 5090 instead of the cloud's software GL: a
+picture at 4K, a frame time, or a lane's own shot or measure script, in Edge
+on the chip (ANGLE on Direct3D 11, WebGPU on). One script does it on the
+desktop, `proof-run.mjs`; the desktop's worker calls it, and a person can
+start it from anywhere through the workflow **desktop proof**.
+
+On the desktop (the worker, or by hand):
 
 ```
-node scripts/desktop/proof.mjs sheet  --ref <branch> --routes /universe,/galaxy/hoth/surface [--levels ultra,low] [--size 3840x2160]
-node scripts/desktop/proof.mjs frames --ref <branch> --routes /universe [--levels ultra,high,mid,low] [--seconds 10] [--budget-ms 16.7]
-node scripts/desktop/proof.mjs script --ref <branch> --script reveal-check [--args "universe CHECK=1 QUALITY=ultra"]
-   … [--evidence <lane> --pr] [--dry-run]
+node scripts/desktop/proof-run.mjs --ref <branch> --out <dir> --proof sheet  --routes /universe,/galaxy/hoth/surface [--levels ultra,low] [--size 3840x2160]
+node scripts/desktop/proof-run.mjs --ref <branch> --out <dir> --proof frames --routes /universe [--levels ultra,high,mid,low] [--seconds 10] [--budget-ms 16.7]
+node scripts/desktop/proof-run.mjs --ref <branch> --out <dir> --proof script --script <name> [--args "universe CHECK=1"] [--serve dev|dist|none]
+```
+
+or `import { prove } from './proof-run.mjs'` with the same options, which
+returns the result. `--ref` is checked out in a checkout of its own
+(`~/.desktop-jobs/proof-subject`), installed again only when its lockfile
+changed. Exit 0 on a pass, 1 on a fail.
+
+From anywhere `gh` is signed in (the workflow, `.github/workflows/desktop-proof.yml`):
+
+```
+node scripts/desktop/proof.mjs <sheet|frames|script> --ref <branch> [the same options] [--evidence <lane> --pr] [--dry-run]
 ```
 
 | proof | what it does | what comes back |
 | --- | --- | --- |
-| `sheet` | builds the branch, serves `dist/`, opens each route at each level (`?quality=<level>&calibrate=off`) at the size asked, waits for it to settle, takes the picture | a PNG a route and level at full size; a WebP under 1 MB of each |
+| `sheet` | builds the branch, serves `dist/`, opens each route at each level (`?quality=<level>&calibrate=off`, past the intro, the worlds' gate and the battle menu, with the X-wing, as `galaxy-check.mjs` does) at the size asked, lets it settle, takes the picture | a PNG a route and level at full size; a WebP under 1 MB of each |
 | `frames` | the same, then every frame's time over `--seconds`, vsync and the frame cap off so a frame's time is what it cost | median, p95, p99, worst, frames over `--budget-ms`, fps, a route and level |
-| `script` | a lane's own script from the allow-list (`proof-plan.mjs` `SCRIPTS`), with every browser it launches moved onto the chip (`proof-hook.mjs`) | its log, its pictures as WebPs, what it wrote as JSON |
+| `script` | any `scripts/<name>.mjs` on the ref, with every browser it launches moved onto the chip (`proof-hook.mjs`); `--serve` says what it needs up (dev on 5173 by default; the known ones in `proof-plan.mjs` `SCRIPTS` know their own) | its log, its pictures as WebPs, what it wrote as JSON |
 
-Every result records the GPU and its driver, every renderer string (WebGL
-and WebGPU), the browser's version, the size drawn, the VRAM in use before
-and at the peak, and the host's memory. **A renderer that is software
-(SwiftShader, WARP, llvmpipe, none) fails the run**, as does a page that did
-not load or a script that exited red. The result is the run's summary and
-its artifact `desktop-proof-<run id>`; with `--evidence <lane> --pr`, a pull
-request to the branch adds `docs/superpowers/evidence/<lane>/proof/<date>-<proof>-<run id>/`
-(the README, `result.json` and the WebPs). The lane judges its own picture.
+`<dir>` holds `result.json`, `README.md`, `full/` (every picture at its own
+size) and `evidence/` (the README, `result.json` and WebPs under 1 MB, what
+a pull request may add). `result.json` has `pass` and `why`; `gpu` (name,
+driver); `renderers` (every WebGL and WebGPU string); `browser`; `rows`
+(each route and level: `landed`, the address it ended on; `drawn`, the
+canvas's own size; `blank`; `contextLost`; `frameTimes`); `pictures` for a
+script; `contextLost` and `blank` for the run; `memory` (nvidia-smi's VRAM in
+use at the start and its peak; Windows' counters' dedicated and shared peaks
+for the card and for the proof's own browser; the host's); and
+`measurement`.
 
-A lane whose script is not on the list adds it to `SCRIPTS` in
-`scripts/desktop/proof-plan.mjs` in a pull request to `main`: the list a run
-obeys is always `main`'s. A setting a script reads from its environment is
-passed as `NAME=value` in `--args`, and only the names in `SCRIPT_ENV`.
+**What fails a proof:** a software renderer (SwiftShader, WARP, llvmpipe,
+none), a lost GL context, a blank picture, a page that landed elsewhere or
+did not load, a script that exited red. **What only stamps it:** the VRAM.
+The model server holds about 30 of the 5090's 32 GB, so a start under 8 GB
+free is `measurement: "not a performance measurement: …"`: the picture is
+the chip's, the frame times are not the card's own. The proof waits for 1 GB
+free, never touches the model server, and keeps one browser and a 4 GB heap.
 
-What keeps the owner's machine safe: the inputs are names and checked values
-(`proof-plan.mjs`, tested), checked on GitHub's runner before the desktop
-sees them, and again there; the tools are the workflow's own commit, only the
-subject comes from the ref, which must be this repository's (no pull request
-refs); a lane's script gets a plain environment (no token, no key) and 40
-minutes; the runner takes one job at a time, so a proof waits behind gen3d,
-voices, bf2017 and the nightly, then waits for 1 GB of VRAM; the desktop job
-has no write token: the evidence pull request is made afterwards on GitHub's
-runner. The local model server holds about 30 of the 5090's 32 GB, so a
-result says how much was free and calls a start under 4 GB free
-*contended* (Windows pages a browser's textures past the rest).
+A setting a script reads from its environment is `NAME=value` in `--args`,
+only the names in `SCRIPT_ENV`; arguments are tokens of letters, digits and
+`_ . , : = / @ + -`, spawned without a shell, and a script gets a plain
+environment (no token, no key) and 40 minutes. The workflow checks the
+inputs on GitHub's runner first, runs main's tools against the ref, refuses
+pull request refs, and makes the evidence pull request (`--pr`) on GitHub's
+runner, never the desktop. The runner takes one job at a time, so a proof
+waits behind gen3d, voices, bf2017 and the nightly.
 
-Off the desktop, `PROOF_* node scripts/desktop/proof-run.mjs --subject . --out <dir>`
-proves the plumbing; with `PROOF_ANGLE=swiftshader` it runs every route and
-is red at the end, which is the point.
+Off the desktop, `PROOF_ANGLE=swiftshader node scripts/desktop/proof-run.mjs --subject . --out <dir> …`
+proves the plumbing: it runs every route and is red at the end, which is the point.
 
 ## The files
 
@@ -268,7 +282,7 @@ is red at the end, which is the point.
 | `../../.github/ISSUE_TEMPLATE/gen3d.yml`, `voices.yml`, `motion.yml` | the issue forms |
 | `bf2017-desk.mjs`, `bf2017-<job>.mjs` | lane W’s picture jobs (above) and what they share |
 | `../../.github/workflows/bf2017-desktop.yml` | their workflow, started by hand |
-| `proof.mjs`, `proof-plan.mjs`, `proof-run.mjs`, `proof-gpu.mjs`, `proof-hook.mjs` | a real-GPU proof of a branch: ask, the allow-list and its checks, the run on the desktop, its pure half, the browser moved onto the chip (above) |
+| `proof-run.mjs`, `proof-desk.mjs`, `proof-gpu.mjs`, `proof-hook.mjs`, `proof-plan.mjs`, `proof.mjs` | a real-GPU proof of a branch: the run on the desktop, what it needs of the machine (checkout, memory), its pure half, the browser moved onto the chip, the inputs and their checks, the ask from anywhere (above) |
 | `../../.github/workflows/desktop-proof.yml` | their workflow |
 
 ## bf2-web's play site

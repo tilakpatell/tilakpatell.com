@@ -1,20 +1,45 @@
-# A picture or a frame time that must be real is proved on the owner's desktop GPU, by a named proof any lane can start
+# A picture or a frame time that must be real is proved on the owner's desktop GPU, by one script its worker calls
 
 ## Context
 
-About twenty sessions are making the site photoreal at 4K, and every one of them draws in software GL in a cloud container with no GPU: their frame times are relative and their Ultra pictures are SwiftShader's. The owner ruled (2026-12-15) that Ultra means a 4K picture with really good textures and that performance is the one budget he cares about, and of his desktop (an RTX 5090 behind the `[self-hosted, gpu]` runner that already serves gen3d, voices, motion, bf2017 and the nightly): "so use it". The runner answered the doctor at once on 2026-12-15, with Edge and not Chrome, and with about 30 of the card's 32 GB held by the local model server.
+About twenty sessions are making the site photoreal at 4K, and every one of them draws in software GL in a cloud container with no GPU. Their frame times are relative, and their Ultra pictures are SwiftShader's. On 2026-12-15 the owner ruled that Ultra means a 4K picture with really good textures, and that performance is the one budget he cares about. Of his desktop, an RTX 5090 behind the `[self-hosted, gpu]` runner, he said "so use it", then "yes move all picture taking to the 5090 if needed", and then "make qwen get the pictures": the desktop's local-model worker is what lanes ask for pictures. He keeps that model loaded as he runs it.
+
+The runner answered the doctor at once that day. It drives Edge, not Chrome, and about 30 of the card's 32 GB were held by the model server. The first proof was a sheet of `/universe` and Hoth at Ultra and Low, 3,840 × 2,160 (run 49582345616). It drew on the chip, `ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 … Direct3D11)`, with WebGPU's adapter `nvidia blackwell`, at 1.5 GB free. It took 3.8 minutes, build included, and added about 1 GB of VRAM at its peak.
 
 ## Decision
 
-One workflow, `desktop-proof.yml`, started by `node scripts/desktop/proof.mjs`, runs a named proof (`sheet`, `frames`, or an allow-listed lane `script`) on any ref of this repository in Edge on the chip (ANGLE on Direct3D 11, WebGPU on), records the GPU, driver, renderer strings, browser and memory, and fails a run whose renderer is software. The allow-list and the input checks are `main`'s (`scripts/desktop/proof-plan.mjs`); the subject is the ref; the evidence pull request is made on GitHub's runner, not the desktop. Proofs are serialised by the runner's single slot, not by one concurrency group: a GitHub concurrency group keeps one waiting run and cancels the others, which would drop a lane's request when three arrive, so the group only folds a lane's repeat of the same proof into its latest.
+One script on the desktop, `scripts/desktop/proof-run.mjs`, given a ref and a named proof (`sheet`, `frames` or `script`), does the whole job:
+
+- checks the ref out in a checkout of its own and installs it;
+- serves it, and draws it in Edge on the chip;
+- checks the mechanical things: the renderer is the GPU, no GL context was lost, no picture is blank, every page landed where it was sent;
+- records the GPU, driver, browser and memory;
+- writes `result.json` with the pictures beside it.
+
+The desktop's worker calls it. `desktop-proof.yml` and `node scripts/desktop/proof.mjs` are the thin way to start it by hand from anywhere.
+
+A `script` proof runs any `scripts/<name>.mjs` on the ref, not a fixed list. The repository is the owner's, and only he and his collaborators can push a branch or start a workflow in it. That is the trust gen3d and bf2017 already give them, and a fixed list would need a pull request of this lane's for every new shot script of twenty lanes. What is held is the shape of the call:
+
+- a name, not a path;
+- arguments from a narrow alphabet, spawned without a shell;
+- only listed settings in the environment, and no token or key;
+- 40 minutes;
+- no pull request refs, so no fork's code;
+- main's own tools.
+
+Proofs are serialised by the runner's single slot, not by one concurrency group. GitHub keeps only one waiting run per group and cancels the rest, which would drop lanes' requests.
 
 ## Consequences
 
-- Every lane gets real Ultra-at-4K pictures and real frame times without the owner doing anything, while the desktop is awake.
-- A proof shares the GPU with the model server: it waits for 1 GB free, not more (it would never start otherwise), and a result started under 4 GB free says so, since Windows may page textures and read frame times high.
-- A lane's script that hard-codes SwiftShader is moved onto the chip by a launch hook (`proof-hook.mjs`) rather than edited; its renderer is still checked.
-- Anyone who can push a branch can run that branch's code on the owner's desktop through `script`. That is the trust the gen3d and bf2017 jobs already give a collaborator; forks are kept out (no pull request refs).
+- Every lane gets real Ultra-at-4K pictures without the owner doing anything, while the desktop is awake.
+- A proof shares the card with the model server and never touches it. It waits for 1 GB free, not more, because it would never start otherwise.
+- A start under 8 GB free is stamped "not a performance measurement": the picture is the chip's, but a frame time may include Windows paging textures into shared memory. Each result also gives the dedicated and shared memory of the card and of the proof's own browser, so the spill can be seen.
+- A lane's script that hard-codes SwiftShader is moved onto the chip by a launch hook (`proof-hook.mjs`) rather than edited, and its renderer and lost contexts are still checked.
+- Anyone who can push a branch can run that branch's scripts on the owner's desktop.
 
 ## Revisit when
 
-The model server gives back its memory (raise the VRAM wait), the desktop gains Chrome with headless WebGPU (the doctor's WebGPU line turns green), or a second GPU runner appears (then a concurrency group per runner).
+- The model server gives back its memory, or the owner agrees a way to share the card; then frame times become measurements.
+- The desktop gains Chrome with headless WebGPU.
+- A second GPU runner appears; then one concurrency group per runner.
+- Someone outside the collaborators can start workflows; then the fixed list comes back.

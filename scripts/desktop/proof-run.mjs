@@ -4,14 +4,25 @@
 // chip (ANGLE on Direct3D 11, WebGPU on), never software. The tools are
 // main's (this checkout); the subject is the lane's ref, checked out beside.
 //
-//   node scripts/desktop/proof-run.mjs --subject <checkout> --out <dir>     (the plan from PROOF_*: proof-plan.mjs)
+//   node scripts/desktop/proof-run.mjs --ref <branch> --out <dir> --proof <sheet|frames|script> [--script <name>] [--args "…"]
+//     [--serve dev|dist|none] [--routes /a,/b] [--levels ultra,low] [--size 3840x2160] [--seconds 10] [--budget-ms 16.7]
+//   node scripts/desktop/proof-run.mjs --subject <checkout> --out <dir>     (a checkout already made; the plan from PROOF_*)
+//   import { prove } from './proof-run.mjs'; await prove({ ref, proof, …, out })   (the desktop's worker, the same options)
+//
+// --ref checks the ref out in a checkout of its own (proof-desk.mjs), so the
+// desktop's worker gives a branch and gets a result. Options not given come
+// from the PROOF_* environment (the workflow's inputs: proof-plan.mjs).
 //
 // <out>/ holds result.json, README.md (the numbers), full/ (every picture at
 // its own size: the run's artifact) and evidence/ (what a pull request may
 // add: the README, result.json and WebPs under 1 MB). Every result records
 // the GPU and its driver, the renderer string, the browser's version, the
-// size drawn, the VRAM and the host memory the run used. A renderer that is
-// software fails the run.
+// size drawn, where each page landed, whether a GL context was lost, the
+// VRAM in use (nvidia-smi) and dedicated and shared (Windows' counters, the
+// card's and the proof's browser's), the host memory, and `measurement`: a
+// start under 8 GB free (the model server holds the rest) is "not a
+// performance measurement". A software renderer, a lost context, a blank
+// picture, a page that did not load or a script that exited red fails it.
 //
 // Its manners on a shared machine: it waits until the GPU has PROOF_VRAM_MB
 // free (1,024 by default: the local model server holds about 30 of the
@@ -20,44 +31,20 @@
 // at a time, the page's heap held to 4 GB, a lane's script killed after
 // PROOF_SCRIPT_MINUTES (40), and a script given only a plain environment.
 
-import { execFile, execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { freemem, totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WIN_BROWSERS } from '../lib/chromium.mjs';
 import { kill, sleep, waitForGpu } from './lib.mjs';
-import { addressOf, frameStats, gpuArgs, gpuLine, isSoftware, shotName, verdict } from './proof-gpu.mjs';
+import { checkout, gpuNow, memoryWatch } from './proof-desk.mjs';
+import { addressOf, frameStats, gpuArgs, isBlank, isSoftware, measurementOf, shotName, verdict } from './proof-gpu.mjs';
 import { inputsFrom, planMarkdown, planOf } from './proof-plan.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
-const flag = (f) => (process.argv.includes(f) ? process.argv[process.argv.indexOf(f) + 1] : undefined);
-const SMI = ['--query-gpu=name,driver_version,memory.total,memory.used', '--format=csv,noheader,nounits'];
 const GATE = /Walk the tribute/;
 const KEEP_ENV = /^(PATH|PATHEXT|SYSTEMROOT|WINDIR|COMSPEC|TEMP|TMP|USERPROFILE|HOMEDRIVE|HOMEPATH|HOME|APPDATA|LOCALAPPDATA|PROGRAMDATA|PROGRAMFILES|PROGRAMFILES\(X86\)|PROGRAMW6432|COMMONPROGRAMFILES|NUMBER_OF_PROCESSORS|PROCESSOR_ARCHITECTURE|OS|RUNNER_TEMP|CI)$/i;
-
-const gpuNow = () => {
-  try {
-    return gpuLine(execFileSync('nvidia-smi', SMI, { encoding: 'utf8', timeout: 15000, windowsHide: true }));
-  } catch {
-    return null;
-  }
-};
-
-// VRAM and host memory over the run, sampled every two seconds.
-function memoryWatch() {
-  const start = gpuNow();
-  const m = { vramStartMb: start?.usedMb ?? null, vramPeakMb: start?.usedMb ?? null, hostFreeMinMb: Math.round(freemem() / 2 ** 20), hostTotalMb: Math.round(totalmem() / 2 ** 20) };
-  const t = setInterval(() => {
-    m.hostFreeMinMb = Math.min(m.hostFreeMinMb, Math.round(freemem() / 2 ** 20));
-    execFile('nvidia-smi', SMI, { windowsHide: true, timeout: 10000 }, (err, out) => {
-      const g = !err && gpuLine(out);
-      if (g?.usedMb != null) m.vramPeakMb = Math.max(m.vramPeakMb ?? 0, g.usedMb);
-    });
-  }, 2000);
-  return { stop: () => (clearInterval(t), { ...m, vramAddedMb: m.vramStartMb != null ? m.vramPeakMb - m.vramStartMb : null, hostUsedMb: m.hostTotalMb - m.hostFreeMinMb }) };
-}
 
 // Vite, from the subject's own node_modules: `dev` on 5173, `preview` (dist/) on 5174.
 async function serve(subject, mode, log) {
@@ -126,14 +113,25 @@ async function routes(plan, { subject, out, chrome, log }) {
         const name = shotName(route, level);
         const row = { route, level, name };
         const ctx = await browser.newContext({ viewport: { width: plan.width, height: plan.height }, deviceScaleFactor: 1 });
+        // (as galaxy-check opens a world: past the intro, the worlds' gate and the battle menu, with a ship;
+        // and a lost GL context said on the console, where it is counted)
         await ctx.addInitScript((q) => {
           window.localStorage.setItem('tp-intro', '1');
           window.localStorage.setItem('tp-start', '"universe"');
           window.localStorage.setItem('tp-quality', q);
+          window.localStorage.setItem('tp-universe-ship', JSON.stringify('xwing'));
+          window.localStorage.setItem('tp-galaxy-panel', JSON.stringify('tucked'));
+          window.sessionStorage.setItem('tp-galaxy-intro', '1');
+          window.localStorage.setItem('tp-worlds', JSON.stringify('load'));
+          window.localStorage.setItem('tp-galaxy-mode-ask', JSON.stringify('never'));
+          document.addEventListener('webglcontextlost', () => console.error('[proof] webglcontextlost'), true);
         }, level);
         const page = await ctx.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(String(e.message ?? e).slice(0, 300)));
+        let lostHere = 0;
+        page.on('console', (m) => /\[proof\] webglcontextlost|CONTEXT_LOST_WEBGL/.test(m.text()) && lostHere++);
+        page.on('crash', () => lostHere++);
         try {
           const t0 = Date.now();
           await page.goto(addressOf(server.base, route, level), { waitUntil: 'load', timeout: 180000 });
@@ -144,8 +142,10 @@ async function routes(plan, { subject, out, chrome, log }) {
           const r = await rendererIn(page);
           renderers.push({ ...r, where: `${route} ${level}` });
           row.renderer = r.renderer;
+          row.landed = await page.evaluate(() => window.location.hash.slice(1).split('?')[0]);
+          if (row.landed !== route.split('?')[0]) row.error = `landed on ${row.landed || '/'}, not ${route}`;
           row.drawn = await page.evaluate(() => [...document.querySelectorAll('canvas')].map((c) => [c.width, c.height]).sort((a, b) => b[0] * b[1] - a[0] * a[1])[0] ?? null);
-          if (!canvas) row.error = 'no canvas: the 3D never started';
+          if (!canvas) row.error ??= 'no canvas: the 3D never started';
           if (plan.proof === 'frames') {
             const deltas = await page.evaluate(
               (ms) =>
@@ -169,10 +169,12 @@ async function routes(plan, { subject, out, chrome, log }) {
           const png = await page.screenshot({ type: 'png', timeout: 180000 });
           writeFileSync(join(out, 'full', `${name}.png`), png);
           row.evidenceBytes = await toEvidence(sharp, png, join(out, 'evidence', `${name}.webp`));
+          row.blank = isBlank(await sharp(png).stats());
         } catch (e) {
           row.error = String(e.message ?? e).split('\n')[0].slice(0, 300);
         }
         if (errors.length) row.pageErrors = [...new Set(errors)].slice(0, 5);
+        row.contextLost = lostHere;
         rows.push(row);
         log(`${row.error ? 'FAIL' : 'ok  '} ${route} ${level}${row.frameTimes ? ` median ${row.frameTimes.median} p95 ${row.frameTimes.p95} p99 ${row.frameTimes.p99} worst ${row.frameTimes.worst} over ${row.frameTimes.overBudget}/${row.frameTimes.frames}` : ''}${row.error ? `: ${row.error}` : ''}`);
         await ctx.close();
@@ -214,7 +216,9 @@ async function script(plan, { subject, out, chrome, log }) {
     });
   });
   server?.stop();
-  const renderers = readFileSync(rfile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  const events = readFileSync(rfile, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  const renderers = events.filter((e) => e.kind !== 'lost');
+  const lost = events.filter((e) => e.kind === 'lost');
   // the script's pictures, as evidence
   const sharp = createRequire(join(subject, 'package.json'))('sharp');
   const pictures = [];
@@ -223,16 +227,17 @@ async function script(plan, { subject, out, chrome, log }) {
     const rel = f.slice(scriptOut.length + 1).replace(/[\\/]/g, '-');
     if (/\.(png|jpe?g|webp)$/i.test(f)) {
       const bytes = await toEvidence(sharp, f, join(out, 'evidence', rel.replace(/\.\w+$/, '.webp')));
-      pictures.push({ file: rel, bytes });
+      pictures.push({ file: rel, bytes, blank: isBlank(await sharp(f).stats()) });
     } else if (/\.(json|md|csv|txt)$/i.test(f) && statSync(f).size < 1e6) copyFileSync(f, join(out, 'evidence', rel));
   }
-  return { browser: renderers[0]?.version ?? null, rows: [], renderers, exit, pictures };
+  return { browser: renderers[0]?.version ?? null, rows: [], renderers, exit, pictures, lost };
 }
 
 export function readme(r) {
-  const L = [`# Desktop proof: ${r.plan.proof}${r.plan.script ? ` (${r.plan.script.name})` : ''} on \`${r.plan.ref}\``, '', `${r.pass ? '**Pass.**' : `**Fail:** ${r.why.join('; ')}`}`, '', planMarkdown(r.plan), '', '| | |', '| --- | --- |', `| commit | \`${r.commit ?? '?'}\` |`, `| GPU | ${r.gpu?.name ?? 'unknown'}, driver ${r.gpu?.driver ?? '?'} |`, `| renderer | ${[...new Set(r.renderers.map((x) => x.renderer))].join('; ') || 'none'} |`, `| WebGPU | ${[...new Set(r.renderers.map((x) => x.webgpu).filter(Boolean))].join('; ') || 'not asked'} |`, `| browser | ${r.browser ?? '?'} |`, `| size | ${r.plan.width} × ${r.plan.height} asked |`, `| memory | VRAM ${r.memory.vramStartMb ?? '?'} of ${r.gpu?.totalMb ?? '?'} MB in use at the start (by the machine’s other jobs${r.gpu?.totalMb - r.memory.vramStartMb < 4096 ? ': **contended**, under 4 GB free, so Windows may page textures and the frame times read high' : ''}), peak ${r.memory.vramPeakMb ?? '?'} MB (+${r.memory.vramAddedMb ?? '?'} MB, the machine’s other jobs included); host ${r.memory.hostUsedMb} of ${r.memory.hostTotalMb} MB at most |`, `| took | ${r.minutes} min, ${r.at} |`, `| run | ${r.run ?? 'by hand'} |`, ''];
+  const L = [`# Desktop proof: ${r.plan.proof}${r.plan.script ? ` (${r.plan.script.name})` : ''} on \`${r.plan.ref}\``, '', `${r.pass ? '**Pass.**' : `**Fail:** ${r.why.join('; ')}`}`, '', planMarkdown(r.plan), '', '| | |', '| --- | --- |', `| commit | \`${r.commit ?? '?'}\` |`, `| GPU | ${r.gpu?.name ?? 'unknown'}, driver ${r.gpu?.driver ?? '?'} |`, `| renderer | ${[...new Set(r.renderers.map((x) => x.renderer))].join('; ') || 'none'} |`, `| WebGPU | ${[...new Set(r.renderers.map((x) => x.webgpu).filter(Boolean))].join('; ') || 'not asked'} |`, `| browser | ${r.browser ?? '?'} |`, `| size | ${r.plan.width} × ${r.plan.height} asked |`, `| measurement | ${r.measurement} |`, `| VRAM | ${r.memory.vramStartMb ?? '?'} of ${r.memory.vramTotalMb ?? '?'} MB in use at the start (${r.memory.vramFreeStartMb ?? '?'} MB free), peak ${r.memory.vramPeakMb ?? '?'} MB (+${r.memory.vramAddedMb ?? '?'} MB, the machine’s other jobs included) |`, `| dedicated, shared | the card at most ${r.memory.adapterDedicatedPeakMb ?? '?'} MB dedicated and ${r.memory.adapterSharedPeakMb ?? '?'} MB shared; the proof’s browser ${r.memory.browserDedicatedPeakMb ?? '?'} MB dedicated and ${r.memory.browserSharedPeakMb ?? '?'} MB shared |`, `| context lost | ${r.contextLost} |`, `| host memory | ${r.memory.hostUsedMb} of ${r.memory.hostTotalMb} MB in use at most |`, `| took | ${r.minutes} min, ${r.at} |`, `| run | ${r.run ?? 'by hand'} |`, ''];
   if (r.rows.length) {
     const frames = r.plan.proof === 'frames';
+    if (frames && r.measurement !== 'performance') L.push(`**${r.measurement}.**`, '');
     L.push(frames ? `| route | level | drawn | median ms | p95 | p99 | worst | over ${r.plan.budgetMs} ms | fps | load s | |` : '| route | level | drawn | load s | picture | |', frames ? '| --- | --- | --- | --: | --: | --: | --: | --: | --: | --: | --- |' : '| --- | --- | --- | --: | --- | --- |');
     for (const x of r.rows) {
       const drawn = x.drawn ? `${x.drawn[0]}×${x.drawn[1]}` : '';
@@ -246,19 +251,33 @@ export function readme(r) {
   return L.join('\n');
 }
 
-async function main() {
+const FLAGS = ['ref', 'proof', 'script', 'routes', 'levels', 'size', 'seconds', 'budget-ms', 'args', 'serve', 'subject', 'out'];
+export function flagsOf(argv) {
+  const o = {};
+  for (let i = 0; i < argv.length; i++) {
+    const k = argv[i].replace(/^--/, '');
+    if (argv[i].startsWith('--') && FLAGS.includes(k)) o[k.replace('-', '_')] = argv[++i];
+  }
+  return o;
+}
+
+// A proof, start to end → the result (also written to <out>/result.json).
+// opts: the plan's inputs (ref, proof, script, routes, levels, size, seconds,
+// budget_ms, args, serve), and subject (a checkout already made) or not (the
+// ref is checked out), out, log.
+export async function prove(opts = {}) {
   const t0 = Date.now();
-  const log = (s) => console.log(`[proof ${((Date.now() - t0) / 1000).toFixed(0)}s] ${s}`);
-  const plan = planOf(inputsFrom(process.env));
-  const subject = resolve(flag('--subject') ?? '.');
-  const out = resolve(flag('--out') ?? join(process.env.RUNNER_TEMP ?? '.', 'proof'));
+  const log = opts.log ?? ((s) => console.log(`[proof ${((Date.now() - t0) / 1000).toFixed(0)}s] ${s}`));
+  const plan = planOf({ ...inputsFrom(process.env), ...Object.fromEntries(Object.entries(opts).filter(([, v]) => v != null)) });
+  const out = resolve(opts.out ?? join(process.env.RUNNER_TEMP ?? '.', 'proof'));
   for (const d of ['full', 'evidence']) mkdirSync(join(out, d), { recursive: true });
   const chrome = process.env.PROOF_CHROME || WIN_BROWSERS.find(existsSync);
   if (!chrome) throw new Error('no Chrome or Edge on this machine (PROOF_CHROME)');
+  const subject = opts.subject ? resolve(opts.subject) : checkout(plan.ref, { log });
   const need = Number(process.env.PROOF_VRAM_MB) || 1024;
   if (!(await waitForGpu(need, { minutes: 45, log }))) throw new Error(`the GPU never had ${need} MB free in 45 min: another job holds it`);
   const gpu = gpuNow();
-  log(`${gpu ? `${gpu.name}, driver ${gpu.driver}` : 'no nvidia-smi'}; ${chrome}`);
+  log(`${gpu ? `${gpu.name}, driver ${gpu.driver}, ${gpu.totalMb - gpu.usedMb} of ${gpu.totalMb} MB free` : 'no nvidia-smi'}; ${chrome}`);
   const watch = memoryWatch();
   let r;
   try {
@@ -266,7 +285,9 @@ async function main() {
   } finally {
     r = { ...(r ?? { rows: [], renderers: [] }), memory: watch.stop() };
   }
-  const v = verdict({ renderers: r.renderers, rows: r.rows, exit: r.exit ?? 0, draws: plan.proof !== 'script' || plan.script.draws });
+  const lost = [...(r.lost ?? []), ...r.rows.filter((x) => x.contextLost).map((x) => ({ where: `${x.route} ${x.level}` }))];
+  const blank = [...r.rows.filter((x) => x.blank).map((x) => x.name), ...(r.pictures ?? []).filter((p) => p.blank).map((p) => p.file)];
+  const v = verdict({ renderers: r.renderers, rows: r.rows, exit: r.exit ?? 0, draws: plan.proof !== 'script' || plan.script.draws, lost, blank });
   let commit = null;
   try {
     commit = execFileSync('git', ['-C', subject, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -274,7 +295,7 @@ async function main() {
     /* not a checkout */
   }
   const run = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null;
-  const result = { _source: 'scripts/desktop/proof-run.mjs on the owner’s desktop (.github/workflows/desktop-proof.yml)', at: new Date().toISOString(), minutes: +((Date.now() - t0) / 60000).toFixed(1), run, commit, plan, gpu, ...r, ...v };
+  const result = { _source: 'scripts/desktop/proof-run.mjs on the owner’s desktop', at: new Date().toISOString(), minutes: +((Date.now() - t0) / 60000).toFixed(1), run, commit, plan, gpu, ...r, contextLost: lost.length, blank, measurement: measurementOf(r.memory.vramFreeStartMb), ...v };
   writeFileSync(join(out, 'result.json'), `${JSON.stringify(result, null, 1)}\n`);
   copyFileSync(join(out, 'result.json'), join(out, 'evidence', 'result.json'));
   const md = readme(result);
@@ -282,12 +303,12 @@ async function main() {
   writeFileSync(join(out, 'evidence', 'README.md'), md);
   if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`, { flag: 'a' });
   log(v.pass ? 'pass' : `FAIL: ${v.why.join('; ')}`);
-  return v.pass ? 0 : 1;
+  return result;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  main().then(
-    (code) => process.exit(code),
+  prove(flagsOf(process.argv.slice(2))).then(
+    (r) => process.exit(r.pass ? 0 : 1),
     (e) => {
       console.error(`proof failed: ${e.message}`);
       if (process.env.GITHUB_STEP_SUMMARY) writeFileSync(process.env.GITHUB_STEP_SUMMARY, `**The proof did not run:** ${e.message}\n`, { flag: 'a' });

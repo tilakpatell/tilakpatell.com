@@ -29,8 +29,14 @@ describe('a desktop proof’s plan', () => {
     const p = planOf({ ref: 'claude/x', proof: 'script', script: 'reveal-check', args: 'universe galaxy CHECK=1 QUALITY=ultra' });
     expect(p.script).toMatchObject({ file: SCRIPTS['reveal-check'].file, args: ['universe', 'galaxy'], env: { CHECK: '1', QUALITY: 'ultra' }, draws: true });
     expect(planOf({ ref: 'x', proof: 'script', script: 'hero-clips' }).script.draws).toBe(false);
-    expect(() => planOf({ ref: 'x', proof: 'script', script: 'curl' })).toThrow(/script "curl"/);
     expect(() => planOf({ ref: 'x', proof: 'script', script: '../../evil' })).toThrow(/script/);
+    expect(() => planOf({ ref: 'x', proof: 'script', script: 'desktop/proof' })).toThrow(/script/);
+    expect(() => planOf({ ref: 'x', proof: 'script', script: 'Evil.mjs' })).toThrow(/script/);
+  });
+  it('runs any scripts/<name>.mjs on the ref, served as asked', () => {
+    expect(planOf({ ref: 'x', proof: 'script', script: 'deck-rooms-shots.mjs' }).script).toMatchObject({ name: 'deck-rooms-shots', file: 'scripts/deck-rooms-shots.mjs', serve: 'dev' });
+    expect(planOf({ ref: 'x', proof: 'script', script: 'reveal-check', serve: 'dist' }).script.serve).toBe('dist');
+    expect(() => planOf({ ref: 'x', proof: 'script', script: 'a', serve: 'ssh' })).toThrow(/serve/);
   });
   it('gives a script no way into the shell, the path or a key', () => {
     expect(() => scriptArgs('NODE_OPTIONS=--require=x')).toThrow(/not a script setting/);

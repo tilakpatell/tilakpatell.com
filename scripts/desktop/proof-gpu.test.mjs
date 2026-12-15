@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressOf, frameStats, gpuArgs, gpuLine, isSoftware, shotName, verdict } from './proof-gpu.mjs';
+import { addressOf, foldVram, frameStats, gpuArgs, gpuLine, isBlank, isSoftware, measurementOf, shotName, verdict } from './proof-gpu.mjs';
 
 describe('a desktop proof on the chip', () => {
   it('moves a script’s SwiftShader launch onto Direct3D 11, WebGPU on', () => {
@@ -39,5 +39,27 @@ describe('a desktop proof on the chip', () => {
     expect(verdict({ renderers: [chip, { renderer: 'SwiftShader', where: '/x' }] }).why[0]).toMatch(/software renderer: SwiftShader \(\/x\)/);
     expect(verdict({ renderers: [chip], rows: [{ route: '/x', level: 'ultra', error: 'no canvas' }] }).why[0]).toMatch(/\/x at ultra: no canvas/);
     expect(verdict({ renderers: [chip], exit: 1 }).pass).toBe(false);
+  });
+  it('fails a lost context or a blank picture', () => {
+    const chip = { renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 Direct3D11, D3D11)' };
+    expect(verdict({ renderers: [chip], lost: [{ where: '/universe ultra' }] }).why).toEqual(['GL context lost (/universe ultra)']);
+    expect(verdict({ renderers: [chip], blank: ['universe.ultra'] }).why).toEqual(['blank picture: universe.ultra']);
+  });
+  it('knows a flat picture from a scene', () => {
+    expect(isBlank({ channels: [{ stdev: 0 }, { stdev: 0.4 }, { stdev: 1 }, { stdev: 0 }] })).toBe(true);
+    expect(isBlank({ channels: [{ stdev: 0 }, { stdev: 30 }, { stdev: 1 }] })).toBe(false);
+    expect(isBlank(null)).toBe(false);
+  });
+  it('says when the frame times are not a performance measurement', () => {
+    expect(measurementOf(16000)).toBe('performance');
+    expect(measurementOf(1126)).toMatch(/^not a performance measurement: 1\.1 GB of VRAM free/);
+    expect(measurementOf(null)).toMatch(/unknown/);
+  });
+  it('keeps the peaks of the adapter’s and the browser’s dedicated and shared memory', () => {
+    let m = {};
+    m = foldVram(m, JSON.stringify({ ad: 30 * 2 ** 30, as: 2 ** 30, bd: 512 * 2 ** 20, bs: 0 }));
+    m = foldVram(m, JSON.stringify({ ad: 31 * 2 ** 30, as: 0.5 * 2 ** 30, bd: 900 * 2 ** 20, bs: 3 * 2 ** 30 }));
+    m = foldVram(m, 'not json');
+    expect(m).toEqual({ adapterDedicatedPeakMb: 31744, adapterSharedPeakMb: 1024, browserDedicatedPeakMb: 900, browserSharedPeakMb: 3072 });
   });
 });

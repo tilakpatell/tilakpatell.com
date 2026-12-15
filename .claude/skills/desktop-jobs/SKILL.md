@@ -54,10 +54,12 @@ node scripts/desktop/proof.mjs script --ref <branch> --script reveal-check --arg
    … --dry-run                        (the plan, nothing started)
 ```
 
-The branch must be pushed. The run's summary and its artifact hold the
-result; a software renderer fails it. A script not in `SCRIPTS`
-(`scripts/desktop/proof-plan.mjs`) is added there on `main` first. Full
-guide: `scripts/desktop/README.md`, "Proofs on the desktop's GPU".
+The branch must be pushed. `--script` takes any `scripts/<name>.mjs` on
+the branch. The run's summary and its artifact hold the result. A software
+renderer, a lost GL context or a blank picture fails it. While the model
+server holds the card, a frame time is stamped "not a performance
+measurement". On the desktop the worker calls `scripts/desktop/proof-run.mjs --ref …`
+itself. Full guide: `scripts/desktop/README.md`, "Proofs on the desktop's GPU".
 
 ## Follow
 

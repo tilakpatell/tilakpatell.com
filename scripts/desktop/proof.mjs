@@ -10,10 +10,12 @@
 //   --size 3840x2160                          default 3840x2160
 //   --seconds 10                              frames: seconds a route and level
 //   --budget-ms 16.7                          frames: a frame over this is over budget
-//   --script reveal-check                     script: a name from proof-plan.mjs SCRIPTS
+//   --script reveal-check                     script: any scripts/<name>.mjs on the ref
+//   --serve dev|dist|none                     script: what it needs up first (dev by default)
 //   --args "universe CHECK=1"                 script: its arguments and settings
 //   --evidence <lane> --pr                    a pull request to --ref adding the result under docs/superpowers/evidence/<lane>/proof/
 //   --dry-run                                 print the request and the plan, start nothing
+//   --workflow-ref <branch>                   the workflow's own version (default main: a change to it, tried from its branch)
 //
 // The inputs are checked here, again on GitHub's runner, and only then does
 // the desktop see them (scripts/desktop/README.md, "Proofs on the desktop's GPU").
@@ -31,6 +33,7 @@ export function parse(argv) {
     const a = argv[i];
     if (a === '--pr') o.pr = true;
     else if (a === '--dry-run') o.dry = true;
+    else if (a === '--workflow-ref') o.workflowRef = argv[++i];
     else if (a.startsWith('--')) o[a.slice(2).replace(/-/g, '_')] = argv[++i];
   }
   return o;
@@ -38,7 +41,7 @@ export function parse(argv) {
 
 // The options → the workflow's inputs (only those given, all strings).
 export function inputsOf(o) {
-  const keys = ['ref', 'proof', 'script', 'routes', 'levels', 'size', 'seconds', 'budget_ms', 'args', 'evidence'];
+  const keys = ['ref', 'proof', 'script', 'serve', 'routes', 'levels', 'size', 'seconds', 'budget_ms', 'args', 'evidence'];
   const inputs = Object.fromEntries(keys.filter((k) => o[k] != null && o[k] !== '').map((k) => [k, String(o[k])]));
   if (o.pr) inputs.pr = 'true';
   return inputs;
@@ -67,7 +70,7 @@ function main(argv) {
     return 1;
   }
   const repo = process.env.GITHUB_REPOSITORY ?? repoOf(execFileSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim());
-  const body = { ref: 'main', inputs, return_run_details: true };
+  const body = { ref: o.workflowRef ?? 'main', inputs, return_run_details: true };
   console.log(planMarkdown(plan).replace(/ {2}\n/g, '\n'));
   if (o.dry) {
     console.log(`\n(dry run) POST repos/${repo}/actions/workflows/${WORKFLOW}/dispatches\n${JSON.stringify(body, null, 1)}`);

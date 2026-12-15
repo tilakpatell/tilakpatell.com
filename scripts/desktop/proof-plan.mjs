@@ -17,12 +17,16 @@ import { fileURLToPath } from 'node:url';
 export const PROOFS = {
   sheet: 'a route sheet: each route at each quality level, one picture each, at the size asked (3,840 × 2,160 by default)',
   frames: 'frame times: each route at each level, every frame over the seconds asked (median, p95, p99, worst, frames over budget)',
-  script: 'a lane’s own check script from the allow-list, run on the GPU (its browser moved onto the chip)',
+  script: 'a lane’s own shot or measure script, any scripts/<name>.mjs on the ref, run on the GPU (its browser moved onto the chip)',
 };
 
 export const LEVELS = ['ultra', 'high', 'mid', 'low'];
 
-// A lane's own script. serve: what it needs up first (dev: Vite on PORT 5173,
+// A lane's own script is any scripts/<name>.mjs on the ref (the owner's
+// repository, which only he and his collaborators can push to or start a
+// workflow in: the trust gen3d and bf2017 already give them). These are the
+// ones whose needs are known; another is served by `serve` (dev by default).
+// serve: what it needs up first (dev: Vite on PORT 5173,
 // the shot scripts' default; dist: the built site on 5174 as BASE; none: it
 // serves itself or draws nothing). draws: false for a script that opens no
 // browser (then no renderer is asked of it).
@@ -48,6 +52,8 @@ const ROUTE = /^\/[A-Za-z0-9/_@.-]{0,100}$/;
 const TOKEN = /^[A-Za-z0-9_.,:=/@+-]{1,200}$/;
 const LANE = /^[a-z0-9][a-z0-9-]{1,60}$/;
 const SHA = /^[0-9a-f]{40}$/;
+const NAME = /^[a-z0-9][a-z0-9-]{0,60}$/;
+export const SERVES = ['dev', 'dist', 'none'];
 
 const list = (s) => String(s ?? '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
 
@@ -102,10 +108,12 @@ export function planOf(input = {}) {
   if (pr && SHA.test(ref)) throw new Error('pr needs a branch, not a commit: the pull request is to that branch');
   const plan = { ref, proof, levels, width, height, seconds, budgetMs, routes, evidence: lane || null, pr };
   if (proof === 'script') {
-    const name = String(input.script ?? '').trim();
-    const s = SCRIPTS[name];
-    if (!s) throw new Error(`script "${name}": one of ${Object.keys(SCRIPTS).join(', ')} (a lane adds its own to SCRIPTS on main)`);
-    return { ...plan, script: { name, ...s, draws: s.draws !== false, ...scriptArgs(input.args) } };
+    const name = String(input.script ?? '').trim().replace(/\.mjs$/, '');
+    if (!NAME.test(name)) throw new Error(`script "${name.slice(0, 40)}": the name of a scripts/<name>.mjs (lower case, digits, -), such as reveal-check`);
+    const serve = input.serve ? String(input.serve).trim() : null;
+    if (serve && !SERVES.includes(serve)) throw new Error(`serve "${serve}": one of ${SERVES.join(', ')}`);
+    const s = SCRIPTS[name] ?? { file: `scripts/${name}.mjs`, serve: 'dev' };
+    return { ...plan, script: { name, ...s, ...(serve ? { serve } : {}), draws: s.draws !== false, ...scriptArgs(input.args) } };
   }
   if (!routes.length) throw new Error(`${proof} needs routes: e.g. /universe,/galaxy/hoth/surface`);
   if (input.args) throw new Error('args are for a script proof only');
@@ -113,7 +121,7 @@ export function planOf(input = {}) {
 }
 
 // The workflow's inputs as the environment gives them (PROOF_REF, …).
-export const inputsFrom = (env) => ({ ref: env.PROOF_REF, proof: env.PROOF_PROOF, script: env.PROOF_SCRIPT, routes: env.PROOF_ROUTES, levels: env.PROOF_LEVELS, size: env.PROOF_SIZE, seconds: env.PROOF_SECONDS, budget_ms: env.PROOF_BUDGET_MS, args: env.PROOF_ARGS, evidence: env.PROOF_EVIDENCE, pr: env.PROOF_PR });
+export const inputsFrom = (env) => ({ ref: env.PROOF_REF, proof: env.PROOF_PROOF, script: env.PROOF_SCRIPT, routes: env.PROOF_ROUTES, levels: env.PROOF_LEVELS, size: env.PROOF_SIZE, seconds: env.PROOF_SECONDS, budget_ms: env.PROOF_BUDGET_MS, args: env.PROOF_ARGS, serve: env.PROOF_SERVE, evidence: env.PROOF_EVIDENCE, pr: env.PROOF_PR });
 
 // What a reader sees of a plan (the run's summary, the dry run).
 export function planMarkdown(p) {
@@ -124,7 +132,7 @@ export function planMarkdown(p) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--list')) {
     for (const [k, v] of Object.entries(PROOFS)) console.log(`${k.padEnd(8)} ${v}`);
-    console.log('\nscripts:');
+    console.log('\nscripts (any scripts/<name>.mjs runs; these have known needs):');
     for (const [k, v] of Object.entries(SCRIPTS)) console.log(`  ${k.padEnd(14)} ${v.file} (serve: ${v.serve})`);
   } else {
     try {

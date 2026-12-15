@@ -2,11 +2,14 @@ name: desktop proof
 
 # A real-GPU proof of any branch of this repository, on the owner's desktop
 # (the RTX 5090 behind the [self-hosted, gpu] runner): a route sheet, a
-# frame-time capture, or a lane's own check script from the allow-list, in a
+# frame-time capture, or a lane's own shot or measure script (any
+# scripts/<name>.mjs on the ref), in a
 # real browser on the chip (ANGLE on Direct3D 11, WebGPU on). A run whose
 # renderer is software fails. Start it with
 #   node scripts/desktop/proof.mjs <sheet|frames|script> --ref <branch> [options]
-# (scripts/desktop/README.md, "Proofs on the desktop's GPU"; why on the
+# This is the thin way in by hand; the desktop's worker calls the same
+# scripts/desktop/proof-run.mjs directly (scripts/desktop/README.md, "Proofs
+# on the desktop's GPU"; why on the
 # desktop: docs/decisions/2026-12-15-proofs-run-on-the-desktop-gpu.md).
 #
 # What keeps the owner's machine safe:
@@ -14,8 +17,8 @@ name: desktop proof
 #   (scripts/desktop/proof-plan.mjs), checked on GitHub's runner first;
 # - the tools are this workflow's own commit; only the subject comes from the
 #   ref, which must be this repository's (no pull request refs, so no fork's code);
-# - a lane's script runs only if its name is on main's allow-list, with a
-#   plain environment (no token, no key), killed after 40 minutes;
+# - a lane's script is a scripts/<name>.mjs by name, with checked arguments,
+#   a plain environment (no token, no key), killed after 40 minutes;
 # - the runner takes one job at a time, so a proof waits behind gen3d,
 #   voices, bf2017 and the nightly, and then waits for VRAM as they do;
 # - the desktop job has no write token: the evidence pull request is made
@@ -41,7 +44,11 @@ on:
         type: choice
         options: [sheet, frames, script]
       script:
-        description: 'script: a name from scripts/desktop/proof-plan.mjs SCRIPTS (reveal-check, hero-clips, clip-shot, engine-shots, …)'
+        description: 'script: the name of any scripts/<name>.mjs on the ref (reveal-check, hero-clips, clip-shot, …)'
+        required: false
+        type: string
+      serve:
+        description: 'script: what it needs up first (dev: Vite on 5173; dist: the build on 5174 as BASE; none). Known scripts know their own'
         required: false
         type: string
       routes:
@@ -95,6 +102,7 @@ env:
   PROOF_SECONDS: ${{ inputs.seconds }}
   PROOF_BUDGET_MS: ${{ inputs.budget_ms }}
   PROOF_ARGS: ${{ inputs.args }}
+  PROOF_SERVE: ${{ inputs.serve }}
   PROOF_EVIDENCE: ${{ inputs.evidence }}
   PROOF_PR: ${{ inputs.pr }}
 

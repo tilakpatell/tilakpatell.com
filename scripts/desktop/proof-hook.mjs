@@ -3,7 +3,8 @@
 // playwright or playwright-core is moved onto the graphics chip, whatever
 // flags the script asked for (most ask for SwiftShader, which is what the
 // cloud has), and its renderer string is written to PROOF_RENDERERS, one JSON
-// line a launch, so the run can fail one that fell back to software.
+// line a launch, so the run can fail one that fell back to software; and a
+// GL context lost in any of its pages, a line `{ kind: 'lost' }` each.
 //
 //   PROOF_CHROME     the browser to drive (the desktop's Chrome)
 //   PROOF_RENDERERS  the file the renderers go to
@@ -33,6 +34,19 @@ async function probe(browser) {
   }
 }
 
+const note = (o) => process.env.PROOF_RENDERERS && appendFileSync(process.env.PROOF_RENDERERS, `${JSON.stringify(o)}\n`);
+const LOST = () => document.addEventListener('webglcontextlost', () => console.error('[proof] webglcontextlost'), true);
+const watchPage = (p) => {
+  p.on('console', (m) => /\[proof\] webglcontextlost|CONTEXT_LOST_WEBGL/.test(m.text()) && note({ kind: 'lost', where: p.url() }));
+  p.on('crash', () => note({ kind: 'lost', where: `${p.url()} (the page crashed)` }));
+};
+async function watchContext(ctx) {
+  await ctx.addInitScript(LOST);
+  ctx.on('page', watchPage);
+  for (const p of ctx.pages()) watchPage(p);
+  return ctx;
+}
+
 function patch(name) {
   let mod;
   try {
@@ -46,7 +60,15 @@ function patch(name) {
   type.launch = async (opts = {}) => {
     const browser = await launch({ ...opts, headless: opts.headless ?? true, executablePath: process.env.PROOF_CHROME || opts.executablePath, args: gpuArgs(opts.args ?? [], { angle: process.env.PROOF_ANGLE || 'd3d11', uncapped: true }) });
     const r = await probe(browser);
-    if (process.env.PROOF_RENDERERS) appendFileSync(process.env.PROOF_RENDERERS, `${JSON.stringify({ ...r, version: browser.version(), where: process.argv[1] })}\n`);
+    note({ ...r, version: browser.version(), where: process.argv[1] });
+    const newContext = browser.newContext.bind(browser);
+    browser.newContext = async (o) => watchContext(await newContext(o));
+    const newPage = browser.newPage.bind(browser);
+    browser.newPage = async (o) => {
+      const p = await newPage(o);
+      await watchContext(p.context());
+      return p;
+    };
     return browser;
   };
   type.__proof = true;
