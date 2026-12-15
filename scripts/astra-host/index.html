@@ -7,7 +7,9 @@
   // The switches Astra's lifted picture reads (its src/elevate.js, every one off by default), named
   // by the site's level: the host sets the list before Astra's modules load. Empty until they exist.
   const ELEVATE = { low: [], mid: [], high: [], ultra: [] };
-  globalThis.__ASTRA_ELEVATE__ = ELEVATE[new URLSearchParams(window.location.search).get('level') ?? 'high'] ?? [];
+  // ?elevate=a,b asks for those switches alone, for a pair shot of one switch against the baseline.
+  const asked = new URLSearchParams(window.location.search).get('elevate');
+  globalThis.__ASTRA_ELEVATE__ = asked !== null ? asked.split(',').filter(Boolean) : ELEVATE[new URLSearchParams(window.location.search).get('level') ?? 'high'] ?? [];
   const special = { earthdem: 'earthdem.gz', glaciers: 'glaciers.png', khumbu: 'khumbu.png', quasars: 'quasars.gz', earth: 'earth.jpg', topo: 'topo.jpg', rings: 'rings.png', hyg: 'hyg.gz', galaxies: 'galaxies.gz', exoplanets: 'exoplanets.gz' };
   // (a .gz would be inflated by the dev server's HTTP stack: the bundled build's .bin copies are the same bytes)
   window.ASSETS = new Proxy({}, { get: (_, k) => (String(k).startsWith('cover_') ? '/astra/cover/' + k + '.webp' : String(special[k]).endsWith('.gz') ? '/astra/explorer/assets/' + k + '.bin' : '__ASTRA_ASSETS__' + (special[k] || k + '.webp')) });

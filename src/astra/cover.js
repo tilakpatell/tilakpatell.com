@@ -168,11 +168,11 @@ void cvSample(int layer,vec2 m,float px,bool relief,out vec3 col,out vec3 mean,o
 vec3 cvTint(int layer,vec3 col,vec3 mean,vec3 land,vec3 rockTone,vec3 sandTone,float moss,float lush){
   vec3 tone=clamp(col/max(mean,vec3(.018)),.17,2.6);
   if(layer==0)return rockTone*mix(tone,vec3(dot(tone,vec3(.24,.69,.07))),.45);
-  if(layer==1)return mix(col,rockTone*1.6*tone,.45);
+  if(layer==1)return mix(mix(col,rockTone*1.6*tone,.45),sandTone*tone,clamp(uDesert*1.4,0.,1.)*.8);
   if(layer==2)return col*mix(vec3(.79,.64,.53),vec3(.57,.91,.59),moss*lush*.7)*.8;
   if(layer==3)return mix(mix(vec3(.2,.17,.068),vec3(.085,.16,.04),lush),land*1.3,.55)*pow(tone,vec3(1.35));
   if(layer==4)return vec3(.78,.849,.948)*mix(vec3(1.),tone,.55);
-  return mix(col*2.1,sandTone*tone,.6);
+  return mix(col*2.1,sandTone*mix(vec3(1.),tone,.7),mix(.6,1.,clamp(uDesert*1.4,0.,1.)));
 }
 void coverShade(vec2 uv,float metres,float pixel,float dist,vec3 n,vec3 rd,float z,float fine,float drift,
                 inout float stone,float contact,float water,float ice,float bank,
