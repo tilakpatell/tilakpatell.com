@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Document } from '@gltf-transform/core';
 import sharp from 'sharp';
-import { SIZE, painted, rough, shape } from './imperial-hull.mjs';
+import { SIZE, glassFrom, painted, rough, shape } from './imperial-hull.mjs';
 
 const box = (sx, sy, sz) => {
   const doc = new Document();
@@ -52,6 +52,16 @@ describe('a generated hull in the fleet’s frame', () => {
     const m = [...(await sharp(Buffer.from(mr.getImage())).raw().toBuffer())];
     expect([m[2], m[5]]).toEqual([51, 40]);
   });
+  it('takes a colour cast out of grey paint', async () => {
+    const doc = box(1, 1, 1);
+    const png = await sharp(Buffer.from([120, 110, 40]), { raw: { width: 1, height: 1, channels: 3 } }).png().toBuffer();
+    const col = doc.createTexture('c').setImage(new Uint8Array(png)).setMimeType('image/png');
+    doc.getRoot().listMaterials()[0].setName('hull').setBaseColorTexture(col);
+    await painted(doc, sharp, { lo: 0.45, hi: 0.9, sat: 0 });
+    const [r, g, b] = await sharp(Buffer.from(col.getImage())).raw().toBuffer();
+    expect(r).toBe(g);
+    expect(g).toBe(b);
+  });
   it('makes a glossy map matte, keeping its wear and its metalness, and the glass smooth', async () => {
     expect(rough(0, 0.45, 0.9)).toBe(115);
     expect(rough(255, 0.45, 0.9)).toBe(230);
@@ -66,5 +76,30 @@ describe('a generated hull in the fleet’s frame', () => {
     expect(glass.getRoughnessFactor()).toBe(0.05);
     expect(glass.getMetallicFactor()).toBe(0);
     expect(glass.getAlphaMode()).toBe('BLEND');
+  });
+  it('gives back the glass a retexture merged, from the source mesh’s own glass faces', () => {
+    // two triangles: the source names one glass; the retexture is the same
+    // two, recentred, scaled by 3 and in one material
+    const tris = [0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0, 0, 5, 0, 0, 4, 1, 0];
+    const make = (k, dx, mats) => {
+      const doc = new Document();
+      const buf = doc.createBuffer();
+      const mesh = doc.createMesh();
+      mats.forEach((name, i) => {
+        const pos = doc.createAccessor().setType('VEC3').setBuffer(buf).setArray(new Float32Array(tris.slice(9 * i, 9 * i + 9).map((v, j) => (j % 3 === 0 ? v + dx : v) * k)));
+        mesh.addPrimitive(doc.createPrimitive().setAttribute('POSITION', pos).setIndices(doc.createAccessor().setType('SCALAR').setBuffer(buf).setArray(new Uint32Array([0, 1, 2]))).setMaterial(doc.createMaterial(name)));
+      });
+      doc.createScene().addChild(doc.createNode('n').setMesh(mesh));
+      return doc;
+    };
+    const src = make(1, 0, ['Metal', 'DarkWindow']);
+    const one = new Document();
+    const buf = one.createBuffer();
+    const pos = one.createAccessor().setType('VEC3').setBuffer(buf).setArray(new Float32Array(tris.map((v, j) => (j % 3 === 0 ? v - 2.5 : v) * 3)));
+    const prim = one.createPrimitive().setAttribute('POSITION', pos).setIndices(one.createAccessor().setType('SCALAR').setBuffer(buf).setArray(new Uint32Array([0, 1, 2, 3, 4, 5]))).setMaterial(one.createMaterial(''));
+    one.createScene().addChild(one.createNode('n').setMesh(one.createMesh().addPrimitive(prim)));
+    expect(glassFrom(one, src, ['DarkWindow'])).toBe(1);
+    const prims = one.getRoot().listMeshes()[0].listPrimitives();
+    expect(prims.map((p) => [p.getMaterial().getName(), [...p.getIndices().getArray()]])).toEqual([['', [0, 1, 2]], ['viewport', [3, 4, 5]]]);
   });
 });

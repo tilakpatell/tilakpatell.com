@@ -70,8 +70,9 @@ export function artooPhrase(text = '') {
 }
 
 // Each crew ship’s cannon, where the films have one (the cruiser and the RV
-// keep theirs: the portal gun, the cork)
-export const CANNON = { xwing: 'xwingCannon', falcon: 'falconCannon' };
+// keep theirs: the portal gun, the cork); the Star Destroyer’s is the
+// turbolaser a capital ship’s volley already plays (VOLLEY, below)
+export const CANNON = { xwing: 'xwingCannon', falcon: 'falconCannon', destroyer: 'turbolaser' };
 
 // A hunter’s shot: its own ship’s cannon where the films give it one, else
 // the cannon of the ships its faction flies; null for the rest (another
@@ -86,6 +87,8 @@ const FIRE = {
   remnant: 'tieCannon',
   rebellion: 'xwingCannon',
   rebelnavy: 'xwingCannon',
+  alliance: 'xwingCannon', // (the strike group that comes for a Star Destroyer: sides.js's imperial side)
+  gold: 'ywingCannon', // (Gold Leader, alone)
   newrepublic: 'xwingCannon',
   separatists: 'vultureCannon',
   republic: 'arcCannon',

@@ -23,9 +23,9 @@
   },
   "bwing": {
     "source": "site",
-    "bytes": 18724,
+    "bytes": 17500,
     "parts": 1,
-    "radius": 0.5088,
+    "radius": 0.5087,
     "from": "/models/galaxy/bwing.glb",
     "property": 68
   },
@@ -214,9 +214,9 @@
   },
   "shuttle": {
     "source": "site",
-    "bytes": 18472,
+    "bytes": 18376,
     "parts": 1,
-    "radius": 0.7706,
+    "radius": 0.77,
     "from": "/models/galaxy/shuttle.glb",
     "property": 68
   },

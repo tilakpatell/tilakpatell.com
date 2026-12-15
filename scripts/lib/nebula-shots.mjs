@@ -12,6 +12,9 @@
 //    two of the map's points projected before and after; the cloud must turn within 3° of it.
 // 3. Inside: at the in-nebula pose, the fog covers at least 60 % of the frame.
 //
+// Each pose is let settle first: the sky's own gas arrives over the frames after a pose is held, and a cloud
+// measured against a sky that changed between its two shots is measured wrong.
+//
 // measureNebulae(page, { width, height, verdict, keep }) → { parallax, roll, inside }, each { ok, ...detail }
 //   verdict(name, ok, detail): called as each measure is made; keep(png): each shot as it's taken (or none)
 // hideAround(page) / showAround(page): the page's bar, panel and HUD hidden round the map's canvas, and back
@@ -32,9 +35,10 @@ export const showAround = (page) => page.evaluate((id) => document.getElementByI
 
 export async function measureNebulae(page, { width: W, height: H, verdict = () => {}, keep = null }) {
   // the map's canvas alone, as raw RGBA
-  const shot = async () => {
+  // (kept: a measure's own shot, handed to `keep`; the settle's shots are only looked at)
+  const shot = async (kept = true) => {
     const png = await page.screenshot({ type: 'png', timeout: 180000 });
-    if (keep) await keep(png);
+    if (keep && kept) await keep(png);
     const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     if (info.width !== W || info.height !== H) throw new Error(`a shot of ${info.width} × ${info.height}`);
     return data;
@@ -65,10 +69,32 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
       const v = g.getWorldPosition(new THREE.Vector3()).project(camera);
       return [((v.x + 1) / 2) * window.innerWidth, ((1 - v.y) / 2) * window.innerHeight];
     }, id);
+  // The sky behind a cloud is not all there the frame a pose is held: its gas is marched into its cube over the
+  // frames after (sky/gasPass.js). A measure shoots the cloud and then the same frame without it, so the sky must
+  // be the same in both: frames are let by until two shots of the frame without the nebulae are alike (their mean
+  // luminance within half a level of 255), SETTLE_MOST tries at most.
+  const SETTLE_MOST = 12;
+  const settle = async () => {
+    await nebulae(false);
+    let last = null;
+    for (let i = 0; i < SETTLE_MOST; i++) {
+      await frames(4);
+      const now = await shot(false);
+      if (last) {
+        let sum = 0;
+        for (let p = 0; p < now.length; p += 4) sum += Math.abs(0.2126 * (now[p] - last[p]) + 0.7152 * (now[p + 1] - last[p + 1]) + 0.0722 * (now[p + 2] - last[p + 2]));
+        if (sum / (now.length / 4) < 0.5) break;
+      }
+      last = now;
+    }
+    await nebulae(true);
+    await frames();
+  };
   const pose = async (name) => {
     await page.evaluate((n) => window.__universe().pose(n), name);
     await page.evaluate(() => window.__universeDebug.post?.grain?.(0));
     await frames();
+    await settle();
   };
   const out = {};
   const said = (name, ok, detail) => {
@@ -86,6 +112,7 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
     state.held.view.target.addScaledVector(right, 2500); // (half the spec's 5,000: the cloud, at its full size now, stays whole in the frame)
   });
   await frames();
+  await settle();
   const b = await both();
   const pb = await project('veil');
   // (the cloud is the difference's biggest part: a star that twinkled between the shots isn't)
@@ -113,6 +140,7 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
     v.target.copy(at).addScaledVector(dir, v.dist);
   });
   await frames();
+  await settle();
   // where the Veil's middle and a point above it are on screen
   const marks = () =>
     page.evaluate(() => {

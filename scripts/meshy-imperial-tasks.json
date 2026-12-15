@@ -27,6 +27,79 @@
       "texture_resolution": "8k",
       "enable_pbr": true,
       "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "tie-bomber-re": {
+    "task": "01a276b6-3a94-70e2-8fca-40828b13007f",
+    "mesh": "lab/sketchfab/f7047bcf9c464236b315a4daea9d8c31.glb",
+    "style": "lab/meshy/imperial/style-fighter.jpg",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "tie-defender-re": {
+    "task": "01a276b6-59c7-7469-bee4-20c25e5402a6",
+    "mesh": "lab/sketchfab/53b9db83fd474ad6bf1013d4f193bbab.glb",
+    "style": "lab/meshy/imperial/style-fighter.jpg",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "bwing-re": {
+    "task": "01a276c8-89b4-75e0-a498-97dc9f03e1ea",
+    "mesh": "lab/sketchfab/af8de96df4424197aad06e6e0d25e22e.glb",
+    "style": "lab/meshy/imperial/style-xwing.jpg",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "shuttle-re-dark": {
+    "task": "01a276cc-a0a7-76df-af6e-b0a56ec78b3a",
+    "mesh": "lab/sketchfab/9d160e16845a4b518a2d30a7c716f20d.glb",
+    "style": "lab/meshy/imperial/style-lambda.jpg",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "shuttle-re": {
+    "task": "01a276ce-9ad9-71c8-b854-80378664747f",
+    "mesh": "lab/sketchfab/9d160e16845a4b518a2d30a7c716f20d.glb",
+    "style": "Imperial Lambda-class shuttle from the Star Wars films: clean off-white light grey painted metal hull, fine recessed panel lines, subtle light weathering and soft grime in the seams, dark grey engine and wing joint details, matte paint, photoreal, no logos, no text",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
     }
   }
 }

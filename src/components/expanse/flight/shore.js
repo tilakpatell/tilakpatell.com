@@ -57,7 +57,8 @@ export function shoreBand(material, spec, { tier = 'mid', touch = touchScreen() 
   const w = spec.water;
   if (spec.round && !touch && (tier === 'high' || tier === 'ultra') && w?.kind === 'lava') return lavaBank(material, w.level);
   const own = w && (w.kind === 'sea' || w.kind === 'lake');
-  if (!spec.round || !own || typeof w.chop !== 'number' || tier === 'low' || touch) return null;
+  // (every level and a touch screen wear it: the same band, the ground's own, no draw of its own)
+  if (!spec.round || !own || typeof w.chop !== 'number') return null;
   // x: the level in render space, y: the chop, z: the swash's phase, w: the reach over the level
   const uniforms = {
     uShore: { value: new THREE.Vector4(w.level, w.chop, 0, REACH.calm + REACH.chop * w.chop) },

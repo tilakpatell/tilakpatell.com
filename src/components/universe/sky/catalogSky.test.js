@@ -47,13 +47,13 @@ it('loads each plate only at home, honours the travelled frame and disposes in-f
   const open = [];
   const fetch = vi.fn((_url, { signal }) => new Promise((resolve) => open.push({ resolve, signal })));
   vi.stubGlobal('fetch', fetch);
-  const sky = createCatalogSky('low');
+  const sky = createCatalogSky();
   sky.update(vantageAt(HEART), 1);
   expect(fetch).not.toHaveBeenCalled();
   expect(sky.update(home, 1)).toBe(0);
   expect(sky.update(home, 1)).toBe(0);
   expect(fetch).toHaveBeenCalledTimes(2);
-  open[0].resolve({ ok: true, arrayBuffer: async () => read('hyg-high.bin') });
+  open[0].resolve({ ok: true, arrayBuffer: async () => read('hyg-ultra.bin') });
   await vi.waitFor(() => expect(sky.group.children).toHaveLength(1));
   const stars = sky.group.children[0];
   sky.update(vantageAt([32000, 0, 0]), .5);
@@ -73,49 +73,45 @@ it('loads each plate only at home, honours the travelled frame and disposes in-f
 it('keeps the simulated foreground when HYG fails even if NGC arrives', async () => {
   vi.stubGlobal('fetch', async (url) => url.includes('hyg')
     ? { ok: false }
-    : { ok: true, arrayBuffer: async () => read('ngc-high.bin') });
-  const sky = createCatalogSky('low');
+    : { ok: true, arrayBuffer: async () => read('ngc-ultra.bin') });
+  const sky = createCatalogSky();
   expect(sky.update(home, 1)).toBe(0);
   await vi.waitFor(() => expect(sky.group.children).toHaveLength(1));
   expect(sky.update(home, 1)).toBe(0);
   sky.dispose();
 });
 
-it('draws Astra’s whole catalogue from Mid up, and keeps a cut on Low and where memory is short', async () => {
-  const asked = (level, signals) => {
-    const urls = [];
-    vi.stubGlobal('fetch', vi.fn((url) => (urls.push(url), new Promise(() => {}))));
-    const sky = createCatalogSky(level, signals);
-    sky.update(home, 1);
-    sky.dispose();
-    return urls;
-  };
-  const all = ['/astra/sky/hyg-ultra.bin', '/astra/sky/ngc-ultra.bin'];
-  expect(asked('ultra')).toEqual(all);
-  expect(asked('high')).toEqual(all);
-  expect(asked('mid')).toEqual(['/astra/sky/hyg-ultra.bin', '/astra/sky/ngc-high.bin']);
-  expect(asked('mid', { memory: 8 })).toEqual(['/astra/sky/hyg-ultra.bin', '/astra/sky/ngc-high.bin']);
-  expect(asked('mid', { memory: 2 })).toEqual(['/astra/sky/hyg-high.bin', '/astra/sky/ngc-high.bin']);
-  expect(asked('low')).toEqual(['/astra/sky/hyg-high.bin', '/astra/sky/ngc-high.bin']);
+it('asks for Astra’s whole catalogue on every level; data saver alone goes without', async () => {
+  const urls = [];
+  vi.stubGlobal('fetch', vi.fn((url) => (urls.push(url), new Promise(() => {}))));
+  const sky = createCatalogSky();
+  sky.update(home, 1);
+  sky.dispose();
+  expect(urls).toEqual(['/astra/sky/hyg-ultra.bin', '/astra/sky/ngc-ultra.bin']);
   for (const level of ['low', 'mid', 'high', 'ultra']) {
-    expect(canCatalog(false, level, {})).toBe(true);
-    expect(canCatalog(true, level, {})).toBe(false);
-    for (const dev of [{ phone: true }, { saveData: true }]) expect(canCatalog(false, level, dev)).toBe(false);
+    expect(canCatalog(level, {})).toBe(true);
+    expect(canCatalog(level, { memory: 2 })).toBe(true);
+    for (const dev of [{ phone: true }, { saveData: true }]) expect(canCatalog(level, dev)).toBe(false);
   }
-  expect(canCatalog(false, null, {})).toBe(false);
+  expect(canCatalog(null, {})).toBe(false);
 });
 
 it('takes the whole of HYG as one draw, and refuses a plate of the wrong length', async () => {
   vi.stubGlobal('fetch', async (url) => ({ ok: true, arrayBuffer: async () => read(url.includes('hyg') ? 'hyg-ultra.bin' : 'ngc-high.bin') }));
-  const sky = createCatalogSky('high'); // (asks for ngc-ultra and is handed the cut: refused)
+  const sky = createCatalogSky(); // (asks for ngc-ultra and is handed the cut: refused)
   sky.update(home, 1);
   await vi.waitFor(() => expect(sky.group.children).toHaveLength(1));
   const stars = sky.group.children[0];
   expect(stars.isPoints).toBe(true);
   expect(stars.geometry.getAttribute('position').count).toBe(109400);
-  // (Astra’s floor: a point to .021 of its amplitude at its gain of .66, and a sprite of one pixel)
-  expect(stars.material.vertexShader).toContain('min(2.1, flux) * 0.66 >= 0.021');
-  expect(stars.material.vertexShader).toContain('max(1.0, uRatio * radius * 2.4)');
-  expect(stars.material.vertexShader).not.toContain('max(5.0');
+  // (Astra’s, exactly: its amplitude at its gain of .66 by the survey’s, drawn to .021, a sprite of a pixel at
+  // least, and its decode over the two Gaussians)
+  const { vertexShader: v, fragmentShader: f } = stars.material;
+  expect(v).toContain('float amp = min(2.1, flux) * 0.66 * uGain;');
+  expect(v).toContain('amp >= 0.021 ?');
+  expect(v).toContain('gl_PointSize = max(1.0, natural);');
+  expect(v).not.toContain('max(5.0');
+  expect(f).toContain('astraSkyLight(vLight * starProfile(');
+  expect(f).toContain('.48 * pow(max(image, vec3(0.)), vec3(2.2)) + .009 * image');
   sky.dispose();
 });

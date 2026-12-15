@@ -16,7 +16,9 @@ describe('the crews’ battle lines, in their own voices', () => {
   });
 
   it('are the crews’ own, under their own voices, as written', () => {
-    expect(new Set(VOICELINES.map((l) => l.who))).toEqual(new Set(['rick', 'morty', 'luke', 'han', 'walt', 'jesse']));
+    // (and the Star Destroyer's two, whose battle lines are written short: Vader says little)
+    expect(new Set(VOICELINES.map((l) => l.who))).toEqual(new Set(['rick', 'morty', 'luke', 'han', 'walt', 'jesse', 'vader', 'piett']));
+    for (const who of ['vader', 'piett']) expect(VOICELINES.filter((l) => l.who === who).length, who).toBeGreaterThan(15);
     for (const { who, text } of VOICELINES) {
       expect(voiceOf(who)).toBe(who);
       expect(text).not.toMatch(/\{\w+\}/);

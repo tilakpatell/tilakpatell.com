@@ -122,3 +122,88 @@ Its credit goes in with the fleet lane's wiring: "Darth Vader's TIE Advanced x1"
 ### The Interceptor, Bomber, Defender and Striker: made from the found meshes
 
 Nothing found passes for these four, so the next step is Meshy, at the floor `scripts/lib/meshy-spec.mjs` holds. Generating from pictures is what crumpled the fighter's wings. So the first try is `/retexture` on DanielAndersson's accurate Interceptor mesh instead (15 credits at 8K, Meshy's own UVs). Its style picture is the accepted fighter's close-up, so the paint matches the fleet. That is `node scripts/meshy-imperial.mjs retexture <name> <mesh.glb> <style.jpg>`, and the task is kept in `scripts/meshy-imperial-tasks.json`. `/retexture` takes only `meshy-7` (or `latest`) for 4K and 8K with PBR, so `retextureBody` now sends that as its `ai_model` (docs.meshy.ai, read 2026-12-14). The Bomber and Defender follow only if the Interceptor passes its gate.
+
+## 2026-12-14: the Bomber, Interceptor and Defender, made from found meshes
+
+The orchestrator put the Bomber first: today's on main is worse than what it replaced, fighter wings on two pods. Each of the three is DanielAndersson's accurate, untextured mesh (CC BY 4.0) retextured by Meshy for 15 credits at 8K. Its style picture is the accepted fighter's close-up, so the paint matches the fleet. The pack step then puts it right:
+
+- **Roughness:** remapped as for the fighter (`--rough 0.45,0.9`).
+- **Colour cast:** saturation cut to 15% (`--sat 0.15`, `painted` in `scripts/lib/imperial-hull.mjs`, tested). Meshy painted the wings olive, and the films' are black.
+- **Glass:** given back from the source (`--glass-from <source.glb> --glass DarkWindow`, `glassFrom`, tested). The retexture returns the source mesh recentred and scaled into a unit box, all in one material. Each of its triangles is matched to the nearest source triangle, and those that were the source's `DarkWindow` become a `viewport` primitive, the fighter's see-through tinted glass. The count matches the source exactly: 94 on the Bomber, 216 on the Interceptor and Defender.
+
+| | today's (main) | made | triangles | maps | file |
+| --- | --- | --- | ---: | --- | ---: |
+| Bomber | fighter wings on two pods, 35,936 triangles, two 512 | twin pods, bent solid wings | 87,309 | colour 4,096, normal and metal-roughness 2,048 | 3.4 MB |
+| Interceptor | a fighter's ball with dagger wings, 29,500, two 512 | the films' Interceptor | 108,834 | the same | 4.3 MB |
+| Defender | thin open-framed wings, 36,244, two 512 | three wings on their arms | 88,398 | the same | 4.5 MB |
+
+Meshy echoed 15 credits for each (tasks in `scripts/meshy-imperial-tasks.json`). The pictures, all under the galaxy's light beside the Star Destroyer:
+
+- **`bomber-sheet.jpg`:** lit, shade and close, today's on the left.
+- **`interceptor-sheet.jpg`:** the same; the close-up shows the glass given back, with the modelled cockpit behind it.
+- **`defender-sheet.jpg`:** lit and close.
+- **`bomber-levels.jpg`:** High and Mid (the `.lo`) on top; today's Low and the new Low (the `.far`) below.
+
+All three are plainly better than today's and accurate to the films. Their wear is heavier than the fighter's and the same across the three.
+
+### Cheaper forms for Mid and Low
+
+Low and Mid are the same ship made to run (the owner's rule), so every new hull, the fighter and Advanced x1 included, now has both cuts beside it:
+
+- **`<name>.lo.glb`:** every map at 1,024 or less, by `scripts/lighter-cuts.mjs --only models/imperial-hd`. This lists them in `src/lib/three/lighterCuts.js`, and the shared loader swaps one in on Mid. Sizes: 1.4 to 3.4 MB, against 3.0 to 4.7 MB for the masters.
+- **`<name>.far.glb`:** one vertex-coloured mesh with no maps, about 4,000 triangles and 30 kB, made by `scripts/galaxy-lod.mjs imperial-hd/<name>`. This is a new mode, the same as its `space/` one. It matches the form of the fleet's own `.far`, which Low draws close.
+
+The fleet lane wires them. Until then nothing draws any of these files.
+
+## 2026-12-14: the next three, the Lambda shuttle, the universe map's X-wing and the B-wing
+
+The orchestrator asked for the next three rows of the space-first list: the worst-looking among the models a visitor meets early, with one pull request for all three.
+
+- **The Lambda shuttle** (`galaxy/shuttle.glb`) has no maps. It also stands in for the Scimitar, Sentinel and Zeta, and flies in the universe map's battles.
+- **The universe map's X-wing traffic** is the first ships a visitor sees, on 256 maps.
+- **The B-wing** has no maps.
+
+They meet the same bar as the TIEs: the galaxy's light, beside the Star Destroyer, wide and close; real glass where the model has it; a `.lo` and a `.far`; credits listed for the wiring. `three-gate.jpg` has one row per ship: today's wide, new wide, today's close, new close.
+
+| ship | found, judged | verdict |
+| --- | --- | --- |
+| Lambda | KasraHomayoniAfshar's (CC BY, 188,722 triangles, 24 maps at 4,096; made for his own parody game, by his page) | **out**: scaled to the 20 m length, its wings span 28.8 m and its fin is 30 m tall, against the films' 16.6 and 21.8 (`tops.jpg` was the check) |
+| Lambda | tegnemaskin's | flat colour, and "not totally canon" by its own page |
+| Lambda | boittemike1's | CC BY-NC, smudged up close |
+| Lambda | DanielAndersson's (CC BY, 35,416) | the films' proportions, 16.8 × 23.7 × 20.0 m. It is the mesh today's file already is, untextured. **Retextured** |
+| X-wing | Heataker's (CC BY, 145,764 triangles, colour and metal-roughness at 1,024 to 2,048, painted in Blender, by its page) | **accepted**: the T-65 with Red Squadron's red stripes, crisp, where today's is blurred and orange-striped |
+| X-wing | Nullifiedit's | blurred up close |
+| B-wing | DrEgguin's (CC BY, 27,721 triangles, "as seen in Return of the Jedi") | accurate, but flat grey: **retextured** |
+
+How each was made:
+
+- **Lambda:** the first retexture took the style of a weathered Lambda picture. It came back dark, mottled grey, where the films' shuttle is near-white, and was not used (15 credits, kept in the task list as `shuttle-re-dark`). The second took a sentence of style instead, now allowed by `meshy-imperial.mjs retexture <name> <mesh> "<style text>"`: clean off-white paint, fine panel lines, light weathering. It passes. It packs at 35,213 triangles with its glass (`ReflectiveGlass`, 2,324 triangles) given back from the source, and is 16.81 × 23.66 × 20.02 m, today's frame. `shuttle-sheet.jpg` shows lit, shade and close; `shuttle-levels.jpg` shows High, Mid and Low.
+- **B-wing:** a retexture styled from the accepted X-wing's close-up, so the Rebel ships match. It has 27,461 triangles, with its glass (`BW_transBlack`, 276 triangles) given back, at today's 5.32 m.
+- **X-wing:** packed as found, its roughness remapped to matte. It has 145,764 triangles and 1.7 MB in today's unit box. Its canopy is painted into the colour map, with no glass of its own. At the range the universe map's traffic is seen, it reads as glass.
+
+`scripts/sketchfab-imperial.mjs` now takes ships outside the TIE table (`--length <m> --node <top node> --out <dir under public/models>`). `scripts/galaxy-lod.mjs` makes the `.far` for any `models/<world>-hd/` file. The files are `public/models/galaxy-hd/{shuttle,bwing}` and `public/models/universe-hd/xwing-traffic`, each with its `.lo.glb` and `.far.glb`. Their credits go in with the wiring:
+
+- "Star Wars: Lambda Shuttle" by DanielAndersson, https://sketchfab.com/3d-models/star-wars-lambda-shuttle-9d160e16845a4b518a2d30a7c716f20d
+- "Star Wars; X-wing Fighter" by Heataker, https://sketchfab.com/3d-models/star-wars-x-wing-fighter-e6b85951f85940c1b26505eda7d73ef9
+- "A/SF-01 B-wing starfighter" by DrEgguin, https://sketchfab.com/3d-models/asf-01-b-wing-starfighter-af8de96df4424197aad06e6e0d25e22e
+
+All three are CC-BY-4.0. Spent: 45 credits (B-wing 15, Lambda 15 twice).
+### Where the files went
+
+The fleet lane's #2525 wires all five TIEs. It takes the masters from this lane's branch into `public/models/imperial/tie-<class>.glb`, makes their `.lo` and `.far` with its own `scripts/imperial-cuts.mjs`, credits them, and removes `public/models/imperial-hd/`. So the Bomber, Interceptor and Defender masters and the `imperial-hd` cuts above were taken out of this lane's pull request before it landed. Its scripts and this evidence stay.
+
+### The three put in place
+
+Every model under `public/models/` must be credited (`scripts/ai-e2e/assets/credits.test.mjs`), and only a file the site draws may be (`src/data/modelCredits.test.js`). So the three went in place of the files they replace, in the same frames, and not into folders of their own.
+
+- **Lambda:** `public/models/galaxy/shuttle.glb`. Its credit stays DanielAndersson's: the mesh is his, retextured.
+- **B-wing:** `public/models/galaxy/bwing.glb`. The credit moves from DanielAndersson's B-wing to DrEgguin's, whose mesh it now is.
+- **X-wing traffic:** `public/models/universe/xwing-traffic.glb`. Its first credit is Heataker's, and it leaves `allow-uncredited.json`.
+
+The Lambda and B-wing get their Low cut from `node scripts/galaxy-lod.mjs shuttle bwing` (`public/models/galaxy/lod/`, as every galaxy ship's is). All three get their Mid cut from `scripts/lighter-cuts.mjs` (`<name>.lo.glb`, in `src/lib/three/lighterCuts.js`). No code names their nodes, so nothing else changes.
+
+The X-wing traffic is seen crossing at a distance. At 145,764 triangles its weight was mesh, not maps, so its Mid cut stayed at 1.6 MB. It was repacked at 50,042 triangles (`--tris 50000`). The master is now 1.0 MB and its `.lo` 0.9 MB, against today's 95 kB with 256 maps, and it still plainly beats today's close up (`three-gate.jpg`). The Lambda is 2.5 MB at High and 0.74 MB at Mid; the B-wing 1.1 MB and 0.49 MB.
+
+### Before and after in the galaxy's own slots, High and Low
+
+`lambda-bwing-high.webp` and `lambda-bwing-low.webp` are `scripts/galaxy-ships-shot.mjs` on `main` (its files and its `lighterCuts.js`) and on this branch, a row a ship: before close, after close, before far copy, after far copy. Software rendering (SwiftShader), so no timing is read from them. The Lambda keeps its frame and gains its panel lines; the B-wing is now DrEgguin's mesh, flown with its foils open as in the films' attack runs, where today's flies folded. The X-wing traffic's pair is `three-gate.jpg`. Making them, two tests caught what the move left behind: the B-wing's and the Lambda's collision hulls were remade from the new files (`scripts/bf2017-hulls.mjs --only bwing,shuttle`, both fit at 0.00 %), and the X-wing traffic and its Mid cut were given their baked occlusion (`scripts/bake-ao.mjs`, mean 0.514).
