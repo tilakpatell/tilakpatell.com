@@ -52,7 +52,7 @@ export function anisotropyFor(max, want = budget().aniso) {
   return Math.max(1, Math.min(w, cap));
 }
 
-export const MAP_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'bumpMap', 'displacementMap', 'alphaMap', 'specularMap', 'specularColorMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'transmissionMap', 'thicknessMap'];
+export const MAP_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'lightMap', 'emissiveMap', 'bumpMap', 'displacementMap', 'alphaMap', 'specularMap', 'specularColorMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'transmissionMap', 'thicknessMap'];
 
 // Settings a texture gets once: anisotropy from the budget (under the
 // renderer's maximum when one is given), colour space (`color: true` for
