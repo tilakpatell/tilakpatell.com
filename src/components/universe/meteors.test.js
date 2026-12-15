@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { METEOR_SIZE, createMeteors, meetsRock, meteorTurn, stormPlan } from './meteors';
+import { METEOR_SIZE, STORM_ROCK, createMeteors, meetsRock, meteorTurn, stormPlan } from './meteors';
+import { HERO_LEVEL, heroFrom, heroUrl } from './heroRocks';
 import { stone } from '../../lib/three/stone';
 import { faceGridOf } from '../../lib/three/faceGrid';
 import { parseGlb } from '../../lib/three/fixtures/glb.js';
@@ -242,10 +243,12 @@ describe('a meteor met where it’s drawn', () => {
   let seed = 3;
   const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
 
-  it('holds a point as inside where it lies within the drawn face along the line from the middle: stone, Meshy’s, turned and drawn out', async () => {
+  it('holds a point as inside where it lies within the drawn face along the line from the middle: stone, Meshy’s, the hero rock, turned and drawn out', async () => {
     const base = stone(4242, { detail: 3, smooth: true });
     const shapes = { stone: base };
     for (const name of ['asteroid', 'ice']) shapes[name] = fitted(fromScene((await parseGlb(`public/models/universe/props/${name}.glb`)).scene).geometry, base);
+    // (the storm's rock as it is drawn: the hero rock's Low rung, fitted to the stone)
+    shapes[STORM_ROCK.id] = fitted(heroFrom(await parseGlb(`public${heroUrl(STORM_ROCK.id, HERO_LEVEL.low)}`)).geometry, base);
     let inside = 0;
     let outside = 0;
     for (const [name, geometry] of Object.entries(shapes))
