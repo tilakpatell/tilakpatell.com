@@ -205,6 +205,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const glows = [];
   const candidates = [];
   const engineLight = { at: new THREE.Vector3(), colour: new THREE.Color(), strength: 0, reach: 1 };
+  const mouthLight = []; // (one a nozzle: the hero's engines, shipExhaust.js's plume.mouths)
 
   // the ship's bounds in its own frame (lib/three/light/heroShadow.js), found
   // again in the frame its meshes change (its model mounted on its stand-in,
@@ -373,7 +374,20 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         candidates.length = 0;
         const shining = !indoorsNow && now.lights && on.lights;
         const ex = shining ? engine() : null;
-        if (ex?.plume?.heat > 0 && b) {
+        const mouths = ex?.plume?.mouths;
+        if (mouths?.length) {
+          // (each nozzle a light of its own just inside its mouth, lighting the stern plates and the bells' rims round
+          // it, nozzle.js: till 2026-12-15 one round light for the whole ship, set aft of its middle; the owner,
+          // “proper lighting in the exhaust directly mapped to the model area, not just a round light”)
+          mouths.forEach((m, i) => {
+            const c = (mouthLight[i] ??= { at: new THREE.Vector3(), colour: new THREE.Color(), strength: 0, reach: 1 });
+            c.at.copy(m.at);
+            c.colour.set(ex.colour);
+            c.strength = m.strength;
+            c.reach = m.reach;
+            if (c.strength > 0) candidates.push(c);
+          });
+        } else if (ex?.plume?.heat > 0 && b) {
           const r = b.r * (group?.matrixWorld.getMaxScaleOnAxis() ?? 1);
           // (a little aft of the nozzles, down the flame: not on the hull itself)
           engineLight.at.subVectors(ex.plume.to, ex.plume.from);
