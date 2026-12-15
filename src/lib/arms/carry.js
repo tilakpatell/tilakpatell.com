@@ -1,6 +1,6 @@
 // Who carries what on foot: one row a playable character, for every ground
 // they walk (the universe's planets, a generated planet after landing, a
-// station's inside). The weapon is a kind of ./hand.js's WEAPONS (its numbers),
+// station's inside). The weapon is a kind of ./hand.js's WEAPONS or SWUNG (armOf: its numbers),
 // drawn by universe/gunplay.js's GUNS; one row is the only place a
 // character's weapon is named, so a crew's own and a pair's follower fight
 // with the same thing they walk with.
@@ -16,7 +16,7 @@
 //
 // Pure data and two lookups.
 
-import { WEAPONS } from './hand';
+import { armOf } from './hand';
 
 export const BLADE_SLOT = Object.freeze({ model: null });
 
@@ -35,4 +35,4 @@ export const CARRY = Object.freeze({
 
 export const carried = (id) => CARRY[id]?.weapon ?? null;
 export const colourOf = (id) => CARRY[id]?.colour ?? null;
-export const melee = (kind) => Boolean(WEAPONS[kind]?.melee);
+export const melee = (kind) => Boolean(armOf(kind)?.melee);

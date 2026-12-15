@@ -411,7 +411,7 @@ export default {
     // (the universe's sounds, fetched the first time anyone fires: the flight's chunk carries none)
     let sounds = null;
     const gunSound = (kind) => {
-      sounds ??= import('../../universe/sounds').catch(() => null);
+      sounds ??= import('../../universe/shared/sounds').catch(() => null);
       sounds.then((m) => m?.gunSound?.(kind));
     };
     const fire = () => landing.phase === 'walk' && walker.fire((shot) => (arms?.shoot(shot.from, shot.dir, shot), gunSound(shot.kind)));

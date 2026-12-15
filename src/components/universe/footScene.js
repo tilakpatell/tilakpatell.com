@@ -78,7 +78,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { borrowClips } from '../rickmorty/portal/clips';
 import { readLooks } from '../rickmorty/wardrobe/looks';
 import { GUNS, buildGun, createGunplay } from './gunplay';
-import { WEAPONS } from '../../lib/arms/hand';
+import { armOf } from '../../lib/arms/hand';
 import { createFootArc } from './footArc';
 import { CARRY } from '../../lib/arms/carry';
 import { createGunFx } from './gunfx';
@@ -1418,9 +1418,9 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         // (in hand: the Hangar's pick, if they may carry it, else the wardrobe's gun or their own: footArms.js)
         const gun = spec.gun ? handGun({ gun: f.gun ?? spec.gun }, crewStyleOf(crew, spec.id), arms) : null;
         // (a weapon from the body, Artoo's arc, has nothing in a hand: lib/arms/carry.js)
-        const gp = gun && !WEAPONS[gun]?.body ? createGunplay(f, gun, { unit: METRE, who: f.built ? 'built' : spec.id }) : null;
+        const gp = gun && !armOf(gun)?.body ? createGunplay(f, gun, { unit: METRE, who: f.built ? 'built' : spec.id }) : null;
         // (a blade lit in its own colour: the owner's blade takes the slot when it comes, carry.js's BLADE_SLOT)
-        if (gp && WEAPONS[gun]?.melee) gp.gun.getObjectByName('sleeve')?.material.color.set(CARRY[spec.id]?.colour ?? '#5cff6a');
+        if (gp && armOf(gun)?.melee) gp.gun.getObjectByName('sleeve')?.material.color.set(CARRY[spec.id]?.colour ?? '#5cff6a');
         return { spec, fig: f, group, gp };
       });
     })();
@@ -2252,7 +2252,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       wk.group.add(fig.model);
       grounded(wk.group);
       if (wk.alt) otherDimension(fig.model, g.dim.hue, wk.own);
-      if (spec.gun && !WEAPONS[fig.gun ?? spec.gun]?.body) wk.gp = createGunplay(fig, fig.gun ?? spec.gun, { unit: METRE, who: fig.built ? 'built' : spec.id });
+      if (spec.gun && !armOf(fig.gun ?? spec.gun)?.body) wk.gp = createGunplay(fig, fig.gun ?? spec.gun, { unit: METRE, who: fig.built ? 'built' : spec.id });
     })();
     return wk;
   };
@@ -2710,7 +2710,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       // the one they're on: gun up at it while it's near enough, a shot now and then (not while down)
       S.mateTarget = !down && near && apart(S.mate, near, S.R) < 30 * METRE ? near : null;
       if (S.mateTarget && mate?.spec.gun) S.mateAim = 1;
-      const mw = WEAPONS[gunOf(mate)];
+      const mw = armOf(gunOf(mate));
       if (!down && near && mw?.melee && S.mateCool <= 0 && apart(S.mate, near, S.R) < mw.range * METRE) {
         // (his own weapon, swung: lib/arms/carry.js)
         S.mateCool = mw.every * 2 + rand() * 0.6;
@@ -3008,7 +3008,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         p.gp.set(dt, { aim: down ? 0 : aim, look: target && !down ? Math.max(aim, 0.8) : aim, dir, forward: frame.forward, up: frame.up, move });
         // (a swing: the blade cut down and across through SWING seconds, back to the guard after)
         const since = S.clock - (S.swings[mine ? 'me' : 'mate'] ?? -Infinity);
-        if (p.gp.gun && WEAPONS[gunOf(p)]?.melee) p.gp.gun.rotation.x = since < SWING ? -Math.sin((since / SWING) * Math.PI) * 1.9 : 0;
+        if (p.gp.gun && armOf(gunOf(p))?.melee) p.gp.gun.rotation.x = since < SWING ? -Math.sin((since / SWING) * Math.PI) * 1.9 : 0;
       }
     });
   };

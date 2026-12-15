@@ -65,7 +65,7 @@
 //     readies and draws nothing, and its kind is null
 
 import * as THREE from 'three';
-import { WEAPONS } from '../../../lib/arms/hand';
+import { armOf } from '../../../lib/arms/hand';
 import { carried, colourOf } from '../../../lib/arms/carry';
 import { local } from '../../../lib/hooks';
 import { METRE, chaseView, easeView, motionOf } from '../../universe/shared/foot';
@@ -143,7 +143,7 @@ export function createWalker(root, { footing, load = () => import('../../univers
   const mine = () => (typeof me() === 'object' ? me() : null);
   const kindOf = (spec) => carried(spec?.id);
   const armed = (spec) => Boolean(kindOf(spec));
-  const fromBody = (spec) => Boolean(WEAPONS[kindOf(spec)]?.body);
+  const fromBody = (spec) => Boolean(armOf(kindOf(spec))?.body);
   let swung = -Infinity; // when the one played last swung a blade (the clock below)
   let clock = 0;
 
@@ -162,7 +162,7 @@ export function createWalker(root, { footing, load = () => import('../../univers
       const kind = kindOf(spec);
       // (their own, in the hand; none for one from the body, Artoo's arc; a blade lit in its colour)
       gp = kind && !fromBody(spec) ? (face.createGunplay?.(got, kind, { unit: 1, who: spec.id }) ?? null) : null;
-      if (gp && WEAPONS[kind]?.melee) gp.gun.getObjectByName?.('sleeve')?.material.color.set(colourOf(spec.id));
+      if (gp && armOf(kind)?.melee) gp.gun.getObjectByName?.('sleeve')?.material.color.set(colourOf(spec.id));
     } catch {
       gp = null; // (no gun in this hand: they walk without)
     }
@@ -350,7 +350,7 @@ export function createWalker(root, { footing, load = () => import('../../univers
       gp?.set(dt, { aim: aim > 0 ? 1 : 0, forward: frame.forward, up, move });
       // (a blade's cut, down and across through SWING and back to the guard)
       clock += dt;
-      if (gp?.gun && WEAPONS[kindOf(crew[cur])]?.melee) gp.gun.rotation.x = clock - swung < SWING ? -Math.sin(((clock - swung) / SWING) * Math.PI) * 1.9 : 0;
+      if (gp?.gun && armOf(kindOf(crew[cur]))?.melee) gp.gun.rotation.x = clock - swung < SWING ? -Math.sin(((clock - swung) / SWING) * Math.PI) * 1.9 : 0;
       if (pending > 0) {
         pending -= dt;
         if (pending <= 0) {
@@ -363,8 +363,8 @@ export function createWalker(root, { footing, load = () => import('../../univers
           }
           const from = muzzleOf(w, at, p);
           const kind = kindOf(crew[cur]);
-          if (WEAPONS[kind]?.melee && !fromBody(crew[cur])) swung = clock;
-          if (from) onShot?.({ ...from, kind, colour: colourOf(crew[cur]?.id), melee: Boolean(WEAPONS[kind]?.melee), reach: WEAPONS[kind]?.range ?? null });
+          if (armOf(kind)?.melee && !fromBody(crew[cur])) swung = clock;
+          if (from) onShot?.({ ...from, kind, colour: colourOf(crew[cur]?.id), melee: Boolean(armOf(kind)?.melee), reach: armOf(kind)?.range ?? null });
           onShot = null;
         }
       }

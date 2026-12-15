@@ -24,7 +24,7 @@
 
 import * as THREE from 'three';
 import { PORTAL_PAD, portalDiscMaterial } from '../../../lib/three/portalFx';
-import { createFootArc } from '../../universe/footArc';
+import { createFootArc } from '../../universe/shared/arms';
 
 export const ARMS = { speed: 70, reach: 80, portalR: 1.05, portalLife: 14, opens: 0.35, enter: 0.9, beam: 0.9, ahead: 3.2 };
 const GREEN = '#58ff3a';

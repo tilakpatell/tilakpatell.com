@@ -80,7 +80,7 @@ describe('the green portal is Rick’s alone', () => {
   it('lets no ship but the cruiser fire the gun on the map, and only Rick fire it on foot', () => {
     expect(readFileSync(join(SRC, 'components/universe/scene.js'), 'utf8')).toMatch(/state\.core\?\.signature !== 'cruiser'/);
     // (every character carries their own weapon, lib/arms/carry.js; the portal gun is Rick's alone, and only it opens one)
-    expect(Object.entries(CARRY).filter(([, r]) => r.weapon === 'portal').map(([id]) => id)).toEqual(['rick']); // planet flight
+    expect(Object.entries(CARRY).filter(([, r]) => r.weapon === 'portal').map(([id]) => id)).toEqual(['rick']);
     expect(readFileSync(join(SRC, 'components/expanse/flight/walkerArms.js'), 'utf8')).toMatch(/portal: kind === 'portal'/); // planet flight
   });
 });

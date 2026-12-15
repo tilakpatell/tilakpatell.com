@@ -23,7 +23,7 @@
 // `t` is changed in place (the scene's record, a frame makes nothing new);
 // `hot`: overcharged (no heat, a hit harder).
 
-import { WEAPONS, pickableWith } from '../../lib/arms/hand';
+import { WEAPONS, armOf, pickableWith } from '../../lib/arms/hand';
 import { SHOT_FLOOR, heatShot, heatStep, vent, ventSpot, withMods } from '../../lib/arms/handRules';
 import { HAND_FX, blastOf, chargeOf, climbOf } from '../../lib/arms/behaviours';
 import { apart, bearing, vec } from './foot';
@@ -35,7 +35,7 @@ export function handGun(spec, style, arms = []) {
   const own = spec?.gun ?? null;
   if (!own) return null;
   // (a weapon from the body, Artoo's arc, is his whatever is picked: nothing in a hand to take another)
-  if (WEAPONS[own]?.body) return own;
+  if (armOf(own)?.body) return own;
   const pick = style?.gun;
   return pick && WEAPONS[pick] && (pick === own || pickableWith(arms).includes(pick)) ? pick : own;
 }
