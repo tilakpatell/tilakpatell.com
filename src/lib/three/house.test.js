@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { LOOK, PHYSICAL, createHouse, envLevel, houseOn, houseShader, shadowFor, shownShader } from './house';
+import { LOOK, PHYSICAL, createHouse, envLevel, houseOn, houseShader, shadowFor } from './house';
+import { shownShader } from './light/develop';
 import { createGroundMap } from './groundmap';
 
 // three's chunks as this version has them (the lines the rewrite looks for)

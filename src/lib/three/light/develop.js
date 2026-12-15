@@ -42,6 +42,9 @@
 //   srgbToLinear(c)
 //   DEVELOP_GLSL: `vec3 developLocal(vec3 c, float mean, float exposure)`, `vec3 developGrade(vec3 c)`
 //   LIGHT_GLSL: `vec3 displayLight(vec3 linear, float exposure)`, `vec3 shownLight(vec3 srgb, float exposure)`
+//   shownShader({ fragmentShader }) → { fragmentShader, swapped }: a three program's tone map turned
+//     into displayLight at the uniform uLookExposure (lib/three/house's way for an unlit
+//     material kept from the tone map), or as it was where it has none
 
 // the share of the frame's light the lens scatters
 export const VEIL = 0.04;
@@ -176,3 +179,10 @@ vec3 shownLight(vec3 c, float exposure) {
   vec3 s = clamp(c, 0.0, 1.0);
   return displayLight(mix(s / 12.92, pow((s + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), s)), exposure);
 }`;
+
+// An unlit material kept from the tone map, drawn into a frame of scene light: its colour (linear,
+// where three's tone map would have stood) as the light that maps to it.
+export function shownShader({ fragmentShader }) {
+  if (!fragmentShader.includes('#include <tonemapping_fragment>') || !fragmentShader.includes('#include <common>')) return { fragmentShader, swapped: false };
+  return { fragmentShader: fragmentShader.replace('#include <common>', `#include <common>\nuniform float uLookExposure;\n${LIGHT_GLSL}`).replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = displayLight(gl_FragColor.rgb, uLookExposure);'), swapped: true };
+}

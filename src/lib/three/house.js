@@ -45,7 +45,7 @@
 
 import * as THREE from 'three';
 import { GROUND_GLSL } from './groundmap';
-import { LIGHT_GLSL } from './light/develop';
+import { LIGHT_GLSL, shownShader } from './light/develop';
 import { guardOf } from './frameGuard';
 
 export const LOOK = {
@@ -225,13 +225,8 @@ export function houseShader({ vertexShader, fragmentShader, defines }, { fog = t
   return { vertexShader: vs, fragmentShader: fs, swapped };
 }
 
-// An unlit material kept from the tone map, drawn into a frame of scene light: its colour (linear,
-// where three's tone map would have stood) as the light that maps to it.
+// an unlit material kept from the tone map (./light/develop's shownShader turns it to light)
 const PAINTED = (m) => Boolean(m && m.toneMapped === false && (m.isMeshBasicMaterial || m.isPointsMaterial || m.isSpriteMaterial || m.isLineBasicMaterial));
-export function shownShader({ fragmentShader }) {
-  if (!fragmentShader.includes('#include <tonemapping_fragment>') || !fragmentShader.includes('#include <common>')) return { fragmentShader, swapped: false };
-  return { fragmentShader: fragmentShader.replace('#include <common>', `#include <common>\n${HDR_PARS}`).replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = displayLight(gl_FragColor.rgb, uLookExposure);'), swapped: true };
-}
 
 // the standard variant's finish, where it says none
 const STANDARD = { roughness: 0.6, metalness: 0 };
