@@ -105,3 +105,24 @@ describe('bodyLight, the hook', () => {
     expect(fragmentShader).not.toMatch(/directLight\.color \*= .*[Tt]hrough/);
   });
 });
+
+describe('bodyLight’s BODY_SHADE, what stands between a world and its star', () => {
+  const compile = (mat) => {
+    const lib = THREE.ShaderLib.standard;
+    const shader = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader };
+    mat.onBeforeCompile(shader);
+    return shader;
+  };
+  it('times the star’s light by bodyShade where a hook before it defines one, and only the star’s', () => {
+    const mat = new THREE.MeshStandardMaterial();
+    bodyLight(mat, { key: { value: new THREE.Vector3(0, 1, 0) }, sun: new THREE.Vector3(1, 0, 0) });
+    const { fragmentShader } = compile(mat);
+    const keyed = fragmentShader.indexOf('directLight.color *= uKeyShare');
+    const shade = fragmentShader.indexOf('directLight.color *= bodyShade( uKeySunW );');
+    const fill = fragmentShader.indexOf('directLight.color = vec3( 0.0 );');
+    expect(keyed).toBeGreaterThan(0);
+    expect(shade).toBeGreaterThan(keyed);
+    expect(fill).toBeGreaterThan(shade);
+    expect(fragmentShader.slice(keyed, fill)).toContain('#ifdef BODY_SHADE');
+  });
+});

@@ -39,7 +39,11 @@
 // ship that had not left the floor stays on it.
 // (proofs/Proofs/BayLift.lean: `hoist_top`, `lower_starts_top`, `lower_down`, `fail_from`)
 //
+// Your own ship's decks (a station of type 'ship': ../aboard/) are gone down to from the bridge, not flown
+// into: `boarding` starts at the lift, and its rise ends flying again.
+//
 // DOCK_PHASES: 'runIn', 'seal', 'lift', 'inside', 'rise', 'vent', 'launch', 'page'
+// boarding(station, now) → the first state aboard your own ship: { phase: 'lift', … }, past the field
 // SEAL = { time, shut: [from, to], air: [from, to], hoist: [from, to] }: the seconds the seal takes, the doors
 //   shutting, the air coming in and the deck going up, in its seconds; VENT = { time, lower, air, open, burst,
 //   jam }: the deck coming down, the air going out, then the doors opening; from `burst` seconds in the boost
@@ -104,6 +108,14 @@ export function docking(station, now) {
   return { phase: 'runIn', station, since: now, field: false, ready: false, failed: false };
 }
 
+// your own ship's decks (aboard/): no mouth and no bay, so no run in and no launch. Its lift is the turbolift
+// down from the bridge, held as any lift is while the decks are made, and the rise back up ends flying,
+// the ship where it was left
+const own = (s) => s?.station?.type === 'ship';
+export function boarding(station, now) {
+  return { phase: 'lift', station, since: now, field: true, ready: false, failed: false };
+}
+
 export function launching(station, now) {
   return { phase: 'launch', station, since: now, field: true, ready: true, failed: false };
 }
@@ -148,7 +160,7 @@ export function dockStep(s, ev) {
       if (ev.type === 'page') return to(s, 'page', now);
       return s;
     case 'rise':
-      if (ev.type === 'tick' && t >= L) return to(s, doors(s) ? 'vent' : 'launch', now);
+      if (ev.type === 'tick' && t >= L) return own(s) ? null : to(s, doors(s) ? 'vent' : 'launch', now);
       return s;
     case 'vent':
       if (ev.type === 'tick' && t >= VENT.time) return to(s, 'launch', now);

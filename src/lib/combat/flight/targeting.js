@@ -43,6 +43,7 @@ import { conj, fromAngles, rotate } from '../../flight/orient';
 
 export const AIM = {
   range: 60, // map units: nothing further out can be locked
+  converge: 40, // map units out along the nose where the guns meet, and where the HUD draws the gun line's mark: the middle of a fight's ranges, inside a bolt's reach (bolt × life)
   cone: 0.5, // radians off the nose to pick a target up (about 29°)
   hold: 1.05, // radians: a lock holds out to here (about 60°)
   lose: 2, // seconds outside the hold cone (or out of range) before it drops
@@ -106,6 +107,32 @@ export function nose(s, out = [0, 0, 0]) {
   out[0] = -Math.sin(s.heading) * level;
   out[1] = Math.sin(p);
   out[2] = -Math.cos(s.heading) * level;
+  return out;
+}
+
+// Where the guns meet: `reach` out along the nose from the ship's middle. The
+// HUD's mark is drawn there (runtime/hud/flight/frame.js's `reach`) and every
+// muzzle fires through it (convergeFrom), so from behind the ship or from its
+// seat, the mark is over what a bolt reaches at a fight's range, not over a
+// point a few lengths off the nose that the camera sees from another side.
+export function aimPoint(s, reach = AIM.converge, out = [0, 0, 0]) {
+  nose(s, out);
+  out[0] = (s.x || 0) + out[0] * reach;
+  out[1] = (s.y || 0) + out[1] * reach;
+  out[2] = (s.z || 0) + out[2] * reach;
+  return out;
+}
+
+// a bolt's way from a muzzle (a point, either shape) through the ship's aim point, as a unit vector
+export function convergeFrom(muzzle, s, reach = AIM.converge, out = [0, 0, 0]) {
+  aimPoint(s, reach, out);
+  out[0] -= X(muzzle);
+  out[1] -= Y(muzzle);
+  out[2] -= Z(muzzle);
+  const len = Math.sqrt(out[0] * out[0] + out[1] * out[1] + out[2] * out[2]) || 1;
+  out[0] /= len;
+  out[1] /= len;
+  out[2] /= len;
   return out;
 }
 

@@ -115,12 +115,18 @@ function touch(from, dx, dy, dz, len, o, reach) {
 // shields a hit takes at `speed` from a rock `r` across
 export const rockDamage = (speed, r) => (speed <= ROCK_HIT.fast ? 0 : Math.min(ROCK_HIT.most, ROCK_HIT.base + ROCK_HIT.perSize * r + ROCK_HIT.perSpeed * (speed - ROCK_HIT.fast)));
 
+const ORIGIN = Object.freeze([0, 0, 0]);
+
 // a point on the map in the frame of a ring turned `angle` about y (the
 // belt and the rim turn round the sun)
-export function toBelt(p, angle) {
+// (`at`: what the ring goes round, layout.js's BELT.at, the Sun's own place; the point comes back in the ring's
+// frame, its middle the origin)
+export function toBelt(p, angle, at = ORIGIN) {
   const c = Math.cos(angle);
   const s = Math.sin(angle);
-  return { x: p.x * c - p.z * s, y: p.y, z: p.x * s + p.z * c };
+  const x = p.x - at[0];
+  const z = p.z - at[2];
+  return { x: x * c - z * s, y: p.y - at[1], z: x * s + z * c };
 }
 
 // whether the way from `from` to `to` comes near a ring ({ inner, outer,
@@ -128,14 +134,20 @@ export function toBelt(p, angle) {
 // sweeping. Its nearest and furthest from the axis, against the ring's
 // inner and outer edges, and its height against the ring's
 export function nearRing(from, to, band, margin = 5) {
-  const dx = to.x - from.x;
-  const dz = to.z - from.z;
+  // (about the band's own middle, `band.at`: the origin for a band that names none)
+  const [ax, ay, az] = band.at ?? ORIGIN;
+  const fx = from.x - ax;
+  const fz = from.z - az;
+  const tx = to.x - ax;
+  const tz = to.z - az;
+  const dx = tx - fx;
+  const dz = tz - fz;
   const l2 = dx * dx + dz * dz;
-  const k = l2 > 1e-9 ? Math.min(1, Math.max(0, -(from.x * dx + from.z * dz) / l2)) : 0;
-  const near = Math.hypot(from.x + dx * k, from.z + dz * k);
-  const far = Math.max(Math.hypot(from.x, from.z), Math.hypot(to.x, to.z));
+  const k = l2 > 1e-9 ? Math.min(1, Math.max(0, -(fx * dx + fz * dz) / l2)) : 0;
+  const near = Math.hypot(fx + dx * k, fz + dz * k);
+  const far = Math.max(Math.hypot(fx, fz), Math.hypot(tx, tz));
   const top = band.height / 2 + margin;
-  return near <= band.outer + margin && far >= band.inner - margin && Math.min(from.y, to.y) <= top && Math.max(from.y, to.y) >= -top;
+  return near <= band.outer + margin && far >= band.inner - margin && Math.min(from.y, to.y) - ay <= top && Math.max(from.y, to.y) - ay >= -top;
 }
 
 // the box round a field's rocks, and whether a way comes into it (the

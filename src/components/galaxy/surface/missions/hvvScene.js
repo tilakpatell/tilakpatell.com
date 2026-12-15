@@ -155,7 +155,7 @@ export function createHvvMission({ parent, world, blaster, mission, emit, say, s
         tmark.position.y = tall + 0.95;
         holder.updateMatrixWorld(true);
         if (hero?.weapon === 'saber') body.blade = bladeInHand(fig, { color: hero.saber?.color ? hexOf(hero.saber.color) : '#ff3b3b', hilt: hero.saber?.hilt ?? null }, { parent: group, stance: hero.saber?.stance ?? 'single', who: f.hero });
-        else if (fig.model?.getObjectByName('RightHand')?.isBone) body.gp = createGunplay({ model: fig.model, bones: fig.bones, sockets: fig.sockets }, hero?.weapon ?? 'blaster', { unit: 1, who: f.hero });
+        else if (fig.model?.getObjectByName('RightHand')?.isBone) body.gp = createGunplay({ model: fig.model, bones: fig.bones, sockets: fig.sockets, attach: fig.attach }, hero?.weapon ?? 'blaster', { unit: 1, who: f.hero });
         // (hidden till the figure's seen: they hang from the scene, not from it)
         if (body.blade) body.blade.gun.visible = false;
         if (body.gp?.gun) body.gp.gun.visible = false;

@@ -31,16 +31,18 @@ mat4 figSkin() {
 
 export function skinShader(shader) {
   const v = shader.vertexShader;
-  for (const chunk of ['#include <common>', 'void main() {', '#include <begin_vertex>']) {
+  for (const chunk of ['#include <common>', 'void main() {', '#include <skinning_vertex>']) {
     if (!v.includes(chunk)) throw new Error(`gpuFigures skin: no ${chunk} to skin at`);
   }
   // (the skin's matrix made once, at the top of main: a depth material reads
-  // the normal only inside an #ifdef, so it can't be made where the normal is)
+  // the normal only inside an #ifdef, so it can't be made where the normal is;
+  // and the skin laid where three's own is, after the morphs: a hand's grip
+  // curled by a morph target, lib/three/grip.js, is skinned with the hand)
   shader.vertexShader = v
     .replace('#include <common>', `#include <common>\n${VERT_PARS}`)
     .replace('void main() {', 'void main() {\n  mat4 figM = figSkin();')
-    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = (figM * vec4(objectNormal, 0.0)).xyz;\n#ifdef USE_TANGENT\nobjectTangent = (figM * vec4(objectTangent, 0.0)).xyz;\n#endif')
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (figM * vec4(transformed, 1.0)).xyz;');
+    .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\nobjectNormal = (figM * vec4(objectNormal, 0.0)).xyz;\n#ifdef USE_TANGENT\nobjectTangent = (figM * vec4(objectTangent, 0.0)).xyz;\n#endif')
+    .replace('#include <skinning_vertex>', '#include <skinning_vertex>\ntransformed = (figM * vec4(transformed, 1.0)).xyz;');
   return shader;
 }
 
@@ -56,3 +58,5 @@ export function withSkin(material, palette) {
   material.needsUpdate = true;
   return material;
 }
+// (its shadows: the batch makes a depth and a distance material, skinned the same)
+withSkin.depth = true;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { bend, fixtureFigure } from './fixture';
-import { ROW, flatten, solve } from './pose';
+import { ROW, flatten, shareTree, solve } from './pose';
 
 // three's own: the model placed, the graph walked, the skeleton updated; a
 // bone's skinning matrix (bone world × inverse bind) folded with the bind matrix
@@ -49,9 +49,9 @@ describe('solve', () => {
   it('lists the armature before the bones, parents first', () => {
     const { model, mesh } = fixtureFigure({ segments: 3 });
     const flat = flatten(model, mesh);
-    expect(flat.nodes.length).toBe(5); // (the armature and four bones)
-    expect(flat.parent[0]).toBe(-1);
-    for (let i = 1; i < flat.nodes.length; i++) expect(flat.parent[i]).toBeLessThan(i);
+    expect(flat.tree.nodes.length).toBe(5); // (the armature and four bones)
+    expect(flat.tree.parent[0]).toBe(-1);
+    for (let i = 1; i < flat.tree.nodes.length; i++) expect(flat.tree.parent[i]).toBeLessThan(i);
   });
 
   it('makes no matrices a frame', () => {
@@ -60,7 +60,7 @@ describe('solve', () => {
     const rows = new Float32Array(flat.bones * ROW);
     let made = 0;
     const had = THREE.Matrix4.prototype.clone;
-    const was = flat.rel.length;
+    const was = flat.tree.rel.length;
     THREE.Matrix4.prototype.clone = function () {
       made++;
       return had.call(this);
@@ -74,7 +74,41 @@ describe('solve', () => {
       THREE.Matrix4.prototype.clone = had;
     }
     expect(made).toBe(0);
-    expect(flat.rel.length).toBe(was);
+    expect(flat.tree.rel.length).toBe(was);
+  });
+
+  it('walks a model’s bones once a frame for all the meshes sharing a tree', () => {
+    const { model, mesh, bones } = fixtureFigure({ segments: 4 });
+    const twin = new THREE.SkinnedMesh(mesh.geometry, mesh.material);
+    model.add(twin);
+    twin.bind(mesh.skeleton, mesh.bindMatrix);
+    const tree = shareTree();
+    const a = flatten(model, mesh, tree);
+    const b = flatten(model, twin, tree);
+    expect(tree.nodes.length).toBe(flatten(model, mesh).tree.nodes.length); // (each node listed once)
+    const rows = new Float32Array(a.bones * ROW);
+    const alone = new Float32Array(a.bones * ROW);
+    let walked = 0;
+    for (const t of [0.3, 2.1]) {
+      bend(bones, t);
+      tree.solved = false;
+      const before = walked;
+      const compose = THREE.Matrix4.prototype.compose;
+      THREE.Matrix4.prototype.compose = function (...x) {
+        walked++;
+        return compose.apply(this, x);
+      };
+      try {
+        solve(a, rows);
+        solve(b, rows);
+      } finally {
+        THREE.Matrix4.prototype.compose = compose;
+      }
+      expect(walked - before).toBe(tree.nodes.length);
+      solve(flatten(model, twin), alone);
+      expect(Array.from(rows)).toEqual(Array.from(alone));
+    }
+    expect(() => flatten(new THREE.Group(), mesh, tree)).toThrow();
   });
 
   it('refuses what it can’t pose', () => {

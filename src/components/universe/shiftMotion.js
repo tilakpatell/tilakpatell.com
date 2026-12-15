@@ -106,6 +106,11 @@ export const MOTIONS = Object.freeze({
       stagger: 60,
     },
   },
+  // (a bridge's displays: off and on at once, no flourish; the house's fade, shorter)
+  destroyer: {
+    out: { ms: 220, frames: ease(fade(1, FAINT), 'linear'), stagger: 0 },
+    in: { ms: 260, frames: ease(fade(FAINT, 1), 'linear'), stagger: 0 },
+  },
   rv: {
     out: { ms: 360, frames: ease([{ offset: 0, filter: 'opacity(1)', turn: 0 }, { offset: 1, filter: `opacity(${FAINT})`, turn: -90 }], AWAY), stagger: 40 },
     in: { ms: 420, frames: ease([{ offset: 0, filter: `opacity(${FAINT})`, turn: 90 }, { offset: 1, filter: 'opacity(1)', turn: 0 }], FLIP), stagger: 70 },

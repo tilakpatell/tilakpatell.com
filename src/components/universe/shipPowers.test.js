@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHARGE, CREW_POWERS, KEPT_KEY, POWERS, POWER_KEYS, aimHelp, beamOf, blastPunch, cancel, chargeFor, clearOfSolids, createPowers, crossesShell, finish, firstAlong, gain, hasten, isObjective, jinkStep, mods, pickTargets, portalExit, picksFor, powersOf, press, pullStep, readCooling, readKept, retune, shotAt, step, turretPick, view, writeKept } from './shipPowers';
+import { CHARGE, CREW_POWERS, KEPT_KEY, POWERS, POWER_KEYS, aimHelp, beamOf, blastPunch, cancel, chargeFor, clearOfSolids, createPowers, crossesShell, finish, firstAlong, gain, hasten, isObjective, jinkStep, mods, pickTargets, portalExit, picksFor, playsOf, powersOf, press, pullStep, readCooling, readKept, retune, shotAt, step, turretPick, view, writeKept } from './shipPowers';
 import { CREWS } from './crews';
 import { spawn, step as fly } from './ship';
 import { makeSpace } from '../galaxy/space';
@@ -42,10 +42,30 @@ describe('the crews’ ship powers', () => {
         expect(POWERS[id].dur, id).toBeGreaterThan(0);
       }
     }
-    expect(Object.keys(CREW_POWERS)).toEqual(['xwing', 'falcon', 'cruiser', 'rv']);
+    expect(Object.keys(CREW_POWERS)).toEqual(['xwing', 'falcon', 'cruiser', 'rv', 'destroyer']);
     expect(powersOf('nope')).toBeNull();
     expect(createPowers('nope')).toBeNull();
     expect(createPowers(null)).toBeNull();
+  });
+
+  it('gives the Star Destroyer two that are other crews’ plays with a capital ship’s numbers: the tractor beam the magnet’s hold, the barrage the quad guns’ turret', () => {
+    expect(powersOf('destroyer')).toEqual({ primary: 'tractor', ultimate: 'barrage' });
+    expect(playsOf('tractor')).toBe('magnets');
+    expect(playsOf('barrage')).toBe('quad');
+    // (every other card plays as itself, and an id that isn't one comes back as it is)
+    for (const id of ['focus', 'salvo', 'odds', 'quad', 'portal', 'wubba', 'magnets', 'heisenberg', 'nope']) expect(playsOf(id), id).toBe(id);
+    // each has every number its play reads, its own: a longer reach and hold, a slower pull; slower, heavier bolts from further off
+    for (const k of ['cool', 'dur', 'radius', 'ahead', 'pull', 'daze']) expect(POWERS.tractor[k], k).toBeGreaterThan(0);
+    for (const k of ['dur', 'every', 'range', 'punch', 'chance', 'speed', 'miss']) expect(POWERS.barrage[k], k).toBeGreaterThan(0);
+    expect(POWERS.tractor.radius).toBeGreaterThan(POWERS.magnets.radius);
+    expect(POWERS.tractor.pull).toBeLessThan(POWERS.magnets.pull);
+    expect(POWERS.barrage.every).toBeGreaterThan(POWERS.quad.every);
+    expect(POWERS.barrage.punch).toBeGreaterThan(POWERS.quad.punch);
+    expect(POWERS.barrage.range).toBeGreaterThan(POWERS.quad.range);
+    // (and they go on and off as any pair does)
+    const st = createPowers('destroyer');
+    expect(press(st, 'primary')).toMatchObject({ ok: true, id: 'tractor' });
+    expect(press(st, 'ultimate')).toEqual({ ok: false, why: 'charging' });
   });
 
   it('names the big ones apart from the universe map’s heavy rounds', () => {

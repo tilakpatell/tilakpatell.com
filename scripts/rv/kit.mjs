@@ -499,12 +499,12 @@ async function finish(size, up, c, h, r, m, a) {
   return { size: B, colour: img(c), normal: img(nrm), orm: img(orm) };
 }
 
-// the maps as WebP, at the size they were painted
-export async function webp(maps) {
-  const one = (im, q) => im.clone().webp({ quality: q, effort: 5, smartSubsample: true }).toBuffer();
+// the maps as WebP: at the size they were painted, or brought down to `px` a side (the level below the finest)
+export async function webp(maps, px = maps.size) {
   // (the whole RV has to stay under the host's 25 MiB a file: six maps at 8,192 leave each about 3.5 MB)
+  const one = (im, q) => (px === maps.size ? im.clone() : im.clone().resize(px, px, { kernel: 'lanczos3' })).webp({ quality: q, effort: 5, smartSubsample: true }).toBuffer();
   const out = { colour: await one(maps.colour, 93), normal: await one(maps.normal, 80), orm: await one(maps.orm, 76) };
-  console.log('maps', maps.size, Object.entries(out).map(([k, b]) => `${k} ${(b.length / 2 ** 20).toFixed(2)} MiB`).join(', '));
+  console.log('maps', px, Object.entries(out).map(([k, b]) => `${k} ${(b.length / 2 ** 20).toFixed(2)} MiB`).join(', '));
   return out;
 }
 

@@ -7,6 +7,18 @@
 // one. The pure rules are ./rules.js, the rows ../budget.js's, the gas
 // ./volume.js's noise, made in code.
 //
+// The clouds nearest (the row's nearMax of them) are marched apart: each
+// has a slot, a target of its own at a share of the frame each way (the
+// row's scaleOut while it is seen whole, its smaller scale once it is near
+// and takes more steps: rules.js's slotShare),
+// drawn just before the clouds are (as three's Reflector draws its mirror:
+// in the clouds' onBeforeRender, the frame's target put back after), and
+// the clouds' draw reads the slot where that cloud's square is. So Astra's
+// 146 steps, and the steps toward the star for the gas's shadows, are paid
+// over a share of the pixels, and the frame's own draw is as light as it
+// was. Every level marches the same gas (Astra's ionisation fronts, lit and
+// shadowed alike): a lower one takes fewer steps.
+//
 // The clouds' state is absolute (the map's own doubles); each frame they
 // are written round the camera (the mesh sits at the camera, so its
 // modelViewMatrix, made in doubles, carries them camera-relative). One past
@@ -21,12 +33,12 @@
 
 import * as THREE from 'three';
 import { nebulaAtStep, nebulaBudget } from '../budget';
-import { FORM_INDEX, LIMIT, PAINT_IN, PAINT_OUT, checkDesc, detailAt, fogLayers, insideOf, placement, seedOf, stepsAt, youngStars } from './rules';
+import { FORM_INDEX, LIMIT, MID_IN, MID_OUT, MID_STEPS, PAINT_IN, PAINT_OUT, checkDesc, detailAt, fogLayers, insideOf, midSteps, placement, seedOf, slotShare, stepsAt, youngStars } from './rules';
 import { CLOUD_FRAG, CLOUD_VERT } from './shaders';
 import { createFog } from './fog';
 import { ABSORB, EMIT, PAINT_LIGHT } from './tone';
 import { formUniforms, volumeTexture } from './uniforms';
-import { nurserySources } from './nursery';
+import { SHADE, SHARP, nurserySources } from './nursery';
 import { createNurseryTexture } from './nurseryTexture';
 
 
@@ -43,53 +55,122 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   const group = new THREE.Group();
   group.name = 'nebulae';
   const volume = volumeTexture(row.volume);
-  const nurseryTexture = row.volume >= 48 ? createNurseryTexture(volume) : null;
+  const nurseryTexture = createNurseryTexture(volume);
   renderer?.initTexture?.(volume);
 
   // ── the clouds: one instanced quad, row.drawn clouds and their stars ──
   const cap = row.drawn * (1 + row.stars);
-  const geo = new THREE.InstancedBufferGeometry();
   const quad = new THREE.PlaneGeometry(2, 2);
-  geo.index = quad.index;
-  geo.setAttribute('position', quad.attributes.position);
-  const A = {};
-  for (const [name, size] of [['aCentre', 3], ['aRadius', 1], ['aDist', 1], ['aDetail', 1], ['aStart', 1], ['aKind', 1], ['aC0', 3], ['aC1', 3], ['aC2', 3], ['aSeed', 4], ['aSteps', 2]]) {
-    const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * size), size);
-    a.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute(name, a);
-    A[name] = a;
-  }
-  geo.instanceCount = 0;
+  const ATTRIBUTES = [['aCentre', 3], ['aRadius', 1], ['aDist', 1], ['aDetail', 1], ['aStart', 1], ['aKind', 1], ['aC0', 3], ['aC1', 3], ['aC2', 3], ['aSeed', 4], ['aSteps', 2], ['aSlot', 1]];
+  const instanced = (count) => {
+    const g = new THREE.InstancedBufferGeometry();
+    g.index = quad.index;
+    g.setAttribute('position', quad.attributes.position);
+    const at = {};
+    for (const [name, size] of ATTRIBUTES) {
+      const a = new THREE.InstancedBufferAttribute(new Float32Array(count * size), size);
+      a.setUsage(THREE.DynamicDrawUsage);
+      g.setAttribute(name, a);
+      at[name] = a;
+    }
+    g.instanceCount = 0;
+    return { geo: g, at };
+  };
+  const { geo, at: A } = instanced(cap);
+  const defines = { NEB_MAX_STEPS: row.nearSteps, NEB_LIGHT_STEPS: row.lightSteps, NEB_STAR_STEPS: row.starSteps, NEB_SHADE: SHADE.toFixed(3), NEB_SHARP: SHARP.toFixed(1), NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3), ASTRA_NURSERY: 1 };
+  // (one set of uniforms, the frame's draw and the slots' both read it)
+  const shared = { uVolume: { value: volume }, ...nurseryTexture.uniforms, ...formUniforms(), uEmit: { value: EMIT }, uAbsorb: { value: ABSORB }, uViewport: { value: new THREE.Vector2(1, 1) }, uScale: { value: 500 }, uTime: { value: 0 }, uSlots: { value: 1 }, uStepCap: { value: row.nearSteps } };
+  const blend = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation };
   const mat = new THREE.ShaderMaterial({
     vertexShader: CLOUD_VERT,
     fragmentShader: CLOUD_FRAG,
-    defines: { NEB_MAX_STEPS: row.nearSteps, NEB_FAR_IN: PAINT_IN.toFixed(3), NEB_FAR_OUT: PAINT_OUT.toFixed(3), NEB_PAINT_LIGHT: PAINT_LIGHT.toFixed(3), ...(row.volume >= 48 && { ASTRA_NURSERY: 1 }) },
-    uniforms: { uVolume: { value: volume }, ...nurseryTexture?.uniforms, ...formUniforms(), uEmit: { value: EMIT }, uAbsorb: { value: ABSORB }, uViewport: { value: new THREE.Vector2(1, 1) }, uScale: { value: 500 }, uTime: { value: 0 } },
-    transparent: true,
+    defines,
+    uniforms: { ...shared, uMarch0: { value: null }, uMarch1: { value: null } },
     side: THREE.DoubleSide, // (the square facing the view is wound either way round)
     depthTest: true,
-    depthWrite: false,
-    blending: THREE.CustomBlending,
-    blendSrc: THREE.OneFactor,
-    blendDst: THREE.OneMinusSrcAlphaFactor,
-    blendEquation: THREE.AddEquation,
+    ...blend,
   });
   const clouds = new THREE.Mesh(geo, mat);
   clouds.name = 'nebula-clouds';
   clouds.frustumCulled = false;
   clouds.renderOrder = -5;
   clouds.visible = false;
-  // a star's size is in pixels: how many a unit is at a distance of one
+  group.add(clouds);
+
+  // ── the slots: a near cloud marched in a target of its own ──
+  const marchMat = new THREE.ShaderMaterial({ vertexShader: CLOUD_VERT, fragmentShader: CLOUD_FRAG, defines: { ...defines, NEB_MARCH_PASS: 1 }, uniforms: shared, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+  const marchScene = new THREE.Scene();
+  marchScene.matrixWorldAutoUpdate = false;
+  const slots = Array.from({ length: Math.min(2, row.nearMax) }, (_, k) => {
+    const one = instanced(1);
+    one.geo.instanceCount = 1;
+    const mesh = new THREE.Mesh(one.geo, marchMat);
+    mesh.name = `nebula-slot-${k}`;
+    mesh.frustumCulled = false;
+    mesh.matrixAutoUpdate = false;
+    mesh.visible = false;
+    marchScene.add(mesh);
+    return { ...one, mesh, target: null, used: false, share: row.scaleOut, uniform: mat.uniforms[`uMarch${k}`] };
+  });
+  // (hidden, never drawn here: under the map so its prepare compiles the slots' program too)
+  const warm = new THREE.Mesh(slots[0].geo, marchMat);
+  warm.name = 'nebula-march';
+  warm.frustumCulled = false;
+  warm.visible = false;
+  group.add(warm);
+  quad.dispose(); // (its buffers live on in the instanced geometries)
+
+  // a star's size is in pixels: how many a unit is at a distance of one;
+  // and the near clouds marched into their slots before the frame reads them
   const px = new THREE.Vector2();
+  const clear = new THREE.Color();
   clouds.onBeforeRender = (r, scene, camera) => {
     const target = r.getRenderTarget();
     if (target) px.set(target.width, target.height);
     else r.getDrawingBufferSize(px);
-    mat.uniforms.uViewport.value.copy(px);
-    mat.uniforms.uScale.value = (px.y / 2) * (camera.projectionMatrix.elements[5] || 1);
+    shared.uViewport.value.copy(px);
+    shared.uScale.value = (px.y / 2) * (camera.projectionMatrix.elements[5] || 1);
+    // A probe's capture (skyReflect.js's cube round the ship, a face a frame)
+    // is another camera and a small square: its clouds are marched in its
+    // own pixels, in no more than the steps a cloud past its near reach
+    // takes, and the slots are left as the frame last drew them.
+    const probe = target?.isWebGLCubeRenderTarget === true;
+    shared.uSlots.value = probe ? 0 : 1;
+    shared.uStepCap.value = probe ? MID_STEPS : row.nearSteps;
+    if (probe || !slots.some((s) => s.used)) return;
+    const face = r.getActiveCubeFace?.() ?? 0;
+    const mip = r.getActiveMipmapLevel?.() ?? 0;
+    // (the frame's own state, put back after: its counts go on through the slots' draws)
+    const kept = { autoClear: r.autoClear, xr: r.xr.enabled, shadows: r.shadowMap.autoUpdate, alpha: r.getClearAlpha(), reset: r.info.autoReset };
+    r.info.autoReset = false;
+    r.getClearColor(clear);
+    r.xr.enabled = false;
+    r.shadowMap.autoUpdate = false;
+    r.autoClear = false;
+    r.setClearColor(0x000000, 0);
+    for (const slot of slots) {
+      if (!slot.used) continue;
+      const w = Math.max(1, Math.round(px.x * slot.share));
+      const h = Math.max(1, Math.round(px.y * slot.share));
+      if (!slot.target) {
+        slot.target = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, stencilBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
+        slot.target.texture.name = slot.mesh.name;
+        slot.uniform.value = slot.target.texture;
+      } else if (slot.target.width !== w || slot.target.height !== h) slot.target.setSize(w, h);
+      slot.mesh.matrixWorld.copy(clouds.matrixWorld);
+      for (const other of slots) other.mesh.visible = other === slot;
+      r.setRenderTarget(slot.target);
+      r.clear(true, false, false);
+      r.render(marchScene, camera);
+    }
+    for (const slot of slots) slot.mesh.visible = false;
+    r.setRenderTarget(target, face, mip);
+    r.setClearColor(clear, kept.alpha);
+    r.autoClear = kept.autoClear;
+    r.xr.enabled = kept.xr;
+    r.shadowMap.autoUpdate = kept.shadows;
+    r.info.autoReset = kept.reset;
   };
-  group.add(clouds);
-  quad.dispose(); // (its buffers live on in geo)
 
   // ── the fog round the ship, inside one ──
   const fog = createFog({ volume, row, nurseryTexture });
@@ -127,7 +208,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
   // a near cloud's young stars, made the first time it comes near
   const starsOf = (e) => {
     if (e.stars) return e.stars;
-    const sources = row.volume >= 48 && e.form === FORM_INDEX.nursery ? nurserySources(e.seed) : null;
+    const sources = e.form === FORM_INDEX.nursery ? nurserySources(e.seed) : null;
     e.stars = youngStars(e.desc, row.stars).map((s, i) => {
       const c = STAR_WHITE.clone().lerp(e.colours[s.pal], 0.2).multiplyScalar(s.bright);
       if (sources) {
@@ -200,9 +281,18 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     // written far to near (one draw blends in instance order)
     let n = 0;
     const put = (name, i, ...v) => A[name].array.set(v, i * A[name].itemSize);
+    for (const slot of slots) slot.used = false;
     for (let k = seen.length - 1; k >= 0; k--) {
       const { e, p, detail, holds } = seen[k];
       const [c0, c1, c2] = e.colours;
+      const ionised = e.form <= FORM_INDEX.nursery;
+      // A large volume can still fill the view beyond the young stars'
+      // detail range. Keep its filaments resolved out to four radii, then
+      // taper to the far budget. The current quality step caps both.
+      const size = ionised ? 1 - THREE.MathUtils.smoothstep(p.dist / e.desc.r, MID_IN, MID_OUT) : 0;
+      // (the clouds nearest have a slot each, while there is more than the far steps to march)
+      const slot = k < slots.length && (detail > 0 || size > 0) ? k : -1;
+      const minimum = THREE.MathUtils.lerp(paced.farSteps, midSteps(paced, slot >= 0), size);
       put('aCentre', n, ...p.centre);
       put('aRadius', n, p.radius);
       put('aDist', n, p.dist);
@@ -213,13 +303,19 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       put('aC1', n, c1.r, c1.g, c1.b);
       put('aC2', n, c2.r, c2.g, c2.b);
       put('aSeed', n, ...e.seed, e.form);
-      const ionised = nurseryTexture && e.form <= FORM_INDEX.nursery;
-      // A large volume can still fill the view beyond the young stars'
-      // detail range. Keep its filaments resolved out to four radii, then
-      // taper to the far budget. The current quality step caps both.
-      const size = ionised ? 1 - THREE.MathUtils.smoothstep(p.dist / e.desc.r, 4, 12) : 0;
-      const minimum = THREE.MathUtils.lerp(paced.farSteps, Math.min(16, paced.nearSteps), size);
-      put('aSteps', n, Math.max(stepsAt(detail, paced), Math.round(minimum)), p.scale);
+      const steps = Math.max(stepsAt(detail, paced), Math.round(minimum));
+      put('aSteps', n, steps, p.scale);
+      put('aSlot', n, slot);
+      if (slot >= 0) {
+        // (the same cloud, alone, for its slot's draw; the more steps it takes, the smaller its slot)
+        const one = slots[slot];
+        one.used = true;
+        one.share = slotShare(paced, steps);
+        for (const [name, width] of ATTRIBUTES) {
+          one.at[name].array.set(A[name].array.subarray(n * width, (n + 1) * width));
+          one.at[name].needsUpdate = true;
+        }
+      }
       n++;
       if (ionised) nurseryTexture.load();
       const light = e.form === FORM_INDEX.nursery ? size : 0;
@@ -239,6 +335,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
           put('aC2', n, (cam[0] - e.desc.at[0]) / e.desc.r, (cam[1] - e.desc.at[1]) / e.desc.r, (cam[2] - e.desc.at[2]) / e.desc.r);
         }
         put('aSteps', n, 0, s.size);
+        put('aSlot', n, -1);
         n++;
       }
     }
@@ -274,9 +371,15 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
       group.removeFromParent();
       geo.dispose();
       mat.dispose();
+      marchMat.dispose();
+      for (const slot of slots) {
+        slot.geo.dispose();
+        slot.target?.dispose();
+        slot.uniform.value = null;
+      }
       fog.dispose();
       volume.dispose();
-      nurseryTexture?.dispose();
+      nurseryTexture.dispose();
     },
   };
 }
