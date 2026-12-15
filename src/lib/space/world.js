@@ -1,0 +1,60 @@
+// A generated world, read from Astra: the one way into one. The generated
+// worlds are Astra's alone (the owner, 2026-12-15: "replace tilakpatells
+// logic for astra for world generation completely"; "its much superior in
+// astra and looks better"), so whatever reads a generated planet or moon (the
+// flight, the landing, collision, the walker, placement, the weather and the
+// wind, the descent, the map's bodies) reads it here, from Astra's own
+// generator and CPU functions (src/astra), and nowhere else.
+//
+// An address is Astra's (`u1:mw:<n>[:<planet>[:<moon>]]`); an old generated
+// id (`E:sx,sz[,sy]:i[:planet[:moon]]`, any case) is the Astra system it maps
+// to (./oldIds.js, the real-galaxy lane's rule), so a save or a link made
+// before the switch opens an Astra world. A wonder's id is not a generated
+// system. A planet or moon index past what Astra's system holds is no world.
+//
+// Pure: Astra's modules alone, no page; runs in Node and in a worker.
+//
+//   addressOf(id) → Astra's address for an id, old or new, or null
+//   worldOf(id) → Astra's planet or moon at that address, or null (a star or a system is no world)
+//   LANDS → Astra's kinds with a ground to stand on (rock, wet, dry, ice)
+//   landsOn(world) → whether a world has ground (a giant has none)
+//   heightOf(world, dir) → metres over the world's datum at a unit direction [x, y, z] (Astra's terrainHeight,
+//     with the climate its own navigation hands it; the sea's level is the datum)
+//   climateOf(world, dir, { light, local, dayNumber }) → Astra's climate there (°C, m/s, cover, the biome):
+//     its own climateAt, on the world at its real size, so the wind is Astra's own number
+
+import { lookup } from '../../astra/expedition.js';
+import { terrainHeight } from '../../astra/terrain.js';
+import { climateAt } from '../../astra/climate.js';
+import { Vector3 } from 'three';
+import { astraOfOld } from './oldIds.js';
+
+const ASTRA = /^u1:mw:\d+(?::\d+(?::\d+)?)?$/;
+
+export function addressOf(id) {
+  if (typeof id !== 'string') return null;
+  if (ASTRA.test(id)) return id;
+  if (!/^e:/i.test(id)) return null;
+  return astraOfOld(`E:${id.slice(2)}`);
+}
+
+export function worldOf(id) {
+  const address = addressOf(id);
+  if (!address || address.split(':').length < 4) return null;
+  const o = lookup(address);
+  // (an index past the system's own resolves to nothing, or to the system: neither is a world)
+  if (!o || o.id !== address || o.planets !== undefined || o.star === undefined) return null;
+  return o;
+}
+
+export const LANDS = Object.freeze([0, 1, 2, 6]);
+export const landsOn = (o) => Boolean(o) && LANDS.includes(o.k);
+
+export function heightOf(o, [x, y, z]) {
+  // (nav.js's own call: the world's kind, seed, radius in km, a mapped world, its climate; no tide)
+  return terrainHeight({ x, y, z }, o.k, o.seed, o.r, !!o.map, o.eq || o.temp || 0) * o.r * 1000;
+}
+
+export function climateOf(o, [x, y, z], { light = null, local = null, dayNumber = 0 } = {}) {
+  return climateAt({ obj: o, eye: new Vector3(x, y, z), light, local, dayNumber });
+}
