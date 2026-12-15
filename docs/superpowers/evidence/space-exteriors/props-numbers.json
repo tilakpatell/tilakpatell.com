@@ -1,0 +1,406 @@
+{
+  "props-mine-whole-ultra-old.jpg": {
+    "kind": "old",
+    "prop": "mine",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 16,
+      "dist": 1.25,
+      "sun": [
+        150,
+        40
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 23,
+    "shadow": 4096,
+    "quality": 92,
+    "bytes": 212891
+  },
+  "props-mine-whole-ultra-new.jpg": {
+    "kind": "new",
+    "prop": "mine",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 16,
+      "dist": 1.25,
+      "sun": [
+        150,
+        40
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 23,
+    "shadow": 4096,
+    "quality": 92,
+    "bytes": 476792
+  },
+  "props-mine-close-ultra-new.jpg": {
+    "kind": "new",
+    "prop": "mine",
+    "level": "ultra",
+    "view": {
+      "az": 20,
+      "el": 24,
+      "dist": 0.42,
+      "sun": [
+        80,
+        30
+      ],
+      "look": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 29,
+    "shadow": 4096,
+    "quality": 92,
+    "bytes": 837938
+  },
+  "props-mine-whole-low-new.jpg": {
+    "kind": "new",
+    "prop": "mine",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 16,
+      "dist": 1.25,
+      "sun": [
+        150,
+        40
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 32,
+    "shadow": 512,
+    "quality": 92,
+    "bytes": 560254
+  },
+  "props-cache-whole-ultra-old.jpg": {
+    "kind": "old",
+    "prop": "cache",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 16,
+      "dist": 1.25,
+      "sun": [
+        150,
+        40
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 23,
+    "shadow": 4096,
+    "quality": 92,
+    "bytes": 180898
+  },
+  "props-cache-whole-ultra-new.jpg": {
+    "kind": "new",
+    "prop": "cache",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 16,
+      "dist": 1.25,
+      "sun": [
+        150,
+        40
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 23,
+    "shadow": 4096,
+    "quality": 92,
+    "bytes": 408649
+  },
+  "props-cache-close-ultra-new.jpg": {
+    "kind": "new",
+    "prop": "cache",
+    "level": "ultra",
+    "view": {
+      "az": 20,
+      "el": 24,
+      "dist": 0.42,
+      "sun": [
+        80,
+        30
+      ],
+      "look": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 26,
+    "shadow": 4096,
+    "quality": 92,
+    "bytes": 950957
+  },
+  "props-cache-whole-low-new.jpg": {
+    "kind": "new",
+    "prop": "cache",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 16,
+      "dist": 1.25,
+      "sun": [
+        150,
+        40
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 32,
+    "shadow": 512,
+    "quality": 92,
+    "bytes": 408919
+  },
+  "props-buoy-whole-ultra-old.jpg": {
+    "kind": "old",
+    "prop": "buoy",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 16,
+      "dist": 1.25,
+      "sun": [
+        150,
+        40
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 23,
+    "shadow": 4096,
+    "quality": 92,
+    "bytes": 279443
+  },
+  "props-buoy-whole-ultra-new.jpg": {
+    "kind": "new",
+    "prop": "buoy",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 16,
+      "dist": 1.25,
+      "sun": [
+        150,
+        40
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 23,
+    "shadow": 4096,
+    "quality": 92,
+    "bytes": 444409
+  },
+  "props-buoy-close-ultra-new.jpg": {
+    "kind": "new",
+    "prop": "buoy",
+    "level": "ultra",
+    "view": {
+      "az": 20,
+      "el": 24,
+      "dist": 0.42,
+      "sun": [
+        80,
+        30
+      ],
+      "look": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 26,
+    "shadow": 4096,
+    "quality": 92,
+    "bytes": 771323
+  },
+  "props-buoy-whole-low-new.jpg": {
+    "kind": "new",
+    "prop": "buoy",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 16,
+      "dist": 1.25,
+      "sun": [
+        150,
+        40
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 32,
+    "shadow": 512,
+    "quality": 92,
+    "bytes": 410272
+  },
+  "props-engine-whole-ultra-old.jpg": {
+    "kind": "old",
+    "prop": "engine",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 16,
+      "dist": 1.25,
+      "sun": [
+        150,
+        40
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 23,
+    "shadow": 4096,
+    "quality": 92,
+    "bytes": 265065
+  },
+  "props-engine-whole-ultra-new.jpg": {
+    "kind": "new",
+    "prop": "engine",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 16,
+      "dist": 1.25,
+      "sun": [
+        150,
+        40
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 23,
+    "shadow": 4096,
+    "quality": 92,
+    "bytes": 464429
+  },
+  "props-engine-close-ultra-new.jpg": {
+    "kind": "new",
+    "prop": "engine",
+    "level": "ultra",
+    "view": {
+      "az": 20,
+      "el": 24,
+      "dist": 0.42,
+      "sun": [
+        80,
+        30
+      ],
+      "look": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 26,
+    "shadow": 4096,
+    "quality": 92,
+    "bytes": 932182
+  },
+  "props-engine-whole-low-new.jpg": {
+    "kind": "new",
+    "prop": "engine",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 16,
+      "dist": 1.25,
+      "sun": [
+        150,
+        40
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "calls": 1,
+    "triangles": 1,
+    "textures": 26,
+    "shadow": 512,
+    "quality": 92,
+    "bytes": 395060
+  }
+}

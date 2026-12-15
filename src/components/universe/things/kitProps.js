@@ -23,7 +23,7 @@ const times = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 // a cargo container along x, 30 long: ribbed sides, dark end frames and corner castings, a latch, a lamp
 function cache(h) {
   const [L, H, D] = [30, 17, 17];
-  h.box('worn', [L, H, D], { bevel: 0.6, color: PAINT.olive });
+  h.box('plating', [L, H, D], { bevel: 0.6, color: PAINT.olive });
   h.fine((f) => {
     for (const s of [-1, 1])
       for (let i = 0; i < 9; i++) f.at([-L / 2 + 2.5 + i * 3.1, 0, s * (D / 2 + 0.15)], null, (q) => q.box('worn', [1, H - 2.4, 0.5], { bevel: 0.15, color: times(PAINT.olive, 0.82) }));

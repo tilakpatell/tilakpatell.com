@@ -21,6 +21,8 @@
            ?model=st-own-mining&level=high&far=0&w=1280&h=720   or   ?thing=outpost&level=high
            or ?gate=1&level=high (the Star Wars gate's ring, galaxy/gateRing.js, its mouth a station's size)
            or ?wreck=0&level=high (one of the wreck field's ships, universe/wrecks.js, a station's size)
+          or ?prop=cache|buoy|engine|mine&level=high (an event's thing built from the kit, things/kitProps.js,
+          or the minefield's mine, mineHull.js, its longest side a station's size)
          window.__kit = { ready, view({ az, el, dist, sun: [az, el], look: [x, y, z] }), info() }:
          az and el in degrees round the station, dist in its sizes; sun where the star is.
          The picture is the map's in space (scene.js): its film at its one exposure (createPost's `film`,
@@ -44,6 +46,9 @@
       import { builtParts } from '/src/components/universe/things/built.js';
       import { buildRing } from '/src/components/galaxy/gateRing.js';
       import { wreckParts } from '/src/components/universe/wrecks.js';
+      import { KIT_PROPS, kitProp } from '/src/components/universe/things/kitProps.js';
+      import { buildMine } from '/src/components/universe/mineHull.js';
+      import { GRIME, hullGeometry, hullMaterialsNow } from '/src/lib/three/hull/materials.js';
 
       const q = new URLSearchParams(location.search);
       const W = Number(q.get('w') ?? 1280);
@@ -115,7 +120,55 @@
         scene.add(gate.group);
       }
       const wreck = q.get('wreck');
-      const built = gate
+      // (?prop=cache: an event's thing from the kit, or the minefield's mine, as their scenes make them)
+      const prop = q.get('prop');
+      if (prop) {
+        const level = q.get('level') ?? 'high';
+        let group;
+        if (q.get('old') === '1') {
+          // (&old=1: the shapes they replaced, as main drew them on 15 December, for a sheet's "old")
+          group = new THREE.Group();
+          if (prop === 'cache') {
+            for (const [size, y] of [[[3, 1.9, 1.9], 0], [[3.2, 0.28, 2.06], 0.55], [[3.2, 0.28, 2.06], -0.55]])
+              group.add(new THREE.Mesh(new THREE.BoxGeometry(...size).translate(0, y, 0), new THREE.MeshStandardMaterial({ color: '#5b5550', roughness: 0.7, metalness: 0.3 })));
+            group.scale.setScalar(SIZE / 3.2);
+          } else if (prop === 'mine') {
+            group.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 2), new THREE.MeshStandardMaterial({ color: '#2a2c31', roughness: 0.42, metalness: 0.75 })));
+            const c = new THREE.IcosahedronGeometry(1, 0).getAttribute('position');
+            for (let i = 0; i < c.count; i++) {
+              const d = new THREE.Vector3().fromBufferAttribute(c, i).normalize();
+              const spike = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.07, 0.36, 12), group.children[0].material);
+              spike.position.copy(d).multiplyScalar(0.62);
+              spike.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+              group.add(spike);
+            }
+            group.scale.setScalar(SIZE / 1.6);
+          } else {
+            const towing = prop === 'engine';
+            const SECTION = towing
+              ? [[1.4, -4.1], [2.6, -4.5], [3, -4.1], [2.4, -1.4], [2.4, 0.7], [3.4, 1], [3.4, 1.8], [2.2, 2.1], [1.8, 3.3], [0, 3.3]]
+              : [[0, -5], [1.1, -4], [1.4, -1.6], [3.2, -0.7], [3.2, 0.7], [1.1, 1.8], [0.5, 5.2], [0, 6]];
+            const colour = towing ? 0xffae60 : 0x69dbff;
+            group.add(new THREE.Mesh(new THREE.LatheGeometry(SECTION.map(([r, y]) => new THREE.Vector2(r, y)), 16), new THREE.MeshStandardMaterial({ color: towing ? 0x8f7768 : 0x738f9c, metalness: 0.45, roughness: 0.52, emissive: colour, emissiveIntensity: 0.18 })));
+            const lamp = new THREE.Mesh(new THREE.TorusGeometry(towing ? 3.43 : 3.28, 0.25, 8, 20), new THREE.MeshBasicMaterial({ color: colour, toneMapped: false }));
+            lamp.rotation.x = Math.PI / 2;
+            lamp.position.y = towing ? 1.4 : 0;
+            group.add(lamp);
+            group.scale.setScalar(SIZE / 11);
+          }
+        } else if (prop === 'mine') {
+          const mats = hullMaterialsNow({ level, live: true, grime: GRIME.thing });
+          group = new THREE.Group();
+          for (const [slot, b] of Object.entries(buildMine({ detail: level === 'low' ? 0.3 : level === 'mid' ? 0.6 : 1 }).slots)) if (mats[slot] && b.position.length) group.add(new THREE.Mesh(hullGeometry(b), mats[slot]));
+          group.scale.setScalar(SIZE / 1.6);
+        } else {
+          group = kitProp(prop, { level }).group;
+          group.scale.setScalar(SIZE / KIT_PROPS[prop].size);
+        }
+        group.traverse((o) => o.isMesh && ((o.castShadow = true), (o.receiveShadow = true)));
+        scene.add(group);
+      }
+      const built = gate || prop
         ? { triangles: 0, meshes: [] }
         : wreck
         ? { triangles: 0, meshes: wreckParts({ level: q.get('level') ?? 'high' }).wrecks[Number(wreck)].map((p) => new THREE.InstancedMesh(p.geometry, p.material, 1)) }
