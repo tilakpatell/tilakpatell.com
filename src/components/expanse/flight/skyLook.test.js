@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIGHT, hourOf, noonOf, skyLookOf, skyOf, sunOver } from './skyLook';
+import { DAY, LIGHT, dayOf, hourOf, noonAt, noonOf, skyLookOf, skyOf, sunOver, sunWays, wayShare } from './skyLook';
 import { PLANETS, flightRoute, planetSpecOf } from './planets';
 import { spotQuery } from '../../../lib/land/flight/spot';
 import { chartedAt } from '../../../lib/land/flight/generated';
@@ -324,5 +324,73 @@ describe('a planet’s sky, as numbers', () => {
     expect(b.rings).toEqual(a.rings);
     expect(len(a.band)).toBeCloseTo(1, 9);
     expect(b.band).toEqual(a.band);
+  });
+
+  it('turns the day: the spot under the sun goes round the pole once a period and comes back', () => {
+    const { period } = dayOf(spec);
+    expect(period).toBeGreaterThanOrEqual(DAY.base * DAY.least);
+    expect(period).toBeLessThanOrEqual(DAY.base * DAY.most);
+    const noon = noonOf(spec);
+    expect(noonAt(spec, 0)).toEqual(noon);
+    for (const t of [1, period / 7, period / 2, period * 0.9]) {
+      const now = noonAt(spec, t);
+      // (a unit way still, at the same latitude: it only goes round the pole)
+      expect(len(now)).toBeCloseTo(1, 12);
+      expect(now[1]).toBeCloseTo(noon[1], 12);
+    }
+    noonAt(spec, period).forEach((v, i) => expect(v).toBeCloseTo(noon[i], 9));
+    // half a day on, it is the far side's turn
+    const half = noonAt(spec, period / 2);
+    expect(half[0]).toBeCloseTo(-noon[0], 9);
+    expect(half[2]).toBeCloseTo(-noon[2], 9);
+    // a world locked to its star, a rogue's ground and an authored one never turn
+    expect(dayOf({ ...spec, astra: { ...spec.astra, locked: true } }).period).toBe(Infinity);
+    expect(dayOf(planetSpecOf('hoth')).period).toBe(Infinity);
+    expect(noonAt({ ...spec, astra: { ...spec.astra, locked: true } }, 999)).toEqual(noon);
+  });
+
+  it('moves the sun across the sky with the day, and the look with it', () => {
+    const { period } = dayOf(spec);
+    const heights = [];
+    for (let i = 0; i < 48; i++) heights.push(sunOver(spec, noonAt(spec, (i * period) / 48)).h);
+    // (the sun goes up and comes down once: its height changes sign twice round the day, or never at a pole)
+    let crossings = 0;
+    for (let i = 0; i < 48; i++) if (heights[i] >= 0 !== heights[(i + 1) % 48] >= 0) crossings++;
+    expect([0, 2]).toContain(crossings);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(0.2);
+    // the look asked at another hour is that hour's
+    const early = skyLookOf(spec, { star: STAR, noon: noonAt(spec, 0) });
+    const late = skyLookOf(spec, { star: STAR, noon: noonAt(spec, period / 2) });
+    expect(early.sun.h).not.toBeCloseTo(late.sun.h, 3);
+    expect(skyLookOf(spec, { star: STAR })).toEqual(early);
+  });
+
+  it('finds the two ways the sun is low in, and shares a sun between them', () => {
+    const ways = sunWays(spec);
+    for (const w of ways) expect(Math.hypot(...w)).toBeCloseTo(1, 9);
+    const { period } = dayOf(spec);
+    // at its rising the sun is in the first way, at its setting in the second
+    let rise = null, set = null, last = sunOver(spec, noonAt(spec, 0));
+    for (let i = 1; i <= 96; i++) {
+      const now = sunOver(spec, noonAt(spec, (i * period) / 96));
+      if (last.h < 0 && now.h >= 0) rise = now;
+      if (last.h >= 0 && now.h < 0) set = last;
+      last = now;
+    }
+    if (rise && set) {
+      expect(wayShare(rise.dir, ways)).toBeLessThan(0.5);
+      expect(wayShare(set.dir, ways)).toBeGreaterThan(0.5);
+    }
+    // always a share, and half of each straight overhead
+    expect(wayShare([0, 1, 0], ways)).toBe(0.5);
+    for (let a = 0; a < 7; a += 0.3) {
+      const k = wayShare([Math.cos(a), 0.3, Math.sin(a)], ways);
+      expect(k).toBeGreaterThanOrEqual(0);
+      expect(k).toBeLessThanOrEqual(1);
+    }
+    // a world that never turns has one way, its sun's own
+    const still = { ...spec, astra: { ...spec.astra, locked: true } };
+    const [a, b] = sunWays(still);
+    expect(a).toEqual(b);
   });
 });

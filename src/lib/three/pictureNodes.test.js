@@ -159,3 +159,18 @@ describe('the read’s rows', () => {
     expect(out[3]).toBeCloseTo(0.5 / height, 3);
   });
 });
+
+describe('a ramped material on the picture, as nodes', () => {
+  it('is a standard node one whose lighting model is hooked, keyed by its levels', () => {
+    const scene = new THREE.Scene();
+    const sun = new THREE.DirectionalLight(0xffffff, 3);
+    scene.add(sun);
+    const picture = nodes.joinPicture({ renderer: fakeRenderer(), scene, sun, shadows: false });
+    const plain = picture.material({ color: 0xff8844 });
+    const ramped = picture.material({ ramp: [0.1, 0.5, 1], color: 0xff8844 });
+    expect(ramped.isMeshStandardNodeMaterial).toBe(true);
+    expect(ramped.setupLightingModel).not.toBe(plain.setupLightingModel);
+    expect(String(ramped.customProgramCacheKey())).toContain('ramp:0.10000000149011612,0.5,1');
+    picture.dispose();
+  });
+});

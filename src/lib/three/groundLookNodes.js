@@ -83,10 +83,9 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
   // (uLayerK was a vec2[3] whose .value the loader wrote by index: kept so)
   uniforms.uLayerK.value = uniforms.uLayerK.map((u) => u.value);
   const look = g.detailLook ?? {};
-  // (the scan underfoot on every level, the low one from its 512 set, scans.js's `small`; a `small`
-  // ground still goes without: the galaxy's own check holds it so, its lane's to turn)
-  const scan = g.detail && !small ? scanOf(g.detail) : null;
-  const little = detailLevel() === 'low';
+  // (the scan underfoot on every level: a small ground and the low level wear its 512 set, scans.js's `small`)
+  const scan = g.detail ? scanOf(g.detail) : null;
+  const little = small || detailLevel() === 'low';
   if (scan) {
     uniforms.uScanFade.value.set(look.near ?? 28, look.far ?? 90);
     loadScan(g.detail, { small: little }).then((got) => {
