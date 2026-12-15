@@ -350,6 +350,8 @@ import { planetsAround } from './places/planetsAround';
 import { richFields } from './cargo/richFields';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey } from './cabs';
 import { createRide } from './ride/ride';
+import { createAboard, WORDS as ABOARD_WORDS } from './aboard/aboard';
+import { routeDock } from './aboard/route';
 import { heldBySeat } from './ride/rideRules';
 import { WEAPONS } from '../../lib/arms/ship';
 import { blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
@@ -1196,7 +1198,11 @@ export async function create(canvas, ctx) {
     () => import('./places/dockScene').then(({ createDock }) => createDock({ scene, map, renderer, prepare: (roots, alive) => prepareLanding(roots, alive), tier, reduced, inside: { batch: renderer.extensions?.has?.('WEBGL_multi_draw') ?? false } })), // (the renderer for the hangar's reflections: places/insideLight.js)
     (d) => d.dispose(),
   );
-  const dock = standIn(dockCode, { props: { phase: null } });
+  // aboard the Falcon (aboard/aboard.js): up out of its pilot's seat and walking the ship, back to the controls at the
+  // seat; while you are aboard the dock's calls are its (aboard/route.js), so the walk's keys, look, thumbs and
+  // prompt are the station walk's
+  const aboard = createAboard({ scene, map, renderer, tier });
+  const dock = routeDock(standIn(dockCode, { props: { phase: null } }), aboard);
   // (the picture is the dock's: a home bay's filmed shots, or its lift and rooms. No cluster, no hold's gauge)
   const docked = () => Boolean(dock.phase && (dock.filmed() || dock.hides()));
   // on foot: down on a planet (footScene.js), or in a station (the dock
@@ -2393,6 +2399,7 @@ export async function create(canvas, ctx) {
       const { built } = cabin;
       cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null, probe: cabin.live ? createSeatProbe(cabin.live, { shadows: renderer.shadowMap }) : null };
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
+      if (kind === 'falcon') aboard.want(); // (the ship's inside built behind the seat, for E's stand up: aboard/aboard.js)
       // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
       state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
       camIn.position.set(...built.eye);
@@ -5679,6 +5686,24 @@ export async function create(canvas, ctx) {
     const id = places.docked();
     return id ? places.berth(id) : null;
   };
+  // In the Falcon's pilot's seat, settled in and flying free (no jump, no autopilot, no crash, no gunner's seat):
+  // E stands you up to walk the ship (aboard/aboard.js). Chewie holds her where she is meanwhile: the ship stops.
+  // The star's light comes in through the canopy from where the map's key is, turned into the ship's frame.
+  const standable = () => Boolean(flying() && !onFoot() && state.view === 'cockpit' && state.kind === 'falcon' && cab?.kind === 'falcon' && state.cabK >= 1 && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
+  const starAboard = new THREE.Vector3();
+  const standUp = () => {
+    if (!standable()) return false;
+    heard();
+    const q = state.model?.group?.getWorldQuaternion(new THREE.Quaternion());
+    starAboard.copy(key.position).sub(key.target.position).normalize();
+    if (q) starAboard.applyQuaternion(q.invert());
+    if (!aboard.start({ star: starAboard.toArray() })) {
+      state.note = { text: ABOARD_WORDS.standing, until: wall() + 2 };
+      return true;
+    }
+    state.ship = { ...state.ship, speed: 0 };
+    return true;
+  };
   // E there: the dock runs the ship in (its code fetched as you parked; a
   // press before it has come says so, and the next goes in)
   const dockPress = () => {
@@ -6018,6 +6043,7 @@ export async function create(canvas, ctx) {
   // being the button there (universe.css hides its cap on a coarse pointer) and the line said once a note
   const keyCap = () => (state.padSeen ? PAD_ACT.cap : state.touchSeen ? null : 'E');
   let promptWas = null;
+  let standOffered = false; // (the prompt says E stands you up: the key does that, whatever else E does here)
   let figureSaid = null; // the line of whoever's near, said or waiting its turn (lib/speech.js)
   const placePrompt = () => {
     const el = props.prompt?.current;
@@ -6028,6 +6054,7 @@ export async function create(canvas, ctx) {
     let cap = 'G'; // (the key the prompt's for)
     let shown = null; // (the key it says, where that isn't cap: keyCap's)
     const info = footOn() ? foot.info() : null;
+    standOffered = false;
     if (props.frozen) text = '';
     else if (radioInFocus && radioHint && !onFoot() && !dock.phase && !state.crash && !state.dive && wall() >= radioReplyUntil) {
       text = radioHint;
@@ -6038,6 +6065,15 @@ export async function create(canvas, ctx) {
     } else if (radioHint && state.padSeen && !onFoot() && !dock.phase && flying() && !state.dive && !state.crash) {
       text = radioHint;
       plain = true;
+    } else if (aboard.hides()) {
+      // (aboard the Falcon: the thing in reach, E's; or what E said of it)
+      const d = aboard.info();
+      text = d.note ?? d.use?.say ?? '';
+      if (d.note || !d.use) plain = true;
+      else {
+        cap = 'E';
+        shown = keyCap() ?? 'E';
+      }
     } else if (dock.phase) {
       // (docking: running in, the lift's word, a room's name as you walk in, and by the ship the way back into it;
       // the launch says nothing, the ship not yet the pilot's)
@@ -6135,6 +6171,13 @@ export async function create(canvas, ctx) {
       text = `${THINGS.verb[near.verb] ?? near.verb}${near.name ? ` · ${near.name}` : ''}${THINGS.graded(near.grade)}`;
       cap = 'E';
       shown = keyCap() ?? 'E'; // (the key it says: X on a pad; data-key stays E, the touch screen's tap)
+    } else if (standable()) {
+      // (in the Falcon's pilot's seat: E stands you up to walk the ship, aboard/aboard.js)
+      text = aboard.ready() ? 'Stand up and walk the ship' : ABOARD_WORDS.standing;
+      standOffered = aboard.ready();
+      cap = 'E';
+      shown = keyCap() ?? 'E';
+      if (!aboard.ready()) plain = true;
     } else if (!onFoot() && state.aim && state.aimTorn && !state.jump && flying()) {
       // (where a star the Maw has torn up was: no J, and when it re-forms)
       text = `${skyName(state.aim) ?? destinationById(state.aim, places.look)?.name ?? state.aim} · ${CHART_WORDS.torn(mawEats.until(state.aimTorn))}`;
@@ -7062,6 +7105,8 @@ export async function create(canvas, ctx) {
       handle.jettison();
       return e.preventDefault();
     }
+    // (the prompt offering to stand up in the Falcon's seat: E does what it says, before a place's own E)
+    if ((key === 'e' || (key === 'enter' && !onControl)) && standOffered && standUp()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && dockPress()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && podTake()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && thingPlay.press(state)) return e.preventDefault();
@@ -7569,6 +7614,7 @@ export async function create(canvas, ctx) {
       return b.key;
     } };
     window.__universeDebug.cast = { ledger: castLedger, space: spaceCast, flush: castFlush }; // (the living cast: lane C)
+    window.__universeDebug.aboard = aboard; // (the walk aboard the Falcon: scripts/falcon-tour-shots.mjs)
     window.__universeDebug.skyLight = () => skyLight.state(); // (the sky as the light on foot: landings/skyEnv.js)
     window.__universeDebug.planets = Object.assign([...planets], planetPlay.debug); // (the planets, as the landings' checks find one, and the planet powers: cataclysm/play.js)
     window.__universeDebug.gunner = (kind, aim = null, opts = null) => (kind !== undefined && ride.preview(kind, aim, opts), ctx.invalidate(), ride.debug()); // (a gun station from your own ship, ride/ride.js; null leaves it, { tail: true } a foe closing from behind; nothing reads it)
@@ -8235,6 +8281,7 @@ export async function create(canvas, ctx) {
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerdown', onTouchSeen, true);
       looker.detach();
+      aboard.dispose();
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointercancel', onCancel);

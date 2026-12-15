@@ -40,40 +40,15 @@ export function readCabin(bytes){
   return meshes;
 }
 
-// Typed buffers contain one draw call for each finish, including the fine hardware.
-async function cabin(){
-  const response = await fetch(asset(base+'cabin.bin'));
-  if (!response.ok) throw new Error('Could not load flight deck');
-  let bytes;
-  if ('DecompressionStream' in globalThis) {
-    const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
-    bytes=await new Response(stream).arrayBuffer();
-  } else {
-    const {gunzipSync}=await import('three/addons/libs/fflate.module.js');
-    bytes=gunzipSync(new Uint8Array(await response.arrayBuffer())).buffer;
-  }
-  return readCabin(bytes);
-}
-
-async function surface(name,tint,metalness,roughness,normalScale){
-  const loader=new T.TextureLoader();
-  const [map,normalMap,roughnessMap]=await Promise.all(['Diffuse','nor_gl','Rough'].map(async suffix=>{
-    const tx=await loader.loadAsync(base+name+'_'+suffix+(suffix==='Diffuse'?'.webp':'.jpg'));
-    tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=8;
-    return tx;
-  }));
-  map.colorSpace=T.SRGBColorSpace;
-  return new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,map,color:new T.Color(...tint),metalness,roughness,normalMap,normalScale:new T.Vector2(normalScale,normalScale),roughnessMap});
-}
-export async function buildCockpit(software=false){
-  const scene=new T.Scene();
-  scene.background=new T.Color(0x02030a);
+// The cabin's meshes and finishes alone, with no light and no probe: the explorer's cockpit adds its own
+// (buildCockpit), and the universe's walk aboard lights it as the rest of the ship (universe/aboard/build.js).
+// → { meshes, emissives }: one mesh a finish, the two lit finishes (their emissiveIntensity the panels' power)
+export async function buildCabin(){
   const [geometry,paint,lining,leather]=await Promise.all([
     cabin(),
     surface('blue_metal_plate',[6.7,3.1,2.14],.42,1.13,.56),
     surface('scuffed_cement',[1.95,1.87,1.89],.09,1,.4),
-    surface('fabric_leather_01',[1.26,1.24,1.25],.02,1,.57),
-    cockpitProbe(scene,software).catch(e=>console.warn(e))
+    surface('fabric_leather_01',[1.26,1.24,1.25],.02,1,.57)
   ]);
   const solid=(roughness,metalness)=>new T.MeshStandardMaterial({vertexColors:true,roughness,metalness,side:T.DoubleSide});
   const luminous=(intensity)=>{
@@ -111,7 +86,39 @@ export async function buildCockpit(software=false){
     return m;
   }
   const materials=[solid(.51,.29),solid(.28,.63),paint,lining,leather,...emissives,spill(false),spill(true)];
-  geometry.forEach((g,i)=>scene.add(new T.Mesh(g,materials[i])));
+  return {meshes:geometry.map((g,i)=>new T.Mesh(g,materials[i])),emissives};
+}
+
+// Typed buffers contain one draw call for each finish, including the fine hardware.
+async function cabin(){
+  const response = await fetch(asset(base+'cabin.bin'));
+  if (!response.ok) throw new Error('Could not load flight deck');
+  let bytes;
+  if ('DecompressionStream' in globalThis) {
+    const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
+    bytes=await new Response(stream).arrayBuffer();
+  } else {
+    const {gunzipSync}=await import('three/addons/libs/fflate.module.js');
+    bytes=gunzipSync(new Uint8Array(await response.arrayBuffer())).buffer;
+  }
+  return readCabin(bytes);
+}
+
+async function surface(name,tint,metalness,roughness,normalScale){
+  const loader=new T.TextureLoader();
+  const [map,normalMap,roughnessMap]=await Promise.all(['Diffuse','nor_gl','Rough'].map(async suffix=>{
+    const tx=await loader.loadAsync(asset(base+name+'_'+suffix+(suffix==='Diffuse'?'.webp':'.jpg')));
+    tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=8;
+    return tx;
+  }));
+  map.colorSpace=T.SRGBColorSpace;
+  return new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,map,color:new T.Color(...tint),metalness,roughness,normalMap,normalScale:new T.Vector2(normalScale,normalScale),roughnessMap});
+}
+export async function buildCockpit(software=false){
+  const scene=new T.Scene();
+  scene.background=new T.Color(0x02030a);
+  const [{meshes,emissives}]=await Promise.all([buildCabin(),cockpitProbe(scene,software).catch(e=>console.warn(e))]);
+  meshes.forEach(m=>scene.add(m));
   const lights=[];
   function add(l,x=0,y=0,z=0){
     l.position.set(x,y,z);
