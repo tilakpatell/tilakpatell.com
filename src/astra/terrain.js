@@ -1241,11 +1241,19 @@ vec3 trLand(vec3 n,float h,float H,float fine,float footprint,vec3 mapped,out fl
         float pool=smoothstep(.159,.32,-z+.105*plate+.061*geology+.031*detail+.22*heat);
         float fault=1.-smoothstep(.004,.045+.031*heat,abs(broken));
         float joint=1.-smoothstep(0.,.024,abs(geology+.23*rift+.054*detail));
-        float molten=max(pool,fault*smoothstep(-.7,.23,.33*rift+plate+.28*geology));
-        molten=max(molten,.53*joint*smoothstep(-.2,.13,-z));
+${elevated('lava')?`        // Cracks glow only where melt lies under them: in the crust of the
+        // lowland lava seas and at their shores, not across solid ground.
+        float sea=smoothstep(.09,.32,-z+.105*plate+.061*geology+.031*detail+.22*heat);
+        float molten=pool*(.42+.58*max(fault,joint));
+        molten=max(molten,sea*fault*smoothstep(-.7,.23,.33*rift+plate+.28*geology));`:`        float molten=max(pool,fault*smoothstep(-.7,.23,.33*rift+plate+.28*geology));
+        molten=max(molten,.53*joint*smoothstep(-.2,.13,-z));`}
         float fire=clamp(molten*(.95+.27*geology+.14*detail),0.,1.);
-        vec3 ember=mix(vec3(1.23,.031,.0012),vec3(3.22,.56,.023),fire*fire*(.66+.34*heat));
-        trEmission=fire*ember +vec3(.23,.008,.001)*exp(-8.*abs(broken))*(.3+heat);
+${elevated('lava')?`        // Open melt at 1395 K in the share fire of the surface, crust cracks
+        // at 1180 K, and the ground's own glow, through the eye's adaptation.
+        float adapt=lavaAdapt(n);
+        trEmission=adapt*(fire*lavaPlanck(1395.)+.3*(.3+heat)*sea*exp(-8.*abs(broken))*lavaPlanck(1180.)
+          +(1.-fire)*lavaPlanck(lavaGround(n)));`:`        vec3 ember=mix(vec3(1.23,.031,.0012),vec3(3.22,.56,.023),fire*fire*(.66+.34*heat));
+        trEmission=fire*ember +vec3(.23,.008,.001)*exp(-8.*abs(broken))*(.3+heat);`}
         albedo=mix(vec3(.022,.017,.016),vec3(.139,.112,.093),smoothstep(-.25,.4,plate+.8*geology+.19*detail));
         albedo*=1.-.87*fire;
         trFire=fire;

@@ -1,7 +1,7 @@
 // A host for Astra's renderer: the site's side makes the WebGLRenderer and
 // hands it over; Astra's orbit program draws a literal Astra address from a
 // free camera; then the host draws a thing of its own into the same frame.
-//   ?at=u1:mw:0:2&round=0.45&up=0.12&off=2.6&fov=43&thing=1
+//   ?at=u1:mw:0:2&round=0.45&up=0.12&off=2.6&fov=43&thing=1 (&ground=1&km=&look=&heading=&lon=&lat=; &quality=0.22 for Astra's Eco, 1 for Ultra; &elevate=lava, read by src/elevate.js)
 import * as T from 'three';
 import { renderer, assets } from './src/render.js';
 import { catalogs, earth, all } from './src/catalog.js';
@@ -25,7 +25,7 @@ try {
   const tables = catalogs(assets);
   const view = await renderer(canvas, { gl, noEarth: true, beforeResolve: () => hosted.hook++ });
   hosted.hook = 0;
-  const s = { o: earth, date: startDate, rate: 0, stars: 1.55, exposure: 0.84, quality: 1, dpr: 1, clouds: true, fov: num('fov', 43), speed: 1, offset: 0, labels: false, orbits: false, graphics: 'Ultra', motion: 'Still', saved: [], log: [], worlds: true, audio: false, hidden: true };
+  const s = { o: earth, date: startDate, rate: 0, stars: 1.55, exposure: 0.84, quality: num('quality', 1), dpr: 1, clouds: true, fov: num('fov', 43), speed: 1, offset: 0, labels: false, orbits: false, graphics: 'Ultra', motion: 'Still', saved: [], log: [], worlds: true, audio: false, hidden: true };
   const app = { state: s, canvas, view, all, sound: { chime() {}, update() {} } };
   const nav = (app.nav = makeNav(app));
   await tables;
@@ -35,12 +35,16 @@ try {
   nav.reset(o);
   const lightAz = s.a - 1.04; // (viewDefault: the star's azimuth in the body's frame, plus 1.04)
   let at = { a: lightAz - num('round', 1.04), b: num('up', 0.265), h: (num('off', 3.53) - 1) * o.r };
+  // ?lon=&lat= (degrees) without ground: the orbit camera over that longitude and latitude
+  if (q.has('lon') && !q.has('ground')) Object.assign(at, { a: (num('lon', 0) * Math.PI) / 180, b: (num('lat', 0) * Math.PI) / 180 });
   if (q.has('ground')) {
     // the ground program, as Astra's own page prepares it once it is in orbit; then a spot of dry
     // land near the camera's sub-point, looked for along a spiral, and the camera `km` over it
     await view.prepareGround((title) => (hosted.stage = title));
     const dir = (a, b) => new Vector3(Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a));
     let best = null;
+    // ?lon=&lat= (degrees) stand the camera over that very spot instead
+    if (q.has('lon')) best = { a: (num('lon', 0) * Math.PI) / 180, b: (num('lat', 0) * Math.PI) / 180, land: null };
     for (let i = 0; i < 400 && !best; i++) {
       const a = at.a + 0.02 * Math.sqrt(i) * Math.cos(i * 2.4), b = at.b + 0.02 * Math.sqrt(i) * Math.sin(i * 2.4);
       const h = terrainHeight(dir(a, b), o.k, o.seed, o.r, !!o.map, o.eq || o.temp || 0) * o.r;
