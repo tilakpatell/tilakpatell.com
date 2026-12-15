@@ -13,12 +13,16 @@
 //     boosting   the boost's eased level (`look.rush`, the scenes' `streak`)
 //                past which the engine's sound says boost (driveShip)
 //     flare      the bloom's flare (the moments' `flash`, feltBy's), dying away
-//                at `fade` a share a second, gone under `rest`
+//                at `fade` a share a second, gone under `rest`, and held to
+//                `fight` in a fight on any map (its boosts and hits come often:
+//                a battle's flashes stacked into a strobe)
 //     kick       the lens's kick (a crash's and a hit's) let go at this a second
 //     dust       the dust streaming past: `least` of it at rest, all of it at the
 //                cruise, eased at `rate` a share a second
 //   boostingAt(streak) → whether the engine sounds the boost
 //   fadeFlare(flare, dt) → the flare a frame on (1: none)
+//   flareShown(flare, fighting) → the flare the post draws: held to
+//     `flare.fight` while there's a fight round the ship
 //   fadeKick(kick, dt) → the kick a frame on
 //   dustToward(amount, speed, on, dt) → the dust a frame on (`on`: flying,
 //     nothing over it, no reduced motion)
@@ -33,7 +37,7 @@ import { SHIP, boostOf } from './ship';
 
 export const SPEED_LOOK = Object.freeze({
   boosting: 0.3,
-  flare: Object.freeze({ fade: 2.5, rest: 1.01 }),
+  flare: Object.freeze({ fade: 2.5, rest: 1.01, fight: 1.25 }),
   kick: 1.8,
   dust: Object.freeze({ least: 0.35, rate: 3 }),
 });
@@ -47,6 +51,8 @@ export function fadeFlare(flare, dt) {
   const next = 1 + (flare - 1) * Math.exp(-dt * SPEED_LOOK.flare.fade);
   return next < SPEED_LOOK.flare.rest ? 1 : next;
 }
+
+export const flareShown = (flare, fighting) => (fighting ? Math.min(flare, SPEED_LOOK.flare.fight) : flare);
 
 export const fadeKick = (kick, dt) => (kick > 0 ? Math.max(0, kick - dt * SPEED_LOOK.kick) : 0);
 
