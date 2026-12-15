@@ -282,6 +282,7 @@ export async function gunnery(texture, { renderer }) {
       lamps.dispose();
       displays.dispose();
       kit.dispose();
+      fittings.dispose();
       sky.material.dispose();
       glass.geometry.dispose();
       glass.material.dispose();

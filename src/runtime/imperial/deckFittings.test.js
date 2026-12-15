@@ -19,4 +19,8 @@ describe('the new rooms’ fittings', () => {
     expect(scaleOf('capacitor', 1.9) * 1.9).toBeCloseTo(2.7);
     expect(scaleOf('seat', 0)).toBe(1);
   });
+  it('lights the capacitor’s own gauge paint and nothing else’s', () => {
+    expect(FITTINGS.capacitor.glow).toBeGreaterThan(0);
+    for (const name of ['seat', 'yoke', 'handset']) expect(FITTINGS[name].glow).toBeUndefined();
+  });
 });

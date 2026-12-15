@@ -231,6 +231,7 @@ export async function control(texture, opts) {
       lamps.dispose();
       displays.dispose();
       kit.dispose();
+      fittings.dispose();
       glass.geometry.dispose();
       glass.material.dispose();
       bay.dispose?.();
