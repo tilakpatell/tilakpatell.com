@@ -1,0 +1,4821 @@
+{
+"main": "9bad14df",
+"date": "2026-12-15",
+"flagged": [
+{
+"file": "public/astra/woodland/agave.glb",
+"tris": 814,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/aloe.glb",
+"tris": 1122,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/alpine-fir.glb",
+"tris": 6594,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/ash.glb",
+"tris": 5796,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/aspen.glb",
+"tris": 6678,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/bald-cypress.glb",
+"tris": 6980,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/black-spruce.glb",
+"tris": 7566,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/bloom.glb",
+"tris": 168,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/bromeliad.glb",
+"tris": 910,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/brush.glb",
+"tris": 438,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/campion.glb",
+"tris": 959,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/cedar.glb",
+"tris": 7242,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/coastal-pine.glb",
+"tris": 4080,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/coneflower.glb",
+"tris": 548,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/fern.glb",
+"tris": 691,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/golden.glb",
+"tris": 532,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/heliconia.glb",
+"tris": 957,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/iris.glb",
+"tris": 364,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/live-oak.glb",
+"tris": 6078,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/lupine.glb",
+"tris": 775,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/maple.glb",
+"tris": 6624,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/maranta.glb",
+"tris": 1231,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/oxeye.glb",
+"tris": 532,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/paper-birch.glb",
+"tris": 6666,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/pond-cypress.glb",
+"tris": 4982,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/poppy.glb",
+"tris": 265,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/red-oak.glb",
+"tris": 6330,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/scots-pine.glb",
+"tris": 4602,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/swamp-cypress.glb",
+"tris": 6818,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/trillium.glb",
+"tris": 316,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/water-tupelo.glb",
+"tris": 6968,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/white-pine.glb",
+"tris": 5946,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/white-spruce.glb",
+"tris": 7404,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/astra/woodland/willow.glb",
+"tris": 9694,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/games/kenney/barrels.glb",
+"tris": 192,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/bush.glb",
+"tris": 60,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/cactus.glb",
+"tris": 122,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/cliff.glb",
+"tris": 32,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/computer.glb",
+"tris": 88,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/console.glb",
+"tris": 126,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/crater.glb",
+"tris": 60,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/crystal.glb",
+"tris": 384,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/dead-tree.glb",
+"tris": 456,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/dish.glb",
+"tris": 390,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/games/kenney/fence.glb",
+"tris": 88,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/flowers.glb",
+"tris": 76,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/hangar.glb",
+"tris": 113,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/house-a.glb",
+"tris": 1174,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/house-c.glb",
+"tris": 1196,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/house-f.glb",
+"tris": 1616,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/house-k.glb",
+"tris": 1024,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/meteor.glb",
+"tris": 196,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/mushroom.glb",
+"tris": 48,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/oak.glb",
+"tris": 196,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/pillar.glb",
+"tris": 312,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/rock-tall.glb",
+"tris": 136,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/rock.glb",
+"tris": 80,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/spire.glb",
+"tris": 136,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/station-banner.glb",
+"tris": 52,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/station-chair.glb",
+"tris": 74,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/station-computer-wide.glb",
+"tris": 174,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/station-computer.glb",
+"tris": 176,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/station-container-tall.glb",
+"tris": 116,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/station-container.glb",
+"tris": 116,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/station-display.glb",
+"tris": 96,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/station-pipe.glb",
+"tris": 20,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/station-rail.glb",
+"tris": 96,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/station-table.glb",
+"tris": 104,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/stump.glb",
+"tris": 120,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/kenney/tree-large.glb",
+"tris": 42,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/tree-small.glb",
+"tris": 42,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/kenney/turret.glb",
+"tris": 876,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/meshy/crowd/astronautmorty.glb",
+"tris": 3478,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/beaniemorty.glb",
+"tris": 2666,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/bigmorty.glb",
+"tris": 8506,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/chefrick.glb",
+"tris": 3756,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/constructionrick.glb",
+"tris": 4030,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/cop.glb",
+"tris": 3208,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/copmorty.glb",
+"tris": 4270,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/cowboyrick.glb",
+"tris": 4831,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/detectiverick.glb",
+"tris": 4599,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/doofusrick.glb",
+"tris": 3216,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/evilrick.glb",
+"tris": 9567,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/factoryrick.glb",
+"tris": 4284,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/garmentrick.glb",
+"tris": 3166,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/glassesmorty.glb",
+"tris": 3267,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/hazmatrick.glb",
+"tris": 3592,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/hobbitmorty.glb",
+"tris": 4152,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/maskmorty.glb",
+"tris": 3238,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/morty.glb",
+"tris": 3179,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/mulletrick.glb",
+"tris": 4155,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/overallsmorty.glb",
+"tris": 2466,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/pilotrick.glb",
+"tris": 3456,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/punkmorty.glb",
+"tris": 2870,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/punkrick.glb",
+"tris": 6242,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/retrorick.glb",
+"tris": 2742,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/rick.glb",
+"tris": 3890,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/rickd3.glb",
+"tris": 9064,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/sheriffmorty.glb",
+"tris": 2774,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/sheriffrick.glb",
+"tris": 3806,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/simplerick.glb",
+"tris": 6010,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/slickmorty.glb",
+"tris": 7483,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/suitrick.glb",
+"tris": 4531,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/supremeguard.glb",
+"tris": 4383,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/sweaterrick.glb",
+"tris": 4372,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/visorrick.glb",
+"tris": 3576,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/meshy/crowd/wizardrick.glb",
+"tris": 3226,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/games/models/brush-far.glb",
+"tris": 548,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/models/quiver-tree-far.glb",
+"tris": 731,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/models/shrub-far.glb",
+"tris": 319,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/models/street-lamp-far.glb",
+"tris": 923,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/models/trash-can-far.glb",
+"tris": 860,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/games/models/utility-box-far.glb",
+"tris": 398,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/kit/farm/cow.glb",
+"tris": 796,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 1,
+"anims": 6,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/kit/farm/horse.glb",
+"tris": 690,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 1,
+"anims": 6,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/kit/farm/llama.glb",
+"tris": 662,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 1,
+"anims": 2,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/kit/farm/pig.glb",
+"tris": 562,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 1,
+"anims": 2,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/kit/farm/pug.glb",
+"tris": 644,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 1,
+"anims": 2,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/kit/farm/sheep.glb",
+"tris": 612,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 1,
+"anims": 2,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/kit/farm/zebra.glb",
+"tris": 1354,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 1,
+"anims": 6,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/kit/space/base.glb",
+"tris": 3486,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/building.glb",
+"tris": 3673,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/bush.glb",
+"tris": 5557,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/connector.glb",
+"tris": 634,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/geodesicdome.glb",
+"tris": 1790,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/grass.glb",
+"tris": 983,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/house.glb",
+"tris": 9089,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/mech_barbarathebee.glb",
+"tris": 6756,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 1,
+"anims": 17,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/mech_fernandotheflamingo.glb",
+"tris": 4086,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 1,
+"anims": 17,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/mech_finnthefrog.glb",
+"tris": 5846,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 1,
+"anims": 17,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/mech_raetheredpanda.glb",
+"tris": 4008,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 1,
+"anims": 17,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/metalsupport.glb",
+"tris": 670,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/pickup.glb",
+"tris": 6585,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/planet.glb",
+"tris": 28794,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/plant.glb",
+"tris": 2946,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/ramp.glb",
+"tris": 240,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/rock.glb",
+"tris": 2800,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/roof.glb",
+"tris": 2614,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/rover.glb",
+"tris": 28020,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/solarpanel.glb",
+"tris": 3270,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/spaceship.glb",
+"tris": 17513,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/stairs.glb",
+"tris": 326,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/space/tree.glb",
+"tris": 52664,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/kit/street/sign.glb",
+"tris": 851,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/kit/street/street.glb",
+"tris": 13146,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/kit/street/streetlight.glb",
+"tris": 7954,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/kit/street/trafficlight.glb",
+"tris": 1112,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/cybertron/bulkhead-car.glb",
+"tris": 4875,
+"maps": 6,
+"maxmap": 1024,
+"vcol": false,
+"skins": 1,
+"anims": 0,
+"issues": [
+"skin with no JOINTS_0"
+]
+},
+{
+"file": "public/models/cybertron/bulkhead-car.lo.glb",
+"tris": 4875,
+"maps": 6,
+"maxmap": 512,
+"vcol": false,
+"skins": 1,
+"anims": 0,
+"issues": [
+"skin with no JOINTS_0"
+]
+},
+{
+"file": "public/models/cybertron/dreadwing-jet.glb",
+"tris": 1742,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/cybertron/dreadwing-jet.lo.glb",
+"tris": 1742,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/cybertron/jetfire-jet.glb",
+"tris": 7258,
+"maps": 3,
+"maxmap": 1024,
+"vcol": false,
+"skins": 9,
+"anims": 0,
+"issues": [
+"skin with no JOINTS_0"
+]
+},
+{
+"file": "public/models/cybertron/jetfire-jet.lo.glb",
+"tris": 4798,
+"maps": 3,
+"maxmap": 512,
+"vcol": false,
+"skins": 9,
+"anims": 0,
+"issues": [
+"skin with no JOINTS_0"
+]
+},
+{
+"file": "public/models/cybertron/megatron-orbit.glb",
+"tris": 9088,
+"maps": 21,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/cybertron/megatron-tfp.glb",
+"tris": 16098,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/cybertron/predaking.glb",
+"tris": 26125,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 2,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/cybertron/predaking.lo.glb",
+"tris": 17839,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 2,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/cybertron/skywarp-jet.glb",
+"tris": 7513,
+"maps": 6,
+"maxmap": 1024,
+"vcol": false,
+"skins": 1,
+"anims": 0,
+"issues": [
+"skin with no JOINTS_0"
+]
+},
+{
+"file": "public/models/cybertron/skywarp-jet.lo.glb",
+"tris": 4903,
+"maps": 6,
+"maxmap": 512,
+"vcol": false,
+"skins": 1,
+"anims": 0,
+"issues": [
+"skin with no JOINTS_0"
+]
+},
+{
+"file": "public/models/cybertron/soundwave-tfp.glb",
+"tris": 27559,
+"maps": 3,
+"maxmap": 32,
+"vcol": false,
+"skins": 2,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/models/cybertron/soundwave-tfp.lo.glb",
+"tris": 15158,
+"maps": 3,
+"maxmap": 32,
+"vcol": false,
+"skins": 2,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/models/cybertron/thundercracker-jet.glb",
+"tris": 7513,
+"maps": 7,
+"maxmap": 1024,
+"vcol": false,
+"skins": 1,
+"anims": 0,
+"issues": [
+"skin with no JOINTS_0"
+]
+},
+{
+"file": "public/models/cybertron/thundercracker-jet.lo.glb",
+"tris": 4903,
+"maps": 7,
+"maxmap": 512,
+"vcol": false,
+"skins": 1,
+"anims": 0,
+"issues": [
+"skin with no JOINTS_0"
+]
+},
+{
+"file": "public/models/cybertron/truck-tfp.glb",
+"tris": 25000,
+"maps": 1,
+"maxmap": 64,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226464 px"
+]
+},
+{
+"file": "public/models/cybertron/truck-tfp.lo.glb",
+"tris": 15000,
+"maps": 1,
+"maxmap": 64,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226464 px"
+]
+},
+{
+"file": "public/models/cybertron/ultra-magnus-foc.glb",
+"tris": 20772,
+"maps": 20,
+"maxmap": 1024,
+"vcol": false,
+"skins": 1,
+"anims": 0,
+"issues": [
+"skin with no JOINTS_0"
+]
+},
+{
+"file": "public/models/cybertron/ultra-magnus-foc.lo.glb",
+"tris": 12057,
+"maps": 20,
+"maxmap": 512,
+"vcol": false,
+"skins": 1,
+"anims": 0,
+"issues": [
+"skin with no JOINTS_0"
+]
+},
+{
+"file": "public/models/cybertron/vehicon.glb",
+"tris": 11991,
+"maps": 3,
+"maxmap": 64,
+"vcol": false,
+"skins": 2,
+"anims": 0,
+"issues": [
+"maps \u226464 px"
+]
+},
+{
+"file": "public/models/cybertron/vehicon.lo.glb",
+"tris": 7190,
+"maps": 3,
+"maxmap": 64,
+"vcol": false,
+"skins": 2,
+"anims": 0,
+"issues": [
+"maps \u226464 px"
+]
+},
+{
+"file": "public/models/dickansh/diya.glb",
+"tris": 3004,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/dickansh/lod/diya.glb",
+"tris": 518,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/dickansh/tiffin/lemon.glb",
+"tris": 1500,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/flight/wonders/arch.lod1.glb",
+"tris": 476,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/flight/wonders/bones.lod1.glb",
+"tris": 352,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/flight/wonders/colonnade.lod1.glb",
+"tris": 420,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/flight/wonders/henge.lod1.glb",
+"tris": 402,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/flight/wonders/isle.lod1.glb",
+"tris": 445,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/fx/debris.fighter.glb",
+"tris": 264,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/fx/debris.metal.glb",
+"tris": 270,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/fx/debris.rock.glb",
+"tris": 378,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/fx/debris.sand.glb",
+"tris": 362,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/fx/debris.snow.glb",
+"tris": 362,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/fx/debris.walker.glb",
+"tris": 1181,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/fx/debris.wood.glb",
+"tris": 241,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/fx/force.push.glb",
+"tris": 352,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/levels/hoth/horizon/-1_6.glb",
+"tris": 589,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/levels/hoth/horizon/-5_-2.glb",
+"tris": 163,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/levels/hoth/horizon/-6_-2.glb",
+"tris": 427,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/levels/hoth/horizon/10_-12.glb",
+"tris": 427,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/levels/hoth/horizon/1_1.glb",
+"tris": 2040,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/levels/hoth/horizon/2_3.glb",
+"tris": 427,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/levels/hoth/horizon/4_-1.glb",
+"tris": 163,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/levels/hoth/horizon/6_-3.glb",
+"tris": 427,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bf2017/levels/hoth/horizon/8_-7.glb",
+"tris": 163,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/bwing.glb",
+"tris": 14174,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 1,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/corvette.glb",
+"tris": 11937,
+"maps": 4,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/galaxy/gunboat.glb",
+"tris": 14043,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/lightcruiser.glb",
+"tris": 18804,
+"maps": 26,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/galaxy/lod/acclamator.glb",
+"tris": 3955,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/arc170.glb",
+"tris": 1495,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/awing.glb",
+"tris": 1500,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/bwing.glb",
+"tris": 1466,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/cloudcar.glb",
+"tris": 3694,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/coreship.glb",
+"tris": 3998,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/corvette.glb",
+"tris": 3993,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/councildread.glb",
+"tris": 3997,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/deathstar2.glb",
+"tris": 3992,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/delta7.glb",
+"tris": 1489,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/eta2.glb",
+"tris": 1468,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/executor.glb",
+"tris": 3995,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/falcon.glb",
+"tris": 3784,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/fang.glb",
+"tris": 1484,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/fedbattleship.glb",
+"tris": 3999,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/freighter.glb",
+"tris": 3930,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/gauntlet.glb",
+"tris": 3963,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/ghost.glb",
+"tris": 3993,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/gozanti.glb",
+"tris": 3935,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/gunboat.glb",
+"tris": 4000,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/hacienda.glb",
+"tris": 3922,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/hammerhead.glb",
+"tris": 3975,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/houndstooth.glb",
+"tris": 3993,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/hq/nebulon.glb",
+"tris": 3999,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/hyena.glb",
+"tris": 1476,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/ig2000.glb",
+"tris": 3986,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/interdictor.glb",
+"tris": 3968,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/lightcruiser.glb",
+"tris": 3997,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/lucrehulk.glb",
+"tris": 3980,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/moncal.glb",
+"tris": 3941,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/munificent.glb",
+"tris": 3951,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/n1.glb",
+"tris": 1498,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/naboocruiser.glb",
+"tris": 3996,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/nebulon.glb",
+"tris": 3942,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/nubian.glb",
+"tris": 3998,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/providence.glb",
+"tris": 3975,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/punishingone.glb",
+"tris": 3993,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/razorcrest.glb",
+"tris": 3998,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/scimitar.glb",
+"tris": 3984,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/sentinel.glb",
+"tris": 3990,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/shuttle.glb",
+"tris": 3983,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/slave1.glb",
+"tris": 1495,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/superlab.glb",
+"tris": 3922,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/transport.glb",
+"tris": 3991,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/trifighter.glb",
+"tris": 1477,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/twilight.glb",
+"tris": 3974,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/uwing.glb",
+"tris": 1497,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/venator.glb",
+"tris": 3926,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/vulture.glb",
+"tris": 1494,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/vwing.glb",
+"tris": 1431,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/xwing.glb",
+"tris": 1478,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/xwing65.glb",
+"tris": 3994,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/ywing.glb",
+"tris": 1458,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lod/zeta.glb",
+"tris": 3945,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/lucrehulk.glb",
+"tris": 22385,
+"maps": 46,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/galaxy/moncal.glb",
+"tris": 19892,
+"maps": 21,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/galaxy/pickups.glb",
+"tris": 4708,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/models/galaxy/providence.glb",
+"tris": 22690,
+"maps": 2,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/galaxy/shuttle.glb",
+"tris": 11998,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/surface/calodangate.lod1.glb",
+"tris": 10464,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/calodanpagoda.lod1.glb",
+"tris": 10436,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/coronettower.lod1.glb",
+"tris": 9340,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/dockingbay.glb",
+"tris": 14520,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/surface/eadulab.lod1.glb",
+"tris": 9069,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/fondorblock.lod1.glb",
+"tris": 15104,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/fondorgantry.lod1.glb",
+"tris": 12634,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/gr75.lod1.glb",
+"tris": 7630,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/hothgenerator.glb",
+"tris": 22764,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/surface/hothgenerator.lod1.glb",
+"tris": 5570,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/surface/jeditemple.lod1.glb",
+"tris": 8404,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/kafrenering.lod1.glb",
+"tris": 9578,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/kestrohouse.lod1.glb",
+"tris": 6852,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/krayt.glb",
+"tris": 6178,
+"maps": 2,
+"maxmap": 512,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps but no colour map"
+]
+},
+{
+"file": "public/models/galaxy/surface/malastareworks.lod1.glb",
+"tris": 11225,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/mantellpalace.lod1.glb",
+"tris": 10158,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/mining.lod1.glb",
+"tris": 10694,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/morakrefinery.lod1.glb",
+"tris": 8445,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/mosespa.lod1.glb",
+"tris": 4830,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/mousedroid.glb",
+"tris": 984,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/galaxy/surface/mudhorn.glb",
+"tris": 20020,
+"maps": 6,
+"maxmap": 1024,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"7 primitive(s) with a map but no UVs"
+]
+},
+{
+"file": "public/models/galaxy/surface/mudhorn.lod1.glb",
+"tris": 5013,
+"maps": 6,
+"maxmap": 512,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"7 primitive(s) with a map but no UVs"
+]
+},
+{
+"file": "public/models/galaxy/surface/nevarrobase.lod1.glb",
+"tris": 5875,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/pilliovault.lod1.glb",
+"tris": 7334,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/plazirdome.lod1.glb",
+"tris": 15068,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/sailbarge.lod1.glb",
+"tris": 9532,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/sandcrawler.glb",
+"tris": 29686,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/surface/sandcrawler.lod1.glb",
+"tris": 7323,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/galaxy/surface/sullustfactory.lod1.glb",
+"tris": 9046,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/theed.lod1.glb",
+"tris": 11990,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/varykino.lod1.glb",
+"tris": 7728,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/wobanitower.lod1.glb",
+"tris": 5038,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/surface/wroshyrgreat.lod1.glb",
+"tris": 22926,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/galaxy/venator.glb",
+"tris": 24038,
+"maps": 22,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/hogwarts/hall/hourglass.glb",
+"tris": 13996,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/hogwarts/hall/hourglass.lo.glb",
+"tris": 4166,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/hogwarts/props/willow.glb",
+"tris": 35648,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/hogwarts/props/willow.hq.glb",
+"tris": 91873,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/hogwarts/props/willow.lo.glb",
+"tris": 10417,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/imperial/star-destroyer.far.glb",
+"tris": 8742,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/imperial/tie-advanced.far.glb",
+"tris": 4292,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/imperial/tie-bomber.far.glb",
+"tris": 4640,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/imperial/tie-defender.far.glb",
+"tris": 5456,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/imperial/tie-fighter.far.glb",
+"tris": 3660,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/imperial/tie-interceptor.far.glb",
+"tris": 4004,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/imperial/tie-striker.far.glb",
+"tris": 2304,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/mario64/coin.glb",
+"tris": 1844,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/mario64/king.glb",
+"tris": 15992,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/mario64/star.glb",
+"tris": 6004,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/mario64/tree.glb",
+"tris": 8000,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/office/clock.glb",
+"tris": 3658,
+"maps": 4,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/office/notepads.glb",
+"tris": 666,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/office/plant.glb",
+"tris": 9316,
+"maps": 6,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/office/stationery.glb",
+"tris": 4412,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/quaternius/nature/grass.glb",
+"tris": 649,
+"maps": 1,
+"maxmap": 256,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/quaternius/nature/mushrooms.glb",
+"tris": 640,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/quaternius/nature/rocks.glb",
+"tris": 1852,
+"maps": 4,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/quaternius/props/furniture.glb",
+"tris": 1052,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/quaternius/props/space.glb",
+"tris": 1656,
+"maps": 0,
+"maxmap": 0,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"vertex colour only"
+]
+},
+{
+"file": "public/models/quaternius/props/street.glb",
+"tris": 1924,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/sketchfab/minas-tirith.glb",
+"tris": 13999,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/sketchfab/orthanc.glb",
+"tris": 5982,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/sketchfab/tumbleweed.glb",
+"tris": 2714,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/universe/breakingbad.glb",
+"tris": 7610,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/cr90.glb",
+"tris": 12120,
+"maps": 4,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/gaming.glb",
+"tris": 7314,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/experience/binderlo.glb",
+"tris": 1493,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/experience/boomboxlo.glb",
+"tris": 4916,
+"maps": 5,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/experience/desklo.glb",
+"tris": 2999,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/experience/ecglo.glb",
+"tris": 5400,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/experience/enginelo.glb",
+"tris": 8854,
+"maps": 4,
+"maxmap": 256,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/experience/headphones.glb",
+"tris": 9996,
+"maps": 9,
+"maxmap": 512,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"JOINTS_0 but no skin"
+]
+},
+{
+"file": "public/models/universe/home/experience/headphoneshq.glb",
+"tris": 9996,
+"maps": 9,
+"maxmap": 1024,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"JOINTS_0 but no skin"
+]
+},
+{
+"file": "public/models/universe/home/experience/headphoneslo.glb",
+"tris": 5995,
+"maps": 9,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px",
+"JOINTS_0 but no skin"
+]
+},
+{
+"file": "public/models/universe/home/experience/instrumentlo.glb",
+"tris": 4198,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/experience/medboxlo.glb",
+"tris": 1799,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/experience/microscopelo.glb",
+"tris": 4799,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/experience/radiolo.glb",
+"tris": 8499,
+"maps": 6,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/experience/scopelo.glb",
+"tris": 2400,
+"maps": 4,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/experience/spectrometerlo.glb",
+"tris": 5398,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/experience/toolchestlo.glb",
+"tris": 3645,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/barrierlo.glb",
+"tris": 900,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/compressorlo.glb",
+"tris": 4762,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/containerlo.glb",
+"tris": 4128,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/dartboardlo.glb",
+"tris": 1500,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/desklo.glb",
+"tris": 1799,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/drillpresslo.glb",
+"tris": 5526,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/generatorlo.glb",
+"tris": 3820,
+"maps": 4,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/handtrucklo.glb",
+"tris": 5208,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/microscopelo.glb",
+"tris": 3594,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/powerboxlo.glb",
+"tris": 3659,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/shelveslo.glb",
+"tris": 2399,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/televisionlo.glb",
+"tris": 1799,
+"maps": 3,
+"maxmap": 256,
+"vcol": true,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/toolcartlo.glb",
+"tris": 3000,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/toolchestlo.glb",
+"tris": 2399,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/home/projects/weldcartlo.glb",
+"tris": 3606,
+"maps": 3,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/marvel.glb",
+"tris": 8312,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+},
+{
+"file": "public/models/universe/peoples/biped-ship.glb",
+"tris": 3376,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/models/universe/peoples/floater-ship.glb",
+"tris": 6208,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/models/universe/peoples/floater.glb",
+"tris": 3820,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 1,
+"anims": 8,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/models/universe/peoples/quadruped-ship.glb",
+"tris": 2814,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/models/universe/peoples/swarm-ship.glb",
+"tris": 1614,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/models/universe/peoples/swarm.glb",
+"tris": 1572,
+"maps": 1,
+"maxmap": 32,
+"vcol": false,
+"skins": 1,
+"anims": 8,
+"issues": [
+"maps \u226432 px"
+]
+},
+{
+"file": "public/models/universe/props/gem.glb",
+"tris": 1500,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/universe/props/jelly.glb",
+"tris": 915,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/universe/props/purrgil.glb",
+"tris": 3674,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/universe/props/ray.glb",
+"tris": 1999,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/universe/props/skitter.glb",
+"tris": 470,
+"maps": 0,
+"maxmap": 0,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"flat: no maps, no vertex colour"
+]
+},
+{
+"file": "public/models/universe/xwing-traffic.glb",
+"tris": 4999,
+"maps": 1,
+"maxmap": 256,
+"vcol": false,
+"skins": 0,
+"anims": 0,
+"issues": [
+"largest map 256 px"
+]
+}
+],
+"bareShare": [
+{
+"file": "games/kenney/crystal.glb",
+"tris": 384,
+"bare": 1.0
+},
+{
+"file": "games/kenney/dead-tree.glb",
+"tris": 456,
+"bare": 1.0
+},
+{
+"file": "games/kenney/pillar.glb",
+"tris": 312,
+"bare": 1.0
+},
+{
+"file": "games/kenney/turret.glb",
+"tris": 876,
+"bare": 1.0
+},
+{
+"file": "games/meshy/cruiser.glb",
+"tris": 290016,
+"bare": 0.67
+},
+{
+"file": "games/meshy/saucer.glb",
+"tris": 26816,
+"bare": 0.52
+},
+{
+"file": "kit/farm/cow.glb",
+"tris": 796,
+"bare": 1.0
+},
+{
+"file": "kit/farm/horse.glb",
+"tris": 690,
+"bare": 1.0
+},
+{
+"file": "kit/farm/llama.glb",
+"tris": 662,
+"bare": 1.0
+},
+{
+"file": "kit/farm/pig.glb",
+"tris": 562,
+"bare": 1.0
+},
+{
+"file": "kit/farm/pug.glb",
+"tris": 644,
+"bare": 1.0
+},
+{
+"file": "kit/farm/sheep.glb",
+"tris": 612,
+"bare": 1.0
+},
+{
+"file": "kit/farm/zebra.glb",
+"tris": 1354,
+"bare": 1.0
+},
+{
+"file": "kit/street/sign.glb",
+"tris": 851,
+"bare": 1.0
+},
+{
+"file": "kit/street/street.glb",
+"tris": 13146,
+"bare": 1.0
+},
+{
+"file": "kit/street/streetlight.glb",
+"tris": 7954,
+"bare": 1.0
+},
+{
+"file": "kit/street/trafficlight.glb",
+"tris": 1112,
+"bare": 1.0
+},
+{
+"file": "models/cybertron/dreadwing-jet.glb",
+"tris": 1742,
+"bare": 1.0
+},
+{
+"file": "models/cybertron/predaking.glb",
+"tris": 26125,
+"bare": 1.0
+},
+{
+"file": "models/dickansh/diya.glb",
+"tris": 3004,
+"bare": 1.0
+},
+{
+"file": "models/dickansh/terrace/cooler.glb",
+"tris": 6189,
+"bare": 0.74
+},
+{
+"file": "models/galaxy/acclamator.glb",
+"tris": 29628,
+"bare": 0.88
+},
+{
+"file": "models/galaxy/bf2017/fx/debris.fighter.glb",
+"tris": 264,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/fx/debris.metal.glb",
+"tris": 270,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/fx/debris.rock.glb",
+"tris": 378,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/fx/debris.sand.glb",
+"tris": 362,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/fx/debris.snow.glb",
+"tris": 362,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/fx/debris.walker.glb",
+"tris": 1181,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/fx/debris.wood.glb",
+"tris": 241,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/fx/force.push.glb",
+"tris": 352,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-1_-3.glb",
+"tris": 8970,
+"bare": 0.75
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-1_3.glb",
+"tris": 11164,
+"bare": 0.75
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-1_6.glb",
+"tris": 589,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-1_8.glb",
+"tris": 2695,
+"bare": 0.66
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-2_-2.glb",
+"tris": 6092,
+"bare": 0.66
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-2_1.glb",
+"tris": 9696,
+"bare": 0.5
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-2_3.glb",
+"tris": 11996,
+"bare": 0.56
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-2_4.glb",
+"tris": 5055,
+"bare": 0.63
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-2_5.glb",
+"tris": 2172,
+"bare": 0.81
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-2_6.glb",
+"tris": 1701,
+"bare": 0.69
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-3_-3.glb",
+"tris": 784,
+"bare": 0.54
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-4_0.glb",
+"tris": 2273,
+"bare": 0.66
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/-6_-2.glb",
+"tris": 427,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/0_2.glb",
+"tris": 2108,
+"bare": 0.84
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/10_-12.glb",
+"tris": 427,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/1_1.glb",
+"tris": 2040,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/2_3.glb",
+"tris": 427,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/4_1.glb",
+"tris": 1244,
+"bare": 0.87
+},
+{
+"file": "models/galaxy/bf2017/levels/hoth/horizon/6_-3.glb",
+"tris": 427,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/bwing.glb",
+"tris": 14174,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/coreship.glb",
+"tris": 19998,
+"bare": 0.84
+},
+{
+"file": "models/galaxy/gunboat.glb",
+"tris": 14043,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/shuttle.glb",
+"tris": 11998,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/surface/dockingbay.glb",
+"tris": 14520,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/surface/gonk.glb",
+"tris": 11914,
+"bare": 0.55
+},
+{
+"file": "models/galaxy/surface/hothgenerator.glb",
+"tris": 22764,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/surface/jawa.glb",
+"tris": 8006,
+"bare": 0.62
+},
+{
+"file": "models/galaxy/surface/krayt.glb",
+"tris": 6178,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/surface/mudhorn.glb",
+"tris": 20020,
+"bare": 0.54
+},
+{
+"file": "models/galaxy/surface/padme.glb",
+"tris": 11996,
+"bare": 0.5
+},
+{
+"file": "models/galaxy/surface/sandcrawler.glb",
+"tris": 29686,
+"bare": 1.0
+},
+{
+"file": "models/galaxy/surface/solarsailer.glb",
+"tris": 24994,
+"bare": 0.99
+},
+{
+"file": "models/hogwarts/hall/hourglass.glb",
+"tris": 13996,
+"bare": 1.0
+},
+{
+"file": "models/hogwarts/props/willow.glb",
+"tris": 35648,
+"bare": 1.0
+},
+{
+"file": "models/hogwarts/props/willow.hq.glb",
+"tris": 91873,
+"bare": 1.0
+},
+{
+"file": "models/mario64/coin.glb",
+"tris": 1844,
+"bare": 1.0
+},
+{
+"file": "models/mario64/king.glb",
+"tris": 15992,
+"bare": 1.0
+},
+{
+"file": "models/mario64/oneup.glb",
+"tris": 5120,
+"bare": 0.56
+},
+{
+"file": "models/mario64/star.glb",
+"tris": 6004,
+"bare": 1.0
+},
+{
+"file": "models/mario64/toad.glb",
+"tris": 11993,
+"bare": 0.73
+},
+{
+"file": "models/mario64/tree.glb",
+"tris": 8000,
+"bare": 1.0
+},
+{
+"file": "models/quaternius/props/furniture.glb",
+"tris": 1052,
+"bare": 1.0
+},
+{
+"file": "models/quaternius/props/street.glb",
+"tris": 1924,
+"bare": 1.0
+},
+{
+"file": "models/sketchfab/earth-plane.glb",
+"tris": 13308,
+"bare": 0.76
+},
+{
+"file": "models/sketchfab/minas-tirith.glb",
+"tris": 13999,
+"bare": 1.0
+},
+{
+"file": "models/sketchfab/orthanc.glb",
+"tris": 5982,
+"bare": 1.0
+},
+{
+"file": "models/sketchfab/tumbleweed.glb",
+"tris": 2714,
+"bare": 1.0
+},
+{
+"file": "models/universe/home/experience/headphones.glb",
+"tris": 9996,
+"bare": 0.55
+},
+{
+"file": "models/universe/home/experience/headphoneshq.glb",
+"tris": 9996,
+"bare": 0.55
+},
+{
+"file": "models/universe/props/gem.glb",
+"tris": 1500,
+"bare": 1.0
+},
+{
+"file": "models/universe/props/jelly.glb",
+"tris": 915,
+"bare": 1.0
+},
+{
+"file": "models/universe/props/purrgil.glb",
+"tris": 3674,
+"bare": 1.0
+},
+{
+"file": "models/universe/props/ray.glb",
+"tris": 1999,
+"bare": 1.0
+},
+{
+"file": "models/universe/props/skitter.glb",
+"tris": 470,
+"bare": 1.0
+}
+]
+}
