@@ -14,12 +14,13 @@ import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
 import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import { setHeldProgress } from '../components/hyperspace3d/timeline';
 import { jumpOut } from '../components/jumps/jumpOut';
+import { jumpEvent } from '../components/jumps/styles';
 import { useControls } from '../components/universe/useControls';
 import { useWallet, useWalletValue } from '../components/universe/shared/wallet';
 import { tiersOf } from '../components/universe/shared/fit';
 import { ShipBrief, crewById } from '../components/universe/shared/loading';
 import { SHIP_KEY } from '../components/universe/crews';
-import { shipOf } from '../components/curve/ship';
+import { RICKS, shipOf } from '../components/curve/ship';
 import LoadingVeil from '../components/worlds/LoadingVeil';
 import { flightStages } from '../components/worlds/loadingSteps';
 import '../components/curve/curve.css';
@@ -53,12 +54,20 @@ import '../components/universe/frames.css';
 const FLASH_MS = 700;
 const HOME_HOLD = 9000; // ms at most the crossing home waits for the map
 // the brief's keys after the throttle and the stick, and its words for the thumbs
-const BRIEF_KEYS = [
-  [['J'], 'Portal to a world'],
-  [['U'], 'Portal home'],
-  [['E'], 'Land'],
-];
-const BRIEF_TOUCH = 'Steer with the stick, hold Go · Portal to… opens Rick’s gun';
+// (Rick's gun is the cruiser's alone: any other ship jumps by its own drive, curve/scene.js's GUN)
+const BRIEF_KEYS = {
+  gun: [
+    [['J'], 'Portal to a world'],
+    [['U'], 'Portal home'],
+    [['E'], 'Land'],
+  ],
+  drive: [
+    [['J'], 'Jump to a world'],
+    [['U'], 'Jump home'],
+    [['E'], 'Land'],
+  ],
+};
+const BRIEF_TOUCH = { gun: 'Steer with the stick, hold Go · Portal to… opens Rick’s gun', drive: 'Steer with the stick, hold Go · Jump to… picks a world' };
 
 export default function Curve() {
   useDocumentTitle('The Central Finite Curve');
@@ -71,6 +80,8 @@ export default function Curve() {
   const [first] = useState(() => ({ at, reduced, ship: shipOf(local.get(SHIP_KEY)) }));
   const ship = first.ship;
   const crew = crewById(ship);
+  const gun = ship === RICKS; // (J and U open Rick's portal; any other ship jumps by its own drive)
+  const way = gun ? 'gun' : 'drive';
   const [near, setNear] = useState(null);
   useEffect(() => {
     if (!near) return;
@@ -113,11 +124,14 @@ export default function Curve() {
       } else if (e.type === 'cross') {
         portalHeard('through');
         setFlash(Date.now());
-      }
+      } else if (e.type === 'drive' && e.home && !homeTrip.current) {
+        // home by the ship's own drive: its jump, the page going at its flash, held till the map has drawn
+        homeTrip.current = jumpOut({ style: crew?.jump, to: e.home, navigate, delay: 1250, hold: true, holdMost: HOME_HOLD });
+      } else if (e.type === 'drive' && !e.home) window.dispatchEvent(jumpEvent(crew?.jump, { onPeak: e.arrive })); // (out at its flash)
       else if (e.type === 'arrived') setHere(e.id);
       else if (e.type === 'leave' && !homeTrip.current) navigate(e.to, e.approach ? { state: { from: 'curve', approach: e.approach, ship } } : undefined);
     },
-    [navigate, portalHeard, ship],
+    [navigate, portalHeard, ship, crew],
   );
   // (the ships that come out of the portal home, once the Curve has had its moment)
   useEffect(() => {
@@ -209,9 +223,10 @@ export default function Curve() {
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="curve-stage">
-        <LoadingVeil className="universe-loading" shown={status !== 'on'} progress={progress.value} step={progress.step} title="Through the portal, into the Curve" stages={flightStages('The Curve')} brief={crew ? <ShipBrief ship={ship} flier={crew} keys={BRIEF_KEYS} touch={BRIEF_TOUCH} /> : null} />
+        <LoadingVeil className="universe-loading" shown={status !== 'on'} progress={progress.value} step={progress.step} title="Through the portal, into the Curve" stages={flightStages('The Curve')} brief={crew ? <ShipBrief ship={ship} flier={crew} keys={BRIEF_KEYS[way]} touch={BRIEF_TOUCH[way]} /> : null} />
         <div className="curve-flash" aria-hidden="true" data-on={flash ? '' : undefined} />
         <CurveHud
+          gun={gun}
           touch={touch}
           near={near}
           toast={toast}
@@ -227,7 +242,7 @@ export default function Curve() {
           onPress={(key, on) => scene()?.press(key, on)}
         />
       </WorldHost>
-      <WorldMenu menu={menu} title="The Central Finite Curve" sub="Rick’s dimension" ways={[{ label: 'Portal home', note: 'Out by Rick and Morty’s world on the map', run: home }]} />
+      <WorldMenu menu={menu} title="The Central Finite Curve" sub="Rick’s dimension" ways={[{ label: gun ? 'Portal home' : 'Jump home', note: 'Out by Rick and Morty’s world on the map', run: home }]} />
     </div>
   );
 }
