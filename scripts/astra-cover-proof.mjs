@@ -79,6 +79,19 @@ export const SUBJECTS = {
       'grassland-close-ground': { site: GRASS, km: 0.0017, look: -0.9 },
     },
   },
+  // a world's own ground materials (cover.js's coverMaterials): Astra's own scans moved between roles stand in
+  // for a sourced set, rock where sand lies and sand where grass grows, each as its own colour
+  'world-cover': {
+    at: PELARA, old: ['cover'], new: ['cover'], low: 'grassland-on-foot',
+    materials: { layers: [{ as: 'grass', maps: '/astra/cover/cover_sand', size: 3.94, depth: 0.03 }, { as: 'sand', maps: '/astra/cover/cover_rock', size: 2.7, depth: 0.19 }], rules: [{ layer: 'rock', slope: [0.8, 1e9] }, { layer: 'sand', shore: [-1e9, 3] }, { layer: 'grass' }] },
+    shots: {
+      'grassland-from-orbit': { site: GRASS, orbit: 1.6 },
+      'grassland-from-2km': { site: GRASS, km: 2, look: -0.28 },
+      'grassland-on-foot': foot(GRASS),
+      'grassland-close-ground': { site: GRASS, km: 0.0017, look: -0.9 },
+      'alpine-on-foot': foot(ALPINE),
+    },
+  },
   relief: {
     at: PELARA, old: [], new: ['relief'], low: 'grassland-from-2km',
     shots: {
@@ -144,7 +157,8 @@ async function main() {
   const base = `http://127.0.0.1:${server.httpServer.address().port}`;
   const exe = process.env.CHROME ?? findChromium() ?? ['/opt/pw-browsers/chromium'].find(existsSync);
   const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
-  const result = { subject, at: S.at, size: [W, H], old: S.old, new: S.new, pictures: [] };
+  const warned = [];
+  const result = { subject, at: S.at, size: [W, H], old: S.old, new: S.new, materials: S.materials ?? null, warned, pictures: [] };
   for (const side of (process.env.SIDES ?? 'old,new').split(',')) {
     // the page and its copy of Astra, with this side's switches written in before its modules load
     rmSync(HOST, { recursive: true, force: true });
@@ -155,7 +169,9 @@ async function main() {
     const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
-    await page.goto(`${base}/${HOST_AT}/index.html?at=${encodeURIComponent(S.at)}&side=${side}`);
+    // what the page warned of (a world's materials refused, a map that did not load), kept with the result
+    page.on('console', (m) => { if (m.type() === 'warning' && /^Astra: /.test(m.text())) { warned.push(`${side}: ${m.text()}`); console.log(side, m.text()); } });
+    await page.goto(`${base}/${HOST_AT}/index.html?at=${encodeURIComponent(S.at)}&side=${side}${side === 'new' && S.materials ? `&materials=${encodeURIComponent(JSON.stringify(S.materials))}` : ''}`);
     const up = await page.waitForFunction(() => window.proof?.ready || window.proof?.errors?.length, null, { timeout: 2400000, polling: 1000 }).then(() => true).catch(() => false);
     const failed = await page.evaluate(() => window.proof?.errors ?? ['the page never made window.proof']).catch((e) => [String(e)]);
     if (!up || failed.length) { result.pictures.push({ side, error: failed.join('; ') || 'not up', pageErrors: errors.slice(0, 6) }); await page.context().close(); continue; }
@@ -165,6 +181,8 @@ async function main() {
       const start = await page.evaluate(() => window.proof.frames);
       // settled: frames drawn since the camera was placed, and over the ground its tiles ready
       const settled = await page.waitForFunction(([from, ground]) => window.proof.frames >= from + 8 && (!ground || window.proof.terrain !== false), [start, !shot.orbit], { timeout: 1800000, polling: 500 }).then(() => true).catch(() => false);
+      // a world's own scans are built beside Astra's and swapped in when decoded: wait for them once
+      if (side === 'new' && S.materials && !result.swapped) { await page.waitForTimeout(Number(process.env.SWAP_MS ?? 20000)); result.swapped = true; }
       const cost = await page.evaluate((n) => window.proof.time(n), FRAMES).catch((e) => ({ error: String(e) }));
       const url = await page.evaluate(() => document.getElementById('host').toDataURL('image/png')).catch(() => null);
       const ok = !!url && url.length > 1000;
