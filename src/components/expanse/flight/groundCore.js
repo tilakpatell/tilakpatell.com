@@ -28,6 +28,7 @@
 //     (`sun`, the way to the sun as [x, y, z], or null: each leaf is asked with its own shade
 //     baked, ./horizon.js, from the tier it starts at, kept when the tier is lowered)
 //     heightUnder(x, z) → metres | NaN, depthUnder(x, z) → the finest leaf's depth | −1,
+//     solidsNear(x, z, y, reach, tall) → [{ x, z, r }] (the clutter a walker there meets, its feet at y),
 //     topUnder(x, z, pad, y) → metres | NaN (the ground and the top of every piece of clutter whose solid
 //     holds the point: the chase camera's floor),
 //     clear(shapes) (capsules { a: [x, z], b?, r } no clutter but a city's solids stands in, for the
@@ -392,6 +393,40 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', touch = fa
         return h;
       }
       return NaN;
+    },
+
+    // the clutter round (x, z) a walker meets, its feet at y: [{ x, z, r }] in world metres, each
+    // piece whose body stands within `reach` and spans the walker's height (a tree by its trunk, its
+    // `core`; a rock by its whole footprint), from the finest shown leaf there and its eight
+    // neighbours. Nothing is walked through (the owner, 2026-12-15); a crown overhead is walked under
+    solidsNear(x, z, y, reach = 30, tall = 2) {
+      const out = [];
+      const extentOf = (kind, x, z) => SOLID_AT[kind] ?? sink.extentOf?.(kind, x, z) ?? null;
+      for (let d = MAX_DEPTH; d >= 0; d--) {
+        const s = sizeAt(d);
+        const ix = Math.floor(x / s), iz = Math.floor(z / s);
+        const m = meshes.get(keyOf(d, ix, iz));
+        if (!m?.shown || m.cover) continue;
+        for (let dz = -1; dz <= 1; dz++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const k = meshes.get(keyOf(d, ix + dx, iz + dz));
+            const rows = k?.shown ? rowsOf(k) : null;
+            if (!rows) continue;
+            for (let r = 0; r < rows.length; r += 6) {
+              const e = extentOf(rows[r + 5], rows[r], rows[r + 2]);
+              if (!e) continue;
+              const sc = rows[r + 4];
+              const body = (e.core ?? e.r) * sc;
+              const ox = x - rows[r], oz = z - rows[r + 2];
+              if (ox * ox + oz * oz > (reach + body) ** 2) continue;
+              const foot = rows[r + 1];
+              if (foot + e.h * sc <= y || foot >= y + tall) continue;
+              out.push({ x: rows[r], z: rows[r + 2], r: body });
+            }
+          }
+        return out;
+      }
+      return out;
     },
 
     // clearings no clutter stands in, for the visit: capsules { a: [x, z], b: [x, z], r } in

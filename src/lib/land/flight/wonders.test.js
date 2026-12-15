@@ -42,7 +42,13 @@ describe('a generated planet’s wonders', () => {
   it('always has what a world’s exotic touch asks for', () => {
     const crystal = landable.find((s) => s.type === 'ice') ?? landable[0];
     expect(wondersOf({ ...crystal, exotic: 'crystal' }).kinds.map((k) => k.kind)).toContain('crystal');
-    expect(wondersOf({ ...crystal, exotic: 'floating' }).kinds.map((k) => k.kind)).toContain('isle');
+    // (on a world with ground nothing floats: its floating touch stands as an arch, its glow as a crystal grove)
+    expect(wondersOf({ ...crystal, exotic: 'floating' }).kinds.map((k) => k.kind)).toContain('arch');
+    expect(wondersOf({ ...crystal, exotic: 'glowing' }).kinds.map((k) => k.kind)).toContain('crystal');
+  });
+
+  it('floats nothing over a world with ground: what floats is a gas giant’s deck’s alone', () => {
+    for (const s of landable) for (const k of wondersOf(s)?.kinds ?? []) expect(WONDER_KINDS[k.kind].float).toBe(false);
   });
 
   it('makes siblings unlike each other: many different sets across the planets', () => {
@@ -110,7 +116,9 @@ describe('where a wonder stands', () => {
   it('stands on its footprint’s lowest ground on a slope, so no edge hangs', () => {
     const slope = (x) => 0.15 * (x - 1000);
     const base = seatOf(stone, slope);
-    expect(base).toBeCloseTo(slope(1000 - 55) - SEAT.sink * 100, 6);
+    // (on the lowest ground under it, sunk; and a hair deeper for what a slope hides between the rim's points: lib/land/flight/seat.js)
+    expect(base).toBeLessThanOrEqual(slope(1000 - 55) - SEAT.sink * 100);
+    expect(base).toBeGreaterThan(slope(1000 - 55) - SEAT.sink * 100 - 0.1);
     for (const [x, z] of ring(stone)) expect(slope(x, z)).toBeGreaterThanOrEqual(base);
   });
 
@@ -167,8 +175,7 @@ describe('what can be flown into', () => {
     expect(Math.abs(leg.z - 200)).toBeCloseTo(50, 6);
   });
 
-  it('is nothing for what lies low and open', () => {
-    expect(solidsOf(w('bones'))).toEqual([]);
-    expect(solidsOf(w('henge'))).toEqual([]);
+  it('gives everything that stands on the ground something to hit: nothing is walked or flown through', () => {
+    for (const kind of Object.keys(WONDER_KINDS).filter((k) => !WONDER_KINDS[k].float)) expect(solidsOf(w(kind)).length).toBeGreaterThan(0);
   });
 });

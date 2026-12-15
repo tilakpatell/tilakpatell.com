@@ -64,7 +64,7 @@ import { createGround, heroOf, siteOf } from './ground';
 import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { createFlightLight, meterOf } from './flightLight';
-import { adaptOf, albedoOf, develops, easeTo, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { FRAME_METER, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
@@ -166,6 +166,8 @@ export function placeLandmark(root, { metres, along = 'x', yaw = 0 }) {
   return root;
 }
 const RESPAWN_UP = 200; // m over the ground, after a crash
+const SHIP_PAD = 2; // m: the ship's body round its middle, against what stands on the ground (topUnder's pad)
+const THING_OVER = 0.5; // m over the ground a top is something standing there, not the ground's own grain
 const START = { speed: 160, up: 300 };
 
 // the tier the ground keeps at a pace level: one lower from the third step on, two at the floor
@@ -317,6 +319,24 @@ export default {
     const light = createFlightLight({ renderer, view, plan, tier });
     // the day's clock: seconds since the visit began, and the moment the sky was last asked
     let dayT = 0, lookedT = 0, dayHeld = false, goal = renderer.toneMappingExposure;
+    // the developed frame's own meter (./lightRules.js's frameExposure): an eye's adaptation on top
+    // of the prediction above, read back every FRAME_METER.every seconds
+    const metering = post?.composer.passes?.find((p) => p.develop)?.develop ?? null;
+    let meterIn = 0;
+    let frameStops = 0;
+    const meterFrame = (dt) => {
+      if (!metering) return false;
+      meterIn -= dt;
+      if (meterIn <= 0) {
+        meterIn = FRAME_METER.every;
+        metering.meter();
+      }
+      if (metering.light == null) return false;
+      const base = goal;
+      renderer.toneMappingExposure = frameExposure({ light: metering.light, base, last: renderer.toneMappingExposure, dt, reduced: Boolean(props.reduced) });
+      frameStops = Math.log2(renderer.toneMappingExposure / base);
+      return true;
+    };
     const relook = () => {
       lookedT = dayT;
       view.relook(noonAt(spec, dayT));
@@ -354,8 +374,9 @@ export default {
         if (!dayHeld) dayT += dt;
         // (the sky asked again once the sun has moved DAY_STEP; the exposure comes round after it)
         if ((Math.abs(dayT - lookedT) * 2 * Math.PI) / day.period > DAY_STEP) relook();
-        renderer.toneMappingExposure = easeTo(renderer.toneMappingExposure, goal, dt);
+        if (metering?.light == null) renderer.toneMappingExposure = easeTo(renderer.toneMappingExposure, goal, dt);
       }
+      meterFrame(dt);
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
@@ -412,7 +433,7 @@ export default {
     let hinted = false;
     // (what the portal gun does out here: its bolt, the portal it opens, the harvest's beam: ./walkerArms.js)
     const arms = walkable ? createWalkerArms(view.scene, { footing }) : null;
-    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null, crew: () => walker.crew() });
+    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null, crew: () => walker.crew(), solidsAt: (x, z, y) => [...(ground.solidsNear?.(x, z, y) ?? []), ...(wonders?.solidsAt?.(x, z, y) ?? []), ...(view.landmarks?.solidsAt(x, z, y) ?? [])] });
     // on foot: X plays the other one of the crew, F fires the portal gun (a portal where the shot
     // lands: through it is the way back to the ship), and the page's harvest is shown by its beam
     // (with the other one out beside you, the swap is the pair's: you take him from where he stands,
@@ -696,7 +717,7 @@ export default {
         const g = ground.heightUnder(ship.x, ship.z);
         // (a soft world's ground is cloud: flown into, it's fog, not a crash; landed, it's where the ship rests)
         // (a wonder flown into is a crash as the ground is; through an arch's gap is clear)
-        const struck = landing.phase === 'fly' ? wonders.hit(ship) : null;
+        const struck = landing.phase === 'fly' ? (wonders.hit(ship) ?? (view.landmarks?.hit(ship) ? 'A building' : null)) : null;
         if (struck) {
           tell('toast', { text: `Hit ${struck.replace(/^(A|An|The) /, (w) => w.toLowerCase())}: back up you go.` });
           ship = { ...ship, y: ship.y + RESPAWN_UP, pitch: 0, roll: 0, speed: Math.max(SHIP.speedMin, 120) };
@@ -705,12 +726,17 @@ export default {
         if (seen) tell('toast', { text: `${seen} nearby.` });
         // (slow and level, the ground is touched, not hit: let down where it's flat and dry, held
         // over it where it isn't; over the sea the water is the floor a hovering ship rests on)
-        const floor = Math.max(g, spec.water?.level ?? -Infinity);
+        // (and what stands on it, a tree, a rock, a tower: flown into, a crash as the ground is; come
+        // down onto, held over it, never let down through it. topUnder's tops, a crown's underside
+        // flown under)
+        const top = landing.phase === 'fly' && !spec.soft ? ground.topUnder(ship.x, ship.z, SHIP_PAD, ship.y) : NaN;
+        const onThing = Number.isFinite(top) && Number.isFinite(g) && top > g + THING_OVER;
+        const floor = Math.max(onThing ? top : g, spec.water?.level ?? -Infinity);
         if (landing.phase === 'fly' && !spec.soft && Number.isFinite(g) && settles(ship, floor) && ship.y < floor + SHIP.clearance) {
           if (!(g >= floor && landing.touch(ship))) ship = { ...ship, y: floor + SHIP.clearance, vy: 0 };
           sync();
-        } else if (landing.phase === 'fly' && !spec.soft && crashed(ship, g)) {
-          tell('toast', { text: 'Too low: back up you go.' });
+        } else if (landing.phase === 'fly' && !spec.soft && crashed(ship, onThing ? top : g)) {
+          tell('toast', { text: onThing ? 'Hit something standing there: back up you go.' : 'Too low: back up you go.' });
           ship = { ...ship, y: g + RESPAWN_UP, pitch: 0, roll: 0, speed: Math.max(SHIP.speedMin, 120) };
         }
         if (landing.phase === 'fly' && !hinted && hoverOf(ship.speed) > 0.5) {
@@ -821,7 +847,7 @@ export default {
         },
       },
       // (the light's state, for the checks: shadows drawn, the sky baked, its gain, the casters)
-      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure, developed: post ? { level: tier, ...post.state } : null }),
+      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure, developed: post ? { level: tier, ...post.state } : null, metered: metering?.light == null ? null : { light: metering.light, base: goal, stops: frameStops } }),
       // (the checks: the shadows held on whatever the frames, as software GL runs too slow to keep them)
       pinLight: (on) => light.pin(on),
       // (a hosted planet's Astra, for the checks and the descent: ready, progress(), stage(), drawn())
@@ -835,6 +861,10 @@ export default {
       wonders: () => wonders.stats(),
       // the height of the ground drawn under the ship (NaN: none in yet)
       groundUnder: () => ground.heightUnder(ship.x, ship.z),
+      // (the ground drawn at any point, the field's where none is in, and where the scene's origin is:
+      // scripts/ground-seat-check.mjs holds everything placed to it)
+      heightAt: (x, z) => groundAt(x, z),
+      origin: () => [...(rt.origin?.at ?? [0, 0, 0])],
       // (a crash's clearing, for the checks: the arrival makes the same call)
       clear: (shapes) => ground.clear(shapes),
       // (the camera against the ship, for the checks: ./scene.js's sight())
