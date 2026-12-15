@@ -5,6 +5,11 @@
 import * as THREE from 'three';
 import { imperialHull, lightImperial } from '../../lib/three/imperial';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
+import { dimPorts } from '../../lib/three/destroyer';
+import { plateHull } from '../../lib/three/hullSurface';
+
+// The galaxy's key (scene.js's first DirectionalLight): what a Star Destroyer's ports are set against.
+export const FLEET_KEY = 2.2;
 
 // Close ships use the cut of this device’s level (lib/three/imperial.js):
 // the master on High and Ultra. The small file is for glints beyond
@@ -44,6 +49,12 @@ export async function imperialModel(kind, cut, load = loadGLTF, powered = true) 
   const k = 1 / Math.max(size.z, 1e-6);
   // The far mesh stays a single draw, with no separate light.
   if (powered && !cut.distance) lightImperial(kind, root);
+  // One ship, one look: the fleet's Star Destroyer has the flown one's ports and paint (lib/three/destroyer.js,
+  // hullSurface.js). Its far mesh has neither material, and is left.
+  if (kind === 'destroyer' && !cut.distance) {
+    dimPorts(root, FLEET_KEY);
+    plateHull(root);
+  }
   turn.position.copy(box.getCenter(new THREE.Vector3())).negate();
   const holder = new THREE.Group();
   holder.add(turn);
