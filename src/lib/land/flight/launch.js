@@ -5,7 +5,7 @@
 // this places them. Pure. Tested beside.
 //
 //   LAUNCH → { drop: s, clear: m under the keel before the engines light, bay: m from the hull's
-//     middle to the bay, aft }
+//     middle to the bay, positive aft, height: m above the lowest point }
 //   launchAt(t, carrier, fighter) → { x, y, z, pitch, heading, speed, phase: 'bay' | 'drop' | 'away',
 //     engines: bool, handOver: bool }
 //     carrier: { x, keel, z, heading } (keel: the height of its keel); fighter: { length }

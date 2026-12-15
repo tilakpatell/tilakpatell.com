@@ -490,7 +490,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   // so this runs after that draw and before the browser paints, with the
   // next frame not due till after it; a new ratio set here cleared the
   // buffer, and that blank was shown for a frame.
-  const build = async (module, props, host, token, { early }) => {
+  const build = async (module, props, host, token, { early, wanted = null }) => {
     const made = await backendFor(module);
     if (token !== seq || !made) return null;
     if (module.shading === 'nodes' && decideTier) {
@@ -538,9 +538,15 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       // of the scene and input listeners while shared files are in flight.
       const left = module.fenceFirstDraw && new Promise((resolve) => { entry.cancelPrepare = resolve; });
       try {
-        const pending = world.prepare(report, { alive });
+        const pending = world.prepare(report, { alive: () => alive() && (!wanted || wanted()) });
         await (left ? Promise.race([pending, left]) : pending);
       } catch (err) {
+        // Some worlds cannot draw at all without their prepared renderer.
+        // A failed handover keeps the old scene and takes the route's retry path.
+        if (world.requirePrepare) {
+          world.dispose();
+          throw err;
+        }
         if (dev) console.warn(`[${module.id}] prepare failed`, err);
       } finally {
         if (left) entry.cancelPrepare = null;
@@ -841,7 +847,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       const kept = input.bindings?.() ?? null;
       input.unbind();
       try {
-        const world = await build(mod, { ...props, from }, host, token, { early: false });
+        const world = await build(mod, { ...props, from: from ?? props.from ?? null }, host, token, { early: false, wanted });
         if (!world) return false;
         // no longer wanted (`wanted`): the new world is let go, and the old one, still drawing, has
         // its keys back and stays; false, as a handover refused

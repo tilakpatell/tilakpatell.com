@@ -6,6 +6,8 @@
 //   node scripts/nebula-look.mjs [--quality high|mid|low|ultra] [--nebula cradle|veil]
 //     [--radii 3,2,1.3] (how far off its middle each outside shot is, in its gas's radii)
 //     [--inside no] (leave out the shot from inside: the Cradle's, at the map's in-nebula pose)
+//     [--time no] (the pictures alone, no frame timed: a 4K frame in software takes a minute and more)
+//     [--size 3840x2160] (the frame, in real pixels; 1280x720 when left out, a working size and no picture to hand in)
 //     [--out lab/universe/nebula-look/<quality>] [--frames 3] [--url http://127.0.0.1:5173] [--chromium /path]
 //
 // Each shot is <out>/<nebula>-<radii>r.png (or cradle-inside.png), the nebula's
@@ -14,6 +16,12 @@
 // frame's draw calls, and the same with the nebulae hidden: the difference is
 // what they cost. Headless Chromium draws in software, so the times compare
 // only with each other, never with a real GPU's.
+//
+// A shot is native or it fails (the owner, 2026-12-15: every picture at its real 3840 x 2160, never a smaller frame
+// enlarged): before each one the canvas's drawing buffer and the target the scene is drawn into (the post's) are
+// read in the page, the pace's softening taken off, and the PNG's own size read back; any of the three under
+// --size ends the run. The near clouds' slots are a share of the frame on every level (budget.js's row): their
+// size is written beside each shot.
 //
 // It starts the dev server (the poses are a DEV hook) unless --url names one.
 // Exit 1 on a page error or a shader that did not compile.
@@ -25,6 +33,7 @@ import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import sharp from 'sharp';
 import { hideAround } from './lib/nebula-shots.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -41,8 +50,10 @@ const nebula = typeof args.nebula === 'string' ? args.nebula : 'cradle';
 const radii = (typeof args.radii === 'string' ? args.radii : '3,2,1.3').split(',').map(Number).filter((n) => n > 0);
 const inside = args.inside !== 'no';
 const timed = Math.max(1, Number(args.frames ?? 3));
+const untimed = args.time === 'no';
 const out = resolve(ROOT, typeof args.out === 'string' ? args.out : `lab/universe/nebula-look/${tier}`);
-const W = 1280, H = 720;
+const [W, H] = (typeof args.size === 'string' ? args.size : '1280x720').split('x').map(Number);
+if (!(W > 0 && H > 0)) throw new Error('--size is <width>x<height>');
 
 let server = null;
 let base = typeof args.url === 'string' ? args.url.replace(/\/$/, '') : null;
@@ -73,7 +84,7 @@ const exe = args.chromium ?? process.env.CHROMIUM ?? (await readdir('/opt/pw-bro
 if (!exe) throw new Error('no Chromium (set CHROMIUM=/path/to/chrome)');
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
 // (reduced motion: the scene's clock stands still, so the gas is at the same breath in every shot)
-const ctx = await browser.newContext({ viewport: { width: W, height: H }, reducedMotion: 'reduce' });
+const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
 await ctx.addInitScript((q) => {
   window.localStorage.setItem('tp-intro', '1');
   window.localStorage.setItem('tp-start', '"universe"');
@@ -89,6 +100,27 @@ page.on('console', (m) => {
 });
 
 const report = { tier, nebula, viewport: [W, H], shots: {}, errors };
+// the frame's real sizes, read in the page: the canvas's buffer, the scene's target, the near clouds' slots
+const sizes = () =>
+  page.evaluate(async () => {
+    const { renderer, post, scene, THREE } = window.__universeDebug;
+    if (post) post.sharpness = 1; // (the pace softens a slow frame: a picture is drawn at the screen's own pixels)
+    await window.__universe().frames(2);
+    const buffer = renderer.getDrawingBufferSize(new THREE.Vector2());
+    const target = post?.target;
+    const slots = [0, 1].map((k) => scene.getObjectByName(`nebula-slot-${k}`)?.material.uniforms).filter(Boolean);
+    const slot = scene.getObjectByName('nebula-clouds')?.material.uniforms;
+    return {
+      buffer: [buffer.x, buffer.y],
+      scene: target ? [target.width, target.height] : [buffer.x, buffer.y],
+      slots: slot ? ['uMarch0', 'uMarch1'].map((n) => slot[n]?.value?.image).filter((i) => i?.width).map((i) => [i.width, i.height]) : slots.length,
+    };
+  });
+const native = async (name, png, real) => {
+  const meta = await sharp(png).metadata();
+  const under = [['the canvas’s buffer', real.buffer], ['the scene’s target', real.scene], ['the picture', [meta.width, meta.height]]].filter(([, [w, h]]) => w < W || h < H);
+  if (under.length) throw new Error(`${name}: ${under.map(([what, [w, h]]) => `${what} is ${w} × ${h}`).join(', ')}, under ${W} × ${H}`);
+};
 // a frame's time and draw calls, the mean of `timed` frames, with the nebulae shown or hidden
 const measure = (shown) =>
   page.evaluate(
@@ -106,11 +138,13 @@ const measure = (shown) =>
     [shown, timed],
   );
 const take = async (name) => {
-  const withThem = await measure(true);
-  await page.evaluate(() => window.__universe().frames(2));
-  await writeFile(join(out, `${name}.png`), await page.screenshot({ type: 'png', timeout: 600000 }));
-  const without = await measure(false);
-  report.shots[name] = { ms: withThem.ms, calls: withThem.calls, msWithout: without.ms, callsWithout: without.calls };
+  const withThem = untimed ? null : await measure(true);
+  const real = await sizes();
+  const png = await page.screenshot({ type: 'png', timeout: 1800000 });
+  await native(name, png, real);
+  await writeFile(join(out, `${name}.png`), png);
+  const without = untimed ? null : await measure(false);
+  report.shots[name] = { ...(untimed ? {} : { ms: withThem.ms, calls: withThem.calls, msWithout: without.ms, callsWithout: without.calls }), ...real };
   console.log(`${name.padEnd(18)} ${JSON.stringify(report.shots[name])}`);
 };
 
