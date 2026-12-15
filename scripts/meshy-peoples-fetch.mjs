@@ -390,6 +390,50 @@ export async function farCut(file, out, tris) {
   return { tris: trianglesOf(doc), bytes: (await stat(out)).size };
 }
 
+// Meshy's clip files carry their armature turned (+90° about x) and their root bone turned back
+// (−90°), where the rigged model's armature and root are both level: a clip's root keys, played
+// under the model's level armature, stood the hunter on its tail. The armature's turn and offset
+// are baked into its children's keys and its own place, and the armature left level, so a key
+// means what it meant. (exported for its test)
+export function levelArmature(doc) {
+  const skin = doc.getRoot().listSkins()[0];
+  if (!skin) return 0;
+  const joints = new Set(skin.listJoints());
+  const arm = joints.size && [...joints][0].listParents().find((p) => p.propertyType === 'Node' && !joints.has(p));
+  if (!arm) return 0;
+  const [qx, qy, qz, qw] = arm.getRotation();
+  const t0 = arm.getTranslation();
+  if (Math.abs(qw) > 0.99999 && Math.hypot(...t0) < 1e-6) return 0;
+  // q · v · q⁻¹, and q · r
+  const turn = ([x, y, z]) => {
+    const ix = qw * x + qy * z - qz * y, iy = qw * y + qz * x - qx * z, iz = qw * z + qx * y - qy * x, iw = -qx * x - qy * y - qz * z;
+    return [ix * qw + iw * -qx + iy * -qz - iz * -qy, iy * qw + iw * -qy + iz * -qx - ix * -qz, iz * qw + iw * -qz + ix * -qy - iy * -qx];
+  };
+  const mul = ([bx, by, bz, bw]) => [qw * bx + qx * bw + qy * bz - qz * by, qw * by - qx * bz + qy * bw + qz * bx, qw * bz + qx * by - qy * bx + qz * bw, qw * bw - qx * bx - qy * by - qz * bz];
+  const move = (v) => turn(v).map((x, i) => x + t0[i]);
+  const children = arm.listChildren();
+  let n = 0;
+  for (const c of children) {
+    c.setTranslation(move(c.getTranslation()));
+    c.setRotation(mul(c.getRotation()));
+  }
+  for (const anim of doc.getRoot().listAnimations())
+    for (const ch of anim.listChannels()) {
+      if (!children.includes(ch.getTargetNode())) continue;
+      const out = ch.getSampler().getOutput();
+      const a = out.getArray().slice();
+      const path = ch.getTargetPath();
+      if (path === 'rotation') for (let i = 0; i < a.length; i += 4) a.set(mul([a[i], a[i + 1], a[i + 2], a[i + 3]]), i);
+      else if (path === 'translation') for (let i = 0; i < a.length; i += 3) a.set(move([a[i], a[i + 1], a[i + 2]]), i);
+      else continue;
+      // (an output shared with another channel is copied, so it is turned once)
+      ch.getSampler().setOutput(out.clone().setArray(a));
+      n++;
+    }
+  arm.setRotation([0, 0, 0, 1]).setTranslation([0, 0, 0]);
+  return n;
+}
+
 // a clip file: the skeleton and its one clip, compressed; `pick` { index, name }: the one clip
 // kept of a file that holds several (Meshy's animations task gives every action in one GLB, in
 // the order they were asked), under the plan's name for it
@@ -399,6 +443,7 @@ async function clipFile(raw, out, pick = null) {
   const { meshopt, prune } = await import('@gltf-transform/functions');
   const { MeshoptEncoder } = await import('meshoptimizer');
   for (const m of doc.getRoot().listMeshes()) m.dispose();
+  levelArmature(doc);
   if (pick) {
     const all = doc.getRoot().listAnimations();
     if (!all[pick.index]) throw new Error(`${raw}: no clip ${pick.index} (${all.length} in it)`);

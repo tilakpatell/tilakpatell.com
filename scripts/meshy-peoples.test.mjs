@@ -170,3 +170,28 @@ describe('the swarm far off', () => {
     expect(tris).toBeGreaterThan(350);
   }, 60000);
 });
+
+describe('a clip under the model’s level armature', () => {
+  it('bakes a turned armature into its root’s keys and place, and leaves the armature level', async () => {
+    const { Document } = await import('@gltf-transform/core');
+    const { levelArmature } = await import('./meshy-peoples-fetch.mjs');
+    const doc = new Document();
+    const buf = doc.createBuffer();
+    const h = Math.SQRT1_2;
+    const root = doc.createNode('root').setRotation([-h, 0, 0, h]).setTranslation([0, -0.1, -0.3]);
+    const arm = doc.createNode('armature').setRotation([h, 0, 0, h]).addChild(root);
+    doc.createScene().addChild(arm);
+    doc.createSkin().addJoint(root);
+    const times = doc.createAccessor().setType('SCALAR').setBuffer(buf).setArray(new Float32Array([0]));
+    const keys = doc.createAccessor().setType('VEC4').setBuffer(buf).setArray(new Float32Array([-h, 0, 0, h]));
+    const sampler = doc.createAnimationSampler().setInput(times).setOutput(keys);
+    doc.createAnimation('walk').addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(root).setTargetPath('rotation').setSampler(sampler));
+    expect(levelArmature(doc)).toBe(1);
+    expect(arm.getRotation()).toEqual([0, 0, 0, 1]);
+    const key = [...doc.getRoot().listAnimations()[0].listChannels()[0].getSampler().getOutput().getArray()];
+    key.forEach((v, i) => expect(v).toBeCloseTo([0, 0, 0, 1][i], 5));
+    root.getRotation().forEach((v, i) => expect(v).toBeCloseTo([0, 0, 0, 1][i], 5));
+    // (the root's place turned with it: (0, −0.1, −0.3) about x by 90° is (0, 0.3, −0.1))
+    root.getTranslation().forEach((v, i) => expect(v).toBeCloseTo([0, 0.3, -0.1][i], 5));
+  });
+});
