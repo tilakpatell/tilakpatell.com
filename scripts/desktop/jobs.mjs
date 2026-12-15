@@ -105,9 +105,10 @@ export async function take(p, i, root, log = console.log, { wait = Number(proces
     log(`#${i.number}: can't read it: ${e.message}`);
     return 'failed';
   }
-  const hold = held(p.name);
+  // a pipeline may say it can't start yet for a reason of its own (the worker: no free slot on its server)
+  const hold = held(p.name) ?? (await p.busy?.()) ?? null;
   if (hold || !(await waitForGpu(p.vram, { minutes: wait, log }))) {
-    const why = hold ? `the ${p.name} files are in use on the desktop (${hold})` : 'the GPU is busy';
+    const why = hold ? (p.busy && !hold.includes('.lock') ? hold : `the ${p.name} files are in use on the desktop (${hold})`) : 'the GPU is busy';
     if (!i.labels.includes(l.waiting)) {
       edit(i.number, '--add-label', l.waiting);
       comment(i.number, `Waiting: ${why}. The hourly sweep tries again${run()}.`);
