@@ -22,7 +22,7 @@ export function lineFrom({ ships = [], fighters = [] } = {}, { range = 5200, squ
       if (i % 2) z = -(ahead += gap);
       else z = astern += gap;
     } else ahead = astern = s.metres * 0.75;
-    out.push({ id: `${s.kind}-${i + 1}`, kind: s.kind, name: s.name ?? null, small: false, at: [range, ((i % 3) - 1) * 220, z], velocity: [0, 0, -18], radius: s.metres * 0.32, metres: s.metres, hull: Math.round(s.metres * STRENGTH.hull), shields: Math.round(s.metres * STRENGTH.shields) });
+    out.push({ id: `${s.kind}-${i + 1}`, kind: s.kind, name: s.name ?? null, small: false, at: [range, ((i % 3) - 1) * 120, z], velocity: [0, 0, -18], radius: s.metres * 0.32, metres: s.metres, hull: Math.round(s.metres * STRENGTH.hull), shields: Math.round(s.metres * STRENGTH.shields) });
   });
   for (let i = 0; i < squadron && fighters.length; i++) {
     const f = fighters[i % fighters.length];

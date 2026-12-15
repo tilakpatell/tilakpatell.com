@@ -185,7 +185,7 @@ try {
     hold(await room('battery'), 'the battery’s view loads');
     await page.waitForFunction(() => window.__imperialTour.fight.battle.foes.length > 0, null, { timeout: 120000, polling: 250 }).catch(() => {});
     const g0 = await guns();
-    hold(g0.manned === 'heavy-s1' && g0.ships[0] === 'moncal', `a starboard heavy gun, the galaxy’s line off the beam: ${g0.manned}, ${g0.ships}`);
+    hold(g0.manned === 'starboard-1' && g0.ships[0] === 'moncal', `a starboard heavy gun, the galaxy’s line off the beam: ${g0.manned}, ${g0.ships}`);
     await page.waitForTimeout(4000);
     await shot('battery', 'sight', { manned: g0.manned, line: g0.ships, foes: g0.foes });
     await keys(['Space'], true);
