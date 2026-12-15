@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createLandingAir, fogFor } from './airDraw';
+import { CEL, ambientOf, celLayers, createLandingAir, fogFor } from './airDraw';
 import { WORLDS, layersOf, secondsOf, weatherOf, whenOf } from '../air';
+import { KINDS } from '../../galaxy/shared/weather';
 
 const T0 = Date.UTC(2026, 11, 15, 12);
 const lights = () => ({ sun: new THREE.DirectionalLight(0xffffff, 2), fog: new THREE.Fog(0x9adcd2, 60, 300) });
@@ -70,6 +71,44 @@ describe('the weather over a landing', () => {
     fog.far = 300;
     air.show('gazorpazorp', {}, { sun, fog });
     expect(sun.intensity).toBe(2);
+  });
+
+  it('darkens the whole picture by what the deck leaves of the day, the sun’s beam by its share of that, and gives it back', () => {
+    expect([ambientOf(1), ambientOf(0), ambientOf(-3), ambientOf(9)]).toEqual([1, 0.45, 0.45, 1]);
+    const scene = new THREE.Scene();
+    const from = secondsOf(T0);
+    const storm = whenOf('squanch', (w) => w.dim < 0.6, from);
+    expect(storm).not.toBe(null);
+    const air = createLandingAir(scene, { now: () => (storm + 946728000) * 1000 });
+    const { sun, fog } = lights();
+    const said = [];
+    air.show('squanch', {}, { sun, fog, expose: (k) => said.push(k) });
+    const now = air.step(1 / 60, 1, new THREE.PerspectiveCamera(), 720);
+    const left = ambientOf(now.dim);
+    expect(said).toEqual([left]);
+    expect(left).toBeLessThan(0.8);
+    expect(left).toBeGreaterThan(now.dim);
+    // (exposure × the sun as set = the beam at `dim` of itself)
+    expect(sun.intensity * left).toBeCloseTo(2 * now.dim, 9);
+    // (leaving for a place with no weather, and taking the stage down, hand the exposure back)
+    air.show('street', {}, lights());
+    expect(said.at(-1)).toBe(1);
+    air.show('squanch', {}, { sun, fog, expose: (k) => said.push(k) });
+    air.step(1 / 60, 1, new THREE.PerspectiveCamera(), 720);
+    air.dispose();
+    expect(said.at(-1)).toBe(1);
+  });
+
+  it('inks what falls bolder than the photoreal ground does: the same layers and counts, the rain longer and near opaque', () => {
+    for (const id of WORLDS) {
+      const plain = layersOf(id);
+      const cel = celLayers(id);
+      expect(cel.map((l) => [l.kind, l.color, l.count]), id).toEqual(plain.map((l) => [l.kind, l.color, l.count]));
+      for (const l of cel) expect(l, `${id} ${l.kind}`).toMatchObject(CEL[l.kind] ?? {});
+    }
+    expect(celLayers('squanch').find((l) => l.kind === 'rain')).toMatchObject({ alpha: 0.8, len: 0.075 });
+    expect(CEL.rain.alpha).toBeGreaterThan(KINDS.rain.alpha);
+    expect(CEL.rain.len).toBeGreaterThan(KINDS.rain.len);
   });
 
   it('draws no particles under reduced motion, and still moves the light and the fog', () => {

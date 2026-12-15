@@ -6,7 +6,8 @@
 // clock); this only draws it, and only out of doors on one of its worlds.
 //
 //   fogFor([colour, near, far], visibility) → [near, far], the fog's range under that visibility (pure); CLEAR
-//   createLandingAir(scene, { small, reduced }) → { show(id, area, { sun, fog }), step(dt, t, camera, viewportH), state(), dispose() }
+//   ambientOf(dim) → what is left of the light from all round when the sun's beam is at `dim` of itself
+//   createLandingAir(scene, { small, reduced }) → { show(id, area, { sun, fog, expose? (k → the picture's exposure × k) }), step(dt, t, camera, viewportH), state(), dispose() }
 //
 // show() is told the place just shown, with the sun and the fog its light
 // set; step() each frame moves both by the weather, and the place's sky.
@@ -25,6 +26,20 @@ export function fogFor([, near, far], visibility) {
   return [near * (to / far), to];
 }
 
+// What is left of the day's light under the weather: a deck that takes the
+// sun's beam to `dim` of itself still lets the sky's own light through, so a
+// place under a storm is darker, never black. A cel place is mostly painted
+// (its ground, its far land and its sky take no light), so this is the whole
+// picture's exposure, and the sun keeps only its share of what is left: the
+// beam at `dim` of itself, the shadows it throws that much softer.
+export const ambientOf = (dim) => 0.45 + 0.55 * Math.min(1, Math.max(0, dim));
+
+// How a cel place draws what falls: the engine's own particles, bolder, as the
+// show would ink them. Its rain is the photoreal ground's fine streak made
+// longer and near opaque, so a shower reads against flat colour; snow whole.
+export const CEL = Object.freeze({ rain: { alpha: 0.8, len: 0.075 }, snow: { alpha: 1 } });
+export const celLayers = (id) => layersOf(id).map((l) => ({ ...l, ...(CEL[l.kind] ?? {}) }));
+
 export function createLandingAir(scene, { small = false, reduced = false, now = () => Date.now() } = {}) {
   const made = new Map(); // id → { air, weather }
   let on = null;
@@ -32,7 +47,7 @@ export function createLandingAir(scene, { small = false, reduced = false, now = 
     if (!WORLDS.includes(id)) return null;
     if (!made.has(id)) {
       const air = createAir({ forecast: (ms) => weatherOf(id, secondsOf(ms)) }, { now });
-      const weather = air && !reduced ? createWeather({ weather: layersOf(id) }, { small }) : null;
+      const weather = air && !reduced ? createWeather({ weather: celLayers(id) }, { small }) : null;
       if (weather) {
         weather.group.visible = false;
         scene.add(weather.group);
@@ -42,10 +57,11 @@ export function createLandingAir(scene, { small = false, reduced = false, now = 
     return made.get(id);
   };
   return {
-    show(id, area, { sun, fog }) {
+    show(id, area, { sun, fog, expose = null }) {
       if (on?.weather) on.weather.group.visible = false;
+      on?.expose?.(1); // (the place left has its own exposure back)
       const w = of(id);
-      on = w ? { ...w, area, light: sun, fog, sun0: sun.intensity, fog0: [fog.color.getHex(), fog.near, fog.far] } : null;
+      on = w ? { ...w, area, light: sun, fog, expose, sun0: sun.intensity, fog0: [fog.color.getHex(), fog.near, fog.far] } : null;
       if (on?.weather) on.weather.group.visible = true;
     },
     step(dt, t, camera, viewportH) {
@@ -57,7 +73,10 @@ export function createLandingAir(scene, { small = false, reduced = false, now = 
         on.weather.update(t, camera, null, viewportH);
       }
       on.area.deck?.(a.deck);
-      on.light.intensity = on.sun0 * a.dim;
+      // (the picture by what the deck leaves of the day, the sun's beam by its own share of that)
+      const left = ambientOf(a.dim);
+      on.expose?.(left);
+      on.light.intensity = on.sun0 * (on.expose ? a.dim / left : a.dim);
       // (the fog as far as the air lets you see: the forecast's haze is three's FogExp2 density at its
       // visibility, 1.978 / V; a place with no fog of its own, 10 km off, gets one in a storm)
       const [near, far] = fogFor(on.fog0, a.haze > 0 ? 1.978 / a.haze : Infinity);
@@ -73,6 +92,7 @@ export function createLandingAir(scene, { small = false, reduced = false, now = 
         w.weather.dispose();
       }
       made.clear();
+      on?.expose?.(1);
       on = null;
     },
   };

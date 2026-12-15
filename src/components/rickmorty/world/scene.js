@@ -484,6 +484,12 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
   const fog = new THREE.Fog(0xffffff, 1e4, 2e4); // one, so a room without fog doesn't recompile every shader
   scene.fog = fog;
   // the weather over a landing (./airDraw.js): fewer particles on the low tier, none under reduced motion
+  // (the weather's share of the picture's exposure, over whatever else has set it: ./airDraw.js's ambientOf)
+  let airK = 1;
+  const airExposure = (k) => {
+    renderer.toneMappingExposure *= k / airK;
+    airK = k;
+  };
   const landingAir = createLandingAir(scene, { small: tier === 'low' || soft, reduced: prefersReducedMotion() });
   const showArea = (id) => {
     if (!areas[id]) {
@@ -508,7 +514,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
     }
     scene.background = L.background != null ? new THREE.Color(L.background) : null;
     // (one of the ten worlds: its weather over the light just set, ./airDraw.js)
-    landingAir.show(id, areas[id], { sun, fog });
+    landingAir.show(id, areas[id], { sun, fog, expose: airExposure });
     // the house look follows the area's light (and takes on whatever's
     // been built or brought in since: patched once each)
     const sky = houseSky(id, areas[id], { outdoor: OUTDOOR, street: STREET_SKY, annex: ANNEX_SKY });
