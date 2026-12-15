@@ -27,6 +27,8 @@ Made by `NODE_USE_ENV_PROXY=1 node scripts/flight-soils.mjs` from each scan’s 
 
 So a visit on High fetches 1.7 MB (sand), 2.2 MB (snow) or 3.9 MB (gravel) more; on Ultra 4.9, 8.2 or 14.6 MB. At a tile 1.5 to 2.5 m across, a texel is 0.4 to 0.6 mm on Ultra and 0.7 to 1.2 mm on High.
 
+Run `node scripts/astra-ground-copies.mjs` after the masters change. It averages the encoded samples of both soil maps to 1,024 px for Mid and tablets (`-md`) and 512 px for Low (`-sm`). Pass `--check` to compare the committed copies.
+
 ## What is not here
 
 A roughness map: each soil’s roughness is one number (`astraSurface.js`’s `SOILS`). A soil for a forest (its floor is Astra’s own scan) and for molten rock. An 8K set: Poly Haven has one for each of these, for when a device and a reason ask.

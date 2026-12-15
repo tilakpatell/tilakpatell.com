@@ -303,12 +303,26 @@ it('gives a generated planet’s flat ground a soil of its kind: 2K on High, the
   // a forest's floor is its own scan; molten rock has no soil
   expect(soilFor(of('forest'), 'high', false)).toBeNull();
   expect(soilFor(of('lava'), 'ultra', false)).toBeNull();
-  // nothing where the bedrock's scan is not asked for either: a touch screen, Mid, Low, an authored planet
-  expect(soilFor(of('desert'), 'high', true)).toBeNull();
-  expect(soilFor(of('desert'), 'mid', false)).toBeNull();
+  // A tablet takes at most the Mid copy, even on Ultra.
+  expect(soilFor(of('desert'), 'ultra', true).files).toEqual(soilFor(of('desert'), 'mid', false).files);
+  expect(soilFor(of('desert'), 'low', true).files).toEqual(soilFor(of('desert'), 'low', false).files);
   expect(soilFor({ type: 'desert' }, 'ultra', false)).toBeNull();
-  // every soil's four files are in the tree
-  for (const name of Object.keys(SOILS)) for (const f of [`${name}.webp`, `${name}-normal.webp`, `${name}-2k.webp`, `${name}-normal-2k.webp`]) expect(existsSync(`public/astra/soil/${f}`), f).toBe(true);
+  expect(soilFor({ ...of('rock'), soft: true }, 'high', false)).toBeNull();
+});
+
+it('ships both maps of each soil at the size the device can hold', async () => {
+  for (const [type, name] of [['rock', 'gravel'], ['desert', 'sand'], ['ice', 'snow']]) {
+    expect(SOILS[name]).toBeDefined();
+    for (const [tier, touch, side] of [['ultra', false, 4096], ['high', false, 2048], ['mid', false, 1024], ['high', true, 1024], ['low', false, 512]]) {
+      const soil = soilFor({ type, astra: {} }, tier, touch);
+      expect(soil.name).toBe(name);
+      expect(soil.files).toHaveLength(2);
+      for (const file of soil.files) {
+        const meta = await sharp(resolve('public' + file)).metadata();
+        expect([meta.width, meta.height], file).toEqual([side, side]);
+      }
+    }
+  }
 });
 
 it('reads the soil only once both its maps are in, then eases it up, under its own program', () => {

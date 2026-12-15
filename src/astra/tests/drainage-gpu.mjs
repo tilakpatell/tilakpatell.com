@@ -5,7 +5,7 @@ const S=new URL('../',import.meta.url).href
 const {drainageSampler}=await import(S+'terrain.js')
 const D=await import(S+'drainage.js')
 const {lookup}=await import(S+'expedition.js')
-const {chromium}=(await import('/opt/node-tools/node_modules/playwright/index.js')).default
+const {chromium}=await import('playwright-core')
 const o=lookup('u1:mw:0:2'),R=o.r*1000
 const fake={DataTexture:function(d,w,h){this.image={data:d}},RGBAFormat:0,FloatType:0,NearestFilter:0}
 const data=drainageSampler(fake,o).image.data
@@ -26,7 +26,7 @@ ${D.drainageGLSL}
 uniform vec3 U0;uniform vec2 G0;uniform float RAD;
 out vec4 o;
 void main(){o=vec4(trDrainage(U0,G0.x,RAD,0.,G0.y),0.,1.);}`
-const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+const b=await chromium.launch({executablePath:process.env.CHROME??'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
 const page=await b.newPage()
 const out=await page.evaluate(({frag,data,W,H,cases,R})=>{
  const c=document.createElement('canvas');c.width=c.height=1

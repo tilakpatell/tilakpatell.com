@@ -1,0 +1,52 @@
+HAND-OVER: the process lane (docs conflicts, faster CI, merging), 2026-12-14
+The owner: "Solve the docs issue for ci cd and to merge things much faster". Parts A and B are one pull request; C and D are started, not finished.
+
+A AND B: DONE, pull request #2565, branch claude/docs-no-shared-appends, five checks green on the machine, handed to the captain "merge first: process fix"
+Measured: 19 of 40 open heads conflicted with main as GitHub merges (git merge-tree with no merge driver), 12 with the union rule.
+Top files: docs/decisions/README.md 9, landed/universe.md 7, landed/runtime.md 4, proofs/Proofs.lean 3.
+What it does: what a change adds is a file of its own (scripts/docs-entries.mjs owns the rule; decision docs/decisions/2026-12-14-an-entry-is-a-file.md).
+Transition: the old pages are FROZEN, not rewritten, so main stops changing them and an open pull request that appends is not dirtied by new-form landings.
+The docs gate (docs-check.mjs) only warns of an append until 2026-12-21 (WINDOW_ENDS), refuses after. `node scripts/docs-entries.mjs unshare` converts a branch.
+Also: decisions need no index row; proofs/lakefile.toml builds the folder by globs = ["Proofs.+"] (tried on Lean v4.37.0-rc2 without Mathlib); doc-paths skips a path followed by "(owed by #N)".
+After the window: delete proofs/Proofs.lean and the union lines of .gitattributes.
+
+THE TEN LINES FOR LANES
+1. Never add a line to docs/superpowers/landed/<area>.md, the table in docs/decisions/README.md, proofs/Proofs.lean, or the rows of docs/stack/lean.md.
+2. What landed: node scripts/docs-entries.mjs new landed <area> "<name>" -> docs/superpowers/landed/<area>/<date>-<slug>.md.
+3. A decision: its file only, no index row (node scripts/docs-entries.mjs decisions prints the index).
+4. A proof: proofs/Proofs/<Module>.lean and docs/stack/lean/<Module>.md, no import line.
+5. A new line of "Left": docs/superpowers/left/<area>/<slug>.md (new left <area> "<what>"); a line done is still deleted from the hand-off.
+6. A new measurement: a new dated file in docs/superpowers/evidence/<lane>/, not a line on its README.
+7. An open pull request: merge main, run node scripts/docs-entries.mjs unshare, read what it wrote, commit.
+8. A page another open pull request is writing: "(owed by #<its number>)" straight after the path.
+9. Map parts, hand-off paragraphs, rule pages: unchanged; edit only your own entry's line.
+10. All else stands: a page or "Docs: none, <why>", five checks, never --no-verify, the captain merges.
+
+CI, MEASURED BEFORE (runs 49419933223 and 49419567906, job and step times from the Actions API)
+CI 15.6 and 16.0 min (npm test 719 and 724 s; checkout 79 to 85 s; two builds 92 s).
+Multiplayer 17.9 and 20.4 min (five checks in a line: 189-232, 134-143, 234-237, 202-305, 155-165 s). AI 13.0 and 18.9 min (render tier 508 and 827 s; contract tests 102 and 161 s).
+Worlds 4.0 to 6.9 min each (checkout 79 to 193 s: public/ is 1.4 GB). Pages alone: 2.4 min. Superseded runs are cancelled already.
+Multiplayer was red in 3 of 23 runs over 2026-12-11 to 13 (flake or real, not told apart).
+
+C: STARTED, branch claude/ci-faster at fc344755 (pushed, no pull request, never run on GitHub)
+Done there: .github/workflows/ci.yml (Tests on 4 runners by vitest --shard; Multiplayer a job a check, continue-on-error gone; ai-render a job, 3 shards by
+AI_RENDER_SHARD; Worlds and Multiplayer only when scope's `site` is true; merge_group trigger), scripts/ci-scope.mjs (`site`, isTool) with tests,
+docs/SESSION.md step 7, docs/decisions/2026-12-14-ci-runs-what-a-change-can-break.md.
+Left: merge claude/docs-no-shared-appends (or main once it lands) into it, else the tree check wants an index row for the decision; run the five checks;
+open the pull request; read its first whole run's job times and write the AFTER numbers into the decision's Consequences (it says about 7 to 8 min, unmeasured).
+Check: the Scope job's sparse checkout now includes scripts/ai-e2e/render/changed.mjs; the pull request itself changes ci.yml, so it runs whole.
+
+D: STARTED, branch claude/merge-train-script at 8cb3a298 (pushed, no pull request; cut from claude/docs-no-shared-appends)
+Done there: scripts/train.mjs with scripts/train.test.mjs, a section "A train" in docs/SESSION.md. Dry-run: #2542, #2547, #2550 merged cleanly.
+Left: add `merge_group:` to .github/workflows/docs.yml (no pull request there: run `node scripts/docs-check.mjs --tree` only on that event); a map entry
+(docs/architecture/models-and-tests.md, beside the docs checks); the five checks; the pull request. Add scripts/train.mjs to nothing in ci-scope: it is listed as a tool already (on C's branch).
+The merge queue is the owner's switch, three clicks: Settings > Rules > Rulesets > New branch ruleset for main; tick "Require merge queue" (method: merge);
+tick "Require status checks to pass" and add Scope, CI, Docs (the others are skipped on some changes; a skipped required check passes only if named exactly). Do not change settings.
+
+TRAPS
+- docs/stack/lean.md is at 63,423 of 64,000 bytes: add nothing to it.
+- scripts/flight-island.mjs --check (run by health) wants every line of ci.yml that names the flight inside a "planet flight" marker.
+- train.mjs calls docs-entries.mjs in the train's worktree: it fails until A and B are on main.
+- AGENTS.md and CLAUDE.md must stay the same but for one line. The decisions' index row is not required only after A and B land.
+- Each pull request is handed to the captain marked "merge first: process fix"; lanes do not merge. No model's name in a commit or a pull request.
+- Not done, and the largest cause left: the map's parts (universe-space.md in 5 of the 12 residual conflicts). A file an entry there waits for a day with few pull requests open.

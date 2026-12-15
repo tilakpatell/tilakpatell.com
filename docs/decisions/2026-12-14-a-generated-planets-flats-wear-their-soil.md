@@ -15,11 +15,11 @@ The ground’s grain is carried past the fine tiling in two more bands, each the
 ## Consequences
 
 - A dune is sand to the grain underfoot, and from altitude the ground is mottled at every distance to the haze.
-- Four more texture reads a fragment for the bands (eight where soil and rock meet), and six for the soil’s lattice near the eye, on High and Ultra only. Not measured on a graphics chip.
+- Four more texture reads a fragment for the bands (eight where soil and rock meet), and six for the soil’s lattice near the eye, on each level. Not measured on a graphics chip.
 - A visit fetches 1.7 to 3.9 MB more on High, 4.9 to 14.6 MB on Ultra; the repository grows by 34 MB.
 - The soil comes in after the bedrock’s scan and eases up over half a second.
 - No relief under the mesh still (parallax), no decal, and the rocks and plants scattered on it are as they were: the hand-off’s.
-- Mid, Low and touch are unchanged: they wear no scan here today, which the photoreal rule says they should, lighter. Owed.
+- Mid and tablets use the 1,024 px copies and Low uses 512 px, matching the bedrock. The near scan fades out sooner on Mid and Low.
 
 ## Revisit when
 

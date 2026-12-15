@@ -16,10 +16,14 @@ import { iceFrame } from './astraGlacier';
 
 // the copy a level draws: the master, or its mip (a tablet never the master: its memory is a phone's)
 const COPY = { low: '-sm', mid: '-md', high: '', ultra: '' };
+function scanTag(tier, touch) {
+  const copy = COPY[tier] ?? '-md';
+  return touch && !copy ? '-md' : copy;
+}
+
 export function scanFor(spec, tier, touch) {
   if (!spec.astra || spec.soft) return null;
-  const copy = COPY[tier] ?? '-md';
-  const tag = touch && !copy ? '-md' : copy;
+  const tag = scanTag(tier, touch);
   const pair = spec.type === 'lava' ? ['melt', 'meltgrain'] : spec.type === 'forest' ? ['forestfloor', 'forestnormal'] : ['strata', 'stratanormal'];
   return pair.map((name) => name + tag);
 }
@@ -37,10 +41,10 @@ export const scanReach = (tier) => REACH[tier] ?? 1;
 export const SOILS = { sand: { metres: 1.5, rough: .92 }, snow: { metres: 2, rough: .8 }, gravel: { metres: 2.48, rough: .9 } };
 const SOIL_OF = { desert: 'sand', ice: 'snow', rock: 'gravel', ocean: 'gravel' };
 export function soilFor(spec, tier, touch) {
-  if (!scanFor(spec, tier, touch)) return null;
+  if (!spec.astra || spec.soft) return null;
   const name = SOIL_OF[spec.type];
   if (!name) return null;
-  const size = tier === 'ultra' ? '' : '-2k';
+  const size = scanTag(tier, touch) || (tier === 'ultra' ? '' : '-2k');
   return { name, ...SOILS[name], files: [`/astra/soil/${name}${size}.webp`, `/astra/soil/${name}-normal${size}.webp`] };
 }
 

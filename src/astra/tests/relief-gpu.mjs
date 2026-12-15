@@ -5,7 +5,7 @@ globalThis.__ASTRA_ELEVATE__='relief'
 const R=new URL('../',import.meta.url).href
 const {createTerrainTexture}=await import(R+'terrain.js')
 const {reliefGLSL,reliefPhase,reliefAt,RELIEF_OCTAVES}=await import(R+'relief.js')
-const {chromium}=(await import('/opt/node-tools/node_modules/playwright/index.js')).default
+const {chromium}=await import('playwright-core')
 const tex=createTerrainTexture({DataTexture:function(d){this.image={data:d}},RepeatWrapping:0,LinearMipmapLinearFilter:0,LinearFilter:0,RGBAFormat:0})
 const px=tex.image.data,lattice=(i,j)=>px[((i&511)+(j&511)*512)*4]/255
 let s=12345;const rnd=()=>((s=Math.imul(s^(s>>>15),0x2c1b3c6d)+0x9e3779b9>>>0)/4294967296)
@@ -28,7 +28,7 @@ ${reliefGLSL}
 uniform vec3 R0,U0,C0;
 out vec4 o;
 void main(){o=vec4(trReliefDetail(R0,U0,C0,0.,0.),0.,0.,1.);}`
-const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+const b=await chromium.launch({executablePath:process.env.CHROME??'/opt/pw-browsers/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
 const page=await b.newPage()
 const out=await page.evaluate(({frag,px,cases,N})=>{
  const c=document.createElement('canvas');c.width=c.height=1
