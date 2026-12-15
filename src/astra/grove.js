@@ -211,6 +211,32 @@ function grassGeometry(straw=false){
  }
  return grass.geometry()
 }
+// Elevation 'plants': a wider tuft for the sward past the near clumps,
+// blades of mixed heights with dead thatch among them, so a cell of ground
+// is covered and not dotted.
+function swardGeometry(){
+ const grass=model(),r=stream(197)
+ for(let i=0;i<36;i++){
+  const a=r()*tau,dist=Math.sqrt(r())*.55,p=radial(a).multiplyScalar(dist);p.y=-.04
+  const b=a+.9*r(),d=radial(b).multiplyScalar(.05+.17*r());d.y=.08+r()*r()*.42
+  const thatch=r()<.22
+  if(thatch){d.y*=.55;d.multiplyScalar(1.3)}
+  grass.blade(p,d,.007+.013*r(),(r()-.5)*.16,.45+.8*r(),thatch)
+ }
+ return grass.geometry()
+}
+// The ground a level draws the sward to, and how much of it: the same
+// sward on every level, nearer and thinner where a machine is weaker.
+export function swardLevel(quality){
+ return quality>.6?{reach:[50,90],density:.86}:quality>.44?{reach:[42,64],density:.8}:{reach:[30,30],density:.5}
+}
+// Share of the ground a ring of tufts covers, from the planted instances:
+// each tuft a disc of its radius times its size, clipped at full cover.
+export function swardCover(tufts,inner,outer){
+ let area=0
+ for(const [x,z,r] of tufts){const d=Math.hypot(x,z);if(d>=inner&&d<outer)area+=Math.PI*r*r}
+ return Math.min(1,area/(Math.PI*(outer*outer-inner*inner)))
+}
 // Skip the heavy instanced pass on open ocean. Within sight of a forested
 // shore, keep the distant stands independent of the habitat under the eye.
 const shoreUp=new V(),shoreEast=new V(),shoreNorth=new V(),shorePoint=new V()
@@ -425,6 +451,7 @@ export function createGrove(texture){
  }
  const wild=createJungle(T,true,true)
  const herbs=mesh(grassGeometry(),'grass',4800),hay=mesh(grassGeometry(true),'grass',2048)
+ const plantsOn=elevated('plants'),sward=plantsOn?mesh(swardGeometry(),'grass',12000):null
  const fern=mesh(wild.fern,'grass',1160),bloom=mesh(wild.bloom,'grass',240),brush=mesh(wild.brush,'grass',560)
  let tropical
  function rainforest(){
@@ -680,11 +707,43 @@ export function createGrove(texture){
       }
     }
    }
+   // Elevation 'plants': the sward goes on past the near clumps in wider
+   // tufts, a ring at a time, each tuft as wide as its cell.
+   const tufts=plantsOn?[]:null
+   const spread=(step,inner,reach,density)=>{
+    const stride=step*scale,ix=Math.floor(u/stride),iy=Math.floor(w/stride),R=Math.ceil(reach/step)+1,wide=step/.95
+    for(let a=ix-R;a<=ix+R;a++)for(let b=iy-R;b<=iy+R;b++){
+     if(rnd(a,b,seed+311)>density*(.77+.13*wood)/.77)continue
+     const x=(a*stride+rnd(a,b,79)*stride-u)/scale,z=(b*stride+rnd(b,a,917)*stride-w)/scale
+     const range=Math.hypot(x,z)
+     if(range<inner-3||range>=reach||landAt&&!landAt(x,z))continue
+     if(coverOn&&rnd(a,b,907)>=growth('s'+step+':'+a+':'+b,x,z))continue
+     const m=point(x,z,.02)
+     if(!flatLand&&m.y+shore<.85)continue
+     const patch=.50+.26*Math.sin(a*step*.45+b*step*.21+seed)+.24*Math.sin(b*step*.72-a*step*.22)
+     const size=(.82+.42*rnd(a,b,41))*(.8+.3*patch)*clamp01((range-inner+3)/6)*clamp01((reach-range)/(reach*.15))*(1-.86*frost.value)*wide
+     if(size<.05)continue
+     place(sward,tau*rnd(a,b,574),size,m,.68+.41*rnd(a,b,53)+.14*patch,1/wide)
+     tufts.push([x,z,.55*size])
+    }
+   }
    ecology.plant(biome,{u,w,scale,alt,quality:1,seed,point,shore,v,axes,patch,landAt,growth:coverOn?growth:null})
    if(sparse&&alt<(marsh?.type==='glades'?406:300))grow(marsh?6.03:8.75,marsh?.type==='glades'?272:marsh?200:158,false)
    if(!biome){
     if(alt<195)grow(5.55,131,false)
     if(alt<38)grow(.47,17+3*wood,true)
+    if(sward&&alt<38){
+     const level=swardLevel(v.quality??1),near=17+3*wood
+     spread(.95,near,level.reach[0],level.density)
+     if(level.reach[1]>level.reach[0])spread(1.9,level.reach[0],level.reach[1],level.density)
+    }
+   }
+   if(tufts){
+    // What the sward covers at 5, 20 and 80 m, for the pictures' check.
+    for(let k=0;k<herbs.count;k++){herbs.getMatrixAt(k,temp.matrix);const e=temp.matrix.elements;tufts.push([e[12],e[14],.23*Math.hypot(e[0],e[2])])}
+    const near=tufts.slice(tufts.length-herbs.count)
+    globalThis.__ASTRA_SWARD__={cover5:swardCover(tufts,4,6),cover20:swardCover(tufts,18,22),cover80:swardCover(tufts,75,85),
+     nearOnly:[swardCover(near,4,6),swardCover(near,18,22),swardCover(near,75,85)],tufts:sward.count,herbs:herbs.count}
    }
    for(const m of all){
     m.visible=m.count>0

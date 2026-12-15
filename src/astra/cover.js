@@ -224,7 +224,10 @@ void coverShade(vec2 uv,float metres,float pixel,float dist,vec3 n,vec3 rd,float
   float wood=smoothstep(.19,.58,moisture)*smoothstep(.025,.247,warmth)*(1.-smoothstep(.218,.495,z))*smoothstep(.003,.016,z);
   float damp=uKind==1.?smoothstep(.3,.62,moisture):0.;
   float wet=uKind==1.?max(max(1.-smoothstep(.5,3.2,shore),hollow*damp),uSoak.x):0.;
-  // Jittered samples of the rule table. The noise is anchored to the ground
+${elevated('plants')?`  // Elevation 'plants': a grassland region is sward wall to wall; only banks
+  // and real soaking leave bare soil in it.
+  wet=max(wet*(1.-.6*uHerbs),max(1.-smoothstep(.5,3.2,shore),uSoak.x));
+`:''}  // Jittered samples of the rule table. The noise is anchored to the ground
   // at three scales, so an edge is a fixed irregular line with clumps.
   float n0=trField(uv/23.+7.),n1=trField(uv/2.7+3.),n2=trField(uv*2.9);
   float W[6]=float[6](0.,0.,0.,0.,0.,0.);

@@ -54,6 +54,7 @@ export const SUITE = [
   'splashes.mjs',
   'stand.mjs',
   'storms.mjs',
+  'sward.mjs',
   'swell.mjs',
   'system-browser.mjs',
   'thermal-geology.mjs',
