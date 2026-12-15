@@ -90,7 +90,9 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
      lfB=textureLod(uSwell,lfUV,0.);
    }
  }
- float lfEdge=abs(lfA.x)-lfA.y;
+ float lfEdge=max(abs(lfA.x)-lfA.y,lfB.w-.75*uBasins[0].w/512.);
+ bool lfPool=lfB.z>1.5;
+ float lfCrust=lfB.z-(lfPool?2.:0.);
  float lfReach=300.;
  bool lfNear=lfEdge<lfReach||lfB.x<lfReach;
  if(v.z<=0.&&trFire<.018&&!lfNear)return;
@@ -115,7 +117,7 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    // signed distance (positive to the right of the flow).
    vec2 g=vec2(textureLod(uCirculation,lfUV+vec2(1./512.,0.),0.).x,textureLod(uCirculation,lfUV+vec2(0.,1./512.),0.).x)-lfA.x;
    lfDir=length(g)>1.e-4?normalize(vec2(-g.y,g.x)):vec2(0.,1.);
-   float w=lfB.w>.5?40.:2.*max(lfA.y,.5);
+   float w=lfPool?40.:2.*max(lfA.y,.5);
    lfStream=(1.-smoothstep(-aa,aa,lfEdge))*(1.-coverage);
    float stream0=lfStream;
    // Older flows: black glass when young, then oxidised brown and red,
@@ -139,7 +141,7 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    rough=mix(rough,.36,lfLevee);
    // Lava is a light: the rock beside a channel sees a strip of open melt
    // (cracks between the crust) with a view factor of about w/2(w+x).
-   lfGlow=lfEdge>0.?.5*w/(w+lfEdge)*(1.-lfB.z)*(1.-smoothstep(150.,300.,lfEdge)):0.;
+   lfGlow=lfEdge>0.?.5*w/(w+lfEdge)*(1.-lfCrust)*(1.-smoothstep(150.,300.,lfEdge)):0.;
  }
  if(localVent){
    if(uVentChart.z>0.&&metres<830.){
@@ -263,7 +265,7 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
  lfIn=lfStream>.001&&lfStream>=stream;
  if(lfIn){
    // A pool's half width is its distance to shore; it shades as a lake.
-   width=lfB.w>.5?max(300.,2.*lfA.y):2.*max(lfA.y,.5);delta=lfA.x;shore=1.e4;edge=lfEdge;
+   width=lfPool?max(300.,2.*lfA.y):2.*max(lfA.y,.5);delta=lfA.x;shore=1.e4;edge=lfEdge;
    stream=lfStream;q=lfP;
    heat=max(heat,lfStream);
  }

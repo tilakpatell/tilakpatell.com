@@ -98,6 +98,22 @@ test('The raster and lavaAt agree: what burns is what is drawn',()=>{
  assert.equal(lavaAt(lookup('s3'),dir(0,0)),null)
 })
 
+test('Filtered between texels, the raster draws no lava where there is none',()=>{
+ // The shader blends four texels; its rule (lavashade.js): the channel's
+ // edge is the larger of |A.x| - A.y and B.w less three quarters of a texel.
+ const F=lavaFrame(vey,dir(-101.05357,-.31653)),r=lavaRaster(vey,F),N=F.N,texel=F.size/N
+ const at=(L,x,y,c)=>(L[(y*N+x)*4+c]+L[(y*N+x+1)*4+c]+L[((y+1)*N+x)*4+c]+L[((y+1)*N+x+1)*4+c])/4
+ let lit=0,wrong=0
+ for(let y=0;y<N-1;y++)for(let x=0;x<N-1;x++){
+  if(Math.max(Math.abs(at(r.A,x,y,0))-at(r.A,x,y,1),at(r.B,x,y,3)-.75*texel)>=0)continue
+  lit++
+  const u=((x+1)/N-.5)*F.size/F.R,v=((y+1)/N-.5)*F.size/F.R
+  if(lavaAt(vey,{x:F.c.x+u*F.X.x+v*F.Y.x,y:F.c.y+u*F.X.y+v*F.Y.y,z:F.c.z+u*F.X.z+v*F.Y.z}).edge>2*texel)wrong++
+ }
+ assert.ok(lit>300,'lava drawn: '+lit)
+ assert.equal(wrong,0,wrong+' of '+lit+' drawn more than two texels from any lava')
+})
+
 // The shader's fit to Planck's law through the CIE observer.
 const g=(x,m,s1,s2)=>{const t=(x-m)*(x<m?s1:s2);return Math.exp(-.5*t*t)}
 const yBar=l=>.821*g(l,568.8,.0213,.0247)+.286*g(l,530.9,.0613,.0322)

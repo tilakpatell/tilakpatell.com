@@ -214,7 +214,10 @@ export function traceFlow(o,vent,episode=0){
   const level=surf[c]+(node.slope<.02?node.d:0)
   if(zAt(k)<level-.2){cells.push([I(k),J(k)]);levels.push(level)}
  }
- const ponds=cells.length?[{origin,e,n,cell,cells,level:levels.reduce((a,b)=>max(a,b),-Infinity),T:nodes.length?nodes[nodes.length-1].T:fam.T0,s}]:[]
+ // Every flooded cell lies within `reach` metres of the origin: lavaAt's
+ // quick reject (pools lie all along a route, not round its vent).
+ const reach=cells.reduce((m,[i,j])=>max(m,hypot(i,j)),0)*cell
+ const ponds=cells.length?[{origin,e,n,cell,cells,reach,level:levels.reduce((a,b)=>max(a,b),-Infinity),T:nodes.length?nodes[nodes.length-1].T:fam.T0,s}]:[]
  return {vent,episode,age:EPISODES[episode]?.age??0,nodes,ponds,stop,Q,T0:fam.T0,covered:order.length}
 }
 
@@ -243,9 +246,12 @@ export function flowsNear(o,n,km){
 //          width (m), core temperature (K), surface speed (m/s);
 //  history: signed distance to the edge of the nearest older flow (m,
 //          negative inside), its age (years), the active flow's crust
-//          cover, and a pool flag.
+//          cover (plus 2 in a pool), and the unsigned distance to the
+//          active flow's edge (m, negative inside).
 // Signed distance to a centre line interpolates without loss even where a
-// channel is narrower than a texel, which an edge distance would not.
+// channel is narrower than a texel, which an edge distance would not; the
+// shader takes the larger of the two less three quarters of a texel, so
+// it keeps narrow channels and draws none where the signs disagree.
 export const LAVA_RASTER={N:512,size:48000}
 // Signed distance to the edge of a mask (positive inside), in metres, by a
 // two-pass chamfer (weights 1 and the square root of 2).
@@ -349,7 +355,7 @@ export function lavaRaster(o,F){
    best[id]=e;A[id*4]=0;A[id*4+1]=shore[id]
    let T=lakeT[id]
    if(!T){const y=floor(id/N),x=id%N;for(let k=1;k<6&&!T;k++)for(const [dx,dy] of [[k,0],[-k,0],[0,k],[0,-k]]){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<N&&yy<N&&lakeT[yy*N+xx]){T=lakeT[yy*N+xx];break}}}
-   A[id*4+2]=T||1400;A[id*4+3]=.05;B[id*4+2]=.92;B[id*4+3]=1
+   A[id*4+2]=T||1400;A[id*4+3]=.05;B[id*4+2]=2.92
   }
   const o2=-oldShore[id]
   if(o2<old[id]&&o2<band){
@@ -359,6 +365,13 @@ export function lavaRaster(o,F){
    B[id*4+1]=age||EPISODES[1].age
   }
  }
+ // B.w: the unsigned distance to the active flow's edge (negative inside),
+ // the bound the shader holds the signed estimate to. Neighbouring texels
+ // written by different segments (a bend, a tip, two branches) can hold
+ // opposite signs far from either, and the filter would draw a channel
+ // along the zero between them; the unsigned distance never crosses zero
+ // there.
+ for(let id=0;id<N*N;id++)B[id*4+3]=best[id]<1e9?best[id]:1e4
  // Where no flow was written, take the sign of a written neighbour, so the
  // filter never blends +1e4 with a negative distance through zero.
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
@@ -407,7 +420,7 @@ export function lavaAt(o,n,km=60){
   }
   for(const pool of f.ponds){
    const o2=pool.origin,d=hypot(p.x-o2.x,p.y-o2.y,p.z-o2.z)*R
-   if(d>pool.cell*(sqrt(pool.cells.length)*2+4))continue
+   if(d>pool.reach+pool.cell*2)continue
    for(const [i,j] of pool.cells){
     const qx=o2.x+(i*pool.e.x+j*pool.n.x)*pool.cell/R,qy=o2.y+(i*pool.e.y+j*pool.n.y)*pool.cell/R,qz=o2.z+(i*pool.e.z+j*pool.n.z)*pool.cell/R
     const e2=hypot(p.x-qx,p.y-qy,p.z-qz)*R-pool.cell*.75
