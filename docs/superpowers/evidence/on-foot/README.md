@@ -49,3 +49,32 @@ The first change (`claude/on-foot-sky-light`): on a planet’s ground by day the
 The lights before: the key (2.23 and 2.35), the fill at 0.36, the probe. After: the key and the probe; the fill at 0 by day. The change adds no draw to a frame (the environment is made in a frame of its own, twice a landing here); Low’s counts are the same before and after; High’s move by up to 18 calls from one run to the next with what else is in view (who has walked into the frame, what has streamed in), down as well as up.
 
 Not seen in software rendering: the cost of making the environment on a real chip (a 256 px PMREM, as space’s is), and the sheen it gives a figure, which at a roughness of 0.8 with no roughness map is slight.
+
+## The walker’s shadow, 2026-12-14
+
+The second change (`claude/on-foot-grounding`): on foot the map’s one shadow box is framed round whoever walks (`landings/grounding.js`, `footScene.js`’s `shade`), and the ground, the rocks, the crew, the troops and the walkers cast and receive. The pairs are in `grounding/`, shot by `node scripts/foot-figure-shots.mjs --tag before` on `main` (with the sky’s light of the change above) and `--tag after` on the branch, 1280 × 720, software rendering. Albuquerque’s were shot with `--spot 13.1,-30.72`, so both stand on the same sand under the same sun (0.986, the sine of its elevation); C-137’s came down on the same grass 20 minutes apart (0.987 and 0.986).
+
+| the pair, in `grounding/` | what to look at |
+| --- | --- |
+| `albuquerque-feet-before.jpg`, `albuquerque-feet-after.jpg` | Walt’s and Jesse’s shadows on the sand, the RV’s under it and its awning’s beside it; before, nothing stood on anything |
+| `albuquerque-shoulder-before.jpg`, `albuquerque-shoulder-after.jpg` | the same from the game’s camera |
+| `c137-feet-before.jpg`, `c137-feet-after.jpg` | the cruiser’s shadow on the grass and the crew’s under them (the sun is almost overhead there) |
+| `c137-shoulder-before.jpg`, `c137-shoulder-after.jpg` | the same from the game’s camera |
+| `albuquerque-feet-low-before.jpg`, `albuquerque-feet-low-after.jpg` | Low has no shadow map (`spaceLight.js`’s plan gives it none), so the change there is the spot alone, which is hard to see from this height: Low gets the shadow the day that plan gives it a map |
+
+| the frame | calls before | calls after | triangles before | triangles after |
+| --- | --- | --- | --- | --- |
+| Albuquerque, shoulder, High | 103 | 105 | 527k | 610k |
+| Albuquerque, feet, High | 107 | 109 | 687k | 770k |
+| C-137, shoulder, High | 148 | 172 | 755k | 788k |
+| C-137, feet, High | 153 | 182 | 757k | 788k |
+| Albuquerque, shoulder, Low | 67 | 67 | 198k | 198k |
+| Albuquerque, feet, Low | 78 | 78 | 359k | 359k |
+
+The counts are the last pass of the frame. The 83k triangles more on Albuquerque’s planet are Walt and Jesse drawn once more into the shadow map (41k and 42k); on C-137’s the calls move with who is in view as well. The shadow map was 2048 px at High; the box came out 0.72 units across its half (27 m) before the shade was sized to its reach, and is about half that now.
+
+A thing that looked like a fault and was not: in runs an hour apart Albuquerque’s ground drew dark, on `main` as on the branch, whatever was switched off (the shadow, the traced light, the probe, the finish). A landing comes down where the planet has turned to and its ground takes the planet’s own colour there; the check takes `--spot` now and each row says where it came down.
+
+The box is held to whole texels of the shadow map as it follows the walker (`landings/grounding.js`’s `snapTo`, along the shadow camera’s own axes taken into the landing’s as the ground is drawn, from where the shade first stood), so a shadow’s edge does not crawl as they walk: the check’s `offTexel` read 0.002 and 0 of a texel at this spot (0.49 before it was held). The sun’s own slow turn still moves a shadow, as it should.
+
+Not seen in software rendering: the shadow’s edge at a real chip’s frame rate while walking, and its cost. Both want a look on a real chip.

@@ -22,6 +22,11 @@
 //
 //   MESHY_TASKS=scripts/meshy-stations-tasks.json MESHY_REVIEW=lab/meshy/stations node --env-file=.env.local scripts/meshy-galaxy-buildings.mjs <step> <name …>
 //
+// Since 2026-12-14 a station is built from a kit in code instead, one plan at a time
+// (universe/places/stationPlans.js; docs/decisions/2026-12-14-a-generated-station-is-built-from-a-kit.md):
+// a model with a plan is no longer drawn, and its files are gone from public/. Its row stays here as
+// the record of what was made.
+//
 // STATION_MODELS → { [name]: { family, archetype } }, the names as the map knows them
 
 const SHOT = 'The whole space station in frame and small in the middle of the picture, three-quarter view from slightly above, isolated on a plain light grey background, evenly lit, no stars, no planets, no other ships, no text, no ground.';
