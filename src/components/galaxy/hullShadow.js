@@ -25,7 +25,10 @@ export const OPEN = 0.02;
 export const SHEET_DEPTH = { factor: 4, units: 4 };
 // (one a material: three writes the drawn material's map and cut-out onto a
 // custom depth material at each draw but makes its shader once, so a grille
-// sharing a plain sheet's would cast solid)
+// sharing a plain sheet's would cast solid. A depth material is the mesh's,
+// not each of its materials': a mesh with an array of them takes its first
+// open one's for every group, so its groups' cut-outs share one shader and its
+// closed groups take the offset too, their side still the back faces)
 const sheetDepths = new WeakMap();
 export function sheetDepthMaterial(material) {
   if (!sheetDepths.has(material)) sheetDepths.set(material, new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, polygonOffset: true, polygonOffsetFactor: SHEET_DEPTH.factor, polygonOffsetUnits: SHEET_DEPTH.units }));
