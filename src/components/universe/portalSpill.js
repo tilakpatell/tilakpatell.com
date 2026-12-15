@@ -25,7 +25,7 @@ import * as THREE from 'three';
 import { ALL_SHIPS, ALL_THINGS, SPILL, TRICKLES, seedOf, shipAt, shipPath, thingPath, thingsAt } from './portalSpillPlan';
 import { METRES, PROPS } from './portalSpillProps';
 import { wearMaps } from './portalSpillWear';
-import { STUFF, dressed, stuffMaps } from './portalSpillMaterials';
+import { STUFF, dressed, glowOf, stuffMaps } from './portalSpillMaterials';
 import { loadTexture } from '../../lib/three/textures';
 import { METRE } from './foot';
 
@@ -61,6 +61,12 @@ let wear = null;
 const wearOf = () => (wear ??= wearMaps());
 const CLEAN = new THREE.Color(1, 1, 1);
 const FRONT = new THREE.Vector3(0, 0, 1);
+// A thing's lit parts light what is round them: a point light at their middle, their colour, as bright as
+// their glow times LAMP.power at a thing's length off (the light falls off as the square; it reaches LAMP.reach
+// of the thing's lengths). Glass that is clear transmits and refracts (GLASS: its index, its thickness in
+// the thing's unit frame).
+export const LAMP = Object.freeze({ power: 1.4, reach: 6 });
+export const GLASS = Object.freeze({ ior: 1.5, thickness: 0.04 });
 const ASKED = 3; // how many asked-for things can be out at once (a rush of them)
 
 export function createPortalSpill(parent, { small = false, at, r, make, trickle = TRICKLES.rift, level = 'high', load = loadTexture }) {
@@ -74,6 +80,8 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
   const most = small ? SPILL.thing.mostSmall : SPILL.thing.most;
   const geos = {}; // a thing's geometry, built the first time one is thrown
   const geoOf = (kind) => (geos[kind] ??= own(dressed(PROPS[kind](), METRES[kind])));
+  const glows = {}; // a thing's lit parts, as a light
+  const glowOfKind = (kind) => (kind in glows ? glows[kind] : (glows[kind] = glowOf(geoOf(kind))));
   // the stuff's maps, asked for the first time a thing is thrown, laid on every thing's materials as they come
   const kinds = STUFF.map(() => []); // each kind's materials, across the pool
   let asked4maps = false;
@@ -96,7 +104,11 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
     const portal = { value: new THREE.Vector4() }; // the way to the portal in the thing's own frame, and how much of its light reaches
     // a material a kind of stuff (the geometry's groups), each the same physical surface over its own maps
     const mats = STUFF.map((kind, s) => {
-      const m = own(new THREE.MeshStandardMaterial({ vertexColors: true, name: `spill-${kind}` }));
+      const m = own(
+        kind === 'glass'
+          ? new THREE.MeshPhysicalMaterial({ vertexColors: true, name: `spill-${kind}`, transmission: 1, ior: GLASS.ior, thickness: GLASS.thickness })
+          : new THREE.MeshStandardMaterial({ vertexColors: true, name: `spill-${kind}` }),
+      );
       m.userData.portal = portal;
       m.onBeforeCompile = lit;
       kinds[s].push(m);
@@ -104,6 +116,12 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
     });
     const mesh = new THREE.Mesh(undefined, mats);
     mesh.userData.portal = portal;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    const lamp = new THREE.PointLight(0xffffff, 0, 0, 2);
+    lamp.visible = false;
+    mesh.add(lamp);
+    mesh.userData.lamp = lamp;
     mesh.visible = false;
     group.add(mesh);
     return mesh;
@@ -146,8 +164,10 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
   const dir = new THREE.Vector3();
   const euler = new THREE.Euler();
   const roll = new THREE.Quaternion();
-  const putThing = (mesh, kind, seed, age) => {
-    const p = thingPath(seed, age);
+  const eyeAt = new Array(most + ASKED).fill(Infinity); // how far off the eye was, in radii, when each place's thing came out
+  const putThing = (j, mesh, kind, seed, age, slot) => {
+    if (slot !== last[j]) eyeAt[j] = eye.distanceTo(group.position) / r;
+    const p = thingPath(seed, age, eyeAt[j], r);
     mapsIn();
     mesh.geometry = geoOf(kind);
     mesh.position.set(p.at[0] * r, p.at[1] * r, p.at[2] * r);
@@ -156,6 +176,16 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
     mesh.scale.setScalar(Math.max(1e-6, METRES[kind] * METRE * p.grown));
     for (const m of mesh.material) m.color.copy(CLEAN).lerp(GOO, p.goo);
     mesh.visible = p.grown > 0;
+    const g = glowOfKind(kind);
+    const lamp = mesh.userData.lamp;
+    lamp.visible = Boolean(g) && mesh.visible;
+    if (g) {
+      const len = METRES[kind] * METRE;
+      lamp.position.set(...g.at);
+      lamp.color.setRGB(...g.colour);
+      lamp.intensity = g.power * LAMP.power * len * len * Math.max(0, Math.min(1, p.grown));
+      lamp.distance = len * LAMP.reach;
+    }
   };
   const putShip = (kind, seed, age, t) => {
     if (shown !== kind) {
@@ -191,7 +221,7 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
       aim.setFromRotationMatrix(face.lookAt(eye, group.position, group.up));
 
       thingsAt(t, most, trickle).forEach((x, j) => {
-        if (x) putThing(things[j], x.kind, x.slot, x.age);
+        if (x) putThing(j, things[j], x.kind, x.slot, x.age, x.slot);
         else things[j].visible = false;
         out += place(j, x ? x.slot : null, things[j]);
         glow(things[j]);
@@ -199,7 +229,7 @@ export function createPortalSpill(parent, { small = false, at, r, make, trickle 
       asked.things.forEach((a, i) => {
         const mesh = things[most + i];
         const age = a ? (t - a.from) / SPILL.thing.life : 1;
-        if (age >= 0 && age < 1) putThing(mesh, a.kind, a.seed, age);
+        if (age >= 0 && age < 1) putThing(most + i, mesh, a.kind, a.seed, age, a);
         else {
           mesh.visible = false;
           asked.things[i] = null;
