@@ -8,6 +8,7 @@ import { guard } from '../../lib/three/frameGuard';
 import { MAP_LENS, RCAS_STOPS, TRACE_PACE, aberrationFor, bloomSize, createPost, edgeWeight, rcasStops, toe } from './post';
 import { HoleTracePass } from './holeLens';
 import { glareLine } from '../../lib/three/filmTone';
+import { CHAIN } from './look';
 
 // (the device's row: High, unless a test says otherwise)
 const row = { tier: 'high' };
@@ -116,9 +117,9 @@ describe('a scene’s own bloom', () => {
     post.bloomAmount(0.5);
     expect(bloom.scale).toBe(0.5);
     post.flare(10);
-    expect(bloom.scale).toBe(1.25);
+    expect(bloom.scale).toBeCloseTo(0.5 * CHAIN.flareMax); // (the flare held to the chain's flareMax)
     post.bloomAmount(1.3);
-    expect(bloom.scale).toBeCloseTo(3.25);
+    expect(bloom.scale).toBeCloseTo(1.3 * CHAIN.flareMax);
     expect(bloom.strength).toBe(strength);
     expect(bloom.veil).toBe(veil);
     post.glowing(false);
