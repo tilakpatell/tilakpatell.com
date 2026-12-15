@@ -21,6 +21,7 @@
 //   createGround(scene, { rt, spec, tier, palette, sun, warn, touch }) → { update(ship),
 //     heightUnder(x, z), depthUnder(x, z), clear(shapes) (./groundCore.js's: no clutter in a crash's way),
 //     onClear(fn) → off (another layer told the same shapes, at once with those held),
+//     solidsNear(x, z, y, reach, tall) (the clutter a walker there meets: ./groundCore.js's),
 //     topUnder(x, z, pad, y) (the ground and its clutter's tops:
 //     ./groundCore.js's), setTime(t, at), kitsIn() → a promise (the kit's
 //     models in or given up on: ./kitClutter.js's settled), stats() (groundCore's, and `geometries`: made and
@@ -516,6 +517,7 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
     },
     heightUnder: (x, z) => core.heightUnder(x, z),
     topUnder: (x, z, pad, y) => core.topUnder(x, z, pad, y),
+    solidsNear: (x, z, y, reach, tall) => core.solidsNear(x, z, y, reach, tall),
     // a crash's way: the clutter's (./groundCore.js's clear) and every layer's that asked (onClear)
     clear(shapes = []) {
       held = shapes.map(({ a, b = a, r }) => ({ a: [a[0], a[1]], b: [b[0], b[1]], r }));

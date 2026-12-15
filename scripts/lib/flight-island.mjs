@@ -47,6 +47,8 @@ export const ISLAND = {
     'scripts/lib/fly-steps.test.mjs',
     'scripts/lib/fly-weigh.mjs',
     'scripts/lib/fly-weigh.test.mjs',
+    // (the check that nothing placed on a generated planet floats)
+    'scripts/ground-seat-check.mjs',
     // (the generated arrivals' check, and its matrix and gates)
     'scripts/fly-arrival-check.mjs',
     'scripts/lib/fly-arrival.mjs',
@@ -128,6 +130,7 @@ export const ISLAND = {
     'src/styles/corners.test.js',
     // the flight's proofs, their notes (docs/stack/lean/<Module>.md)
     'docs/stack/lean/Aerial.md',
+    'docs/stack/lean/SeatGap.md',
     'docs/stack/lean/FlightDay.md',
     'docs/stack/lean/FlightLight.md',
     'docs/stack/lean/Ocean.md',

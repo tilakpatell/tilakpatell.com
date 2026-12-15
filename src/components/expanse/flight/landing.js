@@ -44,7 +44,8 @@
 //   flyKeys({ walkable, canLeave }), DOWN_KEYS, WALK_KEYS, WALK_AXES: the keys by phase
 //   pressed(snap, codes) → whether one of them went down since the last frame
 //   walkInput(snap, jump) → { move, turn, strafe, run, jump }: the walk's input, the stick added in
-//   createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, tell, who, now })
+//   createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, tell, who, solidsAt, now })
+//   (solidsAt(x, z, y) → [{ x, z, r }]: what stands round a walker there, walked round as the parked ship is)
 //     → { phase, keys() → { keys, axes }, step(ship, snap, dt, touch) → { ship, walker, place },
 //         arrive(arrival) → boolean (begun: 'arrive'), arriving() → { t, beat, camera } | null, parkAt(ship),
 //         land(ship?) → [x, z] | null, touch(ship) → boolean, out(), board(), takeoff(), rise() → boolean,
@@ -63,6 +64,7 @@ import { TOUCH_SLOPE, canLand, flatSpot, flatUnder, landPath, leaving, liftPath,
 import { LAND_WORDS, createJump } from '../../universe/shared/foot';
 
 export const LEAVE_FADE = 0.6;
+const NONE = [];
 export const BOARD = 14;
 export const STEP_OUT = { side: 9, back: 2 };
 
@@ -108,7 +110,7 @@ export function walkInput(snap, jump) {
   };
 }
 
-export function createFlightLanding({ spec, field, groundAt, footing, walkable = false, canLeave = false, climbOut = false, tell = () => {}, who = () => null, crew = () => null, now = () => performance.now() / 1000 }) {
+export function createFlightLanding({ spec, field, groundAt, footing, walkable = false, canLeave = false, climbOut = false, tell = () => {}, who = () => null, crew = () => null, solidsAt = () => NONE, now = () => performance.now() / 1000 }) {
   let phase = 'fly';
   let seen = null; // the ship as last stepped: what the buttons act on
   let path = null; // the landing's or the lift's, begun at `began`
@@ -325,6 +327,9 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       s = rest;
       around[0].x = rest.x;
       around[0].z = rest.z;
+      // (and everything standing round the walker: trees, rocks, wonders; nothing is walked through)
+      around.length = 1;
+      if (place) for (const o of solidsAt(place[0], place[2], place[1])) around.push(o);
       put(footing.step(walker, walkInput(snap, jump), dt, around));
       if (pressed(snap, WALK_KEYS.board) || snap?.tapped?.x) board();
     } else s = seen ?? ship; // ('leave': held where it was)

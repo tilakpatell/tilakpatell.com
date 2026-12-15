@@ -19,6 +19,7 @@
 //     (the Object3D), sky (the dome), envSky (the dome's material as the light bakes it),
 //     air (the fog's sky: { low, high, sunDir, below?, halo? }),
 //     skyLook (a generated planet’s sky as numbers, ./skyLook.js; null on authored worlds), place(ship, at, dt), look(view | null) (view: { pos, look, up, fov?, near? }),
+//     landmarks: { solidsAt(x, z, y), hit(ship) } (./landmarkScene.js's, the POIs' buildings),
 //     sight() → { boom, ndc, clear, buried, chase, aim } (the checks': the camera against the ship),
 //     setFloor(fn) (the chase camera kept CAM_CLEAR over fn(x, z, y, pad?), the scene's metres: the ground and
 //     what stands on it, and brought in along its boom where they stand between it and the ship, boomIn,
@@ -274,6 +275,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
     // the sky as the fog sees it; on a generated planet `skyLook` is its whole sky (./skyLook.js)
     air,
     skyLook,
+    // the POIs' buildings round the ship: what a walker goes round, and whether the ship flies into one
+    landmarks: { solidsAt: (x, z, y) => landmarks.solidsAt(x, z, y), hit: (s) => landmarks.hit(s) },
     // for the checks: the camera as drawn last (the chase's or a view's), how far it is from the ship,
     // where the ship's place falls in the picture (normalised, ±1 at the edges, z under 1 in front),
     // and whether anything `floor` holds stands on the line between them, past the hull's own reach
