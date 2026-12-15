@@ -144,8 +144,7 @@ import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx, hazeFrom, rushFrom } from '../../lib/three/speedFx';
 import { createShots } from './shotForms';
 import { BOLT_COLOURS, shotLook } from './shotLooks';
-import { PHYSICAL, houseOn } from '../../lib/three/house';
-import { houseGroups } from '../../lib/three/houseTuning';
+import { joinPicture } from '../../lib/three/picture';
 import { createFeel, feelGroups } from '../../lib/three/feel';
 import { bloomGroups } from '../../lib/three/bloom';
 import { createImpacts, impactGroups } from '../../lib/impact';
@@ -235,6 +234,7 @@ import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
 import { DEEP, DEEP_MOVERS, WONDERS, openness, reachOf, wonderById } from './deep';
 import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, holeLight, lightAt, sunFor } from './lighting';
+import { readSkyLevel } from './skyLevel';
 import { MOVERS, systemOf } from './systems';
 import { rampOf } from './waypoints';
 import { claimWorlds, setWorldsTime } from './worldsNow';
@@ -456,12 +456,21 @@ export async function create(canvas, ctx) {
   // the worlds still in their stars' light are given back (keyFix: lib/three/bodyLight.js)
   const keyFull = { color: key.color.clone(), intensity: key.intensity };
   const keyFix = { value: new THREE.Color(1, 1, 1) };
-  // the map's ships, stations and landmarks under the physical look (lib/three/
-  // house's PHYSICAL: three's own light, no shade colour laid over it; the
-  // owner's rule, docs/health/RULES.md, "Photoreal"). (The post pass maps the
-  // tone itself, and space has no fog. The planets draw in shaders of their own.)
-  const house = houseOn({ renderer, scene, sun: keyFull, ambient, toneMap: false, look: { fog: false, ...PHYSICAL } });
+  // the map's ships, stations and landmarks in the one picture (lib/three/picture.js; the owner's rule,
+  // docs/health/RULES.md, "Photoreal"): in space, so no air and no ground, and its tone left to the post
+  // pass, which maps through the same film at the same exposure. The key keeps the strength lights()
+  // gives it (lighting.js works in the picture's own unit, KEY the full sun, and a nova may pass it), so
+  // the picture is handed no sun; what it changes here is the shade: no fill with no star behind it and
+  // no ambient in space, the sky's own light in their place (skyLevel, below). The planets draw in
+  // shaders of their own.
+  const house = joinPicture({ renderer, scene, tier: device().detail, space: true, toneMap: false, shadows: false });
   let houseFrames = 0;
+  // the sky's own light on a face in shade (./skyLevel.js: the Milky Way's glow through Astra's sky plate,
+  // in the key's unit), read once the picture is in; and whether the camera is out in it this frame (not
+  // on a world's ground, not inside a station, where the ambient and the fill light as they did)
+  let skyOwn = null;
+  let inSpace = true;
+  const skyLevel = () => (inSpace ? (skyOwn ??= readSkyLevel(T['sky-glow'], KEY_FULL)) : null);
   // the key's direction in world space, shared with every planet, which
   // puts its own sun in the key's place (lib/three/bodyLight.js, through planets.js)
   const keyW = { value: LIGHT.clone() };
@@ -548,7 +557,7 @@ export async function create(canvas, ctx) {
   // compiled: the ambient's light from a probe with the near worlds' in it,
   // the finish on what the house look takes on, the ship's own shadow, its
   // live reflections and its engines' and the blasts' light, by the detail
-  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() } }); // (each thunk reads a name declared further down)
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() } }); // (each thunk reads a name declared further down)
   // (drawn at the most the runtime's quality gives, module.js's 2 at most:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
@@ -1252,7 +1261,7 @@ export async function create(canvas, ctx) {
   const titled = (name) => (g) => ({ ...g, name });
   // (the ship's lean, ship.js's spring: shared with the galaxy map, set here for both)
   const leanGroups = () => [{ name: 'lean', items: [['k', 'stiffness', 0, 300, 1], ['c', 'damping', 0, 40, 0.1]].map(([key, label, min, max, step]) => ({ key, label, type: 'range', min, max, step, get: () => LEAN[key], set: (v) => (LEAN[key] = v) })) }];
-  const panel = debugOn() ? debugPanel({ title: 'The universe', id: 'universe', groups: [...bloomGroups(post.bloom), ...houseGroups(house), ...feelGroups(feel), ...leanGroups(), ...impactGroups(bumpLaw).map(titled('bumps')), ...foot.tune().map((g) => (g.name === 'hits' ? titled('knocks, on foot')(g) : g))] }) : null;
+  const panel = debugOn() ? debugPanel({ title: 'The universe', id: 'universe', groups: [...bloomGroups(post.bloom), ...feelGroups(feel), ...leanGroups(), ...impactGroups(bumpLaw).map(titled('bumps')), ...foot.tune().map((g) => (g.name === 'hits' ? titled('knocks, on foot')(g) : g))] }) : null;
   // and what's shot down burns: a fireball, shards and (bigger than a
   // fighter) a ring, pooled (lib/three/explosions); just the pop on a weak
   // device, once the quality's been lowered, or from the pace's step 2
@@ -6345,6 +6354,7 @@ export async function create(canvas, ctx) {
   const lightTo = new THREE.Vector3();
   const footSun = new THREE.Vector3(); // (the landed planet's, for the crew's day: its own vector, kept)
   const lightColour = new THREE.Color();
+  const rimLight = new THREE.Color();
   const toward = (v, to, k) => {
     v.x += Math.max(-k, Math.min(k, to.x - v.x));
     v.y += Math.max(-k, Math.min(k, to.y - v.y));
@@ -6412,7 +6422,10 @@ export async function create(canvas, ctx) {
     // (under a day sky the fill, a star's from below and behind, gives way to the sky's own light)
     const skyOn = skyLight.step(footOn() ? foot.sky : null, { key: keyFull.intensity, ground: foot.sky?.ground, dt });
     setToonSky(scene, skyOn); // (and in a drawn figure's shade: lib/three/toonSky.js; nought off the ground, where the probe lights it)
-    fill.intensity += Math.max(-k, Math.min(k, l.fill.strength * (skyOn ? 1 - foot.sky.day : 1) - fill.intensity));
+    // (out in space a fill with no star behind it is no light at all: only a second star's own stays)
+    inSpace = !footOn() && !dock.hides();
+    const fillTo = inSpace && l.fill.id === null ? 0 : l.fill.strength * (skyOn ? 1 - foot.sky.day : 1);
+    fill.intensity += Math.max(-k, Math.min(k, fillTo - fill.intensity));
     // and a world between the ship and its star: its shadow, the key dimmed and
     // tinted at the ship (never quite nothing: bodyLight.js's fix divides by it),
     // not on foot, where the key is the ground's day
@@ -6429,21 +6442,26 @@ export async function create(canvas, ctx) {
       const sys = systemOf(p.id);
       worldLit[p.id].value = (KEY_FULL * sys.share * (covered < 1 && sys.light === l.key.id ? covered : 1)) / Math.max(0.05, keyFull.intensity);
     }
+    // (the ambient lights a world's ground and a station's inside; out in space the shade is the sky's own)
     ambient.color.setRGB(...day.ambient);
-    ambient.intensity = 1;
+    ambient.intensity = inSpace ? 0 : 1;
     // (the styles that read the light or the screen: Cybertron's seams, Dot Matrix's dither)
     for (const p of planets) p.light(key.color, post.ratio);
     // and your ship's edges catch the fill's light, so it stands off the dark
     // (livery.js: in the key's complement, so the outline is a line of light)
     // and the key's own light round them from behind, the star beyond the ship (liveryCore.js's BACK)
     backLight.strength = key.intensity;
-    state.model?.rim({ colour: fill.color, dir: lightNow.fill, key: key.color, back: backLight });
-    capitalLight.rim({ colour: fill.color, dir: lightNow.fill, key: key.color, back: backLight });
+    // (the fill's light as it stands: none where there is no fill, so no edge is lit by nothing)
+    rimLight.copy(fill.color).multiplyScalar(inSpace && l.fill.id === null ? Math.min(1, fill.intensity / Math.max(l.fill.strength, 1e-3)) : 1);
+    state.model?.rim({ colour: rimLight, dir: lightNow.fill, key: key.color, back: backLight });
+    capitalLight.rim({ colour: rimLight, dir: lightNow.fill, key: key.color, back: backLight });
     // a crash's smoke and dust lit as a lit surface is (three's Lambert: the light over π), from the
     // key's star where the camera is, in the map's frame (the impact's near it), shadow and all
     smokeLight.dir.set(-l.key.dir[0], -l.key.dir[1], -l.key.dir[2]);
     smokeLight.colour.copy(key.color).multiplyScalar(key.intensity / Math.PI);
-    smokeLight.ambient.copy(ambient.color).multiplyScalar(ambient.intensity / Math.PI);
+    const own = skyLevel();
+    if (own) smokeLight.ambient.setRGB(own[0] / Math.PI, own[1] / Math.PI, own[2] / Math.PI);
+    else smokeLight.ambient.copy(ambient.color).multiplyScalar(ambient.intensity / Math.PI);
     crashFx.light(smokeLight);
     pops.light(smokeLight);
   };
@@ -6853,7 +6871,7 @@ export async function create(canvas, ctx) {
     dock.light(key, fill, ambient); // (in a station: the scene's lights set for indoors)
     spaceLit.frame({ yaw: state.yaw, indoors: Boolean(dock.hides()), dt }); // (the probe's light from them: ./spaceLight.js)
     // (the look follows the lights; what's come into the scene since is taken on every half second or so)
-    house.follow({ adopt: houseFrames++ % 30 === 0 });
+    if (houseFrames++ % 30 === 0) house.adopt(scene);
     deep.update(t, eye, camLocal, { plasmaTime, orbitT: state.worldT, names: footOn() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
     const skySector = mapSectorOf(camLocal.x, camLocal.y, camLocal.z);
     farStars.update(eye, dt, { focus: state.jump?.id ?? state.aim ?? state.auto?.id ?? null, sector: skySector, live: !reduced });
@@ -7517,7 +7535,7 @@ export async function create(canvas, ctx) {
   // the house look on everything built so far before its shaders are made:
   // put on at the first frame instead, it changed every lit shader after
   // they were compiled, and they were all compiled again in that frame
-  house.follow({ adopt: true });
+  house.adopt(scene);
   // (the ship's own model is prepare's to wait for, a while from here at
   // most: shipBy, below; nothing in ready waits on the network)
   const shipBy = performance.now() + 10000;
@@ -8343,6 +8361,7 @@ export async function create(canvas, ctx) {
       post.dispose();
       skyLight.dispose();
       setToonSky(null);
+      house.dispose();
       env.dispose();
       envMaker.dispose();
       skyReflect?.dispose();
