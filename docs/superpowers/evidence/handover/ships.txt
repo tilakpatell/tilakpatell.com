@@ -1,0 +1,70 @@
+SHIPS LANE: hand-over, 2026-12-15. Branch claude/ship-crashes, cut from main at d42d1004. No code changed yet.
+
+WHAT THE LANE IS FOR (the owner's words)
+- "Also crash on the screen for the ships and when they get out and also when ships crash or land and your
+  character gets out in the world the ship is not scaled right. Make sure scaling of ships is uniform. A Star
+  destroyer is much much larger than a ship like space cruise or millennium falcon".
+- "The speed rate of the various ships makes no sense ... Star destroyer is slower but a cruiser like ricks should
+  be fast but the millennium falcon should not be so fast it goes from one planet to another in like a second.
+  Also scaling of ships and NPCs when they come and their speeds with yours etc".
+Job 1 (live fault, first): the crashes. Job 2: one table of hulls (true length in metres with its source, then
+cruise, boost, acceleration, braking, turn, roll, mass class), every model, NPC, collision box, camera and trail
+sized and flown from it; tests that fail on a scale or speed set anywhere else. Sounds are another lane's.
+
+CRASHES: WHAT WAS TRIED, ON MAIN d42d1004, HEADLESS CHROMIUM (SwiftShader, 1280x720), DEV SERVER
+No JavaScript error, no error boundary and no console.error in any of these:
+- Low, each of cruiser, xwing, falcon, rv: map up; H; Hangar tabs Overview, Crew, Arms, Systems, Powers,
+  Skills, Shipyard (showroom drew); flight menu tabs 1-7; startFoot on rickmorty; crew out (phase walk); ground
+  menu tabs 1-6; back aboard.
+- High, xwing and falcon, the same on middleearth. Falcon on High held 2.1 GB in the page and 3.1 GB in the GPU
+  process (software GL, so the GPU figure is system RAM here).
+- Low, Overview > Change ship: falcon > xwing > cruiser > rv > falcon > xwing, Shipyard after each. Clean.
+- Low, a real crash (ship put inside rickmorty at speed 3): crash plays, route goes to #/c-137, falcon and xwing.
+The only "crash" seen was the tab dying ("PAGE CRASHED") in the Hangar on High for cruiser, falcon and rv when four
+browsers ran at once: the container was out of memory (the kernel said so). Not evidence by itself, but the
+High-level memory above is large enough that a tab death on a real machine is the leading suspect. Not proven.
+NOT TRIED: the world after a crash or landing (C-137's CruiserArrival then the 3D world: it needs
+localStorage tp-3d = "on" AND the WorldGate dialog accepted, my run stopped at that dialog); the galaxy (needs
+"Try anyway" on UnfitCard) and its Change ship (GalaxyPanel.jsx:394); a generated planet (debug.landing.nearest
+('rock') found none near home: fly to a sector first) and the planet flight page; a home station's dock
+(scripts/dock-check.mjs drives it); the node renderer; a tablet; cruiser and rv on High alone; bisecting.
+
+THE HULL TABLE, AS FAR AS IT STANDS (not written to a file yet; lengths from the published figures, to be cited)
+- Millennium Falcon (YT-1300) 34.75 m. X-wing (T-65B) 13.4 m (12.5 in older sources: pick one, say which).
+- TIE/ln 7.2 m (8.99 in older sources). TIE Advanced x1 9.2 m. Imperial I Star Destroyer 1,600 m.
+- Rick's space cruiser: no published figure; a car-sized saucer, about 6 m. The RV (1986 Fleetwood Bounder) 8.2 m.
+- A person 1.8 m. Still to add: every other hull in src/components/universe/hulls.js and the galaxy's fleets.
+Where scale lives today: src/components/universe/scale.js LENGTH = 0.26 map units, EVERY ship built to that one
+length (so all four are the same size); src/components/universe/foot.js METRE = 0.027 ("the ship's 0.26 long is
+about an RV's ten metres"). So on foot every ship is about 9.6 m long: right for the RV, a quarter of a Falcon.
+src/lib/space/apparent.js does not exist on main (docs say "not written yet"): ask the orchestrator which lane has it.
+
+BRANCHES AND PULL REQUESTS
+- claude/ship-crashes: this file only. No pull request open. Nothing else pushed.
+
+NEXT THREE STEPS
+1. Finish the reproduction where it was not tried (list above), one browser at a time, logging the renderer's
+   and GPU process's memory; on High compare d42d1004 with the commit before #2478 and before the new TIE/Falcon
+   models to see what grew. If a tab dies, the fix is memory (dispose the map's ship or showroom when covered).
+2. Write the table as one data file with a test, size shipModels.js from it via each model's measured bounding
+   length, and make METRE and LENGTH agree (one metre, one number).
+3. Then speeds in the same table; planet-to-planet times measured before and after (25-40 s cruise for the Falcon).
+
+LEARNED THE HARD WAY
+- Never run more than two headless browsers at once here, one on High: the container kills them and it looks
+  like the site's crash. Software GL takes about 4 minutes for a crew to get out on High.
+- window.__universeDebug has startFoot({id}), foot.phase, foot.look, foot.end, planets, state, landing.debug.
+- Body text matching "reload" is the settings page's own words, not an error boundary.
+- crews.js cannot be imported in bare Node (extensionless imports): read ids from the file. Ships: cruiser,
+  xwing, falcon, rv.
+- Repro scripts were in the session's scratchpad and are gone; they were 60 lines each on the pattern of
+  scripts/landing-check.mjs and scripts/shipyard-check.mjs.
+
+FAULTS OF MINE
+- Ran four High browsers in parallel and lost a run to the container's memory. Spent long on Low before High.
+- Did not reach the worlds, the galaxy or a dock, where "gets out in the world" most likely means.
+
+SENT TO OTHER LANES
+- Nothing yet. Owed: the table to home stations (session_01HdSkfBm8iMudXwaBS2DYao, 44 m hangar: a 34.75 m Falcon
+  fits, just), the fleet (session_01HdSkfAqfngur6eg3PyLprz), the Falcon interior (session_01HdSkfDj7yMDkYkft1Y9BWu),
+  and the table's speed columns to the acceleration lane (session_01HdSkfCX97zq4XqyuQjLE4o).
