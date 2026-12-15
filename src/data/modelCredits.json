@@ -2307,12 +2307,12 @@
     "permission": "From EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project; Star Wars and everything in it belong to Lucasfilm."
   },
   "galaxy-bwing": {
-    "title": "Star Wars: B-Wing",
-    "author": "Daniel",
-    "authorUrl": "https://sketchfab.com/DanielAndersson",
+    "title": "A/SF-01 B-wing starfighter",
+    "author": "DrEgguin",
+    "authorUrl": "https://sketchfab.com/DrEgguin",
     "license": "CC-BY-4.0",
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "source": "https://sketchfab.com/3d-models/star-wars-b-wing-08293253519a455483970295430b3a73",
+    "source": "https://sketchfab.com/3d-models/asf-01-b-wing-starfighter-af8de96df4424197aad06e6e0d25e22e",
     "where": "galaxy",
     "as": "the B-wings",
     "file": "/models/galaxy/bwing.glb",
@@ -2515,7 +2515,7 @@
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
     "source": "https://sketchfab.com/3d-models/star-wars-alpha-class-xg-1-star-wing-b07306d348a44991ae7d0bbcff95fe90",
     "where": "galaxy",
-    "as": "the Xg-1 assault gunboats",
+    "as": "the Xg-1 assault gunboats (the mesh; its paint by Meshy’s retexture)",
     "file": "/models/galaxy/gunboat.glb",
     "also": [
       "galaxy"
@@ -6880,5 +6880,16 @@
     "as": "the Star Destroyer’s deck, walked: its walls, doors, lights and floor",
     "file": "/models/galaxy/kits/venator-corridor.glb",
     "also": []
+  },
+  "universe-xwing-traffic": {
+    "title": "Star Wars; X-wing Fighter",
+    "author": "Heataker",
+    "authorUrl": "https://sketchfab.com/Heataker",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/star-wars-x-wing-fighter-e6b85951f85940c1b26505eda7d73ef9",
+    "where": "universe",
+    "as": "the X-wings crossing the universe map",
+    "file": "/models/universe/xwing-traffic.glb"
   }
 }
