@@ -146,6 +146,41 @@ describe('the ride, in the scene', () => {
     expect(act).toHaveBeenCalledWith('leave');
     ride.dispose();
   });
+  it('sits a well alone: its own mount’s guns from your own ship held still, nothing said to the room, Esc back up', async () => {
+    const fire = vi.fn();
+    const act = vi.fn(() => true);
+    const note = vi.fn();
+    const leave = vi.fn();
+    const ride = createRide({ fire, act, note });
+    expect(ride.solo('xwing', 'dorsal', { leave })).toBe(false); // (no wells walked to in an X-wing)
+    expect(ride.solo('falcon', 'ventral', { leave })).toBe(true);
+    ride.tick(0, null, { flying: true, kind: 'falcon' });
+    await vi.dynamicImportSettled();
+    expect(ride.seated()).toBe('gunner');
+    const ship = { x: 5, y: 1, z: -3, heading: 0.4, pitch: 0, bank: 0, speed: 0, vy: 0 };
+    let now = 0;
+    for (let i = 0; i < 30; i++, now += 1000 / 60) ride.drive(ship, 1 / 60, now, null);
+    expect(ride.gunner()).toBe(true);
+    expect([ship.x, ship.y, ship.z]).toEqual([5, 1, -3]); // (your own ship, where it holds)
+    // (the ventral well aims below the hull: its arc is the dorsal's mirrored)
+    expect(ride.debug().aim.p).toBeLessThan(0);
+    ride.key(e2('f'), true);
+    for (let i = 0; i < 60; i++, now += 1000 / 60) ride.step(1 / 60, now, ship, []);
+    expect(fire.mock.calls.length).toBeGreaterThan(2);
+    const [at, dir, weapon] = fire.mock.calls[0];
+    expect(dir[1]).toBeLessThan(0);
+    expect(at[1]).toBeLessThan(ship.y);
+    expect(weapon).toBe('blaster');
+    expect(act.mock.calls.filter(([n]) => n === 'aim' || n === 'leave' || n === 'swap')).toEqual([]);
+    ride.key(e2('Escape'), true);
+    expect(leave).toHaveBeenCalledTimes(1);
+    ride.solo(null);
+    ride.tick(1000, null, { flying: true, kind: 'falcon' });
+    expect(ride.seated()).toBe(null);
+    expect([ship.x, ship.z]).toEqual([5, -3]); // (up from your own seat, not stepped out of someone else's ship)
+    expect(note).not.toHaveBeenCalledWith('Back in your own ship');
+    ride.dispose();
+  });
   it('changes seats on C, and flies on from where the ship was once the controls are handed over', async () => {
     const note = vi.fn();
     const act = vi.fn(() => true);

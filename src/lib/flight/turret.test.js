@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLD, MOUNTS, aimOf, blocked, clampAim, dirOf, mountOf, stepAim, stepHeat, turnWant, wrap } from './turret';
+import { COLD, MOUNTS, aimOf, blocked, clampAim, dirOf, mountOf, stepAim, stepHeat, turnWant, wellOf, wrap } from './turret';
 
 const ROUND = { yaw: null, pitch: [-0.1, 1.4] };
 const RING = { yaw: [-2.6, 2.6], pitch: [-0.25, 1.2] };
@@ -184,5 +184,18 @@ describe('the mounts', () => {
     // (four of the five: the Star Destroyer has no mount on purpose, its gunner's station not being built)
     expect(mountOf('destroyer')).toBe(null);
     expect(Object.keys(MOUNTS)).toHaveLength(4);
+  });
+});
+
+describe('a ship’s gun wells', () => {
+  it('has the Falcon’s two: the upper the dorsal mount, the lower its mirror below the hull', () => {
+    expect(wellOf('falcon', 'dorsal')).toBe(MOUNTS.falcon);
+    const v = wellOf('falcon', 'ventral');
+    expect(v.at[1]).toBeCloseTo(-MOUNTS.falcon.at[1], 9);
+    expect(v.arc.pitch[1]).toBeLessThan(0.2);
+    expect(v.arc.pitch[0]).toBeLessThan(-1);
+    expect(v.cadence).toBe(MOUNTS.falcon.cadence);
+    expect(wellOf('falcon', 'nose')).toBeNull();
+    expect(wellOf('xwing', 'dorsal')).toBeNull();
   });
 });

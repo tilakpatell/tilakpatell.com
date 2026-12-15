@@ -47,6 +47,7 @@
 //     written; to a pilot, their gunner's line and the bracket on their target
 //     (`own`: the pilot's own hunters, hunters.js's targets; `targets`: pilots.js's)
 //   pilotFrame(model, dt): the pilot's ship's turret turned to the gunner's aim
+//   solo(kind, well, { leave, at }) → whether a ship's gun well is sat in alone, from your own ship (below)
 //   key(e, down) → true when the gunner's seat took the key
 //   pointer(e, type) → true when it took the pointer
 //   dispose()
@@ -54,7 +55,7 @@
 
 import * as THREE from 'three';
 import { emptyFollow, emptyRide, follow, pushPose, rideAt, stepRide } from '../../../lib/flight/ride';
-import { COLD, blocked, dirOf, mountOf, stepAim, stepHeat, turnWant } from '../../../lib/flight/turret';
+import { COLD, blocked, dirOf, mountOf, stepAim, stepHeat, turnWant, wellOf } from '../../../lib/flight/turret';
 import { cabinEnvironment, stationProbeLook } from '../../cockpit/cabin';
 import { createLiveProbe, sharpen } from '../../cockpit/liveProbe';
 import { buildStation } from '../../cockpit/stations';
@@ -125,7 +126,11 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   let pilotAim = { y: 0, p: 0.1 };
 
   const firingNow = () => trigger.mouse || trigger.key || trigger.touch || trigger.pad;
-  const mount = () => mountOf(seat?.kind) ?? null;
+  const mount = () => (seat?.well ? wellOf(seat.kind, seat.well) : mountOf(seat?.kind)) ?? null;
+  // (a well's seat, sat in alone: Esc and the rest leave to where you got up from, and nothing goes to the room)
+  let soloLeave = null;
+  const leave = () => (seat?.solo ? soloLeave?.() : act('leave'));
+  const tell = (...args) => (seat?.solo ? false : act(...args));
   // (the pilot's own ship, as pilots.js names it: never the gunner's target, nor behind)
   const pilotShip = () => (seat?.pilot?.id ? `p:${seat.pilot.id}` : null);
 
@@ -182,6 +187,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
   };
   const sit = (next, ship = null) => {
     const was = role;
+    const wasSolo = Boolean(seat?.solo); // (up from a well's seat: you were never out of your own ship)
     const r = roleOf(next);
     // (the controls handed over: from the guns straight to the controls, the ship flown on from where it is)
     const swapped = was === 'gunner' && r === 'pilot';
@@ -192,7 +198,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       lastAt = -Infinity;
       ridden = null;
       cam = emptyFollow();
-      aim = { y: 0, p: 0.1 };
+      aim = next.start ?? { y: 0, p: 0.1 }; // (a well's own: its arc's middle)
       want = { ...aim };
       heat = COLD;
       target = null;
@@ -205,10 +211,10 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       letGoPointer();
       dropStation();
       // (out of the pilot's hold, beside their ship, at its speed)
-      if (ridden && ship && !swapped) api.stepOut(ship);
+      if (ridden && ship && !swapped && !wasSolo) api.stepOut(ship);
       ridden = null;
       behind = null;
-      note(swapped ? takenLine(next) : BACK);
+      if (!wasSolo) note(swapped ? takenLine(next) : BACK);
     }
     if (r === 'pilot' && was !== 'pilot' && !swapped) note(pilotLine(next));
   };
@@ -277,7 +283,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
         if (sx || sy) want = turnWant(want, sx * STEER.pad * dt * (1 - zoom.k * STEER.zoom), sy * STEER.pad * dt * (1 - zoom.k * STEER.zoom), m.arc);
         trigger.pad = (pad.buttons[7]?.value ?? 0) > 0.4;
         zoom.held = zoom.held || (pad.buttons[6]?.value ?? 0) > 0.4;
-        if (pad.buttons[1]?.pressed) act('leave');
+        if (pad.buttons[1]?.pressed) leave();
       }
       aim = stepAim(aim, want, m.arc, m.slew, dt);
       zoom.k += ((zoom.held ? 1 : 0) - zoom.k) * (reduced ? 1 : 1 - Math.exp(-dt * 10));
@@ -316,7 +322,7 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       }
       heat = stepHeat(heat, shots, dt, m.gun);
       firing += ((wantFire ? 1 : 0) - firing) * (1 - Math.exp(-dt * 18));
-      act('aim', { y: aim.y, p: aim.p, f: firingNow(), x: target?.id ?? null });
+      tell('aim', { y: aim.y, p: aim.p, f: firingNow(), x: target?.id ?? null });
       return true;
     },
     pick(targets, ship) {
@@ -493,8 +499,8 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       if (key === 'f') trigger.key = down;
       if (key === 'z') zoom.held = down;
       if (key === 't' && down) api.wantPick = true;
-      if (key === 'c' && down) act('swap');
-      if (key === 'escape' && down) act('leave');
+      if (key === 'c' && down) tell('swap');
+      if (key === 'escape' && down) leave();
       return true;
     },
     pointer(e, type) {
@@ -541,14 +547,14 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
     // (the HUD's buttons: GunnerHud.jsx's tp:gunner events)
     hud(what, on) {
       if (what === 'swap') {
-        if (on && role) act('swap');
+        if (on && role) tell('swap');
         return;
       }
       if (role !== 'gunner') return;
       if (what === 'fire') trigger.touch = on;
       if (what === 'zoom') zoom.held = on;
       if (what === 'pick' && on) api.wantPick = true;
-      if (what === 'leave' && on) act('leave');
+      if (what === 'leave' && on) leave();
     },
     wantPick: false,
     // the gunner's ship, out of the pilot's hold beside it as the seat ends
@@ -568,6 +574,20 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       previewSnaps.length = 0;
       polled = -Infinity;
       if (at) want = aim = { y: at.y ?? 0, p: at.p ?? 0 };
+    },
+    // A ship's gun well sat in alone, walked to on foot (aboard/falconWalk.js): its guns from your own ship, held
+    // where it is, as the preview rides it, from that well's mount (turret.js's WELLS), its bolts the scene's own;
+    // nothing said to the room. solo(kind, well, { leave, at }): leave() is called as Esc, B or the HUD's leave asks
+    // to get up; at, the aim to start from. solo(null) ends it.
+    solo(kind, well = null, { leave: onLeave = null, at = null } = {}) {
+      const m = kind ? wellOf(kind, well) : null;
+      previewTail = false;
+      soloLeave = m ? onLeave : null;
+      const start = m ? (at ?? { y: 0, p: (m.arc.pitch[0] + m.arc.pitch[1]) / 2 }) : null;
+      preview = m ? { role: 'gunner', n: 0, pilot: { id: '__solo', name: 'Holding' }, gunner: { id: '__me', name: 'You' }, kind, well, solo: true, start, jump: false, pw: null, gw: null, aim: null, pair: null } : null;
+      previewSnaps.length = 0;
+      polled = -Infinity;
+      return Boolean(m);
     },
     debug: () => ({ role, seat, aim, want, heat, zoom: zoom.k, target: target?.id ?? null, behind: behind ? { id: behind.target.id, clock: behind.clock, high: behind.high } : null, built: station?.kind ?? null, ridden: Boolean(ridden), shots: shot }),
     dispose() {

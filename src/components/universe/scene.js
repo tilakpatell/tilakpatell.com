@@ -1214,8 +1214,9 @@ export async function create(canvas, ctx) {
   );
   // aboard the Falcon (aboard/falconWalk.js): up out of its pilot's seat and walking the ship, back to the controls at the
   // seat; while you are aboard the dock's calls are its (aboard/walkRoute.js), so the walk's keys, look, thumbs and
-  // prompt are the station walk's
-  const falconWalk = createAboard({ scene, map, renderer, tier });
+  // prompt are the station walk's; E at a well's seat sits you at that well's guns (wellGuns, below)
+  let wellGuns = () => {};
+  const falconWalk = createAboard({ scene, map, renderer, tier, onGun: (well) => wellGuns(well) });
   const dock = routeDock(standIn(dockCode, { props: { phase: null } }), falconWalk);
   // (the picture is the dock's: a home bay's filmed shots, or its lift and rooms. No cluster, no hold's gauge)
   const docked = () => Boolean(dock.phase && (dock.filmed() || dock.hides()));
@@ -5734,18 +5735,39 @@ export async function create(canvas, ctx) {
   // The star's light comes in through the canopy from where the map's key is, turned into the ship's frame.
   const standable = () => Boolean(flying() && !onFoot() && state.view === 'cockpit' && state.kind === 'falcon' && cab?.kind === 'falcon' && state.cabK >= 1 && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
   const starAboard = new THREE.Vector3();
-  const standUp = () => {
-    if (!standable()) return false;
-    heard();
+  const starInShip = () => {
     const q = state.model?.group?.getWorldQuaternion(new THREE.Quaternion());
     starAboard.copy(key.position).sub(key.target.position).normalize();
     if (q) starAboard.applyQuaternion(q.invert());
-    if (!falconWalk.start({ star: starAboard.toArray() })) {
+    return starAboard.toArray();
+  };
+  const standUp = () => {
+    if (!standable()) return false;
+    heard();
+    if (!falconWalk.start({ star: starInShip() })) {
       state.note = { text: WALK_WORDS.standing, until: wall() + 2 };
       return true;
     }
     state.ship = { ...state.ship, speed: 0 };
     return true;
+  };
+  // A well's seat, walked to aboard (E there): its guns, from your own ship held where it is (ride/ride.js's solo, the
+  // gunner's station and HUD of the two-player seat, from that well's mount), its bolts the scene's own. Esc gets
+  // you up again, standing in the well. A second player's seat (the crew pack's) is never taken by it: with one
+  // there, the well's seat says so.
+  wellGuns = (well) => {
+    const back = () => {
+      ride.solo(null);
+      if (!falconWalk.start({ star: starInShip(), at: well })) falconWalk.start({ star: starInShip() });
+      ctx.invalidate();
+    };
+    if (ride.seated() || !ride.solo('falcon', well, { leave: back })) {
+      falconWalk.start({ star: starInShip(), at: well });
+      state.note = { text: 'The guns are taken: your crew is on them', until: wall() + 3 };
+      return;
+    }
+    state.ship = { ...state.ship, speed: 0 };
+    ctx.invalidate();
   };
   // E there: the dock runs the ship in (its code fetched as you parked; a
   // press before it has come says so, and the next goes in)

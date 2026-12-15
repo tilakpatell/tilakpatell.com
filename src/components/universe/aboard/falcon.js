@@ -96,6 +96,9 @@ const USES = [
   { id: 'down', room: 'core', x: 0, z: 0.55, say: 'Down to the ventral gun' }, // (the hatch in the floor, past the ladder)
   { id: 'downFromTop', room: 'dorsal', x: 0, z: 0, say: 'Down the ladder' },
   { id: 'upFromBottom', room: 'ventral', x: 0, z: 0, say: 'Up the ladder' },
+  // (the gunner's seat in each well, its grips forward of the ladder: E sits you at the guns, ride/ride.js's solo)
+  { id: 'gunDorsal', room: 'dorsal', x: 0, z: -0.75, say: 'Man the guns', gun: 'dorsal' },
+  { id: 'gunVentral', room: 'ventral', x: 0, z: -0.75, say: 'Man the guns', gun: 'ventral' },
   { id: 'ramp', room: 'ramp', x: 6.4, z: 1.6, say: 'The ramp is sealed in space' },
   { id: 'table', room: 'hold', x: 3.0, z: -7.4, say: 'Look at the game table' },
   { id: 'bunk', room: 'bunks', x: -2.6, z: -5.6, say: 'A bunk' },
