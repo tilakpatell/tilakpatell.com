@@ -5,11 +5,18 @@
 // passes, ./picture.js). A page error, or a room that never finishes loading, fails it.
 //
 //   node scripts/imperial-tour-check.mjs [--quality high] [--rooms bridge,corridor,hangar] [--out lab/imperial]
-//     [--port 5298] [--size 1280x720] [--root <a checkout>] [--tag new] [--bare]
+//     [--port 5298] [--size 1280x720] [--root <a checkout>] [--tag new] [--bare] [--against <a report>]
 //
 // --root shoots another checkout with this script (a worktree of main, for the pictures before a
 // change); its tour has no hook, so its rows carry no counts. --bare switches the chain's occlusion,
 // air and bloom off (the hook), to see what they give. --tag names the shots: <room>-<view>-<quality>-<tag>.jpg.
+//
+// Each row also carries what the room holds (the hook's scene): its lights by their fittings
+// (deckLamps.js), the metal meshes dressed with the scan and those left bare (deckSurface.js), the
+// things drawn, and the passes of the chain that are on. It fails on a room with a light that has no
+// fitting or a metal left bare where the room dresses any; and, with --against <another level's
+// report>, on a view that holds fewer lights, dressed meshes, things or passes than that level's
+// (a level that drops something Ultra draws).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,6 +82,31 @@ const counts = () =>
     return { calls, triangles, ms };
   });
 
+// what the room holds, whatever the camera sees of it
+const facts = () =>
+  page.evaluate(() => {
+    const hook = window.__imperialTour;
+    const scene = hook?.picture.composer.passes[0]?.scene;
+    if (!scene) return {};
+    const out = { lights: 0, loose: 0, dressed: 0, bare: 0, things: 0 };
+    // (the Force's loose things and its flashes are its own: force.js; a light at rest at 0 is not the room's)
+    const walk = (o) => {
+      if (o.name === 'force-props') return;
+      if (o.isLight && !o.isDirectionalLight && (o.userData.fixture || o.intensity > 0)) o.userData.fixture ? out.lights++ : out.loose++;
+      if (o.isMesh && !o.userData.outside) {
+        out.things++;
+        const m = o.material;
+        if (m?.isMeshStandardMaterial) m.userData.deckSurface ? out.dressed++ : out.bare++;
+      }
+      o.children.forEach(walk);
+    };
+    walk(scene);
+    const p = hook.picture.passes;
+    out.passes = ['occlusion', 'air', 'bloom'].filter((k) => p[k]?.enabled !== false && p[k]).length + (p.motes?.visible ? 1 : 0);
+    return out;
+  });
+const against = args.against ? JSON.parse(await readFile(resolve(String(args.against)), 'utf8')).rows : null;
+
 let failed = false;
 try {
   for (const room of rooms) {
@@ -99,7 +131,14 @@ try {
       await page.waitForTimeout(2500);
       const slug = views[i].toLowerCase().replace(/[^a-z0-9]+/g, '-');
       const shot = `${room}-${slug}-${quality}-${tag}.jpg`;
-      const row = { room, view: views[i], quality, tag, ...(await counts()), shot };
+      const row = { room, view: views[i], quality, tag, ...(await counts()), ...(await facts()), shot };
+      // (a room on the fittings' table has no light without one, and no metal left bare)
+      if (row.lights && row.loose) { failed = true; console.error(`FAIL ${room}: ${row.loose} light(s) with no fitting`); }
+      if (row.dressed && row.bare) { failed = true; console.error(`FAIL ${room}: ${row.bare} metal mesh(es) without the scan`); }
+      const peer = against?.find((r) => r.room === room && r.view === views[i]);
+      for (const k of peer ? ['lights', 'dressed', 'things', 'passes'] : []) {
+        if ((row[k] ?? 0) < (peer[k] ?? 0)) { failed = true; console.error(`FAIL ${room} · ${views[i]}: ${k} ${row[k]} at ${quality}, ${peer[k]} at ${args.against}`); }
+      }
       await page.screenshot({ path: join(out, shot), type: 'jpeg', quality: 82, timeout: 120000 });
       rows.push(row);
       console.log(JSON.stringify(row));
