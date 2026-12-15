@@ -40,3 +40,12 @@ DISK: each worktree is about 3.6 GB. Reuse one worktree (git switch) rather than
   2026-12-15T03:32:53Z #2613 d0a5ab81 ["Gate=failure","Multiplayer (fly)=failure","Multiplayer (grid)=success","Multiplayer (party)=success","Multiplayer (universe)=success"]
   2026-12-15T03:32:56Z #2615 1e79f667 ["Gate=queued","Multiplayer (fly)=failure","Multiplayer (grid)=success","Multiplayer (party)=success","Multiplayer (universe)=success"]
   2026-12-15T03:33:00Z #2623 02d2e7b7 ["Gate=failure","Multiplayer (fly)=failure","Multiplayer (grid)=success","Multiplayer (party)=failure","Multiplayer (universe)=success"]
+
+LATE (03:40Z): heads moved after their trains took them. These pull requests will NOT show merged when their train lands; merge each new head next (or close as carried if it only adds notes):
+  #2621 -> 100e48c3 (fight benches start off Earth; fixes its own AI check)   #2641 -> d7926038 (main merged)
+  #2607 -> 977d804e (a visit lands where the day comes; checks not run)       #2618 -> 51262a62 (hand-over note only)
+  #2592 restacked on #2507 at e8e55393 (#2592 is on main since train 12); #2649 is stacked on it.
+  #2634, #2647: the asset lane merges main after train 21, then sends new heads.
+Straight to main (watcher): #2652 (fly-check camera sized to the ship: the turret step's frame cost), #2661 (the restart index).
+Not ready: claude/stations-grime, claude/stations-mines (WIP), claude/destroyer-hover (no PR).
+Queue for the next train: #2650, #2651 (after #2631 and #2611), #2633, #2646, #2654 (after #2618), #2649, #2605's twin #2605 is on main.
