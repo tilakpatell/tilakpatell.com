@@ -14,6 +14,7 @@
 //             untextured walls give a low one
 import { readdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 export async function measure(file) {
@@ -56,7 +57,7 @@ export async function measure(file) {
   return { mean: r(sum / n), crushed: r(share(0, 5), 3), clipped: r(share(250, 255), 3), floor: at(0.05), spread: at(0.95) - at(0.05), cast: r(cast / Math.max(1, sum), 3), detail: r(detail / Math.max(1, mids), 2) };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2);
   const dir = resolve(argv[0] ?? 'lab/imperial');
   const opt = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
