@@ -20,7 +20,7 @@
 // galaxy is far, and a short flight moves none of them a pixel), and at
 // once after a leap.
 //
-// createGalaxyField({ small, level }) → { mesh, count, setPlace([x, y, z]), setTime(t, live = true) (live false: nothing beats),
+// createGalaxyField({ small, level }) → { mesh, count, ahead() → Promise, setPlace([x, y, z]), setTime(t, live = true) (live false: nothing beats),
 //   setBand({ axis, band, near }) (the band's plane, how much band and how wide: what dims a galaxy behind it),
 //   rows() → ./galaxies.js's, as last made, targets() → its galaxyTargets of them, nameOf(id) → the galaxy a
 //   target's id is the way into, focus(id | null) (the one aimed at or gone to: it beats), dispose() }
@@ -238,7 +238,6 @@ export function createGalaxyField({ small = false, level = null } = {}) {
   let list = [];
   let aims = null;
   let focused = null;
-  if (turbulence) mesh.onBeforeRender = () => { if (list.length) turbulence.load(); };
 
   const write = () => {
     const { centre, u, v, shape, old, young, show } = attrs;
@@ -270,6 +269,7 @@ export function createGalaxyField({ small = false, level = null } = {}) {
   return {
     mesh,
     count,
+    ahead: () => turbulence?.load() ?? Promise.resolve(),
     setPlace(point) {
       if (gone || ![0, 1, 2].every((i) => Number.isFinite(point?.[i]))) return;
       if (madeAt && Math.hypot(point[0] - madeAt[0], point[1] - madeAt[1], point[2] - madeAt[2]) < STEP) return;

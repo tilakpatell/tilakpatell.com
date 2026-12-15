@@ -25,6 +25,7 @@ export default {
     mb: 43, // (WORLD_MB['/universe']: the planets’ maps, the stations and the ships, and the most a home station adds as you dock)
     ratio: 2, // (a 1× screen still draws at the budget’s least, lib/device’s minRatio)
     sharpness: 'own', // (the pace’s steps are the post’s: lowerQuality)
+    fenceFirstDraw: true,
     canvas: 'screen', // (the least and the render resolution are the post’s: its finish)
   }),
   // (its own calibration, in its prepare: scene.js times its passes, the

@@ -1,7 +1,8 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { RiArrowDownLine, RiArrowUpLine, RiRocketLine, RiTerminalBoxLine } from 'react-icons/ri';
 import { PageContext } from '../../lib/page';
+import { handheld } from '../../lib/handheld';
 import { browserOnline } from '../../lib/stale';
 import ErrorBoundary from '../ErrorBoundary';
 import { prefersReducedMotion } from '../../lib/hooks';
@@ -14,8 +15,8 @@ import './feed.css';
 // the one on screen. See docs/superpowers/specs/2026-10-05-feed-design.md.
 //
 // One Feed is the element of all six routes. It keeps a stack of the pages
-// mounted so far, starting at the one in the address: a sentinel a viewport
-// above the bottom of the last one appends the next (its chunk is fetched as
+// mounted so far, starting at the one in the address: a sentinel near the end,
+// above the bottom of the last one, appends the next (its chunk is fetched as
 // soon as it is next, so the append is a render, not a download). Whichever
 // page holds the middle of the screen is current: when that changes, the
 // address is replaced (one history entry for the whole scroll; Back goes
@@ -89,9 +90,11 @@ function FeedRun({ entry, onCurrent }) {
       if (id === current.current) return;
       current.current = id;
       onCurrent(id);
-      setActive(id);
-      const search = searches.current[id];
-      go.current(`${byId(id).to}${search ? `?${search}` : ''}`, { replace: true, state: feedState });
+      startTransition(() => {
+        setActive(id);
+        const search = searches.current[id];
+        go.current(`${byId(id).to}${search ? `?${search}` : ''}`, { replace: true, state: feedState });
+      });
     },
     [onCurrent],
   );
@@ -222,7 +225,7 @@ function Mounted({ id, onMount }) {
   return null;
 }
 
-// A viewport above the bottom of the last page: the next one is appended.
+// Before the bottom of the last page, append the next one.
 function Sentinel({ onNear }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -236,9 +239,10 @@ function Sentinel({ onNear }) {
       ([e]) => {
         if (!e.isIntersecting) return;
         io.disconnect();
-        onNear();
+        startTransition(onNear);
       },
-      { rootMargin: '100% 0px' },
+      // Give a phone time to mount the page before its footer comes into view.
+      { rootMargin: handheld() ? '300% 0px' : '100% 0px' },
     );
     io.observe(el);
     return () => io.disconnect();

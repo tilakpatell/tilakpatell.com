@@ -81,6 +81,7 @@ import { GUNS, buildGun, createGunplay } from './gunplay';
 import { armOf } from '../../lib/arms/hand';
 import { createFootArc } from './footArc';
 import { createFootStrokes } from './footStrokes';
+import { bladeGuard } from '../../lib/three/bladeGuard';
 import { CARRY } from '../../lib/arms/carry';
 import { createGunFx } from './gunfx';
 import { fallTurn } from './locomotion';
@@ -1432,7 +1433,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         // (in hand: the Hangar's pick, if they may carry it, else the wardrobe's gun or their own: footArms.js)
         const gun = spec.gun ? handGun({ gun: f.gun ?? spec.gun }, crewStyleOf(crew, spec.id), arms) : null;
         // (a weapon from the body, Artoo's arc, has nothing in a hand: lib/arms/carry.js)
-        const gp = gun && !armOf(gun)?.body ? createGunplay(f, gun, { unit: METRE, who: f.built ? 'built' : spec.id }) : null;
+        const gp = gun && !armOf(gun)?.body ? createGunplay(f, gun, { unit: METRE, who: f.built ? 'built' : spec.id, guard: bladeGuard }) : null;
         // (a blade lit in its own colour: the owner's blade takes the slot when it comes, carry.js's BLADE_SLOT)
         if (gp && armOf(gun)?.melee) gp.gun.getObjectByName('sleeve')?.material.color.set(CARRY[spec.id]?.colour ?? '#5cff6a');
         return { spec, fig: f, group, gp };
@@ -2273,7 +2274,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       wk.group.add(fig.model);
       grounded(wk.group);
       if (wk.alt) otherDimension(fig.model, g.dim.hue, wk.own);
-      if (spec.gun && !armOf(fig.gun ?? spec.gun)?.body) wk.gp = createGunplay(fig, fig.gun ?? spec.gun, { unit: METRE, who: fig.built ? 'built' : spec.id });
+      if (spec.gun && !armOf(fig.gun ?? spec.gun)?.body) wk.gp = createGunplay(fig, fig.gun ?? spec.gun, { unit: METRE, who: fig.built ? 'built' : spec.id, guard: bladeGuard });
     })();
     return wk;
   };
@@ -3448,7 +3449,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       if (S.phase !== 'walk' || !me?.gp || !GADGETS.includes(me.spec.gun)) return false;
       const next = GADGETS.includes(kind) ? kind : GADGETS[(GADGETS.indexOf(gunOf(me)) + 1) % GADGETS.length];
       me.gp.dispose();
-      me.gp = createGunplay(me.fig, next, { unit: METRE, who: me.fig.built ? 'built' : me.spec.id });
+      me.gp = createGunplay(me.fig, next, { unit: METRE, who: me.fig.built ? 'built' : me.spec.id, guard: bladeGuard });
       S.gadgetAt = S.clock;
       S.acted = true;
       return next;
