@@ -281,12 +281,12 @@ describe('the lead round a turn (solve, the space combat design §3.4)', () => {
 });
 
 describe('how far a lead is to be trusted (leadQuality)', () => {
-  it('is whole on a steady target, less as its turn changes and as the shot flies longer, never outside 0 to 1', () => {
-    expect(leadQuality(0, 0.5, 0.3)).toBe(1);
-    expect(leadQuality(4, 0.3, 0.3)).toBeLessThan(leadQuality(1, 0.3, 0.3));
-    expect(leadQuality(2, 0.6, 0.3)).toBeLessThan(leadQuality(2, 0.2, 0.3));
-    expect(leadQuality(2, 0.4, 3)).toBeGreaterThan(leadQuality(2, 0.4, 0.3)); // (a big ship forgives more)
-    for (const w of [0, 1, 10, 1e6, -3]) for (const t of [0, 0.2, 0.85]) expect(leadQuality(w, t, 0.3)).toBeGreaterThanOrEqual(0), expect(leadQuality(w, t, 0.3)).toBeLessThanOrEqual(1);
+  it('is whole with no miss, nothing once the miss is as big as the shot’s forgiveness, and never outside 0 to 1', () => {
+    expect(leadQuality(0, 0.3)).toBe(1);
+    expect(leadQuality(0.27, 0.3)).toBe(0);
+    expect(leadQuality(0.1, 0.3)).toBeLessThan(leadQuality(0.05, 0.3));
+    expect(leadQuality(0.2, 3)).toBeGreaterThan(leadQuality(0.2, 0.3)); // (a big ship forgives more)
+    for (const m of [0, 0.01, 1, 1e6, -3, NaN]) expect(leadQuality(m, 0.3) >= 0 && leadQuality(m, 0.3) <= 1).toBe(true);
   });
 });
 

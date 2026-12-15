@@ -428,13 +428,38 @@ function turnAhead(out, at, vx, vy, vz, nx, ny, nz, v, w, t) {
   return out;
 }
 
-// How good a lead is, 0 to 1: `wobble` is how far the target's turn itself is changing (units a second squared: a
-// steady turn has none, a jink a great deal), `t` the shot's seconds of flight and `size` the target's length. The
-// doubt in where it will be, ½·wobble·t², against half its length and the bolt's own forgiveness: 1 while the doubt
-// is nothing, 0 once it is as big as the ship.
-export function leadQuality(wobble, t, size) {
-  const doubt = 0.5 * Math.max(0, wobble) * t * t;
-  return clamp(1 - doubt / ((size > 0 ? size : 0) / 2 + 0.12), 0, 1);
+// Where a target at `at` going `vel`, its way changing by `acc` across it (a turn), is `t` seconds on, round the
+// circle that turn makes (into `out`'s x, y, z); with no turn to speak of, straight on. What solve leads by, and
+// what the sight holds its own reading of the turn against.
+export function aheadOnTurn(at, vel, acc, t, out = { x: 0, y: 0, z: 0 }) {
+  const vx = X(vel);
+  const vy = Y(vel);
+  const vz = Z(vel);
+  const v2 = vx * vx + vy * vy + vz * vz;
+  if (acc && v2 > 1e-9) {
+    const along = (X(acc) * vx + Y(acc) * vy + Z(acc) * vz) / v2;
+    const px = X(acc) - vx * along;
+    const py = Y(acc) - vy * along;
+    const pz = Z(acc) - vz * along;
+    const p2 = px * px + py * py + pz * pz;
+    if (p2 > 1e-9) {
+      const v = Math.sqrt(v2);
+      const p = Math.sqrt(p2);
+      return turnAhead(out, at, vx, vy, vz, px / p, py / p, pz / p, v, p / v, t);
+    }
+  }
+  out.x = X(at) + vx * t;
+  out.y = Y(at) + vy * t;
+  out.z = Z(at) + vz * t;
+  return out;
+}
+
+// How good a lead is, 0 to 1: `miss` is how far out the sight's own reading of the target's way has lately been
+// over a shot's flight (map units: sight.js says where the target will be and then looks), `size` the target's
+// length. 1 while the miss is nothing, 0 once it is half the ship's length and the bolt's own forgiveness, which is
+// a shot that would have gone by.
+export function leadQuality(miss, size) {
+  return miss > 0 ? clamp(1 - miss / ((size > 0 ? size : 0) / 2 + 0.12), 0, 1) : 1;
 }
 
 // How much of the bend onto `want` (the way to the lead point) a shot along
