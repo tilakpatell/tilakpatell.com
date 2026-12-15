@@ -64,7 +64,10 @@ describe.skipIf(why)(`every model draws (a browser, up to 60 s each)${why ? `: s
     save();
   });
 
-  const cases = MODELS.flatMap((file) => looks(file).map((look) => [`${file}${look ? ` (${look})` : ''}`, file, look]));
+  // AI_RENDER_SHARD=<k>/<n>: every n-th case from the k-th, so CI draws the
+  // models on n runners at once (ci.yml’s ai-render); unset, all of them
+  const [shard, of] = (process.env.AI_RENDER_SHARD ?? '1/1').split('/').map(Number);
+  const cases = MODELS.flatMap((file) => looks(file).map((look) => [`${file}${look ? ` (${look})` : ''}`, file, look])).filter((_, i) => i % of === shard - 1);
   let shots = 0;
   it.each(cases)('%s', async (_, file, look) => {
     // an animation-only file (a clip the figures play, no mesh) has nothing to draw
