@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { KIT_PROPS, buildKitProp, kitProp } from './kitProps';
+import { KIT_PROPS, PROP_DETAIL, buildKitProp, kitProp } from './kitProps';
+import { FINE } from '../../../lib/three/hull/build';
 import { GRIME, HullMaterial } from '../../../lib/three/hull/materials';
 
 const spans = (slots) => {
@@ -32,12 +33,12 @@ describe('the small things an event brings, built from the hull’s kit', () => 
       // (its longest side the size the shape it replaced had)
       expect(Math.max(...spans(whole.slots))).toBeCloseTo(size, 1);
       expect(Object.keys(whole.slots).length).toBeGreaterThan(1);
-      const light = buildKitProp(kind, { detail: 0.3 });
+      // (Low's cut: lighter, and with every part the whole has, its ribs and fins among them, so it fills the same box)
+      const light = buildKitProp(kind, { detail: PROP_DETAIL.low });
       expect(light.triangles).toBeLessThan(whole.triangles);
       expect(light.k).toBe(whole.k);
-      // (never another thing: the lighter cut fills the same box, to a tenth)
-      // (but for the fine fittings a light cut goes without, as the kit's stations do: an engine's side fins)
-      spans(light.slots).forEach((v, i) => expect(Math.abs(v - spans(whole.slots)[i])).toBeLessThan(size * 0.15));
+      expect(Object.keys(light.slots).sort()).toEqual(Object.keys(whole.slots).sort());
+      spans(light.slots).forEach((v, i) => expect(Math.abs(v - spans(whole.slots)[i])).toBeLessThan(size * 0.02));
       // (and it is put by its middle, where a tow line or a beam is drawn to)
       mids(whole.slots).forEach((v) => expect(Math.abs(v)).toBeLessThan(size * 0.01));
     }
@@ -51,7 +52,9 @@ describe('the small things an event brings, built from the hull’s kit', () => 
     const [, y, z] = spans(buildKitProp('buoy').slots);
     expect(y).toBeGreaterThan(z * 2);
     // (no one is aboard a buoy: it has no windows and no rooms)
-    expect(Object.keys(buildKitProp('buoy').slots)).not.toEqual(expect.arrayContaining(['pane', 'room']));
+    expect(Object.keys(buildKitProp('buoy').slots)).not.toContain('room');
+    // (and no level is cut under the kit's fine parts)
+    for (const d of Object.values(PROP_DETAIL)) expect(d).toBeGreaterThanOrEqual(FINE);
   });
 
   it('is a group of part meshes in the kit’s own weathered materials, lit by its lamps alone', () => {

@@ -80,7 +80,7 @@ export function createMines(parent, { small = false, tier = 'mid' } = {}) {
       const d = shipAt ? shipAt.distanceTo(r.at) : Infinity;
       const rate = d >= BLINK.close ? BLINK.far : BLINK.near - ((BLINK.near - BLINK.far) * d) / BLINK.close;
       const on = Math.sin((clock * rate + r.phase) * Math.PI * 2) > 0.2 ? 1 : 0.12;
-      sc.setScalar(r.size * 0.3);
+      sc.setScalar(r.size * 0.14); // (a lamp that fits its housing: it reads far off by its light, not its size)
       lamps.setMatrixAt(i, m4.compose(top, q, sc));
       lamps.setColorAt(i, lit.setScalar(on));
     });

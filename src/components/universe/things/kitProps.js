@@ -17,7 +17,9 @@ import { LIGHT, PAINT, drum, mast, navLight, solarWing } from '../places/station
 import { engines } from '../places/shipWrecks';
 
 const TILE = 12; // (a repeat of the plating, in a plan's units)
-const DETAIL = { low: 0.3, mid: 0.6, high: 1, ultra: 1 };
+// (what each is built to: these are a few thousand triangles whole, and a container's ribs or an engine's fins
+// are what it is, so no level goes under the kit's FINE: Low and Mid are rounder curves' fewer segments alone)
+const DETAIL = { low: 0.7, mid: 0.85, high: 1, ultra: 1 };
 const times = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
 // a cargo container along x, 30 long: ribbed sides, dark end frames and corner castings, a latch, a lamp
@@ -49,6 +51,15 @@ function buoy(h) {
 // an engine block towed: its housing and bells along +x, its mounts torn off the hull it was cut from
 function engine(h) {
   engines(h, 10, 9, { paint: PAINT.steel, bells: 2, len: 12 });
+  // each bell's skirt, flared past its throat, and the feed lines run back along the housing to it
+  const r = Math.min(10 / 2.6, 9) * 0.42;
+  for (const z of [-2.5, 2.5]) {
+    h.at([12.6 + r * 1.8, 0, z], [0, 0, -Math.PI / 2], (q) =>
+      q.lathe('worn', [[r, 0], [r * 1.12, r * 0.5], [r * 1.38, r * 1.1], [r * 1.56, r * 1.7], [r * 1.5, r * 1.72], [r * 0.9, r * 0.3]], { seg: 20, color: times(PAINT.steel, 0.7), soft: true }),
+    );
+    for (const y of [-1, 1]) h.beam('worn', [3, y * 4.9, z + y * 0.6], [13.4, y * 1.5, z + y * 0.4], 0.28, { seg: 8, color: PAINT.steel });
+    h.at([12.9, 0, z], [0, 0, -Math.PI / 2], (q) => q.ring('dark', r * 0.74, 0.5, 0.5, { seg: 20, color: PAINT.graphite }));
+  }
   h.at([-0.6, 0, 0], null, (q) => q.box('dark', [1.2, 9.6, 10.6], { bevel: 0.2, color: [0.012, 0.011, 0.01] }));
   for (const [y, z] of [
     [3.5, 3.5],
@@ -86,6 +97,8 @@ export function buildKitProp(kind, { detail = 1 } = {}) {
   const { slots, triangles } = h.done();
   return { slots, triangles, k };
 }
+
+export const PROP_DETAIL = DETAIL;
 
 export function kitProp(kind, { level = 'mid', fade = false, grime = GRIME.thing, load } = {}) {
   const mats = hullMaterialsNow({ level, live: true, grime, ...(load ? { load } : {}) });
