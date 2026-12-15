@@ -79,6 +79,11 @@ export const FOLK = Object.freeze({
   cartel: F('ashkin'),
   pollos: F('ashkin'),
   jacks: F('ashkin'),
+  // (who comes for the Star Destroyer: the Alliance's squadrons, by their colours, and the same pirates)
+  rebellion: F('warden', 'Red'),
+  rebelnavy: F('warden', 'Gold'),
+  alliance: F('warden', 'Green'),
+  corsairs: F('ashkin'),
 });
 // a faction's ace and the bounty hunters, by kind: the same person every
 // time (a character's own id where the map has one: npcs/index.js)
@@ -86,6 +91,7 @@ export const AUTHORED = Object.freeze({
   tieadvanced: 'vader', slave1: 'fett', evilmortyship: 'evilmorty', suvace: 'hank', gusvolvo: 'hunter:gusvolvo',
   ig2000: 'hunter:ig2000', houndstooth: 'hunter:houndstooth', punishingone: 'hunter:punishingone',
   phoenixperson: 'hunter:phoenixperson', krombopulos: 'hunter:krombopulos', cousins: 'hunter:cousins',
+  redleader: 'hunter:redleader', goldleader: 'hunter:goldleader',
 });
 export const CALLS = Object.freeze(Object.fromEntries(Object.entries(FOLK).filter(([, f]) => f.call).map(([k, f]) => [k, f.call])));
 

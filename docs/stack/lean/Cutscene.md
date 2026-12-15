@@ -1,0 +1,3 @@
+# `proofs/Proofs/Cutscene.lean`
+
+the entry cutscenes’ clock (`src/lib/cutscene/clock.js`’s `sceneAt`), as a walk over whole milliseconds. The outro starts no sooner than the world is ready or `SCENE.most`, whichever comes first (`start_ge_ready`); the scene ends no sooner than `first + branch + outro` (`length_ge_path`) and, with the branch over by `most`, by `most + hold + outro` (`length_le_most`); the outro starts at `first + branch + n * hold`, a seam of the loop and never mid-loop (`outro_at_seam`); and the dissolve starts no sooner than the world is ready unless `most` has passed (`dissolve_after_ready`).

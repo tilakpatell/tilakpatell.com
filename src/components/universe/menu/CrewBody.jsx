@@ -7,7 +7,7 @@ import { CREWS } from '../crews';
 // own pages for them, as the flight menu's Ship tab has them in the air.
 // Their looks (the Hangar's Crew: the Wardrobe for Rick and Morty, Walt and
 // Jesse; the outfit and the blade for Luke, Artoo, Han and Chewie), their
-// two powers and the skill tree. Any of the four crews can be dressed from
+// two powers and the skill tree. Any of the crews can be dressed from
 // here: the one that flew you down first (`ship`), the others a chip away.
 // Loaded when it's first opened (GroundMenu.jsx's lazy), as the Online tab is.
 //

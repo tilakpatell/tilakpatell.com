@@ -72,8 +72,8 @@ function fieldSeed(universe, galaxy) {
   return (n >>> 0) % 65521;
 }
 
-export function createNeighbours(level, universe, uDpr) {
-  const count = level === 'ultra' ? 384 : 192;
+export function createNeighbours(universe, uDpr) {
+  const count = 384; // (Astra's, a cell, on every tier)
   const uSector = { value: new THREE.Vector3() };
   const uPc = { value: new THREE.Vector3() };
   const uResidents = { value: new THREE.Vector3() };

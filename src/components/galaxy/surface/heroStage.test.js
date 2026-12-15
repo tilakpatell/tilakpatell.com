@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POSES, STAGE, stageFor } from './heroStage.js';
+import { POSES, STAGE, kindOfUrl, stageFor } from './heroStage.js';
 import { heroSpec } from '../heroes';
 
 const luke = heroSpec({ id: 'luke' });
@@ -19,5 +19,12 @@ describe('the hero-select stage behind the loadout', () => {
     expect(stageFor({ level: 'low', hero: luke })).toBeNull();
     expect(stageFor({ level: 'high', hero: heroSpec({ id: 'rick' }) })).toBeNull();
     expect(stageFor({ level: 'high', hero: null })).toBeNull();
+  });
+
+  it('knows the crew kind a body’s file is, whichever cut it is', () => {
+    expect(kindOfUrl('/models/galaxy/bf2017/crew/hanhoth.glb')).toBe('hanhoth');
+    expect(kindOfUrl('/models/galaxy/bf2017/crew/lando.lod1.glb')).toBe('lando');
+    expect(kindOfUrl('https://assets.example/abc/models/galaxy/bf2017/crew/luke.ultra.glb')).toBe('luke');
+    expect(kindOfUrl(null)).toBeNull();
   });
 });
