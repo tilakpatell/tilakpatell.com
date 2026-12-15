@@ -63,7 +63,10 @@ describe('the 3D models that are other people’s', () => {
       // (or a far copy under galaxy/lod/, which galaxy/models.js's lodUrl builds for the kind whose row names the original: lane S1's native fighters)
       const far = /^\/models\/galaxy\/lod\/(\w+)\.glb$/.exec(file);
       const farUsed = Boolean(far) && code.includes('/models/galaxy/lod/') && code.includes(`  ${far[1]}: {`);
-      expect(code.includes(file) || surface || game || farUsed || (code.includes('/models/sketchfab/${name}.glb') && code.includes(`'${name}'`)), `${name} is used`).toBe(true);
+      // (or one of the Imperial fleet's hulls, whose path lib/three/imperial.js builds from its table of names)
+      const hull = /^\/models\/imperial\/([a-z-]+)\.glb$/.exec(file);
+      const hullUsed = Boolean(hull) && code.includes("'/models/imperial/' + models[kind]") && code.includes(`'${hull?.[1]}'`);
+      expect(code.includes(file) || surface || game || farUsed || hullUsed || (code.includes('/models/sketchfab/${name}.glb') && code.includes(`'${name}'`)), `${name} is used`).toBe(true);
       expect(shown[m.where], `${name}: ${m.where}`).toBeTruthy();
       expect(readFileSync(at(`src/${shown[m.where]}`), 'utf8'), m.where).toContain(`<ModelCredits where="${m.where}"`);
       // and every other page that shows it, its credit too

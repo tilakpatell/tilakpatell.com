@@ -272,8 +272,10 @@ describe('the exhausts', () => {
     expect(engines.flames.count).toBe(4);
     for (let i = 0; i < engines.flames.count; i++) {
       const { p, s } = flameOf(engines, i);
-      expect(p.z).toBeCloseTo(0.18, 5);
-      expect(Math.abs(p.y)).toBeCloseTo(0.02523, 5);
+      // (the hero X-wing's mouths, measured on its hull: docs/assets/hero-ships.md)
+      expect(p.z).toBeCloseTo((5.611 * 0.36) / 12.262, 5);
+      expect(Math.abs(p.y)).toBeCloseTo((p.y > 0 ? 0.749 : 0.783) * (0.36 / 12.262), 5);
+      expect(Math.abs(p.x)).toBeCloseTo((1.494 * 0.36) / 12.262, 5);
       expect(s.x).toBeCloseTo(0.0085, 5);
     }
     engines.dispose();

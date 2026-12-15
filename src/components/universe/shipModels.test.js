@@ -15,8 +15,8 @@ const at = (path) => new URL(`../../../public${path}`, import.meta.url);
 const onSite = (path) => existsSync(at(path)) || Boolean(PUBLISHED[path.slice(1)]);
 
 describe('the ships you fly', () => {
-  it('has the game’s X-wing, the fleet Falcon, the RV and the site’s own Star Destroyer, each in the site', () => {
-    expect(SHIP_MODELS).toEqual({ xwing: '/models/galaxy/surface/xwing.glb', falcon: '/models/universe/arrivals/falcon-sm.glb', rv: '/models/universe/rv-wings.glb', destroyer: DESTROYER_HULL });
+  it('has charles.woods’s full-resolution X-wing, the fleet Falcon, Meshy’s RV and the site’s own Star Destroyer, each in the site', () => {
+    expect(SHIP_MODELS).toEqual({ xwing: '/models/galaxy/hero/xwing.glb', falcon: '/models/universe/arrivals/falcon-sm.glb', rv: '/models/universe/rv-wings.glb', destroyer: DESTROYER_HULL });
     // (the one constant for the Star Destroyer's hull: the fleet's master, named by lib/three/imperial.js alone,
     // credited as the site's own in the games' credits; the 2017 game's hull went with its credit)
     expect(DESTROYER_HULL).toBe(imperialHull('destroyer', 'near', 'high').url);
@@ -24,7 +24,7 @@ describe('the ships you fly', () => {
     expect(GAMES['imperial/star-destroyer'].authors).toEqual(['Tilak Patel']);
     expect(CREDITS['galaxy-destroyer']).toBeUndefined();
     for (const [kind, url] of Object.entries(SHIP_MODELS)) expect(onSite(url), kind).toBe(true);
-    expect(CREDITS['surface-xwing']?.author).toBe('EA DICE');
+    expect(CREDITS['galaxy-xwinghd']).toMatchObject({ file: SHIP_MODELS.xwing, author: 'charles.woods', license: 'CC-BY-4.0' });
     expect(CREDITS['arrivals-falcon-sm']).toMatchObject({ file: SHIP_MODELS.falcon, license: 'CC-BY-4.0' });
     // (the Sketchfab ones retired with their files)
     for (const name of ['xwing-hd', 'falcon-hd']) {
@@ -34,8 +34,9 @@ describe('the ships you fly', () => {
   });
 
   it('paints the hull materials and leaves its windows as they come', () => {
-    for (const name of ['Mat_XWing_Fuselage_LOD', 'Mat_XWing_Wings_LOD', 'Mat_XWing_LandingGear_LOD']) expect(PAINTABLE.xwing.test(name), name).toBe(true);
-    for (const name of ['Windows', 'Mat_XWing_decal_ca']) expect(PAINTABLE.xwing.test(name), name).toBe(false);
+    // (the hero X-wing's names, scripts/hero-ships.mjs's XWING)
+    for (const name of ['xwing_fuselage', 'xwing_wings', 'xwing_nose']) expect(PAINTABLE.xwing.test(name), name).toBe(true);
+    for (const name of ['xwing_glass', 'xwing_canopy_frame', 'xwing_cockpit_seat', 'xwingEngineGlow']) expect(PAINTABLE.xwing.test(name), name).toBe(false);
     for (const name of ['Main_Shader1', 'Details_Shader1']) expect(PAINTABLE.falcon.test(name), name).toBe(true);
     expect(PAINTABLE.falcon.test('Windows_Shader1')).toBe(false);
     // (the Star Destroyer's painted plating by the file's own name; its galleries, drives, liners and lights left)
