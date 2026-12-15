@@ -1,7 +1,7 @@
 // The galaxies past and between Astra's catalogue, without end (the owner, 2026-12-15: "The main universe, make
 // sure it's vaster and infinite obviously"; the orchestrator's ruling the same day). Astra's catalogue holds 10,012
 // galaxies, real and its own; past the farthest there was nothing, and inside its reach it misses most of what is
-// there. Space is cut into cubes CELL parsecs a side, `g1:<cx>:<cy>:<cz>`, any safe integers, so it never ends;
+// there. Space is cut into cubes CELL parsecs a side, `g1.<cx>.<cy>.<cz>`, any safe integers, so it never ends;
 // each makes its galaxies from a hash of its own numbers alone (no wrap, no repeat, the same every time):
 //
 // - as many as the real mean density (MEAN, bright galaxies a cubic megaparsec) times the large-scale field there,
@@ -33,7 +33,7 @@ const PER_CELL = MEAN * (CELL / 1e6) ** 3;
 const MOST_CELLS = 4096;
 
 const key = (c) => c.join(':');
-const idOf = (c, i) => `g1:${key(c)}:${i}`;
+const idOf = (c, i) => `g1.${c.join('.')}.${i}`; // (no colon: Astra's u1 addresses split on it, u1:<galaxy>:<n>)
 // a uniform in [0, 1) from the cell's own numbers, a tag and an index: a hash of their decimal digits, so no wrap,
 // finished by splitmix64's mixer so that neighbouring cells and indices are not alike in their high bits
 const M = 0xffffffffffffffffn;
@@ -147,7 +147,7 @@ export function galaxiesNear(pc, radius, index = new Map()) {
   return out.sort((a, b) => dist(a.pos, pc) - dist(b.pos, pc));
 }
 
-const ID = /^g1:(-?\d+):(-?\d+):(-?\d+):(\d+)$/;
+const ID = /^g1\.(-?\d+)\.(-?\d+)\.(-?\d+)\.(\d+)$/;
 
 export function galaxyById(id, index = new Map()) {
   const m = typeof id === 'string' && ID.exec(id);

@@ -20,12 +20,12 @@ describe('the galaxies past and between the catalogue', () => {
     expect(cellGalaxies(c, index)).toBe(a);
     expect(a.length).toBeGreaterThan(0);
     a.forEach((g, i) => {
-      expect(g.id).toBe(`g1:7:-2:3:${i}`);
+      expect(g.id).toBe(`g1.7.-2.3.${i}`);
       expect(galaxyById(g.id, index)).toEqual(g);
       expect(cellOf(g.pos)).toEqual(c);
     });
-    expect(galaxyById('g1:7:-2:3:99999', index)).toBeUndefined();
-    for (const id of ['g1:1:2', 'G:1,2,3', 'g1:a:0:0:0', null]) expect(galaxyById(id, index)).toBeUndefined();
+    expect(galaxyById('g1.7.-2.3.99999', index)).toBeUndefined();
+    for (const id of ['g1.1.2', 'G:1,2,3', 'g1.a.0.0.0', 'g1:7:-2:3:0', null]) expect(galaxyById(id, index)).toBeUndefined();
   });
 
   it('is as dense as the real universe on the mean, with walls and voids about it', () => {
