@@ -1,7 +1,7 @@
 /* global window, document */
 // The Star Destroyer as a capital ship, looked at in a browser (src/runtime/imperial/capital/): a
 // boarding player spawned at each station, the helm taken and put over, the TIE Advanced launched,
-// flown and landed back in its bay. Each step is checked against the ship's own state (the tour's
+// flown and landed back in its bay, a battery taken and fired, the ship's own batteries on a target. Each step is checked against the ship's own state (the tour's
 // dev hook) and shot. A page error, a step that does not hold, or a view that never loads fails it.
 //
 //   node scripts/capital-check.mjs [--quality high] [--steps stations,helm,sortie] [--out lab/capital]
@@ -19,7 +19,7 @@ const args = {};
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 const quality = String(args.quality ?? 'high');
-const steps = String(args.steps ?? 'stations,helm,sortie,touch').split(',');
+const steps = String(args.steps ?? 'stations,helm,sortie,battery,touch').split(',');
 const out = resolve(HERE, String(args.out ?? 'lab/capital'));
 const port = Number(args.port ?? 5299);
 const tag = String(args.tag ?? 'new');
@@ -169,6 +169,37 @@ try {
     const s4 = await state();
     hold(s4.bay === 'docked' && s4.ready === 1 && s4.fighter === null, `the fighter is back in its bay: ${s4.bay}, ${s4.ready}`);
     await shot('sortie', 'docked', { bay: s4.bay, eye: s4.eye });
+  }
+  if (steps.includes('battery')) {
+    const guns = () => page.evaluate(() => {
+      const t = window.__imperialTour;
+      const ship = t.watch.ship();
+      const b = ship.batteries[t.fight.manned] ?? null;
+      return { manned: t.fight.manned, heat: b?.heat ?? null, bolts: t.fight.battle.bolts.length, foes: t.fight.battle.foes.length, ships: t.fight.battle.foes.filter((f) => !f.small).map((f) => f.kind), last: ship.last, target: ship.target,
+        hurt: t.fight.battle.foes.filter((f) => f.shields < f.shieldsMax || f.hull < f.hullMax).length };
+    });
+    await open('station=gunnery');
+    hold(await ready(), 'the bridge loads at the gunnery station');
+    hold((await state()).prompt?.includes('Take a battery'), 'the gunnery station offers a battery');
+    await page.evaluate(() => window.__imperialTour.enter());
+    hold(await room('battery'), 'the battery’s view loads');
+    await page.waitForFunction(() => window.__imperialTour.fight.battle.foes.length > 0, null, { timeout: 120000, polling: 250 }).catch(() => {});
+    const g0 = await guns();
+    hold(g0.manned === 'heavy-s1' && g0.ships[0] === 'moncal', `a starboard heavy gun, the galaxy’s line off the beam: ${g0.manned}, ${g0.ships}`);
+    await page.waitForTimeout(4000);
+    await shot('battery', 'sight', { manned: g0.manned, line: g0.ships, foes: g0.foes });
+    await keys(['Space'], true);
+    await run(9);
+    const g1 = await guns();
+    await shot('battery', 'firing', { bolts: g1.bolts, heat: g1.heat });
+    await keys(['Space'], false);
+    hold(g1.bolts >= 2 && g1.heat > 0 && g1.last?.by === 'player' && g1.last.type === 'fire', `held fire is the player’s fire order, a bolt each reload, heat on the gun: ${JSON.stringify(g1)}`);
+    // the command station's target: the ship's own batteries fight on it, a few a frame, as the officer's orders
+    await page.evaluate(() => { const t = window.__imperialTour; t.watch.stand('command'); t.target(); t.watch.stand('gunnery'); });
+    await run(14);
+    const g2 = await guns();
+    hold(g2.target === 'moncal-1' && g2.last?.by === 'officer' && g2.last.type === 'fire' && g2.hurt >= 1, `the ship’s batteries fire on the target and it is hurt: ${JSON.stringify(g2)}`);
+    await shot('battery', 'the-ships-fire', { bolts: g2.bolts, target: g2.target, hurt: g2.hurt });
   }
   if (steps.includes('touch')) {
     // a supported tablet: a coarse pointer, no keys. The helm's stick and its two engine buttons give the same orders.

@@ -10,6 +10,7 @@ import * as paint from './paint';
 import * as hud from './hud';
 import * as hunters from './hunters';
 import * as surface from './surface';
+import * as capital from './capital';
 
 // The galaxy's face: exactly these names and nothing else, so a world that
 // reads the galaxy through it knows what it may lean on
@@ -25,6 +26,7 @@ const FACE = [
   [hud, ['WorldTab']],
   [hunters, ['FACTIONS']],
   [surface, ['STEP_TYPES', 'WALK', 'box', 'dome', 'part', 'passengerSeat', 'roamGround', 'rockGeometry', 'spawnProblems', 'standable']],
+  [capital, ['foeSide', 'loadFoe']],
 ];
 
 describe('galaxy/shared', () => {

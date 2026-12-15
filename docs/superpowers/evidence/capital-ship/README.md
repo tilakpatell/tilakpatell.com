@@ -27,3 +27,21 @@ Taken on the owner’s desktop at 3,840 × 2,160, Ultra and Low, new only (these
 - **Landing:** the fighter under the bay, rising into it.
 
 What a software frame cannot show, and was not judged here: the 8,192 px plating at full size (the software renderer’s memory), reflections and soft shadow edges as the chip filters them, the bloom’s reach at 4K, and any frame time.
+
+## Gunnery (2026-12-15)
+
+`node scripts/capital-check.mjs --steps battery`:
+
+| step | must hold | measured at Low, software GL |
+| --- | --- | --- |
+| the battery taken | a starboard heavy gun manned, the galaxy’s line off the beam with its flagship first | `heavy-s1`; a Mon Calamari cruiser, two corvettes, a Nebulon, six fighters |
+| Space held 9 s | the player’s `fire` order, a bolt each reload, heat on the gun | heat 18 of 100; 28 bolts in flight (the ship’s point-defence with them) |
+| a target chosen at command, 14 s | the ship’s last order the officer’s `fire`, the target hurt | the cruiser hurt; all six fighters shot down by point-defence |
+
+The pictures, on the desktop at 3,840 × 2,160, Ultra and Low, and what each must show:
+
+- **Battery, sight:** the deck’s plating under the gun sharp at arm’s length, the cruiser’s own model on the beam with its maps, the lead’s ring ahead of it, the gauge readable.
+- **Battery, firing:** the bolt a lit volume (a white core, green falling away with no edge), the plating round the muzzle lit green by it as it leaves.
+- **The ship’s fire:** several bolts in flight at once, each lighting what it passes; a hit’s fireball with its light on the cruiser’s hull; a shield hit as a flash and ring on the shell, not a sprite.
+
+Not judged in software: the bloom round a bolt’s core, the lights’ falloff on the plating, the fireball’s billows at size, any frame time. The battle’s frame-time chart is `proof.mjs frames`’ job on the desktop, relative while the owner’s model holds the card.

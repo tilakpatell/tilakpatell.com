@@ -11,6 +11,7 @@ import { helmInput, helmNote, steer } from './capital/helmRules';
 import { whyWords } from './capital/words';
 import { STATION_ROOMS } from './capital/rooms';
 import { createWatch } from './capital/watch';
+import { createFight } from './capital/fight';
 
 // The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
 export const POWER_KEYS = Object.freeze({ KeyQ: 'push', KeyF: 'pull', KeyG: 'grip', KeyR: 'throw', KeyX: 'slam', KeyC: 'sense' });
@@ -58,7 +59,16 @@ export function create(canvas, ctx) {
   const clamp = T.MathUtils.clamp;
   // the one ship of this hull, and where the player stands on it (./capital/watch.js)
   const watch = ctx.watch ?? createWatch();
-  let viaDeck = false, pending = null, said, helm = false;
+  // the fight round it (./capital/fight.js): the enemy's line is one of the galaxy's own battles,
+  // lent by the page (ctx.loadFoes: the galaxy's shared face), laid out once it has come
+  const fight = createFight(watch);
+  let loadFoe = null;
+  ctx.loadFoes?.().then((galaxy) => {
+    if (!active) return;
+    loadFoe = galaxy.loadFoe;
+    fight.arm(galaxy.foeSide(ctx.system));
+  }, () => {});
+  let viaDeck = false, pending = null, said, helm = false, aimed = '';
   let current, busy = false, drag, active = true, door, entering, held, error;
   let width = 1, height = 1;
 
@@ -193,7 +203,7 @@ export function create(canvas, ctx) {
         else maps.set(name, tex);
       })]);
       if (!active) return;
-      const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, invalidate, reduced: ctx.reduced, watch, go: (to) => change(to, true) });
+      const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, invalidate, reduced: ctx.reduced, watch, fight, loadFoe: (kind) => loadFoe?.(kind) ?? Promise.resolve(null), go: (to) => change(to, true) });
       if (!active) return release({ ...next, maps });
       maps.forEach((map) => { map.anisotropy = aniso; });
       const from = viaDoor && current?.id;
@@ -239,6 +249,12 @@ export function create(canvas, ctx) {
       return invalidate();
     }
     if (door && current.enter?.() !== false) change(door, true);
+  }
+  function target() {
+    const r = fight.nextTarget();
+    aimed = r.ok ? `Target · ${r.foe.name ?? r.foe.kind} · ${(Math.hypot(...r.foe.at.map((v, i) => v - watch.pose.at[i])) / 1000).toFixed(1)} km` : whyWords(r.why);
+    invalidate();
+    return r;
   }
   // a boarding player put at a station (lib/capital/stations.js's spawnAt, by the watch)
   function spawn(station) {
@@ -288,6 +304,8 @@ export function create(canvas, ctx) {
     }
     if (!current || busy) return;
     if (e.code === 'KeyE' && !e.repeat) return enter();
+    // at the helm, T lays the ship's batteries on the next ship of the enemy's line
+    if (helm && e.code === 'KeyT' && !e.repeat) return target();
     if (POWER_KEYS[e.code] && !e.repeat) {
       e.preventDefault();
       return power(POWER_KEYS[e.code]);
@@ -311,11 +329,14 @@ export function create(canvas, ctx) {
       enter,
       room: () => current,
       helm: () => helm,
+      fight,
+      target,
     });
   }
 
   return {
-    change, enter, place, power, spawn, watch,
+    change, enter, place, power, spawn, watch, target,
+    next: () => current?.next?.(),
     // a touch button held as a key is (a station's throttle, a fighter's boost)
     press(code, on) { if (on) keys.add(code); else keys.delete(code); invalidate(); },
     forceState: () => force?.state(performance.now() / 1000) ?? null,
@@ -340,6 +361,7 @@ export function create(canvas, ctx) {
       }
       // the ship lives whatever is drawn: stepped once, here
       watch.step(ms / 1000);
+      fight.step(ms / 1000);
       if (current.draw) {
         const note = current.note?.() || null;
         if (current.nearby && (door !== (door = nearby()) || note !== said)) {
@@ -352,7 +374,7 @@ export function create(canvas, ctx) {
       if (helm) {
         // at the helm the keys and the stick steer the ship; the eye still looks about by the drag
         steer(watch, helmInput(key, stick), dt);
-        const note = helmNote(watch.ship(), watch.pose, whyWords(watch.why));
+        const note = helmNote(watch.ship(), watch.pose, whyWords(watch.why)) + (aimed && !watch.why ? ` · ${aimed}` : '');
         if (note !== said) {
           said = note;
           inform();

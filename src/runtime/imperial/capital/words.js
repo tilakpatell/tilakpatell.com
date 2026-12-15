@@ -5,7 +5,7 @@ export const WHY = Object.freeze({
   station: 'Not at this station',
   away: 'You are out: the officer has the ship',
   type: 'No such order',
-  out: 'The fighter is already out',
+  out: 'Out of action',
   empty: 'No fighter ready',
   hangar: 'Hangar out of action',
   docked: 'The fighter is in its bay',
@@ -13,6 +13,12 @@ export const WHY = Object.freeze({
   wide: 'Wide of the bay',
   fast: 'Too fast for the bay',
   angle: 'Climb into the bay from below',
+  battery: 'No such battery',
+  reload: 'Reloading',
+  heat: 'Overheated: let it cool',
+  arc: 'Outside this battery’s arc',
+  size: 'Point-defence fires on fighters only',
+  target: 'No target',
 });
 
 export const whyWords = (why) => (why ? WHY[why] ?? 'Order refused' : '');

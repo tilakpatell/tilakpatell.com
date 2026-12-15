@@ -7,6 +7,8 @@ import { wayOut } from '../components/worlds/worlds';
 
 const Interior = lazy(() => import('../runtime/imperial/Interior.jsx'));
 const loadDeck = () => import('../components/universe/aboard/tourDeck');
+// who the Destroyer fights from its stations: a side of the galaxy's own battles and its models
+const loadFoes = () => import('../components/galaxy/shared/capital');
 const Inside = lazy(() => import('../components/deathstar/inside/Inside.jsx'));
 
 // Aboard the Death Star: both battle stations walked room by room, a world
@@ -29,7 +31,7 @@ export default function DeathStarInsidePage() {
       <div className="pt-[var(--nav-h)]">
         {three.on ? (
           <Suspense fallback={<div style={{ height: 'calc(100svh - var(--nav-h, 64px))', background: '#07080a' }} aria-hidden="true" />}>
-            {destroyer ? <Interior loadDeck={loadDeck} key={`${start}|${station}`} start={start} station={station} onLeave={back} way={way} /> : <Inside mode="page" onExit={back} />}
+            {destroyer ? <Interior loadDeck={loadDeck} loadFoes={loadFoes} system={query.get('system') ?? undefined} key={`${start}|${station}`} start={start} station={station} onLeave={back} way={way} /> : <Inside mode="page" onExit={back} />}
           </Suspense>
         ) : (
           <section className="shell py-16">
