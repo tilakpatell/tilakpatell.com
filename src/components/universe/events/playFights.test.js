@@ -8,7 +8,8 @@ import { noseOf } from '../ship';
 import { SIDES } from '../sides';
 import { EVENT } from '../words';
 import { DERELICT, WAYLAY, bodiesOf } from './fights';
-import { createFightsPlay } from './playFights';
+import { HULK_LONG, createFightsPlay } from './playFights';
+import { HullMaterial } from '../../../lib/three/hull/materials';
 
 // The fights played, with fakes for the scene's hunters, traffic, places and
 // state: a jump pulled up short by pirates, played through the jump's own
@@ -294,7 +295,8 @@ describe('a derelict wakes', () => {
   const shown = (group) => {
     const out = [];
     group.traverse((o) => {
-      if (o !== group && o.visible && (o.isMesh || o.isSprite)) out.push(o);
+      // (a thing shown is a sprite or the stood-in hulk: a group of the kit's part meshes, one thing)
+      if (o !== group && o.visible && (o.isSprite || o.name === 'derelict hulk')) out.push(o);
     });
     return out;
   };
@@ -327,9 +329,16 @@ describe('a derelict wakes', () => {
       const nose = noseOf(none.st.ship);
       const p = at(none);
       expect((p[0] - none.st.ship.x) * nose[0] + (p[1] - none.st.ship.y) * nose[1] + (p[2] - none.st.ship.z) * nose[2]).toBeCloseTo(900, 6);
-      const hulk = shown(none.group).find((o) => o.isMesh);
+      const hulk = shown(none.group).find((o) => o.name === 'derelict hulk');
       expect(hulk).toBeDefined();
       expect(xyz(hulk.position)).toEqual(p);
+      // (the wreck field's frigate, built from the hull's kit: part meshes in its weathered materials, HULK_LONG long about its middle)
+      const parts = [];
+      hulk.traverse((o) => o.isMesh && parts.push(o));
+      expect(parts.filter((o) => o.material instanceof HullMaterial).length).toBeGreaterThan(1);
+      const box = new THREE.Box3().setFromObject(hulk.children[0]);
+      expect(Math.max(...box.getSize(new THREE.Vector3()).toArray())).toBeCloseTo(HULK_LONG, 3);
+      expect(box.getCenter(new THREE.Vector3()).length()).toBeLessThan(0.01);
       expect(none.deps.prepare).toHaveBeenCalled();
     }
     // no room for one: nothing started, nothing shown

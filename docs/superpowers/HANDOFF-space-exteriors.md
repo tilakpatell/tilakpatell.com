@@ -16,11 +16,8 @@ What has landed here is recorded in the universe’s record, [`landed/universe.m
 
 ## Left
 
-What draws each structure today, and the order they are rebuilt in, the most seen first. Each is one pull request with its before and after pair from `scripts/space-exteriors-shots.mjs`. The kit everything is built from has landed (`src/lib/three/hull/`, `places/stationParts.js`, `places/stationPlans.js`; [the decision](../decisions/2026-12-14-a-generated-station-is-built-from-a-kit.md)), with all twenty stations on it. The Star Wars gate’s ring, the lattice’s built things and the wreck field are on it too. So are the mines, the drifting cache and the work sites’ buoy and towed engine (`mineHull.js`, `things/kitProps.js`). Two that were on this list are other lanes’ now: the Vault’s shell was rebuilt by the pocket spaces’ lane (`vaultIron.js`), and every loose rock and piece of ice (`meteors.js`, `expanse/scene/nearThings.js`, the rock rows of `things/shapes.js` and `meshyProps.js`, `lib/three/stone.js`) is the asteroids’ lane’s.
+Every built structure on the list this hand-off began with is now built from the kit; what is open is how well each stands beside a photograph, in “Owed” below and the files under `left/space-exteriors/`. The kit everything is built from has landed (`src/lib/three/hull/`, `places/stationParts.js`, `places/stationPlans.js`; [the decision](../decisions/2026-12-14-a-generated-station-is-built-from-a-kit.md)), with all twenty stations on it. The Star Wars gate’s ring, the lattice’s built things and the wreck field are on it too. So are the mines, the drifting cache and the work sites’ buoy and towed engine (`mineHull.js`, `things/kitProps.js`), the giant hulks (`things/hulkHull.js`) and a fight’s derelict (`events/playFights.js`, `things/built.js`’s wreck). Two that were on this list are other lanes’ now: the Vault’s shell was rebuilt by the pocket spaces’ lane (`vaultIron.js`), and every loose rock and piece of ice (`meteors.js`, `expanse/scene/nearThings.js`, the rock rows of `things/shapes.js` and `meshyProps.js`, `lib/three/stone.js`) is the asteroids’ lane’s.
 
-| # | the structure | what draws it today | what is wrong |
-| --- | --- | --- | --- |
-| 3 | the giant hulks and a fight’s derelict | `things/gargantuans.js`, `events/playFights.js` (Meshy’s `derelict` from Mid up) | primitives and a generated model. The wreck field’s ships are built from the kit (`wrecks.js`, `places/shipWrecks.js`): the same ships for these, which leaves `derelict.glb` unused |
 
 Owed on what has landed:
 

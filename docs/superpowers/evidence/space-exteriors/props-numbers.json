@@ -575,6 +575,294 @@
     "black": 0.02,
     "texture": 11.01
   },
+  "props-derelict-far-low-new.jpg": {
+    "kind": "new",
+    "thing": "derelict",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 8,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 1614,
+    "bytes": 193377,
+    "quality": 92,
+    "share": 0,
+    "mean": 68.67,
+    "spread": 43.75,
+    "warmth": 1.39,
+    "white": 0,
+    "black": 2.43,
+    "texture": 37.76
+  },
+  "props-derelict-far-low-old.jpg": {
+    "kind": "old",
+    "thing": "derelict",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 8,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 104,
+    "bytes": 180665,
+    "quality": 92,
+    "share": 0.01,
+    "mean": 40.08,
+    "spread": 19.69,
+    "warmth": 1.28,
+    "white": 0,
+    "black": 1.25,
+    "texture": 3
+  },
+  "props-derelict-far-ultra-new.jpg": {
+    "kind": "new",
+    "thing": "derelict",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 8,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 8834,
+    "bytes": 195022,
+    "quality": 92,
+    "share": 0,
+    "mean": 66.81,
+    "spread": 46.12,
+    "warmth": 1.38,
+    "white": 0,
+    "black": 3,
+    "texture": 39.74
+  },
+  "props-derelict-far-ultra-old.jpg": {
+    "kind": "old",
+    "thing": "derelict",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 8,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 12000,
+    "bytes": 188659,
+    "quality": 92,
+    "share": 0,
+    "mean": 40.1,
+    "spread": 25.42,
+    "warmth": 1.06,
+    "white": 0,
+    "black": 4.56,
+    "texture": 0
+  },
+  "props-derelict-near-low-new.jpg": {
+    "kind": "new",
+    "thing": "derelict",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 1614,
+    "bytes": 386869,
+    "quality": 92,
+    "share": 0.07,
+    "mean": 81.97,
+    "spread": 45.45,
+    "warmth": 1.37,
+    "white": 0,
+    "black": 1.74,
+    "texture": 18.75
+  },
+  "props-derelict-near-low-old.jpg": {
+    "kind": "old",
+    "thing": "derelict",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 104,
+    "bytes": 190675,
+    "quality": 92,
+    "share": 0.22,
+    "mean": 35.37,
+    "spread": 15.59,
+    "warmth": 1.33,
+    "white": 0,
+    "black": 1.53,
+    "texture": 0.54
+  },
+  "props-derelict-near-ultra-new.jpg": {
+    "kind": "new",
+    "thing": "derelict",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 8834,
+    "bytes": 376992,
+    "quality": 92,
+    "share": 0.08,
+    "mean": 104.92,
+    "spread": 55.66,
+    "warmth": 1.31,
+    "white": 0,
+    "black": 0.99,
+    "texture": 22.7
+  },
+  "props-derelict-near-ultra-old.jpg": {
+    "kind": "old",
+    "thing": "derelict",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 12000,
+    "bytes": 310883,
+    "quality": 92,
+    "share": 0.09,
+    "mean": 37.4,
+    "spread": 26.93,
+    "warmth": 1.05,
+    "white": 0,
+    "black": 6.39,
+    "texture": 9.28
+  },
   "props-engine-far-low-new.jpg": {
     "kind": "new",
     "thing": "engine",
@@ -862,6 +1150,294 @@
     "white": 0,
     "black": 0,
     "texture": 0.74
+  },
+  "props-hulk-far-low-new.jpg": {
+    "kind": "new",
+    "thing": "hulk",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 8,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 38190,
+    "bytes": 186127,
+    "quality": 92,
+    "share": 0,
+    "mean": 45.14,
+    "spread": 33.86,
+    "warmth": 1.43,
+    "white": 0,
+    "black": 2.31,
+    "texture": 0
+  },
+  "props-hulk-far-low-old.jpg": {
+    "kind": "old",
+    "thing": "hulk",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 8,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 788,
+    "bytes": 186187,
+    "quality": 92,
+    "share": 0,
+    "mean": 88.66,
+    "spread": 45.44,
+    "warmth": 0.99,
+    "white": 0,
+    "black": 0,
+    "texture": 34.17
+  },
+  "props-hulk-far-ultra-new.jpg": {
+    "kind": "new",
+    "thing": "hulk",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 8,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 154538,
+    "bytes": 183316,
+    "quality": 92,
+    "share": 0,
+    "mean": 45.02,
+    "spread": 33.55,
+    "warmth": 1.43,
+    "white": 0,
+    "black": 1.95,
+    "texture": 0
+  },
+  "props-hulk-far-ultra-old.jpg": {
+    "kind": "old",
+    "thing": "hulk",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 8,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 788,
+    "bytes": 186187,
+    "quality": 92,
+    "share": 0,
+    "mean": 88.66,
+    "spread": 45.44,
+    "warmth": 0.99,
+    "white": 0,
+    "black": 0,
+    "texture": 34.17
+  },
+  "props-hulk-near-low-new.jpg": {
+    "kind": "new",
+    "thing": "hulk",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 38190,
+    "bytes": 303422,
+    "quality": 92,
+    "share": 0.04,
+    "mean": 63.09,
+    "spread": 35.85,
+    "warmth": 1.41,
+    "white": 0,
+    "black": 0.78,
+    "texture": 14.05
+  },
+  "props-hulk-near-low-old.jpg": {
+    "kind": "old",
+    "thing": "hulk",
+    "level": "low",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 788,
+    "bytes": 228239,
+    "quality": 92,
+    "share": 0.08,
+    "mean": 85.49,
+    "spread": 43.36,
+    "warmth": 0.99,
+    "white": 0,
+    "black": 0.01,
+    "texture": 4.77
+  },
+  "props-hulk-near-ultra-new.jpg": {
+    "kind": "new",
+    "thing": "hulk",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 154538,
+    "bytes": 319093,
+    "quality": 92,
+    "share": 0.04,
+    "mean": 86.95,
+    "spread": 43.54,
+    "warmth": 1.38,
+    "white": 0,
+    "black": 0.24,
+    "texture": 18.05
+  },
+  "props-hulk-near-ultra-old.jpg": {
+    "kind": "old",
+    "thing": "hulk",
+    "level": "ultra",
+    "view": {
+      "az": 35,
+      "el": 18,
+      "dist": 1.5,
+      "sun": [
+        80,
+        35
+      ]
+    },
+    "size": [
+      3840,
+      2160
+    ],
+    "target": [
+      3840,
+      2160
+    ],
+    "buffer": [
+      3840,
+      2160
+    ],
+    "triangles": 788,
+    "bytes": 228239,
+    "quality": 92,
+    "share": 0.08,
+    "mean": 85.49,
+    "spread": 43.36,
+    "warmth": 0.99,
+    "white": 0,
+    "black": 0.01,
+    "texture": 4.77
   },
   "props-mine-far-low-new.jpg": {
     "kind": "new",

@@ -1,10 +1,11 @@
 /* global window */
 // The small things an event brings, old and new, for a sheet: a mine (universe/mineHull.js, mines.js), the
-// drifting cache, the navigation buoy and the towed engine (universe/things/kitProps.js), each as it is built
+// drifting cache, the navigation buoy and the towed engine (universe/things/kitProps.js), a fight's stood-in
+// derelict (universe/events/playFights.js) and a giant hulk (universe/things/hulkHull.js), each as it is built
 // from the hull's kit now and as the shape it replaced (the preview's &old=1), from the same cameras under the
 // same sun, at Ultra and at Low, in scripts/preview/station-kit.html?prop=…
 //
-//   node scripts/station-props-shots.mjs [--levels ultra,low] [--kinds mine,cache,buoy,engine]
+//   node scripts/station-props-shots.mjs [--levels ultra,low] [--kinds mine,cache,buoy,engine,derelict,hulk]
 //     [--out docs/superpowers/evidence/space-exteriors] [--port 5335]
 //
 // Every frame is the canvas's own 3,840 × 2,160 pixels, held to that size and saved under a megabyte as
@@ -25,10 +26,11 @@ const args = {};
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1]?.startsWith('--') || argv[i + 1] === undefined ? true : argv[++i];
 const levels = String(args.levels ?? 'ultra,low').split(',');
-const kinds = String(args.kinds ?? 'mine,cache,buoy,engine').split(',');
+const kinds = String(args.kinds ?? 'mine,cache,buoy,engine,derelict,hulk').split(',');
 const out = resolve(ROOT, String(args.out ?? 'docs/superpowers/evidence/space-exteriors'));
 const port = Number(args.port ?? 5335);
-const OLD_MINE = 'ff767fe1^:public/models/universe/props/mine.glb'; // (the commit that took it out, its parent)
+// (each removed model at the commit before it went)
+const OLD_MODELS = { mine: 'ff767fe1^:public/models/universe/props/mine.glb', derelict: '2df127fa:public/models/universe/props/derelict.glb' };
 
 // near: the thing filling the frame; far: eight of its sizes off, where it must still read by the star's
 // light and its own lamps
@@ -39,10 +41,12 @@ export const VIEWS = [
 
 await mkdir(out, { recursive: true });
 await mkdir(join(ROOT, 'scripts/.cache/old'), { recursive: true });
-try {
-  await writeFile(join(ROOT, 'scripts/.cache/old/mine.glb'), execFileSync('git', ['show', OLD_MINE], { cwd: ROOT, maxBuffer: 1 << 26 }));
-} catch {
-  console.warn('the old mine’s model is not in this clone’s history: its old picture from Mid up is the primitive');
+for (const [name, at] of Object.entries(OLD_MODELS)) {
+  try {
+    await writeFile(join(ROOT, `scripts/.cache/old/${name}.glb`), execFileSync('git', ['show', at], { cwd: ROOT, maxBuffer: 1 << 26 }));
+  } catch {
+    console.warn(`the old ${name}’s model is not in this clone’s history: its old picture from Mid up is the primitive`);
+  }
 }
 const numbersFile = join(out, 'props-numbers.json');
 const numbers = await readFile(numbersFile, 'utf8').then(JSON.parse, () => ({}));

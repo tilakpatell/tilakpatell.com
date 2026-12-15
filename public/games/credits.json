@@ -5580,16 +5580,6 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
-  "meshy/universe/derelict": {
-    "source": "https://www.meshy.ai",
-    "id": "01a249a2-099c-733e-9bdd-53b7c08f3e34",
-    "file": "public/models/universe/props/derelict.glb",
-    "name": "A derelict warship, the derelict that wakes on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
-    "authors": [
-      "Tilak Patel, with Meshy AI"
-    ],
-    "license": "Meshy paid-plan output, owned by the site owner"
-  },
   "meshy/universe/creature": {
     "source": "https://www.meshy.ai",
     "id": "01a249a2-0366-7442-8302-403ce56af5d7",

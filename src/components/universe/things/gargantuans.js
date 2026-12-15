@@ -3,7 +3,7 @@
 // as the far layer's discs fade out, every material made transparent at the
 // start so the fade never changes a program mid-flight. Stock materials only
 // (the site's GLSL is at its budget), but the black hole, which is the Maw's
-// own shaders. Each sits at its row's place in doubles, turned so its own up
+// own shaders, and the hulk, which wears the hull kit's. Each sits at its row's place in doubles, turned so its own up
 // is its axis.
 //
 // A quasar (a list's row, catalogue 25, no gargantuan) is built here too: it
@@ -27,7 +27,7 @@
 //   - a black hole: the Maw's own drawing at its size (../blackHole.js): its shadow, the far side
 //     of its disk bent round it, the disk swirling, hot inside, and its jets
 //   - a ringworld arc: a band of land and walls along its arc, lights along its rim
-//   - a derelict hulk: a spine, ribs and dead windows
+//   - a derelict hulk: a capital ship long dead, built from the hull's kit (./hulkHull.js)
 //   - a supergiant: a banded ball and its thin air
 //   - a Dyson swarm: its star, half hidden, and a shell of collectors facing it
 
@@ -38,6 +38,8 @@ import { giantK, levelWeights } from '../../expanse/shared/levels';
 import { seededRng } from './layout';
 import { softDot } from './shapes';
 import { blackHoleParts, fadeLight } from '../blackHole';
+import { GRIME, hullGeometry, hullMaterialsNow } from '../../../lib/three/hull/materials';
+import { buildHulk } from './hulkHull';
 
 export const GIANT_KINDS = ['hole', 'arc', 'hulk', 'giant', 'dyson'];
 export const QUASAR = Object.freeze({ core: 0.08, disk: 0.6, jet: 1.25, glare: 1.4 }); // (jet: its traits' length, in cores, to the jets' own: things/index.js's drain)
@@ -87,7 +89,7 @@ function shaded(geometry, a, b, rng, bands = 9) {
   return geometry;
 }
 
-function build(row, detail, panels) {
+function build(row, detail, panels, level = 'mid') {
   const g = new THREE.Group();
   g.name = `gargantuan:${row.id}`;
   const spinning = new THREE.Group(); // (what turns about the axis)
@@ -132,14 +134,19 @@ function build(row, detail, panels) {
     for (const z of [-1, 1]) band.add(new THREE.Mesh(new THREE.TorusGeometry(row.size + row.band * 0.1, row.band * 0.08, 4, seg(240), row.span).translate(0, 0, z * row.band * 0.8), solid({ color: '#5e6168', metalness: 0.6 })));
     g.add(band); // (held where its solid parts are, gen's arcPoints: a band that turned would leave them, and a ship parked by it, behind)
   } else if (row.kind === 'hulk') {
-    const hull = solid({ color: c0, metalness: 0.5 });
-    g.add(new THREE.Mesh(new THREE.CylinderGeometry(row.size * 0.1, row.size * 0.14, row.size * 2, 28, 6).rotateX(Math.PI / 2), hull));
-    for (let i = 0; i < 9; i++) {
-      const z = (i / 8 - 0.5) * row.size * 1.8;
-      const k = 0.2 + 0.12 * rng();
-      g.add(new THREE.Mesh(new THREE.BoxGeometry(row.size * k, row.size * k * 0.6, row.size * 0.06).translate(0, 0, z), hull));
+    // a capital ship long dead, built from the hull's kit at a ship's own scale (./hulkHull.js): a mesh a
+    // material, weathered as the wrecks are, its few lit windows rooms; the same hulk on every level, lighter lower
+    const mats = hullMaterialsNow({ level, live: true, grime: GRIME.wreck });
+    const used = new Set();
+    for (const [slot, b] of Object.entries(buildHulk({ detail, seed: row.seed }).slots)) {
+      if (!mats[slot] || !b.position.length) continue;
+      const m = new THREE.Mesh(hullGeometry(b), fade(mats[slot]));
+      m.name = `hulk:${slot}`;
+      m.scale.setScalar(row.size);
+      g.add(m);
+      used.add(mats[slot]);
     }
-    for (let i = 0; i < 24; i++) g.add(new THREE.Mesh(new THREE.BoxGeometry(row.size * 0.01, row.size * 0.01, row.size * 0.02).translate((rng() - 0.5) * row.size * 0.25, row.size * 0.13, (rng() - 0.5) * row.size * 1.8), glow(c1, rng() < 0.3 ? 2 : 0.4, 0.9)));
+    for (const m of Object.values(mats)) if (m?.isMaterial && !used.has(m)) m.dispose();
   } else if (row.kind === 'giant') {
     const geo = new THREE.SphereGeometry(row.size, seg(96), seg(64));
     geo.computeBoundingSphere();
@@ -236,7 +243,7 @@ export function createGiantDrawer(kind, group, { prepare, budget = () => null } 
         let b = built.get(e.id);
         if (!b) {
           const row = budget() ?? {};
-          b = build(e.row, DETAIL[row.gargantuan] ?? 0.75, row.thingKinds?.panels ?? 900);
+          b = build(e.row, DETAIL[row.gargantuan] ?? 0.75, row.thingKinds?.panels ?? 900, row.gargantuan ?? 'mid');
           built.set(e.id, b);
           group.add(b.group);
           prepare?.(b.group);

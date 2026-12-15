@@ -76,7 +76,7 @@ import * as THREE from 'three';
 import { parseSpaceId } from '../../../lib/space/address.js';
 import { hot } from '../../../lib/three/canvasTexture';
 import { EVENTS } from '../director';
-import { paint, parts } from '../kit';
+import { paint } from '../kit';
 import { PALETTE } from '../palette';
 import { SOLIDS } from '../ship';
 import { pick as pickFaction } from '../sides';
@@ -85,9 +85,10 @@ import { EVENT } from '../words';
 import { DERELICT, SMUGGLER, bodiesOf, canWaylay, createDerelictGun, derelictStandIn, smugglerEnd, smugglerLane, waylayChance, waylayPark } from './fights';
 import { NEED_NEAR } from './zones';
 import { device } from '../../../lib/device';
-import { upgrade } from '../meshyProps';
+import { builtParts } from '../things/built';
 
 export const FIGHTS = Object.freeze(['waylay', 'smuggler', 'derelict']);
+export const HULK_LONG = 1.6; // (a stood-in hulk's length, in its wreck's sizes: what the shape it replaced had)
 // a derelict's looks and bolts: its lights (how far off its middle in its
 // sizes, their share of the view's height, how far past the bloom's
 // threshold, how fast they blink), its bolts (their colour, width and
@@ -202,17 +203,27 @@ export function createFightsPlay(deps) {
     });
     return lights;
   };
-  // a hulk stood in, as lane 2 draws a derelict (a broken hull), in the palette's grey
+  // a hulk stood in, as lane 2 draws a derelict: the wreck field's frigate, snapped in two, built from the hull's
+  // kit (../things/built.js), a group of part meshes, the same on every level; 1.6 of the wreck's size long
   const hulkOf = () => {
     if (hulk) return hulk;
-    const geo = parts([
-      [new THREE.CylinderGeometry(0.22, 0.32, 1.6, 20, 1), [0, 0, 0], [0, 0, Math.PI / 2]],
-      [new THREE.BoxGeometry(0.34, 0.2, 0.26), [-0.35, 0.28, 0]],
-      [new THREE.BoxGeometry(0.7, 0.05, 0.05), [0.45, -0.1, 0.3], [0.3, 0.6, 0]],
-    ]);
-    hulk = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: PALETTE.grey.hex, roughness: 0.55, metalness: 0.6 }));
+    hulk = new THREE.Group();
     hulk.name = 'derelict hulk';
-    upgrade(hulk, 'derelict', { tier: device().tier, free: true }); // (Meshy's wreck in its place, when it comes: ../meshyProps.js)
+    const body = new THREE.Group();
+    const box = new THREE.Box3();
+    for (const p of builtParts('derelict', { level: deps.level ?? device().detail ?? 'mid' }) ?? []) {
+      const m = new THREE.Mesh(p.geometry, p.material);
+      m.name = p.name;
+      p.geometry.computeBoundingBox();
+      box.union(p.geometry.boundingBox);
+      body.add(m);
+    }
+    if (!box.isEmpty()) {
+      const span = box.getSize(new THREE.Vector3());
+      body.scale.setScalar(HULK_LONG / Math.max(span.x, span.y, span.z));
+      body.position.copy(box.getCenter(new THREE.Vector3())).multiplyScalar(-body.scale.x);
+    }
+    hulk.add(body);
     return made(hulk);
   };
   const hideWreck = () => {
@@ -423,8 +434,10 @@ export function createFightsPlay(deps) {
         for (const l of lights) l.removeFromParent();
       }
       if (hulk) {
-        hulk.geometry.dispose();
-        hulk.material.dispose();
+        hulk.traverse((o) => {
+          o.geometry?.dispose();
+          o.material?.dispose();
+        });
         hulk.removeFromParent();
       }
     },
