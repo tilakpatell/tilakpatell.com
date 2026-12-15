@@ -174,12 +174,12 @@ export function createEntryGlide({ way, ship, setShip, model, camera, map, show,
     if (!e) return { burn: 0, cloud: 0, white: fade, shake: 0 };
     const burn = e.plasma * d.air.burn;
     const cloud = e.inCloud * d.air.deck;
-    const sky = e.sky * d.air.deck;
-    const haze = sky * (d.frame.shot === 'site' ? 0.34 - d.frame.k * 0.2 : 0.34);
-    const murk = haze + (1 - haze) * 0.9 * cloud;
+    // (the murk is main's medium, the cloud thick round the ship (entryCloud.js): there only while the
+    // ship is in its deck, so the wide shot and the held site are seen through clear air)
+    const murk = 0.9 * cloud;
     const white = fade + (1 - fade) * 0.035 * cloud;
     const shake = Math.min(1, e.buffet * (0.7 + d.air.gust) * d.air.burn);
-    const fx = { burn, cloud, murk, white, shake, sky };
+    const fx = { burn, cloud, murk, white, shake };
     return d.why === 'hot' ? roughen(fx, tau, d.air.burn) : fx;
   };
 
