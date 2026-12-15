@@ -1,0 +1,11 @@
+# The refit job’s run on the owner’s desktop, and what it brings back
+
+2026-12-15, [the job](../../../../scripts/desktop/README.md). Every ship in `scripts/ship-audit.test.mjs`’s `SHORT` (15 files of 14 ships) and the two capitals that lost a layer wait on one run of `refit` on the owner’s desktop: Actions → *bf2017 desktop* → *Run workflow*, job `refit` (`-f only=venator -f limit=1` for a first look). Only the runner holds the bucket’s keys. What waits on it:
+
+- **The Venator**: its hull UVs (12 of its 14 primitives have them), its High, Mid, Low and far cuts drawn flat white, and the mask its graph paints its red markings through. The job lists the maps its parts name that say mask, combine or decal. Compose the markings from that mask and the graph’s red, never paint them.
+- **The MC80**: its High, Mid, Low and far cuts drawn flat white.
+- **The Arquitens and the Lucrehulk**: their 256 fleet cut is their top cut. The job writes and publishes each `.max.glb`. Then add each to `MAX` in `src/components/galaxy/models.js` and take it off `SHORT`. Their fleet cuts leave 30% and 33% of their triangles with no colour map (`node scripts/model-faults.mjs public/models/galaxy/{lucrehulk,lightcruiser}.glb`), so the max writer refuses them over its quarter until their hulls’ graph maps are in `GRAPH_MAPS`. Find those as the Venator’s were found, from `extract/models.jsonl`’s textures for each hull mesh and the masters. The job’s report says which was refused.
+- **The lookups**: the Nebulon-B close-up, the TIE striker, the Death Star’s two cuts, the Lambda shuttle, the Executor, the Gozanti, the core ship, the Acclamator, the Delta-7, the YT-2400, the GR-75 and the IG-2000. The job searches the bucket’s manifest for a game model of each. Where there is one, swapping it in is the owner’s choice. Where there is none, the ship stays as it is: no Meshy or hand-made remake of another’s design.
+- **The Star Destroyer’s flat white look**: it is the owner’s own model (`public/models/imperial/README.md`), not the game’s. Its source’s colour and roughness constants are in the owner’s file, which is not in the repository.
+
+Once the job’s pull request lands, run `node scripts/ship-audit.mjs`, take each passing ship off `SHORT`, and make the reference, old and new sheets from the served files.
