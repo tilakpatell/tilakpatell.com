@@ -1,13 +1,11 @@
 // The universe map, the world module: ./scene.js (a scene written for
 // lib/three/useScene) on the world runtime, through fromScene, as the
-// galaxy is (galaxy/module.js). It draws with the runtime’s renderer, at
-// 2× at most: a laptop’s Retina screen at its own pixels (at the 1.5× it
-// had, the planets’ names over it were sharper than the planets), and
+// galaxy is (galaxy/module.js). It draws with the runtime’s renderer and
 // softens through its post chain when frames run late, so the canvas is
 // never resized for it (`sharpness: 'own'`: lowerQuality takes the
 // runtime’s level, ./qualityStep.js). The canvas is the screen’s own
-// pixels (`canvas: 'screen'`): the budget’s least (1.5 on a 1× screen at
-// ultra) and the visitor’s render resolution are drawn inside the post,
+// pixels (`canvas: 'screen'`) or the larger 4K target at Ultra. The
+// budget’s least and the visitor’s render resolution are drawn inside the post,
 // folded down to the canvas or, softer than it, brought up by FSR 1
 // (post.js’s finish), so a weak chip spends its time on the picture, not
 // on a canvas bigger than its screen. Its own
@@ -23,11 +21,11 @@ import { fromScene } from '../../runtime/module';
 export default {
   ...fromScene('universe', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
     mb: 43, // (WORLD_MB['/universe']: the planets’ maps, the stations and the ships, and the most a home station adds as you dock)
-    ratio: 2, // (a 1× screen still draws at the budget’s least, lib/device’s minRatio)
     sharpness: 'own', // (the pace’s steps are the post’s: lowerQuality)
     fenceFirstDraw: true,
     canvas: 'screen', // (the least and the render resolution are the post’s: its finish)
   }),
+  ultra4k: true,
   // (its own calibration, in its prepare: scene.js times its passes, the
   // runtime's tune() a whole frame)
   calibrate: false,
