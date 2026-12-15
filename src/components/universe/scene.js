@@ -185,7 +185,7 @@ import { backLine, castWordOf, createSpaceCast, downLine, labelOf as castLabel, 
 import { shipVelocity } from './hunterRules';
 import { difficultyOf } from './difficulty';
 import { createSliver } from './director';
-import { AHEAD_OF, crewAt, factionsOf, kindsOf, lawAt, pick as pickFaction, sideAt, sideFor, sideOf, wingOf } from './sides';
+import { AHEAD_OF, PLATING, crewAt, factionsOf, kindsOf, lawAt, pick as pickFaction, sideAt, sideFor, sideOf, wingOf } from './sides';
 import { FOOT_FOV, TROOPS } from './foot';
 import { GLB, createFleet } from './glbFleet';
 import { createHullBuilds } from '../../lib/combat/hullBuilds';
@@ -319,7 +319,7 @@ import { PLANET_KEY } from './cataclysm/arms';
 import { createUniqueArms } from './uniqueArms';
 import { chargeFor, picksFor } from './shipPowers';
 import { canPower, mixPost } from './powerSeams';
-import { createBolts, createFlashes } from '../galaxy/shared/fx';
+import { LASER, createBolts, createFlashes } from '../galaxy/shared/fx';
 import { coneFor } from '../../lib/combat/aim';
 import { flownInto, wayIn, worldName } from './landings/wayin';
 import { figureVoice } from './landings/voicelines';
@@ -330,7 +330,10 @@ import { setToonSky } from '../../lib/three/toonSky';
 import { sayVoiced, stopVoiced } from '../../lib/voiced';
 import { ENTRY, LANDABLE, airTop, entryGuess } from './entry';
 import { HOLD_LINES, holdOff as holdStation } from './holdOff';
-import { bayOf } from '../../data/hulls';
+import { MAP_METRE, bayOf } from '../../data/hulls';
+import { shotRadius } from '../../lib/combat/contact';
+import { fromAngles } from '../../lib/flight/orient';
+import { createCapitalGuns } from './capitalGuns';
 import { createNearMaps } from './nearMaps';
 import { poseFor } from './poses';
 import { REMOVER, hitRemover, hpLeft, landingOpen, newRemover, stepRemover } from './remover';
@@ -570,7 +573,7 @@ export async function create(canvas, ctx) {
   // compiled: the ambient's light from a probe with the near worlds' in it,
   // the finish on what the house look takes on, the ship's own shadow, its
   // live reflections and its engines' and the blasts' light, by the detail
-  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null }); // (each thunk reads a name declared further down)
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => (gunClock.guns ? gunClock.guns.glows(gunClock.t, blasts.glows(into)) : blasts.glows(into)) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null }); // (each thunk reads a name declared further down)
   // (drawn at the most the runtime's quality gives, module.js's 2 at most:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
@@ -3000,6 +3003,44 @@ export async function create(canvas, ctx) {
   // are the galaxy's effects (galaxy/shared/fx.js), drawn in the map's own
   // look, not the 2017 game's.
   const powerBolts = createBolts(map, { count: 48 });
+  // A flown capital's batteries (capitalGuns.js), crewed while it is flown: their bolts a pool of their
+  // own, drawn as the barrage's (galaxy/fx.js), each landing where the lead put it only if its target is
+  // still there when it arrives (no dice); a hit scored as a power's, `by` the batteries; nothing sent to
+  // other pilots (each sees their own fight)
+  const gunBolts = createBolts(map, { count: 96 });
+  const gunClock = { t: 0, kind: null, guns: null, fired: 0, hits: 0 }; // (fired and hits: counts, for a check)
+  const gunFrom = new THREE.Vector3();
+  const gunTo = new THREE.Vector3();
+  const capitalGuns = () => {
+    const h = state.build ? null : hullFlight(state.kind);
+    if (!h?.capital) return (gunClock.kind = null, (gunClock.guns = null));
+    if (gunClock.kind !== state.kind) Object.assign(gunClock, { kind: state.kind, guns: createCapitalGuns({ length: h.length / MAP_METRE, metre: MAP_METRE }) });
+    return gunClock.guns;
+  };
+  const shootBatteries = (dt, s) => {
+    const guns = s && hunters ? capitalGuns() : null;
+    if (!guns) return;
+    gunClock.t += dt;
+    const nose = noseOf(s);
+    const shots = guns.step(gunClock.t, dt, { at: [s.x, s.y, s.z], q: fromAngles(s.heading, s.pitch || 0, s.bank || 0), vel: [nose[0] * s.speed, nose[1] * s.speed, nose[2] * s.speed], targets: hunters.targets });
+    gunClock.fired += shots.length;
+    for (const sh of shots) {
+      const was = gunClock.guns;
+      gunBolts.fire(gunFrom.fromArray(sh.from), gunTo.fromArray(sh.at), {
+        color: LASER.empire,
+        speed: sh.speed,
+        width: sh.kind === 'defence' ? 0.03 : 0.09,
+        length: sh.kind === 'defence' ? 0.8 : 2.2,
+        onHit: (p) => {
+          if (was !== gunClock.guns) return;
+          const tg = hunters?.targets.find((x) => x.id === sh.id);
+          if (!tg || Math.hypot(tg.at.x - p.x, tg.at.y - p.y, tg.at.z - p.z) > shotRadius(tg.size)) return;
+          const r = hunters.damage(sh.id, sh.punch * PLATING.per);
+          if (r) (gunClock.hits += 1), powerScored(r, { by: 'batteries' });
+        },
+      });
+    }
+  };
   const powerFlashes = createFlashes(map, { count: 24, look: null });
   // (Force Focus's look, mixed into the map's own as finish() writes it: powerSeams.js)
   const powerLook = { aberration: 0, exposure: 1 };
@@ -4554,6 +4595,7 @@ export async function create(canvas, ctx) {
     fightSteps(dt, state.catchUp, fightStep);
     if (hunters && !props.frozen) for (let i = 0; i < fightStep.n; i++) for (const e of hunters.update(fightStep.each * powers.mods.slow, t, powers.shipFor(live), i === fightStep.n - 1)) onHunters(e); // (drawn on the last)
     powers.frame(dt, live);
+    shootBatteries(dt, live);
     unique.frame(dt);
     if (law) law.step(dt, live, { heat: state.heat });
     else (wanted.side(lawHere()?.id ?? null), wanted.sector(placeNow()));
@@ -6836,6 +6878,7 @@ export async function create(canvas, ctx) {
     hullScars?.update(dt);
     fightSteps(dt, state.catchUp, shotStep);
     for (let i = 0; i < shotStep.n; i++) powerBolts.update(shotStep.each); // (a power's bolts on the fight's clock: moveBolts)
+    for (let i = 0; i < shotStep.n; i++) gunBolts.update(shotStep.each); // (a capital's batteries', the same)
     powerFlashes.update(dt, camera);
     blasts.update(dt);
     const gunBusy = gunPortal.update(dt);
@@ -7731,6 +7774,7 @@ export async function create(canvas, ctx) {
       return b.key;
     } };
     window.__universeDebug.cast = { ledger: castLedger, space: spaceCast, flush: castFlush }; // (the living cast: lane C)
+    window.__universeDebug.guns = () => ({ kind: gunClock.kind, fired: gunClock.fired, hits: gunClock.hits, batteries: gunClock.guns?.batteries.map((b) => ({ id: b.id, kind: b.kind, heat: b.heat, locked: b.locked })) ?? null, flying: gunClock.guns?.glows(gunClock.t, []).length ?? 0 }); // (a capital's batteries: capitalGuns.js)
     window.__universeDebug.falconWalk = falconWalk; // (the walk aboard the Falcon: scripts/falcon-tour-shots.mjs)
     window.__universeDebug.skyLight = () => skyLight.state(); // (the sky as the light on foot: landings/skyEnv.js)
     window.__universeDebug.planets = Object.assign([...planets], planetPlay.debug); // (the planets, as the landings' checks find one, and the planet powers: cataclysm/play.js)
@@ -8401,6 +8445,7 @@ export async function create(canvas, ctx) {
       cargo.dispose();
       unique.dispose();
       powerBolts.dispose();
+      gunBolts.dispose();
       shots.dispose();
       powerFlashes.dispose();
       stopVoiced(); // (anyone down on a planet, mid-line)
