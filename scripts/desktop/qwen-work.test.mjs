@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { inputs } from './ask.mjs';
 import { take } from './jobs.mjs';
 import { fakeServer } from './qwen-fake.mjs';
-import { commitMessage, make, parseIssue, pipeline, prBody, request } from './qwen-work.mjs';
+import { commitMessage, make, parseIssue, picture, pictureOf, pictureReport, pipeline, prBody, request } from './qwen-work.mjs';
 
 const body = `files: src/lib/a.js, src/lib/a.test.js
 proof: npx vitest run src/lib/a.test.js
@@ -154,5 +154,59 @@ describe('a job, start to end, on a fake server', () => {
     s = await fakeServer([{ calls: [{ name: 'edit_file', args: { path: 'a.js', old: '41', new: '43' } }] }, { calls: [{ name: 'done', args: { summary: 'a.js: 43' } }] }]);
     const made = await make(job, repos(), { server: s, publish: false, log: () => {} });
     expect(made.report).toMatch(/\*\*FAILED\*\*[\s\S]*\*\*fail\*\* \(exit 1\): `node a\.test\.mjs`/);
+  });
+});
+
+describe('a picture task: the desktop proof, no model', () => {
+  const pass = { pass: true, why: [], plan: { proof: 'sheet', ref: 'claude/x' }, commit: 'abcdef1234567', gpu: { name: 'NVIDIA GeForce RTX 5090', driver: '621.01' }, browser: '159.0', renderers: [{ renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 Direct3D11, D3D11)' }], measurement: 'performance', contextLost: 0, rows: [{ route: '/universe', level: 'ultra', drawn: [3840, 2160], landed: '/universe' }] };
+
+  it('reads the proof’s own words from the picture line, quoted values whole', () => {
+    expect(pictureOf('sheet --ref claude/x --routes /universe,/galaxy/yavin/surface --levels ultra,low')).toEqual({ proof: 'sheet', ref: 'claude/x', routes: '/universe,/galaxy/yavin/surface', levels: 'ultra,low' });
+    expect(pictureOf('script --ref claude/x --script exhaust-shots --args "falcon VIEWS=chase,side" --budget-ms 8.3')).toEqual({ proof: 'script', ref: 'claude/x', script: 'exhaust-shots', args: 'falcon VIEWS=chase,side', budget_ms: '8.3' });
+    expect(() => pictureOf('shell --ref x')).toThrow(/sheet, frames or script/);
+    expect(() => pictureOf('sheet --routes /a')).toThrow(/--ref/);
+    expect(() => pictureOf('sheet --ref x --out C:/x')).toThrow(/"--out" is not one of/);
+  });
+
+  it('is an issue with a picture line and a pull request, needing no task, proof or docs', () => {
+    const job = parseIssue({ number: 4, title: 'yavin sheet', body: 'picture: `sheet --ref claude/x --routes /galaxy/yavin/surface`\npr: #2717' });
+    expect(job).toMatchObject({ name: 'yavin-sheet', pr: 2717, picture: { proof: 'sheet', ref: 'claude/x', routes: '/galaxy/yavin/surface' } });
+    expect(job.error).toBeUndefined();
+    expect(parseIssue({ number: 5, title: 'bad', body: 'picture: sheet --routes /a\npr: x' }).error).toMatch(/--ref.*pr: the number/);
+    const { title, body } = request({ name: 'Hull sheet', picture: 'frames --ref claude/y --routes /universe', pr: '#9' });
+    expect(title).toBe('hull-sheet');
+    expect(body).toBe('picture: frames --ref claude/y --routes /universe\npr: 9');
+    expect(pipeline.keys).toEqual(expect.arrayContaining(['picture', 'pr']));
+  });
+
+  it('runs the proof, tells the lane’s pull request, and touches no branch or model', async () => {
+    const said = [];
+    const asked = [];
+    const job = parseIssue({ number: 4, title: 'yavin sheet', body: 'picture: sheet --ref claude/x --routes /universe\npr: 2717' });
+    const made = await picture(job, { log: () => {}, prove: async (o) => (asked.push(o), pass), comment: (pr, text) => said.push([pr, text]) });
+    expect(asked[0]).toMatchObject({ proof: 'sheet', ref: 'claude/x', routes: '/universe' });
+    expect(asked[0].out).toMatch(/qwen-artifacts[\\/]proof$/);
+    expect(said[0][0]).toBe(2717);
+    expect(said[0][1]).toMatch(/\*\*Desktop proof: pass\*\*/);
+    expect(made.pr).toMatch(/#2717/);
+    // (make() sends it there before any checkout or server)
+    await expect(make(job, '/no/such/checkout', { log: () => {} }).catch((e) => e.message)).resolves.not.toMatch(/qwen\/yavin/);
+  });
+
+  it('is red when the proof is, and still tells the pull request why', async () => {
+    const said = [];
+    const job = parseIssue({ number: 4, title: 'x', body: 'picture: sheet --ref claude/x --routes /galaxy/hoth/surface\npr: 1' });
+    const fail = { ...pass, pass: false, why: ['/galaxy/hoth/surface at ultra: landed on /, not /galaxy/hoth/surface'] };
+    await expect(picture(job, { log: () => {}, prove: async () => fail, comment: (pr, text) => said.push(text) })).rejects.toThrow(/landed on \//);
+    expect(said[0]).toMatch(/FAIL[\s\S]*Why: \/galaxy\/hoth/);
+  });
+
+  it('says renderer, GPU, measurement and each row in the report', () => {
+    const t = pictureReport(pass, 'https://x/runs/1');
+    expect(t).toMatch(/RTX 5090 Direct3D11/);
+    expect(t).toMatch(/driver 621\.01/);
+    expect(t).toMatch(/measurement: performance/);
+    expect(t).toMatch(/\| \/universe \| ultra \| 3840×2160 \| \/universe \|/);
+    expect(t).toMatch(/https:\/\/x\/runs\/1/);
   });
 });

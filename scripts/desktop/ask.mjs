@@ -8,6 +8,8 @@
 //   node scripts/desktop/ask.mjs motion NAME --prompt "a two-handed overhead sword strike, stepping forward" [--seconds 3] [--seed 42] [--options "model: lite  with: sword.a"] [--note "why"]
 //   node scripts/desktop/ask.mjs qwen NAME --task "what to change" --files "a.js,a.test.js" --proof "npx vitest run a.test.js" [--proof …] --docs "none, why" [--rules "…"] [--turns 80] [--minutes 50]
 //     (the desktop's worker: a draft pull request a Claude session reviews; scripts/desktop/qwen-work.mjs)
+//   node scripts/desktop/ask.mjs qwen NAME --picture "sheet --ref <branch> --routes /a,/b [--levels ultra,low]" --pr <lane PR> [--dry-run]
+//     (a picture: the desktop proof on the 5090, no model; its result commented on that pull request)
 //   add --dry-run to see the issue without opening it
 //
 // Then: node scripts/desktop/status.mjs (or the issue, which says when it's
@@ -68,7 +70,7 @@ export async function ask(kind, argv) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [kind, ...argv] = process.argv.slice(2);
   if (!kind || kind === '--help') {
-    console.log('usage:\n  node scripts/desktop/ask.mjs gen3d NAME --what "…" (--image URL | --prompt "…") [--faces N] [--options "tex: 2048  seed: 7"] [--note "…"] [--dry-run]\n  node scripts/desktop/ask.mjs voices [NAME] [--only rick,morty] [--line "who: text"]… [--dry-run]\n  node scripts/desktop/ask.mjs motion NAME --prompt "…" [--seconds 3] [--seed 42] [--options "model: lite  with: sword.a"] [--note "…"] [--dry-run]\n  node scripts/desktop/ask.mjs qwen NAME --task "…" --files "a,b" --proof "npx vitest run x.test.js" [--proof …] --docs "none, why" [--rules "…"] [--turns 80] [--minutes 50] [--dry-run]');
+    console.log('usage:\n  node scripts/desktop/ask.mjs gen3d NAME --what "…" (--image URL | --prompt "…") [--faces N] [--options "tex: 2048  seed: 7"] [--note "…"] [--dry-run]\n  node scripts/desktop/ask.mjs voices [NAME] [--only rick,morty] [--line "who: text"]… [--dry-run]\n  node scripts/desktop/ask.mjs motion NAME --prompt "…" [--seconds 3] [--seed 42] [--options "model: lite  with: sword.a"] [--note "…"] [--dry-run]\n  node scripts/desktop/ask.mjs qwen NAME --task "…" --files "a,b" --proof "npx vitest run x.test.js" [--proof …] --docs "none, why" [--rules "…"] [--turns 80] [--minutes 50] [--dry-run]\n  node scripts/desktop/ask.mjs qwen NAME --picture "sheet --ref <branch> --routes /a,/b" --pr <number> [--dry-run]');
     process.exit(kind ? 0 : 1);
   }
   try {

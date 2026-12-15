@@ -14,6 +14,17 @@
 //   task:
 //   What to change, in as many lines as it takes.
 //
+// A picture task is not the model's: its body is a `picture:` line, the
+// proof's own words (scripts/desktop/proof.mjs's, without the ref's
+// workflow), and an optional `pr:` line, the lane's pull request to comment
+// on. The job runs scripts/desktop/proof-run.mjs on the 5090 (no model, no
+// branch, no commit), keeps its result.json and pictures in the run's
+// artifact, and comments what it found on the issue and that pull request:
+//
+//   picture: sheet --ref claude/x --routes /universe,/galaxy/yavin/surface --levels ultra,low
+//   picture: script --ref claude/x --script exhaust-shots --args "falcon VIEWS=chase,side"
+//   pr: 2717
+//
 //   node scripts/desktop/qwen-work.mjs --issue N | --sweep | --auto | --pending | --enqueue    (jobs.mjs)
 //   node scripts/desktop/qwen-work.mjs --local NAME --task "…" --files a,b --proof "…" --docs "none, …" [--no-pr]
 //       the same job by hand on the desktop, without an issue (--no-pr: leave the branch, push nothing)
@@ -23,6 +34,7 @@
 // its result, the push, the draft pull request (labelled qwen) and its tally.
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cli } from './jobs.mjs';
@@ -31,7 +43,25 @@ import { find, slotFree, work } from './qwen-loop.mjs';
 import { cap, redact, shell, tools } from './qwen-tools.mjs';
 
 export const LABEL = 'qwen';
-const FIELD = /^\s*[-*]?\s*\*{0,2}(files|proof|docs|rules|turns|minutes)\*{0,2}\s*:\s*(.*?)\s*$/i;
+const FIELD = /^\s*[-*]?\s*\*{0,2}(files|proof|docs|rules|turns|minutes|picture|pr)\*{0,2}\s*:\s*(.*?)\s*$/i;
+
+// A picture line → the proof's options (proof-run.mjs's prove()), or throws.
+// Its words as on proof.mjs's command line: the proof, then --name value
+// pairs, a value with spaces in double quotes.
+export const PICTURE_OPTIONS = ['ref', 'script', 'serve', 'routes', 'levels', 'size', 'seconds', 'budget-ms', 'args'];
+export function pictureOf(line) {
+  const words = [...String(line ?? '').matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
+  const [proof, ...rest] = words;
+  if (!['sheet', 'frames', 'script'].includes(proof)) throw new Error(`picture: start with the proof, sheet, frames or script (not "${proof ?? ''}")`);
+  const o = { proof };
+  for (let i = 0; i < rest.length; i += 2) {
+    const k = rest[i].replace(/^--/, '');
+    if (!rest[i].startsWith('--') || !PICTURE_OPTIONS.includes(k) || rest[i + 1] == null) throw new Error(`picture: "${rest[i]}" is not one of --${PICTURE_OPTIONS.join(', --')} with a value`);
+    o[k.replace('-', '_')] = rest[i + 1];
+  }
+  if (!o.ref) throw new Error('picture: --ref <branch> (the branch to draw, pushed)');
+  return o;
+}
 const SPLIT = /\s{2,}(?=(?:turns|minutes)\s*:)/i;
 
 // An issue → a job, or null when its title names nothing. A job that can't
@@ -60,11 +90,24 @@ export function parseIssue({ number, title, body = '' }) {
       if (key === 'files') job.files.push(...v.split(/[,\s]+/).filter(Boolean));
       else if (key === 'proof' || key === 'rules') v && job[key].push(v.replace(/^`|`$/g, ''));
       else if (key === 'docs') job.docs = v;
+      else if (key === 'picture') job.pictureLine = v.replace(/^`|`$/g, '');
+      else if (key === 'pr') job.pr = Number(String(v).replace(/^#/, '')) || null;
       else job[key] = Number(v);
     }
   }
   job.text = text.join('\n').trim();
   const errors = [];
+  if (job.pictureLine != null) {
+    // (a picture task: the proof's words are the whole task; no model, no proof command, no page)
+    try {
+      job.picture = pictureOf(job.pictureLine);
+    } catch (e) {
+      errors.push(e.message);
+    }
+    if (job.pr === null) errors.push('pr: the number of the lane’s pull request');
+    if (errors.length) job.error = errors.join('; ');
+    return job;
+  }
   if (!job.text) errors.push('task: say what to change (after a line "task:")');
   if (!job.proof.length) errors.push('proof: name the command that proves it, e.g. "proof: npx vitest run src/lib/a.test.js"');
   if (!job.docs) errors.push('docs: "none, <why>", or the page the change updates');
@@ -76,9 +119,15 @@ export function parseIssue({ number, title, body = '' }) {
 }
 
 // The workflow form's inputs (or ask.mjs's) → the issue that asks for them.
-export function request({ name, task, files, proof, docs, rules, turns, minutes } = {}) {
+export function request({ name, task, files, proof, docs, rules, turns, minutes, picture: pic, pr } = {}) {
   const title = slug(name);
   if (!title) throw new Error('name: say what to call the task (a-z, 0-9, dashes: the branch is qwen/NAME)');
+  if (pic) {
+    const body = [`picture: ${String(pic).trim()}`, pr && `pr: ${String(pr).replace(/^#/, '')}`].filter(Boolean).join('\n');
+    const check = parseIssue({ number: 0, title, body });
+    if (check?.error) throw new Error(check.error);
+    return { title, body };
+  }
   const many = (v) => String(v ?? '').split(/\n|\s+\|\s+/).map((s) => s.trim()).filter(Boolean);
   const lines = [files && `files: ${String(files).split(/[,\s]+/).filter(Boolean).join(', ')}`, ...many(proof).map((p) => `proof: ${p}`), docs && `docs: ${docs}`, ...many(rules).map((r) => `rules: ${r}`)];
   const limits = [turns && `turns: ${turns}`, minutes && `minutes: ${minutes}`].filter(Boolean).join('  ');
@@ -166,9 +215,48 @@ function keep(name, data, secrets) {
   writeFileSync(join(dir, name), redact(typeof data === 'string' ? data : JSON.stringify(data, null, 2), secrets));
 }
 
+// A picture result → what the issue and the lane's pull request are told.
+export function pictureReport(r, run = runUrl()) {
+  const p = r.plan ?? {};
+  const rows = (r.rows ?? []).map((x) => `| ${x.route} | ${x.level} | ${x.drawn ? x.drawn.join('×') : ''} | ${x.landed ?? ''} | ${x.frameTimes ? `${x.frameTimes.median} / ${x.frameTimes.p95} / ${x.frameTimes.worst}` : ''} | ${x.error ?? (x.blank ? 'blank' : 'ok')} |`);
+  return [
+    `**Desktop proof: ${r.pass ? 'pass' : 'FAIL'}** · ${p.proof ?? ''}${p.script ? ` \`${p.script.name}\`` : ''} on \`${p.ref ?? ''}\` at \`${String(r.commit ?? '').slice(0, 9)}\``,
+    r.pass ? '' : `\nWhy: ${(r.why ?? []).join('; ')}`,
+    '',
+    `- renderer: ${[...new Set((r.renderers ?? []).map((x) => x.renderer))].join('; ') || 'none'}`,
+    `- GPU: ${r.gpu ? `${r.gpu.name}, driver ${r.gpu.driver}` : 'unknown'}; browser ${r.browser ?? '?'}`,
+    `- measurement: ${r.measurement ?? '?'}; context lost: ${r.contextLost ?? 0}`,
+    rows.length ? `\n| route | level | drawn | landed | median / p95 / worst ms | |\n| --- | --- | --- | --- | --- | --- |\n${rows.join('\n')}` : '',
+    r.pictures?.length ? `\nPictures: ${r.pictures.map((x) => `\`${x.file}\`${x.blank ? ' (blank)' : ''}`).join(', ')}` : '',
+    '',
+    `The pictures and result.json: ${run ? `the run's artifact (${run}), folder \`proof/\`` : 'the run\'s artifact, folder `proof/`'}. The lane judges its own picture.`,
+    '',
+    '---',
+    "_Made by the desktop's proof (scripts/desktop/proof-run.mjs), no model_",
+  ]
+    .filter((l) => l !== null)
+    .join('\n');
+}
+
+// A picture task: the proof on the desktop's GPU, its result commented on
+// the lane's pull request. Red when the proof is. → { pr, report }
+export async function picture(job, { log = console.log, prove: run, comment = (pr, text) => gh('pr', 'comment', String(pr), '--body', text) } = {}) {
+  const proveIt = run ?? (await import('./proof-run.mjs')).prove;
+  const out = join(process.env.RUNNER_TEMP ?? tmpdir(), 'qwen-artifacts', 'proof');
+  log(`#${job.number} ${job.name}: a picture, ${job.pictureLine}`);
+  const r = await proveIt({ ...job.picture, out, log });
+  const text = pictureReport(r);
+  if (job.pr) quietly(() => comment(job.pr, text), 'pr comment');
+  summary(`- ${job.name}: desktop proof ${r.pass ? 'pass' : 'FAIL'}${job.pr ? ` (commented on #${job.pr})` : ''}`);
+  if (!r.pass) throw new Error(`the desktop proof failed: ${(r.why ?? []).join('; ')}`);
+  return { pr: job.pr ? `the proof's result, on #${job.pr}` : 'the proof’s result (below)', report: text };
+}
+
 // One job, done: the branch from origin/main, the loop, the proof, the
 // commit, the push, the draft pull request. → { pr, report } | { nothing }
+// A picture task goes to picture() instead: no model, no branch.
 export async function make(job, root, { log = console.log, publish = true, server: given } = {}) {
+  if (job.picture) return picture(job, { log });
   const branch = `qwen/${job.name}`;
   log(`#${job.number} ${job.name}: ${job.text.split('\n')[0].slice(0, 120)}`);
   fresh(root, branch);
@@ -214,7 +302,7 @@ export const pipeline = {
   label: LABEL,
   vram: 0, // the server holds its own memory; what it lacks is a free slot (busy)
   gpuWait: 30,
-  keys: ['files', 'proof', 'docs', 'rules', 'turns', 'minutes', 'task'],
+  keys: ['files', 'proof', 'docs', 'rules', 'turns', 'minutes', 'task', 'picture', 'pr'],
   parse: parseIssue,
   make,
   request,
@@ -228,7 +316,7 @@ export const pipeline = {
     }
     return 'every slot of the server has been busy for 30 min';
   },
-  help: 'The body: "files: a, b", one "proof: <command>" a line, "docs: none, <why>" (or the page it updates), then a line "task:" and the task in words (scripts/desktop/qwen-work.mjs).',
+  help: 'The body: "files: a, b", one "proof: <command>" a line, "docs: none, <why>" (or the page it updates), then a line "task:" and the task in words; or, for pictures, "picture: sheet --ref <branch> --routes /a,/b" and "pr: <number>" (scripts/desktop/qwen-work.mjs).',
   hint: (e) => (/QWEN_BASE/.test(e.message) ? 'The server was not found on the desktop: is llama-server running? ' : /no change/.test(e.message) ? 'Make the task smaller or name the files and lines it is about. ' : ''),
 };
 

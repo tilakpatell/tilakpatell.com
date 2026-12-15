@@ -250,6 +250,15 @@ then a line `task:` and the task in as many lines as it takes. Status:
 `gh pr list --label qwen`. Each run keeps the whole conversation
 (`transcript.json`) and the proof's output as the run's artifact.
 
+**A picture task** is the desktop proof (“Proofs on the desktop’s GPU”,
+above) asked through the worker, with no model: the body is a `picture:` line,
+the proof's own words, and a `pr:` line, the lane's pull request.
+`node scripts/desktop/ask.mjs qwen yavin-sheet --picture "sheet --ref claude/x --routes /galaxy/yavin/surface --levels ultra,low" --pr 2717`.
+The job runs `proof-run.mjs`'s `prove()` (no branch, no commit), keeps
+`result.json` and the pictures in the run's artifact under `proof/`, and
+comments the result on the issue and on that pull request; it is red when
+the proof is.
+
 **What makes a good task.** It runs at about 20 tokens a second in a
 65,536-token slot, so: one change, in the files named (their first 150 lines
 are shown to it before it starts), with the test that proves it named. Say
