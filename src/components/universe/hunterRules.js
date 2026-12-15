@@ -93,6 +93,7 @@ import { wellStep } from './wellFall';
 import { belief, createSenses, sense } from '../../lib/ai/perception';
 import { confidence, createTokens } from '../../lib/ai/squad';
 import { consider, pick } from '../../lib/ai/utility';
+import { CROSS, REAR, beforeRun, faced as isFaced, onRun } from '../../lib/combat/flight/pilot';
 
 // who hunts for whom (sides.js: each side's factions, which kinds come and
 // how often each, their ace, their lasers' colour), what each kind is
@@ -219,13 +220,15 @@ export const hitRadius = (type) => shotRadius(type.size); // (the bolt's rule)
 // kind's lead and scatter, of the time between its shots and before its
 // first, how readily it breaks off its line when you line up on it (`jink`,
 // JINK), how often a hit makes it break off its run, more of the pack on a
-// run at once, and how much likelier to sit on your tail. A pack sent with
-// no skill flies as its kinds always have.
+// run at once, how much likelier to sit on your tail, and what it knows
+// how to do in place of a joust (`behind`, `cross`: lib/combat/flight/pilot.js:
+// how often it goes round behind you before its run, and breaks across your
+// nose when you turn onto it). A pack sent with no skill flies as its kinds always have.
 export const SKILLS = {
-  rookie: { lead: 0.75, spread: 1.4, fire: 1.3, react: 1.4, jink: 0.1, flinch: 0.45, slots: 0, tail: 0.6 },
-  regular: { lead: 1, spread: 1, fire: 1, react: 1, jink: 0.3, flinch: 0.3, slots: 0, tail: 1 },
-  veteran: { lead: 1.2, spread: 0.72, fire: 0.85, react: 0.75, jink: 0.55, flinch: 0.15, slots: 1, tail: 1.35 },
-  elite: { lead: 1.38, spread: 0.5, fire: 0.7, react: 0.55, jink: 0.8, flinch: 0.06, slots: 1, tail: 1.7 },
+  rookie: { lead: 0.75, spread: 1.4, fire: 1.3, react: 1.4, jink: 0.1, flinch: 0.45, slots: 0, tail: 0.6, behind: 0, cross: 0 },
+  regular: { lead: 1, spread: 1, fire: 1, react: 1, jink: 0.3, flinch: 0.3, slots: 0, tail: 1, behind: 0.6, cross: 0.5 },
+  veteran: { lead: 1.2, spread: 0.72, fire: 0.85, react: 0.75, jink: 0.55, flinch: 0.15, slots: 1, tail: 1.35, behind: 0.85, cross: 0.8 },
+  elite: { lead: 1.38, spread: 0.5, fire: 0.7, react: 0.55, jink: 0.8, flinch: 0.06, slots: 1, tail: 1.7, behind: 1, cross: 0.95 },
 };
 const TIER_ORDER = Object.keys(SKILLS);
 // lined up on: your nose within `cone` (the cosine: about 10°) of it, inside
@@ -422,6 +425,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
   const mDir = [0, 0, 1];
   const incoming = []; // (the missiles after you, `incoming`'s: kept, written over)
   const mTo = [0, 0, 1];
+  const view = { front: 0, gap: 0, onNose: 0, rounds: 0, own: false }; // (what a pilot is asked with: pilot.js)
 
   // a new station for one swinging out: off along the way the target's
   // pointing now (`look`), to the hunter's side, a little above or below
@@ -431,8 +435,9 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     h.role = role;
     // (one that holds off takes its station further out: its run is all
     // range; a flanker's is behind you, to the side; a blocker's well ahead)
-    const out = role === 'flank' ? -(8 + rand() * 6) : role === 'block' ? FIGHT.closeFrom : (10 + rand() * 6) * (hasTrait(h.type, 'sniper') ? 2.8 : hasTrait(h.type, 'holdoff') ? 1.7 : 1);
-    const wide = (role === 'flank' ? 6 + rand() * 4 : role === 'block' ? 1 + rand() * 2 : 3 + rand() * 5) * h.side;
+    // (one that breaks across your nose, pilot.js's: close ahead and well out to its side)
+    const out = role === 'cross' ? 5 + rand() * 4 : role === 'flank' ? -(8 + rand() * 6) : role === 'block' ? FIGHT.closeFrom : (10 + rand() * 6) * (hasTrait(h.type, 'sniper') ? 2.8 : hasTrait(h.type, 'holdoff') ? 1.7 : 1);
+    const wide = (role === 'cross' ? 9 + rand() * 4 : role === 'flank' ? 6 + rand() * 4 : role === 'block' ? 1 + rand() * 2 : 3 + rand() * 5) * h.side;
     const high = (rand() - 0.5) * 3;
     // level, across the way it's pointing (anything pointing straight up has no across: x will do)
     let sx = -look[2];
@@ -981,8 +986,28 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
               h.mode = 'run';
               h.clock = 0;
               h.closed = false;
+            } else if (h.role === 'cross' && (d < FIGHT.station || h.clock > CROSS.for)) {
+              // (across your nose and past: now round onto your tail, without waiting its turn out ahead)
+              h.toTail = true;
+              restation(h, L, 'flank');
             } else if (d < FIGHT.station || h.clock > FIGHT.setFor) {
-              if (pack.tokens.claim('run', h.id)) {
+              // (a pilot who knows better goes round behind your beam before its run: pilot.js)
+              view.front = gap > 1e-4 ? -(L[0] * tx + L[1] * ty + L[2] * tz) / gap : -1;
+              view.gap = gap;
+              view.onNose = 1;
+              view.rounds = h.rounds || 0;
+              view.own = onPrey || keepOff > 0 || has('bomber');
+              if (h.toTail && view.front < REAR && !view.own && yourSpeed > FIGHT.tailAbove * 0.5 && pack.tokens.claim('tail', h.id)) {
+                // (it broke across you and has come round: onto your tail, one at a time)
+                h.toTail = false;
+                h.mode = 'tail';
+                h.clock = 0;
+                h.tailFor = between(rand, FIGHT.tailFor[0], FIGHT.tailFor[1]);
+              } else if (beforeRun(view, h.skill, rand) === 'flank') {
+                h.rounds = view.rounds + 1;
+                h.side = -h.side;
+                restation(h, L, 'flank');
+              } else if (pack.tokens.claim('run', h.id)) {
                 // its turn: in it comes
                 pack.attacking = pack.tokens.count('run');
                 h.slot = true;
@@ -990,6 +1015,9 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
                 h.clock = 0;
                 h.closed = false;
                 h.lit = false;
+                h.rounds = 0;
+                h.asked = false;
+                h.toTail = false;
               } else {
                 // the others are on theirs: something to do with the wait,
                 // weighed (a flank, a block, or round to the other side)
@@ -1032,6 +1060,27 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
             // (one that holds off breaks away before it's close, allowing for
             // how far it goes in the half-second it takes to turn)
             const held = keepOff > 0 && onNose > 0 && gap < keepOff + s0 * 0.5;
+            // (you have turned onto it as it comes: a pilot who knows better does not joust, it breaks across your
+            // nose; asked once a run, the moment it is so: pilot.js)
+            view.front = gap > 1e-4 ? -(L[0] * tx + L[1] * ty + L[2] * tz) / gap : -1;
+            view.gap = gap;
+            view.onNose = onNose;
+            view.own = onPrey || ram || keepOff > 0 || has('bomber');
+            let crossed = false;
+            // (one that broke across last time is committed this time: it comes all the way in)
+            if (!h.asked && !h.committed && !view.own && isFaced(view)) {
+              h.asked = true;
+              crossed = onRun(view, h.skill, rand) === 'cross';
+            }
+            if (crossed) {
+              h.committed = true;
+              release(h);
+              h.side = -h.side;
+              restation(h, L, 'cross');
+              want[0] = c.x + h.off[0] - pos.x;
+              want[1] = c.y + h.off[1] - pos.y;
+              want[2] = c.z + h.off[2] - pos.z;
+            } else
             // past it (or round it, close in, and not coming onto it: it
             // would only circle), or about to hit it, or it's taken too
             // long: away again
@@ -1040,6 +1089,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
               if (h.clock > FIGHT.runFor) h.clock = 0;
             } else if (held || h.bombed || gap < FIGHT.pass || (gap < FIGHT.past && h.closed && onNose < (h.clock > 1 ? 0.3 : 0)) || h.clock > FIGHT.runFor) {
               h.bombed = false;
+              h.committed = false; // (its run flown: next time it may break across again)
               const tail = h.skill ? Math.min(0.9, (type.tail ?? 0) * h.skill.tail) : type.tail;
               if (!held && !has('bomber') && !onPrey && h.closed && tail && yourSpeed > FIGHT.tailAbove && gap < FIGHT.past && rand() < tail && pack.tokens.claim('tail', h.id)) {
                 // (this one stays on you: one at a time)
