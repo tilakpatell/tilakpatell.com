@@ -66,6 +66,9 @@ describe('suggestSide', () => {
     expect(suggestSide({ crew: 'xwing' }, 'gcw')).toBe('rebel');
     expect(suggestSide({ crew: 'falcon' }, 'clone')).toBe('republic');
     expect(suggestSide({ crew: 'cruiser' }, 'gcw')).toBeNull();
+    // (Vader's Star Destroyer the dark side of each war: suggested, as the others' are, never sworn for him)
+    expect(suggestSide({ crew: 'destroyer' }, 'gcw')).toBe('empire');
+    expect(suggestSide({ crew: 'destroyer' }, 'remnant')).toBe('remnant');
     expect(suggestSide({ crew: 'xwing', hero: { lean: 'dark' } }, 'remnant')).toBe('remnant');
     expect(suggestSide({}, 'gcw')).toBeNull();
     // (a hero by id, heroes.js's lean: Fett over the X-wing)

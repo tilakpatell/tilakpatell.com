@@ -80,7 +80,7 @@
         };
       });
       // &dump=<material>: that material's own colour map as the file has it, a PNG at its own size, for a script
-      // that reads the game's map (scripts/vader/lamps.mjs). Drawn through the card: the maps are block-compressed.
+      // that reads the game's map (scripts/crew-paint/lamps.mjs). Drawn through the card: the maps are block-compressed.
       if (q.get('dump')) {
         let map = null;
         root.traverse((o) => o.isMesh && o.material.name === q.get('dump') && (map = o.material.map));

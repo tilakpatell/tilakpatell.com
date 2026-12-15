@@ -49,6 +49,11 @@
 // sizeOf(air) → s2 for a world with that air (null: none)
 // BODY_GLSL: sunWrap and the irradiance in GLSL, the same numbers (uBodySun2
 //   its uniform)
+// BODY_SHADE: what stands between a world and its own star, a hook point. A
+//   hook before this one that defines BODY_SHADE and `float bodyShade( vec3
+//   toSun )` (toSun the way to the star, in the world) has the star's light
+//   times what it gives, and nothing else's (a ring's shadow:
+//   lib/three/ringShadow.js)
 // bodyLight(mat, { key, sun, share, fix, hue, air, night }) → its uniforms: the
 //   hook (`hue`: its star's colour, linear [r, g, b], its luminance 1; `air`:
 //   universes.js's, or null; `night`: what its night side gives a white ground,
@@ -112,6 +117,9 @@ const KEYED = `getDirectionalLightInfo( directionalLight, directLight );
           directLight.color *= uKeyShare * uKeyFix * ${BODY.sun.toFixed(3)};
           #ifdef BODY_HUE
           directLight.color = uBodyHue * dot( directLight.color, ${LUMA} );
+          #endif
+          #ifdef BODY_SHADE
+          directLight.color *= bodyShade( uKeySunW );
           #endif
         } else {
           directLight.color = vec3( 0.0 );

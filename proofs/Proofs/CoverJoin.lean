@@ -67,7 +67,8 @@ theorem above_band {w : ℝ} (hw : 0 < w) {ta tb : ℝ} (h : tb + w ≤ ta) : we
   unfold weight
   rw [hb, add_zero, div_self ha.ne']
 
-theorem swap (w ta tb : ℝ) : rise w tb ta tb = rise w ta tb tb ∧ rise w tb ta ta = rise w ta tb ta := by
+theorem swap (w ta tb : ℝ) :
+    rise w tb ta tb = rise w ta tb tb ∧ rise w tb ta ta = rise w ta tb ta := by
   unfold rise; rw [max_comm tb ta]; exact ⟨rfl, rfl⟩
 
 theorem half_iff {w : ℝ} (hw : 0 < w) (ta tb : ℝ) : 1 / 2 ≤ weight w ta tb ↔ tb ≤ ta := by
@@ -90,3 +91,7 @@ theorem half_iff {w : ℝ} (hw : 0 < w) (ta tb : ℝ) : 1 / 2 ≤ weight w ta tb
     rw [hm]
     have : max (tb - (ta - w)) 0 ≤ max (ta - (ta - w)) 0 := max_le_max (by linarith) le_rfl
     linarith
+
+end
+
+end CoverJoin

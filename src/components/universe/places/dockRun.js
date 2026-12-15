@@ -15,6 +15,8 @@
 // clear once past the field.
 //
 // RUN = { speed, min, max, hand, field, settle }; LAUNCH = { accel, speed }
+// A station's own hangar (a mouth with `hangar`, hangarRun.js) is come up to slowing (glideAt), down to the speed
+// its way in crosses the door at (`mouth.door[entry]`), and is always filmed from inside (the path's `deep`).
 // dockPath(ship, mouth) → a path: gunPull.js's { from, c1, c2, to, normal,
 //   distance, time, initial, run, ship }, normal −face (into the mouth), and
 //   field: the seconds along it it enters the field (0 when it starts there),
@@ -137,7 +139,8 @@ const sizeOf = (o) => (o?.size > 0 ? o.size : SHIP.radius);
 // (the side a ship came from, across the mouth: the cameras keep to it, and never swing across its line)
 export const sideOf = (path, mouth) => (dot(sub(path.from, mouth.at), acrossOf(mouth.face)) < 0 ? -1 : 1);
 // (a path that sets the ship down deep in a bay: filmed from inside it)
-const deepOf = (path) => Boolean(path?.settle && path.settle.D > SHOT.inside.from);
+// (and one into a station's own hangar, a room a few ships long: always from inside it)
+const deepOf = (path) => Boolean(path?.settle && (path.deep || path.settle.D > SHOT.inside.from));
 // (how far past a point `inBy` in a camera may stand: `want`, short of the bay's back wall)
 const roomPast = (mouth, inBy, want) => Math.max(0, Math.min(want, (mouth.room ?? Infinity) + mouth.r * 0.3 - inBy));
 
@@ -156,6 +159,28 @@ export function dockPath(ship, mouth, { size = null } = {}) {
   // (the side it came from: the way a hard landing slews)
   const side = dot(sub(from, mouth.at), acrossOf(mouth.face)) < 0 ? -1 : 1;
   const deck = (mouth.deck ?? 0) > 0;
+  if (mouth.hangar) {
+    // a station's own hangar (hangarRun.js): a door a few ships across, so the ship comes up to it slowing, to
+    // the speed its way in crosses a door at (mouth.door), not gathering speed into it; then stops on its deck
+    const vDoor = Math.max(0.05, mouth.door?.[entry] ?? ENTRY.fast);
+    const time = clamp((2 * distance) / Math.max(1e-6, speed + vDoor), RUN.quick, RUN.max);
+    const per = distance / time;
+    const glide = [Math.min(3, speed / per), Math.min(3, vDoor / per)];
+    const run = { distance, time, run: time, far: distance, hand: 0, v0: glide[0] * per, slow: glide[1] * per, end: glide[1] * per, even: true, glide };
+    const settle = settleOf(entry, run.end, mouth, side);
+    let field = 0;
+    if (distance > depth) {
+      let lo = 0;
+      let hi = time;
+      for (let i = 0; i < 40; i++) {
+        const mid = (lo + hi) / 2;
+        if (distance * (1 - glideAt(glide, mid / time).s) <= depth) hi = mid;
+        else lo = mid;
+      }
+      field = hi;
+    }
+    return { ship, from, c1, c2, to, normal, distance, time, initial: run.v0, run, entry, settle, size, deep: true, field, arrive: time + settle.T + (RUN.lie[entry] ?? RUN.rest) };
+  }
   if (entry !== 'slow') {
     // fast or hot (bayEntry.js): it keeps its speed to the mouth, and stops in the bay as hard as it came
     const vIn = clamp(speed, ENTRY.fast, RUN.most);
@@ -184,6 +209,16 @@ export function dockPath(ship, mouth, { size = null } = {}) {
   // (a bay with a deck, a home station's: set down on it; a trader's: into its goo as before)
   const settle = deck ? settleOf('slow', run.end, mouth, side) : null;
   return { ship, from, c1, c2, to, normal, distance, time, initial, run, entry, settle, size, field, arrive: time + (settle ? settle.T + RUN.rest : RUN.settle) };
+}
+
+// a glide: the share of the way gone and the pace (shares a share of the time) u of the time through, leaving at
+// m0 of the mean pace and arriving at m1 of it (a cubic through 0 and 1 with those slopes: it only goes on while
+// neither is over 3)
+export function glideAt([m0, m1], u) {
+  const x = clamp(u, 0, 1);
+  const a = m0 + m1 - 2;
+  const b = 3 - 2 * m0 - m1;
+  return { s: ((a * x + b) * x + m0) * x, v: (3 * a * x + 2 * b) * x + m0 };
 }
 
 // (the curve's point and direction at u: the run in kept at an even speed, fast and hot)
@@ -222,6 +257,11 @@ export function dockShipAt(path, t) {
   const { ship, distance, time, normal, to } = path;
   if (t < time && distance > 1e-6) {
     if (!path.run.even) return { ...gunPullAt(path, t), touch: null };
+    if (path.run.glide) {
+      const g = glideAt(path.run.glide, t / time);
+      const { point, dir } = curveAt(path, g.s);
+      return flying(ship, point, dir, (g.v * distance) / time, { bank: (ship.bank || 0) * (1 - t / time) });
+    }
     const { point, dir } = curveAt(path, clamp(t / time, 0, 1));
     return flying(ship, point, dir, path.run.end, { bank: (ship.bank || 0) * (1 - t / time) });
   }

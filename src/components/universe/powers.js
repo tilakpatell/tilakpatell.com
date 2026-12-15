@@ -32,6 +32,10 @@
 // - Say my name: a crystal thrown along the nose (onto the lock's lead), going
 //   off at its fuse or when it's near anything, the blast hardest in its
 //   middle: the RV's own fulminated mercury, big (ordnance.js).
+// - The Star Destroyer's two are those plays with a capital ship's numbers
+//   (shipPowers.js's `plays`): the tractor beam is the magnet's hold, the
+//   turbolaser barrage the quad guns' turret in the Empire's green, a single
+//   heavy bolt from the batteries either side of the hull in turn.
 // Only the game's own ships are touched (the hunters, and the war's battle:
 // its time and its ghost through warfront.js's update, Walt's magnet through
 // its pull, and every hit as a shot through its own hit()); never another
@@ -51,7 +55,7 @@
 // player on them, ride/rideRules.js's heldBySeat).
 
 import * as THREE from 'three';
-import { KEPT_KEY, POWERS, aimHelp, beamOf, blastPunch, cancel as cancelAll, clearOfSolids, createPowers, crossesShell, finish, firstAlong, gain as charge, hasten, isObjective, isOn, jinkStep, mods as modsOf, pickTargets, portalExit, press as pressSlot, readCooling, readKept, retune, shotAt, step, turretPick, view as viewOf, writeKept } from './shipPowers';
+import { KEPT_KEY, POWERS, aimHelp, beamOf, blastPunch, cancel as cancelAll, clearOfSolids, createPowers, crossesShell, finish, firstAlong, gain as charge, hasten, isObjective, isOn, jinkStep, mods as modsOf, pickTargets, playsOf, portalExit, press as pressSlot, readCooling, readKept, retune, shotAt, step, turretPick, view as viewOf, writeKept } from './shipPowers';
 import { createPowerFx } from './powerFx';
 import { createOrdnance } from './ordnance';
 import { powerShot } from './shotLooks';
@@ -69,6 +73,9 @@ const FOCUS_EASE = 0.25; // seconds Force Focus's look takes to come and go
 const CRYSTAL_OUT = 1.8; // how far ahead of the ship's middle Walt's crystal is thrown from
 const CRYSTAL_GROW = 0.1; // seconds it takes to grow to its size
 const QUAD_GAP = 0.07; // how far apart the quad guns' pair of bolts fly
+// a Destroyer's barrage: the Empire's green (galaxy/fx.js's LASER.empire, the hunters' own in sides.js), from a battery this far out either side of the tower
+const EMPIRE_LASER = [0.5, 5.5, 0.9];
+const BATTERY_OUT = 0.12;
 const NONE = Object.freeze(modsOf(null));
 
 const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -193,7 +200,7 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
       lastSide = roll ? Math.sign(roll) : -lastSide;
       run.jink = { t: 0, side: lastSide, roll: 0 };
       hunters.breakOff();
-    } else if (id === 'quad') run.turret = { next: 0, prev: null, side: 1 };
+    } else if (playsOf(id) === 'quad') run.turret = { id, next: 0, prev: null, side: 1 }; // (`id`: the card it fires by, the Falcon's or a Destroyer's barrage)
     else if (id === 'portal') {
       // (its mouth where the ship will be as the hop goes: it's flown into)
       const P = POWERS.portal;
@@ -202,7 +209,7 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
       hunters.swallow(mouth, P.swallow);
       run.hop = { exit, target };
     } else if (id === 'wubba') run.beam = { tick: 0, reach: POWERS.wubba.length };
-    else if (id === 'magnets') run.magnet = { at: magnetAt, k: 0, sparks: 0 }; // (they're held already: press)
+    else if (playsOf(id) === 'magnets') run.magnet = { id, at: magnetAt, k: 0, sparks: 0 }; // (they're held already: press; `id`: the card that holds them, the RV's or a tractor beam)
     else if (id === 'heisenberg') {
       const P = POWERS.heisenberg;
       const speed = P.speed + Math.max(0, ship.speed);
@@ -224,13 +231,13 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
       run.torps.length = 0;
       run.queue.length = 0;
     } else if (id === 'odds') run.jink = null;
-    else if (id === 'quad') run.turret = null;
+    else if (playsOf(id) === 'quad') run.turret = null;
     else if (id === 'portal') {
       if (run.hop && !quiet) exitHop();
       run.hop = null;
     }
     else if (id === 'wubba') run.beam = null;
-    else if (id === 'magnets') run.magnet = null;
+    else if (playsOf(id) === 'magnets') run.magnet = null;
     else if (id === 'heisenberg') run.crystal = null;
     say('end', slot, id);
     if (slot === 'ultimate' && !quiet && run.kills >= BIG) say('big', slot, id, { kills: run.kills });
@@ -294,8 +301,11 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
   };
 
   const turret = (dt) => {
-    const P = POWERS.quad;
     const tu = run.turret;
+    const P = POWERS[tu.id];
+    const own = tu.id === 'quad'; // (the Falcon's pair of red bolts; a Destroyer's is one heavy green one)
+    const color = own ? laser : EMPIRE_LASER;
+    const width = own ? 0.045 : 0.09;
     tu.next -= dt;
     while (tu.next <= 0) {
       tu.next += P.every;
@@ -305,7 +315,8 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
       if (!t) continue;
       tu.prev = t.id;
       tu.side = -tu.side;
-      const from = v1.set(s.x, s.y + 0.08 * tu.side, s.z);
+      // (from the dorsal and the ventral turret in turn; a Destroyer's from the batteries either side of its tower)
+      const from = own ? v1.set(s.x, s.y + 0.08 * tu.side, s.z) : v1.set(s.x + Math.cos(s.heading) * BATTERY_OUT * tu.side, s.y + 0.06, s.z - Math.sin(s.heading) * BATTERY_OUT * tu.side);
       const lead = intercept(from, P.speed, t.at, t.vel) ?? t.at;
       const lands = Math.random() < P.chance;
       v2.set(lead.x, lead.y, lead.z);
@@ -314,21 +325,21 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
       const was = gen;
       const origin = { x: from.x, y: from.y, z: from.z };
       bolts.fire(from, v2, {
-        color: laser,
+        color,
         speed: P.speed,
-        width: 0.045,
+        width,
         length: 2.2,
         onHit: lands
           ? () => {
               if (was !== gen) return;
               if (src === 'hunters') {
                 const r = hunters.damage(t.id, P.punch * big * PLATING.per); // (as tuned, against a plated hull)
-                if (r) scored(kill(r), { src, by: 'quad' });
+                if (r) scored(kill(r), { src, by: tu.id });
                 return;
               }
               // (one of the war's, if it's still up: one shot down comes back
               // as the same one, but seconds later, long after a bolt's landed)
-              if (warNow().includes(t)) warStrike(t, origin, P.punch * big, 'quad');
+              if (warNow().includes(t)) warStrike(t, origin, P.punch * big, tu.id);
             }
           : null,
       });
@@ -336,8 +347,8 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
       const gap = Math.hypot(v2.x - from.x, v2.z - from.z) || 1;
       const gx = (-(v2.z - from.z) / gap) * QUAD_GAP;
       const gz = ((v2.x - from.x) / gap) * QUAD_GAP;
-      bolts.fire(v3.set(from.x + gx, from.y, from.z + gz), v4.set(v2.x + gx, v2.y, v2.z + gz), { color: laser, speed: P.speed, width: 0.045, length: 2.2 });
-      say('shot', 'ultimate', 'quad');
+      if (own) bolts.fire(v3.set(from.x + gx, from.y, from.z + gz), v4.set(v2.x + gx, v2.y, v2.z + gz), { color: laser, speed: P.speed, width: 0.045, length: 2.2 });
+      say('shot', 'ultimate', tu.id);
     }
   };
 
@@ -503,10 +514,10 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
         if (s.world?.shield && crossesShell(s.ship, exit, s.world.shield.r)) return this.deny(slot, id, 'shield');
       }
       let magnetAt = null;
-      if (id === 'magnets' && st.primary.phase === 'ready') {
+      if (playsOf(id) === 'magnets' && st.primary.phase === 'ready') {
         // everyone near enough held (the hunters and the war's fighters); with
         // nobody, no magnet, and no cooldown spent on nothing
-        const P = POWERS.magnets;
+        const P = POWERS[id];
         magnetAt = ahead(s.ship, P.ahead);
         const held = hunters.pull(magnetAt, P.radius, P.pull, P.dur, P.daze) + (war?.pull(magnetAt, P.radius, P.dur, P.daze) ?? 0);
         if (!held) return this.deny(slot, id, 'empty');
@@ -556,14 +567,14 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
     // the ship as the hunters are handed it: a ghost, or with the magnet ahead
     shipFor(live) {
       if (!live || (!m.ghost && !run.magnet)) return live;
-      if (run.magnet) run.magnet.at = ahead(live, POWERS.magnets.ahead);
+      if (run.magnet) run.magnet.at = ahead(live, POWERS[run.magnet.id].ahead);
       return { ...live, ghost: m.ghost, magnet: run.magnet?.at ?? null };
     },
     // what the war's battle is handed: its time slowed, a ghost its fire
     // flies through, the magnet its held fighters are dragged to (warfront.js,
     // universe/battlePowers.js)
     get warOpts() {
-      return { slow: m.slow, ghost: m.ghost, magnet: run.magnet?.at ?? null, pull: POWERS.magnets.pull };
+      return { slow: m.slow, ghost: m.ghost, magnet: run.magnet?.at ?? null, pull: POWERS[run.magnet?.id ?? 'magnets'].pull };
     },
     set hold(on) {
       hold = on;

@@ -83,3 +83,13 @@ describe('a patrol’s fall through the world’s feel', () => {
     expect(cam).toMatchObject({ fov: 60, position: { x: 0, y: 0, z: 0 }, rotation: { z: 0 } });
   });
 });
+
+describe('the ground underfoot', () => {
+  it('is soft only at places the dial or the map has', async () => {
+    const { SOFT_GROUND } = await import('./feedback');
+    const { DESTINATIONS } = await import('./dimensions/destinations');
+    const ids = new Set(DESTINATIONS.map((d) => d.id));
+    for (const id of SOFT_GROUND) expect(ids.has(id), id).toBe(true);
+    expect(SOFT_GROUND.has('garage')).toBe(false);
+  });
+});
