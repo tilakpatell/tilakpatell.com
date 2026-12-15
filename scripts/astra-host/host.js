@@ -10,6 +10,8 @@ import { lookup } from './src/expedition.js';
 import { weatherClock } from './src/meteorology.js';
 import { flightCamera } from './src/effects.js';
 import { terrainHeight } from './src/terrain.js';
+import { volcanoesNear } from './src/volcano.js';
+import { ventFlows } from './src/lavaflow.js';
 import { Vector3 } from 'three';
 
 const q = new URLSearchParams(window.location.search);
@@ -45,6 +47,29 @@ try {
     let best = null;
     // ?lon=&lat= (degrees) stand the camera over that very spot instead
     if (q.has('lon')) best = { a: (num('lon', 0) * Math.PI) / 180, b: (num('lat', 0) * Math.PI) / 180, land: null };
+    // ?flow=day|night: beside an active lava flow (the `lava` elevation's
+    // traced flows, src/lavaflow.js) on the star's side or the far side:
+    // the vent nearest the sub-star (or anti-star) point whose flow runs
+    // 60 points or more, `along` of the way down it, `side` metres off its
+    // centre line, facing down the flow turned `turn` radians
+    if (q.has('flow') && !best) {
+      const az = lightAz + (q.get('flow') === 'night' ? Math.PI : 0);
+      const vents = volcanoesNear(o, dir(az, 0), 4000);
+      for (const v of vents) {
+        const f = ventFlows(o, v)[0];
+        const open = f.nodes.filter((n) => !n.pool && !n.tube);
+        if (open.length < 60) continue;
+        const n = open[Math.floor(open.length * num('along', 0.35))];
+        const up = new Vector3(n.p.x, n.p.y, n.p.z).normalize(), d = new Vector3(n.dir.x, n.dir.y, n.dir.z);
+        const right = d.clone().cross(up).normalize();
+        const p = up.clone().addScaledVector(right, (num('side', 1.5) * n.w) / (o.r * 1000)).normalize();
+        const east = new Vector3(-Math.sin(Math.atan2(p.z, p.x)), 0, Math.cos(Math.atan2(p.z, p.x)));
+        const north = up.clone().cross(east).normalize();
+        best = { a: Math.atan2(p.z, p.x), b: Math.asin(p.y), land: null, vent: v.id, width: n.w, T: n.T };
+        q.set('heading', String(Math.atan2(d.dot(east), d.dot(north)) + num('turn', 0)));
+        break;
+      }
+    }
     for (let i = 0; i < 400 && !best; i++) {
       const a = at.a + 0.02 * Math.sqrt(i) * Math.cos(i * 2.4), b = at.b + 0.02 * Math.sqrt(i) * Math.sin(i * 2.4);
       const h = terrainHeight(dir(a, b), o.k, o.seed, o.r, !!o.map, o.eq || o.temp || 0) * o.r;

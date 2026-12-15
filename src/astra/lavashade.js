@@ -124,7 +124,22 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
      lfB=textureLod(uSwell,lfUV,0.);
    }
  }
- float lfEdge=max(abs(lfA.x)-lfA.y,lfB.w-.75*uBasins[0].w/512.);
+ float lfTexel=uBasins[0].w/512.;
+ // The fine raster round a walker (lavaflow.js LAVA_FINE), where it
+ // reaches: the channel's place, width, edge and crust at a few metres,
+ // fading to the coarse raster over its outer tenth.
+ if(uBasins[5].w>.5){
+   vec2 fP=vec2(dot(n,uBasins[4].xyz),dot(n,uBasins[5].xyz))*uRadius*1000.;
+   vec2 fUV=fP/uBasins[3].w+.5;
+   float inner=1.-smoothstep(.4,.48,max(abs(fUV.x-.5),abs(fUV.y-.5)));
+   if(inner>0.){
+     vec4 f=textureLod(uChop,fUV,0.);
+     lfA.xy=mix(lfA.xy,f.xy,inner);
+     lfB.zw=mix(lfB.zw,f.wz,inner);
+     lfTexel=mix(lfTexel,uBasins[3].w/512.,inner);
+   }
+ }
+ float lfEdge=max(abs(lfA.x)-lfA.y,lfB.w-.75*lfTexel);
  bool lfPool=lfB.z>1.5;
  // A roofed tube writes 1.25: rock over the melt, dark but for skylights.
  float lfRoof=lfPool?0.:smoothstep(1.04,1.2,lfB.z);
@@ -163,13 +178,15 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    if(old>0.&&lfB.y>0.){
      float years=lfB.y*(.25+min(2.,uAir));
      float tone=trN(vec3(lfP*.021,3.7))+.5*trN(vec3(lfP*.083,8.1));
-     vec3 young=vec3(.018,.017,.019)*(1.+.35*tone);
+     // Fresh basalt is dark grey glass (about 0.1 in linear reflectance)
+     // with a sheen that throws the sky back silver; it browns and dulls.
+     vec3 young=vec3(.095,.093,.096)*(1.+.35*tone);
      vec3 rust=mix(vec3(.105,.058,.036),vec3(.16,.07,.04),.5+.5*tone);
      vec3 grey=vec3(.15,.142,.13)*(1.+.25*tone);
      vec3 aged=mix(young,rust,smoothstep(20.,260.,years));
      aged=mix(aged,grey,smoothstep(600.,4000.,years));
      albedo=mix(albedo,aged,old*(1.-stream0));
-     rough=mix(rough,mix(.42,.86,smoothstep(5.,200.,years)),old*(1.-stream0));
+     rough=mix(rough,mix(.24,.86,smoothstep(5.,200.,years)),old*(1.-stream0));
    }
    // The levee: chilled glassy rock at the channel's margin, a third of
    // its width either side, lit by the melt beside it.
@@ -179,11 +196,15 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    float roof=lfInside*lfRoof;
    albedo=mix(albedo,vec3(.019,.018,.02)*(1.+.3*trN(vec3(lfP*.05,5.3))),roof);
    rough=mix(rough,.4,roof);
-   albedo=mix(albedo,vec3(.011,.010,.012),.9*lfLevee);
-   rough=mix(rough,.36,lfLevee);
+   // Levees: crust torn off the stream and piled at its edges, rubble of
+   // dark glassy slabs, rougher than the flow beside it.
+   albedo=mix(albedo,vec3(.075,.073,.075)*(1.+.5*trN(vec3(lfP*.7,2.1))),.9*lfLevee);
+   rough=mix(rough,.7,lfLevee);
    // Lava is a light: the rock beside a channel sees a strip of open melt
    // (cracks between the crust) with a view factor of about w/2(w+x).
-   lfGlow=lfEdge>0.?.5*w/(w+lfEdge)*(1.-lfCrust)*(1.-smoothstep(150.,300.,lfEdge)):0.;
+   // Ground on the same plane as the melt sees it only over the levee's lip
+   // and the crust's relief: the light falls off within a few metres.
+   lfGlow=lfEdge>0.?.5*w/(w+lfEdge)*(1.-lfCrust)*exp(-lfEdge/(2.+.05*w)):0.;
  }
  if(localVent){
    if(uVentChart.z>0.&&metres<830.){
@@ -281,7 +302,9 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    float fall=max(3.2,min(width*.52,86.));
    float cache=max(0.,edge);
    float power=fall/(fall+cache);
-   float airglow=smoothstep(.0,.03,uAir)*exp(-cache/(2.3*fall));
+   // The vent's own channel ends at its breach, where the traced flow takes
+   // over and lights its own few metres: its glow stays on the cone.
+   float airglow=smoothstep(.0,.03,uAir)*exp(-cache/(2.3*fall))*coverage;
    vec2 g=vec2(sign(delta),0.);
    float dh=max(.0001,.9/scale);
    if(shore<channel)g=vec2(vcShore(p+vec2(dh,0.),m),vcShore(p+vec2(0.,dh),m))-vcShore(p,m);
@@ -423,11 +446,15 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    // W = f L / 2 wide open a share f. Filtered over the pixel, so a crack
    // thinner than a pixel keeps its share of light; past a quarter of a
    // plate a pixel sees the share itself.
-   float L=clamp(.4*width,1.5,12.);
+   float L=clamp(.1*width,.8,4.);
    vec2 skinAt=vec2(dot(q,vec2(lfDir.y,-lfDir.x)),dot(q,lfDir)-lfSpeed*uTime);
-   float W=(1.-cover)*L*.5;
-   float crack=clamp((.5*W-lavaPlates(skinAt/L)*L)/max(px,.02)+.5,0.,1.);
-   molten=mix(crack,1.-cover,smoothstep(.15*L,.6*L,px));
+   // Seams open widest where the crust is stretched: along the centre
+   // line, where the stream is fastest across a shear.
+   float W=(1.-cover)*L*.5*(1.6-1.2*across);
+   // At a grazing angle a pixel covers 1/cos of its width along the view.
+   float pxG=px/max(.06,abs(dot(rd,n)));
+   float crack=clamp((.5*W-lavaPlates(skinAt/L)*L)/max(pxG,.02)+.5,0.,1.);
+   molten=mix(crack,1.-cover,smoothstep(.15*L,.6*L,pxG));
    crust=max(crust,cover*.8);
    float Te=lavaGround(n);
    lfSkinT=lavaCrustT(lfT,lavaCrustAge(cover,lfSpeed,across),Te);
@@ -445,7 +472,12 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
  // crust between at its own, which cannot fall below the ground's.
  float adapt=lavaAdapt(n);
  float core=lfIn?lfT:localVent?vcEruptionT(m):1395.;
- float skin=lfIn?max(lavaGround(n),lfSkinT):max(lavaGround(n),780.+120.*(1.-crust));
+ // The vent's own channel keeps its skin; a lowland lava sea's crust is a
+ // lake's, plates of about half an hour (lavaCrustT: about 700 K, dark
+ // between its cracks) rather than a dull red glow all over.
+ float skin=lfIn?max(lavaGround(n),lfSkinT)
+   :localVent?max(lavaGround(n),780.+120.*(1.-crust))
+   :max(lavaGround(n),lavaCrustT(core,1800.*(1.+crust),lavaGround(n)));
  vec3 melt=heat*adapt*(molten*lavaPlanck(core)+(1.-molten)*lavaPlanck(skin));
  trEmission=mix(trEmission,melt+vec3(.008,.0005,.0001)*haze*adapt/41.5,coverage)
             +lavaLight*(1.-heat*.89);

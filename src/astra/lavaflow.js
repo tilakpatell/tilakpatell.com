@@ -293,6 +293,19 @@ export function flowsNear(o,n,km){
 // shader takes the larger of the two less three quarters of a texel, so
 // it keeps narrow channels and draws none where the signs disagree.
 export const LAVA_RASTER={N:512,size:48000}
+// The fine raster round a walker: 2.4 km at 4.7 m a texel, where a 20 m
+// channel is four texels wide and its edges and crust fall where the trace
+// puts them. Bound under FINE_BELOW metres of clearance.
+export const LAVA_FINE={size:2400,below:3000}
+// The fine raster in one RGBA layer: the active flow's signed distance to
+// its centre line, its half width, its unsigned edge distance (B.w of the
+// coarse raster) and its crust code (B.z). Temperature and speed vary over
+// kilometres and are read from the coarse raster.
+export function lavaFinePack(r,N){
+ const out=new Float32Array(N*N*4)
+ for(let i=0;i<N*N;i++){out[i*4]=r.A[i*4];out[i*4+1]=r.A[i*4+1];out[i*4+2]=r.B[i*4+3];out[i*4+3]=r.B[i*4+2]}
+ return out
+}
 // Signed distance to the edge of a mask (positive inside), in metres, by a
 // two-pass chamfer (weights 1 and the square root of 2).
 function distance(mask,N,texel){
@@ -311,15 +324,15 @@ function distance(mask,N,texel){
  for(let i=0;i<N*N;i++)out[i]=(inside[i]>0?inside[i]-.5:.5-outside[i])*texel
  return out
 }
-export function lavaFrame(o,eye){
- const R=o.r*1000,step=LAVA_RASTER.size/6
+export function lavaFrame(o,eye,size=LAVA_RASTER.size){
+ const R=o.r*1000,step=size/6
  // Snap the window's centre to a lattice so the raster is a function of
  // where you are, not of the path you took to get there.
  const p=norm(eye),lat=Math.asin(p.y),lon=Math.atan2(p.z,p.x)
  const k=step/R,b=Math.round(lat/k)*k,cl=max(.05,cos(b)),a=Math.round(lon*cl/k)*k/cl
  const c={x:cos(a)*cos(b),y:sin(b),z:sin(a)*cos(b)}
  const [X,Y]=basis(c)
- return {c,X,Y,R,size:LAVA_RASTER.size,N:LAVA_RASTER.N,key:a.toFixed(9)+','+b.toFixed(9)}
+ return {c,X,Y,R,size,N:LAVA_RASTER.N,key:size+':'+a.toFixed(9)+','+b.toFixed(9)}
 }
 const toFrame=(F,p)=>[(p.x*F.X.x+p.y*F.X.y+p.z*F.X.z)*F.R,(p.x*F.Y.x+p.y*F.Y.y+p.z*F.Y.z)*F.R]
 export function lavaRaster(o,F){
@@ -478,7 +491,7 @@ export function lavaAt(o,n,km=60){
 // Uniforms for the planet program: the frame in uBasins[0..2] (rivers use
 // them only on ocean worlds) and the raster in uCirculation and uSwell (the
 // sea's samplers; a lava world has no sea). No new uniform or sampler.
-let held=null
+let held=null,fine=null
 const idle=new Float32Array(24)
 function texture(data,N){
  const half=new Uint16Array(data.length)
@@ -501,5 +514,18 @@ export function lavaUniforms(v){
   basins.set([F.c.x,F.c.y,F.c.z,F.size,F.X.x,F.X.y,F.X.z,F.R,F.Y.x,F.Y.y,F.Y.z,1])
   held={key:F.key,o,A:texture(r.A,F.N),B:texture(r.B,F.N),basins,flows:r.flows}
  }
- return {uBasins:held.basins,uCirculation:held.A,uSwell:held.B}
+ const out={uBasins:held.basins,uCirculation:held.A,uSwell:held.B}
+ // The fine raster round the walker, in uBasins[3..5] and uChop (the sea's
+ // second layer, idle here).
+ if(v.clearance*o.r*1000<LAVA_FINE.below){
+  const G=lavaFrame(o,v.eye,LAVA_FINE.size)
+  if(!fine||fine.key!==G.key||fine.o!==o){
+   const r=lavaRaster(o,G)
+   if(fine)fine.T.dispose()
+   fine={key:G.key,o,T:texture(lavaFinePack(r,G.N),G.N),frame:[G.c.x,G.c.y,G.c.z,G.size,G.X.x,G.X.y,G.X.z,G.R,G.Y.x,G.Y.y,G.Y.z,1]}
+  }
+  held.basins.set(fine.frame,12)
+  out.uChop=fine.T
+ }else held.basins.fill(0,12)
+ return out
 }
