@@ -42,9 +42,9 @@ export const SKY_REFLECT = Object.freeze({
   // hull's shade out in space is what this cube reflects, so without it Low's ship is another picture)
   low: Object.freeze({ size: 128, every: 12 }),
   // (how bright the sky is in what metal reflects, against what it is on the
-  // screen: the old picture was the glow at three times over, for the hull to
-  // catch the stars; the sky itself carries its stars and lanes, so less)
-  gain: 2,
+  // screen: once twice over, for the hull to catch the stars; in the one picture the sky's own light, as
+  // it is seen, so a nebula is no brighter, and no pinker, on stone than in the sky)
+  gain: 1,
 });
 
 export function reflectTier({ small = false, level = null } = {}) {
