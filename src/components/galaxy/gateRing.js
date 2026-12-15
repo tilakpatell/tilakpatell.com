@@ -27,10 +27,11 @@
 //
 // The hull wears the space hull's plating (lib/three/hull/materials.js's
 // `plating` set: colour, normal, and occlusion, roughness and metalness, at
-// 4,096 on High and Ultra, 2,048 on Mid, 1,024 on Low), laid across each
-// face at one size (`tile` mouth radii a repeat), under the shades in its
-// vertices; raised plates on its faces and rim, each its own shade, carry
-// the panelling from far off. The field lights it as a light does: what
+// 4,096 on High and Ultra, 2,048 on Mid, 1,024 on Low), laid round the ring
+// along its arc at one size (`tile` mouth radii a repeat, about two sections)
+// and its relief again DETAIL times finer for close by, under the shades in
+// its vertices; raised plates on its faces and rim, each its own shade, with
+// darker ribs over their seams, carry the panelling from far off. The field lights it as a light does: what
 // each corner sees of the mouth is baked into a second UV (fieldLight), read
 // through a two-texel ramp as the material's light map, so the inner rim
 // and the pylons' heads over the mouth take its blue and the face that
@@ -119,12 +120,18 @@ const fieldSum = (p, n) => {
 };
 const FIELD_AT_RIM = fieldSum([RING.inner, 0, 0], [-1, 0, 0]);
 export const fieldLight = (p, n) => Math.min(1, fieldSum(p, n) / FIELD_AT_RIM);
-export const TILE = 0.32; // (mouth radii a repeat of the plating: its panels a fortieth of the mouth, plates a far ship can read)
+// (mouth radii a repeat of the plating: about two sections' arc, so its panels are a third of a section, hull
+// panels the size of the ring and not a chequer; DETAIL: the same plating's relief again at a fifth of that, over
+// it, for what holds up close, faded where it would be finer than a pixel)
+export const TILE = 0.9;
+export const DETAIL = 5;
 const GLOW_GAIN = 21; // (the field's light on the rim against the glow it was given: the rim about as bright as the field's edge)
 
-// a built piece's maps' UVs: `uv` flat across the way each corner faces, a repeat a `tile`; `uv1` the field's light
-// there (fieldLight), for the light map's ramp
-function dressed(geo, tile) {
+// a built piece's maps' UVs: `uv` a repeat a `tile`, laid round the ring on its sections (`round`: along the arc
+// and out, or along the arc and through on the rims, so the plating's panel lines run with the ring's own) and
+// flat across the way each corner faces on the pylons; `uv1` the field's light there (fieldLight), for the light
+// map's ramp
+function dressed(geo, tile, round = false) {
   const pos = geo.getAttribute('position');
   const nor = geo.getAttribute('normal');
   const uv = new Float32Array(pos.count * 2);
@@ -133,7 +140,22 @@ function dressed(geo, tile) {
     const p = [pos.getX(i), pos.getY(i), pos.getZ(i)];
     const n = [nor.getX(i), nor.getY(i), nor.getZ(i)];
     const [ax, ay, az] = n.map(Math.abs);
-    const [u, v] = ax >= ay && ax >= az ? [p[2], p[1]] : ay >= az ? [p[0], p[2]] : [p[0], p[1]];
+    const r = Math.hypot(p[0], p[1]);
+    // (round: a section is built round angle 0, so its arc is unbroken; a face looks along z or out and in)
+    const arc = Math.atan2(p[1], p[0]) * (round ? Math.max(r, 0.5) : 0);
+    // (and on a side that looks along the arc, a block's or a joint's, out and through)
+    const radial = Math.abs(n[0] * p[0] + n[1] * p[1]) / Math.max(r, 1e-6);
+    const [u, v] = round
+      ? az >= Math.max(ax, ay)
+        ? [arc, r]
+        : radial >= Math.abs(n[1] * p[0] - n[0] * p[1]) / Math.max(r, 1e-6)
+          ? [arc, p[2]]
+          : [r, p[2]]
+      : ax >= ay && ax >= az
+        ? [p[2], p[1]]
+        : ay >= az
+          ? [p[0], p[2]]
+          : [p[0], p[1]];
     uv[i * 2] = u / tile;
     uv[i * 2 + 1] = v / tile;
     uv1[i * 2] = fieldLight(p, n);
@@ -215,9 +237,27 @@ function sectionGeometry(n, small) {
       parts.push(shaded(swept([[r0, z0], [r1, z0], [r1, z0 + t], [r0, z0 + t], [r0, z0]], a0, a1, small ? 1 : 2), 0.66 + plate() * 0.3));
     }
   };
-  plates(inner + 0.055, t0 - 0.03, depth, small ? 2 : 3, 0.006);
-  plates(t1 + 0.025, t1 + 0.085, depth * 0.84, small ? 2 : 4, 0.007);
-  plates(t1 + 0.09, outer - 0.05, depth * 0.84, small ? 3 : 5, 0.006);
+  plates(inner + 0.055, t0 - 0.03, depth, small ? 2 : 3, 0.009);
+  plates(t1 + 0.025, t1 + 0.085, depth * 0.84, small ? 2 : 4, 0.01);
+  plates(t1 + 0.09, outer - 0.05, depth * 0.84, small ? 3 : 5, 0.009);
+  // ribs over the seams of the two faces' big plates, standing proud of them and darker: the section's frame,
+  // what reads as panels from the approach
+  const ribs = (r0, r1, z, cols, wide) => {
+    const span = 2 * (h - g) - 0.012;
+    for (let i = 0; i <= cols; i++) {
+      const a = -h + g + 0.006 + (span * i) / cols;
+      parts.push(shaded(block((r0 + r1) / 2, a, z, [r1 - r0, wide, 0.022]), 0.36));
+    }
+  };
+  ribs(inner + 0.045, t0 - 0.02, depth + 0.009, small ? 2 : 3, 0.016);
+  ribs(t1 + 0.015, outer - 0.04, depth * 0.84 + 0.01, small ? 3 : 5, 0.014);
+  // and a band round each face between its rows of plates
+  parts.push(shaded(swept([[t1 + 0.084, depth * 0.84], [t1 + 0.092, depth * 0.84], [t1 + 0.092, depth * 0.84 + 0.016], [t1 + 0.084, depth * 0.84 + 0.016], [t1 + 0.084, depth * 0.84]], -h + g, h - g, segs), 0.36));
+  if (!small) {
+    // a conduit along the trench's floor, beside its machinery
+    const at = (t0 + t1) / 2 + 0.022;
+    parts.push(shaded(swept([[at - 0.007, floor], [at + 0.007, floor], [at + 0.007, floor + 0.014], [at - 0.007, floor + 0.014], [at - 0.007, floor]], -h, h, segs), 0.3));
+  }
   // (round the rim: a course of plates standing a little out of it)
   for (let i = 0; i < (small ? 2 : 3); i++) {
     const cols = small ? 2 : 3;
@@ -293,6 +333,29 @@ function pylonGeometry(small) {
   return creased(geo);
 }
 
+// the plating's relief again at DETAIL times its repeat, laid over its own (the panels a hull's size from far, their
+// rivets and fine seams close), and faded out where a repeat of it is under a few dozen pixels, so it never
+// glitters; the one normal map, a second read of it
+export const DETAIL_NORMAL = `
+  {
+    vec2 fineUv = vNormalMapUv * ${DETAIL.toFixed(1)};
+    vec3 fineN = texture2D( normalMap, fineUv ).xyz * 2.0 - 1.0;
+    #if defined( USE_PACKED_NORMALMAP )
+      fineN = vec3( fineN.xy, sqrt( saturate( 1.0 - dot( fineN.xy, fineN.xy ) ) ) );
+    #endif
+    float fine = 1.0 - smoothstep( 0.04, 0.15, max( length( dFdx( fineUv ) ), length( dFdy( fineUv ) ) ) );
+    mapN.xy += fineN.xy * normalScale * 0.7 * fine;
+  }`;
+function finer(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <normal_fragment_maps>',
+      THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale;${DETAIL_NORMAL}`),
+    );
+  };
+  material.customProgramCacheKey = () => 'gate-ring-detail';
+}
+
 // (the detail level, where there is a device to ask: a test in Node has none)
 const safeLevel = () => {
   try {
@@ -320,6 +383,7 @@ export function buildRing({ small = false, node = [1.6, 2.1, 2.8], glow = [0.05,
   ramp.needsUpdate = true;
   const fieldGain = top * GLOW_GAIN;
   const hull = own(new THREE.MeshStandardMaterial({ color: '#a9abae', vertexColors: true, metalness: 0.3, roughness: 0.55, lightMap: ramp, lightMapIntensity: fieldGain }));
+  finer(hull);
   // its plating, at the level's size: laid on as it comes in (the ring is far off when a visit first sees it)
   let gone = false;
   const size = level ?? (small ? 'mid' : safeLevel());
@@ -340,7 +404,7 @@ export function buildRing({ small = false, node = [1.6, 2.1, 2.8], glow = [0.05,
     group.add(mesh);
     return mesh;
   };
-  placed(dressed(sectionGeometry(n, small), tile), Array.from({ length: n }, (_, k) => (k * Math.PI * 2) / n), 'gate-sections');
+  placed(dressed(sectionGeometry(n, small), tile, true), Array.from({ length: n }, (_, k) => (k * Math.PI * 2) / n), 'gate-sections');
   placed(dressed(pylonGeometry(small), tile), PYLON.angles, 'gate-pylons');
 
   // every light the one sphere, instanced: the nodes, the emitters at the pylons' heads and the running lights

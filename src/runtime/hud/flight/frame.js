@@ -26,7 +26,8 @@
 //       target: { name, dist, tough (it takes a few hits: its bar shows), hp (0–1 while tough) } | null: the card, filled here
 //         from the lock it brackets while the cluster shows, one record kept }
 //   fillFlight(frame, v, project) → frame
-//     v: { on, gun (the gun line shows), foot, ship ({ x, y, z, heading, pitch } | null on foot),
+//     v: { on, gun (the gun line shows), reach (how far out along the nose its mark is drawn: where the guns
+//          meet, targeting.js's AIM.converge; six where none is said), foot, ship ({ x, y, z, heading, pitch } | null on foot),
 //          course (optional: { direction, danger } for flight-path guidance),
 //          hot, hit, kill, static, rect, tanHalf, h (the view's height in px),
 //          lock ({ id, at, size, hp?, hpMax?, dist? } | null), lockName, lockText (null: the
@@ -138,12 +139,13 @@ export function fillFlight(frame, v, project) {
   frame.on = v.on;
   frame.static = v.static;
   frame.rect = v.rect;
-  // the gun line: a little way out along the nose
+  // the gun line: out along the nose, where the guns meet
   const ret = frame.reticle;
+  const reach = v.reach ?? 6;
   ret.on = Boolean(v.on && v.gun && s);
   if (ret.on) {
     nose(s, gun); // (read by index: taking it apart as `[nx, ny, nz]` makes an iterator a frame)
-    project(s.x + gun[0] * 6, s.y + gun[1] * 6, s.z + gun[2] * 6, pt);
+    project(s.x + gun[0] * reach, s.y + gun[1] * reach, s.z + gun[2] * reach, pt);
     ret.x = pt.x;
     ret.y = pt.y;
     ret.hot = v.hot;
@@ -151,13 +153,13 @@ export function fillFlight(frame, v, project) {
     ret.kill = v.kill;
     ret.crit = Boolean(v.crit);
   }
-  // The velocity marker and nose both project six units ahead. They
+  // The velocity marker and nose both project the same reach ahead. They
   // coincide in straight flight, where only a collision cue adds anything.
   const path = frame.path;
   path.on = false;
   if (ret.on && !v.foot && v.course) {
     const d = v.course.direction;
-    project(s.x + d[0] * 6, s.y + d[1] * 6, s.z + d[2] * 6, pt);
+    project(s.x + d[0] * reach, s.y + d[1] * reach, s.z + d[2] * reach, pt);
     const visible = onScreen(pt, v.rect, 28);
     path.danger = v.course.danger;
     path.on = path.danger || (visible && Math.hypot(pt.x - ret.x, pt.y - ret.y) >= 26);

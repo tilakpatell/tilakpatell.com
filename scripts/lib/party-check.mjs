@@ -66,7 +66,9 @@ const saying = (a, b, last = () => ({})) => async (e) => {
 // one page's client's row for the other pilot, as it holds it (client.js's
 // peers): what a word from them meets as it comes in. So a dump says whether
 // the side that didn't hear was holding them blocked, saw their hello name
-// another party or none, or had gone without a word from them a while.
+// another party or none, or had gone without a word from them a while; and
+// what that page dropped, and why (client.js's stats(): the room's stale and
+// off-cell events, the party chat's lines unshown).
 export const viewOf = (page, who) =>
   page
     .evaluate((who) => {
@@ -74,7 +76,7 @@ export const viewOf = (page, who) =>
       if (!net) return 'no client';
       const p = [...net.peers.values()].find((q) => q.name === who);
       if (!p) return 'not in peers';
-      return { blocked: p.blocked, ally: p.ally, mate: p.mate, pt: p.pt?.slice(0, 8) ?? null, pe: p.pe ?? null, heardMsAgo: Math.round(window.performance.now() - p.seen), poses: p.snaps.length, where: p.where };
+      return { blocked: p.blocked, ally: p.ally, mate: p.mate, pt: p.pt?.slice(0, 8) ?? null, pe: p.pe ?? null, heardMsAgo: Math.round(window.performance.now() - p.seen), poses: p.snaps.length, where: p.where, dropped: net.stats?.() ?? null };
     }, who)
     .catch((err) => `unread: ${err.message.split('\n')[0]}`);
 const kept = (page) =>
@@ -149,7 +151,7 @@ export async function partyCheck({ a, b, base, check, waitFor, chipText, start, 
     await field.fill(text);
     await press(from.locator('.party-dialog .party-say button[type="submit"]'));
     await openDialog(to, 'Chat');
-    const got = await waitFor(async () => (await linesOf(to)).find((l) => l.includes(text)) ?? null, 60000, `the line “${text}” read on the other side`);
+    const got = await waitFor(async () => (await linesOf(to)).find((l) => l.includes(text)) ?? null, 60000, `the line “${text}” read on the other side`).catch(saying(a, b));
     check(Boolean(got), `chat: ${JSON.stringify(got)}`);
   }
   await shot(b, 'chat');
