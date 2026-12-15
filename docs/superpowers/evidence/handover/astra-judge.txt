@@ -1,0 +1,28 @@
+Astra photoreal judge: hand-over, 2026-12-15 (stopped by the owner at 5% usage)
+Branch: claude/astra-photoreal-judge. No PR yet; open one to main when the run is done, and give its number to the merge captain (session_01HdSkfDQSaGRStJy86gr7Xx).
+
+WHAT IS BUILT (pushed)
+- scripts/astra-judge.mjs: the survey. Host page scripts/astra-judge/ (index.html, host.js), worlds in scripts/astra-judge/worlds.json (30 worlds, all 12 types). Cameras: orbit, 60 km, 2 km, foot; dawn/noon/dusk/night on Ultra; the 4 views at noon on Low; shimmer-a/-still/-moved at 2 km noon. 512x288, software GL, about 50 s a shot with 3 jobs, about 3 h for all 30.
+  Flags: --jobs 3 --keep (skip worlds whose shots.json exists) --only id,id --shots name,name --src <checkout>/src/astra --elevate a,b
+- scripts/astra-judge-refs.mjs: 60 NASA photographs (public domain, sources.json) in docs/superpowers/evidence/astra-judge/references/. Commons, Openverse and USGS refused the network.
+- scripts/lib/photoreal.mjs (+ .test.mjs, 12 tests passing): colour, clipping, aerial, repetition, straightness, banding, shimmer, holes, likeness, scale.
+- scripts/astra-judge-measure.mjs: ranks the faults into docs/superpowers/evidence/astra-judge/faults.{json,md} with lane routing. scripts/astra-judge-sheet.mjs: grouped sheets.
+
+WORLDS MEASURED
+- pelara-forest, pelara-jungle, pelara-taiga (Pelara u1:mw:0:2), from the first build. The full 30-world run was stopped. A settle bug (FRAMES not passed into the page, fixed in b7259758) voided the shots between, so only pelara-taiga's shots are kept, and lab/ is not committed: re-shoot everything.
+
+FAULTS FOUND AND ROUTED
+1. HIGH. Washed-out grey haze: chroma at 60 km and 2 km is 0.18-0.35x the ISS photographs' 12.0 (threshold 0.54x). Sent to clouds/air (session_01HdSkfBwnAWZv4ZrmUjP98d). Their fix: claude/astra-clouds 204aa802 (PR #2641) behind elevate air,clouds. NOT YET JUDGED: run --src lab/wt-clouds/src/astra --elevate air,clouds and again with none, --only pelara-taiga,pelara-forest --shots ultra-high-noon,low-high-noon,ultra-low-noon,low-low-noon, and send them the chroma.
+2. HIGH/MEDIUM. Tree scale: 5 species under 80% of their true mature height (Pond cypress 60%, Maple 68%, Red oak 73%, Ash 75%, Water tupelo 77%). Sent to ground cover (session_01HdSkfEHC3EPqvYWumRU5zm). VERIFIED FIXED with elevate plants on claude/astra-plants dc0d7d96 (all at least 0.95); off is unchanged.
+3. MEDIUM. Silhouettes: foliage crushed to luminance 4 or less against the sky on foot (0.094-0.150%, threshold 0.05%). Ground cover owns it (grove.js; confirmed by the orchestrator; the Astra ground lane is archived). Their fix is behind plants on claude/astra-plants. NOT YET JUDGED: re-shoot the foot noon views with --elevate plants.
+4. PROVISIONAL. Shimmer at 2 km, a 0.23 degree turn: 83/69/55% (jungle/taiga/forest; threshold 45%), from the first build without the still recapture, so wind may be in it. Sent to ground shape (session_01HdSkfAsJGP7ohdLdvYXnvr) and ground cover. Re-measure with shimmer-still subtracted (threshold 25%). Ground cover takes it only if it still points at foliage; ground shape is measuring per layer.
+5. NOT MEASURED YET: tiling (a blotch pattern looks tiled at 2 km over the forest site), orbit backdrop (brown haze where real space is black), aerial, banding, Low vs Ultra; floating/buried objects (not measurable from pictures; the known floating fungus stays with the flight lane).
+
+HOW TO RESUME
+  git checkout claude/astra-photoreal-judge && npm ci
+  node scripts/astra-judge.mjs --jobs 3                 # about 3 h; --keep to continue after a stop
+  node scripts/astra-judge-measure.mjs                  # ranked faults to docs/superpowers/evidence/astra-judge/
+  node scripts/astra-judge-sheet.mjs                    # sheets to lab/astra-judge/sheets/
+  then judge the clouds and plants fixes as above, send each lane its faults and the orchestrator the ranked list,
+  write a dated note in the evidence folder and a landed entry, run the five checks, open the PR.
+VISITOR SWITCH: not yet. High fault 1 is unjudged, and the full survey has not run.
