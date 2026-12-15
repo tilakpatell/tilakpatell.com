@@ -817,6 +817,10 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     },
     // the hit shapes, for the battle (Hull | null by kind)
     hulls: shapes,
+    // The first sun follows the nearest visible capital across slot swaps.
+    get slots() {
+      return slots;
+    },
     // how many templates are built (for the tests)
     get builtCount() {
       return built.size;
