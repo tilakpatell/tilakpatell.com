@@ -10,12 +10,13 @@ export function lensStar(light, named, moving) {
 
 export function createLensCover(fixed, generated) {
   const bodies = [];
-  return (eye, star) => {
+  return (eye, star, radius = star.r) => {
     bodies.length = 0;
     for (const s of fixed) if (s && s.id !== star.id && s.r > 0) bodies.push(s);
     for (const b of generated()) if (!b.gone && b.solid) bodies.push(b.solid);
     // Use the same angular overlap as the ship's shadow. A small moon can
     // transit the centre of a large star without switching off its glare.
-    return shadowAt({ eye, star, bodies, least: 0 })?.k ?? 0;
+    const disc = radius === star.r ? star : { ...star, r: radius };
+    return shadowAt({ eye, star: disc, bodies, least: 0 })?.k ?? 0;
   };
 }
