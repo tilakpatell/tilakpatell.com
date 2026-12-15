@@ -1,3 +1,7 @@
+# Every ship’s engines, as they were on 2026-12-15
+
+Every ship the site flies or shows: its engine kind ([the kinds](../../../architecture/engines.md)), its nozzles, what draws its exhaust, its lights, and, for the 58 the universe map flies, what was measured of its stern at boost. Made by `node scripts/engine-table.mjs docs/superpowers/evidence/engines/inventory.json docs/superpowers/evidence/engines/old.json` from [the inventory](inventory.json) (151 entries, read off the code) and [the numbers](old.json) ([how they were taken, and what they cannot show](README.md)). A measured cell reads: the flattest bell’s luminance at its centre, middle and rim; the widest bloom past a lip, in that bell’s own widths; how many bells’ neighbouring hull is lit by them against the same hull 50 m further off; the hull’s clipped share in the sun; the frame’s draw calls and triangles.
+
 ### The Star Destroyer
 
 | ship | engine kind | nozzles | what draws its exhaust today | its lights | measured at boost, Ultra | measured at boost, Low | what reads as fake |
