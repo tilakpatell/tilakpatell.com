@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PROPS, holdImpulse, placeable } from './force';
+import { PROPS, holdImpulse, physicsWithRetry, placeable } from './force';
 import { CORRIDOR_PROPS } from './corridor';
 import { HANGAR_PROPS } from './hangar';
 
@@ -36,5 +36,20 @@ describe('the grip’s hold', () => {
   it('damps a body already moving', () => {
     const [x] = holdImpulse([0, 2, 0], [3, 0, 0], [0, 2, 0], 50, 1 / 60);
     expect(x).toBeLessThan(0);
+  });
+});
+
+describe('the physics, asked again', () => {
+  it('tries again when a load fails, and takes the first that comes', async () => {
+    let calls = 0;
+    const world = { step() {} };
+    const make = () => (++calls < 3 ? Promise.reject(new Error('timed out')) : Promise.resolve(world));
+    expect(await physicsWithRetry(make, 3)).toBe(world);
+    expect(calls).toBe(3);
+  });
+  it('gives up after its tries, with no world', async () => {
+    let calls = 0;
+    expect(await physicsWithRetry(() => (calls++, Promise.reject(new Error('offline'))), 2)).toBeNull();
+    expect(calls).toBe(2);
   });
 });
