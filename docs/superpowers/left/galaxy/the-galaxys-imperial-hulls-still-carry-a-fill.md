@@ -1,0 +1,3 @@
+# The galaxy's Imperial hulls still carry a fill
+
+`lib/three/imperial.js`’s `lightImperial` still gives the galaxy’s fleet Star Destroyers and TIEs (`galaxy/imperialFleet.js`) a small fill: `hullFill`, the paint as its own emissive map, about 0.08. The Photoreal rule allows no fills. The galaxy’s space scene has not joined the one picture yet: it lights with an ambient of 0.32 and no sky light, so without the fill those hulls go black on their unlit side (HANDOFF-galaxy: give the scenes a rim or a sky, not a fill a model). Once the galaxy joins the picture (`joinPicture`, HANDOFF-one-picture), pass `fill: false` there as the universe map’s flown Star Destroyer does, and delete `hullFill` once nothing asks for it.
