@@ -132,4 +132,24 @@ describe('galaxySide, by who holds the system in the war', () => {
         for (const [id, f] of Object.entries(s.factions)) for (const [kind] of f.kinds) expect(Boolean(HUNTER_GLB[KINDS[kind]?.model ?? kind]) || BUILT.has(KINDS[kind]?.model ?? kind), `${owner} ${id} ${kind}`).toBe(true);
       }
   });
+
+  it('leaves Vader’s Star Destroyer alone in the Empire’s space, unsworn: no hunt, no capital ship, and no escort met (warEffects.js’s kin)', () => {
+    const table = (owner) => ({ ...warTable('gcw', Date.UTC(2026, 0, 1)), systems: [{ id: 'hoth', owner, control: 1, front: false, attack: null }] });
+    const sys = systemById('hoth');
+    const kin = galaxySide(sys, effectsFor('hoth', table('empire'), { war: 'gcw', side: null, sworn: 0, turncoat: false }, { crew: 'destroyer' }));
+    const stranger = galaxySide(sys, effectsFor('hoth', table('empire'), { war: 'gcw', side: null, sworn: 0, turncoat: false }, { crew: 'falcon' }));
+    const sworn = galaxySide(sys, effectsFor('hoth', table('empire'), { war: 'gcw', side: 'empire', sworn: 1, turncoat: false }));
+    const hunters = (side) => Object.entries(side.factions).filter(([, f]) => f.role === 'hunt').map(([id]) => id);
+    expect(hunters(kin)).toEqual(hunters(sworn));
+    expect(hunters(kin)).not.toContain('empire');
+    expect(kin.capital).toBeNull();
+    expect(kin.capitalShip).toBeNull();
+    expect(kin.escort).toEqual([]);
+    expect(kin.has('escort')).toBe(false);
+    expect(sworn.escort.length).toBeGreaterThan(0);
+    expect(kin.id).toBe('galaxy-empire-kin');
+    // (any other unsworn ship is come for by the Empire's garrison, as ever)
+    expect(hunters(stranger)).toContain('empire');
+    expect(stranger.capitalShip).toBe('destroyer');
+  });
 });

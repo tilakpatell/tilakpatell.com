@@ -14,6 +14,7 @@
 //   nothing); writeAllegiance(a) → string; current(a) → { war, side, sworn,
 //   turncoat }; oathIn(a, war) → the same for any war; swear(a, side, now) → a' (and its war the theatre);
 //   setTheatre(a, war) → a'; suggestSide({ crew, hero }, war) → side | null;
+//   crewLean(crew) → 'light' | 'dark' | null, the lean a crew is shown with;
 //   teamFor(side, battle) → 0 | 1 | null.
 
 import { campaignAt } from './gcw';
@@ -69,8 +70,10 @@ export const setTheatre = (a, war) => (WARS[war] && a.war !== war ? { ...a, war 
 // hero by their own lean (an id in heroes.js, or an object with `lean`:
 // a hero's `stance` there is how they hold a saber)
 // (and the Star Destroyer the dark: Vader's own. Shown as the others' are, never sworn for him: until the ship
-// is sworn, whoever holds a system comes for it there as for any unsworn ship, the Empire's garrison among them)
+// is sworn, whoever holds a system comes for it there as for any unsworn ship, but the Empire's own
+// garrison, which knows its own Star Destroyer: warEffects.js's `kin`)
 const CREW_LEAN = { xwing: 'light', falcon: 'light', destroyer: 'dark' };
+export const crewLean = (crew) => CREW_LEAN[crew] ?? null;
 export function suggestSide({ crew, hero } = {}, war = DEFAULT_WAR) {
   const w = WARS[war];
   if (!w) return null;

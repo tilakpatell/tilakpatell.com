@@ -379,7 +379,7 @@ export async function create(canvas, ctx) {
     if (!force && second === effectsAt) return state.effects;
     effectsAt = second;
     const a = props.allegiance ?? null;
-    const next = state.sys ? effectsFor(state.sys.id, warNow(Date.now(), a?.war), a) : null;
+    const next = state.sys ? effectsFor(state.sys.id, warNow(Date.now(), a?.war), a, { crew: props.ship ?? null }) : null; // (the crew: its own holder's garrison knows Vader's Star Destroyer)
     if (force || JSON.stringify(next) !== JSON.stringify(state.effects)) {
       state.effects = next;
       state.world?.setEffects?.(next);
