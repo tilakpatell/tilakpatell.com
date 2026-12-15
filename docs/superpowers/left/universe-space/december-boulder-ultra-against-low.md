@@ -1,0 +1,3 @@
+# Bring the belt’s boulder on Ultra back to Low’s colour, or Low to Ultra’s
+
+In [the belt’s rocks, turning](../../evidence/sheets-2026-12/asteroids-turning.jpg), the boulder view (`universe-check.mjs`’s `belt-boulder`) on main reads darker and warmer on Ultra than on Low: its lit pixels average RGB 91/70/50 on Ultra against 117/101/81 on Low, where on e5853c9ae the two agreed (115/99/80 and 118/102/82). The plain rock still agrees. Ultra wears the 150,000-triangle hero rung and Low the 1,200 (`heroRocks.js`), so check the hero’s baked maps and `rockMaterial({ paint: 0 })` on Ultra’s rung after #2687’s turn and band fades, decide which level is right against the Bennu reference, and make both draw it. Software GL only: confirm on a GPU.

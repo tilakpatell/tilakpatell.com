@@ -2,7 +2,8 @@
 // The universe map measured at fixed poses (src/components/universe/poses.js),
 // so a visual change has a before and an after of the same pictures:
 //
-//   node scripts/universe-check.mjs [--quality high|mid|low|all] [--poses a,b]
+//   node scripts/universe-check.mjs [--quality high|mid|low|all|ultra] [--poses a,b]
+//     (ultra: the Ultra level, the high tier with Ultra's own row; named only, never in all, so the baseline stays three)
 //     [--out lab/universe/<tier>] [--baseline] [--url http://127.0.0.1:5173] [--chromium /path]
 //     [--frames 20] (how many frames are timed: fewer in a container that draws in software, where a frame takes seconds)
 //     [--near off] (without the planets' near maps and finer spheres, nearMaps.js: what they cost, measured on one tree)
@@ -89,7 +90,7 @@ const LEVEL = args.level === undefined ? null : Math.max(0, Math.floor(Number(ar
 // (the hand-made worlds' clock a pose is held at, seconds on the shared clock: none, where each world was laid)
 const AT = args.at === undefined || args.at === 'none' ? null : Number(args.at);
 if (AT !== null && !Number.isFinite(AT)) throw new Error(`--at ${args.at}: seconds on the shared clock, or none`);
-for (const t of tiers) if (!TIERS.includes(t)) throw new Error(`no tier ${t} (high, mid, low or all)`);
+for (const t of tiers) if (![...TIERS, 'ultra'].includes(t)) throw new Error(`no tier ${t} (high, mid, low, ultra or all)`);
 for (const p of poses) if (![POSES, ENDLESS, NEBULA_POSES, FIRST, SKY, LIGHT, NIGHT, HOME, ROCKS].some((l) => l.includes(p))) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES, ...FIRST, ...SKY, ...LIGHT, ...NIGHT, ...HOME, ...ROCKS].join(', ')})`);
 const outFor = (tier) => (args.baseline ? join(ROOT, 'lab/universe/baseline', tier) : args.out && tiers.length === 1 ? resolve(ROOT, args.out) : join(ROOT, 'lab/universe', tier));
 
