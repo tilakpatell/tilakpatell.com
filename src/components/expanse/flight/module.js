@@ -727,6 +727,8 @@ export default {
       light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure, developed: post ? { level: tier, ...post.state } : null }),
       // (the checks: the shadows held on whatever the frames, as software GL runs too slow to keep them)
       pinLight: (on) => light.pin(on),
+      // (the checks: the developed chain itself, its passes to turn off one at a time and weigh)
+      post: () => post,
       // the scene, for the checks (scripts/.cache's flights wait on a landmark in it)
       scene: view.scene,
       stats: () => ground.stats(),
