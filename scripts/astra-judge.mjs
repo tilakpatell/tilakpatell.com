@@ -76,7 +76,8 @@ async function survey(w) {
   const q = new URLSearchParams({ at: w.at, level: 'ultra' });
   if (w.site) q.set('site', w.site.join(','));
   const t0 = Date.now();
-  await page.goto(`${base}/lab/astra-judge/host/index.html?${q}`);
+  // under three jobs the first load can pass playwright's 30 s default (pelara-grassland, 2026-12-15)
+  await page.goto(`${base}/lab/astra-judge/host/index.html?${q}`, { timeout: 600000 });
   const up = await page.waitForFunction(() => window.judge?.ready || window.judge?.errors?.length, null, { timeout: 1200000, polling: 1000 }).then(() => true).catch(() => false);
   const info = await page.evaluate(() => ({ world: window.judge.world, errors: window.judge.errors })).catch(() => ({}));
   const rows = [];
