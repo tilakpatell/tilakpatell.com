@@ -36,13 +36,15 @@ export function footprintOf({ x, z, heading = 0 }, { length, beam }, step = 50) 
   return out;
 }
 
-const spread = (heightAt, pts) => {
+const spread = (heightAt, pts, flat = Infinity) => {
   let lo = Infinity;
   let hi = -Infinity;
   for (const [px, pz] of pts) {
     const h = heightAt(px, pz);
+    if (!Number.isFinite(h)) return { lo: NaN, hi: NaN };
     if (h < lo) lo = h;
     if (h > hi) hi = h;
+    if (hi - lo > flat) break;
   }
   return { lo, hi };
 };
@@ -53,12 +55,16 @@ export function holdHeight(heightAt, pose, dims) {
 
 export function siteFor(heightAt, around, dims, { reach = 20000, flat = SETDOWN.flat, ring = 800 } = {}) {
   const heading = around.heading ?? 0;
+  // All candidates have the same bearing. Rotate these offsets once, then
+  // reject each rough or flooded site at its first failing sample.
+  const points = footprintOf({ x: 0, z: 0, heading }, dims, dims.step ?? 100);
+  points.unshift([0, 0]);
   for (let r = 0; r <= reach; r += ring) {
     const n = r === 0 ? 1 : Math.max(6, Math.round((2 * Math.PI * r) / ring));
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
       const pose = { x: around.x + Math.cos(a) * r, z: around.z + Math.sin(a) * r, heading };
-      const { lo, hi } = spread(heightAt, footprintOf(pose, dims, dims.step ?? 100));
+      const { lo, hi } = spread((x, z) => heightAt(pose.x + x, pose.z + z), points, flat);
       if (hi - lo <= flat) return { ...pose, ground: hi };
     }
   }

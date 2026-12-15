@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASTRA, astraStrong, astraUltra, siteUltra, strongCard, ultraRatio } from './resolution';
+import { ASTRA, astraStrong, astraUltra, siteUltra, strongCard, ultra4kRatio, ultraRatio } from './resolution';
 
 const drawn = (w, h, r) => [Math.floor(w * r), Math.floor(h * r)];
 const RTX5090 = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)';
@@ -19,6 +19,13 @@ describe('Astra’s Ultra', () => {
     expect(drawn(2560, 1440, astraUltra(2560, 1440, 1))).toEqual([4096, 2304]);
     expect(astraUltra(3840, 2160, 1) * 3840).toBeCloseTo(4096, 6);
     expect(astraUltra(1080, 1920, 1) * 1920).toBeLessThanOrEqual(4096);
+  });
+  it('fits a 4K long edge to landscape and portrait screens without stretching the world', () => {
+    for (const [w, h, target] of [[1920, 1080, [3840, 2160]], [1280, 720, [3840, 2160]], [1024, 768, [3840, 2880]], [768, 1024, [2880, 3840]]]) {
+      expect(drawn(w, h, ultra4kRatio({ w, h }))).toEqual(target);
+    }
+    expect(ultra4kRatio({ w: 1, h: 1 })).toBe(0);
+    expect(ultra4kRatio(null)).toBe(0);
   });
   it('draws 3840 on the long edge for the cards Astra names', () => {
     expect(strongCard(RTX5090)).toBe(true);

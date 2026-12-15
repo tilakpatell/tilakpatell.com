@@ -17,7 +17,7 @@
 //   galaxy-capital the galaxy: a bolt at a Star Destroyer's shield part takes it
 //   reach         seismic charges picked: the lead pip on at 6 out, off at 12
 //   tap           a tap on a character in front of a planet locks on to it, by hand
-//   threats       a character on you, 20 behind: its threat arrow, and no lock
+//   threats       a character on you, 20 behind: the guns take it, its arrow at the edge
 //   wing-radar    a wing called up on the universe map: the radar draws them, as allies
 //   lead          a TIE flying in the fight, locked: frame after frame the lead pip lies on its way from
 //                 where it is drawn (its place after the frame's fight), not where it was a frame before
@@ -446,11 +446,15 @@ async function threats(page) {
     Object.assign(t.at, { x: s.x + Math.sin(s.heading) * 20, y: s.y, z: s.z + Math.cos(s.heading) * 20 });
     d.state.lock = null;
     await u.frames(3);
-    return { arrows: document.querySelectorAll('.universe-threat[data-on]').length, lock: u.lock ?? null };
+    // (the lock as it is now, not as it was when `u` was read; and whether its bracket is the arrow at the edge)
+    return { arrows: document.querySelectorAll('.universe-threat[data-on]').length, lock: window.__universe().lock ?? null, id: t.id, off: Boolean(document.querySelector('[data-off]')) };
   });
   await shoot(page, 'threats');
   if (!got) return say(false, 'a character behind (no character)');
-  say(got.arrows === 1 && got.lock === null, `Vader 20 behind: one threat arrow, no lock (${got.arrows} arrow${got.arrows === 1 ? '' : 's'}, ${got.lock === null ? 'no lock' : `locked on ${got.lock}`})`);
+  // (the sight is never empty while something is on you, targeting.js: the one behind is the guns' own pick, pointed
+  // to by the lock's arrow at the edge, and so is not drawn a second time as a threat arrow. Before 2026-12-15 it
+  // was a threat arrow and no lock.)
+  say(got.lock === got.id && got.off && got.arrows === 0, `Vader 20 behind: the guns take it, its arrow at the edge, no second arrow (${got.lock === null ? 'no lock' : `locked on ${got.lock}`}, ${got.off ? 'an arrow at the edge' : 'no arrow at the edge'}, ${got.arrows} threat arrow${got.arrows === 1 ? '' : 's'})`);
 }
 
 // at the far rim, the hunters gone, two X-wings called up on you: a few frames on, the radar's allies' green (the scene's

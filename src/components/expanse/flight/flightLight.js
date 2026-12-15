@@ -48,10 +48,21 @@
 //   meterOf({ renderer, view, palette }) → the exposure it set
 
 import * as THREE from 'three';
+import { heroSphere } from '../../../lib/three/light/heroShadow';
 import { createSkyEnv } from '../../../lib/three/skyEnv';
 import { createLadder } from '../../../lib/three/stageLadder';
-import { SKY, albedoOf, envShare, exposureFor, faceLight, lumaOf, shadowReach, snapTo, texelOf, zenithMean } from './lightRules';
+import { albedoOf, envShare, exposureFor, faceLight, lumaOf, shadowReach, snapTo, texelOf, skyOf, zenithMean } from './lightRules';
 import { teachShade } from './flightShade';
+import { device } from '../../../lib/device';
+
+// (what the device says of itself: a software renderer's floor, lightRules' skyOf)
+const deviceWhy = () => {
+  try {
+    return device()?.why ?? [];
+  } catch {
+    return [];
+  }
+};
 
 const lum = (c) => lumaOf([c.r, c.g, c.b]);
 // the measure of the dome: pixels a side, and the lens's half-width (75° from the zenith)
@@ -107,14 +118,24 @@ export function skyLight({ renderer, view, plan }) {
     return u?.uLow && u?.uHigh ? lum(u.uLow.value) + 2 * lum(u.uHigh.value) : 0;
   };
   let envOn = false;
+  const previous = { texture: scene.environment, intensity: scene.environmentIntensity };
+  const restore = () => {
+    if (!envOn) return;
+    scene.environment = previous.texture;
+    scene.environmentIntensity = previous.intensity;
+    hemi.intensity = hemiI;
+    kept = 1;
+    envOn = false;
+  };
   const bake = (force = false) => {
     const now = performance.now();
     const value = tintOf();
-    if (!view.envSky || !env.due(value, now, { force })) return;
+    if (!view.envSky) return restore();
+    if (!env.due(value, now, { force: force || !envOn })) return;
     try {
       const skyUp = lumaOf(measureSky(renderer, view.envSky));
       const { gain, rest } = envShare({ hemiUp, skyUp });
-      if (!(gain > 0)) return;
+      if (!(gain > 0)) return restore();
       under.copy(hemi.groundColor).multiplyScalar(((1 - rest) * hemiI) / Math.PI / gain);
       scene.environment = env.bake(view.envSky, { ground: under, value, now });
       scene.environmentIntensity = gain;
@@ -122,8 +143,8 @@ export function skyLight({ renderer, view, plan }) {
       kept = rest;
       envOn = true;
     } catch {
-      // (a chip that can't read the measure back: the sky light stays as it was)
-      envOn = false;
+      // A failed read must not leave the earlier sky lighting the ship.
+      restore();
     }
   };
   bake(true);
@@ -143,9 +164,8 @@ export function skyLight({ renderer, view, plan }) {
     },
     info: () => ({ env: envOn, gain: scene.environmentIntensity, size: plan.size }),
     dispose() {
-      scene.environment = null;
+      restore();
       env.dispose();
-      hemi.intensity = hemiI;
     },
   };
 }
@@ -154,7 +174,7 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
   const on = Boolean(plan);
   const nothing = () => {};
   // (the sky's plan: as given, else the level's own)
-  const sky = skyLight({ renderer, view, plan: skyAt ?? SKY[tier] ?? SKY.low });
+  const sky = skyLight({ renderer, view, plan: skyAt ?? skyOf(tier, deviceWhy()) });
   if (!on) return { on, cast: nothing, receive: nothing, teach: nothing, follow: (ship, dt) => sky.follow(dt), relight: () => sky.relight(), level: nothing, pin: nothing, info: () => ({ shadows: false, ...sky.info() }), dispose: () => sky.dispose() };
   const { sun } = view;
 
@@ -175,8 +195,10 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
   sun.shadow.radius = plan.size >= 4096 ? 4 : 3;
   // the light's own frame, by the way to the sun (again as the day turns it: relight)
   const key = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
+  const lastSun = new THREE.Vector3();
   const frame = new THREE.Matrix4(), ORIGIN = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   const aim = () => {
+    lastSun.copy(view.sunDir);
     key.copy(view.sunDir).normalize();
     frame.lookAt(key, ORIGIN, UP);
     right.setFromMatrixColumn(frame, 0);
@@ -184,7 +206,7 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
   };
   aim();
   const centre = new THREE.Vector3();
-  const texel = texelOf(plan.span, plan.size);
+  let large = null;
   let drawn = true;
   const ladder = createLadder({ rungs: [{ name: 'full', shadows: true }, { name: 'shadows', shadows: false }], slow: 20, room: 15 });
   const draw = (yes) => {
@@ -228,6 +250,13 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
         [].concat(o.material).forEach((m) => teach(m));
         casters++;
       });
+      // Measure the visible hull in its own frame as it arrives. Its bounds
+      // stay stable as it banks. A held carrier has a separate scene root.
+      if (root === view.ship || root?.name === 'flight-carrier') {
+        const bounds = heroSphere(root, { at: new THREE.Vector3() }, (o) => o.castShadow);
+        if (bounds.reach > plan.span * 0.45) large = { root, ...bounds };
+        else if (large?.root === root) large = null;
+      }
     },
     // the ground takes it and casts none
     receive(root) {
@@ -244,18 +273,32 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
       const step = ladder.frame(ms);
       if (step && !pinned) draw(level === 0 && ladder.rung.shadows);
       if (drawn) {
+        // Astra moves its star independently of the local sky's day cycle.
+        if (!lastSun.equals(view.sunDir)) aim();
         const p = view.ship.position;
-        // (a little ahead of the ship, along its heading on the ground)
-        const yaw = ship.yaw ?? 0;
-        centre.set(p.x - Math.sin(yaw) * plan.span * 0.35, p.y, p.z - Math.cos(yaw) * plan.span * 0.35);
+        // Frame the whole hull inside flightShade's 8% edge fade. Once a
+        // launched fighter clears it, give the pilot the fine map back.
+        if (large && large.root !== view.ship && !large.root.parent) large = null;
+        const wide = large && (large.root === view.ship || large.root.position.distanceTo(p) < large.reach);
+        const span = wide ? Math.max(plan.span, large.reach * 1.2) : plan.span;
+        const back = Math.max(BACK, span);
+        const texel = texelOf(span, plan.size);
+        if (wide) large.root.localToWorld(centre.copy(large.at));
+        else {
+          const yaw = ship.yaw ?? 0;
+          centre.set(p.x - Math.sin(yaw) * span * 0.35, p.y, p.z - Math.cos(yaw) * span * 0.35);
+        }
         const u = snapTo(centre.dot(right), texel);
         const v = snapTo(centre.dot(up), texel);
         const w = centre.dot(key);
         centre.copy(right).multiplyScalar(u).addScaledVector(up, v).addScaledVector(key, w);
         sun.target.position.copy(centre);
-        sun.position.copy(centre).addScaledVector(key, BACK);
-        const far = BACK + shadowReach({ up: Number.isFinite(ground) ? ship.y - ground : 300, sinEl: key.y });
-        if (Math.abs(cam.far - far) > 50) {
+        sun.position.copy(centre).addScaledVector(key, back);
+        const reach = shadowReach({ up: Number.isFinite(ground) ? ship.y - ground : 300, sinEl: key.y });
+        const far = back + Math.max(span, reach);
+        if (cam.right !== span || Math.abs(cam.far - far) > 50) {
+          cam.left = cam.bottom = -span;
+          cam.right = cam.top = span;
           cam.far = far;
           cam.updateProjectionMatrix();
         }
@@ -278,7 +321,7 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
       pinned = Boolean(yes);
       draw(pinned || (level === 0 && ladder.rung.shadows));
     },
-    info: () => ({ shadows: drawn, map: plan.size, span: plan.span, ...sky.info(), casters, rung: ladder.rung.name }),
+    info: () => ({ shadows: drawn, map: plan.size, span: cam.right, ...sky.info(), casters, rung: ladder.rung.name }),
     dispose() {
       sky.dispose();
       sun.castShadow = false;

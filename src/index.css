@@ -547,6 +547,12 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
 
 /* A theme change is one restyle: no colour transitions while it happens */
 .theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
+/* A phone's transitions move and fade, never recolour: no hover to answer,
+   and a section's colour snaps at the end of a flick in one restyle
+   (ThemeProvider.jsx sets data-handheld). The durations stay each element's. */
+html[data-handheld] *, html[data-handheld] *::before, html[data-handheld] *::after {
+  transition-property: opacity, transform, translate, scale, rotate, filter, stroke-dashoffset, visibility, top, height, width, max-height, grid-template-rows !important;
+}
 
 /* ─── Base ───────────────────────────────────────────────────────────────── */
 @layer base {
