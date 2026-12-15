@@ -1,5 +1,5 @@
 // What flying feels like round the ship, apart from the ship: streaks of
-// air past the camera as it goes fast (thicker on the burn), and low over
+// air past the camera as it goes fast (none with reduced motion), and low over
 // the ground the dust its wash throws up (spray over water), in the
 // ground's own colour, thickest under a hovering ship whose jets push
 // straight down; the frame it sets down, a ring of that dust thrown out
@@ -9,7 +9,7 @@
 // made while flying. The numbers are pure (./flightFxRules.js); this draws
 // them, relative to the floating origin (`at`).
 //
-//   createFlightFx(scene, { spec, tier }) → { update(dt, { ship, at, camera, phase, under, water }),
+//   createFlightFx(scene, { spec, tier, reduced }) → { update(dt, { ship, at, camera, phase, under, water }),
 //     dispose() }
 //   under: the ground's height under the ship (NaN: not in yet); water: the sea's level or null
 
@@ -18,7 +18,7 @@ import { BURST, DUST, STREAK, VAPOUR, burstOf, dustColourOf, dustRate, puffAlpha
 import { descentAir } from '../../../lib/space/descentAir';
 import { seeded } from '../../../lib/seeded';
 
-export function createFlightFx(scene, { spec, tier = 'mid' } = {}) {
+export function createFlightFx(scene, { spec, tier = 'mid', reduced = false } = {}) {
   const small = tier === 'low';
   const rnd = seeded((spec?.seed ?? 1) ^ 0x6a09e667);
   const group = new THREE.Group();
@@ -41,6 +41,7 @@ export function createFlightFx(scene, { spec, tier = 'mid' } = {}) {
   lineGeo.setAttribute('position', new THREE.BufferAttribute(lineAt, 3).setUsage(THREE.DynamicDrawUsage));
   const lineMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
   const lines = new THREE.LineSegments(lineGeo, lineMat);
+  lines.visible = false;
   lines.frustumCulled = false;
   lines.renderOrder = 10;
   const rig = new THREE.Group();
@@ -88,25 +89,28 @@ export function createFlightFx(scene, { spec, tier = 'mid' } = {}) {
   return {
     update(dt, { ship, at, camera, phase, under, water }) {
       if (!ship || !camera) return;
-      // streaks: how many show, how long and how bright, by the speed
-      const look = streakLook(phase === 'fly' ? ship.speed : 0);
-      lineMat.opacity = look.opacity;
-      rig.position.copy(camera.position);
-      rig.quaternion.copy(camera.quaternion);
-      const flow = (phase === 'fly' ? ship.speed : 0) * dt;
-      for (let i = 0; i < nStreaks; i++) {
-        const s = streaks[i];
-        s.z += flow;
-        if (s.z > STREAK.near) place(s, -STREAK.far + (s.z - STREAK.near));
-        const o = i * 6;
-        lineAt[o] = s.x;
-        lineAt[o + 1] = s.y;
-        lineAt[o + 2] = s.z;
-        lineAt[o + 3] = s.x;
-        lineAt[o + 4] = s.y;
-        lineAt[o + 5] = s.z - look.length;
+      // Reduced motion keeps the wash and dust on the ground, away from the camera.
+      const look = streakLook(!reduced && phase === 'fly' ? ship.speed : 0);
+      lines.visible = look.opacity > 0;
+      if (lines.visible) {
+        lineMat.opacity = look.opacity;
+        rig.position.copy(camera.position);
+        rig.quaternion.copy(camera.quaternion);
+        const flow = ship.speed * dt;
+        for (let i = 0; i < nStreaks; i++) {
+          const s = streaks[i];
+          s.z += flow;
+          if (s.z > STREAK.near) place(s, -STREAK.far + (s.z - STREAK.near));
+          const o = i * 6;
+          lineAt[o] = s.x;
+          lineAt[o + 1] = s.y;
+          lineAt[o + 2] = s.z;
+          lineAt[o + 3] = s.x;
+          lineAt[o + 4] = s.y;
+          lineAt[o + 5] = s.z - look.length;
+        }
+        lineGeo.attributes.position.needsUpdate = true;
       }
-      lineGeo.attributes.position.needsUpdate = true;
 
       // dust: new motes under the ship by the wash's rate, each spread out and rising, fading
       const wet = water != null && Number.isFinite(under) && under < water;

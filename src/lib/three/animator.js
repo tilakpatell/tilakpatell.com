@@ -29,6 +29,7 @@
 //   add(name, clip) → bool: a clip the caller already has, the figure's
 //     own from now on (played and based on as `clips`' are, never fetched);
 //     false, and nothing changed, when it has one by that name already
+//   has(name) → bool: whether it has that clip now (its own, added, or fetched)
 //   base(name | null, { fade }) → Promise<'done' | 'cut'>: a looping base
 //     state in place of locomotion (null: back to it). Into a group's state
 //     ('sit.idle', 'sit.talk') through its `.enter` clip when it has one,
@@ -591,6 +592,7 @@ export function createAnimator(model, { clips = {}, hipsY = null, bones = null, 
     locomote(m) {
       st.motion = m ?? {};
     },
+    has: (name) => got.has(name),
     add(name, clip) {
       if (st.disposed || typeof name !== 'string' || !Array.isArray(clip?.tracks) || got.has(name)) return false;
       got.set(name, clip);

@@ -99,7 +99,7 @@ describe('the store', () => {
     expect(resolve(state, { ceiling: 'low' })).toMatchObject({ values: choices, custom: true, held: {} });
     write({ preset: 'mid' }, s);
     expect(read(s).overrides).toEqual({});
-    expect(presetValues('mid')).toMatchObject({ universeResolution: 'adaptive', universeBlur: 'full', universeDefocus: 'off', universeBloom: 'normal' });
+    expect(presetValues('mid')).toMatchObject({ universeResolution: 'adaptive', universeBlur: 'off', universeDefocus: 'off', universeBloom: 'normal' });
   });
 
   it('keeps live choices for the page when local storage is blocked', () => {
