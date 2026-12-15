@@ -1,0 +1,115 @@
+// The `lava` elevation: flows traced on the ground, their physics, the
+// raster the renderer reads, the CPU answer the site reads, and the colour
+// of hot rock.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {lookup} from '../expedition.js'
+import {terrainHeight} from '../terrain.js'
+import {volcanoesNear,nearestVolcano} from '../volcano.js'
+import {traceFlow,ventFlows,lavaFrame,lavaRaster,lavaAt,lavaEnvironment,LAVA_FAMILIES} from '../lavaflow.js'
+
+const vey=lookup('u1:mw:0:0')
+const dir=(lon,lat)=>{const a=lon*Math.PI/180,b=lat*Math.PI/180;return {x:Math.cos(a)*Math.cos(b),y:Math.sin(b),z:Math.sin(a)*Math.cos(b)}}
+const ground=(o,p)=>terrainHeight(p,o.k,o.seed,o.r,!!o.map,o.eq||o.temp)*o.r*1000
+const shield=volcanoesNear(vey,dir(-101.09,0),60).find(v=>v.id.endsWith('@0:89'))
+
+test('Vents near a point are the planet\'s own volcanoes, nearest first',()=>{
+ const list=volcanoesNear(vey,dir(150,0),700)
+ assert.ok(list.length>10)
+ assert.equal(list[0].id,nearestVolcano(vey,dir(150,0)).id)
+ for(let i=1;i<list.length;i++)assert.ok(list[i].distanceKm>=list[i-1].distanceKm)
+ assert.deepEqual(volcanoesNear(lookup('s3'),dir(0,0),500),[])
+})
+
+test('A flow runs downhill on the real ground: its surface never rises downstream',()=>{
+ const f=traceFlow(vey,shield,0)
+ assert.ok(f.nodes.length>100,'a long flow')
+ for(let i=1;i<f.nodes.length;i++)assert.ok(f.nodes[i].surface<=f.nodes[i-1].surface+1e-9)
+ // It ends below the surface it left with (which, for a vent in a trench,
+ // is the level of the pool it first had to fill).
+ const last=ground(vey,f.nodes.at(-1).p)
+ assert.ok(last<=f.nodes[0].surface+1e-9,'ends below its source surface')
+ // Where the channel is not pooled, the lava stands on the ground it was
+ // traced on (within one routing cell of smoothing).
+ for(const q of f.nodes.filter(q=>!q.pool))assert.ok(Math.abs(ground(vey,q.p)-q.surface)<40)
+})
+
+test('Hollows fill to their spill point and the flow runs on',()=>{
+ const f=traceFlow(vey,shield,0)
+ assert.ok(f.ponds.length>0)
+ const pool=f.ponds[0]
+ assert.ok(pool.cells.length>10)
+ for(const [i,j] of pool.cells.slice(0,200)){
+  const p={x:pool.origin.x+(i*pool.e.x+j*pool.n.x)*pool.cell/(vey.r*1000),y:pool.origin.y+(i*pool.e.y+j*pool.n.y)*pool.cell/(vey.r*1000),z:pool.origin.z+(i*pool.e.z+j*pool.n.z)*pool.cell/(vey.r*1000)}
+  assert.ok(ground(vey,p)<pool.level+1e-6,'flooded ground lies below the pool\'s level')
+ }
+})
+
+test('Thin basalt runs; thick andesite creeps and piles up (Jeffreys)',()=>{
+ // The same vent and ground, with basalt and with andesite.
+ const basalt=shield,andesite={...shield,family:4,id:shield.id+':andesite'}
+ const a=traceFlow(vey,basalt,0),b=traceFlow(vey,andesite,0)
+ const mean=(f,k)=>f.nodes.reduce((s,q)=>s+q[k],0)/f.nodes.length
+ assert.ok(mean(a,'u')>20*mean(b,'u'),'basalt faster')
+ assert.ok(mean(b,'d')>mean(a,'d'),'andesite thicker')
+ assert.ok(a.nodes.at(-1).s>2*b.nodes.at(-1).s,'basalt runs farther')
+ // Jeffreys: u = rho g sin(theta) d^2 / (3 eta) at the vent.
+ const q=a.nodes[0],env=lavaEnvironment(vey),eta=LAVA_FAMILIES[basalt.family].eta0
+ const u=2450*env.g*q.slope*q.d*q.d/(3*eta)
+ assert.ok(Math.abs(u-q.u)/q.u<1e-6)
+})
+
+test('On a cooler world a flow cools downstream; on a world hotter than its melt it cannot',()=>{
+ const cool={...vey,temp:1120,eq:1120,id:'cool-vey'}
+ const f=traceFlow(cool,shield,0),hot=traceFlow(vey,shield,0)
+ assert.ok(f.nodes.at(-1).T<f.nodes[0].T-2,'cools: '+f.nodes[0].T+' to '+f.nodes.at(-1).T)
+ for(let i=1;i<f.nodes.length;i++)assert.ok(f.nodes[i].T<=f.nodes[i-1].T+1e-9)
+ const drop=t=>t.nodes[0].T-t.nodes.at(-1).T
+ assert.ok(drop(f)>drop(hot),'a hotter world cools its lava less')
+})
+
+test('The same flows whoever asks and wherever they stand',()=>{
+ const a=traceFlow(vey,shield,1),b=traceFlow(vey,{...shield},1)
+ assert.deepEqual(a.nodes.map(q=>q.T),b.nodes.map(q=>q.T))
+ const F1=lavaFrame(vey,dir(-101.05,-.3)),F2=lavaFrame(vey,dir(-101.0501,-.3001))
+ assert.equal(F1.key,F2.key,'the window snaps to a lattice')
+})
+
+test('The raster and lavaAt agree: what burns is what is drawn',()=>{
+ const F=lavaFrame(vey,dir(-101.05357,-.31653)),r=lavaRaster(vey,F),N=F.N
+ let checked=0,agree=0
+ for(let id=0;id<N*N&&checked<60;id+=97){
+  const edge=Math.abs(r.A[id*4])-r.A[id*4+1]
+  if(Math.abs(edge)<F.size/N*1.5||edge>2000)continue
+  const x=id%N,y=Math.floor(id/N)
+  const u=((x+.5)/N-.5)*F.size/F.R,v=((y+.5)/N-.5)*F.size/F.R
+  const p={x:F.c.x+u*F.X.x+v*F.Y.x,y:F.c.y+u*F.X.y+v*F.Y.y,z:F.c.z+u*F.X.z+v*F.Y.z}
+  const here=lavaAt(vey,p)
+  checked++
+  if(here.inside===edge<0)agree++
+ }
+ assert.ok(checked>20)
+ assert.ok(agree>=checked-1,agree+' of '+checked)
+ // Inside the active channel lavaAt reports the core temperature.
+ const f=ventFlows(vey,shield)[0],q=f.nodes.find(q=>!q.pool&&q.w>10)
+ const at=lavaAt(vey,q.p)
+ assert.equal(at.inside,true)
+ assert.ok(at.T>1300&&at.T<1500)
+ assert.equal(lavaAt(lookup('s3'),dir(0,0)),null)
+})
+
+// The shader's fit to Planck's law through the CIE observer.
+const g=(x,m,s1,s2)=>{const t=(x-m)*(x<m?s1:s2);return Math.exp(-.5*t*t)}
+const yBar=l=>.821*g(l,568.8,.0213,.0247)+.286*g(l,530.9,.0613,.0322)
+const planck=(l,T)=>{const m=l*1e-9,h=6.62607015e-34,c=299792458,k=1.380649e-23;return 2*h*c*c/m**5/Math.expm1(h*c/(m*k*T))}
+const luminance=T=>{let Y=0;for(let l=380;l<=780;l++)Y+=planck(l,T)*1e-9*yBar(l);return 683*Y}
+test('Hot rock\'s colour and brightness follow Planck\'s law',()=>{
+ const sunlitWhite=40700 // cd/m2: 128 klx over pi
+ const fit=T=>.0602*Math.exp(23900*(1/1400-1/T))
+ for(const T of [900,1000,1100,1200,1300,1400,1500,1600,1800,2000]){
+  const real=luminance(T)/sunlitWhite
+  assert.ok(Math.abs(fit(T)/real-1)<.12,T+' K: fit '+fit(T)+' against '+real)
+ }
+ // From 1400 K to 900 K the glow falls by four orders of magnitude.
+ assert.ok(fit(1400)/fit(900)>1e4)
+})

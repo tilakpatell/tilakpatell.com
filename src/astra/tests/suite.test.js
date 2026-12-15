@@ -41,6 +41,7 @@ export const SUITE = [
   'lakes.mjs',
   'landforms.mjs',
   'lavaedge.mjs',
+  'lavaflow.mjs',
   'leaves.mjs',
   'lights.mjs',
   'marsh.mjs',

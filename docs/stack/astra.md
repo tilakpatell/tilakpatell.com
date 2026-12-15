@@ -14,7 +14,7 @@ Astra is the owner’s planet renderer: a generated world drawn per pixel, from 
 ## How the site uses it
 
 - Through `src/astra/render.js`’s `renderer(canvas, host)`: the host hands over its own `WebGLRenderer` (`host.gl`), Astra leaves the canvas’s size alone, gives back tone mapping, `autoClear` and the render target after each draw, and calls `host.beforeResolve` before its edge resolve, where a host draws its own things into the frame. `host.noEarth` stands 1 x 1 maps in for the Earth grids.
-- Astra’s lifted picture is behind switches, every one off by default (`src/astra/elevate.js`): a host sets `globalThis.__ASTRA_ELEVATE__` to the list it wants before Astra’s modules load (`scripts/astra-host/index.html`, by the site’s level). The first is `air`: per-planet transmittance and multiple scattering tables (`airtables.js`, `airatlas.js`), checked against a path-traced sky.
+- Astra’s lifted picture is behind switches, every one off by default (`src/astra/elevate.js`): a host sets `globalThis.__ASTRA_ELEVATE__` to the list it wants before Astra’s modules load (`scripts/astra-host/index.html`, by the site’s level). The first is `air`: per-planet transmittance and multiple scattering tables (`airtables.js`, `airatlas.js`), checked against a path-traced sky. `lava` traces flows from each vent on the CPU ground and cools them (`lavaflow.js`, its constants `lavafamilies.js`, its shading `lavashade.js`), held by `tests/lavaflow.mjs`.
 
 ## What the site does not use, and why
 
