@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { bakeSize, createSky, nebulaeOf, starCount } from './sky';
 import FIXTURE from './__fixtures__/sky.json';
 import { STAR_FRAG, STAR_OUT, starDefines } from '../../lib/three/starLook';
-import { BEACON_GLSL } from '../../lib/three/beaconLook';
 import { starSeen } from '../../lib/space/starSky';
 import { SYSTEMS, courseTo, systemById } from './systems';
 import { beaconsOf, wildsSeen } from './skyBeacons';
@@ -232,7 +231,6 @@ describe('its stars, each a system of the atlas', () => {
   const hoth = systemById('hoth');
   const wilds = (s) => wildsSeen(s, wildsNear);
   const starsIn = (sky) => sky.group.children[1];
-  const beaconsIn = (sky) => sky.group.children.find((o) => o.renderOrder === -17);
   const key = (x, y, z) => [x, y, z].map(Math.fround).join();
   const systemsDrawn = (sky, sys) => {
     const where = new Map(ATLAS.filter((o) => o.id !== sys.id).map((o) => [key(...courseTo(sys, o)), o]));
@@ -263,7 +261,7 @@ describe('its stars, each a system of the atlas', () => {
     }
   });
 
-  it('draws the atlas’s systems, each where it lies from here and the brightest first: never its own, never one it draws as a beacon', () => {
+  it('draws the atlas’s systems, each where it lies from here and the brightest first, never its own: the named among them, drawn as any star', () => {
     for (const sys of [tatooine, systemById('coruscant'), allWilds().find((w) => w.region === 'Wild Space')]) {
       const sky = skyOf(sys);
       const drawn = systemsDrawn(sky, sys);
@@ -274,13 +272,13 @@ describe('its stars, each a system of the atlas', () => {
       const ids = drawn.map((o) => o.id);
       expect(new Set(ids).size).toBe(ids.length);
       expect(ids).not.toContain(sys.id);
-      // (the named and the nearest uncharted are its beacons, drawn once)
-      const shown = new Set(sky.beacons.map((b) => b.id));
-      expect([...shown].some((id) => id.startsWith('w-'))).toBe(true);
-      expect(ids.some((id) => shown.has(id))).toBe(false);
-      expect(drawn.every((o) => o.wild)).toBe(true);
+      // (the owner, 2026-12-15: "I dont like how the current sky highlights our custom planets": the systems a
+      // jump can take you to are stars of the field, none left out to be drawn apart)
+      const named = new Set(sky.beacons.map((b) => b.id));
+      expect([...named].some((id) => id.startsWith('w-'))).toBe(true);
+      expect(ids.some((id) => named.has(id) && !id.startsWith('w-')), sys.id).toBe(true);
       // (as skyStars.js lists them for the room this level has: where, how bright, what colour, its own number)
-      const want = skyStarsOf(sys, ATLAS, { most: starCount(HIGH), skip: shown });
+      const want = skyStarsOf(sys, ATLAS, { most: starCount(HIGH) });
       const at = starsIn(sky).geometry.attributes;
       expect(ids).toEqual(want.ids);
       expect(want.count).toBe(drawn.length);
@@ -290,7 +288,7 @@ describe('its stars, each a system of the atlas', () => {
     }
   });
 
-  it('draws the named systems as stars too where it has no beacons (a borrowed sky)', () => {
+  it('draws the named systems as stars too in a borrowed sky, the same field as its own', () => {
     const sky = skyOf(tatooine, { beacons: false, wilds: null });
     const ids = new Set(systemsDrawn(sky, tatooine).map((o) => o?.id));
     expect(ids.has(undefined)).toBe(false);
@@ -333,7 +331,7 @@ describe('its stars, each a system of the atlas', () => {
       if (s.dir.some((v, j) => Math.abs(v - way[j]) > 1e-6)) expect.fail(`${s.id} is not where it lies`);
     }
     expect(starSeen(starsIn(sky).geometry.attributes.aStops.getX(stars.length)).bright).toBeLessThan(SKY_STARS.aim);
-    expect(stars).toEqual(aimStars(skyStarsOf(tatooine, ATLAS, { most: starCount(HIGH), skip: new Set(sky.beacons.map((b) => b.id)) })));
+    expect(stars).toEqual(aimStars(skyStarsOf(tatooine, ATLAS, { most: starCount(HIGH) })));
     expect(sky.stars).toBe(stars); // (the scene reads them every frame)
     // (another system: another sky's)
     sky.setSystem(hoth);
@@ -343,26 +341,22 @@ describe('its stars, each a system of the atlas', () => {
     sky.dispose();
   });
 
-  it('marks the star the nose is on by its place among them, and none for a beacon, for no star or in a new system', () => {
+  it('marks the star the nose is on by its place among them, a named system’s as any, none for no star or in a new system', () => {
     const sky = skyOf(tatooine);
     const drawn = systemsDrawn(sky, tatooine);
     const focus = starsIn(sky).material.uniforms.uFocus;
-    const lit = () => Array.from(beaconsIn(sky).geometry.attributes.aFocus.array).filter(Boolean).length;
     expect(focus.value).toBe(-1);
     sky.focus(sky.stars[7].id);
     expect(focus.value).toBe(7);
-    expect(lit()).toBe(0);
     // (one too faint to steer at is still a star of this sky: a jump's own, as it comes round onto it)
     sky.focus(drawn.at(-1).id);
     expect(focus.value).toBe(drawn.length - 1);
-    // (a beacon is marked as a beacon is, and no star with it)
-    sky.focus(sky.beacons[3].id);
-    expect(focus.value).toBe(-1);
-    expect(beaconsIn(sky).geometry.attributes.aFocus.getX(3)).toBe(1);
-    expect(lit()).toBe(1);
+    // (a named system is one of the field's stars, marked where it is, and nothing else marks it)
+    const named = drawn.findIndex((o) => !o.wild);
+    sky.focus(drawn[named].id);
+    expect(focus.value).toBe(named);
     sky.focus(sky.stars[0].id);
     expect(focus.value).toBe(0);
-    expect(lit()).toBe(0);
     sky.focus(null);
     expect(focus.value).toBe(-1);
     sky.focus('nowhere');
@@ -378,13 +372,12 @@ describe('its stars, each a system of the atlas', () => {
     sky.dispose();
   });
 
-  it('throbs the picked beacon by the light every sky shares (lib/three/beaconLook.js), always live', () => {
+  it('draws nothing to find a system by: no layer of beacons, glare or spikes over the field (the owner, 2026-12-15)', () => {
     const sky = skyOf(tatooine);
-    const { vertexShader, fragmentShader } = beaconsIn(sky).material;
-    expect(vertexShader).toContain(BEACON_GLSL);
-    expect(vertexShader).toContain('float pulse = beaconPulse(aFocus, uTime, 1.0);');
-    expect(vertexShader).toContain('gl_PointSize = aSize * uDpr * pulse;');
-    expect(fragmentShader).toContain('beaconLight(gl_PointCoord * 2.0 - 1.0, vColor, vFocus)');
+    // (its children: the band and look, the stars, the suns; no points drawn apart for the systems a jump can take you to)
+    for (const o of sky.group.children) expect(o.renderOrder, o.name).not.toBe(-17);
+    for (const o of sky.group.children) if (o.material?.vertexShader) expect(o.material.vertexShader).not.toMatch(/beaconPulse|aFocus/);
+    expect(sky.beacons.every((b) => Object.keys(b).join() === 'id,dir')).toBe(true);
     sky.dispose();
   });
 
@@ -397,7 +390,6 @@ describe('its stars, each a system of the atlas', () => {
     sky.update(camera, 2.5);
     expect(sky.group.position.toArray()).toEqual([3, -4, 5]);
     expect([u.uTime.value, u.uLive.value]).toEqual([2.5, 1]);
-    expect(beaconsIn(sky).material.uniforms.uTime.value).toBe(2.5);
     sky.update(camera, 3, { live: false });
     expect([u.uTime.value, u.uLive.value]).toEqual([3, 0]);
     sky.update(camera, 4, { live: true });
@@ -456,7 +448,6 @@ describe('its clouds', () => {
 
 describe('its suns and the other stars', () => {
   const sunsIn = (sky) => sky.group.children.filter((o) => o.renderOrder === -18);
-  const beaconsIn = (sky) => sky.group.children.find((o) => o.renderOrder === -17);
   it('shows as many suns as the system has, up to three, each where its light comes from', () => {
     const triple = allWilds().find((w) => w.suns.length === 3);
     const sky = createSky();
@@ -472,7 +463,7 @@ describe('its suns and the other stars', () => {
     sky.dispose();
   });
 
-  it('draws the nearest uncharted systems’ stars with the rest when it’s given them, and from an uncharted system too', () => {
+  it('can take you to the nearest uncharted systems with the rest when it’s given them, and from an uncharted system too', () => {
     const wilds = vi.fn((s) => wildsSeen(s, wildsNear));
     const sky = createSky({ wilds });
     for (const sys of [systemById('tatooine'), allWilds().find((w) => w.region === 'Wild Space')]) {
@@ -480,9 +471,7 @@ describe('its suns and the other stars', () => {
       const want = beaconsOf(sys, wildsSeen(sys, wildsNear));
       expect(sky.beacons.map((b) => b.id)).toEqual(want.map((b) => b.id));
       expect(want.some((b) => b.wild)).toBe(true);
-      const g = beaconsIn(sky).geometry;
-      expect(g.drawRange.count).toBe(want.length);
-      want.forEach((b, i) => expect(g.attributes.aSize.getX(i)).toBeCloseTo(b.size, 4));
+      sky.beacons.forEach((b, i) => expect(b.dir.toArray()).toEqual(want[i].dir));
     }
     sky.dispose();
     // (a borrowed sky, no jumping, never asks)
