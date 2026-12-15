@@ -102,10 +102,6 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
       wantedBounty: p('.universe-wanted-bounty'),
       stars,
       radar: map?.querySelector('.fc-radar') ?? null,
-      // (a dormant unique's mark by touch, beside the thumbs: the arms' block is a desk's)
-      sleep: p('.universe-weapon-sleep'),
-      sleepName: p('.universe-weapon-sleep-name'),
-      sleepWhy: p('.universe-weapon-sleep-why'),
     };
   };
   const hud = { writes: 0, place };
@@ -336,14 +332,6 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
   // the parts round the overlay
   function placeCluster(e, f) {
     if (f.cluster) kit.place(e.cluster, f.cluster);
-    // (by touch, the dormant unique's mark: shown while the cluster is and the line picked has one)
-    const held = f.cluster?.on ? f.cluster.arms : null;
-    const sleep = held && held.line !== 'hand' ? (held.sleep ?? '') : '';
-    flag(e.sleep, 'hidden', !sleep);
-    if (sleep) {
-      put(e.sleepName, 'sln', sleep, str);
-      put(e.sleepWhy, 'slw', held.why ?? '', str);
-    }
     if (f.cluster?.on) {
       const sp = f.speed;
       if (sp) {

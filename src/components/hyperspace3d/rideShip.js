@@ -38,6 +38,7 @@ import { SHIP_NEAR, chasePlace, chaseAt, leaveAt, shipFrom } from './crossing';
 import { METAL, copyShip } from './shipCopy';
 import { rideLook } from './rideLook';
 import { engineFlames } from './rideFlames';
+import { exhaustOf, rgbOf } from '../../lib/flight/exhaustSpec';
 
 export { copyShip, ownMaterial } from './shipCopy';
 
@@ -116,6 +117,12 @@ export function mapLights() {
   return [key];
 }
 
+// the engines' colour: the one its kind shows on screen (the exhaust spec's),
+// whatever light it flies through; a ship of no known kind takes the look's
+function engineColour(ship, look) {
+  return ship?.kind ? rgbOf(exhaustOf(ship.kind).rim) : look.engine;
+}
+
 // the engines: a soft round light at each nozzle, in its kind’s colour
 function engineGlows(root, engines, colour, size) {
   const glowMat = new THREE.SpriteMaterial({ map: glowPicture(), color: rgb(colour), transparent: true, depthWrite: false, depthTest: true, toneMapped: false, fog: false, ...added });
@@ -165,8 +172,9 @@ function tunnelShip(ship, look) {
   root.traverse((o) => {
     o.renderOrder = o.isGroup ? 0 : 1.5 + o.renderOrder; // (its glass after the rest: shipCopy.js’s GLASS)
   });
-  const glowMat = engineGlows(root, ship.engines, look.engine, GLOW * length);
-  const flames = engineFlames(root, ship.engines, look.engine, length);
+  const engine = engineColour(ship, look);
+  const glowMat = engineGlows(root, ship.engines, engine, GLOW * length);
+  const flames = engineFlames(root, ship.engines, engine, length, { kind: ship.kind });
 
   const holder = new THREE.Object3D(); // (not a group: its order is its parts’)
   holder.add(root);
@@ -229,8 +237,9 @@ function crossShip(ship, look, crossing) {
   const { root, length } = copy;
   // as big as the page flies it, turned about its pivot as the page turns it
   root.scale.setScalar(ship.object.getWorldScale(new THREE.Vector3()).x || 1);
-  const glowMat = engineGlows(root, ship.engines, look.engine, GLOW * length);
-  const flames = engineFlames(root, ship.engines, look.engine, length);
+  const engine = engineColour(ship, look);
+  const glowMat = engineGlows(root, ship.engines, engine, GLOW * length);
+  const flames = engineFlames(root, ship.engines, engine, length, { kind: ship.kind });
   const holder = new THREE.Object3D();
   holder.add(root);
 

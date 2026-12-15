@@ -8,7 +8,8 @@
 // the AI claims before it comes for you; it was four, and always two within
 // seventy units whatever you did), how true their aim is at you, whether
 // their ace comes looking for a duel, and how near the batteries'
-// point-defence reaches for you. Never the battle every pilot shares: not
+// point-defence reaches for you, and how hard their lasers and point-defence
+// land on you (the difficulty squared, under 1: battle.js). Never the battle every pilot shares: not
 // the director's state, not a tally key, not the AI's pressure on the
 // objectives (battleDirector.js) — a pilot who's struggling gets a fairer
 // dogfight, not a different war.

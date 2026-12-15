@@ -45,6 +45,17 @@ describe('a station’s own hangar as the dock’s mouth', () => {
     // (the door’s point is on its pad’s line)
     expect(mouth.stage.at).toEqual([mouth.pad.x, BERTH.door.y, BERTH.door.z]);
   });
+  it('moves the mouth across the door onto the pad’s own line: a fighter’s to pad 02, the stage the same point', () => {
+    const mouth = hangarMouth(MAP, BERTH, { ride: 1.5, length: XWING });
+    expect(mouth.pad.id).toBe('02');
+    const across = (mouth.pad.x - BERTH.door.x) * METRE;
+    const right = [MAP.face[2], 0, -MAP.face[0]];
+    for (let i = 0; i < 3; i++) expect(mouth.at[i]).toBeCloseTo(MAP.at[i] + right[i] * across, 9);
+    // (carried into the station, the map’s mouth is the door’s middle: the moved one, the fighter pad’s line)
+    const door = stageOf(mouth).point(MAP.at);
+    expect(door[0]).toBeCloseTo(BERTH.door.x, 6);
+    expect(door[2]).toBeCloseTo(BERTH.door.z, 6);
+  });
   it('stops each way in by the hull’s own length: on its pad, past it, and on toward the back wall, never into it', () => {
     for (const length of [FALCON, XWING, HULLS.cruiser]) {
       const pad = padFor(BERTH, length);

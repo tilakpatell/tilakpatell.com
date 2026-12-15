@@ -1,5 +1,7 @@
 import {nearestVolcano,vcShore,vcDrain} from './volcano.js'
 import {Vector3,Vector4} from 'three'
+import {elevated} from './elevate.js'
+import {lavaLightGLSL,lavaGLSLElevated} from './lavashade.js'
 
 // Double precision at the viewer, short single-precision deltas in the fragment
 // shader. This keeps a fracture inches wide still when moving over a planet.
@@ -63,8 +65,8 @@ vec2 lavaSkin(vec2 a){
  vec2 bend=lavaNoise(a*.066)+.35*lavaNoise(a*.27);
  return (a+1.48*bend+.125*lavaNoise(a*.78))/9.86;
 }
-`
-export const lavaGLSL=/* glsl */`
+${elevated('lava')?lavaLightGLSL:``}`
+export const lavaGLSL=elevated('lava')?lavaGLSLElevated:/* glsl */`
 vec3 lavaLight=vec3(0.);
 float lavaGloss=0.;
 vec3 lavaSpectrum(float heat){

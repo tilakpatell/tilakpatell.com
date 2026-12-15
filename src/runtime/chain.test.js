@@ -25,6 +25,11 @@ describe('the classic chain’s vocabulary', () => {
     expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'ao' }])).toThrow('an ao pass needs its scene and camera');
   });
 
+  it('takes an output that develops its frame, and no bloom beside it: the veil is the bloom', () => {
+    expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'ao', scene, camera }, { kind: 'output', develop: { level: 'low' } }, { kind: 'smaa' }])).not.toThrow();
+    expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'bloom' }, { kind: 'output', develop: { level: 'high' } }])).toThrow('a developed output is its own bloom');
+  });
+
   it('wants SMAA after the output, on the encoded picture its edges are found in', () => {
     expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'smaa' }, { kind: 'output' }])).toThrow('an smaa pass follows output');
     expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'output' }, { kind: 'smaa' }, { kind: 'smaa' }])).toThrow('one smaa pass');
@@ -50,6 +55,8 @@ describe('what the chain draws at a level', () => {
     for (const row of [mid, low]) {
       for (const ratio of [1, 1.5, 2]) expect(chainLook({ row, ratio, ao: true })).toMatchObject({ samples: 0, smaa: true, ao: true });
     }
+    // (a row with no anti-aliasing at all, Low's on a software renderer, lib/device's rowOf: none, on any tier)
+    for (const tier of ['low', 'mid', 'high']) expect(chainLook({ row: { tier, samples: 2, antialias: false }, ratio: 1 })).toMatchObject({ samples: 0, smaa: false });
     // (Mid with the visitor’s anti-aliasing turned off: none)
     expect(chainLook({ row: { tier: 'mid', samples: 0 }, ratio: 1.5 })).toMatchObject({ samples: 0, smaa: false });
     // (no row, nothing)

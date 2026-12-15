@@ -147,7 +147,8 @@ const SEAT_PACKS = [`${PACK_DIR}/clips-vehicles.glb`];
 const HAIR_ROUGH = 0.95; // (the Falcon's Meshy Chewie's, as loadCrew's `rough` had it)
 // a 2017 kind's cuts in the order it fetches them: its light one, then the
 // one the device's level wants (none more on a saver connection)
-const cutsOfKind = (kind) => (bodyOf(kind)?.rig === 'walrus' ? cutsToLoad(bodyOf(kind).url, detailLevel(), { lowData: Boolean(device().saveData) }) : []);
+// (a full-fidelity row has no `.ultra`: its plain cut is the game's LOD 0)
+const cutsOfKind = (kind) => (bodyOf(kind)?.rig === 'walrus' ? cutsToLoad(bodyOf(kind).url, detailLevel(), { lowData: Boolean(device().saveData), full: Boolean(bodyOf(kind).full) }) : []);
 
 // A 2017 crew member's first cut and the seat's packs, fetched and parsed
 // into the page's cache ahead of time (lib/three/gltfCache).

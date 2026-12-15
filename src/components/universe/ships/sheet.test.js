@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createMarket } from '../market/store';
 import { createEconomy } from '../economy';
 import { SYSTEMS } from './profiles';
-import { LIVE, partsSheet, shipSheet, signatureLine, systemRows, wantsOf } from './sheet';
+import { LIVE, shipSheet, signatureLine, systemRows, wantsOf } from './sheet';
 import { tierItem } from './tiers';
 
 // a wallet in memory with this many credits (economy.js's, no saves)
@@ -68,8 +68,10 @@ describe('the ship’s read-out', () => {
     expect(sheet.explored).toEqual({ sectors: 0, systems: 0, surveyed: 0, furthest: 0 });
   });
 
-  it('reads a garage build as neutral', () => {
-    expect(shipSheet({ crew: 'falcon', build: { hull: 'dart' }, economy: null })).toMatchObject({ role: 'Garage build', signature: null, credits: 0 });
+  it('reads a kind it doesn’t know as neutral', () => {
+    expect(shipSheet({ crew: 'nobody', economy: null })).toMatchObject({ role: 'Ship', signature: null, credits: 0 });
+    // (a build an old save still names is never read: the crew's own ship)
+    expect(shipSheet({ crew: 'falcon', build: { hull: 'dart' }, economy: null })).toMatchObject({ role: 'Smuggler and runner' });
   });
 });
 
@@ -85,21 +87,7 @@ describe('the Systems tab’s head', () => {
   it('names the ship’s role and its signature', () => {
     expect(signatureLine('falcon')).toMatchObject({ role: 'Smuggler and runner' });
     expect(signatureLine('falcon').line).toMatch(/compartments/);
-    expect(signatureLine('falcon', { hull: 'dart' })).toEqual({ role: 'Garage build', line: 'A garage build: no signature of its own.' });
-  });
-});
-
-describe('the parts read-out', () => {
-  it('lists each slot, what’s fitted and what’s on offer, with the locks in words', () => {
-    const sheet = partsSheet({ crew: 'falcon', loadout: { booster: 'srb' }, economy: createEconomy(), unlocked: [] });
-    const boosters = sheet.find((s) => s.slot === 'booster');
-    expect(boosters).toMatchObject({ label: 'Boosters', fitted: { id: 'srb', name: 'Twin solid boosters' } });
-    expect(boosters.fitted.does).toContain('Agility −5%');
-    const portal = boosters.options.find((o) => o.id === 'portal');
-    expect(portal).toMatchObject({ open: false, owned: false });
-    expect(portal.lock).toMatch(/^Locked\. Reach level 7, or /);
-    expect(boosters.options.find((o) => o.id === 'iondrive')).toMatchObject({ name: 'Ion drive' });
-    expect(sheet.map((s) => s.slot)).toEqual(['booster', 'thrusters', 'guns', 'shields', 'fins', 'secondary', 'ordnance']);
+    expect(signatureLine('nobody')).toEqual({ role: 'Ship', line: 'No signature of its own.' });
   });
 });
 

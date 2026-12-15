@@ -1,7 +1,5 @@
-// The Shipyard's slots in the order its rail shows them: the build's six,
-// then the paint and the parts (the weapon lines together), with their names.
+// The Shipyard's slots in the order it shows them, with their names: the paint.
 import { SLOT_LABEL } from '../outfit';
-import { BUILD_SLOTS, BUILD_SLOT_LABEL } from './parts';
 
-export const RAIL = [...BUILD_SLOTS, 'paint', 'booster', 'thrusters', 'guns', 'secondary', 'ordnance', 'shields', 'fins'];
-export const RAIL_LABEL = { ...BUILD_SLOT_LABEL, ...SLOT_LABEL };
+export const RAIL = ['paint'];
+export const RAIL_LABEL = { ...SLOT_LABEL };

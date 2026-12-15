@@ -27,6 +27,7 @@ import { paced } from './ship';
 import { LAID } from './layout';
 import { ride } from './worldsNow';
 import { SPREAD } from './scale';
+import { mapLength } from '../../data/hulls';
 
 const rebels = {
   id: 'rebels',
@@ -42,10 +43,10 @@ const rebels = {
     { kind: 'bwing', role: 'bomber', weight: 1 },
   ],
   capitals: [
-    { kind: 'moncal', role: 'flagship', size: 29, hull: 600 },
-    { kind: 'nebulon', role: 'escort', size: 7.5, hull: 160 },
-    { kind: 'corvette', role: 'escort', size: 3.6, hull: 80 },
-    { kind: 'corvette', role: 'escort', size: 3.6, hull: 80 },
+    { kind: 'moncal', role: 'flagship', size: mapLength('moncal'), hull: 600 },
+    { kind: 'nebulon', role: 'escort', size: mapLength('nebulon'), hull: 160 },
+    { kind: 'corvette', role: 'escort', size: mapLength('corvette'), hull: 80 },
+    { kind: 'corvette', role: 'escort', size: mapLength('corvette'), hull: 80 },
   ],
 };
 
@@ -62,9 +63,9 @@ const empire = {
     { kind: 'tiebomber', role: 'bomber', weight: 1.5 },
   ],
   capitals: [
-    { kind: 'destroyer', role: 'flagship', size: 38, hull: 700 },
-    { kind: 'lightcruiser', role: 'escort', size: 10, hull: 200 },
-    { kind: 'gozanti', role: 'escort', size: 6, hull: 110 },
+    { kind: 'destroyer', role: 'flagship', size: mapLength('destroyer'), hull: 700 },
+    { kind: 'lightcruiser', role: 'escort', size: mapLength('lightcruiser'), hull: 200 },
+    { kind: 'lightcruiser', role: 'escort', size: mapLength('lightcruiser'), hull: 110 }, // (a Gozanti till 2026-12-15: 63.8 m at its true length, under an escort's size)
   ],
 };
 
@@ -81,9 +82,9 @@ const council = {
     { kind: 'gearship', role: 'bomber', weight: 1.2 },
   ],
   capitals: [
-    { kind: 'councildread', role: 'flagship', size: 30, hull: 620 },
-    { kind: 'gearship', role: 'escort', size: 7, hull: 150 },
-    { kind: 'saucer', role: 'escort', size: 4, hull: 90 },
+    { kind: 'councildread', role: 'flagship', size: mapLength('councildread'), hull: 620 },
+    { kind: 'hauler', role: 'escort', size: mapLength('hauler'), hull: 150 }, // (the gear ship and a saucer till 2026-12-15: at their true 60 m and 6 m neither is an
+    { kind: 'hauler', role: 'escort', size: mapLength('hauler'), hull: 90 }, // escort's size; the gear ship bombs, and the 80 m hauler is the one hull of theirs that is)
   ],
 };
 
@@ -100,9 +101,9 @@ const federation = {
     { kind: 'hauler', role: 'bomber', weight: 1.2 },
   ],
   capitals: [
-    { kind: 'fedbattleship', role: 'flagship', size: 34, hull: 680 },
-    { kind: 'federation', role: 'escort', size: 8, hull: 170 },
-    { kind: 'hauler', role: 'escort', size: 4.5, hull: 90 },
+    { kind: 'fedbattleship', role: 'flagship', size: mapLength('fedbattleship'), hull: 680 },
+    { kind: 'federation', role: 'escort', size: mapLength('federation'), hull: 170 },
+    { kind: 'hauler', role: 'escort', size: mapLength('hauler'), hull: 90 },
   ],
 };
 
@@ -119,9 +120,9 @@ const gus = {
     { kind: 'pollostruck', role: 'bomber', weight: 1.5 },
   ],
   capitals: [
-    { kind: 'superlab', role: 'flagship', size: 30, hull: 620 },
-    { kind: 'madrigal', role: 'escort', size: 7, hull: 150 },
-    { kind: 'pestvan', role: 'escort', size: 3.6, hull: 80 },
+    { kind: 'superlab', role: 'flagship', size: mapLength('superlab'), hull: 620 },
+    { kind: 'madrigal', role: 'escort', size: mapLength('madrigal'), hull: 150 },
+    { kind: 'madrigal', role: 'escort', size: mapLength('madrigal'), hull: 80 }, // (the pest van till 2026-12-15: a van at its true length)
   ],
 };
 
@@ -138,9 +139,9 @@ const cartel = {
     { kind: 'pickup', role: 'bomber', weight: 1.5 },
   ],
   capitals: [
-    { kind: 'hacienda', role: 'flagship', size: 32, hull: 650 },
-    { kind: 'pollostruck', role: 'escort', size: 5, hull: 110 },
-    { kind: 'pickup', role: 'escort', size: 3.6, hull: 70 },
+    { kind: 'hacienda', role: 'flagship', size: mapLength('hacienda'), hull: 650 },
+    { kind: 'madrigal', role: 'escort', size: mapLength('madrigal'), hull: 110 }, // (the Pollos truck and the pickup till 2026-12-15:
+    { kind: 'madrigal', role: 'escort', size: mapLength('madrigal'), hull: 70 }, // trucks at their true lengths)
   ],
 };
 
@@ -247,7 +248,8 @@ export const WARS = {
 
 export const warFor = (sideId) => (sideId && Object.hasOwn(WARS, sideId) ? WARS[sideId] : null);
 
-// How each fighter flies and fights: size (map units), speed (its top, in
+// How each fighter flies and fights: size (map units: its true length,
+// src/data/hulls.js), speed (its top, in
 // the fight), accel, turn (radians a second at its top speed), hp (bolts it
 // takes), burst ([seconds between shots in a burst, seconds' rest after
 // three]), range (how far it opens fire), cone (radians: how near its nose
@@ -257,45 +259,45 @@ export const warFor = (sideId) => (sideId && Object.hasOwn(WARS, sideId) ? WARS[
 const F = (o) => paced({ accel: o.speed * 0.8, burst: [0.12, 0.7], range: 14, cone: 0.1, damage: 1, ...o });
 export const FIGHTERS = {
   // Star Wars
-  xwing: F({ size: 0.36, speed: 20, turn: 2.3, hp: 5 }),
-  awing: F({ size: 0.3, speed: 25, turn: 2.9, hp: 4, burst: [0.1, 0.6] }),
-  ywing: F({ size: 0.42, speed: 15, turn: 1.7, hp: 9, reload: 1.2 }),
-  bwing: F({ size: 0.5, speed: 16, turn: 1.8, hp: 10, reload: 1.1 }),
-  tie: F({ size: 0.3, speed: 21, turn: 2.6, hp: 5 }),
-  interceptor: F({ size: 0.32, speed: 25, turn: 3, hp: 4, burst: [0.1, 0.55] }),
-  tiebomber: F({ size: 0.38, speed: 15, turn: 1.7, hp: 9, reload: 1.2 }),
-  uwing: F({ size: 0.5, speed: 17, turn: 1.9, hp: 8 }),
-  tieadvanced: F({ size: 0.32, speed: 23, turn: 3, hp: 8, burst: [0.1, 0.5] }),
-  tiedefender: F({ size: 0.34, speed: 26, turn: 3.1, hp: 10, burst: [0.09, 0.45] }), // (the Remnant's ace's: galaxy/battlePlans.js)
+  xwing: F({ size: mapLength('xwing'), speed: 20, turn: 2.3, hp: 5 }),
+  awing: F({ size: mapLength('awing'), speed: 25, turn: 2.9, hp: 4, burst: [0.1, 0.6] }),
+  ywing: F({ size: mapLength('ywing'), speed: 15, turn: 1.7, hp: 9, reload: 1.2 }),
+  bwing: F({ size: mapLength('bwing'), speed: 16, turn: 1.8, hp: 10, reload: 1.1 }),
+  tie: F({ size: mapLength('tie'), speed: 21, turn: 2.6, hp: 5 }),
+  interceptor: F({ size: mapLength('interceptor'), speed: 25, turn: 3, hp: 4, burst: [0.1, 0.55] }),
+  tiebomber: F({ size: mapLength('tiebomber'), speed: 15, turn: 1.7, hp: 9, reload: 1.2 }),
+  uwing: F({ size: mapLength('uwing'), speed: 17, turn: 1.9, hp: 8 }),
+  tieadvanced: F({ size: mapLength('tieadvanced'), speed: 23, turn: 3, hp: 8, burst: [0.1, 0.5] }),
+  tiedefender: F({ size: mapLength('tiedefender'), speed: 26, turn: 3.1, hp: 10, burst: [0.09, 0.45] }), // (the Remnant's ace's: galaxy/battlePlans.js)
   // (and the galaxy's other wars': the Clone Wars' droids and clones, the
   // Hutts' Weequay skiffs, the Ghost with Hera at the controls)
-  vulture: F({ size: 0.3, speed: 21, turn: 2.6, hp: 3, reload: 1.4 }),
-  trifighter: F({ size: 0.32, speed: 25, turn: 2.9, hp: 5, burst: [0.1, 0.55] }),
-  arc170: F({ size: 0.46, speed: 18, turn: 2.1, hp: 8, reload: 1.3 }),
-  delta7: F({ size: 0.3, speed: 25, turn: 3, hp: 5, burst: [0.1, 0.55] }),
+  vulture: F({ size: mapLength('vulture'), speed: 21, turn: 2.6, hp: 3, reload: 1.4 }),
+  trifighter: F({ size: mapLength('trifighter'), speed: 25, turn: 2.9, hp: 5, burst: [0.1, 0.55] }),
+  arc170: F({ size: mapLength('arc170'), speed: 18, turn: 2.1, hp: 8, reload: 1.3 }),
+  delta7: F({ size: mapLength('delta7'), speed: 25, turn: 3, hp: 5, burst: [0.1, 0.55] }),
   // (Starfighter Assault's kits the rows above lack, galaxy/surface/missions/
   // starfighterKits.js: each as the row whose game handling it shares,
   // src/data/bf2017/air.json: the V-wing the A-wing's, 115 m/s and its turn
   // rates; the Hyena the Y-wing's, 90 m/s; the T-65 the X-wing's own)
-  xwing65: F({ size: 0.36, speed: 20, turn: 2.3, hp: 5 }),
-  vwing: F({ size: 0.3, speed: 25, turn: 2.9, hp: 4, burst: [0.1, 0.6] }),
-  hyena: F({ size: 0.4, speed: 15, turn: 1.7, hp: 7, reload: 1.2 }),
-  skiff: F({ size: 0.4, speed: 18, turn: 2.2, hp: 5, reload: 1.5 }),
-  ghost: F({ size: 0.8, speed: 17, turn: 1.8, hp: 14, burst: [0.1, 0.5] }),
+  xwing65: F({ size: mapLength('xwing65'), speed: 20, turn: 2.3, hp: 5 }),
+  vwing: F({ size: mapLength('vwing'), speed: 25, turn: 2.9, hp: 4, burst: [0.1, 0.6] }),
+  hyena: F({ size: mapLength('hyena'), speed: 15, turn: 1.7, hp: 7, reload: 1.2 }),
+  skiff: F({ size: mapLength('skiff'), speed: 18, turn: 2.2, hp: 5, reload: 1.5 }),
+  ghost: F({ size: mapLength('ghost'), speed: 17, turn: 1.8, hp: 14, burst: [0.1, 0.5] }),
   // Rick and Morty
-  councilship: F({ size: 0.42, speed: 21, turn: 2.4, hp: 6 }),
-  meeseeks: F({ size: 0.34, speed: 24, turn: 2.9, hp: 4, burst: [0.1, 0.6] }),
-  gearship: F({ size: 0.5, speed: 15, turn: 1.7, hp: 9, reload: 1.2 }),
-  patrol: F({ size: 0.34, speed: 20, turn: 2.4, hp: 5 }),
-  gromflomite: F({ size: 0.3, speed: 24, turn: 2.9, hp: 4, burst: [0.1, 0.6] }),
-  hauler: F({ size: 0.5, speed: 14, turn: 1.6, hp: 10, reload: 1.2 }),
+  councilship: F({ size: mapLength('councilship'), speed: 21, turn: 2.4, hp: 6 }),
+  meeseeks: F({ size: mapLength('meeseeks'), speed: 24, turn: 2.9, hp: 4, burst: [0.1, 0.6] }),
+  gearship: F({ size: mapLength('gearship'), speed: 15, turn: 1.7, hp: 9, reload: 1.2 }),
+  patrol: F({ size: mapLength('patrol'), speed: 20, turn: 2.4, hp: 5 }),
+  gromflomite: F({ size: mapLength('gromflomite'), speed: 24, turn: 2.9, hp: 4, burst: [0.1, 0.6] }),
+  hauler: F({ size: mapLength('hauler'), speed: 14, turn: 1.6, hp: 10, reload: 1.2 }),
   // Breaking Bad
-  mikesedan: F({ size: 0.36, speed: 20, turn: 2.3, hp: 6 }),
-  saulcaddy: F({ size: 0.36, speed: 24, turn: 2.8, hp: 5, burst: [0.1, 0.6] }),
-  pollostruck: F({ size: 0.5, speed: 15, turn: 1.6, hp: 10, reload: 1.2 }),
-  lowrider: F({ size: 0.34, speed: 22, turn: 2.6, hp: 5 }),
-  cousins: F({ size: 0.6, speed: 24, turn: 2.6, hp: 8, burst: [0.1, 0.5] }),
-  pickup: F({ size: 0.32, speed: 15, turn: 1.7, hp: 8, reload: 1.2 }),
+  mikesedan: F({ size: mapLength('mikesedan'), speed: 20, turn: 2.3, hp: 6 }),
+  saulcaddy: F({ size: mapLength('saulcaddy'), speed: 24, turn: 2.8, hp: 5, burst: [0.1, 0.6] }),
+  pollostruck: F({ size: mapLength('pollostruck'), speed: 15, turn: 1.6, hp: 10, reload: 1.2 }),
+  lowrider: F({ size: mapLength('lowrider'), speed: 22, turn: 2.6, hp: 5 }),
+  cousins: F({ size: mapLength('cousins'), speed: 24, turn: 2.6, hp: 8, burst: [0.1, 0.5] }),
+  pickup: F({ size: mapLength('pickup'), speed: 15, turn: 1.7, hp: 8, reload: 1.2 }),
 };
 
 // what each is called on the targeting bracket
@@ -365,7 +367,7 @@ export const SUBSYSTEMS = {
       [0.06, 0.13, -0.24],
     ],
     [0, 0.09, 0.36],
-    [0, 0.02, -0.44],
+    [0, 0.02, -0.47], // (out on the stern's tip, where a run down the hull meets it: −0.44, inside the hull's taper, was out of reach once the Mon Cal took its true 1,200 m, 2026-12-15)
   ),
   // the Executor: the domes on its bridge tower, at the stern, the bridge in
   // the tower's face, the reactor under the middle of its hull

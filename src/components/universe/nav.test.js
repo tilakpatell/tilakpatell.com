@@ -217,10 +217,11 @@ describe('the drives', () => {
 
   it('drops out of super speed in a couple of seconds once the pilot takes the stick', () => {
     // flying out at super speed, then let go of the autopilot (no overdrive). (It weaves out among the stations
-    // first: 8 s, since Hero Reach moved 2,500 further out, 2026-12-06, and Invincible's bearing with it; 7 s before)
+    // first: 8 s, since Hero Reach moved 2,500 further out, 2026-12-06, and Invincible's bearing with it; 7 s before;
+    // 15 s since the home drive took ship.js's HOME_PULSE between the stations, 2026-12-15: 13.7 measured)
     let s = spawn('home');
     const park = parkFor('invincible', [s.x, s.z]);
-    for (let t = 0; t < 8; t += 1 / 60) s = step(s, autopilot(s, 'invincible', park, undefined, OVERDRIVE).input, 1 / 60).ship;
+    for (let t = 0; t < 15; t += 1 / 60) s = step(s, autopilot(s, 'invincible', park, undefined, OVERDRIVE).input, 1 / 60).ship;
     expect(s.speed).toBeGreaterThan(SHIP.pulse * 2);
     for (let t = 0; t < 2; t += 1 / 60) s = step(s, { throttle: 1, boost: true }, 1 / 60).ship;
     expect(s.speed).toBeLessThanOrEqual(SHIP.pulse + 1);

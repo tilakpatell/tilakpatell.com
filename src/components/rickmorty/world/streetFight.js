@@ -25,10 +25,10 @@
 // Pure: plain arrays, no React, no three.js.
 //
 //   FIGHT                          its numbers
-//   createStreetFight({ loadout, fx, picks, charge, rand }) → {
+//   createStreetFight({ fx, picks, charge, rand }) → {
 //     patrol, shield, groundedUntil, armory,
 //     fire(now, cruiser, at, cadence?) → boolean   (`at`: the patrol's place, or null)
-//     pick(i), cycle(dir), refit(loadout, fx), view() → the HUD kit's ArmsView,
+//     pick(i), cycle(dir), refit(fx), view() → the HUD kit's ArmsView,
 //     ring() → { angle } while the patrol fights (ship.js's stepFedShip), else null,
 //     grounded(now), step(dt, now, { cruiser, at, flying, stats }) → events, live(), clear(),
 //     power(slot, now, cruiser, at) → { ok, id, why, portal? } (G and X), setPowers(picks, fx),
@@ -68,8 +68,8 @@ const unit = (x, y, z) => {
   return [x / l, y / l, z / l];
 };
 
-export function createStreetFight({ loadout, fx = null, picks = null, charge = 0, rand = Math.random } = {}) {
-  const armory = createArmory('cruiser', loadout, fx ?? undefined);
+export function createStreetFight({ fx = null, picks = null, charge = 0, rand = Math.random } = {}) {
+  const armory = createArmory('cruiser', fx ?? undefined);
   const powers = createStreetPowers({ rand, charge });
   const tiles = createPowerTiles();
   const setPowers = (p, f) => powers.setCrew(picksFor('cruiser', p, f?.carry), f);
@@ -138,7 +138,7 @@ export function createStreetFight({ loadout, fx = null, picks = null, charge = 0
     grounded,
     pick: (i) => armory.select(i),
     cycle: (dir) => armory.cycle(dir),
-    refit: (next, nextFx) => armory.refit(next, nextFx ?? {}),
+    refit: (nextFx) => armory.refit(nextFx ?? {}),
     view: () => armsView(armory, armsOut),
     setPowers,
     // G and X: the power, if it can be (`portal`: where the cruiser comes out)

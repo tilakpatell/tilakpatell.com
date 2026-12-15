@@ -13,12 +13,14 @@
 // model that comes in after the landmark has gone is freed as it lands.
 //
 //   createLandmark(scene, { list, placer: (group) → placer, origin })
-//     → { group, ready, stats() → { placed, standIns }, update(t, dt),
+//     → { group, ready, solids (circles a walker goes round), bodies (each thing's box, for the ship),
+//         stats() → { placed, standIns }, update(t, dt),
 //         reanchor(at), dispose() }
-//   galaxyPlacer({ kit, house, create }) → (group) → a galaxy placer over it, its
-//     things stood at their own heights (`abs`), nothing solid
+//   galaxyPlacer({ kit, house, create }) → (group, solids) → a galaxy placer over it, its
+//     things stood at their own heights (`abs`), what is solid handed to `solids` (circle, box)
 //   createLandmarks(scene, { spec, heightAt, placer, prefetch, house }) → {
-//     update(ship, at (the origin), dt), live() → ids, ready(), dispose() }:
+//     update(ship, at (the origin), dt), live() → ids, ready(), solidsAt(x, z, y, reach) → [{ x, z, r }]
+//     (what a walker there goes round), hit(ship) → whether it is flown into one, dispose() }:
 //     the POIs' landmarks streamed round the ship (./landmarkStream.js's
 //     plan), each one's placements worked out once a flight; the galaxy's
 //     prop kit made at the first one wanted (painted, no scans: the flight's
@@ -55,11 +57,49 @@ function letGo(geometries) {
 // the stand-in: a grey block about a hut's size, its foot on the ground
 const BLOCK = { w: 8, h: 6 };
 
+// what a walker goes round, as circles { x, z, r, top } in the ground's metres: the placer's own
+// solids (a circle, or a box laid as a row of circles its narrow side across), `top` the height a
+// low thing is stepped over at (null: none)
+function solidsCollector() {
+  const circles = [];
+  return {
+    circles,
+    circle(x, z, r, o = {}) {
+      if (r > 0) circles.push({ x, z, r, top: o?.top ?? null });
+    },
+    box(x, z, w, d, yaw = 0, o = {}) {
+      const long = Math.max(w, d), r = Math.min(w, d) / 2;
+      if (!(r > 0)) return;
+      // (along the long side, in the box's own frame turned by yaw)
+      const [ax, az] = w >= d ? [Math.cos(yaw), -Math.sin(yaw)] : [Math.sin(yaw), Math.cos(yaw)];
+      const n = Math.max(1, Math.ceil(long / (2 * r)));
+      for (let k = 0; k < n; k++) {
+        const u = (k + 0.5) / n - 0.5;
+        circles.push({ x: x + ax * u * long, z: z + az * u * long, r, top: o?.top ?? null });
+      }
+    },
+  };
+}
+
 export function createLandmark(scene, { list, placer: makePlacer, origin = [0, 0, 0], name = 'landmark' }) {
   const group = new THREE.Group();
   group.name = name;
   scene.add(group);
-  const placer = makePlacer(group);
+  const solids = solidsCollector();
+  // (and each thing's whole box, for the ship: { x, z, r, y0, y1 } in the ground's metres)
+  const bodies = [];
+  const box = new THREE.Box3();
+  const bodyOf = (o) => {
+    group.updateMatrixWorld(true);
+    box.setFromObject(o);
+    if (box.isEmpty()) return;
+    // (under the group the box is moved by its origin: taken back off, the ground's own metres)
+    let under = false;
+    for (let q = o.parent; q; q = q.parent) if (q === group) under = true;
+    const [gx, gy, gz] = under ? [group.position.x, group.position.y, group.position.z] : [0, 0, 0];
+    bodies.push({ x: (box.min.x + box.max.x) / 2 - gx, z: (box.min.z + box.max.z) / 2 - gz, r: Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, y0: box.min.y - gy, y1: box.max.y - gy });
+  };
+  const placer = makePlacer(group, solids);
   const geometries = []; // one entry a mesh drawn: the count is by draws, not files
   const stats = { placed: 0, standIns: 0 };
   const missing = new Set(); // the kinds blocks stand in for, to name in the warning
@@ -74,6 +114,9 @@ export function createLandmark(scene, { list, placer: makePlacer, origin = [0, 0
     m.position.set(p.at[0], p.y, p.at[1]);
     m.rotation.y = p.yaw ?? 0;
     group.add(m);
+    // (a block is as solid as what it stands in for)
+    solids.box(p.at[0], p.at[1], BLOCK.w, BLOCK.w, p.yaw ?? 0);
+    bodies.push({ x: p.at[0], z: p.at[1], r: BLOCK.w * 0.71, y0: p.y, y1: p.y + BLOCK.h });
     stats.standIns++;
     missing.add(p.model ?? p.kind);
   };
@@ -91,6 +134,8 @@ export function createLandmark(scene, { list, placer: makePlacer, origin = [0, 0
             const got = own(o);
             if (gone) return letGo(got);
             geometries.push(...got);
+            if (o.isObject3D) bodyOf(o);
+            else o.traverse?.((c) => c.parent === group && bodyOf(c)); // (a cluster: each of its members, as it was put)
             stats.placed++;
           },
           () => standIn(p),
@@ -103,6 +148,8 @@ export function createLandmark(scene, { list, placer: makePlacer, origin = [0, 0
   return {
     group,
     ready,
+    solids: solids.circles,
+    bodies,
     stats: () => ({ ...stats }),
     update(t, dt) {
       if (!gone) placer.update?.(t, dt);
@@ -121,7 +168,8 @@ export function createLandmark(scene, { list, placer: makePlacer, origin = [0, 0
   };
 }
 
-// (a placer's world: the heights are the placements' own, nothing is walked on)
+// (a placer's world: the heights are the placements' own; what is solid is kept by the landmark,
+// its collector handed in, for the walker to go round)
 const WORLD = { heightAt: () => 0, normalAt: () => [0, 1, 0], solids: { circle() {}, box() {} }, floors: [] };
 
 // (a cluster of models, a pile of crates, the placer puts member by member
@@ -129,8 +177,8 @@ const WORLD = { heightAt: () => 0, normalAt: () => [0, 1, 0], solids: { circle()
 // it's counted as drawn and its geometry freed with the landmark)
 export const galaxyPlacer =
   ({ kit, house = null, create = createPlacer }) =>
-  (group) => {
-    const placer = create({ parent: group, kit, world: { ...WORLD, floors: [] }, house });
+  (group, solids = WORLD.solids) => {
+    const placer = create({ parent: group, kit, world: { ...WORLD, floors: [], solids }, house });
     const put = placer.put.bind(placer);
     placer.put = (spec) => {
       const members = !spec.model && SURFACE_MODELS[spec.kind]?.cluster;
@@ -177,6 +225,18 @@ export function createLandmarks(scene, { spec, heightAt = null, placer = null, p
 
   return {
     live: () => [...live.keys()],
+    // what a walker at (x, z), its feet at y, goes round: [{ x, z, r }] in the ground's metres
+    solidsAt(x, z, y, reach = 40) {
+      const out = [];
+      for (const lm of live.values())
+        for (const c of lm.solids) if ((c.top == null || c.top > y + 0.4) && Math.hypot(x - c.x, z - c.z) < reach + c.r) out.push({ x: c.x, z: c.z, r: c.r });
+      return out;
+    },
+    // a ship at s flown into a landmark's thing: whether it is in one's body
+    hit(s) {
+      for (const lm of live.values()) for (const b of lm.bodies) if (s.y >= b.y0 && s.y <= b.y1 && Math.hypot(s.x - b.x, s.z - b.z) < b.r) return true;
+      return false;
+    },
     ready: () => Promise.all([...live.values()].map((l) => l.ready)),
     update(ship, at, dt = 0) {
       t += dt;

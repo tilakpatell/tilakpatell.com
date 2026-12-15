@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { STOCK_LOADOUT } from '../universe/shared/hangar';
-import { LINE_SLOT, handGuns, shipLines, stepsTo, uniqueArms } from './armsTabRules';
+import { handGuns, shipLines, stepsTo, uniqueArms } from './armsTabRules';
 import { cardOf, crewOf, gunOf } from './crewTabRules';
 import { Meter, Pips } from './Meter';
 import { LINE_ICONS, STATE_ICONS } from './shared/icons';
@@ -9,17 +8,16 @@ import { useSkills } from './skills/useSkills';
 import { useCrewStyle } from './useCrewStyle';
 
 // The Hangar's Arms: what the ship fights with and what the crew carry.
-// The ship's three lines as they're fitted (fired with F, changed with R or
+// The ship's three lines as they are (fired with F, changed with R or
 // 1 2 3), a card each side by side: its mark and name and what the line is
 // for in a few words, how it fires (a picture of it: the primary's stream,
 // the secondary's fan, the ordnance's heavy round and its burst), its
 // meters (a shot's damage, the rate, the damage a second, all three on one
-// scale with every ship gun: armsTabRules.js), what's particular to it (a
-// secondary's shots a pull, the ordnance's rack) and the way to the
-// shipyard's slot that changes it (ship guns are bought and fitted there,
-// and only there). Then the skill tree's unique weapons, the ship's four
-// and the hand's four, a tile each with its node's mark: an open one goes
-// to its shipyard slot (a ship's) or is picked below (a hand's); each ticks
+// scale with every ship gun: armsTabRules.js) and what's particular to it (a
+// secondary's shots a pull, the ordnance's rack). Then the skill tree's
+// unique weapons, the ship's four and the hand's four, a tile each with its
+// node's mark: an open one is on its line already (a ship's) or is picked
+// below (a hand's); each ticks
 // off what opening it takes (armsTabRules.js's stepsTo), and the section's
 // head goes to the tree. Then each of the crew's gun in the hand on
 // the galaxy's worlds and the planets, the one picked read out with its
@@ -31,7 +29,7 @@ const LINE_LABEL = {
   secondary: 'Secondary',
   ordnance: 'Ordnance',
 };
-// what each line is for, in a few words; a unique weapon fitted says its own
+// what each line is for, in a few words; a unique weapon opened says its own
 const LINE_ROLE = {
   primary: 'Your steady gun: quick, light and never empty',
   secondary: 'A burst in a fan: the closer, the more of it hits',
@@ -95,7 +93,7 @@ function LineExtra({ line }) {
   );
 }
 
-function UniqueTile({ u, steps, onShipyard }) {
+function UniqueTile({ u, steps }) {
   return (
     <li className="hangar-unique" data-open={u.open} data-where={u.where}>
       <div className="hangar-unique-top">
@@ -127,13 +125,7 @@ function UniqueTile({ u, steps, onShipyard }) {
           </li>
         ))}
       </ol>
-      {!u.open ? null : u.where === 'ship' ? (
-        <button type="button" className="hangar-go" data-lit="" onClick={() => onShipyard(u.slot)}>
-          Fit it in the Shipyard
-        </button>
-      ) : (
-        <p className="hangar-go-says">Open: pick it for the crew below</p>
-      )}
+      {!u.open ? null : u.where === 'ship' ? <p className="hangar-go-says">Open: on the {u.fits.toLowerCase()} line, key {u.fits === 'Ordnance' ? '3' : '2'}</p> : <p className="hangar-go-says">Open: pick it for the crew below</p>}
     </li>
   );
 }
@@ -180,9 +172,9 @@ function CrewGun({ who, style, arms, onPick, onCrew }) {
   );
 }
 
-export default function ArmsTab({ ship, loadout, onShipyard, onSkills, onCrew = null }) {
+export default function ArmsTab({ ship, onSkills, onCrew = null }) {
   const { fx, nodes, met } = useSkills();
-  const lines = useMemo(() => shipLines(ship, loadout ?? STOCK_LOADOUT, fx), [ship, loadout, fx]);
+  const lines = useMemo(() => shipLines(ship, fx), [ship, fx]);
   const unique = useMemo(() => uniqueArms(fx.arms), [fx]);
   const [crew, setStyle] = useCrewStyle();
   const open = unique.filter((u) => u.open).length;
@@ -222,9 +214,6 @@ export default function ArmsTab({ ship, loadout, onShipyard, onSkills, onCrew = 
                 <Meter label="Damage a second" value={per(l.dps)} v={l.meters.dps} />
               </div>
               <LineExtra line={l} />
-              <button type="button" className="hangar-go" onClick={() => onShipyard(LINE_SLOT[l.line])}>
-                Change in the Shipyard
-              </button>
             </li>
           ))}
         </ul>
@@ -244,13 +233,13 @@ export default function ArmsTab({ ship, loadout, onShipyard, onSkills, onCrew = 
             )}
           </div>
         </header>
-        <p className="hangar-note">Each opens with the last tier of its branch in the skill tree, once you’ve an achievement from its universe. The ship’s are then bought in the Shipyard; the hand’s are free.</p>
+        <p className="hangar-note">Each opens with the last tier of its branch in the skill tree, once you’ve an achievement from its universe. The ship’s goes on its line at once; the hand’s is picked for the crew.</p>
         {groups.map(([label, list]) => (
           <div key={label} className="hangar-group">
             <h4 className="hangar-group-head">{label}</h4>
             <ul className="hangar-uniques">
               {list.map((u) => (
-                <UniqueTile key={u.id} u={u} steps={stepsTo(u.node, nodes, met)} onShipyard={onShipyard} />
+                <UniqueTile key={u.id} u={u} steps={stepsTo(u.node, nodes, met)} />
               ))}
             </ul>
           </div>

@@ -47,6 +47,8 @@ export const ISLAND = {
     'scripts/lib/fly-steps.test.mjs',
     'scripts/lib/fly-weigh.mjs',
     'scripts/lib/fly-weigh.test.mjs',
+    // (the check that nothing placed on a generated planet floats)
+    'scripts/ground-seat-check.mjs',
     // (the way out's check, and its judge: one flight up, one ship drawn throughout)
     'scripts/fly-exit-check.mjs',
     'scripts/lib/fly-exit.mjs',
@@ -136,9 +138,12 @@ export const ISLAND = {
     // the flight's proofs, their notes (docs/stack/lean/<Module>.md)
     'docs/stack/lean/Aerial.md',
     'docs/stack/lean/ClimbOn.md',
+    'docs/stack/lean/SeatGap.md',
     'docs/stack/lean/FlightDay.md',
     'docs/stack/lean/FlightLight.md',
     'docs/stack/lean/Ocean.md',
+    // the hosted ground's row in Astra's page
+    'docs/stack/astra.md',
     'docs/stack/supabase.md',
   ],
   // what the remover leaves for a hand: prose that names the flight

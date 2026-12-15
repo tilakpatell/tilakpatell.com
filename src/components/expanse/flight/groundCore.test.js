@@ -335,6 +335,30 @@ describe('the ground on the page', () => {
     expect(core.topUnder(90000, 0)).toBeNaN();
   });
 
+  it('gives a walker every rock and trunk round it to walk round, never a crown overhead', async () => {
+    const rock = CLUTTER_KINDS.indexOf('rock');
+    const pine = CLUTTER_KINDS.indexOf('trunk');
+    const tower = CLUTTER_KINDS.indexOf('tower');
+    const workers = fakeWorkers({
+      answer: (m) => {
+        const a = answerFor(m);
+        if (m.leaf.d === MAX_DEPTH && m.leaf.ix === 0 && m.leaf.iz === 0) a.clutter = new Float32Array([150, 11, 128, 0, 2, rock, 128, 11, 140, 0, 1, pine, 60, 11, 60, 0, 1, tower]);
+        return a;
+      },
+    });
+    const sink = { ...fakeSink(), extentOf: (kind) => (kind === rock ? { r: 3, h: 4 } : kind === pine ? { r: 6, h: 40, b: 28, core: 1 } : null) };
+    const core = createGroundCore({ workers, sink, spec, tier: 'ultra' });
+    await settle(core, workers, { x: 10, z: 10 });
+    const near = core.solidsNear(140, 128, 11, 30);
+    // (the rock by its whole footprint, the tree by its trunk; the tower past reach left out)
+    expect(near).toEqual(expect.arrayContaining([{ x: 150, z: 128, r: 6 }, { x: 128, z: 140, r: 1 }]));
+    expect(near.some((o) => o.x === 60)).toBe(false);
+    expect(core.solidsNear(60, 60, 11, 30)).toEqual([{ x: 60, z: 60, r: SOLID.tower.r }]);
+    // (a walker over the rock's top meets nothing of it)
+    expect(core.solidsNear(150, 128, 11 + 9, 30).some((o) => o.x === 150)).toBe(false);
+    expect(core.solidsNear(90000, 0, 0)).toEqual([]);
+  });
+
   it('puts a camera under a tree’s crown under nothing, and one in its crown or its trunk over its top', async () => {
     const pine = CLUTTER_KINDS.indexOf('trunk');
     const workers = fakeWorkers({

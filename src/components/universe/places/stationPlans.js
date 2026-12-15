@@ -5,7 +5,8 @@
 // Pure: lib/three/hull's builder makes numbers, stationLook.js makes meshes
 // of them.
 //
-// PLANS: { [model]: (hull) → { mouth, rocks } }, the model's names stationKit.js's ('st-own-mining')
+// PLANS: { [model]: (hull) → { mouth, rocks } }, the model's names stationKit.js's ('st-own-mining'): the
+//   universe's own eight here, the weathered six (stationPlansWeathered.js) and the Curve's six (stationPlansCurve.js)
 // planned(model) → whether the model has a plan (one without wears its old model still)
 // buildStation(model, { detail }) → { slots, rocks, mouth, triangles, scale }
 //   in the frame the map draws a station in: centred on its box, its longest side 1.
@@ -17,6 +18,8 @@
 // TILE: how many of a station's own units one repeat of its plating covers
 
 import { createHull } from '../../../lib/three/hull/build';
+import { CURVE } from './stationPlansCurve';
+import { WEATHERED } from './stationPlansWeathered';
 import { LIGHT, PAINT, approach, bayHousing, cargoRack, dish, drum, flood, furnace, greenhouse, habBlock, hulk, mast, navLight, pipe, pod, radiator, ringHab, solarWing, spire, strut, tank, truss, turret } from './stationParts';
 
 export const TILE = 26;
@@ -316,6 +319,8 @@ export const PLANS = Object.freeze({
   'st-own-frontier': ownFrontier,
   'st-own-haven': ownHaven,
   'st-own-grave': ownGrave,
+  ...WEATHERED,
+  ...CURVE,
 });
 export const planned = (model) => Object.hasOwn(PLANS, model);
 

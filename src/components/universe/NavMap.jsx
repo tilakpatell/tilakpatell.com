@@ -64,7 +64,7 @@ import './navmap.css';
 // The dialog fills the window, and the chart's last tool puts the side panel
 // away so the chart has all of it (`wide`), till a place is picked or searched
 // for, a kind chosen or the list shown (chart/useWide.js). The ship
-// on it is the one you fly, as you've fitted it (`fit`: its build and loadout, the page's), the real model on a
+// on it is the one you fly, in its paint (`fit`: its loadout, the page's), the real model on a
 // canvas of its own (chart/ShipModel.jsx, chart/shipView.js); its flat outline, chart/shipShapes.js, with no WebGL.
 // It's centred on the ship wherever it is, zoomed from a
 // system out to everything (the wheel, a pinch, + − 0, its buttons), moved
@@ -203,10 +203,9 @@ export default function NavMap({ where, drive, onDrive, selected = null, live = 
     return () => local.set(KEPT_KEY, keptTurn(latest.current));
   }, []);
   viewRef.current = chart.view;
-  // (the ship as it's fitted: its crew's hull or the garage build, the paint and the parts; none without a scene)
-  const fitBuild = fit?.build ?? null;
+  // (the ship in its paint; none without a scene)
   const fitLoadout = fit?.loadout ?? null;
-  const shipLook = useMemo(() => (where && shipKind ? { kind: shipKind, build: fitBuild, loadout: fitLoadout } : null), [where, shipKind, fitBuild, fitLoadout]);
+  const shipLook = useMemo(() => (where && shipKind ? { kind: shipKind, loadout: fitLoadout } : null), [where, shipKind, fitLoadout]);
   const preset = presetOf(chart.view);
   const [fx, fy, fz] = chart.view.focus;
   const level = levelOf(chart.view.range);

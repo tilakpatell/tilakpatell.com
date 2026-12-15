@@ -57,7 +57,7 @@ const PICTURED = /\.(panorama|gradient|clouds)\.ktx2$|\.lut33\.png$/;
 // its index src/data/bf2017/sounds.json committed beside them); until they
 // are published they are served from public/ like any committed audio
 export const SOUNDS = 'audio/galaxy/bf2017';
-const CUTS = ['lod1', 'far', 'ultra'];
+const CUTS = ['lod1', 'far', 'ultra', 'max'];
 // A level pack's text stays in git (level.json, its parts' JSON, the README:
 // the tests, the sites and the other lanes read them, and they are small);
 // its binaries (cells, meshes, textures, maps, shapes) are published (lane E0)
@@ -114,7 +114,7 @@ export function gameFiles(credits, publicDir, hulls = hullRows()) {
     const plain = bare(c.file);
     const tier = plain.includes('/crew/') ? 'crew' : 'surface';
     const stem = plain.replace(/\.glb$/, '');
-    for (const [path, t] of [[plain, tier], ...CUTS.map((cut) => [`${stem}.${cut}.glb`, cut === 'ultra' ? 'ultra' : tier])]) {
+    for (const [path, t] of [[plain, tier], ...CUTS.map((cut) => [`${stem}.${cut}.glb`, cut === 'ultra' || cut === 'max' ? 'ultra' : tier])]) {
       if (PACK_KEPT.test(path)) continue; // (a level pack's credit names its level.json: git keeps it)
       if (existsSync(join(publicDir, path))) out.set(path, { path, ...measure(publicDir, path), from, tier: t });
     }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildLayout, validateStation } from '../../../../../lib/rooms/layout';
 import { homeInteriorOf } from '../../homePlan';
-import { AT, BERTH, DOORS, HANGAR, PAD, POCKETS, ROOMS, TURN, fromDock, solidsOf, toDock, yawToDock } from './plan';
+import { AT, BERTH, DOORS, HANGAR, HULL, PAD, POCKETS, ROOMS, TURN, fromDock, solidsOf, toDock, yawToDock } from './plan';
 
 describe('the Projects station, stood in the dock', () => {
   it('is turned half round and moved: its door to space at the dock’s mouth, its back wall at the dock’s', () => {
@@ -60,7 +60,13 @@ describe('the Projects station, stood in the dock', () => {
     // no two pads’ paint overlap
     for (const a of BERTH.pads) for (const b of BERTH.pads) if (a.id < b.id) expect(Math.hypot(a.x - b.x, a.z - b.z), a.id + b.id).toBeGreaterThan(a.r + b.r);
     // the door stands just outside the bay’s far end, a ship crossing it at half its height
-    expect(BERTH.door).toEqual({ y: 8, z: 105 });
+    // (the door's middle on the middle line, pad 01's: x 0)
+    expect(BERTH.door).toEqual({ x: 0, y: 8, z: 105 });
+    // (the hull the map meets: the hangar's room open in it, and the door's slot through its wall, the door's size)
+    const [room, slot] = HULL.open;
+    expect([room.x1 - room.x0, room.y1 - room.y0, room.z1 - room.z0]).toEqual([72, 24, 104]);
+    expect([slot.x1 - slot.x0, slot.y1 - slot.y0]).toEqual([50, 16]);
+    for (const o of HULL.open) expect(HULL.solid.some((b) => b.x0 <= o.x0 && b.x1 >= o.x1 && b.z0 <= o.z0 && b.z1 >= o.z1 - 0.2), JSON.stringify(o)).toBe(true);
   });
 
   it('fills the walls’ own thickness inside the rooms’ boxes, but for the doorways', () => {

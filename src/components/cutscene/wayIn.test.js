@@ -51,7 +51,7 @@ describe('a world that brings the ship down itself', () => {
     expect(landsLive('/hogwarts', falcon)).toBe(true);
     expect(landsLive('/hogwarts', { ...falcon, loadout: { paint: 'red' } })).toBe(true);
     expect(landsLive('/hogwarts', { kind: 'xwing' })).toBe(false);
-    expect(landsLive('/hogwarts', { ...falcon, build: {} })).toBe(false);
+    expect(landsLive('/hogwarts', { ...falcon, build: {} })).toBe(true); // (an old save's garage build is never flown: the Falcon itself comes)
     expect(landsLive('/hogwarts', null)).toBe(false);
     expect(landsLive('/middle-earth', falcon)).toBe(false);
     expect(landsLive('/middle-earth/shire', falcon)).toBe(true); // (Middle-earth's own way down: Hobbiton)

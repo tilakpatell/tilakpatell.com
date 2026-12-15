@@ -108,54 +108,56 @@ import { createShocks, dodge, hideAlong, react, temperament, unseen, varied } fr
 import { seeded } from '../../lib/seeded';
 import { viewOf } from '../../lib/three/viewOf';
 import { fallShape, wellStep } from './wellFall';
+import { sized, solidHull } from '../../data/hulls';
 
-// size: its length in map units, nose to tail (a traveller who isn't a ship
-// is his biggest side: Birdperson's wingspan, Meeseeks' height; shipFit.js);
+// size: its length in map units, nose to tail, from the hulls' table
+// (src/data/hulls.js: its true metres; a traveller who isn't a ship is his
+// biggest side: Birdperson's wingspan, Meeseeks' height; shipFit.js);
 // speed: map units a second; crew: how many
 // fly together; weight: how often it comes up; big: high over the map, one
 // at a time; flyby: whether it comes to you; civil: an ordinary ship (a
 // convoy's, or one in distress)
-export const TYPES = pacedAll({
-  freighter: { size: 0.7, speed: 7.5, crew: [1, 2], weight: 3, flyby: true, civil: true },
-  transport: { size: 1.8, speed: 4.2, crew: [1, 2], weight: 2, civil: true },
-  corvette: { size: 3.2, speed: 5, crew: [1, 1], weight: 1.2, civil: true },
-  saucer: { size: 0.45, speed: 5.5, crew: [1, 3], weight: 3, flyby: true, civil: true },
-  hauler: { size: 0.9, speed: 4.2, crew: [1, 1], weight: 2.2, civil: true },
-  gearship: { size: 1.2, speed: 3.2, crew: [1, 1], weight: 1.2, civil: true },
-  tie: { size: 0.3, speed: 9, crew: [2, 3], weight: 3, flyby: true },
-  interceptor: { size: 0.32, speed: 10.5, crew: [1, 2], weight: 2, flyby: true },
-  xwing: { size: 0.36, speed: 8.7, crew: [2, 4], weight: 2, flyby: true },
-  shuttle: { size: 0.55, speed: 4.5, crew: [1, 1], weight: 1.4 },
-  destroyer: { size: 11, speed: 1.6, crew: [1, 1], weight: 0.5, big: true },
-  patrol: { size: 0.34, speed: 9.5, crew: [2, 3], weight: 3, flyby: true },
-  federation: { size: 5, speed: 2, crew: [1, 1], weight: 0.6, big: true },
-  gromflomite: { size: 0.28, speed: 7.3, crew: [2, 4], weight: 2, flyby: true },
-  meeseeks: { size: 0.3, speed: 1.8, crew: [1, 3], weight: 1.4, flyby: true },
-  birdperson: { size: 0.4, speed: 5.9, crew: [1, 1], weight: 0.6, flyby: true },
-  slave1: { size: 0.55, speed: 8.4, crew: [1, 1], weight: 0.9, flyby: true },
+export const TYPES = sized(pacedAll({
+  freighter: { speed: 7.5, crew: [1, 2], weight: 3, flyby: true, civil: true },
+  transport: { speed: 4.2, crew: [1, 2], weight: 2, civil: true },
+  corvette: { speed: 5, crew: [1, 1], weight: 1.2, civil: true },
+  saucer: { speed: 5.5, crew: [1, 3], weight: 3, flyby: true, civil: true },
+  hauler: { speed: 4.2, crew: [1, 1], weight: 2.2, civil: true },
+  gearship: { speed: 3.2, crew: [1, 1], weight: 1.2, civil: true },
+  tie: { speed: 9, crew: [2, 3], weight: 3, flyby: true },
+  interceptor: { speed: 10.5, crew: [1, 2], weight: 2, flyby: true },
+  xwing: { speed: 8.7, crew: [2, 4], weight: 2, flyby: true },
+  shuttle: { speed: 4.5, crew: [1, 1], weight: 1.4 },
+  destroyer: { speed: 1.6, crew: [1, 1], weight: 0.5, big: true },
+  patrol: { speed: 9.5, crew: [2, 3], weight: 3, flyby: true },
+  federation: { speed: 2, crew: [1, 1], weight: 0.6, big: true },
+  gromflomite: { speed: 7.3, crew: [2, 4], weight: 2, flyby: true },
+  meeseeks: { speed: 1.8, crew: [1, 3], weight: 1.4, flyby: true },
+  birdperson: { speed: 5.9, crew: [1, 1], weight: 0.6, flyby: true },
+  slave1: { speed: 8.4, crew: [1, 1], weight: 0.9, flyby: true },
   // Albuquerque's (fleetBreakingbad.js)
-  suv: { size: 0.34, speed: 9, crew: [2, 3], weight: 3, flyby: true },
-  lowrider: { size: 0.34, speed: 10, crew: [1, 2], weight: 2, flyby: true },
-  pollostruck: { size: 0.5, speed: 5, crew: [1, 2], weight: 2.4, flyby: true, civil: true },
-  madrigal: { size: 1.6, speed: 3.8, crew: [1, 1], weight: 1.6, civil: true },
-  pestvan: { size: 0.4, speed: 5.5, crew: [1, 1], weight: 1.6, flyby: true, civil: true },
-  mikesedan: { size: 0.36, speed: 8, crew: [1, 1], weight: 0, flyby: false },
-  beater: { size: 0.36, speed: 7, crew: [1, 1], weight: 1.2, flyby: true },
-  gusvolvo: { size: 0.36, speed: 7.5, crew: [1, 1], weight: 0.6, flyby: true },
+  suv: { speed: 9, crew: [2, 3], weight: 3, flyby: true },
+  lowrider: { speed: 10, crew: [1, 2], weight: 2, flyby: true },
+  pollostruck: { speed: 5, crew: [1, 2], weight: 2.4, flyby: true, civil: true },
+  madrigal: { speed: 3.8, crew: [1, 1], weight: 1.6, civil: true },
+  pestvan: { speed: 5.5, crew: [1, 1], weight: 1.6, flyby: true, civil: true },
+  mikesedan: { speed: 8, crew: [1, 1], weight: 0, flyby: false },
+  beater: { speed: 7, crew: [1, 1], weight: 1.2, flyby: true },
+  gusvolvo: { speed: 7.5, crew: [1, 1], weight: 0.6, flyby: true },
   // a balloon from the fiesta, high and slow, one at a time
-  balloon: { size: 1.4, speed: 1.2, crew: [1, 1], weight: 0.7, civil: true, big: true },
+  balloon: { speed: 1.2, crew: [1, 1], weight: 0.7, civil: true, big: true },
   // the rest of the Star Wars and Rick and Morty fighters (sides.js's traffic)
-  tiebomber: { size: 0.34, speed: 7.5, crew: [2, 3], weight: 1.4, flyby: true },
-  ywing: { size: 0.38, speed: 7.5, crew: [2, 3], weight: 1.4, flyby: true },
-  awing: { size: 0.3, speed: 12, crew: [2, 3], weight: 1.2, flyby: true },
-  gunship: { size: 0.44, speed: 7, crew: [1, 2], weight: 1.4, flyby: true },
-  mortyfighter: { size: 0.28, speed: 10, crew: [3, 5], weight: 1.4, flyby: true },
-  squanchship: { size: 0.36, speed: 8, crew: [1, 1], weight: 0.8, flyby: true },
-  poopyship: { size: 0.3, speed: 9, crew: [1, 1], weight: 0.6, flyby: true },
+  tiebomber: { speed: 7.5, crew: [2, 3], weight: 1.4, flyby: true },
+  ywing: { speed: 7.5, crew: [2, 3], weight: 1.4, flyby: true },
+  awing: { speed: 12, crew: [2, 3], weight: 1.2, flyby: true },
+  gunship: { speed: 7, crew: [1, 2], weight: 1.4, flyby: true },
+  mortyfighter: { speed: 10, crew: [3, 5], weight: 1.4, flyby: true },
+  squanchship: { speed: 8, crew: [1, 1], weight: 0.8, flyby: true },
+  poopyship: { speed: 9, crew: [1, 1], weight: 0.6, flyby: true },
   // other Ricks out in their cruisers, a few together, and a Zigerion ship or two
-  councilship: { size: 0.42, speed: 8.5, crew: [1, 3], weight: 1.6, flyby: true },
-  zigerion: { size: 0.38, speed: 6.5, crew: [1, 2], weight: 0.9, flyby: true },
-}); // (at the ship's pace: ship.js's PACE)
+  councilship: { speed: 8.5, crew: [1, 3], weight: 1.6, flyby: true },
+  zigerion: { speed: 6.5, crew: [1, 2], weight: 0.9, flyby: true },
+})); // (at the ship's pace: ship.js's PACE; each as long as hulls.js says)
 // whose traffic each crew meets (sides.js: the side's everyday ships and
 // its civilians, who guards a convoy, who calls for help); with no ship
 // picked, every side's
@@ -799,7 +801,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
         if ((g.grow ?? 1) < HIDDEN) continue;
         g.members.forEach((m, i) => {
           const type = TYPES[m.kind];
-          if (!m.alive || type.big || m.size > 2) return;
+          if (!m.alive || type.big || solidHull(m.kind)) return;
           const q = m.model.group.position;
           if ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 + (q.z - p.z) ** 2 > r * r) return;
           const civil = Boolean(type.civil) && !g.outlaw;
@@ -823,7 +825,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       for (const g of live) {
         if ((g.grow ?? 1) < HIDDEN) continue;
         g.members.forEach((m, i) => {
-          if (!m.alive || !(TYPES[m.kind].big || m.size > 2)) return;
+          if (!m.alive || !(TYPES[m.kind].big || solidHull(m.kind))) return;
           const q = m.model.group.position;
           const rr = m.size * 0.3;
           if ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 + (q.z - p.z) ** 2 > (r + rr) ** 2) return;
@@ -841,7 +843,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       for (const g of live) {
         if ((g.grow ?? 1) < HIDDEN) continue;
         g.members.forEach((m, i) => {
-          if (!m.alive || !(TYPES[m.kind].big || m.size > 2)) return;
+          if (!m.alive || !(TYPES[m.kind].big || solidHull(m.kind))) return;
           const hull = hulls.get(m.kind);
           if (!hull) return;
           const q = m.model.group.position;
@@ -868,7 +870,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
           const hull = hulls?.get(m.kind) ?? null;
           // (its ball, the broad phase where it has a hull: wide enough to hold all of it)
           // (a small one is forgiven a bolt a hair off its plating: lib/combat/contact.js's grazeRadius)
-          const reach = type.big || m.size > 2 ? 0 : grazeRadius(m.size);
+          const reach = type.big || solidHull(m.kind) ? 0 : grazeRadius(m.size);
           const r = hull ? hull.radius * m.size + 0.12 + reach : m.size * (type.big ? 0.3 : 0.6) + 0.12;
           const k = Math.min(1, Math.max(0, ((p.x - from.x) * sx + (p.y - from.y) * sy + (p.z - from.z) * sz) / ss));
           // (squares, not Math.hypot: every bolt, every ship, every frame)
@@ -882,7 +884,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
             const where = on ? { on: m.model.group, normal: new THREE.Vector3(on.normal[0], on.normal[1], on.normal[2]) } : null;
             // too big to bring down (a Star Destroyer, a corvette): the shot lands on its plating
             const civil = Boolean(type.civil) && !g.outlaw;
-            if (type.big || m.size > 2) return { kind: m.kind, at: on ? new THREE.Vector3(on.point[0], on.point[1], on.point[2]) : new THREE.Vector3(from.x + sx * k, from.y + sy * k, from.z + sz * k), size: m.size, glance: true, civil, outlaw: Boolean(g.outlaw), ...where };
+            if (type.big || solidHull(m.kind)) return { kind: m.kind, at: on ? new THREE.Vector3(on.point[0], on.point[1], on.point[2]) : new THREE.Vector3(from.x + sx * k, from.y + sy * k, from.z + sz * k), size: m.size, glance: true, civil, outlaw: Boolean(g.outlaw), ...where };
             down(m);
             return { kind: m.kind, at: p.clone(), size: m.size, civil, outlaw: Boolean(g.outlaw), ...where };
           }
@@ -942,7 +944,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       for (const g of live) {
         if (g.event || g.dock || g.grow !== 1 || !side.civil.includes(g.kind) || (1 - g.t) * g.total < 8 * g.speed) continue;
         const lead = g.members.find((m) => m.alive);
-        if (!lead || lead.size > 2) continue;
+        if (!lead || solidHull(lead.kind)) continue;
         const distance = lead.model.group.position.distanceToSquared(ship);
         if (distance < nearest) {
           victim = g;
