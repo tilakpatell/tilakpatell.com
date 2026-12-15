@@ -22,7 +22,7 @@ The owner’s own lightsaber duel game, Seven Forms, is merged as **rules only**
 - `src/lib/combat/sevenForms.js`: the seven forms, their chains, stamina, posture, parry, block, riposte, the push, bolt deflection, damage by zone, and `STYLES` (Vader fights Djem So).
 - `src/lib/combat/sevenFormsAi.js`: the game’s opponent as a seeded brain at three levels: Initiate, Knight and Master.
 - `src/lib/combat/sevenFormsFight.js`: the duel stepped headless. Call `createDuel({ a, b })`, then each frame `fightStep(duel, [ctlA, ctlB], dt)`. Draw `duel.f[i]` and play the events it returns.
-- The game’s source, its Vader model and its duelist model: `docs/superpowers/evidence/seven-forms/` on branch `claude/wizardly-heisenberg-pmemhp` (`source/game.js`, and the `assets/` pointers to the model files). The strike clips `MOVES[*].clip` names are the duelist’s, and the site doesn’t ship them yet.
+- The game’s source, its Vader model and its duelist model: `docs/superpowers/evidence/seven-forms/` on branch `claude/wizardly-heisenberg-pmemhp` (`source/game.js.txt`, and the `assets/` pointers to the model files). The strike clips `MOVES[*].clip` names are the duelist’s, and the site doesn’t ship them yet.
 
 ## What to build
 
