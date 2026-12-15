@@ -4,10 +4,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {swardLevel,swardCover} from '../grove.js'
 
-test('Every level draws the sward; weaker levels nearer and thinner',()=>{
+test('Every level draws blades only as far as they resolve; weaker levels nearer and thinner',()=>{
  const [low,mid,high]=[.22,.5,1].map(swardLevel)
- assert.ok(low.reach[0]>=30&&low.density>0)
- assert.ok(mid.reach[1]>low.reach[1]&&high.reach[1]>mid.reach[1])
+ assert.ok(low.reach>=20&&low.density>0)
+ assert.ok(mid.reach>low.reach&&high.reach>mid.reach&&high.reach<=30)
  assert.ok(high.density>=mid.density&&mid.density>=low.density)
 })
 test('Cover is the tufts\' area over the ring\'s, never past whole',()=>{
