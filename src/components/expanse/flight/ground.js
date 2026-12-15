@@ -11,7 +11,9 @@
 // kind (lib/three/pool.js), its slots taken as a leaf shows and freed as it
 // hides.
 //
-// With `sun` (High and Ultra: ./flightLight.js's), each leaf comes with its
+// With `sun` (High and Ultra: ./flightLight.js's; the way to it, or for a sun
+// that moves `{ ways, uniform }`, ./skyLook.js's two ways and the shader's
+// uniform), each leaf comes with its
 // own shade from the sun baked (./horizon.js, the `aLight` attribute), the
 // material draws it (./flightShade.js), and the leaves take the sun's
 // shadow map.
@@ -29,6 +31,7 @@ import { pool } from '../../../lib/three/pool';
 import { grain, lumpy } from '../../../lib/three/grain';
 import { groundMaterial as shadeGround } from '../../../lib/three/groundLook';
 import { teachShade } from './flightShade';
+import { codeOf } from './horizon';
 import { astraSurface, scanFor } from './astraSurface';
 import { cloudWorld } from './astraGiant';
 import { CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
@@ -310,13 +313,26 @@ function counted(p) {
   return p;
 }
 
+// a leaf that came without its horizon, under a sun that moves: level both ways, the whole sky
+function levelLight(count) {
+  const out = new Uint8Array(count * 3);
+  const level = codeOf(0);
+  for (let i = 0; i < out.length; i += 3) {
+    out[i] = out[i + 1] = level;
+    out[i + 2] = 255;
+  }
+  return out;
+}
+
 function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
   const root = new THREE.Group();
   root.name = 'flight-ground';
   scene.add(root);
   const { material, surface, shore } = groundMaterial(spec, tier, touch, fronts);
   // (its own shade, and the shadow map's edge, before its first draw: chained after the look and the shore)
-  const lit = Boolean(sun) && teachShade(material, { horizon: true });
+  // (a sun that moves, `{ ways, uniform }`: the leaf keeps its horizon and the shader the sun's height)
+  const turning = sun && !Array.isArray(sun) ? sun : null;
+  const lit = Boolean(sun) && teachShade(material, { horizon: true, sun: turning?.uniform ?? null });
   const biome = Boolean(spec.round);
   // (a generated planet's trees in the accent its ground wears, so they aren't its ground's own
   // high: an ocean's variety accent is its sea, a lava world's its glow; the fifty's in the high)
@@ -379,7 +395,8 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
         g.setAttribute('aClimate', new THREE.BufferAttribute(climate, 4, true));
       }
       // (its own shade, read 0…1; a leaf that came without is in full sun and sky, never black)
-      if (lit) g.setAttribute('aLight', new THREE.BufferAttribute(a.light ?? new Uint8Array((a.positions.length / 3) * 2).fill(255), 2, true));
+      if (lit && turning) g.setAttribute('aLight', new THREE.BufferAttribute(a.light ?? levelLight(a.positions.length / 3), 3, true));
+      else if (lit) g.setAttribute('aLight', new THREE.BufferAttribute(a.light ?? new Uint8Array((a.positions.length / 3) * 2).fill(255), 2, true));
       let lo = Infinity, hi = -Infinity;
       for (const h of a.heights) {
         if (h < lo) lo = h;
@@ -479,7 +496,8 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
   rt.workers.define(WORKER, () => new Worker(new URL('./terrain.worker.js', import.meta.url), { type: 'module' }));
   const coarse = touch ?? touchScreen();
   const sink = three(scene, spec, tier, palette, kits, sun, coarse, fronts);
-  const core = createGroundCore({ workers: rt.workers, sink, spec, tier, touch: coarse, sun, warn });
+  // (the worker is asked with the ways alone: the uniform is the page's)
+  const core = createGroundCore({ workers: rt.workers, sink, spec, tier, touch: coarse, sun: sun && !Array.isArray(sun) ? { ways: sun.ways } : sun, warn });
   // the clearings (clear()), held for the visit, and every other layer that clears by them (onClear)
   let held = [];
   const clearers = new Set();

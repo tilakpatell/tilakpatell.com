@@ -16,12 +16,14 @@ describe('the floor', () => {
     map.dispose();
   });
 
-  it('carries its scan’s grain past the fade (the look’s `carry`), short of the layered ground and on a screen that wears a scan', () => {
+  it('carries its scan’s grain past the fade (the look’s `carry`), short of the layered ground, on a small screen as on a large one', () => {
     const scanned = { ground: { ...site.ground, detail: 'grass' } };
     expect(groundMaterial(scanned).material.customProgramCacheKey()).toContain('galaxy-ground:carry');
     expect(groundMaterial(scanned).uniforms.uScanFar.value.z).toBe(360);
     expect(groundMaterial(scanned, { splat: true }).material.customProgramCacheKey()).not.toContain('carry');
-    expect(groundMaterial(scanned, { small: true }).material.customProgramCacheKey()).not.toContain('carry');
+    expect(groundMaterial(scanned, { small: true }).material.customProgramCacheKey()).toContain('galaxy-ground:carry');
+    expect(groundMaterial(scanned, { small: true }).uniforms.uScanFar.value.z).toBe(360);
+    expect(groundMaterial(scanned, { small: true, splat: true }).material.customProgramCacheKey()).not.toContain('carry');
     expect(groundMaterial(site).material.customProgramCacheKey()).not.toContain('carry');
   });
 
