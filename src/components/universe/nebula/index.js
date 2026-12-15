@@ -279,7 +279,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
 
     // which one holds the camera (the HUD's and the ship's to know: the march needs nothing told)
     const live = [];
-    for (const e of entries.values()) live.push({ id: e.desc.id, at: e.desc.at, r: e.desc.r, form: e.desc.form });
+    for (const e of entries.values()) live.push({ id: e.desc.id, at: e.desc.at, r: e.desc.r, form: e.desc.form, seed: e.seed });
     lastInside = insideOf(live, cam);
 
     // written far to near (one draw blends in instance order)
@@ -364,7 +364,7 @@ export function createNebulae({ renderer = null, tier = 'mid' } = {}) {
     setLevel(step) {
       paced = nebulaAtStep(row, step);
     },
-    inside: (position) => (disposed ? null : position ? insideOf([...entries.values()].map((e) => ({ id: e.desc.id, at: e.desc.at, r: e.desc.r, form: e.desc.form })), position) : lastInside),
+    inside: (position) => (disposed ? null : position ? insideOf([...entries.values()].map((e) => ({ id: e.desc.id, at: e.desc.at, r: e.desc.r, form: e.desc.form, seed: e.seed })), position) : lastInside),
     dispose() {
       if (disposed) return;
       disposed = true;
