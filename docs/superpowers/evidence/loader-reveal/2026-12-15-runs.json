@@ -1,0 +1,1113 @@
+{
+ "before-desktop": {
+  "view": "desktop",
+  "cpu": 2,
+  "name": "universe",
+  "loadMs": 56044,
+  "frames": 7,
+  "steady": 1668.9,
+  "limit": 5006.7,
+  "p50": 1696.6,
+  "p95": 3904.2,
+  "max": 3904.2,
+  "over": 0,
+  "overFirst5": 0,
+  "links": 1,
+  "tex": 8,
+  "worst": [
+   {
+    "t": 4006,
+    "ms": 3904,
+    "links": 0,
+    "tex": 3
+   },
+   {
+    "t": 9186,
+    "ms": 1871,
+    "links": 1,
+    "tex": 1
+   },
+   {
+    "t": 14244,
+    "ms": 1748,
+    "links": 0,
+    "tex": 0
+   },
+   {
+    "t": 7314,
+    "ms": 1697,
+    "links": 0,
+    "tex": 1
+   },
+   {
+    "t": 10855,
+    "ms": 1669,
+    "links": 0,
+    "tex": 1
+   }
+  ],
+  "series": [
+   [
+    4006,
+    3904.2
+   ],
+   [
+    5618,
+    1611.8
+   ],
+   [
+    7314,
+    1696.6
+   ],
+   [
+    9186,
+    1871.4
+   ],
+   [
+    10855,
+    1668.9
+   ],
+   [
+    12496,
+    1641.5
+   ],
+   [
+    14244,
+    1748
+   ]
+  ],
+  "late": [
+   {
+    "t": 1866,
+    "url": "/models/universe/props/gem.glb"
+   },
+   {
+    "t": 1908,
+    "url": "/assets/foes-BI2tXfXk.js"
+   },
+   {
+    "t": 1908,
+    "url": "/assets/foes-SLYLsgH1.js"
+   },
+   {
+    "t": 6805,
+    "url": "/models/universe/props/asteroidlo.glb"
+   },
+   {
+    "t": 10666,
+    "url": "/models/universe/props/asteroid.glb"
+   },
+   {
+    "t": 12233,
+    "url": "/h/2344638206f4/textures/space/hull/rust-normal-4k.ktx2"
+   },
+   {
+    "t": 12280,
+    "url": "/models/universe/props/canister.glb"
+   },
+   {
+    "t": 12321,
+    "url": "/models/universe/props/ore.glb"
+   },
+   {
+    "t": 13922,
+    "url": "/models/universe/props/ice.glb"
+   },
+   {
+    "t": 13965,
+    "url": "/models/universe/props/crystal.glb"
+   },
+   {
+    "t": 13971,
+    "url": "/models/universe/props/plate.glb"
+   },
+   {
+    "t": 13987,
+    "url": "/assets/KTX2Loader-C8bZHriG.js"
+   },
+   {
+    "t": 15874,
+    "url": "/models/universe/props/purrgil.glb"
+   },
+   {
+    "t": 17481,
+    "url": "/models/universe/props/mine.glb"
+   },
+   {
+    "t": 17520,
+    "url": "/models/imperial/tie-fighter.glb"
+   },
+   {
+    "t": 17524,
+    "url": "/models/imperial/tie-interceptor.glb"
+   },
+   {
+    "t": 17542,
+    "url": "/models/imperial/tie-bomber.glb"
+   },
+   {
+    "t": 19107,
+    "url": "/models/galaxy/surface/xwing.lod1.glb"
+   },
+   {
+    "t": 19143,
+    "url": "/models/galaxy/lod/ywing.glb"
+   },
+   {
+    "t": 19151,
+    "url": "/models/galaxy/lod/awing.glb"
+   },
+   {
+    "t": 20865,
+    "url": "/models/imperial/star-destroyer.glb"
+   },
+   {
+    "t": 20904,
+    "url": "/models/galaxy/lod/slave1.glb"
+   },
+   {
+    "t": 20923,
+    "url": "/assets/basis_transcoder-o4Hde_L7.js"
+   },
+   {
+    "t": 20923,
+    "url": "/assets/basis_transcoder-VXdx5NbI.wasm"
+   },
+   {
+    "t": 20927,
+    "url": "/models/universe/cr90.glb"
+   },
+   {
+    "t": 24331,
+    "url": "/models/universe/props/note.glb"
+   },
+   {
+    "t": 24336,
+    "url": "/models/universe/props/blueshard.glb"
+   }
+  ],
+  "lateFirst5": 3,
+  "long": [
+   [
+    23,
+    77
+   ],
+   [
+    101,
+    3802
+   ],
+   [
+    4006,
+    1508
+   ],
+   [
+    5617,
+    1591
+   ],
+   [
+    7314,
+    1768
+   ],
+   [
+    9101,
+    51
+   ],
+   [
+    9186,
+    1574
+   ],
+   [
+    10855,
+    1539
+   ],
+   [
+    12496,
+    1658
+   ],
+   [
+    14244,
+    1685
+   ]
+  ],
+  "log": [],
+  "errors": []
+ },
+ "after-desktop": {
+  "view": "desktop",
+  "cpu": 2,
+  "name": "universe",
+  "loadMs": 105914,
+  "frames": 7,
+  "steady": 1701.6,
+  "limit": 5104.8,
+  "p50": 1778.7,
+  "p95": 3078.7,
+  "max": 3078.7,
+  "over": 0,
+  "overFirst5": 0,
+  "links": 0,
+  "tex": 7,
+  "worst": [
+   {
+    "t": 7190,
+    "ms": 3079,
+    "links": 0,
+    "tex": 2
+   },
+   {
+    "t": 4111,
+    "ms": 2192,
+    "links": 0,
+    "tex": 1
+   },
+   {
+    "t": 1919,
+    "ms": 1894,
+    "links": 0,
+    "tex": 0
+   },
+   {
+    "t": 12396,
+    "ms": 1779,
+    "links": 0,
+    "tex": 1
+   },
+   {
+    "t": 8938,
+    "ms": 1748,
+    "links": 0,
+    "tex": 1
+   }
+  ],
+  "series": [
+   [
+    1919,
+    1893.5
+   ],
+   [
+    4111,
+    2191.7
+   ],
+   [
+    7190,
+    3078.7
+   ],
+   [
+    8938,
+    1748.2
+   ],
+   [
+    10617,
+    1679.4
+   ],
+   [
+    12396,
+    1778.7
+   ],
+   [
+    14098,
+    1701.6
+   ]
+  ],
+  "late": [
+   {
+    "t": 11484,
+    "url": "/models/universe/props/chunk.glb"
+   },
+   {
+    "t": 11486,
+    "url": "/models/universe/props/shard.glb"
+   },
+   {
+    "t": 11491,
+    "url": "/models/universe/props/slab.glb"
+   }
+  ],
+  "lateFirst5": 0,
+  "long": [
+   [
+    25,
+    1870
+   ],
+   [
+    1918,
+    2130
+   ],
+   [
+    4110,
+    2966
+   ],
+   [
+    7092,
+    82
+   ],
+   [
+    7189,
+    1721
+   ],
+   [
+    8938,
+    1660
+   ],
+   [
+    10617,
+    1765
+   ],
+   [
+    12396,
+    1690
+   ],
+   [
+    14097,
+    1679
+   ]
+  ],
+  "log": [],
+  "errors": []
+ },
+ "after-desktop-galaxy": {
+  "view": "desktop",
+  "cpu": 2,
+  "name": "galaxy",
+  "loadMs": 80695,
+  "frames": 15,
+  "steady": 921.9,
+  "limit": 2765.7,
+  "p50": 912.5,
+  "p95": 1422.1,
+  "max": 1422.1,
+  "over": 0,
+  "overFirst5": 0,
+  "links": 0,
+  "tex": 0,
+  "worst": [
+   {
+    "t": 6834,
+    "ms": 1422,
+    "links": 0,
+    "tex": 0
+   },
+   {
+    "t": 14399,
+    "ms": 1121,
+    "links": 0,
+    "tex": 0
+   },
+   {
+    "t": 8716,
+    "ms": 978,
+    "links": 0,
+    "tex": 0
+   },
+   {
+    "t": 12407,
+    "ms": 963,
+    "links": 0,
+    "tex": 0
+   },
+   {
+    "t": 1075,
+    "ms": 958,
+    "links": 0,
+    "tex": 0
+   }
+  ],
+  "series": [
+   [
+    1075,
+    958.2
+   ],
+   [
+    1938,
+    863.7
+   ],
+   [
+    2824,
+    885.4
+   ],
+   [
+    3704,
+    880.2
+   ],
+   [
+    4499,
+    795.5
+   ],
+   [
+    5412,
+    912.5
+   ],
+   [
+    6834,
+    1422.1
+   ],
+   [
+    7737,
+    903.2
+   ],
+   [
+    8716,
+    978.4
+   ],
+   [
+    9661,
+    945.8
+   ],
+   [
+    10521,
+    860.1
+   ],
+   [
+    11443,
+    921.9
+   ],
+   [
+    12407,
+    963.2
+   ],
+   [
+    13278,
+    871.6
+   ],
+   [
+    14399,
+    1120.7
+   ]
+  ],
+  "late": [
+   {
+    "t": 953,
+    "url": "/audio/voiced/luke/5c04ea64.mp3"
+   },
+   {
+    "t": 3685,
+    "url": "/models/universe/props/purrgil.glb"
+   },
+   {
+    "t": 6274,
+    "url": "/models/universe/props/ray.glb"
+   },
+   {
+    "t": 10522,
+    "url": "/models/universe/props/skitter.glb"
+   },
+   {
+    "t": 13269,
+    "url": "/models/universe/props/jelly.glb"
+   },
+   {
+    "t": 17202,
+    "url": "/models/universe/props/grazer.glb"
+   }
+  ],
+  "lateFirst5": 2,
+  "long": [
+   [
+    15,
+    74
+   ],
+   [
+    89,
+    863
+   ],
+   [
+    953,
+    84
+   ],
+   [
+    1049,
+    878
+   ],
+   [
+    1935,
+    883
+   ],
+   [
+    2823,
+    856
+   ],
+   [
+    3704,
+    788
+   ],
+   [
+    4499,
+    820
+   ],
+   [
+    5321,
+    88
+   ],
+   [
+    5411,
+    848
+   ],
+   [
+    6275,
+    558
+   ],
+   [
+    6833,
+    891
+   ],
+   [
+    7737,
+    967
+   ],
+   [
+    8713,
+    867
+   ],
+   [
+    9594,
+    63
+   ],
+   [
+    9661,
+    849
+   ],
+   [
+    10521,
+    914
+   ],
+   [
+    11440,
+    881
+   ],
+   [
+    12324,
+    81
+   ],
+   [
+    12405,
+    869
+   ],
+   [
+    13278,
+    934
+   ],
+   [
+    14213,
+    185
+   ],
+   [
+    14398,
+    904
+   ]
+  ],
+  "log": [],
+  "errors": []
+ },
+ "before-tablet": {
+  "view": "tablet",
+  "cpu": 4,
+  "name": "universe",
+  "loadMs": 66864,
+  "frames": 5,
+  "steady": 2665.6,
+  "limit": 7996.8,
+  "p50": 2665.6,
+  "p95": 2863,
+  "max": 2863,
+  "over": 0,
+  "overFirst5": 0,
+  "links": 0,
+  "tex": 4,
+  "worst": [
+   {
+    "t": 8145,
+    "ms": 2863,
+    "links": 0,
+    "tex": 1
+   },
+   {
+    "t": 2703,
+    "ms": 2690,
+    "links": 0,
+    "tex": 1
+   },
+   {
+    "t": 10810,
+    "ms": 2666,
+    "links": 0,
+    "tex": 1
+   },
+   {
+    "t": 5282,
+    "ms": 2579,
+    "links": 0,
+    "tex": 1
+   },
+   {
+    "t": 13376,
+    "ms": 2566,
+    "links": 0,
+    "tex": 0
+   }
+  ],
+  "series": [
+   [
+    2703,
+    2690.1
+   ],
+   [
+    5282,
+    2578.5
+   ],
+   [
+    8145,
+    2863
+   ],
+   [
+    10810,
+    2665.6
+   ],
+   [
+    13376,
+    2565.8
+   ]
+  ],
+  "late": [
+   {
+    "t": 9142,
+    "url": "/assets/foes-BI2tXfXk.js"
+   },
+   {
+    "t": 9144,
+    "url": "/assets/foes-SLYLsgH1.js"
+   },
+   {
+    "t": 17320,
+    "url": "/h/0a5114b2ad52/textures/space/hull/dark-normal-4k.ktx2"
+   },
+   {
+    "t": 19988,
+    "url": "/h/82da05c5de9e/textures/space/hull/dark-arm-4k.ktx2"
+   },
+   {
+    "t": 25278,
+    "url": "/assets/KTX2Loader-C8bZHriG.js"
+   }
+  ],
+  "lateFirst5": 0,
+  "long": [
+   [
+    12,
+    2582
+   ],
+   [
+    2703,
+    2475
+   ],
+   [
+    5196,
+    85
+   ],
+   [
+    5281,
+    2566
+   ],
+   [
+    7873,
+    267
+   ],
+   [
+    8144,
+    2526
+   ],
+   [
+    10758,
+    50
+   ],
+   [
+    10810,
+    2460
+   ],
+   [
+    13376,
+    2641
+   ]
+  ],
+  "log": [],
+  "errors": []
+ },
+ "after-tablet": {
+  "view": "tablet",
+  "cpu": 4,
+  "name": "universe",
+  "loadMs": 121142,
+  "frames": 5,
+  "steady": 2848.5,
+  "limit": 8545.5,
+  "p50": 2848.5,
+  "p95": 3613,
+  "max": 3613,
+  "over": 0,
+  "overFirst5": 0,
+  "links": 0,
+  "tex": 4,
+  "worst": [
+   {
+    "t": 6820,
+    "ms": 3613,
+    "links": 0,
+    "tex": 2
+   },
+   {
+    "t": 3207,
+    "ms": 3151,
+    "links": 0,
+    "tex": 1
+   },
+   {
+    "t": 14940,
+    "ms": 2849,
+    "links": 0,
+    "tex": 1
+   },
+   {
+    "t": 9491,
+    "ms": 2672,
+    "links": 0,
+    "tex": 0
+   },
+   {
+    "t": 12092,
+    "ms": 2600,
+    "links": 0,
+    "tex": 0
+   }
+  ],
+  "series": [
+   [
+    3207,
+    3151.1
+   ],
+   [
+    6820,
+    3613
+   ],
+   [
+    9491,
+    2671.8
+   ],
+   [
+    12092,
+    2600.4
+   ],
+   [
+    14940,
+    2848.5
+   ]
+  ],
+  "late": [
+   {
+    "t": 3668,
+    "url": "/h/6d4ea8e1859e/textures/space/hull/plating-arm-2k.ktx2"
+   },
+   {
+    "t": 9720,
+    "url": "/models/universe/props/gem.glb"
+   },
+   {
+    "t": 13394,
+    "url": "/models/universe/props/asteroidlo.glb"
+   },
+   {
+    "t": 16068,
+    "url": "/models/universe/props/asteroid.glb"
+   },
+   {
+    "t": 21399,
+    "url": "/models/universe/props/canister.glb"
+   },
+   {
+    "t": 24137,
+    "url": "/models/universe/props/ore.glb"
+   },
+   {
+    "t": 24161,
+    "url": "/models/universe/props/ice.glb"
+   },
+   {
+    "t": 24225,
+    "url": "/models/universe/props/crystal.glb"
+   }
+  ],
+  "lateFirst5": 1,
+  "long": [
+   [
+    55,
+    3049
+   ],
+   [
+    3128,
+    54
+   ],
+   [
+    3206,
+    3506
+   ],
+   [
+    6820,
+    2561
+   ],
+   [
+    9385,
+    65
+   ],
+   [
+    9491,
+    2495
+   ],
+   [
+    11989,
+    82
+   ],
+   [
+    12091,
+    2634
+   ],
+   [
+    14814,
+    124
+   ],
+   [
+    14940,
+    2594
+   ]
+  ],
+  "log": [
+   [
+    -32960,
+    "[reveal] start-ahead timed out after 45000 ms, lifting with props, xwing, interceptor, tieadvanced, tiebomber, tiestriker, tiedefender, slave1, ywing, awing, hull still coming"
+   ]
+  ],
+  "errors": []
+ },
+ "before-galaxy": {
+  "view": "desktop",
+  "cpu": 2,
+  "name": "galaxy",
+  "loadMs": 76486,
+  "frames": 15,
+  "steady": 966.7,
+  "limit": 2900.1,
+  "p50": 929.8,
+  "p95": 1469.7,
+  "max": 1469.7,
+  "over": 0,
+  "overFirst5": 0,
+  "links": 0,
+  "tex": 0,
+  "worst": [
+   {
+    "t": 9554,
+    "ms": 1470,
+    "links": 0,
+    "tex": 0
+   },
+   {
+    "t": 14453,
+    "ms": 1070,
+    "links": 0,
+    "tex": 0
+   },
+   {
+    "t": 10554,
+    "ms": 1001,
+    "links": 0,
+    "tex": 0
+   },
+   {
+    "t": 12429,
+    "ms": 967,
+    "links": 0,
+    "tex": 0
+   },
+   {
+    "t": 13383,
+    "ms": 954,
+    "links": 0,
+    "tex": 0
+   }
+  ],
+  "series": [
+   [
+    993,
+    929.8
+   ],
+   [
+    1833,
+    840.3
+   ],
+   [
+    2745,
+    912
+   ],
+   [
+    3629,
+    883.6
+   ],
+   [
+    4459,
+    829.6
+   ],
+   [
+    5398,
+    939.3
+   ],
+   [
+    6286,
+    888.1
+   ],
+   [
+    7140,
+    854
+   ],
+   [
+    8084,
+    943.9
+   ],
+   [
+    9554,
+    1469.7
+   ],
+   [
+    10554,
+    1000.6
+   ],
+   [
+    11462,
+    907.8
+   ],
+   [
+    12429,
+    966.7
+   ],
+   [
+    13383,
+    953.8
+   ],
+   [
+    14453,
+    1070
+   ]
+  ],
+  "late": [
+   {
+    "t": 893,
+    "url": "/audio/voiced/luke/5c04ea64.mp3"
+   },
+   {
+    "t": 3586,
+    "url": "/models/universe/props/purrgil.glb"
+   },
+   {
+    "t": 6240,
+    "url": "/models/universe/props/ray.glb"
+   },
+   {
+    "t": 8925,
+    "url": "/models/universe/props/skitter.glb"
+   },
+   {
+    "t": 13267,
+    "url": "/models/universe/props/jelly.glb"
+   }
+  ],
+  "lateFirst5": 2,
+  "long": [
+   [
+    50,
+    824
+   ],
+   [
+    875,
+    82
+   ],
+   [
+    968,
+    855
+   ],
+   [
+    1830,
+    909
+   ],
+   [
+    2745,
+    871
+   ],
+   [
+    3629,
+    822
+   ],
+   [
+    4459,
+    844
+   ],
+   [
+    5304,
+    91
+   ],
+   [
+    5397,
+    864
+   ],
+   [
+    6285,
+    844
+   ],
+   [
+    7136,
+    873
+   ],
+   [
+    8012,
+    70
+   ],
+   [
+    8083,
+    843
+   ],
+   [
+    8927,
+    626
+   ],
+   [
+    9554,
+    989
+   ],
+   [
+    10554,
+    888
+   ],
+   [
+    11462,
+    881
+   ],
+   [
+    12347,
+    76
+   ],
+   [
+    12426,
+    953
+   ],
+   [
+    13382,
+    885
+   ],
+   [
+    14268,
+    184
+   ],
+   [
+    14452,
+    882
+   ]
+  ],
+  "log": [],
+  "errors": []
+ }
+}
