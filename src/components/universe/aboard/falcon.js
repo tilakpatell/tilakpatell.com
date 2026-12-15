@@ -113,7 +113,7 @@ const SOLIDS = [
   ...ring(1, -1),
   ...ring(-1, 1),
   ...ring(-1, -1),
-  // (the game table with its couch, and the engineering station, are measured from what is built: build.js's solids)
+  // (the game table with its couch, and the engineering station, are measured from what is built: falconBuild.js's solids)
   { box: { x0: -3.6, x1: -1.9, z0: -9.0, z1: -4.2, y0: 0, y1: 0.7 } }, // the bunks along the port wall
   { box: { x0: 10.0, x1: 12.6, z0: -10.9, z1: -9.8, y0: 0, y1: 1.1 } }, // the console under the canopy
   { circle: { x: 10.75, z: -8.95, r: 0.32, y0: 0, y1: 1.3 } }, // the pilot's seat

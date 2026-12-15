@@ -41,7 +41,7 @@ export function readCabin(bytes){
 }
 
 // The cabin's meshes and finishes alone, with no light and no probe: the explorer's cockpit adds its own
-// (buildCockpit), and the universe's walk aboard lights it as the rest of the ship (universe/aboard/build.js).
+// (buildCockpit), and the universe's walk aboard lights it as the rest of the ship (universe/aboard/falconBuild.js).
 // → { meshes, emissives }: one mesh a finish, the two lit finishes (their emissiveIntensity the panels' power)
 export async function buildCabin(){
   const [geometry,paint,lining,leather]=await Promise.all([

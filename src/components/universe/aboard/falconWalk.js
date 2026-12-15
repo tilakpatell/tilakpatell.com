@@ -1,11 +1,11 @@
 // Aboard the Falcon: up out of the pilot's seat, walking the ship's inside in first person, and back to fly. The
-// rooms are plan.js's, walked by the rooms library's body (src/lib/rooms/walker.js); what is drawn is build.js's,
+// rooms are falcon.js's, walked by the rooms library's body (src/lib/rooms/walker.js); what is drawn is falconBuild.js's,
 // lit by its own lamps and the star through the canopy under the shared picture (src/lib/three/picture.js).
 //
 // It wears the dock's face (places/dockScene.js) for scene.js: phase, hides(), frame(dt, input), view(dt, cam),
 // info(), turn(dx, dy), first(), board(), leave(), light(key, fill, ambient), exposure(), so the walk on foot in a
 // station's rooms (the look and its pointer lock, the keys, the thumbs on a tablet, the arrive card, the prompt
-// and E) serves the walk aboard too: ./route.js sends those calls here while you are aboard.
+// and E) serves the walk aboard too: ./walkRoute.js sends those calls here while you are aboard.
 //
 // Where it runs: in the universe page's own scene, at its origin, in the ship's frame and in metres, the map hidden
 // while you are aboard (the ship holds where it is: nothing flies it). The inside is built once, behind the seat,
@@ -16,7 +16,7 @@
 //     ready(): built
 //     start({ star }) → whether you are up: star, the way to the system's star in the ship's frame, for the
 //       light through the glass; false while the inside is still being built (the prompt says so)
-//     use: the thing in reach (plan.js's uses), with its prompt's words
+//     use: the thing in reach (falcon.js's uses), with its prompt's words
 //     board(): E: at the seat, back to the controls (the phase ends); at the ladder, up or down it; elsewhere a
 //       word for the thing (info().note)
 //     leave(): straight back to the seat (Esc's way, or a crash or a jump calling you back)
@@ -24,7 +24,7 @@ import * as THREE from 'three';
 import { buildLayout } from '../../../lib/rooms/layout';
 import { BODY, createBody, stepBody } from '../../../lib/rooms/walker';
 import { joinPicture } from '../../../lib/three/picture';
-import { FALCON, ladderStop, reachOf } from './plan';
+import { FALCON, ladderStop, reachOf } from './falcon';
 
 const TURN = 2.6; // radians a second, the keys turning you (the dock's)
 const PITCH = [-1.2, 1.2];
@@ -62,7 +62,7 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
 
   const want = () => {
     if (!building)
-      building = import('./build')
+      building = import('./falconBuild')
         .then(({ buildInside }) => buildInside({ tier }))
         .then((b) => {
           built = b;
@@ -166,7 +166,7 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
     info() {
       if (!phase) return null;
       const name = layout.rooms.get(room)?.name ?? '';
-      return { phase, station: { name: WORDS.ship, type: 'ship' }, near: false, spot: null, roomName: name, room, use, note: note?.text ?? null, x: body?.x, y: body?.y, z: body?.z, yaw };
+      return { phase, station: { name: WORDS.ship, type: 'falcon' }, near: false, spot: null, roomName: name, room, use, note: note?.text ?? null, x: body?.x, y: body?.y, z: body?.z, yaw };
     },
     turn(dx, dy) {
       yaw -= dx * LOOK.yaw;

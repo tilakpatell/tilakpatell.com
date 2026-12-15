@@ -1,4 +1,4 @@
-// The dock's calls, sent to the walk aboard the Falcon while you are aboard (./aboard.js) and to the station's dock
+// The dock's calls, sent to the walk aboard the Falcon while you are aboard (./falconWalk.js) and to the station's dock
 // (places/dockScene.js) otherwise: scene.js keeps one `dock` and its many paths (the walk's keys, the look, the
 // thumbs, the prompt, the arrive card) serve both. Pure.
 //

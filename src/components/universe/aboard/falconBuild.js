@@ -1,11 +1,11 @@
-// The Falcon's inside, built: the plan's rooms (./plan.js) in the hold's own kit and scans (falcon/hold/kit.js and
+// The Falcon's inside, built: the plan's rooms (./falcon.js) in the hold's own kit and scans (falcon/hold/kit.js and
 // materials.js, the Shipyard explorer's), so the corridors, the core and its ladder, the gun wells, the bunks and the
 // ramp's bay are the same plating, padding and lamps as the explorer's hold; the explorer's dejarik table and
 // engineering station stood in the hold; its modelled cabin (falcon/cockpit.js's buildCabin, four seats) at the
 // tunnel's end. One mesh a finish (the kit's batches), so the whole inside is a few dozen draws.
 //
 //   buildInside({ tier }) → Promise<{ root, lamps, sun, glass, solids, dispose }>
-//     root: a THREE.Scene holding it, in the ship's frame (plan.js's metres), for the picture to join
+//     root: a THREE.Scene holding it, in the ship's frame (falcon.js's metres), for the picture to join
 //     lamps: its point lights (the practicals: ceiling strips, the hold's lamp, the wells' and the cockpit's)
 //     sun: a directional light standing for the star through the canopy and the wells' domes (its direction set by
 //       the flight, aboard.js), the picture's one key
@@ -20,7 +20,7 @@ import { buildTable } from '../../falcon/hold/table.js';
 import { buildStation } from '../../falcon/hold/station.js';
 import { buildCabin } from '../../falcon/cockpit.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FALCON, PARTS, RING } from './plan';
+import { FALCON, PARTS, RING } from './falcon';
 
 const rooms = new Map(FALCON.rooms.map((r) => [r.id, r]));
 const box = (r) => ({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, z0: r.z - r.d / 2, z1: r.z + r.d / 2 });

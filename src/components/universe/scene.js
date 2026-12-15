@@ -353,8 +353,8 @@ import { planetsAround } from './places/planetsAround';
 import { richFields } from './cargo/richFields';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey, hasCab, seatFor } from './cabs';
 import { createRide } from './ride/ride';
-import { createAboard, WORDS as ABOARD_WORDS } from './aboard/aboard';
-import { routeDock } from './aboard/route';
+import { createAboard, WORDS as WALK_WORDS } from './aboard/falconWalk';
+import { routeDock } from './aboard/walkRoute';
 import { heldBySeat } from './ride/rideRules';
 import { WEAPONS } from '../../lib/arms/ship';
 import { blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
@@ -1212,11 +1212,11 @@ export async function create(canvas, ctx) {
     () => import('./places/dockScene').then(({ createDock }) => createDock({ scene, map, renderer, prepare: (roots, alive) => prepareLanding(roots, alive), tier, reduced, inside: { batch: renderer.extensions?.has?.('WEBGL_multi_draw') ?? false } })), // (the renderer for the hangar's reflections: places/insideLight.js)
     (d) => d.dispose(),
   );
-  // aboard the Falcon (aboard/aboard.js): up out of its pilot's seat and walking the ship, back to the controls at the
-  // seat; while you are aboard the dock's calls are its (aboard/route.js), so the walk's keys, look, thumbs and
+  // aboard the Falcon (aboard/falconWalk.js): up out of its pilot's seat and walking the ship, back to the controls at the
+  // seat; while you are aboard the dock's calls are its (aboard/walkRoute.js), so the walk's keys, look, thumbs and
   // prompt are the station walk's
-  const aboard = createAboard({ scene, map, renderer, tier });
-  const dock = routeDock(standIn(dockCode, { props: { phase: null } }), aboard);
+  const falconWalk = createAboard({ scene, map, renderer, tier });
+  const dock = routeDock(standIn(dockCode, { props: { phase: null } }), falconWalk);
   // (the picture is the dock's: a home bay's filmed shots, or its lift and rooms. No cluster, no hold's gauge)
   const docked = () => Boolean(dock.phase && (dock.filmed() || dock.hides()));
   // on foot: down on a planet (footScene.js), or in a station (the dock
@@ -2436,7 +2436,7 @@ export async function create(canvas, ctx) {
       const { built } = cabin;
       cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, toe: seatToe(built.eye, built.sight), rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null, probe: cabin.live ? createSeatProbe(cabin.live, { shadows: renderer.shadowMap }) : null };
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
-      if (kind === 'falcon') aboard.want(); // (the ship's inside built behind the seat, for E's stand up: aboard/aboard.js)
+      if (kind === 'falcon') falconWalk.want(); // (the ship's inside built behind the seat, for E's stand up: aboard/falconWalk.js)
       // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
       state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
       camIn.position.set(...built.eye);
@@ -2610,7 +2610,7 @@ export async function create(canvas, ctx) {
   };
   window.addEventListener('tp:looks', onLooks);
 
-  // The tune on the crew's own ship (shipyard/build.js's): only its numbers
+  // The tune on the crew's own ship (shipyard/falconBuild.js's): only its numbers
   // change, so the ship is not built again.
   const setTune = (raw) => {
     const next = readTune(raw);
@@ -5730,7 +5730,7 @@ export async function create(canvas, ctx) {
     return id ? places.berth(id) : null;
   };
   // In the Falcon's pilot's seat, settled in and flying free (no jump, no autopilot, no crash, no gunner's seat):
-  // E stands you up to walk the ship (aboard/aboard.js). Chewie holds her where she is meanwhile: the ship stops.
+  // E stands you up to walk the ship (aboard/falconWalk.js). Chewie holds her where she is meanwhile: the ship stops.
   // The star's light comes in through the canopy from where the map's key is, turned into the ship's frame.
   const standable = () => Boolean(flying() && !onFoot() && state.view === 'cockpit' && state.kind === 'falcon' && cab?.kind === 'falcon' && state.cabK >= 1 && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
   const starAboard = new THREE.Vector3();
@@ -5740,8 +5740,8 @@ export async function create(canvas, ctx) {
     const q = state.model?.group?.getWorldQuaternion(new THREE.Quaternion());
     starAboard.copy(key.position).sub(key.target.position).normalize();
     if (q) starAboard.applyQuaternion(q.invert());
-    if (!aboard.start({ star: starAboard.toArray() })) {
-      state.note = { text: ABOARD_WORDS.standing, until: wall() + 2 };
+    if (!falconWalk.start({ star: starAboard.toArray() })) {
+      state.note = { text: WALK_WORDS.standing, until: wall() + 2 };
       return true;
     }
     state.ship = { ...state.ship, speed: 0 };
@@ -6148,9 +6148,9 @@ export async function create(canvas, ctx) {
     } else if (radioHint && state.padSeen && !onFoot() && !dock.phase && flying() && !state.dive && !state.crash) {
       text = radioHint;
       plain = true;
-    } else if (aboard.hides()) {
+    } else if (falconWalk.hides()) {
       // (aboard the Falcon: the thing in reach, E's; or what E said of it)
-      const d = aboard.info();
+      const d = falconWalk.info();
       text = d.note ?? d.use?.say ?? '';
       if (d.note || !d.use) plain = true;
       else {
@@ -6259,12 +6259,12 @@ export async function create(canvas, ctx) {
       cap = 'E';
       shown = keyCap() ?? 'E'; // (the key it says: X on a pad; data-key stays E, the touch screen's tap)
     } else if (standable()) {
-      // (in the Falcon's pilot's seat: E stands you up to walk the ship, aboard/aboard.js)
-      text = aboard.ready() ? 'Stand up and walk the ship' : ABOARD_WORDS.standing;
-      standOffered = aboard.ready();
+      // (in the Falcon's pilot's seat: E stands you up to walk the ship, aboard/falconWalk.js)
+      text = falconWalk.ready() ? 'Stand up and walk the ship' : WALK_WORDS.standing;
+      standOffered = falconWalk.ready();
       cap = 'E';
       shown = keyCap() ?? 'E';
-      if (!aboard.ready()) plain = true;
+      if (!falconWalk.ready()) plain = true;
     } else if (!onFoot() && state.aim && state.aimTorn && !state.jump && flying()) {
       // (where a star the Maw has torn up was: no J, and when it re-forms)
       text = `${skyName(state.aim) ?? destinationById(state.aim, places.look)?.name ?? state.aim} · ${CHART_WORDS.torn(mawEats.until(state.aimTorn))}`;
@@ -7743,7 +7743,7 @@ export async function create(canvas, ctx) {
       return b.key;
     } };
     window.__universeDebug.cast = { ledger: castLedger, space: spaceCast, flush: castFlush }; // (the living cast: lane C)
-    window.__universeDebug.aboard = aboard; // (the walk aboard the Falcon: scripts/falcon-tour-shots.mjs)
+    window.__universeDebug.falconWalk = falconWalk; // (the walk aboard the Falcon: scripts/falcon-tour-shots.mjs)
     window.__universeDebug.skyLight = () => skyLight.state(); // (the sky as the light on foot: landings/skyEnv.js)
     window.__universeDebug.planets = Object.assign([...planets], planetPlay.debug); // (the planets, as the landings' checks find one, and the planet powers: cataclysm/play.js)
     window.__universeDebug.gunner = (kind, aim = null, opts = null) => (kind !== undefined && ride.preview(kind, aim, opts), ctx.invalidate(), ride.debug()); // (a gun station from your own ship, ride/ride.js; null leaves it, { tail: true } a foe closing from behind; nothing reads it)
@@ -8419,7 +8419,7 @@ export async function create(canvas, ctx) {
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerdown', onTouchSeen, true);
       looker.detach();
-      aboard.dispose();
+      falconWalk.dispose();
       canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
