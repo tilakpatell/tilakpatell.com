@@ -10,7 +10,7 @@ describe('the hull’s materials', () => {
     expect(hullMapUrl('plating', 'color', 'high')).toBe('/textures/space/hull/plating-color-4k.ktx2');
     expect(hullMapUrl('worn', 'arm', 'low')).toBe('/textures/space/hull/worn-arm-1k.ktx2');
     for (const level of Object.keys(HULL_SIZE))
-      for (const [set, roles] of Object.entries({ plating: ['color', 'normal', 'arm'], worn: ['color', 'normal', 'arm'], dark: ['color', 'normal', 'arm'], rock: ['color', 'normal'] }))
+      for (const [set, roles] of Object.entries({ plating: ['color', 'normal', 'arm'], worn: ['color', 'normal', 'arm'], dark: ['color', 'normal', 'arm'], rust: ['color', 'normal', 'arm'], rock: ['color', 'normal'] }))
         for (const role of roles) {
           const file = new URL(`../../../../public${hullMapUrl(set, role, level)}`, import.meta.url);
           expect(existsSync(file), String(file)).toBe(true);
@@ -20,9 +20,9 @@ describe('the hull’s materials', () => {
   it('makes a material a slot: the sets tiled and painted by vertex colour, the bay lit by its baked light, the emitters as they are', async () => {
     const load = vi.fn(async () => new THREE.Texture());
     const mats = await hullMaterials({ level: 'mid', load });
-    expect(Object.keys(mats).sort()).toEqual(['bay', 'blink', 'dark', 'glow', 'pane', 'plating', 'rock', 'room', 'worn']);
-    // (one ask a file: the bay wears the worn plate's maps)
-    expect(load).toHaveBeenCalledTimes(11);
+    expect(Object.keys(mats).sort()).toEqual(['bay', 'blink', 'dark', 'glow', 'pane', 'plating', 'rock', 'room', 'rust', 'worn']);
+    // (one ask a file, the rust set's three among them: the bay wears the worn plate's maps)
+    expect(load).toHaveBeenCalledTimes(14);
     expect(load).toHaveBeenCalledWith('/textures/space/hull/plating-color-2k.ktx2', expect.objectContaining({ color: true, wrap: true }));
     expect(load).toHaveBeenCalledWith('/textures/space/hull/plating-normal-2k.ktx2', expect.objectContaining({ color: false, wrap: true }));
     for (const slot of ['plating', 'worn', 'dark', 'bay']) {

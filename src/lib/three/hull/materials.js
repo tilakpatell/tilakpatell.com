@@ -15,7 +15,7 @@
 //   hullGeometry({ position, normal, uv, color }) → BufferGeometry
 //   BAY_LIGHT: what a bay's baked light of 1 is worth to the room (its lightMap's strength)
 //
-// The slots: plating, worn, dark (the sets); rock (a craggy stone, its colour the
+// The slots: plating, worn, dark, rust (the sets; rust the weathered stations' plates run with rust); rock (a craggy stone, its colour the
 // material's own); bay (the worn plate, its vertex
 // colour the light its strips throw there, baked by the plan, laid on as a
 // light map of one texel: lit by its fixtures on every level, with no light
@@ -39,6 +39,7 @@ const SETS = Object.freeze({
   plating: { set: 'plating', metalness: 0.12, roughness: 1, normal: 1.4 },
   worn: { set: 'worn', metalness: 0.3, roughness: 1, normal: 1.2 },
   dark: { set: 'dark', metalness: 0.85, roughness: 1, normal: 1 },
+  rust: { set: 'rust', metalness: 0.4, roughness: 1, normal: 1.1 },
   bay: { set: 'worn', metalness: 0.3, roughness: 1, normal: 1.2 },
   rock: { set: 'rock', normal: 1.6, plain: true },
 });

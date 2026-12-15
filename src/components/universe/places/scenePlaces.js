@@ -483,8 +483,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
         for (const s of sectors().values()) for (const st of s.stations ?? []) all.push({ id: st.id, name: st.name, at: st.at, size: st.size, d: len(cam, st.at), model: kindOf(st.id)?.model ?? 'built', mouth: mouthOf(kindOf(st.id), st.at, st.size) });
         return all.sort((a, b) => a.d - b.d).slice(0, 20);
       },
-      drawn: () => look3.drawn, // (the stations each model's cut drew last frame, by file)
-      lit: () => look3.lit, // (the mouths lit last frame)
+      drawn: () => look3.drawn, // (the stations each model's cut drew last frame, by its name: 'st-own-mining', 'st-own-mining:far')
       held: () => look3.held, // (the models' cuts held, and their maps' MB on the chip)
       // (every station drawn as one model, 'st-<family>-<archetype>'; 'built' as the built station; null as its own)
       lookAs(model) {

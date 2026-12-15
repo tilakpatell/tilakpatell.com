@@ -6,6 +6,7 @@
 // The slots (a mesh and a material each, stationLook.js's):
 //   plating  the hull's skin: panels, painted by each part's own colour
 //   worn     scratched plate: decks, trim, struts
+//   rust     plate run with rust: the weathered stations
 //   dark     dark steel: trusses, machinery, housings
 //   bay      the inside of the hangar, each corner coloured by its strips' light (baked)
 //   pane     a window's dark glass
@@ -43,6 +44,9 @@ export const PAINT = Object.freeze({
   rust: lin(0x8a5a3c),
   olive: lin(0x6f7460),
   navy: lin(0x2c3a52),
+  violet: lin(0x5e4494), // (the Curve's: its stations painted like toys)
+  orange: lin(0xe0702a),
+  cream: lin(0xe8dec4),
 });
 // what gives light, in the scene's own units: over the bloom's threshold where it should flare
 export const LIGHT = Object.freeze({
@@ -56,6 +60,7 @@ export const LIGHT = Object.freeze({
   amber: times(lin(0xffa030), 7),
   forge: times(lin(0xff6a1a), 6),
   grow: times(lin(0x7dff8a), 2.4),
+  lime: times(lin(0xb6ff6a), 5), // (the Curve's own light)
 });
 
 // A band of windows on a face x by y looking down +z: rows of panes between mullions under a dark
