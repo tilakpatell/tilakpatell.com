@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AIM, ASSIST_BY, REACH, nose } from './targeting';
+import { AIM, ASSIST_BY, REACH, intercept, nose } from './targeting';
 import { TRACK_AFTER_SHOT, createSight } from './sight';
-import { DT, T, feed, fight, fresh, ship } from './fixtures/fight';
+import { DT, T, feed, fight, fresh, ship, v } from './fixtures/fight';
 
 const atLeast = (seen, min) => Object.entries(min).forEach(([k, n]) => expect(seen[k], k).toBeGreaterThanOrEqual(n)); // (the fight took every branch)
 
@@ -120,6 +120,34 @@ describe('the sight with the aiming hand named (the living cast’s lane B)', ()
     const fromMiddle = sight.aim(nose(ship), ship, 1);
     const fromMuzzle = sight.aim(nose(ship), muzzle, 1);
     expect(miss(muzzle, fromMuzzle)).toBeLessThan(miss(muzzle, fromMiddle) * 0.5);
+  });
+
+  it('leads a turning target round its turn once it has watched it, and trusts a jinking one less', () => {
+    const o = by('mouse');
+    const fly = (velAt) => {
+      const st = fresh();
+      const sight = createSight(st);
+      const tgt = T('a', 0, 0, -30, velAt(0));
+      let q = 1;
+      for (let f = 1; f <= 90; f++) {
+        tgt.vel = velAt(f * DT);
+        sight.update(ship, [tgt], DT, o);
+        q = Math.min(q, sight.quality());
+      }
+      return { st, sight, tgt, q };
+    };
+    // (a steady turn: its velocity swings round at 2.5 rad/s)
+    const steady = fly((t) => v(9 * Math.cos(2.5 * t), 0, 9 * Math.sin(2.5 * t)));
+    const line = intercept(ship, AIM.bolt, steady.tgt.at, steady.tgt.vel);
+    expect(Math.hypot(steady.st.lead.x - line.x, steady.st.lead.z - line.z)).toBeGreaterThan(0.3); // (off the straight line, toward the inside of the turn)
+    expect(steady.sight.quality()).toBeGreaterThan(0.8);
+    // (a jink: its way thrown from side to side five times a second)
+    const jink = fly((t) => v(9 * Math.sign(Math.sin(t * 31)), 0, 0));
+    expect(jink.q).toBeLessThan(0.3);
+    // (straight on: the straight line’s lead, wholly trusted)
+    const straight = fly(() => v(9, 0, 0));
+    expect(straight.st.lead).toEqual(intercept(ship, AIM.bolt, straight.tgt.at, straight.tgt.vel));
+    expect(straight.sight.quality()).toBe(1);
   });
 
   it('gives no help on a slipping lock, and fades past the guns’ effective reach', () => {

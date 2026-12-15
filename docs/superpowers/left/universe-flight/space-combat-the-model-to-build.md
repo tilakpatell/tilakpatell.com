@@ -3,7 +3,7 @@
 Start with [the design](../../specs/2026-12-15-space-combat-design.md) (its §10 is the order), [the evidence](../../evidence/space-combat/README.md) and [the research note](../../../research/2026-12-15-space-combat-genre.md). Run `node scripts/dogfight-bot.mjs --json` before and after each piece and put the table in the evidence folder as a dated file. A pull request a piece, rules first with their tests:
 
 1. (Landed: the sight never empty, keeping, the pick by a candidate’s edge.)
-2. The lead’s second-order solution from the muzzle and the help by the target’s apparent size and the hand (§3.4, 3.5), with its Lean proofs (a new Dogfight module). The mouse’s first hit within a second of the pad’s.
+2. (Landed: the lead round a turn, its quality, the help by the target’s apparent size. Its proofs are [a left note](space-combat-rules-proved-in-lean.md). Still open from it: a mouse’s first hit in a duel within a second of a pad’s.)
 3. The class table and its every-ship test (§2).
 4. The pilot’s brain, wings and difficulty as a repertoire (§5). Passes a kill under 1; on its tail over 65%.
 5. How long a fight lasts and what is at stake (§4.4): one downing in six for an inattentive pilot on Normal.
