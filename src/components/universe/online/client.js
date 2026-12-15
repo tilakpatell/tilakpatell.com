@@ -567,6 +567,7 @@ export function createClient({ name, kind = null, loadout = STOCK_LOADOUT, looks
     .catch(failed);
 
   return {
+    stats: () => ({ ...(room?.stats?.() ?? null), said: link.drops() }), // (what was dropped: the room's, nostr.js's offCell and stale, and the party chat's lines, partyLink.js's; the party check's dump)
     get selfId() {
       return self.id;
     },

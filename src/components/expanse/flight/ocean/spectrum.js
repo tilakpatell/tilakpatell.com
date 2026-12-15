@@ -12,6 +12,7 @@
 //   oceanModes(cascade, state) → the two together
 //   metresOf(cascade, state) → the metres one unit of a cascade's summed height stands for
 //   heightAt(sea, x, y, t) → the surface's height in metres at a point (the drawing's own sum)
+//   varianceTable(sea, wind) → Float32Array(64): the slope variance of all waves past each cut-off wavenumber
 //   swellPhase(state, x, y, t) → [phase, phase, kx, ky]: two long trains that never repeat
 
 export const MODES = 64;
@@ -120,6 +121,40 @@ export function heightAt(sea, x, y, t) {
     total += metres * (h + cascade.skew * h * h);
   }
   return total;
+}
+
+// The slope variance of every wave shorter than a cut-off, as a table over the cut-off's wavenumber
+// (VARIANCE_K, log-spaced): what a pixel too wide to see those waves must give back as roughness, so
+// the sea is as rough at the horizon as under the eye (Bruneton, Neyret and Holzschuch 2010, whose
+// table is by footprint; this one is by wavenumber, since the wind here changes). Waves the tiles
+// do not carry, the ripples under the chop's shortest, are added so the whole meets Cox and Munk's
+// measured slope variance for the wind, 0.003 + 0.00512 U, where the tiles fall short of it.
+export const VARIANCE_K = Object.freeze({ n: 64, from: TAU / 4000, to: TAU / 0.02 });
+export const coxMunk = (wind) => 0.003 + 0.00512 * Math.max(0, wind);
+export function varianceTable(sea, wind, out = new Float32Array(VARIANCE_K.n)) {
+  const { n, from, to } = VARIANCE_K;
+  const waves = [];
+  let carried = 0, shortest = 0;
+  for (const { cascade, modes, metres } of sea) {
+    if (!metres || !modes) continue;
+    for (let i = 0; i < modes.length; i += 4) {
+      const k = (TAU / cascade.period) * Math.hypot(modes[i], modes[i + 1]);
+      const v = 0.5 * (metres * modes[i + 3] * k) ** 2;
+      waves.push([k, v]);
+      carried += v;
+      shortest = Math.max(shortest, k);
+    }
+  }
+  // (the ripples' share, spread evenly in log wavenumber from the shortest wave carried to the table's end)
+  const ripples = Math.max(0, coxMunk(wind) - carried);
+  const span = Math.log(to / Math.max(shortest, from));
+  for (let j = 0; j < n; j++) {
+    const kc = from * (to / from) ** (j / (n - 1));
+    let v = 0;
+    for (const [k, share] of waves) if (k > kc) v += share;
+    out[j] = v + (span > 0 ? ripples * Math.min(1, Math.max(0, Math.log(to / Math.max(kc, shortest)) / span)) : 0);
+  }
+  return out;
 }
 
 // Past the tiles, two long crests carry the light to the horizon. Their phase is taken in doubles

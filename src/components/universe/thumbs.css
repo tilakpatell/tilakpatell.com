@@ -55,6 +55,9 @@
   :root .universe-map .universe-thumbs > .universe-weapon { grid-area: weapon; width: var(--touch-secondary); height: var(--touch-secondary); }
   :root .universe-map .universe-thumbs > .universe-view { grid-area: view; width: var(--touch-secondary); height: var(--touch-secondary); }
   :root .universe-map .universe-thumbs > .universe-out { grid-area: out; width: var(--touch-secondary); height: var(--touch-secondary); }
+  /* on foot, the look pad (runtime/hud/LookPad.jsx) stands beside the grid, left of it, where the right thumb
+     reaches without covering a button: out of the grid's flow, its foot on the grid's */
+  :root .universe-map .universe-thumbs > .universe-lookpad { position: absolute; right: calc(100% + 16px); bottom: 0; pointer-events: auto; }
   /* (the kit's button sets its words in capitals and bold: these keep the
      map's, as View and Weapon have them) */
   :root .universe-map .universe-thumbs > :is(.universe-fire, .universe-boost) { font-weight: 400; letter-spacing: 0.04em; line-height: normal; text-transform: none; }
@@ -170,7 +173,7 @@
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-key='J'] { display: none; }
   /* (E's line, a thing's or a planet's near enough to act on, is a finger's: a tap does what E does, and it's 44 px
      high at least, the padding round one line making it up, where 0.6rem round 0.8rem type was 42) */
-  :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt[data-key='E'] { padding-block: 0.6rem; padding-block: max(0.6rem, calc((44px - 1lh) / 2 - 1px)); min-height: 44px; border: 1px solid rgb(255 255 255 / 0.3); pointer-events: auto; cursor: pointer; }
+  :root .universe-map[data-ship]:not(.galaxy-map) .universe-prompt:is([data-key='E'], [data-key='L']) { padding-block: 0.6rem; padding-block: max(0.6rem, calc((44px - 1lh) / 2 - 1px)); min-height: 44px; border: 1px solid rgb(255 255 255 / 0.3); pointer-events: auto; cursor: pointer; }
   /* what you've just earned: level with them, over the open part to their left */
   :root .universe-page:not(.galaxy-page):has(.universe-map[data-ship]:not(.galaxy-map)) .universe-earn {
     left: var(--hud-edge);

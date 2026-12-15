@@ -57,6 +57,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createAnimator } from '../../../../lib/three/animator';
 import { skinFigure } from '../../../../lib/three/gpuFigures/figure';
+import { withSkin } from '../../../../lib/three/gpuFigures/skin';
 import { RICK_HIPS, borrowClips, faceForward, heading, preload, retarget } from '../../../../lib/three/clipLibrary';
 import { loadGltf } from '../../../../lib/three/gltf';
 import { rigRagdoll } from '../../../../lib/three/ragdollPhysics';
@@ -194,7 +195,7 @@ function turnWorld(bone, axis, angle) {
 // draws them as before, to compare (and FIGURE_SKIN.gpu, read as each
 // figure is made, for a tool's two pictures).
 export const FIGURE_SKIN = { gpu: typeof location === 'undefined' || !/[?&#]gpuskin=off\b/.test(`${location.search}${location.hash}`) };
-const gpuSkin = (model, owned) => (FIGURE_SKIN.gpu ? skinFigure(model, { owned }) : null);
+const gpuSkin = (model, owned) => (FIGURE_SKIN.gpu ? skinFigure(model, { owned, skin: withSkin }) : null);
 
 // ── a person ──
 

@@ -12,13 +12,17 @@
 //   HITSTOP { crash, kill }: ms the game holds on each
 //   SCRAPE_SHAKE: the shake while it scrapes along something solid (scrapeSound.js's rasp with it)
 //   newView() → { target, quat, dist }: a view to write into
-//   chaseViewOf(ship, camQ, { bias, pace, streak, surge, lean }, out) → view:
+//   chaseViewOf(ship, camQ, { bias, pace, streak, surge, lean, size, reach, rise }, out) → view:
 //     behind the ship and a little above it (above as the ship sees it), the
 //     camera's own way round `camQ` (easing after the ship's: createShipFollow),
 //     looking down at it by CHASE.tilt, further back the faster it goes
 //     (speedFeel's eased `pace`), in the boost's `streak` and its `surge`
 //     (flight.js's chaseDist), sliding out the way it leans into a turn, and
-//     closer as the pilot leans in (`lean`, seatSwap.js's stepLean)
+//     closer as the pilot leans in (`lean`, seatSwap.js's stepLean); all of it
+//     `size` times as far for a ship that many ship lengths long (scale.js's
+//     sizeOf: the aim ahead and above it and the distance back alike, so a
+//     Star Destroyer fills the view as a fighter does and is never flown from
+//     inside its own stern)
 //   cockpitViewOf(ship, camQ, eye, out) → view: from the pilot's seat, `eye`
 //     { ahead, up } off the ship's middle, the horizon tilting with the lean
 //   createShipFollow(camQ) → follow(ship, rate, dt, snap) → camQ: the camera's
@@ -34,9 +38,10 @@
 //   poseShip(model, ship, input, { t, reduced, roll }): the model on the ship's
 //     pose, bobbing a little, leaning into the turn and dipping its nose with
 //     the throttle; `roll` a power's own roll on top
-//   driveShip(model, exhaust, engine, ship, input, { held, spool, dt, boosting, on }):
+//   driveShip(model, exhaust, engine, ship, input, { held, spool, dt, streak, on }):
 //     the throttle and the afterburner to the model, the exhaust and the
-//     engine's sound (`spool`: a jump spooling, flat out)
+//     engine's sound (`spool`: a jump spooling, flat out; the boost's sound
+//     past speedLook.js's boostingAt of the boost's eased level, `streak`)
 //   catchUp(ms, wallMs): handling.js's, the ship's step kept on the wall clock
 
 import * as THREE from 'three';
@@ -44,6 +49,7 @@ import { CHASE, camFollowK, chaseDist } from './flight';
 import { OVERDRIVE, SHIP } from './ship';
 import { flightVelocity } from './flightPath';
 import { createChaseFollow } from './chaseFollow';
+import { boostingAt } from './speedLook';
 import { SEAT_LEAN } from '../../lib/flight/seatSwap';
 
 export { catchUp } from './handling';
@@ -65,17 +71,21 @@ const p = new THREE.Vector3();
 
 export const newView = () => ({ target: new THREE.Vector3(), quat: new THREE.Quaternion(), dist: 1 });
 
-export function chaseViewOf(ship, camQ, { bias = NO_BIAS, pace = 0, streak = 0, surge = 0, lean: leanIn = 0 } = {}, out = newView()) {
+export function chaseViewOf(ship, camQ, { bias = NO_BIAS, pace = 0, streak = 0, surge = 0, lean: leanIn = 0, size = 1, reach = 1, rise = 1 } = {}, out = newView()) {
+  const k = size > 0 ? size : 1; // (a fighter's for no size, or one that isn't)
+  // (and a fighter's framing for none of its own: scale.js's CHASE_FIT, a capital ship flown from nearer with the aim on its hull)
+  const far = reach > 0 ? reach : 1;
+  const over = rise >= 0 ? rise : 1;
   f.set(0, 0, -1).applyQuaternion(camQ);
   u.set(0, 1, 0).applyQuaternion(camQ);
   r.set(1, 0, 0).applyQuaternion(camQ);
   out.target
     .set(ship.x + bias[0], ship.y + bias[1], ship.z + bias[2])
-    .addScaledVector(f, CHASE.ahead)
-    .addScaledVector(u, CHASE.up)
-    .addScaledVector(r, (ship.lean || 0) * 0.45);
+    .addScaledVector(f, CHASE.ahead * k)
+    .addScaledVector(u, CHASE.up * k * over)
+    .addScaledVector(r, (ship.lean || 0) * 0.45 * k);
   out.quat.copy(camQ).multiply(TILT);
-  out.dist = chaseDist({ speed: pace, boost: SHIP.boost, streak, surge }) * (1 - SEAT_LEAN * leanIn);
+  out.dist = chaseDist({ speed: pace, boost: SHIP.boost, streak, surge }) * (1 - SEAT_LEAN * leanIn) * k * far;
   return out;
 }
 
@@ -114,13 +124,13 @@ export function poseShip(m, ship, input, { t = 0, reduced = false, roll = 0 } = 
   m.pivot.rotation.set(reduced ? 0 : clamp(-(input.throttle ?? 0) * 0.06, -0.08, 0.08), 0, -(ship.lean || 0) - roll);
 }
 
-export function driveShip(m, exhaust, engine, ship, input, { held = false, spool = 0, dt = 0, boosting = false, on = true } = {}) {
+export function driveShip(m, exhaust, engine, ship, input, { held = false, spool = 0, dt = 0, streak = 0, on = true } = {}) {
   const drive = Math.max(spool, held ? 0 : clamp01(input.throttle ?? 0));
   const afterburner = Math.max(spool, input.boost ? drive : 0);
   m.setThrottle(drive);
   exhaust?.set(drive, afterburner);
   // the model's own moving parts with the throttle and the stick (the tiers' scanner dish turning)
   m.drive?.(dt, { throttle: drive, boost: afterburner > 0, turn: input.turn || 0, climb: input.climb || 0 });
-  engine?.set({ speed: Math.min(ship.speed, SHIP.boost * 1.2), boost: boosting || spool > 0, on });
+  engine?.set({ speed: Math.min(ship.speed, SHIP.boost * 1.2), boost: boostingAt(streak) || spool > 0, on });
   return { drive, afterburner };
 }

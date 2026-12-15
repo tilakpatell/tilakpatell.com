@@ -5,7 +5,7 @@ import { SOLAR_MAPS, SOLAR_RINGS, solarMap, solarRing, solarWidth } from './sola
 describe('the real Solar System’s measured maps', () => {
   it('names a file that is there for every body, layer and size', () => {
     for (const [body, kinds] of Object.entries(SOLAR_MAPS)) {
-      expect(['ground', 'radar', 'clouds']).toContain(kinds.seen);
+      expect(['ground', 'radar', 'clouds', 'modelled']).toContain(kinds.seen);
       for (const [kind, widths] of Object.entries(kinds).filter(([k]) => k !== 'seen')) {
         for (const w of widths) {
           const { url, width } = solarMap(body, kind, w);
@@ -34,6 +34,8 @@ describe('the real Solar System’s measured maps', () => {
     expect(solarMap('moon', 'normal', 8192).width).toBe(4096);
     expect(solarMap('jupiter', 'normal', 4096)).toBeNull();
     expect(solarMap('pluto')).toBeNull();
+    expect(solarMap('venus', 'clouds', solarWidth('low')).url).toBe('/textures/solar/venus-clouds-1k.webp');
+    expect(solarMap('mars', 'clouds')).toBeNull();
   });
 
   it('names Saturn’s ring strips at every size, and says where they start and end', () => {

@@ -132,6 +132,7 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
   let took = null; // { from, at }: a takeover of yours from a leader swept for going quiet (HANDBACK_MS)
   const swept = new Map(); // id → when they were swept for going quiet, till they're heard again
   const invites = new Map(); // from → { from, name, party, leader, at }
+  const drops = { notMate: 0, moved: 0, unsealed: 0 }; // lines of chat not shown: from no mate, the party or they gone while it opened, unsealable
   const declined = new Map(); // from → when you said no
   const invited = new Map(); // id → { party, at }: whom you asked
   const asked = new Map(); // (leading) id → { party, at }: asked into that party, by you or a member
@@ -470,10 +471,12 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
     WORDS[msg.t](msg, p);
   };
   // a line of chat: opened only from a mate, and still theirs once it’s open
+  // (a line from a pilot not shown is counted by why, for the party check's dump: drops())
   const onSay = (data, { peerId }) => {
     const said = readSay(data);
     const p = said && admit('psay', peerId);
-    if (!p || !party || !crypt || p.mate !== true || !isMember(party, p.id)) return;
+    if (!p) return;
+    if (!party || !crypt || p.mate !== true || !isMember(party, p.id)) return void (drops.notMate += 1);
     const pid = party.id;
     const c = crypt;
     Promise.resolve()
@@ -481,10 +484,11 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
       .then(
         (text) => {
           const line = typeof text === 'string' ? cut(text) : '';
-          if (!line || party?.id !== pid || p.mate !== true || peers.get(p.id) !== p) return;
+          if (!line) return void (drops.unsealed += 1);
+          if (party?.id !== pid || p.mate !== true || peers.get(p.id) !== p) return void (drops.moved += 1);
           emit({ type: 'chat', line: { from: p.id, name: p.name, text: line, at: now(), mine: false, party: pid } });
         },
-        () => {},
+        () => void (drops.unsealed += 1),
       );
   };
   const onQuip = (data, { peerId }) => {
@@ -769,6 +773,7 @@ export function createPartyLink({ self, peers, emit, feed, roster, now, store = 
       });
       return { party: party && { id: party.id, leader: party.leader, epoch: party.epoch, members }, invites: [...invites.values()].map((i) => ({ ...i })), follow };
     },
+    drops: () => ({ ...drops }),
     quipOf(id) {
       const p = id && id === key() ? null : peers.get(id);
       const q = id && id === key() ? mine : p && !p.blocked ? p.quip : null;

@@ -10,7 +10,7 @@ Each part has a colour, a normal and an occlusion-roughness-metal map (`<part>-<
 | --- | ---: | ---: | ---: | ---: | --- |
 | helmet (`mat_helmet`) | 8,192 | 4,096 | 1,024 | 512 | black lacquer under a masked clear coat, gunmetal mask planes, brushed-aluminium grille and tusks |
 | suit and armour (`mat_body`, `mat_beltEmGreen`) | 8,192 | 4,096 | 1,024 | 512 | lacquered armour, grained leather, the belt’s lamps keep their glow |
-| cape (`mat_cape`) | 8,192 | 4,096 | 1,024 | 512 | wool twill with a sheen |
+| cape (`mat_cape`) | 8,192 | 4,096 | 1,024 | 512 | wool twill with a sheen, at a third of full (`WOOL`): at full, black cloth read light grey where a lamp struck it at a glancing angle |
 | inner robe (`mat_innercape`) | 4,096 | 4,096 | 1,024 | 512 | finer twill |
 | gloves (`mat_glove`) | 4,096 | 4,096 | 1,024 | 512 | pebbled leather |
 

@@ -33,8 +33,9 @@ const HYPER_RECHARGE = 5; // (nav.js's HYPER.recharge: the seconds the stock hyp
 const times = (v) => `×${v.toFixed(2)}`;
 const seconds = (v) => `${+v.toFixed(1)} s`;
 // each ship's own power plant (MW), which its reactor's tiers add to: the
-// Falcon's got it where it counts, the RV's a camper's generator
-const PLANT = { xwing: 7, falcon: 9, cruiser: 8, rv: 5 };
+// Falcon's got it where it counts, the RV's a camper's generator, a Star
+// Destroyer's reactor the biggest by far
+const PLANT = { xwing: 7, falcon: 9, cruiser: 8, rv: 5, destroyer: 14 };
 
 // a system's number at a core, in words a pilot reads
 function valueOf(system, core, plant) {

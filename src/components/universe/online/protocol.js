@@ -392,7 +392,7 @@ export function hunterHitCounts(peer, at, now) {
 // ground, both in the map's axes, so it's the same spot for everyone
 // whatever turn their planet was held at when they landed)
 export const FOOT_MS = 100; // how often it goes out, while they're down
-export const WALKERS = ['rick', 'morty', 'walt', 'jesse', 'chewie', 'han', 'luke', 'artoo', 'leia', 'ahsoka', 'bobafett']; // footScene.js's PARTY, and galaxy/heroes.js's heroes
+export const WALKERS = ['rick', 'morty', 'walt', 'jesse', 'chewie', 'han', 'luke', 'artoo', 'vader', 'officer', 'leia', 'ahsoka', 'bobafett']; // footScene.js's PARTY, and galaxy/heroes.js's heroes
 const r5 = (v) => Math.round((v || 0) * 1e5) / 1e5;
 // (then what the body's doing, which an older reader stops before: the
 // emote [id, seconds on] or 0, the flinch and the fall, 0…1: footLife.js's)

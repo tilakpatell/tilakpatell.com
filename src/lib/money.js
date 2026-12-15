@@ -6,7 +6,8 @@
 // rate: canon gives none, so a sum shown is the sum charged. The space
 // cruiser's is Schmeckles, the site's Rick and Morty money; the X-wing's and the
 // Falcon's Imperial credits, what a Rebel pilot and a smuggler carried between
-// Rogue One and Return of the Jedi; the RV's Walt and Jesse's dollars; with no
+// Rogue One and Return of the Jedi, and the Star Destroyer's, whose Empire
+// mints them; the RV's Walt and Jesse's dollars; with no
 // ship, the universe's own credits (¢).
 //
 // The ship is a value and its listeners, as lib/padInUse.js is: the universe map
@@ -28,7 +29,7 @@ export const MONEY = Object.freeze({
   dollars: Object.freeze({ id: 'dollars', one: 'dollar', many: 'dollars', mark: '$', before: true }),
 });
 
-export const SHIP_MONEY = Object.freeze({ cruiser: 'schmeckles', xwing: 'imperial', falcon: 'imperial', rv: 'dollars' });
+export const SHIP_MONEY = Object.freeze({ cruiser: 'schmeckles', xwing: 'imperial', falcon: 'imperial', rv: 'dollars', destroyer: 'imperial' });
 
 export const moneyOf = (ship) => MONEY[SHIP_MONEY[ship]] ?? MONEY.credits;
 

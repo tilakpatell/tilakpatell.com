@@ -15,7 +15,9 @@
 //    axis. The picture's turn is read from two of the map's points
 //    projected before and after; the cloud must turn within 3° of it (on
 //    main the landmark's picture didn't turn at all).
-// 3. Inside: at the in-nebula pose, the fog covers at least 60 % of the frame.
+// 3. Inside: at the in-nebula pose, the gas covers at least 60 % of the frame.
+// 4. Edge: the Cradle flown into from 1.04 of its radius to 0.76 in even steps; no step changes the picture more
+//    than one and a half times the middle step does (no jump where the renderer hands over).
 //
 // It starts the dev server (the poses are a DEV hook) unless --url names
 // one. Exit 1 on a failed measure or a page error. No threshold moves to

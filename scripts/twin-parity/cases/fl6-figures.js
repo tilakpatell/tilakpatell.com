@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { createFigureBatch } from '../../../src/lib/three/gpuFigures/batch.js';
 import { withSkinNodes } from '../../../src/lib/three/gpuFigures/skinNodes.js';
+import { withSkin } from '../../../src/lib/three/gpuFigures/skin.js';
 import { bend, fixtureFigure } from '../../../src/lib/three/gpuFigures/fixture.js';
 import { FOLK } from '../../../src/lib/three/folk.js';
 import { loadGltf } from '../../../src/lib/three/gltf.js';
@@ -56,10 +57,10 @@ const chains = (batched, skin) => ({ scene, camera }) => {
   });
   if (!batched) for (const f of figs) scene.add(f.model);
   else {
-    const batch = createFigureBatch({ mesh: figs[0].mesh, max: 4, ...(skin && { skin }) });
+    const batch = createFigureBatch({ mesh: figs[0].mesh, max: 4, skin: skin ?? withSkin });
     // (each fixture's own geometry: one batch a figure, as three bodies)
     for (const f of figs) {
-      const b = f === figs[0] ? batch : createFigureBatch({ mesh: f.mesh, max: 1, ...(skin && { skin }) });
+      const b = f === figs[0] ? batch : createFigureBatch({ mesh: f.mesh, max: 1, skin: skin ?? withSkin });
       b.add(f.model, f.mesh);
       b.update();
       scene.add(b.mesh);
@@ -83,10 +84,35 @@ const dancers = (batched, skin) => async ({ scene, camera }) => {
   });
   if (!batched) for (const m of models) scene.add(m);
   else {
-    const batch = createFigureBatch({ mesh: skinnedIn(models[0]), max: 4, ...(skin && { skin }) });
+    const batch = createFigureBatch({ mesh: skinnedIn(models[0]), max: 4, skin: skin ?? withSkin });
     for (const m of models) batch.add(m);
     batch.update();
     scene.add(batch.mesh);
+  }
+};
+
+// (a chain with a morph target set, as a grip's curl is: lib/three/grip.js;
+// the skin laid after the morph, where three's own goes)
+const morphed = (batched, skin) => ({ scene, camera }) => {
+  camera.position.set(0, 1, 3.2);
+  camera.lookAt(0, 0.8, 0);
+  lights(scene);
+  const f = fixtureFigure({ segments: 4, colour: 0xd8a070 });
+  const g = f.mesh.geometry;
+  const p = g.attributes.position;
+  const bulge = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) bulge[i * 3] = p.getX(i) * 0.9 * Math.sin((p.getY(i) / 1.6) * Math.PI);
+  g.morphAttributes.position = [new THREE.Float32BufferAttribute(bulge, 3)];
+  g.morphTargetsRelative = true;
+  f.mesh.updateMorphTargets();
+  f.mesh.morphTargetInfluences[0] = 0.8;
+  bend(f.bones, 1.4);
+  if (!batched) scene.add(f.model);
+  else {
+    const b = createFigureBatch({ mesh: f.mesh, max: 1, skin: skin ?? withSkin });
+    b.add(f.model, f.mesh);
+    b.update();
+    scene.add(b.mesh);
   }
 };
 
@@ -95,4 +121,6 @@ export default {
   'fl6-figures:dancers': { node: dancers(false), classic: dancers(true) },
   'fl6-figures:chains-nodes': { node: chains(true, withSkinNodes), classic: chains(false) },
   'fl6-figures:dancers-nodes': { node: dancers(true, withSkinNodes), classic: dancers(false) },
+  'fl6-figures:morph': { node: morphed(false), classic: morphed(true) },
+  'fl6-figures:morph-nodes': { node: morphed(true, withSkinNodes), classic: morphed(false) },
 };

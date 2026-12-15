@@ -37,7 +37,7 @@ const FACE = [
   [hull, ['heroFile', 'loadHeroModel']],
   [online, ['EXPANSIONS', 'STALE_MS', 'cleanName', 'createLimiter', 'isMate', 'useOnline']],
   [jump, ['CREW_JUMP', 'createJumpDoor', 'createJumpRun']],
-  [flying, ['BOLT_COLOURS', 'BUILT_KINDS', 'POWERS', 'armsView', 'arsenalOf', 'blastPunch', 'chargeFor', 'createArmory', 'createEngines', 'createShipExhaust', 'createSliver', 'difficultyOf', 'createGalaxyPowers', 'createPowerTiles', 'createPowers', 'createRounds', 'createShots', 'createStruck', 'createUniqueArms', 'fan', 'gainPower', 'nextBarrel', 'picksFor', 'powerOn', 'powersView', 'pressPower', 'retunePowers', 'shotLook', 'steer', 'stepPowers', 'turnToward']],
+  [flying, ['BOLT_COLOURS', 'BUILT_KINDS', 'POWERS', 'armsView', 'arsenalOf', 'blastPunch', 'chargeFor', 'createArmory', 'createEngines', 'createShipExhaust', 'createSliver', 'difficultyOf', 'createGalaxyPowers', 'createPowerTiles', 'createPowers', 'createRounds', 'createShots', 'createStruck', 'createUniqueArms', 'fan', 'gainPower', 'muzzleOf', 'nextBarrel', 'picksFor', 'powerOn', 'powersView', 'pressPower', 'retunePowers', 'shotLook', 'steer', 'stepPowers', 'turnToward']],
   [room, ['joinAsVisitor']],
   [hangar, ['GoodIcon', 'LINES', 'POWERS', 'POWER_ICONS', 'POWER_KEYS', 'SHIP_WEAPONS', 'SKILL_NODES', 'STOCK_LOADOUT', 'ShipyardBody', 'armsView', 'arsenalOf', 'createArmory', 'crewById', 'picksFor', 'powersOf', 'shipSheet', 'signatureLine', 'systemRows', 'useYard']],
   [powers, ['POWERS', 'POWER_ICONS', 'POWER_KEYS', 'picksFor', 'powersOf']],
@@ -50,12 +50,12 @@ const FACE = [
   [menu, ['GroundMenu', 'WorldMenu', 'WorldMenuItem', 'readGroundTab', 'useFlightMode', 'useWorldMenu']],
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'createAidPlay', 'galaxyPort']],
-  [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'camFollowK', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createSeatProbe', 'createSeatSky', 'createShipFollow', 'driveShip', 'feelSpeed', 'fightSteps', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'padAxes', 'poseShip', 'pulsedSpace', 'readControls', 'rushOf', 'scrapeK', 'scrapeSound', 'seatProbeLevel', 'shipEngine', 'spawn', 'steerInput', 'step', 'throttleMem']],
+  [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'SPEED_LOOK', 'boostingAt', 'camFollowK', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createDust', 'createSeatProbe', 'createSeatSky', 'createShipFollow', 'driveShip', 'dustToward', 'fadeFlare', 'fadeKick', 'feelSpeed', 'fightSteps', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'padAxes', 'poseShip', 'pulsedSpace', 'readControls', 'readSpeed', 'rushOf', 'scrapeK', 'scrapeSound', 'seatProbeLevel', 'shakeAtLeast', 'shipEngine', 'spawn', 'steerInput', 'step', 'throttleMem']],
   [loading, ['ShipBrief', 'crewById']],
   [ride, ['createSpaceEnvironment']],
   [foes, ['buildTraffic']],
   [places, ['MOONS', 'byId']],
-  [lens, ['createPost', 'fitCorona', 'solarSurface']],
+  [lens, ['aberrationFor', 'createPost', 'fitCorona', 'solarSurface']],
   [holes, ['HOLE_DRIVE', 'TRACE', 'blackHoleParts', 'captured', 'createEscape', 'diskNormal', 'fadeLight', 'fallAt', 'fallWatch', 'plungeAt', 'pullAt', 'startFall', 'strainFeel', 'strainFor', 'traceDisk', 'traceTake', 'wellOf', 'wellSound']],
 ];
 

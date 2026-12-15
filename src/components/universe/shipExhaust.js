@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { CRUISER_CAN, FLAME_CAP, HERO_ENGINES, MOUNTED_ENGINES, burnReach, capPlume } from './engines';
 import { exhaustOf, lightOf, plumeIn } from './exhaustSpec';
 import { BUILT, LENGTH } from './shipModels';
+import { sizeOf } from './scale';
 import { engineList } from './ships/looks';
 import { createTrail } from './trail';
 import { createExhaustSparks } from './exhaustSparks';
@@ -24,6 +25,7 @@ const WAKE = {
   falcon: { core: '#eef8ff', life: 0.45 },
   xwing: { core: '#fff0dc', life: 0.38 },
   rv: { core: '#fff0d8', life: 0.4 },
+  destroyer: { core: '#f2faff', life: 0.5 },
 };
 // the wake is a fine line of spent light behind the flame, half a nozzle wide: as wide as the jet it smeared it
 const WAKE_WIDTH = 0.5;
@@ -75,7 +77,9 @@ export function createShipExhaust({ parent, engines, small = false }) {
     // (a nozzle that's one section of a band, `wake: false`, leaves none: the band's few that do stand for it)
     const wakes = list.map((e) => {
       if (e.wake === false) return null;
-      const trail = createTrail(capPlume({ ...look, length: LENGTH, width: WAKE_WIDTH * e.r * (e.heightRatio ?? 1) * LENGTH / BUILT }));
+      // (as long and as wide as the ship it trails: its kind's size, scale.js, the model's own for a garage build)
+      const long = LENGTH * (model.size ?? sizeOf(kind));
+      const trail = createTrail(capPlume({ ...look, length: long, width: WAKE_WIDTH * e.r * (e.heightRatio ?? 1) * long / BUILT }, long));
       trail.setColors(e.colour, look.core);
       parent.add(trail.mesh);
       return trail;
