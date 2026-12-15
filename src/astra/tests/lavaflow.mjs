@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {lookup} from '../expedition.js'
 import {terrainHeight} from '../terrain.js'
 import {volcanoesNear,nearestVolcano} from '../volcano.js'
-import {traceFlow,ventFlows,lavaFrame,lavaRaster,lavaAt,lavaEnvironment,LAVA_FAMILIES} from '../lavaflow.js'
+import {traceFlow,ventFlows,lavaFrame,lavaRaster,lavaAt,lavaEnvironment,LAVA_FAMILIES,CRUST,crustSurfaceT,crustThickness,crustAge} from '../lavaflow.js'
 
 const vey=lookup('u1:mw:0:0')
 const dir=(lon,lat)=>{const a=lon*Math.PI/180,b=lat*Math.PI/180;return {x:Math.cos(a)*Math.cos(b),y:Math.sin(b),z:Math.sin(a)*Math.cos(b)}}
@@ -141,6 +141,36 @@ test('Filtered between texels, the raster draws no lava where there is none',()=
  }
  assert.ok(lit>300,'lava drawn: '+lit)
  assert.equal(wrong,0,wrong+' of '+lit+' drawn more than two texels from any lava')
+})
+
+test('A crust cools on top as it thickens: glowing for minutes, dark within the hour',()=>{
+ // Hon et al. 1994: 0.0779 sqrt(hours) m thick; about 300 C on top at an hour.
+ assert.ok(Math.abs(crustThickness(3600)-CRUST.MIN-.0779)<1e-9)
+ const hour=crustSurfaceT(1420,3600,3)
+ assert.ok(hour>540&&hour<720,'an hour: '+hour+' K')
+ const minute=crustSurfaceT(1420,60,3)
+ assert.ok(minute>850&&minute<1050,'a minute: '+minute+' K (a dull red glow)')
+ let last=1420
+ for(const t of [0,1,10,60,600,3600,36000,360000]){
+  const T=crustSurfaceT(1420,t,300)
+  assert.ok(T<=last+1e-9&&T>=300&&T<=1420)
+  last=T
+ }
+ // A world hot enough keeps even an old crust glowing.
+ assert.ok(crustSurfaceT(1420,36000,1300)>1300)
+ // The crust is older downstream and at the stagnant margins.
+ assert.ok(crustAge(.9,3)>crustAge(.4,3))
+ assert.ok(crustAge(.9,3,1)>5*crustAge(.9,3,0))
+ assert.ok(crustAge(.9,.5)>crustAge(.9,3),'slow surfaces are older')
+ // The shader's solve (lavashade.js lavaCrustT: 14 halvings, the same
+ // law) agrees with this one within two kelvin.
+ const glsl=(Tc,sec,Te)=>{
+  const H=CRUST.MIN+CRUST.GROW*Math.sqrt(Math.max(0,sec)/3600)
+  let lo=Te,hi=Tc
+  for(let i=0;i<14;i++){const Ts=.5*(lo+hi),t2=Ts*Ts*1e-3,e2=Te*Te*1e-3;if(CRUST.K*(Tc-Ts)/H>5.387e-2*(t2*t2-e2*e2))lo=Ts;else hi=Ts}
+  return .5*(lo+hi)
+ }
+ for(const t of [5,60,3600,36000])assert.ok(Math.abs(glsl(1420,t,250)-crustSurfaceT(1420,t,250))<2)
 })
 
 // The shader's fit to Planck's law through the CIE observer.

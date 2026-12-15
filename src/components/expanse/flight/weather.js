@@ -1,6 +1,8 @@
 // Local weather on generated planets. The sky and particles share one
 // climate sample. Only the current fall is drawn, using the galaxy's
-// weather box. Authored worlds keep their own skies.
+// weather box. Authored worlds keep their own skies. The wind in the sample
+// is Astra's own (lib/space/world.js's windOf, on the planet at its real
+// size, at the eye's height): the site's own climate gives only the fall.
 //
 // An event's fall still reads its weather by the planet's type
 // (eventTables.js's `weatherOf`), its own draw over this one while it plays.
@@ -16,6 +18,7 @@
 //     they're seen from), yaw (the way north), colour } | null, moons: [{ dir, size, colour }] }
 
 import { climateAt } from '../../../lib/land/flight/astraClimate';
+import { profileWorld, windOf } from '../../../lib/space/world';
 import { chartOf } from '../../../lib/land/flight/sphere';
 import { sphereField } from '../../../lib/land/flight/sphereField';
 import { createWeather } from '../../galaxy/shared/weather';
@@ -72,6 +75,7 @@ export function createPlanetWeather(root, spec, { small = false } = {}) {
   }
   let active = fall && layer(fall.kind);
   let sample, sampled = -Infinity, last = 0, dx = 0, dz = 0;
+  const world = profileWorld(spec.astra);
   return {
     update(t, camera, ground, height, origin = [0, 0, 0]) {
       if (!chart) return active.update(t, camera, ground, height);
@@ -86,6 +90,9 @@ export function createPlanetWeather(root, spec, { small = false } = {}) {
         const ridge = Math.max(0, field.heightAt(local.toDir(.009 * upwind, 0)), field.heightAt(local.toDir(.026 * upwind, 0)));
         const altitude = p.y + origin[1] - Math.max(h, sea);
         sample = climateAt(spec.astra, n, { time: t, sun, h, altitude, moist, water: h < sea, ridge, weather: spec.weather, seaAt });
+        // (the wind is Astra's own, at the planet's real size and at the camera's height over the ground:
+        // lib/space/world.js's windOf; the fall's kind and strength are this weather's until the switch)
+        if (sample && world) sample = { ...sample, wind: windOf(world, n, { height: Math.max(10, altitude), dayNumber: t / 86400 }).speed };
         sampled = t;
         if (active) active.group.visible = false;
         const kind = FALLS[sample?.kind];

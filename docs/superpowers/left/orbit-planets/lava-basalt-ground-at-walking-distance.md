@@ -1,0 +1,3 @@
+# Lava: basalt ground at walking distance
+
+Round the flows Vey's ground is smooth brown at 150 m and less (`docs/superpowers/evidence/astra-lava/`). Wanted, with the switch on: the older flows (`B.x`, `B.y` of the raster, `lavaAt().age`) as ropy pahoehoe and sharp 'a'a clinker in texture and normal at centimetres, the age colours of `lavashade.js` laid on them, and the same at Eco and Ultra. Height (lobes, tumuli, pressure ridges) goes with the ground-shape lane, which owns relief: see the left entry on levees as height. The plate pattern `lavaPlates` and the skin maps (`uGroveShadow` and its kin in the flow branch) are the place to start.
