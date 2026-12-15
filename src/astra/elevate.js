@@ -22,7 +22,7 @@
 export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars'])
 // Elevations that change the height function. A lane adds its name here in
 // the commit that first moves the ground.
-export const TERRAIN_ELEVATIONS=['plates','relief']
+export const TERRAIN_ELEVATIONS=['plates','relief','drainage']
 const on=Object.create(null)
 for(const name of ELEVATIONS)on[name]=false
 function names(value){

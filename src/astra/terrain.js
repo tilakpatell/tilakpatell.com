@@ -13,6 +13,7 @@ import {photometryGLSL} from './photometry.js'
 import {elevated} from './elevate.js'
 import {plateSet,plateAt,plateBelt,plateVigor,plateGLSL,PLATE_MAX} from './plates.js'
 import {reliefGLSL,reliefPhase,reliefAt,reliefCharacter,RELIEF_OCTAVES,RELIEF_BOUND} from './relief.js'
+import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
 // RG stores adjacent slices of 3D noise. B is impact relief and A is stone.
 const SIZE = 512, MASK = SIZE - 1
@@ -230,15 +231,50 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
     const water=river(x,y,z,seed,radiusKm,H,h)
     if(water){h=water.h;groundBank=water.edge}
   }
+  if(kind===1&&!mapped&&!regional&&!building&&h>0&&elevated('drainage')){
+    // Drainage (drainage.js): the valleys of the world's river network.
+    const m=radiusKm*1000,cut=drainageCut(drainageTable(seed,radiusKm),x,y,z,h*H*m,m,tide,smooth(.105,.47,h))
+    h-=cut.depth/(H*m);groundBank=Math.min(groundBank,cut.bank)
+  }
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
   const base=H*Math.max(kind===1?level/H:-1,Math.min(1.1,h))
-  if(plain||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return base
+  if(plain||building||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return base
   return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level).h/(radiusKm*1000)
 }
 // Relief detail (relief.js) at a point of the base ground. plain>0 asks
 // terrainHeight for the base alone: the near patch takes its tangent plane
 // from the base and adds the detail point by point.
 let plain=0,groundBank=4
+// While a river network is built its ground is sampled without drainage
+// or relief: the network stands on the world's ground, not on itself.
+let building=0
+const networks=new Map()
+function drainageTable(seed,radiusKm) {
+  const key=seed+'/'+radiusKm
+  let data=networks.get(key)
+  if(data)return data
+  building++
+  try{data=buildDrainage((x,y,z)=>terrainHeight({x,y,z},1,seed,radiusKm,false,0,0,true)*radiusKm*1000,seed,0)}
+  finally{building--}
+  if(networks.size>=4)networks.delete(networks.keys().next().value)
+  networks.set(key,data)
+  return data
+}
+// The network as the shader reads it, in the uDEM unit (only Earth's grid
+// uses that unit, and Earth has no network).
+const drainageTextures=new Map()
+export function drainageSampler(T,o) {
+  if(!elevated('drainage')||!o||o.k!==1||o.map)return null
+  const key=o.seed+'/'+o.r
+  let tex=drainageTextures.get(key)
+  if(!tex){
+    tex=new T.DataTexture(drainageTable(o.seed,o.r),DRAIN_W,DRAIN_H,T.RGBAFormat,T.FloatType)
+    tex.minFilter=tex.magFilter=T.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true
+    if(drainageTextures.size>=4){drainageTextures.values().next().value.dispose();drainageTextures.delete(drainageTextures.keys().next().value)}
+    drainageTextures.set(key,tex)
+  }
+  return tex
+}
 const lattice=(i,j)=>terrainPixels[index(i,j)]/255
 const phase64=new Float64Array(RELIEF_OCTAVES*3)
 function reliefGround(x,y,z,kind,s,radiusKm,H,base,level) {
@@ -558,7 +594,7 @@ vec3 trWeights(vec3 n) {
 }
 ${erosionGLSL}
 ${rangeGLSL}
-${elevated('plates')?plateGLSL:``}${elevated('relief')?reliefGLSL:``}${marshGLSL}
+${elevated('plates')?plateGLSL:``}${elevated('relief')?reliefGLSL:``}${elevated('drainage')?drainageGLSL:``}${marshGLSL}
 vec2 trTri(vec3 w,vec3 uv,float lod) {
   return textureLod(uTerrainNoise,uv.yz,lod).ba*w.x
        + textureLod(uTerrainNoise,uv.zx,lod).ba*w.y
@@ -688,7 +724,13 @@ ${elevated('plates')?`      h+=(uKind==2.?.75:uKind==6.?.4:.15)*(.26*belt.x-.34*
     h=mountainRange(n.x/H,n.y/H,n.z/H,H,h,seed,amount${elevated('plates')?`,plate.x*plate.z,belt.x`:``});
   }
   if(uKind==1. && uMapped<.5 && h>0.) h=trWatershed(n,H,marshHeight(n,h));
-  if(vent.z>0.) { trBaseLand=h; h+=volcanoDisplacement(vent); }
+${elevated('drainage')?`  if(uKind==1.&&uMapped<.5&&h>0.){
+    // Drainage (drainage.js): the valleys of the world's river network.
+    float metres=uRadius*1000.;
+    vec2 cut=trDrainage(n,h*H*metres,metres,trTide()*metres,smoothstep(.105,.47,h));
+    h-=cut.x/(H*metres);trBank=min(trBank,cut.y);
+  }
+`:``}  if(vent.z>0.) { trBaseLand=h; h+=volcanoDisplacement(vent); }
   return H*clamp(h,uKind==1.?trTide()/H:-1.,1.1);
 }
 
