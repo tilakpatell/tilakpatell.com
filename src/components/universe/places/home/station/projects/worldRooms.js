@@ -3,7 +3,7 @@
 // converted one for one onto the site’s kit.
 
 import * as THREE from 'three';
-import { createBuilder, mesh, glow, canvasTex, wrapText, FONT_D, FONT_M } from '../../../../../lib/three/built/kit';
+import { createBuilder, mesh, glow, canvasTex, wrapText, FONT_D, FONT_M } from '../../../../../../lib/three/built/kit';
 import { BAYS, floor, sign, hex } from './worldKit';
 
 // ── promenade ──

@@ -15,9 +15,9 @@
 // `here` lines, where the camera stands and looks, and the few words the
 // site’s data has no field for, each marked where it is kept.
 
-import { education, profile, skills } from '../../../../../data/profile';
-import { projectById } from '../../../../../data/projects';
-import { fmtMonth, parseMonth, roles } from '../../../../../data/roles';
+import { education, profile, skills } from '../../../../../../data/profile';
+import { projectById } from '../../../../../../data/projects';
+import { fmtMonth, parseMonth, roles } from '../../../../../../data/roles';
 
 export const PROFILE = {
   name: profile.name,

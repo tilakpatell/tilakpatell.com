@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildLayout, validateStation } from '../../../../../lib/rooms/layout';
-import { homeInteriorOf } from '../../homePlan';
+import { buildLayout, validateStation } from '../../../../../../lib/rooms/layout';
+import { homeInteriorOf } from '../../../homePlan';
 import { AT, BERTH, DOORS, HANGAR, HULL, PAD, POCKETS, ROOMS, TURN, fromDock, solidsOf, toDock, yawToDock } from './plan';
 
 describe('the Projects station, stood in the dock', () => {
