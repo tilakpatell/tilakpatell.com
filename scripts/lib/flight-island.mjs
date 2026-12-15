@@ -124,6 +124,8 @@ export const ISLAND = {
     // the way back from a generated planet's flight to its orbit, and its cases
     'src/lib/view.js',
     'src/lib/view.test.js',
+    // the green portal's owners: Rick's gun on a flown planet, and its two carriers
+    'src/lib/three/rickPortalOwners.test.js',
     // its corners' look, and its sheets held to the roles
     'src/theme/themes.js',
     'src/styles/corners.test.js',
