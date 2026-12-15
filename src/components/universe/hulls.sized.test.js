@@ -1,14 +1,13 @@
 // Every hull is as long as src/data/hulls.js says: the crews' own ships, in
-// flight and on foot, the traffic and the director's capital ships. (The
-// wars' fleets and fighters are still wars.js's own: they move to the table
-// with the fleet's work, whose capitals the models lane is choosing.) A size
-// set by hand for any of these fails here.
+// flight and on foot, the traffic, the director's capital ships and the
+// wars' fleets and fighters. A size set by hand for any of these fails here.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { HULLS, MAP_METRE, PERSON, bayOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
 import { METRE, shipLength } from './foot';
 import { CREWS } from './crews';
 import { TYPES } from './traffic';
+import { FIGHTERS, WARS } from './wars';
 import { LENGTH as CAPITAL } from './capitalRules';
 import { POSITIONS } from './layout';
 import { SHIP, autopilot, hullFlight, parkAt, spawn, step } from './ship';
@@ -86,7 +85,12 @@ describe('every hull drawn is the table’s length', () => {
   it('the director’s capital ships', () => {
     for (const [kind, len] of Object.entries(CAPITAL)) expect(len, kind).toBe(mapLength(kind));
   });
+  it('the wars’ fighters and fleets', () => {
+    for (const [kind, f] of Object.entries(FIGHTERS)) expect(f.size, kind).toBe(mapLength(kind));
+    for (const w of Object.values(WARS)) for (const side of w.sides) for (const c of side.capitals) expect(c.size, `${w.id} ${c.kind}`).toBe(mapLength(c.kind));
+  });
   it('sets no length by hand where a hull is sized', () => {
+    expect(src('./wars.js')).not.toMatch(/size: [0-9.]+[,}]/);
     expect(src('./traffic.js')).not.toMatch(/^\s+\w+: \{ size: [0-9.]+/m);
     expect(src('./capitalRules.js')).not.toMatch(/LENGTH = \{ destroyer: [0-9]/);
     // (a number written as a hull's size, a parked scale, or the flying model's one length for all)
