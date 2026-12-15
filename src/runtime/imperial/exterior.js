@@ -13,6 +13,7 @@ import { createHeroShadow, heroSphere, shadowRoles } from '../../lib/three/light
 import { joinPicture } from '../../lib/three/picture';
 import { envSize, shadowPlan } from '../../lib/three/pictureRules';
 import { fitTexture } from '../../lib/three/textures';
+import { ASTRA } from '../../lib/three/filmTone';
 
 const spots = [
   { name: 'Overview', position: [-1425, 565, -1190], target: [0, 42, -55], fov: 32 },
@@ -205,7 +206,7 @@ function compositor(renderer){
 }
 
 export async function exterior(_, { renderer, invalidate, reduced }) {
-  const model = await loadDestroyer(undefined, { plate: plateHull, turrets: true });
+  const model = await loadDestroyer(undefined, { plate: (hull) => plateHull(hull, { white: ASTRA.exposure }), white: ASTRA.exposure, turrets: true });
   if (!model) throw new Error('Could not load the Imperial hull');
   const loader = new T.TextureLoader();
   const [sky, stars] = await Promise.all([
