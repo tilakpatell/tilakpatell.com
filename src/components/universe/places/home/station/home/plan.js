@@ -51,8 +51,9 @@ export const HANGAR = Object.freeze({
   pads: Object.freeze([Object.freeze({ id: '01', x: 0, z: -66, r: 21 }), Object.freeze({ id: '02', x: 15, z: -22, r: 9 }), Object.freeze({ id: '03', x: -15, z: -22, r: 9 })]),
 });
 
-// His interior boxes. Rooms that share a door stand 1.2 m apart (two wall thicknesses).
-const box = (x0, x1, z0, z1, h) => Object.freeze({ x0, x1, z0, z1, h });
+// His interior boxes. Rooms that share a door stand 1.2 m apart (two wall thicknesses). (Not frozen: the shell’s
+// room() writes its openings and its group on the box it builds, as his did.)
+const box = (x0, x1, z0, z1, h) => ({ x0, x1, z0, z1, h });
 export const HB = box(HANGAR.x0, HANGAR.x1, HANGAR.z0, HANGAR.z1, HANGAR.h),
   LB = box(-6, 6, 1.2, 9.2, 5),
   AB = box(-24, 24, 10.4, 26.4, 8.5),
