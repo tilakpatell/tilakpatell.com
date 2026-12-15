@@ -4,7 +4,8 @@ import { fakeRenderer } from './fixtures/renderer';
 import { device } from '../../../lib/device';
 import { createBand } from './index';
 import { vantageAt, HEART, BAND_DRIFT } from './place';
-import { canSurvey, createSurvey, surveyGain, surveyPlan } from './survey';
+import { STAR_WIDTH, canSurvey, createSurvey, surveyGain, surveyPlan } from './survey';
+import { lookFrag } from './shaders';
 
 vi.mock('../../../lib/device', () => ({ device: vi.fn(() => ({})), budget: () => ({ aniso: 8 }) }));
 vi.mock('../../../lib/three/renderer', () => ({ precompile: vi.fn() }));
@@ -25,7 +26,7 @@ describe('Astra’s Galactic survey', () => {
     }
   });
 
-  it('plans the map’s survey by tier: Astra’s 8192 and the strip on High and Ultra, the 4096 on Mid', () => {
+  it('plans the map’s survey by tier: Astra’s 8192 and the strip on High and Ultra, the 4096 on Mid, 2048 on Low', () => {
     const r = renderer();
     for (const level of ['high', 'ultra']) {
       expect(surveyPlan(r, false, level, {})).toEqual({ wide: 8192, strip: true });
@@ -35,12 +36,18 @@ describe('Astra’s Galactic survey', () => {
       expect(surveyPlan({ capabilities: { maxTextureSize: 4096 } }, false, level, {})).toEqual({ wide: 4096, strip: false });
     }
     expect(surveyPlan(r, false, 'mid', {})).toEqual({ wide: 4096, strip: false });
-    for (const level of [null, 'low']) expect(surveyPlan(r, false, level, {})).toBeNull();
-    for (const level of ['mid', 'high', 'ultra']) {
-      expect(surveyPlan(r, true, level, {})).toBeNull();
-      for (const dev of [{ saveData: true }, { phone: true }, { memory: 2 }]) expect(surveyPlan(r, false, level, dev)).toBeNull();
-      expect(surveyPlan({ capabilities: { maxTextureSize: 2048 } }, false, level, {})).toBeNull();
+    // (Low, a small screen, a browser that reports under 4 GB and a card under 4096 draw the same sky from a 2048 map)
+    const fitted = { wide: 4096, strip: false, fit: 2048 };
+    expect(surveyPlan(r, false, 'low', {})).toEqual(fitted);
+    for (const level of ['low', 'mid', 'high', 'ultra']) {
+      expect(surveyPlan(r, true, level, {})).toEqual(fitted);
+      expect(surveyPlan(r, false, level, { memory: 2 })).toEqual(fitted);
+      expect(surveyPlan({ capabilities: { maxTextureSize: 2048 } }, false, level, {})).toEqual(fitted);
+      // (none with data saver, which the visitor asked for, on a phone or a card under 2048)
+      for (const dev of [{ saveData: true }, { phone: true }]) expect(surveyPlan(r, false, level, dev)).toBeNull();
+      expect(surveyPlan({ capabilities: { maxTextureSize: 1024 } }, false, level, {})).toBeNull();
     }
+    expect(surveyPlan(r, false, null, {})).toBeNull();
   });
 
   it('uses a 4K survey alone when the atlas cannot fit on the card', () => {
@@ -194,20 +201,51 @@ describe('Astra’s Galactic survey', () => {
     band.dispose();
   });
 
-  it('gives Mid the 4096 survey in the observer sky, and leaves Low on the baked path without another sampler', () => {
+  it('gives every level and a small screen the observer sky with the survey, only its samples and its plate smaller', () => {
     const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
-    const mid = createBand({ renderer: renderer(), level: 'mid' });
-    expect(mid.mesh.material.defines.SKY_SURVEY).toBe(1);
-    expect(mid.mesh.material.defines.DISC_STEPS).toBe(5);
-    mid.bake();
-    mid.setVantage(home);
-    expect(spy.mock.calls.map((call) => call[0])).toEqual(['/astra/sky/milky-way-4k.webp']);
-    mid.dispose();
-    const low = createBand({ renderer: renderer(), level: 'low' });
-    const m = low.mesh.material;
-    expect(m.defines.SKY_SURVEY).toBeUndefined();
-    expect(m.defines.SKY_STABLE).toBeUndefined();
-    expect(m.uniforms.uSurvey).toBeUndefined();
-    low.dispose();
+    for (const [opts, steps] of [[{ level: 'mid' }, 5], [{ level: 'low' }, 3], [{ level: 'high', small: true }, 3], [{ level: 'low', small: true }, 3]]) {
+      spy.mockClear();
+      const band = createBand({ renderer: renderer(), ...opts });
+      expect(band.live).toBe(true);
+      expect(band.mesh.material.defines.SKY_SURVEY).toBe(1);
+      expect(band.mesh.material.defines.DISC_STEPS).toBe(steps);
+      band.bake();
+      band.setVantage(home);
+      expect(spy.mock.calls.map((call) => call[0])).toEqual(['/astra/sky/milky-way-4k.webp']);
+      band.dispose();
+    }
+    // (the baked sky is for a caller with no level alone: a test, a tool)
+    const bare = createBand({ renderer: renderer() });
+    expect(bare.live).toBeUndefined();
+    expect(bare.mesh.material.defines.SKY_SURVEY).toBeUndefined();
+    bare.dispose();
+  });
+
+  it('draws Low’s survey down to 2048 once, and lets the full image go', () => {
+    const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
+    const drawImage = vi.fn();
+    vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage }) }) });
+    const band = createBand({ renderer: renderer(), level: 'low' });
+    band.bake();
+    band.setVantage(home);
+    const full = new THREE.Texture({ width: 4096, height: 2048 });
+    const freed = vi.spyOn(full, 'dispose');
+    spy.mock.calls[0][1](full);
+    const drawn = band.mesh.material.uniforms.uAllSky.value;
+    expect(drawn).not.toBe(full);
+    expect([drawn.image.width, drawn.image.height]).toEqual([2048, 1024]);
+    expect(drawImage).toHaveBeenCalledWith(full.image, 0, 0, 2048, 1024);
+    expect(freed).toHaveBeenCalledOnce();
+    expect(drawn.wrapS).toBe(THREE.RepeatWrapping);
+    band.dispose();
+    vi.unstubAllGlobals();
+  });
+
+  it('hands the baked sky its unresolved stars’ width, a number in its shader', () => {
+    // (a name the shader imports and this file forgot to export reads as "undefined" in the GLSL and the map never comes up)
+    expect(STAR_WIDTH).toBe(0.98);
+    const frag = typeof lookFrag === 'function' ? lookFrag({}) : String(lookFrag);
+    expect(frag).toContain('footprint * 0.98');
+    expect(frag).not.toContain('undefined');
   });
 });

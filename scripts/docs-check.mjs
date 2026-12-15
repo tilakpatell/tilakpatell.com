@@ -15,6 +15,11 @@
 //   node scripts/docs-check.mjs --tree            # the tree alone (CI’s CI job)
 //   node scripts/docs-check.mjs --change          # the change alone (the Claude Code hook as a turn ends)
 //
+// The change is also asked whether it adds a line to a page that takes no
+// more (./docs-entries.mjs: an entry is a file of its own, so two pull
+// requests never write the same line): said until that script’s
+// WINDOW_ENDS, refused after.
+//
 // The line that says why no page changed, in a commit message of the change
 // (read everywhere) or the pull request’s body (read by CI, from DOCS_TEXT):
 //
@@ -26,6 +31,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { addedToFrozen, oldForm, oldFormVerdict } from './docs-entries.mjs';
 import { isBattlefront } from './docs-scope.mjs';
 import { describeProblems, problems } from './docs-tree.mjs';
 
@@ -108,31 +114,35 @@ const mergeBase = (sha) => { try { return git('merge-base', 'origin/main', sha).
 const messages = (range) => { try { return git('log', '--format=%B', range); } catch { return ''; } };
 
 // the change to judge, by the mode the flags name; null when there is
-// nothing to compare with (no origin/main, as in a fresh clone not fetched)
+// nothing to compare with (no origin/main, as in a fresh clone not fetched).
+// `ranges` are the [base, head] pairs it spans (head null: the working
+// tree), for the lines it adds; the deploy’s list of files has none
 function change() {
   const extra = `${process.env.DOCS_TEXT ?? ''}\n${process.env.PR_BODY ?? ''}`;
   const list = valueOf('--files');
-  if (list) return { files: lines(readFileSync(list, 'utf8')), text: extra };
+  if (list) return { files: lines(readFileSync(list, 'utf8')), text: extra, ranges: [] };
   if (flag('--pre-push')) {
     let stdin = '';
     try { stdin = readFileSync(0, 'utf8'); } catch { /* no refs: nothing pushed */ }
     const files = new Set();
+    const ranges = [];
     let text = extra;
     for (const sha of pushedShas(stdin)) {
       const base = mergeBase(sha);
       if (!base) return null;
+      ranges.push([base, sha]);
       for (const f of lines(git('diff', '--name-only', base, sha))) files.add(f);
       text += `\n${messages(`${base}..${sha}`)}`;
     }
-    return { files: [...files], text };
+    return { files: [...files], text, ranges };
   }
   const base = valueOf('--base') ?? mergeBase('HEAD');
   if (!base) return null;
-  if (flag('--committed')) return { files: lines(git('diff', '--name-only', base, 'HEAD')), text: `${extra}\n${messages(`${base}..HEAD`)}` };
+  if (flag('--committed')) return { files: lines(git('diff', '--name-only', base, 'HEAD')), text: `${extra}\n${messages(`${base}..HEAD`)}`, ranges: [[base, 'HEAD']] };
   // against the working tree, so a change not yet committed is counted; and
   // the files git does not know yet
   const files = [...new Set([...lines(git('diff', '--name-only', base)), ...lines(git('ls-files', '--others', '--exclude-standard'))])];
-  return { files, text: `${extra}\n${messages(`${base}..HEAD`)}` };
+  return { files, text: `${extra}\n${messages(`${base}..HEAD`)}`, ranges: [[base, null]] };
 }
 
 async function main() {
@@ -144,6 +154,12 @@ async function main() {
       const v = verdict(c);
       if (v.ok) console.log(`docs-check: the change is ok (${v.why})`);
       else { console.error(advice(v)); failed = true; }
+      // the lines it adds to a page that takes no more (./docs-entries.mjs)
+      const added = {};
+      for (const [base, head] of c.ranges) for (const [f, l] of Object.entries(addedToFrozen(base, head))) (added[f] ??= []).push(...l);
+      const old = oldFormVerdict(oldForm(added), process.env.DOCS_TODAY ?? new Date().toISOString().slice(0, 10));
+      if (old.text) console[old.ok ? 'warn' : 'error'](old.text);
+      if (!old.ok) failed = true;
     }
   }
   if (flag('--change')) { if (failed) process.exit(1); return; }

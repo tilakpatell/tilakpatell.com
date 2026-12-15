@@ -19,6 +19,13 @@
 //   (null on the others)
 //   A 2017 kind is dressed in the game's surface shader the first time the
 //   node renderer draws it (crewSurface.js); the classic renderer keeps its own.
+//   Skinned on the GPU (lane FL6: lib/three/gpuFigures/figure.js, the node
+//   renderer's skin): its bones are out of the frame's walk (a walk the game
+//   asks for still makes them), and it is drawn by that walk, after all the
+//   game poses (an arm laid on a gun among it), its skinned meshes by batches culled
+//   as they were, the dress put on through them; attach(bone, object) hangs
+//   a prop on a bone (gunplay's guns and sabers). ?gpuskin=off, or
+//   CREW_SKIN.gpu, draws them as before, to compare.
 //   play, stop, base, look, react: the animator's (meshyCast.js's
 //   animatorCalls: the clip library's clips, on the Meshy skeleton these
 //   all stand on); on Jabba they do nothing.
@@ -32,6 +39,8 @@ import { boundFigure } from '../../../lib/three/figureBounds';
 import { EVERYONE } from '../../rickmorty/wardrobe/looks';
 import { CREW, cutsOf, faceOf, figureLoaderFor, fileOf } from './crewList';
 import { cloneModel, loadGlb } from './placer';
+import { skinFigure } from '../../../lib/three/gpuFigures/figure';
+import { withSkinNodes } from '../../../lib/three/gpuFigures/skinNodes';
 import { watchCrew } from './crewSurface';
 
 // (the list itself is crewList.js, plain data a page can read)
@@ -61,6 +70,9 @@ const refused = (kind, e) => {
   }
   return null;
 };
+
+// (read as each figure is made: off, they're drawn as before, for a tool's two pictures)
+export const CREW_SKIN = { gpu: typeof location === 'undefined' || !/[?&#]gpuskin=off\b/.test(`${location.search}${location.hash}`) };
 
 export async function crewFigure(kind, i = 0) {
   if (!CREW[kind]) return null;
@@ -117,7 +129,10 @@ export async function crewFigure(kind, i = 0) {
   // (a 2017 figure in the game's own surface shader on the node renderer:
   // its pack's recipes, by the file it is; crewSurface.js)
   const file = fileOf(c);
-  if (/\/bf2017\/crew\//.test(file ?? '')) watchCrew(model, file.split('/').pop().replace(/\.glb$/, ''));
+  // (dressed from the figure's own model: its meshes are all there, and a
+  // batch beside it, skinned on the GPU, is never dressed itself)
+  if (/\/bf2017\/crew\//.test(file ?? '')) watchCrew(fig.model, file.split('/').pop().replace(/\.glb$/, ''));
+  const skin = CREW_SKIN.gpu ? skinFigure(fig.model, { skin: withSkinNodes, walk: 'frame' }) : null;
   const forward = new THREE.Vector3();
   return {
     model,
@@ -153,6 +168,9 @@ export async function crewFigure(kind, i = 0) {
       forward.set(0, 0, 1).applyQuaternion(_q);
       fig.after?.(dt, m, { forward, up: UP });
     },
+    // (a prop hung on a bone, drawn with it: gunplay's; null where the figure
+    // is drawn as ever, and the prop goes on the bone itself)
+    attach: skin ? (bone, object) => skin.attach(bone, object) : null,
     play: fig.play ?? NO_CALLS.play,
     stop: fig.stop ?? NO_CALLS.stop,
     base: fig.base ?? NO_CALLS.base,
@@ -161,6 +179,9 @@ export async function crewFigure(kind, i = 0) {
     // (a kind at full fidelity: told how far it is from the eye, it draws
     // the cut that distance wants, lib/three/walrusCuts.js; nothing on others)
     cutAt: fig.cutAt ?? null,
-    dispose: () => fig.dispose(),
+    dispose: () => {
+      skin?.dispose();
+      fig.dispose();
+    },
   };
 }

@@ -9,6 +9,10 @@ const here = { sector: [1, 0, 1], pocket: null };
 describe('the signatures', () => {
   it('says each crew’s, and R2 plots a hop a sector further', () => {
     for (const crew of ['xwing', 'falcon', 'cruiser', 'rv']) expect(SIGNATURE_LINE[crew]).toBeTruthy();
+    // (the Star Destroyer has a line and no rule of its own here: it says what its profile's shields and its decks already are)
+    expect(SIGNATURE_LINE.destroyer).toMatch(/shields/);
+    expect(coreStats('destroyer').signature).toBe('destroyer');
+    expect(coreStats('destroyer').shields).toBe(2.5);
     expect(rangeOf(coreStats('xwing'))).toBe(3);
     expect(rangeOf(coreStats('falcon'))).toBe(3);
   });

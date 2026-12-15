@@ -98,7 +98,7 @@ import { springGroups } from '../../lib/spring';
 import { SIDES, sideFor, squadKinds } from './sides';
 import { ASSIST, aimPoint, friction } from '../../lib/combat/aim';
 import { footAim } from './footAim';
-import { BOLT, FOOT, METRE, PARKED, TROOPS, aimAt, apart, at, bearing, byTrench, chaseView, createJump, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, motionOf, offset, person, rightOf, smooth, squad, turnToward, vec, walk } from './foot';
+import { BOLT, FOOT, METRE, PARKED, TROOPS, aimAt, apart, at, bearing, byTrench, chaseView, createJump, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, motionOf, offset, parkedSpan, person, rightOf, smooth, squad, turnToward, vec, walk } from './foot';
 import { TRENCH_MODEL, trenchOf } from './deep';
 import { POSITIONS } from './layout';
 import { byId } from './universes';
@@ -222,6 +222,8 @@ const VIEW_ARMS = {
   chewie: { sleeve: '#7b5428', hand: '#5c3f24', fur: true },
   han: { sleeve: '#efede6', hand: '#dfae88' },
   luke: { sleeve: '#c9c3b8', hand: '#dfae88' }, // the farmboy's tunic, bare hands
+  vader: { sleeve: '#16171c', hand: '#0d0e12' }, // black, to the gauntlets
+  officer: { sleeve: '#6c7568', hand: '#16171c' }, // the Navy's grey-green tunic, black gloves
 };
 // The forearms and hands for a gun seen out of your own eyes, built in the
 // gun's frame (metres; +z its muzzle, +y its sights, −x its right) so they
@@ -1735,7 +1737,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   // f }): alongside it, a ship's length or so off its right, facing the same way
   // (by a trench, their right's toward it: behind them along it instead)
   const beside = (near, kind) => {
-    const gap = 0.26 * 0.62 * ((PARKED[near.kind] ?? 1.5) + (PARKED[kind] ?? 1)) + 8 * METRE;
+    const gap = 0.26 * 0.62 * (parkedSpan(near.kind, 1.5) + parkedSpan(kind)) + 8 * METRE;
     const o = S.band ? offset(person(near.n, near.f), -gap * 1.6, 0, S.R) : offset(person(near.n, near.f), -2 * METRE, gap, S.R);
     return { n: o.n, f: S.band ? near.f : o.f };
   };
@@ -1760,7 +1762,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // beside a friend already down here, or wherever's below, leaning to the
     // day (by a trench: beside it, the door toward it)
     const n0 = landingSpot(from, arr(S.c), light);
-    const clear = 0.62 * 0.26 * (PARKED[kind] ?? 1);
+    const clear = 0.62 * 0.26 * parkedSpan(kind);
     // (flown in through the air: ahead of where it went in, on its way)
     const ahead = entry && !S.band ? entrySpot({ n: entry.n, track: entry.vel, light, speed: entry.speed, R: S.R }) : null;
     S.spot = near ? beside(near, kind) : S.band ? byTrench(n0, S.band, S.R, clear + 12 * METRE) : (ahead ?? { n: n0, f: facingAlong(n0, fwd3) });
@@ -2100,12 +2102,12 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
 
   // the people out of the door: beside the ship, on its right
   const doorSpot = (side = 1) => {
-    const half = 0.62 * 0.26 * (PARKED[S.kind] ?? 1);
+    const half = 0.62 * 0.26 * parkedSpan(S.kind);
     const ship = person(S.spot.n, S.spot.f);
     const out = offset(ship, -half * 0.15, side * (half + 0.8 * METRE), S.R);
     return person(out.n, vec.add(vec.scale(rightOf(ship), side), ship.f, 0.3));
   };
-  const shipObstacle = () => ({ n: S.spot.n, r: 0.62 * 0.26 * (PARKED[S.kind] ?? 1) * 0.55 });
+  const shipObstacle = () => ({ n: S.spot.n, r: 0.62 * 0.26 * parkedSpan(S.kind) * 0.55 });
 
   const startOut = () => {
     const [a, b] = party;
@@ -2286,7 +2288,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       g.ally = o.ally;
       g.quip = o.quip ?? null;
       g.looks = o.looks ?? null; // (how they dress their Rick and Morty, their Walt and Jesse)
-      g.ship = { n: o.foot.ship.n, r: 0.62 * 0.26 * (PARKED[o.foot.kind] ?? 1) * 0.55 };
+      g.ship = { n: o.foot.ship.n, r: 0.62 * 0.26 * parkedSpan(o.foot.kind) * 0.55 };
       [o.foot.lead, o.foot.mate].forEach((to, i) => {
         let wk = g.walkers[i];
         if (wk && (!to || to.who !== wk.who)) {
@@ -3455,7 +3457,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // G: back in the ship, if you're by it
     board() {
       if (S.phase !== 'walk' && S.phase !== 'out') return false;
-      if (apart(S.me, S.spot, S.R) > FOOT.board + 0.26 * (PARKED[S.kind] ?? 1) * 0.6) return false;
+      if (apart(S.me, S.spot, S.R) > FOOT.board + 0.26 * parkedSpan(S.kind) * 0.6) return false;
       S.phase = 'board';
       S.t = 0;
       S.troops = S.troops.filter((o) => !o.alive);
@@ -3509,7 +3511,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         gun: Boolean(me?.spec.gun),
         locked: Boolean(S.aimed?.locked),
         landed: S.landed != null ? (S.clock - S.landed) * 1000 : null,
-        ship: { at: new V(...S.spot.n).multiplyScalar(S.R + S.rest).add(S.c), dist: apart(S.me, S.spot, S.R) / METRE, near: apart(S.me, S.spot, S.R) <= FOOT.board + 0.26 * (PARKED[S.kind] ?? 1) * 0.6 },
+        ship: { at: new V(...S.spot.n).multiplyScalar(S.R + S.rest).add(S.c), dist: apart(S.me, S.spot, S.R) / METRE, near: apart(S.me, S.spot, S.R) <= FOOT.board + 0.26 * parkedSpan(S.kind) * 0.6 },
         health: S.health / FOOT.health,
         hurt: Math.max(0, 1 - (S.clock - S.hitAt) / 0.4),
         who: me?.spec.name ?? null,

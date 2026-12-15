@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
-import { CHASE, NODE_AT, PYLON, RING, blinkAt, buildRing, chargeOf, lightsOf, reachOf, sectionsOf } from './gateRing';
+import { describe, expect, it, vi } from 'vitest';
+import { CHASE, NODE_AT, PYLON, RING, TILE, blinkAt, buildRing, chargeOf, fieldLight, lightsOf, reachOf, sectionsOf } from './gateRing';
 import { MOUTH_EDGE } from './gatewayGlsl';
 
 const find = (root, name) => root.getObjectByName(name);
@@ -168,11 +168,62 @@ describe('buildRing', () => {
     expect(on.r).toBeGreaterThan(on.g * 4); // (red)
     ring.light(0, 0.5, 0);
     const rest = at(0).b;
-    const glow = find(ring.group, 'gate-sections').material.emissive.b;
+    const glow = find(ring.group, 'gate-sections').material.lightMapIntensity;
     ring.light(0, 0.5, 1);
     expect(at(0).b).toBeGreaterThan(rest * 2.5);
-    expect(find(ring.group, 'gate-sections').material.emissive.b).toBeGreaterThan(glow * 2);
+    expect(find(ring.group, 'gate-sections').material.lightMapIntensity).toBeGreaterThan(glow * 2); // (the field's light on the hull)
     ring.dispose();
+  });
+
+  it('is lit by the field where it sees the mouth and nowhere else: baked a corner, no glow of its own', () => {
+    // (the inner rim, facing the mouth: all of it; the face that looks forward, away from it: none; a pylon's head over the mouth: some)
+    expect(fieldLight([1, 0, 0], [-1, 0, 0])).toBeCloseTo(1, 6);
+    expect(fieldLight([1.2, 0, 0.12], [0, 0, 1])).toBe(0);
+    expect(fieldLight([1.3, 0, -0.12], [0, 0, -1])).toBe(0);
+    const head = fieldLight([0.75, 0.75, 0.5], [0, 0, -1]);
+    expect(head).toBeGreaterThan(0.02);
+    expect(head).toBeLessThan(1);
+    const ring = buildRing({ glow: [0.05, 0.12, 0.3] });
+    const hull = find(ring.group, 'gate-sections').material;
+    expect(hull.emissive.getHex()).toBe(0);
+    expect(hull.lightMap.channel).toBe(1);
+    expect(Array.from(hull.lightMap.image.data)).toEqual([0, 0, 0, 255, 43, 102, 255, 255]); // (dark to the field's hue)
+    for (const name of ['gate-sections', 'gate-pylons']) {
+      const g = find(ring.group, name).geometry;
+      const light = g.getAttribute('uv1');
+      const lit = Array.from({ length: light.count }, (_, i) => light.getX(i));
+      expect(Math.max(...lit), name).toBeGreaterThan(0.3);
+      expect(Math.min(...lit), name).toBe(0);
+      expect(g.getAttribute('uv').count).toBe(g.getAttribute('position').count);
+    }
+    ring.dispose();
+  });
+
+  it('wears the hull’s plating at the level’s size once it is in, a repeat a TILE, and stays plain grey without it', async () => {
+    const load = vi.fn(async () => new THREE.Texture());
+    const ring = buildRing({ level: 'high', load });
+    const hull = find(ring.group, 'gate-sections').material;
+    expect(hull.map).toBe(null);
+    expect(await ring.ready).toBe(true);
+    expect(load.mock.calls.map(([url]) => url)).toEqual(['color', 'normal', 'arm'].map((role) => `/textures/space/hull/plating-${role}-4k.ktx2`));
+    for (const k of ['map', 'normalMap', 'aoMap', 'roughnessMap', 'metalnessMap']) expect(hull[k]?.isTexture, k).toBe(true);
+    // (a face one mouth radius long runs 1 / TILE repeats)
+    const uv = find(ring.group, 'gate-pylons').geometry.getAttribute('uv');
+    const us = Array.from({ length: uv.count }, (_, i) => uv.getX(i));
+    expect(Math.max(...us) - Math.min(...us)).toBeGreaterThan(0.5 / TILE);
+    ring.dispose();
+    const small = buildRing({ small: true, load });
+    await small.ready;
+    expect(load).toHaveBeenLastCalledWith('/textures/space/hull/plating-arm-2k.ktx2', expect.anything());
+    small.dispose();
+    const none = buildRing({ load: async () => Promise.reject(new Error('no maps')) });
+    expect(await none.ready).toBe(false);
+    expect(find(none.group, 'gate-sections').material.map).toBe(null);
+    none.dispose();
+    // (let go before its maps come: they are not laid on a ring that is gone)
+    const late = buildRing({ load });
+    late.dispose();
+    expect(await late.ready).toBe(false);
   });
 
   it('lets go of everything it made', () => {

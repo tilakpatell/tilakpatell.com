@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cabCrew, crewKey } from './cabs';
+import { CABS, cabCrew, crewKey, hasCab, seatFor } from './cabs';
+import { CREW_IDS } from './crewIds';
 
 describe('who is in the cockpit', () => {
   it('seats Rick at the cruiser’s wheel and Morty beside him, unless you boarded as Morty', () => {
@@ -31,5 +32,25 @@ describe('who is in the cockpit', () => {
     }
     expect(crewKey('cruiser', cabCrew('cruiser'))).toBe('cruiser:rick:morty');
     expect(crewKey('cruiser', cabCrew('cruiser', { playing: 'morty' }))).not.toBe(crewKey('cruiser', cabCrew('cruiser')));
+  });
+
+  it('has a cockpit for every ship but the Star Destroyer, whose bridge nobody has built: V keeps it behind the ship', () => {
+    expect(Object.keys(CABS).sort()).toEqual(['cruiser', 'falcon', 'rv', 'xwing']);
+    // (every ship is one or the other on purpose: a sixth ship is added to one of these lists)
+    const none = ['destroyer'];
+    expect([...Object.keys(CABS), ...none].sort()).toEqual([...CREW_IDS].sort());
+    for (const kind of Object.keys(CABS)) {
+      expect(hasCab(kind), kind).toBe(true);
+      expect(seatFor(kind, 'cockpit'), kind).toBe('cockpit');
+      expect(seatFor(kind, 'chase'), kind).toBe('chase');
+    }
+    for (const kind of [...none, null, undefined, 'nope', 'constructor', '__proto__']) {
+      expect(hasCab(kind), String(kind)).toBe(false);
+      expect(seatFor(kind, 'cockpit'), String(kind)).toBe('chase');
+      expect(seatFor(kind, 'chase'), String(kind)).toBe('chase');
+    }
+    // (junk for a seat is the chase view)
+    expect(seatFor('xwing', 'map')).toBe('chase');
+    expect(seatFor('xwing', undefined)).toBe('chase');
   });
 });
