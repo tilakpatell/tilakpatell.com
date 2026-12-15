@@ -261,6 +261,9 @@ function takeOff(sys) {
 // many of its reach (on approach)
 const NAME_CONE = 0.14;
 const NAME_NEAR = 8;
+// how deep the dark between the band's star clouds is (sky.js's setDeep: 0 as baked, 1 the faint glow toward black,
+// 2 the whole dimmed too)
+export const GALAXY_DEEP = 1.25;
 
 export async function create(canvas, ctx) {
   const { reduced, rt } = ctx;
@@ -339,6 +342,10 @@ export async function create(canvas, ctx) {
   // (and the nearest uncharted systems' stars: wilds.js; and every other system of the atlas a star where it lies, skyStars.js)
   let everySystem = null;
   const sky = createSky({ small, level: device().detail, renderer, wilds: (s) => wildsSeen(s, wildsNear), atlas: () => (everySystem ??= [...SYSTEMS, ...allWilds()]) });
+  // (the dark between the band's star clouds taken toward black, the bright kept: one sky look with the Curve's and
+  // the universe map's, the owner, 2026-12-15: "both should be similar, and the same with the Star Wars galaxy";
+  // sky.js's setDeep, the galaxy's own content kept)
+  sky.setDeep(GALAXY_DEEP);
   scene.add(sky.group);
   // the gate home, the way back to the universe: one in every system (homeGate.js; hung as a system is entered, and
   // again in view of where you come out of hyperspace; its shaders are made with the scene's, hidden as it is: `ready`)
