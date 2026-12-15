@@ -9,4 +9,4 @@ The material branch includes the close hull and its lighting. The following work
 3. **Capital attacks.** Land all five orders and their eligibility and cooldown tests. Check the orbiting camera through the strike and verify the bay’s squadron limit.
 4. **Systems.** Land the nine systems, lost capabilities, scorches, fires and crew repairs. Include the final battle sheets and frame chart. The software browser exceeded the Low frame budget. Measure on supported hardware and address overruns before claiming the target.
 
-The Lean cache returned 403. Check the project proofs against the pinned Mathlib, including the drive bounds, before landing the maths. No change to a check or budget is needed.
+The [hull proof build](https://github.com/tilakpatell/tilakpatell.com/actions/runs/49504528517) passed all 18,573 jobs without a warning. Check the full project again for each new proof. The local cache returned 403. The branch used a read-only hosted runner with the pinned release and its official cache.
