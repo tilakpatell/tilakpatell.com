@@ -56,19 +56,19 @@ export function createSurvey(renderer, plan) {
     atlas && { name: '/astra/galactic16.webp', w: 8192, h: 5504, slot: uniforms.uSurvey, gain: uniforms.uSurveyGain, wrap: THREE.ClampToEdgeWrapping },
     { ...allSky, slot: uniforms.uAllSky, gain: uniforms.uAllSkyGain, wrap: THREE.RepeatWrapping, fit: plan?.fit },
   ].filter(Boolean);
-  let asked = false;
+  let asked = null; // (a promise: every plate in and sent to the chip, or given up on)
   let gone = false;
-  return {
-    uniforms,
-    update(vantage) {
-      const gain = surveyGain(vantage);
-      if (!asked && gain > 0) {
-        asked = true;
-        // Never hold the launch or a jump open for this optional detail.
-        const loader = new THREE.TextureLoader();
-        function request(plate, source = plate) {
+  // (the plates fetched. A jump never waits for them; the map's loading page does, through ahead(),
+  // so its first frames have the sky whole: scene.js's startAhead)
+  const ask = () => {
+    if (asked) return asked;
+    const loader = new THREE.TextureLoader();
+    const fetchPlate = (plate) =>
+      new Promise((settle) => {
+        function request(source = plate) {
           const retry = () => {
-            if (!gone && source.fallback) request(plate, source.fallback);
+            if (!gone && source.fallback) request(source.fallback);
+            else settle();
           };
           loader.load(source.name, (t) => {
             if (gone || t.image.width !== source.w || t.image.height !== source.h) {
@@ -90,12 +90,28 @@ export function createSurvey(renderer, plan) {
             t.generateMipmaps = true;
             t.minFilter = THREE.LinearMipmapLinearFilter;
             t.anisotropy = Math.min(budget().aniso, renderer.capabilities.getMaxAnisotropy?.() || 1);
+            // (sent now, not on the frame that first samples it: an 8192 map and its mips)
+            try {
+              renderer.initTexture?.(t);
+            } catch {
+              /* sent on its first use instead */
+            }
             plate.slot.value = t;
             plate.start = performance.now();
+            settle();
           }, undefined, retry);
         }
-        for (const plate of plates) request(plate);
-      }
+        request();
+      });
+    asked = Promise.all(plates.map(fetchPlate));
+    return asked;
+  };
+  return {
+    uniforms,
+    ahead: ask,
+    update(vantage) {
+      const gain = surveyGain(vantage);
+      if (gain > 0) ask();
       for (const plate of plates) plate.gain.value = plate.slot.value ? gain * THREE.MathUtils.smoothstep(performance.now() - plate.start, 0, 1100) : 0;
     },
     dispose() {

@@ -164,9 +164,8 @@ describe('galaxy/nodes/sky, the twin of galaxy/sky', () => {
     expect(n.group.children[STARS].material.uniforms.uDpr.value).toBe(1.5);
     expect(n.sunDirs.map(plain)).toEqual(a.sunDirs.map(plain));
     expect(n.beacons.map((b) => [b.id, plain(b.dir)])).toEqual(a.beacons.map((b) => [b.id, plain(b.dir)]));
-    // (the other systems' stars drawn: as many as there are)
-    const beaconsIn = (s) => s.group.children.find((o) => o.renderOrder === -17);
-    expect(beaconsIn(n).geometry.instanceCount).toBe(beaconsIn(a).geometry.drawRange.count);
+    // (and neither draws a layer apart for them: each is a star of the field, the owner's ruling of 2026-12-15)
+    for (const s of [a, n]) expect(s.group.children.some((o) => o.renderOrder === -17)).toBe(false);
     // (and in another system, a sky of fewer: the last sky's stars past them are put out)
     for (const s of [a, n]) s.setSystem(systemById('hoth'));
     const next = starsBeside(a, n);
@@ -177,7 +176,7 @@ describe('galaxy/nodes/sky, the twin of galaxy/sky', () => {
     n.dispose();
   });
 
-  it('draws the atlas’s stars but the ones it draws as beacons, as the sky does, and none without an atlas', () => {
+  it('draws the atlas’s stars as the sky does, the named among them, and none without an atlas', () => {
     const wilds = (sys) => wildsSeen(sys, wildsNear);
     for (const opts of [{ level: 'low', wilds }, { level: 'high', wilds }, { level: 'high', beacons: false }, { small: true }]) {
       const a = glsl.createSky({ ...opts, atlas });
@@ -198,7 +197,7 @@ describe('galaxy/nodes/sky, the twin of galaxy/sky', () => {
     n.dispose();
   });
 
-  it('places the same three suns and the same uncharted stars for an uncharted system of three suns', () => {
+  it('places the same three suns and the same ways to the uncharted for an uncharted system of three suns', () => {
     const triple = allWilds().find((w) => w.suns.length === 3);
     const wilds = (sys) => wildsSeen(sys, wildsNear);
     const a = glsl.createSky({ level: 'mid', wilds });
@@ -213,8 +212,7 @@ describe('galaxy/nodes/sky, the twin of galaxy/sky', () => {
     expect(n.sunDirs.map(plain)).toEqual(a.sunDirs.map(plain));
     expect(n.beacons.map((b) => b.id)).toEqual(a.beacons.map((b) => b.id));
     expect(n.beacons.some((b) => b.id.startsWith('w-'))).toBe(true);
-    const beaconsIn = (s) => s.group.children.find((o) => o.renderOrder === -17);
-    expect(beaconsIn(n).geometry.instanceCount).toBe(a.beacons.length);
+    expect(n.beacons.map((b) => plain(b.dir))).toEqual(a.beacons.map((b) => plain(b.dir)));
     a.dispose();
     n.dispose();
   });

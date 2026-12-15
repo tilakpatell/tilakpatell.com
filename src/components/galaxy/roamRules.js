@@ -55,14 +55,15 @@ const ROLES = {
 const ESCORTS = { empire: ['tie', 'interceptor'], remnant: ['tie', 'interceptor'], separatists: ['vulture', 'trifighter'] };
 const LABELS = { empire: 'The Empire’s space', remnant: 'The Imperial remnant’s space', separatists: 'The Separatists’ space', none: 'Open space', rebellion: 'The Rebellion’s space', newrepublic: 'The New Republic’s space', republic: 'The Republic’s space', hutt: 'Hutt space' };
 
-// `friendly`: your side's space (no hunt, no capital ship, an escort);
+// `friendly`: your side's space, or your own ship's holder's (no hunt, no capital
+// ship); `escorted`: your side's wing comes to meet you (sworn to it, not kin);
 // `droids`: the Separatists' leftovers hunt here too; `keen`: the bounty
 // hunters come twice as often (Hutt space, a deserter)
-const make = (key, { friendly = false, droids = false, keen = false } = {}) => {
+const make = (key, { friendly = false, escorted = friendly, droids = false, keen = false } = {}) => {
   const base = ROLES[key];
   const hunt = [...(friendly ? NO_HUNT : base.hunt), ...(droids && !base.hunt.includes('separatists') ? ['separatists'] : [])];
   const r = { ...base, hunt, capital: friendly ? null : base.capital, capitalShip: friendly ? null : base.capitalShip, pieces: friendly ? [] : base.pieces };
-  const escort = friendly ? (ESCORTS[key] ?? base.escort ?? []) : [];
+  const escort = friendly && escorted ? (ESCORTS[key] ?? base.escort ?? []) : [];
   const factions = {};
   const add = (id, role) => {
     const f = GALAXY_FACTIONS[id];
@@ -75,7 +76,7 @@ const make = (key, { friendly = false, droids = false, keen = false } = {}) => {
   add('weequay', 'pirates');
   const roles = new Set(Object.values(factions).map((f) => f.role));
   const side = {
-    id: `galaxy-${key}${friendly ? '-friendly' : ''}${droids ? '-droids' : ''}${keen ? '-keen' : ''}`,
+    id: `galaxy-${key}${friendly ? (escorted ? '-friendly' : '-kin') : ''}${droids ? '-droids' : ''}${keen ? '-keen' : ''}`,
     label: LABELS[key],
     crews: [], // (every crew flies here: a crew's side is the universe map's, this is the system's)
     factions,
@@ -105,11 +106,12 @@ const made = new Map();
 export function galaxySide(sys, effects = null) {
   if (!sys) return null;
   if (!effects) return BY_FACTION[sys.faction ?? 'none'] ?? BY_FACTION.none;
-  // (unsworn, the holder's garrison comes for you as it always has; sworn,
-  // only if you're not on its side)
-  const opts = { friendly: effects.escort && !effects.hunt, droids: effects.droids, keen: effects.owner === 'hutt' || effects.deserter };
+  // (unsworn, the holder's garrison comes for you as it always has, but not for a ship of its own,
+  // Vader's Star Destroyer in the Empire's space: `kin`, left alone and not met; sworn, only if
+  // you're not on its side)
+  const opts = { friendly: (effects.escort || Boolean(effects.kin)) && !effects.hunt, escorted: effects.escort && !effects.hunt, droids: effects.droids, keen: effects.owner === 'hutt' || effects.deserter };
   const key = ROLES[effects.garrison] ? effects.garrison : 'none';
-  const id = `${key}:${opts.friendly}:${opts.droids}:${opts.keen}`;
+  const id = `${key}:${opts.friendly}:${opts.escorted}:${opts.droids}:${opts.keen}`;
   if (!made.has(id)) made.set(id, make(key, opts));
   return made.get(id);
 }

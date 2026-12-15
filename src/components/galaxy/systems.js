@@ -34,6 +34,8 @@
 // at Endor, so it stands beside Return of the Jedi)
 
 import { planetDistance, planetHeight } from '../../lib/flight/planetArrival.js';
+import { mapLength } from '../../data/hulls.js';
+const SD = mapLength('destroyer'); // (a Star Destroyer's true 1,600 m, at the one metre: battles.js's SIZE)
 import { fitSystem } from './fit.js'; // (with its extension: the prerender reads this file in Node)
 import { GAME_MENU } from './gameLevels.js'; // (with its extension, as above)
 import { CHARTED, CHARTED_LIFT } from './charted/index.js'; // (with its extension, as above)
@@ -213,10 +215,10 @@ const AS_SET = [
         side: 'empire',
         ships: [
           { kind: 'executor', at: [-40, 58, -150], yaw: 0.5, size: 110 },
-          { kind: 'destroyer', at: [-110, 40, -96], yaw: 0.62, size: 30 },
-          { kind: 'destroyer', at: [24, 66, -132], yaw: 0.4, size: 30 },
-          { kind: 'destroyer', at: [-72, 82, -188], yaw: 0.55, size: 30 },
-          { kind: 'destroyer', at: [60, 34, -96], yaw: 0.3, size: 30 },
+          { kind: 'destroyer', at: [-110, 40, -96], yaw: 0.62, size: SD },
+          { kind: 'destroyer', at: [24, 66, -132], yaw: 0.4, size: SD },
+          { kind: 'destroyer', at: [-72, 82, -188], yaw: 0.55, size: SD },
+          { kind: 'destroyer', at: [60, 34, -96], yaw: 0.3, size: SD },
         ],
       },
       { type: 'escape', kind: 'transport', escort: 'xwing', from: [0, 28, -14], to: [140, 90, 200], size: 3.6, every: 26 },
@@ -281,9 +283,9 @@ const AS_SET = [
           ],
           empire: [
             { kind: 'executor', at: [40, 50, -150], yaw: -0.5, size: 110 },
-            { kind: 'destroyer', at: [-60, 20, -110], yaw: -0.7, size: 30 },
-            { kind: 'destroyer', at: [110, 10, -90], yaw: -0.3, size: 30 },
-            { kind: 'destroyer', at: [0, -20, -140], yaw: -0.5, size: 30 },
+            { kind: 'destroyer', at: [-60, 20, -110], yaw: -0.7, size: SD },
+            { kind: 'destroyer', at: [110, 10, -90], yaw: -0.3, size: SD },
+            { kind: 'destroyer', at: [0, -20, -140], yaw: -0.5, size: SD },
           ],
         },
         fighters: { rebel: ['xwing', 'awing', 'ywing', 'bwing'], empire: ['tie', 'interceptor'] },
@@ -492,7 +494,7 @@ const AS_SET = [
     moons: [],
     suns: [{ dir: [0.6, 0.2, -0.77], color: '#ffd9b0', size: 1.1 }],
     pieces: [
-      { type: 'fleet', side: 'empire', ships: [{ kind: 'destroyer', at: [70, 40, -80], yaw: 2.2, size: 30 }] },
+      { type: 'fleet', side: 'empire', ships: [{ kind: 'destroyer', at: [70, 40, -80], yaw: 2.2, size: SD }] },
       { type: 'depart', kind: 'shuttle', from: [70, 40, -80], to: [0, 28, 0], size: 0.5, every: 22 },
     ],
     faction: 'empire',
@@ -782,8 +784,8 @@ const AS_SET = [
             { kind: 'corvette', at: [50, 30, 90], yaw: 3.2, size: 3.2 },
           ],
           empire: [
-            { kind: 'destroyer', at: [-30, 30, -60], yaw: 0.1, size: 30 },
-            { kind: 'destroyer', at: [50, 10, -40], yaw: -0.2, size: 30 },
+            { kind: 'destroyer', at: [-30, 30, -60], yaw: 0.1, size: SD },
+            { kind: 'destroyer', at: [50, 10, -40], yaw: -0.2, size: SD },
           ],
         },
         fighters: { rebel: ['xwing', 'uwing', 'ywing'], empire: ['tie', 'interceptor'] },

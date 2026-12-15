@@ -343,7 +343,11 @@ import { createThingPlay } from './things';
 import { createCargo } from './cargo';
 import { DRIFT } from './cargo/drift';
 import { geometryOf as cargoShape, materialOf as cargoLook } from './cargo/pieces';
-import { upgrade } from './meshyProps';
+import { upgrade, warmProps } from './meshyProps';
+import { startAhead } from './startAhead';
+import { loadGLTF } from '../../lib/three/gltfCache';
+import { preloadDecoders } from '../../lib/three/gltf';
+import { hullMaterials } from '../../lib/three/hull/materials';
 import { PAD_ACT, PAD_DUMP, createPadAct } from './cargo/padAct';
 import { createOreLabel } from './cargo/oreLabel';
 import { mkOf } from './cargo/work';
@@ -6997,7 +7001,7 @@ export async function create(canvas, ctx) {
     bend();
     sky.group.position.copy(camLocal);
     mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
-    dustAmount = dustToward(dustAmount, state.ship.speed, !reduced && flying() && !onFoot() && state.view !== 'map', dt);
+    dustAmount = dustToward(dustAmount, state.ship?.speed ?? 0, !reduced && flying() && !onFoot() && state.view !== 'map', dt);
     // (brighter looking towards the key star, as strong as its light is here: flightDust.js, lib/three/phase.js)
     const dustStar = dustAmount > 0.01 ? lensStar(litBy.key, starOf, lightsNow) : null;
     if (dustStar) dustSun.set(dustStar.at[0] - camLocal.x, dustStar.at[1] - camLocal.y, dustStar.at[2] - camLocal.z).setLength(Math.min(1, litBy.key.strength / KEY_FULL));
@@ -7816,6 +7820,33 @@ export async function create(canvas, ctx) {
       size.h = window.innerHeight;
     }
   };
+  // (none on the low tier, whose props are built in code and whose fleet waits
+  // for nothing it would fetch; a fleet hull is fetched as the fleet would,
+  // so its template, its upload and its shaders are made from the same load)
+  const aheadJobs = () =>
+    tier === 'low'
+      ? []
+      : [
+          ['props', () => warmProps({ tier, now: true })],
+          ['decoders', () => preloadDecoders({ renderer, basis: true })],
+          ['foes', () => import('./shared/foes')],
+          ['sky', () => mapSky.ahead()],
+          ['hull worker', () => hullBuilds.warm()],
+          ...Object.keys(GLB).map((k) => [k, () => (fleet.want([k]), loadGLTF(GLB[k].url))]),
+          // (the stations' hull sets, 4K on High: fetched, then a hidden mesh a material in the map, so
+          // prepareScene sends their maps and links their programs; a station near the start, asked for
+          // by the first frames, then shares both, places/stationLook.js)
+          ['hull', () => hullMaterials({ renderer, level: device().detail }).then((mats) => {
+            if (disposed) return;
+            const held = new THREE.Group();
+            held.visible = false;
+            held.name = 'hull-ahead';
+            const g = new THREE.BoxGeometry(0.01, 0.01, 0.01);
+            g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count * 3).fill(1), 3));
+            for (const m of Object.values(mats)) held.add(new THREE.Mesh(g, m));
+            map.add(held);
+          })],
+        ];
   const prepare = async (onProgress, { alive = () => true } = {}) => {
     await rising.in; // (a ship back up out of a planet's flight: what is near is what is near that planet, riseTo)
     // (the models of the planets near where the map opens: the rest come as
@@ -7838,6 +7869,11 @@ export async function create(canvas, ctx) {
     for (const job of coming) job.then(land);
     ready.then(madeAll, () => {});
     await settleWithin(Promise.all([ready, near]), 20000);
+    if (!alive() || disposed) return;
+    // what the first view wants in its first seconds, fetched and made now
+    // rather than after the veil lifts (./startAhead.js: the props, the
+    // fleet's hulls, the Basis transcoder; fifteen seconds at most)
+    await startAhead(aheadJobs(), { onStep: steps.ahead });
     if (!alive() || disposed) return;
     // the ship you fly's own model mounted, its shaders made (setShip's
     // shipIn), so the first frame has the cruiser and its crew rather than

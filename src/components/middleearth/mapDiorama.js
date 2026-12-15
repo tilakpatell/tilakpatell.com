@@ -116,12 +116,15 @@ function placeModel(name, material, { height, width, turn = 0, stretch = 1 }) {
       const v = new THREE.Vector3();
       for (let i = 0; i < from.count; i++) v.fromBufferAttribute(from, i).applyMatrix4(mesh.matrixWorld).toArray(corners, i * 3);
       const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(corners, 3)).setIndex(mesh.geometry.index);
+      // its UVs, so its stone's maps (scripts/model-skins.mjs) lie on it as they were laid
+      if (mesh.geometry.attributes.uv) geo.setAttribute('uv', mesh.geometry.attributes.uv);
       geo.computeBoundingBox();
       const box = geo.boundingBox;
       const k = width ? width / Math.max(box.max.x - box.min.x, box.max.z - box.min.z) : height / (box.max.y - box.min.y);
       geo.translate(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2).scale(k, k * stretch, k).rotateY(turn);
       geo.computeBoundingBox();
-      const m = new THREE.Mesh(geo, material);
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, wear(material, mesh.material, geo));
       m.castShadow = true;
       m.receiveShadow = true;
       return m;
@@ -129,6 +132,19 @@ function placeModel(name, material, { height, width, turn = 0, stretch = 1 }) {
     .catch(() => null);
 }
 
+// The place's stone with the model's own maps on it, where the model has them
+// and UVs to read them by (its colour detail, normal, roughness and occlusion:
+// its colour stays the map's); the stone as it was where not.
+function wear(material, from, geo) {
+  if (!from?.map || !geo.attributes.uv) return material;
+  const m = material.clone();
+  m.map = from.map;
+  if (from.normalMap) m.normalMap = from.normalMap;
+  if (from.roughnessMap) m.roughnessMap = from.roughnessMap;
+  if (from.aoMap) m.aoMap = from.aoMap;
+  m.needsUpdate = true;
+  return m;
+}
 export function buildDiorama(scene, { soft = false, reduced = false, models = true } = {}) {
   const world = new THREE.Group();
   scene.add(world);
