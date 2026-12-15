@@ -218,7 +218,9 @@ mkdirSync(out, { recursive: true });
 writeFileSync(out + '/result.json', JSON.stringify({ pass: true, gpu: 'NVIDIA GeForce RTX 5090', renderers: ['ANGLE (NVIDIA)'], contextLost: false, blank: [], measurement: 'not a performance measurement', args: a }));`;
     const root = repo({ 'scripts/desktop/proof-run.mjs': runner });
     const job = parseIssue({ number: 6, title: 'hoth-sheet', body: 'mode: picture\nref: claude/hoth\npicture: --proof sheet --routes /universe --levels ultra,low' });
-    const made = await make(job, root, { publish: false, log: () => {} });
+    const temp = process.env.RUNNER_TEMP; // on an Actions runner the pictures go there; here, beside the checkout
+    delete process.env.RUNNER_TEMP;
+    const made = await make(job, root, { publish: false, log: () => {} }).finally(() => temp !== undefined && (process.env.RUNNER_TEMP = temp));
     expect(made.nothing).toMatch(/^\*\*Pictures of `claude\/hoth` on the desktop's GPU: pass\*\*/);
     expect(made.nothing).toMatch(/GPU: NVIDIA GeForce RTX 5090/);
     expect(made.nothing).toMatch(/context lost: no; blank pictures: none/);
