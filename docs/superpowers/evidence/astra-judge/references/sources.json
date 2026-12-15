@@ -1,0 +1,970 @@
+[
+ {
+  "id": "as17-148-22727",
+  "types": [
+   "temperate",
+   "ocean",
+   "forest",
+   "jungle",
+   "grassland",
+   "desert"
+  ],
+  "view": "orbit",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/as17-148-22727.jpg",
+  "title": "View of the Earth seen by the Apollo 17 crew traveling toward the moon",
+  "center": "JSC",
+  "date": "1972-12-07",
+  "source": "https://images.nasa.gov/details/as17-148-22727",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "as17-148-22742",
+  "types": [
+   "temperate",
+   "ocean",
+   "forest",
+   "jungle",
+   "grassland",
+   "desert"
+  ],
+  "view": "orbit",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/as17-148-22742.jpg",
+  "title": "View of the Earth seen by the Apollo 17 crew traveling toward the moon",
+  "center": "JSC",
+  "date": "1972-12-07",
+  "source": "https://images.nasa.gov/details/as17-148-22742",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e002131",
+  "types": [
+   "temperate",
+   "ocean",
+   "forest",
+   "jungle",
+   "grassland"
+  ],
+  "view": "orbit",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e002131.jpg",
+  "title": "NASA Blue Marble 2007 West",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002131",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e002130",
+  "types": [
+   "temperate",
+   "ocean",
+   "forest",
+   "jungle",
+   "grassland"
+  ],
+  "view": "orbit",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e002130.jpg",
+  "title": "NASA Blue Marble 2007 East",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e002130",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e001016",
+  "types": [
+   "temperate",
+   "ocean",
+   "forest",
+   "jungle",
+   "grassland",
+   "desert"
+  ],
+  "view": "orbit",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e001016.jpg",
+  "title": "Blue Marble, Eastern Hemisphere March 2014",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001016",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e000585",
+  "types": [
+   "temperate",
+   "desert",
+   "mountain"
+  ],
+  "view": "high",
+  "time": "night",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e000585.jpg",
+  "title": "India-Pakistan Border at Night",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000585",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss023e057948",
+  "types": [
+   "temperate",
+   "ocean"
+  ],
+  "view": "high",
+  "time": "dusk",
+  "body": "Earth",
+  "file": "references/iss023e057948.jpg",
+  "title": "Earth Observations taken by the Expedition 23 Crew",
+  "center": "JSC",
+  "date": "2010-05-25",
+  "source": "https://images.nasa.gov/details/iss023e057948",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss007e10974",
+  "types": [
+   "temperate",
+   "ocean"
+  ],
+  "view": "high",
+  "time": "dusk",
+  "body": "Earth",
+  "file": "references/iss007e10974.jpg",
+  "title": "Moon during sunset taken by the Expedition Seven crew",
+  "center": "JSC",
+  "date": "2003-07-27",
+  "source": "https://images.nasa.gov/details/iss007e10974",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss037e026714",
+  "types": [
+   "temperate",
+   "ocean",
+   "mountain"
+  ],
+  "view": "high",
+  "time": "dusk",
+  "body": "Earth",
+  "file": "references/iss037e026714.jpg",
+  "title": "Earth Observation",
+  "center": "JSC",
+  "date": "2013-11-04",
+  "source": "https://images.nasa.gov/details/iss037e026714",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e001861",
+  "types": [
+   "barren"
+  ],
+  "view": "orbit",
+  "time": "noon",
+  "body": "Moon",
+  "file": "references/GSFC_20171208_Archive_e001861.jpg",
+  "title": "Full Moon",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001861",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e001895",
+  "types": [
+   "barren"
+  ],
+  "view": "orbit",
+  "time": "noon",
+  "body": "Moon",
+  "file": "references/GSFC_20171208_Archive_e001895.jpg",
+  "title": "Current Moon - June 15, 2011",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001895",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e001863",
+  "types": [
+   "barren"
+  ],
+  "view": "orbit",
+  "time": "dusk",
+  "body": "Moon",
+  "file": "references/GSFC_20171208_Archive_e001863.jpg",
+  "title": "First Quarter",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001863",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "PIA00407",
+  "types": [
+   "desert",
+   "barren"
+  ],
+  "view": "orbit",
+  "time": "noon",
+  "body": "Mars",
+  "file": "references/PIA00407.jpg",
+  "title": "Global Color Views of Mars",
+  "center": "JPL",
+  "date": "1998-06-08",
+  "source": "https://images.nasa.gov/details/PIA00407",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "PIA02000",
+  "types": [
+   "desert"
+  ],
+  "view": "orbit",
+  "time": "noon",
+  "body": "Mars",
+  "file": "references/PIA02000.jpg",
+  "title": "Acidalia and Chryse Plains, Mars",
+  "center": "JPL",
+  "date": "2000-06-14",
+  "source": "https://images.nasa.gov/details/PIA02000",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "PIA02873",
+  "types": [
+   "gas giant"
+  ],
+  "view": "orbit",
+  "time": "noon",
+  "body": "Jupiter",
+  "file": "references/PIA02873.jpg",
+  "title": "High Resolution Globe of Jupiter",
+  "center": "JPL",
+  "date": "2001-01-30",
+  "source": "https://images.nasa.gov/details/PIA02873",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "PIA04866",
+  "types": [
+   "gas giant"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Jupiter",
+  "file": "references/PIA04866.jpg",
+  "title": "Cassini Jupiter Portrait",
+  "center": "JPL",
+  "date": "2003-11-13",
+  "source": "https://images.nasa.gov/details/PIA04866",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "PIA25016",
+  "types": [
+   "gas giant"
+  ],
+  "view": "high",
+  "time": "dusk",
+  "body": "Jupiter",
+  "file": "references/PIA25016.jpg",
+  "title": "Juno Skims the Cloud Tops of Jupiter",
+  "center": "JPL",
+  "date": "2022-05-27",
+  "source": "https://images.nasa.gov/details/PIA25016",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "PIA14922",
+  "types": [
+   "gas giant"
+  ],
+  "view": "orbit",
+  "time": "noon",
+  "body": "Saturn",
+  "file": "references/PIA14922.jpg",
+  "title": "Colorful Colossuses and Changing Hues",
+  "center": "JPL",
+  "date": "2012-08-29",
+  "source": "https://images.nasa.gov/details/PIA14922",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "PIA11613",
+  "types": [
+   "gas giant"
+  ],
+  "view": "orbit",
+  "time": "dusk",
+  "body": "Saturn",
+  "file": "references/PIA11613.jpg",
+  "title": "Post-Equinox Color",
+  "center": "JPL",
+  "date": "2009-10-30",
+  "source": "https://images.nasa.gov/details/PIA11613",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "PIA12513",
+  "types": [
+   "gas giant"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Saturn",
+  "file": "references/PIA12513.jpg",
+  "title": "Stately Saturn",
+  "center": "JPL",
+  "date": "2009-12-25",
+  "source": "https://images.nasa.gov/details/PIA12513",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "PIA17175",
+  "types": [
+   "gas giant"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Saturn",
+  "file": "references/PIA17175.jpg",
+  "title": "Painted Lines on an Ornament",
+  "center": "JPL",
+  "date": "2013-12-23",
+  "source": "https://images.nasa.gov/details/PIA17175",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss074e0492148",
+  "types": [
+   "jungle",
+   "forest"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss074e0492148.jpg",
+  "title": "The Ucayali River in the lowland Amazon rainforest of central Peru",
+  "center": "JSC",
+  "date": "2026-04-15",
+  "source": "https://images.nasa.gov/details/iss074e0492148",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss009e15488",
+  "types": [
+   "jungle",
+   "forest",
+   "temperate"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss009e15488.jpg",
+  "title": "Crew Earth Observations (CEO) taken during Expedition 9 over Brazil",
+  "center": "JSC",
+  "date": "2004-07-20",
+  "source": "https://images.nasa.gov/details/iss009e15488",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e001532",
+  "types": [
+   "forest",
+   "temperate",
+   "grassland"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e001532.jpg",
+  "title": "New Earth-Observing Instrument Installed on the International Space Station",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001532",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss074e0623368",
+  "types": [
+   "grassland",
+   "temperate"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss074e0623368.jpg",
+  "title": "The Red Deer River runs through central Alberta, Canada",
+  "center": "JSC",
+  "date": "2026-05-30",
+  "source": "https://images.nasa.gov/details/iss074e0623368",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss022e005258",
+  "types": [
+   "desert"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss022e005258.jpg",
+  "title": "Earth Observations taken by the Expedition 22 Crew",
+  "center": "JSC",
+  "date": "2009-12-01",
+  "source": "https://images.nasa.gov/details/iss022e005258",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss005e11189",
+  "types": [
+   "desert"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss005e11189.jpg",
+  "title": "Crew Earth Observations (CEO) taken during Expedition Five on the ISS",
+  "center": "JSC",
+  "date": "2002-08-25",
+  "source": "https://images.nasa.gov/details/iss005e11189",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "sts031-151-164",
+  "types": [
+   "desert"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/sts031-151-164.jpg",
+  "title": "Namib Desert, Namibia, Africa",
+  "center": "JSC",
+  "date": "1990-04-29",
+  "source": "https://images.nasa.gov/details/sts031-151-164",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss073e0511487",
+  "types": [
+   "desert"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss073e0511487.jpg",
+  "title": "A portion of the hot, arid Namib Desert near the Atlantic coast",
+  "center": "JSC",
+  "date": "2025-08-20",
+  "source": "https://images.nasa.gov/details/iss073e0511487",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss067e033271",
+  "types": [
+   "desert",
+   "ocean"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss067e033271.jpg",
+  "title": "iss067e033271",
+  "center": "JSC",
+  "date": "2022-04-24",
+  "source": "https://images.nasa.gov/details/iss067e033271",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss067e187073",
+  "types": [
+   "desert",
+   "ocean"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss067e187073.jpg",
+  "title": "iss067e187073",
+  "center": "JSC",
+  "date": "2022-07-14",
+  "source": "https://images.nasa.gov/details/iss067e187073",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "sts054-152-189",
+  "types": [
+   "desert"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/sts054-152-189.jpg",
+  "title": "Murzuk Sand Sea, Sahara Desert, Libya, Africa",
+  "center": "JSC",
+  "date": "1993-01-19",
+  "source": "https://images.nasa.gov/details/sts054-152-189",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss024e014071",
+  "types": [
+   "desert",
+   "barren"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss024e014071.jpg",
+  "title": "Earth Observations",
+  "center": "JSC",
+  "date": "2010-09-09",
+  "source": "https://images.nasa.gov/details/iss024e014071",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss008e13304",
+  "types": [
+   "mountain",
+   "ice"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss008e13304.jpg",
+  "title": "Crew Earth Observations (CEO) taken during Expedition 8",
+  "center": "JSC",
+  "date": "2004-01-28",
+  "source": "https://images.nasa.gov/details/iss008e13304",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss027e005274",
+  "types": [
+   "mountain"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss027e005274.jpg",
+  "title": "Earth Observations taken by the Expedition 27 Crew",
+  "center": "JSC",
+  "date": "2011-03-16",
+  "source": "https://images.nasa.gov/details/iss027e005274",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss068e044249",
+  "types": [
+   "tundra",
+   "ice"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss068e044249.jpg",
+  "title": "iss068e044249",
+  "center": "JSC",
+  "date": "2023-01-31",
+  "source": "https://images.nasa.gov/details/iss068e044249",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss023e032396",
+  "types": [
+   "ocean",
+   "ice"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss023e032396.jpg",
+  "title": "Earth Observations taken by the Expedition 23 Crew",
+  "center": "JSC",
+  "date": "2010-05-04",
+  "source": "https://images.nasa.gov/details/iss023e032396",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss034e048455",
+  "types": [
+   "ocean",
+   "desert"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss034e048455.jpg",
+  "title": "Earth Observations taken by Expedition 34 crewmember",
+  "center": "JSC",
+  "date": "2013-02-14",
+  "source": "https://images.nasa.gov/details/iss034e048455",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "iss028e009979",
+  "types": [
+   "ocean",
+   "temperate"
+  ],
+  "view": "high",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/iss028e009979.jpg",
+  "title": "Earth Observation",
+  "center": "JSC",
+  "date": "2011-06-27",
+  "source": "https://images.nasa.gov/details/iss028e009979",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e001773",
+  "types": [
+   "ice",
+   "mountain"
+  ],
+  "view": "low",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e001773.jpg",
+  "title": "Unnamed Glacial Canyon, Northern Greenland",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001773",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e001754",
+  "types": [
+   "ice"
+  ],
+  "view": "low",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e001754.jpg",
+  "title": "Jakobshavn Calving Front",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001754",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e001755",
+  "types": [
+   "ice",
+   "mountain"
+  ],
+  "view": "low",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e001755.jpg",
+  "title": "Geikie Plateau Peak",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001755",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e001776",
+  "types": [
+   "ice",
+   "mountain"
+  ],
+  "view": "low",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e001776.jpg",
+  "title": "Geikie Plateau Peak",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001776",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e001908",
+  "types": [
+   "ice",
+   "mountain",
+   "tundra"
+  ],
+  "view": "low",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e001908.jpg",
+  "title": "Bye to Thule, For Now",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001908",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e000909",
+  "types": [
+   "ice",
+   "ocean"
+  ],
+  "view": "low",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e000909.jpg",
+  "title": "Thurston Island Calving",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e000909",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e001605",
+  "types": [
+   "ice"
+  ],
+  "view": "low",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e001605.jpg",
+  "title": "Iceberg in sea ice",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001605",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "GSFC_20171208_Archive_e001294",
+  "types": [
+   "ice"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/GSFC_20171208_Archive_e001294.jpg",
+  "title": "Wonders in the Antarctic Sea and Sky",
+  "center": "GSFC",
+  "date": "2017-12-08",
+  "source": "https://images.nasa.gov/details/GSFC_20171208_Archive_e001294",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "AFRC2016-0054-110",
+  "types": [
+   "jungle",
+   "forest"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/AFRC2016-0054-110.jpg",
+  "title": "AfriSAR 2016",
+  "center": "AFRC",
+  "date": "2016-02-23",
+  "source": "https://images.nasa.gov/details/AFRC2016-0054-110",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "AFRC2016-0054-086",
+  "types": [
+   "jungle",
+   "forest"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/AFRC2016-0054-086.jpg",
+  "title": "AfriSAR 2016",
+  "center": "AFRC",
+  "date": "2016-02-23",
+  "source": "https://images.nasa.gov/details/AFRC2016-0054-086",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "AFRC2016-0054-072",
+  "types": [
+   "jungle",
+   "forest"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/AFRC2016-0054-072.jpg",
+  "title": "AfriSAR 2016",
+  "center": "AFRC",
+  "date": "2016-02-23",
+  "source": "https://images.nasa.gov/details/AFRC2016-0054-072",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "jsc2024e055261",
+  "types": [
+   "volcanic",
+   "barren",
+   "tundra"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/jsc2024e055261.jpg",
+  "title": "Artemis II Crew geology training in Iceland - jsc2024e055261",
+  "center": "JSC",
+  "date": "2024-08-01",
+  "source": "https://images.nasa.gov/details/jsc2024e055261",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "jsc2024e055233",
+  "types": [
+   "volcanic",
+   "barren"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/jsc2024e055233.jpg",
+  "title": "Artemis II Crew geology training in Iceland - jsc2024e055233",
+  "center": "JSC",
+  "date": "2024-08-01",
+  "source": "https://images.nasa.gov/details/jsc2024e055233",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "jsc2026e406058",
+  "types": [
+   "volcanic",
+   "barren",
+   "desert"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/jsc2026e406058.jpg",
+  "title": "Artemis geology training in Iceland -- jsc2026e406058",
+  "center": "JSC",
+  "date": "2026-07-27",
+  "source": "https://images.nasa.gov/details/jsc2026e406058",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "jsc2026e405382",
+  "types": [
+   "volcanic",
+   "barren",
+   "tundra"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/jsc2026e405382.jpg",
+  "title": "Artemis geology training in Iceland -- jsc2026e405382",
+  "center": "JSC",
+  "date": "2026-07-23",
+  "source": "https://images.nasa.gov/details/jsc2026e405382",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "jsc2023e041422",
+  "types": [
+   "mountain",
+   "volcanic",
+   "tundra"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/jsc2023e041422.jpg",
+  "title": "Artemis II Geology Crew Training in Iceland -- jsc2023e041422",
+  "center": "JSC",
+  "date": "2022-07-15",
+  "source": "https://images.nasa.gov/details/jsc2023e041422",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "ARC-2007-ACD07-0170-005",
+  "types": [
+   "barren",
+   "tundra",
+   "desert"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/ARC-2007-ACD07-0170-005.jpg",
+  "title": "ARC-2007-ACD07-0170-005",
+  "center": "ARC",
+  "date": "2007-07-19",
+  "source": "https://images.nasa.gov/details/ARC-2007-ACD07-0170-005",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "ARC-2007-ACD07-0170-004",
+  "types": [
+   "barren",
+   "tundra",
+   "desert"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Earth",
+  "file": "references/ARC-2007-ACD07-0170-004.jpg",
+  "title": "ARC-2007-ACD07-0170-004",
+  "center": "ARC",
+  "date": "2007-07-18",
+  "source": "https://images.nasa.gov/details/ARC-2007-ACD07-0170-004",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "jsc2011e118360",
+  "types": [
+   "barren"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Moon",
+  "file": "references/jsc2011e118360.jpg",
+  "title": "jsc2011e118360 - Panorama view of Station 8 and (Mons) Mt. Hadley taken during the third moonwalk of the Apollo 15 mission. The panoramas were built by combining Apollo 15 images starting with frame AS15-82-11054 thru end frame AS15-82-11058. The panoramic",
+  "center": "JSC",
+  "date": "2011-09-09",
+  "source": "https://images.nasa.gov/details/jsc2011e118360",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "PIA16700",
+  "types": [
+   "desert",
+   "barren"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Mars",
+  "file": "references/PIA16700.jpg",
+  "title": "Wide View of Shaler Outcrop, Sol 120",
+  "center": "JPL",
+  "date": "2013-01-15",
+  "source": "https://images.nasa.gov/details/PIA16700",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ },
+ {
+  "id": "PIA26012",
+  "types": [
+   "desert",
+   "barren"
+  ],
+  "view": "foot",
+  "time": "noon",
+  "body": "Mars",
+  "file": "references/PIA26012.jpg",
+  "title": "Curiosity's View up a Challenging Slope",
+  "center": "JPL",
+  "date": "2023-08-03",
+  "source": "https://images.nasa.gov/details/PIA26012",
+  "licence": "Public domain (a NASA work; NASA media usage guidelines), reference only"
+ }
+]

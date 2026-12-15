@@ -1,3 +1,11 @@
+import { ultra4kRatio } from '../../lib/resolution';
+
+// The tour owns its canvas. Match the map's Ultra target and honour both
+// the visitor's manual resolution reduction and the phone-only route.
+export function tourRatio({ w, h, level, base, sharp = 1, phone = false }) {
+  return level === 'ultra' && !phone && sharp >= 1 ? Math.max(base, ultra4kRatio({ w, h })) : base;
+}
+
 // The training room off the corridor: its size (metres), its door to the
 // south (+z) and the holo-emitter ring at its centre. training.js draws it.
 export const TRAINING = { radius: 9, height: 11, ring: 2.4, door: { z: 9 * Math.cos(Math.PI / 8) + 0.4, w: 2.4, h: 3.4 }, panel: 4.5 };
@@ -39,7 +47,8 @@ export function walk({ bounds: [left, right, front, rear], walkable }, p, dx, dz
 
 // Which scans a room takes: the 1,024 px `-sm` files where the detail level
 // keeps no map over 1,024 (Low and Mid: lib/detail), on data saving, or on a
-// chip that cannot hold the 4,096 px originals.
+// chip that cannot hold the full-size scans (4,096 px metal and cockpit,
+// 2,048 px corridor wear).
 export const smallScans = ({ saveData = false, maxTexture = Infinity, cap = Infinity } = {}) => Boolean(saveData) || maxTexture < 4096 || cap <= 1024;
 
 // The walked rooms' share of the one exposure (lib/three/pictureRules'
