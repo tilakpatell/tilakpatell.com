@@ -462330,7 +462330,7 @@
     "tier": "hull"
   },
   "models/galaxy/hulls/moncal.bin": {
-    "hash": "5ea3f351de67",
+    "hash": "6e8742842933",
     "bytes": 107320,
     "from": "moncal",
     "tier": "hull"
@@ -462414,20 +462414,20 @@
     "tier": "surface"
   },
   "models/galaxy/moncal.glb": {
-    "hash": "162924e97d22",
-    "bytes": 818252,
+    "hash": "b0ae3051d657",
+    "bytes": 1063208,
     "from": "the Mon Calamari cruisers (endor-mc80: its kit as the space level places it)",
     "tier": "surface"
   },
   "models/galaxy/moncal.max.glb": {
-    "hash": "50db8ce5b748",
-    "bytes": 67021320,
+    "hash": "a42dd70c9f0b",
+    "bytes": 67021276,
     "from": "the Mon Calamari cruisers (endor-mc80: its kit as the space level places it)",
     "tier": "ultra"
   },
   "models/galaxy/moncal.ultra.glb": {
-    "hash": "893a66b23936",
-    "bytes": 8106956,
+    "hash": "b9e1fb98c620",
+    "bytes": 18925964,
     "from": "the Mon Calamari cruisers (endor-mc80: its kit as the space level places it)",
     "tier": "ultra"
   },
