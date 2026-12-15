@@ -117,7 +117,7 @@ import { DIVE_MS, FOV, camFollowK, cover, cameraFrom, focusPose, overviewPose, p
 import { diveOf, undiveOf } from './dive';
 import { createChaseFollow } from './chaseFollow';
 import { FLIGHT_FEEL, HITSTOP, SCRAPE_SHAKE, chaseViewOf, cockpitViewOf, driveShip, feelSpeed, lensOf, poseShip, rushOf } from './flightRig';
-import { boostingAt, dustToward, fadeFlare, fadeKick, readSpeed, shakeAtLeast } from './speedLook';
+import { boostingAt, dustToward, fadeFlare, fadeKick, flareShown, readSpeed, shakeAtLeast } from './speedLook';
 import { GLANCE, catchUp, fightSteps, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
@@ -6828,7 +6828,7 @@ export async function create(canvas, ctx) {
     }
     if (state.flare > 1) {
       state.flare = fadeFlare(state.flare, dt);
-      post.flare(state.flare);
+      post.flare(flareShown(state.flare, Boolean(hunters?.active))); // (held lower in a fight, as on every map)
     }
     pulse.update(dt, camLocal.toArray()); // the arrival ring: from the planet's edge out past its moons, fading
     const crashBusy = crashFx.update(dt, camera);
