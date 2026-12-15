@@ -53,3 +53,19 @@ rebuilds from scratch need the owner's bf2export Havok headers (bf2017-hull-turn
 instead). R2 fetches drop often: retry. Keys: R2_ACCESS_KEY/R2_SECRET_KEY in this
 environment (scripts accept either pair).
 A scheduled check-in (trig_01YR9WBJFbdNvnJCRjE94SSy, 04:17Z) will fire into this session.
+
+UPDATE 03:50Z
+- #2617 MERGED. #2634 and #2647 now conflict with main: merge origin/main into
+  claude/capitals-nose-first, then into claude/cast-audit (take main's models.js and
+  models.test.js), run the five checks, push, tell the captain.
+- #2634's CI: "Worlds on the node renderer (dagobah)" failed on ad54197c
+  (actions run 49452610887). Not investigated: check whether it is red on main too.
+- The on-foot lane agreed the split: this lane owns the packs and locomotionFor; its
+  carriers (lib/arms/carry.js) include 'saber' (Luke) and 'arc' (Artoo's body). Map
+  both: saber → 'own' for the seven own-locomotion heroes, else unarmed; 'arc' →
+  unarmed or the figure's own. Its caller side is in docs/superpowers/evidence/handover/
+  on-foot.txt on claude/on-foot-duel, item 1.
+- The material-layers lane ships only the audit and a rule:
+  scripts/lib/model-faults-layers.mjs, layerFaults(game, served, { open }) → [{ slot, role }].
+  Known gaps come back as open, so wire it into scripts/lib/model-faults.mjs when its
+  PR lands. GRAPH_MAPS stays the hull binding (no bake is coming).
