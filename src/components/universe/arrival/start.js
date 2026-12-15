@@ -11,7 +11,11 @@
 //   today, save or none. A link says where to go; a save only where you were.
 //   Never by the Maw, whose pull would have a new ship before it had flown.
 //   A generated place whose sector hasn't come yet starts at startAt's and
-//   jumps there once it lands (`travel`)
+//   jumps there once it lands (`travel`). Come back up out of that place's
+//   flight (`risen`, the planet flight's way out), it starts over its air,
+//   climbing on (./rise.js, through `places.rise`: `rose`); with its sector
+//   not yet at hand the scene puts it there once it is, before the map is
+//   shown, in the jump's place (`rise`)
 // - where you left off (`saved`, arrival/where.js), in the shared universe:
 //   at the very spot when it's clear (the hand-made solids and the Maw:
 //   nothing generated is known yet at the spawn, so the scene checks again
@@ -36,13 +40,14 @@
 // middle, through it into another sector. A save that isn't clear is a save
 // not to be trusted, so those go to the arrival.
 //
-// startPlan({ sel, link, saved, shared, view, rand = Math.random, places, t = worldsTime() }) → Plan
+// startPlan({ sel, link, risen, saved, shared, view, rand = Math.random, places, t = worldsTime() }) → Plan
 //   t: the hand-made worlds' clock now (worldsNow.js: the scene sets it before the spawn)
 //   sel: the page's pick, or null; link: the page's startAt (an id), or null; saved: what readSaved
 //   gave (read again here, so anything else is no save); shared: the shared universe, not a pocket;
 //   view: parks.js's View, the canvas and its open part at the spawn (none: ARRIVAL_FRAME's);
-//   places: { park(id, from) → Start | null, missing(id) → boolean }, lane 3's scenePlaces
-// Plan = { kind, ship, place?, settle?, saved?, travel?, arrival? }, kind one of
+//   places: { park(id, from) → Start | null, missing(id) → boolean, rise(id) → Start with its speed | null },
+//   lane 3's scenePlaces; risen: the link is the way back up out of that place's flight
+// Plan = { kind, ship, place?, settle?, saved?, travel?, rose?, rise?, arrival? }, kind one of
 //   'sel' | 'link' | 'resume' | 'arrival' | 'fallback'; ship = Start = { x, y, z, heading }, what
 //   spawn(id, start) takes. A 'link' to a generated place carries `travel` (jump there once its sector
 //   lands); a 'resume' carries `saved` (as read), `place` and `settle`; an 'arrival' carries parks.js's
@@ -75,11 +80,15 @@ const outOfPocket = (where) => {
   return mapSectorOf(s.x, s.y, s.z) === 'rickmorty' ? null : where;
 };
 
-const fromLink = (link, rand, places) => {
+const fromLink = (link, rand, places, risen) => {
   if (link !== MAW.id && isGoal(link)) return { kind: 'link', ship: parkFor(link, [0, 0]) ?? startAt(rand) };
   if (isPlaceId(link)) {
+    // (come back up out of its flight: over its air, climbing on, where its sector is at hand)
+    const rise = risen ? (places?.rise?.(link) ?? null) : null;
+    if (rise) return { kind: 'link', ship: rise, travel: false, rose: true };
     const park = places?.park?.(link, [0, 0]) ?? null;
-    return { kind: 'link', ship: park ?? startAt(rand), travel: Boolean(places?.missing?.(link)) };
+    const travel = Boolean(places?.missing?.(link));
+    return { kind: 'link', ship: park ?? startAt(rand), travel, ...(risen && travel ? { rise: true } : null) };
   }
   return { kind: 'link', ship: startAt(rand) };
 };
@@ -99,9 +108,9 @@ const fromSave = (saved, t) => {
   return { kind: 'resume', ship, saved, place: saved.place, settle: isPlaceId(saved.place) };
 };
 
-export function startPlan({ sel = null, link = null, saved = null, shared = false, view, rand = Math.random, places = null, t = worldsTime() } = {}) {
+export function startPlan({ sel = null, link = null, risen = false, saved = null, shared = false, view, rand = Math.random, places = null, t = worldsTime() } = {}) {
   if (sel) return { kind: 'sel', ship: startAt(rand) };
-  if (link) return fromLink(link, rand, places);
+  if (link) return fromLink(link, rand, places, risen);
   if (!shared) return { kind: 'fallback', ship: startAt(rand) };
   const where = outOfPocket(trusted(saved));
   const resume = where && fromSave(where, t);
