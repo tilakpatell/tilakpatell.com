@@ -38,8 +38,8 @@ describe('lane 4a’s drawers', () => {
     // (its hull is built from the hull's kit: a mesh a material, each put where the hull is)
     const built = meshes(dg).map((m) => [m.name, m.count]);
     expect(built.every(([name, n]) => name.startsWith('things:derelict:hull:') && n === 1)).toBe(true);
-    // (its bridge's windows: lit panes and dark ones)
-    expect(built.map(([name]) => name.split(':')[3]).sort()).toEqual(['dark', 'glow', 'pane', 'plating', 'worn']);
+    // (its bridge's windows: rooms behind the lit ones, glass the dark)
+    expect(built.map(([name]) => name.split(':')[3]).sort()).toEqual(['dark', 'glow', 'pane', 'plating', 'room', 'worn']);
     for (const x of [d, sw, dd]) x.dispose();
   });
 

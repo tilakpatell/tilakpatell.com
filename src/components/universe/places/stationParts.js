@@ -9,6 +9,7 @@
 //   dark     dark steel: trusses, machinery, housings
 //   bay      the inside of the hangar, each corner coloured by its strips' light (baked)
 //   pane     a window's dark glass
+//   room     a lit window: a room seen through its glass (lib/three/hull/materials.js's RoomMaterial)
 //   glow     what gives light and never blinks: windows, strips, floods (a colour over 1)
 //   blink    the running lights (stationLook.js turns them on and off)
 //
@@ -73,9 +74,9 @@ export function windows(h, w, hgt, { cols = 8, rows = 1, lit = 0.62, light = LIG
       const k = 0.18 + h.rand() * h.rand() * 0.82;
       const tone = h.rand() < 0.2 ? LIGHT.cool : light;
       h.at([-w / 2 + cw * (i + 0.5), -hgt / 2 + ch * (j + 0.5), proud / 2 + 0.012], null, (g) => {
-        g.box(on ? 'glow' : 'pane', [cw - mull, ch - mull, 0.02], { bevel: 0, color: on ? times(tone, k * 0.55) : [0.02, 0.025, 0.03] });
-        // (a lit pane is a room seen into: its lamp a brighter bar along the top)
-        if (on) g.fine((f) => f.at([0, (ch - mull) * 0.32, 0.012], null, (q) => q.box('glow', [(cw - mull) * 0.86, (ch - mull) * 0.2, 0.01], { bevel: 0, color: times(tone, k * 1.5) })));
+        // (a lit pane is a room seen into, drawn behind the glass: materials.js's RoomMaterial; a dark one, glass)
+        if (on) g.pane('room', cw - mull, ch - mull, { color: times(tone, k * 0.7) });
+        else g.box('pane', [cw - mull, ch - mull, 0.02], { bevel: 0, color: [0.02, 0.025, 0.03] });
       });
     }
   // a sill proud of the band, to catch the star
@@ -534,7 +535,9 @@ export function windowRing(h, r, y, { n = 24, hgt = 0.7, lit = 0.6, light = LIGH
       const tone = h.rand() < 0.2 ? LIGHT.cool : light;
       if (h.detail < 0.6 && i % 2) continue; // (every other pane on the lightest cuts, the same ones lit)
       const yy = y + (j - (rows - 1) / 2) * (hgt + 0.25);
-      h.at([Math.sin(a) * (r + 0.03), yy, Math.cos(a) * (r + 0.03)], [0, a, 0], (q) => q.box(dark === 0 ? 'glow' : 'pane', [w * 0.62, hgt, 0.04], { bevel: 0, color: dark === 0 ? times(tone, k * 0.8) : [0.02, 0.025, 0.03] }));
+      h.at([Math.sin(a) * (r + 0.03), yy, Math.cos(a) * (r + 0.03)], [0, a, 0], (q) =>
+        dark === 0 ? q.at([0, 0, 0.02], null, (g) => g.pane('room', w * 0.62, hgt, { color: times(tone, k * 0.9) })) : q.box('pane', [w * 0.62, hgt, 0.04], { bevel: 0, color: [0.02, 0.025, 0.03] }),
+      );
     }
 }
 
