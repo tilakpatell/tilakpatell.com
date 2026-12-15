@@ -43,6 +43,10 @@ The stops are `FRAME_METER`’s: 0.3 of the distance from −1.3 (a daylit frame
 
 Mustafar, `--views low`, High, `?develop`: the chain alone (`mustafar-before`) and the meter at +1.5 stops’ bound (exposure 2.36, +1.24 stops). Opened that far its black rock read as tan sandstone, and the world’s dark lost: basalt sends back a tenth of the light or less, and a photograph of a lava field keeps it near black. The bound up is half a stop since (`FRAME_METER.up`), the bound down a stop: a dark world and a dark hour lift a little, haze is closed for as a camera would. The pictures were looked at and not kept.
 
+## Mustafar as it landed
+
+`2026-12-15-meter-{high,low}-{before,after}.jpg`: before is the developed frame alone (`claude/flight-light-chain`), after is the meter on it, both with `?develop`. High: `--views low` (41 m up), frame light −5.11, the meter at its half stop (exposure 1.00 to 1.41), 108 calls, 1.32 M triangles. Low: `--views high` (2,489 m up; Low’s own low view had the ship in the ground in both runs), frame light −4.45, the same half stop; 89 calls, 0.54 M triangles before (the after’s count read 0 calls: no frame was drawn between the two ticks it counts). The rock half a stop lighter and still dark; the lava channels glow as they did.
+
 ## What was tried first, and why not
 
 The first meter measured a frame against the prediction’s own light (the sky’s light on ground of the planet’s albedo) and followed half of the gap. Level with the horizon, the gap ran from −1.0 stop (Vaemalo) to +2.2 (Selimo) at the same hour: the prediction’s albedo is the palette’s, and the drawn ground (its scans, its clutter, its haze) is not. Followed, it would have moved each planet’s tuned exposure by its error. Trimming the brightest cells (a fifth to a half of them) did not bring a scene’s views closer together (their spread rose from 1.7 to 1.9 stops): what brightens the `high` view is the haze over the far ground, not the sky alone, and a camera closes for it too.
