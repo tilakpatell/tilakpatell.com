@@ -1,6 +1,6 @@
 // The nebulae's rules, apart from their drawing (./index.js draws them):
 // where a cloud is drawn, at what level, its shape, whether you are inside
-// one, the fog's layers round the ship and its young stars. No three.js
+// one, and its young stars. No three.js
 // here, so every rule is tested in Node.
 //
 // A nebula is a place, fixed in the map like a planet: its state is in
@@ -30,10 +30,6 @@ export const FADE = 0.2;
 export const LIMIT = 0.98;
 // the least of a cloud's gas that counts as being in it
 export const INSIDE_MIN = 0.02;
-// the fog's first layer, clear of the ship (the chase camera sits at most
-// 2.5 behind it: flight.js's CHASE), and its last at most
-export const FOG_NEAR = 8;
-export const FOG_FAR = 3000;
 
 // A cloud's shape, in radii from its middle: its gas rises from inner to
 // peak and falls from peak to outer (inner < 0: full from the middle);
@@ -131,6 +127,100 @@ export const detailAt = (dist, r) => 1 - smoothstep(nearOf(r) * (1 - FADE), near
 
 export const stepsAt = (detail, row) => Math.round(row.farSteps + (row.nearSteps - row.farSteps) * detail);
 
+// Where the march's samples fall along a chord through a cloud (Astra's
+// nebula.js, its cubic spacing): u runs −1 … 1 over the chord, from where
+// the ray comes into the cloud's sphere to where it leaves, and marchAt(u)
+// is the share of the half chord a sample at u lies from the chord's middle,
+// the ray's nearest point to the cloud's heart. Its slope there is
+// MARCH_CORE (under 1: the steps packed where the young stars are) and
+// 3 − 2 · MARCH_CORE at either end. marchSlope is its slope; marchStart(y)
+// its inverse, the u a ray that starts or ends part-way along (from inside,
+// at the camera; or short, at something in the cloud) starts or ends at, by Newton's steps (MARCH_NEWTON of them, as the shader
+// takes). A step's length is the difference of marchAt at its two ends, so
+// the steps' lengths add up to the chord left, whatever their number
+// (marchLengths). proofs/Proofs/Nebula.lean holds these; shaders.js is the
+// same, line for line.
+export const MARCH_CORE = 0.577;
+export const MARCH_NEWTON = 4;
+export const marchAt = (u) => u * (MARCH_CORE + (1 - MARCH_CORE) * u * u);
+export const marchSlope = (u) => MARCH_CORE + 3 * (1 - MARCH_CORE) * u * u;
+export function marchStart(y) {
+  const target = Math.min(1, Math.max(-1, y));
+  let u = target;
+  for (let i = 0; i < MARCH_NEWTON; i++) u -= (marchAt(u) - target) / marchSlope(u);
+  return Math.min(1, Math.max(-1, u));
+}
+// each step's length, as a share of the half chord, from u0 to the far end
+export function marchLengths(u0, steps) {
+  const du = (1 - u0) / steps;
+  return Array.from({ length: steps }, (_, i) => marchAt(u0 + du * (i + 1)) - marchAt(u0 + du * i));
+}
+
+// A bright front's light between two samples of the march (nursery.js's
+// nebFront, the same line for line). Astra's front is 2^(−k |f − f0|) of
+// the front's value f; the map draws it `sharp` times thinner and as many
+// times brighter, and counts it by its mean from the sample before
+// (`before`) to this one, in closed form: with K = k · sharp and
+// G(f) = sign(f − f0) (1 − 2^(−K |f − f0|)), (G(f) − G(before)) /
+// (k ln 2 (f − before)). So a sheet thinner than a step is counted whole,
+// once, whatever the steps, and never as more than `sharp`; with no sample
+// before (null) it is Astra's own. proofs/Proofs/Nebula.lean holds it.
+export function frontMean(f, f0, k, sharp = 1, before = null) {
+  if (before == null) return 2 ** (-k * Math.abs(f - f0));
+  const K = k * sharp;
+  const span = f - before;
+  if (Math.abs(span) < 1e-4) return sharp * 2 ** (-K * Math.abs(f - f0));
+  const G = (x) => Math.sign(x - f0) * (1 - 2 ** (-K * Math.abs(x - f0)));
+  return (G(f) - G(before)) / (k * Math.LN2 * span);
+}
+
+// The steps a cloud beyond its near reach is marched at while it still
+// fills the view (an ionised cloud's filaments, out to MID_OUT radii):
+// MID_STEPS drawn straight to the screen, a quarter of the near steps (never
+// fewer than SLOT_STEPS, enough to tell the gas's broad threads apart,
+// never more than the near) where the cloud has a slot of its own
+// (index.js: the clouds nearest, marched apart at a share of the frame),
+// tapering to the far steps by MID_OUT radii.
+export const MID_STEPS = 16;
+export const SLOT_STEPS = 24;
+export const MID_IN = 4;
+export const MID_OUT = 12;
+export const midSteps = (row, slotted) => Math.min(row.nearSteps, slotted ? Math.max(SLOT_STEPS, Math.round(row.nearSteps / 4)) : MID_STEPS);
+// The share of the frame, each way, a slot is: the row's scaleOut while its
+// cloud takes no more than those steps (seen whole from outside, its edge
+// and a shell's holes hard), going over to the smaller scale as it takes
+// more, up to the near steps (near or inside, where the gas fills the frame
+// and is soft). Smoothly, step by step: a slot that changed size at one
+// step showed as a jump in the gas's sharpness as you came in.
+export function slotShare(row, steps) {
+  const mid = midSteps(row, true);
+  if (row.nearSteps <= mid) return row.scaleOut;
+  const t = Math.min(1, Math.max(0, (steps - mid) / (row.nearSteps - mid)));
+  return row.scaleOut + (row.scale - row.scaleOut) * t;
+}
+
+// The eye's adaptation to the glow round it. An eye or a camera sets its
+// exposure by the light all round. A cloud's glow in a direction is the gas
+// along it (its surface brightness, the same near or far), so the light round
+// the eye is the column of gas averaged over the whole sky. For a ball of
+// even gas, radius r, seen from D off its middle, that mean column is
+// (1 / 4π) ∫ dV / s² = (r / 2) [1 + (r² − D²) / (2rD) · ln |(D + r) / (D − r)|],
+// in radii: 1 at its middle, a half at its skin from either side, r² / 3D²
+// far off (a cloud at ten radii, a third of a per cent). skyShare is that.
+// The gas's light is taken down by 1 / (1 + ADAPT · it): unchanged far off,
+// two thirds at the skin, a half at the middle, and smooth across the edge
+// (no corner there: the log's slope is gentle where a bare angle's is not).
+// ADAPT is set by eye at the Cradle's heart (its threads read as they do
+// from outside); a frame-wide exposure would be the post's to make.
+export const ADAPT = 1;
+export function skyShare(dist, r) {
+  const x = dist / r;
+  if (x < 1e-6) return 1;
+  if (Math.abs(1 - x) < 1e-9) return 0.5;
+  return 0.5 * (1 + ((1 - x * x) / (2 * x)) * Math.log(Math.abs((1 + x) / (1 - x))));
+}
+export const adaptGain = (share) => 1 / (1 + ADAPT * Math.min(1, Math.max(0, share)));
+
 // the cloud you are in, the deepest of those that hold you, and how deep
 // (its gas where you are); null outside every one
 export function insideOf(entries, position) {
@@ -141,16 +231,6 @@ export function insideOf(entries, position) {
     if (depth >= INSIDE_MIN && (!best || depth > best.depth)) best = { id: e.id, depth };
   }
   return best;
-}
-
-// the fog's layers round the ship: row.fog radii, one ratio apart, from
-// clear of the ship to half the cloud (at most FOG_FAR)
-export function fogLayers(row, r) {
-  const n = row.fog;
-  const hi = Math.max(FOG_NEAR, Math.min(0.5 * r, FOG_FAR));
-  if (n <= 1) return [hi];
-  const k = (hi / FOG_NEAR) ** (1 / (n - 1));
-  return Array.from({ length: n }, (_, i) => (i === n - 1 ? hi : FOG_NEAR * k ** i));
 }
 
 // a small seeded generator (mulberry32) from seedOf's first number

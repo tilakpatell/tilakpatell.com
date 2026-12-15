@@ -8,11 +8,12 @@ A paragraph: what the area is, and the state it is in today.
 
 ## Landed
 
-What has landed here is recorded in [`landed/<area>.md`](landed/), an entry a change, the newest at its end: search it for a file or a name rather than read it whole. A session that lands work here moves its line from “Left” to the end of that record, in the same pull request.
+What has landed here is recorded in [`landed/<area>/`](landed/), a file an entry (the entries to 2026-12-14 in `landed/<area>.md`, which takes no more): search it for a file or a name rather than read it whole. A session that lands work here takes its line out of “Left” and adds its entry there as a new file (`node scripts/docs-entries.mjs new landed <area> "<its name>"`), in the same pull request.
 
 ## Left
 
 - What is not done, most wanted first, each with enough said for a session to start on it.
+- A new line is a file of its own, `left/<area>/<slug>.md` (`node scripts/docs-entries.mjs new left <area> "<what is left>"`), not a line added here: read the folder with this section.
 
 ## Checks
 

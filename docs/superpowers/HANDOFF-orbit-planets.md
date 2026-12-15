@@ -23,6 +23,7 @@ What has landed here is recorded in [`landed/galaxy.md`](landed/galaxy.md), an e
 - **Giants.** Astra’s 7 pressure cells (its terrain.js, `trGas`) are not in `astraGiantDeck.js`, which has the 4 storm tracks; `astraGiant.js`’s `gasSteps` is 8, 13, 21 and 29.
 - **A system’s own shadows.** Up to 5 siblings on each other with a penumbra, the ring’s shadow on its planet, the planet’s on its rings, inside the orbit shader. The traced light keeps the Universe map’s shadows (pull request #2451, under `src/lib/three/light/`): agree with that lane before a generated planet is darkened twice.
 - **Past Astra**, each proposed to the owner before it is built: city lights on the night side of inhabited worlds, lightning in storm systems from orbit, aurora ovals.
+- **The shot rig.** `scripts/orbit-planet-shots.mjs` hides the HUD but for one panel that holds a canvas of its own, keeps the ship in the frame (the camera is its chase camera) and does not stop the clock, so a world turns between a before and an after. Mark the map’s canvas and hide everything else, find the hook that hides the ship, and freeze the clock.
 - **A real chip.** Nothing here has a frame time: the pictures are software GL’s. The 25 MB erosion master on High, the 8 MB and 2 MB tiles on Mid and Low, and every later size want a look on an M-series Mac, an RTX card and a supported tablet.
 - **The node renderer.** `src/components/galaxy/nodes/bodies.js` takes the same maps and has none of the Astra orbit shading.
 

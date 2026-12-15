@@ -218,6 +218,12 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
 
   const patch = (m) => {
     if (!LIT(m) || m.userData.picture || m.userData.noPicture) return false;
+    // (in space there is no air to put on it: marked as the picture's, its shader left as it is)
+    if (space) {
+      Object.defineProperty(m.userData, 'picture', { value: uniforms, enumerable: false, configurable: true });
+      patched.add(m);
+      return true;
+    }
     const before = m.onBeforeCompile;
     m.onBeforeCompile = (sh, r) => {
       before?.call(m, sh, r);
@@ -262,8 +268,7 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
 
   level();
   adopt(scene);
-  const unguard = guardOf(renderer)?.adopt(scene, (object) => adopt(object));
-  return {
+  const picture = {
     exposure: EXPOSURE,
     film,
     uniforms,
@@ -318,4 +323,8 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
       if (sun) sun.intensity = was.sun;
     },
   };
+  // (what comes into the scene late, held back by the renderer's frame guard, is adopted before its shader is
+  // made; through the picture itself, so a scene that wraps adopt, the map's space light, sees those too)
+  const unguard = guardOf(renderer)?.adopt(scene, (object) => picture.adopt(object));
+  return picture;
 }

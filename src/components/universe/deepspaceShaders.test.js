@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PHASE } from '../../lib/three/phase';
-import { RING_FRAG } from './deepspaceShaders';
+import { RING_FRAG, WORLD_FRAG } from './deepspaceShaders';
+import { RING_THROUGH_GLSL } from '../../lib/three/ringShadow';
 
 describe('a hand-made deep-space ring', () => {
   it('is lit by the phase: its thin parts brighter towards its star on either face', () => {
@@ -17,5 +18,13 @@ describe('a hand-made deep-space ring', () => {
     expect(RING_FRAG).not.toMatch(/phaseLift\(c, \d+,/);
     // (and keeps its planet's shadow)
     expect(RING_FRAG).toContain('smoothstep(uRadius * 0.98, uRadius * 1.04, dc)');
+  });
+});
+
+describe('a deep-space giant’s ring’s shadow on it (RING_SHADOW)', () => {
+  it('takes the light through the ring by its slant, the same sum as the home worlds’ (lib/three/ringShadow.js)', () => {
+    expect(WORLD_FRAG).toContain(RING_THROUGH_GLSL);
+    expect(WORLD_FRAG).toContain('col *= ringThrough(textureLod(uRingTex, vec2(u, 0.5), 0.0).a, facing);');
+    expect(WORLD_FRAG).not.toContain('.a * 0.8;');
   });
 });

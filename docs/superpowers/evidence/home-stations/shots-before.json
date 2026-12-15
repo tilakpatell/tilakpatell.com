@@ -1,0 +1,279 @@
+{
+  "size": [
+    1600,
+    900
+  ],
+  "renderer": "software (SwiftShader): no real graphics chip",
+  "rows": [
+    {
+      "station": "contact",
+      "view": "bay",
+      "quality": "low",
+      "at": [
+        -12,
+        4,
+        -2.2643
+      ],
+      "calls": 31,
+      "triangles": 122384,
+      "textures": 253,
+      "geometries": 293,
+      "shot": "contact-bay-low-before.jpg"
+    },
+    {
+      "station": "contact",
+      "view": "door",
+      "quality": "low",
+      "at": [
+        0,
+        -9.5,
+        0
+      ],
+      "calls": 33,
+      "triangles": 71465,
+      "textures": 253,
+      "geometries": 293,
+      "shot": "contact-door-low-before.jpg"
+    },
+    {
+      "station": "contact",
+      "view": "middle",
+      "quality": "low",
+      "at": [
+        0,
+        -16,
+        0.7854
+      ],
+      "calls": 32,
+      "triangles": 36558,
+      "textures": 253,
+      "geometries": 293,
+      "shot": "contact-middle-low-before.jpg"
+    },
+    {
+      "station": "experience",
+      "view": "bay",
+      "quality": "low",
+      "at": [
+        -12,
+        4,
+        -2.2643
+      ],
+      "calls": 33,
+      "triangles": 122818,
+      "textures": 225,
+      "geometries": 326,
+      "shot": "experience-bay-low-before.jpg"
+    },
+    {
+      "station": "experience",
+      "view": "door",
+      "quality": "low",
+      "at": [
+        0,
+        -9.5,
+        0
+      ],
+      "calls": 75,
+      "triangles": 204340,
+      "textures": 223,
+      "geometries": 324,
+      "shot": "experience-door-low-before.jpg"
+    },
+    {
+      "station": "experience",
+      "view": "middle",
+      "quality": "low",
+      "at": [
+        0,
+        -24,
+        0.7854
+      ],
+      "calls": 66,
+      "triangles": 178510,
+      "textures": 225,
+      "geometries": 326,
+      "shot": "experience-middle-low-before.jpg"
+    },
+    {
+      "station": "home",
+      "view": "bay",
+      "quality": "low",
+      "at": [
+        -12,
+        4,
+        -2.2643
+      ],
+      "calls": 35,
+      "triangles": 132743,
+      "textures": 247,
+      "geometries": 288,
+      "shot": "home-bay-low-before.jpg"
+    },
+    {
+      "station": "home",
+      "view": "door",
+      "quality": "low",
+      "at": [
+        0,
+        -9.5,
+        0
+      ],
+      "calls": 52,
+      "triangles": 127217,
+      "textures": 247,
+      "geometries": 288,
+      "shot": "home-door-low-before.jpg"
+    },
+    {
+      "station": "home",
+      "view": "middle",
+      "quality": "low",
+      "at": [
+        0,
+        -16,
+        0.7854
+      ],
+      "calls": 47,
+      "triangles": 124820,
+      "textures": 247,
+      "geometries": 288,
+      "shot": "home-middle-low-before.jpg"
+    },
+    {
+      "station": "projects",
+      "view": "bay",
+      "quality": "high",
+      "at": [
+        -12,
+        4,
+        -2.2643
+      ],
+      "calls": 34,
+      "triangles": 616368,
+      "textures": 432,
+      "geometries": 752,
+      "shot": "projects-bay-before.jpg"
+    },
+    {
+      "station": "projects",
+      "view": "bay",
+      "quality": "low",
+      "at": [
+        -12,
+        4,
+        -2.2643
+      ],
+      "calls": 31,
+      "triangles": 122000,
+      "textures": 234,
+      "geometries": 294,
+      "shot": "projects-bay-low-before.jpg"
+    },
+    {
+      "station": "projects",
+      "view": "door",
+      "quality": "high",
+      "at": [
+        0,
+        -9.5,
+        0
+      ],
+      "calls": 125,
+      "triangles": 336351,
+      "textures": 432,
+      "geometries": 752,
+      "shot": "projects-door-before.jpg"
+    },
+    {
+      "station": "projects",
+      "view": "door",
+      "quality": "low",
+      "at": [
+        0,
+        -9.5,
+        0
+      ],
+      "calls": 97,
+      "triangles": 207912,
+      "textures": 234,
+      "geometries": 294,
+      "shot": "projects-door-low-before.jpg"
+    },
+    {
+      "station": "projects",
+      "view": "middle",
+      "quality": "high",
+      "at": [
+        0,
+        -18,
+        0.7854
+      ],
+      "calls": 104,
+      "triangles": 307899,
+      "textures": 432,
+      "geometries": 752,
+      "shot": "projects-middle-before.jpg"
+    },
+    {
+      "station": "projects",
+      "view": "middle",
+      "quality": "low",
+      "at": [
+        0,
+        -18,
+        0.7854
+      ],
+      "calls": 88,
+      "triangles": 197626,
+      "textures": 234,
+      "geometries": 294,
+      "shot": "projects-middle-low-before.jpg"
+    },
+    {
+      "station": "terminal",
+      "view": "bay",
+      "quality": "low",
+      "at": [
+        -12,
+        4,
+        -2.2643
+      ],
+      "calls": 33,
+      "triangles": 127175,
+      "textures": 186,
+      "geometries": 281,
+      "shot": "terminal-bay-low-before.jpg"
+    },
+    {
+      "station": "terminal",
+      "view": "door",
+      "quality": "low",
+      "at": [
+        0,
+        -9.5,
+        0
+      ],
+      "calls": 45,
+      "triangles": 308845,
+      "textures": 186,
+      "geometries": 281,
+      "shot": "terminal-door-low-before.jpg"
+    },
+    {
+      "station": "terminal",
+      "view": "middle",
+      "quality": "low",
+      "at": [
+        0,
+        -20,
+        0.7854
+      ],
+      "calls": 44,
+      "triangles": 307849,
+      "textures": 186,
+      "geometries": 281,
+      "shot": "terminal-middle-low-before.jpg"
+    }
+  ]
+}
