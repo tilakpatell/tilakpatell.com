@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { reservedIn } from '../__fixtures__/glsl';
+import { picturesIn } from '../../../lib/three/gpuWork';
 import { SECTOR } from '../../../lib/space/address';
 import { DEEP_GLSL, bandWidth } from './deep';
 import { galaxyMost, galaxySky, galaxyTargets } from './galaxies';
@@ -24,6 +25,56 @@ const f32 = (list) => Array.from(new Float32Array(list));
 const marked = (f) => Array.from({ length: f.count }, (_, i) => i).filter((i) => read(f, 'aShow', i)[3] === 1);
 
 describe('the far galaxies, drawn', () => {
+  it('has the turbulence map in the picture upload list before the first draw, once per field', async () => {
+    const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
+    const f = createGalaxyField({ level: 'high' });
+    const small = field();
+    try {
+      f.setPlace(FAR);
+      await small.ahead();
+      expect(spy).not.toHaveBeenCalled();
+      const pending = f.ahead();
+      const again = f.ahead();
+      const [url, loaded] = spy.mock.calls[0];
+      expect(url).toBe('/astra/galaxy-turbulence.webp');
+      const texture = new THREE.Texture();
+      loaded(texture);
+      await Promise.all([pending, again]);
+      expect(picturesIn(f.mesh.material)).toEqual([texture]);
+      expect([texture.flipY, texture.wrapS, texture.wrapT]).toEqual([false, THREE.RepeatWrapping, THREE.RepeatWrapping]);
+      f.mesh.onBeforeRender();
+      expect(spy).toHaveBeenCalledOnce();
+    } finally {
+      spy.mockRestore();
+      f.dispose();
+      small.dispose();
+    }
+  });
+
+  it('keeps the neutral field on failure and disposes a texture that arrives after leaving', async () => {
+    const spy = vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => {});
+    const f = createGalaxyField({ level: 'high' });
+    const left = createGalaxyField({ level: 'high' });
+    try {
+      const neutral = f.mesh.material.uniforms.turbulence.value;
+      const failed = f.ahead();
+      spy.mock.calls[0][3](new Error('offline'));
+      await failed;
+      expect(f.mesh.material.uniforms.turbulence.value).toBe(neutral);
+      const pending = left.ahead();
+      left.dispose();
+      const texture = new THREE.Texture();
+      const disposed = vi.spyOn(texture, 'dispose');
+      spy.mock.calls[1][1](texture);
+      await pending;
+      expect(disposed).toHaveBeenCalledOnce();
+    } finally {
+      spy.mockRestore();
+      f.dispose();
+      left.dispose();
+    }
+  });
+
   it('integrates one volume per galaxy above the low tier, in the disc’s original frame', () => {
     for (const [level, steps] of [['mid', 32], ['high', 64], ['ultra', 98]]) {
       const f = createGalaxyField({ level });

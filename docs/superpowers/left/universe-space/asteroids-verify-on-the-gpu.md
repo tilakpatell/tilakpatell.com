@@ -5,7 +5,7 @@ Left by `claude/asteroids-albedo` (2026-12-15). The owner asked that GPU work wa
 **Before and after** (on `main` before the PR, then on its branch, from the repository's root):
 
 ```
-node scripts/universe-check.mjs --quality high --level 0 --frames 20 --dpr 3 --poses belt-rock-p60,belt-boulder-p60,belt-rock,belt-boulder --out lab/universe/p60/<before|after>
+node scripts/universe-check.mjs --quality high --level 0 --frames 20 --dpr 3 --poses belt-rock-p60,belt-boulder-p60,belt-rock,belt-boulder,storm-rock --out lab/universe/p60/<before|after>
 node scripts/universe-check.mjs --quality low  --level 0 --frames 20 --poses belt-rock-p60,belt-boulder-p60 --out lab/universe/p60/<before|after>-low
 node scripts/rock-light-shots.mjs --quality high --out lab/universe/rock-light/<before|after>
 ```
@@ -22,5 +22,5 @@ node scripts/rock-light-shots.mjs --quality high --out lab/universe/rock-light/<
 - Eros reads smooth at belt size (30 m plates on a 34 km body): lay the generator's grain and boulders over it, or bake more fragments (`frag-b` and on) and deal by more shapes.
 - `frag-a`'s first view reads as a cut slab: fracture or rubble profile in the generator.
 - The gold rod or ring at the top left of the belt views: find it.
-- Storm rocks (the `claude/asteroids-storms` branch), the debris stream, generated fields and the rim, each on the hero rocks.
+- The debris stream, generated fields and the rim, each on the hero rocks.
 - Rocks that break into rocks.
