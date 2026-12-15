@@ -16,8 +16,8 @@ describe('every ship’s exhaust', () => {
       for (const e of HERO_ENGINES[kind]) {
         expect(e.at, kind).toHaveLength(3);
         expect(e.r, kind).toBeGreaterThan(0);
-        // (on the hull: within its own length of its middle)
-        for (const v of e.at) expect(Math.abs(v), kind).toBeLessThan(BUILT / 2);
+        // (on the hull: within half its length of its middle)
+        for (const v of e.at) expect(Math.abs(v), kind).toBeLessThanOrEqual(BUILT / 2); // (the Star Destroyer's middle bell is at its stern's face)
       }
     }
     // (the models that take over measured their own: the X-wing's and the Falcon's; the cruiser's cans come with its model, the RV's are its own)
