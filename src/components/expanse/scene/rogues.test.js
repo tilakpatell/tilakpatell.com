@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { traitsOf } from '../gen/catalogue';
 import { WONDER_DRAWN } from '../gen/tables';
-import { planetLook, rogueLookRow, rogueTypeOf } from '../../../lib/space/planetLook';
+import { planetLook, rogueLookRow } from '../../../lib/space/planetLook';
+import { rogueOfOld } from '../../../lib/space/oldIds.js';
+import { worldOf } from '../../../lib/space/world.js';
+import { typeOf } from '../gen/astraBodies';
 import { ROGUE_LIGHT, createRogues, rogueLight, rogueOf } from './rogues';
 import { spaceSuns } from '../../../lib/space/starlight';
 
@@ -26,17 +28,25 @@ const fakeMake = () => {
 };
 const camera = new THREE.PerspectiveCamera();
 
+// (rewritten 2026-12-15: a rogue is Astra's world, planet 0 of the numbered system its old id opens, oldIds.js's
+// rogueOfOld: its type is the world's, its size the one it always had. The body, its look,
+// its disc and its landing all read the one context, shared/rogues.js's, so they still agree)
+const astraRow = (r) => {
+  const world = worldOf(rogueOfOld(r.id));
+  return { row: { ...r, astra: rogueOfOld(r.id) }, type: typeOf(world) };
+};
+const ofFor = (r) => {
+  const { row: thing, type } = astraRow(r);
+  return { thing, type, of: { id: r.id, row: thing, rogue: true, type, astra: rogueOfOld(r.id) } };
+};
+
 describe('what a rogue world is made from', () => {
-  it('reads a lattice row: its type its traits’, its context the landing’s', () => {
-    const r = rogueOf(entry(A, [0, 0, 0]));
-    const type = traitsOf(A).type ?? 'rock';
-    expect(r).toEqual({ thing: A, type, of: { id: A.id, row: A, rogue: true, type } });
+  it('reads a lattice row: its type Astra’s world’s, its context the landing’s', () => {
+    expect(rogueOf(entry(A, [0, 0, 0]))).toEqual(ofFor(A));
   });
 
-  it('reads a wonder’s type from its seed and its landing radius from the near body', () => {
-    const thing = { ...WONDER, size: LEGACY.size };
-    const type = rogueTypeOf(WONDER.seed);
-    expect(rogueOf(LEGACY)).toEqual({ thing, type, of: { id: WONDER.id, row: thing, rogue: true, type } });
+  it('reads a wonder’s type from Astra’s world and its landing radius from the near body', () => {
+    expect(rogueOf(LEGACY)).toEqual(ofFor({ ...WONDER, size: LEGACY.size }));
   });
 
   it('makes nothing of a row with no seed', () => {
@@ -53,10 +63,10 @@ describe('rogue worlds, near', () => {
     rogues.update([entry(A, [100, 0, 0]), entry(B, [0, 200, 0]), entry(C, [0, 0, 300])], camera, 1_800_000_000, 5);
     expect(made).toHaveLength(2);
     expect(rogues.built()).toEqual([A.id, B.id]);
-    const typeA = traitsOf(A).type ?? 'rock';
-    expect(made[0].look).toEqual(planetLook(rogueLookRow(A, typeA)));
-    expect(made[0].opts).toEqual({ r: A.size, tier: 'high', of: { id: A.id, row: A, rogue: true, type: typeA } });
-    expect(made[1].opts.r).toBe(B.size);
+    const a = ofFor(A);
+    expect(made[0].look).toEqual(planetLook(rogueLookRow(a.thing, a.type)));
+    expect(made[0].opts).toEqual({ r: a.thing.size, tier: 'high', of: a.of });
+    expect(made[1].opts.r).toBe(ofFor(B).thing.size);
     expect(made[0].group.name).toBe(`rogue:${A.id}`);
     expect(made[0].group.position.toArray()).toEqual([100, 0, 0]);
     expect(made[0].group.visible).toBe(true);
@@ -68,12 +78,13 @@ describe('rogue worlds, near', () => {
     expect(balls.visible).toBe(true);
     const c = new THREE.Color();
     balls.getColorAt(0, c);
-    const want = new THREE.Color(planetLook(rogueLookRow(C, traitsOf(C).type ?? 'rock')).swatch);
+    const c3 = ofFor(C);
+    const want = new THREE.Color(planetLook(rogueLookRow(c3.thing, c3.type)).swatch);
     expect(c.getHexString()).toBe(want.getHexString());
     const m = new THREE.Matrix4();
     balls.getMatrixAt(0, m);
     expect(new THREE.Vector3().setFromMatrixPosition(m).toArray()).toEqual([0, 0, 300]);
-    expect(m.getMaxScaleOnAxis()).toBeCloseTo(C.size * 2); // (a ball half a unit in radius: the body's own radius, its size)
+    expect(m.getMaxScaleOnAxis()).toBeCloseTo(c3.thing.size * 2); // (a ball half a unit in radius: the body's own radius, its size)
   });
 
   it('draws no stand-in when every rogue near is a body', () => {
@@ -186,9 +197,10 @@ describe('rogue worlds, near', () => {
     const { made, make } = fakeMake();
     createRogues(group, { make }).update([LEGACY], camera, 0);
     const { row, type } = made[0].opts.of;
-    expect(made[0].opts.r).toBe(LEGACY.size);
-    expect(row).toEqual({ ...WONDER, size: LEGACY.size });
-    expect(type).toBe(rogueTypeOf(WONDER.seed));
+    const want = ofFor({ ...WONDER, size: LEGACY.size });
+    expect(made[0].opts.r).toBe(want.thing.size);
+    expect(row).toEqual(want.thing);
+    expect(type).toBe(want.type);
     expect(made[0].look).toEqual(planetLook(rogueLookRow(row, type)));
   });
 

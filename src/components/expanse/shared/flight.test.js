@@ -7,7 +7,6 @@ import { UNIVERSE } from '../gen/seed.js';
 import { makeSector } from '../gen/sector.js';
 import { rogueContext } from './rogues';
 import { thingRow } from '../gen/things.js';
-import { traitsOf } from '../gen/catalogue.js';
 import { expanseRow } from '../flight/planets';
 import { rogueRowOf } from '../flight/rows';
 import { ORBIT_WORKER } from '../../../lib/land/flight/orbitMaps';
@@ -48,11 +47,12 @@ const SECTOR = fullSector(UNIVERSE, 1, 0, 0);
 const PLANETS = SECTOR.systems.flatMap((s) => s.planets.map((p) => ({ id: p.id, row: p, system: s })));
 const MOONS = SECTOR.systems.flatMap((s) => s.planets.flatMap((p) => (p.moonList ?? []).map((m) => ({ id: m.id, row: m, system: s, planet: p }))));
 const ofType = (type, from = 0) => PLANETS.slice(from).find((o) => o.row.type === type);
-// a rogue world's context, as the scene's landing hands it: the lattice's row, its type its traits'
+// a rogue world's context, as the scene's landing hands it (rewritten 2026-12-15: shared/rogues.js's, its type and
+// size Astra's world's where they were its traits')
 const ROGUES = Array.from({ length: SECTOR.things.count }, (_, i) => thingRow(SECTOR, i))
   .filter((r) => r.kind === 'rogue')
-  .map((row) => ({ id: row.id, row, rogue: true, type: traitsOf(row).type }));
-const rogueOf = (type) => ROGUES.find((o) => o.type === type);
+  .map((row) => rogueContext({ row }));
+const rogueOf = (type) => ROGUES.find((o) => (type === 'gas' ? ['gas', 'ringed'] : [type]).includes(o.type));
 const SEEDED = 13; // (sector (1, 0)'s first thirteen planets are the roster's)
 
 describe('the flight’s face for the universe', () => {
@@ -109,7 +109,7 @@ describe('the flight’s face for the universe', () => {
     expect(link.rowFor(gas)).toEqual(expanseRow(gas.id));
     expect(link.landable(rock)).toBe(true);
     expect(link.landable(gas)).toBe(false);
-    for (const o of ROGUES) expect(link.landable(o), o.id).toBe(o.type !== 'gas');
+    for (const o of ROGUES) expect(link.landable(o), o.id).toBe(!['gas', 'ringed'].includes(o.type));
     // (a giant has no ground to bake; a rocky rogue is a body near, and wears its ground's map as a planet does)
     expect(link.orbit(gas)).toBeNull();
     await settle();
@@ -183,8 +183,12 @@ describe('the flight’s face for the universe', () => {
 
   it('bakes a rocky legacy rogue from the same row as its direct route, and leaves giants gaseous', async () => {
     const link = createFlightLink({ workers: pool });
-    const rock = rogueContext({ wonder: makeSector(UNIVERSE, 2, 0).wonders[0] });
-    const gas = rogueContext({ wonder: makeSector(UNIVERSE, 1, 3).wonders[1] });
+    // (the first legacy rogues round home of each kind, by the type their context reads: Astra's world's, 2026-12-15)
+    const round = Array.from({ length: 81 }, (_, i) => [(i % 9) - 4, Math.floor(i / 9) - 4]);
+    const legacy = round.flatMap(([sx, sz]) => makeSector(UNIVERSE, sx, sz).wonders.filter((w) => w.kind === 'rogue' && w.seed != null)).map((wonder) => rogueContext({ wonder }));
+    const rock = legacy.find((o) => o.type === 'rock');
+    const gas = legacy.find((o) => ['gas', 'ringed'].includes(o.type));
+    expect(rock && gas).toBeTruthy();
     expect(await link.orbit(rock).map).not.toBeNull();
     expect(pool.request.mock.calls[0][1].row).toEqual(expanseRow(rock.id));
     expect(link.route(rock, { dir: [0, 0, 1] }).state.row).toEqual(pool.request.mock.calls[0][1].row);

@@ -1,7 +1,8 @@
+import { rogueContext } from '../../expanse/shared/rogues';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { UNIVERSE, WONDER_DRAWN, fullSector, thingRow, traitsOf } from '../../expanse/shared/gen';
+import { UNIVERSE, WONDER_DRAWN, fullSector, thingRow } from '../../expanse/shared/gen';
 import { CRUSH, DIVE, airTop, divePath, diveSpot, entering, velocityOf } from '../entry';
 import { SHIP, headingTo, spawn } from '../ship';
 import { LAND_WORDS } from '../words';
@@ -11,10 +12,11 @@ import { createSceneLanding } from './sceneLanding';
 // near things. A rocky one is dived into as a rocky planet is; a gas one takes the ship down into
 // its clouds, to its crash.
 
-// sector (1, 0)'s first rocky rogue and its first gas one, the lattice's own rows
+// sector (1, 0)'s first rocky rogue and its first gas one, the lattice's own rows, by the type their landing reads
+// (rewritten 2026-12-15: a rogue's type is Astra's world's, shared/rogues.js's context, where it was its traits')
 const SECTOR = fullSector(UNIVERSE, 1, 0, 0);
 const ROWS = Array.from({ length: SECTOR.things.count }, (_, i) => thingRow(SECTOR, i));
-const rogue = (type) => ROWS.find((r) => r.kind === 'rogue' && traitsOf(r).type === type);
+const rogue = (type) => ROWS.find((r) => r.kind === 'rogue' && (type === 'gas' ? ['gas', 'ringed'] : [type]).includes(rogueContext({ row: r })?.type));
 const ROCK = rogue('rock');
 const GAS = rogue('gas');
 // as the expanse lends a near thing: where it is in the map's frame, its size and its row
@@ -60,8 +62,8 @@ describe('the scene’s landings: rogue worlds', () => {
   it('are found by the lattice’s rows, the rocky and the gas', () => {
     expect(ROCK).toBeTruthy();
     expect(GAS).toBeTruthy();
-    expect(traitsOf(ROCK).land).toBe(true);
-    expect(traitsOf(GAS).land).toBe(false);
+    expect(rogueContext({ row: ROCK }).type).toBe('rock');
+    expect(['gas', 'ringed']).toContain(rogueContext({ row: GAS }).type);
   });
 
   it.each(LINKS)('dives into a rocky rogue, and plunges into a gas one to its crash (%s)', (_, link) => {
@@ -148,7 +150,7 @@ describe('the scene’s landings: rogue worlds', () => {
       w.clock.now = i * 0.1;
       w.landing.ride(0.05, i);
     }
-    expect(w.of('hand')[0].state.row).toMatchObject({ id: id.toLowerCase(), name: wonder.name, seed: String(wonder.seed), radius: size, type: 'rock', rogue: true });
+    expect(w.of('hand')[0].state.row).toMatchObject({ id: id.toLowerCase(), name: wonder.name, seed: String(wonder.seed), radius: size, type: rogueContext({ wonder }).type, rogue: true });
   });
 
   it('rides on where it last was once the expanse lends it no more', () => {

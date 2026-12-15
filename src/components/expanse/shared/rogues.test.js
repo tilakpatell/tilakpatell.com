@@ -1,23 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { traitsOf } from '../gen/catalogue.js';
+import { typeOf } from '../gen/astraBodies.js';
+import { rogueOfOld } from '../../../lib/space/oldIds.js';
+import { worldOf } from '../../../lib/space/world.js';
 import { makeSector } from '../gen/sector.js';
 import { UNIVERSE } from '../gen/seed.js';
 import { WONDER_DRAWN } from '../gen/tables.js';
 import { rogueContext } from './rogues.js';
 
 describe('one rogue from orbit to the ground', () => {
-  it('keeps a lattice row and its traits', () => {
+  // (rewritten 2026-12-15: a rogue is Astra's world, planet 0 of the numbered system its old id opens, oldIds.js's
+  // rogueOfOld, the owner's “replace tilakpatells logic for astra for world generation completely”: its type is the
+  // world's, its size the one it always had; its drawing, air and flight read this one
+  // context, so they still agree)
+  const astraOf = (id) => worldOf(rogueOfOld(id));
+  it('keeps a lattice row and its size, its type Astra’s world’s', () => {
     const row = { id: 'E:3,0:w4001', kind: 'rogue', seed: 11n, size: 40 };
     const of = rogueContext({ row });
-    expect(of).toEqual({ id: row.id, row, type: traitsOf(row).type, rogue: true });
-    expect(of.row).toBe(row);
+    const world = astraOf(row.id);
+    expect(world).toBeTruthy();
+    const astra = rogueOfOld(row.id);
+    expect(of).toEqual({ id: row.id, row: { ...row, astra }, type: typeOf(world), rogue: true, astra });
     expect(rogueContext({ row })).toBe(of);
   });
 
-  it.each([[2, 0, 0, 'rock'], [1, 3, 1, 'gas']])('reads a middle-layer wonder at E:%i,%i:w%i as %s', (sx, sz, k, type) => {
+  it.each([[2, 0, 0], [1, 3, 1]])('reads a middle-layer wonder at E:%i,%i:w%i as Astra’s world there', (sx, sz, k) => {
     const wonder = Object.freeze(makeSector(UNIVERSE, sx, sz).wonders[k]);
     const of = rogueContext({ wonder });
-    expect(of).toEqual({ id: wonder.id, row: { ...wonder, size: wonder.size * WONDER_DRAWN.rogue }, type, rogue: true });
+    const world = astraOf(wonder.id);
+    const astra = rogueOfOld(wonder.id);
+    expect(of).toEqual({ id: wonder.id, row: { ...wonder, size: wonder.size * WONDER_DRAWN.rogue, astra }, type: typeOf(world), rogue: true, astra });
     expect(rogueContext({ wonder })).toBe(of);
   });
 

@@ -7,8 +7,9 @@ import { orbitAt } from '../gen/orbits';
 import { giantTracks } from '../../../lib/space/giantWeather';
 import { astraOf } from '../../../lib/space/astra';
 import { companionsOf } from '../gen/companions';
-import { planetSwatch, rogueSwatch, rogueTypeOf } from '../../../lib/space/planetLook';
+import { planetSwatch, rogueSwatch } from '../../../lib/space/planetLook';
 import { createDiscs, pickDiscs } from './discs';
+import { rogueContext } from '../shared/rogues';
 import { STARLIGHT, fullOf, lightShare } from '../../../lib/space/starlight';
 
 const planet = (id, type, at) => ({ id, name: id, type, radius: 30, color: '#888888', at, orbit: 400, moons: 0, rings: false, seed: 1n });
@@ -196,7 +197,10 @@ describe('the discs fed', () => {
   });
 
   it('colours a rogue world’s disc as the look it is built with, dim: it has no star', () => {
-    const rogue = (seed) => addBodies({ id: 'E:5,0', origin: [400000, 0, 0], systems: [], wonders: [{ id: 'E:5,0:w7', kind: 'rogue', at: [392000, 0, -22000], size: 400, ...(seed == null ? {} : { seed }) }] });
+    // (rewritten 2026-12-15: a rogue's type is Astra's world's, its old id's, shared/rogues.js's context, which the
+    // body is built from as well; so its kind goes with its id, not its seed, and a gas one and a rock one are found by id)
+    const rogue = (seed, w = 7) => addBodies({ id: 'E:5,0', origin: [400000, 0, 0], systems: [], wonders: [{ id: `E:5,0:w${w}`, kind: 'rogue', at: [392000, 0, -22000], size: 400, ...(seed == null ? {} : { seed }) }] });
+    const typeOf = (seed, w = 7) => rogueContext({ wonder: rogue(seed, w).wonders[0] }).type;
     const discOf = (sector) => {
       const w = writer();
       createDiscs(w, { budget: { discs: 100 } }).feed([sector], [392000, 0, -2000], 0);
@@ -204,14 +208,16 @@ describe('the discs fed', () => {
       return w.got[0];
     };
     const a = discOf(rogue(5n));
-    const hex = rogueSwatch('E:5,0:w7', 5n, rogueTypeOf(5n));
+    const hex = rogueSwatch('E:5,0:w7', 5n, typeOf(5n));
     // (the look's own colour, in the light of space: it has no star, so three tenths of a lit world's)
     expect(a.c.map((v) => Math.round((v / 0.3) * 255))).toEqual([1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)));
-    const seeds = Array.from({ length: 64 }, (_, i) => BigInt(i));
-    const gas = seeds.find((seed) => rogueTypeOf(seed) === 'gas');
-    const rock = seeds.find((seed) => rogueTypeOf(seed) === 'rock');
-    expect(discOf(rogue(gas)).weather.seed).toBe(astraOf({ id: 'E:5,0:w7', seed: gas, type: 'gas', rogue: true }).seed);
-    expect(discOf(rogue(rock)).weather).toBeNull();
+    const ws = Array.from({ length: 200 }, (_, i) => i);
+    const gas = ws.find((w) => ['gas', 'ringed'].includes(typeOf(5n, w)));
+    const rock = ws.find((w) => typeOf(5n, w) === 'rock');
+    expect(gas).toBeDefined();
+    expect(rock).toBeDefined();
+    expect(discOf(rogue(5n, gas)).weather.seed).toBe(astraOf({ id: `E:5,0:w${gas}`, seed: 5n, type: typeOf(5n, gas), rogue: true }).seed);
+    expect(discOf(rogue(5n, rock)).weather).toBeNull();
     expect(discOf(rogue(6n)).c).not.toEqual(a.c);
     // (one with no seed to make a look from keeps the kind's own brown)
     expect(discOf(rogue(null)).c).not.toEqual(a.c);
