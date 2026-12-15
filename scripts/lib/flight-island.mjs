@@ -47,6 +47,10 @@ export const ISLAND = {
     'scripts/lib/fly-steps.test.mjs',
     'scripts/lib/fly-weigh.mjs',
     'scripts/lib/fly-weigh.test.mjs',
+    // (the way out's check, and its judge: one flight up, one ship drawn throughout)
+    'scripts/fly-exit-check.mjs',
+    'scripts/lib/fly-exit.mjs',
+    'scripts/lib/fly-exit.test.mjs',
     // (the generated arrivals' check, and its matrix and gates)
     'scripts/fly-arrival-check.mjs',
     'scripts/lib/fly-arrival.mjs',
@@ -131,6 +135,7 @@ export const ISLAND = {
     'src/styles/corners.test.js',
     // the flight's proofs, their notes (docs/stack/lean/<Module>.md)
     'docs/stack/lean/Aerial.md',
+    'docs/stack/lean/ClimbOn.md',
     'docs/stack/lean/FlightDay.md',
     'docs/stack/lean/FlightLight.md',
     'docs/stack/lean/Ocean.md',

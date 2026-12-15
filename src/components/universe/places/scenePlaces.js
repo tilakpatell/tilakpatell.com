@@ -28,7 +28,7 @@
 //   setStep(step, floor), update({ ship, camera, t, flying, nose, going,
 //   arrived, held, quiet, aim, picked, also, ringed }), pick(px, py, { tanHalf, height }),
 //   screen(id), around(), carry(ship, t0, t1), solids(), here(),
-//   docked(), berth(id) → { station, mouth } | null, resolve(id), fetch(id), find(id), missing(id), park(id, from),
+//   docked(), berth(id) → { station, mouth } | null, resolve(id), fetch(id), find(id), missing(id), park(id, from), rise(id, t?),
 //   look, mark(id, dest), name(id), nearby(max), aimTargets(sector, at),
 //   sector(key), handle, debug, dispose() }
 // handle is { place: find, fetchPlace: fetch, nearby, look }: the page's
@@ -67,6 +67,7 @@ import { carry, carryFrames, frameOf } from './carry';
 import { dockState } from './dock';
 import { atTime, canonicalPlace } from './ids';
 import { FIELD_KINDS, followPark, parkPlace } from './park';
+import { risePose } from '../arrival/rise';
 import { PICK, pickPlace, tagsFor } from './pick';
 import { LENGTH } from '../scale';
 import { createPlaceTags } from './placeTags';
@@ -278,6 +279,12 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     const d = resolve(id);
     return d ? parkPlace(d, from, t) : null;
   };
+  // (back up out of its flight: over its air, climbing on, arrival/rise.js)
+  // (`at`: the space clock now, where the scene has it: a map made behind another world has not stepped its places yet)
+  const rise = (id, at = t) => {
+    const d = resolve(id);
+    return d ? risePose(d, at) : null;
+  };
   const look = { place: (id) => resolve(id), park };
   const nearby = (max = 60) =>
     rows
@@ -445,6 +452,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     find,
     missing,
     park,
+    rise,
     look,
     sector: (key) => sectors().get(key) ?? null,
     mark(id, dest = null) {

@@ -10,12 +10,14 @@
 //    least 100 px predicted, measured within max(8 px, 10 %)).
 // 2. Roll: the Veil 30,000 off, centred, the view turned 30° about its own axis. The picture's turn is read from
 //    two of the map's points projected before and after; the cloud must turn within 3° of it.
-// 3. Inside: at the in-nebula pose, the fog covers at least 60 % of the frame.
+// 3. Inside: at the in-nebula pose, the gas covers at least 60 % of the frame.
+// 4. Edge: the Cradle flown into from 1.04 of its radius to 0.76 in even steps; no step changes the picture more
+//    than one and a half times the middle step does (no jump where the renderer hands over).
 //
 // Each pose is let settle first: the sky's own gas arrives over the frames after a pose is held, and a cloud
 // measured against a sky that changed between its two shots is measured wrong.
 //
-// measureNebulae(page, { width, height, verdict, keep }) → { parallax, roll, inside }, each { ok, ...detail }
+// measureNebulae(page, { width, height, verdict, keep }) → { parallax, roll, inside, edge }, each { ok, ...detail }
 //   verdict(name, ok, detail): called as each measure is made; keep(png): each shot as it's taken (or none)
 // hideAround(page) / showAround(page): the page's bar, panel and HUD hidden round the map's canvas, and back
 import sharp from 'sharp';
@@ -197,5 +199,42 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
   const i = await both();
   const share = centroid(diffMask({ ...i, width: W, height: H }, 6), W).n / (W * H);
   said('inside', share >= 0.6, { share: +share.toFixed(3) });
+
+  // 4. edge: the Cradle flown into, level with its middle, from 1.04 of its gas's radius to 0.76 in even steps.
+  // Each step moves the eye the same, so the picture changes by about the same each step; where the renderer hands
+  // over (the march's start, a layer of fog, the square to the whole screen) it jumps. The largest change between two
+  // shots must be within one and a half times the middle one's: with the fog round the ship (2026-12-14) it was 1.72
+  // times it, flying in on Low; marched from the eye, 1.18.
+  await pose('veil-side');
+  const EDGE = [1.04, 1, 0.96, 0.92, 0.88, 0.84, 0.8, 0.76];
+  const walk = [];
+  for (const k of EDGE) {
+    await page.evaluate(async (at) => {
+      const { state, scene, THREE } = window.__universeDebug;
+      const g = scene.getObjectByName('deep-cradle');
+      if (!g) throw new Error('no deep-cradle in the scene');
+      const { WONDERS } = await import('/src/components/universe/deep.js');
+      const cloud = WONDERS.find((w) => w.id === 'cradle').cloud;
+      const middle = g.position.clone();
+      const v = state.held.view;
+      // (always from the side the first shot was taken from: the walk is one straight line)
+      window.__nebulaEdgeFrom ??= v.target.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), -v.dist).sub(middle).setY(0).normalize();
+      const from = middle.clone().addScaledVector(window.__nebulaEdgeFrom, cloud * at);
+      v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, middle, new THREE.Vector3(0, 1, 0)));
+      v.target.copy(from).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), v.dist);
+    }, k);
+    await frames();
+    await settle();
+    walk.push(await shot());
+  }
+  const lum = (img, p) => 0.2126 * img[p] + 0.7152 * img[p + 1] + 0.0722 * img[p + 2];
+  const steps = walk.slice(1).map((now, s) => {
+    let sum = 0;
+    for (let p = 0; p < now.length; p += 4) sum += Math.abs(lum(now, p) - lum(walk[s], p));
+    return sum / (now.length / 4);
+  });
+  const middleStep = [...steps].sort((x, y) => x - y)[Math.floor(steps.length / 2)];
+  const most = Math.max(...steps);
+  said('edge', most <= 1.5 * middleStep, { radii: EDGE, steps: steps.map((s) => +s.toFixed(2)), most: +most.toFixed(2), middle: +middleStep.toFixed(2) });
   return out;
 }
