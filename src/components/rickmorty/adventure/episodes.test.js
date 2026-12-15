@@ -3,6 +3,8 @@ import { AREAS, HOTSPOTS, TASKS } from '../world/rules';
 import { QUESTS } from '../citadel/story';
 import { DESTINATIONS, DIAL } from '../world/dimensions/destinations';
 import { EPISODES, READY, START, STEP_TYPES, WINS } from './episodes';
+import { CARRIED } from '../planets/saves';
+import { PLANET_SITES } from '../planets';
 
 // every step of an episode, an `all`'s parts included
 const stepsOf = (e) => e.steps.flatMap((s) => (s.type === 'all' ? [s, ...s.steps] : [s]));
@@ -17,7 +19,9 @@ describe('the adventure’s episodes', () => {
   });
 
   it('knows every step it waits for', () => {
-    const tasks = new Set(TASKS.map((t) => t.id));
+    // (C-137's tasks, and those a planet's site took over, each a quest on that site by the same id)
+    const carried = Object.entries(CARRIED).flatMap(([planet, ids]) => ids.filter((id) => PLANET_SITES[planet]?.quests?.some((q) => q.id === id)));
+    const tasks = new Set([...TASKS.map((t) => t.id), ...carried]);
     const quests = new Set(QUESTS.map((q) => q.id));
     for (const s of allSteps()) {
       expect(STEP_TYPES).toContain(s.type);

@@ -7,12 +7,13 @@
 
 import { siteFrom } from '../../galaxy/surface/sites';
 import { byId } from '../../universe/universes';
+import { SITE as birdworld } from './sites/birdworld';
 import { SITE as gazorpazorp } from './sites/gazorpazorp';
 import { openRange } from './sites/gazorpRange';
 import { LINES } from './lines';
 import { RM_JOBS } from './jobs';
 
-export const PLANET_SITES = { gazorpazorp: openRange(gazorpazorp) };
+export const PLANET_SITES = { gazorpazorp: openRange(gazorpazorp), birdworld };
 
 // the show's portal green: the planets' accent on the compass and the HUD
 export const ACCENT = '#8dff5a';

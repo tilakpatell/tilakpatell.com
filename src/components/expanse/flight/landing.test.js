@@ -13,12 +13,12 @@ const SPEC = { id: 'e:1,0:0:1', name: 'Selimo', water: null };
 // the landing on a fake clock, its tells kept; a frame's snapshot is the
 // runtime's, its keys bound as the phase binds them: `held` the codes down,
 // `press` those that went down this frame
-function rig({ field = flat, walkable = true, canLeave = true, climbOut = false, spec = SPEC, who = () => null, crew = () => null } = {}) {
+function rig({ field = flat, walkable = true, canLeave = true, climbOut = false, spec = SPEC, who = () => null, crew = () => null, solidsAt } = {}) {
   const told = [];
   let t = 0;
   const groundAt = (x, z) => field.heightAt(x, z);
   const footing = createFooting(spec, { heightAt: groundAt });
-  const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, who, crew, tell: (type, data) => told.push({ type, ...data }), now: () => t });
+  const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, who, crew, solidsAt, tell: (type, data) => told.push({ type, ...data }), now: () => t });
   let ship = { x: 0, y: FLAT + 300, z: 0, pitch: 0, yaw: 0, roll: 0, speed: 100 };
   const r = {
     landing,
@@ -161,6 +161,26 @@ describe('the flight’s landing', () => {
     expect(landings()).toBe(was);
     expect(r.landing.info().can.land).toBe(true);
     expect(r.landing.land()).toBeNull();
+  });
+
+  it('walks round what stands on the ground, never through it', () => {
+    // (a tree's trunk 2 m round, 12 m ahead of where the walker steps out, and the walk straight at it)
+    let tree = null;
+    const asked = [];
+    const r = rig({ solidsAt: (x, z, y) => (asked.push([x, z, y]), tree ? [tree] : []) });
+    r.step(0.1, { press: ['KeyL'] });
+    r.until('down');
+    r.step(0.1, { press: ['KeyG'] });
+    const at = r.footing.at(r.walker);
+    const yaw = r.footing.yaw(r.walker);
+    const ahead = [-Math.sin(yaw), -Math.cos(yaw)];
+    tree = { x: at[0] + ahead[0] * 12, z: at[2] + ahead[1] * 12, r: 2 };
+    for (let i = 0; i < 120; i++) r.step(0.1, { held: ['KeyW'] });
+    const now = r.footing.at(r.walker);
+    expect(Math.hypot(now[0] - tree.x, now[2] - tree.z)).toBeGreaterThanOrEqual(tree.r);
+    // (asked where the walker stands, its feet's height with it)
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.at(-1)[2]).toBeCloseTo(FLAT, 6);
   });
 
   it('gets out, walks, and gets back in only by the ship', () => {
@@ -634,5 +654,53 @@ describe('the arrival: the way in flown before the stick is handed over', () => 
     expect(r.ship).toMatchObject({ x: 1, z: 2, pitch: 0, roll: 0, speed: 0 });
     expect(r.landing.arrive(fake())).toBe(false);
     expect(rig().landing.arrive(null)).toBe(false);
+  });
+});
+
+describe('the pair out on foot: the other one of the crew beside you (lib/pair.js)', () => {
+  const two = () => parked({ crew: () => ({ who: 'Rick', mate: 'Morty', armed: true }) });
+  const apart2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+  it('has nobody beside you where the crew is one, or until the crew is known', () => {
+    const r = parked();
+    r.step(0.1, { press: ['KeyG'] });
+    r.step(0.1);
+    expect(r.landing.phase).toBe('walk');
+    expect(r.landing.mate).toBeNull();
+    expect(r.landing.mateAt()).toBeNull();
+  });
+
+  it('sets him down beside you, keeps up as you walk off, and stands near you when you stop', () => {
+    const r = two();
+    r.step(0.1, { press: ['KeyG'] });
+    r.step(0.1);
+    expect(r.landing.mate).not.toBeNull();
+    expect(apart2(r.landing.mateAt(), r.landing.at())).toBeLessThan(3);
+    const start = r.landing.at();
+    for (let i = 0; i < 80; i++) r.step(0.1, { held: ['KeyW'] });
+    expect(apart2(r.landing.at(), start)).toBeGreaterThan(5);
+    expect(apart2(r.landing.mateAt(), r.landing.at())).toBeLessThan(6);
+    for (let i = 0; i < 60; i++) r.step(0.1);
+    expect(apart2(r.landing.mateAt(), r.landing.at())).toBeLessThan(3);
+  });
+
+  it('goes aboard when you do', () => {
+    const r = two();
+    r.step(0.1, { press: ['KeyG'] });
+    r.step(0.1);
+    r.step(0.1, { press: ['KeyG'] });
+    expect(r.landing.phase).toBe('down');
+    expect(r.landing.mate).toBeNull();
+  });
+
+  it('swaps: you play him from where he stood, and the one you left carries on from where you stood', () => {
+    const r = two();
+    r.step(0.1, { press: ['KeyG'] });
+    r.step(0.1);
+    const me = r.landing.at();
+    const him = r.landing.mateAt();
+    expect(r.landing.swapPair()).toBe(true);
+    expect(r.landing.at()).toEqual(him);
+    expect(r.landing.mateAt()).toEqual(me);
   });
 });

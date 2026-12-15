@@ -1,7 +1,7 @@
 // Shader text of the `lava` elevation (see lavaflow.js for the physics).
 // lava.js and terrain.js take these in place of their baseline text when the
 // switch is on; with it off they are never read.
-import {LAVA_FAMILIES} from './lavafamilies.js'
+import {LAVA_FAMILIES,CRUST} from './lavafamilies.js'
 
 // Thermal emission of a hot body at T kelvin, in the planet program's units
 // (a unit-reflectance Lambert surface under the reference sun is 1): Planck's
@@ -35,6 +35,40 @@ float lavaAdapt(vec3 n){
 }
 float lavaGround(vec3 n){
  return uClimate*pow(max(.0156,4.*max(0.,dot(n,uLight))*.75+.25),.25);
+}
+// The crust's top (lavaflow.js crustSurfaceT, the same solve): conduction
+// up through a crust 0.0779 sqrt(hours) m thick against what its top
+// radiates, by bisection between the surroundings and the melt.
+float lavaCrustT(float Tc,float seconds,float Te){
+ float H=${CRUST.MIN}+${CRUST.GROW}*sqrt(max(0.,seconds)/3600.);
+ float lo=Te,hi=Tc;
+ for(int i=0;i<14;i++){
+  float Ts=.5*(lo+hi),t2=Ts*Ts*1e-3,e2=Te*Te*1e-3;
+  if(${CRUST.K}.*(Tc-Ts)/H>5.387e-2*(t2*t2-e2*e2))lo=Ts;else hi=Ts;
+ }
+ return .5*(lo+hi);
+}
+// How long the surface has been crusting (lavaflow.js crustAge): from the
+// crust cover, the speed, and the place across the channel (0 at the
+// centre line, 1 at the edge).
+float lavaCrustAge(float cover,float speed,float across){
+ float s=-4000.*log(max(1e-3,min(1.,(1.-min(cover,.999))/.65)));
+ float m=clamp((across-.5)/.5,0.,1.);
+ return (s+30.)/max(.05,speed)*(1.+8.*m*m);
+}
+// Plates of crust on a moving channel: cells of size 1 in p, the distance
+// to the nearest boundary between them (half F2 - F1, near enough for a
+// crack's width). Cells are hashed modulo 289 so the hash stays exact.
+float lavaPlates(vec2 p){
+ vec2 c=floor(p),f=p-c;
+ float f1=9.,f2=9.;
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+  vec2 g=vec2(float(i),float(j)),k=mod(c+g,289.);
+  vec2 h=fract(sin(vec2(dot(k,vec2(127.1,311.7)),dot(k,vec2(269.5,183.3))))*43758.5453);
+  float d=length(g+.15+.7*h-f);
+  if(d<f1){f2=f1;f1=d;}else if(d<f2)f2=d;
+ }
+ return .5*(f2-f1);
 }
 float vcEruptionT(float m){
  int f=vcType(m);
@@ -375,6 +409,32 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
  float clinker=lfIn?smoothstep(2.5,7.,lfSpeed):0.;
  crust=mix(crust,.85,.6*clinker);
  molten*=1.-.45*clinker;
+ // A traced flow's crust is the cooling model's: the cover traceFlow gives
+ // the channel, closing toward the stagnant margins, sets how much of the
+ // surface is open crack (the texture's hot seams, thresholded so their
+ // share is the open share; at a distance, that share as a mean), and the
+ // plates between the cracks are as hot as a crust of their age is on top.
+ float lfSkinT=0.;
+ if(lfIn){
+   float across=lfPool?0.:clamp(abs(delta)/max(.5,.5*width),0.,1.);
+   float cover=mix(min(lfCrust,.995),1.,smoothstep(.55,1.,across));
+   // Cracks between plates a few metres across, carried with the skin: a
+   // boundary network has about 2/L of length a square metre, so cracks
+   // W = f L / 2 wide open a share f. Filtered over the pixel, so a crack
+   // thinner than a pixel keeps its share of light; past a quarter of a
+   // plate a pixel sees the share itself.
+   float L=clamp(.4*width,1.5,12.);
+   vec2 skinAt=vec2(dot(q,vec2(lfDir.y,-lfDir.x)),dot(q,lfDir)-lfSpeed*uTime);
+   float W=(1.-cover)*L*.5;
+   float crack=clamp((.5*W-lavaPlates(skinAt/L)*L)/max(px,.02)+.5,0.,1.);
+   molten=mix(crack,1.-cover,smoothstep(.15*L,.6*L,px));
+   crust=max(crust,cover*.8);
+   float Te=lavaGround(n);
+   lfSkinT=lavaCrustT(lfT,lavaCrustAge(cover,lfSpeed,across),Te);
+   // The melt in a crack near the margin has crept there through cooler
+   // walls: a little cooler than at the centre line.
+   lfT-=60.*across*across;
+ }
  lavaGloss=heat*min(.92,.32+.48*molten+.36*crust)*(1.-.56*shelf)*(1.-.7*clinker);
  micro=mix(micro,gradient.x*uVentX+gradient.y*uVentY,heat*.91);
  rough=mix(rough,.72,heat);
@@ -385,7 +445,7 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
  // crust between at its own, which cannot fall below the ground's.
  float adapt=lavaAdapt(n);
  float core=lfIn?lfT:localVent?vcEruptionT(m):1395.;
- float skin=max(lavaGround(n),780.+120.*(1.-crust));
+ float skin=lfIn?max(lavaGround(n),lfSkinT):max(lavaGround(n),780.+120.*(1.-crust));
  vec3 melt=heat*adapt*(molten*lavaPlanck(core)+(1.-molten)*lavaPlanck(skin));
  trEmission=mix(trEmission,melt+vec3(.008,.0005,.0001)*haze*adapt/41.5,coverage)
             +lavaLight*(1.-heat*.89);
