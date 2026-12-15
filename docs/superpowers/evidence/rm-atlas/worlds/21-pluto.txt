@@ -1,0 +1,58 @@
+21  Pluto
+section: Alien landscapes and societies
+checked by a second reader: yes
+
+KIND: planet
+
+WORTH GENERATING AS A WORLD: yes: a small airless ice-and-dark-ground dwarf world with cyan crystal deposits and green domed architecture is distinct from every desert and forest entry, though both pictures are close views and the planet-scale look has to be inferred.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page. Both are close framings; neither shows a horizon.
+
+1. 'King Flippy Nips presents Jerry' (left). Exterior of a rounded green structure seen from below and in front, filling the frame and running off both sides. Its body is a broad dome or saucer in three flat greens with wavy boundaries (pale highlight band across the top, mid green, dark green below, the dark part spreading wide to left and right), with a thin yellow rim line along the top edge and a further grey-green cap just entering the frame above it. In the top corners, dark navy-teal space with fine stars. At the centre an arched glazed niche, glowing pale aqua inside, holds five small figures: a man in a green shirt with one arm raised, a boy in yellow, and three orange creatures with antennae, one crowned, standing on the other two and holding the man's hand up. They stand on a projecting half-round balcony of olive-gold with five tall rounded slots visible, glowing pale yellow, like a ribbed basket; the frame cuts its lower part. The niche has three small oval lights above its arch and an oval lamp on each side. Teal lamps glow at the far left and right edges on the dark body. By the man's height, the niche is about 2.5 m high and 4 m wide and the balcony about 5 m wide; the frame itself is about 11 m across at that distance and the structure is wider than that. Whether this is a building or a craft is not clear from the picture.
+
+2. 'Morty examines the deposits' (right). Standing-height two-shot: an orange Plutonian with four ball-tipped antennae (two tall, two short), side fins, green-lensed glasses and a white short-sleeved shirt with pens in the pocket on the left, and the boy in yellow on the right, cut off above the knees. They stand on dark slate-blue ground, uneven, marked with short dark cracks. Behind them, masses of bright cyan crystal or ice in smooth, rounded, lobed shapes, two-toned like glacier blocks, with thin white scratch highlights, more than 3 m tall and continuing out of frame; above and behind them a darker teal band with faint vertical streaks (a wall, or farther ice in shadow). Small cyan chips lie on the ground and pale shards and white sparkles hang in the air. No sky is visible, so this could be open ground or an underground chamber.
+
+PALETTE: 
+  - #0b3545 sky (dark teal space with stars; nearer navy #0e2237 at the left corner)
+  - #b6e5b7 dome, highlight band
+  - #8ab98d dome, mid green
+  - #27593c dome, shadowed lower body
+  - #b8e6b5 to #e8e070 thin rim line along the dome top (yellow-green, estimated)
+  - #9d9d50 balcony, olive gold (lit lip nearer #e5e56f)
+  - #e0e48d balcony slots, pale yellow glow
+  - #70d3bd niche interior, aqua glow
+  - #65e9eb lamps on the dome body
+  - #49e8e7 crystal deposits, bright face
+  - #23c6dd crystal, mid tone
+  - #2393b7 crystal, shadowed face
+  - #2185a1 crystal, deepest
+  - #1f798c dark teal band above and behind the crystal masses
+  - #5a6271 ground, slate blue-grey
+  - #546994 ground farther back (bluer)
+  - #3e4c5e ground, cracks and shadow
+
+SKY AND LIGHT: The only sky visible is two corners of the left picture: very dark navy-teal, not black, with small white stars, and no sun, moon or cloud. That reads as airless or near-airless. The dome is lit evenly from the front in flat tones with its own aqua and yellow lamps doing the accenting. In the crystal picture the light is soft and cool, with the cyan masses appearing to glow or bounce light onto the figures; no cast shadows are drawn.
+
+TERRAIN: Dark, uneven, hard-looking ground in slate blue-grey with short crack marks and small loose fragments, roughly level where the figures stand. Rising from it, cyan crystalline or icy deposits in rounded, lobed masses several metres high, smooth rather than sharply faceted, like stacked glacier blocks or giant mineral growths, with smaller broken chips scattered at their feet. Nothing in frame shows craters, mountains, plains or the scale of the deposits beyond one wall of them.
+
+WATER AND WEATHER: No liquid. The cyan material may be ice. Floating shards and sparkles in the air suggest dust or ice fragments drifting in low gravity, or debris from work nearby. No weather.
+
+LIFE: No plants. The inhabitants are orange, round-bodied, about child height to adult-shoulder height, with ball-tipped antennae (four on the one seen close), fin-like side crests and yellow faces; one wears a crown, one wears glasses and a shirt.
+
+BUILT THINGS: One structure: a smooth green dome or saucer wider than the frame, so more than about 11 m across and perhaps 15 to 25 m, celadon to dark green with a yellow rim and a further cap above, small teal lamps, and a central arched glazed niche about 2.5 m high over a projecting half-round olive-gold balcony about 5 m wide with five tall glowing slots in view. No doors, joints, panels or ground contact are visible. No mining equipment is shown.
+
+PHOTOREAL TRANSLATION: Build it on the real Pluto: a small, cold, nearly airless body under a black-to-deep-teal sky full of stars, with a distant Sun as a very bright point giving hard, low-contrast-filled light, and weak gravity. Ground: dark carbon-rich regolith and fractured water-ice bedrock coated in dark organic residue, read as slate-blue gravel and cracked slabs with frost in the cracks. Deposits: keep the lobed, block-stacked silhouette and make them dense, bubble-free blue ice as in an Antarctic ice cave or a glacier's blue ice, or giant cyan-tinted selenite crystals as in the Naica cave: translucent, light passing deep into them, internal fracture planes, white frosted edges, sharp conchoidal breaks on the shards. The drifting sparkles become slow-falling ice grains catching the light. The green structure becomes a pressurised habitat: a low dome of celadon-glazed ceramic or anodised metal panels with visible seams, a brass or gold-anodised balcony with backlit slots, a curved pressure-glass niche. Dome silhouette, arch and ribbed balcony stay as shapes; flat greens become glazed panels with soft reflections of the star field. If the crystal chamber is underground, light it from work lamps and from the ice itself.
+
+CUSTOM TEXTURES NEEDED: 
+  - Cyan deposit ice or crystal: #49e8e7 faces, #23c6dd body, #2393b7 in shadow, translucent with deep subsurface scattering, internal white fracture planes and fine surface scratches, roughness 0.05 to 0.2 on fresh faces and 0.6 where frosted
+  - Dark regolith ground: slate blue-grey #5a6271 gravel over cracked slabs, cracks #3e4c5e with a little frost, scattered cyan chips, roughness 0.9
+  - Celadon dome skin: glazed ceramic or anodised metal in #8ab98d with #b6e5b7 highlights and #27593c shade, large curved panels with fine seams, roughness 0.3
+  - Olive-gold balcony metal: #9d9d50 brushed brass, roughness 0.35, metallic, with emissive pale yellow #e0e48d slot inserts
+  - Aqua interior glow panel: #70d3bd emissive diffuser
+
+GENERATOR PARAMETERS: World class: ice (cold dwarf world with dark rocky regolith). Radius: small moon scale; the page calls it a dwarf planet and says its size is shrinking, and the real Pluto is about 1,190 km in radius. Sea level: none, no sea. Atmosphere: none or a trace; sky dark teal #0b3545 to black with stars visible in daylight, no scattering. Cloud cover: none. Dominant biomes: dark slate regolith plains broken by cyan ice or crystal outcrops and mined faces; green domed settlements. Ring or moons: none shown on the page (the real Pluto has a large close moon, Charon, which a builder may add). Star: the Sun at great distance, a point source, as the page text places this in the show's Solar System.
+
+TAKEN FROM TEXT ONLY: That this is Pluto in the show's Solar System and inhabited; that the deposits are mined and that mining is the cause of Pluto's shrinking size; that the structure in the left picture is where the king appears and that the working landscape is out of sight from there; that the exposed ground is generally dark and uneven with icy fragments; that the balcony is 'gold' (it is drawn olive-gold). The king's and visitors' names come from the caption. Episode: S01E09 Something Ricked This Way Comes.
+
+NOT SHOWN: Any horizon, wide view or the planet from space; the sky from the surface; whether the crystal site is above or below ground; the mines and their machinery; the city or crowd the balcony faces; how the green structure meets the ground and its full width; the Sun or any moon; how the inhabitants breathe outside. This page has no 'more on this place' link, unlike its neighbours. No text on this page reads as an instruction to the reader.
+

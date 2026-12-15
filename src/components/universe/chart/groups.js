@@ -34,7 +34,7 @@
 //   range is r px (the least of its size's and its members' level's)
 
 import { DESTINATIONS, CHART_VIEWS } from '../nav';
-import { EARTH, HOME_RADIUS } from '../layout';
+import { EARTH, HOME_RADIUS, SUN } from '../layout';
 import { NEIGHBOURHOODS, NEIGHBOURHOOD_OF } from '../neighbourhoods';
 import { systemOf } from '../systems';
 import { SECTOR } from '../../../lib/space/address';
@@ -67,7 +67,9 @@ const radiusOf = (at, ids, least) => Math.max(least, ...ids.map((id) => farOf(PL
 function build() {
   // (Earth, layout.js's EARTH, is the Home system's ground, what its stations go round: it belongs to that part of
   // space (groupOf) and is not counted among anyone's places, so the Home system is still its six stations)
-  const main = PLACES.filter((d) => d.sector !== 'rickmorty' && d.id !== EARTH);
+  // Do not count a planet as a Core wonder or a visitor to a nearby neighbourhood as it moves.
+  const solar = PLACES.filter((d) => d.solar && d.id !== EARTH).map((d) => d.id);
+  const main = PLACES.filter((d) => d.sector !== 'rickmorty' && d.id !== EARTH && !d.solar);
   const taken = new Set();
   const take = (ids) => ids.filter((id) => !taken.has(id) && (taken.add(id), true));
   const stations = take(main.filter((d) => d.kind === 'station').map((d) => d.id));
@@ -83,10 +85,11 @@ function build() {
     const system = ids.every((id) => PLACES.find((d) => d.id === id).kind === 'station');
     return system ? Object.freeze(['system']) : null;
   };
-  const group = (id, key, name, at, radius, parent, members, sub = subOf(members)) => Object.freeze({ id, key, plain: key === 'core', name, at: Object.freeze([...at]), radius, parent, members: Object.freeze(members), levels: levelsOf(members.filter((m) => !m.startsWith('chart:'))), sub });
+  const group = (id, key, name, at, radius, parent, members, sub = subOf(members)) => Object.freeze({ id, key, plain: key === 'core' || key === 'solar', name, at: Object.freeze([...at]), radius, parent, members: Object.freeze(members), levels: levelsOf(members.filter((m) => !m.startsWith('chart:'))), sub });
   return Object.freeze([
     group('chart:core', 'core', 'The Core', [0, 0, 0], radiusOf([0, 0, 0], core, HOME_RADIUS * 4), null, ['chart:home', ...core], `${subOf(stations)}, ${subOf(core)}`),
     group('chart:home', 'home', CHART_VIEWS.home.name, [0, 0, 0], HOME_RADIUS, 'chart:core', stations),
+    group('chart:solar', 'solar', CHART_VIEWS.solar.name, SUN.at, CHART_VIEWS.solar.r, null, solar, '8 planets'),
     ...hoods.map(({ n, own, radius }) => group(`chart:${n.id}`, n.id, n.name, n.centre, radius, null, own)),
   ]);
 }

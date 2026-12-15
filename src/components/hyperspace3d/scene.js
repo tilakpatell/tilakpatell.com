@@ -44,6 +44,7 @@ import { holdsSharp } from '../../lib/device';
 import { jumpShip } from '../../lib/jumpShip';
 import { emerge, expectEmerge } from '../../lib/emerge';
 import { rideShip } from './rideShip';
+import { heartFlicker, ridePicture } from './ridePicture';
 import { crossingScene } from './crossingScene';
 import { TUNNEL_FRAG, TUNNEL_LOOK, tunnelUniforms } from './tunnel';
 import { isCrossing } from './crossing';
@@ -253,7 +254,7 @@ function scatter(geo, count) {
 function screenPass(frag, uniforms, blend, order) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-  const mat = new THREE.ShaderMaterial({ vertexShader: SCREEN_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, transparent: true, ...blend });
+  const mat = new THREE.ShaderMaterial({ vertexShader: SCREEN_VERT, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, ...blend });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = order;
@@ -337,7 +338,7 @@ function makeStage() {
   const stars = new THREE.Mesh(
     streakGeometry(),
     // double-sided: a streak's winding flips with the way it points
-    new THREE.ShaderMaterial({ vertexShader: STAR_VERT, fragmentShader: STAR_FRAG, uniforms: starU, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, ...additive }),
+    new THREE.ShaderMaterial({ vertexShader: STAR_VERT, fragmentShader: STAR_FRAG, uniforms: starU, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, ...additive }),
   );
   stars.frustumCulled = false;
   stars.renderOrder = 1;
@@ -463,9 +464,9 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
   // through a great portal: its own picture, traffic and lights in their
   // place (hidden, they’re neither linked nor drawn), or, through the Star
   // Wars gates, hyperspace’s own tunnel once the gate has swallowed the view
-  // (crossingScene.js’s `hyper`). Nothing is tone-mapped: no page a crossing
-  // joins maps any (each world’s look.js), and the ship is drawn as its page
-  // drew it (rideShip.js)
+  // (crossingScene.js’s `hyper`). The overlay's own passes are drawn as they
+  // show, never tone-mapped; what is lit (the ship, a crossing's traffic) is
+  // drawn through the one picture's film (./ridePicture.js, below)
   const cross = crossing ? crossingScene(crossing, { from, view, aspect: () => camera.aspect, portal: jumpShip()?.portal }) : null;
   if (cross) {
     if (!cross.hyper) for (const o of [tunnel, glow, stars, flash]) o.visible = false;
@@ -487,6 +488,12 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
   if (ship?.fly && cross) ship.fly(cross.shipAt);
   // (the fire through a crossing aims where the ride has the ship: crossingScene.js)
   if (ship?.screen && cross) cross.aim(ship.screen, ship); // (and the ship answers it: rideShip.js’s react)
+  // in the one picture (./ridePicture.js): the tunnel's heart its key and its walls the light round
+  // the ship, or through a portal the map's star and the portal's light; nothing lit, nothing joined
+  const sun = cross?.key ?? ship?.key ?? null;
+  const picture = sun ? ridePicture({ renderer, scene, sun, crossing, rim: cross?.rim, span: cross ? null : 2 }) : null;
+  picture?.cast(scene);
+  const focus = new THREE.Vector3();
 
   const fit = () => {
     const w = window.innerWidth;
@@ -522,6 +529,7 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
   if (renderer.debug.checkShaderErrors) renderer.render(scene, camera);
   if (broken) {
     unexpect(); // (the 2D jump plays instead: the page waits on nothing)
+    picture?.dispose();
     ship?.dispose(); // (its geometries and pictures wrap the map’s: not freed with the rest)
     cross?.dispose();
     clearStage(stage);
@@ -645,6 +653,11 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     ship?.camera?.position.set(shook * 0.012 * Math.sin(clock * 79 + 2), shook * 0.01 * Math.sin(clock * 67), 0);
     line.update(now, !entry && jumpHeld() && t >= HOLD_AT - 1); // (held, t is HOLD_AT give or take a rounding)
     renderer.setClearAlpha(cross || out > 0 ? 0 : dark);
+    if (picture) {
+      if (ship?.holder && !ship.scene) ship.holder.getWorldPosition(focus);
+      picture.follow(focus, { value: 0, now });
+      if (!cross && ship?.key) ship.key.intensity *= heartFlicker(clock);
+    }
     // (the ship last, over all)
     renderer.render(scene, camera);
     if (ship?.scene) {
@@ -714,6 +727,7 @@ function play(stage, { entry = false, from = 0, ride = null, onPeak, onExit, onD
     letRideGo?.();
     unexpect();
     line.dispose();
+    picture?.dispose(); // (the kept renderer and scene as they were: no film, no environment, no shadow)
     // what this jump added: out of the kept scene now, and freed once none
     // of it is still linking (freed under a link in flight, the programs
     // that link went on to make would stay on the kept renderer)

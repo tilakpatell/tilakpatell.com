@@ -1,0 +1,58 @@
+09  The chair and phone worlds
+section: Earths and their doubles
+checked by a second reader: yes
+
+KIND: interior
+
+WORTH GENERATING AS A WORLD: interior only: both pictures are one living room with the furniture and occupants swapped, and the page itself says there is no street plan or planetary view; outside, these are ordinary Earths.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 317 px, both of the same living room from nearly the same slightly raised viewpoint behind a television set, looking toward the back wall and its doors.
+
+LEFT, 'A portal opens behind a chair family': a room with a pale pink back wall and white side walls, a white-sided wooden staircase climbing from right to left behind the seating, a dusty-rose carpet with a darker fringed rug, a plain brown door in a white frame in the back wall at right of centre, a second, panelled brown door with a brass handle on the right-hand wall, an oval ornament on the wall between them, and a window with dark red curtains and valance at far right. At far left an arched alcove with dark red swag curtains and a teal window seat over white drawers. Standing in front of the alcove is an upright oval of swirling bright green, about 1.15 times the height of the standing adult figure and about a third as wide as it is tall (it is seen partly edge-on): the portal. Two blue upholstered armchairs with faces sit on top of crouching people (a bearded man in a brown suit on all fours, an older woman in green). The left chair holds a slice of pizza up to its face like a telephone handset; behind it a table lamp with a cream shade and teal base stands on a small wooden side table. Two visiting figures (one adult in a white coat, one child in a yellow shirt) walk through toward the right. Three framed pictures hang on the stair wall, in pink, blue and yellow-gold frames, showing chairs. The dark back of a wood-grain-topped television fills the bottom centre.
+
+RIGHT, 'A telephone orders furniture': the same room without the portal or visitors. A large red telephone handset with a face and limbs sits on a pizza-slice armchair at left, holding a small grey-and-green object to the side of its face as if it were the handset (about 10 px on the page, so what the object is cannot be told); a grey-brown brick-style cordless phone with keypad and aerial sits on another pizza chair at right. A floor lamp with a cream shade stands at far left in front of the alcove, and the teal-based table lamp on its side table stands just right of the red telephone. A strip of pale cream ceiling shows at the top. The alcove window and the window at far right show pale daylight and green foliage. The staircase, doors, curtains, carpet, rug and picture frames are the same as on the left with different picture contents (portraits of telephones).
+
+PALETTE: 
+  - #fbe4e7 back wall (pale pink)
+  - #fefbf8 side walls, stair side and trim (warm white); ceiling pale cream #fcfdeb
+  - #b76976 carpet (dusty rose), lighter near #cf8f9a where lit
+  - #8c4f4c rug (dark maroon-rose) with cream fringe #e6dcc0
+  - #91665f doors (rosy mid brown)
+  - #c08a70 stair treads (terracotta-tan); balusters and newel honey tan #b39971 to #d4b180
+  - #7a3a36 curtains (dark brick red)
+  - #4cca1f portal body (vivid green), swirls down to #31a90b, pale yellow-green flecks near #c8f070
+  - #6a95b3 armchairs on the left (powder blue)
+  - #52abaa window-seat cushion and lamp base (teal)
+  - #c8312a telephone handset (signal red), shaded #b42a28
+  - #f9c84a pizza-slice chairs (cheese yellow, more orange near #f2b64f on the seats) with crust #d6a867 and orange pepperoni #e4681c
+  - #5b554c brick phone body (grey-brown)
+  - #2d2d2d television casing
+  - #b1fdfc daylight seen through the right window (pale cyan), foliage #78b36c
+  - #fdfed4 lampshade glow
+
+SKY AND LIGHT: No sky is visible except a sliver of pale cyan daylight in the right-hand window of the right picture. Interior light is even, bright and shadowless, as on an overcast day with ceiling lights on; in the right picture two lamps are lit with a cream glow. The portal in the left picture is bright but casts no visible green light on the room in the drawing.
+
+TERRAIN: None. The page states the sequence gives no street plan or planetary view. The floor is level carpet.
+
+WATER AND WEATHER: None visible. The window suggests ordinary fair daylight.
+
+LIFE: Seen: green foliage through the alcove window and the right window. The occupants are the inversion itself: furniture with faces (blue armchairs; a red phone; a brick phone) and people used as furniture (figures on all fours under the chairs). Two ordinary human visitors on the left.
+
+BUILT THINGS: Seen: one suburban living room about 6 m wide and 2.5 m to the ceiling. Straight staircase with turned newel post, square balusters and about 12 visible treads along the back wall; arched alcove with swag curtains and a window seat over drawers at left; a plain door in a white frame in the back wall; a panelled door with a brass handle on the right-hand wall, with a small oval wall ornament between the two; tall window with curtains and valance at right; fitted carpet; rectangular fringed rug about 3 x 2 m; small doormat-sized pale green mat by the right-hand door; three framed pictures in pink, blue and yellow-gold frames; a wood-grain cabinet television seen from behind. Movable items differ by picture: two blue armchairs, a side table and table lamp (left); two pizza-slice-shaped seats on short dark metal legs, a floor lamp about 1.6 m tall, a splay-legged wooden side table with teal lamp (right). The portal is a flat upright disc roughly 2.1 m tall with a wobbling edge, seen foreshortened to about 0.7 m wide.
+
+PHOTOREAL TRANSLATION: Build one real, slightly dated North American living room and dress it twice. Real materials: matte pink emulsion on the back wall and white on the others, white-painted stair stringer and trim, oak treads and banister with a satin varnish, cut-pile nylon carpet in dusty rose with vacuum tracks, a wool rug with cotton fringe, heavy cotton curtains, painted doors with brass hardware, daylight through sheer-edged windows plus warm incandescent lamps. The recognisable parts are the layout (stair behind the seating, door right of centre, alcove left), the pink and rose scheme, and the swap of who is furniture. For the swap to stay physically believable, treat the objects as practical props: armchairs in real blue wool boucle; the 'pizza' seats as real upholstered furniture whose form and print are a pizza slice (or, if taken literally, baked crust, glossy melted cheese and oily pepperoni with subsurface scattering) on thin steel legs; the handset as glossy injection-moulded red ABS; the brick phone as textured grey-brown plastic with rubber keys. Faces and limbs on objects are a character-design question outside a place spec. The portal becomes a volumetric, self-lit green vortex with real light spill: green rim light on the banister, carpet and nearest wall, slight heat-haze refraction at the edge, and bloom. Shapes that stay: stair diagonal, arch, door, portal oval. Fills that become materials: walls, carpet, wood, fabric.
+
+CUSTOM TEXTURES NEEDED: 
+  - Dusty-rose cut-pile carpet: #b76976, fine uniform pile with faint directional shading, roughness 0.95
+  - Maroon fringed rug: #8c4f4c short wool pile, plain field, 8 cm cream cotton fringe on the short ends
+  - Portal surface: emissive green vortex, #4cca1f mid, #31a90b troughs, pale yellow-green highlights, spiral flow with blobby cellular flecks and an irregular lobed rim; animated, not PBR
+  - Pizza upholstery or food surface: cheese yellow #f9c84a with glossy, slightly bubbled sheen (roughness 0.3 to 0.4), darker browned spots, orange pepperoni discs (#e4681c) 6 to 8 cm with oily highlight, tan matte crust edge
+  - Powder-blue armchair fabric: #6a95b3 looped wool boucle, roughness 0.9
+  - Glossy red telephone plastic: #c8312a, roughness 0.15, slight orange-peel moulding texture
+
+GENERATOR PARAMETERS: Not a planet-scale subject. If these realities need a parent world, use the standard Earth settings: world class rocky, Earth radius (same house, same suburb), blue-green oceans at Earth sea level, thin blue atmosphere, about 50% cloud, temperate suburb biome at the location, one moon, G-type star. Nothing on the page distinguishes these planets from Earth; the differences are entirely in who occupies the room.
+
+TAKEN FROM TEXT ONLY: That this is a chase through portals with cuts from one household to the next; that the telephone 'calls for furniture' (the right picture shows it holding something to its face, but not what it is ordering); that each portal opens onto a nearly identical room; that the realities rearrange people, phones, chairs and pizza as a set (a third variation implied by the text, with pizza as the occupants, is not pictured). The chair talking into a pizza slice is in the left picture as well as the text.
+
+NOT SHOWN: Any exterior, street, sky or planet; the rest of the house; the third permutation of the swap; what is upstairs or through the doors; the room at night; whether the portal lights the room. Picture contents in the frames are too small to read beyond their subjects. No text on this page reads as an instruction to an automated reader; 'Keep your eye on the object doing the ordering' addresses a viewer.
+

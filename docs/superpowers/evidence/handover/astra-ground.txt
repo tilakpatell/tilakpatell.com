@@ -1,0 +1,37 @@
+HAND-OVER: Astra ground lane (plates, relief, drainage, cache), 2026-12-15. Stopped on the owner's word (usage).
+Astra's source is the site's: src/astra/. Astra's own repository is not worked on.
+
+DONE (pull requests to main, each stacked on the one before)
+#2606 plates   claude/astra-plates   97052fe7  - with the captain. Ranges on plate boundaries: wandering crest, sub-ranges, gorges,
+               en echelon; snow line by latitude, height and wet side (bare rock below the crests). Ridge correlation along the belt
+               0.21->0.12 (Pelara), 0.32->0.05 (Ravyles). Evidence docs/superpowers/evidence/astra-plates/.
+#2636 relief   claude/astra-relief   de856ad3  - RETURNED by the captain: merge main once trains 21-24 have landed (plates, lava
+               #2604, cover #2608, clouds #2641), keeping every lane's uniforms in render.js (uniform list, `let vars=`) and every
+               switch's GLSL in terrain.js's assembly, then run the five checks and send the head to the captain.
+               One detail function 6 km..0.75 m (relief.js); lowland median slope 0.12/0.39/0.57 -> 1.58/1.38/1.23 deg at 1/16/64 m.
+               trReliefSlope/reliefSlope given to cover. GPU twin: node src/astra/tests/relief-gpu.mjs (6e-5 of amplitude).
+#2644 drainage claude/astra-drainage (this branch) - RETURNED too, same merge; contains #2636. River network per ocean world,
+               priority flood on a 6x320x320 cube-sphere grid, table in the uDEM unit (no sampler added); 2397 confluences on
+               Pelara; GPU twin node src/astra/tests/drainage-gpu.mjs (8 cm).
+
+LEFT, in the orchestrator's order
+1. Shimmer at 2 km (judge, session_01HdSkfEt1XyEU1rKMyi1G6N). The 83/69/55% were from a judge build without a still recapture
+   and with every elevation off, so not relief's. The judge's head 7b2f7989 had a FRAMES bug (fixed after). Not yet measured per
+   layer: shoot A, still, turned 0.004 rad for baseline / relief / relief,drainage at pelara-jungle (-56.045, 6.18) 2 km noon,
+   score with scripts/lib/photoreal.mjs shimmer() on the judge branch; work with cover (session_01HdSkfEHC3EPqvYWumRU5zm).
+   Relief already drops octaves under two pixels (see in trReliefDetail).
+2. Waterline for the sea lane (session_01HdSkfDMr3V3gEEET6Dp1wi): in the site's flight ground, not src/astra. Agreed: wet
+   darkening ABOVE the water level in the ground look (src/lib/three/groundLook.js, uWet lines ~211 and ~241), keyed on
+   spec.water.level, albedo kept below; shore.js stays foam only. Not started. Plan: widen the band by the screen footprint
+   of height, max(uWet.y, 3*fwidth(vGround.y)), so it never goes under a pixel and the far edge softens; optional uSeaChop.
+3. Height cache: not started. Ask the orchestrator before taking a sampler.
+4. Drainage follow-ups: rivers finer than 32 km, lakes in filled hollows, deltas, alluvial fans.
+5. Grouped evidence sheet: ISS photographs / before / after at 60 km, 2 km, on foot and a river valley, under the lane's
+   evidence folder; send the path to the orchestrator. Photos already used: NASA ISS072-E-572361 (Andes), ISS070-E-34898
+   (upper Mississippi), ISS062-E-121160 (meandering Mississippi), from eol.jsc.nasa.gov/DatabaseImages/ESC/large/.
+Also known: haze hides the ground at 12 km with or without relief (with the air/clouds lane).
+
+HOW PICTURES WERE SHOT
+Astra's explorer page served by build.cjs from a checkout of Astra's tree, Chromium --use-angle=swiftshader, 960x540; drive
+astra.state (reduced, rate 0, clouds off) and astra.nav.select(state.o,{a,b,h,look,heading},true); ?elevate=<switches>.
+Software GL: about 4 minutes a frame near the ground. The judge's scripts/astra-judge.mjs does the same on the site.

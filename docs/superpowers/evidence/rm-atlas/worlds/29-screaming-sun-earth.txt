@@ -1,0 +1,65 @@
+29  Screaming Sun Earth
+section: Strange terrain and living worlds
+checked by a second reader: yes
+
+KIND: planet
+
+WORTH GENERATING AS A WORLD: yes - one valley is shown twice from the same spot, before and after sunrise, which gives terrain, vegetation, two full lighting states and a defining sun
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px, taken from the same camera position: a raised bank in the foreground looking down the length of a broad valley. The five human figures are about 35 px tall on the page, so they give scale and clothing colours but no faces.
+1. 'The valley just before sunrise'. Sky, cloud, far peaks and water are violet to lilac; the valley floor stays a dull grey-green; the rock walls are dark maroon with rose-lit edges; the foreground bank is near black. A blocky landed spacecraft sits centre-left on the bank, five small figures standing just to its right. A steep slope climbs out of frame on the left, with a ledge carrying a few teal-green columnar plants; a stepped butte with a vegetated top and a ledge of small round shrubs stands on the right. Between them a flat valley floor holds one large and two smaller ponds, with small flat-topped trees dotted about, and a stream curves round the foot of the bank at lower left. A range of sharp peaks closes the far end, and a pale yellow half-disc of sun sits in the notch between two of them at centre. Towering lilac cumulus fills the sky. Round-crowned trees at left and right foreground are near black with pink spots. An '[adult swim]' mark sits at lower right.
+2. 'The view a moment later'. Same frame in full daylight. The sky is pale blue with cream-pink cumulus shaded lavender; a very large pale disc with a peach-cream halo ring hangs above the peaks, carrying a face - two glaring eyes under heavy frowning brows and a wide-open red-pink mouth with teeth and a tongue. The left slope is now salmon-peach with a brick-rose lower face, the right butte salmon and cream with a pale cream pinnacle beside it and yellow-green on top, the peaks pale lavender-blue, the valley floor dry yellow, the ponds pale grey-blue, the foreground trees olive green with orange spots, with golden-yellow and rust-orange bushes on the right-hand slope.
+
+PALETTE: 
+  - #6e5ba2 pre-dawn sky at zenith, deep violet (sampled)
+  - #b982e4 pre-dawn sky mid-height and cloud, bright lilac
+  - #f3eaa6 pre-dawn sun half-disc, pale yellow (by eye)
+  - #7b55ac pre-dawn far peaks, violet
+  - #9570d5 pre-dawn water, reflecting the sky
+  - #7d8070 pre-dawn valley floor, dull grey-green (sampled)
+  - #482730 pre-dawn rock walls, dark maroon, with #994b69 rose-lit edges (sampled)
+  - #4d7669 columnar plants on the left ledge, teal-green before dawn (sampled)
+  - #190008 pre-dawn tree canopy, near-black maroon
+  - #c1e2f5 day sky at zenith, pale blue (sampled)
+  - #fce3df day cumulus, cream-pink
+  - #fcf5d9 sun disc, pale cream-yellow, with a #fbdfbc peach-cream halo ring (sampled)
+  - #d75f6b sun's open mouth, red-pink
+  - #bcc4d4 day far peaks, pale lavender-blue
+  - #eba88e day left slope in light, salmon-peach (sampled)
+  - #a36250 day left slope, lower shaded face, brick-rose (sampled)
+  - #dca475 day right butte face, salmon-tan (sampled)
+  - #f2d0b6 day pale pinnacle beside the butte, cream-peach (sampled)
+  - #d5c27f day valley floor, dry yellow grass (sampled)
+  - #b1c9cb day ponds, pale grey-blue (sampled)
+  - #606126 day tree canopy, olive green
+  - #e09a2a orange spots on the tree canopy (by eye)
+  - #d0ab41 golden bushes on the right-hand slope (sampled)
+  - #463f2f foreground bank, bare dark brown (sampled)
+
+SKY AND LIGHT: Seen, two states. Pre-dawn: sky deep violet at the top (#6e5ba2) brightening to lilac (#b982e4), tall lilac cumulus, a pale yellow sun half-risen in a notch between the central peaks; water and far peaks take the violet, the valley floor stays dull grey-green, and the rock walls and trees are dark maroon silhouettes with rose rim light. Day: pale blue sky, cream-pink towering cumulus left and right, light warm and clear. One sun. Its disc is enormous - roughly an eighth of the frame width, on the order of 8-10 degrees across against the Sun's half a degree - pale cream with a peach-cream ring around it, and it has a face with eyes, brows and a screaming mouth. No moons or rings visible. The change from violet to blue is presented as near-instant.
+
+TERRAIN: Seen: a broad flat-floored valley several kilometres long, walled by steep cliffs. Left wall: a single inclined slope rising out of frame at about 40 degrees, with slanting bands and a lower ledge, and a smaller pyramid-shaped peak beyond it. Right wall: a stepped butte or mesa with near-vertical faces cut by vertical flutes and gullies, a grassy shelf halfway up, a flat vegetated top and a smaller pale cream pinnacle beside it. Far end: a sawtooth range of sharp triangular peaks with paler ridges behind and no clear snow line. Valley floor: level grass plain with marshy ground, one large and two smaller shallow ponds, and a stream curving in at the lower left under the bank. Foreground: a dark, rounded, bare bank or bluff with a few grey stones where the ship stands, well above the floor. Rock colours in daylight are salmon, pink and cream, which with the slanting beds and fluted faces reads as soft layered sedimentary rock. Against the figures, the cliffs are hundreds of metres high.
+
+WATER AND WEATHER: Shallow standing water on the valley floor - ponds or a braided lake with soft edges - and a small winding stream; water is calm and mirrors the sky colour in both states. Weather is fair, with large towering cumulus on both sides of the valley. No rain, snow or wind shown.
+
+LIFE: Savanna-like tree cover: scattered small flat-topped trees on the valley floor, denser clumps on the right bank and butte top, and in the left foreground a larger tree with a dark trunk and a lumpy, cloud-shaped canopy marked with round spots (orange in daylight, pink before dawn) that may be fruit or flowers; the right foreground trees carry the same spots. A few narrow columnar plants (cypress- or cactus-like, teal-green before dawn, pale green by day) stand on the left ledge, small round blue-grey shrubs on the butte's shelf, and golden-yellow and rust-orange bushes on the right-hand slope. A yellow-green spiky plant like an agave or grass tussock sits by the ship. Ground cover is dry yellow grass. No animals shown.
+
+BUILT THINGS: Nothing local. The visitors' ship is the only object: a blocky cruiser on ribbed landing legs, white and ochre-gold hull panels, mauve nose and stub wings, a tail fin, two grey-blue cylindrical engines on top. It stands about three figure-heights tall, so roughly 5-6 m high and perhaps 10 m long.
+
+PHOTOREAL TRANSLATION: Render as a rift-valley savanna in soft sandstone country: the cliff forms and colours of Zion or Canyonlands (pink and cream cross-bedded sandstone, talus aprons, desert varnish streaks, benches where softer beds retreat) with the vertical fluting of Bryce Canyon or Cathedral Gorge on the right-hand butte and its pale pinnacle, around a wet valley floor like an Okavango or Rift lake margin, with real umbrella-crowned acacia, a fruiting fig or marula for the spotted trees, a few columnar cacti or cypress on the ledges, golden autumn-dry shrubs, dry golden grass, reed-edged shallow pans and a distant alpine sawtooth range softened by aerial haze. The two lighting states become real ones: a long purple twilight (the violet of a deep dusk with stratospheric aerosol, stretched by the slow rotation the text gives) in which the land goes to grey-green and maroon silhouette, and a clear, slightly warm morning. The sun stays the landmark but as a star: keep it far larger in the sky than ours with a pale yellow-white disc, limb darkening and a visible corona or halo ring through thin high cloud; carry the face as surface structure - two dark spot groups and a broad dark arc below them (a filament or coronal hole) so that it reads as eyes and a gaping mouth without being drawn on - and carry the scream as sound, a loud low roar that starts the moment the limb clears the peaks. Shapes kept: the framing cliffs, the pond-dotted floor, the peak line with the sun rising from its central notch, the spotted tree at left. Colours become rock, grass and air.
+
+CUSTOM TEXTURES NEEDED: 
+  - Sun disc with face-like structure: pale cream-yellow (#fcf5d9) emissive disc with limb darkening, two dark spot groups under brow-like filaments and a wide dark red-pink (#d75f6b) crescent below, plus a soft peach-cream (#fbdfbc) halo ring
+  - Soft sandstone cliff: slanting beds in salmon-peach (#eba88e), salmon-tan (#dca475) and cream (#f2d0b6), cross-bedding, vertical flutes and gullies, dark varnish streaks, rubble slopes at the foot, roughness about 0.8
+  - Dry savanna grass: dry yellow (#d5c27f) tussock cover with bare patches and greener margins near water
+  - Spotted tree canopy: olive green (#606126) dense rounded foliage carrying clusters of round orange (#e09a2a) fruit
+  - Violet twilight sky: gradient from deep violet (#6e5ba2) to lilac (#b982e4) with back-lit towering cumulus edged in pink
+  - Marsh pan edge: pale grey-blue (#b1c9cb) shallow water over mud, reed fringe, mirror-smooth
+  - Bare bluff soil: dark brown (#463f2f) stony earth with scattered grey stones, for the foreground bank
+
+GENERATOR PARAMETERS: World class: rocky, Earth-like and habitable. Radius: Earth-like - the page calls it an Earth-like planet in the Milky Way and the family stands in the open. Day length: 42 hours (text). Sea level and sea colour: only valley ponds are shown, pale grey-blue by day; oceans unknown, assume Earth-like as a default. Atmosphere: Earth-like thickness; tint pale blue by day (#c1e2f5), strongly violet in twilight (#6e5ba2 to #b982e4). Cloud cover: 30-40 percent towering cumulus. Dominant biomes: savanna valley floors with wetlands, soft sandstone canyon and mesa walls, a sharp mountain range beyond. Rings or moons: none shown. Star: single, pale yellow-white, drawn with an apparent diameter many times the Sun's (roughly 8-10 degrees) - for a habitable planet that means a cooler, closer star or simply a stylised size; suggest a yellow-white disc at 3 to 5 times solar apparent size as the believable compromise, with audible sunrise.
+
+TAKEN FROM TEXT ONLY: That the sun screams as it rises and that the noise is what makes the place unlivable; the 42-hour day; that the planet is in the Milky Way and Earth-like; that no settlement or dwelling is explored. The eyes and open mouth are visible in the second picture; the sound is not something a picture can show. No page text reads as an instruction to the reader.
+
+NOT SHOWN: Night; noon and sunset; the valley from any other angle; the cliffs or trees up close; what lies behind the camera; oceans, poles or the planet from orbit; any animal or settlement; how long the violet-to-blue change really takes; whether the sun's face is present all day.
+

@@ -1,0 +1,64 @@
+01  Earth C-137
+section: Earths and their doubles
+checked by a second reader: yes
+
+KIND: region of a planet (one suburban house, driveway and street on an alternate Earth; both pictures show it as a simulation or reconstruction of the place)
+
+WORTH GENERATING AS A WORLD: yes - as the base 'suburban Earth' template that entries 2 to 6 vary; the page itself shows only one house and street, so the planet is an ordinary Earth and the landmark is the house with the open garage.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page, so fine detail is limited.
+
+LEFT ('A simulated visit to the original garage'): eye-level view from the street/driveway apron looking at the front of a single-storey ranch house. Low-pitched hipped roof in brown shingles with a few shingle patches outlined on it; a brick chimney pokes above the ridge. Deep eaves with a dusty red-brown fascia. Walls are cream horizontal lap siding with dusty red-brown trim round the windows, corners and garage opening. Two boxy clipped hedges, about shoulder height (roughly 1.5 m), stand under the windows at left in low planters edged in dusty red-brown brick. Black numerals 6910 are fixed straight onto the cream siding beside the garage opening (no plate), with a small doorbell or switch plate below them on the trim. The garage door is a one-piece tilt-up panel swung up to horizontal, its underside projecting out over the driveway. The garage is a workshop: two standing figures (one in a dark purple outfit holding a small device that glows green, one in a white lab coat with arms folded) in front of a slate-blue board covered in pale line diagrams and a heading too small to read; a third, small teal figure with red feet sits slumped on the floor against the bench. A long bench with cream drawer units runs along the back wall carrying a red toolbox, small instruments and a cream box topped by a yellow-green stacked-cone coil. An articulated metal arm hangs from the ceiling; black cables loop along the top of the back wall and a ribbed orange-brown hose droops at upper right. At right: olive wall cupboards, shelves, cardboard boxes, a drawer unit, a bundle of blue crystal-like shards, two yellow-green cylinders, a yellow open case at the threshold, a green circuit board in a tray and cables on the floor. A wooden chair stands by the bench. A tall columnar conifer stands at the right corner of the house. Wide pale concrete driveway with joints and faint cracks fills the lower half; a concrete path branches left toward the front door; at lower left a grey-green patch with a ragged edge and scattered pale spots (worn lawn, possibly gravel). Sky pale cyan with flat white clouds; one blue-green tree crown behind the roof. A standing figure is about three quarters of the height of the garage opening, so the opening is roughly 2.4 m high and about 5.5 m wide, and the eave is at roughly 2.5 m.
+
+RIGHT ('Diane and young Beth in the reconstruction'): view from inside the garage looking out through the open door at about knee-to-waist height. A tall blonde woman in a mint top, white trousers and lilac heels and a small blonde girl in a red shirt and teal dungaree shorts stand in front of a grey-blue 1970s-style four-headlight sedan with a lilac-grey (chrome as drawn) bumper and an orange corner lamp; a figure sits at the wheel. In the foreground on the floor is a black sphere about 40 cm across studded with magenta nodes. Outside is bleached and hazy: near-white sky with a trace of blue, and across the street a pale beige Tudor-style house with a half-timbered gable, a small cupola with a round window and an attached garage whose door has a row of small windows; a second pale house and a tree at far right. Pale concrete floor with specks of debris and a kerb line beyond. Frame edges: at left the back and leg of a tan wooden chair in front of a grey-green metal bench leg with a row of bolt holes; at right a dark red-brown door jamb, pale grey machinery with green rings and a black corrugated hose trailing onto the floor; a small grey rock on the floor.
+
+PALETTE: 
+  - #94d5ee sky at zenith and horizon (flat, almost no gradient in the left picture)
+  - #ecf9fc bleached sky and haze seen from inside the garage (right picture)
+  - #e5fdfe flat white cloud (edges tint to pale blue #c0eaf8)
+  - #98714e roof shingles in sun
+  - #7c5c42 roof shingles in shade / patched shingles
+  - #f7ede5 cream lap siding
+  - #a2645a dusty red window, corner and fascia trim
+  - #bf8466 brick chimney
+  - #aa8a80 brick planter edging under the hedges (dusty pink-brown)
+  - #779593 window glass (grey blue-green with pale reflections)
+  - #5a8c48 clipped hedge
+  - #6a7940 columnar conifer
+  - #579383 distant tree crown (blue-green)
+  - #ced1c7 concrete driveway
+  - #88927b grey-green patch at lower left (worn lawn or gravel)
+  - #a6988b kerb / pavement edge
+  - #6b6850 garage back wall in open shade (khaki-olive; darkest corners near #584e43)
+  - #465968 workshop board (slate blue)
+  - #818e8f sedan body (grey-blue)
+  - #8c8a98 sedan bumper (lilac-grey as drawn)
+  - #dbd7cd neighbouring house across the street, washed out (pale beige)
+  - #c1beaf street concrete seen from inside
+  - #33211c dark door jamb
+
+SKY AND LIGHT: Seen: a clear late-morning or midday sky, pale cyan #94d5ee with almost no zenith-to-horizon gradient, a few flat-bottomed white clouds. One sun implied, high and to the left, slightly behind the camera: short shadows fall to the right of the hedges onto the siding and path, a wedge of sun enters the left corner of the garage floor, and the rest of the garage interior is in open shade. No moon, no rings. The right picture is over-exposed outward: sky and far houses wash to near white, which reads as bright haze or simply interior exposure.
+
+TERRAIN: Flat suburban lot, no relief visible. Ground is poured concrete driveway (jointed, lightly cracked), a concrete path to the front door, a grey-green worn lawn or gravel patch, kerb and street. No rock, no natural landform in frame. Distant tree line only as one rounded crown behind the roof.
+
+WATER AND WEATHER: No water visible. Fair weather, dry ground, light cloud. Nothing on the page says otherwise.
+
+LIFE: Seen: two box-clipped broadleaf hedges about 1.5 m tall and 1.2 m wide, mid green, in brick-edged planters with a strip of grass; one columnar conifer about 4 to 5 m tall at the house corner; a muted grey-green lawn patch; a rounded deciduous or mixed tree crown behind the house, bluish with distance; one pale tree beside the far house in the right picture. People only as figures. No animals.
+
+BUILT THINGS: Single-storey ranch house: hipped low-pitch shingle roof with deep eaves and red-brown fascia, cream lap siding, red-brown trim, picture windows with pale blue-green glass, brick chimney, black numerals '6910' fixed directly to the siding. Attached double garage with a one-piece tilt-up door, used as a workshop: slate-blue board with diagrams on the back wall, long bench with cream drawer units, olive wall cupboards, shelves, cardboard boxes, ceiling-hung articulated arm, a yellow-green cone coil on a cream box, looped cables and a ribbed hose, clutter on the floor. From inside: a wooden chair and a metal bench leg at left, pipes and a corrugated hose on the right wall. Vehicle: grey-blue 1970s-style sedan, lilac-grey chrome bumper, four round headlights. Neighbouring house across the street: Tudor-style half-timbered gable with a small cupola and attached garage, pale, similar scale. Scale: a standing adult is about 75 percent of the garage opening height.
+
+PHOTOREAL TRANSLATION: Render as a real temperate North American suburb on an Earth twin. Ground: real broom-finished concrete with expansion joints, hairline cracks, tyre and oil stains; a fescue/rye lawn slightly dry and worn at the edges; asphalt street with a concrete rolled kerb. House: real asphalt three-tab shingles in weathered brown with a few mismatched replacement tabs (this keeps the drawn 'patches'), painted fibre-cement or cedar lap siding in warm off-white, oxide-red painted trim and fascia, red clay brick chimney and brick planter edging with mortar, a one-piece tilt-up garage door. Plants: boxwood or privet hedges sheared square, an Italian cypress or arborvitae at the corner, maples or Douglas firs behind. Air and light: clear sky with fair-weather cumulus, a little aerial haze so far crowns go blue-green. Kept as shapes: the low hipped roof silhouette, the two cube hedges, the single cypress, the wide-open garage as a shaded cave of clutter under the horizontal door panel, the bold 6910 numerals on the siding, a half-timbered gable across the street. Become materials: the flat colour fills (roof, siding, drive) turn into shingle, paint and concrete with wear. The cartoon outline and the flat cyan sky do not carry over. The story point that the neighbourhood has been repeating one day for decades (text) can be shown as age: sun-bleached paint, patched roof, an old car kept running.
+
+CUSTOM TEXTURES NEEDED: 
+  - Weathered brown asphalt shingle roof with scattered darker replacement tabs: base #98714e, patches #7c5c42, granular, roughness high (about 0.9)
+  - Cream painted lap siding with oxide-red trim: boards #f7ede5, trim #a2645a, horizontal shadow lines every 15 cm, slightly chalky paint, roughness about 0.6
+  - Stained suburban driveway concrete: #ced1c7 with darker oil blooms and joint lines, fine broom finish, roughness about 0.8
+  - Workshop board decal: slate-blue #465968 board with pale blue-white line diagrams, a heading and (per the text) equations, matte
+  - House number decal '6910': bold black numerals about 15 cm tall fixed straight onto the cream siding, satin, no backing plate
+
+GENERATOR PARAMETERS: World class: rocky, Earth twin. Radius: Earth-like, because it is explicitly an alternate Earth with ordinary gravity, trees and sky. Sea level and sea colour: not shown; use Earth defaults (about 70 percent ocean, deep blue). Atmosphere: Earth-thick, Rayleigh blue; zenith toward #94d5ee as drawn, a real sky would be deeper at zenith with a paler horizon. Cloud cover: light, about 20 to 30 percent fair-weather cumulus. Dominant biome at the site: temperate, humid, tree-covered suburb on flat ground; rest of planet as Earth. Moon: one (Earth default, not shown). Star: single G-type yellow-white sun, high in the sky. Landmark placement: one ranch house with open double garage, facing a quiet residential street with similar-scale houses opposite (the one shown is half-timbered).
+
+TAKEN FROM TEXT ONLY: That this Earth is Rick's birthplace and the place a portal reset returns him to; that his daughter died here as a child; that the neighbourhood still follows the routine of one day and the neighbours have aged through each repetition; that a synthetic voice speaks from one room away inside the house; that both pictures are a simulated visit / reconstruction rather than the real place (captions); that the board is 'full of equations' (the picture shows a board of pale line diagrams whose content is not legible). The 'low roof, clipped hedge and open driveway' line matches the left picture.
+
+NOT SHOWN: No wide street view, no map of the neighbourhood, no back of the house, no interior beyond the garage, no night or other weather, no view of the planet from orbit, no oceans or continents. The aged neighbours and the repeating day are stated but not pictured. Exact location on Earth is not given. Agent note: no text on pages 5 to 10 reads as an instruction to an agent; the 'Look closer' lines on entries 4 and 5 ('Compare...', 'Watch...') address the human reader and were treated as commentary. The second reader re-read the pages and agrees.
+

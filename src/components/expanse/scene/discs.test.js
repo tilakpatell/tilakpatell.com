@@ -29,7 +29,7 @@ const writer = () => {
   return {
     got,
     begin: () => (got.length = 0),
-    push: (x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key, rough, weather) => got.push({ at: [x, y, z], r, c: [cr, cg, cb], l: [lx, ly, lz], alpha, key, rough, weather }),
+    push: (x, y, z, r, cr, cg, cb, lx, ly, lz, alpha, key, rough, weather, stellarNear) => got.push({ at: [x, y, z], r, c: [cr, cg, cb], l: [lx, ly, lz], alpha, key, rough, weather, stellarNear }),
     end() {},
   };
 };
@@ -52,6 +52,10 @@ describe('the discs fed', () => {
     const byAt = (at) => w.got.find((d) => d.at.every((v, i) => Math.abs(v - at[i]) < 1e-6));
     const starA = byAt([390000, 0, 0]);
     expect(starA).toMatchObject({ r: 150, l: [0, 0, 0], alpha: 1, rough: 0 });
+    expect(starA.stellarNear).toBeGreaterThanOrEqual(3000);
+    expect(starA.stellarNear).toBeLessThan(5000);
+    expect(byAt(HAND.wonders[1].at).stellarNear).toBeGreaterThan(0);
+    expect(byAt(HAND.wonders[2].at).stellarNear).toBe(0);
     // (from 10,000 off, the system is its star alone: its planet is no disc, levels.js's planetShown)
     expect(byAt(orbitAt(HAND.systems[0].planets[0], 1000))).toBeUndefined();
     const nearW = writer();
@@ -59,6 +63,7 @@ describe('the discs fed', () => {
     const pA = nearW.got.find((d) => d.at.every((v, i) => Math.abs(v - orbitAt(HAND.systems[0].planets[0], 1000)[i]) < 1e-6));
     expect(pA.alpha).toBe(1);
     expect(pA.r).toBe(30);
+    expect(pA.stellarNear).toBe(0);
     // (lit from its star)
     const toStar = [390000 - pA.at[0], 0 - pA.at[1], 0 - pA.at[2]];
     pA.l.forEach((v, i) => expect(v).toBeCloseTo(toStar[i], 6));

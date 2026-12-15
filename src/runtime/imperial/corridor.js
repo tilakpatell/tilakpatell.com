@@ -1,3 +1,4 @@
+import { DECK_HATCH, TRAINING } from './rules'
 import * as T from 'three'
 import { DECK_EXPOSURE } from './rules'
 import { Reflector } from 'three/addons/objects/Reflector.js'
@@ -135,7 +136,8 @@ export function corridor(texture){
   const spots=[
     {name:'Main passage',position:[0,1.62,10.55],target:[0,1.54,-9]},
     {name:'Bridge lift',position:[.68,1.62,-13.7],target:[0,1.49,-18]},
-    {name:'Access panel',position:[.31,1.62,4.4],target:[-2.2,1.49,4.9]},
+    {name:'Deck hatch',position:[.48,1.62,DECK_HATCH],target:[2.2,1.49,DECK_HATCH]},
+    {name:'Training hatch',position:[-.48,1.62,TRAINING.panel],target:[-2.2,1.49,TRAINING.panel]},
     {name:'Hangar lift',position:[-.68,1.62,13.7],target:[0,1.49,18]}
   ]
   camera.position.fromArray(spots[0].position)
@@ -192,7 +194,7 @@ export function corridor(texture){
     g.fillRect(175,55,6,86)
     for(let i=0;i<27;i++)g.fillRect(201+i*10,53,2+(i*7%6),78)
     g.font="bold 31px monospace"
-    g.fillText("SERVICE ACCESS   //  24",20,184)
+    g.fillText(code==='C6'?'TRAINING ROOM':'COMMAND DECK',20,184)
     const map=new T.CanvasTexture(cv)
     map.colorSpace=T.SRGBColorSpace
     map.anisotropy=8
@@ -243,11 +245,15 @@ export function corridor(texture){
     rim(s*2.08,1.67,z,.12,3.04,.114,steel)
     for(const y of [.22,1.25,2.31,3.11])box(s*2.005,y,z,.033,.123,.143,gray)
   }
-  // Closed access hatch inset between the structural ribs.
+  // Lift access hatch inset between the structural ribs.
   function hatch(s,z){
     const label = new T.Mesh(bandLabel,hatchLabels[s<0?0:1])
     label.rotation.y=-s*pi/2
     label.position.set(1.822*s,1.615,z+.49)
+    const sign=new T.Mesh(new T.PlaneGeometry(1.34,.21),stencil(s<0?'TRAINING':'COMMAND DECK',s<0?'C6':'B4'))
+    sign.rotation.y=-s*pi/2
+    sign.position.set(1.782*s,3.067,z)
+    scene.add(sign)
     scene.add(label)
     box(s*2.047,1.52,z,.17,3.024,2.082,edge)
     box(s*1.948,1.463,z,.068,2.805,1.905,black)
@@ -336,7 +342,7 @@ export function corridor(texture){
         flare(s*1.993,3.189,q,1.81,.81,'w',pi/2)
       }
       if(i%2===0)bank(s,z)
-      else if((s===1&&i===7)||(s===-1&&i===3))hatch(s,z)
+      else if(z===(s===1?DECK_HATCH:TRAINING.panel))hatch(s,z)
       else {
         box(s*2.046,1.643,z,.146,2.81,.128,edge)
         box(s*1.957,1.66,z,.035,2.676,.034,steel)

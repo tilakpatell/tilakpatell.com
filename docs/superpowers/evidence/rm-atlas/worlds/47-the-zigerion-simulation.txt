@@ -1,0 +1,61 @@
+47  The Zigerion simulation
+section: Dreams, memories and simulations
+checked by a second reader: yes
+
+KIND: dream, memory or simulation
+
+WORTH GENERATING AS A WORLD: interior only - the pictures show a bare office room and a starship control room; the simulated streets are a copy of ordinary Earth and belong with the Earth entries (01 to 03), not a new world
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page. The right-hand image is pillarboxed: the actual picture occupies only the middle 73 percent of its frame, between plain blue-black bars.
+
+LEFT, 'Jerry pitches an ad in the simulation': a medium shot in a meeting room with almost no detail. A smiling man in a charcoal suit, white shirt and pink tie stands at the left, both arms presenting a flip chart on a wooden easel at the right. The chart's cream paper, with earlier sheets curled over the top, shows a flat red apple with a green leaf and the words 'HUNGRY FOR APPLES?' in blue-grey capitals. Behind him a blank whiteboard in a dark brown frame on a plain beige wall, and a strip of tan floor. No furniture, no window, almost no shading: only faint diagonal glare streaks on the whiteboard and a thin soft shadow under its frame; the emptiness matches the text's point that the surroundings lose detail.
+
+RIGHT, 'The Zigerion control room': a low, wide view up into a dark circular bridge. Overhead a dome of dark slate-blue ribs and panels with a starfield visible through its glazed sections, and red indicator lights spaced along a curved rib. On a raised central dais, a tall dark-green chair with wing-like side panels holds a lilac-skinned alien in a red-orange and gold uniform with white gloves and boots, behind a teal wrap-around desk; cyan light glows at the base of the dais. Around and below: tiered consoles in dark teal with red dots, orange-red and cyan screens, operators seated at them in red or yellow uniforms; a short stair in red-brown leading down at the centre; a row of pale yellow-green vertical light bars on a console or railing front; slatted vent grilles on the lowest console faces; a tall panel with yellow-green slits at the far right, a bundle of dark cables beside it, and a dark purple-grey side wall. Aliens are lilac to pink with bulbous heads, yellow eyes and thin antennae. Scale: the dais stands about 2 m above the lower deck; the room reads as 15 to 20 m across; the dome is perhaps 8 m high (rough guesses from the seated figures).
+
+PALETTE: 
+  - #cbc3a9 meeting room wall, beige
+  - #b6a885 meeting room floor, tan
+  - #e7e5df whiteboard
+  - #605544 whiteboard frame, dark brown
+  - #f2e5c3 flip-chart paper, cream
+  - #f9776c apple red on the chart, a soft coral red
+  - #464b47 the man's suit, charcoal
+  - #131b28 space seen through the dome, blue-black
+  - #183436 consoles, dark teal
+  - #324c4d lower deck and console fronts
+  - #22323f dome ribs and upper panels, dark slate blue
+  - #3c3940 side wall at right, dark purple-grey
+  - #26512c command chair, dark green
+  - #e3483c light: red indicator lamps
+  - #e08768 light: orange-red screens
+  - #52959a light: cyan panel glow
+  - #b8bb84 light: pale yellow-green light bars
+  - #452b29 stair treads, red-brown
+
+SKY AND LIGHT: Meeting room: no sky; flat, even, sourceless light with almost no shadows, slightly warm. Control room: the 'sky' is open space through the dome, blue-black with scattered small white stars of varying brightness, no planet, sun or nebula in view; the room is lit only by its instruments: red points, orange and cyan screens, cyan underglow at the dais, and pale yellow-green bars.
+
+TERRAIN: None pictured. From the text: the simulation presents streets and a school that pass for ordinary Earth at first, then lose detail and repeat as computing power is moved elsewhere.
+
+WATER AND WEATHER: None. Both spaces are sealed interiors.
+
+LIFE: No plants or animals. Figures: one human man in the simulation; in the control room about six aliens with lilac-to-pink skin, large domed heads, yellow eyes and antennae, in red-orange or yellow uniforms.
+
+BUILT THINGS: Meeting room: a featureless beige box with a framed whiteboard and a wooden easel with a flip chart. Control room: a circular starship bridge under a ribbed, partly glazed dome; a raised command dais with a tall winged green chair and a wrap-around desk; concentric tiers of dark teal consoles with flat angled screens and keyboards; a central stair; vent grilles; rows of small indicator lamps; vertical light bars; a cable bundle at the right wall. Finishes read as painted or enamelled metal with rounded edges.
+
+PHOTOREAL TRANSLATION: Play the two halves against each other. The simulation should look like a real place rendered correctly but under-furnished: a genuine small-agency meeting room with painted drywall, commercial loop carpet, a melamine whiteboard in a walnut-veneer frame and a beech easel with a newsprint pad, lit by soft overhead panels, but with the tells of a cheap simulation expressed physically: no scuffs, no switch plates, no skirting clutter, repeated carpet pattern, colleagues who are identical, and geometry that simplifies with distance. Outdoors, the simulated Earth is an ordinary American suburb and school with the same thinning: distant houses that are plain boxes, trees that repeat. The control room becomes a believable warship bridge: dark anodised and enamelled metal, glass-fronted displays, real indicator LEDs with bloom, a pressure dome of framed transparent panels looking onto a true starfield, cable runs and ventilation louvres, with the lighting kept low and practical so faces are lit by screens. Keep as shape: the easel and blank board, the winged command chair on its dais, the ring of consoles under a ribbed dome. Turn into material: flat beige (matte paint), flat teal consoles (dark coated metal with worn edges), flat coloured rectangles (emissive displays).
+
+CUSTOM TEXTURES NEEDED: 
+  - Simulation-blank wall: beige (#cbc3a9) matte paint, deliberately free of marks, with a hint of visible tiling repeat at distance
+  - Flip-chart sheet: cream newsprint (#f2e5c3) with a flat coral-red apple (#f9776c), green leaf and blue-grey hand lettering 'HUNGRY FOR APPLES?', matte, slight paper curl
+  - Bridge console metal: dark teal (#183436) coated metal with rounded edges, fine wear on corners, low sheen, inset slatted vents
+  - Bridge display set: emissive orange-red (#e08768) and cyan (#52959a) screens with simple block graphics, glossy glass
+  - Command chair upholstery: dark green (#26512c) ribbed padding in broad vertical panels, satin
+  - Dome framing: dark slate-blue (#22323f) ribbed structural metal between transparent panels, matte, with dark purple-grey (#3c3940) wall plating below
+  - Indicator lamp strip: small round red emitters (#e3483c) set in dark housing, with pale yellow-green light bars (#b8bb84)
+
+GENERATOR PARAMETERS: Not a planet: a ship interior and a simulated room. World class if a shell is required: artificial. Radius, sea level, atmosphere, cloud cover, biomes, rings and moons: not applicable. Outside the dome: open space with a sparse starfield, no nearby star or planet shown. The simulated exterior is ordinary Earth (Earth-like radius, blue sky, suburban temperate) and should reuse the Earth entries (01 to 03) with a detail-reduction pass rather than its own generator settings.
+
+TAKEN FROM TEXT ONLY: That the Earth is a construction aboard a ship made to extract a formula, that the streets and school look ordinary until resources shift, that responses become repetitive and surroundings lose detail, that the control room is circular (the picture shows a curved dome and curved console tiers, not the full plan), that the captors can also simulate an escape, and that the man has approving colleagues (none are in the picture).
+
+NOT SHOWN: The ship's exterior, size and location; the simulation chambers themselves; any simulated street, school or sky; the degraded low-detail state the text describes; the rest of the meeting room and the colleagues; the bridge floor plan and what lies outside the dome beyond stars. The right picture is cropped by pillarbox bars, so its left and right edges are missing. No text on the page reads as an instruction.
+

@@ -37,9 +37,11 @@ describe('the arrival’s giant', () => {
     for (const k of gargantuanKeeps(ARRIVAL_GIANT)) expect(clearOfKeepOuts(k.at, k.r)).toBe(true);
     expect(len(ARRIVAL_GIANT.at)).toBeGreaterThan(GARGANTUAN.home);
   });
-  it('is far from the whole home system: discs only, no mesh, within 3,000 of the sun', () => {
-    // (lane 4a's giantK: the mesh whole within GIANT.near of its edge, gone by 1.2 × that)
-    expect(giantK(len(ARRIVAL_GIANT.at) - 3000, ARRIVAL_GIANT)).toEqual({ mesh: 0, disc: 1 });
+  it('leaves the sky clear within 3,000 of home and resolves on approach', () => {
+    expect(giantK(len(ARRIVAL_GIANT.at) - 3000, ARRIVAL_GIANT)).toEqual({ mesh: 0, disc: 0 });
+    expect(giantK(46000, ARRIVAL_GIANT).disc).toBeCloseTo(0.54, 1);
+    expect(giantK(42000, ARRIVAL_GIANT)).toEqual({ mesh: 0, disc: 1 });
+    expect(giantK(35000, ARRIVAL_GIANT)).toEqual({ mesh: 1, disc: 0 });
   });
   it('is the core’s w4 in the shared universe, and in no pocket’s', () => {
     expect(fullSector(UNIVERSE, 0, 0, 0, { lattice: false }).extras.arrival).toEqual([

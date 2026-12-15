@@ -1,0 +1,51 @@
+Merge-train captain's hand-over, 2026-12-15 (session_01HdSkfDQSaGRStJy86gr7Xx)
+
+LANDED TODAY (main): trains 8c, 11, 12, 13, 16 (carries 15), 17, 18, 19, 20; live fixes #2589 (in 11), #2626.
+The owner's order, 2026-12-15: merge past red Multiplayer, track it, fix it after.
+So trains 16-20 merged with Multiplayer red; that log is in the "Multiplayer" section below.
+
+STILL IN THE CHAIN (merging in order, each once every check except Multiplayer and Gate is green; watcher scratchpad/mergeok2.sh):
+  train 21 #2627  #2614 #2622 #2620 #2617 stations-weathered
+  train 22 #2628  #2619 #2618 #2621 (+ skin-audit.known.json lists the hero X-wing's two unbound cuts, owner: models lane)
+  train 23 #2638  stations-shadow #2625 #2624 #2629 #2630 #2631
+  train 24 #2645  #2619's newest head #2634 #2640 #2632 #2635 #2637 #2639 (+ universe-space.md split into universe-places.md)
+  train 25 #2655  #2520 #2641 #2643 #2647
+  Each train is stacked on the one before. If one goes red outside Multiplayer, every later one waits.
+  Fix that train's branch, then merge it up the stack (as done for the skin audit: 22 -> 23 -> 24 -> 25).
+
+STRAIGHT TO MAIN (watcher on each): #2656 #2657 (sky lane: nothing highlighted), #2659 #2660 (Multiplayer fixes), #2658 (hangar test race).
+
+SENT BACK TO LANES (code conflicts that are not mechanical):
+  #2642 flight-light-meter: filmTone.js meteredExposure. #2610 split METER.follow into followDown/followUp; #2642's FRAME_METER has one follow.
+  #2636 astra-relief, #2644 astra-drainage: the same characters of src/astra/render.js and terrain.js as plates/lava/cover/clouds.
+  claude/wizardly-heisenberg-pmemhp: the orchestrator's INDEX-2026-12-15.md is not on it yet. It is 19 commits and 128 files ahead of main, so it was not merged whole.
+
+NOT YET IN ANY TRAIN (arrived late; next captain takes them, oldest first):
+  #2633 #2646 #2648 #2649 #2650 #2651 #2652 #2654; #2555 (no head handed); #2499/#2556 ride in 18 (models lane closes #2556).
+
+MULTIPLAYER, TRACKED (CI runners; every one below passes locally with software GL on the train's head):
+  universe tag timeouts: train 12 "ally's tag at 300"; train 15 "far tag", "near tag", "Alpha hears Bravo" (warm-up 53 s vs 37-41 s).
+  fly "the turret shot to nothing leaves both" (120 s limit): local 25.2 s (train 15), 34 s (16), 37.5 s (17), 37.4 s (20);
+    CI 37-51 s before train 16, then over 120 s in 5 of 6 runs. Fix PRs: #2660 (turret clock), #2659 (universe staleness).
+  fly crossing 2.7 s of 2.5 (train 18 re-run); relay 6 s (train 18); page.goto 30 s (train 20); party red on #2600 and train 20.
+  Per-train log of Multiplayer state at merge: scratchpad mp-failures.txt (copied below at the time of writing).
+
+CI LOAD: about 45 runs queued and 42 running at 03:30Z. The lanes' own pull-request CI re-tests heads already inside trains.
+  Cancelling those runs (13 of them) was blocked by auto mode; the owner can allow it.
+
+DISK: each worktree is about 3.6 GB. Reuse one worktree (git switch) rather than adding more; "No space left" means remove the finished ones.
+  2026-12-15T03:32:46Z #2602 82689ab1 ["Gate=queued","Multiplayer (fly)=success","Multiplayer (grid)=success","Multiplayer (party)=success","Multiplayer (universe)=success"]
+  2026-12-15T03:32:46Z #2626 cb3cd83a ["Gate=queued","Multiplayer (fly)=success","Multiplayer (grid)=success","Multiplayer (party)=success","Multiplayer (universe)=success"]
+  2026-12-15T03:32:49Z #2612 482b84c6 ["Gate=queued","Multiplayer (fly)=failure","Multiplayer (grid)=success","Multiplayer (party)=success","Multiplayer (universe)=success"]
+  2026-12-15T03:32:53Z #2613 d0a5ab81 ["Gate=failure","Multiplayer (fly)=failure","Multiplayer (grid)=success","Multiplayer (party)=success","Multiplayer (universe)=success"]
+  2026-12-15T03:32:56Z #2615 1e79f667 ["Gate=queued","Multiplayer (fly)=failure","Multiplayer (grid)=success","Multiplayer (party)=success","Multiplayer (universe)=success"]
+  2026-12-15T03:33:00Z #2623 02d2e7b7 ["Gate=failure","Multiplayer (fly)=failure","Multiplayer (grid)=success","Multiplayer (party)=failure","Multiplayer (universe)=success"]
+
+LATE (03:40Z): heads moved after their trains took them. These pull requests will NOT show merged when their train lands; merge each new head next (or close as carried if it only adds notes):
+  #2621 -> 100e48c3 (fight benches start off Earth; fixes its own AI check)   #2641 -> d7926038 (main merged)
+  #2607 -> 977d804e (a visit lands where the day comes; checks not run)       #2618 -> 51262a62 (hand-over note only)
+  #2592 restacked on #2507 at e8e55393 (#2592 is on main since train 12); #2649 is stacked on it.
+  #2634, #2647: the asset lane merges main after train 21, then sends new heads.
+Straight to main (watcher): #2652 (fly-check camera sized to the ship: the turret step's frame cost), #2661 (the restart index).
+Not ready: claude/stations-grime, claude/stations-mines (WIP), claude/destroyer-hover (no PR).
+Queue for the next train: #2650, #2651 (after #2631 and #2611), #2633, #2646, #2654 (after #2618), #2649, #2605's twin #2605 is on main.

@@ -3,14 +3,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import NavChart from './NavChart';
 import { CHART, levelOf, project, toFrame, unproject, zoomBy } from './projection';
 import { ZOOM_STEP } from './input';
-import { HAND_MARKS, fanMarks, liveMarks, markById, navOpen, openView } from './marks';
+import { HAND_MARKS, fanMarks, liveMarks, markById, navOpen, shipView, openView } from './marks';
 import { CAMERA } from './camera';
 import { AREAS, areaMarks } from './areaMarks';
 import { placeMarks } from './place';
+import { groupStates } from './groups';
 import { chartRow, generatedMarks, mergeMarks } from './generated';
 import { generatedMarks as planetMarks } from '../places/genMarks';
 import { spawn } from '../ship';
-import { STAGE, lightAt, stageFrame, stageView } from './stage';
+import { STAGE, lightAt, solarFrame, stageFrame, stageView } from './stage';
 import { SHIP_SHAPES } from './shipShapes';
 import { shipReach } from './clear';
 import { shipLength } from './helm';
@@ -26,6 +27,24 @@ const tags = (html, cls) => html.match(new RegExp(`<[a-z]+[^>]*class="${cls}"[^>
 const draw = (props) => renderToStaticMarkup(<NavChart view={view} frame={frame} marks={HAND_MARKS} {...props} />);
 
 describe('the nav map’s chart', () => {
+  it('shows the Sun at the centre and all eight planets, clear of unrelated systems, on desktop and tablet', () => {
+    const ship = spawn(null);
+    const v = navOpen(ship);
+    const star = generatedMarks([chartRow({ id: 'E:1,0:0', place: 'system', kind: 'star', name: 'Ledex', type: 'Yellow star system', at: v.focus, color: '#ffd27a', reach: 80, cube: [1, 0, 0] })]);
+    for (const base of [frame, stageFrame({ w: 1024, h: 768 }, { top: 110, bottom: 75, right: 330 })]) {
+      const f = solarFrame(base, v.pitch);
+      const html = draw({ view: v, frame: f, marks: mergeMarks(HAND_MARKS, star), ship });
+      expect(at(html, 'sun')).toEqual([(f.cx / f.w) * 100, (f.cy / f.h) * 100]);
+      for (const id of ['sun', 'mercury', 'venus', 'travel', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']) {
+        expect(li(html, id), id).toContain('data-side=');
+        expect(li(html, id)).not.toContain('data-quiet');
+      }
+      expect(html).not.toContain('Ledex');
+      expect(li(html, 'chart:core')).toBe('');
+      expect(li(html, 'chart:home')).toBe('');
+      expect(li(html, 'maw')).toBe('');
+    }
+  });
   it('puts each place where the camera says, on the stage as it was measured', () => {
     // (wide enough for the neighbourhoods, out in the Expanse: neighbourhoods.js)
     const wide = stageView({ range: 500000 });
@@ -89,7 +108,7 @@ describe('the nav map’s chart', () => {
     // (the Core open round it: the Home system's own name, and what's in it while it's closed)
     const core = draw({ view: stageView({ range: 20000 }) });
     expect(li(core, 'chart:home')).not.toContain('data-quiet');
-    expect(core).toMatch(/Home system<small class="navmap-sub">6 stations<\/small>/);
+    expect(core).toMatch(/Earth stations<small class="navmap-sub">6 stations<\/small>/);
     expect(li(core, 'chart:core')).toBe(''); // (open, the Core has no caption: the bar says the chart is in it)
     // (close in on the Home system it's a caption over its six stations, each named)
     const home = draw({ view: stageView({ range: 1250 }) }); // (900 till the home system's edge moved out with its ring, 2026-12-12)
@@ -413,7 +432,8 @@ describe('the live marks the nav map hands it', () => {
     const html = draw({ view: potter, marks });
     const pin = marks.filter((m) => m.kind === 'came').map((m) => m.id);
     const placed = placeMarks(potter, marks, frame, { keep: ['chart:home'], pin });
-    const named = placed.filter((p) => p.mark.name && project(potter, p.mark.at).inside && !p.edge);
+    const groups = groupStates(potter, frame);
+    const named = placed.filter((p) => p.mark.name && groups.get(p.id)?.shown !== false && project(potter, p.mark.at).inside && !p.edge);
     expect(named.map((p) => p.mark.kind)).toEqual(expect.arrayContaining(['fight', 'event', 'came']));
     for (const p of named) expect(li(html, p.id), p.id).not.toBe('');
     expect(placed.filter((p) => !p.mark.name).map((p) => p.mark.kind)).toEqual(expect.arrayContaining(['pilot']));
@@ -566,7 +586,7 @@ describe('what moves, drawn, and the core over the generated places', () => {
   it('keeps every name the core shows round home, on its side, with 120 generated places crowding it', () => {
     const home = spawn(null);
     // (the widest look, which the map opened on till it opened close in on the ship: everything, 2.2 times over)
-    expect(levelOf(navOpen(home).range)).toBe('system');
+    expect(levelOf(shipView(home).range)).toBe('system');
     const open = { ...openView(home), range: openView(home).range * STAGE.open };
     const near = [1, 2, 3, 4].reduce((v) => zoomBy(v, ZOOM_STEP), open);
     expect([levelOf(open.range), levelOf(near.range)]).toEqual(['universe', 'neighbourhood']);

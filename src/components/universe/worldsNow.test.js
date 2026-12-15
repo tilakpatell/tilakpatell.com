@@ -4,7 +4,9 @@ import { BODIES, LAID, POSITIONS } from './layout';
 import { MOVERS, ringAt, systemOf, worldAt } from './systems';
 import { DEEP_SOLIDS, PLACES, WONDERS, binaryAt, planetAt } from './deep';
 import { GOALS, PLANETS, SOLIDS } from './ship';
-import { destinationById } from './nav';
+import { destinationById, parkFor } from './nav';
+import { worldPark } from './trips';
+import { SOLAR_BODIES, SOLAR_LAID, solarAt } from './solarSystem';
 
 // a law of the test's own: the ring every world with a star would go round, whether or not it is flown
 const ROUND = { at: ringAt, ids: ['marvel', 'office'] };
@@ -16,6 +18,28 @@ describe('where the hand-made worlds are now', () => {
   it('leaves every world where it was laid until a time is set', () => {
     expect(worldsTime()).toBe(0);
     for (const id of BODIES) expect(POSITIONS[id], id).toEqual([...LAID[id]]);
+  });
+
+  it('moves solar destinations, collision surfaces and the trip’s park together on the shared clock', () => {
+    const t = T + 0.125;
+    setWorldsTime(t);
+    const then = SOLAR_BODIES.map((p) => [...p.at]);
+    const stops = SOLAR_BODIES.map((p) => parkFor(p.id, [0, 0]));
+    setWorldsTime(t + 3600);
+    for (const [i, body] of SOLAR_BODIES.entries()) {
+      const { id, at } = body;
+      expect(body.epoch).toBe(t + 3600);
+      expect(at).toEqual(solarAt(id, t + 3600));
+      expect(at).not.toEqual(then[i]);
+      expect(GOALS[id].at).toBe(at);
+      expect(SOLIDS.find((s) => s.id === id).at).toBe(at);
+      expect(destinationById(id).at).toBe(at);
+      expect(worldMoved(id, t, t + 3600)).toEqual(at.map((v, j) => v - then[i][j]));
+      const stop = worldPark(id, { park: stops[i], t }, t + 3600);
+      for (const [j, key] of ['x', 'y', 'z'].entries()) expect(stop[key] - at[j]).toBeCloseTo(stops[i][key] - then[i][j], 6);
+    }
+    worldsLaid();
+    for (const { id, at } of SOLAR_BODIES) expect(at).toEqual(SOLAR_LAID[id]);
   });
 
   it('moves a world in its own array, so whatever holds its place holds where it is now', () => {

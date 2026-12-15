@@ -230,7 +230,7 @@ export function fitRange(focus, marks, pad = 1.05) {
 export const miniView = (marks) => createView({ focus: [0, 0, 0], range: fitRange([0, 0, 0], marks), pitch: CHART.miniPitch });
 
 export function reveal(view, mark) {
-  let next = view;
+  let next = view.solar && !mark.solar ? { ...view, solar: false } : view;
   const ids = CHART.levels.map((l) => l.id);
   const here = ids.indexOf(levelOf(view.range));
   if (mark.levels?.length && !mark.levels.includes(ids[here])) {

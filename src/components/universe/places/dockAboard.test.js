@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createDock } from './dockScene';
 import { aboardOf } from '../aboard/index';
-import { DECK, LIFT_DOOR } from '../aboard/destroyer';
+import { DECK, HANGAR_DOOR, LIFT_DOOR } from '../aboard/destroyer';
 
 // Your own ship's decks, walked by the dock (../aboard/): the kit's file never comes here (an empty one stands in), so
 // the deck is its plan alone: the rooms library's walls, its doors, where the turbolift leaves you.
@@ -43,6 +43,19 @@ describe('your own ship’s decks, walked by the dock', () => {
   it('names the Star Destroyer’s, and no ship without decks', () => {
     expect(station).toMatchObject({ id: 'aboard:destroyer', type: 'ship', ship: 'destroyer', name: 'Star Destroyer' });
     for (const kind of ['xwing', 'falcon', 'cruiser', 'rv', undefined]) expect(aboardOf(kind)).toBeNull();
+  });
+
+  it('offers the hangar at the far end without leaving the pilot’s ship', async () => {
+    const { model, dock } = rig();
+    await below(dock, model);
+    const { x, z } = HANGAR_DOOR;
+    for (const [yaw, expected] of [[0, 'shipLift'], [Math.PI, undefined]]) {
+      expect(dock.put({ x, z: z + 1, yaw })).toBe(true);
+      tick(dock);
+      expect(dock.info().spot?.kind).toBe(expected);
+      expect(dock.board()).toBe(false);
+    }
+    dock.dispose();
   });
 
   it('starts at the turbolift with no mouth to fly into, and the ship stays on the map', async () => {

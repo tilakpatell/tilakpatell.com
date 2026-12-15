@@ -1,0 +1,53 @@
+{
+  "files": 699,
+  "primitives": 2042,
+  "matches": {
+    "unknown": 2018,
+    "embedded": 24
+  },
+  "gaps": [
+    {
+      "file": "public/models/galaxy/bf2017/fx/debris.wood.glb",
+      "mesh": 0,
+      "primitive": 0,
+      "material": "M_WoodSplinter",
+      "match": "embedded",
+      "faults": [
+        {
+          "slot": "CS",
+          "role": "colour"
+        },
+        {
+          "slot": "NW",
+          "role": "normal"
+        }
+      ]
+    },
+    {
+      "file": "public/models/galaxy/hero/xwing.glb",
+      "mesh": 4,
+      "primitive": 0,
+      "material": "xwing_fuselage",
+      "match": "unknown",
+      "faults": [
+        {
+          "slot": "TEXCOORD_0",
+          "role": "colour"
+        }
+      ]
+    },
+    {
+      "file": "public/models/galaxy/hero/xwing.lo.glb",
+      "mesh": 3,
+      "primitive": 0,
+      "material": "xwing_fuselage",
+      "match": "unknown",
+      "faults": [
+        {
+          "slot": "TEXCOORD_0",
+          "role": "colour"
+        }
+      ]
+    }
+  ]
+}

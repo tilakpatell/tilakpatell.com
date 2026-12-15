@@ -4,6 +4,7 @@
 // Blue Metal Plate 4k roughness by Rob Tuytel / Poly Haven (CC0).
 import * as T from 'three'
 import { DECK_EXPOSURE } from './rules'
+import { deckLight } from './deckLight'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -42,7 +43,9 @@ function deck(scene,texture) {
         }
         float ao=.23+.77*smoothstep(0.,1.6,min(8.64+pos.y,min(8.3-abs(pos.x),8.41-length(vec2(pos.x,max(0.,pos.y))))));
         ao*=.63+.37*smoothstep(.0,.23,min(abs(1.2-abs(pos.x)),abs(5.4-abs(pos.x)))+max(0.,abs(pos.y+2.)-4.52));
-        vec3 c=(reflected*shine/9.+vec3(.022,.035,.05)*(.45+wear*1.7))*ao;
+        // Sunlight cut by the sloping frames crosses only the brushed paint.
+        vec3 paint=vec3(.019,.029,.043)+vec3(.031,.044,.055)*getShadowMask();
+        vec3 c=(reflected*shine/9.+paint*(.45+wear*1.7))*ao;
         gl_FragColor=vec4(c*(1.-groove*.78),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -299,9 +302,25 @@ export function bridge(texture){
     const l=new T.PointLight(color,intensity,distance)
     l.position.set(x,y,z);scene.add(l)
   }
-  scene.add(new T.HemisphereLight(0xc8e4ff,0x6d7483,.48))
-  const key=new T.DirectionalLight(0xceecff,.79)
-  key.position.set(-4,7,-10);scene.add(key)
+  // A low sun through the nine windows reaches the command walk
+  // between the mullions and the sills.
+  const key=new T.DirectionalLight(0xe1efff,2.04)
+  key.position.set(-9,6,-30);scene.add(key)
+  // Broad reflections of the ceiling louvres and the console banks for
+  // painted metal. The deck itself reflects the live view.
+  const panels=new Uint16Array(256*128*4)
+  for(let y=0;y<128;y++) for(let x=0;x<256;x++){
+    const ceiling=y>82 && y<115 && x%32<6 && y%7<4
+    const strip=y>53 && y<67 && x%16<2 && y%4<3
+    const l=ceiling ? 3.6 : strip ? 1.7 : y>63 ? .128 : .043
+    const i=(y*256+x)*4
+    ;[l*.71,l*.86,l,1].forEach((v,j)=>panels[i+j]=T.DataUtils.toHalfFloat(v))
+  }
+  const env=new T.DataTexture(panels,256,128,T.RGBAFormat,T.HalfFloatType)
+  env.mapping=T.EquirectangularReflectionMapping
+  env.needsUpdate=true
+  scene.environment=env
+  scene.environmentIntensity=.65
   point(0,1.9,-5.9,0x97cbff,26,14)
   point(0,2.72,4,0xb7ceec,12,13)
   point(0,2.52,-1,0xa6d2ff,10,12)
@@ -644,5 +663,5 @@ export function bridge(texture){
     const edge=x<3.9 ? -4.8+(x-1.2)*(1.3/2.7) : -3.5+(x-3.9)*1.2
     return z<edge-.28
   }
-  return {scene,camera,bounds,spots,walkable,air:BRIDGE_AIR}
+  return {scene,camera,bounds,spots,walkable,air:BRIDGE_AIR,dispose:deckLight(scene,key,14)}
 }

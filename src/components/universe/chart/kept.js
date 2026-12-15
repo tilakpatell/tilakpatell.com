@@ -1,7 +1,6 @@
-// The chart's turn and tilt, kept between openings and visits: the map still
-// opens close in on the ship (decisions/2026-11-30-the-nav-map-is-a-star-chart.md,
-// “The map opens close in on the ship”: marks.js's navOpen), but turned and
-// tilted as it was last left, “Look straight down” too. Where it looked and how
+// The chart's turn and tilt, kept between openings and visits. The map
+// starts on marks.js's navOpen view with the turn the user left it at,
+// “Look straight down” too. Where it looked and how
 // far out it was are not kept: that would be the owner's to change. Pure; the
 // page keeps it in `local` under KEPT_KEY (NavMap.jsx).
 //
