@@ -19,6 +19,7 @@ Bucket-published models (`src/data/galaxyAssets.json`, 77,533 entries, served fr
 - **The space creatures and the stone** (`universe/props/purrgil, ray, skitter, jelly, gem`): no maps, on purpose. `universe/meshyProps.js` paints each in its species’ colours in code (`creatureLook.js`), with a swim on its geometry. The stone is lit by its own glow.
 - **The Acclamator and the Separatist core ship** (`galaxy/acclamator`, `coreship`): 88 % and 84 % of their triangles have no colour map, yet close up they read panelled and lit (`galaxy-ships-shot.mjs`, High).
 - **Rick’s cruiser** (`games/meshy/cruiser.glb`): 67 % of its triangles have no colour map, but it is built a material a part. Its hull, pod and trim plates carry colour and normal maps; the plain ones are rubber, glass, bolts, cable, lamps and joints, which take flat physical values.
+- **The saucer** (`games/meshy/saucer.glb`): the cruiser’s own model cut for distant traffic and the C-137 planet’s orbit ([the asset](../../../assets/cruiser.md)), 26,816 triangles with the cruiser’s 38 materials and its maps at 512. Its bare half is the same rubber, bolts and joints. It loads early (about 380 kB) and is seen a few pixels wide, so it is already the same model in a cheaper form. A Meshy retexture would replace its parts’ materials with one painted skin.
 - **IOR 1,000** on 13 Sketchfab exports (`galaxy/surface/mudhorn, rancor, k2so, armorer, ig11, r5, sorganfern`, `sketchfab/cactus, watertower`, `wardrobe/portalgun`): the exporter’s value. Removing it and its specular extension changed the Mudhorn, the Rancor and K-2SO by almost nothing in a render, because their specular maps already hold it down. Left as it is.
 
 ## The table
@@ -30,8 +31,7 @@ Bucket-published models (`src/data/galaxyAssets.json`, 77,533 entries, served fr
 | `galaxy/bwing.glb`, `galaxy/shuttle.glb` | none (100 % bare) | – | models: retextured replacements on `claude/space-three`, held by the freeze; the asset lane first, if the bucket has the game’s |
 | `galaxy/gunboat.glb` | none | – | models: retexture, waiting on the asset lane’s answer |
 | `galaxy/pickups.glb` | 32 px palette | – | models: waiting on the asset lane’s answer |
-| `games/meshy/saucer.glb` | 512, half bare (52 %), no normal map | – | models: retexture to the show’s design with full maps, waiting on the asset lane’s answer |
-| `universe/peoples/*` (seven: `biped`, `floater`, `swarm` and four ships) | 32 px palette | the three creatures skinned, eight clips | living cast’s lane: Quaternius stand-ins until its Meshy peoples are made (`scripts/peoples-packs.mjs`), held by credits until now |
+| `universe/peoples/*` (seven: `biped`, `floater`, `swarm` and four ships) | 32 px palette | the three creatures skinned, eight clips | models (the orchestrator’s word): Quaternius stand-ins until the Meshy peoples are made (`scripts/peoples-packs.mjs`), held by credits until now |
 | `galaxy/bf2017/fx/debris.*`, `fx/force.push.glb` | none | – | asset lane |
 | `galaxy/bf2017/levels/hoth/horizon/*` (19 cells) | 50–100 % bare | – | asset lane |
 | `galaxy/surface/hothgenerator`, `dockingbay`, `sandcrawler`, `solarsailer` | none, or 99 % bare | – | asset lane if the bucket has the game’s; else models |
