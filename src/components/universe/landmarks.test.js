@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { LANDMARKS, LANDMARK_IDS, NEBULAE, SHOWN, createLandmarks, drawnAngle, landK, pxAcross, quadAxes } from './landmarks';
+import { LANDMARKS, LANDMARK_IDS, NEBULAE, createLandmarks, drawnAngle, landK, pxAcross, quadAxes } from './landmarks';
+import { SUN } from './layout';
+import { TRACE } from './holeTrace';
 import { checkDesc } from './nebula/rules';
 import { RESERVED } from './__fixtures__/glsl';
 import { FAR_STARS } from './farStars';
@@ -38,37 +40,33 @@ describe('the rules', () => {
     }
   });
 
-  it('counts a landmark’s pixels by the lens and the screen, and draws none under one', () => {
+  it('counts pixels by the lens and screen, keeping faint stars as points down to the light cut', () => {
     // (the map's 34 degree lens on a 1080 px screen: a degree is 31 px or so)
     const p11 = 1 / Math.tan(deg(17));
     expect(pxAcross(deg(1), p11, 1080)).toBeCloseTo(Math.tan(deg(0.5)) * p11 * 1080, 9);
     expect(pxAcross(deg(1), p11, 1080)).toBeGreaterThan(30);
     expect(pxAcross(deg(1), p11, 2160)).toBeCloseTo(2 * pxAcross(deg(1), p11, 1080), 9);
-    expect(SHOWN.least).toBe(1);
-    expect(SHOWN.plain).toBeLessThan(SHOWN.whole);
     const lm = createLandmarks(new THREE.Group(), { skyFar: 24000 });
     const ember = WONDERS.find((w) => w.id === 'ember');
     const i = LANDMARKS.findIndex((l) => l.id === 'ember');
-    const cam = (d) => {
-      return camAt(ember.at[0] + d, ember.at[1], ember.at[2]);
-    };
-    // (far enough that its disc is under a pixel: nothing; near enough to be a few: drawn, at its true angle)
-    const lost = (ember.r / Math.tan(deg(17))) * 1080 * 1.5;
-    lm.update(cam(lost), 0, { sector: 'main', groups: () => null, height: 1080 });
+    const cam = (d) => camAt(ember.at[0] + d, ember.at[1], ember.at[2]);
+    lm.update(cam(1e7));
     expect(at(lm).aK.getX(i)).toBe(0);
-    lm.update(cam(lost / 6), 0, { sector: 'main', groups: () => null, height: 1080 });
+    lm.update(cam(30000));
     expect(at(lm).aK.getX(i)).toBe(1);
-    expect(at(lm).aSize.getX(i)).toBeCloseTo(2 * Math.atan(ember.r / (lost / 6)), 9);
-    expect(lm.mesh.material.fragmentShader).toContain(`smoothstep(${SHOWN.plain.toFixed(1)}, ${SHOWN.whole.toFixed(1)}, vPx)`);
+    expect(at(lm).aImage.getX(i)).toBeLessThan(0.68);
+    expect(at(lm).aImage.getZ(i)).toBeGreaterThan(0);
+    lm.update(camAt(0, 0, 0));
+    const sun = LANDMARKS.findIndex((l) => l.id === 'sun');
+    expect(at(lm).aImage.getX(sun)).toBeCloseTo(pxAcross(deg(0.533), p11, 1080), 1);
+    expect(at(lm).aImage.getX(sun)).toBeLessThan(pxAcross(drawnAngle(SUN.r, Math.hypot(...SUN.at), 0), p11, 1080));
     lm.dispose();
   });
 
   it('hands over where the true size meets the least', () => {
-    // (the Maw's disk is wider than its true size meets the least inside the
-    // camera's far plane: it hands over nearer, and bigger than the least)
     const maw = WONDERS.find((w) => w.id === 'maw');
-    expect(byId('maw').real).toBe(34000);
-    expect(byId('maw').real * 1.2 + maw.disk).toBeLessThan(45000);
+    expect(byId('maw').real * 0.8).toBeGreaterThanOrEqual(TRACE.far * maw.r);
+    expect(byId('maw').real * 1.2).toBeLessThan(20000);
     expect(byId('veil').real).toBeCloseTo(700 / Math.tan(deg(7)), -1);
     expect(byId('cradle').real).toBeCloseTo(600 / Math.tan(deg(7)), -1);
     expect(byId('ember').real).toBe(180 * 40);
@@ -102,16 +100,22 @@ describe('drawn', () => {
     return { made, of: (id) => (made[id] ??= new THREE.Group()) };
   };
 
-  it('stands in for the real thing far off, and gives it back near', () => {
+  it('keeps the Maw off the distant sky without losing its nearby model or aim range', () => {
     const parent = new THREE.Group();
     const g = groups();
     const lm = createLandmarks(parent, { skyFar: 24000 });
     const maw = WONDERS.find((w) => w.id === 'maw');
     const i = LANDMARKS.findIndex((l) => l.id === 'maw');
-    lm.update(camAt(maw.at[0] + 42000, maw.at[1], maw.at[2]), 0, { sector: 'main', groups: g.of });
-    expect(at(lm).aK.getX(i)).toBe(1);
-    expect(g.made.maw.visible).toBe(false);
-    expect(at(lm).aSize.getX(i)).toBeCloseTo(2 * Math.atan(maw.disk / 42000)); // (its true size)
+    for (const eye of [[0, 0, 0], [maw.at[0] + 42000, maw.at[1], maw.at[2]]]) {
+      lm.update(camAt(...eye), 0, { sector: 'main', groups: g.of });
+      expect(at(lm).aK.getX(i)).toBe(0);
+      expect(lm.kOf('maw')).toBe(1);
+      expect(g.made.maw.visible).toBe(false);
+    }
+    lm.update(camAt(maw.at[0] + byId('maw').real, maw.at[1], maw.at[2]), 0, { groups: g.of });
+    expect(at(lm).aK.getX(i)).toBe(0);
+    expect(lm.kOf('maw')).toBeCloseTo(0.5);
+    expect(g.made.maw.visible).toBe(true);
     lm.update(camAt(maw.at[0] + 3000, maw.at[1], maw.at[2]), 0, { sector: 'main', groups: g.of });
     expect(at(lm).aK.getX(i)).toBe(0);
     expect(g.made.maw.visible).toBe(true);
@@ -177,11 +181,12 @@ describe('the nebulae, handed on', () => {
     }
     expect(NEBULAE.map((d) => d.form)).toEqual(['shell', 'nursery']);
   });
-  it('draws only what isn’t a nebula, those rows first', () => {
+  it('draws only the stellar rows, leaving the Maw and nebulae to their own renderers', () => {
     const lm = createLandmarks(new THREE.Group(), { skyFar: 24000 });
-    const drawn = LANDMARKS.filter((l) => l.kind !== 'nebula').length;
+    const stellar = (l) => l.kind === 'star' || l.kind === 'pulsar';
+    const drawn = LANDMARKS.filter(stellar).length;
     expect(lm.mesh.geometry.instanceCount).toBe(drawn);
-    expect(LANDMARKS.slice(0, drawn).every((l) => l.kind !== 'nebula')).toBe(true);
+    expect(LANDMARKS.slice(0, drawn).every(stellar)).toBe(true);
     lm.dispose();
   });
   it('never draws a nebula or hides its group, and still says where its name shows', () => {
@@ -226,9 +231,8 @@ describe('its draw', () => {
   };
   it('is drawn when a landmark is in view, and skipped when none is (a call saved)', () => {
     const lm = createLandmarks(new THREE.Group(), { skyFar: 24000 });
-    const maw = WONDERS.find((w) => w.id === 'maw').at;
-    const from = [maw[0] + 30000, maw[1], maw[2]];
-    lm.update(look(from, maw), 0, { sector: 'main', groups: () => null });
+    const from = [0, 0, 0];
+    lm.update(look(from, SUN.at), 0, { sector: 'main', groups: () => null });
     expect(lm.mesh.visible).toBe(true);
     // (straight down from far above the map's plane, the big things all near the horizon behind)
     lm.update(look([from[0], 1e6, from[2]], [from[0], 1e6 + 1, from[2] + 1e-3]), 0, { sector: 'main', groups: () => null });

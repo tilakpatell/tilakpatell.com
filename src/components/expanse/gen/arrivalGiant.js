@@ -1,5 +1,5 @@
 // The arrival's giant: one supergiant placed by hand in the core of the
-// shared universe, the backdrop a first visit arrives to (lane 4c), and the
+// shared universe, on the chart when a first visit arrives, and the
 // line of sight to it from home, which the core's lists and appended
 // systems keep clear; main's lattice, kept whole there, keeps off neither
 // the giant nor its sight (below). Pure (no three.js).
@@ -13,10 +13,9 @@
 // Why there: past 20,000 from home (lane 4a's GARGANTUAN.home), whole inside
 // the core's cube, and past its mesh's reach (scene/giants.js's giantK: built
 // only within 1.2 × GIANT.near of its edge) from the whole home system. So
-// every core pose and every park sees it as the far layer's discs, at its
-// true size on the sky, and none builds its mesh.
+// it resolves on approach and leaves the sky over the home stations clear.
 //
-// Why the sight: the giant is the frame's backdrop, and anything generated
+// Why the sight: the original backdrop still sets the approach, and anything generated
 // between a park and it would stand on its disc. The home keep-out (8,000)
 // holds the rest; from just inside it, a chain of spheres along the line to
 // the giant's middle, each as wide as the giant's disc seen from home plus
