@@ -1,0 +1,3 @@
+# The Falcon's cabin has no hemisphere and no fill
+
+**The Falcon’s cabin has no hemisphere and no fill** (2026-12-15, `claude/falcon-cabin-no-fill`; [the pictures](../../evidence/one-picture-cabins/2026-12-15-falcon-no-hemisphere-no-fill.md)). `src/components/cockpit/vehicles/falcon.js` drops its hemisphere light (0.35) and its blue rim fill (0.6), and hands the cabin rig only its key and lamps; `rigLights.js`’s `bindRig` takes a missing light as it is. On High the whole seated frame goes from 73, 66, 62 to 66, 62, 58: the shade a little deeper and no longer cool, the lit faces as they were. The cabin’s own grade and environment level are left for the next step.
