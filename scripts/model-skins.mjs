@@ -22,7 +22,7 @@
 //   boxUv(p, n, metres) → [u, v]                                      (pure)
 //   cutRes(path, res) → the map size a cut is given                   (pure)
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Logger, NodeIO } from '@gltf-transform/core';
@@ -73,6 +73,12 @@ export const SKINS = {
   'models/mario64/star.glb': { res: 512, metres: 0.4, set: 'metal', by: [[(c) => bright(c) < 0.05, 'plastic']] },
   'models/mario64/toad.glb': { res: 512, metres: 0.4, set: 'clay', by: [[/vest|cloth|shirt|pant|fabric/i, 'fabric'], [/shoe|boot/i, 'leather']] },
   'models/mario64/tree.glb': { res: 256, metres: 1.2, set: 'bark' },
+  // Rick and Morty's space kit (lib/three/kit.js): painted panels, its rock and planets stone, its greens moss; the mechs' rigs kept
+  ...Object.fromEntries(['base', 'building', 'connector', 'geodesicdome', 'house', 'metalsupport', 'pickup', 'ramp', 'roof', 'rover', 'solarpanel', 'spaceship', 'stairs', 'mech_barbarathebee', 'mech_fernandotheflamingo', 'mech_finnthefrog', 'mech_raetheredpanda']
+    .map((a) => [`kit/space/${a}.glb`, { pack: true, res: 512, metres: 1.5, set: 'paint', by: [[(c, m) => m > 0.5, 'plates'], [(c) => bright(c) < 0.02, 'rubber'], [/glass|window/i, 'glass'], [(c) => sat(c) < 0.15 && bright(c) > 0.3, 'plastic']] }])),
+  // (a planet's bright bands and seams, lava and haze, smooth; its dark rock the stone)
+  ...Object.fromEntries(['rock', 'planet'].map((a) => [`kit/space/${a}.glb`, { pack: true, res: 512, metres: 2, set: 'stone', by: [[(c) => sat(c) > 0.5 && bright(c) > 0.2, 'glass']] }])),
+  ...Object.fromEntries(['bush', 'grass', 'plant', 'tree'].map((a) => [`kit/space/${a}.glb`, { pack: true, res: 512, metres: 0.8, set: 'moss', by: [[(c) => c[0] > c[1] && c[0] > c[2] && bright(c) < 0.3, 'bark']] }])),
   ...Object.fromEntries(['cow', 'horse', 'llama', 'pig', 'pug', 'sheep', 'zebra'].map((a) => [`kit/farm/${a}.glb`, { res: 512, metres: 0.35, set: 'fur', by: [[(c) => bright(c) < 0.02, 'leather']] }])),
 };
 
@@ -85,6 +91,8 @@ export function cutRes(path, res) {
 // roughness and metalness through the set's maps (glTF multiplies factor by map).
 export function planOf({ name = '', color, rough, metal, emissive = [0, 0, 0] }, rule, meta) {
   let set = rule.set, metres = rule.metres;
+  // a part that is its own light (a halo, a glowing seam) is smooth: a scan's grain on it reads as a stain
+  if (rule.pack && Math.max(...emissive) > 0.3) return planOf({ name, color, rough, metal, emissive }, { ...rule, set: 'glass', by: [] }, meta);
   for (const [test, s, m] of rule.by ?? []) {
     const hit = typeof test === 'function' ? test(color, metal, name) : test.test(name);
     if (hit) { set = s; if (m) metres = m; break; }
@@ -92,7 +100,8 @@ export function planOf({ name = '', color, rough, metal, emissive = [0, 0, 0] },
   const id = SETS[set], mm = meta[id];
   const base = color.map((c) => Math.min(1, c / mm.detailMean));
   // A material left at the exporter's roughness 1 takes the scan's own; else its value through the scan.
-  const r = rough >= 0.99 ? 1 : Math.min(1, rough / Math.max(0.05, mm.rough));
+  // (a kit pack's materials all carry its exporter's 0.5: the scan's own then too)
+  const r = rough >= 0.99 || rule.pack ? 1 : Math.min(1, rough / Math.max(0.05, mm.rough));
   const glow = emissive.some((e) => e > 0.01);
   return { set, id, metres, base, rough: r, metal, emissive: glow ? emissive.map((e) => Math.min(1, e / mm.detailMean)) : null };
 }
@@ -205,7 +214,9 @@ export async function skin(path, rule, io, meta) {
         const mkey = `${mat?.getName()}|${plan.set}|${plan.base.map((x) => x.toFixed(3))}|${plan.rough.toFixed(2)}|${plan.metal.toFixed(2)}|${plan.emissive}`;
         let nm = made.get(mkey);
         if (!nm) {
-          nm = (mat ? mat.clone() : doc.createMaterial('skin')).setName(`${mat?.getName() || 'skin'}-${plan.set}`);
+          const hex = plan.base.map((x) => Math.round(Math.min(1, x) * 255).toString(16).padStart(2, '0')).join('');
+          // (a kit pack keeps one material a name for every file: the name then says its colour too)
+          nm = (mat ? mat.clone() : doc.createMaterial('skin')).setName(`${mat?.getName() || 'skin'}-${plan.set}${rule.pack ? `-${hex}` : ''}`);
           nm.setBaseColorFactor([...plan.base, f[3]]).setRoughnessFactor(plan.rough).setMetallicFactor(plan.metal);
           const arm = await mapOf(doc, plan.id, 'arm', res, cache);
           nm.setBaseColorTexture(await mapOf(doc, plan.id, 'color', res, cache));
@@ -254,7 +265,16 @@ export async function skin(path, rule, io, meta) {
   }
   await doc.transform(weld(), dedup(), prune({ keepSolidTextures: true }), quantize(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   await io.write(path, doc);
-  return { prims: changed, materials: made.size, res };
+  return { prims: changed, materials: made.size, res, names: [...made.values()].map((m) => m.getName()) };
+}
+
+// A kit pack's manifest (public/kit/<pack>/index.json, lib/three/kit.js) told of
+// the skinned materials: each name with its maps, so the kit draws it in full
+function packed(manifest, names, res) {
+  const index = JSON.parse(readFileSync(manifest, 'utf8'));
+  const size = `${res}x${res}`;
+  for (const name of names) index.materials[name] = { alpha: 'opaque', leaf: false, wind: null, maps: { colour: size, normal: size, mr: size, occlusion: size } };
+  writeFileSync(manifest, `${JSON.stringify(index, null, 1)}\n`);
 }
 
 async function main() {
@@ -267,6 +287,7 @@ async function main() {
     if (words.length && !words.some((w) => rel.includes(w))) continue;
     const path = join(ROOT, 'public', rel);
     const r = await skin(path, rule, io, meta);
+    if (r && rule.pack) packed(join(dirname(path), 'index.json'), r.names, r.res);
     console.log(r ? `${rel}: ${r.prims} parts, ${r.materials} materials, maps ${r.res}` : `${rel}: nothing bare`);
   }
 }
