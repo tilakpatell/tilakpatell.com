@@ -47,7 +47,7 @@ export function planetStart(id) {
 // boxes here. Their rows stay for the map's moons, but RmWorld never opens
 // them and their old box tasks are retired (rules.js). Each planet joins as
 // its site is made.
-export const BIG = new Set(['gazorpazorp']);
+export const BIG = new Set(['gazorpazorp', 'birdworld']);
 export const isBigPlanet = (id) => BIG.has(id);
 // is this the planet's own portal, the way back out to the map?
 export const isWayHome = (link, id) => link?.id === `${id}-portal`;
@@ -63,7 +63,8 @@ export const DIAL = [
   { id: 'annex', name: 'Blips and Chitz', note: 'An arcade on an alien street. Roy: A Life Well Lived is in the back.' },
   ...DESTINATIONS.filter((d) => !isPlanet(d.id)).map(row),
   { id: 'citadel', name: 'The Citadel', note: 'The Citadel of Ricks: every Rick there is, and a Council to keep them in line.', to: '/c-137/citadel' },
-  ...['birdworld', 'gearworld', 'pluto', 'squanch'].map((id) => row(destinationById(id))),
+  // (a big planet's way through the gun is its whole world's page, as the Citadel's is)
+  ...['birdworld', 'gearworld', 'pluto', 'squanch'].map((id) => ({ ...row(destinationById(id)), ...(isBigPlanet(id) ? { to: `/c-137/${id}` } : {}) })),
 ];
 export const DIAL_KEY = 'tp-rm-dial';
 // the places with a duel (a hunter's `hunt.duel`): Morty's bolts load as he gets there
