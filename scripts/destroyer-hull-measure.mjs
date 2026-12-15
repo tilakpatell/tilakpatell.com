@@ -10,6 +10,7 @@
 //
 //   node scripts/destroyer-hull-measure.mjs [--quality ultra] [--out <dir>] [--views sun,shadow] [--check]
 //     PORT (5173): the dev server's (npx vite --port 5173)
+//     --surface off: the hull's paint as the file has it (lib/three/hullSurface.js's layer switched off), for the old picture
 //     --check: exit 1 when a sunlit view clips more than CLIP of its hull pixels
 //
 // Software GL draws the same shaders as a chip, slower: the numbers are the
@@ -23,7 +24,7 @@ import { hullStats, CLIP } from './lib/hull-stats.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const quality = args.quality ?? 'ultra';
-const out = args.out ?? 'destroyer-hull';
+const out = args.out ?? 'destroyer-outside';
 const W = Number(process.env.W ?? 1280);
 const H = Number(process.env.H ?? 720);
 mkdirSync(out, { recursive: true });
@@ -82,6 +83,7 @@ try {
   await hold();
   await page.evaluate(() => window.__universeDebug.post?.grain?.(0));
   await page.addStyleTag({ content: 'body *:not(canvas):not(:has(canvas)){visibility:hidden!important}' }); // (the HUD off the frame: the hull is what is measured)
+  if (args.surface === 'off') await page.evaluate(async () => ((await import('/src/lib/three/hullSurface.js')).SURFACE_ON.value = 0));
   // wait for the master's maps (the hull mounts its far cut first)
   await page.waitForTimeout(6000);
 

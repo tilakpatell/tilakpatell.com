@@ -6,7 +6,11 @@ import { applyDestroyerAO } from './destroyerAO';
 import { loadGLTF, cloneScene } from './gltfCache';
 import { imperialHull } from './imperial';
 import { lighterUrl } from './lighter';
+import { plateHull } from './hullSurface';
 import { dressShip } from './shipLook';
+
+// (the capital lane's hooks on the hull's surface: a hit's mark, and a turret's mount)
+export { scar, turretAt } from './hullSurface';
 
 const KEY = 2.35; // (the map's key in the home system: components/universe/lighting.js's KEY, which lib may not import)
 
@@ -68,6 +72,7 @@ export async function loadDestroyer(file = imperialHull('destroyer').url) {
   if (!model) return null;
   const hull = dressShip(cloneScene(model), { authoredLights: true });
   dimPorts(hull);
+  plateHull(hull); // (the paint read at the ship's size: ./hullSurface.js)
   await applyDestroyerAO(hull);
   if (file === far) trimGalleries(hull, 4);
   else if (detailLevel() === 'mid') trimGalleries(hull, 2);
