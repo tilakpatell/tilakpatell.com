@@ -4,10 +4,15 @@
 // with, and where it's fought, off the planet on its sunlit side, clear of
 // its surface, its stations and a Death Star's shield. Pure (tested).
 //
-// Every ship's size is the galaxy's (a ship's real length at SIZE's scale,
-// 53 metres to a map unit: the Star Destroyer 30, the MC80 22.5, the X-wing
-// about a quarter; the Executor's held to 110, short of its 19 kilometres,
-// the Lucrehulk to 45, and the worlds are grown to be wider still: fit.js).
+// Every ship's size is the galaxy's: its real length at the one metre the
+// ship you fly is drawn at (data/hulls.js's MAP_METRE, 37 metres to a map
+// unit): the Star Destroyer 43.2, the MC80 32.4, the X-wing a third, so a
+// fighter beside a Destroyer is the 1/120th of it it is. Till 2026-12-15 the
+// fleets were at 53.3 metres to a unit (the Destroyer 30) while your own ship
+// was at 37, so every capital ship read two thirds its size beside you; the
+// owner: “the scale is totally wrong for the star destroyer”. The Executor's
+// held to 160, short of its 19 kilometres, and the worlds are grown to be
+// wider still: fit.js.
 //
 // BATTLE_KINDS: the six kinds of battle (systems.js's `war.kind`): its
 // name, its words for the holotable for whoever attacks and defends, whose objectives are
@@ -28,6 +33,7 @@
 
 import { WARS as UNIVERSE_WARS } from '../universe/wars';
 import { WIDTH, createBattle, perSide } from '../universe/battle';
+import { MAP_METRE } from '../../data/hulls';
 import { widthOf } from '../universe/battleKit';
 import { cloneTemplates, remnantTemplates } from './battlesWars';
 import { seeded, warInfo } from './gcw';
@@ -35,24 +41,23 @@ import { SIDES } from './sides';
 import { systemById } from './systems';
 import { METRES, frameOf, layoutOf, sideShips } from './surface/missions/starfighter';
 
-const M = 53.3; // metres to a map unit (the Star Destroyer's 1,600 m is 30)
-const m = (metres) => +(metres / M).toFixed(2);
+const m = (metres) => +(metres * MAP_METRE).toFixed(2); // (the one metre: data/hulls.js)
 export const SIZE = {
-  destroyer: 30,
-  executor: 110, // (19,000 m, held to this: a world is grown wider than it, fit.js)
+  destroyer: m(1600),
+  executor: 160, // (19,000 m, held to this: a world is grown wider than it, fit.js)
   interdictor: m(600),
   lightcruiser: m(450),
-  gozanti: 2.4, // (64 m; a little bigger, to read as a ship of the line)
+  gozanti: m(63.8),
   moncal: m(1200),
   nebulon: m(300),
   corvette: m(150),
   hammerhead: m(315),
-  transport: 2.2, // (a GR-75's 90 m, a little bigger)
+  transport: m(90),
   venator: m(1137),
   acclamator: m(752),
   munificent: m(825),
   providence: m(1088),
-  lucrehulk: 45, // (3,170 m, held to this)
+  lucrehulk: 45, // (3,170 m, held to this: an ambush's line is laid round it)
 };
 const ship = (kind, name = null, size = SIZE[kind]) => ({ kind, size, ...(name ? { name } : {}) });
 

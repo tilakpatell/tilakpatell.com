@@ -1186,7 +1186,7 @@ describe('the ship’s tiers in flight', () => {
   });
 
   it('lets the heaviest hull through its floors: the Star Destroyer’s engines and its turn are not held up to a fighter’s', () => {
-    const heavy = { engines: 0.62, agility: 0.5 }; // (ships/profiles.js's destroyer)
+    const heavy = { engines: 0.7, agility: 0.3 }; // (ships/profiles.js's destroyer)
     expect(CORE_CAP.engines[0]).toBeLessThanOrEqual(heavy.engines);
     expect(CORE_CAP.agility[0]).toBeLessThanOrEqual(heavy.agility);
     const s = { ...spawn(null), y: SHIP.ceiling - 6 };
@@ -1202,7 +1202,7 @@ describe('the ship’s tiers in flight', () => {
   });
 
   it('still brings the heaviest hull in on the autopilot: a station along, no bump, in under half a minute', () => {
-    const core = { engines: 0.62, agility: 0.5 };
+    const core = { engines: 0.7, agility: 0.3 };
     const order = ORDER.filter((id) => byId(id).kind === 'core');
     for (let i = 0; i < order.length; i++) {
       const id = order[(i + 1) % order.length];
