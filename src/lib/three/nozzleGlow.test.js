@@ -6,28 +6,33 @@ import { GLOW, MOST, bankShader, glowAt, lightAt, taughtNozzles, teachNozzles } 
 const std = () => ({ vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader });
 
 describe('an engine’s glow and light on the ship’s own faces', () => {
-  it('peaks at the throat’s middle, falls across it to its rim, and up the wall to a dark lip', () => {
+  it('peaks at the throat’s middle, falls fast across it to the wall’s share, and up the wall to a dark lip', () => {
     for (const [name, row] of Object.entries(ENGINE_KINDS)) {
       const g = row.glow;
       const centre = glowAt(0, 1, g);
       const mid = glowAt(0.5, 1, g);
       const rim = glowAt(0.88, 1, g);
-      const wall = glowAt(1, 0.5, g, 0);
+      const wall = glowAt(1, 0.5, g);
       const lip = glowAt(1, 0, g);
       expect(centre, name).toBeCloseTo(g.throat);
-      expect(mid, name).toBeLessThan(centre * 0.6);
-      expect(rim, name).toBeLessThan(mid * 0.4);
-      // the bell's wall is lit by the whole throat: brighter than the plate's own rim half way down, under its middle
-      expect(wall, name).toBeLessThan(mid);
-      expect(wall, name).toBeGreaterThan(0);
-      expect(glowAt(1, 1, g, 0), name).toBeCloseTo(g.throat * GLOW.side);
+      expect(mid, name).toBeLessThan(centre * 0.5);
+      expect(rim, name).toBeLessThan(mid * 0.6);
+      // the throat's rim meets the wall beside it: no step where the plate ends
+      expect(rim / g.throat, name).toBeCloseTo(glowAt(1, 1, g) / g.throat, 1);
+      expect(glowAt(1, 1, g), name).toBeGreaterThanOrEqual(g.throat * GLOW.side);
+      // the wall is lit by the whole throat, whatever its radius, and falls up the bell to the lip
+      expect(wall, name).toBeLessThan(rim);
+      expect(wall, name).toBeGreaterThan(lip);
+      expect(glowAt(0.2, 0.5, g), name).toBeCloseTo(wall, 6);
       expect(lip, name).toBeLessThan(0.1);
       // HDR: the throat over the film's white, the rim and the lip under it
       expect(centre, name).toBeGreaterThan(1);
-      expect(rim, name).toBeLessThan(1);
+      expect(rim, name).toBeLessThan(centre * 0.25);
     }
     // (the table's `rim` is what the shader gives at 0.88 of the radius)
     expect(glowAt(0.88, 1, ENGINE_KINDS.ion.glow)).toBeCloseTo(ENGINE_KINDS.ion.glow.rim, 1);
+    // boosting, an ion drive's middle radius is under the film's white: its own colour shows, not a white dome
+    expect(glowAt(0.5, 1, ENGINE_KINDS.ion.glow)).toBeLessThan(1);
   });
 
   it('lights a face as a disc does: finite at the mouth, the inverse square far off, nought at its reach', () => {
@@ -60,7 +65,9 @@ describe('an engine’s glow and light on the ship’s own faces', () => {
     expect(out.fragmentShader).toContain('bankInside < 0.5');
     expect(out.vertexShader).toContain('vBankPos =');
     expect(out.fragmentShader).toContain(`exp(-${GLOW.core.toFixed(2)} * rho * rho)`);
-    expect(out.fragmentShader).toContain(`mix(${GLOW.side.toFixed(2)}, core,`);
+    expect(out.fragmentShader).toContain(`smoothstep(${GLOW.plate.toFixed(2)}, 1.0, deep)`);
+    // (which face is the throat's goes by its depth, never by its normal: a ribbed liner glowed in rings)
+    expect(out.fragmentShader).not.toMatch(/float spread = [^;]*bankN/);
     // (and still after the space light's finish has written lights_fragment_begin out whole)
     const finished = std();
     finished.fragmentShader = finished.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin);

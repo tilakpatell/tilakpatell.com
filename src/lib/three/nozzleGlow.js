@@ -32,7 +32,8 @@
 //
 // MOST: the most nozzles a ship may have
 // GLOW: { core, wall, facing, white, heat }: the glow's shape (the throat's falloff across it, the
-//   wall's up the bell, the wall's share of the throat's radiance, how squarely a face must look into the bell, how white the throat's middle is,
+//   wall's up the bell, the wall's share of the throat's radiance, from what share of the depth a face is the
+//   throat's, how squarely a face must look into the bell, how white the throat's middle is,
 //   the hot metal's share)
 // glowAt(rho, deep, { throat, lip }) → the glow's radiance at a place in the bell (the GLSL's sum, as numbers)
 // lightAt({ d, r, reach, along }) → the light's share at a distance d from the mouth's middle (r the
@@ -42,17 +43,22 @@
 // BANK_TIME: the one clock every bank's flicker reads
 
 export const MOST = 32;
-export const GLOW = Object.freeze({ core: 3, wall: 1.6, side: 0.3, facing: 0.25, white: 0.8, heat: 0.05 });
+export const GLOW = Object.freeze({ core: 5, wall: 1.6, side: 0.18, plate: 0.85, facing: 0.25, white: 0.8, heat: 0.05 });
 export const BANK_TIME = { value: 0 };
 
 const sat = (v) => Math.max(0, Math.min(1, v));
 
-// (`plate`: how squarely the face looks out of the mouth, 1 the throat's own plate, 0 the bell's wall. The plate
-// falls from its middle to its rim; the wall is lit by the whole throat, `side` of its radiance, whatever its radius)
-export function glowAt(rho, deep, { throat, lip }, plate = 1) {
+// The throat is the bell's far end (from `plate` of its depth down): white-hot at its very middle, falling fast
+// across it to the drive's own colour, and never under the wall's share at its rim. The wall is lit by the whole
+// throat, `side` of its radiance whatever its radius, falling up the bell to the lip. Which a face is goes by
+// where it is, not by its normal: a ribbed liner's normals swing, and by them it took the throat's light and the
+// wall's in turn, in rings.
+export function glowAt(rho, deep, { throat, lip }) {
   const core = Math.exp(-GLOW.core * rho * rho);
   const wall = sat(deep) ** GLOW.wall;
-  const across = GLOW.side + (core - GLOW.side) * sat(plate);
+  const t = sat((sat(deep) - GLOW.plate) / (1 - GLOW.plate));
+  const plate = t * t * (3 - 2 * t);
+  const across = GLOW.side + (1 - GLOW.side) * core * plate;
   return throat * across * wall + lip * (1 - wall) * sat(1.2 - rho * 0.2);
 }
 
@@ -145,10 +151,12 @@ totalEmissiveRadiance *= 1.0 - uBankLayer;
     float wall = pow(deep, ${GLOW.wall.toFixed(2)});
     float flick = bankFlicker(float(i));
     // (the gas in the throat is never quite even: a slow, fine mottle across it, a few per cent)
-    float mottle = 1.0 + 0.06 * bankNoise(rho * 9.0 + atan(across.y, across.x) * 3.0 + uBankTime * 2.3 + float(i) * 5.0);
-    // (the throat's plate falls from its middle to its rim; the bell's wall is lit by the whole throat)
-    float spread = mix(${GLOW.side.toFixed(2)}, core, clamp(abs(dot(bankN, aft)) * mix(step(0.0, dot(bankN, aft)), 1.0, uBankLayer), 0.0, 1.0));
-    vec3 hot = mix(uBankColour, vec3(1.0), ${GLOW.white.toFixed(2)} * spread * wall);
+    float mottle = 1.0 + 0.04 * bankNoise(uBankTime * 2.3 + float(i) * 5.0 + rho * 2.0);
+    // (the throat, the bell's far end: white-hot at its very middle, falling fast to the drive's colour, never under
+    // the wall's share; the wall lit by the whole throat. By where the face is, not its normal: a ribbed liner's
+    // normals swing, and by them it glowed in rings)
+    float spread = ${GLOW.side.toFixed(2)} + ${(1 - GLOW.side).toFixed(2)} * core * smoothstep(${GLOW.plate.toFixed(2)}, 1.0, deep);
+    vec3 hot = mix(uBankColour, vec3(1.0), ${GLOW.white.toFixed(2)} * core * core * smoothstep(${GLOW.plate.toFixed(2)}, 1.0, deep));
     float lip = uBankGlow.y * (1.0 - wall) * clamp(1.2 - rho * 0.2, 0.0, 1.0);
     totalEmissiveRadiance += inner * flick * (hot * uBankGlow.x * spread * wall * mottle + uBankColour * lip);
     // the metal's own heat up the wall from the throat: a dull orange (a blackbody near 1,100 K)

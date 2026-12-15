@@ -24,7 +24,7 @@ The owner, 2026-12-15: “The exhaust and flames of the ships, made ultra photor
 Every kind keeps these:
 
 - **Brightness and size follow thrust.** Idle is 0.2, cruise 0.6, boost 1 (`LEVELS`); the glow’s radiance is the thrust squared (`brightness`: idle a twenty-fifth of the boost’s, cruise a little over a third), and the ramp is the drive’s spool (`exhaustSpec.js`), never a step.
-- **The glow is HDR and has depth.** `glow` gives the throat, the rim and the lip as radiance over the film’s white: an ion drive’s 2.9, 0.28 and 0.04, the throat as deep as the model’s own bell. Only the throat blooms, and the bloom stays under one bell’s width.
+- **The glow is HDR and has depth.** `glow` gives the throat, the rim and the lip as radiance over the film’s white: an ion drive’s 2.2, 0.43 and 0.04, the throat as deep as the model’s own bell. Only the throat blooms, and the bloom stays under one bell’s width.
 - **Each nozzle is a light.** `light` is its reach in nozzle radii and its cone about the nozzle’s axis: one shaped light a nozzle, inside its bounds.
 - **Flicker is tiny and fast** (`flicker`: 2 to 7% at 19 to 31 Hz), the glow cools after shutdown (`cool`: 1.5 to 6 s to a twentieth), and the metal near the throat takes a heat tint (`heatTint`, in radii).
 - **Shimmer and the ground are the air’s.** No kind shimmers in vacuum; each stirs the ground from its own height (`ground`).
