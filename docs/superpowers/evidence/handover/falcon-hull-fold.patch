@@ -1,0 +1,27 @@
+diff --git a/src/components/universe/aboard/falcon.js b/src/components/universe/aboard/falcon.js
+index 122eba0d..4ed30354 100644
+--- a/src/components/universe/aboard/falcon.js
++++ b/src/components/universe/aboard/falcon.js
+@@ -10,8 +10,9 @@
+ // (The film sets famously do not fit the model they belong to; these rooms do fit the hull, so the hold is the
+ // deck plans' 6.4 × 5.8 m, not the Shipyard explorer's 7.5 m square.)
+ //
+-//   HULL: { length, beam, height, disc }   the hull's size in metres (the ships lane's table of true sizes will be
+-//     the one source: until it lands, these are the YT-1300's published figures)
++//   HULL: { length, beam, height, disc }   the hull's size in metres: its length the ships lane's one table of true
++//     sizes (src/data/hulls.js's HULLS.falcon), the beam, the height and the disc the YT-1300's published figures
++//     beside it (the table holds a hull's length alone)
+ //   FALCON: a station in the rooms library's format (layout.js's validateStation finds nothing in it), with
+ //     `kinds` its own, `spots` the places a walk starts or ends, `uses` the things E does something at, and
+ //     `solids` what stands in a room for the walker to go round: { box } or { circle }, as walker.js takes them
+@@ -25,7 +26,9 @@
+ //     mandibles forward, the cockpit's pod out to starboard)
+ //   ladderStop(room, dir) → the room the ladder takes you to from `room`, up (dir 1) or down (dir −1), or null
+ 
+-export const HULL = Object.freeze({ length: 34.75, beam: 25.61, height: 8.27, disc: 12.8 });
++import { HULLS } from '../../../data/hulls';
++
++export const HULL = Object.freeze({ length: HULLS.falcon.metres, beam: 25.61, height: 8.27, disc: 12.8 });
+ 
+ export const KINDS = Object.freeze(['corridor', 'lift', 'hold', 'bunks', 'cockpit', 'tunnel', 'ramp']);
+ 

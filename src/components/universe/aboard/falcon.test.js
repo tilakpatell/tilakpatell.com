@@ -48,6 +48,12 @@ describe('the Falcon walked inside (plan)', () => {
     for (const u of FALCON.uses) expect(layout.roomAt(u.x, layout.rooms.get(u.room).y + 0.1, u.z), u.id).toBe(u.room);
   });
 
+  it('has a gunner’s seat in each well, forward of the ladder, that says which well’s guns it is', () => {
+    expect(reachOf(0, 2.3, -0.7, 'dorsal')).toMatchObject({ id: 'gunDorsal', gun: 'dorsal' });
+    expect(reachOf(0, -2.4, -0.7, 'ventral')).toMatchObject({ id: 'gunVentral', gun: 'ventral' });
+    expect(FALCON.uses.filter((u) => u.gun).map((u) => u.room)).toEqual(['dorsal', 'ventral']);
+  });
+
   it('climbs the ladder from the core to either well and back, and no further', () => {
     expect(ladderStop('core', 1)).toBe('dorsal');
     expect(ladderStop('core', -1)).toBe('ventral');

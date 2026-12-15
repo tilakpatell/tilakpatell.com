@@ -1,7 +1,8 @@
 /* global window, KeyboardEvent, document, requestAnimationFrame */
 // The walk aboard the Falcon (src/components/universe/aboard/), shot in a browser against a dev server already up:
 // the universe map flown in the Falcon, V into the pilot's seat, E to stand up, then the walk put at each place
-// and shot; last, E at the seat to sit back down, and the flight's HUD checked back.
+// and shot; the ladder climbed, and each well's guns sat at, fired and left; last, E at the seat to sit back down,
+// and the flight's HUD checked back.
 //
 //   node scripts/falcon-tour-shots.mjs [--url http://127.0.0.1:5188] [--out dir] [--quality high] [--tablet]
 //
@@ -84,6 +85,35 @@ try {
   else await press('e');
   const up = await page.waitForFunction(() => window.__universeDebug.falconWalk.debug().room === 'dorsal', null, { timeout: 120000, polling: 250 }).then(() => true, () => false);
   say(up, `the ladder: ${up ? 'climbed to the dorsal well' : 'did not climb'}`);
+  // the guns: E at each well's seat sits you at its guns (ride/ride.js's solo), F fires them, Esc stands you back up
+  // in the well; shot from the gun on the way
+  for (const well of ['dorsal', 'ventral']) {
+    await page.evaluate((r) => window.__universeDebug.falconWalk.put({ x: 0, z: -0.6, yaw: 0, room: r }), well);
+    // (a put is not a key: the prompt follows once the walk has stepped, as the places' shots wait for it)
+    await page.waitForFunction(() => /Man the guns/.test(document.querySelector('.universe-prompt')?.textContent ?? ''), null, { timeout: 30000, polling: 250 }).catch(() => {});
+    const gunLine = await promptText();
+    if (tablet) await tapPrompt();
+    else await press('e');
+    const seated = await page.waitForFunction(() => window.__universeDebug.gunner().ridden, null, { timeout: 60000, polling: 250 }).then(() => true, () => false);
+    const before = await page.evaluate(() => window.__universeDebug.gunner().shots);
+    await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true })));
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'f', bubbles: true })));
+    await frames(2);
+    await page.screenshot({ path: join(out, `gun-${well}.png`) });
+    const g = await page.evaluate(() => window.__universeDebug.gunner());
+    say(/Man the guns/.test(gunLine) && seated && g.seat?.well === well && g.shots > before, `the ${well} well: “${gunLine}”, at its guns ${seated}, ${g.shots - before} shots fired`);
+    // (a cancelable Esc, as a real key's is: the guns take it, and the page's own Esc stands down for it)
+    const taken = await page.evaluate(() => {
+      const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      window.dispatchEvent(e);
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true, cancelable: true }));
+      return e.defaultPrevented;
+    });
+    say(taken, `Esc at the ${well} guns: ${taken ? 'taken by the guns' : 'not taken'}`);
+    const stood = await page.waitForFunction((w) => window.__universeDebug.falconWalk.hides() && window.__universeDebug.falconWalk.debug().room === w && !window.__universeDebug.gunner().role, well, { timeout: 60000, polling: 250 }).then(() => true, () => false);
+    say(stood, `up from the ${well} guns: ${stood ? 'standing in the well' : 'not back in the well'}`);
+  }
   // walk: the W key held a second from the seat's spot goes nowhere through the console
   await page.evaluate(() => window.__universeDebug.falconWalk.put({ x: 10.75, z: -8.15, yaw: 0, room: 'cockpit' }));
   await page.keyboard.down('w');

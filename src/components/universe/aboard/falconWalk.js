@@ -11,13 +11,16 @@
 // while you are aboard (the ship holds where it is: nothing flies it). The inside is built once, behind the seat,
 // the first time the Falcon's cockpit is sat in (want()), and kept.
 //
-//   createAboard({ scene, map, renderer, tier }) → aboard
+//   createAboard({ scene, map, renderer, tier, onGun }) → aboard
+//     onGun(well): E at a well's seat ('dorsal' or 'ventral'): the walk has let go, the scene sits you at its guns
 //     want(): start building, if not begun
 //     ready(): built
-//     start({ star }) → whether you are up: star, the way to the system's star in the ship's frame, for the
-//       light through the glass; false while the inside is still being built (the prompt says so)
+//     start({ star, at }) → whether you are up: star, the way to the system's star in the ship's frame, for the
+//       light through the glass; at, the spot to stand at (falcon.js's spots: the pilot's seat if none, a well's
+//       when you get up from its guns); false while the inside is still being built (the prompt says so)
 //     use: the thing in reach (falcon.js's uses), with its prompt's words
-//     board(): E: at the seat, back to the controls (the phase ends); at the ladder, up or down it; elsewhere a
+//     board(): E: at the seat, back to the controls (the phase ends); at a well's seat, to its guns (the phase
+//       ends, onGun says which); at the ladder, up or down it; elsewhere a
 //       word for the thing (info().note)
 //     leave(): straight back to the seat (Esc's way, or a crash or a jump calling you back)
 import * as THREE from 'three';
@@ -41,7 +44,7 @@ export const WORDS = Object.freeze({
   ramp: 'The ramp is sealed: we are in space',
 });
 
-export function createAboard({ scene, map, renderer, tier = 'high' }) {
+export function createAboard({ scene, map, renderer, tier = 'high', onGun = () => {} }) {
   const layout = buildLayout(FALCON);
   let building = null;
   let built = null;
@@ -116,13 +119,13 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
     filmed: () => false,
     want,
     ready: () => Boolean(built),
-    start({ star = null } = {}) {
+    start({ star = null, at = 'seat' } = {}) {
       want();
       if (!built) return false;
       if (star) sunDir.set(star[0], star[1], star[2]).normalize();
       picture?.set({ sunDir });
       built.aim(sunDir);
-      toSpot('seat');
+      toSpot(FALCON.spots[at] ? at : 'seat');
       pitch = 0;
       phase = 'inside';
       note = null;
@@ -177,6 +180,12 @@ export function createAboard({ scene, map, renderer, tier = 'high' }) {
       if (phase !== 'inside' || climb) return false;
       if (!use) return false;
       if (use.id === 'seat') return self.leave();
+      if (use.gun) {
+        const well = use.gun;
+        self.leave();
+        onGun(well);
+        return true;
+      }
       const dir = use.id === 'up' || use.id === 'upFromBottom' ? 1 : use.id === 'down' || use.id === 'downFromTop' ? -1 : 0;
       if (dir) {
         const to = ladderStop(room, dir);

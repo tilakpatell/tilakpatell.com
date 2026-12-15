@@ -112,3 +112,14 @@ export const MOUNTS = Object.freeze({
 // hasGunSeat reads this table, and the crew pack offers no seat in a ship without one)
 
 export const mountOf = (kind) => MOUNTS[kind] ?? null;
+
+// A ship's gun wells, walked to on foot (universe/aboard/): the seat at each fires that well's guns. The Falcon has
+// two, over and under its middle: the upper one is the mount above, the lower its mirror, seeing all the way round
+// below the hull. A ship walked aboard with no table here has no well to sit at.
+export const WELLS = Object.freeze({
+  falcon: Object.freeze({
+    dorsal: MOUNTS.falcon,
+    ventral: Object.freeze({ ...MOUNTS.falcon, at: [0, -0.075, 0.03], arc: { yaw: null, pitch: [-1.45, 0.12] } }),
+  }),
+});
+export const wellOf = (kind, well) => WELLS[kind]?.[well] ?? null;
