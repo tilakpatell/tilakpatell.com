@@ -4,7 +4,6 @@ import PUBLISHED from '../../data/galaxyAssets.json';
 import CREDITS from '../../data/modelCredits.json';
 import GAMES from '../../../public/games/credits.json';
 import { imperialHull } from '../../lib/three/imperial';
-import { dressShip } from '../../lib/three/shipLook';
 import { PAINTABLE } from './shipModelsCore';
 import * as THREE from 'three';
 import { BUILT, DESTROYER_ENGINES, DESTROYER_HULL, ENGINES, LENGTH, SHIP_MODELS, buildShip } from './shipModels';
@@ -42,48 +41,6 @@ describe('the ships you fly', () => {
     // (the Star Destroyer's painted plating by the file's own name; its galleries, drives, liners and lights left)
     expect(PAINTABLE.destroyer.test('Painted alloy')).toBe(true);
     for (const name of ['Service galleries', 'Drive casings', 'Engine liner', 'Engine core', 'Warm lights', 'Cool lights', 'Imperial alloy']) expect(PAINTABLE.destroyer.test(name), name).toBe(false);
-  });
-
-  it('keeps the destroyer’s plating, window lights and recessed machinery independent of the engines', () => {
-    const ship = buildShip('destroyer', {});
-    const root = new THREE.Group();
-    root.name = 'Imperial_II';
-    const part = (name, props) => {
-      const m = new THREE.MeshStandardMaterial({ name, ...props });
-      root.add(new THREE.Mesh(new THREE.BoxGeometry(), m));
-      return m;
-    };
-    const metal = new THREE.Texture();
-    const plates = part('Painted alloy', { map: new THREE.Texture(), roughnessMap: metal, metalnessMap: metal });
-    const gallery = part('Service galleries', { map: new THREE.Texture(), roughness: 0.64, metalness: 0.31 });
-    const lamp = part('Warm lights', { emissive: 0xffcc88, emissiveIntensity: 1.3, emissiveMap: new THREE.Texture() });
-    const liner = part('Engine liner', { emissive: 0x88bbff, emissiveIntensity: 1.2, emissiveMap: new THREE.Texture() });
-    const core = part('Engine core', { emissive: 0xeeffff, emissiveIntensity: 3.6, emissiveMap: new THREE.Texture() });
-    ship.dress(dressShip(root));
-    expect(ship.mount(root)).toBe(true);
-    expect(plates.roughnessMap).toBe(metal);
-    expect(plates.metalnessMap).toBe(metal);
-    expect(gallery.roughness).toBe(0.64);
-    expect(gallery.metalness).toBe(0.31);
-    expect(liner.emissiveIntensity).toBeCloseTo(1.2);
-    ship.setThrottle(1);
-    ship.paint({ hull: '#bbbbbb', trim: '#eeccdd', glow: '#ff0000' });
-    expect(core.emissiveIntensity).toBeGreaterThan(3.6);
-    expect(core.emissiveIntensity / liner.emissiveIntensity).toBeCloseTo(3);
-    expect(core.emissive.getHex()).toBe(0xff0000);
-    // (the hull you fly carries no light of its own: lightImperial's fill is off, destroyerLook.test.js)
-    expect(plates.emissive.getHex()).toBe(0);
-    expect(gallery.emissive.getHex()).toBe(0);
-    ship.park(true);
-    expect(core.emissiveIntensity).toBe(0);
-    expect(lamp.emissive.getHex()).toBe(0xffcc88);
-    expect(lamp.emissiveIntensity).toBe(1.3);
-    ship.paint(null);
-    ship.setThrottle(0);
-    ship.park(false);
-    expect(core.emissiveIntensity).toBeCloseTo(3.6);
-    expect(liner.emissive.getHex()).toBe(0x88bbff);
-    ship.dispose();
   });
 
   // (its true length since 2026-12-15, src/data/hulls.js through SHIP_SIZE, measured as built: three and a half

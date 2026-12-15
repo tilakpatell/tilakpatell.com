@@ -8,17 +8,14 @@ import { detailLevel } from '../../lib/detail';
 import { FAR_FALCON, FULL, SMALL, heroFile as fileAt } from '../../lib/heroFile';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { imperialHull } from '../../lib/three/imperial';
+import { isDestroyer, loadDestroyer } from '../../lib/three/destroyer';
 import { dressShip } from '../../lib/three/shipLook';
 
 export const AGAIN = [1500, 6000]; // ms before the second and the third try
 
-// The player needs the ventral bay, even on Low. The loader can cap
-// textures with the identical mesh in .lo.glb. The fleet's distant cut
-// has no maps or hangar and is never a substitute for the player's hull.
-const DESTROYER = imperialHull('destroyer', 'near', 'high').url;
-
 export function heroFile(kind, file, level) {
-  if (kind === 'destroyer') return DESTROYER;
+  // The fleet’s key. For a close view loadDestroyer tries the textured cut before Low’s silhouette.
+  if (kind === 'destroyer') return imperialHull(kind, 'near', level ?? detailLevel()).url;
   return fileAt(kind, file, level ?? (kind === 'falcon' || kind === 'rv' ? detailLevel() : undefined));
 }
 
@@ -32,15 +29,16 @@ async function falcon(file) {
 
 // Each caller gets its own paint, with the geometry and maps shared as usual.
 export async function loadHeroModel(file, { wait = pause } = {}) {
-  const isFalcon = file === FULL || file === SMALL;
-  const fetchModel = isFalcon ? falcon : loadGLTF;
-  let model = await fetchModel(file);
-  if (isFalcon || file === DESTROYER) {
-    for (const ms of AGAIN) {
-      if (model) break;
-      await wait(ms);
-      model = await fetchModel(file);
-    }
+  if (isDestroyer(file)) return loadDestroyer(file);
+  if (file !== FULL && file !== SMALL) {
+    const model = await loadGLTF(file);
+    return model && dressShip(cloneScene(model));
+  }
+  let model = await falcon(file);
+  for (const ms of AGAIN) {
+    if (model) break;
+    await wait(ms);
+    model = await falcon(file);
   }
   return model && dressShip(cloneScene(model));
 }

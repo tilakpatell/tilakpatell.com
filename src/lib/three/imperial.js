@@ -170,16 +170,13 @@ const FILL = {
 };
 function hullFill(root, studio) {
   root.traverse((o) => {
-    if (!o.material) return;
-    for (const m of [].concat(o.material)) {
-      // Baked lighting and authored lamps take precedence over this fallback.
-      if (!m?.map || !m.emissive || m.emissiveMap || m.lightMap || m.emissive.r || m.emissive.g || m.emissive.b) continue;
-      const fill = FILL[m.name || 'hull'];
-      if (!fill) continue;
-      m.emissive.setRGB(...(studio ? fill.slice(3) : fill.slice(0, 3)));
-      m.emissiveMap = m.map;
-      m.needsUpdate = true;
-    }
+    const m = o.material;
+    // (a hull that lights itself, cannon glow or lamps on its own emissive map, keeps that light)
+    const fill = m?.map && m.emissive && !(m.emissiveMap && m.emissiveMap !== m.map) && FILL[m.name || 'hull'];
+    if (!fill) return;
+    m.emissive.setRGB(...(studio ? fill.slice(3) : fill.slice(0, 3)));
+    m.emissiveMap = m.map;
+    m.needsUpdate = true;
   });
 }
 
@@ -187,7 +184,8 @@ export function lightImperial(kind, root, { studio = false, fill = true } = {}) 
   if (!Object.hasOwn(models, kind) || !root || ![root, ...root.children].some(o => /^Imperial/.test(o.name))) return null;
   const found = root.children.find(o => o.userData.imperialExhaust);
   if (found) return found;
-  if (fill) hullFill(root, studio);
+  // (no fill where asked, #2701; never on the close Imperial II, which takes the sky and its own lamps, #2699)
+  if (fill && !root.userData.destroyer) hullFill(root, studio);
   const mat = new THREE.MeshBasicMaterial({
     map: stream(), vertexColors: true, side: THREE.DoubleSide,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,

@@ -22,6 +22,7 @@ export default {
   ...fromScene('universe', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
     mb: 43, // (WORLD_MB['/universe']: the planets’ maps, the stations and the ships, and the most a home station adds as you dock)
     sharpness: 'own', // (the pace’s steps are the post’s: lowerQuality)
+    fenceFirstDraw: true,
     canvas: 'screen', // (the least and the render resolution are the post’s: its finish)
   }),
   ultra4k: true,

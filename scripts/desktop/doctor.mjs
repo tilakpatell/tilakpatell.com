@@ -92,6 +92,11 @@ export async function checks() {
   const hy = motion.ready();
   add('motion', 'HY-Motion 1.0 in WSL (env, weights, skeleton)', hy, hy ?? `${motion.WSL.distro}: ${motion.WSL.repo} in the ${motion.WSL.env} env`, 'scripts/motion/README.md, Setting it up', false);
 
+  // the desktop's worker (qwen.yml): its llama.cpp server, found as the job finds it (no address or key shown)
+  const { find } = await import('./qwen-loop.mjs');
+  const worker = await find().catch((e) => ({ error: e.message }));
+  add('worker', "the worker's server (llama-server)", !worker.error, worker.error ?? `answers with ${worker.model}${worker.key ? ', with a key' : ''}`, "start llama-server, or set QWEN_BASE (and QWEN_KEY) in the runner's environment", false);
+
   // the bf2017 picture jobs (bf2017-desktop.yml, lane W): none needed by the jobs above
   const { bf2017Checks, desk, webgpuCheck } = await import('./bf2017-desk.mjs');
   for (const c of bf2017Checks()) add('bf2017', c.name, c.ok, c.detail, c.fix, false);

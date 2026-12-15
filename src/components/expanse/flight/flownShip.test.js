@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CHASE, PARKED, chaseOf, createFlownShip, throttleOf } from './flownShip';
 import { SHIP } from './flightRules';
+import { HULLS } from '../../../data/hulls';
 import { LAND } from '../../../lib/land/flight/touchdown';
 import { METRE } from '../../universe/shared/foot';
 
@@ -79,6 +80,16 @@ describe('the flown ship', () => {
     const calls = hero.park.mock.calls.length;
     flown.step(0.5, { speed: 0 }, 'walk');
     expect(hero.park.mock.calls.length).toBe(calls); // (told as the phase changes, not every frame)
+  });
+
+  it('lights the Destroyer’s engines at its own cruising speed', async () => {
+    const { view, hero, face } = fakes();
+    hero.kind = 'destroyer';
+    const flown = createFlownShip(view, { load: async () => face });
+    await flown.ready;
+    flown.step(0.5, { speed: HULLS.destroyer.cruise }, 'fly');
+    expect(hero.setThrottle).toHaveBeenLastCalledWith(1);
+    flown.dispose();
   });
 
   it('comes into the phase the flight is already in', async () => {

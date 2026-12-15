@@ -447,15 +447,14 @@ describe('the scene’s landings in the scene', () => {
     expect(scene).toMatch(/else view = blendView\(state\.blend\.from, to, \(state\.blend\.ease \?\? easeOut\)\(k\)\);/);
   });
 
-  it('lets the lens’s widening at speed go over a crash’s first moments, not in a frame', () => {
-    const start = between('\n  const startCrash = (e) => {', '\n  };\n');
-    expect(start).toMatch(/lens: speedFeel\.look\.fov,/);
-    expect(start.indexOf('lens: speedFeel.look.fov')).toBeLessThan(start.indexOf('speedFeel.reset()'));
-    const shot = between('\n  const startDestroyed = (by = null, rammed = false) => {', '\n  };\n');
-    expect(shot).toMatch(/lens: speedFeel\.look\.fov,/);
-    expect(scene).toMatch(/const letGo = state\.crash\?\.lens \? state\.crash\.lens \* \(1 - gently\(clamp01\(\(state\.crash\.age \* 1000\) \/ CRASH_CAM\.lens\)\)\) : 0;/);
-    // (the speed's lens, the rig's lensOf on speedFeel's look: flightRig.test.js holds that it starts from look.fov)
-    expect(scene).toMatch(/lensOf\(\{ look: speedFeel\.look, [^}]*\}\) \+ letGo \+/);
+  it('enters either crash with a steady lens and resets the speed cues', () => {
+    for (const crash of ['startCrash', 'startDestroyed']) {
+      const start = between(`\n  const ${crash} = `, '\n  };\n');
+      expect(start).toContain('speedFeel.reset()');
+      expect(start).not.toContain('speedFeel.look.fov');
+    }
+    expect(scene).not.toContain('state.crash.lens');
+    expect(scene).toMatch(/lensOf\(\{ kick: state\.kick, [^}]*\}\) \+ jumpRun\.look\.fov/);
   });
 
   it('goes on into a crash from where the ship was drawn, not from where the step put it on the surface', () => {

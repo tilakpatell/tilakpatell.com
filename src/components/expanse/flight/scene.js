@@ -36,7 +36,6 @@ import * as THREE from 'three';
 import { creased, grain } from '../../../lib/three/grain';
 import { forwardOf } from './flightRules';
 import { LAUNCH } from '../../../lib/land/flight/launch';
-import { lensKick, shakeOf } from './flightFxRules';
 import { createLandmarks } from './landmarkScene';
 import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
@@ -51,11 +50,8 @@ import { starOf, starPlace } from './star';
 import { nightChart } from './astraNight';
 import { FOOT_FOV } from '../../universe/shared/foot';
 import { easeView, hidden, mixPose } from '../../../lib/viewMode';
-import { prefersReducedMotion } from '../../../lib/hooks';
 
-const FOV = 62; // the chase's lens (wider with the speed: ./flightFxRules.js's lensKick)
-// (a visitor who asks for less motion, in the system's settings or the site's, gets no tremble on the burn)
-const calm = () => prefersReducedMotion(); // (asked when a scene is made, not as this file loads)
+const FOV = 62; // the same lens from hover to full burn, in the chase and the seat
 // m: the lens's near plane, chasing and on foot. The walker's camera is held only 0.35 m over
 // the ground (walker.js's GROUND_CLEAR), so on foot the near plane is well inside that, its
 // corners too, or the ground in front of the lens is cut away (the galaxy's walk draws from 0.12)
@@ -211,6 +207,9 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const landmarks = createLandmarks(scene, { spec });
 
   const eye = new THREE.Vector3();
+  const anchor = new THREE.Vector3();
+  const boom = new THREE.Vector3();
+  const want = new THREE.Vector3();
   const look = new THREE.Vector3();
   let primed = false;
   let held = Infinity; // m the boom is held in to, and for how many seconds more (BOOM.hold)
@@ -220,8 +219,6 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   let foot = null; // the walker's view, while on foot
   let seated = false; // from the cockpit (V)
   let seatK = 0; // the blend: 0 the chase, 1 the seat
-  let kick = 0; // degrees the lens is widened by now, eased toward the speed's
-  const still = calm();
   const seatAt = new THREE.Vector3();
   const seatUp = new THREE.Vector3();
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -336,14 +333,15 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
         lens(foot.fov ?? FOOT_FOV, foot.near ?? NEAR.foot);
       } else {
         const [fx, fy, fz] = forwardOf(s);
-        const want = new THREE.Vector3(x - fx * CHASE.back * chaseBy, y - fy * CHASE.back * chaseBy + CHASE.up * chaseBy, z - fz * CHASE.back * chaseBy);
-        // (the camera lags a little, so a turn is felt; snapped on the first frame and after a jump)
-        const k = primed && dt > 0 ? 1 - Math.exp(-dt * 6) : 1;
-        if (!primed || eye.distanceTo(want) > 400) {
+        want.set(x - fx * CHASE.back * chaseBy, y - fy * CHASE.back * chaseBy + CHASE.up * chaseBy, z - fz * CHASE.back * chaseBy);
+        // Carry the boom with the ship. Only the ship can jump: on a long boom
+        // the camera itself travels hundreds of metres in an ordinary turn.
+        if (!primed || anchor.distanceTo(ship.position) > 400) {
           eye.copy(want);
           holdFor = 0;
+        } else {
+          eye.copy(boom).add(ship.position).lerp(want, dt > 0 ? 1 - Math.exp(-dt * 6) : 1);
         }
-        else eye.lerp(want, k);
         // (the ship never hidden behind a rock: in at once to short of whatever stands across the boom,
         // back out on the chase's own lag; then never inside the ground or a rock, over the top of
         // whatever stands under it, `floor`'s)
@@ -362,6 +360,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
         const f = floor?.(eye.x, eye.z, eye.y);
         const lifted = Number.isFinite(f) && eye.y < f + CAM_CLEAR;
         if (lifted) eye.y = f + CAM_CLEAR;
+        anchor.copy(ship.position);
+        boom.subVectors(eye, anchor);
         // (kept off where it wanted to be: looking the more at the ship the further, eased both ways)
         const off = pulled || lifted || holdFor > 0 ? Math.min(1, eye.distanceTo(want) / (Math.hypot(CHASE.back, CHASE.up) * chaseBy)) : 0;
         aim = primed && dt > 0 ? aim + (off - aim) * (1 - Math.exp(-dt * 4)) : off;
@@ -379,12 +379,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
           camera.up.lerp(seatUp.set(0, 1, 0).applyQuaternion(ship.quaternion), seatK * seatK * (3 - 2 * seatK)).normalize();
           look.fromArray(to.look);
         }
-        // (the burn trembles the chase a little, never the seat)
-        const shake = still ? 0 : shakeOf(s.speed) * (1 - seatK);
-        if (shake > 0) camera.position.set(camera.position.x + (Math.random() - 0.5) * shake, camera.position.y + (Math.random() - 0.5) * shake, camera.position.z + (Math.random() - 0.5) * shake);
         camera.lookAt(look);
-        kick += (lensKick(s.speed) - kick) * (dt > 0 ? 1 - Math.exp(-dt * 3) : 1);
-        lens(Math.round((FOV + kick) * 10) / 10, NEAR.chase);
+        lens(FOV, NEAR.chase);
       }
       sky.position.copy(camera.position);
       clock += dt;
@@ -425,15 +421,25 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
         worn.position.set(0, 0, 0);
         worn.updateMatrixWorld(true);
         box.makeEmpty();
-        worn.traverseVisible((o) => {
-          if (!o.isMesh || o.isSkinnedMesh || !o.geometry) return;
+        // (a Destroyer's built frame is hidden until its hull file mounts, heroShip.js: its parts still give
+        // the camera its reach, so the model's own switch is not read, only what is hidden inside it)
+        const shown = (o) => {
+          for (let p = o; p && p !== model; p = p.parent) if (!p.visible) return false;
+          return true;
+        };
+        worn.traverse((o) => {
+          if (!o.isMesh || o.isSkinnedMesh || !o.geometry || !shown(o)) return;
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
           box.union(part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
         });
         if (Number.isFinite(box.min.y)) {
           worn.position.y = -(site ? 0 : rest) - box.min.y;
           box.translate(new THREE.Vector3(0, worn.position.y, 0));
-          if (!site) hull = reachOf(box);
+          if (!site) {
+            hull = reachOf(box);
+            // A capital ship replacing the wedge would put the old eye inside its hull.
+            if (boom.length() < hull + NEAR.chase) primed = false;
+          }
         }
         root.add(worn);
       };
@@ -468,8 +474,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
     },
     // the origin moved: what's kept between frames moves with it
     shift([dx, , dz]) {
-      eye.x -= dx;
-      eye.z -= dz;
+      anchor.x -= dx;
+      anchor.z -= dz;
     },
     resize(w, h) {
       camera.aspect = w / Math.max(1, h);

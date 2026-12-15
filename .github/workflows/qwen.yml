@@ -1,0 +1,122 @@
+name: qwen
+
+# The desktop's worker (scripts/desktop/qwen-work.mjs, scripts/desktop/README.md):
+# a task in words, done on the owner's desktop by the model its own
+# llama.cpp server runs, answered with a DRAFT pull request that a Claude
+# session reviews before it is marked ready. Ask with an issue labelled
+# qwen (`node scripts/desktop/ask.mjs qwen NAME --task "…" --files "…"
+# --proof "…" --docs "none, …"`), or from the Actions tab (Run workflow).
+# The request is an issue either way, so it keeps while the desktop is off.
+# The job finds the server on the desktop itself (QWEN_BASE / QWEN_KEY in
+# the runner's environment, else the running llama-server's own command
+# line): no address or key is in the repository, an issue or a log.
+
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' && format('qwen: {0}', inputs.name)
+  || github.event_name == 'issues' && format('qwen #{0}: {1}', github.event.issue.number, github.event.issue.title)
+  || 'qwen: sweep' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: 'A short name (the branch: qwen/NAME)'
+        required: true
+        type: string
+      task:
+        description: 'What to change, in words'
+        required: true
+        type: string
+      files:
+        description: 'The files it may touch, comma-separated'
+        required: false
+        type: string
+      proof:
+        description: 'The commands that prove it, set apart by " | " (npx vitest run a.test.js | npx eslint a.js)'
+        required: true
+        type: string
+      docs:
+        description: 'none, <why> (or the page the change updates)'
+        required: true
+        type: string
+  issues:
+    types: [opened, reopened, labeled, unlabeled]
+  schedule:
+    - cron: '23 * * * *'
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  queue:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      number: ${{ steps.issue.outputs.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - id: issue
+        run: node scripts/desktop/qwen-work.mjs --enqueue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_NAME: ${{ inputs.name }}
+          INPUT_TASK: ${{ inputs.task }}
+          INPUT_FILES: ${{ inputs.files }}
+          INPUT_PROOF: ${{ inputs.proof }}
+          INPUT_DOCS: ${{ inputs.docs }}
+
+  check:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    outputs:
+      pending: ${{ steps.count.outputs.pending }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - id: count
+        run: echo "pending=$(node scripts/desktop/qwen-work.mjs --pending)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  make:
+    needs: [queue, check]
+    if: >-
+      always() && !cancelled() && (
+        (github.event_name == 'workflow_dispatch' && needs.queue.result == 'success') ||
+        (github.event_name == 'schedule' && needs.check.outputs.pending != '0' && needs.check.outputs.pending != '') ||
+        (github.event_name == 'issues' && (contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association) || github.event.issue.user.login == 'github-actions[bot]') && (
+          ((github.event.action == 'opened' || github.event.action == 'reopened') && contains(github.event.issue.labels.*.name, 'qwen')) ||
+          (github.event.action == 'labeled' && github.event.label.name == 'qwen') ||
+          (github.event.action == 'unlabeled' && github.event.label.name == 'qwen:failed' && contains(github.event.issue.labels.*.name, 'qwen'))
+        ))
+      )
+    runs-on: [self-hosted, gpu]
+    timeout-minutes: 180
+    concurrency:
+      group: qwen-${{ needs.queue.outputs.number || github.event.issue.number || 'sweep' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Do the task
+        shell: powershell
+        run: node scripts/desktop/qwen-work.mjs --auto
+        env:
+          JOB_ISSUE: ${{ needs.queue.outputs.number || github.event.issue.number }}
+          GCM_INTERACTIVE: never
+          GIT_TERMINAL_PROMPT: '0'
+      - name: Keep the transcript
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: qwen-${{ github.run_id }}
+          path: ${{ runner.temp }}/qwen-artifacts
+          if-no-files-found: ignore
+          retention-days: 14

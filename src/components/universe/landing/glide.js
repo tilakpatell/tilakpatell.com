@@ -32,7 +32,7 @@ const turnTo = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(
 // lasts at most past its hand-off before it is given up as any dive is (a ground that never came)
 export const HELD = { drift: 0.045, bare: 0.2, driftIn: 1.2, cruise: 0.55, most: 150 };
 
-export function createEntryGlide({ way, ship, setShip, model, camera, map, show, holder, roar, rumble, keyWay }) {
+export function createEntryGlide({ way, ship, setShip, model, camera, map, show, holder, roar, rumble, keyWay, keyLight }) {
   const zero = new THREE.Vector3();
   const aligned = new THREE.Matrix4();
   const tangent = new THREE.Vector3();
@@ -41,6 +41,7 @@ export function createEntryGlide({ way, ship, setShip, model, camera, map, show,
   const upV = new THREE.Vector3();
   const sunV = new THREE.Vector3();
   const holdQ = new THREE.Quaternion();
+  const keyC = new THREE.Color();
   const atV = new THREE.Vector3();
   const lookV = new THREE.Vector3();
   const mapQ = new THREE.Quaternion();
@@ -160,7 +161,7 @@ export function createEntryGlide({ way, ship, setShip, model, camera, map, show,
     let sun = keyWay ? keyWay(sunV) : null;
     if (sun) sun.applyQuaternion(holder.getWorldQuaternion(holdQ).invert());
     else if (d.sun) sun = sunV.set(...d.sun);
-    show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV, size: d.size, cam, fx, t: tau, sun });
+    show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV, size: d.size, cam, fx, t: tau, sun, light: keyLight ? keyLight(keyC) : null });
     roar(fx.burn + 0.45 * fx.cloud);
     rumble(fx.shake * RUMBLE); // (the air shaking the camera a little as it's heard)
   };

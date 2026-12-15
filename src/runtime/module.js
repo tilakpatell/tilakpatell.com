@@ -2,7 +2,7 @@
 // written for lib/three/useScene (create(canvas, ctx) → { render(ms, now)
 // → bool, ... }) into a world module without changing it.
 //
-// A world module: { id, shading: 'glsl' | 'nodes', mb, label?, ratio?, sharpness?, canvas?, ultra4k?, calibrateAs?, antialias?, pace?, create(rt, props) }
+// A world module: { id, shading: 'glsl' | 'nodes', mb, label?, ratio?, sharpness?, canvas?, ultra4k?, calibrateAs?, antialias?, pace?, fenceFirstDraw?, create(rt, props) }
 // (`label` says what the canvas shows, for a screen reader; `ratio` caps its
 // pixel ratio; `sharpness: 'own'`: when frames run late its world draws
 // softer through its own passes, told the level by lowerQuality, and the
@@ -19,6 +19,8 @@
 // (a new one when its picture is drawn another way, lib/three/calibrate);
 // `antialias`: the classic canvas multisampled or not, whatever the
 // budget's, for a module whose pictures drew on canvases of their own;
+// `fenceFirstDraw`: wait for a fresh mount’s first real frame on WebGL
+// before fading out the loader (the two flight maps),
 // `pace`: the runtime pace's own settings for its worlds, lib/three/pace's
 // tune, for a module with `sharpness: 'own'`, whose steps cost no canvas
 // resize: a frame time to hold, `target`, and climbing back, `climb`).
@@ -69,7 +71,7 @@ export function validateWorld(world) {
 // replacing. The scene itself is `world.scene`, for the page's calls; a
 // scene's `tune()` is the world's, for the ?debug panel.
 const HELD = 200; // events kept at most before a page is listening
-export function fromScene(id, create, { shading = 'glsl', mb = 0, label, ratio, sharpness, canvas, calibrateAs } = {}) {
+export function fromScene(id, create, { shading = 'glsl', mb = 0, label, ratio, sharpness, canvas, calibrateAs, fenceFirstDraw } = {}) {
   return {
     id,
     shading,
@@ -78,6 +80,7 @@ export function fromScene(id, create, { shading = 'glsl', mb = 0, label, ratio, 
     ...(ratio ? { ratio } : {}),
     ...(sharpness ? { sharpness } : {}),
     ...(canvas ? { canvas } : {}),
+    ...(fenceFirstDraw ? { fenceFirstDraw } : {}),
     ...(calibrateAs ? { calibrateAs } : {}),
     async create(rt, props = {}) {
       let scene = null;

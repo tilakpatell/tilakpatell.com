@@ -123,9 +123,30 @@ export async function renderer(canvas,host={}){
  const resolve=edgeResolve(T,quad,vert,cam)
  const ctx=gl.getContext(),debug=ctx.getExtension('WEBGL_debug_renderer_info')
  const highEnd=!!(debug&&/RTX (?:4090|50[89]0|6000)/i.test(ctx.getParameter(debug.UNMASKED_RENDERER_WEBGL)))
+ const programs=[]
  function pass(scene,fragmentShader,uView){
  let material=new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms:{...u,uView},vertexShader:vert,fragmentShader,depthTest:scene!==sky,depthWrite:scene!==sky,depthFunc:T.AlwaysDepth})
  let m=new T.Mesh(quad,material);m.frustumCulled=false;m.renderOrder=-100;scene.add(m)
+ if(scene!==sky)programs.push(material)
+ }
+ // With 'variants' on, the ground and orbit programs are built for one world's kind and one level's
+ // quality as constants, so each compiles only what that world draws (elevate.js). Off, nothing changes.
+ // A variant draws one kind at one quality: draw() checks what it is given against `built`, and where they
+ // differ (another body, another level) goes back to the program for every world, so no picture is ever wrong.
+ let built=null
+ function variant({kind,quality}={},hold=true){
+  if(!elevated('variants'))return false
+  const k=Number.isFinite(kind)?kind.toFixed(1):null,q=Number.isFinite(quality)?quality.toFixed(3):null
+  built=k===null&&q===null?null:{kind:k===null?null:kind,quality:q===null?null:quality}
+  let changed=false
+  for(const m of programs){
+   const d={...m.defines}
+   if(k===null)delete d.ASTRA_KIND;else d.ASTRA_KIND=k
+   if(q===null)delete d.ASTRA_QUALITY;else d.ASTRA_QUALITY=q
+   if(d.ASTRA_KIND!==m.defines?.ASTRA_KIND||d.ASTRA_QUALITY!==m.defines?.ASTRA_QUALITY){m.defines=d;m.needsUpdate=true;changed=true}
+  }
+  if(changed&&hold)surfaceReady=false
+  return changed
  }
  // High orbits use the same surface, weather, height and illumination.
  // Only compile the local ray intersections for the descent program.
@@ -217,6 +238,7 @@ export async function renderer(canvas,host={}){
  }
  function draw(v){
  let {w,h,time,obj:o,pos,local,eye,light,view,scale,shift,quality,exposure}=v
+ if(built&&(built.kind!==null&&built.kind!==(o.k??-1)||built.quality!==null&&built.quality!==quality))variant({},false)
  coverQuality=quality
  let ratio=Math.min(v.dpr,4096/w,4096/h),W=Math.max(2,Math.round(w*ratio)),H=Math.max(2,Math.round(h*ratio))
  const kept=host.gl?{autoClear:gl.autoClear,toneMapping:gl.toneMapping,target:gl.getRenderTarget()}:null
@@ -381,5 +403,5 @@ export async function renderer(canvas,host={}){
   if(layers)await layers.ready
   surfaceReady=true
  }
- return {gl,highEnd,addPoints,draw,texture,compile,prepareGround,orbital,get terrainReady(){return surfaceReady}}
+ return {gl,highEnd,addPoints,draw,texture,compile,prepareGround,orbital,variant,get terrainReady(){return surfaceReady}}
 }

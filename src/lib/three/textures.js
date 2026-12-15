@@ -37,6 +37,7 @@ import { modelTexCap, texScale } from '../detail';
 import { ledger } from '../cacheLedger';
 import { loadBytes } from '../assetLoad';
 import { hasCanvas, makeCanvas } from '../canvas';
+import { ktx2Loader } from './ktx2';
 
 export { setMipBias } from './mipBias';
 
@@ -168,7 +169,7 @@ export function loadTexture(url, { renderer = null, color = true, ...rest } = {}
     // file: the same bytes, so the same texture; then decoded as it always was)
     const p = loadBytes(url).then(async (buf) => {
       if (/\.ktx2(?:[?#]|$)/i.test(url)) {
-        const k = await import('./gltf').then(({ ktx2Loader }) => ktx2Loader({ renderer }));
+        const k = await ktx2Loader({ renderer });
         return new Promise((resolve, reject) => k.parse(buf, resolve, reject));
       }
       const blob = new Blob([buf], { type: imageType(url) });

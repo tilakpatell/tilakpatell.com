@@ -19,7 +19,7 @@
 // Astra's hills (the flight's leaves, drawn to depth alone, are made from
 // Astra's own height: lib/land/flight/hosted.js).
 //
-//   warmAstra({ renderer, tier }) → { progress(), stage(), parallel() }: Astra begun before a planet is asked for
+//   warmAstra({ renderer, tier, kind }) → { progress(), stage(), parallel() }: Astra begun before a planet is asked for
 //   createHostedAstra({ renderer, spec, tier }) → {
 //     ready → a promise: Astra's ground program made and a first frame of the planet drawn,
 //     progress() → 0…1, stage() → what it is doing (Astra's own words), failed() → an error or null,
@@ -43,7 +43,7 @@ const BASE = `${import.meta.env?.BASE_URL ?? '/'}astra/explorer/`;
 const kept = new WeakMap(); // renderer → its Astra, made once
 
 // Astra's modules, in the order its own page loads them: the assets' names and the level's switches set first
-async function loadAstra(renderer, tier, stage) {
+async function loadAstra(renderer, tier, stage, kind) {
   globalThis.__ASTRA_ELEVATE__ = [...levelOf(tier).elevate];
   const manifest = await fetch(`${BASE}manifest.json`).then((r) => {
     if (!r.ok) throw new Error(`Astra's pictures are not listed (${r.status})`);
@@ -60,6 +60,8 @@ async function loadAstra(renderer, tier, stage) {
   ]);
   let hook = null;
   const view = await render.renderer(renderer.domElement, { gl: renderer, noEarth: true, beforeResolve: (gl, v) => hook?.(gl, v) });
+  // (with Astra's 'variants' on, its programs are built for this world's kind and this level: render.js's variant)
+  view.variant({ kind, quality: levelOf(tier).quality });
   // (where the browser compiles in parallel, the page runs on while a program compiles: ./progress.js)
   stage.parallel = Boolean(renderer.extensions?.has?.('KHR_parallel_shader_compile'));
   const at = (text, share) => Object.assign(stage, { text, share: ahead(stage.share, share) });
@@ -83,15 +85,15 @@ async function loadAstra(renderer, tier, stage) {
 // Astra's renderer, programs and ground program begun on a renderer before any planet is asked for: the map
 // calls it as the visitor nears a generated planet, so the descent finds it made or under way. → { progress,
 // stage, parallel } (as a hosted planet's)
-export function warmAstra({ renderer, tier }) {
-  const entry = keep(renderer, tier);
+export function warmAstra({ renderer, tier, kind }) {
+  const entry = keep(renderer, tier, kind);
   return { progress: () => entry.stage.share, stage: () => entry.stage.text, parallel: () => Boolean(entry.stage.parallel) };
 }
 
-function keep(renderer, tier) {
+function keep(renderer, tier, kind) {
   if (!kept.has(renderer)) {
     const stage = { text: 'Starting', share: 0.05, parallel: false };
-    const made = loadAstra(renderer, tier, stage);
+    const made = loadAstra(renderer, tier, stage, kind);
     kept.set(renderer, { stage, made });
     // A speculative warm has no consumer yet. A failed fetch must be
     // retryable on the next approach, even on the same WebGL renderer.
@@ -110,9 +112,16 @@ export function createHostedAstra({ renderer, spec, tier }) {
   const ready = new Promise((resolve, reject) => (done = { resolve, reject }));
   ready.catch(() => {});
   const weather = { rate: 1, motion: 'Still', reduced: false };
-  const entry = keep(renderer, tier);
+  const entry = keep(renderer, tier, spec.astra?.k);
   entry.made
-    .then((a) => {
+    .then(async (a) => {
+      if (disposed) return;
+      // (a planet of another kind than the one Astra was built for: its own variant, compiled before it is drawn)
+      if (a.view.variant({ kind: spec.astra?.k, quality: level.quality })) {
+        a.stage.text = 'Preparing the ground';
+        await a.view.compile();
+        await a.view.prepareGround((t) => (a.stage.text = t));
+      }
       if (disposed) return;
       astra = a;
       // (the world itself: Astra's own at the spec's address, lib/space/world.js)

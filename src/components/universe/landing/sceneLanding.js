@@ -84,7 +84,8 @@
 // wall's seconds; things() the expanse's near things, [{ id, kind, at, size, row?, wonder? }] in the map's frame. link undefined is the flight's own; a test hands a fake,
 // or null for none. workers and tier are read on the flight's marked line alone, so
 // with it gone nothing is left unused. level (or tier) is the show's (reentry.js: how finely its cloud is
-// marched); keyWay(into) the scene's key light's way in the world, into `into` (the cloud's sun); sunOf(id)
+// marched); keyWay(into) the scene's key light's way in the world, into `into` (the cloud's sun), and
+// keyLight(into) its colour times its strength (the cloud's light); sunOf(id)
 // toward a map planet's star in the map's axes, and a generated body's its system's, where there is no key.
 
 import * as THREE from 'three';
@@ -488,7 +489,7 @@ export function createSceneLanding(deps = {}) {
     return link?.route(d.of, { dir, track, sun, arrival: d.why === 'hot' ? 'crash' : 'smooth' }) ?? null;
   };
 
-  const glide = createEntryGlide({ way, ship, setShip, model, camera, map, show, holder, roar, rumble, keyWay: deps.keyWay });
+  const glide = createEntryGlide({ way, ship, setShip, model, camera, map, show, holder, roar, rumble, keyWay: deps.keyWay, keyLight: deps.keyLight });
   const wholeNow = (d) => {
     if (d.whole) return;
     d.whole = true;

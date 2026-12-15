@@ -13,6 +13,8 @@ import { makeLeaf } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH, leavesFor, sizeAt } from '../../../lib/land/flight/quadtree';
 import { LAND } from '../../../lib/land/flight/touchdown';
 import { SHIP } from './flightRules';
+import { HULLS } from '../../../data/hulls';
+import { local } from '../../../lib/hooks';
 import { DOWN_KEYS, WALK_AXES, WALK_KEYS, flyKeys } from './landing';
 
 // the room, as online.js's link answers, with what it was asked to join kept
@@ -163,6 +165,22 @@ describe('the flight module', () => {
     expect(rt.asked[0].priority).toBe(-2);
     expect(rt.asked.every((m) => m.priority === -2)).toBe(true);
     world.dispose();
+  });
+
+  it('starts the selected Destroyer at cruise and flies it at its own pace before its mesh arrives', async () => {
+    const get = vi.spyOn(local, 'get').mockImplementation((key) => key === 'tp-universe-ship' ? 'destroyer' : null);
+    const world = await flight.create(fakeRt(), { spec: planetSpecOf('hoth') });
+    try {
+      const hull = HULLS.destroyer;
+      expect(world.ship.speed).toBe(hull.cruise);
+      world.throttle(1);
+      world.step(1 / 30, snap({ yaw: 1 }));
+      expect(world.ship.speed).toBeCloseTo(hull.cruise + hull.accel / 30);
+      expect(world.ship.yaw).toBeCloseTo(hull.turn / 30);
+    } finally {
+      get.mockRestore();
+      world.dispose();
+    }
   });
 
   it('starts south of Echo Base, heading for it, well over the ground', () => {
