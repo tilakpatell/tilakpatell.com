@@ -255,10 +255,12 @@ async function warm(path, ready) {
 if (universe || ride || party || crew) await warm('/universe', () => typeof window.__universe === 'function' && Boolean(window.__universe().ship));
 else if (duel) await warm('/hogwarts', () => Boolean(document.querySelector('canvas')));
 else if (grid) await warm(GRID_WORLD, () => Boolean(document.querySelector('.mw')));
+// planet flight: begin
 // (the planet flight too: with no world named it had no warm-up, and its first
 // cold load, Vite bundling the page's modules for two browsers at once, ran past
 // page.goto's 30 s on a runner: run 49494043296)
 else if (fly) await warm('/fly/hoth', () => Boolean(window.__FLIGHT__?.shared));
+// planet flight: end
 else if (worlds[0]) await warm(worlds[0], () => Boolean(document.querySelector('canvas')));
 
 // (on the map, Bravo's window small: software drawing is slow, and Bravo's
