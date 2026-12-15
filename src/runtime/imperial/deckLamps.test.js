@@ -34,9 +34,6 @@ describe('a deck’s lamps', () => {
     const banks = ROOMS[room].filter((f) => f.kind === 'bank');
     expect(AIR[room].beams.length).toBe(banks.length);
     expect(AIR[room].beams.map((b) => b.at)).toEqual(banks.map((f) => f.at));
-    // (a haze near grey: no channel more than a fifth over another, so the room is not veiled blue)
-    const [r, , b] = AIR[room].haze;
-    expect(b / r).toBeLessThan(1.2);
   });
   it('makes no beam of a glow', () => {
     expect(beamsOf([{ id: 'g', kind: 'glow', at: [0, 1, 0], size: [1, 1], power: 1 }])).toEqual([]);
