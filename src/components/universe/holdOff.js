@@ -1,6 +1,6 @@
 // A ship too big for any bay holds station outside: a Star Destroyer, at
 // its true 1,600 m (src/data/hulls.js), is longer than a home station is
-// wide and docks at none, lands on no world and goes down no trench. The
+// wide. At a generated world, the pilot may choose a descent from the hold. The
 // owner, 2026-12-15: “Star Destroyer should be scaled correctly, and if we
 // can't dock we can't; we just linger outside”. Pure, tested.
 //

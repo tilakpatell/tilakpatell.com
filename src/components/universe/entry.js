@@ -372,8 +372,9 @@ export const diveSpot = ({ n, track, speed, R }) => entrySpot({ n, track, speed,
 // entry's glide from where it went in (nE, hE above the ground) to over the
 // spot (nS), levelling off at the hover, and held there at the end (never
 // the settle: the flight sets it down). { T, at(t) }, as entryPath's.
-export function divePath({ nE, hE, nS, R, track = null }) {
-  const hover = DIVE.hover * R;
+export function divePath({ nE, hE, nS, R, track = null, minHover = 0 }) {
+  // The Destroyer's bow must clear even a moon smaller than its hull.
+  const hover = Math.max(DIVE.hover * R, minHover);
   const path = entryPath({ nE, hE, nS, hH: hover, rest: hover, R, track });
   return { T: DIVE.T, at: (t) => path.at((Math.min(t, DIVE.T) * ENTRY.glide) / DIVE.T) };
 }
