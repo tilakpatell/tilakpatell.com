@@ -37,12 +37,12 @@ export const SITE = {
     hazeColor: '#e9d27e',
     suns: [{ az: 0.8, el: 0.16, color: '#ffe6a8', size: 0.018, glow: 2.4 }],
     clouds: { cover: 0.25, color: '#e8a040', shade: '#a85a20', scale: 0.5, speed: 0.002, sharp: 0.2 },
-    bodies: [{ az: -1.0, el: 0.62, size: 0.34, color: '#a44211', color2: '#5e2410', bands: 7, twist: 1.4 }],
+    bodies: [{ az: -1.0, el: 0.62, size: 0.34, color: '#a44211', color2: '#c0453a', bands: 7, twist: 1.4 }],
   },
   fog: { color: '#e2a04a', density: 0.0012 },
   light: { sun: 2.2, sky: '#e7b45a', ground: '#b8662a', ambient: 0.78 },
   ground: {
-    // (a level plain of orange dust and desert pavement with paler dry pans,
+    // (a level plain of orange dust and desert pavement, paler in the middle distance, no channels,
     // tilted sandstone shelves and low mesas, boulder fields: its own scans,
     // scripts/galaxy-textures.mjs's gz sets, re-toned to the entry's colours)
     detail: 'gzdust',
@@ -56,8 +56,6 @@ export const SITE = {
       // the two mesas: east of the landing, and south toward the men's ground
       { type: 'island', at: [260, 60], r: 110, height: 44, core: 0.8, ragged: 0.25 },
       { type: 'island', at: [-210, 230], r: 90, height: 36, core: 0.8, ragged: 0.3 },
-      // the dry riverbed, wandering across the wasteland
-      { type: 'channels', scale: 520, depth: 3.5, width: 0.05 },
       { type: 'mountains', from: 700, to: 3000, height: 380, scale: 1200 },
     ],
     palette: {
@@ -75,6 +73,9 @@ export const SITE = {
       mark: '#632010',
     },
   },
+  // (about a dozen dark spiky rosettes in a view, some with a tall stalk: the dry
+  // kit's scrub, sparse and charred dark as the entry's plants are)
+  flora: { biome: 'dry', density: 0.25, tint: { Leaves: { recolour: '#453732' }, Leaves_NormalTree: { recolour: '#3a2e2a' }, Grass: { recolour: '#6a5034' }, PathRocks: { recolour: '#bd5c27' } } },
   weather: [{ kind: 'sand', count: 400 }],
   // (turned so the two climb out facing north, the gate ahead)
   land: { at: [0, 0], yaw: -0.5 },
