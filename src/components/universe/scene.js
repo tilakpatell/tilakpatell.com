@@ -889,7 +889,7 @@ export async function create(canvas, ctx) {
   podMark.visible = false;
   podMark.name = 'cargo-pod';
   map.add(podMark);
-  upgrade(podMark, 'canister', { tier, free: true }); // (Meshy's canister, from mid up: meshyProps.js)
+  upgrade(podMark, 'canister', { tier, free: true }); // (Meshy's canister, on every tier: meshyProps.js)
   // (the space a pod goes down in: null for the shared universe, a pocket's seed and its name)
   const podHere = () => (universe === UNIVERSE ? null : String(universe));
   // (this crew's pod, in this space: the one a course, a mark or a tag is for)
