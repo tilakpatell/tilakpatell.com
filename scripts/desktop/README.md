@@ -236,7 +236,7 @@ session reviews before it is marked ready ([the decision](../../docs/decisions/2
 
 ```
 node scripts/desktop/ask.mjs qwen ship-lint \
-  --task "Remove the eslint-disable for react-hooks/exhaustive-deps in src/lib/x.js by …" \
+  --task "Fix the cause of the exhaustive-deps lint disable in src/lib/x.js by …" \
   --files "src/lib/x.js,src/lib/x.test.js" \
   --proof "npx vitest run src/lib/x.test.js" --proof "npx eslint src/lib/x.js" \
   --docs "none, a lint fix changes no behaviour" [--rules "keep every export name"] [--turns 80] [--minutes 50] [--dry-run]

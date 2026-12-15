@@ -15,7 +15,7 @@ rules: keep every export name
 turns: 40  minutes: 30
 
 task:
-Remove the eslint-disable in a.js.
+Remove the unused import in a.js.
 Keep: its export's name.`;
 
 describe('a task, asked and read back', () => {
@@ -30,7 +30,7 @@ describe('a task, asked and read back', () => {
       rules: ['keep every export name'],
       turns: 40,
       minutes: 30,
-      text: 'Remove the eslint-disable in a.js.\nKeep: its export\'s name.',
+      text: 'Remove the unused import in a.js.\nKeep: its export\'s name.',
     });
   });
   it('says what is missing', () => {
@@ -39,14 +39,14 @@ describe('a task, asked and read back', () => {
     expect(parseIssue({ number: 1, title: '', body })).toBeNull();
   });
   it('writes what it reads: the issue ask.mjs opens is the job the desktop takes', () => {
-    const argv = ['a-lint', '--task', 'Remove the eslint-disable in a.js.', '--files', 'src/lib/a.js,src/lib/a.test.js', '--proof', 'npx vitest run src/lib/a.test.js', '--proof', 'npx eslint src/lib/a.js', '--docs', 'none, a lint fix', '--turns', '40', '--dry-run'];
+    const argv = ['a-lint', '--task', 'Remove the unused import in a.js.', '--files', 'src/lib/a.js,src/lib/a.test.js', '--proof', 'npx vitest run src/lib/a.test.js', '--proof', 'npx eslint src/lib/a.js', '--docs', 'none, a lint fix', '--turns', '40', '--dry-run'];
     const given = inputs('qwen', argv);
     expect(given).toMatchObject({ name: 'a-lint', proof: 'npx vitest run src/lib/a.test.js\nnpx eslint src/lib/a.js', dryRun: true });
     const { title, body: b } = request(given);
     expect(title).toBe('a-lint');
     const job = parseIssue({ number: 3, title, body: b });
     expect(job.error).toBeUndefined();
-    expect(job).toMatchObject({ files: ['src/lib/a.js', 'src/lib/a.test.js'], proof: ['npx vitest run src/lib/a.test.js', 'npx eslint src/lib/a.js'], docs: 'none, a lint fix', turns: 40, text: 'Remove the eslint-disable in a.js.' });
+    expect(job).toMatchObject({ files: ['src/lib/a.js', 'src/lib/a.test.js'], proof: ['npx vitest run src/lib/a.test.js', 'npx eslint src/lib/a.js'], docs: 'none, a lint fix', turns: 40, text: 'Remove the unused import in a.js.' });
     expect(() => request({ name: 'x', task: 'y' })).toThrow(/proof/);
   });
   it('is one of the family: a label, a time limit, its parse and make', () => {
