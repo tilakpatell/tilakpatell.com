@@ -29,6 +29,7 @@ export const SOLAR_MAPS = Object.freeze({
   jupiter: { seen: 'clouds', colour: [3601, 2048, 1024] },
   saturn: { seen: 'modelled', colour: FULL, normal: FULL },
   uranus: { seen: 'modelled', colour: FULL, normal: FULL },
+  neptune: { seen: 'modelled', colour: FULL, normal: FULL },
 });
 
 // What a level wears from afar, and near (as Earth does: planetMaps.js).
