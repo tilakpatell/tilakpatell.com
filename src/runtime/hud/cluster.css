@@ -62,11 +62,6 @@
 :where(.hud-arms[data-line='secondary']):not(hud-none):not(hud-nil) { --hud-arms-c: #9fd8ff; }
 :where(.hud-arms[data-line='ordnance']):not(hud-none):not(hud-nil) { --hud-arms-c: #ffc070; }
 :where(.hud-arms-name):not(hud-none):not(hud-nil) { overflow: hidden; max-width: 160px; color: var(--hud-arms-c); font-size: var(--hud-fs-value); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-/* (a dormant unique: its name and why, dimmed, under the line's name; hidden while there's none) */
-:where(.hud-arms-sleep):not(hud-none):not(hud-nil) { overflow: hidden; max-width: 200px; color: var(--hud-cluster-ink, #e8f4ff); font-size: var(--hud-fs-label); opacity: 0.62; text-overflow: ellipsis; white-space: nowrap; }
-:where(.hud-arms-sleep-why):not(hud-none):not(hud-nil) { color: #ffc070; }
-:where(.hud-arms-sleep-why)::before { content: '· '; color: var(--hud-cluster-ink, #e8f4ff); }
-:where(.hud-arms-sleep[hidden]):not(hud-none):not(hud-nil) { display: none; }
 :where(.hud-arms-lines, .hud-arms-rack):not(hud-none):not(hud-nil) { display: flex; gap: 4px; }
 :where(.hud-arms-line):not(hud-none):not(hud-nil) { width: 22px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.16); }
 :where(.hud-arms-line[data-on]):not(hud-none):not(hud-nil) { background: var(--hud-arms-c); }

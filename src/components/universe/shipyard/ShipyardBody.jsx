@@ -3,13 +3,11 @@ import { useAchievements } from '../../Achievements';
 import { prefersReducedMotion } from '../../../lib/hooks';
 import { useEconomy } from '../EconomyProvider';
 import { crewById } from '../crews';
-import { readout } from '../outfit';
+import { partById, readout } from '../outfit';
 import { castOfCrew } from '../../rickmorty/wardrobe/looks';
-import { ownedModules } from '../shop';
-import { buildCode } from './build';
 import { coreOf } from '../ships/tiers';
 import { useSkills } from '../../hangar/skills/useSkills';
-import { draftKeys, hullName, pasteDraft, sellable, setModule, setPart } from '../yardRules';
+import { setPart } from '../yardRules';
 import { keptShowroom } from './showroom';
 import FalconExplorer from './FalconExplorer';
 import YardList from './YardList';
@@ -17,14 +15,13 @@ import YardStats from './YardStats';
 import YardCart from './YardCart';
 import Record from '../Record';
 import './shipyard.css';
-import { priced } from '../../../lib/money';
 
 // The Shipyard's body, a game garage: the draft's ship on a turntable
-// filling it (showroom.js, made while this is mounted), its camera going to
-// the part being shopped; over it the list down the left (YardList.jsx: the
-// categories, then a category's items), the card down the right (YardStats:
-// what's pointed at, the performance, the power) and the purchase bar along
-// the foot (YardCart: what's staged, the total, Revert and Apply), and the
+// filling it (showroom.js, made while this is mounted); over it the list
+// down the left (YardList.jsx: the paint, the record, the wardrobe), the card
+// down the right (YardStats: what's pointed at, the ship's own performance)
+// and the purchase bar along the foot (YardCart: what's staged, the total,
+// Revert and Apply), and the
 // flight record over it all when asked for. The draft itself is the
 // holder's (`yard`, useYard.js's: kept while the yard's shut, so Escape
 // keeps what's staged), and so is the category open (`slot`, null for the
@@ -33,7 +30,7 @@ import { priced } from '../../../lib/money';
 // universe/shared/hangar.js), in its own panel or in the flight menu.
 // `onApplied` is told when Apply has fitted the lot (the dialog shuts then).
 
-export default function ShipyardBody({ ship, shipName = '', live, lastBuild = null, saves, dropped = null, onSell, onCrew = null, hint = null, yard, slot, onSlot, onApplied = null }) {
+export default function ShipyardBody({ ship, shipName = '', live, onCrew = null, yard, slot, onSlot, onApplied = null }) {
   const canvas = useRef(null); // (the box the page's showroom canvas is put in)
   // (what the canvas says it shows, kept up as the ship changes)
   const label = useRef('');
@@ -51,9 +48,9 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
   const { draft, checked, changes, looking, setLooking } = yard;
   // (what the showroom shows, for it to show the moment it's made)
   const latest = useRef(null);
-  // (the part the camera goes to: what's pointed at, else the category open; the front door and the selling, none)
-  const aim = looking?.slot ?? (slot === 'sell' ? null : slot);
-  latest.current = { show: ship ? { kind: ship, build: draft.build, loadout: draft.loadout } : null, focus: aim };
+  // (where the camera goes: what's pointed at, else the category open; the front door, none)
+  const aim = looking?.slot ?? slot;
+  latest.current = { show: ship ? { kind: ship, loadout: draft.loadout } : null, focus: aim };
 
   // the showroom: the page's one (showroom.js's keptShowroom), put in this
   // box with the body and taken out with it, made the first time only: a
@@ -88,11 +85,11 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
   useEffect(() => {
     canvas.current?.querySelector('canvas')?.setAttribute('aria-label', label.current);
   }, [shipName]);
-  // the try-on, as a garage's: the ship as it'd be with what's pointed at on it (a part, a paint, a build's
-  // module; locked ones too, to see what's to be had), the draft again once nothing is
-  const tried = useMemo(() => (looking ? (looking.module ? setModule(draft, looking.slot, looking.id) : setPart(draft, looking.slot, looking.id)) : draft), [draft, looking]);
+  // the try-on, as a garage's: the ship as it'd be in the paint pointed at (locked ones too, to see what's
+  // to be had), the draft again once nothing is
+  const tried = useMemo(() => (looking ? setPart(draft, looking.slot, looking.id) : draft), [draft, looking]);
   useEffect(() => {
-    if (ship) room.current?.show({ kind: ship, build: tried.build, loadout: tried.loadout });
+    if (ship) room.current?.show({ kind: ship, loadout: tried.loadout });
   }, [ship, tried, still]);
   useEffect(() => {
     room.current?.focus(aim);
@@ -115,44 +112,24 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
     return () => watch.disconnect();
   }, [still]);
 
-  // (the stats as flown: with the crew's tiers, the wallet's, a version along so a tier bought shows)
-  const core = useMemo(() => (walletVersion >= 0 && ship ? coreOf(economy, ship, draft.build) : null), [economy, walletVersion, ship, draft.build]);
-  const { fx } = useSkills(); // (a unique part without its skill: dormant, drawing nothing, its worth stock's)
-  const now = useMemo(() => (ship ? readout(ship, draft.loadout, draft.build, draft.tune, core, fx) : []), [ship, draft, core, fx]);
-  const then = useMemo(() => {
-    if (!ship || !looking || looking.slot === 'paint') return null;
-    // (the draft as it would be with what's pointed at staged: a build's module, a stock ship's tune, or a part)
-    return readout(ship, tried.loadout, tried.build, tried.tune, core, fx);
-  }, [ship, tried, looking, core, fx]);
+  // (the ship's own performance: with the crew's tiers, the wallet's, a version along so a tier bought
+  // shows, and the skill tree's)
+  const core = useMemo(() => (walletVersion >= 0 && ship ? coreOf(economy, ship) : null), [economy, walletVersion, ship]);
+  const { fx } = useSkills();
+  const now = useMemo(() => (ship ? readout(ship, core, fx) : []), [ship, core, fx]);
   const toBuyKeys = useMemo(() => new Set(checked.toBuy.map((i) => i.key)), [checked]);
 
-  const stage = (s, partId, module) => (module ? yard.setModule(s, partId) : yard.setPart(s, partId));
-  const paste = (code) => {
-    const r = pasteDraft(draft, code, { unlocked, economy });
-    if (r.error) {
-      setNote(r.error);
-      return false;
-    }
-    yard.paste(r.draft.build);
-    setNote(`Staged ${buildCode(r.draft.build)}.`);
-    return true;
-  };
   const apply = () => {
     const r = yard.apply();
     if (r.ok) {
-      setNote(r.result?.text ?? 'Fitted.');
+      setNote(r.result?.text ?? 'Painted.');
       onApplied?.();
     } else setNote(r.result?.text ?? 'That didn’t go on: the yard has opened again on what’s flown.');
   };
-  const sold = (item) => {
-    const back = onSell(item);
-    setNote(back ? `Sold the ${item.name} for ${priced(back)}.` : 'That didn’t sell.');
-  };
   const wallet = economy?.record();
-  // (what's owned and fitted nowhere: the wallet's version re-renders this on a sale)
-  const sell = sellable({ ...saves, keep: draftKeys(draft) }, economy);
   const crew = crewById(ship);
-  const changed = new Set(changes.map((c) => (c.slot === 'build' ? 'hull' : c.slot)));
+  const changed = new Set(changes.map((c) => c.slot));
+  const paintName = (id) => (id && id !== 'stock' ? `${partById('paint', id).name} paint` : 'Stock paint');
 
   return (
     <div ref={box} className="yz" data-home={!slot || undefined}>
@@ -160,21 +137,16 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
         {still ? (
           <div className="yard-still">
             <b>{shipName}</b>
-            <span>{draft.build ? 'Garage build' : hullName(draft)}</span>
+            <span>{paintName(draft.loadout.paint)}</span>
           </div>
         ) : (
           <div ref={canvas} className="yard-canvas-box" />
         )}
-        {hint && ['secondary', 'ordnance'].includes(looking?.slot ?? slot) && (
-          <p className="yard-hint" role="note">
-            {hint}
-          </p>
-        )}
-        {ship === 'falcon' && !draft.build ? (
+        {ship === 'falcon' ? (
           <FalconExplorer room={room} />
         ) : (
           <p className="yard-caption">
-            {crew?.label ?? ''} · {hullName(draft)}
+            {crew?.label ?? ''} · {paintName(draft.loadout.paint)}
           </p>
         )}
       </div>
@@ -182,7 +154,6 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
       <div ref={listEl} className="yz-list">
       <YardList
         slot={slot}
-        ship={ship}
         onSlot={(s) => {
           onSlot(s);
           setNote(null);
@@ -191,16 +162,11 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
         live={live}
         unlocked={unlocked}
         economy={economy}
-        onStage={stage}
+        onStage={yard.setPart}
         onLook={setLooking}
-        onHull={(garage) => yard.setHull(garage, lastBuild)}
-        onRoll={() => yard.roll((Math.random() * 0xffffffff) >>> 0, ownedModules(economy))}
-        onPaste={paste}
         onSay={setNote}
         changed={changed}
         wallet={wallet}
-        sell={sell}
-        onSell={sold}
         onRecord={() => setRecord(true)}
         crew={castOfCrew(ship) ? crew?.label : null}
         onCrew={onCrew}
@@ -208,7 +174,7 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
       </div>
 
       <div ref={statsEl} className="yz-stats">
-        <YardStats look={looking} now={now} then={then} checked={checked} />
+        <YardStats look={looking} now={now} />
       </div>
 
       <YardCart
@@ -216,7 +182,6 @@ export default function ShipyardBody({ ship, shipName = '', live, lastBuild = nu
         changes={changes}
         toBuyKeys={toBuyKeys}
         note={note}
-        dropped={dropped}
         onApply={apply}
         onRevert={() => {
           yard.revert();

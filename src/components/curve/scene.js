@@ -35,7 +35,7 @@
 // flash), { type: 'arrived', id }, { type: 'leave', to } (the page goes).
 
 import * as THREE from 'three';
-import { FLIGHT_FEEL, FOV, SHIP, camFollowK, catchUp, chaseViewOf, coreStats, createDust, createShipFollow, cruiseOf, driveShip, dustToward, fadeFlare, feelSpeed, flareShown, lensOf, newView, readSpeed, rushOf, shakeAtLeast, noseOf, padAxes, poseShip, pulsedSpace, readControls, shipEngine, spawn, step, steerInput, throttleMem } from '../universe/shared/rig';
+import { FLIGHT_FEEL, FOV, SHIP, camFollowK, catchUp, chaseViewOf, coreStats, createDust, createShipFollow, boostSound, cruiseOf, driveShip, dustToward, fadeFlare, feelSpeed, flareShown, lensOf, newView, readSpeed, rushOf, shakeAtLeast, noseOf, padAxes, poseShip, pulsedSpace, readControls, shipEngine, spawn, step, steerInput, throttleMem } from '../universe/shared/rig';
 import { createEngines, createShipExhaust } from '../universe/shared/flying';
 import { aberrationFor, createPost } from '../universe/shared/lens';
 import { createSpaceEnvironment } from '../universe/shared/ride';
@@ -138,7 +138,7 @@ export function create(canvas, ctx) {
     if (key === tiersAt) return;
     tiersAt = key;
     const core = coreStats(KIND, tiers ?? {});
-    stats = statsOf(KIND, undefined, null, null, undefined, core);
+    stats = statsOf(KIND, undefined, core);
     space = pulsedSpace(plain, core.pulse);
     exhaust.paint(null, tiers?.engines ?? 1);
   };
@@ -207,7 +207,7 @@ export function create(canvas, ctx) {
   // (the ship the crossing home takes with it, through Rick's portal home: hyperspace3d/rideShip.js, lib/jumpShip.js)
   // (and its portal, where it shows and on its clock, so Rick’s portal home takes it up there and swirls on from it:
   // hyperspace3d/crossingScene.js)
-  const unsetJumpShip = setJumpShip(() => ({ object: model.pivot, engines: model.engines, portal: { t: state.t, frame: portalDraw.onScreen(camera) } }));
+  const unsetJumpShip = setJumpShip(() => ({ object: model.pivot, engines: model.engines, kind: KIND, portal: { t: state.t, frame: portalDraw.onScreen(camera) } }));
   const engines = createEngines({ parent: scene, max: 32, steps: small ? 8 : 18 });
   const exhaust = createShipExhaust({ parent: scene, engines, small });
   exhaust.mount(KIND, model);
@@ -225,6 +225,7 @@ export function create(canvas, ctx) {
     .catch(() => {});
   // (the engine's heard from the visitor's first key or touch: a browser lets no sound start before one)
   let engine = null;
+  let boostHeard = -9;
   const heard = () => {
     audioContext();
     if (!engine && !disposed) engine = shipEngine(KIND);
@@ -366,7 +367,13 @@ export function create(canvas, ctx) {
       }
     }
     // a burst of speed, super speed and the drop back out, as on the map
-    feltBy(feelSpeed(speedFeel, state.ship, input, { pulse: space.pulse ?? SHIP.pulse, dt, reduced, velocity: travelVelocity }), state);
+    const look = feelSpeed(speedFeel, state.ship, input, { pulse: space.pulse ?? SHIP.pulse, dt, reduced, velocity: travelVelocity });
+    feltBy(look, state);
+    // (the boost's burst as it lights, as on the map and in the galaxy, whose crew's panel plays it: sounds.js's boostSound, once in 1.2 s)
+    if (look.lit && engine && state.t - boostHeard > 1.2) {
+      boostHeard = state.t;
+      boostSound(KIND, false);
+    }
     return input;
   };
 
@@ -392,7 +399,7 @@ export function create(canvas, ctx) {
       camera.position.copy(view.target).addScaledVector(back.set(0, 0, 1).applyQuaternion(view.quat), view.dist);
     }
     poseShip(model, s, input, { t: state.t, reduced });
-    driveShip(model, exhaust, engine, s, input, { dt, streak: state.streak, on: !state.crossing && !document.hidden });
+    driveShip(model, exhaust, engine, s, input, { dt, streak: state.streak, warp: speedFeel.look.warp, on: !state.crossing && !document.hidden });
     sunLight.target.position.set(s.x, s.y, s.z);
   };
   const IDLE = Object.freeze({ throttle: 0, turn: 0, climb: 0, boost: false });
@@ -579,6 +586,7 @@ export function create(canvas, ctx) {
       renderer,
       camera,
       post,
+      engine: () => engine,
       sky,
       THREE,
     };

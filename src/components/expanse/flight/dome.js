@@ -7,10 +7,15 @@
 //
 //   SKY_R → m: the dome's radius, inside the camera's far plane
 //   sunDirOf({ az, el }) → Vector3: a sun's way, as its ground has it
-//   skyDome(low, high, look) → Mesh, round the camera: with a `look`, its
-//     suns (SKY_SUNS) over the gradient; with none, the dome as it always was
+//   skyDome(low, high, look, shown) → Mesh, round the camera: with a `look`, its
+//     suns (SKY_SUNS) over the gradient; with none, the dome as it always was;
+//     with `shown` ({ value }: the exposure of a frame of scene light the dome
+//     is drawn into, mapped by a later pass), the light that maps to its
+//     colours (lib/three/light/develop.js), so a sun's white is bright enough
+//     to glow
 
 import * as THREE from 'three';
+import { LIGHT_GLSL } from '../../../lib/three/light/develop';
 
 export const SKY_R = 40000; // m: inside the camera's far plane, round the camera
 
@@ -54,8 +59,8 @@ const LOOK_MAIN = /* glsl */ `vec3 dir = normalize(vDir);
 // with a `look`, its suns (SKY_SUNS) over the gradient; with none, the dome as it always was
 // (a sun's { az, el } in radians, its ground's: skyDome.js's dirOf, x east of north by az, y up)
 export const sunDirOf = ({ az, el }) => new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-export function skyDome(low, high, look = null) {
-  const uniforms = { uLow: { value: new THREE.Color(low) }, uHigh: { value: new THREE.Color(high) } };
+export function skyDome(low, high, look = null, shown = null) {
+  const uniforms = { uLow: { value: new THREE.Color(low) }, uHigh: { value: new THREE.Color(high) }, ...(shown ? { uShown: shown } : {}) };
   const defines = {};
   if (look?.suns?.length) {
     defines.SKY_SUNS = '';
@@ -64,7 +69,9 @@ export function skyDome(low, high, look = null) {
     uniforms.uSunColours = { value: suns.map((u) => new THREE.Color(u?.color ?? '#000000')) };
     uniforms.uSunCount = { value: Math.min(3, look.suns.length) };
   }
-  const fragmentShader = look ? SKY_FRAG.replace('varying vec3 vDir;', `varying vec3 vDir;${LOOK_PARS}`).replace('gl_FragColor = vec4(mix(uLow, uHigh, t), 1.0);', LOOK_MAIN) : SKY_FRAG;
+  const painted = look ? SKY_FRAG.replace('varying vec3 vDir;', `varying vec3 vDir;${LOOK_PARS}`).replace('gl_FragColor = vec4(mix(uLow, uHigh, t), 1.0);', LOOK_MAIN) : SKY_FRAG;
+  // (the dome's colours are linear: three's encode after them is none in a frame of scene light)
+  const fragmentShader = shown ? painted.replace('void main()', `uniform float uShown;${LIGHT_GLSL}\n      void main()`).replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = displayLight(gl_FragColor.rgb, uShown);') : painted;
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,

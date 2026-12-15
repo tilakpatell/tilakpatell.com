@@ -7,7 +7,7 @@ import { createPilots } from './pilots';
 const fitted = vi.hoisted(() => []);
 vi.mock('../shipModels', () => ({
   SHIP_MODELS: {},
-  buildShip: () => ({ group: new THREE.Group(), pivot: new THREE.Object3D(), dispose() {}, paint() {}, outfit: (loadout, tiers) => fitted.push(tiers), park() {}, dress() {}, mount: () => false, update() {}, setThrottle() {}, drive() {} }),
+  buildShip: () => ({ group: new THREE.Group(), pivot: new THREE.Object3D(), dispose() {}, paint() {}, outfit: (tiers) => fitted.push(tiers), park() {}, dress() {}, mount: () => false, update() {}, setThrottle() {}, drive() {} }),
 }));
 vi.mock('../../../lib/three/gltf', () => ({ gltfLoader: () => ({ loadAsync: () => Promise.reject(new Error('no network in a test')) }) }));
 import { HUNTER_KINDS } from '../hunterRules';

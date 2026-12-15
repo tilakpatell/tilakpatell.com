@@ -32,6 +32,7 @@ import { nightLayers } from './astraNight';
 import { CATALOGUE_GLSL } from './starPlate';
 import { SURVEY_GLSL } from '../../universe/shared/sky';
 import { gasSteps, stormGLSL, weatherDeck } from './astraGiant';
+import { LIGHT_GLSL } from '../../../lib/three/light/develop';
 
 const MOONS = 3;
 const COMPANIONS = 2; // (a trinary's two: ./skyLook.js)
@@ -350,6 +351,10 @@ const FRAG = /* glsl */ `
         c = max(c, vec3(0.0));
         c = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
         #endif
+        #ifdef SKY_HDR
+        // (drawn into a frame of scene light: the light the tone map turns into this sky)
+        c = shownLight(max(c, vec3(0.0)), uShown);
+        #endif
         gl_FragColor = vec4(c, 1.0);
       }`;
 // the sun's disc and its limb, left out of the sky baked as light (the sun's own light gives it)
@@ -374,7 +379,9 @@ export function skyDefines(look, tier = 'mid') {
 // a colour as the screen shows it, its numbers unconverted: what the house's fog mixes with
 export const shownOf = (hex) => new THREE.Color().setRGB(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), THREE.LinearSRGBColorSpace);
 
-export function createSky(look, { tier = 'mid', renderer, chart, load, turning = false } = {}) {
+// (`shown`: { value }, the exposure of a frame of scene light the dome is drawn into, mapped by a
+// later pass: the dome then writes the light that maps to its colours, lib/three/light/develop.js)
+export function createSky(look, { tier = 'mid', renderer, chart, load, turning = false, shown = null } = {}) {
   const giant = look.astra?.k === 3 || look.astra?.k === 4;
   const air = look.astra && (tier !== 'low' || giant) ? airUniforms(look.astra) : null;
   const fronts = air && weatherFronts(look, { tier, renderer, coarse: touchScreen(), load });
@@ -386,6 +393,7 @@ export function createSky(look, { tier = 'mid', renderer, chart, load, turning =
   const halo = shownOf(look.halo);
   const moons = Array.from({ length: MOONS }, (_, i) => look.moons[i]);
   const uniforms = {
+    ...(shown ? { uShown: shown } : {}),
     ...air,
     ...fronts?.uniforms,
     ...night?.uniforms,
@@ -428,9 +436,9 @@ export function createSky(look, { tier = 'mid', renderer, chart, load, turning =
     fog: false,
     toneMapped: false,
     uniforms,
-    defines,
+    defines: shown ? { ...defines, SKY_HDR: '' } : defines,
     vertexShader: VERT,
-    fragmentShader: FRAG,
+    fragmentShader: shown ? FRAG.replace('void main()', `uniform float uShown;${LIGHT_GLSL}\n      void main()`) : FRAG,
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(SKY_R, 32, 16), material);
   mesh.frustumCulled = false;

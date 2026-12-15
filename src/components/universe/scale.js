@@ -45,22 +45,25 @@
 // themselves, the home system and the Rick and Morty sector's own layout stay
 // as they are (the sector itself moves out with the edge: layout.js).
 //
-// (No imports: everything sized by it imports this, never the other way.
+// (One import, the hulls' table, which imports nothing: everything sized by it imports this, never the other way.
 // universes.js writes HOME_SCALE, SUN_SCALE, WORLD_SCALE and SPREAD out as numbers instead, so
 // the prerender can load it in Node; scale.test.js keeps them the same.)
 
+import { mapLength } from '../../data/hulls';
+
 export const LENGTH = 0.26;
-// SHIP_SIZE: how many of LENGTH each ship you fly is long. One number a kind,
-// and everything sized to the ship reads it (sizeOf): the hull's fit
+// SHIP_SIZE: how many of LENGTH each ship you fly is long: its true length
+// from the hulls' table (src/data/hulls.js), so every ship is to one scale
+// (the orchestrator's ruling, 2026-12-15: one mechanism, true size, no
+// exception). Everything sized to the ship reads it (sizeOf): the hull's fit
 // (shipModelsCore.js's pivot), the chase camera's distance and its aim
 // (flightRig.js), the wake behind the engines (shipExhaust.js), the ball that
-// hides a flare behind the hull and where it stands parked (scene.js, foot.js).
-// A fighter is 1. The Star Destroyer is 3.5: a capital ship beside the other
-// four, long enough that its wedge and tower read from the chase camera, and
-// still a ship of this map, which docks, lands and threads the trench in map
-// units (the traffic's own Destroyers are 11 units long, traffic.js: one of
-// those could not come in to a station half its size). A garage build is 1.
-export const SHIP_SIZE = Object.freeze({ cruiser: 1, xwing: 1, falcon: 1, rv: 1, destroyer: 3.5 });
+// hides a flare behind the hull and where it stands parked (scene.js,
+// foot.js). The Falcon is 3.6, the X-wing 1.4, the RV 0.85, the cruiser
+// 0.62; the Star Destroyer 166, a 1.6 km ship that docks, lands and threads
+// the trench in nothing (it holds off and sends a shuttle: scene.js). It was
+// 1 for the four and 3.5 for the Destroyer till then. A garage build is 1.
+export const SHIP_SIZE = Object.freeze(Object.fromEntries(['cruiser', 'xwing', 'falcon', 'rv', 'destroyer'].map((k) => [k, mapLength(k) / LENGTH])));
 export const sizeOf = (kind) => (typeof kind === 'string' && Object.hasOwn(SHIP_SIZE, kind) ? SHIP_SIZE[kind] : 1);
 // How the chase camera frames a ship beside what its size alone would set (flightRig.js's chaseViewOf): `reach`
 // times as far back, and its aim `rise` times as far over the ship. A fighter is 1 and 1. By its size alone the Star

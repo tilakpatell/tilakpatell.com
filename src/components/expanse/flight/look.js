@@ -15,16 +15,22 @@
 // model, its light copy on Low (./wonderScene.js), and its code-built shape
 // only until a file comes.
 //
-// No bloom, still: the flight draws straight to the canvas with no chain to
-// bloom in, a lava world's glow is its sea's (./water.js's emissive at 0.9:
-// at white's edge in the red, not far past it), and a sun low on ice is the
-// sun's disc in the dome, never the ground, which the meter holds under the
-// tone map's shoulder. A lamp's bloom at night is owed with the chain.
+// Drawn into the runtime's half-float chain in scene light and developed in
+// its last draw (lib/three/light/develop.js, through the output pass's
+// `develop`): a veil of the frame's own blur with no threshold, so a lamp,
+// the lava sea and a sun low on ice glow by how bright they are and a white
+// wall by almost nothing; an exposure opened for the shade and closed for
+// the sunlit ground round it; the filmic map; then the grade. The meter
+// still holds bright ground under the map's shoulder (./flightLight.js).
+// Every level draws all of it; a weaker chip starts the veil's chain
+// smaller and reaches less far.
 
 export const LOOK = {
   art: 'scanned',
   tone: 'house', // (through houseOn, its physical look: the filmic mapper)
-  bloom: false,
+  // (the veil: VEIL of the light, no threshold, as far as the level's chain reaches)
+  bloom: { threshold: 0, strength: 0.04, radius: 1 },
+  why: { bloom: 'a lens scatters a share of all the light it takes, so the veil has no threshold: a lamp glows by its brightness, a white wall by almost nothing (lib/three/light/develop.js)' },
 };
 
 // the code-built pieces' colours: snow, snow in shade, rock, ice, deep shadow, the sun's gold, the engines' red, the night

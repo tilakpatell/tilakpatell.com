@@ -7,10 +7,11 @@
 // three.js and no React; the map and the overlay meet here as they do in
 // lib/shipReady.
 //
-// setJumpShip(get) → undo   get() → { object, engines, portal?, look? } | null, where
+// setJumpShip(get) → undo   get() → { object, engines, kind?, portal?, look? } | null, where
 //   `object` is the ship’s pivot (nose along −z, its parts in the units
 //   they’re built at, the pivot itself scaled), `engines` the places its
-//   exhaust leaves, [[x, y, z], …] in that pivot’s own frame, and `portal`,
+//   exhaust leaves, [[x, y, z], …] in that pivot’s own frame, `kind` the ship
+//   it is (its exhaust's colour and spool: lib/flight/exhaustSpec.js), and `portal`,
 //   where the page draws the portal it’s leaving by, `{ t, frame }`: its
 //   clock in seconds and where it shows (the Curve’s, curve/portalDraw.js’s
 //   onScreen), for its crossing home to take it up; and `look`, what

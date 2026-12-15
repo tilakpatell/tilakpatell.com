@@ -2,7 +2,7 @@
 // Pictures of a generated planet's ground from its flight (/fly/<planet>), for
 // judging the ground by eye before a change and after it: from high flight
 // (the horizon and the far leaves), from 600 m (`mid`, when asked: the land's own
-// shapes), from low flight (the land a ship skims),
+// shapes), from 2 km (`two`, when asked), from low flight (the land a ship skims),
 // and on foot (the ground at a walker's feet, looking along it and down at
 // it). Through the dev server (npx vite --port 5188), the ship put where each
 // view wants it by the flight's dev hook (__FLIGHT__), as
@@ -13,6 +13,7 @@
 //   LABEL=<word> …                  (in the file's name: before, after)
 //   WIDTH=1280 HEIGHT=720 TOUCH=1 … (a tablet's screen, by touch)
 //   FREEZE=<ms> …                   (the page's clock pinned there, so every run meets the same weather)
+//   SEARCH=astra=0 …                (more of the route's search: astra=0 is a generated planet's old drawing)
 //
 // Each shot waits for the ground to settle (none of its leaves flying or
 // waiting to be made, two minutes at most, said if not), then prints the
@@ -39,7 +40,7 @@ mkdirSync(out, { recursive: true });
 const SETTLE_MS = 120000;
 
 // a flown view: metres over the ground, the nose's pitch (the yaw is fixed: before against after)
-const FLOWN = { high: [3500, -0.1], mid: [600, -0.3], low: [70, -0.16] };
+const FLOWN = { high: [3500, -0.1], two: [2000, -0.2], mid: [600, -0.3], low: [70, -0.16] };
 const HOURS = { noon: 1, day: 0.55, dusk: 0.07, midnight: -1 };
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -108,7 +109,8 @@ for (const arg of argv) {
       }, [id, HOURS[spot]]);
       at = `${ll[0].toFixed(4)},${ll[1].toFixed(4)},0`;
     }
-    await page.goto(`${base}/?quality=${quality}#/fly/${id}${at ? `?at=${at}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    const search = [at ? `at=${at}` : '', process.env.SEARCH ?? ''].filter(Boolean).join('&');
+    await page.goto(`${base}/?quality=${quality}#/fly/${id}${search ? `?${search}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.waitForFunction(() => window.__FLIGHT__ && window.__RUNTIME__?.status === 'on' && Number.isFinite(window.__FLIGHT__.groundUnder()), null, { timeout: 600000 });
     await page.waitForFunction(() => window.__FLIGHT__.stats().leaves > 60, null, { timeout: 180000 }).catch(() => {});
     // (the arrival's card gone: a shot through it is of the card)

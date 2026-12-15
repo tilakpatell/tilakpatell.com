@@ -12,14 +12,14 @@ const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignor
 const context = (browser, viewport, touch) => browser.newContext({ viewport, ...(touch ? { deviceScaleFactor: 1, hasTouch: true, isMobile: true } : {}) });
 
 // ── the universe map, as universe-check.mjs opens it, at low ──
-export async function openUniverse(url, { viewport = { width: 1280, height: 720 }, touch = false, store = null } = {}) {
+// (`quality`: the level, Low unless said)
+export async function openUniverse(url, { viewport = { width: 1280, height: 720 }, touch = false, store = null, quality = 'low' } = {}) {
   const exe = process.env.CHROMIUM ?? ['/opt/pw-browsers/chromium'].find(existsSync);
   const browser = await chromium.launch({ executablePath: exe, args: ARGS });
   const ctx = await context(browser, viewport, touch);
   await ctx.addInitScript(() => {
     window.localStorage.setItem('tp-intro', '1');
     window.localStorage.setItem('tp-start', '"universe"');
-    window.localStorage.setItem('tp-quality', 'low');
     window.localStorage.setItem('tp-universe-ship', '"falcon"');
     window.localStorage.setItem('tp-sound', 'off');
     window.__tpKeepFrames = true;
@@ -28,7 +28,8 @@ export async function openUniverse(url, { viewport = { width: 1280, height: 720 
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
-  await page.goto(`${url}/?quality=low#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await ctx.addInitScript((q) => window.localStorage.setItem('tp-quality', q), quality);
+  await page.goto(`${url}/?quality=${quality}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 300000, polling: 250 });
   await page.waitForFunction(() => window.__universeDebug.renderer.domElement.parentElement?.dataset.gl === 'on', null, { timeout: 600000, polling: 500 });
   await page.addScriptTag({ content: pageScript() });

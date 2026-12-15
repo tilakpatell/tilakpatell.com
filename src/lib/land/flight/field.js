@@ -25,6 +25,7 @@
 //     mark finer than it fades (./characters.js's markFade) }
 //   fieldKey(spec) → what a field is cached by: the id, and a round planet's spot
 
+import { hostedField } from './hosted.js';
 import { fieldAt } from '../layers.js';
 import { flatten } from '../flats.js';
 import { biomeWeights } from './biomes.js';
@@ -33,7 +34,7 @@ import { noiseFor } from './fnl.js';
 import { chartOf } from './sphere.js';
 import { sphereField } from './sphereField.js';
 
-export const fieldKey = (spec) => (spec.round ? `${spec.id}@${spec.round.at.join(',')}` : spec.id);
+export const fieldKey = (spec) => (spec.round ? `${spec.id}@${spec.round.at.join(',')}${spec.hosted ? '@astra' : ''}` : spec.id);
 
 function roundField(spec) {
   const chart = chartOf(spec.round.at, spec.round.radius);
@@ -69,6 +70,8 @@ function stackOf(spec, b, i) {
 }
 
 export function planetField(spec) {
+  // (a hosted planet stands on Astra's own height: ./hosted.js)
+  if (spec.hosted) return hostedField(spec);
   if (spec.round) return roundField(spec);
   const stacks = spec.biomes.map((b, i) => stackOf(spec, b, i));
   const raw = (x, z) => {

@@ -14,7 +14,7 @@
 // What the dock’s three indoor lights give here is nothing (`grade`): the
 // station has no ambient light, as the reference has none.
 
-import { BERTH, DOORS, HANGAR, KINDS, PAD, POCKETS, ROOMS, toDock } from './station/plan';
+import { BERTH, DOORS, HANGAR, HULL, KINDS, PAD, POCKETS, ROOMS, toDock } from './station/plan';
 
 // (the hangar’s name board, on its back wall: the way into the page, as the other stations’ screens are)
 const BOARD = toDock(HANGAR.board);
@@ -27,6 +27,8 @@ export default Object.freeze({
   staged: true,
   // (and its ships land in its own hangar: places/hangarRun.js)
   berth: BERTH,
+  // (and its hull, as the map meets it, round the bay it draws there: places/homeBays.js, homeHull.js)
+  hull: HULL,
   // (the reference’s bloom against the map’s glare: its 0.22 on three r170 is 0.145 of what is over the line,
   // the map’s 1.8; places/dockScene.js’s glare())
   glare: 0.08,

@@ -7,7 +7,9 @@
 // the house’s way (lib/three/bloomPass: the light over the line, the mips
 // falling away from the sharpest), with a look’s knee, peak and falloff.
 //
-// The chain's vocabulary and what it draws at each level are chain.js's.
+// The chain's vocabulary and what it draws at each level are chain.js's;
+// an output asked to develop its frame (the veil, the local exposure, the
+// grade) is lib/three/light/developPass's.
 //
 // createWebGL(canvas, { budget, chain, onLost, alpha, toneMapping, exposure }) → gfx
 // (`chain`: { row() , level() }, the runtime's budget row and pace step,
@@ -24,6 +26,7 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { BLOOM } from '../lib/three/bloom';
 import { HouseBloomPass } from '../lib/three/bloomPass';
 import { blueNoiseTexture } from '../lib/three/noise';
+import { developOutput } from '../lib/three/light/developPass';
 import { occludes } from '../lib/three/stageOcclusion';
 import { createRenderer, fitRatio, maxSide, precompile, precompilePasses, uploadTextures } from '../lib/three/renderer';
 import { chainLook, checkChain } from './chain';
@@ -71,7 +74,7 @@ export function buildComposer(renderer, passes, size, { row = () => null, level 
     else if (p.kind === 'ao') pass = ao = new HalfGTAOPass(p.scene, p.camera, Math.max(1, size.w / 2), Math.max(1, size.h / 2), undefined, { radius: p.radius ?? AO.radius, thickness: p.thickness ?? AO.thickness, samples: p.samples ?? AO.samples, distanceFallOff: AO.falloff });
     else if (p.kind === 'bloom') pass = new HouseBloomPass(new THREE.Vector2(size.w, size.h), p.strength ?? BLOOM.strength, p.radius ?? BLOOM.radius, p.threshold ?? BLOOM.threshold, { knee: p.knee, peak: p.peak, falloff: p.falloff });
     else if (p.kind === 'shader') pass = new ShaderPass(p.material, p.textureID ?? 'tDiffuse');
-    else if (p.kind === 'output') pass = output = new DitheredOutputPass();
+    else if (p.kind === 'output') pass = output = p.develop ? developOutput(new DitheredOutputPass(), p.develop) : new DitheredOutputPass();
     else if (p.kind === 'smaa') {
       smaaAt = { at: composer.passes.length, made: made.length, off: p.enabled === false };
       made.push(null);

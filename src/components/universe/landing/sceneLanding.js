@@ -54,6 +54,7 @@
 //   fading() → a map that came in is part way through its fade: the scene draws on till none
 //     is (at rest it draws only when asked, and a map that comes in asks: invalidate)
 //   air(ship, prev?) → true when the air took it (diving, or plunging); prev, the ship a frame before: the segment flown
+//   near() → [{ id, at, r, air }]: every generated body and rogue world near, the top of its air with it (holdOff.js)
 //   ride(dt, t) → true while it dives; diving() → the body's id, or null
 //   cancel(): the dive given up, the ship back over the air; forget(): what it said, forgotten
 //   crashOf(id) → { giant, colour, surface } | null: what a crash into a generated body or a
@@ -275,6 +276,21 @@ export function createSceneLanding(deps = {}) {
       balls.push(b);
     }
     return balls;
+  };
+  // every generated body and rogue world near, with the top of its air, as holdOff.js reads
+  // them (a hull too big for any bay holds off these as it does the map's own): [{ id, at, r, air }]
+  const near = () => {
+    const out = [];
+    for (const k of kept.values()) {
+      const r = k.body.radius;
+      if (!(r > 0) || !centreInto(k.body)) continue;
+      out.push({ id: k.id, at: [v.x, v.y, v.z], r, air: r * AIR });
+    }
+    for (const t of things()) {
+      const of = rogueOf(t);
+      if (of && !(kept.has(of.id) && out.some((o) => o.id === of.id))) out.push({ id: of.id, at: [...t.at], r: t.size, air: t.size * AIR });
+    }
+    return out;
   };
   // where a dive's body is now: a fandom planet's place (moved in place as it goes round its
   // star: worldsNow.js); a body's middle as it goes round its star; a rogue's place
@@ -738,6 +754,7 @@ export function createSceneLanding(deps = {}) {
   return {
     dress,
     bodies: () => [...kept.values()],
+    near,
     pending,
     fading,
     air,

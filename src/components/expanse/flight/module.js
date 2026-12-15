@@ -54,7 +54,7 @@ import { FADE, aerialOf, aerialUniforms } from './aerial';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
-import { LEVELS, budget } from '../../../lib/device';
+import { LEVELS, budget, device } from '../../../lib/device';
 import { SHIP, burning, crashed, hoverOf, settles, stepShip } from './flightRules';
 import { LEAVE } from '../../../lib/land/flight/touchdown';
 import { createFlightFx } from './flightFx';
@@ -64,10 +64,12 @@ import { createGround, heroOf, siteOf } from './ground';
 import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { createFlightLight, meterOf } from './flightLight';
-import { adaptOf, albedoOf, easeTo, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { adaptOf, albedoOf, develops, easeTo, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
+import { createHostedAstra } from './hosted/astra';
+import { hostedHook } from './hosted/hook';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
@@ -164,6 +166,8 @@ export function placeLandmark(root, { metres, along = 'x', yaw = 0 }) {
   return root;
 }
 const RESPAWN_UP = 200; // m over the ground, after a crash
+const SHIP_PAD = 2; // m: the ship's body round its middle, against what stands on the ground (topUnder's pad)
+const THING_OVER = 0.5; // m over the ground a top is something standing there, not the ground's own grain
 const START = { speed: 160, up: 300 };
 
 // the tier the ground keeps at a pace level: one lower from the third step on, two at the floor
@@ -198,7 +202,20 @@ export default {
     const coarse = touchScreen();
     const base = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
     const tier = spec.astra && !coarse && rt.quality?.detail === 'ultra' ? 'ultra' : base;
-    const view = createFlightScene({ spec, palette: STRIP, tier, renderer });
+    // The frame is scene light, developed by the runtime's chain (lib/three/light/develop.js: the
+    // lens's veil with no threshold, an exposure opened and closed by the neighbourhood, the tone
+    // map, the grade), on every level: the dome and the air write light, not the screen's numbers.
+    // (a backend with no chain, a test's, or a software renderer: straight to the canvas, as it
+    // was: ./lightRules.js's develops)
+    // (`?develop` on the dev server's address: developed on a software renderer too, for the
+    // checks' pictures, which are all shot on one)
+    const force = import.meta.env?.DEV && typeof location !== 'undefined' && /[?&]develop\b/.test(location.search);
+    const hdr = develops({ chain: typeof rt.gfx.post === 'function', why: force ? [] : device().why });
+    const view = createFlightScene({ spec, palette: STRIP, tier, renderer, hdr });
+    // a hosted planet is Astra's to draw, from orbit to the ground, sky, air, weather and water with it
+    // (./hosted/astra.js: loading from now, as the visitor commits to it); the site draws what is played with
+    const hosted = spec.hosted ? createHostedAstra({ renderer, spec, tier }) : null;
+    if (hosted) view.sky.visible = false;
     // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
     // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
     const plan = shadowPlan(budget(), { coarse });
@@ -217,9 +234,9 @@ export default {
     const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
-    const water = createWater(view.scene, spec, { tier });
+    const water = hosted ? null : createWater(view.scene, spec, { tier });
     // (a generated planet's standing weather, round the camera all the while: ./weather.js)
-    const weather = createPlanetWeather(view.scene, spec, { small: tier === 'low' });
+    const weather = hosted ? null : createPlanetWeather(view.scene, spec, { small: tier === 'low' });
     let clock = 0; // s, the weather's
     let clockHeld = false; // (the shots' hold on it: `weather.hold`)
     let house = null;
@@ -277,9 +294,12 @@ export default {
     });
 
     // (declared before the models' fetches above resolve; assigned here)
-    house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, air: true, ...PHYSICAL } });
+    house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, air: true, hdr, ...PHYSICAL } });
+    const post = hdr ? rt.gfx.post([{ kind: 'render', scene: view.scene, camera: view.camera }, { kind: 'output', develop: { level: tier } }]) : null;
+    // (shaders readied for the frame they are drawn into: a target's program maps no tone)
+    const readied = () => post?.composer.readBuffer;
     // (the ground's and the clutter's materials, on no leaf yet: in the look before their first draw)
-    for (const m of [...ground.materials, ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
+    for (const m of [...(hosted ? [] : ground.materials), ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
     // (the fog's sky is the dome's: the planet's two colours, or a generated planet's hour, ./sky.js)
     house.sky(view.air);
     // the air between the eye and the ground (./aerial.js): the planet's own, thinning with height; the
@@ -355,7 +375,7 @@ export default {
     const footing = createFooting(spec, { heightAt: groundAt });
     // (its stand-in and its figure readied behind the frames, in the look: the frame you get out never
     // waits on them; where nobody gets out, none is made, readied or drawn)
-    const warm = (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene));
+    const warm = (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene, readied()));
     const walker = walkable ? createWalker(view.scene, { footing, warm }) : noWalker();
     // out on foot the pointer moves the view (runtime/look.js: a click locks it, Esc lets go, a drag
     // where the lock is refused) and the wheel pulls it in to their eyes and out: lib/footCamera.js
@@ -394,7 +414,7 @@ export default {
     let hinted = false;
     // (what the portal gun does out here: its bolt, the portal it opens, the harvest's beam: ./walkerArms.js)
     const arms = walkable ? createWalkerArms(view.scene, { footing }) : null;
-    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null, crew: () => walker.crew() });
+    const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null, crew: () => walker.crew(), solidsAt: (x, z, y) => [...(ground.solidsNear?.(x, z, y) ?? []), ...(wonders?.solidsAt?.(x, z, y) ?? []), ...(view.landmarks?.solidsAt(x, z, y) ?? [])] });
     // on foot: X plays the other one of the crew, F fires the portal gun (a portal where the shot
     // lands: through it is the way back to the ship), and the page's harvest is shown by its beam
     // (with the other one out beside you, the swap is the pair's: you take him from where he stands,
@@ -421,7 +441,7 @@ export default {
       return true;
     };
     // the way in flown, when the universe's dive asked for one (props.arrival: ./arrive/run.js); none, the old start
-    const run = walkable ? createArrivalRun({ want: props.arrival, spec, landing: props.landing, ground, groundAt, flown, renderer, scene: view.scene, tier, reduced: Boolean(props.reduced), cover: props.cover ?? null, compile: (o) => rt.gfx?.compile?.(o, view.camera, view.scene) }) : null;
+    const run = walkable ? createArrivalRun({ want: props.arrival, spec, landing: props.landing, ground, groundAt, flown, renderer, scene: view.scene, tier, reduced: Boolean(props.reduced), cover: props.cover ?? null, compile: (o) => rt.gfx?.compile?.(o, view.camera, view.scene, readied()) }) : null;
     // the view, behind at every start; a turn of it (V, or the Menu's item) said in the toast,
     // in the ship's words or the walker's
     setFirst(false);
@@ -488,6 +508,17 @@ export default {
       if (y - groundAt(x, z) < 1000) view.occurrences.force('quake', [x, z]);
       else tell('toast', { text: 'Descend below 1 km to simulate an earthquake.' });
     };
+    // a hosted planet's frame: Astra's picture from the camera, the site's scene drawn into it before
+    // Astra's resolve (./hosted/hook.js); before Astra is made, nothing (the world is built behind the descent)
+    const hook = hosted ? hostedHook({ scene: view.scene, camera: view.camera, radius: spec.round.radius, roots: [ground.root] }) : null;
+    let lastHosted = null;
+    const drawHosted = () => {
+      const at = rt.origin?.at ?? [0, 0, 0];
+      const c = view.camera;
+      c.updateMatrixWorld();
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+      lastHosted = hosted.draw({ camera: c, at, ground: groundAt(c.position.x + at[0], c.position.z + at[2]), time: clock, aspect: size.x / Math.max(1, size.y) }, hook) ?? lastHosted;
+    };
     const world = {
       map,
       setPadOverlay(on) { padOverlay = Boolean(on); },
@@ -543,6 +574,7 @@ export default {
       occurrences: () => view.occurrences.markers(),
       resize(w, h) {
         view.resize(w, h);
+        post?.setSize(w, h);
         // (a canvas resized is a canvas cleared: held still, it is drawn once more)
         still.stale();
       },
@@ -576,6 +608,15 @@ export default {
         ]);
         if (!on()) return;
         for (let i = 0; i < 200 && ground.stats().stale > 0; i++) ask();
+        // a hosted planet: Astra made and its ground program ready, flown through in the descent's cloud
+        if (hosted) {
+          while (!hosted.loaded() && !hosted.failed() && on()) {
+            onProgress?.(0.6 + 0.1 * hosted.progress(), hosted.stage());
+            await nextFrame();
+          }
+          if (!on()) return;
+          if (hosted.failed()) throw hosted.failed();
+        }
         onProgress?.(0.7, 'first draw');
         await warmDraw(rt.gfx.renderer, () => world.draw(), [view.scene]);
         onProgress?.(1, 'first draw');
@@ -657,7 +698,7 @@ export default {
         const g = ground.heightUnder(ship.x, ship.z);
         // (a soft world's ground is cloud: flown into, it's fog, not a crash; landed, it's where the ship rests)
         // (a wonder flown into is a crash as the ground is; through an arch's gap is clear)
-        const struck = landing.phase === 'fly' ? wonders.hit(ship) : null;
+        const struck = landing.phase === 'fly' ? (wonders.hit(ship) ?? (view.landmarks?.hit(ship) ? 'A building' : null)) : null;
         if (struck) {
           tell('toast', { text: `Hit ${struck.replace(/^(A|An|The) /, (w) => w.toLowerCase())}: back up you go.` });
           ship = { ...ship, y: ship.y + RESPAWN_UP, pitch: 0, roll: 0, speed: Math.max(SHIP.speedMin, 120) };
@@ -666,12 +707,17 @@ export default {
         if (seen) tell('toast', { text: `${seen} nearby.` });
         // (slow and level, the ground is touched, not hit: let down where it's flat and dry, held
         // over it where it isn't; over the sea the water is the floor a hovering ship rests on)
-        const floor = Math.max(g, spec.water?.level ?? -Infinity);
+        // (and what stands on it, a tree, a rock, a tower: flown into, a crash as the ground is; come
+        // down onto, held over it, never let down through it. topUnder's tops, a crown's underside
+        // flown under)
+        const top = landing.phase === 'fly' && !spec.soft ? ground.topUnder(ship.x, ship.z, SHIP_PAD, ship.y) : NaN;
+        const onThing = Number.isFinite(top) && Number.isFinite(g) && top > g + THING_OVER;
+        const floor = Math.max(onThing ? top : g, spec.water?.level ?? -Infinity);
         if (landing.phase === 'fly' && !spec.soft && Number.isFinite(g) && settles(ship, floor) && ship.y < floor + SHIP.clearance) {
           if (!(g >= floor && landing.touch(ship))) ship = { ...ship, y: floor + SHIP.clearance, vy: 0 };
           sync();
-        } else if (landing.phase === 'fly' && !spec.soft && crashed(ship, g)) {
-          tell('toast', { text: 'Too low: back up you go.' });
+        } else if (landing.phase === 'fly' && !spec.soft && crashed(ship, onThing ? top : g)) {
+          tell('toast', { text: onThing ? 'Hit something standing there: back up you go.' : 'Too low: back up you go.' });
           ship = { ...ship, y: g + RESPAWN_UP, pitch: 0, roll: 0, speed: Math.max(SHIP.speedMin, 120) };
         }
         if (landing.phase === 'fly' && !hinted && hoverOf(ship.speed) > 0.5) {
@@ -699,6 +745,8 @@ export default {
         wonders.update(out ? { x: foot.x, y: foot.y, z: foot.z } : ship, dt);
         // (an arrival holds the camera while it gives one; let go, the chase is put straight where it sits)
         const held = run?.step(dt, at, landing.arriving(), ship);
+        // (a hosted planet's sun is Astra's star, where it stood over the eye a frame ago)
+        if (hosted?.light) view.sunDir.set(...hosted.light);
         if (held?.look) view.look(held.look);
         else if (held?.snap) view.look(null);
         view.place(ship, at, held?.snap ? 0 : (held?.dt ?? dt), out ? foot : ship);
@@ -732,7 +780,12 @@ export default {
         if (!still.draws()) return;
         renderer = frame?.renderer ?? rt.gfx.renderer;
         shared.draw(rt.origin?.at ?? [0, 0, 0]);
-        renderer.render(view.scene, view.camera);
+        if (hosted) drawHosted();
+        else if (post) {
+          // (the exposure the dome's and the air's light are worked back from: this frame's)
+          view.shown.value = house.uniforms.uLookExposure.value = renderer.toneMappingExposure;
+          post.render();
+        } else renderer.render(view.scene, view.camera);
         still.drawn();
       },
       // (every frame; held still, the one it owes and no more, but for a controller's sake: ./still.js)
@@ -775,9 +828,13 @@ export default {
         },
       },
       // (the light's state, for the checks: shadows drawn, the sky baked, its gain, the casters)
-      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure }),
+      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure, developed: post ? { level: tier, ...post.state } : null }),
       // (the checks: the shadows held on whatever the frames, as software GL runs too slow to keep them)
       pinLight: (on) => light.pin(on),
+      // (a hosted planet's Astra, for the checks and the descent: ready, progress(), stage(), drawn())
+      hosted: hosted && { ready: hosted.ready, progress: hosted.progress, stage: hosted.stage, drawn: hosted.drawn, frame: () => lastHosted },
+      // (the checks: the developed chain itself, its passes to turn off one at a time and weigh)
+      post: () => post,
       // the scene, for the checks (scripts/.cache's flights wait on a landmark in it)
       scene: view.scene,
       stats: () => ground.stats(),
@@ -785,6 +842,10 @@ export default {
       wonders: () => wonders.stats(),
       // the height of the ground drawn under the ship (NaN: none in yet)
       groundUnder: () => ground.heightUnder(ship.x, ship.z),
+      // (the ground drawn at any point, the field's where none is in, and where the scene's origin is:
+      // scripts/ground-seat-check.mjs holds everything placed to it)
+      heightAt: (x, z) => groundAt(x, z),
+      origin: () => [...(rt.origin?.at ?? [0, 0, 0])],
       // (a crash's clearing, for the checks: the arrival makes the same call)
       clear: (shapes) => ground.clear(shapes),
       // (the camera against the ship, for the checks: ./scene.js's sight())
@@ -796,6 +857,7 @@ export default {
         },
       ],
       dispose() {
+        hosted?.dispose();
         detachSocial?.();
         gone = true;
         if (typeof window !== 'undefined' && window.__FLIGHT__ === world) delete window.__FLIGHT__;
@@ -816,6 +878,7 @@ export default {
         water?.dispose();
         weather?.dispose();
         light.dispose();
+        post?.dispose();
         view.dispose();
         Object.assign(renderer, { toneMapping: was.toneMapping, toneMappingExposure: was.exposure });
         renderer.shadowMap.enabled = was.shadows;

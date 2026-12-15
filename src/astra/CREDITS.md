@@ -155,6 +155,37 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## Ground cover
+
+Used when the `cover` elevation is on.
+
+- **Layer scans** · [Rock Face 03](https://polyhaven.com/a/rock_face_03) by Dario Barresi and Rico Cilliers, [Rocks Ground 06](https://polyhaven.com/a/rocks_ground_06), [Forest Ground 01](https://polyhaven.com/a/forrest_ground_01) and [Snow 02](https://polyhaven.com/a/snow_02) by Rob Tuytel, [Sparse Grass](https://polyhaven.com/a/sparse_grass) by Amal Kumar and [Coast Sand 04](https://polyhaven.com/a/coast_sand_04) by Rob Tuytel and Dario Barresi, all from Poly Haven under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). `test/bake-cover.mjs` packs the 2K diffuse, OpenGL normal, roughness and displacement maps of each into `cover_<layer>.webp` (colour, height in alpha) and `cover_<layer>_n.webp` (normal XY, roughness), 2048 × 2048 each.
+- **Rule table** · The per-pixel choice of layer in `src/cover.js` adapts the biome splat rules (altitude rules, gradient rules and an edge softened over several jittered samples) of [SuperTerrain+](https://github.com/stephen-hqxu/superterrainplus) by Stephen Haoqian Xu, under the MIT license below. The fields, thresholds, noise and height join are Astra's own.
+
+```text
+MIT License
+
+Copyright (c) 2019-2023 Stephen Haoqian Xu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Atmospheres, water and dynamic terrain
 
 These references informed the approximations in this release. No figures or simulation data from these papers are bundled in the viewer.
@@ -167,3 +198,10 @@ These references informed the approximations in this release. No figures or simu
 - Ice flow and sediment use [NPS on glacier motion](https://www.nps.gov/articles/howglaciersmove.htm), [NPS on glacier features](https://www.nps.gov/mora/learn/nature/glacier-features.htm), [glacial flour](https://www.nps.gov/articles/glacialtillandglacialflour.htm), [USGS on meanders](https://www.usgs.gov/educational-resources/find-feature-meander) and [NASA on Stonebreen](https://science.nasa.gov/earth/earth-observatory/stonebreens-beating-heart/).
 - Eruption geometry and hillslope movement draw on USGS examples of [lava channels](https://www.usgs.gov/media/images/december-1-2022-branching-lava-channels-mauna-loa), [pyroclastic flows](https://pubs.usgs.gov/gip/msh/pyroclastic.html), [rainfall-induced landslides](https://www.usgs.gov/programs/landslide-hazards/science/overview-rainfall-induced-landslides) and [debris segregation](https://www.usgs.gov/publications/grain-size-segregation-and-levee-formation-geophysical-mass-flows).
 
+
+## Elevations
+
+Optional lifts above the baseline picture, off unless asked for with `?elevate=`. Each is Astra's own code unless a source is named here.
+
+- Plates: mountain belts, island arcs and rifts are placed by an additively weighted Voronoi diagram on the sphere, whose cell edges are small circles. The curved-arc geometry follows [Frank on the curvature of island arcs](https://doi.org/10.1038/220363a0); belt widths follow the textbook sizes of the Andes, Tibet and the East African Rift. No code or constants were taken from another project.
+- The comparison picture `docs/elevate/plates-3up.jpg` includes NASA photograph [ISS072-E-572361](https://images.nasa.gov/details/iss072e572361) of the Andes, taken from the International Space Station on 28 January 2025. NASA imagery is in the public domain.

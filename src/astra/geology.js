@@ -1,4 +1,6 @@
 import {nearestVolcano,volcanoPoint,vcRift} from './volcano.js'
+import {elevated} from './elevate.js'
+import {plateSet,plateAt} from './plates.js'
 
 // Illustrative plate and wave model, including on Earth. Synthetic boundaries,
 // speeds and activity indices are for exploration, never hazard estimates.
@@ -29,6 +31,9 @@ function randomAxis(r){
 export function supportsPlates(o){
  return !!o&&!o.qso&&!o.gal&&[0,1,2,5,6].includes(o.k)&&Number.isFinite(o.r)&&o.r>0
 }
+// With the plates elevation a generated world's ground is built on the
+// plate set in plates.js, and this panel reads that same set.
+const grounded=o=>elevated('plates')&&!o.map&&[0,1,2,6].includes(o.k)
 function model(o){
  if(cache.has(o))return cache.get(o)
  const key=(o.id||o.name||'')+'/'+(o.seed??0),r=stream(key)
@@ -36,6 +41,13 @@ function model(o){
  const heat=clamp((o.tidalHeating||0)*.9+((o.eq||o.temp||0)>1100?.8:0))
  const mobility=min(1.4,(o.k===1?1:o.k===6?.28:o.k===0?.13:.52)+heat)*min(1,sqrt(o.r/3200))
  const plates=[]
+ if(grounded(o)){
+  const set=plateSet(o.seed??0,o.r,o.k),at=(a,i,n=3)=>({x:a[i*n],y:a[i*n+1],z:a[i*n+2]})
+  for(let i=0;i<set.count;i++)plates.push({id:i+1,site:at(set.site,i,4),weight:set.site[i*4+3],omegaR:scale(at(set.spin,i),mobility)})
+  const m={key,plates,mobility,lines:new Map(),set}
+  cache.set(o,m)
+  return m
+ }
  for(let i=0;i<count;i++){
   // Best of a few uniform samples retains small plates without clustering.
   let site,best=2
@@ -61,7 +73,13 @@ function motion(a,b,n){
 }
 export function geologyAt(o,direction){
  if(!supportsPlates(o)||!direction||!hypot(direction.x,direction.y,direction.z))return null
- const {plates,mobility}=model(o),n=unit(direction)
+ const {plates,mobility,set}=model(o),n=unit(direction)
+ if(set){
+  const p=plateAt(n.x,n.y,n.z,set),edge={x:p.ex,y:p.ey,z:p.ez},distance=o.r*p.d
+  const velocity=motion(plates[p.a],plates[p.b],edge)
+  const activity=clamp(.046*mobility+(.16*mobility+.84*velocity.rate/95)*exp(-distance/min(240,o.r*.041)))
+  return {plate:p.a+1,neighbor:p.b+1,...velocity,distance,activity,...coords(edge)}
+ }
  let a,score=-2
  for(const p of plates){
   const d=dot(n,p.site)
@@ -103,6 +121,36 @@ export function plateLines(o,columns=512){
  const m=model(o),resolution=columns<=256?256:columns<=512?512:1024
  if(m.lines.has(resolution))return m.lines.get(resolution)
  const out=[]
+ if(m.set){
+  // A weighted boundary is a small circle. Walk each pair's circle and
+  // keep the stretches where the pair really are the two leading cells.
+  const P=m.plates,steps=resolution
+  const lead=(n,i,j)=>{
+   const s=dot(n,P[i].site)+P[i].weight-1e-6
+   for(let k=0;k<P.length;k++)if(k!==i&&k!==j&&dot(n,P[k].site)+P[k].weight>s)return false
+   return true
+  }
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
+   const d=add(P[i].site,P[j].site,-1),L=hypot(d.x,d.y,d.z),u=scale(d,1/L),k=(P[j].weight-P[i].weight)/L
+   if(abs(k)>=1)continue
+   const e1=unit(cross(u,abs(u.y)<.9?{x:0,y:1,z:0}:{x:1,y:0,z:0})),e2=cross(u,e1),h=sqrt(1-k*k)
+   const point=t=>add(add(scale(u,k),e1,h*cos(t)),e2,h*sin(t))
+   let prev=point(0),inside=lead(prev,i,j)
+   for(let s=1;s<=steps;s++){
+    const n=point(2*PI*s/steps),now=lead(n,i,j)
+    if(inside&&now){
+     const {lon:x,lat:y}=coords(prev),{lon,lat}=coords(n),{type}=motion(P[i],P[j],unit(add(n,prev)))
+     if(abs(lon-x)>180){
+      const cut=x<0?-180:180,at=coords(add(prev,add(n,prev,-1),prev.z/(prev.z-n.z))).lat
+      out.push([x,y,cut,at,type],[-cut,at,lon,lat,type])
+     }else out.push([x,y,lon,lat,type])
+    }
+    prev=n;inside=now
+   }
+  }
+  m.lines.set(resolution,out)
+  return out
+ }
  m.edges??=arcs(m.plates)
  for(const {a,b,points:[p,q]} of m.edges){
   const theta=acos(min(1,max(-1,dot(p,q)))),steps=max(1,Math.ceil(theta*resolution/(2*PI)))

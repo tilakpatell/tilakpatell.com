@@ -30,7 +30,7 @@ import { priced, said } from '../../lib/money';
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export default function HangarPanel({ open, onOpen, tab, onTab, enabled = true, ship, shipName = '', live, lastBuild = null, saves, dropped = null, onApply, onSell, doorAt = '.universe-hangar-btn', returnTo = doorAt, crewKey = true, hint = null }) {
+export default function HangarPanel({ open, onOpen, tab, onTab, enabled = true, ship, shipName = '', live, onApply, doorAt = '.universe-hangar-btn', returnTo = doorAt, crewKey = true }) {
   const money = useMoney(); // (the ship's money: its sums drawn again as it changes, lib/money.js)
   const id = useId();
   const panel = useRef(null);
@@ -137,7 +137,7 @@ export default function HangarPanel({ open, onOpen, tab, onTab, enabled = true, 
         </div>
         <div className="hangar-body" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`} data-tab={tab}>
           {/* (each page's body: HangarPage.jsx, which the flight menu's Ship tab draws too) */}
-          <HangarPage tab={tab} onTab={onTab} ship={ship} shipName={shipName} live={live} lastBuild={lastBuild} saves={saves} dropped={dropped} onSell={onSell} hint={hint} yard={yard} slot={slot} onSlot={setSlot} onApplied={() => onOpen(false)} />
+          <HangarPage tab={tab} onTab={onTab} ship={ship} shipName={shipName} live={live} yard={yard} slot={slot} onSlot={setSlot} onApplied={() => onOpen(false)} />
         </div>
       </section>
     </div>,
