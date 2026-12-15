@@ -70,6 +70,7 @@ export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
 
   return {
     scene: out.scene, camera, spots, live: true,
+    outside: out,
     note: () => note,
     nearby: () => (phase === 'held' ? 'hangar' : canLand().ok ? 'landing' : null),
     enter() {

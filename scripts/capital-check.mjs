@@ -19,7 +19,7 @@ const args = {};
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 const quality = String(args.quality ?? 'high');
-const steps = String(args.steps ?? 'stations,helm,sortie,battery,attacks,damage,touch').split(',');
+const steps = String(args.steps ?? 'stations,helm,sortie,battery,attacks,damage,angles,touch').split(',');
 const out = resolve(HERE, String(args.out ?? 'lab/capital'));
 const port = Number(args.port ?? 5299);
 const tag = String(args.tag ?? 'new');
@@ -283,6 +283,46 @@ try {
     const d3 = await hurt();
     hold(d3.engines > d2.engines && !d3.out.includes('engines') && d3.motion.yawRate > 0, `the crews have the engines back, and the ship answers: ${d3.engines}%, ${d3.motion.yawRate}`);
     await shot('damage', 'repaired', { engines: d3.engines, out: d3.out });
+  }
+  if (steps.includes('angles')) {
+    // what the stations do, from outside: one subject, the ship fighting, from the angles a critic would want
+    const look = (v) => page.evaluate((l) => { window.__imperialTour.room().outside.look = l; }, v);
+    const order = (id) => page.evaluate((a) => { const t = window.__imperialTour; t.watch.stand('command'); const r = t.attack(a); t.watch.stand('gunnery'); return r; }, id);
+    await open('view=battery');
+    hold(await room('battery'), 'a battery’s seat loads, for the outside angles');
+    await page.waitForFunction(() => window.__imperialTour.fight.battle.foes.length > 0, null, { timeout: 120000, polling: 250 }).catch(() => {});
+    await page.evaluate(() => { const t = window.__imperialTour; t.watch.stand('command'); t.target(); t.watch.give({ type: 'course', yaw: 1, pitch: 0, throttle: 0.6 }); t.watch.stand('gunnery'); });
+    await page.waitForTimeout(6000);
+    const ANGLES = [
+      ['the-whole-ship-from-the-starboard-bow', { at: [1500, 520, -1500], to: [0, 60, 0], fov: 38 }],
+      ['the-starboard-batteries-from-abeam', { at: [900, 160, 250], to: [200, 60, 250], fov: 40 }],
+      ['the-tower-and-its-deck-close', { at: [330, 400, 250], to: [0, 250, 520], fov: 36 }],
+      ['down-the-deck-from-over-the-stern', { at: [0, 620, 1500], to: [0, 80, -200], fov: 40 }],
+      ['the-keel-and-the-bay-from-below', { at: [420, -420, -520], to: [0, -40, -118], fov: 40 }],
+      ['the-drives-from-astern', { at: [-500, 120, 1450], to: [0, 20, 760], fov: 36 }],
+    ];
+    await order('broadside');
+    await run(1.5);
+    for (const [name, v] of ANGLES) {
+      await look(v);
+      await page.waitForTimeout(1500);
+      await shot('outside', name, {});
+    }
+    // the broadside and the ion barrage from abeam, as they leave
+    await run(46);
+    await look(ANGLES[1][1]);
+    await order('broadside');
+    await run(0.8);
+    await shot('outside', 'the-broadside-leaving-the-beam', {});
+    await order('ionBarrage');
+    await run(1.5);
+    await shot('outside', 'the-ion-barrage-leaving-the-beam', {});
+    await order('squadrons');
+    await run(3);
+    await look(ANGLES[4][1]);
+    await page.waitForTimeout(1500);
+    await shot('outside', 'the-squadron-leaving-the-bay', {});
+    await look(null);
   }
   if (steps.includes('touch')) {
     // a supported tablet: a coarse pointer, no keys. The helm's stick and its two engine buttons give the same orders.

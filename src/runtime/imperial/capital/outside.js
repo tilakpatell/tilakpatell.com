@@ -11,6 +11,9 @@
 //     sync()        the hull at the watch's pose, the key's shadow kept on it
 //     shade()       the shadow owed again (something small moved by the hull)
 //     draw(camera)  the frame, through the bloom and the picture's film
+//     look: null | { at: [x, y, z], to: [x, y, z], fov }   a second eye, in the ship's frame, for a picture
+//       of what a station does from outside it (scripts/capital-check.mjs's angles); while it is set
+//       the frame is drawn from there instead, and the station carries on as it was
 //     dispose() }>
 //   skyStars(count, seed) → Float32Array [x, y, z, light] × count   pure: the directions and the
 //     light of a sky's stars (few bright, many faint)
@@ -135,8 +138,11 @@ export async function buildOutside({ renderer, watch }) {
   const dim = new T.Vector2(), centre = new T.Vector3();
   let w = 0, h = 0, drawnYaw = NaN, drawnPitch = NaN;
 
-  return {
+  const witness = new T.PerspectiveCamera(40, 1, 1, 90000);
+  const seenFrom = new T.Vector3(), seenTo = new T.Vector3();
+  const self = {
     scene, hull, sun,
+    look: null,
     sync() {
       const { at, yaw, pitch } = watch.pose;
       hull.position.set(at[0], at[1], at[2]);
@@ -165,7 +171,16 @@ export async function buildOutside({ renderer, watch }) {
       }
       stars.material.uniforms.ratio.value = Math.max(1, h / 720);
       if (plate) deck.draw(plate, size);
-      pass.camera = camera;
+      if (self.look) {
+        witness.fov = self.look.fov ?? 40;
+        witness.aspect = w / Math.max(1, h);
+        witness.updateProjectionMatrix();
+        witness.position.copy(hull.localToWorld(seenFrom.fromArray(self.look.at)));
+        witness.up.set(0, 1, 0).applyQuaternion(hull.quaternion);
+        witness.lookAt(hull.localToWorld(seenTo.fromArray(self.look.to)));
+        witness.updateMatrixWorld(true);
+        pass.camera = witness;
+      } else pass.camera = camera;
       composer.render();
     },
     dispose() {
@@ -182,4 +197,5 @@ export async function buildOutside({ renderer, watch }) {
       target.dispose();
     },
   };
+  return self;
 }

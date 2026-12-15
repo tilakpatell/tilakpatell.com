@@ -116,6 +116,7 @@ export async function battery(_, { renderer, watch, fight, loadFoe }) {
 
   return {
     scene: out.scene, camera, spots, live: true,
+    outside: out,
     note: () => note,
     nearby: () => 'bridge',
     // (the tour's own placing turns the eye to its spot's target: the gun goes back to its arc's middle)
