@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Seven Forms: a lightsaber duel</title>
+<meta name="claude:search" content="A 3D lightsaber duelling game in the browser. You fight as Darth Vader or as an original duelist against an AI opponent, switching between the seven classical lightsaber combat forms, attacking, blocking, parrying, dodging and using a Force push. Photoreal look: motion-captured swordplay, glowing plasma blades with sparks and bloom, a warehouse lit by an HDRI. Also a sword fighting game, saber combat simulator, fan-made Star Wars duel.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<style>
+:root { --ink: #eef1f6; --dim: rgba(238,241,246,.62); --line: rgba(238,241,246,.18); --red: #ff4a3a; --blue: #58a6ff; --amber: #ffb648; --panel: rgba(8,10,14,.62); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #05060a; color: var(--ink); overflow: hidden; font: 14px/1.4 "Avenir Next", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; -webkit-user-select: none; user-select: none; touch-action: none; overscroll-behavior: none; }
+canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+[hidden] { display: none !important; }
+.pad { padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+
+/* HUD */
+#hud { position: fixed; inset: 0; pointer-events: none; display: none; }
+body[data-mode="fight"] #hud, body[data-mode="over"] #hud, body[data-mode="watch"] #hud { display: block; }
+#top { display: flex; gap: 4vw; justify-content: space-between; align-items: flex-start; }
+.who { flex: 1; max-width: 420px; }
+.who.r { text-align: right; }
+.who .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 5px; }
+.who.r .row { flex-direction: row-reverse; }
+.who .nm { font-weight: 600; letter-spacing: .16em; text-transform: uppercase; font-size: 12px; text-shadow: 0 1px 6px #000; }
+.who .fm { font-size: 11px; letter-spacing: .08em; color: var(--dim); text-shadow: 0 1px 6px #000; white-space: nowrap; }
+.bar { position: relative; height: 9px; background: rgba(0,0,0,.55); border: 1px solid var(--line); overflow: hidden; }
+.bar i { position: absolute; inset: 0; transform-origin: left center; display: block; }
+.who.r .bar i { transform-origin: right center; }
+.bar .lag { background: rgba(255,255,255,.5); }
+.bar .hp { background: linear-gradient(#ff6a55, #d2281c); }
+.who.r .bar .hp { background: linear-gradient(#6fb4ff, #2a6fd6); }
+body[data-side="1"] .who.l .bar .hp { background: linear-gradient(#6fb4ff, #2a6fd6); }
+body[data-side="1"] .who.r .bar .hp { background: linear-gradient(#ff6a55, #d2281c); }
+.bar.hit { animation: hit .35s; } @keyframes hit { 0% { box-shadow: 0 0 0 2px #fff, 0 0 22px #fff; } 100% { box-shadow: none; } }
+.bar.thin { height: 4px; margin-top: 3px; border-color: transparent; background: rgba(0,0,0,.45); }
+.bar .st { background: #dfe7f5; } .bar .po { background: var(--amber); } .bar .po.low { background: #ff5b3c; }
+#pauseBtn { pointer-events: auto; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel); flex: none; font-size: 11px; letter-spacing: .05em; }
+#msg { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-size: clamp(22px, 4.2vw, 46px); font-weight: 600; letter-spacing: .32em; text-indent: .32em; opacity: 0; transition: opacity .35s; text-shadow: 0 0 22px rgba(255,255,255,.55), 0 2px 10px #000; }
+#msg.show { opacity: 1; transition: none; } #msg.foe { color: #ffd0c8; } #msg.small { font-size: clamp(13px, 2vw, 18px); top: 30%; }
+#bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+#formCard { width: min(300px, 44vw); background: var(--panel); border-left: 2px solid var(--ink); padding: 10px 14px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#formCard .k { font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: var(--dim); }
+#formCard .n { font-size: 22px; font-weight: 600; letter-spacing: .06em; }
+#formCard .t { font-size: 12px; color: var(--dim); font-style: italic; } #formCard .d { font-size: 12px; margin-top: 4px; color: var(--dim); }
+#formCard.pulse { animation: pulse .6s; } @keyframes pulse { 0% { border-left-width: 10px; background: rgba(255,255,255,.22); } 100% { border-left-width: 2px; } }
+#forms { display: flex; gap: 6px; pointer-events: auto; }
+.formBtn { width: 58px; padding: 6px 0 5px; background: var(--panel); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.formBtn b { font: 600 15px/1 Georgia, "Times New Roman", serif; letter-spacing: .04em; } .formBtn span { font-size: 9px; letter-spacing: .06em; color: var(--dim); }
+.formBtn.on { border-color: var(--ink); background: rgba(238,241,246,.16); } .formBtn:hover { border-color: var(--dim); }
+#keys { font-size: 11px; color: var(--dim); text-align: right; line-height: 1.7; text-shadow: 0 1px 4px #000; }
+#keys kbd { font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; background: rgba(0,0,0,.4); }
+body[data-mode="watch"] #forms, body[data-mode="watch"] #formCard, body[data-mode="watch"] #keys, body[data-mode="watch"] #touch { display: none; }
+
+/* touch controls */
+#touch { display: none; position: absolute; inset: 0; }
+@media (pointer: coarse) { #touch { display: block; } #keys, #forms { display: none; } #formCard { position: fixed; left: 50%; top: max(74px, calc(env(safe-area-inset-top) + 64px)); transform: translateX(-50%); width: auto; padding: 5px 12px; border-left: 0; text-align: center; background: none; backdrop-filter: none; } #formCard .t, #formCard .d { display: none; } #formCard .n { font-size: 15px; } #bottom { display: block; } }
+#stick { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: max(26px, env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; border: 1px solid var(--line); background: rgba(8,10,14,.35); pointer-events: auto; touch-action: none; }
+#nub { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: rgba(238,241,246,.3); border: 1px solid var(--dim); }
+#pads { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); width: 232px; height: 200px; pointer-events: none; }
+.tb { position: absolute; pointer-events: auto; touch-action: none; border-radius: 50%; border: 1px solid var(--dim); background: rgba(8,10,14,.5); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; width: 58px; height: 58px; }
+.tb.down { background: rgba(238,241,246,.35); }
+.tb.big { width: 84px; height: 84px; right: 0; bottom: 0; font-size: 12px; border-color: var(--ink); }
+.tb.b2 { right: 94px; bottom: 0; } .tb.b3 { right: 76px; bottom: 70px; } .tb.b4 { right: 8px; bottom: 96px; } .tb.b5 { right: 160px; bottom: 24px; } .tb.b6 { right: 146px; bottom: 96px; width: 50px; height: 50px; } .tb.b7 { right: 76px; bottom: 140px; width: 50px; height: 50px; }
+
+/* overlays */
+.overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; background: radial-gradient(ellipse at center, rgba(5,6,10,.35), rgba(5,6,10,.82)); overflow-y: auto; touch-action: pan-y; }
+.sheet { width: min(560px, 100%); margin: auto; }
+h1 { font: 600 clamp(34px, 8vw, 64px)/1 Georgia, "Iowan Old Style", "Times New Roman", serif; letter-spacing: .22em; text-indent: .22em; margin: 0; text-shadow: 0 0 40px rgba(255,80,60,.45); }
+.sub { letter-spacing: .34em; text-indent: .34em; text-transform: uppercase; font-size: 12px; color: var(--dim); margin: 12px 0 26px; }
+.cta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.btn { padding: 13px 22px; border: 1px solid var(--ink); letter-spacing: .14em; text-transform: uppercase; font-size: 12px; font-weight: 600; background: rgba(8,10,14,.55); min-width: 190px; }
+.btn:hover, .btn:focus-visible { background: var(--ink); color: #07080c; outline: none; }
+.btn.red { border-color: var(--red); box-shadow: inset 0 0 18px rgba(255,74,58,.25); } .btn.red:hover { background: var(--red); color: #fff; }
+.btn.blue { border-color: var(--blue); box-shadow: inset 0 0 18px rgba(88,166,255,.25); } .btn.blue:hover { background: var(--blue); color: #04101f; }
+.btn.ghost { border-color: var(--line); min-width: 0; font-weight: 500; }
+.opts { margin: 22px 0 6px; display: grid; gap: 10px; justify-items: center; }
+.opt { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; } .opt > span { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--dim); width: 84px; text-align: right; }
+.chip { padding: 5px 12px; border: 1px solid var(--line); font-size: 11px; letter-spacing: .08em; text-transform: capitalize; } .chip.on { border-color: var(--ink); background: rgba(238,241,246,.16); }
+.how { margin: 18px auto 0; font-size: 12px; color: var(--dim); max-width: 520px; line-height: 1.65; } .how b { color: var(--ink); font-weight: 600; }
+.credits { margin-top: 18px; font-size: 10.5px; color: rgba(238,241,246,.45); line-height: 1.6; } .credits a { color: inherit; }
+#loading { background: #05060a; flex-direction: column; gap: 14px; } #loading .track { width: min(280px, 60vw); height: 2px; background: var(--line); } #loadBar { height: 100%; background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .3s; }
+#loadText { font-size: 11px; letter-spacing: .3em; text-indent: .3em; text-transform: uppercase; color: var(--dim); } #loading.error #loadText { color: #ff8a7a; letter-spacing: .04em; text-transform: none; max-width: 80vw; }
+#overTitle { font: 600 clamp(36px, 9vw, 72px)/1 Georgia, serif; letter-spacing: .24em; text-indent: .24em; }
+@media (pointer: coarse) { .desk { display: none; } } @media not all and (pointer: coarse) { .tch { display: none; } }
+@media (max-height: 520px) { h1 { font-size: 30px; } .sub { margin: 6px 0 12px; } .opts { margin: 10px 0 0; } .how, .credits { margin-top: 8px; } .btn { padding: 9px 16px; min-width: 150px; } }
+</style>
+</head>
+<body data-mode="load">
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="top" class="pad">
+    <div class="who l"><div class="row"><span class="nm" id="name0"></span><span class="fm" id="form0"></span></div>
+      <div class="bar"><i class="lag" id="hpl0"></i><i class="hp" id="hp0"></i></div><div class="bar thin"><i class="st" id="st0"></i></div><div class="bar thin"><i class="po" id="po0"></i></div></div>
+    <button id="pauseBtn" aria-label="Pause">II</button>
+    <div class="who r"><div class="row"><span class="nm" id="name1"></span><span class="fm" id="form1"></span></div>
+      <div class="bar"><i class="lag" id="hpl1"></i><i class="hp" id="hp1"></i></div><div class="bar thin"><i class="st" id="st1"></i></div><div class="bar thin"><i class="po" id="po1"></i></div></div>
+  </div>
+  <div id="msg"></div>
+  <div id="bottom" class="pad">
+    <div id="formCard"></div>
+    <div id="forms"></div>
+    <div id="keys"><kbd>WASD</kbd> move · <kbd>Click</kbd>/<kbd>J</kbd> attack · <kbd>E</kbd> heavy · <kbd>Q</kbd> special<br><kbd>Shift</kbd>/<kbd>Right click</kbd> block, tap late to parry · <kbd>Space</kbd> dodge · <kbd>F</kbd> push · <kbd>1</kbd>–<kbd>7</kbd> forms</div>
+  </div>
+  <div id="touch">
+    <div id="stick"><div id="nub"></div></div>
+    <div id="pads">
+      <button class="tb big" data-act="light">Attack</button><button class="tb b2" data-act="block">Block</button><button class="tb b3" data-act="heavy">Heavy</button>
+      <button class="tb b4" data-act="dodge">Dodge</button><button class="tb b5" data-act="special">Special</button><button class="tb b6" data-act="push">Push</button><button class="tb b7" data-act="form">Form</button>
+    </div>
+  </div>
+</div>
+
+<div id="menu" class="overlay pad" hidden>
+  <div class="sheet">
+    <h1>SEVEN FORMS</h1>
+    <div class="sub">A lightsaber duel</div>
+    <div class="cta">
+      <button class="btn red" id="playVader">Fight as Darth Vader</button>
+      <button class="btn blue" id="playDuelist">Fight as the Duelist</button>
+      <button class="btn ghost" id="watch">Watch two masters</button>
+    </div>
+    <div class="opts">
+      <div class="opt"><span>Opponent</span><div id="levels" class="opt"></div></div>
+      <div class="opt"><span>Graphics</span><div id="quals" class="opt"></div></div>
+      <div class="opt"><span>Audio</span><button class="chip" id="mute">Sound on</button></div>
+    </div>
+    <p class="how desk"><b>WASD</b> move · <b>Click</b> or <b>J</b> attack, press again to chain · <b>E</b> heavy · <b>Q</b> special · <b>Shift</b> or <b>right click</b> block (press just before the blades meet to parry) · <b>Space</b> dodge · <b>F</b> Force push · <b>1–7</b> switch form · <b>P</b> pause. A blade that surges and shivers is winding up a heavy blow: parry it or step out. A parry or a dodge at the last instant opens a riposte.</p>
+    <p class="how tch">Left thumb moves. <b>Attack</b> chains, <b>Block</b> is held (press just before the blades meet to parry), <b>Form</b> cycles the seven forms. A blade that surges is winding up a heavy blow: parry it or dodge late for a riposte.</p>
+    <p class="credits">Unofficial fan project, not affiliated with or endorsed by Lucasfilm or Disney. Darth Vader model by Konstantin Koretskyi, <a href="https://sketchfab.com/3d-models/darth-vader-62a4273131f949ed9559721f7fb9cf14">Sketchfab</a>, CC BY 4.0, rigged and re-shaded here. Warehouse HDRI and concrete from Poly Haven (CC0). Duelist, rigs and motion clips generated with Meshy. Rendering with three.js.</p>
+  </div>
+</div>
+
+<div id="over" class="overlay pad" hidden style="background: radial-gradient(ellipse at center, rgba(5,6,10,0), rgba(5,6,10,.7));">
+  <div class="sheet"><div id="overTitle"></div><div class="sub" id="overSub"></div>
+    <div class="cta"><button class="btn" id="again">Rematch</button><button class="btn ghost" id="swap">Menu</button></div></div>
+</div>
+<div id="pause" class="overlay pad" hidden>
+  <div class="sheet"><h1 style="font-size:34px">PAUSED</h1><div class="sub"></div>
+    <div class="cta"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="quit">Menu</button></div></div>
+</div>
+<div id="loading" class="overlay"><div class="track"><div id="loadBar"></div></div><div id="loadText">Igniting</div></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>
