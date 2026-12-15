@@ -3,6 +3,7 @@
 // https://www.theforce.net/swtc/Pix/books/swtj/bridgeblue.jpg
 // Blue Metal Plate 4k roughness by Rob Tuytel / Poly Haven (CC0).
 import * as T from 'three'
+import { DECK_EXPOSURE } from './rules'
 import { deckLight } from './deckLight'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -187,6 +188,14 @@ function scope(n,rng) {
   })
   return new T.MeshBasicMaterial({map,color:new T.Color(1.7,1.7,1.7)})
 }
+
+// The air under the six lanes of overhead banks (each twelve lamps of
+// 1.55 m pitch, merged to one beam a lane), falling past the walk into the
+// crew pits; the room's haze as far as the viewports.
+export const BRIDGE_AIR = Object.freeze({
+  beams: [-9.73, -6.21, -2.69, 2.69, 6.21, 9.73].map((x) => ({ at: [x, 3.82, -0.237], size: [0.75, 18.32], drop: 5.5, spread: 1.1, colour: [0.72, 0.86, 1], strength: 0.7 })),
+  haze: [0.016, 0.022, 0.03], sigma: 0.04, reach: 24, exposure: DECK_EXPOSURE,
+})
 
 export function bridge(texture){
   const scene = new T.Scene()
@@ -654,5 +663,5 @@ export function bridge(texture){
     const edge=x<3.9 ? -4.8+(x-1.2)*(1.3/2.7) : -3.5+(x-3.9)*1.2
     return z<edge-.28
   }
-  return {scene,camera,bounds,spots,walkable,dispose:deckLight(scene,key,14)}
+  return {scene,camera,bounds,spots,walkable,air:BRIDGE_AIR,dispose:deckLight(scene,key,14)}
 }

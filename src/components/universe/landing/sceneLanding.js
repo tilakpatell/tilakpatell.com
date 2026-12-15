@@ -61,9 +61,10 @@
 //     rogue is made of (scene.js's startCrash): down into a giant's clouds in its colour, or a
 //     crater laid over the surface mesh; ball(id) → { id, at, r } | null: where a body or a
 //     rogue is now (a crash's ship comes back out beside it)
-//   debug: { diveAt(id, speed, from, aside), nearest('rock' | 'gas' | 'rogue') → id | null (a body that
-//     lands, a giant, a rogue that lands), ball(id) → { id, at, r } | null (a body's or a rogue's
-//     air, as entry.js reads it), state() → { diving, id, how, tau, handed, crushed, to },
+//   debug: { diveAt(id, speed, from, aside), nearest('rock' | 'gas' | 'rogue', aired) → id | null (a body that
+//     lands, a giant, a rogue that lands; aired, only one whose air burns and clouds), airOf(id) → its air
+//     (descentAir's) or null, ball(id) → { id, at, r } | null (a body's or a rogue's
+//     air, as entry.js reads it), state() → { diving, id, how, tau, handed, fx (the show's last), crushed, to },
 //     pending, settled() → nothing baking, and every map that came in worn whole (orbitIn 1),
 //     so a measure shows the maps, not their fade }
 //     (scripts/entry-check.mjs, scripts/universe-check.mjs, scripts/universe-endless-check.mjs)
@@ -77,7 +78,10 @@
 // ship is (ball: the body's { at, r }, should the scene have no solid for it); clock() is the
 // wall's seconds; things() the expanse's near things, [{ id, kind, at, size, row?, wonder? }] in the map's frame. link undefined is the flight's own; a test hands a fake,
 // or null for none. workers and tier are read on the flight's marked line alone, so
-// with it gone nothing is left unused.
+// with it gone nothing is left unused. level (or tier) is the show's (reentry.js: how finely its cloud is
+// marched); keyWay(into) the scene's key light's way in the world, into `into` (the cloud's sun), and
+// keyLight(into) its colour times its strength (the cloud's light); sunOf(id)
+// toward a map planet's star in the map's axes, and a generated body's its system's, where there is no key.
 
 import * as THREE from 'three';
 import { createFlightLink } from '../../expanse/shared/flight'; // planet flight
@@ -142,7 +146,7 @@ export function createSceneLanding(deps = {}) {
   // float32 positions stay tens of units, so the ship's sheath doesn't shake far out. Made with
   // the flight gone too (a fandom planet's dive plays it, and a plunge); none with reduced
   // motion (the hand-off, or the crash, comes at once).
-  let show = !reduced ? makeShow({ small, reduced }) : null;
+  let show = !reduced ? makeShow({ small, reduced, level: deps.level ?? deps.tier ?? 'mid' }) : null;
   const holder = show ? new THREE.Group() : null;
   if (holder) {
     holder.name = 'landing:entry';
@@ -388,6 +392,9 @@ export function createSceneLanding(deps = {}) {
   const shipV = new THREE.Vector3();
   const upV = new THREE.Vector3();
   const atV = new THREE.Vector3();
+  const sunV = new THREE.Vector3();
+  const holdQ = new THREE.Quaternion();
+  const keyC = new THREE.Color();
   const lookV = new THREE.Vector3();
   const mapQ = new THREE.Quaternion();
   const bodyQ = new THREE.Quaternion();
@@ -441,8 +448,15 @@ export function createSceneLanding(deps = {}) {
     // the flight's world behind the dive with it, and hold the dive for that, hold())
     if (how === 'land') d.route = routeOf(d);
     emit({ type: 'land', what: 'begin', id: b.id, ...(d.route ? { to: d.route.to, state: d.route.state } : null) }); // (the page keeps its menu shut from here)
+    // (the light the cloud is lit by, toward the body's own star: a generated one's from its system, a
+    // map planet's as the scene lights it, sunOf)
+    const star = b.of?.system?.at;
+    d.sun = Array.isArray(star) ? [star[0] - b.at[0], star[1] - b.at[1], star[2] - b.at[2]] : (deps.sunOf?.(b.id) ?? null);
     if (reduced) hand(dive);
-    else show?.start(air ? { cloud, glow: air.glow } : { cloud });
+    else {
+      show?.wear?.(m); // (the plasma wraps the ship's own hull)
+      show?.start(air ? { cloud, glow: air.glow } : { cloud });
+    }
   };
 
   // The route to a generated planet's flight, from where its dive comes down: the spot and the way the
@@ -549,7 +563,13 @@ export function createSceneLanding(deps = {}) {
     // reads it: the page's fade comes up over it, and the cloud mustn't clear onto the ground under the
     // fade meanwhile: entry.js's diveHeldFx)
     const fx = d.fx(tau);
-    show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV.set(...a.n), size: LENGTH * (m?.group.scale.x ?? 1), cam, fx, t: tau });
+    d.shownFx = fx;
+    // (the light the planet and the ship are lit by, the scene's key, turned into the planet's frame: the
+    // cloud's sun and its shadow past the terminator; the body's own star only where the scene gives none)
+    let sun = deps.keyWay ? deps.keyWay(sunV) : null;
+    if (sun) sun.applyQuaternion(holder.getWorldQuaternion(holdQ).invert());
+    else if (d.sun) sun = sunV.set(...d.sun);
+    show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV.set(...a.n), size: LENGTH * (m?.group.scale.x ?? 1), cam, fx, t: tau, sun, light: deps.keyLight ? deps.keyLight(keyC) : null });
     roar(fx.burn + 0.45 * fx.cloud);
     rumble(fx.shake * RUMBLE); // (the air shaking the camera a little as it's heard)
     // (held and let go: the view has gone whole, said once, and the page changes the world under it)
@@ -685,7 +705,17 @@ export function createSceneLanding(deps = {}) {
   const lands = (of) => !giant(of) && !pocket && Boolean(link?.landable(of));
   // the nearest body that lands (rock), the nearest giant (gas), or the nearest rogue that lands
   // (rogue), drawn in the map
-  const nearest = (kind) => {
+  // a body's own air (descentAir's: how hot, how much cloud), through the flight's face, or null
+  const airOf = (id) => {
+    const k = kept.get(id);
+    return k?.of && link?.air ? (link.air(k.of) ?? null) : null;
+  };
+  // (`aired`: only a body whose air burns and clouds, for a check that films the show)
+  const thick = (of) => {
+    const a = of && link?.air ? link.air(of) : null;
+    return Boolean(a && !a.airless && a.burn > 0.4 && a.deck > 0.4);
+  };
+  const nearest = (kind, aired = false) => {
     const s = ship();
     if (!s) return null;
     // (each as { of, at }: a body kept, where it's drawn in the map, or a rogue lent, where it is)
@@ -693,7 +723,7 @@ export function createSceneLanding(deps = {}) {
     let best = null;
     let far = Infinity;
     for (const { of, at } of near) {
-      const fits = of && at && (kind === 'gas' ? giant(of) : kind === 'rock' || kind === 'rogue' ? lands(of) : false);
+      const fits = of && at && (kind === 'gas' ? giant(of) : kind === 'rock' || kind === 'rogue' ? lands(of) : false) && (!aired || thick(of));
       if (!fits) continue;
       const d = Math.hypot(at[0] - s.x, at[1] - s.y, at[2] - s.z);
       if (d < far) {
@@ -703,7 +733,7 @@ export function createSceneLanding(deps = {}) {
     }
     return best;
   };
-  const state = () => ({ diving: Boolean(dive), id: dive?.id ?? null, how: dive?.how ?? null, tau: dive?.tau ?? 0, handed: dive?.handed ?? false, held: Boolean(dive?.hold), released: dive?.release ?? null, whole: Boolean(dive?.whole), air: dive?.air ?? null, crushed, to });
+  const state = () => ({ diving: Boolean(dive), id: dive?.id ?? null, how: dive?.how ?? null, tau: dive?.tau ?? 0, handed: dive?.handed ?? false, held: Boolean(dive?.hold), released: dive?.release ?? null, whole: Boolean(dive?.whole), air: dive?.air ?? null, fx: dive?.shownFx ?? null, crushed, to });
   // what a crash into a generated body is made of: a giant's goes down into its clouds in its
   // colour; anything else lays its crater over the surface mesh buildBody hands back. A rogue
   // the expanse only lends, by its type alone. A giant with no look of its own to read goes
@@ -773,7 +803,7 @@ export function createSceneLanding(deps = {}) {
     forget() {
       said.hot = said.fast = null;
     },
-    debug: { diveAt, nearest, ball: ballOf, state, pending, settled },
+    debug: { diveAt, nearest, airOf, ball: ballOf, state, pending, settled },
     dispose() {
       link?.dispose();
       link = null;
