@@ -36,6 +36,9 @@ export function cardState({ held, pack, installed, busy, error }) {
   return 'install';
 }
 
+// Always load hides the install pill. Open once still leaves it on offer.
+export const packFor = (to, held, always) => (held || always !== 'load' ? to : null);
+
 export function usePack(to, inst = installer()) {
   const [pack, setPack] = useState(null);
   const [installed, setInstalled] = useState(null);

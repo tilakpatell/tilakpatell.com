@@ -21,7 +21,7 @@
 // GUNS: each kind's model (built in code, metres, muzzle toward +z, the grip
 // at the origin), how it's held and how it kicks.
 // buildGun(kind, owned) → Group, with 'muzzle', 'foregrip' and 'eject' points.
-// createGunplay(fig, kind, { unit, who }) → { gun, set(dt, pose), fire() →
+// createGunplay(fig, kind, { unit, who, guard }) → { gun, set(dt, pose), fire() →
 //   { muzzle, dir, eject, gun }, aim (0…1 as shown), drop() → the gun to
 //   throw (once), holdLeft(anchor, fingers, axis, pole, w) (a blade's other
 //   hand on its hilt, after set), twist(rad) (the chest turned that much
@@ -30,7 +30,11 @@
 //   (attach(bone, object): how a figure drawn by lib/three/gpuFigures hangs
 //   a prop on a bone; left out, the gun goes on the bone itself); `unit`:
 //   world units to the metre where the figure stands (METRE on the
-//   universe map, 1 on the galaxy's worlds).
+//   universe map, 1 on the galaxy's worlds). `guard`: the blade's guard for
+//   a saber on a figure that doesn't fence (lib/three/bladeGuard.js's
+//   bladeGuard, which the walks on foot hand in; none: its set as it came):
+//   a figure stood in it keeps the guard's arms and wrist at ease, the hilt
+//   where the clip's hand has it
 // set(dt, { aim, look, dir, forward, up, move }): all directions in world
 //   space; `dir` where the shot goes (null: straight ahead), `look` how
 //   much the head turns to it (the aim, if not given).
@@ -41,6 +45,7 @@ import { gripMorphs, ungrip } from '../../lib/three/grip';
 import { handFrame, handPoints } from '../../lib/three/held';
 import { WEAPON_FRAME } from '../../lib/three/walrusRig.js';
 import { stanceFor, weaponClassOf } from '../../lib/three/walrusSets/stance';
+import { carryStance, fences } from '../../lib/arms/stance';
 import { kit, mats } from './guns/kit';
 import { buildPortalGun } from './guns/portalGun';
 import { UNIQUE_GUNS } from './guns/unique';
@@ -985,13 +990,22 @@ function measureHand(root, hand, hips, left, fix, unit) {
 // a stance's own additive aims (walrusSets/additive.js's add.aim.p.up…), by its key
 const STANCE_AIM = { p: 'p.', l: 'l.' };
 
-export function createGunplay(fig, kind, { unit = 1, who = null } = {}) {
+export function createGunplay(fig, kind, { unit = 1, who = null, guard = null } = {}) {
   const spec = GUNS[kind];
   const root = fig.model;
   if (!spec || !root) return null;
-  // (a 2017 figure stands, walks and aims as the game does for this weapon's
-  // class: lib/three/walrusStance.js; the humanoid set for a saber or a gun of no class)
-  fig.stance?.(stanceFor(weaponClassOf(kind)))?.catch?.(() => {});
+  // the stance for what it carries (lib/arms/stance.js): a 2017 figure's gun
+  // stance (lib/three/walrusStance.js); a saber in its own set's guard where
+  // it fences, else the owner's duel guard (lib/three/bladeGuard.js), never a
+  // rifle's walk; a gun never under a fencer's guard
+  const stanceKey = carryStance(kind, { fences: fences(fig.anim?.has) });
+  if (stanceKey === 'blade') {
+    fig.stance?.('humanoid')?.catch?.(() => {});
+    guard?.take(fig).catch?.(() => {});
+  } else {
+    guard?.leave(fig);
+    fig.stance?.(stanceKey)?.catch?.(() => {});
+  }
   const bones = {};
   for (const n of BONES) bones[n] = fig.bones?.[n] ?? root.getObjectByName(n) ?? null;
   // a 2017 figure's weapon socket (lib/three/walrus.js): the game's clips
@@ -1214,19 +1228,24 @@ export function createGunplay(fig, kind, { unit = 1, who = null } = {}) {
     // crouch, elbows out
     const ready = spec.stock && left;
     const w = ready ? 1 : aim;
-    settle(bones.RightArm, bones.RightForeArm, hand, right, up, 1 - w);
-    if (bones.LeftArm && bones.LeftForeArm && bones.LeftHand) settle(bones.LeftArm, bones.LeftForeArm, bones.LeftHand, _g.copy(right).negate(), up, !left ? 1 : spec.blade ? 1 - st.heldWas : 1 - w);
+    // (a blade in the duel's guard: its arms and wrist as the clip holds them, the hilt in the
+    // animated hand, until it's raised; anything else let down and carried, below)
+    const guarded = Boolean(spec.blade && guard?.on(fig));
+    if (!guarded) settle(bones.RightArm, bones.RightForeArm, hand, right, up, 1 - w);
+    if (bones.LeftArm && bones.LeftForeArm && bones.LeftHand && !guarded) settle(bones.LeftArm, bones.LeftForeArm, bones.LeftHand, _g.copy(right).negate(), up, !left ? 1 : spec.blade ? 1 - st.heldWas : 1 - w);
 
     // lowered: a pistol carried muzzle down and a little ahead beside the
     // thigh, the hand turned to hold it so (a long gun's lowered below)
-    bones.RightForeArm.updateWorldMatrix(true, false);
-    const E = bones.RightForeArm.getWorldPosition(_c);
-    const H = hand.getWorldPosition(_d);
-    const carry = H.sub(E).normalize().addScaledVector(forward, spec.blade ? 0.1 : LOW.ahead).addScaledVector(up, -0.4);
-    carry.addScaledVector(right, -carry.dot(right)).normalize();
-    frameFrom(carry, forward, _q); // (the sights forward)
-    _q.multiply(gripInv);
-    setWorldQuaternion(hand, _q, 1);
+    if (!guarded) {
+      bones.RightForeArm.updateWorldMatrix(true, false);
+      const E = bones.RightForeArm.getWorldPosition(_c);
+      const H = hand.getWorldPosition(_d);
+      const carry = H.sub(E).normalize().addScaledVector(forward, spec.blade ? 0.1 : LOW.ahead).addScaledVector(up, -0.4);
+      carry.addScaledVector(right, -carry.dot(right)).normalize();
+      frameFrom(carry, forward, _q); // (the sights forward)
+      _q.multiply(gripInv);
+      setWorldQuaternion(hand, _q, 1);
+    }
 
     // up: the arm reaches to put the gun on the line of fire, the gun
     // pointed along it. A long gun is held this way lowered too, at the low

@@ -1,24 +1,51 @@
-// What the map's first view will want, fetched and made behind its loading
-// page rather than in the seconds after it lifts. The owner, 2026-12-15:
-// "Dont load in until EVERYTHING is loaded". Measured on the built site
-// (scripts/reveal-check.mjs), the map's first fifteen seconds still fetched
-// the Meshy props (meshyProps.js's warmProps, waited till the first frame),
-// the fleet's hulls (glbFleet.js, each on the first ship of its kind), the
-// Basis transcoder and its WASM, and a lazy chunk, each parsed, uploaded and
-// linked in a frame of its own. Here each is started at once, behind the
-// veil (and the stations' hull sets, lib/three/hull/materials.js), and the
-// prepare waits for them all, but never longer than `ms`: a
-// slow network must never trap a visitor behind the loading page, so a
-// timeout lifts it anyway and says so (console.info, '[reveal] …').
+// What the first view wants, fetched and made behind its loading page.
+// The map’s stations and sky get first choice of a connection. The two
+// Imperial kinds outside the starting traffic (sides.js) wait for the
+// foreground to finish. Their files then travel while prepareScene sends
+// the first view to the chip. glbFleet.js readies them in idle slices.
 //
-// startAhead(jobs, { ms, onStep, log, timer }) → Promise<{ late: string[] }>
-//   jobs: [[name, () => Promise], …]; each started at once, a throw or a
-//   rejection counted as settled (what failed falls back as it always has)
-//   onStep(f): 0…1, each job's share as it settles
-//   late: the names still coming when `ms` ran out (empty when all came)
+// startAhead(jobs, { ms, onStep, log, timer, clear }) → Promise<{ late: string[] }>
+//   jobs: [[name, () => Promise], …]. A failed asset keeps its usual fallback.
+//   onStep(f): 0…1, the share of foreground work done. The map returns
+//   false once disposed, so a late job cannot start more requests.
+//   late: names still coming on a timeout. On the map only, where a 4K
+//   hull set alone takes over a minute at 9 Mbit/s, bound a stall, as the
+//   asset pool does. A completed job or new hull bytes renew the wait.
 
-// (45 s: the stations' 4K hull sets alone are about 80 MB, 32 s on a 20 Mbit line)
+import { assetPool } from '../../lib/assetLoad';
+import { device } from '../../lib/device';
+import { hullMapUrls } from '../../lib/three/hull/materials';
+
 export const AHEAD_MS = 45000;
+export const reserveHull = (name) => name === 'tiestriker' || name === 'tiedefender';
+const first = new Set(['decoders', 'hull', 'sky']);
+
+// A station’s 14 maps share one job. Count each file’s fraction once,
+// keeping one share for decoding and fitting. The site and the bucket
+// both prefix the same path with their hash. A retry must pass the old
+// mark before it counts. Tell the bar at most once per 128 KiB per file.
+function watchHull(tell) {
+  const files = new Map([...hullMapUrls(device().detail)].map((url) => [url, { bytes: 0, share: 0 }]));
+  let received = 0;
+  return assetPool().watch((url, bytes, total) => {
+    if (typeof url !== 'string') return;
+    const file = files.get(url.slice(url.lastIndexOf('/textures/space/hull/')));
+    if (!file || bytes <= file.bytes || (bytes !== total && bytes - file.bytes < 128 * 1024)) return;
+    const share = total ? Math.min(1, bytes / total) : file.share;
+    received += share - file.share;
+    file.bytes = bytes;
+    file.share = share;
+    tell(received / (files.size + 1));
+  });
+}
+
+function begin(run) {
+  try {
+    return Promise.resolve(run()).catch(() => {});
+  } catch {
+    return Promise.resolve();
+  }
+}
 
 export function startAhead(jobs, { ms = AHEAD_MS, onStep = null, log = (m) => console.info(m), timer = setTimeout, clear = clearTimeout } = {}) {
   const list = jobs.filter(([, run]) => typeof run === 'function');
@@ -26,35 +53,53 @@ export function startAhead(jobs, { ms = AHEAD_MS, onStep = null, log = (m) => co
     onStep?.(1);
     return Promise.resolve({ late: [] });
   }
-  const pending = new Set(list.map(([name]) => name));
-  let settled = 0;
-  onStep?.(0);
-  const all = Promise.all(
-    list.map(([name, run]) => {
-      let p;
-      try {
-        p = Promise.resolve(run());
-      } catch {
-        p = Promise.resolve();
-      }
-      return p
-        .catch(() => {})
-        .then(() => {
-          pending.delete(name);
-          settled += 1;
-          onStep?.(settled / list.length);
-        });
-    }),
-  );
+  const map = list.some(([name]) => name === 'hull') && list.some(([name]) => name === 'sky');
+  const later = map ? list.filter(([name]) => reserveHull(name)) : [];
+  const now = list.filter((job) => !later.includes(job));
+  now.sort(([a], [b]) => Number(first.has(b)) - Number(first.has(a)));
+  const pending = new Set(now);
+  if (onStep?.(0) === false && map) return Promise.resolve({ late: [] });
   return new Promise((resolve) => {
-    const t = timer(() => {
-      const late = [...pending];
-      log?.(`[reveal] start-ahead timed out after ${ms} ms, lifting with ${late.join(', ')} still coming`);
-      resolve({ late });
-    }, ms);
-    all.then(() => {
+    let done = false;
+    let stop = null;
+    let hull = 0;
+    const finish = (late = []) => {
+      done = true;
       clear(t);
-      resolve({ late: [] });
+      stop?.();
+      resolve({ late });
+    };
+    const timeout = () => {
+      const late = [...pending].map(([name]) => name);
+      log?.(`[reveal] start-ahead timed out after ${ms} ms, lifting with ${late.join(', ')} still coming`);
+      finish(late);
+    };
+    let t = timer(timeout, ms);
+    const progress = () => {
+      if (onStep?.((now.length - pending.size + hull) / now.length) === false && map) return finish();
+      if (!pending.size) {
+        for (const [, run] of later) begin(run);
+        finish();
+      } else if (map) {
+        clear(t);
+        t = timer(timeout, ms);
+      }
+    };
+    if (map) stop = watchHull((share) => {
+      hull = share;
+      progress();
     });
+    for (const job of now) {
+      begin(job[1]).then(() => {
+        if (done) return;
+        pending.delete(job);
+        if (job[0] === 'hull') {
+          stop?.();
+          stop = null;
+          hull = 0;
+        }
+        progress();
+      });
+    }
   });
 }

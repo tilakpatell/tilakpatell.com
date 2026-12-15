@@ -7,6 +7,7 @@
 // the set's colour, which is near white.
 //
 //   HULL_SIZE: { [level]: '4k' | '2k' | '1k' }; hullMapUrl(set, role, level)
+//   hullMapUrls(level) → Set of URLs, one a file across all the slots
 //   hullMaterials({ renderer, level }) → Promise<{ [slot]: material }>, the maps loaded
 //       (lib/three/textures' loadTexture: one download and one texture a file, whoever asks)
 //   hullMaterialsNow({ renderer, level, live }) → { [slot]: material } at once (a thing far off when it is
@@ -43,6 +44,9 @@ const SETS = Object.freeze({
   bay: { set: 'worn', metalness: 0.3, roughness: 1, normal: 1.2 },
   rock: { set: 'rock', normal: 1.6, plain: true },
 });
+
+const rolesOf = (s) => s.plain ? ['color', 'normal'] : ['color', 'normal', 'arm'];
+export const hullMapUrls = (level) => new Set(Object.values(SETS).flatMap((s) => rolesOf(s).map((role) => hullMapUrl(s.set, role, level))));
 
 export function hullGeometry({ position, normal, uv, color }) {
   const g = new THREE.BufferGeometry();
@@ -192,7 +196,7 @@ export function hullMaterialsNow({ renderer = null, level = 'high', load = loadT
     }
     m.name = `hull-${slot}`;
     out[slot] = m;
-    const roles = s.plain ? ['color', 'normal'] : ['color', 'normal', 'arm'];
+    const roles = rolesOf(s);
     waits.push(
       Promise.all(roles.map((role) => load(hullMapUrl(s.set, role, level), { renderer, color: role === 'color', wrap: true })))
         .then(([map, normalMap, arm]) => ({ slot, maps: arm ? { map, normalMap, aoMap: arm, roughnessMap: arm, metalnessMap: arm, roughness: s.roughness } : { map, normalMap } }))

@@ -12,7 +12,7 @@
 //       goes round its star is drawn where it is then, and the pose is worked out from there; none: where each was laid)
 //     [--draws] (every object the counted frame draws, by its path in the scene, with its calls
 //       and triangles: the report's `draws`, to say what a change in calls is)
-//     (--poses belt-rock,belt-boulder,debris-rock: one rock a third of the frame, scripts/lib/rock-views.mjs)
+//     (--poses belt-rock,belt-boulder,debris-rock,storm-rock: one rock a third of the frame, scripts/lib/rock-views.mjs)
 //     [--lock] (a TIE put ahead and locked by hand at each flying pose, scripts/lib/flight-probes.mjs: the bracket,
 //       the lead and the reticle drawn; the overlay's marks in the report and <pose>.hud.webp, the shot with the HUD;
 //       the report's `hud`: what the bracket says of the lock's distance, and how far it is in the map's units, which
