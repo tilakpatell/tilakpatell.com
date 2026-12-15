@@ -1054,6 +1054,17 @@ describe('createRuntime', () => {
     expect(rt.gfx.setRatio).toHaveBeenLastCalledWith(1.5);
   });
 
+  it('sizes the map for the mounted box and recomputes its target as the box rotates', async () => {
+    const { rt, quality, loop } = make();
+    quality.ratioUnder = vi.fn((cap, { ultra4k, viewport }) => ultra4k && viewport ? 3840 / Math.max(viewport.w, viewport.h) : 1);
+    const world = fakeWorld({ wants: () => true });
+    await rt.mount({ id: 'universe', ultra4k: true, canvas: 'screen', sharpness: 'own', create: () => world }, {}, fakeHost());
+    expect(rt.gfx.setSize).toHaveBeenLastCalledWith(640, 360, 6);
+    rt.resize(720, 1280);
+    loop.tick(100);
+    expect(rt.gfx.setSize).toHaveBeenLastCalledWith(720, 1280, 3);
+  });
+
   it("a module's ratio caps the sharpness it's drawn at", async () => {
     const quality = fakeQuality();
     quality.ratioUnder = vi.fn((cap) => Math.min(cap ?? Infinity, 2));
