@@ -8,6 +8,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { CARRY } from '../arms/carry';
+
 
 const SRC = fileURLToPath(new URL('../../', import.meta.url));
 const DRAWS = /from '[^']*\/(rickPortal|rickPortalMaterial|rickPortalFaceNodes|portalFx|portalFxNodes|PortalSwirl|PortalJump)'|import\('[^']*\/PortalJump'\)/;
@@ -23,7 +25,7 @@ const OWNERS = {
   'components/curve/fleet.js': 'the Council of Ricks’ saucers alone (traffic.js’s wayOf)',
   'components/curve/portalDraw.js': 'Rick’s gun and his portal home, in the Curve',
   'components/curve/portalTunnel.js': 'the tunnel behind his portal home',
-  'components/expanse/flight/walkerArms.js': 'Rick’s gun on a flown planet, carried by the cruiser’s two (walker.js’s ARMED)', // planet flight
+  'components/expanse/flight/walkerArms.js': 'Rick’s gun on a flown planet, fired by Rick alone (lib/arms/carry.js: only his weapon is the portal; Morty’s laser makes none)', // planet flight
   'components/galaxy/surface/looks/nodes.js': 'the kills of Rick’s guns on the ground (portalFx)',
   'components/hyperspace3d/crossingRift.js': 'the Curve Rift’s crossing, Rick’s portal',
   'components/interests/cards.jsx': 'the Rick and Morty card: his gun, fired',
@@ -75,8 +77,10 @@ describe('the green portal is Rick’s alone', () => {
     expect(Object.keys(OWNERS).filter((f) => !drawing.includes(f))).toEqual([]);
   });
 
-  it('lets no ship but the cruiser fire the gun on the map, and arms only the cruiser’s two on foot', () => {
+  it('lets no ship but the cruiser fire the gun on the map, and only Rick fire it on foot', () => {
     expect(readFileSync(join(SRC, 'components/universe/scene.js'), 'utf8')).toMatch(/state\.core\?\.signature !== 'cruiser'/);
-    expect(readFileSync(join(SRC, 'components/expanse/flight/walker.js'), 'utf8')).toMatch(/const ARMED = new Set\(\['rick', 'morty'\]\);/); // planet flight
+    // (every character carries their own weapon, lib/arms/carry.js; the portal gun is Rick's alone, and only it opens one)
+    expect(Object.entries(CARRY).filter(([, r]) => r.weapon === 'portal').map(([id]) => id)).toEqual(['rick']);
+    expect(readFileSync(join(SRC, 'components/expanse/flight/walkerArms.js'), 'utf8')).toMatch(/portal: kind === 'portal'/); // planet flight
   });
 });

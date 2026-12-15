@@ -7,7 +7,7 @@
 // (universe/footArms.js). The numbers are ./hand.js's.
 //
 //   SHOT_FLOOR           the least seconds between two shots of any gun but one that streams (behaviours.js's unfloored)
-//   weaponOf(kind)       the numbers, the blaster's when unknown
+//   weaponOf(kind)       the numbers (a gun's or a swung arm's: hand.js's armOf), the blaster's when unknown
 //   withMods(kind, mods) the numbers with up to MAX_MODS applied
 //   heatShot(h, w, now)  the heat after a shot: { value, locked (overheated: no shots until it's vented or cools), lockedAt, shotAt }
 //   heatStep(h, dt, w, now)   a frame on: cooling at the gun's `cool` a second, but not within COOL_WAIT of a shot (so holding the trigger only heats); locked, dead for VENT.lock then clear
@@ -15,17 +15,17 @@
 //   ventSpot(h, now)     where the vent's marker is (0…1) while locked, or null
 //   spreadAt(w, aiming)  the scatter when aiming down the sights (tighter)
 
-import { MAX_MODS, MODS, WEAPONS } from './hand';
+import { MAX_MODS, MODS, WEAPONS, armOf } from './hand';
 
 export const SHOT_FLOOR = 0.24;
 
 export const VENT = { sweet: [0.35, 0.55], lock: 1.6 }; // (the marker runs 0…1 over `lock` seconds; in `sweet` it's a perfect vent)
 export const COOL_WAIT = 0.45; // seconds after a shot before the gun starts to cool
 
-export const weaponOf = (kind) => WEAPONS[kind] ?? WEAPONS.blaster;
+export const weaponOf = (kind) => armOf(kind) ?? WEAPONS.blaster;
 
 export function withMods(kind, mods = []) {
-  const w = { ...weaponOf(kind), kind: WEAPONS[kind] ? kind : 'blaster', mods: [] };
+  const w = { ...weaponOf(kind), kind: armOf(kind) ? kind : 'blaster', mods: [] };
   for (const id of [...new Set(mods)].filter((m) => MODS[m]).slice(0, MAX_MODS)) {
     const m = MODS[id];
     w.mods.push(id);

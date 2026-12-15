@@ -18,6 +18,8 @@
 //     three's units (a light's luminance × its intensity, over π)
 //   exposureFor({ base, albedo, light, key }) → min(base, key / (albedo × light))
 //   adaptOf, easeTo: the exposure as the day turns (below)
+//   FRAME_METER, frameExposure({ light, base, last, dt, reduced }) → the exposure the
+//     developed frame's own meter asks for (below)
 //   develops({ chain, why }) → whether the frame is drawn in scene light and developed by the
 //     runtime's chain (below)
 //
@@ -36,7 +38,28 @@
 //     light kept for what it can't give (a dark dome, Mustafar's: its sky light was made
 //     paler than its sky, and the dome alone would flood everything in its red)
 
+import { METER as FILM_METER, meteredExposure } from '../../../lib/three/filmTone';
+
 export const METER = { key: 0.62, tilt: 0.35 };
+
+// The frame's own meter, where the frame is developed (lib/three/light/develop.js's frameLight,
+// its log mean, read back every `every` seconds): an eye's adaptation on top of the prediction
+// above (the sky's light on the planet's ground, which sets each world's and each hour's mood).
+// A frame darker than a day's (`key`: the log mean a daylit frame measures, −1.3 over Vaemalo,
+// Selimo, Tatooine and Hoth at noon, level with the horizon) opens the exposure by `followUp` of
+// the stops between, a brighter one closes it by `followDown`, within `down` and `up`, eased in stops as
+// lib/three/filmTone's meter is (its `meteredExposure`, proved in proofs/Proofs/FilmTone.lean
+// with these as variables). It opens at most half a stop: a dark world's rock is dark (basalt
+// sends back a tenth of the light or less), and opened a stop Mustafar's read as sandstone
+// (docs/superpowers/evidence/flight-light/2026-12-15-the-frame-meter.md), so a dark world and a
+// dark hour stay darker than day and only lift a little, as an engine's exposure compensation
+// lifts a dark scene less than a bright one is lowered. It closes up to a stop: from 2,600 m over
+// the haze a little over half of one, as a camera would. Noon moves under a sixth of a stop.
+// (followDown, for a frame brighter than a day's, and followUp, for a darker one: the same share;
+// what keeps a dark world dark is `up`, the half stop)
+export const FRAME_METER = Object.freeze({ ...FILM_METER, followDown: 0.3, followUp: 0.3, down: 1, up: 0.5, sun: 0, every: 0.2, key: 2 ** -1.3 });
+export const frameExposure = ({ light, base, last, dt, reduced = false, meter = FRAME_METER }) =>
+  meteredExposure({ key: 2 ** light, full: meter.key, base, last, dt, reduced, meter });
 
 // The developed frame (lib/three/light/develop.js) on every level a graphics chip is drawn at.
 // Not on a software renderer (lib/device's why says 'software'): there the frame's half-float
