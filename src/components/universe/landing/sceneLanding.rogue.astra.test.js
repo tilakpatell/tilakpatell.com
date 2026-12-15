@@ -2,6 +2,7 @@
 vi.mock('../../../lib/space/astraWorlds.js', () => ({ ASTRA_WORLDS: true }));
 
 import { rogueContext } from '../../expanse/shared/rogues';
+import { landsOn, worldOf } from '../../../lib/space/world';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
@@ -19,7 +20,11 @@ import { createSceneLanding } from './sceneLanding';
 // (rewritten 2026-12-15: a rogue's type is Astra's world's, shared/rogues.js's context, where it was its traits')
 const SECTOR = fullSector(UNIVERSE, 1, 0, 0);
 const ROWS = Array.from({ length: SECTOR.things.count }, (_, i) => thingRow(SECTOR, i));
-const rogue = (type) => ROWS.find((r) => r.kind === 'rogue' && (type === 'gas' ? ['gas', 'ringed'] : [type]).includes(rogueContext({ row: r })?.type));
+// (the rocky one is one Astra's world has ground under, as the old one's traits said it lands: a greenhouse world
+// is drawn as rock and has none, so it is gone down into as a giant is)
+const GIANT = ['gas', 'ringed'];
+const grounded = (of) => landsOn(worldOf(of.astra));
+const rogue = (type) => ROWS.find((r) => r.kind === 'rogue' && (type === 'gas' ? GIANT.includes(rogueContext({ row: r }).type) : rogueContext({ row: r }).type === type && grounded(rogueContext({ row: r }))));
 const ROCK = rogue('rock');
 const GAS = rogue('gas');
 // as the expanse lends a near thing: where it is in the map's frame, its size and its row
@@ -66,7 +71,9 @@ describe('the scene’s landings: rogue worlds', () => {
     expect(ROCK).toBeTruthy();
     expect(GAS).toBeTruthy();
     expect(rogueContext({ row: ROCK }).type).toBe('rock');
-    expect(['gas', 'ringed']).toContain(rogueContext({ row: GAS }).type);
+    expect(GIANT).toContain(rogueContext({ row: GAS }).type);
+    expect(grounded(rogueContext({ row: ROCK }))).toBe(true);
+    expect(grounded(rogueContext({ row: GAS }))).toBe(false);
   });
 
   it.each(LINKS)('dives into a rocky rogue, and plunges into a gas one to its crash (%s)', (_, link) => {

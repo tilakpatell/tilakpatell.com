@@ -22,6 +22,7 @@
 //   worldOf(id) → Astra's planet or moon at that address, or null (a star or a system is no world)
 //   LANDS → Astra's kinds with a ground to stand on (rock, wet, dry, ice)
 //   landsOn(world) → whether a world has ground (a giant has none)
+//   familyOf(world) → the site's family for it ('gas', 'ice', 'ocean', 'forest', 'lava', 'desert', 'rock')
 //   heightOf(world, dir) → metres over the world's datum at a unit direction [x, y, z] (Astra's terrainHeight,
 //     with the climate its own navigation hands it; the sea's level is the datum)
 //   climateOf(world, dir, { light, local, dayNumber }) → Astra's climate there (°C, m/s, cover, the biome):
@@ -77,6 +78,14 @@ export function worldOf(id) {
 
 export const LANDS = Object.freeze([0, 1, 2, 6]);
 export const landsOn = (o) => Boolean(o) && LANDS.includes(o.k);
+// (the site's family for one of Astra's worlds, by Astra's kind: what the map types it by and the flight dresses it as)
+export function familyOf(o) {
+  if (o.k === 3 || o.k === 4) return 'gas';
+  if (o.k === 6) return 'ice';
+  if (o.k === 1) return (o.ocean ?? 0) > 0.8 ? 'ocean' : 'forest';
+  if (o.k === 2) return (o.eq || o.temp || 0) > 1100 ? 'lava' : 'desert';
+  return 'rock';
+}
 
 export function heightOf(o, [x, y, z]) {
   // (nav.js's own call: the world's kind, seed, radius in km, a mapped world, its climate; no tide)

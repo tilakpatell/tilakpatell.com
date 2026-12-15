@@ -84,6 +84,8 @@
 
 import * as THREE from 'three';
 import { createFlightLink } from '../../expanse/shared/flight'; // planet flight
+import { ASTRA_FACE } from '../../expanse/shared/astraFace'; // planet flight
+import { ASTRA_WORLDS } from '../../../lib/space/astraWorlds.js'; // planet flight
 import { AIR, DIVE, ENTRY, LANDABLE, LIVE_CRASH, airTop, crossing, crushFx, crushPath, deckOf, descentFx, descentWhole, diveHeldFx, divePath, diveSpot, entering, roughFx, roughen, velocityOf } from '../entry';
 import { createReentry } from '../reentry';
 import { SHIP, headingTo } from '../ship';
@@ -136,7 +138,7 @@ export function createSceneLanding(deps = {}) {
   const { emit = () => {}, note = () => {}, flyInto = () => false, open = () => true, placeName = (id) => id, roar = () => {}, hush = () => {}, rumble = () => {}, prepare = () => {}, model = () => null, begin = () => {}, end = () => {}, crash = () => {} } = deps;
   const { clock = () => performance.now() / 1000, makeShow = createReentry, things = () => [] } = deps;
   let link = deps.link;
-  if (link === undefined) link = createFlightLink({ workers: deps.workers ?? null, tier: deps.tier ?? 'mid' }); // planet flight
+  if (link === undefined) link = createFlightLink({ workers: deps.workers ?? null, tier: deps.tier ?? 'mid', worlds: ASTRA_WORLDS ? ASTRA_FACE : null }); // planet flight
   link ??= null;
   // The entry show, made once and hidden, so the first dive makes no shaders mid-flight (its
   // shaders readied from the first air, prepare: the scene's warm-up is made after this). It

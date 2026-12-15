@@ -53,7 +53,9 @@ import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, WORLDS, expand, familyOf } 
 // (6: tectonic margins, volcanic provinces and spillways on generated spheres.)
 // (7: the 13 seeded roster sites now use their generated surfaces and decks.
 // Shared builds keep their local coordinates and resample their height.)
-export const TERRAIN_VERSION = 7;
+// (8, with Astra's worlds on alone (../../space/astraWorlds.js): a generated planet's ground is Astra's own height,
+// ./hosted.js, so what was built on the old generator's ground is put back on it. Off, it is 7 still.)
+export const TERRAIN_VERSION = ASTRA_WORLDS ? 8 : 7;
 
 export { TYPE_BIOMES };
 
@@ -119,6 +121,13 @@ export function planetSpecOf(planetId, { expanse = null, astra = ASTRA_WORLDS } 
   const p = expanseLookup(expanse)(id);
   // (a wonder's id is flown only as a rogue world, and only from a rogue's row)
   if (!p || /:w\d+$/.test(id) !== (p.rogue === true)) return null;
+  // (with Astra asked for, a rogue world is Astra's lone planet for its id, ../../space/oldIds.js's rogueOfOld: the
+  // world the map's row names, expanse/shared/rogues.js, under the name its row has there; one Astra has no world
+  // for is the site's own, as the map's is)
+  if (astra && p.rogue === true) {
+    const spec = astraSpecOf(id, { id });
+    if (spec) return { ...spec, name: p.name };
+  }
   const family = familyOf(p.type);
   if (!TYPE_BIOMES[family]) return null;
   const moon = id.split(':').length === 5;

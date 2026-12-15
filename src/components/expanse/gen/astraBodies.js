@@ -18,8 +18,7 @@
 //   [{ astra, name, type, radius, rings, moons: [{ astra, name, type, radius }] }], or null (no Astra system there)
 
 import { lookup } from '../../../astra/expedition.js';
-import { addressOf } from '../../../lib/space/world.js';
-import { familyOf } from '../../../lib/land/flight/astraSpec.js';
+import { addressOf, familyOf, landsOn } from '../../../lib/space/world.js';
 import { POWER } from '../../../lib/space/milkyway.js';
 
 export const EARTH_AT = 16;
@@ -31,7 +30,9 @@ const lawRadius = (km) => EARTH_AT * (km / EARTH_KM) ** POWER;
 
 export function typeOf(o) {
   const family = familyOf(o);
-  if (family === 'gas') return o.rings ? 'ringed' : 'gas';
+  // (a world Astra gives no ground, a giant or a greenhouse world under its cloud deck, is one the map never lands
+  // on: a giant's type, so what is seen from the map is what the dive finds)
+  if (family === 'gas' || !landsOn(o)) return o.rings ? 'ringed' : 'gas';
   return family === 'rock' || family === 'ice' || family === 'lava' || family === 'ocean' || family === 'desert' || family === 'forest' ? family : 'rock';
 }
 export const radiusOf = (o) => lawRadius(o.r);

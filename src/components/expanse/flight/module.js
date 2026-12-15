@@ -503,7 +503,8 @@ export default {
     };
     // the other pilots and what's built (./shared.js): joined by the page (world.shared.join)
     // (its room heard by the planet's occurrences too: ./occurrenceScene.js, so pilots together see one event)
-    const shared = createSharedWorld({ parent: view.scene, spec, net: netKeyOf(spec.id, props.landing?.chart ?? null), palette: STRIP, groundAt, tell, respawn, makeOnline: (o) => view.occurrences.link(createFlightOnline(o)) });
+    // (an Astra world's room is its address's, lib/land/flight/astraSpec.js: one room whichever id opened it)
+    const shared = createSharedWorld({ parent: view.scene, spec, net: netKeyOf(spec.address ?? spec.id, props.landing?.chart ?? null), palette: STRIP, groundAt, tell, respawn, makeOnline: (o) => view.occurrences.link(createFlightOnline(o)) });
     const unOrigin =
       rt.origin?.on?.((shift) => {
         view.shift(shift);

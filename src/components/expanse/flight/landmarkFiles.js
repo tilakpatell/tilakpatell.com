@@ -1,6 +1,7 @@
 // The files a planet's landmarks and kit clutter fetch, at a detail level:
 // each placement's catalog model (and its light cut where the level swaps
-// to it far off), each kit model's family file, and the kits' manifests. So
+// to it far off), each kit model's family file, and the kits' manifests (a
+// hosted planet's places alone: its ground cover is Astra's, not the kit's). So
 // the planet's download is measured from the files themselves
 // (landmarkFiles.test.js holds WORLD_MB['/fly'] to the heaviest), and the
 // install's list (./pack.js) is held to have them all.
@@ -45,6 +46,7 @@ export function landmarkFiles(spec, { level = 'mid', kits }) {
       else if (p.model !== false) kind(p.kind);
     }
   }
-  if (level !== 'low') for (const row of Object.values(clutterKitOf(spec))) kit(row.kit, row.name);
+  // (a hosted planet's cover is Astra's, ./ground.js: none of the kit's clutter is made, so none of its files is fetched)
+  if (level !== 'low' && !spec.hosted) for (const row of Object.values(clutterKitOf(spec))) kit(row.kit, row.name);
   return [...urls].sort();
 }

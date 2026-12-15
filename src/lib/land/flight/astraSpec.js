@@ -22,18 +22,12 @@
 //   PLACES → the places a world may have, and their names
 //   astraSpecOf(id, { id: siteId }) → the spec for an Astra world (or an old generated id), or null
 
-import { landsOn, worldOf } from '../../space/world.js';
+import { familyOf, landsOn, worldOf } from '../../space/world.js';
 import { DRY, dryLandNear, hostedOf, placedRound } from './hosted.js';
 
 export const PLACES = Object.freeze({ ruins: 'Ruins', wreck: 'A crashed ship', outpost: 'An outpost', monolith: 'A monolith', signal: 'A signal' });
 
-export function familyOf(o) {
-  if (o.k === 3 || o.k === 4) return 'gas';
-  if (o.k === 6) return 'ice';
-  if (o.k === 1) return (o.ocean ?? 0) > 0.8 ? 'ocean' : 'forest';
-  if (o.k === 2) return (o.eq || o.temp || 0) > 1100 ? 'lava' : 'desert';
-  return 'rock';
-}
+export { familyOf };
 
 const WORLD = ['regime', 'condensate', 'haze', 'column', 'jet', 'stellarLock', 'redistribution', 'storage', 'molarMass'];
 const OWN = ['seed', 'k', 'density', 'escape', 'locked', 'spin', 'tilt', 'flux', 'eq', 'internalHeat', 'tidalHeating', 'greenhouse', 'temp', 'pressure', 'albedo', 'geology', 'composition', 'chemistry', 'ocean', 'ice', 'air', 'ray', 'cloud', 'tint', 'scaleHeight', 'atmosphericDensity'];
@@ -107,7 +101,7 @@ export function astraSpecOf(id, { id: siteId = id } = {}) {
     sky,
     weather: { kind: (o.cloud ?? 0) < 0.2 ? 'clear' : (o.temp ?? 0) < 268 ? 'snow' : 'rain', amount: o.cloud ?? 0 },
     flora: life ? { family: wet ? 'forest' : 'scrub', density: o.habitability * 1.5, pick: (o.seed % 1) || 0.5 } : null,
-    fauna: life ? { density: o.habitability, plans: [{ body: 'beast', role: 'herd', tint: palette.accent, group: [3, 7] }] } : null,
+    fauna: life ? { density: o.habitability, plans: [{ body: 'beast', role: 'herd', tint: palette.accent, group: [3, 7] }] } : { density: 0, plans: [] }, // (a dead world has no herd: null would be read as its type's named one, lifeTables.js)
     exotic: null,
     settled: false,
     fog: { near: Math.round(1500 - 900 * sky.haze), far: Math.round(21000 - 9000 * sky.haze) },

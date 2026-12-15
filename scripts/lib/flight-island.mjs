@@ -37,6 +37,9 @@ export const ISLAND = {
     // the flight, and the universe's one import of it is a marked row
     'src/components/expanse/shared/flight.js',
     'src/components/expanse/shared/flight.test.js',
+    // (the same face with Astra's worlds on, and Astra's reader the scene hands it)
+    'src/components/expanse/shared/flight.astra.test.js',
+    'src/components/expanse/shared/astraFace.js',
     'scripts/supabase-seed.mjs',
     'scripts/supabase-seed.test.mjs',
     'scripts/lib/durable-check.mjs',

@@ -8,6 +8,8 @@
 //     /fly/e:… URL reaches past the thirteen, as it always has; any layer of the space,
 //     through the generator's placeOf). Rogues keep the type and radius drawn in orbit,
 //     including the original middle-layer wonders. A gas rogue has only a cloud deck.
+//     With Astra's worlds on, an index past what Astra's system holds is the row of the world it wraps onto,
+//     under the id asked for (heldRow).
 //   moonRowOf(planet, systemRow, k) → the row of a planet's k-th moon (its moonList's), or null
 //     (./rows.js's, lent on)
 //   PLANETS → the fifty, { id, name, type, seed }
@@ -35,6 +37,7 @@ import { placeOf } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
 import { rogueContext } from '../shared/rogues.js';
 import { parseSpaceId, sameSpaceId } from '../../../lib/space/address.js';
+import { worldOf } from '../../../lib/space/world.js';
 import { systemAtNumber } from '../../../lib/space/families';
 import { canonicalId } from '../../../lib/land/flight/expanse';
 import { ASTRA_WORLDS, planetSpecOf as specWith, planetsOf } from '../../../lib/land/flight/planetSpec';
@@ -65,9 +68,30 @@ export function expanseRow(id) {
     return rogue ? rogueRowOf(rogue.row, rogue.type) : null;
   }
   const place = placeOf(UNIVERSE, a.moon === undefined ? canon : canon.slice(0, canon.lastIndexOf(':')));
+  if (ASTRA_WORLDS) return (place?.kind === 'planet' ? direct(place, a) : null) ?? heldRow(canon, a);
   if (place?.kind !== 'planet') return null;
+  return direct(place, a);
+}
+
+function direct(place, a) {
   const s = systemAtNumber(place.sector, a.system);
   return a.moon === undefined ? rowOf(place.row, s) : moonRowOf(place.row, systemRowOf(s), a.moon);
+}
+
+// With Astra's worlds on, an old id's index past what Astra's system holds is still a world: the one it wraps onto
+// (lib/space/world.js's worldOf; a planet with no moon stands in for its moon). Its row is that body's, the map's
+// own, under the id asked for, so the life and the happenings of a place a link or a save names are its system's.
+function heldRow(canon, a) {
+  const world = worldOf(canon);
+  const system = world ? placeOf(UNIVERSE, canon.split(':').slice(0, 3).join(':')) : null;
+  if (system?.kind !== 'system') return null;
+  const planet = system.row.planets?.find((p) => p.astra === (world.primary?.id ?? world.id));
+  if (!planet) return null;
+  const s = systemAtNumber(system.sector, a.system);
+  if (!world.primary) return { ...rowOf(planet, s), id: canon };
+  const k = planet.moonList?.findIndex((m) => m.astra === world.id) ?? -1;
+  const moon = k < 0 ? null : moonRowOf(planet, systemRowOf(s), k);
+  return moon ? { ...moon, id: canon, parent: canon.slice(0, canon.lastIndexOf(':')) } : null;
 }
 
 function expanseRows() {

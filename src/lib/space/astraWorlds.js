@@ -2,7 +2,7 @@
 // for every generated world, behind ASTRA_WORLDS"). Off, the site's own generator makes the map's planets and
 // moons and the world landed on, as it always did, to the byte. On, the map's generated bodies are the Astra
 // system each id opens (components/expanse/gen/astraBodies.js), a rogue world is Astra's
-// (components/expanse/shared/rogues.js), and the flight opens the same world (lib/land/flight/planetSpec.js):
+// (components/expanse/shared/rogues.js), and the world landed on is the same one:
 // the planet seen from the map is always the world landed on, so the two halves turn on together, here.
 //
 // It flips once the judge lane reports no high fault

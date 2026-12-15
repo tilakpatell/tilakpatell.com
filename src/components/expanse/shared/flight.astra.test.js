@@ -1,8 +1,8 @@
 // (the switched-on state: Astra's worlds, lib/space/astraWorlds.js, mocked on for this file)
 vi.mock('../../../lib/space/astraWorlds.js', () => ({ ASTRA_WORLDS: true }));
 
-import { profileOf } from '../../../lib/land/flight/astraSpec';
-import { worldOf } from '../../../lib/space/world';
+import { coloursOf, profileOf } from '../../../lib/land/flight/astraSpec';
+import { landsOn, worldOf } from '../../../lib/space/world';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,11 +16,9 @@ import { expanseRow } from '../flight/planets';
 import { rogueRowOf } from '../flight/rows';
 import { ORBIT_WORKER } from '../../../lib/land/flight/orbitMaps';
 import { dirOfLatLon, frameAt } from '../../../lib/land/flight/sphere';
-import { planetLook, planetRowOf } from '../../../lib/space/planetLook';
-import { varietyOf } from '../../../lib/space/variety';
-import { astraOf } from '../../../lib/space/astra';
 import { GLARE, descentAir } from '../../../lib/space/descentAir';
 import * as face from './flight';
+import { ASTRA_FACE } from './astraFace';
 import { createFlightLink } from './flight';
 
 // every spec made on this thread, counted: the face must make none
@@ -51,13 +49,17 @@ const SECTOR = fullSector(UNIVERSE, 1, 0, 0);
 // a build's context, as the universe's near systems hand it: the generator's own rows
 const PLANETS = SECTOR.systems.flatMap((s) => s.planets.map((p) => ({ id: p.id, row: p, system: s })));
 const MOONS = SECTOR.systems.flatMap((s) => s.planets.flatMap((p) => (p.moonList ?? []).map((m) => ({ id: m.id, row: m, system: s, planet: p }))));
-const ofType = (type, from = 0) => PLANETS.slice(from).find((o) => o.row.type === type);
+// (a giant by its type; anything else one Astra's world has ground under: a greenhouse world is drawn as rock, and
+// has none)
+const GIANT = ['gas', 'ringed'];
+const grounded = (o) => landsOn(worldOf(o.row.astra));
+const ofType = (type, from = 0) => PLANETS.slice(from).find((o) => o.row.type === type && (GIANT.includes(type) || grounded(o)));
 // a rogue world's context, as the scene's landing hands it (rewritten 2026-12-15: shared/rogues.js's, its type and
 // size Astra's world's where they were its traits')
 const ROGUES = Array.from({ length: SECTOR.things.count }, (_, i) => thingRow(SECTOR, i))
   .filter((r) => r.kind === 'rogue')
   .map((row) => rogueContext({ row }));
-const rogueOf = (type) => ROGUES.find((o) => (type === 'gas' ? ['gas', 'ringed'] : [type]).includes(o.type));
+const rogueOf = (type) => ROGUES.find((o) => (type === 'gas' ? GIANT.includes(o.type) : o.type === type && landsOn(worldOf(o.astra))));
 const SEEDED = 13; // (sector (1, 0)'s first thirteen planets are the roster's)
 
 describe('the flight’s face for the universe', () => {
@@ -66,7 +68,7 @@ describe('the flight’s face for the universe', () => {
   });
 
   it('makes one row for a planet and a moon', () => {
-    const link = createFlightLink({});
+    const link = createFlightLink({ worlds: ASTRA_FACE });
     const p = PLANETS[20];
     expect(link.rowFor(p)).toEqual(expanseRow(p.id));
     const m = MOONS[3];
@@ -75,7 +77,7 @@ describe('the flight’s face for the universe', () => {
   });
 
   it('keeps the last rows it made, and makes none from junk', () => {
-    const link = createFlightLink({});
+    const link = createFlightLink({ worlds: ASTRA_FACE });
     const p = PLANETS[5];
     const first = link.rowFor(p);
     expect(link.rowFor(p)).toBe(first);
@@ -97,16 +99,31 @@ describe('the flight’s face for the universe', () => {
   });
 
   it('lands on rock and moons, never on a giant', () => {
-    const link = createFlightLink({});
+    const link = createFlightLink({ worlds: ASTRA_FACE });
     const first = PLANETS.slice(0, 200);
     expect(first.length).toBe(200);
     expect(new Set(first.map((o) => o.row.type))).toContain('gas');
-    for (const o of first) expect(link.landable(o), o.id).toBe(!['gas', 'ringed'].includes(o.row.type));
-    for (const m of MOONS.slice(0, 50)) expect(link.landable(m), m.id).toBe(true);
+    // (what lands is what Astra's own world at its address has ground for, the world the map drew: never a giant,
+    // always a world of a family with a ground; a rock lands unless it is a greenhouse world, which has none)
+    const SOLID = ['desert', 'forest', 'ocean', 'ice', 'lava'];
+    expect(first.some((o) => SOLID.includes(o.row.type))).toBe(true);
+    for (const o of first) {
+      const w = worldOf(o.id);
+      expect(w.id, o.id).toBe(o.row.astra);
+      expect(link.landable(o), o.id).toBe(landsOn(w));
+      if (GIANT.includes(o.row.type)) expect(link.landable(o), o.id).toBe(false);
+      else if (SOLID.includes(o.row.type)) expect(link.landable(o), o.id).toBe(true);
+      else expect([o.row.type, link.landable(o)], o.id).toEqual(['rock', w.k !== 5]);
+    }
+    expect(first.filter((o) => o.row.type === 'rock').map((o) => link.landable(o))).toEqual(expect.arrayContaining([true, false]));
+    for (const m of MOONS.slice(0, 50)) {
+      expect(worldOf(m.id).id, m.id).toBe(m.row.astra);
+      expect(link.landable(m), m.id).toBe(true);
+    }
   });
 
   it('reads a rogue world: a rocky one lands and wears its map, a gas one does neither', async () => {
-    const link = createFlightLink({ workers: pool, tier: 'mid' });
+    const link = createFlightLink({ worlds: ASTRA_FACE,  workers: pool, tier: 'mid' });
     const rock = rogueOf('rock');
     const gas = rogueOf('gas');
     expect(link.rowFor(rock)).toEqual(rogueRowOf(rock.row, 'rock'));
@@ -114,7 +131,12 @@ describe('the flight’s face for the universe', () => {
     expect(link.rowFor(gas)).toEqual(expanseRow(gas.id));
     expect(link.landable(rock)).toBe(true);
     expect(link.landable(gas)).toBe(false);
-    for (const o of ROGUES) expect(link.landable(o), o.id).toBe(!['gas', 'ringed'].includes(o.type));
+    // (Astra's world of its old id, the one its context names: what lands is what that world has ground for)
+    for (const o of ROGUES) {
+      expect(worldOf(link.rowFor(o).id).id, o.id).toBe(o.astra);
+      expect(link.landable(o), o.id).toBe(landsOn(worldOf(o.astra)));
+      if (GIANT.includes(o.type)) expect(link.landable(o), o.id).toBe(false);
+    }
     // (a giant has no ground to bake; a rocky rogue is a body near, and wears its ground's map as a planet does)
     expect(link.orbit(gas)).toBeNull();
     await settle();
@@ -124,7 +146,7 @@ describe('the flight’s face for the universe', () => {
     await settle();
     expect(pool.request).toHaveBeenCalledTimes(1);
     expect(pool.request.mock.calls[0][1]).toMatchObject({ row: rogueRowOf(rock.row, 'rock'), width: 256, height: 128 });
-    expect(link.cover(rock)).toBe(link.air(rock).airless ? GLARE : varietyOf(link.rowFor(rock)).sky.cloudColour);
+    expect(link.cover(rock)).toBe(link.air(rock).airless ? GLARE : coloursOf(worldOf(rock.astra)).sky.cloudColour);
     expect(link.cover(rock)).toMatch(/^#[0-9a-f]{6}$/);
     const r = link.route(rock, { dir: dirOfLatLon(-20, 135), track: frameAt(dirOfLatLon(-20, 135)).north });
     expect(r.to).toBe(`/fly/${rock.id.toLowerCase()}?at=-20.0000,135.0000,0.0000`);
@@ -139,7 +161,7 @@ describe('the flight’s face for the universe', () => {
   });
 
   it('bakes a landable body’s map, and never a giant’s', async () => {
-    const link = createFlightLink({ workers: pool, tier: 'mid' });
+    const link = createFlightLink({ worlds: ASTRA_FACE,  workers: pool, tier: 'mid' });
     expect(pool.define.mock.calls[0][0]).toBe(ORBIT_WORKER);
     const rock = ofType('rock', SEEDED);
     const row = link.rowFor(rock);
@@ -167,12 +189,12 @@ describe('the flight’s face for the universe', () => {
     expect(await link.orbit(seeded).map).not.toBeNull();
     expect(pool.request.mock.calls.at(-1)[1].key).toBe('e:1,0:0:1:256x128');
 
-    expect(createFlightLink({}).orbit(rock)).toBeNull();
-    expect(createFlightLink({ workers: null }).orbit(rock)).toBeNull();
+    expect(createFlightLink({ worlds: ASTRA_FACE }).orbit(rock)).toBeNull();
+    expect(createFlightLink({ worlds: ASTRA_FACE,  workers: null }).orbit(rock)).toBeNull();
   });
 
   it('bakes the landing terrain for mined moons under their rigs and tailings', async () => {
-    const link = createFlightLink({ workers: pool, tier: 'mid' });
+    const link = createFlightLink({ worlds: ASTRA_FACE,  workers: pool, tier: 'mid' });
     const mined = MOONS.find((o) => o.row.mined === true);
     const plain = MOONS.find((o) => !o.row.mined);
     for (const moon of [mined, plain]) {
@@ -187,12 +209,12 @@ describe('the flight’s face for the universe', () => {
   });
 
   it('bakes a rocky legacy rogue from the same row as its direct route, and leaves giants gaseous', async () => {
-    const link = createFlightLink({ workers: pool });
+    const link = createFlightLink({ worlds: ASTRA_FACE,  workers: pool });
     // (the first legacy rogues round home of each kind, by the type their context reads: Astra's world's, 2026-12-15)
     const round = Array.from({ length: 81 }, (_, i) => [(i % 9) - 4, Math.floor(i / 9) - 4]);
     const legacy = round.flatMap(([sx, sz]) => makeSector(UNIVERSE, sx, sz).wonders.filter((w) => w.kind === 'rogue' && w.seed != null)).map((wonder) => rogueContext({ wonder }));
-    const rock = legacy.find((o) => o.type === 'rock');
-    const gas = legacy.find((o) => ['gas', 'ringed'].includes(o.type));
+    const rock = legacy.find((o) => o.type === 'rock' && landsOn(worldOf(o.astra)));
+    const gas = legacy.find((o) => GIANT.includes(o.type));
     expect(rock && gas).toBeTruthy();
     expect(await link.orbit(rock).map).not.toBeNull();
     expect(pool.request.mock.calls[0][1].row).toEqual(expanseRow(rock.id));
@@ -202,7 +224,7 @@ describe('the flight’s face for the universe', () => {
   });
 
   it('asks the high tier for its first map, and the big one only when the body asks', async () => {
-    const link = createFlightLink({ workers: pool, tier: 'high' });
+    const link = createFlightLink({ worlds: ASTRA_FACE,  workers: pool, tier: 'high' });
     const o = link.orbit(ofType('rock'));
     await o.map;
     expect(pool.request).toHaveBeenCalledTimes(1);
@@ -211,15 +233,15 @@ describe('the flight’s face for the universe', () => {
     expect(await o.fine()).toMatchObject({ width: 2048, height: 1024, skinReady: true });
     expect(pool.request.mock.calls[1][1]).toMatchObject({ width: 2048, height: 1024, priority: 1 });
     // (a tier with one map has nothing finer to ask for)
-    expect(createFlightLink({ workers: pool, tier: 'mid' }).orbit(ofType('rock')).fine).toBeNull();
+    expect(createFlightLink({ worlds: ASTRA_FACE,  workers: pool, tier: 'mid' }).orbit(ofType('rock')).fine).toBeNull();
   });
 
   it('offers the last 4K level on demand on the two highest tiers alone', async () => {
     const maps = { forRow: vi.fn(() => Promise.resolve(null)), release: vi.fn(), dispose: vi.fn() };
     const rock = ofType('rock');
-    for (const tier of ['low', 'mid']) expect(createFlightLink({ tier, maps }).orbit(rock).ultra).toBeNull();
+    for (const tier of ['low', 'mid']) expect(createFlightLink({ worlds: ASTRA_FACE,  tier, maps }).orbit(rock).ultra).toBeNull();
     for (const tier of ['high', 'ultra']) {
-      const link = createFlightLink({ tier, maps });
+      const link = createFlightLink({ worlds: ASTRA_FACE,  tier, maps });
       const orbit = link.orbit(rock);
       expect(maps.forRow).toHaveBeenLastCalledWith(link.rowFor(rock), tier, { first: true });
       await orbit.ultra();
@@ -233,7 +255,7 @@ describe('the flight’s face for the universe', () => {
     const held = new Map();
     pool.request = vi.fn((name, msg) => new Promise((r) => held.set(msg.key, r)));
     pool.cancel = vi.fn((name, key) => held.get(key)?.(null));
-    const link = createFlightLink({ workers: pool, tier: 'high' });
+    const link = createFlightLink({ worlds: ASTRA_FACE,  workers: pool, tier: 'high' });
     const rock = ofType('rock', SEEDED);
     const fine = link.orbit(rock).fine();
     await settle();
@@ -243,24 +265,26 @@ describe('the flight’s face for the universe', () => {
   });
 
   it('covers the dive in the clouds the planet wears', () => {
-    const link = createFlightLink({});
+    const link = createFlightLink({ worlds: ASTRA_FACE });
     const twenty = PLANETS.slice(0, 20);
     expect(twenty.filter((o) => /^E:1,0:[0-2]:\d$/.test(o.id)).length).toBeGreaterThanOrEqual(SEEDED);
     for (const o of twenty) {
       // (a world with no air wears no cloud: its dive ends in its engines' glare, lib/space/descentAir.js)
-      const want = link.air(o).airless ? GLARE : (planetLook(planetRowOf(o.row)).clouds?.color ?? varietyOf(link.rowFor(o)).sky.cloudColour);
+      // (the clouds Astra's world wears: the ones its flight's sky is made in, lib/land/flight/astraSpec.js's)
+      const want = link.air(o).airless ? GLARE : coloursOf(worldOf(o.id)).sky.cloudColour;
       expect(link.cover(o), o.id).toBe(want);
       expect(link.cover(o)).toMatch(/^#[0-9a-f]{6}$/);
     }
   });
 
   it('plays the dive in the air Astra gives the same row the ground is made from', () => {
-    const link = createFlightLink({});
+    const link = createFlightLink({ worlds: ASTRA_FACE });
     let bare = 0;
     for (const o of PLANETS.slice(0, 40)) {
-      const row = link.rowFor(o);
+      const w = worldOf(link.rowFor(o).id);
       const air = link.air(o);
-      expect(air, o.id).toEqual(descentAir(astraOf(row), { cloud: varietyOf(row).sky.cloudColour }));
+      expect(air, o.id).toEqual(descentAir(profileOf(w), { cloud: coloursOf(w).sky.cloudColour }));
+      expect(air.airless, o.id).toBe(!w.air);
       expect(link.air(o)).toBe(air); // (kept with its row: one profile a body)
       if (air.airless) bare++;
     }
@@ -269,7 +293,7 @@ describe('the flight’s face for the universe', () => {
   });
 
   it('writes the route to the spot it was given', () => {
-    const link = createFlightLink({});
+    const link = createFlightLink({ worlds: ASTRA_FACE });
     const of = PLANETS[9];
     const dir = dirOfLatLon(12.5, -40);
     const { east, north, up } = frameAt(dir);
@@ -291,7 +315,7 @@ describe('the flight’s face for the universe', () => {
   });
 
   it('writes where its star stood, the noon, when it is given the way to it', () => {
-    const link = createFlightLink({});
+    const link = createFlightLink({ worlds: ASTRA_FACE });
     const of = PLANETS[9];
     const dir = dirOfLatLon(12.5, -40);
     const { east } = frameAt(dir);
@@ -303,7 +327,7 @@ describe('the flight’s face for the universe', () => {
   });
 
   it('never makes a spec on the calling thread', async () => {
-    const link = createFlightLink({ workers: pool });
+    const link = createFlightLink({ worlds: ASTRA_FACE,  workers: pool });
     const ten = PLANETS.slice(SEEDED, SEEDED + 10);
     made.specs = 0;
     for (const o of ten) {
@@ -316,13 +340,13 @@ describe('the flight’s face for the universe', () => {
   });
 
   it('lets its maps go', async () => {
-    const link = createFlightLink({ workers: pool });
+    const link = createFlightLink({ worlds: ASTRA_FACE,  workers: pool });
     const flying = link.orbit(ofType('rock')).map;
     link.dispose();
     expect(pool.close).toHaveBeenCalledWith(ORBIT_WORKER);
     expect(await flying).toBeNull();
     expect(link.orbit(ofType('rock'))).toBeNull();
-    createFlightLink({}).dispose();
+    createFlightLink({ worlds: ASTRA_FACE }).dispose();
   });
 
   it('lets one body’s map go when the body goes before it comes', async () => {
@@ -330,7 +354,7 @@ describe('the flight’s face for the universe', () => {
     const held = new Map();
     pool.request = vi.fn((name, msg) => new Promise((r) => held.set(msg.key, r)));
     pool.cancel = vi.fn((name, key) => held.get(key)?.(null));
-    const link = createFlightLink({ workers: pool, tier: 'mid' });
+    const link = createFlightLink({ worlds: ASTRA_FACE,  workers: pool, tier: 'mid' });
     const rock = ofType('rock', SEEDED);
     const flying = link.orbit(rock).map;
     await settle();
@@ -339,7 +363,7 @@ describe('the flight’s face for the universe', () => {
     expect(await flying).toBeNull();
     // (nothing to let go: junk, a giant, a link with no maps, a link gone)
     for (const junk of [null, {}, ofType('gas')]) link.release(junk);
-    createFlightLink({}).release(rock);
+    createFlightLink({ worlds: ASTRA_FACE }).release(rock);
     link.dispose();
     link.release(rock);
     expect(pool.cancel).toHaveBeenCalledTimes(1);
@@ -393,7 +417,7 @@ describe('the face stays light', () => {
 
 describe('the flight’s world, for the page that makes it behind the dive', () => {
   it('is the module and the props the flight’s own page would give it', async () => {
-    const link = createFlightLink({});
+    const link = createFlightLink({ worlds: ASTRA_FACE });
     const of = PLANETS.find((o) => link.landable(o));
     const { to, state } = link.route(of, { dir: [0, 0, 1], track: [1, 0, 0], arrival: 'smooth' });
     const made = await link.world(to, state, { reduced: false });
@@ -409,7 +433,7 @@ describe('the flight’s world, for the page that makes it behind the dive', () 
   }, 30000);
 
   it('comes down through the same Astra air the ground is made from', async () => {
-    const link = createFlightLink({});
+    const link = createFlightLink({ worlds: ASTRA_FACE });
     const of = PLANETS.find((o) => link.landable(o));
     const { to, state } = link.route(of, { dir: [0, 0, 1], track: [1, 0, 0], arrival: 'smooth' });
     const made = await link.world(to, state, { reduced: false });
@@ -419,7 +443,7 @@ describe('the flight’s world, for the page that makes it behind the dive', () 
   }, 30000);
 
   it('gives nothing for a route it cannot read', async () => {
-    const link = createFlightLink({});
+    const link = createFlightLink({ worlds: ASTRA_FACE });
     expect(await link.world('/hogwarts', null)).toBeNull();
     expect(await link.world(null, null)).toBeNull();
     expect(await link.world('/fly/nowhere-at-all', null)).toBeNull();

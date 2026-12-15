@@ -29,7 +29,11 @@
 // written in the letters a tag takes (lib/net/cells.js's), `:` as `_` and `,`
 // as `c`, one-to-one, since its id has neither: e:1,0:0:1 is e_1c0_0_1, and on
 // chart '4,7' e_1c0_0_1_k4c7. (As it was, a generated planet's tag didn't
-// parse, and every pose over it was dropped.)
+// parse, and every pose over it was dropped.) An Astra world's address
+// (lib/space/world.js's, what its spec's `address` holds) is written the same
+// way, u1:mw:5:0 as u1_mw_5_0: the flight names an Astra world's room by its
+// address (./module.js), so every id that opens one world is one room, and it
+// is never the room of the site's own ground at an old id.
 
 import { cleanName, createLimiter } from '../../universe/shared/online';
 import { NET_CELL, parseTag } from '../../../lib/net/cells';
@@ -38,9 +42,11 @@ import { canonicalId } from '../../../lib/space/planetIds';
 export const APP_ID = 'tilakpatel-portfolio-flight';
 export const ROOM = (planetId) => `fly-v1:${planetId}`;
 
+const ASTRA = /^u1:mw:\d+(?::\d+){1,2}$/;
+
 export function netKeyOf(id, chart = null) {
   const canon = canonicalId(id);
-  const base = canon ? canon.replace(/:/g, '_').replace(/,/g, 'c') : String(id);
+  const base = canon ? canon.replace(/:/g, '_').replace(/,/g, 'c') : ASTRA.test(id) ? id.replace(/:/g, '_') : String(id);
   return chart ? `${base}_k${String(chart).replace(',', 'c')}` : base;
 }
 

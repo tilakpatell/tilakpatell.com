@@ -309,33 +309,42 @@ export function placeIn(sector, p) {
 // sector comes near them, and making it reads no Astra. Measured on a grid of the systems, ROOM_CELL a side.
 const ROOM_CELL = 9000;
 function roomRound(sector) {
+  // (cells counted from the sector's own corner, so a key is one small number: no string is made for each of a
+  // sector's eight thousand things, which the budget for making a sector has no room for)
   const grid = new Map();
-  const keyOf = (at) => at.map((v) => Math.floor(v / ROOM_CELL)).join(',');
+  const [ox, oy, oz] = sector.origin;
+  const cell = (v, o) => Math.floor((v - o) / ROOM_CELL);
+  const key = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
   for (const s of sector.systems) {
     s.room = Infinity;
-    const k = keyOf(s.at);
+    const k = key(cell(s.at[0], ox), cell(s.at[1], oy), cell(s.at[2], oz));
     if (!grid.has(k)) grid.set(k, []);
     grid.get(k).push(s);
   }
   // (`half`: another system, which may grow into its own room too: each keeps to its half of the gap)
-  const touch = (at, size, own, half = false) => {
-    const [cx, cy, cz] = at.map((v) => Math.floor(v / ROOM_CELL));
+  const touch = (ax, ay, az, size, own, half = false) => {
+    const cx = cell(ax, ox);
+    const cy = cell(ay, oy);
+    const cz = cell(az, oz);
     for (let x = cx - 1; x <= cx + 1; x++)
       for (let y = cy - 1; y <= cy + 1; y++)
-        for (let z = cz - 1; z <= cz + 1; z++)
-          for (const s of grid.get(`${x},${y},${z}`) ?? []) {
+        for (let z = cz - 1; z <= cz + 1; z++) {
+          const row = grid.get(key(x, y, z));
+          if (!row) continue;
+          for (const s of row) {
             if (s === own) continue;
-            const gap = Math.hypot(at[0] - s.at[0], at[1] - s.at[1], at[2] - s.at[2]);
+            const gap = Math.hypot(ax - s.at[0], ay - s.at[1], az - s.at[2]);
             const d = half ? Math.min(gap - size, gap / 2) : gap - size;
             if (d < s.room) s.room = d;
           }
+        }
   };
   const t = sector.things;
-  for (let i = 0; i < (t?.count ?? 0); i++) touch([sector.origin[0] + t.at[i * 3], sector.origin[1] + t.at[i * 3 + 1], sector.origin[2] + t.at[i * 3 + 2]], t.size[i], null);
-  for (const rows of Object.values(sector.extras ?? {})) for (const e of rows) touch(e.at, e.size ?? 0, null);
-  for (const st of sector.stations ?? []) touch(st.at, st.size, null);
-  for (const w of sector.wonders ?? []) touch(w.at, w.size ?? 0, null);
-  for (const o of sector.systems) touch(o.at, Math.max(o.reach ?? 0, o.star.size), o, true);
+  for (let i = 0; i < (t?.count ?? 0); i++) touch(ox + t.at[i * 3], oy + t.at[i * 3 + 1], oz + t.at[i * 3 + 2], t.size[i], null);
+  for (const rows of Object.values(sector.extras ?? {})) for (const e of rows) touch(e.at[0], e.at[1], e.at[2], e.size ?? 0, null);
+  for (const st of sector.stations ?? []) touch(st.at[0], st.at[1], st.at[2], st.size, null);
+  for (const w of sector.wonders ?? []) touch(w.at[0], w.at[1], w.at[2], w.size ?? 0, null);
+  for (const o of sector.systems) touch(o.at[0], o.at[1], o.at[2], Math.max(o.reach ?? 0, o.star.size), o, true);
   for (const s of sector.systems) {
     s.room = Math.min(s.room, WIDE_MAX);
     // (and a row whose bodies are Astra's has `span`, as far as they may go: what looks for its bodies, the places

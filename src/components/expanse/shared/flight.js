@@ -11,7 +11,8 @@
 // when it's imported), the bake, the field, the noise or the planet tables.
 // It never makes a spec on the calling thread: the orbit map's worker does.
 //
-//   createFlightLink({ workers, tier = 'mid', maps }) → link (no workers, no maps):
+//   createFlightLink({ workers, tier = 'mid', maps, worlds }) → link (no workers, no maps; `worlds`: Astra's
+//     reader, ./astraFace.js, handed in when Astra's worlds are on, so the face imports none of Astra):
 //     rowFor(of) → the flight's row, or null. `of` is a build's context, the generator's own
 //       rows: { id, row, system } for a planet, and its `planet` too for a moon; for a rogue
 //       world, the context from shared/rogues.js, { id, row, rogue: true, type }. The
@@ -50,9 +51,6 @@ import { frameAt, latLonOfDir } from '../../../lib/land/flight/sphere.js';
 import { createOrbitMaps } from '../../../lib/land/flight/orbitMaps.js';
 import { hasFirstMap } from '../../../lib/land/flight/orbitMapSize.js';
 import { varietyOf } from '../../../lib/space/variety.js';
-import { ASTRA_WORLDS } from '../../../lib/space/astraWorlds.js';
-import { landsOn, worldOf } from '../../../lib/space/world.js';
-import { coloursOf, profileOf } from '../../../lib/land/flight/astraSpec.js';
 import { familyOf } from '../../../lib/space/worldTables.js';
 import { parseSpaceId } from '../../../lib/space/address.js';
 import { astraOf } from '../../../lib/space/astra.js';
@@ -81,7 +79,7 @@ function bearingOf(dir, track) {
   return (Math.atan2(e, n) * 180) / Math.PI;
 }
 
-export function createFlightLink({ workers = null, tier = 'mid', maps = workers ? createOrbitMaps({ workers, textureOrder: true }) : null } = {}) {
+export function createFlightLink({ workers = null, tier = 'mid', maps = workers ? createOrbitMaps({ workers, textureOrder: true }) : null, worlds = null } = {}) {
   let open = maps;
   const kept = new Map(); // id → { row, variety }, the most recent last
 
@@ -107,14 +105,15 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
 
   const rowFor = (of) => entry(of)?.row ?? null;
 
-  // (with Astra's worlds on, a generated world is Astra's at its address, a rogue's too: lib/space/world.js)
-  const astraWorld = (row) => (ASTRA_WORLDS && row ? worldOf(String(row.astra ?? row.id)) : null);
+  // (with Astra's worlds on, `worlds` is handed in, ./astraFace.js, and a generated world is Astra's at its
+  // address, a rogue's too: lib/space/world.js)
+  const astraWorld = (row) => (worlds && row ? worlds.worldOf(String(row.astra ?? row.id)) : null);
 
   function landable(of) {
     const row = rowFor(of);
     if (!row) return false;
     const w = astraWorld(row);
-    if (w) return landsOn(w);
+    if (w) return worlds.landsOn(w);
     return Boolean(row.parent) || !GIANTS.has(familyOf(row.type));
   }
 
@@ -125,7 +124,7 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
     const e = entry(of);
     if (!e) return null;
     const w = astraWorld(e.row);
-    e.air ??= w ? descentAir(profileOf(w), { cloud: coloursOf(w).sky.cloudColour }) : descentAir(astraOf(e.row), { cloud: varietyFor(of)?.sky.cloudColour ?? null });
+    e.air ??= w ? descentAir(worlds.profileOf(w), { cloud: worlds.coloursOf(w).sky.cloudColour }) : descentAir(astraOf(e.row), { cloud: varietyFor(of)?.sky.cloudColour ?? null });
     return e.air;
   };
   const cover = (of) => air(of)?.cloud ?? null;

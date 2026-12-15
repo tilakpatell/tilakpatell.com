@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lookup } from '../../../astra/expedition.js';
 import { worldOf } from '../../space/world';
+import { rogueOfOld } from '../../space/oldIds';
 import { PLACES, astraSpecOf, coloursOf, familyOf, profileOf } from './astraSpec';
 import { DRY, GENTLE, heightOn } from './hosted';
 import { planetField } from './field';
@@ -78,6 +79,9 @@ describe('a generated planet’s spec, from Astra’s world alone', () => {
   it('opens an old id as Astra’s world at its address, and nothing for what is no world', () => {
     expect(astraSpecOf('e:2,1:3:0').address).toBe(worldOf('e:2,1:3:0').id);
     expect(astraSpecOf('e:2,1:3:0', { id: 'e:2,1:3:0' }).id).toBe('e:2,1:3:0');
-    for (const no of ['u1:mw:42', 'hoth', 'e:1,0:w3']) expect(astraSpecOf(no), no).toBeNull();
+    for (const no of ['u1:mw:42', 'hoth']) expect(astraSpecOf(no), no).toBeNull();
+    // (a rogue world's id, a wonder with no star, is Astra's lone planet for it: lib/space/oldIds.js's rogueOfOld)
+    expect(astraSpecOf('e:1,0:w3').address).toBe(rogueOfOld('e:1,0:w3'));
+    expect(astraSpecOf('e:1,0:w3').address).toBe(worldOf('e:1,0:w3').id);
   });
 });
