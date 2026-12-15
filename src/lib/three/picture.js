@@ -29,7 +29,10 @@
 //   PICTURE_AIR_GLSL: the air's uniforms and `vec3 pictureAir(vec3 dir)`, for a world's own shader
 //   joinPicture({ renderer, scene, tier, sun, dome, ground, visibility, cover, sunDir, shadows, span, space, toneMap }) → {
 //     exposure, film, uniforms,
-//     adopt(root) → how many lit materials took the air, material(opts) → a standard one in it,
+//     adopt(root) → how many lit materials took the air, material(opts) → a standard one in it
+//       (`ramp`: its direct diffuse stepped as a toon gradient steps it, a gradientMap or its levels read
+//       as three's toon reads them, or true for three bands: the specular, the sky's light, reflections
+//       and the shadow three's own, ./pictureRamp.js),
 //     cast(root), receive(root): what throws the key's shadow, and what only takes it,
 //     set({ sunDir, cover, visibility, ground, dome }): the world's state, whenever it changes,
 //     follow(focus, { value, now, force }): once a frame; `value` is what the sky moves by (the
@@ -49,6 +52,7 @@ import { guardOf } from './frameGuard';
 import { BACK, createKey } from './pictureKey';
 import { EXPOSURE, LOBE, MEASURE, airSigma, envSize, groundLight, keyLevel, shadowPlan, skyMeasure } from './pictureRules';
 import { skyEnvDue } from './skyEnv';
+import { rampDiffuse, rampOf } from './pictureRamp';
 
 // ── the film ──
 const IDENTITY = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
@@ -173,6 +177,25 @@ export function pictureShader({ fragmentShader }) {
 }
 
 const STANDARD = { roughness: 0.6, metalness: 0 };
+
+// A standard material's direct light stepped by a ramp (./pictureRamp.js): three's physical lights chunk
+// with RE_Direct_Physical's diffuse lit by ramp(n·l) × the light's colour, the specular three's own, the
+// levels baked in (so the key names them)
+function rampOn(m, ramp) {
+  const levels = rampOf(ramp === true ? undefined : ramp);
+  const chunk = rampDiffuse(THREE.ShaderChunk.lights_physical_pars_fragment, levels);
+  if (!chunk) throw new Error('picture: three’s direct diffuse line has moved; pictureRamp.js’s DIFFUSE_LINE wants its new form');
+  const before = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    before?.call(m, sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', chunk);
+  };
+  const keyOf = m.customProgramCacheKey;
+  const key = `|ramp:${Array.from(levels).join(',')}`;
+  m.customProgramCacheKey = () => `${keyOf ? keyOf.call(m) : ''}${key}`;
+  Object.defineProperty(m.userData, 'pictureRamp', { value: levels, enumerable: false, configurable: true });
+  return m;
+}
 const LIT = (m) => Boolean(m && (m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial || m.isMeshToonMaterial));
 const colour = (v, out) => (v?.isColor ? out.copy(v) : out.set(v));
 
@@ -195,6 +218,12 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
 
   const patch = (m) => {
     if (!LIT(m) || m.userData.picture || m.userData.noPicture) return false;
+    // (in space there is no air to put on it: marked as the picture's, its shader left as it is)
+    if (space) {
+      Object.defineProperty(m.userData, 'picture', { value: uniforms, enumerable: false, configurable: true });
+      patched.add(m);
+      return true;
+    }
     const before = m.onBeforeCompile;
     m.onBeforeCompile = (sh, r) => {
       before?.call(m, sh, r);
@@ -239,14 +268,14 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
 
   level();
   adopt(scene);
-  const unguard = guardOf(renderer)?.adopt(scene, (object) => adopt(object));
-  return {
+  const picture = {
     exposure: EXPOSURE,
     film,
     uniforms,
     adopt,
-    material(opts = {}) {
+    material({ ramp = null, ...opts } = {}) {
       const m = new THREE.MeshStandardMaterial({ ...STANDARD, ...opts });
+      if (ramp) rampOn(m, ramp);
       patch(m);
       return m;
     },
@@ -294,4 +323,8 @@ export function joinPicture({ renderer, scene, tier = 'high', sun = null, dome =
       if (sun) sun.intensity = was.sun;
     },
   };
+  // (what comes into the scene late, held back by the renderer's frame guard, is adopted before its shader is
+  // made; through the picture itself, so a scene that wraps adopt, the map's space light, sees those too)
+  const unguard = guardOf(renderer)?.adopt(scene, (object) => picture.adopt(object));
+  return picture;
 }

@@ -7,11 +7,15 @@
 import { detailLevel } from '../../lib/detail';
 import { FAR_FALCON, FULL, SMALL, heroFile as fileAt } from '../../lib/heroFile';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
+import { imperialHull } from '../../lib/three/imperial';
 
 export const AGAIN = [1500, 6000]; // ms before the second and the third try
 
 export function heroFile(kind, file, level) {
-  return fileAt(kind, file, level ?? (kind === 'falcon' ? detailLevel() : undefined));
+  // (the Star Destroyer's cut is the fleet's own rule, lib/three/imperial.js's: its one plain mesh on Low, the
+  // master above it, which the shared loader takes at 1,024 px maps on Mid)
+  if (kind === 'destroyer') return imperialHull(kind, 'near', level ?? detailLevel()).url;
+  return fileAt(kind, file, level ?? (kind === 'falcon' || kind === 'rv' ? detailLevel() : undefined));
 }
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));

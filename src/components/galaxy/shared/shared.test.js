@@ -5,6 +5,8 @@ import * as fight from './fight';
 import * as weather from './weather';
 import * as fx from './fx';
 import * as arms from './arms';
+import * as blade from './blade';
+import * as paint from './paint';
 import * as hud from './hud';
 import * as hunters from './hunters';
 import * as surface from './surface';
@@ -18,6 +20,8 @@ const FACE = [
   [weather, ['createWeather', 'strikeAt']],
   [fx, ['LASER', 'createBolts', 'createFlashes', 'createHandArms']],
   [arms, ['HAND_WEAPONS', 'HERO_KEY', 'HILTS', 'PICKABLE', 'SABER_COLORS', 'heroById', 'pickableWith', 'readCrewStyle', 'skinsOf']],
+  [blade, ['bladeInHand']],
+  [paint, ['paintedKind', 'wearPaint']],
   [hud, ['WorldTab']],
   [hunters, ['FACTIONS']],
   [surface, ['STEP_TYPES', 'WALK', 'box', 'dome', 'part', 'passengerSeat', 'roamGround', 'rockGeometry', 'spawnProblems', 'standable']],

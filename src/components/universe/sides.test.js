@@ -78,7 +78,7 @@ describe('the sides', () => {
   });
 
   it('send each side’s own troops on the ground, with real guns and figures that can be drawn', () => {
-    const own = { starwars: ['stormtrooper', 'scout', 'probe'], rickmorty: ['gromflomite', 'cop', 'gazorpian', 'mortyguard'], breakingbad: ['dea', 'cartel', 'jackscrew'] };
+    const own = { starwars: ['stormtrooper', 'scout', 'probe'], rickmorty: ['gromflomite', 'cop', 'gazorpian', 'mortyguard'], breakingbad: ['dea', 'cartel', 'jackscrew'], imperial: ['rebel', 'rebelpilot'] };
     for (const s of Object.values(SIDES)) {
       expect(Object.keys(s.troops).sort(), s.id).toEqual(own[s.id].sort());
       const seen = new Set();
@@ -105,6 +105,31 @@ describe('the sides', () => {
     expect(bodyOf('stormtrooper').source).toBe('game');
     expect(bodyOf('scouttrooper').source).toBe('game');
     expect(t.probe.figure).toEqual({ built: 'probe' });
+  });
+
+  it('send the Rebellion after the Star Destroyer, and nothing of the Empire’s: its hunters are X-wings, A-wings and Y-wings, its wing the TIEs', () => {
+    const empire = sideFor('destroyer');
+    expect(empire).toBe(SIDES.imperial);
+    expect(sideOf('destroyer')).toBe('imperial');
+    // (every ship that can come after it, in any role, is drawn as a Rebel fighter, a transport or a pirate skiff)
+    const drawnAs = new Set(Object.values(empire.factions).flatMap((f) => [...f.kinds.map(([k]) => k), ...(f.ace ? [f.ace] : [])]).map((k) => kindsOf('imperial')[k].model ?? k));
+    expect([...drawnAs].sort()).toEqual(['awing', 'skiff', 'transport', 'xwing', 'ywing']);
+    // none of them is one of the X-wing's or the Falcon's hunters: no TIE, no Vader in his TIE Advanced, no ISB, no bounty hunter of the Empire's
+    const imperials = new Set(Object.values(SIDES.starwars.factions).flatMap((f) => [...f.kinds.map(([k]) => k), ...(f.ace ? [f.ace] : [])]).filter((k) => k !== 'skiff'));
+    for (const f of Object.values(empire.factions)) for (const k of [...f.kinds.map(([id]) => id), ...(f.ace ? [f.ace] : [])]) expect(imperials.has(k), k).toBe(false);
+    for (const k of Object.keys(kindsOf('imperial'))) expect(k).not.toMatch(/^(tie|isb)/);
+    // its friends are the TIEs, and its law the Rebellion's patrols
+    expect(Object.keys(empire.allies).sort()).toEqual(['interceptor', 'tie', 'tiebomber']);
+    expect(empire.law).toBe('rebellion');
+    expect(empire.capitalShip).toBe('corvette');
+    // and on the ground the Alliance's own, on the game's bodies from the one cast table, in their light cut
+    expect(empire.troops.rebel.figure).toMatchObject({ url: bodyOf('rebel').url, rig: 'walrus', cuts: { full: true, lod: true } });
+    expect(empire.troops.rebelpilot.figure).toMatchObject({ url: bodyOf('rebelpilot').url, rig: 'walrus' });
+    // (neither has a look built in code: the plain stand-in till its body has come)
+    expect(empire.troops.rebel.figure.built).toBeUndefined();
+    // the X-wing's and the Falcon's side is as it was: the Empire still hunts them
+    expect(sideFor('xwing')).toBe(SIDES.starwars);
+    expect(SIDES.starwars.factions.empire.ace).toBe('tieadvanced');
   });
 
   it('pick a faction by role, and only that role', () => {
@@ -187,7 +212,7 @@ describe('sides with a holder', () => {
   ];
 
   it('give every crew in every sector what they gave before when nobody holds the space', () => {
-    expect(CREWS.length).toBe(4);
+    expect(CREWS.length).toBe(5);
     for (const crew of crews) {
       for (const sector of sectors) {
         expect(sideAt(crew, sector, null), `${crew} ${sector}`).toBe(sideAt(crew, sector));

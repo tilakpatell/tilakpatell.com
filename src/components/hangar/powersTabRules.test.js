@@ -10,6 +10,12 @@ describe('the Hangar’s powers', () => {
     expect(choicesOf('xwing', 'primary', ['cruiser'])[2].locked).toBe(false);
     expect(choicesOf('rv', 'ultimate', []).map((c) => c.id)).toEqual(['heisenberg', 'salvo', 'quad', 'wubba']);
   });
+  it('offer the Star Destroyer its own pair first and the four lenders’ after, and lend its pair to no one', () => {
+    expect(choicesOf('destroyer', 'primary', []).map((c) => c.id)).toEqual(['tractor', 'focus', 'odds', 'portal', 'magnets']);
+    expect(choicesOf('destroyer', 'ultimate', [])[0]).toMatchObject({ id: 'barrage', crew: 'destroyer', own: true, locked: false, opens: null });
+    // (no node lends the tractor beam or the barrage: the tree's points are counted, skills/tree.js)
+    for (const ship of ['xwing', 'falcon', 'cruiser', 'rv']) for (const slot of ['primary', 'ultimate']) expect(choicesOf(ship, slot, ['destroyer']).map((c) => c.crew), ship).not.toContain('destroyer');
+  });
   it('offer nothing to a ship with no powers', () => {
     expect(choicesOf('nope', 'primary', [])).toEqual([]);
     expect(choicesOf(null, 'ultimate', null)).toEqual([]);

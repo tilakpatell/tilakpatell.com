@@ -4,6 +4,8 @@
 // (place.lines[crew]) or the world has its own for getting out
 // (site.lines.out[crew]).
 
+import { DESTROYER_GROUND } from '../linesDestroyer';
+
 const GENERIC = {
   xwing: {
     out: [
@@ -50,6 +52,10 @@ const GENERIC = {
     ],
   },
 };
+
+// (the Star Destroyer's two have these three of their own and, so far, nothing of a place's or a mission's own:
+// a site's `lines` and a mission's are keyed by crew and say nothing for a crew they don't name)
+GENERIC.destroyer = DESTROYER_GROUND;
 
 export const crewLines = (crewId) => GENERIC[crewId] ?? GENERIC.xwing;
 
