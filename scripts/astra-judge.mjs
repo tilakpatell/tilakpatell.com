@@ -5,7 +5,7 @@
 // at dawn, noon, dusk and night on Ultra, the four views at noon on Low, and
 // a still recapture and a short camera move at noon low flight for shimmer.
 // --keep leaves a world whose shots.json is there as it is.
-//   node scripts/astra-judge.mjs [--only id,id] [--out lab/astra-judge/shots] [--size 512x288] [--jobs 2]
+//   node scripts/astra-judge.mjs [--src <a checkout>/src/astra] [--elevate air,clouds] [--only id,id] [--out lab/astra-judge/shots] [--size 512x288] [--jobs 2]
 // Writes <out>/<world>/<quality>-<view>-<time>.jpg and <out>/<world>/shots.json.
 // Software GL here: Astra is up in about two minutes a world.
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -45,9 +45,12 @@ const plan = (giant) => [
 const HOST = join(ROOT, 'lab/astra-judge/host');
 rmSync(HOST, { recursive: true, force: true });
 mkdirSync(HOST, { recursive: true });
-cpSync(join(ROOT, 'src/astra'), join(HOST, 'src'), { recursive: true, filter: (f) => !f.includes('/tests') });
+// --src judges another checkout's Astra (a lane's branch, e.g. a worktree's src/astra); --elevate names its switches (src/astra/elevate.js)
+const SRC = arg('src') ? join(process.cwd(), arg('src')) : join(ROOT, 'src/astra');
+const ELEVATE = (arg('elevate', '') ?? '').split(',').filter(Boolean);
+cpSync(SRC, join(HOST, 'src'), { recursive: true, filter: (f) => !f.includes('/tests') });
 cpSync(join(ROOT, 'scripts/astra-judge/host.js'), join(HOST, 'host.js'));
-writeFileSync(join(HOST, 'index.html'), readFileSync(join(ROOT, 'scripts/astra-judge/index.html'), 'utf8'));
+writeFileSync(join(HOST, 'index.html'), readFileSync(join(ROOT, 'scripts/astra-judge/index.html'), 'utf8').replace('globalThis.__ASTRA_ELEVATE__ = [];', `globalThis.__ASTRA_ELEVATE__ = ${JSON.stringify(ELEVATE)};`));
 
 const { createServer } = await import('vite');
 const server = await createServer({ root: ROOT, logLevel: 'error', server: { host: '127.0.0.1', port: 0, hmr: false, watch: null, fs: { strict: false } } });
@@ -90,7 +93,7 @@ async function survey(w) {
       console.log(w.id, name, ok, Date.now() - t, 'ms');
     }
   }
-  const record = { id: w.id, type: w.type, at: w.at, site: w.site ?? null, size: [W, H], up, readyS: Math.round((Date.now() - t0) / 1000), ...info, pageErrors: [...new Set(errors)].slice(0, 8), shots: rows };
+  const record = { id: w.id, type: w.type, src: SRC, elevate: ELEVATE, at: w.at, site: w.site ?? null, size: [W, H], up, readyS: Math.round((Date.now() - t0) / 1000), ...info, pageErrors: [...new Set(errors)].slice(0, 8), shots: rows };
   writeFileSync(join(dir, 'shots.json'), `${JSON.stringify(record, null, 1)}\n`);
   await page.context().close();
   return record;
