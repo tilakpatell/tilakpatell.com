@@ -1,0 +1,3 @@
+# The KTX2 loader in a module of its own
+
+**The KTX2 loader in a module of its own** (2026-12-15, `claude/health-cycles-ktx2`). `src/lib/three/textures.js` asked `gltf.js` for the shared KTX2 loader through a dynamic import, while `gltf.js` imports `textures.js`: a cycle. The KTX2 loader, `detectSupport`, `probeRenderer`, `textureFormats` and `COMPRESSED` moved verbatim to `src/lib/three/ktx2.js`, which imports neither; `gltf.js` re-exports them, so no caller changed. The loader used to make the `GLTFLoader` in order to attach itself; now `whenKtx2` attaches it whichever of the two is made first. `cycles` 5 → 4, its budget lowered to 4. The 292 test files under `src/lib/three/` (2,503 tests) pass unchanged.

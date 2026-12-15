@@ -34,6 +34,7 @@
 // readTier(search, hash, stored, info, now) → { tier, fresh, pinned, why }
 // keepTier(tier, info, storage, { why })
 // tierHold(stored, now) → 'low' | null   noteLoss(info, storage, now) → record   lostTwice(stored, now) → boolean
+// holdsAfterLoss(loss, { tier, name }) → boolean
 // adapterFacts(adapter) → { features, limits, info: { vendor, architecture, fallback } }
 // probeTier({ renderer, scene, camera, gpuTime, target, ms, now }) → Promise<median ms | null>
 // decideTier({ search, hash, stored, facts, phone, name, probe, keep, now }) → Promise<{ tier, probed, pinned, why }>
@@ -179,6 +180,13 @@ export function lossHolds({ tier = null, name = '' } = {}) {
   const score = gpuScore(name);
   return !(Number.isFinite(score) && score >= GRADE_AT.high);
 }
+
+// Whether a loss just seen holds its chip at Low: one on any backend, WebGL 2 as well as WebGPU, on a chip
+// lossHolds calls weak. (A WebGL loss used to hold nothing: a work laptop's context, lost under the
+// Universe's maps, came back at the same level, was lost again and left the page on its flat map: the
+// owner's report of 2026-12-15.) `loss` is the runtime's ({ kind, reason, adapter }); none, or one with
+// no kind, holds nothing.
+export const holdsAfterLoss = (loss, chip = {}) => Boolean(loss?.kind) && lossHolds(chip);
 
 export function lostTwice(stored, now = Date.now()) {
   const kept = parse(stored);

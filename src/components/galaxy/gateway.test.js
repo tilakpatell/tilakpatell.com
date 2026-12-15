@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as textures from '../../lib/three/textures';
 import { MOUTH, buildGateway, stand } from './gateway';
 import { SHOWS, spinAt, surgeAt } from '../universe/portalShow';
 import { MOUTH_EDGE } from './gatewayGlsl';
@@ -51,6 +52,20 @@ describe('the way into the galaxy, built', () => {
     const count = (o) => all(buildGateway(R, o).group, (x) => x.isPoints)[0].geometry.getAttribute('position');
     expect(count({ small: true }).count).toBeLessThan(count().count);
     expect(Array.from(count().array.slice(0, 30))).toEqual(Array.from(count().array.slice(0, 30)));
+  });
+
+  it('shares the map’s station plating, even on a tablet drawing fewer stars', () => {
+    const load = vi.spyOn(textures, 'loadTexture').mockResolvedValue(new THREE.Texture());
+    try {
+      for (const [level, size] of [['high', '4k'], ['mid', '2k']]) {
+        const gate = buildGateway(R, { small: true, level });
+        expect(load.mock.calls.map(([url]) => url)).toEqual(['color', 'normal', 'arm'].map((role) => `/textures/space/hull/plating-${role}-${size}.ktx2`));
+        load.mockClear();
+        gate.dispose();
+      }
+    } finally {
+      load.mockRestore();
+    }
   });
 
   it('builds the ring round the mouth in few draws: stars, gas, the field, the crackle, the hull’s two and the lights', () => {
