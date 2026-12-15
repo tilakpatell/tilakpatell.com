@@ -130,7 +130,9 @@ export function reachOf(box) {
   return Math.max(-box.min.x, box.max.x, -box.min.y, box.max.y, -box.min.z, box.max.z, 0);
 }
 
-export function createFlightScene({ spec, palette, tier = 'mid', renderer = null }) {
+// (`hdr`: the scene is drawn into a frame of scene light and mapped by a later pass, ./module.js's
+// chain: the dome writes the light that maps to its colours at the exposure in `shown`)
+export function createFlightScene({ spec, palette, tier = 'mid', renderer = null, hdr = false }) {
   const p = spec.palette;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR.chase, SKY_R * 1.2);
@@ -146,8 +148,9 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const skyLook = lookFor();
   const chart = skyLook && tier !== 'low' ? nightChart(spec, source) : null;
   // (a planet that turns will come to its night: its stars are made with the sky, not at dusk)
-  const own = skyLook ? createSky(skyLook, { tier, renderer, chart, turning: Number.isFinite(dayOf(spec).period) }) : null;
-  const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null);
+  const shown = hdr ? { value: 1 } : null;
+  const own = skyLook ? createSky(skyLook, { tier, renderer, chart, turning: Number.isFinite(dayOf(spec).period), shown }) : null;
+  const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null, shown);
   scene.add(sky);
   // the sky as ./flightLight.js bakes it into the light: a generated planet's without its sun's
   // disc; the authored gradient without its suns, on the dome's own colours (an occurrence's tint
@@ -237,6 +240,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
     ship,
     sky,
     envSky,
+    // ({ value }: the exposure the dome's light is worked back from, set before each draw; null drawn straight to the canvas)
+    shown,
     fronts: own?.fronts,
     climate,
     lookFor,

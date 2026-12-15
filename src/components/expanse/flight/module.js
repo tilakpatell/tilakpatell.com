@@ -54,7 +54,7 @@ import { FADE, aerialOf, aerialUniforms } from './aerial';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
-import { LEVELS, budget } from '../../../lib/device';
+import { LEVELS, budget, device } from '../../../lib/device';
 import { SHIP, burning, crashed, hoverOf, settles, stepShip } from './flightRules';
 import { LEAVE } from '../../../lib/land/flight/touchdown';
 import { createFlightFx } from './flightFx';
@@ -64,7 +64,7 @@ import { createGround, heroOf, siteOf } from './ground';
 import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { createFlightLight, meterOf } from './flightLight';
-import { adaptOf, albedoOf, easeTo, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { adaptOf, albedoOf, develops, easeTo, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
@@ -198,7 +198,16 @@ export default {
     const coarse = touchScreen();
     const base = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
     const tier = spec.astra && !coarse && rt.quality?.detail === 'ultra' ? 'ultra' : base;
-    const view = createFlightScene({ spec, palette: STRIP, tier, renderer });
+    // The frame is scene light, developed by the runtime's chain (lib/three/light/develop.js: the
+    // lens's veil with no threshold, an exposure opened and closed by the neighbourhood, the tone
+    // map, the grade), on every level: the dome and the air write light, not the screen's numbers.
+    // (a backend with no chain, a test's, or a software renderer: straight to the canvas, as it
+    // was: ./lightRules.js's develops)
+    // (`?develop` on the dev server's address: developed on a software renderer too, for the
+    // checks' pictures, which are all shot on one)
+    const force = import.meta.env?.DEV && typeof location !== 'undefined' && /[?&]develop\b/.test(location.search);
+    const hdr = develops({ chain: typeof rt.gfx.post === 'function', why: force ? [] : device().why });
+    const view = createFlightScene({ spec, palette: STRIP, tier, renderer, hdr });
     // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
     // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
     const plan = shadowPlan(budget(), { coarse });
@@ -277,7 +286,10 @@ export default {
     });
 
     // (declared before the models' fetches above resolve; assigned here)
-    house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, air: true, ...PHYSICAL } });
+    house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, air: true, hdr, ...PHYSICAL } });
+    const post = hdr ? rt.gfx.post([{ kind: 'render', scene: view.scene, camera: view.camera }, { kind: 'output', develop: { level: tier } }]) : null;
+    // (shaders readied for the frame they are drawn into: a target's program maps no tone)
+    const readied = () => post?.composer.readBuffer;
     // (the ground's and the clutter's materials, on no leaf yet: in the look before their first draw)
     for (const m of [...ground.materials, ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
     // (the fog's sky is the dome's: the planet's two colours, or a generated planet's hour, ./sky.js)
@@ -355,7 +367,7 @@ export default {
     const footing = createFooting(spec, { heightAt: groundAt });
     // (its stand-in and its figure readied behind the frames, in the look: the frame you get out never
     // waits on them; where nobody gets out, none is made, readied or drawn)
-    const warm = (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene));
+    const warm = (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene, readied()));
     const walker = walkable ? createWalker(view.scene, { footing, warm }) : noWalker();
     // out on foot the pointer moves the view (runtime/look.js: a click locks it, Esc lets go, a drag
     // where the lock is refused) and the wheel pulls it in to their eyes and out: lib/footCamera.js
@@ -409,7 +421,7 @@ export default {
       return true;
     };
     // the way in flown, when the universe's dive asked for one (props.arrival: ./arrive/run.js); none, the old start
-    const run = walkable ? createArrivalRun({ want: props.arrival, spec, landing: props.landing, ground, groundAt, flown, renderer, scene: view.scene, tier, reduced: Boolean(props.reduced), cover: props.cover ?? null, compile: (o) => rt.gfx?.compile?.(o, view.camera, view.scene) }) : null;
+    const run = walkable ? createArrivalRun({ want: props.arrival, spec, landing: props.landing, ground, groundAt, flown, renderer, scene: view.scene, tier, reduced: Boolean(props.reduced), cover: props.cover ?? null, compile: (o) => rt.gfx?.compile?.(o, view.camera, view.scene, readied()) }) : null;
     // the view, behind at every start; a turn of it (V, or the Menu's item) said in the toast,
     // in the ship's words or the walker's
     setFirst(false);
@@ -531,6 +543,7 @@ export default {
       occurrences: () => view.occurrences.markers(),
       resize(w, h) {
         view.resize(w, h);
+        post?.setSize(w, h);
         // (a canvas resized is a canvas cleared: held still, it is drawn once more)
         still.stale();
       },
@@ -719,7 +732,11 @@ export default {
         if (!still.draws()) return;
         renderer = frame?.renderer ?? rt.gfx.renderer;
         shared.draw(rt.origin?.at ?? [0, 0, 0]);
-        renderer.render(view.scene, view.camera);
+        if (post) {
+          // (the exposure the dome's and the air's light are worked back from: this frame's)
+          view.shown.value = house.uniforms.uLookExposure.value = renderer.toneMappingExposure;
+          post.render();
+        } else renderer.render(view.scene, view.camera);
         still.drawn();
       },
       // (every frame; held still, the one it owes and no more, but for a controller's sake: ./still.js)
@@ -762,9 +779,11 @@ export default {
         },
       },
       // (the light's state, for the checks: shadows drawn, the sky baked, its gain, the casters)
-      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure }),
+      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure, developed: post ? { level: tier, ...post.state } : null }),
       // (the checks: the shadows held on whatever the frames, as software GL runs too slow to keep them)
       pinLight: (on) => light.pin(on),
+      // (the checks: the developed chain itself, its passes to turn off one at a time and weigh)
+      post: () => post,
       // the scene, for the checks (scripts/.cache's flights wait on a landmark in it)
       scene: view.scene,
       stats: () => ground.stats(),
@@ -803,6 +822,7 @@ export default {
         water?.dispose();
         weather?.dispose();
         light.dispose();
+        post?.dispose();
         view.dispose();
         Object.assign(renderer, { toneMapping: was.toneMapping, toneMappingExposure: was.exposure });
         renderer.shadowMap.enabled = was.shadows;

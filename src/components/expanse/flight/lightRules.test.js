@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo } from './lightRules';
+import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
 import { planetSpecOf } from './planets';
 
@@ -118,5 +118,17 @@ describe('the exposure as the day turns', () => {
     for (let i = 0; i < 30; i++) a = easeTo(a, 2, 1 / 60);
     expect(a).toBeCloseTo(one, 9);
     expect(easeTo(1, 2, 1e3)).toBeCloseTo(2, 9);
+  });
+});
+
+describe('develops', () => {
+  it('develops the frame wherever there is a chain and a graphics chip, on every level', () => {
+    expect(develops({ chain: true, why: [] })).toBe(true);
+    expect(develops({ chain: true, why: ['memory', 'cores'] })).toBe(true);
+  });
+  it('draws straight to the canvas on a software renderer, or with no chain', () => {
+    expect(develops({ chain: true, why: ['software'] })).toBe(false);
+    expect(develops({ chain: false, why: [] })).toBe(false);
+    expect(develops({ chain: true })).toBe(true);
   });
 });
