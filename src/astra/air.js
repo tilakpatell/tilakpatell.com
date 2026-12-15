@@ -225,10 +225,7 @@ vec2 airWeather(vec3 n,float lod) {
 
 // Local wind advects the detail with the synoptic weather layer. Stay in
 // Cartesian coordinates so the small billows continue across both poles.
-${elevated('clouds')?`// Elevation 'clouds': billows, rounded lobes with creases between them, in
-// place of smooth noise for the fine octaves; zero-mean, the noise's range.
-vec2 airBillow(vec2 n){return 2.*(.25-abs(n));}
-`:``}float airDensity(vec3 p,float h,float footprint,bool detail) {
+float airDensity(vec3 p,float h,float footprint,bool detail) {
   if(h<.035 || h>1.46) return 0.;
   vec3 n=normalize(p);
   vec2 w=airWeather(n,max(0.,log2(1.+footprint*116.)));
@@ -244,14 +241,14 @@ vec2 airBillow(vec2 n){return 2.*(.25-abs(n));}
     cells+=dot(medium,vec2(.212,.171))*(1.-smoothstep(.00021,.0013,footprint));
     if(detail && footprint<.00026) {
       vec2 fine=airNoise(q*866.+.058*medium.x);
-      cells+=${elevated('clouds')?`1.8*`:``}dot(${elevated('clouds')?`airBillow(fine)`:`fine`},vec2(.114,.104))*(1.-smoothstep(.00003,.00026,footprint));
+      cells+=${elevated('clouds')?`1.8*`:``}dot(fine,vec2(.114,.104))*(1.-smoothstep(.00003,.00026,footprint));
       if(footprint<.000065) {
         vec2 erosion=airNoise(q*4089.+.061*fine.x);
-        cells+=${elevated('clouds')?`2.2*`:``}dot(${elevated('clouds')?`airBillow(erosion)`:`erosion`},vec2(.058,.069))*(1.-smoothstep(.000012,.000065,footprint));
+        cells+=${elevated('clouds')?`2.2*`:``}dot(erosion,vec2(.058,.069))*(1.-smoothstep(.000012,.000065,footprint));
 ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metres on the edges.
         if(footprint<.000016) {
           vec2 puff=airNoise(q*16350.+.07*erosion.x);
-          cells+=dot(airBillow(puff),vec2(.07,.08))*(1.-smoothstep(.000003,.000016,footprint));
+          cells+=dot(puff,vec2(.07,.08))*(1.-smoothstep(.000003,.000016,footprint));
         }
 `:``}      }
     }
