@@ -205,7 +205,7 @@ function compositor(renderer){
 }
 
 export async function exterior(_, { renderer, invalidate, reduced }) {
-  const model = await loadDestroyer(undefined, { plate: plateHull });
+  const model = await loadDestroyer(undefined, { plate: plateHull, turrets: true });
   if (!model) throw new Error('Could not load the Imperial hull');
   const loader = new T.TextureLoader();
   const [sky, stars] = await Promise.all([

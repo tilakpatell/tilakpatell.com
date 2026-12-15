@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { SCARS, SURFACE, SURFACE_ON, fieldTone, plateHull, scar, surfaceShader, turretAt } from './hullSurface';
+import { HARDPOINTS, SCARS, SURFACE, SURFACE_ON, fieldTone, plateHull, scar, surfaceShader, turretAt } from './hullSurface';
 
 const FILE_MEAN = 0.5 * 0.9 * 0.58; // the paint map, the factor, the vertex colours
 const physical = () => ({ vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader });
@@ -133,7 +133,9 @@ describe('the marks a hit leaves', () => {
     scar(r2, { kind: 'hole', at: [0, 0, 0], size: 4 });
     expect(r2.userData.hullScars.uHsScars.value[0].w).toBe(6);
   });
-  it('has no turret to hand over: the file’s guns are part of its one hull mesh', () => {
-    expect(turretAt(hull().root, 'port-1')).toBeNull();
+  it('hands the capital lane its mounts through this file too', () => {
+    expect(Object.keys(HARDPOINTS)).toHaveLength(8);
+    expect(turretAt(hull().root, 'port-1').position.toArray()).toEqual([-207, 59.4, 162]);
+    expect(turretAt(hull().root, 'ion-1')).toBeNull();
   });
 });

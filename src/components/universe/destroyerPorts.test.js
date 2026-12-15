@@ -64,6 +64,6 @@ describe('the paint’s layer reaches the flown hull from the map’s own loader
     // (the loader is reached by node scenes, which may reach no GLSL: runtime/shading.test.js)
     expect(src('../../lib/three/destroyer.js')).not.toMatch(/from '\.\/hullSurface'/);
     expect(src('./heroModel.js')).not.toMatch(/hullSurface'/);
-    for (const f of ['./shipLoad.js', './heroShip.js', '../../runtime/imperial/exterior.js']) expect(src(f), f).toMatch(/plate: plateHull/);
+    for (const f of ['./shipLoad.js', './heroShip.js', '../../runtime/imperial/exterior.js']) expect(src(f), f).toMatch(/plate: plateHull, turrets: true/);
   });
 });

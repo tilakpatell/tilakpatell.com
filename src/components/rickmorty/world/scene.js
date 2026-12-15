@@ -67,6 +67,8 @@ import { BOOT_AREA, modelsForArea, softwareMoonRatio, doorsNear, keepPlaces, toF
 import { linkTarget } from './dimensions/destinations';
 import { DT_CAP } from './move';
 import { createRest } from './rest';
+import { prefersReducedMotion } from '../../../lib/hooks';
+import { createLandingAir } from './airDraw';
 
 export { kitMaterials };
 
@@ -481,6 +483,14 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
   let shown = null;
   const fog = new THREE.Fog(0xffffff, 1e4, 2e4); // one, so a room without fog doesn't recompile every shader
   scene.fog = fog;
+  // the weather over a landing (./airDraw.js): fewer particles on the low tier, none under reduced motion
+  // (the weather's share of the picture's exposure, over whatever else has set it: ./airDraw.js's ambientOf)
+  let airK = 1;
+  const airExposure = (k) => {
+    renderer.toneMappingExposure *= k / airK;
+    airK = k;
+  };
+  const landingAir = createLandingAir(scene, { small: tier === 'low' || soft, reduced: prefersReducedMotion() });
   const showArea = (id) => {
     if (!areas[id]) {
       ensureArea(id); // (a lazy one, or a plain one, built on the way in)
@@ -503,6 +513,8 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
       fog.far = 2e4;
     }
     scene.background = L.background != null ? new THREE.Color(L.background) : null;
+    // (one of the ten worlds: its weather over the light just set, ./airDraw.js)
+    landingAir.show(id, areas[id], { sun, fog, expose: airExposure });
     // the house look follows the area's light (and takes on whatever's
     // been built or brought in since: patched once each)
     const sky = houseSky(id, areas[id], { outdoor: OUTDOOR, street: STREET_SKY, annex: ANNEX_SKY });
@@ -978,6 +990,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
     for (let i = 0; i < pending.length; i++) fire(pending[i][0], pending[i][1]);
     pending.length = 0;
     areas[area].update?.(t, dt, state, camera);
+    landingAir.step(dt, t, camera, stage.size.h * stage.ratio);
     if (fx.portal.visible) fx.portal.rotation.y = Math.atan2(camera.position.x - fx.portal.position.x, camera.position.z - fx.portal.position.z);
     fx.update(dt, t);
     if (!bolts && (state.sight || state.bolts?.length || state.boltHits?.length)) {
@@ -1056,6 +1069,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
   const api = {
     get ground() { return import.meta.env.DEV ? floorLight : null; }, // for the QA scripts
     house: import.meta.env.DEV ? house : null, // for the QA scripts
+    air: () => (import.meta.env.DEV ? landingAir.state() : null), // (the weather as drawn, for the QA scripts: ./airDraw.js)
     render,
     prepare: stage.prepare, // (everything sent to the graphics chip before it's seen: ../stage)
     resize: stage.resize,
@@ -1112,6 +1126,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
       // models a builder never put in the scene
       for (const o of models.values()) if (o && !o.parent) disposeTree(o);
       fx.dispose();
+      landingAir.dispose();
       bolts?.dispose();
       glowMat.dispose();
       jets?.dispose();
