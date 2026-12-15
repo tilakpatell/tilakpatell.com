@@ -4,8 +4,8 @@
 // The owner, 2026-12-15: "too many stars and too much going on, it's not empty enough in the
 // background"; "Look at Rick and Morty space and stars density and stuff I like it like that";
 // "A little less in the curve and regular might be nice too". So the map's sky shows about as many
-// points as the Curve's, drawn as Astra draws them, and fewer: about half the Curve's, counted in squares
-// of empty sky with one counter (docs/superpowers/evidence/sky-choices/README.md).
+// points as the Curve's, drawn as Astra draws them, counted in squares of empty sky with one counter
+// (docs/superpowers/evidence/sky-choices/README.md).
 //
 // `dim` is the points' cut, in magnitudes: every point of light on the sky (a catalogue or a
 // neighbour star, a live system's star, a far speck, a galaxy) is drawn as if it were `dim`
@@ -28,10 +28,10 @@
 //   float seenAmp(float k) (2^(-k seenMag): an amplitude law k stops a magnitude), float seenLit() (the
 //   band's and gas's share of light at `lit`)
 
-// (S1, the owner's pick of the choices, 2026-12-15, made emptier at his next look: "I don't like how many stars
-// and how cluttered it is ... the less dense B Curve is better". About half the Curve's points counted in a square
-// of empty sky, the band and the gas at 0.6 of Astra's; docs/superpowers/evidence/sky-choices/)
-export const SEEN = Object.freeze({ dim: 2.25, lit: 0, band: 0.6 });
+// (the owner's pick of the choices, 2026-12-15: "Left for sure", the Curve's sky as it is, B: the map's sky shows
+// the Curve's count of bright points, 34 to 39 standing 32 of 255 over their floor in a square of empty sky, the
+// band and the gas soft and faint at 0.6 of Astra's; docs/superpowers/evidence/sky-choices/)
+export const SEEN = Object.freeze({ dim: 1.4, lit: 0, band: 0.6 });
 export const STOPS_PER_MAG = 0.4 * Math.log2(10);
 
 const uniforms = Object.freeze({ uSeenDim: { value: SEEN.dim }, uSeenLit: { value: SEEN.lit }, uSeenBand: { value: SEEN.band } });

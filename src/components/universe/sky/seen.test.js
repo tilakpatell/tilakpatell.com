@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { SEEN, SEEN_GLSL, STOPS_PER_MAG, seenUniforms, setSeen } from './seen';
 
 describe("how much of the map's sky is seen", () => {
-  it('is the owner’s pick: points two and a quarter magnitudes under Astra’s law, the band and gas at 0.6, no lit frame', () => {
-    expect(SEEN).toEqual({ dim: 2.25, lit: 0, band: 0.6 });
+  it('is the owner’s pick, the Curve’s count: points 1.4 magnitudes under Astra’s law, the band and gas at 0.6, no lit frame', () => {
+    expect(SEEN).toEqual({ dim: 1.4, lit: 0, band: 0.6 });
   });
 
   it('counts a magnitude as 0.4 log2 10 stops of light', () => {

@@ -20,21 +20,27 @@ map's 34° lens): the Curve 42 to 59; `main` today 50 to 58; this branch at `dim
 Still to come: A, D, E, F and G from one home camera, and S1 to S6 from all four angles (S4 by a region's gas, S5
 between the galaxies). The first home shots were taken with a camera that had not moved and were dropped.
 
-## The pick, and its pair (2026-12-15, later)
+## The pick: B, and the map and the galaxy made like it (2026-12-15, later)
 
-The owner: “B and C and S1 look better than A for sure”, then “the less dense B Curve is better”, of both skies; S2
-is out. So the map's sky is S1 made emptier (`sky/seen.js`'s `SEEN`: `dim` 2.25, `band` 0.6) and the Curve's stars are
-halved. The pair: `B-curve-today.jpg` and `new-main-sky-away.jpg`, the map from home looking away from the galaxy's
-heart, nothing lit in the frame (the far bodies of the home system and the Maw are in it). Not the same camera: the
-Curve is a universe of its own.
+The owner: “B and C and S1 look better than A for sure”; shown B beside an emptier map, “Left for sure”, “Left looks
+more high def as well”; then “both should be similar, and the same with the Star Wars galaxy”. So the Curve's sky (B)
+is left as it is, the map's takes B's count (`sky/seen.js`'s `SEEN`: `dim` 1.4, `band` 0.6) and the galaxy's its
+floor (`galaxy/scene.js`'s `GALAXY_DEEP`, 2). The three, each from an open-space camera with nothing lit in frame:
+`B-curve-today.jpg`; `map-after.jpg`, the map from home looking away from the galaxy's heart (the home system's far
+bodies and the Maw in it); `galaxy-before.jpg` and `galaxy-after.jpg`, over Endor, across from the sun and the moon.
 
-| 400 × 300 square of empty sky | points over 16 | over 32 |
-| --- | --- | --- |
-| the Curve today | 42 to 59 | 34 to 39 |
-| the Curve, its stars halved | 22 to 35 | 18 to 24 |
-| the map, away from the heart, `dim` 0.75 | 101 to 135 | 53 to 69 |
-| the map, `dim` 2.25 (the default) | 43 to 74 | 12 to 18 |
-| the map, `dim` 3 | 31 to 50 | 6 to 8 |
+Measured with `scripts/sky-measure.mjs`, two 400 × 300 squares of empty sky each:
 
-The count over 16 keeps the band's own grain as points; over 32 is the stars a viewer sees. D to G and the other
-styles' angles were not shot further: the owner's pick came first. No real space photograph is set beside it here.
+| | points over 32 | FWHM, px (median) | floor |
+| --- | --- | --- | --- |
+| B, the Curve | 34, 39 | 1.72, 1.76 | 1 |
+| the map on `main` (an earlier home shot, another camera) | 65, 58 | 2.31, 2.23 | 0.9 |
+| the map after (`dim` 1.4) | 41, 28 | 1.51, 1.50 | 0 |
+| the map at `dim` 0.75, 2.25, 3 | 53 to 69, 12 to 18, 6 to 8 | | |
+| the galaxy before | 40, 53 | 2.04, 1.94 | 11.9, 12.9 |
+| the galaxy, `GALAXY_DEEP` 1.5 | 45, 66 | 2.10, 1.99 | 2.9, 2.1 |
+| the galaxy after (2) | 36, 48 | 2.08, 1.99 | 1.2 |
+
+Points over 16 count the band's own grain and the galaxy's faint scatter of stars too: B 42 and 59, the map 103 and
+71, the galaxy after 218 and 258. Still open: that faint scatter in the galaxy, and its stars a third of a pixel
+wider than B's. The Curve was halved for one picture and put back. No real space photograph is set beside it here.
