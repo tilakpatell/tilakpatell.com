@@ -72,8 +72,9 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
     landmarks: w.landmarks ?? [],
     hero: w.hero ?? null,
     suns: w.suns ?? null,
-    kind: 'planet',
-    parent: null,
+    // (a moon where its base is one, Endor's or Yavin 4's: it goes round its base's giant, which hangs in its sky)
+    kind: o.primary ? 'moon' : 'planet',
+    parent: o.primary?.id ?? null,
     buildable: true,
     character: { kind: 'astra', geology: o.geology ?? null, sea: o.ocean ?? 0 },
     sky,

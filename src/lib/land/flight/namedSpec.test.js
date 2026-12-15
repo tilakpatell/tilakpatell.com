@@ -64,6 +64,10 @@ describe.each(NAMED_ASTRA.map((r) => r.id))('%s as Astra’s world', (id) => {
 
   it('keeps the site’s id, name and type, and is Astra’s ground at the planet’s real size', () => {
     expect(spec).toMatchObject({ id, name: w.name, type: w.type, address: `n1:${id}`, soft: false, buildable: true });
+    // (a moon where its base is one, its giant's address its parent; a planet otherwise)
+    const primary = lookup(row.base).primary;
+    expect(spec.kind).toBe(primary ? 'moon' : 'planet');
+    expect(spec.parent).toBe(primary?.id ?? null);
     expect(spec.round.radius).toBe(row.astra.r * 1000);
     expect(spec.hosted).toMatchObject({ radiusKm: row.astra.r, seed: lookup(row.base).seed, k: lookup(row.base).k });
     expect(spec.astra.radiusKm).toBe(row.astra.r);
@@ -112,5 +116,13 @@ describe('asking for a named world before its switch is on', () => {
     expect(planetSpecOf('tatooine').address).toBeUndefined();
     // (a world with no row is the hand-made one either way)
     expect(planetSpecOf('hoth', { asAstra: true }).address).toBeUndefined();
+  });
+});
+
+describe('a named moon', () => {
+  it.each(['endor', 'yavin'])('%s goes round a giant of Astra’s, which is its parent', (id) => {
+    const o = namedWorldOf(namedRow(id));
+    expect([3, 4]).toContain(o.primary.k);
+    expect(namedAstraSpecOf(tableRow(id), { force: true })).toMatchObject({ kind: 'moon', parent: o.primary.id });
   });
 });
