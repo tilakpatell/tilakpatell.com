@@ -14,7 +14,7 @@ node docs/superpowers/evidence/one-picture-hyperspace/tools/ride-shots.mjs befor
 - **The ride:** `hyperspace3d/scene.js`'s `run()` takes it through the tunnel with a ride, as the map's hyperspace jump does.
 - **The clock:** the page's clock is the script's. `performance.now` and `requestAnimationFrame`'s time are stepped 50 ms a frame to 3,400 ms into the jump, the ship riding the tunnel, and `Math.random` is seeded, so the same reading draws the same frame.
 - **The hold:** the tunnel is held as a page loading behind the jump holds it.
-- **Before and after:** "before" is shot from `main` at `0c239e1f`, "after" from the branch.
+- **Before and after:** "before" is shot from `main` at `1d74ed3c`, "after" from the branch merged with it.
 
 `--stage` (`tools/stage.html`, `tools/stage-page.js`) is the other side. In the tunnel the camera rides behind the ship, and in the one picture the light it flies into is ahead, so a ride's frame shows only the side away from the key. The stage takes the copy the ride takes (`shipCopy.js`'s `copyShip`), three-quarters on, on black, and lights it:
 - `lit`: from the camera's side, up and to the left;
