@@ -621,10 +621,10 @@
  },
  "models/universe/peoples/floater.glb": {
   "faults": [
-   "palette"
+   "unrigged"
   ],
-  "owner": "living cast's lane (models lane audit)",
-  "why": "Quaternius stand-ins until the Meshy peoples are made (scripts/peoples-packs.mjs)"
+  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
+  "why": "The living cast's peoples, made with Meshy (#2643), came in beside this audit (#2618) in one merge train: rigid figures with no skeleton, flagged unrigged. The models lane rigs them or confirms them rigid and takes them off this list."
  },
  "models/universe/peoples/quadruped-ship.glb": {
   "faults": [
@@ -633,6 +633,13 @@
   ],
   "owner": "living cast's lane (models lane audit)",
   "why": "Quaternius stand-ins until the Meshy peoples are made (scripts/peoples-packs.mjs)"
+ },
+ "models/universe/peoples/serpent-ship.glb": {
+  "faults": [
+   "unrigged"
+  ],
+  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
+  "why": "The living cast's peoples, made with Meshy (#2643), came in beside this audit (#2618) in one merge train: rigid figures with no skeleton, flagged unrigged. The models lane rigs them or confirms them rigid and takes them off this list."
  },
  "models/universe/peoples/swarm-ship.glb": {
   "faults": [
@@ -644,10 +651,10 @@
  },
  "models/universe/peoples/swarm.glb": {
   "faults": [
-   "palette"
+   "unrigged"
   ],
-  "owner": "living cast's lane (models lane audit)",
-  "why": "Quaternius stand-ins until the Meshy peoples are made (scripts/peoples-packs.mjs)"
+  "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
+  "why": "The living cast's peoples, made with Meshy (#2643), came in beside this audit (#2618) in one merge train: rigid figures with no skeleton, flagged unrigged. The models lane rigs them or confirms them rigid and takes them off this list."
  },
  "models/universe/props/gem.glb": {
   "faults": [
