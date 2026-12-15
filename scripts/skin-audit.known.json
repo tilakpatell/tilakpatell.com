@@ -370,34 +370,6 @@
   "owner": "world models lane (this list, left)",
   "why": "32 px palettes: lib/three/kit.js loadKit draws them Lambert with the file's map, so a skin needs that path changed with the file; keep the four mechs' rigs"
  },
- "kit/street/sign.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "world models lane (this list, left)",
-  "why": "drawn nowhere (no loader references kit/street): to be skinned or removed"
- },
- "kit/street/street.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "world models lane (this list, left)",
-  "why": "drawn nowhere (no loader references kit/street): to be skinned or removed"
- },
- "kit/street/streetlight.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "world models lane (this list, left)",
-  "why": "drawn nowhere (no loader references kit/street): to be skinned or removed"
- },
- "kit/street/trafficlight.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "world models lane (this list, left)",
-  "why": "drawn nowhere (no loader references kit/street): to be skinned or removed"
- },
  "models/galaxy/acclamator.glb": {
   "faults": [
    "flat"
