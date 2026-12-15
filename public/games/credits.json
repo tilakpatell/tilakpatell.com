@@ -8321,5 +8321,115 @@
     ],
     "license": "From the owner’s own Seven Forms duel game; the owner fills in the licence. Mixamo animations (Adobe), from the owner’s Seven Forms duel game",
     "use": "The training room’s sparring hologram, driven by duelist.anim through src/lib/three/sevenFormsAnim.js."
+  },
+  "gen3d/gun-venator-heavy-turbolaser": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b99-d8f4-7293-8ba2-362f8284e301",
+    "name": "a heavy dual turbolaser turret, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-venator-medium-turbolaser": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9a-544b-7534-944d-5bcafdb75dff",
+    "name": "a medium dual turbolaser mount, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-venator-point-defence": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b99-ede9-74d5-ab13-63d7984359a7",
+    "name": "a point-defence twin laser cannon, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-mc80-turbolaser-blister": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9a-697d-7384-adc2-2bbbc41191b7",
+    "name": "a turbolaser blister, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-mc80-ion-cannon-blister": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9a-010c-7642-be26-02f9152e370d",
+    "name": "an ion cannon blister, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-arquitens-dual-turbolaser": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9a-7a8a-71bd-b45e-ae662344a83b",
+    "name": "a dual turbolaser turret, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-arquitens-quad-laser": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9a-18ea-7229-94c1-23f160aee481",
+    "name": "a quad laser turret, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-cr90-dual-turbolaser": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9a-8e27-76fc-9a24-6953dcd26e84",
+    "name": "a dual turbolaser turret, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-cr90-single-laser": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9a-2b61-719f-912f-6598a5ee4988",
+    "name": "a single laser cannon, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-nebulon-turbolaser": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9a-ab9e-72a1-a5f9-267c51f4a113",
+    "name": "a turbolaser battery mount, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/gun-gozanti-laser-turret": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9a-4026-7333-b61f-170c50893524",
+    "name": "a twin laser ball turret, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   }
 }
