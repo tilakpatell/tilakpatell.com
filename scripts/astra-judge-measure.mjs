@@ -1,15 +1,22 @@
 // The photoreal judge's verdict: every survey shot (scripts/astra-judge.mjs)
 // measured by scripts/lib/photoreal.mjs against the real photographs of its
 // type and view (scripts/astra-judge-refs.mjs), and the faults ranked, each
-// with its world, camera, picture, measure, threshold and owning lane.
+// with its world, camera, picture, measure, threshold and owning lane
+// (scripts/lib/judge-run.mjs's owner). A shot that was captured before its
+// camera settled is left out and counted. The thresholds are tuned to the
+// survey's diagnostic size, 512 x 288: point --shots at that, not at 4K frames.
 //   node scripts/astra-judge-measure.mjs [--shots lab/astra-judge/shots] [--out docs/superpowers/evidence/astra-judge]
 // Writes <out>/references.json (each type and view's measured photographs),
-// <out>/faults.json and <out>/faults.md (ranked), and lab/astra-judge/measures.json (every shot's numbers).
+// <out>/faults.json and <out>/faults.md (ranked, with the verdict: which
+// worlds were measured whole, which were not, and whether the visitor switch
+// may flip: only on a complete survey with no high fault), and
+// lab/astra-judge/measures.json (every shot's numbers).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { aerial, banding, clipping, colour, holes, likeness, repetition, scale, shimmer, straightness } from './lib/photoreal.mjs';
+import { aerial, banding, clipping, colour, holes, likeness, repetition, scale, shimmerExcess, straightness } from './lib/photoreal.mjs';
+import { LANES, owner, plan, sizeLabel, usable, verdict } from './lib/judge-run.mjs';
 import { treeForms } from '../src/astra/woodland.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -20,37 +27,6 @@ const arg = (name, fallback) => {
 const SHOTS = join(ROOT, arg('shots', 'lab/astra-judge/shots'));
 const OUT = join(ROOT, arg('out', 'docs/superpowers/evidence/astra-judge'));
 const REFS = join(ROOT, 'docs/superpowers/evidence/astra-judge/references');
-
-// the lanes faults are sent to (the orchestrator's brief, 2026-12-15)
-export const LANES = {
-  shape: { name: 'ground shape', session: 'session_01HdSkfAsJGP7ohdLdvYXnvr' },
-  cover: { name: 'ground cover', session: 'session_01HdSkfEHC3EPqvYWumRU5zm' },
-  clouds: { name: 'clouds', session: 'session_01HdSkfBwnAWZv4ZrmUjP98d' },
-  sea: { name: 'sea', session: 'session_01HdSkfDMr3V3gEEET6Dp1wi' },
-  lava: { name: 'lava', session: 'session_01HdSkfCFvpuJ3GLq1zRiFSt' },
-  weather: { name: 'weather', session: 'session_01HdSkfB3LmHXGNjKa61kbTu' },
-  flight: { name: 'planet flight and readiness', session: 'session_01HdSkfCAyAhWLfa8JYqindi' },
-  light: { name: 'ground lighting', session: 'session_01HdSkfB33tgAqQ8b97jXK3N' },
-  route: { name: 'route (Astra on the site)', session: 'session_01HdSkfCq6cbGW77WkcXLd8M' },
-};
-const VEG = new Set(['forest', 'jungle', 'grassland', 'tundra', 'temperate']);
-// who owns a measure's fault, by the measure, the view and the world's type
-export function owner(measure, view, type) {
-  if (measure === 'low-vs-ultra') return 'route';
-  if (type === 'gas giant') return view === 'orbit' ? 'route' : 'clouds';
-  if (measure === 'aerial') return 'weather';
-  if (measure === 'holes') return 'shape';
-  if (measure === 'silhouette') return 'light';
-  if (measure === 'scale') return 'cover';
-  if (measure === 'shimmer') return VEG.has(type) ? 'cover' : 'shape';
-  if (measure === 'clipping' || measure === 'banding') return view === 'orbit' ? 'clouds' : 'light';
-  if (measure === 'repetition' || measure === 'straight') return view === 'foot' && VEG.has(type) ? 'cover' : 'shape';
-  // colour
-  if (type === 'ocean') return 'sea';
-  if (type === 'volcanic') return 'lava';
-  if (view === 'orbit') return 'clouds';
-  return VEG.has(type) && view !== 'high' ? 'cover' : 'light';
-}
 
 const read = async (file) => {
   const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -118,18 +94,25 @@ const near = summary(refs.filter((r) => r.view !== 'orbit'));
 const worlds = existsSync(SHOTS) ? readdirSync(SHOTS).filter((d) => existsSync(join(SHOTS, d, 'shots.json'))) : [];
 const faults = [];
 const rows = [];
-const fault = (f) => faults.push({ ...f, lane: owner(f.measure, f.view, f.type), laneName: LANES[owner(f.measure, f.view, f.type)].name });
+const records = []; // each world's planned and usable shots, for the verdict
+const sizes = new Set();
+let air = true; // the world being measured has air (its record's world.air)
+const fault = (f) => faults.push({ ...f, lane: owner(f.measure, f.view, f.type, air), laneName: LANES[owner(f.measure, f.view, f.type, air)] });
 for (const id of worlds) {
   const rec = JSON.parse(readFileSync(join(SHOTS, id, 'shots.json'), 'utf8'));
   const type = rec.type;
+  air = type === 'gas giant' || !!rec.world?.air;
+  sizes.add(sizeLabel(rec.size));
+  const planned = plan(!!rec.world && ![0, 1, 2, 6].includes(rec.world.k));
+  records.push({ id, planned: planned.length, usable: planned.filter((p) => rec.shots.some((x) => x.name === (p.name ?? `${p.quality}-${p.view}-${p.time}`) && usable(x))).length, unsettled: rec.shots.filter((x) => x.ok && !usable(x)).map((x) => x.name) });
   if (!rec.up || rec.errors?.length) fault({ world: id, at: rec.at, type, view: 'all', time: 'all', quality: 'all', picture: null, measure: 'holes', value: 'did not draw', threshold: 'draws', severity: 'high', note: (rec.errors ?? []).join(' ').slice(0, 200) });
   const got = {};
-  for (const s of rec.shots.filter((x) => x.ok)) {
-    const file = join(SHOTS, id, `${s.name}.jpg`);
+  for (const s of rec.shots.filter(usable)) {
+    const file = join(SHOTS, id, s.file ?? `${s.name}.jpg`);
     const m = await measure(file);
     got[s.name] = { s, m, file };
     rows.push({ world: id, type, ...s, m });
-    const where = { world: id, at: rec.at, type, view: s.view, time: s.time, quality: s.quality, picture: `lab/astra-judge/shots/${id}/${s.name}.jpg` };
+    const where = { world: id, at: rec.at, type, view: s.view, time: s.time, quality: s.quality, picture: `${arg('shots', 'lab/astra-judge/shots')}/${id}/${s.file ?? `${s.name}.jpg`}` };
     if (s.name.startsWith('shimmer')) continue;
     // colour and saturation against the photographs of the same type and view, by day
     if (s.time === 'noon') {
@@ -166,13 +149,13 @@ for (const id of worlds) {
     if (m.banding.smooth > 20000 && m.banding.perThousand > bandLim) fault({ ...where, measure: 'banding', value: `${m.banding.perThousand.toFixed(1)} plateau steps per 1000 smooth pairs`, threshold: `${bandLim.toFixed(1)} (4 x the photographs' median, at least 4)`, severity: m.banding.perThousand > 3 * bandLim ? 'high' : 'medium', score: m.banding.perThousand / bandLim });
     if (m.holes.holes > 0.0005 || m.holes.errors > 0.0002) fault({ ...where, measure: s.view === 'foot' && !m.holes.errors ? 'silhouette' : 'holes', value: `${(100 * m.holes.holes).toFixed(3)}% near-black pixels in lit surroundings (on foot: leaves and branches crushed black against the sky), ${(100 * m.holes.errors).toFixed(3)}% error colour`, threshold: '0.05% holes, 0.02% error colour', severity: m.holes.holes > 0.005 || m.holes.errors > 0.002 ? 'high' : 'medium', score: 1 + m.holes.holes * 100 });
   }
-  // temporal shimmer across a short camera move, less what changes with the camera still (wind, water)
+  // temporal shimmer across a short camera move, less what changes with the camera still (wind, water),
+  // the frames aligned to an eighth of a pixel and only detail an eye could see counted (photoreal.mjs's shimmerExcess)
   const a = got['shimmer-a'], still = got['shimmer-still'], b = got['shimmer-moved'];
   if (a && b && still) {
-    const moved = shimmer(await read(a.file), await read(b.file)), base = shimmer(await read(a.file), await read(still.file));
-    const excess = moved.ratio - base.ratio;
-    rows.push({ world: id, type, name: 'shimmer', moved, still: base, excess });
-    if (excess > 0.25) fault({ world: id, at: rec.at, type, view: 'low', time: 'noon', quality: 'ultra', picture: `lab/astra-judge/shots/${id}/shimmer-moved.jpg`, measure: 'shimmer', value: `${(100 * moved.ratio).toFixed(0)}% of the fine detail changed across a 0.23 degree turn, ${(100 * base.ratio).toFixed(0)}% with the camera still: ${(100 * excess).toFixed(0)}% from the move alone`, threshold: '25% from the move alone', severity: excess > 0.45 ? 'high' : 'medium', score: excess * 3 });
+    const sh = shimmerExcess(await read(a.file), await read(still.file), await read(b.file));
+    rows.push({ world: id, type, name: 'shimmer', ...sh });
+    if (sh.measurable && sh.excess > 0.25) fault({ world: id, at: rec.at, type, view: 'low', time: 'noon', quality: 'ultra', picture: `${arg('shots', 'lab/astra-judge/shots')}/${id}/${b.s.file ?? 'shimmer-moved.jpg'}`, measure: 'shimmer', value: `${(100 * sh.moved.ratio).toFixed(0)}% of the visible fine detail (${(100 * sh.moved.visible).toFixed(0)}% of the frame) changed across a 0.23 degree turn, ${(100 * sh.still.ratio).toFixed(0)}% with the camera still: ${(100 * sh.excess).toFixed(0)}% from the move alone`, threshold: '25% from the move alone (a stable picture reads 3 to 17%)', severity: sh.excess > 0.45 ? 'high' : 'medium', score: sh.excess * 3 });
   }
   // Low against Ultra: the same picture, only cheaper
   for (const view of ['orbit', 'high', 'low', 'foot']) {
@@ -180,7 +163,7 @@ for (const id of worlds) {
     if (!lo || !hi) continue;
     const l = likeness(await read(lo.file), await read(hi.file));
     rows.push({ world: id, type, name: `likeness-${view}`, likeness: l });
-    if (l.deltaE > 6 || l.ssim < 0.6) fault({ world: id, at: rec.at, type, view, time: 'noon', quality: 'low', picture: `lab/astra-judge/shots/${id}/low-${view}-noon.jpg`, measure: 'low-vs-ultra', value: `mean colour ${l.deltaE.toFixed(1)} apart (Lab), structure ${l.ssim.toFixed(2)} alike`, threshold: 'within 6 (Lab) and at least 0.60 alike', severity: l.deltaE > 12 || l.ssim < 0.4 ? 'high' : 'medium', score: l.deltaE / 6 + (1 - l.ssim) });
+    if (l.deltaE > 6 || l.ssim < 0.6) fault({ world: id, at: rec.at, type, view, time: 'noon', quality: 'low', picture: `${arg('shots', 'lab/astra-judge/shots')}/${id}/low-${view}-noon.jpg`, measure: 'low-vs-ultra', value: `mean colour ${l.deltaE.toFixed(1)} apart (Lab), structure ${l.ssim.toFixed(2)} alike`, threshold: 'within 6 (Lab) and at least 0.60 alike', severity: l.deltaE > 12 || l.ssim < 0.4 ? 'high' : 'medium', score: l.deltaE / 6 + (1 - l.ssim) });
   }
 }
 
@@ -203,12 +186,20 @@ mkdirSync(join(ROOT, 'lab/astra-judge'), { recursive: true });
 writeFileSync(join(ROOT, 'lab/astra-judge/measures.json'), `${JSON.stringify(rows)}\n`);
 const round = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
 writeFileSync(join(OUT, 'references.json'), `${JSON.stringify(round({ all: summary(refs), airAndGround: near, each: refs.map((r) => ({ id: r.id, types: r.types, view: r.view, time: r.time, body: r.body, m: r.m })) }), null, 1)}\n`);
-writeFileSync(join(OUT, 'faults.json'), `${JSON.stringify(round({ worlds: worlds.length, shots: rows.filter((r) => r.view).length, faults }), null, 1)}\n`);
+const { worlds: listed } = JSON.parse(readFileSync(join(ROOT, 'scripts/astra-judge/worlds.json'), 'utf8'));
+const v = verdict(listed.map((w) => w.id), records, faults);
+const unsettled = records.flatMap((r) => r.unsettled.map((n) => `${r.id}/${n}`));
+const shimmers = rows.filter((r) => r.name === 'shimmer');
+writeFileSync(join(OUT, 'faults.json'), `${JSON.stringify(round({ worlds: worlds.length, shots: rows.filter((r) => r.view).length, sizes: [...sizes], verdict: v, unsettled, shimmer: shimmers.map((r) => ({ world: r.world, still: r.still.ratio, moved: r.moved.ratio, visible: r.moved.visible, excess: r.excess, measurable: r.measurable })), faults }), null, 1)}\n`);
 const count = (sev) => faults.filter((f) => f.severity === sev).length;
 const md = [
   '# Astra photoreal judge: ranked faults',
   '',
-  `Made by \`node scripts/astra-judge-measure.mjs\` from ${worlds.length} worlds and ${rows.filter((r) => r.view).length} shots: ${count('high')} high, ${count('medium')} medium. Pictures are under \`lab/astra-judge/shots/\` (remade by \`node scripts/astra-judge.mjs\`).`,
+  `Made by \`node scripts/astra-judge-measure.mjs\` from ${worlds.length} worlds and ${rows.filter((r) => r.view).length} shots: ${count('high')} high, ${count('medium')} medium. Pictures are under \`${arg('shots', 'lab/astra-judge/shots')}/\` (remade by \`node scripts/astra-judge.mjs\`), drawn at ${[...sizes].join('; ') || 'no size'}.`,
+  '',
+  `**The visitor switch: ${v.switchMayFlip ? 'may flip' : 'stays off'}** (${v.why}). Measured whole (${v.measured.length}): ${v.measured.join(', ') || 'none'}. Measured in part (${v.part.length}): ${v.part.join(', ') || 'none'}. Not measured (${v.notMeasured.length}): ${v.notMeasured.join(', ') || 'none'}.${unsettled.length ? ` Shots left out, captured before they settled (${unsettled.length}): ${unsettled.join(', ')}.` : ''}`,
+  '',
+  `Shimmer at 2 km (a 0.23 degree turn, less a still recapture; not measurable where under 2% of the frame has fine detail over two levels): ${shimmers.map((r) => `${r.world} ${r.measurable ? `${(100 * r.excess).toFixed(0)}%` : `not measurable (${(100 * r.moved.visible).toFixed(1)}% visible)`}`).join(', ') || 'none measured'}.`,
   '',
   '| # | severity | world | camera | measure | value | threshold | lane |',
   '| --- | --- | --- | --- | --- | --- | --- | --- |',
@@ -216,4 +207,4 @@ const md = [
   '',
 ].join('\n');
 writeFileSync(join(OUT, 'faults.md'), md);
-console.log(`${worlds.length} worlds, ${faults.length} faults: ${count('high')} high, ${count('medium')} medium`);
+console.log(`${worlds.length} worlds, ${faults.length} faults: ${count('high')} high, ${count('medium')} medium; the switch ${v.switchMayFlip ? 'may flip' : 'stays off'} (${v.why})`);
