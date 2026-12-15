@@ -80,3 +80,7 @@ A full battle runs by itself from a battery’s seat (the enemy’s line of four
 ## The outside angles, for the owner’s critique
 
 `node scripts/capital-check.mjs --steps angles` shoots what the stations do from outside the ship, through `outside.js`’s second eye (`look`, in the ship’s frame; the station carries on as it was): the whole ship from the starboard bow, the starboard batteries from abeam, the tower and its deck close, down the deck from over the stern, the keel and the bay from below, the drives from astern, then the broadside and the ion barrage leaving the beam and the squadron leaving the bay. One run on the desktop at Ultra, 3,840 × 2,160: `node scripts/desktop/proof.mjs script --ref claude/capital-systems --script capital-check --serve none --args "--quality ultra --size 3840x2160 --steps angles" --evidence capital-ship --pr`. At Low in software the first six drew; the frames are steering only.
+
+## Reference pictures of the other capital ships
+
+`node scripts/capital-refs.mjs` shoots each capital kind’s own model alone in space at its true length, from nine angles (front, left, back, top, right, a three-quarter, and close passes down each flank and the back), for the guns made to sit on them: the pictures are what a generated gun is matched to. On the desktop: `node scripts/desktop/proof.mjs script --ref claude/capital-refs --script capital-refs --serve none --args "--quality ultra --size 2048x2048" --evidence capital-ship --pr`. At Low in software one kind (the corvette) drew from all nine.
