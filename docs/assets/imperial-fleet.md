@@ -2,7 +2,7 @@
 
 The Star Destroyer and the six TIEs drawn outside Battlefront live in `public/models/imperial/`. Its `README.md` records the artists, the bytes, triangles and maps of each file and the cut each level draws. Tilak Patel’s Destroyer and striker are credited in `public/games/credits.json`, the five CC BY 4.0 fighters in `src/data/modelCredits.json`. The walkable ship’s bridge, passage and hangar metal are CC0 scans from Poly Haven and ambientCG, credited in `public/cc0/README.md`.
 
-[The cut each level takes](../decisions/2026-12-14-imperial-cuts-by-level.md) follows the [shared texture policy](../decisions/2026-12-14-native-texture-detail.md). Only High and Ultra fetch a master. Low and Mid take the lighter cut of every fighter close up. The Destroyer takes its lighter cut on Mid and its distant mesh on Low. Every GLB fits 25 MiB. `src/lib/three/imperial.js` selects the files.
+[The cut each level takes](../decisions/2026-12-14-imperial-cuts-by-level.md) follows the [shared texture policy](../decisions/2026-12-14-native-texture-detail.md). Only High and Ultra fetch a master. Low and Mid take the lighter cut of every fighter close up. The Destroyer takes its lighter cut on Mid and its distant mesh on Low. In galaxy flight that Low mesh uses the [shared 512 px plates](fleet-panels.md) for close passes. Every GLB fits 25 MiB. `src/lib/three/imperial.js` selects the files.
 
 ## Visual references
 

@@ -14,6 +14,9 @@ import { completeRing } from './lucrehulk';
 // its paint. A row without paint keeps the file's own markings.
 const metal = /^ScratchedMetal(Dark)?$/;
 const ships = {
+  // Low brings the one-piece silhouette up close. Its vertex colours
+  // supply the broad tonal variation under this set of 512 px tiles.
+  destroyer:   { repeats: 5, match: /^Imperial alloy$/ },
   shuttle:     { repeats: 1, match: metal, paint: 0xfffef7, dark: 0x9ca4aa },
   executor:    { repeats: 7, match: metal, paint: 0xa9bbe1, dark: 0x51648b },
   gozanti:     { repeats: 1.7, match: metal, paint: 0xb9c8dc, dark: 0x7185a0 },

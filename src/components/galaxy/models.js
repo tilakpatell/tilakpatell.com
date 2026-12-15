@@ -531,6 +531,9 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       const model = await imperialModel(kind, cut, fetchModel).catch(() => null);
       if (!model) return;
       try {
+        // Only Low uses the single distant mesh as its close ship too.
+        // Retain its vertex colours and share the fleet’s small maps.
+        if (!dead && kind === 'destroyer' && cuts.length === 1) await plateShip(model.holder, kind, { size: 512 });
         if (!dead && prepare) await prepare(model.holder);
       } catch {
         freeImperial(model);

@@ -46,7 +46,6 @@ The [Mon Calamari star cruiser](https://www.starwars.com/databank/mon-calamari-s
 
 The names containing ‘Engine’ cover entire housings on both ships. A separate UV channel projects a soft blue-white core into each recessed nozzle. The metal around it takes light and shadow from the scene. There is no extra draw for the lights. The aperture positions in `capitalPaint.js` are measured in the checked-in models’ coordinates before fitting them to their slots.
 
-
 ## The audit
 
 `docs/superpowers/evidence/bucket-best/README.md` has the table: each game model a visitor sees, with what each level draws against the bucket’s LOD 0 and native maps. `node scripts/bucket-best-rows.mjs` reads the site’s tables. Then `node scripts/bucket-best.mjs docs/superpowers/evidence/bucket-best/rows.json` measures each file from its head alone and writes the table.

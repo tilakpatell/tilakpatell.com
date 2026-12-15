@@ -17,6 +17,18 @@ These frames use the real room builders in headless Chromium with software WebGL
 ![The bridge walkway and the two crew pits](bridge-low.jpg)
 ![The launch racks and their shadows](hangar-low.jpg)
 
+## In flight over Endor
+
+Chromium on `#/galaxy/endor` with the chase camera from `scripts/ship-shot.mjs`. The fighter’s shadow camera widens to cover the Destroyer when it comes alongside. On Ultra all twelve meshes in the near model cast and receive shadow. The camera’s span grew from 0.51 to 1.60 scene units. The first sun’s 4,096 px shadow map covers the ship at that distance. The hull keeps its 8,192 px colour, 4,096 px relief and 4,096 px material map. This is a close pass with the flight HUD visible.
+
+![The tower and the stepped decks in the galaxy](flight-ultra.jpg)
+
+Low uses a 512 px shadow map. Both frames use the same 10,422 triangles including engine light. The hull’s vertex colours now sit under 512 px weathered paint, relief and packed material maps, shared with the rest of the system. For this comparison the model is 0.95 units long, 1 unit in front of the camera, with yaw −0.7, roll −0.35 and pitch 0.3 radians.
+
+| Low with vertex colours alone | Low with the shared plates |
+| --- | --- |
+| ![The bare close mesh](flight-low-bare.jpg) | ![Plates on the same silhouette](flight-low.jpg) |
+
 ## Beyond the doors
 
 These eight views show High detail just inside the rooms. They use the first-person camera, floor reflection and the deck’s contact shading. A visitor can reach each from the junction. Turn toward the forward passage for briefing and navigation, or follow the hangar passage for engineering.

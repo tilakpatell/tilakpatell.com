@@ -56,6 +56,8 @@ export async function imperialModel(kind, cut, load = loadGLTF, powered = true) 
 export function freeImperial({ holder }) {
   holder.traverse((o) => {
     if (o.isInstancedMesh) o.dispose();
+    // Projecting the Low hull’s plates creates one geometry per template.
+    if (o.material?.userData?.plated) o.geometry.dispose();
     if (o.userData.imperialExhaust) {
       o.geometry.dispose();
       o.material.map?.dispose();

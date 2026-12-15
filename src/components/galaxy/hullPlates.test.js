@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { ktx2Info } from '../../../scripts/lib/ktx2-mips.mjs';
 import { bindPlates, plateSize, plateUrls, plateShip, loadPlates } from './hullPlates';
+import { freeImperial } from './imperialFleet';
 import { completeRing } from './lucrehulk';
 import { dressShip, shipRow } from '../../lib/three/shipLook';
 import { paintCapital } from '../../lib/three/capitalPaint';
@@ -31,6 +32,29 @@ describe('the galaxy’s hull plates', () => {
         expect(ktx2Info(map)).toMatchObject({ width: size, height: size, levels: Math.log2(size) + 1 });
       }
     }
+  });
+
+  it('keeps the Destroyer’s vertex paint and releases only the projected copy on Low', async () => {
+    const load = fetchMap();
+    const bytes = readFileSync(new URL('../../../public/models/imperial/star-destroyer.far.glb', import.meta.url));
+    const { materials } = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)));
+    const hull = mesh(materials[0].name);
+    const original = hull.geometry;
+    original.setAttribute('color', original.attributes.normal.clone());
+    const cached = vi.spyOn(original, 'dispose');
+    const drives = mesh('Ion exhaust');
+    const holder = new THREE.Group().add(hull, drives);
+    await plateShip(holder, 'destroyer', { load, size: 512 });
+    expect(load.mock.calls.map(([url]) => url)).toEqual(Object.values(plateUrls(512)));
+    expect(hull.geometry.attributes.color.count).toBe(hull.geometry.attributes.uv3.count);
+    expect(hull.material.map.image.width).toBe(512);
+    expect(hull.material.normalMap.image.width).toBe(512);
+    expect(hull.material.roughnessMap).toBe(hull.material.metalnessMap);
+    expect(drives.material.map).toBeNull();
+    const release = vi.spyOn(hull.geometry, 'dispose');
+    freeImperial({ holder });
+    expect(release).toHaveBeenCalledOnce();
+    expect(cached).not.toHaveBeenCalled();
   });
 
   it('keeps non-targets free and lets the original model draw on a missing texture', async () => {

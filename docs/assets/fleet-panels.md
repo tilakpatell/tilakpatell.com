@@ -1,6 +1,6 @@
 # Hull plates on the galaxy’s ships
 
-The [raw file audit](../../scripts/ship-audit.test.mjs) lists twelve ships that rely on extra maps in the galaxy. The [finish](../../src/components/galaxy/hullPlates.js) works on the near copy. Far copies cost the same as before.
+The [raw file audit](../../scripts/ship-audit.test.mjs) lists twelve ships that rely on extra maps in the galaxy. The [finish](../../src/components/galaxy/hullPlates.js) works on the near copy. Far copies cost the same as before. On Low the galaxy uses a single mesh even at close range for the Star Destroyer. The 512 px plates repeat five times over that mesh, preserving the vertex colours and the single hull draw. The other tiers leave the distant Destroyer alone.
 
 ## What gets painted
 
