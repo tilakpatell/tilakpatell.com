@@ -13,10 +13,10 @@ export const TRAINING = { radius: 9, height: 11, ring: 2.4, door: { z: 9 * Math.
 export const DECK_HATCH = -7.5;
 
 // Only named views can select a compartment from the shared link (the last
-// is the capital ship's fighter, out: ./capital/rooms.js).
+// two are the capital ship's fighter, out, and a battery's seat: ./capital/rooms.js).
 export function entryView(view) {
   if (view === 'engines') return { room: 'exterior', spot: 'Engines' };
-  return { room: ['exterior', 'corridor', 'deck', 'hangar', 'cockpit', 'training', 'sortie'].includes(view) ? view : 'bridge' };
+  return { room: ['exterior', 'corridor', 'deck', 'hangar', 'cockpit', 'training', 'sortie', 'battery'].includes(view) ? view : 'bridge' };
 }
 
 // A lift at each end of the passage. A visitor standing by an aft door

@@ -8,6 +8,8 @@ import * as T from 'three';
 import { BAY } from '../../../lib/capital/hangar';
 import { cloneScene, loadGLTF } from '../../../lib/three/gltfCache';
 import { imperialHull, lightImperial } from '../../../lib/three/imperial';
+import { detailLevel } from '../../../lib/detail';
+import { createFightDraw } from './fightDraw';
 import { buildOutside } from './outside';
 import { approach, createFighter, dockAt, FIGHTER, releaseAt, stepFighter } from './sortieRules';
 import { toShip } from './space';
@@ -16,7 +18,7 @@ import { whyWords } from './words';
 
 const spots = [{ name: 'Chase', position: [0, 0, 0], target: [0, 0, -1] }];
 
-export async function sortie(_, { renderer, watch, go }) {
+export async function sortie(_, { renderer, watch, go, fight, loadFoe }) {
   const [out, file] = await Promise.all([buildOutside({ renderer, watch }), loadGLTF(imperialHull('tieadvanced').url)]);
   if (!file) throw new Error('Could not load the TIE Advanced');
   watch.stand('hangar');
@@ -35,6 +37,9 @@ export async function sortie(_, { renderer, watch, go }) {
   out.scene.add(craft);
   const camera = new T.PerspectiveCamera(55, 1, 0.5, 90000);
   out.scene.add(camera);
+  // the same fight, seen from the fighter: the ship's batteries firing as the officer fights her
+  const battle = fight ? createFightDraw({ scene: out.scene, fight, loadFoe, tier: detailLevel() }) : null;
+  const buffer = new T.Vector2();
 
   const start = watch.ship().bay;
   let phase, t0 = watch.now, from = null, note = '';
@@ -127,10 +132,12 @@ export async function sortie(_, { renderer, watch, go }) {
       camera.lookAt(aim);
       // near the hull the fighter is in its shadow, which moves as it does
       if (craft.position.distanceToSquared(out.hull.position) < 1.2e6) out.shade();
+      battle?.update(dt, camera, renderer.getDrawingBufferSize(buffer).y);
       out.draw(camera);
       return true;
     },
     dispose() {
+      battle?.dispose();
       exhaust?.geometry?.dispose();
       exhaust?.material?.dispose();
       out.dispose();

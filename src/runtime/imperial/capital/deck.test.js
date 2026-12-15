@@ -25,7 +25,7 @@ describe('the tour’s deck', () => {
   });
 
   it('offers a station’s view only at its spot, facing it', () => {
-    expect(VIEW_OF).toEqual({ command: 'helm', hangar: 'sortie' });
+    expect(VIEW_OF).toEqual({ command: 'helm', gunnery: 'battery', hangar: 'sortie' });
     for (const [id, view] of Object.entries(VIEW_OF)) {
       const s = spawnAt(TOUR_DECK, id);
       expect(stationNear(s.room, s.x, s.z, s.yaw)).toBe(view);
@@ -33,11 +33,6 @@ describe('the tour’s deck', () => {
       expect(stationNear(s.room, s.x, s.z, s.yaw + FACING + 0.1)).not.toBe(view);
       expect(stationNear('corridor', s.x, s.z, s.yaw)).toBeNull();
     }
-  });
-
-  it('gives the gunnery a place to stand, and no view until its battery’s is built', () => {
-    const g = spawnAt(TOUR_DECK, 'gunnery');
-    expect(stationNear(g.room, g.x, g.z, g.yaw)).toBeNull();
   });
 
   it('keeps the two bridge stations apart', () => {

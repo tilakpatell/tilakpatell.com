@@ -4,4 +4,5 @@
 
 export const STATION_ROOMS = Object.freeze({
   sortie: [() => import('./sortieView')],
+  battery: [() => import('./batteryView')],
 });

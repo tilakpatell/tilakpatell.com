@@ -19,12 +19,13 @@ const names = {
 };
 // the stations' views are reached from their stations, not from the rooms' row
 const all = { ...names, ...STATION_NAMES };
-const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · Drag to look · E leave the helm'];
+const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Target for the batteries · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · T target · Drag to look · E leave the helm'];
 const HINTS = {
   sortie: ['Stick to fly · Hold Boost', 'W S pitch · A D turn · ↑ ↓ throttle · Shift boost'],
+  battery: ['Stick or drag to lay the gun · Hold Fire · lead the mark', 'Drag or W A S D to lay the gun · Space fire · Tab next battery · lead the mark'],
 };
 
-export default function Interior({ onLeave, way, start, station, loadDeck, aboard = false }) {
+export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, system, aboard = false }) {
   const [target, setTarget] = useState('');
   const [expanded, expand] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
@@ -36,7 +37,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, aboar
     const el = meter.current;
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
-  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, aboard, onForce } });
+  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, aboard, onForce } });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'hangar';
   const outside = ui.room === 'exterior';
   const taken = ui.helm ? HELM_HINT : HINTS[ui.room];
@@ -82,6 +83,13 @@ export default function Interior({ onLeave, way, start, station, loadDeck, aboar
             <div className="imperial-powers">
               <TouchButton size={64} aria-label="Engines ahead" onPress={() => view.current?.press('KeyW', true)} onRelease={() => view.current?.press('KeyW', false)}>Ahead</TouchButton>
               <TouchButton size={64} aria-label="Engines astern" onPress={() => view.current?.press('KeyS', true)} onRelease={() => view.current?.press('KeyS', false)}>Astern</TouchButton>
+              <TouchButton size={52} aria-label="Next target" onPress={() => view.current?.target()}>Target</TouchButton>
+            </div>
+          )}
+          {ui.room === 'battery' && touch && (
+            <div className="imperial-powers">
+              <TouchButton size={76} aria-label="Fire" onPress={() => view.current?.press('Space', true)} onRelease={() => view.current?.press('Space', false)}>Fire</TouchButton>
+              <TouchButton size={52} aria-label="Next battery" onPress={() => view.current?.next()}>Next</TouchButton>
             </div>
           )}
           {ui.room === 'sortie' && touch && (
