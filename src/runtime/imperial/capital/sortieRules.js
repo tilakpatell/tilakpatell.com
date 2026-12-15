@@ -32,8 +32,9 @@ const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 const toward = (now, want, step) => (want > now ? Math.min(want, now + step) : Math.max(want, now - step));
 
 export function releaseAt(t) {
-  const p = launchAt(t, { x: 0, z: 0, heading: 0, keel: MOUTH.at[1] }, { length: FIGHTER.length });
-  // launchAt's bay is LAUNCH.bay aft of its carrier's middle; this hull's is where MOUTH says
+  // (launchAt's keel is the hull's lowest point, the bay LAUNCH.height over it: the mouth is where MOUTH says)
+  const p = launchAt(t, { x: 0, z: 0, heading: 0, keel: MOUTH.at[1] - LAUNCH.height }, { length: FIGHTER.length });
+  // launchAt's bay is LAUNCH.bay along its carrier's length; this hull's is where MOUTH says
   return { at: [p.x, p.y, p.z - LAUNCH.bay + MOUTH.at[2]], pitch: p.pitch, speed: p.speed, engines: p.engines, handOver: p.handOver, phase: p.phase };
 }
 

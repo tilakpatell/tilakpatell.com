@@ -18,7 +18,7 @@ const FACE = [
   [models, ['FIGURES', 'GALAXY_KINDS', 'GROUPS', 'PROPS', 'SURFACE_MODELS', 'buildFigure', 'buildGalaxyShip', 'clusterSpecs', 'createKit', 'createPlacer', 'farCut', 'isGame', 'loadModel', 'lodUrlFor', 'modelUrlFor', 'usesModel', 'wantsLod']],
   [ground, ['SITES', 'makeHeight', 'siteOf']],
   [fight, ['ABILITIES', 'JET', 'abilitiesOf', 'forceOf', 'hitOf', 'jetStep', 'newJet', 'sensesFor', 'startBurst', 'stepBurst', 'strafeStep']],
-  [weather, ['createWeather', 'strikeAt']],
+  [weather, ['KINDS', 'createAir', 'createWeather', 'strikeAt']],
   [fx, ['LASER', 'createBolts', 'createFlashes', 'createHandArms']],
   [arms, ['HAND_WEAPONS', 'HERO_KEY', 'HILTS', 'PICKABLE', 'SABER_COLORS', 'heroById', 'pickableWith', 'readCrewStyle', 'skinsOf']],
   [blade, ['bladeInHand']],
