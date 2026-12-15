@@ -4,7 +4,7 @@ import { reservedIn } from '../__fixtures__/glsl';
 import { nebulaAtStep, nebulaBudget } from '../budget';
 import { createNebulae } from './index';
 import { SHADE, SHARP } from './nursery';
-import { FORMS, MID_STEPS, fogLayers, midSteps } from './rules';
+import { FORMS, MID_STEPS, midSteps, slotShare } from './rules';
 
 const cam = (p, look, far = 45000) => {
   const c = new THREE.PerspectiveCamera(34, 16 / 9, 0.08, far);
@@ -20,7 +20,9 @@ it('starts with nothing drawn and every material already made', () => {
   const { n } = made();
   expect(n.group.name).toBe('nebulae');
   expect(clouds(n).visible).toBe(false);
-  expect(n.group.getObjectByName('nebula-fog')).toBeTruthy();
+  expect(n.group.getObjectByName('nebula-march')).toBeTruthy();
+  // (no fog round the ship: inside, the march starts at the eye)
+  expect(n.group.getObjectByName('nebula-fog')).toBeUndefined();
   n.update(cam([0, 0, 0], [0, 0, -1]));
   expect(clouds(n).visible).toBe(false);
 });
@@ -122,27 +124,60 @@ it('takes its forms’ numbers from rules.js, and names nothing reserved', () =>
   expect(m.uniforms.uForms.value.map((v) => v.toArray())).toEqual(['cloud', 'shell', 'nursery', 'vortex', 'rift'].map((f) => [FORMS[f].inner, FORMS[f].peak, FORMS[f].outer, FORMS[f].flat]));
   expect(reservedIn(m.vertexShader + m.fragmentShader)).toEqual([]);
 });
-it('fogs you inside, and starts the cloud’s march past the fog', () => {
+it('flies in without a jump: every number the march is given goes on smoothly across the edge', () => {
   const { n } = made('high');
-  n.add({ ...VEIL, form: 'cloud', at: [0, 0, -100] });
-  n.update(cam([0, 0, 0], [0, 0, -1]));
-  expect(n.group.getObjectByName('nebula-fog').visible).toBe(true);
-  expect(attr(n, 'aStart', 0)[0]).toBeCloseTo(fogLayers(nebulaBudget('high'), 900).at(-1), 6);
-  expect(n.inside([0, 0, 0])).toMatchObject({ id: 'veil' });
-  n.update(cam([0, 0, 5000], [0, 0, -1]));
-  expect(n.group.getObjectByName('nebula-fog').visible).toBe(false);
-  expect(attr(n, 'aStart', 0)[0]).toBe(0);
+  const r = 900;
+  n.add({ ...VEIL, form: 'nursery', at: [0, 0, 0] });
+  // the eye from 1.1 of its bounding radius to 0.3 along one line, 0.01 a step: across its gas's own edge, wherever on the line that is
+  const rows = [];
+  for (let k = 110; k >= 30; k--) {
+    const camera = cam([0, 0, (r * k) / 100], [0, 0, 0]);
+    n.update(camera);
+    const i = Array.from({ length: clouds(n).geometry.instanceCount }, (_, q) => q).find((q) => attr(n, 'aKind', q)[0] === 0);
+    rows.push({ k, steps: attr(n, 'aSteps', i)[0], detail: attr(n, 'aDetail', i)[0], slot: attr(n, 'aSlot', i)[0], centre: attr(n, 'aCentre', i)[2], inside: n.inside(), gain: clouds(n).material.uniforms.uGain.value });
+  }
+  expect(rows[0].inside).toBeNull();
+  expect(rows.at(-1).inside).toMatchObject({ id: 'veil' });
+  for (let q = 1; q < rows.length; q++) {
+    const [a, b] = [rows[q - 1], rows[q]];
+    // (the eye moved 9 units: so did the cloud's middle, and nothing else moved at all)
+    expect(b.centre - a.centre).toBeCloseTo(9, 3);
+    expect([b.steps, b.detail, b.slot]).toEqual([a.steps, a.detail, a.slot]);
+    // (the eye's adaptation: down a little each step, never a jump)
+    expect(a.gain - b.gain).toBeGreaterThan(0);
+    expect(a.gain - b.gain).toBeLessThan(0.015); // (the steepest, onto the skin: rules.test.js)
+  }
+  // nothing starts the march anywhere but the cloud's skin or the eye, and the gas is as thick inside as out
+  const m = clouds(n).material;
+  expect(Object.keys(clouds(n).geometry.attributes)).not.toContain('aStart');
+  expect(m.fragmentShader).toMatch(/float t0 = max\(b - sq, 0\.0\);/);
+  expect(m.fragmentShader).not.toMatch(/0\.5 : 1\.0/);
+  n.dispose();
 });
-it('inside two at once: the deeper one’s fog, both drawn far to near', () => {
+it('inside two at once: the deeper one is the one you are in, both drawn far to near', () => {
   const { n } = made('high');
   n.add({ ...VEIL, id: 'a', form: 'cloud', at: [0, 0, -300] });
   n.add({ ...VEIL, id: 'b', form: 'cloud', at: [0, 0, 600] });
   n.update(cam([0, 0, 0], [0, 0, -1]));
   expect(n.inside([0, 0, 0]).id).toBe('a');
+  expect(n.inside()).toMatchObject({ id: 'a' });
   const all = Array.from({ length: clouds(n).geometry.instanceCount }, (_, i) => i);
   const both = all.filter((i) => attr(n, 'aKind', i)[0] === 0);
   expect(both.map((i) => attr(n, 'aDist', i)[0])).toEqual([600, 300]);
-  for (const i of both) expect(attr(n, 'aStart', i)[0]).toBeGreaterThan(0);
+});
+it('slots change size smoothly with their steps, from the larger share to the smaller', () => {
+  for (const tier of ['low', 'mid', 'high', 'ultra']) {
+    const row = nebulaBudget(tier);
+    const mid = midSteps(row, true);
+    let was = slotShare(row, mid);
+    expect(was).toBe(row.scaleOut);
+    for (let s = mid + 1; s <= row.nearSteps; s++) {
+      const now = slotShare(row, s);
+      expect(Math.abs(now - was)).toBeLessThanOrEqual(Math.abs(row.scale - row.scaleOut) / Math.max(1, row.nearSteps - mid) + 1e-12);
+      was = now;
+    }
+    expect(slotShare(row, row.nearSteps)).toBe(row.nearSteps > mid ? row.scale : row.scaleOut);
+  }
 });
 
 it('marches fewer steps near at the pace’s softer steps, and breathes on the clock it is given', () => {
@@ -151,7 +186,6 @@ it('marches fewer steps near at the pace’s softer steps, and breathes on the c
   n.update(cam([0, 0, 0], [0, 0, -1]), 12.5);
   expect(attr(n, 'aSteps', 0)[0]).toBe(nebulaBudget('high').nearSteps);
   expect(clouds(n).material.uniforms.uTime.value).toBe(12.5);
-  expect(n.group.getObjectByName('nebula-fog').material.uniforms.uTime.value).toBe(12.5);
   n.setLevel(4);
   n.update(cam([0, 0, 0], [0, 0, -1]));
   expect(attr(n, 'aSteps', 0)[0]).toBe(nebulaAtStep(nebulaBudget('high'), 4).nearSteps);
@@ -197,8 +231,6 @@ it('marches the clouds nearest in slots of their own, and the rest in the frame'
   const march = n.group.getObjectByName('nebula-march');
   expect(march.visible).toBe(false);
   expect(march.material.defines).toMatchObject({ NEB_MARCH_PASS: 1, NEB_MAX_STEPS: nebulaBudget('high').nearSteps, NEB_SHARP: SHARP.toFixed(1), NEB_SHADE: SHADE.toFixed(3) });
-  // (the fog and the sky’s gas have no sample before: Astra’s own fronts there)
-  expect(n.group.getObjectByName('nebula-fog').material.defines.NEB_SHARP).toBeUndefined();
   expect(march.material.fragmentShader).toMatch(/nebBefore = f\.y/);
   expect(march.material.fragmentShader).toMatch(/rim=nebFront\(front,-\.021,15\.\)/);
   // (and its threads: the gas gathered into sheets, the field's value handed on a sample to the next)
@@ -218,7 +250,7 @@ it('draws a slot’s cloud into its target before the frame reads it, and puts t
   n.add({ ...VEIL, form: 'nursery', at: [0, 0, -1500] });
   const camera = cam([0, 0, 0], [0, 0, -1]);
   n.update(camera);
-  const frame = { width: 1280, height: 720 };
+  const frame = { width: 1280, height: 720, depthTexture: { isDepthTexture: true } };
   const calls = [];
   let target = frame;
   const r = {
@@ -246,6 +278,11 @@ it('draws a slot’s cloud into its target before the frame reads it, and puts t
   expect(u.uViewport.value.toArray()).toEqual([1280, 720]);
   expect([u.uSlots.value, u.uStepCap.value]).toEqual([1, nebulaBudget('high').nearSteps]);
   expect(calls.filter((c) => c[0] === 'render')).toEqual([['render', ['nebula-slot-0'], false]]);
+  // its march ends at the scene's depth: the frame's own, read at the slot's pixels
+  expect(u.uDepth.value).toBe(frame.depthTexture);
+  expect(u.uNearFar.value.toArray()).toEqual([camera.near, camera.far]);
+  expect(u.uSlotSize.value.toArray()).toEqual([474, 266]);
+  expect(n.group.getObjectByName('nebula-march').material.fragmentShader).toMatch(/t1 = min\(t1, nebSceneEnd\(rd\)\)/);
   expect(calls.at(-1)).toEqual(['clear colour', 0x112233, 1]);
   expect(calls.filter((c) => c[0] === 'target').at(-1)).toEqual(['target', frame, 3]);
   expect(target).toBe(frame);
@@ -283,7 +320,7 @@ it('paints a far cloud as the landmarks did, its crossfade and light from rules.
   expect(m.fragmentShader).toMatch(/smoothstep\(FAR_IN, FAR_OUT/);
 });
 
-it.each(['cloud', 'shell', 'nursery'])('renders %s with the same Astra volume in cloud, fog and stellar extinction', form => {
+it.each(['cloud', 'shell', 'nursery'])('renders %s with the same Astra volume in the cloud, its slot and stellar extinction', form => {
   let worker;
   vi.stubGlobal('Worker', class {
     constructor() { worker = this; }
@@ -295,11 +332,11 @@ it.each(['cloud', 'shell', 'nursery'])('renders %s with the same Astra volume in
     n.add({ ...VEIL, form, at: [0, 0, -600] });
     n.update(cam([0, 0, 0], [0, 0, -1]));
     const cloud = clouds(n).material;
-    const fog = n.group.getObjectByName('nebula-fog').material;
+    const march = n.group.getObjectByName('nebula-march').material;
     expect(worker).toBeDefined();
     worker.onmessage({ data: new Uint8Array(64 ** 3 * 4) });
     expect(cloud.uniforms.uNurseryReady.value).toBe(1);
-    expect(fog.uniforms.uNurseryNoise.value).toBe(cloud.uniforms.uNurseryNoise.value);
+    expect(march.uniforms.uNurseryNoise.value).toBe(cloud.uniforms.uNurseryNoise.value);
     expect(cloud.uniforms.uNurseryNoise.value.image.width).toBe(64);
     const star = clouds(n).geometry.instanceCount - 1;
     expect(attr(n, 'aKind', star)[0]).toBeGreaterThan(0);
@@ -319,7 +356,7 @@ it('marches the same gas on the smallest tier, in fewer steps', () => {
   const m = clouds(n).material;
   expect(m.uniforms.uNurseryNoise).toBeDefined();
   expect(m.defines).toMatchObject({ ASTRA_NURSERY: 1, NEB_LIGHT_STEPS: nebulaBudget('low').lightSteps, NEB_STAR_STEPS: nebulaBudget('low').starSteps });
-  expect(n.group.getObjectByName('nebula-fog').material.defines).toMatchObject({ ASTRA_NURSERY: 1, NEB_LIGHT_STEPS: 1 });
+  expect(n.group.getObjectByName('nebula-march').material.defines).toMatchObject({ ASTRA_NURSERY: 1, NEB_LIGHT_STEPS: nebulaBudget('low').lightSteps });
   expect(attr(n, 'aKind', 1)[0]).toBe(2); // (an ionising star, as on every level)
   n.dispose();
 });

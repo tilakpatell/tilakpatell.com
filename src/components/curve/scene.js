@@ -37,7 +37,7 @@
 // { type: 'arrived', id }, { type: 'leave', to } (the page goes).
 
 import * as THREE from 'three';
-import { FLIGHT_FEEL, FOV, SHIP, camFollowK, catchUp, chaseViewOf, coreStats, createDust, createShipFollow, driveShip, dustToward, fadeFlare, feelSpeed, lensOf, newView, rushOf, shakeAtLeast, noseOf, padAxes, poseShip, pulsedSpace, readControls, shipEngine, spawn, step, steerInput, throttleMem } from '../universe/shared/rig';
+import { FLIGHT_FEEL, FOV, SHIP, camFollowK, catchUp, chaseViewOf, coreStats, createDust, createShipFollow, cruiseOf, driveShip, dustToward, fadeFlare, feelSpeed, flareShown, lensOf, newView, readSpeed, rushOf, shakeAtLeast, noseOf, padAxes, poseShip, pulsedSpace, readControls, shipEngine, spawn, step, steerInput, throttleMem } from '../universe/shared/rig';
 import { createEngines, createShipExhaust } from '../universe/shared/flying';
 import { aberrationFor, createPost } from '../universe/shared/lens';
 import { createSpaceEnvironment } from '../universe/shared/ride';
@@ -54,6 +54,7 @@ import { audioContext } from '../../lib/audio';
 import { createFeel } from '../../lib/three/feel';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx, hazeFrom, rushFrom } from '../../lib/three/speedFx';
+import { createSpeedReadout } from '../../runtime/hud/flight/speedShown';
 import { disposeTree, precompilePasses } from '../../lib/three/renderer';
 import { setJumpShip } from '../../lib/jumpShip';
 import { takeEmerge } from '../../lib/emerge';
@@ -288,6 +289,10 @@ export function create(canvas, ctx) {
   const dust = createDust({ small });
   scene.add(dust.points);
   let dustAmount = 0;
+  // the HUD's speed, as every map's (speedLook.js's readSpeed, speedShown.js), written onto the page's HUD (CurveHud.jsx)
+  const speedPart = { v: 0, top: 1, boosting: false, set: null, nudging: false };
+  const writeSpeed = createSpeedReadout();
+  let speedEls = null;
   const feel = createFeel({ calm: reduced, offset: FLIGHT_FEEL.offset });
   feel.set({ decay: FLIGHT_FEEL.decay, roll: FLIGHT_FEEL.roll });
   // the hands on the stick, the map's (controls.js's steerInput): the keys
@@ -503,7 +508,17 @@ export function create(canvas, ctx) {
     // bloom's flare as the boost lights, the dust streaming past, the Edge rush pouring the picture's edges toward
     // where the ship is going (as much as the visitor's Flight motion blur says), the engines' heat behind it, and
     // the edges' red and blue apart with the rush
-    if (state.flare > 1) post.flare((state.flare = fadeFlare(state.flare, dt)));
+    if (state.flare > 1) post.flare(flareShown((state.flare = fadeFlare(state.flare, dt)), hunt.state.ships.length > 0));
+    if (!speedEls?.bar?.isConnected) {
+      const bar = canvas.ownerDocument?.querySelector('.curve-speed .fc-speed');
+      speedEls = bar ? { bar, figure: bar.parentElement.querySelector('.fc-speed-n') } : null;
+    }
+    if (speedEls) {
+      readSpeed(speedPart, state.ship, { held: held.keys.boost || gamepad?.a, tune: stats });
+      speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(stats) : null;
+      speedPart.nudging = speedPart.set !== null && Boolean(throttleSet.nudging);
+      writeSpeed(speedEls.bar, speedEls.figure, speedPart);
+    }
     dustAmount = dustToward(dustAmount, state.ship.speed, !reduced && !state.crossing, dt);
     dust.update(camera.position, dustAmount, drawnAt);
     const rush = state.crossing ? 0 : rushOf(speedFeel.look, reduced ? 0 : video.flightBlur);

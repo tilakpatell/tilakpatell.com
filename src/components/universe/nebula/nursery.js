@@ -1,9 +1,9 @@
-// Astra’s nebula.js ionisation fronts. The cloud, the fog around the ship
-// and the sky gas sample the same four turbulent fields. The existing RG
-// noise gives their shapes while Astra’s 64³ volume is made in a worker.
+// Astra’s nebula.js ionisation fronts. The clouds and the sky's gas sample
+// the same four turbulent fields. The existing RG noise gives their shapes
+// while Astra’s 64³ volume is made in a worker.
 //
 // Past Astra: the gas casts shadows on itself. Where NEB_LIGHT_STEPS is
-// defined (the clouds’ and the fog’s materials, from the budget’s row), each
+// defined (the clouds’ materials, from the budget’s row), each
 // sample takes that many steps toward the first star, the one that carves the
 // widest cavity, through the dust alone (ionised gas lets its light by), and
 // that star’s light there is dimmed by what lies between: a pillar throws a
@@ -24,8 +24,8 @@ export const SHADE = 1.6;
 // with as many times the light, so a cloud far off, its sheets unresolved,
 // is as bright as it was. Twice, and no more: at three the volume's own
 // grid shows through a sheet (the gas is a 64-cubed texture, and its
-// finest octave has a cell a texel). The fog and the sky's gas, which have
-// no sample before, keep Astra's.
+// finest octave has a cell a texel). The sky's gas, which has
+// no sample before, keeps Astra's.
 export const SHARP = 2;
 // And its threads. A photograph of a nebula is full of fine bright threads:
 // shock fronts and sheets of gas a hair thick, seen where the line of sight
@@ -41,7 +41,7 @@ export const SHARP = 2;
 // step, brightest where the ray grazes its sheet, and fades into the even
 // gas where the steps are too long to tell one sheet from the next.
 // THREADS: the share; how many waves of the field a radius holds; how thin
-// a sheet is (as k is for a front). With no sample before (the fog, the
+// a sheet is (as k is for a front). With no sample before (the
 // sky's gas) the gas is even: never sliced.
 export const THREADS = Object.freeze({ share: 0.4, waves: 4.5, k: 24 });
 const SOURCES = [
@@ -69,7 +69,7 @@ vec4 nurseryNoise(vec3 p) {
   return field - .5;
 }
 // The front's value at the march's sample before this one, or past 1e8
-// where there is none (the fog's layers, the sky's gas, a march's first step).
+// where there is none (the sky's gas, a march's first step).
 float nebBefore = 1e9;
 #ifndef NEB_SHARP
 #define NEB_SHARP 1.
@@ -127,18 +127,20 @@ vec3 nebTurned(int form, vec3 p, vec3 seed) {
 // The dust at p, from the broadest octave alone: what stands between a
 // sample and the star that lights it.
 float nebShade(int form, vec3 p, vec3 seed, vec3 offset, vec3 aStar, vec3 bStar, vec3 cStar) {
-  float edge = nebEnvelope(form, p / nebBreath(seed));
+  float reach = nebReach(p, seed);
+  float edge = nebEnvelope(form, p / (nebBreath(seed) * reach));
   if (edge <= 0.) return 0.;
   vec3 q = nebTurned(form, p, seed);
   vec4 a = nurseryNoise(q*vec3(.58,.84,.81)+offset);
   if (form == 2) {
     vec3 u = (q+.32*a.xyz)*vec3(.84,1.36,1.40);
-    edge *= 1. - smoothstep(.34,1.12,dot(u,u));
+    edge *= 1. - smoothstep(.34,1.12,dot(u,u)/(reach*reach));
   }
   if (form == 0) {
     vec3 lanes = (q+.45*a.xyz)*vec3(.81,1.54,1.08);
-    edge *= 1. - smoothstep(.26,1.12,dot(lanes,lanes));
+    edge *= 1. - smoothstep(.26,1.12,dot(lanes,lanes)/(reach*reach));
   }
+  if (form == 1) edge *= nebArcs(p, seed);
   float contrast = .85*a.w-.056;
   float fill = edge*exp2(clamp(5.16*contrast+a.x,-4.,2.75));
   float holes = min(length(p-aStar)-.402,min(length(p-bStar)-.215,length(p-cStar)-.184));
@@ -149,8 +151,11 @@ float nebShade(int form, vec3 p, vec3 seed, vec3 offset, vec3 aStar, vec3 bStar,
 // Keep the navigation envelopes. A remnant's front follows its hollow
 // shock wave and an ordinary cloud has more diffuse illumination.
 void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3 field, out vec3 colour) {
-  vec3 local = p / nebBreath(seed);
+  // (its own outline: rules.js's envelope over outline.js's reach, so no cloud's edge is a sphere's)
+  float reach = nebReach(p, seed);
+  vec3 local = p / (nebBreath(seed) * reach);
   float edge = nebEnvelope(form, local);
+  if (form == 1) edge *= nebArcs(p, seed);
   if (edge <= 0.) { field=vec3(0.); colour=vec3(0.); return; }
   vec3 offset = seed + nebFlow(seed);
   ${sourceGLSL}
@@ -159,10 +164,13 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   vec4 b = nurseryNoise(q.yzx*2.13+offset.zyx+.088*a.wxz);
   vec4 c = nurseryNoise(p.zxy*7.82+offset+.19*b.zwx);
   vec3 u = (q+.32*a.xyz+.09*b.xyz)*vec3(.84,1.36,1.40);
-  if (form == 2) edge *= 1. - smoothstep(.34,1.12,dot(u,u));
+  // (a remnant's shell frayed by the gas it ran into: its sheet pushed in and
+  // out by the turbulence, so its rim is filaments, not a crisp skin)
+  if (form == 1) edge = nebEnvelope(form, local * (1. + .16*a.x + .07*b.y)) * nebArcs(p, seed);
+  if (form == 2) edge *= 1. - smoothstep(.34,1.12,dot(u,u)/(reach*reach));
   if (form == 0) {
     vec3 lanes = (q+.45*a.xyz+.14*b.xyz)*vec3(.81,1.54,1.08);
-    edge *= 1. - smoothstep(.26,1.12,dot(lanes,lanes));
+    edge *= 1. - smoothstep(.26,1.12,dot(lanes,lanes)/(reach*reach));
   }
   vec3 radial = form == 1 ? p : p-aStar;
   vec3 shell = radial*inversesqrt(.021+dot(radial,radial));
@@ -177,7 +185,11 @@ void nebIonised(int form, vec3 p, vec3 seed, vec3 c0, vec3 c1, vec3 c2, out vec3
   if (form == 1) {
     float rho = length(vec3(local.x, local.y/uForms[1].w, local.z));
     front = (rho-uForms[1].y)*1.95+.31*filament+.19*a.z;
-    fill *= 1.55 + .65*thread;
+    // (a remnant's sheet is thin: seen face on, the line of sight crosses
+    // a hair of it and it is faint; its light is at the limb, where the line
+    // runs along it, as the Veil's filaments are. Astra's 1.55 lit the face
+    // as brightly as the limb and drew a white disc)
+    fill *= .5 + .65*thread;
   }
   float dust=smoothstep(-.015,.126,front)*fill*(.027+smoothstep(.025,.505,contrast));
   vec3 db=p-bStar, dc=p-cStar;

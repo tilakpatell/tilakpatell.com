@@ -41,3 +41,49 @@ What each level marches a near cloud in, `main` then the branch, beside Astra (`
 Not closed by this: Astra’s 3,480 stars in a cloud (the map shows 16 to 96), Astra’s steps for every cloud in view (only the nearest one or two have them), and Low’s 36 steps against Astra’s least, 72. Not shot: Mid; the map beside Astra’s own page; a photograph of a real nebula beside it.
 
 `node scripts/nebula-check.mjs --quality high`: parallax 150.4 px against 148 predicted (`main` 149.2; the check allows 14.8), roll 30° of 30°, inside 0.995. The check lets the sky settle after each pose before it shoots: without that it read 162.9 on this branch and 147.1 on `main`, the sky’s own gas arriving between a measure’s two shots and this cloud’s darker rim entering the difference on one side.
+
+## Flying into the gas: no edge, no wash (2026-12-15)
+
+The owner: “Going near and inside the nebula gases causes a few bugs visually”. `before` is `claude/deep-space-nebula-march` at `4b25cbff`, `after` the branch `claude/deep-space-nebula-faults`, the Cradle flown into along one line by `node scripts/nebula-look.mjs --quality <high|low> --radii 1.2,1.05,0.97,0.85,0.6,0.3 --frames 1`.
+
+| view | High | Low | what to look at |
+| --- | --- | --- | --- |
+| just inside the edge, 0.85 radii | `nebula-edge-before.jpg`, `-after.jpg` | `nebula-edge-low-before.jpg`, `-low-after.jpg` | before, a milky white wash over the left of the frame and the gas gone flat under it: the fog’s layers round the ship. After, the same threads as from outside |
+| near the heart, 0.3 radii | `nebula-heart-before.jpg`, `-after.jpg` | `nebula-heart-low-before.jpg`, `-low-after.jpg` | the march from the eye: threads near and far, the dust lanes and the stars behind showing through the glowing gas |
+
+What was found, flying the edge and the inside at High and Low, and what became of it:
+
+1. Inside, the near gas was the fog’s two to six flat layers: a milky wash from 0.85 radii in. The fog is gone; the march starts at the eye.
+2. The march started at the fog’s end, and the gas beyond it was drawn half as thick: a jump as the camera crossed in. Gone with the fog.
+3. The march never read the scene’s depth: a ship or a rock in a cloud was veiled by the whole chord. A slot’s rays now end at the frame target’s depth.
+4. Without the fog, the inside turned pale: the march coupled the gas’s glow to its opacity (a thick gas saturates to its own colour) and made it 2.6 times as opaque as Astra’s. The ionised forms now take Astra’s light, which is the physics: the gas glows by its density, hides almost nothing (0.27 a unit), and the dust hides (3.4).
+5. Even so, inside a cloud the gas glows from every side and the tone curve went white. The eye adapts to the glow round it (`rules.js`’s `adaptGain`, by the gas’s column averaged over the sky): unchanged far off, a half at the heart.
+6. A slot changed size at one step count: now smoothly.
+7. Still open (the hand-off): Low’s 32-cubed volume shows its texel grid as fine hatching; a nursery’s embedded clusters draw as grainy purple patches; forms 3 and 4 keep the old light.
+
+`scripts/nebula-check.mjs` has a fourth measure, `edge`: the Cradle flown into from 1.04 radii to 0.76 in even steps, failing if one step changes the picture more than one and a half times the middle step. On Low (mean luminance change a step, of 255): before, 16.3, 12.8, 18.3, 10.7, 10.6, 10.5, 10.2, the jump at 0.96 to 0.92 radii 1.72 times the middle step (fails); after, 17.3, 13.5, 14.0, 14.0, 14.8, 14.6, 15.2, the most 1.18 times it (passes). Parallax, roll and inside pass on both.
+
+A frame’s milliseconds with the nebulae shown less the same with them hidden, before then after (the fog’s draw gone, the near steps the same):
+
+| view | High | Low |
+| --- | --- | --- |
+| 0.85 radii | 5,277 → 4,596 | 674 → 511 |
+| 0.3 radii | 5,162 → 4,587 | 696 → 482 |
+| inside (the in-nebula pose) | 5,225 → 4,492 | 775 → 517 |
+
+## No nebula is a circle in the sky (2026-12-15)
+
+The owner: “Some of the nebulas look weird bc it looks like a circle in the sky and not natural gas”. `before` is `claude/deep-space-nebula-faults` at `e5ee520c`, `after` the branch `claude/deep-space-nebula-round`, by `node scripts/nebula-look.mjs --quality <high|low> --nebula <cradle|veil> --radii 10,4 --inside no --frames 1`. Each picture is four in one, 1280 × 720: far (10 radii) on the top row, mid (4 radii) below, before on the left, after on the right.
+
+| nebula | High | Low | what to look at |
+| --- | --- | --- | --- |
+| the Veil, a remnant | `nebula-round-veil.jpg` | `nebula-round-veil-low.jpg` | before, a white disc with a pink rim from every distance; after, arcs of a broken, frayed shell with a third of it open, its outline its own |
+| the Cradle, a nursery | `nebula-round-cradle.jpg` | `nebula-round-cradle-low.jpg` | before, a ball whose edge is noisy but round; after, lobes and bays |
+
+Real ones, as an eye would see them: the Orion Nebula (ESA/Hubble, `esahubble.org/images/heic0601a`), the Lagoon (ESO, `eso.org/public/images/eso0936a`), Carina (ESA/Hubble, `esahubble.org/images/heic0707a`), the Veil’s filaments (ESA/Hubble, `esahubble.org/images/heic1520a`). Linked, not copied: their pictures are theirs.
+
+What was found, flying the map’s nebulae far, mid and near on High and Low: the gas fell off with its distance from the middle alone (an ellipsoid), so however broken inside, every cloud’s edge was a sphere’s, and the Veil’s shell, thick and lit as brightly face on as at its limb, was a white disc. No hand-over line: the ionised forms are the volume at every distance (the far painting is the spirals’ alone). Now `outline.js`’s reach gives each its own outline, inside the marched sphere; a remnant’s shell is thin (a blast wave’s swept gas lies in a twelfth of its radius), broken into arcs and frayed by the gas it ran into; the spirals’ discs take the same reach in their plane.
+
+How far an outline is from an ellipse (`outlineDeviation`; a disc or an ellipse reads under 0.03): `outline.test.js` projects each form from three sides for four seeds, every view over 0.035 and the mean over 0.07, the old ellipsoid under 0.03. In the browser, `nebula-check.mjs`’s `round` on Low: after, the Veil 0.176 and the Cradle 0.073 (passes); before, the Veil 0.020, a disc (fails), and the Cradle 0.059, its edge already noisy but its body a ball (passes: the measure is for discs and ellipses, the eye’s judgement of the rest is the pictures’). Every other measure passes after (edge: the most a step changed 20.5 of 255 against a middle of 18.1).
+
+Still open (the hand-off): the Veil reads pale where its Hα red and [O III] teal want to be apart; the sky’s gas bodies took the same outline untested by a measure of their own.

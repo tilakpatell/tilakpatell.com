@@ -1,6 +1,6 @@
 // The nebulae's rules, apart from their drawing (./index.js draws them):
 // where a cloud is drawn, at what level, its shape, whether you are inside
-// one, the fog's layers round the ship and its young stars. No three.js
+// one, and its young stars. No three.js
 // here, so every rule is tested in Node.
 //
 // A nebula is a place, fixed in the map like a planet: its state is in
@@ -11,6 +11,7 @@
 // line.
 
 import { PALETTE } from '../palette';
+import { reachOf, shellArcs } from './outline';
 
 // a cloud is near (marched finely, its young stars in) within NEAR_UNITS
 // of its edge, and never further than NEAR radii: a small cloud from a
@@ -30,17 +31,17 @@ export const FADE = 0.2;
 export const LIMIT = 0.98;
 // the least of a cloud's gas that counts as being in it
 export const INSIDE_MIN = 0.02;
-// the fog's first layer, clear of the ship (the chase camera sits at most
-// 2.5 behind it: flight.js's CHASE), and its last at most
-export const FOG_NEAR = 8;
-export const FOG_FAR = 3000;
 
 // A cloud's shape, in radii from its middle: its gas rises from inner to
 // peak and falls from peak to outer (inner < 0: full from the middle);
 // flat squashes it toward the map's plane; core is how hot its heart.
 export const FORMS = Object.freeze({
   cloud: Object.freeze({ inner: -1, peak: 0.35, outer: 1, flat: 0.55, core: 1 }), // (a cloud, fullest at its heart)
-  shell: Object.freeze({ inner: 0.45, peak: 0.72, outer: 0.98, flat: 0.8, core: 1 }), // (a remnant: hollow, brightest at its rim)
+  // (a remnant: hollow, brightest at its rim. Thin: a blast wave compresses
+  // what it sweeps up four times, so the swept gas lies in about a twelfth of
+  // its radius behind the shock, here the last fifth of its reach, as thin as
+  // Low's 36 steps resolve)
+  shell: Object.freeze({ inner: 0.7, peak: 0.88, outer: 0.98, flat: 0.8, core: 1 }),
   nursery: Object.freeze({ inner: -1, peak: 0.2, outer: 1, flat: 0.6, core: 2.2 }), // (a nursery: a hot heart where its stars are)
   // (a vortex: the Maelstrom round the Star Wars gate, a flat disc of gas
   // wound into arms that turn, faster in, about a white-hot eye: shaders.js's
@@ -106,12 +107,17 @@ const smoothstep = (a, b, x) => {
 
 // how much of a cloud's gas is at p (in radii from its middle, the map's
 // axes), 0 to 1; GLSL's smoothstep is undefined with its edges reversed,
-// so the falling edge is 1 − smoothstep (shaders.js's envelope is the same)
-export function envelope(form, p) {
+// so the falling edge is 1 − smoothstep (shaders.js's envelope is the same).
+// With its seed (seedOf's three numbers), over its own outline as the march
+// draws it (outline.js's reachOf, and a remnant's arcs); without, the plain
+// ellipsoid.
+export function envelope(form, p, seed = null) {
   const f = FORMS[form] ?? FORMS.cloud;
-  const rho = Math.hypot(p[0], p[1] / f.flat, p[2]);
+  const k = seed ? 1 / reachOf(form === 'vortex' || form === 'rift' ? [p[0], 0, p[2]] : p, seed) : 1;
+  const rho = k * Math.hypot(p[0], p[1] / f.flat, p[2]);
   if (rho >= 1) return 0;
-  return (1 - smoothstep(f.peak, f.outer, rho)) * (f.inner < 0 ? 1 : smoothstep(f.inner, f.peak, rho));
+  const gas = (1 - smoothstep(f.peak, f.outer, rho)) * (f.inner < 0 ? 1 : smoothstep(f.inner, f.peak, rho));
+  return seed && form === 'shell' ? gas * shellArcs(p, seed) : gas;
 }
 
 // Where a cloud is drawn: its middle less the camera, pulled inside `limit`
@@ -138,8 +144,8 @@ export const stepsAt = (detail, row) => Math.round(row.farSteps + (row.nearSteps
 // the ray's nearest point to the cloud's heart. Its slope there is
 // MARCH_CORE (under 1: the steps packed where the young stars are) and
 // 3 − 2 · MARCH_CORE at either end. marchSlope is its slope; marchStart(y)
-// its inverse, the u a ray that starts part-way along (from inside, past the
-// fog) starts at, by Newton's steps (MARCH_NEWTON of them, as the shader
+// its inverse, the u a ray that starts or ends part-way along (from inside,
+// at the camera; or short, at something in the cloud) starts or ends at, by Newton's steps (MARCH_NEWTON of them, as the shader
 // takes). A step's length is the difference of marchAt at its two ends, so
 // the steps' lengths add up to the chord left, whatever their number
 // (marchLengths). proofs/Proofs/Nebula.lean holds these; shaders.js is the
@@ -192,10 +198,38 @@ export const MID_OUT = 12;
 export const midSteps = (row, slotted) => Math.min(row.nearSteps, slotted ? Math.max(SLOT_STEPS, Math.round(row.nearSteps / 4)) : MID_STEPS);
 // The share of the frame, each way, a slot is: the row's scaleOut while its
 // cloud takes no more than those steps (seen whole from outside, its edge
-// and a shell's holes hard), and the smaller scale once it takes more (near
-// or inside, where the gas fills the frame and is soft). So what a slot
-// costs, its steps over its pixels, is held on both sides of the switch.
-export const slotShare = (row, steps) => (steps > midSteps(row, true) ? row.scale : row.scaleOut);
+// and a shell's holes hard), going over to the smaller scale as it takes
+// more, up to the near steps (near or inside, where the gas fills the frame
+// and is soft). Smoothly, step by step: a slot that changed size at one
+// step showed as a jump in the gas's sharpness as you came in.
+export function slotShare(row, steps) {
+  const mid = midSteps(row, true);
+  if (row.nearSteps <= mid) return row.scaleOut;
+  const t = Math.min(1, Math.max(0, (steps - mid) / (row.nearSteps - mid)));
+  return row.scaleOut + (row.scale - row.scaleOut) * t;
+}
+
+// The eye's adaptation to the glow round it. An eye or a camera sets its
+// exposure by the light all round. A cloud's glow in a direction is the gas
+// along it (its surface brightness, the same near or far), so the light round
+// the eye is the column of gas averaged over the whole sky. For a ball of
+// even gas, radius r, seen from D off its middle, that mean column is
+// (1 / 4π) ∫ dV / s² = (r / 2) [1 + (r² − D²) / (2rD) · ln |(D + r) / (D − r)|],
+// in radii: 1 at its middle, a half at its skin from either side, r² / 3D²
+// far off (a cloud at ten radii, a third of a per cent). skyShare is that.
+// The gas's light is taken down by 1 / (1 + ADAPT · it): unchanged far off,
+// two thirds at the skin, a half at the middle, and smooth across the edge
+// (no corner there: the log's slope is gentle where a bare angle's is not).
+// ADAPT is set by eye at the Cradle's heart (its threads read as they do
+// from outside); a frame-wide exposure would be the post's to make.
+export const ADAPT = 1;
+export function skyShare(dist, r) {
+  const x = dist / r;
+  if (x < 1e-6) return 1;
+  if (Math.abs(1 - x) < 1e-9) return 0.5;
+  return 0.5 * (1 + ((1 - x * x) / (2 * x)) * Math.log(Math.abs((1 + x) / (1 - x))));
+}
+export const adaptGain = (share) => 1 / (1 + ADAPT * Math.min(1, Math.max(0, share)));
 
 // the cloud you are in, the deepest of those that hold you, and how deep
 // (its gas where you are); null outside every one
@@ -203,20 +237,10 @@ export function insideOf(entries, position) {
   let best = null;
   for (const e of entries) {
     const p = [0, 1, 2].map((i) => (position[i] - e.at[i]) / e.r);
-    const depth = envelope(e.form, p);
+    const depth = envelope(e.form, p, e.seed ?? null);
     if (depth >= INSIDE_MIN && (!best || depth > best.depth)) best = { id: e.id, depth };
   }
   return best;
-}
-
-// the fog's layers round the ship: row.fog radii, one ratio apart, from
-// clear of the ship to half the cloud (at most FOG_FAR)
-export function fogLayers(row, r) {
-  const n = row.fog;
-  const hi = Math.max(FOG_NEAR, Math.min(0.5 * r, FOG_FAR));
-  if (n <= 1) return [hi];
-  const k = (hi / FOG_NEAR) ** (1 / (n - 1));
-  return Array.from({ length: n }, (_, i) => (i === n - 1 ? hi : FOG_NEAR * k ** i));
 }
 
 // a small seeded generator (mulberry32) from seedOf's first number
