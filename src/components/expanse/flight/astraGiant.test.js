@@ -7,7 +7,7 @@ import { createGround } from './ground';
 import { createWonders } from './wonderScene';
 import { STRIP } from './look';
 
-const spec = planetSpecOf('e:1,0:3:2');
+const spec = planetSpecOf('e:1,0:3:5');
 const ship = { x: 121, y: 320, z: -72, yaw: 0, pitch: 0, roll: 0, speed: 140 };
 
 describe('an Astra giant’s pressure deck', () => {

@@ -3,6 +3,7 @@ import { MAP_RADIUS, SECTORS, SECTOR_RADIUS } from "../../universe/layout";
 import { REGIONS } from "../../universe/regions";
 import { SECTOR, facing, makeSector, neighbours } from "./sector";
 import { UNIVERSE, universeOf } from "./seed";
+import { WIDE_MAX } from "./systems";
 import { HAZARDS, PLANET_TYPES, STAR_CLASSES, WONDER_KINDS } from "./tables";
 
 const level = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
@@ -99,7 +100,7 @@ describe("makeSector", () => {
     for (const b of Object.values(s.beacons))
       expect(Math.abs(b.at[1])).toBeLessThanOrEqual(200);
   });
-  it("gives each system a star, 1 to 7 planets and the rest", () => {
+  it("gives each system a star, 3 to 9 planets and the rest", () => {
     const types = PLANET_TYPES.map((p) => p.type),
       classes = STAR_CLASSES.map((c) => c.class);
     for (const s of sectors.slice(0, 40))
@@ -116,18 +117,16 @@ describe("makeSector", () => {
           id: expect.any(String),
           name: expect.any(String),
         });
-        expect(sys.planets.length).toBeGreaterThanOrEqual(1);
-        expect(sys.planets.length).toBeLessThanOrEqual(7);
+        expect(sys.planets.length).toBeGreaterThanOrEqual(3);
+        expect(sys.planets.length).toBeLessThanOrEqual(9);
         let last = 0,
           lastR = 0;
         sys.planets.forEach((p, j) => {
           expect(p.id).toBe(`${sys.id}:${j}`);
           expect(types).toContain(p.type);
           expect(p.orbit).toBeGreaterThanOrEqual(sys.star.size * 3);
-          // (how many planets a system has is the old law's: its slot, the orbit that law gave it, inside 2,600;
-          // where it goes round is that or further out, its whole reach clear of its neighbour's: systems.test.js)
-          expect(p.slot ?? p.orbit).toBeLessThanOrEqual(2600);
-          expect(p.orbit).toBeGreaterThanOrEqual(p.slot ?? p.orbit);
+          expect(p.address).toBe(`${sys.address}:${j}`);
+          expect(p.orbit + p.radius).toBeLessThanOrEqual(WIDE_MAX);
           if (j) expect(p.orbit - last).toBeGreaterThanOrEqual(p.radius + lastR);
           expect(
             Math.hypot(p.at[0] - sys.at[0], p.at[2] - sys.at[2]),
