@@ -4,14 +4,16 @@ Lane D's models, made by `scripts/meshy-peoples.mjs` in its steps' order, now th
 
 | file | triangles | KB | rig and clips |
 | --- | --- | --- | --- |
-| `biped.glb` | 19,300 | 917 | Meshy's 24-bone skeleton (28 joints), four armour pieces hidden on its bones (`kit:helm`, `kit:pauldron.left`, `kit:pauldron.right`, `kit:plate`); `biped-walk`, `biped-run` |
+| `biped.glb` | 14,000 body, 12,264 armour | 995 | Meshy's 24-bone skeleton (28 joints), four armour pieces hidden on its bones (`kit:helm`, `kit:pauldron.left`, `kit:pauldron.right`, `kit:plate`); `biped-walk`, `biped-run` |
 | `quadruped.glb` | 12,000 | 541 | Meshy's quadruped rig (50 joints); the library's wolf clips `idle`, `walk`, `run`, `alert`, `die`, `pounce` |
 | `floater.glb` | 7,494 | 309 | none: a shader moves it |
 | `swarm.glb`, `swarm.far.glb` | 4,316; 631 | 142; 6 | none: instanced |
 | `serpent.glb` | 8,000 | 300 | a chain of 14 joints made here |
 | five ships | 4,998 to 5,996 | 143 to 322 | none |
 
-Every file is under 1.5 MB (`MAX_BYTES`), and every map is at its plan's size or less.
+Every file is under 1.5 MB (`MAX_BYTES`), and every map is at its plan's size or less. Each body has a far cut beside it (`<plan>.far.glb`, 371 to 631 triangles, 4 to 15 KB, colours in its vertices, no armour) for a crowd past arm's length.
+
+- **The body is cut before its armour is hung.** Cut together, the simplifier took the biped's body to 3,988 triangles and left the four hidden armour pieces 20,000. `cut` now takes the body to its plan's triangles and each piece to its own (`PIECE_TRIS`, 2,500) first.
 
 What the run taught:
 

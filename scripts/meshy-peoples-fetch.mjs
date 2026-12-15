@@ -283,6 +283,23 @@ function fitRoot(doc, { height, length }) {
 const trianglesOf = (doc) => doc.getRoot().listMeshes().reduce((n, m) => n + m.listPrimitives().reduce((k, p) => k + (p.getIndices()?.getCount() ?? p.getAttribute('POSITION').getCount()) / 3, 0), 0);
 
 // one model through the cut: `a` its table entry ({ rig, tris, tex, length, turn, bones, pieces }), `pieces` { name: piece GLB path }
+// an armour piece's triangles: a heavy's four are about half its body's again
+export const PIECE_TRIS = 2500;
+
+// a document simplified to about `tris`, nothing else (webReady's loosening bound, without its
+// compression, so the body can still have armour fitted to it)
+async function simplifyTo(doc, tris) {
+  const { simplify, weld } = await import('@gltf-transform/functions');
+  const { MeshoptSimplifier } = await import('meshoptimizer');
+  await MeshoptSimplifier.ready;
+  await doc.transform(weld());
+  for (const error of [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1]) {
+    const now = trianglesOf(doc);
+    if (now <= tris * 1.05) break;
+    await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: Math.min(1, tris / now), error, lockBorder: false }));
+  }
+}
+
 export async function cut(raw, out, a, { ship = false, pieces = {}, maxBytes, ctx }) {
   const io = await webIo();
   const doc = await io.read(raw);
@@ -295,13 +312,20 @@ export async function cut(raw, out, a, { ship = false, pieces = {}, maxBytes, ct
   const size = a.pack && skinned ? fitRoot(doc, a) : rigged ? null : await normalise(doc, { length: a.length ?? 1, turn: a.turn ?? 0, along: !ship && a.rig === 'chain' ? 'z' : undefined });
   const mask = await maskOf(doc, ctx.castMask);
   if (!ship && a.rig === 'chain') chain(doc, a.bones, ctx.chainWeights);
+  // the body cut to its plan's triangles before any armour is hung, and each piece to its own
+  // (cut together, the simplifier took the body to 3,988 and left the hidden armour 20,000)
+  await simplifyTo(doc, a.tris);
   if (!ship)
     for (const [name, file] of Object.entries(pieces)) {
       const p = a.pieces[name];
       const from = p.from ? pieces[p.from] ?? file : file;
-      await hang(doc, await io.read(from), { name, ...p }, ctx.fitPiece);
+      const piece = await io.read(from);
+      await piece.transform(dequantize());
+      await simplifyTo(piece, PIECE_TRIS);
+      await hang(doc, piece, { name, ...p }, ctx.fitPiece);
     }
-  await webReady(doc, { tris: a.tris + (Object.keys(pieces).length ? 4 * 2500 : 0), tex: a.tex });
+  // (cut already: this only compresses, the maps to `tex`)
+  await webReady(doc, { tris: Infinity, tex: a.tex });
   await mkdir(dirname(out), { recursive: true });
   await io.write(out, doc);
   const bytes = (await stat(out)).size;
@@ -316,6 +340,8 @@ export async function farCut(file, out, tris) {
   const io = await webIo();
   const doc = await io.read(file);
   await doc.transform(dequantize());
+  // (the armour a heavy wears, hidden on the body's bones, is not the crowd's: left out)
+  for (const node of doc.getRoot().listNodes()) if (node.getName().startsWith('kit:')) node.getMesh()?.dispose() ?? node.dispose();
   const { MeshoptSimplifier } = await import('meshoptimizer');
   await MeshoptSimplifier.ready;
   const total = trianglesOf(doc);
