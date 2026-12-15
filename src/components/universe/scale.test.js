@@ -134,8 +134,11 @@ describe('the home system against the ships (scale.js)', () => {
     expect(station / ship).toBeGreaterThan(0.6);
   });
 
-  it('no ship out-sizes a station: not the traffic’s Star Destroyer, nor the set piece’s', () => {
-    const smallest = Math.min(...stations.map((s) => 2 * s.r));
+  // (a station till 2026-12-15; the orchestrator's ruling, with every hull at
+  // its true length, src/data/hulls.js: a Star Destroyer's 1,600 m may out-size
+  // a small station, as it would, but never a world)
+  it('no ship out-sizes the smallest world: not the traffic’s Star Destroyer, nor the set piece’s', () => {
+    const smallest = Math.min(...worlds.map((w) => 2 * w.r));
     for (const [kind, t] of Object.entries(TYPES)) expect(t.size, kind).toBeLessThan(smallest);
     expect(STAR_DESTROYER).toBeLessThan(smallest);
   });

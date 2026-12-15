@@ -12,13 +12,16 @@ One table, `src/data/hulls.js`: every hull that flies or is seen, its real lengt
 
 - the crews’ ships are measured as built (the longer side of their box across the deck) and scaled to their length, and a model mounted over one takes the stand-in’s measure (`shipModelsCore.js`); the chase camera, the pilot’s seat and the ship’s solid follow its size;
 - on foot the ship is drawn as it flies, so `PARKED` is gone;
-- the traffic’s, the wars’ and the capital ships’ sizes are to be read from the table (`sized`, `mapLength`) next: at their true lengths three standing rules no longer hold (a home station out-sizes every ship, a war’s capital is over two units, the director’s Star Destroyer framed at 16 units), and which gives way is a ruling asked for.
+- the traffic’s sizes (`traffic.js`, through `sized`) and the director’s capital ships’ (`capitalRules.js`) are the table’s; a ship too big to bring down with a fighter’s guns, a solid to fly round, is one of 120 m or more (`solidHull`), where it was one over two map units;
+- the wars’ fleets and fighters (`wars.js`) keep their own sizes for now: at true length five of their “capitals” are small craft, and the fleet’s work picks capital-class hulls for those slots with the models lane.
 
-`hulls.sized.test.js` fails on a crew’s ship sized anywhere else.
+At true length three standing rules no longer held. The orchestrator ruled, 2026-12-15: a ship may out-size a small station, never the smallest world (`scale.test.js`); the war “capitals” that are small craft are re-roled and the slots take capital-class hulls; and the director’s Star Destroyer keeps its framing rule, its arrival spots, the reach of its guns and its bolts’ life grown with it from the 16 units they were tuned at (`capitalRules.js`’s `SPOT`), its drift its cruise from the table.
+
+`hulls.sized.test.js` fails on a size set anywhere but the table for a crew’s ship, the traffic or a capital ship.
 
 ## Consequences
 
-- A Star Destroyer is to be 43 units, 46 Falcons; the Falcon 0.94, the X-wing 0.36, a TIE 0.2, the cruiser 0.16, the RV 0.22. The Falcon flies at more than three times the size it did, the cruiser at about two thirds.
+- A Star Destroyer is 43 units, 46 Falcons, in the traffic and when it jumps in (it was 11 and 16); the Falcon 0.94, the X-wing 0.36, a TIE 0.2, the cruiser 0.16, the RV 0.22. The Falcon flies at more than three times the size it did, the cruiser at about two thirds.
 - The map’s places did not change size: a station is still bigger than a Star Destroyer (`scale.test.js`).
 - Speeds are the table’s too, written beside the lengths; the flight reads them in a change of its own.
 - The galaxy (`src/components/galaxy/`) keeps its own metres (`starfighter.js`’s `METRES`); it is not yet read from this table.

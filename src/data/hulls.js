@@ -147,6 +147,11 @@ export const massOf = (id) => {
   const m = HULLS[id]?.metres ?? Infinity;
   return m <= 15 ? 'light' : m <= 60 ? 'medium' : m <= 400 ? 'heavy' : 'capital';
 };
+// a hull too big to bring down with a fighter's guns: a solid to fly round
+// or into, as a planet is (a corvette's 150 m is; a medium transport's 90 m,
+// a runner you can shoot down, isn't)
+export const SOLID = 120; // metres
+export const solidHull = (id) => (HULLS[id]?.metres ?? 0) >= SOLID;
 export const hullOf = (id) => (Object.hasOwn(HULLS, id) ? HULLS[id] : null);
 // how long a hull is drawn on the map (and on foot): its metres in map units
 export const mapLength = (id) => {

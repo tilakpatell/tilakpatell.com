@@ -65,6 +65,7 @@
 // middle, as a fraction of its length (the parts sit on it).
 
 import { segmentSphere } from './siege';
+import { HULLS, mapLength, mapSpeed } from '../../data/hulls';
 import { segmentHit } from '../../lib/combat/hulls';
 import { pieceCapitalPose } from '../../lib/combat/pose';
 
@@ -76,6 +77,9 @@ const SEAT = { out: 0.3, in: 0.12 };
 const PEAK = 6; // (a `peak` is looked along in this many steps each way)
 const UPWARD = [0, 1, 0];
 const UNIT = { at0: [0, 0, 0], at1: [0, 0, 0], basis: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), scale: 1 };
+// (the reach of its guns and where it comes in were tuned when a Star
+// Destroyer was 16 units long, and grow with it to its true length, hulls.js)
+const SPOT = mapLength('destroyer') / 16;
 export const CAPITAL = {
   stay: 55, // seconds it stays before jumping away, fighters or no
   launchAt: 2.4, // seconds after it's here that its fighters come out
@@ -84,16 +88,16 @@ export const CAPITAL = {
   flee: 16, // seconds after its shields go that it jumps away (unless the bridge goes first)
   die: 5.5, // seconds it takes to go up
   blastEvery: 0.32, // seconds between the blasts along it while it does
-  range: 46, // map units its turbolasers reach
+  range: 46 * SPOT, // map units its turbolasers reach
   volley: [1.2, 2.0], // seconds between volleys
-  bolt: { speed: 23, life: 3.4, damage: 14, r: 0.9, spread: 1.6, lead: 0.85 }, // a turbolaser bolt: fat and slow, and it hurts
-  drift: 1.4, // map units a second it crosses your way at
+  bolt: { speed: 23, life: 3.4 * SPOT, damage: 14, r: 0.9, spread: 1.6, lead: 0.85 }, // a turbolaser bolt: fat and slow, and it hurts
+  drift: mapSpeed(HULLS.destroyer.cruise), // map units a second it crosses your way at: a Star Destroyer's cruise (hulls.js)
   list: 0.22, // radians a second it rolls over as it dies
   shieldHp: 10, // punches (weapons.js) a shield part takes: ten blaster hits, or two heavy rounds
   bridgeHp: 12,
 };
-// how long each capital ship is, in map units (a Star Destroyer's the biggest)
-export const LENGTH = { destroyer: 16, fedcruiser: 12, madrigal: 8 };
+// how long each capital ship is, in map units: its true length (src/data/hulls.js)
+export const LENGTH = { destroyer: mapLength('destroyer'), fedcruiser: mapLength('fedcruiser'), madrigal: mapLength('madrigal') };
 
 // where it drops in by your ship: `ahead` in front of you, `aside` off to
 // one side and `below` under you (map units), its nose turned `turn` radians
@@ -102,7 +106,8 @@ export const LENGTH = { destroyer: 16, fedcruiser: 12, madrigal: 8 };
 // the frame, over your ship and clear of the HUD, its bridge tower just
 // under your eye: the deck seen from a little above, the domes on the tower
 // open to a shot from you (seen in a browser: 2026-12-05)
-export const ARRIVAL = { ahead: 34, aside: 2, below: 3, turn: 0.55 };
+// (grown with the Star Destroyer, SPOT, so it's framed as it was)
+export const ARRIVAL = { ahead: 34 * SPOT, aside: 2 * SPOT, below: 3 * SPOT, turn: 0.55 };
 
 // And where it tries next when something big is there (a planet, a sun):
 // [ahead, aside], each on the side asked and then the other. First the
@@ -110,7 +115,7 @@ export const ARRIVAL = { ahead: 34, aside: 2, below: 3, turn: 0.55 };
 // to the side; then out to the side, as far as it must (half out of the
 // frame, but clear). Near the sun it was put straight out to the side:
 // half of it off the screen.
-export const ARRIVAL_TRIES = [[ARRIVAL.ahead, ARRIVAL.aside], [ARRIVAL.ahead, 10], [48, 4], [48, 14], [64, 6], [64, 18], [ARRIVAL.ahead, 30], [ARRIVAL.ahead, 60]];
+export const ARRIVAL_TRIES = [[ARRIVAL.ahead, ARRIVAL.aside], [ARRIVAL.ahead, 10 * SPOT], [48 * SPOT, 4 * SPOT], [48 * SPOT, 14 * SPOT], [64 * SPOT, 6 * SPOT], [64 * SPOT, 18 * SPOT], [ARRIVAL.ahead, 30 * SPOT], [ARRIVAL.ahead, 60 * SPOT]];
 
 // Where a capital ship `len` long drops in by a ship ({ x, y, z, heading }),
 // on `side` (1 or −1), and which way it points: never inside anything solid
