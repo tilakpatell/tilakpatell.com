@@ -1,0 +1,3 @@
+# The galaxy's worlds, the Executor and the Lucrehulk are not at the one metre
+
+Since 2026-12-15 every galaxy ship is drawn at `data/hulls.js`'s `MAP_METRE`, as your own is ([the entry](../../landed/galaxy/2026-12-15-the-star-destroyer-at-its-true-size-in-the-galaxy.md)). Three things are still held short of it: the Executor at 160 units (19 km is 513), the Lucrehulk at 45 (3,170 m is 85.6; at its true size the clone ambush's line buries an escort's battery, `battlePlans.test.js`), and the systems' worlds, a few kilometres across (`fit.js` grows them past the biggest ship). Space at one true scale needs the battle lines laid by the ships' own widths first, then the worlds at their true radii with the camera's far plane and depth to match.

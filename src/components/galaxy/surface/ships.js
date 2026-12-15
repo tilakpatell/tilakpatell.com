@@ -3,8 +3,20 @@
 // collision footprints keep the transforms of the built stand-in, which
 // is out of sight until the hull comes and shown only if it never does.
 import { imperialHull } from '../../../lib/three/imperial';
+import { hazeMaterial } from '../../../lib/three/skyHaze';
 import { buildGalaxyShip } from '../fleet';
 import { freeImperial, imperialModel } from '../imperialFleet';
+
+// A ship in the sky is drawn through the clear air's own haze rather than the
+// ground's fog, which would swallow it: its far end softer than its near
+// (lib/three/skyHaze.js), coloured by the sky that way (nodes/skyfog.js).
+// `sky`: true, or { k } of the site's air.
+export function hazed(root, sky) {
+  const air = sky === true ? {} : sky;
+  root.traverse((o) => {
+    for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) hazeMaterial(m, air);
+  });
+}
 
 export function surfaceShip(kind, { sky = false, settle, load } = {}) {
   const ship = buildGalaxyShip(kind);
@@ -37,10 +49,7 @@ export function surfaceShip(kind, { sky = false, settle, load } = {}) {
       ship.group.add(model.holder);
       ship.size.copy(model.size);
       ship.update = null;
-      if (sky) model.holder.traverse((o) => {
-        if (!o.material) return;
-        for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.fog = false;
-      });
+      if (sky) hazed(model.holder, sky);
       settle?.(ship);
     })
     .catch(fallBack);

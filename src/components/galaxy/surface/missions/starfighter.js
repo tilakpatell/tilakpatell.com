@@ -38,10 +38,11 @@
 // fights it in place of the war's own while it's on.
 
 import { PLAN } from '../../../universe/battlePlan';
+import { MAP_METRE } from '../../../../data/hulls.js';
 import { namesFor } from '../../../../lib/bf2017/ai/names.js';
 import { eraOf, fightersOf, heroesOf, kitsOf } from './starfighterKits';
 
-export const METRES = 53.3; // a battle unit in metres (galaxy/battles.js's M)
+export const METRES = +(1 / MAP_METRE).toFixed(3); // a battle unit in metres: the one metre (data/hulls.js; 53.3 till 2026-12-15)
 
 // how big each kind of the level's objectives is to shoot at, in units (at most)
 const REACH = { corvette: 1.7, mine: 0.9, nodule: 1.4, engines: 1.8 };
