@@ -22,7 +22,9 @@ const { buildShip } = await import('/src/components/universe/shipModels.js');
 const { copyShip } = await import('/src/components/hyperspace3d/shipCopy.js');
 const { TUNNEL_LOOK } = await import('/src/components/hyperspace3d/tunnel.js');
 const { createRenderer } = await import('/src/lib/three/renderer.js');
-const ridePicture = await import('/src/components/hyperspace3d/ridePicture.js').then((m) => m.ridePicture).catch(() => null);
+// (by a name the dev server doesn't look up ahead: on main there is no such file)
+const RIDE_PICTURE = '/src/components/hyperspace3d/ridePicture.js';
+const ridePicture = await import(/* @vite-ignore */ RIDE_PICTURE).then((m) => m.ridePicture).catch(() => null);
 
 const canvas = document.createElement('canvas');
 document.body.appendChild(canvas);
