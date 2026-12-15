@@ -1,0 +1,208 @@
+// Elevation 'clouds': the air and cloud march in its own target.
+//
+// The planet program draws the scene before the air into a half-float target
+// with log2 of the ground distance in alpha. Then, each frame:
+//  1. march: a target a quarter the size each way marches the air for one
+//     pixel of every 4 x 4 block, a different one each frame for 16 frames;
+//  2. resolve: at full size, that pixel takes its fresh march, the others
+//     take last frame's result carried to where they are now, held inside
+//     the range of the fresh marches around them, or failing that a
+//     depth-aware blend of those; a pixel with neither (a sharp ground edge
+//     just uncovered) marches the clear air itself;
+//  3. final: scene x what the air lets through + what it scatters, then the
+//     film curve, to wherever the frame was going, with the scene's depth.
+// The history clip is clip_aabb from playdeadgames/temporal
+// (Assets/Shaders/TemporalReprojection.shader, Copyright (c) 2015 Playdead,
+// MIT; the ancestor OpenSpace's temporal_aa_fs.glsl names), its fast form:
+// the past is pulled toward the centre of this frame's range until inside.
+import {elevated} from './elevate.js'
+import {airGLSL} from './air.js'
+import {pre,vert,mainFrag} from './shader.js'
+
+// The planet program's own declarations, so the air's text compiles alone.
+const head=mainFrag.slice(pre.length,mainFrag.indexOf(airGLSL))
+const two=pre.replace('out vec4 frag;','layout(location=0) out vec4 frag;\nlayout(location=1) out vec4 frag2;')
+const shared=`
+uniform sampler2D uCloudScene;
+uniform vec2 uCloudFull,uCloudJitter;
+vec3 rayAt(vec2 uv){return normalize(uView*vec3((uv*2.-1.-vec2(uShift,0.))*uScale,1.));}
+// What the air adds along the ray to distance t, and what it lets through.
+void marchAir(vec2 uv,float depth,out vec3 glow,out vec3 through){
+ glow=vec3(0.);through=vec3(1.);
+ if(depth>=39.||uAir<=0.)return;
+ vec3 rd=rayAt(uv),ro=uEye;
+ float tHit=depth>26.?1.e8:exp2(depth);
+ glow=applyAir(vec3(0.),ro,rd,uLight,tHit);
+ through=airThrough;
+ // The thin glow outside the planet's edge.
+ float b=-dot(rd,ro);
+ vec3 tangent=ro+b*rd;
+ float d=length(tangent);
+ if(uKind!=7.&&b>0.&&tHit>1.e7){
+  float k=exp(-max(0.,d-1.)/(uAir*1.09));
+  glow+=k*.031*normalize(uRay)*${elevated('air')?`dot(airTableSun(max(1.,d),dot(normalize(tangent),uLight)),vec3(.3333))`:`smoothstep(-.18,.82,dot(normalize(tangent),uLight))`};
+ }
+}
+`
+const marchFrag=two+head+airGLSL+shared+`
+void main(){
+ ivec2 pixel=ivec2(floor(gl_FragCoord.xy)*4.+uCloudJitter);
+ pixel=min(pixel,ivec2(uCloudFull)-1);
+ float depth=texelFetch(uCloudScene,pixel,0).a;
+ vec3 glow,through;
+ marchAir((vec2(pixel)+.5)/uCloudFull,depth,glow,through);
+ frag=vec4(glow,depth);
+ frag2=vec4(through,1.);
+}`
+const resolveFrag=two+head+airGLSL+shared+`
+uniform sampler2D uCloudLow,uCloudLowT,uCloudPast,uCloudPastT;
+uniform mat3 uCloudView;
+uniform vec3 uCloudEye;
+uniform vec3 uCloudLens;
+uniform float uCloudKeep;
+vec3 clipRange(vec3 lo,vec3 hi,vec3 q){
+ vec3 c=.5*(hi+lo),e=.5*(hi-lo)+1.e-7,v=q-c;
+ vec3 a=abs(v/e);
+ float m=max(a.x,max(a.y,a.z));
+ return m>1.?c+v/m:q;
+}
+void main(){
+ ivec2 pixel=ivec2(gl_FragCoord.xy);
+ float depth=texelFetch(uCloudScene,pixel,0).a;
+ if(depth>=39.||uAir<=0.){frag=vec4(0.,0.,0.,depth);frag2=vec4(1.);return;}
+ // The four marches around this pixel, each standing at 4 i + jitter.
+ vec2 at=(gl_FragCoord.xy-.5-uCloudJitter)*.25;
+ ivec2 corner=ivec2(floor(at)),last=textureSize(uCloudLow,0)-1;
+ vec2 f=at-floor(at);
+ vec3 glow=vec3(0.),through=vec3(0.),low=vec3(1.e9),high=vec3(0.),lowT=vec3(1.),highT=vec3(0.);
+ float weight=0.;
+ bool ranged=false;
+ for(int j=0;j<2;++j)for(int i=0;i<2;++i){
+  ivec2 cell=clamp(corner+ivec2(i,j),ivec2(0),last);
+  vec4 g=texelFetch(uCloudLow,cell,0);
+  vec3 t=texelFetch(uCloudLowT,cell,0).rgb;
+  // Alike in depth: within about 9% of the distance, or both sky.
+  float like=exp(-abs(g.a-depth)*8.);
+  float w=(i==0?1.-f.x:f.x)*(j==0?1.-f.y:f.y)*like+1.e-5*like;
+  glow+=w*g.rgb;through+=w*t;weight+=w;
+  if(like>.3){ranged=true;low=min(low,g.rgb);high=max(high,g.rgb);lowT=min(lowT,t);highT=max(highT,t);}
+ }
+ bool matched=weight>1.e-4;
+ if(matched){glow/=weight;through/=weight;}
+ // Last frame's result at the place this point was seen from then.
+ vec3 rd=rayAt(st);
+ vec3 from=depth>26.?rd:uEye+rd*exp2(depth)-uCloudEye;
+ vec3 q=from*uCloudView;
+ vec2 was=(q.xy/max(q.z,1.e-9)/uCloudLens.xy+vec2(uCloudLens.z,0.)+1.)*.5;
+ bool kept=false;
+ if(uCloudKeep>0.&&q.z>0.&&all(greaterThan(was,vec2(0.)))&&all(lessThan(was,vec2(1.)))){
+  vec4 past=texture(uCloudPast,was);
+  if(abs(past.a-depth)<.3||(past.a>26.&&depth>26.)){
+   vec3 pastT=texture(uCloudPastT,was).rgb;
+   if(ranged){
+    // Hold the past inside the range of this frame's marches, a little wide
+    // so a still view is not pulled about by their noise.
+    vec3 room=.25*(high-low)+.02*high,roomT=.25*(highT-lowT)+.01;
+    past.rgb=clipRange(low-room,high+room,past.rgb);pastT=clipRange(lowT-roomT,highT+roomT,pastT);
+    glow=mix(glow,past.rgb,uCloudKeep);through=mix(through,pastT,uCloudKeep);
+   }else{
+    // No march alike in depth: the past, carried, is the better guess.
+    glow=matched?mix(glow,past.rgb,uCloudKeep):past.rgb;through=matched?mix(through,pastT,uCloudKeep):pastT;
+   }
+   kept=true;
+  }
+ }
+ // The pixel marched this frame is exact.
+ ivec2 mine=pixel-ivec2(uCloudJitter);
+ if((mine.x&3)==0&&(mine.y&3)==0&&all(lessThanEqual(mine/4,last))){
+  vec4 g=texelFetch(uCloudLow,mine/4,0);
+  vec3 t=texelFetch(uCloudLowT,mine/4,0).rgb;
+  if(kept){glow=mix(g.rgb,glow,.5*uCloudKeep);through=mix(t,through,.5*uCloudKeep);}
+  else{glow=g.rgb;through=t;}
+ }else if(!ranged&&!kept){
+  // A ground edge no march stands on and no past covers: the clear air.
+  airClear=true;
+  marchAir(st,depth,glow,through);
+ }
+ frag=vec4(glow,depth);
+ frag2=vec4(through,1.);
+}`
+const finalFrag=`precision highp float;
+in vec2 st;
+out vec4 frag;
+uniform sampler2D uCloudScene,uCloudDepth,uCloudNow,uCloudNowT;
+uniform mat3 uView;
+uniform vec2 uScale;
+uniform vec3 uEye;
+uniform float uShift,uExposure,uFlash;
+vec3 film(vec3 a){
+ a=max(vec3(0.),a*uExposure);
+ a=a*(2.51*a+.03)/(a*(2.43*a+.59)+.14);
+ return pow(clamp(a,0.,1.),vec3(.46));
+}
+void main(){
+ ivec2 pixel=ivec2(gl_FragCoord.xy);
+ vec3 col=texelFetch(uCloudScene,pixel,0).rgb*texelFetch(uCloudNowT,pixel,0).rgb+texelFetch(uCloudNow,pixel,0).rgb;
+ if(uFlash>0.){
+  vec3 rd=normalize(uView*vec3((st*2.-1.-vec2(uShift,0.))*uScale,1.));
+  float flashReach=smoothstep(-.24,.56,dot(rd,normalize(uEye)));
+  col+=uFlash*(vec3(.095,.14,.245)*flashReach+col*vec3(.48,.63,.95));
+ }
+ float vignette=smoothstep(.28,1.4,length(st*2.-1.));
+ frag=vec4(film(col)*mix(1.,.83,vignette),1.);
+ gl_FragDepth=texelFetch(uCloudDepth,pixel,0).r;
+}`
+export const cloudFrags={get march(){return marchFrag},get resolve(){return resolveFrag},get final(){return finalFrag}}
+// The 4 x 4 order: each step lands far from the last few.
+const ORDER=[0,10,2,8,5,15,7,13,1,11,3,9,4,14,6,12]
+
+export function createCloudPass(T,u,quad,cam){
+ const U=value=>({value})
+ const half={type:T.HalfFloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false}
+ const sceneRT=new T.WebGLRenderTarget(1,1,{...half,depthBuffer:true,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)})
+ const lowRT=new T.WebGLRenderTarget(1,1,{...half,count:2,depthBuffer:false})
+ const smooth={...half,minFilter:T.LinearFilter,magFilter:T.LinearFilter,count:2,depthBuffer:false}
+ let past=new T.WebGLRenderTarget(1,1,smooth),now=new T.WebGLRenderTarget(1,1,smooth)
+ const own={uCloudScene:U(sceneRT.texture),uCloudDepth:U(sceneRT.depthTexture),uCloudFull:U(new T.Vector2()),uCloudJitter:U(new T.Vector2()),
+  uCloudLow:U(lowRT.textures[0]),uCloudLowT:U(lowRT.textures[1]),uCloudPast:U(null),uCloudPastT:U(null),uCloudNow:U(null),uCloudNowT:U(null),
+  uView:U(new T.Matrix3()),uCloudView:U(new T.Matrix3()),uCloudEye:U(new T.Vector3()),uCloudLens:U(new T.Vector3()),uCloudKeep:U(0)}
+ function pass(fragmentShader,depth){
+  const scene=new T.Scene(),uniforms={...u,...own}
+  const mesh=new T.Mesh(quad,new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms,vertexShader:vert,fragmentShader,depthTest:depth,depthWrite:depth,depthFunc:T.AlwaysDepth}))
+  mesh.frustumCulled=false;scene.add(mesh)
+  return {scene,uniforms}
+ }
+ const march=pass(marchFrag,false),resolve=pass(resolveFrag,false),final=pass(finalFrag,true)
+ const lastView=new T.Matrix3(),lastEye=new T.Vector3(),lastLens=new T.Vector3()
+ let frame=0,world=null,width=0,height=0
+ // Draw `scene` (the planet program) and the air over it into the target the
+ // frame was headed for. view: the planet-frame view matrix of this frame.
+ function render(gl,v,scene,view){
+  const target=gl.getRenderTarget(),w=gl.domElement.width,h=gl.domElement.height
+  const fresh=w!==width||h!==height||world!==v.obj
+  if(w!==width||h!==height){
+   width=w;height=h
+   sceneRT.setSize(w,h);lowRT.setSize(Math.ceil(w/4),Math.ceil(h/4));past.setSize(w,h);now.setSize(w,h)
+   own.uCloudDepth.value=sceneRT.depthTexture
+  }
+  world=v.obj
+  gl.setRenderTarget(sceneRT);gl.clear();gl.render(scene,cam)
+  const step=ORDER[frame&15]
+  own.uCloudFull.value.set(w,h);own.uCloudJitter.value.set(step&3,step>>2)
+  u.uAirFrame.value=frame&1023
+  own.uView.value.copy(view)
+  gl.setRenderTarget(lowRT);gl.render(march.scene,cam)
+  own.uCloudPast.value=past.textures[0];own.uCloudPastT.value=past.textures[1]
+  own.uCloudView.value.copy(lastView);own.uCloudEye.value.copy(lastEye);own.uCloudLens.value.copy(lastLens)
+  // A new world or size starts again from the blend of the marches.
+  own.uCloudKeep.value=fresh?0:.97
+  gl.setRenderTarget(now);gl.render(resolve.scene,cam)
+  own.uCloudNow.value=now.textures[0];own.uCloudNowT.value=now.textures[1]
+  gl.setRenderTarget(target);gl.render(final.scene,cam)
+  lastView.copy(view);lastEye.copy(v.eye);lastLens.set(v.scale.x,v.scale.y,v.shift)
+  const swap=past;past=now;now=swap
+  frame++
+ }
+ function compile(gl){return Promise.all([march,resolve,final].map(p=>gl.compileAsync(p.scene,cam)))}
+ return {render,compile}
+}
