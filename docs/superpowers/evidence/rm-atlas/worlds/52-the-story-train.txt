@@ -1,6 +1,6 @@
 52  The Story Train
 section: Dreams, memories and simulations
-checked by a second reader: not yet
+checked by a second reader: yes
 
 KIND: pocket or nested universe
 
@@ -8,12 +8,12 @@ WORTH GENERATING AS A WORLD: yes, but as an artificial object in open space (a t
 
 WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page.
 
-LEFT, captioned 'A walk along the hull': two figures in slim dark teal spacesuits with clear bubble helmets and orange chest packs are on the roof of a train car, one standing, one kneeling. The roof is a broad, gently curved dark charcoal surface with long plate seams running away from camera and a lighter grey band; along its far edge at the left are warm yellow light strips. At the lower right an open rectangular hatch, about 1 m wide with its lid propped up, glows amber and shows a yellow ribbed cylinder inside. Across the upper third of the frame, in the distance, another stretch of the same train runs horizontally: four cars visible, dark red-brown bodies with two rows of warm yellow lit windows and bright yellow glowing joints between cars. It rides a glowing pale-yellow beam or rail that continues to the right edge of frame, crackling with yellow and cyan electrical arcs. The cars are about four times as long as they are tall. Behind everything is space: a violet nebula at top centre grading to blue at the right and deep indigo below, densely dotted with small white stars.
+LEFT, captioned 'A walk along the hull': two figures in slim dark teal spacesuits with clear bubble helmets and orange quilted chest packs are on the roof of a train car, one standing, one kneeling. The roof is a broad, gently curved dark charcoal surface with long plate seams running away from camera and a lighter grey band; warm yellow light strips run along it at the left, and its right-hand edge is picked out by a thin blue-teal rim. At the lower right an open rectangular hatch, about 1 m wide with its lid propped up, glows amber and shows a yellow ribbed cylinder inside. Across the upper third of the frame, in the distance, another stretch of the same train runs horizontally: four cars visible, dark red-brown bodies under dark roofs, with two rows of cream-yellow lit windows and bright yellow glowing joints between cars. That stretch ends about two thirds of the way across the frame. It rides a glowing pale-yellow beam or rail that continues past the last car to the right edge of frame, crackling with yellow and cyan electrical arcs. The cars are about four times as long as they are tall. At the far left edge the near roof and the far cars almost meet, which hints at the curve without showing it. Behind everything is space: a violet nebula at top centre, a brighter blue band running diagonally down the right side, and deep indigo below, densely dotted with small white stars.
 
-RIGHT, captioned 'The train's brass-lined interior': a view down the length of a car from behind two dark seat backs at the bottom edge, with two figures in the foreground. The car has a barrel-vaulted ceiling in reddish-brown wood panels. Big circular brass-edged frames stand at left and right, each holding a tall oval window that glows yellow-amber; the lower left panes are amber with a honeycomb pattern. Overhead is a large oval brass ring around a skylight of pale blue-white glass strips, with a gold articulated instrument (it looks like a telescope or jointed arm) hanging from it. A black anchor- or pick-shaped object is mounted across the left window (unclear what it is). At the right is a console like a jukebox or switchboard with small red and amber lights, and a wall unit with a cyan screen and copper pipes. The far end of the car has a round arched bulkhead with an ornate door and, on the left, what look like shelves. The floor is pale cream-yellow and glossy with a darker amber runner. From the figures the car is about 4 to 5 m wide and about 4 m high inside.
+RIGHT, captioned 'The train's brass-lined interior': a view down the length of a car from behind two dark seat backs with plum-coloured trim at the bottom edge, with two figures in the foreground. The car has a barrel-vaulted ceiling in reddish-brown wood panels. Big round brass-edged frames stand at left and right, each holding a tall oval window that glows yellow-amber; the left one has pale vertical bands and amber honeycomb panes in its lower part, the right one horizontal slats in pale yellow and pale cyan. Overhead is a large oval pale-brass ring around a skylight of pale blue-white glass strips, with a gold articulated instrument with blue tips (it looks like a telescope or jointed arm) hanging from it on a brass rod. A dark pickaxe-shaped object is mounted across the left window (unclear what it is). At the top left are a small round cyan-glass port and round amber lamps. At the right is a console like a jukebox or switchboard with small red and amber lights, and a wall unit with a speaker grille, cyan panels and copper pipes. Beyond the left window the wall carries shelves of dark books under strip lights. The far end of the car has a round arched bulkhead with an ornate door, a small framed picture and a small lamp. Down the aisle the floor is glossy red-brown with tan inlaid bands and thin pale edge lines; nearest the camera it becomes a pale cream-yellow panel with thin gold lines, apparently a round or polygonal inlay under the ceiling ring. From the figures the car is about 4 to 5 m wide and about 4 m high inside.
 
 PALETTE: 
-  - #554b88 nebula violet (upper sky)
+  - #554b88 nebula violet (upper sky; #644a89 at its brightest)
   - #3f74a1 nebula blue (right side of sky)
   - #383a6a deep space, upper left
   - #25325d deep space, lower sky
@@ -21,7 +21,7 @@ PALETTE:
   - #3f3f3d hull roof lighter plates
   - #ecda6f roof edge light strips
   - #5a2a22 distant car bodies (estimated; small)
-  - #f0e27a lit windows of the distant cars (estimated)
+  - #dfd596 lit windows of the distant cars (cream-yellow)
   - #fbfc6f glowing joints between cars
   - #f8ea80 energy rail and hatch glow
   - #6fe0e8 cyan electrical arcs (estimated; thin)
@@ -29,11 +29,14 @@ PALETTE:
   - #917e4d brass rings in shade
   - #c9a43a brass in light (estimated)
   - #c09e42 amber window glass
-  - #e0e096 interior floor
+  - #fdf796 right-hand window glow
+  - #56320e aisle floor, red-brown
+  - #f5f1ab cream floor panel nearest the camera
   - #e3fdfa skylight glass
   - #302005 seat backs
+  - #653648 seat-back trim, plum (estimated; thin)
 
-SKY AND LIGHT: Outside: no sun, no planet, no horizon. The sky is a starfield with a broad violet-to-blue nebula, brightest in a diagonal band from top centre to the right; stars are small, white and dense. All light on the hull comes from the train itself: yellow strips along the roof edge, the amber glow from the open hatch, and the distant yellow rail, so the roof is mostly dark with warm rim light. Inside: warm, golden, even light from the amber windows and inset lamps, with one cooler pale blue-white skylight on the ceiling axis; reflections on the floor and brass.
+SKY AND LIGHT: Outside: no sun, no planet, no horizon. The sky is a starfield with a broad violet-to-blue nebula, brightest in a diagonal band from top centre to the right; stars are small, white and dense. All light on the hull comes from the train itself: yellow strips along the roof, the amber glow from the open hatch, and the distant yellow rail, so the roof is mostly dark with warm rim light. Inside: warm, golden, even light from the amber windows and inset lamps, with one cooler pale blue-white skylight on the ceiling axis; reflections on the floor and brass.
 
 TERRAIN: None. The only 'ground' is the train roof: a smooth, convex metal surface several metres wide, plated, with a walkable crown. The track is a continuous glowing beam, not a solid rail bed in this picture.
 
@@ -41,19 +44,20 @@ WATER AND WEATHER: None. Vacuum outside (the figures wear sealed suits); the onl
 
 LIFE: None.
 
-BUILT THINGS: Train exterior: a chain of long cars, each roughly four times as long as tall (if a car is 4 to 5 m high, about 18 to 20 m long), dark red-brown sides with two rows of rounded lit windows, dark charcoal curved roofs with plate seams, light strips along the roof edge and glowing yellow articulated joints. Maintenance hatch on the roof about 1 m by 0.7 m with a hinged lid and a glowing yellow cylinder inside. The track: a pale-yellow luminous beam with electrical arcs, at least several car lengths visible. Interior: barrel-vaulted car lined in warm reddish wood; large circular brass frames like portholes or bulkhead rings, each around 3 m in diameter, holding tall oval amber windows; an oval brass ceiling ring with a blue-white skylight and a hanging gold instrument; honeycomb amber glass panels; a control console with coloured lights at the right; copper pipes; dark upholstered seat backs; an arched end door about 2.2 m tall; a pale glossy floor.
+BUILT THINGS: Train exterior: a chain of long cars, each roughly four times as long as tall (if a car is 4 to 5 m high, about 18 to 20 m long), dark red-brown sides with two rows of rounded lit windows, dark charcoal curved roofs with plate seams, light strips along the roof and glowing yellow articulated joints. Maintenance hatch on the roof about 1 m by 0.7 m with a hinged lid and a glowing yellow cylinder inside. The track: a pale-yellow luminous beam with electrical arcs, at least several car lengths visible, running on past the end of the visible cars. Interior: barrel-vaulted car lined in warm reddish wood; large round brass frames like portholes or bulkhead rings, each around 3 m in diameter, holding tall oval amber windows; an oval brass ceiling ring with a blue-white skylight and a hanging gold instrument; honeycomb amber glass panels; bookshelves along the left wall; a control console with coloured lights at the right; a wall unit with cyan panels; copper pipes; dark upholstered seat backs with plum trim; an arched end door about 2.2 m tall; a glossy red-brown aisle floor with tan inlay and a pale cream panel under the ceiling ring.
 
-PHOTOREAL TRANSLATION: Build it as a real luxury sleeper train scaled up and sealed for space. Interior: french-polished mahogany or walnut veneer on the vault, solid lacquered brass for the ring frames with slight tarnish in the recesses, amber art-glass or thin alabaster in the oval windows lit from behind, leaded honeycomb panes, a cream stone or lacquered floor with a woven runner, dark leather seats, copper pipework with patina, enamel-and-bakelite controls on the console. Think Pullman or Orient Express crossed with a brass observatory. Exterior: dark gunmetal hull plates with visible fasteners and micrometeoroid scuffing, like a submarine or spacecraft skin, oxblood enamel on the car sides, warm sodium-coloured window light. Keep the drawn landmarks as shapes: the row of lit windows, the glowing gaps between cars, the single beam of track, the curve that lets you see another part of the same train. The track becomes a confined plasma or corona-discharge channel: an emissive core with branching arcs, yellow-white with occasional cyan filaments, lighting nearby hull edges. The sky becomes a believable emission and reflection nebula plate in violet and blue with a dense star field, held to restrained brightness so the train's own lights dominate; no sunlight at all.
+PHOTOREAL TRANSLATION: Build it as a real luxury sleeper train scaled up and sealed for space. Interior: french-polished mahogany or walnut veneer on the vault, solid lacquered brass for the ring frames with slight tarnish in the recesses, amber art-glass or thin alabaster in the oval windows lit from behind, leaded honeycomb panes, a polished red-brown hardwood aisle with brass-edged tan inlay bands and a cream stone or lacquer roundel under the ceiling ring, dark leather seats with plum piping, leather-bound books on the shelves, copper pipework with patina, enamel-and-bakelite controls on the console. Think Pullman or Orient Express crossed with a brass observatory. Exterior: dark gunmetal hull plates with visible fasteners and micrometeoroid scuffing, like a submarine or spacecraft skin, oxblood enamel on the car sides, warm sodium-coloured window light. Keep the drawn landmarks as shapes: the row of lit windows, the glowing gaps between cars, the single beam of track, the curve that lets you see another part of the same train. The track becomes a confined plasma or corona-discharge channel: an emissive core with branching arcs, yellow-white with occasional cyan filaments, lighting nearby hull edges. The sky becomes a believable emission and reflection nebula plate in violet and blue with a dense star field, held to restrained brightness so the train's own lights dominate; no sunlight at all.
 
 CUSTOM TEXTURES NEEDED: 
   - Hull roof plate: dark gunmetal (#181e1b to #3f3f3d), satin, long panel seams, fine scuffs, medium roughness
   - Car side enamel: deep oxblood red-brown (#5a2a22), semi-gloss, with rows of rounded window cut-outs
-  - Lit window glass: warm yellow emissive (#f0e27a), slightly frosted
+  - Lit window glass: cream-yellow emissive (#dfd596), slightly frosted
   - Energy rail: emissive yellow-white (#f8ea80) core with soft halo and animated branching arcs in yellow and cyan (#6fe0e8)
   - Mahogany vault panel (#542104): polished veneer with visible grain, low roughness, curved
   - Lacquered brass (#917e4d shade, #c9a43a light): smooth metal with light tarnish in creases
   - Amber honeycomb glass (#c09e42): translucent, back-lit, dark leading in a hexagon pattern
-  - Cream glossy floor (#e0e096): polished, reflective, with an amber runner strip
+  - Aisle floor: glossy red-brown hardwood (#56320e) with tan inlaid bands and thin pale metal edge lines, reflective
+  - Cream floor roundel (#f5f1ab): polished pale stone or lacquer with thin gold inlay lines, reflective
   - Nebula sky plate: violet (#554b88) to blue (#3f74a1) over indigo (#25325d), dense fine white stars
 
 GENERATOR PARAMETERS: Not a planet. World class: artificial, with no ground body. Radius: none; the object is a ring of track. The loop size is not given; if cars are about 20 m long and the page text says passengers can see other parts of their own route, a loop radius of a few hundred metres to a few kilometres would let the far side be seen as in the picture. No sea, no atmosphere (vacuum, sealed suits are worn outside), no clouds, no biomes. Sky: nebula starfield, violet #554b88 to blue #3f74a1 on indigo #25325d, no sun, no moons, no ring other than the track itself. Lighting: emissive only (windows, roof strips, rail). The outer frame, a toy on a shelf in a house, is stated in the text and not pictured.

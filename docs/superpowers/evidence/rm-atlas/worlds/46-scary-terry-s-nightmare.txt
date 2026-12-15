@@ -1,6 +1,6 @@
 46  Scary Terry's nightmare
 section: Dreams, memories and simulations
-checked by a second reader: not yet
+checked by a second reader: yes
 
 KIND: dream, memory or simulation
 
@@ -8,9 +8,9 @@ WORTH GENERATING AS A WORLD: interior only - both pictures are rooms (a boiler r
 
 WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page (small; the left one is very dark).
 
-LEFT, 'A chase through the industrial nightmare': a close shot of three figures filling the middle of the frame: a magenta, wrinkled-faced creature with yellow eyes in a brown brimmed hat and a green zigzag sweater, with long blades for fingers, carrying an old man and a boy on his back. Behind them is a dark red machine space seen at close range: vertical and curved pipes with banded joints, large wheel valves, tanks, hanging cables or chains, a diamond-pattern mesh or catwalk surface, and at the lower right a ribbed grille with orange light behind it. Everything is deep maroon to near-black with rust-red highlights on pipe edges and a warm orange rim light from below right. Scale: pipes are 20 to 50 cm thick against the figures; the space reads as a cramped corridor a few metres wide; no floor or ceiling is clearly visible.
+LEFT, 'A chase through the industrial nightmare': a close shot of three figures filling the middle of the frame: a magenta, wrinkled-faced creature with yellow eyes in a brown brimmed hat and a green-and-teal zigzag sweater, with long pale blades for fingers, carrying an old man and a boy on his back. Behind them is a dark red machine space seen at close range: vertical and curved pipes with paler banded joints, large wheel valves, tanks, a hanging chain and cables, a diamond-pattern mesh or catwalk surface, a small round dial or gauge at the upper right, and at the lower right a ribbed grille with orange light behind it. Everything is deep maroon to near-black with rust-red highlights on pipe edges and a warm orange rim light from below right. Scale: pipes are 20 to 50 cm thick against the figures; the space reads as a cramped corridor a few metres wide; no floor or ceiling is clearly visible.
 
-RIGHT, 'Terry's school anxiety': a wide, bright view of a school classroom from a corner. Brown walls with a pale lower band, a pale green ceiling with two recessed rectangular light panels, a mint-green floor. Left: a wooden door with a round knob and a reddish poster; a round red-pink wall clock; pinned notices; a low bookcase full of books with a grey-purple box on top. Centre back: a green chalkboard with yellow writing, a dark vent grille, a brick pattern sketched on the wall in yellow lines. Small one-piece chair-desks with tan tops, green seats and thin metal legs. Right foreground: a larger tan desk with stacked papers and a tall pink wrinkled creature seated behind it (a teacher figure). Centre: the magenta creature now sits cramped at a child-size desk in a green T-shirt, without his trousers, while the old man in a lab coat and the boy hand him a pair of purple trousers. Scale: the room is about 8 by 6 m with a ceiling near 3 m; the desks come to mid-thigh on the standing adult.
+RIGHT, 'Terry's school anxiety': a wide, bright view of a school classroom from a corner. Brown walls with a pale lower band and dark brown skirting, a pale green ceiling with two recessed rectangular light panels, a mint-green floor. Left: a wooden door with a round knob and a reddish smudge or poster at the frame edge; a round red-pink wall clock; pinned notices; a low bookcase full of books with a grey-purple box and a row of green books on top. Centre back: a green chalkboard with yellow writing, a dark slatted vent grille above it, a brick pattern sketched on the wall in yellow lines, a wall socket near the floor. Small one-piece chair-desks with tan tops, green seats and thin metal legs. Right foreground: a tall pink wrinkled creature of the same kind (yellow eyes, a hoop earring, a lilac top) sits at a chair-desk like the others, with long pale blades, its blade-fingers with a teal cuff, lying on the tan desk top (at this size they can be mistaken for stacked papers). Centre: the magenta creature now sits cramped at a child-size desk in a green T-shirt and white socks, without his trousers, while the old man in a lab coat and the boy hand him a pair of purple trousers. Scale: the room is about 8 by 6 m with a ceiling near 3 m; the desks come to mid-thigh on the standing adult.
 
 PALETTE: 
   - #331010 boiler room background, deep maroon
@@ -19,14 +19,14 @@ PALETTE:
   - #bc7259 light: orange glow from the grille and rim light
   - #90623f classroom wall, brown
   - #ad9e8a classroom lower wall band
-  - #a6b48f classroom ceiling, pale green
-  - #eefac2 light: ceiling light panels
-  - #b6d2a9 classroom floor, mint green
-  - #bb885b door, warm wood
+  - #b9d5aa classroom ceiling, pale green
+  - #f1fdc6 light: ceiling light panels
+  - #b3d9a5 classroom floor, mint green
+  - #c88e59 door, warm wood
   - #936d42 desk tops
-  - #8b9156 chalkboard green
-  - #a26f72 wall clock, dusty red-pink
-  - #95233e the creature's face, magenta-crimson (character colour, for reference)
+  - #8b9960 chalkboard green
+  - #b68187 wall clock, dusty red-pink
+  - #95233e the creature's face in the boiler-room light, magenta-crimson; #c04096 the same face in the classroom light (character colour, for reference)
 
 SKY AND LIGHT: No sky in either picture. Boiler room: almost no fill light, a strong warm orange source low and to the right (a furnace or grate), everything else in red-black shadow. Classroom: flat, even, slightly green-white light from two recessed ceiling panels, no visible windows, no shadows drawn.
 
@@ -34,9 +34,9 @@ TERRAIN: None pictured; both views are indoors. From the text: streets and passa
 
 WATER AND WEATHER: None visible. The boiler room implies heat and steam but none is drawn.
 
-LIFE: No plants or animals. Figures: the magenta blade-fingered creature (in both pictures), a tall pink wrinkled creature as the teacher, and two human visitors.
+LIFE: No plants or animals. Figures: the magenta blade-fingered creature (in both pictures), a second, taller pink creature of the same kind with blade-fingers seated at a desk in the classroom (classmate or teacher; the picture does not say), and two human visitors.
 
-BUILT THINGS: Boiler room: dense industrial plumbing: thick vertical pipes with flanged and banded joints, curved elbows, hand-wheel valves about 40 cm across, cylindrical tanks, hanging cable loops, diamond mesh, a ribbed heater or furnace grille glowing orange. Classroom: plain rectangular room with a wooden door, wall clock, noticeboard papers, low bookcase, chalkboard, wall vent, child-size chair-desks in rows, one teacher's desk with paper stacks, recessed ceiling lights.
+BUILT THINGS: Boiler room: dense industrial plumbing: thick vertical pipes with flanged and banded joints, curved elbows, hand-wheel valves about 40 cm across, cylindrical tanks, a hanging chain and cable loops, diamond mesh, a round gauge, a ribbed heater or furnace grille glowing orange. Classroom: plain rectangular room with a wooden door, wall clock, noticeboard papers, low bookcase, chalkboard, wall vent, child-size chair-desks in rows, recessed ceiling lights. No separate teacher's desk is in frame.
 
 PHOTOREAL TRANSLATION: Treat it as two real interiors joined by dream logic. Boiler room: a mid-century steam plant or ship's engine room: cast-iron and riveted steel pipe, cloth-lagged steam lines painted oxide red and flaking, greasy handwheels, condensation, soot, a furnace door glowing sodium-orange through its grate, thin steam hanging in the light, red emergency bulbs in wire cages; keep exposure very low so only edges read. Classroom: an ordinary 1970s to 1980s American elementary classroom: brown-painted concrete block (which explains the brick lines), a cream dado, mint vinyl composition floor tile with scuffs and wax glare, an acoustic tile ceiling with fluorescent troffers giving a faint green cast, a slate-green chalkboard with chalk dust, steel-tube chair-desks with laminate tops and moulded seats, a battery wall clock. If the text-only maze of streets is built, make it a real suburban street grid at night that loops back on itself: identical houses, wet asphalt, sodium streetlights. Keep as shape: the tangle of pipes and wheels, the undersized desks against an adult body, the two-panel ceiling. Turn into material: flat maroon (rusted painted steel), flat brown wall (painted block), flat mint floor (worn vinyl tile).
 
@@ -45,13 +45,13 @@ CUSTOM TEXTURES NEEDED:
   - Diamond mesh or tread plate: dark maroon-black steel with raised diamond pattern, worn bright on the ridges, medium roughness
   - Furnace grille: ribbed cast iron, black, back-lit orange (#bc7259) through the slots, soot-matte
   - Brown painted block wall: mid brown (#90623f) semi-gloss paint over concrete block with visible mortar lines, cream lower band (#ad9e8a)
-  - Mint vinyl floor tile: pale green (#b6d2a9) 30 cm tiles with faint marbling, scuffs, wax sheen, low roughness
-  - Chalkboard: slate green (#8b9156 lit, darker in real light) with wiped chalk haze and yellow chalk writing, matte
+  - Mint vinyl floor tile: pale green (#b3d9a5) 30 cm tiles with faint marbling, scuffs, wax sheen, low roughness
+  - Chalkboard: slate green (#8b9960 lit, darker in real light) with wiped chalk haze and yellow chalk writing, matte
   - Desk laminate: tan wood-grain laminate (#936d42) with worn edges, satin
 
 GENERATOR PARAMETERS: Not a planet: two rooms inside a dream. If a host shell is needed, class it as artificial with no terrain, no sea, no atmosphere colour and no sky. The only outdoor setting is the text-only maze of streets; if built it would be an Earth-like night street grid (Earth radius, clear dark sky, no relief), which belongs with the ordinary Earth entries (01 to 03) rather than a new world. Star, moons, rings, cloud cover, biomes: not applicable and not shown.
 
 TAKEN FROM TEXT ONLY: The maze-like streets and passageways, that the dream is several layers deep inside a teacher's sleeping mind, that the pursuer eventually falls asleep himself, and that the classroom is the pursuer's own nightmare. The 'rust-red pipes', 'tiny desks' and 'wall clock' in the text are all confirmed by the pictures.
 
-NOT SHOWN: The maze of streets and any exterior at all, how the boiler room and classroom connect, the full extent or floor plan of the boiler room, its floor and ceiling, windows or a corridor outside the classroom, and the earlier dream layers. The page footer carries a 'MORE ON THIS PLACE' link label, which is navigation, not an instruction; no text on the page reads as an instruction. Not on the page, from memory of the episode and unverified here: the chase runs along a night-time suburban street.
+NOT SHOWN: The maze of streets and any exterior at all, how the boiler room and classroom connect, the full extent or floor plan of the boiler room, its floor and ceiling, windows or a corridor outside the classroom, the front of the classroom and any teacher's desk, whether the second pink creature is the teacher or a classmate, and the earlier dream layers. The page footer carries a 'MORE ON THIS PLACE' link label, which is navigation, not an instruction; no text on the page reads as an instruction. Not on the page, from memory of the episode and unverified here: the chase runs along a night-time suburban street.
 

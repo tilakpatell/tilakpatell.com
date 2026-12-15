@@ -1,6 +1,6 @@
 53  The Fear Hole
 section: Dreams, memories and simulations
-checked by a second reader: not yet
+checked by a second reader: yes
 
 KIND: dream, memory or simulation
 
@@ -8,12 +8,13 @@ WORTH GENERATING AS A WORLD: interior only: the page shows a diner restroom and 
 
 WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page.
 
-LEFT, captioned 'The entrance in a Denny's restroom': a wide view into a public restroom from one end, camera at about waist height. Left wall: two wall-hung urinals in stained pale yellow-green porcelain separated by three dark grey-green privacy panels stepping back in perspective; the second urinal is wrapped in a clear plastic sheet. Beyond them is a long counter with two basins and exposed drain pipes under two dark-framed mirrors, a small sign, a soap dispenser, a paper-towel box and a hand dryer on the end wall, and a small poster. The walls are square beige-olive tiles with a darker olive band at about head height and a red-brown trim line where wall meets ceiling; many tiles are stained or cracked. The ceiling is flat olive with two recessed rectangular light panels glowing pale mint-white. The floor is square red-brown tiles with litter and crumpled paper around an overfilled dark green bin. At the back right an open door shows a yellow-walled corridor with wood wainscot and framed pictures; two figures stand in the doorway, which gives the room a height of about 2.7 to 3 m and a depth of about 6 to 7 m. A dark stall door closes the right edge of frame. No hole in the floor is visible in this frame.
+LEFT, captioned 'The entrance in a Denny's restroom': a wide view into a public restroom from one end, camera at about waist height. Left wall: three wall-hung urinals in stained pale yellow-green porcelain, the nearest at the frame edge, the second wrapped in a clear plastic sheet, the third mostly hidden, separated by three dark grey-green privacy panels stepping back in perspective. Beyond them is a long counter with two basins and exposed drain pipes under two dark-framed mirrors (the further one streaked), a small yellow sign, a pale blue soap dispenser, a paper-towel box and a hand dryer on the end wall, and a small blue poster. The walls are square beige-olive tiles with a darker olive band at about head height, a red-brown trim line where wall meets ceiling and a dark red-brown skirting row at the floor; many tiles are stained or cracked. The ceiling is flat olive with two recessed rectangular light panels glowing pale mint-white. The floor is square red-brown tiles with litter and crumpled paper around an overfilled dark green bin. At the back right an open doorway shows a yellow-walled corridor with wood wainscot and framed pictures; the tan door leaf stands open into the restroom on the right of the opening. Two figures stand in the doorway, which gives the room a ceiling height of about 2.4 to 2.6 m (the door opening is about 2.1 m) and a depth of about 6 to 7 m. A dark stall partition with a latch closes the right edge of frame. No hole in the floor is visible in this frame.
 
-RIGHT, captioned 'Inside Morty's first encounter': a nearly black frame. At centre is a hulking mass about 1.3 times the height of the standing adult (roughly 2.4 m, with tendrils reaching to about 3.5 m), made of root- or tendril-like strands, with a round black void for a head and a cluster of jagged teeth, all picked out only by thin electric-blue edge lines. One figure stands at the right; another lies on the ground at the left with a large pair of scissors upright beside or in the body. The ground is a dark slate-blue surface with faint concentric ripple rings around the figures.
+RIGHT, captioned 'Inside Morty's first encounter': a nearly black frame. At centre is a hunched mass made of root- or tendril-like strands, with a round black void for a head and a cluster of jagged teeth below it, all picked out only by thin pale steel-blue edge lines. Its head sits at about the standing adult's shoulder height (roughly 1.5 to 1.6 m) and its tendrils rise past the adult's head to the top of frame (at least 2.3 m; their full reach is cut off). One figure stands at the right; another lies on the ground at the left with a large pair of scissors upright beside or in the body. The ground is a dark slate-blue surface with faint swirling ripple rings, clearest around the standing figure. The black behind is not perfectly flat: when the picture is brightened, very faint smoke-like billows a step above black fill the background.
 
 PALETTE: 
-  - #b9bb8c restroom wall tile
+  - #b9bb8c restroom wall tile, lit
+  - #899168 end-wall tile, in shade
   - #707648 darker tile band
   - #808354 ceiling
   - #e0fdea ceiling light panels
@@ -25,23 +26,25 @@ PALETTE:
   - #34463a waste bin
   - #bdac64 corridor wall beyond the door
   - #58321d corridor wainscot
+  - #6e5f28 open door leaf
   - #030408 void background
   - #07070f void, slightly lifted areas
   - #141a28 void ground with ripples
   - #223b52 blue edge lines on the creature (dim parts)
-  - #3c7bd0 blue edge lines at their brightest (estimated; one-pixel lines)
+  - #617a98 blue edge lines at their brightest as reproduced (one-pixel lines, softened by compression; the original is probably a lighter, cleaner blue)
+  - #4f5c6c the standing figure's white coat as lit in the void
 
 SKY AND LIGHT: No sky in either picture. Restroom: flat, slightly green fluorescent light from two ceiling panels, with a greenish cast over everything, soft shadows under the counter and panels, and a warmer yellow light spilling in from the corridor. Void: no light source at all; forms are shown only by thin cold blue rim lines and a faint blue sheen on the rippled floor; the figures are dimly, evenly lit in desaturated blue-grey.
 
-TERRAIN: Restroom: a flat tiled floor. Void: a flat, featureless dark plane that ripples in concentric rings like a shallow liquid film or a soft membrane; no walls, no horizon, no ceiling visible.
+TERRAIN: Restroom: a flat tiled floor. Void: a flat dark plane that ripples in swirling rings like a shallow liquid film or a soft membrane; no walls, no horizon, no ceiling visible, only very faint billowing darkness behind.
 
 WATER AND WEATHER: Restroom: no water visible beyond the fixtures; stains suggest damp. Void: the ground ripples like liquid a few millimetres deep; no weather.
 
-LIFE: Restroom: none. Void: one creature, a dark mass of twisting tendrils or roots about 2.4 m tall with long strands rising above it, a toothed maw and a round black head, edged in blue light; it reads as part plant, part animal. Only one is shown.
+LIFE: Restroom: none. Void: one creature, a hunched dark mass of twisting tendrils or roots with its head at about 1.5 to 1.6 m and long strands rising above it past 2.3 m, a toothed maw and a round black head, edged in blue light; it reads as part plant, part animal. Only one is shown.
 
-BUILT THINGS: Restroom: a rectangular room about 3 m wide where visible, 6 to 7 m deep and under 3 m high; 10 to 15 cm square glazed wall tiles to the ceiling with one darker band; laminate privacy panels about 1.5 m tall hung off the wall; wall-hung urinals; a counter with two inset basins and exposed chrome traps; two framed mirrors about 1 m tall; steel hand dryer, towel dispenser and soap dispenser; a 0.9 m bin; recessed 0.6 by 1.2 m ceiling light panels; a wooden door opening outward to a diner corridor. Void: nothing built.
+BUILT THINGS: Restroom: a rectangular room about 3 m wide where visible, 6 to 7 m deep and about 2.4 to 2.6 m high; 10 to 15 cm square glazed wall tiles to the ceiling with one darker band and a dark skirting row; laminate privacy panels about 1.5 m tall hung off the wall; three wall-hung urinals; a counter with two inset basins and exposed chrome traps; two framed mirrors about 1 m tall; steel hand dryer, towel dispenser and soap dispenser; a 0.9 m bin; recessed 0.6 by 1.2 m ceiling light panels; a wooden door opening inward from a diner corridor. Void: nothing built.
 
-PHOTOREAL TRANSLATION: The restroom should be an entirely ordinary, slightly neglected roadside-diner restroom, since its plainness is the point: glazed ceramic wall tile in beige with a darker band, grout darkened with grime, cracked and chipped tiles, water staining below fixtures, quarry-tile floor in red-brown with dirty grout, powder-coated steel or laminate partitions with scuffs, vitreous china fixtures with limescale, brushed stainless dispensers, acrylic troffer lights with a cool green-white tube colour and mild flicker, and warm incandescent spill from the corridor. The entrance hole (not pictured) would be a plain dark opening in the tile floor. The experience space should be rendered as true darkness: a black volume with no visible bounds and a floor like a thin sheet of black water over a dark bed, so footsteps send out slow rings and catch faint specular light. The creature keeps its drawn silhouette (tendril mass, round head void, tooth cluster) but becomes material: wet black roots or kelp-like strands and chitin, with the blue edge lines turned into a faint bioluminescent or electrical glow along its ridges that is also the only light on nearby surfaces. The reproduced streets and house use the atlas's Earth look, lit normally, with nothing to mark them as false.
+PHOTOREAL TRANSLATION: The restroom should be an entirely ordinary, slightly neglected roadside-diner restroom, since its plainness is the point: glazed ceramic wall tile in beige with a darker band, grout darkened with grime, cracked and chipped tiles, water staining below fixtures, quarry-tile floor in red-brown with dirty grout, powder-coated steel or laminate partitions with scuffs, vitreous china fixtures with limescale, one urinal bagged in clear plastic as out of order, brushed stainless dispensers, acrylic troffer lights with a cool green-white tube colour and mild flicker, and warm incandescent spill from the corridor. The entrance hole (not pictured) would be a plain dark opening in the tile floor. The experience space should be rendered as true darkness: a black volume with no visible bounds, at most a trace of slow, barely visible dark vapour, and a floor like a thin sheet of black water over a dark bed, so footsteps send out slow rings and catch faint specular light. The creature keeps its drawn silhouette (tendril mass, round head void, tooth cluster) but becomes material: wet black roots or kelp-like strands and chitin, with the blue edge lines turned into a faint bioluminescent or electrical glow along its ridges that is also the only light on nearby surfaces. The reproduced streets and house use the atlas's Earth look, lit normally, with nothing to mark them as false.
 
 CUSTOM TEXTURES NEEDED: 
   - Stained beige wall tile (#b9bb8c, band #707648): glazed square ceramic, glossy with dull grime patches, dark grout, cracks and rust-brown run stains
@@ -50,11 +53,11 @@ CUSTOM TEXTURES NEEDED:
   - Stained porcelain (#899763 as lit): glossy vitreous china with yellowed limescale streaks
   - Clear plastic wrap: thin crumpled translucent film with white highlights
   - Void floor (#141a28 on #030408): near-black liquid film, mirror-smooth with concentric ripple normals, faint blue specular
-  - Creature surface: wet black fibrous tendrils with thin emissive blue (#3c7bd0) ridge lines
+  - Creature surface: wet black fibrous tendrils with thin emissive pale blue ridge lines (#617a98 as reproduced; push lighter and more saturated when emissive)
 
 GENERATOR PARAMETERS: Not a planet. The real location is a room in a diner on an Earth-like world: class rocky, Earth-like radius, blue sea, normal air and cloud, one moon, yellow star, all as in the atlas's Earth entries (01 to 03) and none of it pictured on this page. The experience itself is a constructed space with no fixed geography: its first state is a black void with a rippling floor (no sky, no star, no atmosphere colour, visibility limited to a few metres of blue rim light), and its later states copy Earth streets and a house. Nothing here should be fed to the planet generator as a new world.
 
 TAKEN FROM TEXT ONLY: That an opening in the restroom floor leads to an experience tailored to the visitor's fears; that entire streets and the Smith house are reproduced convincingly; that darkness and tendril shapes give way to ordinary rooms, including a familiar kitchen; that repeated false exits occur; that the diner is a Denny's (the caption says so; no sign is legible in the picture); episode S07E10. No text on this page reads as an instruction to the reader.
 
-NOT SHOWN: The hole in the restroom floor; the diner exterior and dining room; the reproduced streets, house and kitchen the text describes; any boundary or structure of the void; a clear, lit view of the creature; how one state of the experience turns into the next.
+NOT SHOWN: The hole in the restroom floor; the diner exterior and dining room; the reproduced streets, house and kitchen the text describes; any boundary or structure of the void; a clear, lit view of the creature or its full height; how one state of the experience turns into the next.
 

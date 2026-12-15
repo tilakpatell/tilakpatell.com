@@ -1,6 +1,6 @@
 24  Planet Squanch
 section: Alien landscapes and societies
-checked by a second reader: not yet
+checked by a second reader: yes
 
 KIND: planet
 
@@ -8,60 +8,72 @@ WORTH GENERATING AS A WORLD: yes: a pink-sea, pink-sky coast with dark rocks, co
 
 WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page; both are crowded, so small detail is hard to read.
 
-1. 'The waterfront wedding aisle' (left). Exterior at sunset from a high three-quarter angle behind the guests. A red carpet runs from the bottom centre up and left to a pale cream square platform at the water's edge. On the platform stand a tall feathered groom, a small bride and a short officiant beneath a tall narrow arch, about three person-heights, wrapped in dark teal-green foliage with pink and red blooms. The sun, a pale yellow-white disc with a halo, sits on the horizon exactly inside the arch. Either side of the aisle, about eight rows of dark red folding chairs hold some forty guests of many shapes and colours, seen from behind. Beyond the platform, pink-magenta water runs to a horizon about a third of the way down the frame, with paler horizontal reflection streaks. On the shore to left and right: jagged slate-purple and charcoal rocks 1 to 3 m high, rounded mauve boulders, orange branching coral-like growths on the right, and tall spikes of stacked blue-lilac bell flowers, two to three person-heights, on both sides. Large dark red paddle-shaped leaves with pale spots frame the left edge and the right edge of the foreground. The ground is peach-salmon sand. Sky pink with coral, orange and magenta horizontal streak clouds.
+1. 'The waterfront wedding aisle' (left). Exterior at sunset from a high three-quarter angle behind the guests. A red carpet runs from the bottom centre up and left to a pale cream square platform on the sand near the water, inlaid with an orange sunburst disc where the party stands. On the platform stand a tall feathered groom, a small bride and a short officiant beneath a tall narrow arch, a little over twice the groom's height, wrapped in dark vines with hanging teal-blue leaves and pink and red blooms. The sun, a pale yellow-white disc with a halo, sits half-set on the horizon exactly inside the arch. Either side of the aisle, four or five rows of dark red folding chairs hold some forty guests of many shapes and colours, seen from behind. Beyond the platform, a band of pink-magenta water runs to a horizon about a quarter of the way down the frame, with pale yellow-white horizontal reflection streaks. On the shore to left and right: a jagged slate-purple rock mound about 2 m high at left, two rounded mauve boulders and a dark teal boulder at right, orange branching coral-like growths on the right, a dark crimson spiky bush near the waterline at far right, and tall spikes of stacked blue bell flowers rising from purple-lilac leaf rosettes, about one and a half to two person-heights, on both sides. Tall tapering dark crimson blades or stalks with pink oval spots and small pink side buds frame the left edge and the right foreground. Rows of small tan stumps or blocks edge the seating area, and a cloth-covered table stands at the far right. The sand is coral-orange near the water and peach-tan in the foreground. Sky salmon pink, turning magenta-pink at upper right, with coral-red and orange streak clouds slanting diagonally across the upper half.
 
-2. 'The reception hall' (right). Interior from about head height at one side. The hall's walls and roof are thick brown-red branches or roots curving up and together into a dome, with large irregular openings between them showing pink sky. Pale pink-mauve fabric hangs in swags between roof branches. Caged lanterns with warm bulbs hang on cords at several heights. At the centre back, raised about 3 m on branch supports, a woven twig nest holds the seated couple, in front of a tall pale lilac panel or window. Round tables with pale cloths and many guests fill the floor, which is pale cream planking. Purple mushroom-shaped forms stand at left. In the right foreground a large cream-coloured creature in a dark suit stands beside an electronic keyboard. The hall is roughly 20 to 25 m across and 8 to 10 m high by the figures.
+2. 'The reception hall' (right). Interior from about head height at one side. The hall's walls and roof are thick brown-red branches or roots curving up and together into a dome, with large rounded openings between them and a big oval lattice of branches overhead, all showing pink sky; purple flat-capped mushroom-like trees and orange-red forms show through the side openings. Pale pink fabric hangs in swags between roof branches. Two large gold-and-red caged lanterns hang at the top corners, and small pendant lamps with warm bulbs hang from bare branch stands around the centre. At the centre back, raised about 3 m on branch supports, a woven twig nest holds the seated couple, in front of a tall pale lilac banner with a white winged emblem. Round tables with pale cloths and many guests fill the sides; the floor is honey-brown wooden planking. Purple mushroom-shaped forms stand at left and right. In the right foreground a large cream-coloured snail-like creature in a dark purple suit, with a pink shell and eye stalks, holds a microphone beside an electronic keyboard. The hall is roughly 20 to 25 m across and 8 to 10 m high by the figures.
 
 PALETTE: 
-  - #f7a196 sky at top of frame (salmon pink)
-  - #f8b6c0 sky lower (rose pink)
-  - #e8685a cloud streaks, coral red (estimated by eye)
-  - #f7a2c0 cloud streaks, magenta-pink
-  - #fdf0b0 sun disc (pale yellow-white, estimated by eye)
+  - #f9a5a4 sky at top of frame (salmon pink)
+  - #f792d8 sky at upper right (magenta-pink)
+  - #f7b8a9 sky lower (peach-pink)
+  - #ee6662 cloud streaks, coral red
+  - #ef9a63 cloud streaks, orange
+  - #fdfbbb sun disc (pale yellow-white)
   - #ffb7ec water, pink
   - #f5aefa water, magenta-lilac streaks
-  - #cf9d85 sand, lit (peach-salmon)
-  - #c87080 sand, shaded
+  - #fbf9c8 water, pale reflection bands
+  - #f07f5f sand near the water (coral-orange in the sunset)
+  - #d19368 sand in the foreground (peach-tan)
+  - #c87080 sand, shaded (rose)
   - #fbd7bf platform (pale cream-pink)
+  - #c87247 sunburst inlay on the platform (orange)
   - #d05256 aisle carpet
-  - #3f3f5b jagged rocks (slate purple-charcoal)
-  - #a57293 rounded boulders (mauve)
-  - #dd705c coral-like branching growths
-  - #866497 flower spikes, lilac (some read bluer, about #8ab0e0, by eye)
-  - #90183c large paddle leaves (dark red)
+  - #3f3f5b jagged rock (slate purple-charcoal)
+  - #8b5d8b rounded boulders (mauve)
+  - #374452 dark teal boulder at right
+  - #dd705c coral-like branching growths (orange)
+  - #7f9be6 flower bells (blue, by eye; they are too small to sample cleanly)
+  - #623e79 leaf rosettes at the foot of the spikes (purple)
+  - #720b22 tall spotted blades at the frame edges (dark crimson)
+  - #942f47 spiky bush at far right (crimson)
   - #84303b chairs
-  - #7a443e hall branches, lit
+  - #915241 hall branches, lit
   - #432624 hall branches, shadow
-  - #d8a8b0 hanging fabric (pale pink-mauve, estimated by eye)
-  - #f3b0c6 sky seen through the hall openings
-  - #b9855e woven nest
-  - #eee6c9 tablecloths and floor
+  - #e1a7bd hanging fabric (pale pink)
+  - #f8b2d7 sky seen through the hall openings
+  - #d4b5d2 banner behind the nest (pale lilac)
+  - #816246 woven nest
+  - #925aa2 purple mushroom-capped forms
+  - #a77d40 hall floor (honey-brown planks)
+  - #eee6c9 tablecloths (by eye)
 
-SKY AND LIGHT: Sunset. Sky salmon pink at the top, rose pink lower, crossed by long horizontal streak clouds in coral red, orange and magenta, densest in the upper third. One sun, pale yellow-white, small to moderate apparent size, touching the sea horizon with a soft halo. No moons or rings in frame. The light is low and warm from directly ahead, so guests and rocks are seen mostly in soft shadow with pink ambient fill from sky and water. Indoors, pink daylight enters between the branches and warm lantern light fills the lower half.
+SKY AND LIGHT: Sunset. Sky salmon pink at the top, magenta-pink toward the upper right, peach-pink lower, crossed by long streak clouds in coral red and orange that slant diagonally from upper left to lower right, densest in the upper third. One sun, pale yellow-white, drawn large (about 1/13 of the frame width), half-set on the sea horizon with a soft halo. No moons or rings in frame. The light is low and warm from directly ahead, so guests and rocks are seen mostly in soft shadow with pink ambient fill from sky and water. Indoors, pink daylight enters between the branches and warm lantern light fills the lower half.
 
-TERRAIN: A gently sloping sandy shore meeting calm open water. The sand is smooth and peach-salmon. Outcrops of dark, angular, jagged rock stand at the waterline and among the plants, with separate rounded mauve boulders; no cliffs or hills are visible. The sea horizon is flat and unbroken, with no islands.
+TERRAIN: A gently sloping sandy shore meeting calm open water. The sand is smooth, coral-orange where the low sun strikes it and peach-tan in the foreground. Outcrops of dark, angular, jagged rock stand among the plants, with separate rounded mauve boulders and one dark teal boulder, all 1 to 2 m high; no cliffs or hills are visible. The sea horizon is flat and unbroken, with no islands.
 
-WATER AND WEATHER: Open sea or very large lake to the horizon, pink to magenta with paler streaks, calm with no visible surf. Whether the water is pink in itself or only reflecting the sunset cannot be told from one picture; the page text simply calls it pink water. Fair weather, high streak cloud at about 40 percent cover, no wind evident in the fabric or plants.
+WATER AND WEATHER: Open sea or very large lake to the horizon, pink to magenta with pale yellow-white reflection bands, calm with no visible surf. Whether the water is pink in itself or only reflecting the sunset cannot be told from one picture; the page text simply calls it pink water. Fair weather, high streak cloud at about 40 percent cover, no wind evident in the fabric or plants.
 
-LIFE: Shore plants in clumps around the rocks: tall flower spikes with stacked blue-lilac bells on single stems 4 to 6 m high; broad dark red paddle leaves over 1 m long with pale spots; teal-green fleshy shrubs; orange branching growths like staghorn coral, 1 to 2 m high, standing in air on the right; a climbing vine with pink and red flowers on the arch. Indoors, purple mushroom-like forms about person height. The hall is formed of large living or dead branches. Guests are many different species and say nothing about native animals.
+LIFE: Shore plants in clumps around the rocks: tall flower spikes with stacked blue bells on single stems about 3 m high, rising from purple-lilac spiky leaf rosettes; tall tapering dark crimson blades over 2 m long with pink oval spots and small pink side buds; a dark crimson spiky bush like a sea urchin; a small purple-stemmed plant with a yellow-green spiky crown; orange branching growths like staghorn coral, 1 to 2 m high, standing in air on the right; a climbing vine with hanging teal-blue leaves and pink and red flowers on the arch. Indoors and through the hall openings, purple flat-capped mushroom-like forms from person height to small-tree size. The hall is formed of large living or dead branches. Guests are many different species and say nothing about native animals.
 
-BUILT THINGS: Ceremony: a square pale platform about 6 m wide and one step high; a slender arch about 5 to 6 m tall of lashed poles covered in vines and flowers; a red carpet about 2 m wide and 25 m long; ordinary folding chairs in dark red. Reception hall: a dome formed by thick curving branches or roots, open between them; fabric swags; caged pendant lanterns on cords; a raised woven nest platform on branch legs for the couple, about 4 m across; round cloth-covered tables seating six to eight; plank floor; a keyboard at the edge.
+BUILT THINGS: Ceremony: a square pale platform about 6 m wide and one step high with an orange sunburst disc inlaid at its centre; a slender arch about 4.5 m tall of lashed poles covered in vines and flowers; a red carpet about 2 m wide and 25 m long; ordinary folding chairs in dark red; rows of small tan stumps or blocks marking the edges; a cloth-covered side table. Reception hall: a dome formed by thick curving branches or roots, open between them and overhead; fabric swags; two large caged lanterns and many small pendant lamps on branch stands; a raised woven nest platform on branch legs for the couple, about 4 m across, backed by a pale lilac banner with a winged emblem; round cloth-covered tables seating six to eight; honey-brown plank floor; a keyboard at the edge.
 
-PHOTOREAL TRANSLATION: A warm, calm, shallow-sea coast. The pink water has a real counterpart in halophile-pigmented salt lakes such as Lake Hillier or Lake Retba, here amplified by a rose sunset reflected in still water; keep it genuinely pink by day, paler and milkier, with salt crust at the margin. Sky: a dusty or aerosol-rich atmosphere that scatters toward rose, with real cirrus streaks lit coral from below. Sand: pink coral or foraminifera sand as on Bermuda or Komodo's pink beach, damp and darker near the water. Rocks: dark basalt or slate sea stacks with sharp fracture, tide lines and salt staining, plus rounded purple porphyry boulders. Orange growths: exposed staghorn-like tufa or calcified sponge colonies above the tide. Flower spikes: giant echium (tower-of-jewels) or delphinium analogues, hairy stems with hundreds of small blue-lilac bells. Red paddle leaves: giant red caladium or ti-plant leaves, waxy with pale spotting. Hall: living-root architecture as in the Meghalaya root bridges or a trained banyan, bark-covered limbs grafted into a dome, raw silk hung between them, brass cage lanterns, a nest woven of real twigs and reeds. Shapes kept: narrow arch on the sun line, red aisle, jagged rock silhouettes, tall spikes, branch dome and central nest. Flat colours become wet sand, brine, basalt, petals and bark.
+PHOTOREAL TRANSLATION: A warm, calm, shallow-sea coast. The pink water has a real counterpart in halophile-pigmented salt lakes such as Lake Hillier or Lake Retba, here amplified by a rose sunset reflected in still water; keep it genuinely pink by day, paler and milkier, with salt crust at the margin. Sky: a dusty or aerosol-rich atmosphere that scatters toward rose, with real cirrus streaks, slanting across the view, lit coral from below. Sand: iron-stained orange sand mixed with pink shell and coral grit, as at Ramla Bay on Gozo or a pink-sand beach, glowing coral in the low sun, damp and darker near the water. Rocks: dark basalt or slate outcrops with sharp fracture, tide lines and salt staining, plus rounded purple porphyry boulders and a dark green serpentinite one. Orange growths: exposed staghorn-like tufa or calcified sponge colonies above the tide. Flower spikes: giant echium (tower-of-jewels) or delphinium analogues about 3 m tall, hairy stems with hundreds of small blue bells over a purple-leaved rosette. Crimson blades: giant red ti-plant or aloe-like blades, waxy with pale pink spotting. Hall: living-root architecture as in the Meghalaya root bridges or a trained banyan, bark-covered limbs grafted into a dome, raw silk hung between them, brass cage lanterns, oiled timber plank floor, a nest woven of real twigs and reeds. Shapes kept: narrow arch on the sun line, red aisle, jagged rock silhouettes, tall spikes, branch dome and central nest. Flat colours become wet sand, brine, basalt, petals and bark.
 
 CUSTOM TEXTURES NEEDED: 
-  - Pink brine sea: body colour #ffb7ec to #f5aefa, slightly milky, very low roughness, with long calm reflection streaks and a pale salt margin
-  - Pink shore sand: peach-salmon #cf9d85 fine grains with darker damp band #c87080 near water, faint ripple marks, roughness 0.85 dry and 0.4 wet
+  - Pink brine sea: body colour #ffb7ec to #f5aefa, slightly milky, very low roughness, with long calm pale reflection streaks #fbf9c8 and a pale salt margin
+  - Orange-pink shore sand: coral-orange #f07f5f in low sun, peach-tan #d19368 in open shade, fine grains with a darker damp band #c87080 near water, faint ripple marks, roughness 0.85 dry and 0.4 wet
   - Dark shore rock: slate purple-charcoal #3f3f5b basalt with angular fracture, white salt staining and a darker wet tide band, roughness 0.75
-  - Mauve boulder: #a57293 rounded porphyry with fine speckle, roughness 0.7
+  - Mauve boulder: #8b5d8b rounded porphyry with fine speckle, roughness 0.7
   - Orange branching growth: #dd705c porous calcified surface like coral skeleton, roughness 0.9
-  - Flower spike: stem with dense small bells in lilac #866497 to blue #8ab0e0, soft translucent petals
-  - Red paddle leaf: dark red #90183c waxy blade with pale pink spots and a raised midrib, roughness 0.35, translucent at edges
-  - Living-branch hall bark: red-brown #7a443e smooth fig-like bark with graft seams, shadow #432624, roughness 0.7
-  - Hanging raw silk: pale pink-mauve #d8a8b0, fine slub weave, soft sheen, semi-translucent
-  - Woven nest: #b9855e twigs and reeds, coarse interlaced, roughness 0.95
+  - Flower spike: stem with dense small bells in blue #7f9be6, soft translucent petals, over a purple #623e79 spiky leaf rosette
+  - Crimson spotted blade: dark crimson #720b22 waxy blade with pale pink oval spots and a raised midrib, roughness 0.35, translucent at edges
+  - Living-branch hall bark: red-brown #915241 smooth fig-like bark with graft seams, shadow #432624, roughness 0.7
+  - Hanging raw silk: pale pink #e1a7bd, fine slub weave, soft sheen, semi-translucent
+  - Woven nest: #816246 twigs and reeds, coarse interlaced, roughness 0.95
+  - Hall plank floor: honey-brown #a77d40 oiled boards with visible joints, roughness 0.5
+  - Platform sunburst: cream #fbd7bf stone with an orange #c87247 radial inlay disc about 3 m across, roughness 0.5
 
-GENERATOR PARAMETERS: World class: ocean (warm, shallow-sea world with low sandy coasts). Radius: Earth-like, a guess; guests of many species sit and stand normally and the sea horizon is flat and distant. Sea level: high; open water to the horizon; sea colour pink #ffb7ec with magenta-lilac #f5aefa at sunset. Atmosphere: moderately thick, rose-pink tint (#f7a196 high, #f8b6c0 low) at sunset; daytime tint not shown. Cloud cover: about 40 percent high streak cloud in coral and magenta. Dominant biomes: pink-sand shore with dark rock outcrops, tall flower-spike and red-leaf scrub along the coast; branching-tree woodland inland is implied by the hall but not pictured. Ring or moons: none shown. Star: single yellow-white star, small to moderate disc.
+GENERATOR PARAMETERS: World class: ocean (warm, shallow-sea world with low sandy coasts). Radius: Earth-like, a guess; guests of many species sit and stand normally and the sea horizon is flat and distant. Sea level: high; open water to the horizon; sea colour pink #ffb7ec with magenta-lilac #f5aefa at sunset. Atmosphere: moderately thick, rose-pink tint (#f9a5a4 high, #f7b8a9 low, magenta-pink #f792d8 away from the sun) at sunset; daytime tint not shown. Cloud cover: about 40 percent high streak cloud in coral and orange, slanting across the sky. Dominant biomes: orange-pink sand shore with dark rock outcrops, tall flower-spike and crimson-blade scrub along the coast; branching-tree and purple mushroom-tree woodland inland is implied by the hall but not pictured. Ring or moons: none shown. Star: single yellow-white star, drawn large on the horizon (about 1/13 of frame width).
 
 TAKEN FROM TEXT ONLY: That the planet is called Planet Squanch and is the wedding venue, separate from Birdperson's home; that the water is pink (the picture cannot separate water colour from sunset reflection); that the couple sits high in a nest-like structure overlooking the guests and that the reception turns every guest toward that central platform. Episode: S02E10 The Wedding Squanchers.
 

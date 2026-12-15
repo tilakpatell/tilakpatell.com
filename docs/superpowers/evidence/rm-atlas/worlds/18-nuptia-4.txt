@@ -1,55 +1,65 @@
 18  Nuptia 4
 section: Cities, stations and crossings
-checked by a second reader: not yet
+checked by a second reader: yes
 
 KIND: city or station
 
 WORTH GENERATING AS A WORLD: interior only: the pictures show one arrival doorway and one lab, no sky or landscape, and the text says the episode gives little about the rest of the planet.
 
-WHAT THE SCREENSHOTS SHOW: 1) 'Arrival at the institute': an eye-level medium shot outdoors or in an open forecourt. Two slim blue-skinned, yellow-eyed aliens in white robes with rust-orange stoles and hem bands stand at left in front of a large circular doorway built of concentric peach and cream rings with orange scroll ornament. A third alien in a peach-and-rust robe gestures at an oval violet-pink screen in a pink frame. A man in a green polo and a blonde woman in a red top stand at right. Behind them a tall narrow dark-green cypress-like tree; at right a rounded green shrub with red-orange flowers or berries, cream steps and a curved butter-yellow wall. The main wall is coral-salmon with small white dash ornaments. Floor is cream with fine line pattern. The doorway is about 3 m across, taller than the 1.7 m aliens.
-2) 'The projection chamber': a wide interior. Dark navy-teal panelled back wall; two tall glass cylinders glowing violet-magenta, the left holding a dark many-legged insect-like monster with red bulbs, the right a pink worm-like creature; a cluster of large pink-magenta crystals between them; a grey machine head above the right cylinder; curved cream-tan console desks with cyan screens and yellow and purple keys; cream-tan floor with inlaid panels; an orange-brown curved arch at right. Robed staff wearing goggles stand at left, centre and right; the couple stand centre; a small green wheeled device sits on the floor. The cylinders are about 2.5 adult heights, roughly 4 to 5 m.
+WHAT THE SCREENSHOTS SHOW: 1) 'Arrival at the institute': an eye-level medium shot outdoors or in an open forecourt. Two slim yellow-eyed aliens stand at left: pale mint-white faces with sky-blue patches on tall craniums, sky-blue necks, hands and feet, white robes with dusty terracotta stoles and peach-orange hem bands, sandals. Behind them a large circular doorway framed by concentric peach-cream rings with small dash ornaments around it; its recess is orange-brown with paler scroll ornament. A third alien in a peach-orange top and maroon skirt touches an oval lilac screen in a pink frame. A man in a green polo and a blonde woman in a red top stand at right. Behind them a peach-orange rounded pier and a tall narrow green cypress-like tree; at right a rounded green shrub with red-orange flowers or berries, tan steps, and part of a second large round opening framed in peach rings with a glowing butter-yellow interior (cropped by the frame). The main wall is coral-salmon with small white dash ornaments, a mauve shadow at its right end and a small green and a small red light beside the door. Two low cream stepped blocks sit against the wall. Floor is cream with broad peach-pink bands. The doorway is about 3 m across, taller than the 1.7 m aliens.
+2) 'The projection chamber': a wide interior. Teal-blue back wall panels in jagged vertical shapes over dark indigo; two tall glass cylinders glowing lilac-pink to violet, the left holding a dark purple many-legged arthropod-like monster with a curled tail and red bulbs, the right a pale lilac-pink slug-like creature with a drooping face and a collar; a cluster of large magenta crystals between them; a grey machine head with a purple hexagon above the right cylinder; curved cream console desks with oval indigo screens showing cyan displays and yellow-green and purple keys; an orange-yellow curved lounge seat in the centre; a cream-yellow floor with peach and terracotta inlays, lilac strips and pale irregular flagstones in the foreground; a peach-tan curved arch at right over a ribbed red-brown alcove with a round white-and-teal device. Robed staff in maroon aprons stand at left, centre and right, two of them wearing pink goggles; the couple stand centre; a small green wheeled device sits on the floor and a lever on a stand rises at centre left. The cylinders are about 2.5 adult heights, roughly 4 to 5 m.
 
 PALETTE: 
   - #d3735a exterior wall, coral-salmon
-  - #e9a877 doorway rings, peach (estimate; sampled shadow #b9703b)
-  - #f6cc78 curved side wall, butter yellow
-  - #ddc19a forecourt floor, cream
-  - #657832 cypress foliage, olive green
-  - #506829 shrub foliage, dark green
-  - #bad1bb alien skin, pale blue-green
-  - #f3f3f1 robes, white
-  - #b5532f robe trim, rust orange (estimate)
-  - #65418b containment chamber glow, violet
-  - #e675e9 crystals, pink-magenta
-  - #234363 lab back wall, dark navy-teal
-  - #caac83 lab floor, cream-tan
-  - #e6a959 console surfaces, warm tan-orange
-  - #a3624a lab arch, orange-brown
+  - #f8d1a8 doorway rings, peach-cream
+  - #ba713c doorway recess, orange-brown
+  - #f7b47d rounded pier behind the tree, peach-orange
+  - #fccf7c glowing interior of the right-hand opening, butter yellow
+  - #fce6bd forecourt floor, cream (bands #edc6a8 peach-pink)
+  - #bb6770 wall in shadow, mauve
+  - #849f38 cypress foliage, lit yellow-green (shade #56712a)
+  - #416e27 shrub foliage, dark green
+  - #e6f3e5 alien face, pale mint-white
+  - #78cae6 alien head patches, neck, hands and feet, sky blue
+  - #f2f4f1 robes, white
+  - #b7756c stoles, dusty terracotta
+  - #eaa775 hem bands, peach-orange
+  - #8f4b42 third alien's skirt, maroon (top #ef916d)
+  - #e3affc containment cylinder glow, lilac-pink (deeper #8d67b6 violet)
+  - #c542c1 crystals, magenta (shadow faces #932ea2)
+  - #25526f lab back wall panels, teal-blue (over #251549 indigo)
+  - #f3e3a7 lab floor, cream-yellow (inlays #e2b485 peach and #bc7160 terracotta)
+  - #fdf9d9 console surfaces, cream
+  - #5a5dad console screens, indigo-blue
+  - #cd9a7a lab arch, peach-tan
+  - #e7a75a lounge seat, orange-yellow
+  - #a54c4c staff aprons, maroon-red
 
-SKY AND LIGHT: No sky visible in either picture. The arrival shot is evenly lit, warm and shadowless, like bright shade. The lab is lit by violet-magenta glow from the cylinders and crystals plus warm ambient on the cream surfaces.
+SKY AND LIGHT: No sky visible in either picture. The arrival shot is evenly lit, warm and almost shadowless, like bright shade, with one mauve shadow gradient on the wall and a warm yellow glow from the right-hand opening. The lab is lit by lilac-violet glow from the cylinders and crystals plus warm ambient on the cream surfaces.
 
-TERRAIN: None shown. The only ground is a cream paved forecourt with shallow steps.
+TERRAIN: None shown. The only ground is a cream paved forecourt with peach-pink bands and shallow steps.
 
 WATER AND WEATHER: None shown.
 
-LIFE: One tall columnar dark-green conifer like an Italian cypress, about 5 m or more (top cropped); one rounded shrub about 1 m high with small red-orange flowers or fruit. Inhabitants: slim pale blue-green humanoids with large yellow eyes. Two contained creatures in the lab: a black-purple arthropod-like form about 3 m tall and a pink worm-like form about 2 m.
+LIFE: One tall columnar green conifer like an Italian cypress, about 5 m or more (top cropped); one rounded shrub about 1 m high with small red-orange flowers or fruit. Inhabitants: slim humanoids with pale mint-white faces, sky-blue head patches and limbs, tall craniums and large yellow eyes. Two contained creatures in the lab: a dark purple arthropod-like form with long legs, a curled tail and red bulbs, about 3 m tall, and a pale lilac-pink slug-like form about 2 m.
 
-BUILT THINGS: Architecture of broad curves: circular doorways framed by stacked concentric mouldings, rounded wall ends, scroll and dash ornament, shallow steps, all in coral, peach, cream and yellow. Lab: glass containment cylinders about 2 m wide and 4 to 5 m tall on bases, sweeping kidney-shaped consoles with inset screens, a ceiling-mounted machine, crystal clusters up to about 2 m tall used as fittings or emitters.
+BUILT THINGS: Architecture of broad curves: circular doorways framed by stacked concentric mouldings, rounded piers and wall ends, scroll and dash ornament, low stepped blocks, shallow steps, all in coral, peach, cream and yellow. Lab: glass containment cylinders about 2 m wide and 4 to 5 m tall on bases, sweeping kidney-shaped consoles with inset oval screens, a ceiling-mounted machine, crystal clusters up to about 2 m tall used as fittings or emitters, a curved lounge seat, a peach-tan arch over a ribbed alcove.
 
-PHOTOREAL TRANSLATION: Read the campus as a warm, dry-climate retreat: lime-washed stucco or rammed earth in coral and terracotta, carved peach sandstone ring mouldings around the round doors, honed travertine or cream limestone paving, real Italian cypress and a flowering shrub such as lantana or pomegranate, soft warm bounce light as in a shaded courtyard in strong sun. Lab: dark blue-teal lacquered wall panels, thick laminated glass cylinders with real refraction and reflections, violet volumetric glow inside them, crystals as real kunzite, rose quartz or fluorite clusters with internal fractures and subsurface light, consoles in cream solid-surface with brass-toned trim. Stay as shapes: circular doorways with concentric rings, the tall cylinders, the crystal cluster, the curved consoles. Become materials: the flat coral and peach fills (plaster texture, soft edge wear).
+PHOTOREAL TRANSLATION: Read the campus as a warm, dry-climate retreat: lime-washed stucco or rammed earth in coral and terracotta, carved peach sandstone ring mouldings around the round doors, honed cream limestone paving with inlaid bands of pink sandstone, real Italian cypress and a flowering shrub such as lantana or pomegranate, soft warm bounce light as in a shaded courtyard in strong sun. Lab: teal-blue lacquered wall panels over dark indigo, thick laminated glass cylinders with real refraction and reflections, lilac-violet volumetric glow inside them, crystals as real kunzite, rose quartz or fluorite clusters with internal fractures and subsurface light, consoles in cream solid-surface with brass-toned trim, cream terrazzo and flagstone floor with terracotta inlay. Stay as shapes: circular doorways with concentric rings, the tall cylinders, the crystal cluster, the curved consoles. Become materials: the flat coral and peach fills (plaster texture, soft edge wear).
 
 CUSTOM TEXTURES NEEDED: 
   - Coral-salmon lime-wash stucco, soft trowel texture, matte, with small inset white dash tiles
   - Peach sandstone carved ring moulding, fine grain, matte
-  - Cream honed limestone paving with fine incised line pattern, low gloss
+  - Cream honed limestone paving with inlaid peach-pink bands, low gloss
   - Butter-yellow smooth plaster, matte
   - Pink-magenta translucent crystal (kunzite-like), glossy faces, internal fractures, subsurface glow
-  - Dark navy-teal lacquered wall panelling with seams, semi-gloss
-  - Violet emissive volume inside glass cylinders
+  - Teal-blue lacquered wall panelling in jagged vertical panels over dark indigo, semi-gloss
+  - Lilac-violet emissive volume inside glass cylinders
+  - Cream-yellow lab floor with peach and terracotta inlays and lilac strips, satin
 
 GENERATOR PARAMETERS: Not enough for a generator target. If a host world is wanted it would be a guess: world class rocky, warm and dry-temperate; radius Earth-like only because humans stand and breathe unaided beside an ordinary-looking tree; sea, sea colour, atmosphere tint, cloud cover, biomes, moons and star are all not shown. The '4' in the name suggests a fourth planet of a system, which is inference from the name only.
 
 TAKEN FROM TEXT ONLY: That it is an off-world couples' counselling institute; that the creatures in the chambers are physical forms of the couple's mental pictures of each other; that they escape; that the episode stays on campus.
 
-NOT SHOWN: Any sky, horizon, landscape or orbital view; the campus as a whole or its size; the building's exterior massing beyond one doorway; climate; whether the arrival area is outdoors or a covered court. No text on this page reads as an instruction to the reader.
+NOT SHOWN: Any sky, horizon, landscape or orbital view; the campus as a whole or its size; the building's exterior massing beyond one doorway and part of a second; climate; whether the arrival area is outdoors or a covered court. No text on this page reads as an instruction to the reader.
 

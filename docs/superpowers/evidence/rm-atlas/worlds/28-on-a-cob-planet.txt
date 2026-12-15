@@ -1,50 +1,50 @@
 28  On a Cob Planet
 section: Strange terrain and living worlds
-checked by a second reader: not yet
+checked by a second reader: yes
 
 KIND: planet
 
 WORTH GENERATING AS A WORLD: yes - a sunny farm-like plain whose every plant fruits as a cob is a clear rule the generator's vegetation can follow, though only one field-edge view is shown
 
-WHAT THE SCREENSHOTS SHOW: One picture, about 657 x 369 px, larger than on the two-picture pages. 'Morty and Summer inspect the strange produce' (exterior, eye level, medium shot, daytime). Two human figures stand on bare orange soil: a boy in a black dinner suit and a young woman in a lilac dress holding a cob up at arm's length. Left foreground: waist-high bushes with dense yellow flower-like clusters, hung with cob-shaped green fruits speckled red and yellow, and thin dark-stemmed plants carrying sprays of tiny red berries. Right foreground: tall maize-like stalks, taller than the woman, with broad dark olive strap leaves, tan-orange grain heads like wheat ears at the top, and husked cobs of mixed red, orange and green kernels along the stems. Middle distance: flat open ground with scattered small round-crowned shrubs and one or two small trees. Far distance: a low mauve ridge under pink haze. Sky pale mint with soft yellow-cream cumulus.
+WHAT THE SCREENSHOTS SHOW: One picture, about 657 x 369 px, larger than on the two-picture pages. 'Morty and Summer inspect the strange produce' (exterior, eye level, medium shot, daytime). Two human figures stand on bare orange soil: a boy in a black dinner suit and a young woman in a lilac dress holding a cob up at arm's length. Left foreground: waist-high bushes with dense yellow flower-like clusters, hung with cob-shaped green fruits speckled red and yellow, and thin dark-stemmed plants carrying sprays of tiny red berries. Right foreground: tall maize-like stalks, taller than the woman, with broad dark olive strap leaves, tan-orange grain heads like wheat ears at the top, and husked cobs of mixed red, orange and green kernels along the stems. Middle distance: flat open ground with faint parallel lines in the soil (furrows or tracks), low grey-green weeds, scattered small shrubs and, behind the boy, one small tree with slender blue-grey stems and a layered grey-green crown. Far distance: a low mauve ridge under pink haze. Sky pale mint with three long, flat streaks of very pale yellow-cream cloud. A faint '[adult swim]' mark sits at lower right.
 
 PALETTE: 
   - #d3fded sky at zenith, pale mint (sampled)
   - #e6fcdb sky mid-height, paler green-white
-  - #f2f0b4 cumulus cloud, soft yellow-cream (by eye)
+  - #fafed4 cloud streaks, very pale yellow-cream (sampled)
   - #e6cdd6 haze at the horizon, pale pink-lilac
   - #b9a0b8 distant ridge, mauve (by eye; small in frame)
   - #db9658 ground, bare orange soil
   - #d69f71 ground in lighter patches, tan
-  - #e3d458 yellow kernel-flower clusters on the bushes (by eye)
+  - #ccc35e yellow kernel-flower clusters on the bushes (sampled)
   - #9aa349 bush foliage, yellow-green
   - #5c5f2f maize-like leaves, dark olive
   - #35361b leaves in shade
   - #d4ae6e grain heads, tan-orange
-  - #b8402a red kernels on the cobs (by eye)
+  - #8e4428 red kernels on the cobs, brick red (sampled)
   - #6f8f3a green speckled cob fruit (by eye)
-  - #7d8f5e distant shrubs, dull grey-green
+  - #7d8f5e distant shrubs and the small tree, dull grey-green
 
-SKY AND LIGHT: Seen: bright clear day. Sky a pale mint green-cyan (#d3fded), almost white toward the horizon where it turns to pink-lilac haze. Soft, flat-bottomed yellow-cream cumulus at upper left and right. Sun not in frame; light is high, warm and even, with soft short shadows under the figures.
+SKY AND LIGHT: Seen: bright clear day. Sky a pale mint green-cyan (#d3fded), almost white toward the horizon where it turns to pink-lilac haze. Long, flat, soft-edged streaks of very pale yellow-cream cloud at left, centre and upper right - stretched bands rather than heaped cumulus. Sun not in frame; light is high, warm and even, with soft short shadows under the figures.
 
-TERRAIN: Seen: a flat to very gently rolling plain of bare orange-tan soil, fine-grained, no stones or rock outcrop visible, with a low mauve ridge on the horizon several kilometres off. Nothing steep. No erosion features visible at this scale. The page text says the cob arrangement continues down into the structure of matter; the picture shows it only in the plants.
+TERRAIN: Seen: a flat to very gently rolling plain of bare orange-tan soil, fine-grained, with faint parallel lines that may be furrows or wheel tracks, no rock outcrop visible, and a low mauve ridge on the horizon several kilometres off. Nothing steep. No erosion features visible at this scale. The page text says the cob arrangement continues down into the structure of matter; the picture shows it only in the plants.
 
-WATER AND WEATHER: No water shown. Fair, dry, sunny; light cumulus.
+WATER AND WEATHER: No water shown. Fair, dry, sunny; a few thin flat cloud streaks.
 
-LIFE: Dense along the field edge, sparse beyond. Three plant types visible: (1) rounded bushes about 1 m tall with yellow blooms made of packed kernel-like beads, bearing hanging green cobs 15-20 cm long dotted red and yellow; (2) thin, dark red-brown branching stems to about 1.5 m with sprays of small red berries in tight clusters; (3) maize-like stalks 2-2.5 m tall (a head taller than the standing woman) with broad strap leaves, wheat-like tan heads at the top and husked cobs of red, orange and green kernels. The cob in hand is about 25 cm long, dark green husk, kernels in neat rows. Distant shrubs are small, rounded, grey-green. No animals in frame.
+LIFE: Dense along the field edge, sparse beyond. Three plant types visible: (1) rounded bushes about 1 m tall with yellow blooms made of packed kernel-like beads, bearing hanging green cobs 15-20 cm long dotted red and yellow; (2) thin, dark red-brown branching stems to about 1.5 m with sprays of small red berries in tight clusters; (3) maize-like stalks 2-2.5 m tall (a head taller than the standing woman) with broad strap leaves, wheat-like tan heads at the top and husked cobs of red, orange and green kernels. The cob in hand is about 25 cm long, dark green husk, kernels in neat rows. Mid-distance: low grey-green weeds and shrubs and one multi-stemmed small tree, 4-5 m, with a layered grey-green crown. No animals in frame.
 
-BUILT THINGS: None shown. The planting looks orderly, like field margins, but no fence, building, road or machine is in the picture.
+BUILT THINGS: None shown. The planting looks orderly, like field margins, and the soil carries faint parallel lines, but no fence, building, road or machine is in the picture.
 
-PHOTOREAL TRANSLATION: Render as a warm, well-watered farm-like savanna on lateritic soil - the red-orange earths of the Brazilian cerrado or inland Queensland - under a hazy pale turquoise sky. Every plant keeps real botany but carries its seed the same way: a cylinder of kernels packed in spiral or hexagonal rows inside a husk. Real analogues to draw the materials from: maize and flint 'glass gem' corn for the multi-coloured cobs, sorghum and pearl millet for the tall heads, cattail and banksia cones, arum berry spikes for the red clusters, cycad cones for the low shrubs. Leaves are real maize leaf blades with a midrib, wax bloom and wind-torn edges; husks are papery and dry at the tips. The joke becomes a consistent growth habit rather than a drawn motif, and it can be pushed down a scale: bark plated in kernel-like tiles, seed-studded bush flowers, pebbles weathering to botryoidal (bead-clustered) knobs, columnar-jointed rock on the far ridge. Sky: thin high haze giving a milky green-cyan tint and pink distance, with real fair-weather cumulus. Shapes kept: the tall stalks, the cylinder fruit, the flat field. The cob pattern becomes a material and geometry rule.
+PHOTOREAL TRANSLATION: Render as a warm, well-watered farm-like savanna on lateritic soil - the red-orange earths of the Brazilian cerrado or inland Queensland - under a hazy pale turquoise sky. Every plant keeps real botany but carries its seed the same way: a cylinder of kernels packed in spiral or hexagonal rows inside a husk. Real analogues to draw the materials from: maize and flint 'glass gem' corn for the multi-coloured cobs, sorghum and pearl millet for the tall heads, cattail and banksia cones, arum berry spikes for the red clusters, cycad cones for the low shrubs. Leaves are real maize leaf blades with a midrib, wax bloom and wind-torn edges; husks are papery and dry at the tips. The joke becomes a consistent growth habit rather than a drawn motif, and it can be pushed down a scale: bark plated in kernel-like tiles, seed-studded bush flowers, pebbles weathering to botryoidal (bead-clustered) knobs, columnar-jointed rock on the far ridge. Sky: thin high haze giving a milky green-cyan tint and pink distance, with a few thin, flat cream-tinted cloud streaks (stretched altocumulus) rather than towering cumulus. Shapes kept: the tall stalks, the cylinder fruit, the flat field. The cob pattern becomes a material and geometry rule.
 
 CUSTOM TEXTURES NEEDED: 
-  - Multi-colour cob: rows of rounded kernels in red (#b8402a), orange, yellow and green, glossy and slightly translucent like flint corn (roughness about 0.25), set in a dry green-to-straw papery husk
-  - Kernel-flower cluster: yellow (#e3d458) packed beads forming a rounded bloom, matte to satin, for the low bushes
+  - Multi-colour cob: rows of rounded kernels in brick red (#8e4428), orange, yellow and green, glossy and slightly translucent like flint corn (roughness about 0.25), set in a dry green-to-straw papery husk
+  - Kernel-flower cluster: yellow (#ccc35e) packed beads forming a rounded bloom, matte to satin, for the low bushes
   - Speckled green cob fruit: mid-green (#6f8f3a) cylinder with raised red and yellow dots in regular rows, waxy
-  - Lateritic field soil: orange-tan (#db9658) fine loam with paler dry crust (#d69f71), light cracking, footprints, very rough and dry
+  - Lateritic field soil: orange-tan (#db9658) fine loam with paler dry crust (#d69f71), light cracking, faint furrow lines, footprints, very rough and dry
   - Cob-plated bark or stem (optional, from the text's 'same pattern in other organisms'): brown stem surface tiled with kernel-shaped scales in spiral rows
 
-GENERATOR PARAMETERS: World class: rocky, Earth-like and habitable. Radius: Earth-like - the text calls it an Earth-like candidate and the people stand in open air in ordinary clothes. Sea level and sea colour: not shown; assume moderate oceans to support the vegetation, flagged as an assumption. Atmosphere: Earth-like thickness, tint pale mint-cyan (#d3fded) with pink-lilac haze at the horizon. Cloud cover: 20-30 percent soft cumulus. Dominant biome: warm open cropland and savanna on orange soil, with low ridges far off; other biomes not shown. Vegetation rule: all fruiting bodies are cylindrical kernel clusters. Rings or moons: none shown. Star: Sun-like, by the warm neutral daylight.
+GENERATOR PARAMETERS: World class: rocky, Earth-like and habitable. Radius: Earth-like - the text calls it an Earth-like candidate and the people stand in open air in ordinary clothes. Sea level and sea colour: not shown; assume moderate oceans to support the vegetation, flagged as an assumption. Atmosphere: Earth-like thickness, tint pale mint-cyan (#d3fded) with pink-lilac haze at the horizon. Cloud cover: 10-20 percent, thin flat streaks. Dominant biome: warm open cropland and savanna on orange soil, with low ridges far off; other biomes not shown. Vegetation rule: all fruiting bodies are cylindrical kernel clusters. Rings or moons: none shown. Star: Sun-like, by the warm neutral daylight.
 
 TAKEN FROM TEXT ONLY: That berries grow in 'orderly cylindrical clusters' and that the pattern shows up in organisms unrelated to corn; that magnification shows the same arrangement continuing into the structure of matter; that the family arrives by cruiser, never reaches a house, and leaves at once; that the place lies outside Federation control. No page text reads as an instruction to the reader.
 
