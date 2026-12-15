@@ -11,6 +11,8 @@ import { CREWS } from './crews';
 import { TYPES } from './traffic';
 import { LENGTH as CAPITAL } from './capitalRules';
 import { POSITIONS } from './layout';
+import { SHIP, hullFlight, spawn, step } from './ship';
+import { ENTRY } from './entry';
 
 const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
 
@@ -89,5 +91,29 @@ describe('every hull drawn is the table’s length', () => {
     expect(src('./foot.js')).not.toMatch(/PARKED = \{/);
     expect(src('./shipModelsCore.js')).not.toMatch(/setScalar\(LENGTH \/ BUILT\)/);
     expect(src('./footScene.js')).not.toMatch(/0\.26 \*/);
+  });
+});
+
+describe('every crew’s ship flies at the table’s speeds', () => {
+  // (in the home system, under its ceiling, the drive held down, so it's the hull's own boost and cruise)
+  const flown = (kind, input, secs) => {
+    let s = { ...spawn(null), y: SHIP.ceiling - 6, speed: 0 };
+    for (let t = 0; t < secs; t += 1 / 60) s = step(s, { ...input, interdicted: true, hull: hullFlight(kind) }, 1 / 60, []).ship;
+    return s.speed;
+  };
+  it('reads them from hulls.js and nowhere else', () => {
+    for (const c of CREWS) {
+      const h = hullFlight(c.id);
+      expect(h.cruise, c.id).toBe(mapSpeed(HULLS[c.id].cruise));
+      expect(h.boost, c.id).toBe(mapSpeed(HULLS[c.id].boost));
+    }
+    expect(src('./scene.js')).toMatch(/hull: hullFlight\(state\.kind\)/);
+  });
+  it.each(['cruiser', 'xwing', 'falcon', 'rv'])('the %s cruises and boosts at its own', (kind) => {
+    expect(flown(kind, { throttle: 1 }, 12)).toBeCloseTo(hullFlight(kind).cruise, 1);
+    expect(flown(kind, { throttle: 1, boost: true }, 12)).toBeCloseTo(hullFlight(kind).boost, 1);
+  });
+  it('lands at cruise: every crew’s cruise is under what a landing allows through the air', () => {
+    for (const c of CREWS) expect(hullFlight(c.id).cruise, c.id).toBeLessThan(ENTRY.fast);
   });
 });

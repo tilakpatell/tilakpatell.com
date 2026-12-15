@@ -23,7 +23,7 @@ At true length three standing rules no longer held. The orchestrator ruled, 2026
 
 - A Star Destroyer is 43 units, 46 Falcons, in the traffic and when it jumps in (it was 11 and 16); the Falcon 0.94, the X-wing 0.36, a TIE 0.2, the cruiser 0.16, the RV 0.22. The Falcon flies at more than three times the size it did, the cruiser at about two thirds.
 - The map’s places did not change size: a station is still bigger than a Star Destroyer (`scale.test.js`).
-- Speeds are the table’s too, written beside the lengths; the flight reads them in a change of its own.
+- A crew’s ship flies on the table’s speeds (`ship.js`’s step, through `hullFlight`): Rick’s cruiser fastest (333 m/s cruise, 890 boost), the X-wing (296, 700), the Falcon (260, 520), the RV (185, 370). Every cruise is under a landing’s limit through a world’s air (`entry.js`’s `ENTRY.fast`, 370 m/s), so each still lands at cruise; every brake is at least the map’s, which the autopilot plans its stops on. A hop between two home stations at the boost is the hull’s own, but in the home system the pulse drive still opens between the stations (`HOME_TOP`), so a hop there is still a few seconds: capping it breaks the drive’s own rules for coming in from deep space and going out at super speed, and is the flight lane’s to change with this one. The traffic’s speeds are still `traffic.js`’s own.
 - The galaxy (`src/components/galaxy/`) keeps its own metres (`starfighter.js`’s `METRES`); it is not yet read from this table.
 
 ## Revisit when

@@ -26,7 +26,12 @@
 // asked for: a Star Destroyer slow to gather way and to turn; a freighter
 // quick for its size but not a blur; the fighters the nimblest; Rick's
 // cruiser the fastest in normal flight. The travel times it gives across the
-// map's real distances are in hulls.test.js.
+// map's real distances are in hulls.sized.test.js. Two of the map's own
+// limits hold the crews' numbers: every cruise is under the speed a landing
+// allows through a world's air (entry.js's ENTRY.fast, 10 map units, 370
+// m/s), so a ship lands at cruise; and every brake is at least the map's
+// (ship.js's SHIP.brake, 10 map units, 370 m/s²), which the autopilot plans
+// its stops on.
 //
 // The bay a hull fits, and its mass class, follow from its length
 // (bayOf, massOf): the home stations' hangar takes a freighter of up to
@@ -46,13 +51,13 @@ const CAR = (model) => `the maker's published length of the ${model}`;
 
 // how each kind of hull flies (m/s, m/s², rad/s); a row may change any of it
 const FLY = {
-  rick: { cruise: 420, boost: 900, accel: 300, brake: 340, turn: 2.0, roll: 3.0 },
-  fighter: { cruise: 330, boost: 700, accel: 230, brake: 260, turn: 2.4, roll: 3.6 },
+  rick: { cruise: 333, boost: 890, accel: 300, brake: 450, turn: 2.0, roll: 3.0 },
+  fighter: { cruise: 296, boost: 700, accel: 230, brake: 420, turn: 2.4, roll: 3.6 },
   interceptor: { cruise: 360, boost: 780, accel: 260, brake: 280, turn: 2.9, roll: 4.2 },
   bomber: { cruise: 240, boost: 480, accel: 150, brake: 180, turn: 1.7, roll: 2.6 },
-  freighter: { cruise: 280, boost: 560, accel: 140, brake: 170, turn: 1.6, roll: 2.2 },
+  freighter: { cruise: 260, boost: 520, accel: 140, brake: 370, turn: 1.6, roll: 2.2 },
   car: { cruise: 240, boost: 500, accel: 160, brake: 200, turn: 2.0, roll: 2.6 },
-  van: { cruise: 200, boost: 380, accel: 90, brake: 120, turn: 1.1, roll: 1.4 },
+  van: { cruise: 185, boost: 370, accel: 90, brake: 370, turn: 1.1, roll: 1.4 },
   transport: { cruise: 180, boost: 340, accel: 50, brake: 60, turn: 0.6, roll: 0.7 },
   frigate: { cruise: 120, boost: 220, accel: 20, brake: 25, turn: 0.25, roll: 0.25 },
   capital: { cruise: 60, boost: 110, accel: 6, brake: 8, turn: 0.08, roll: 0.06 },

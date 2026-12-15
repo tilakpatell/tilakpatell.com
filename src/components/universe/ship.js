@@ -67,6 +67,7 @@ import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, 
 import { byId } from './universes';
 import { sunFor } from './lighting';
 import { springStep } from '../../lib/spring';
+import { hullOf, mapSpeed } from '../../data/hulls';
 import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
 
 // (the speeds as they were till October 2026, cruise 5.5, boost 20 and the
@@ -136,6 +137,20 @@ export function crashLoud(speed) {
 export const LEAN = { k: 80, c: 11 };
 
 export const TUNE = { boost: [1, 1.6], cruise: [0.9, 1.2], accel: [1, 1.8], agility: [0.6, 1.4], level: [1, 1.8] };
+// A hull's own numbers (hullFlight: src/data/hulls.js's row in map units)
+// as shares of the map's SHIP, for the step: { cruise, boost, accel, brake,
+// turn, roll }, all 1 for none
+const SAME = Object.freeze({ cruise: 1, boost: 1, accel: 1, brake: 1, turn: 1, roll: 1 });
+export const hullK = (h) => (!h ? SAME : { cruise: h.cruise / SHIP.cruise, boost: h.boost / SHIP.boost, accel: h.accel / SHIP.accel, brake: h.brake / SHIP.brake, turn: h.turn / SHIP.turn, roll: h.roll / SHIP.roll });
+// a crew's hull as the step flies it: its row of the table in map units (null for a kind with none)
+const FLOWN = new Map();
+export const hullFlight = (kind) => {
+  if (FLOWN.has(kind)) return FLOWN.get(kind);
+  const h = hullOf(kind);
+  const out = h && Object.freeze({ cruise: mapSpeed(h.cruise), boost: mapSpeed(h.boost), accel: mapSpeed(h.accel), brake: mapSpeed(h.brake), turn: h.turn, roll: h.roll });
+  FLOWN.set(kind, out);
+  return out;
+};
 export const tuned = (tune) => Object.fromEntries(Object.entries(TUNE).map(([k, [lo, hi]]) => [k, clamp(tune?.[k] ?? 1, lo, hi)]));
 // super speed: how many times the pulse drive's speed, at most
 export const OVERDRIVE = 3;
@@ -426,7 +441,7 @@ const cored = (core) => ({
   agility: clamp(Number.isFinite(core?.agility) ? core.agility : 1, ...CORE_CAP.agility),
 });
 // the cruise, as the step works it out for what's fitted (`tune`, the input's): the HUD's mark of a throttle set (controls.js's setThrottle)
-export const cruiseOf = (tune) => SHIP.cruise * tuned(tune).cruise * cored(tune?.core).engines;
+export const cruiseOf = (tune, hull = null) => SHIP.cruise * hullK(hull).cruise * tuned(tune).cruise * cored(tune?.core).engines;
 // The pulse drive a ship's tier gives, `k` times the space's own (its
 // `pulse`, SHIP.pulse where it says none: the universe map's; the galaxy's
 // systems have theirs), held to PULSE_CAP: a space whose open-space speed is
@@ -509,15 +524,18 @@ function stepOnce(s, input, dt, solids, space) {
   const tune = tuned(input.tune);
   const core = cored(input.tune?.core);
   const surge = clamp(input.surge ?? 1, 1, 2);
-  const boost = SHIP.boost * tune.boost * surge * core.engines;
-  const cruise = SHIP.cruise * tune.cruise * core.engines;
-  const accelK = tune.accel * surge * core.engines;
+  // (the hull flown: its own cruise, boost, push, brakes and turns, from
+  // the hulls' table, as shares of the map's SHIP; none, SHIP's own)
+  const hull = hullK(input.hull);
+  const boost = SHIP.boost * hull.boost * tune.boost * surge * core.engines;
+  const cruise = SHIP.cruise * hull.cruise * tune.cruise * core.engines;
+  const accelK = hull.accel * tune.accel * surge * core.engines;
   const agileK = tune.agility * core.agility;
   // (the pulse drive's top, its push and its fall back past it: the space's, a tier's)
   const pulse = space.pulse ?? SHIP.pulse;
-  const turnK = clamp(input.turnRate ?? 1, 0.25, 3) * agileK;
-  const pitchK = clamp(input.pitchRate ?? 1, 0.25, 3) * agileK;
-  const rollK = clamp(input.rollRate ?? 1, 0.25, 3) * agileK;
+  const turnK = clamp(input.turnRate ?? 1, 0.25, 3) * agileK * hull.turn;
+  const pitchK = clamp(input.pitchRate ?? 1, 0.25, 3) * agileK * hull.turn;
+  const rollK = clamp(input.rollRate ?? 1, 0.25, 3) * agileK * hull.roll;
   const levelK = clamp(input.level ?? 1, 0, 3) * tune.level;
   // how far it's held down (hunters' interdiction, a battle), and how open
   // the drive is the way it's going (another map's space: where it is)
@@ -561,7 +579,7 @@ function stepOnce(s, input, dt, solids, space) {
     const past = Math.max(1, s.speed / pulse) ** 2;
     const closing = dt > 0 ? Math.max(0, limit - next) / dt : 0;
     const drive = over > 0 || want >= next ? Math.min(SHIP.drop * past, over * SHIP.settle * past + 20) + closing : 0;
-    const own = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) * coastOf(assist) : space.brakeAt(s.x, s.y, s.z, open)) * odK;
+    const own = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) * coastOf(assist) : space.brakeAt(s.x, s.y, s.z, open) * hull.brake) * odK;
     accel = Math.max(drive, own);
   }
   const speed = s.speed + clamp(target - s.speed, -accel * dt, accel * dt);
