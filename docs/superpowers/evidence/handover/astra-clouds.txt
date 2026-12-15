@@ -1,0 +1,53 @@
+HAND-OVER: Astra's clouds and air lane (2026-12-15, stopped for the day's usage)
+
+BRANCHES AND PULL REQUESTS
+- #2641, claude/astra-clouds, head d7926038: the `clouds` switch (cloudpass.js, cloudgate.js, fenced lines in
+  air.js, shader.js, render.js) and the haze fixes under `air`. Main (with the cover switch) merged in at d7926038;
+  conflicts resolved (glsl-sites 644 = main's 643 + 1; stack page names clouds beside cover; both credits kept).
+  The five checks were green at 204aa802; at d7926038 only Astra's suite was run here (231 pass) before the stop:
+  CI on GitHub must confirm. Sent to the captain. "Multiplayer (fly)" failed at 204aa802 with a page.goto
+  timeout (30 s) and no errors; not explained yet: read its run at d7926038 first.
+- claude/astra-clouds-2 (this branch), stacked on #2641 at 204aa802, no PR yet: the orchestrator's second review
+  (shadows, low-sun colour, near detail, shade colour). Pushed; not checked with the five checks; needs main and
+  #2641 merged in (merge claude/astra-clouds into it; same four conflicts as above).
+- Astra's repository, claude/elevate-clouds: the lane's history before the move; not worked on any more. Its
+  capture rig (authoring/capture/elevate.cjs, three-up.cjs; SOFTWARE_GL=1 for SwiftShader; TURN for a turning
+  strip) is how every picture here was shot: copy src/astra/*.js over its src/ in a scratch worktree to shoot.
+
+DONE (on #2641)
+- Air and cloud march in its own pass, 1 pixel in 16, history clipped (Playdead clip_aabb, MIT, credited,
+  proved in proofs/Proofs/AstraCloudClip.lean); 40+120q^2 steps, 2/3/6 sun taps by level.
+- Clouds with body: about 20 per km cores, flat bases, rounded tops, powder, shade from the tower, pixel
+  footprint (sharp edges), cloud shadows on the ground. ~100 density evaluations a pixel a frame at Ultra vs ~135.
+- Under `air`: desert dust, rain and humid haze are aerosol in the march (no flat blend): visibility >100 km
+  clear, 46 calm dust, 19 blowing dust, 22 heaviest rain (tested in src/astra/tests/air-tables.mjs).
+- Evidence: docs/superpowers/evidence/astra-clouds/ (day three-up, low sun, turn strip, orbit, Pelara haze).
+
+DONE ON claude/astra-clouds-2 (pushed, pictures of the last step not seen)
+- Ground shadow taps through the cumulus layer with footprint widening by height. Shadow/sunlit measured
+  scene-linear (film inverted) at the day view: 0.41-0.46 (asked 0.3-0.5).
+- Hue-keeping film in the clouds pass's final program (60% follows the brightest channel): low-sun lit side
+  went from r/b 1.3 to 1.65-1.8 displayed; the sun reaching the cloud is r/b 2.6 (air tables, sun 10, 1.5 km).
+- A 100 m turret octave on near clouds.
+- Untested picture: deeper octaves carry .45 and thin .5; sky light in cloud x1.6 (aim: grey-blue undersides;
+  shaded parts were r/b 1.2, want below 1). Shoot the low-sun place (s3 -98 36 0.5, low:10:60:3:70) first.
+
+LEFT, IN ORDER
+1. Check the shade-colour change above; measure lit and shaded cloud colour against the air's transmittance.
+2. The grouped evidence sheet for the owner (no side-by-side panels) in docs/superpowers/evidence/astra-clouds/:
+   groups Photographs / Astra before / Astra after; angles noon, low sun, looking up, from 2 km, storm.
+   Photographs found (public domain, NASA, images-assets.nasa.gov): 200907120004HQ (storm over the VAB),
+   KSC-02pd1118 (sunset clouds, violet shade; a launch tower in frame). Have: Rollcloud's cumulus (CC BY 3.0),
+   Apollo 17 Earth. Still needed: looking up into cumulus, cumulus from ~2 km. Wikimedia rate-limits this
+   container (HTTP 429); NASA's image API works.
+3. Lighter bases than a photograph's; light shafts under broken cloud; cloud shadows on the sea; cloud types and
+   anvils; night light and lightning inside cloud (the weather lane's flash, PR #2620, as one vec4 a frame);
+   weather from the land (ground lane's zonal winds, trSnowShift). "left" entries in
+   docs/superpowers/left/orbit-planets/astra-clouds-*.md.
+4. The judge (session_01HdSkfEt1XyEU1rKMyi1G6N) will report frame chroma on claude/astra-clouds (head 204aa802)
+   with air,clouds and none: the hue-keeping film on this branch should help; act on its numbers.
+5. Inherited: deep twilight away from the sun reads half the reference at sun -6; the exposure opening through
+   twilight is a choice, not measured.
+
+BLOCKERS
+- None in code. Pictures need software GL renders (about 2.5 min a 959x540 shot).

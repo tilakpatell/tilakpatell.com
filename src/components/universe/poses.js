@@ -33,7 +33,7 @@ import { MAW } from './maw';
 import { WONDERS } from './deep';
 import { SHIP, parkAt } from './ship';
 import { byId } from './universes';
-import { CHASE } from './flight';
+import { CHASE, overviewYaw } from './flight';
 import { ARRIVAL_FRAME, arrivalPark } from './arrival/parks';
 import { HEART } from './sky/place';
 import { REGION_SPAN, gasNear, regionGas, regionLook } from '../../lib/space/gas';
@@ -42,7 +42,7 @@ import { GALAXY_CELL, galaxiesNear } from '../../lib/space/galaxies';
 import { sunFor } from './lighting';
 
 export const POSES = {
-  overview: { view: 'map', at: [0, SHIP.height, HOME_RADIUS + 1.5], heading: 0 },
+  overview: { view: 'map', at: [0, SHIP.height, HOME_RADIUS + 1.5], heading: -overviewYaw(ARRIVAL_FRAME, ARRIVAL_FRAME.rect) },
   // three-quarter on and from a little above, the home sun right behind it:
   // out far enough (in its radii) that the sun's edge is in frame, raised
   // `up` radians, over the belt, so the eye looks down across the ship's top
@@ -270,7 +270,8 @@ function firstPose(name) {
   const { ship } = arrivalPark({ view: ARRIVAL_FRAME });
   const at = [ship.x, ship.y, ship.z];
   const f = ahead(ship.heading);
-  const view = add(f.map((v) => v * Math.cos(CHASE.tilt)), UP, -Math.sin(CHASE.tilt));
+  const tilt = CHASE.tilt - ship.pitch;
+  const view = add(f.map((v) => v * Math.cos(tilt)), UP, -Math.sin(tilt));
   const eye = add(at, view, -CHASE.dist);
   return { name, arrival: true, at, heading: ship.heading, eye, look: add(eye, view, 40) };
 }

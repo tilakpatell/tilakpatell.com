@@ -1,7 +1,7 @@
 // Where each universe sits on the map, and how to step between them. Pure:
 // the 3D scene, the SVG mini-map and the world pages' links all use it.
 //
-// A sun sits in the middle of the disc (x, z) with the site's own pages as
+// Earth sits in the middle of the disc (x, z) with the site's own pages as
 // stations on a ring round it: the home system, HOME_RADIUS across, in the
 // Core (sector 0, 0, 0), where every new pilot starts. The fandoms are
 // planets out in the Expanse, in neighbourhoods one to three and a half
@@ -108,11 +108,9 @@ export function sectorOut(x, z) {
   return { sec, out: Math.hypot(x - sec.origin[0], z - sec.origin[2]) };
 }
 
-// Home: the middle of the stations' ring, and the map's origin for good. The home sun stands there too today,
-// but the two are not one thing (the real-galaxy lane's design: the ring goes round Earth, the Sun 150,000 off):
-// what means home reads HOME_AT, or measures from the origin as it always has; what means the Sun reads SUN.at.
+// Home is the centre of the station ring. Solar orbits and illumination
+// use SUN.at, while station visits and existing saves keep this origin.
 export const HOME_AT = Object.freeze([0, 0, 0]);
-// the sun in the middle: something to fly round, not somewhere to go
 // The Sun: Earth's orbit away on the law every system is drawn on (lib/space/milkyway.js: 150,000), and the law's
 // size (1,437). In the ring's own plane, which is the ecliptic's.
 export const SUN = { at: Object.freeze([-orbitOf(1), 0, 0]), r: starRadius(1) };
@@ -126,9 +124,9 @@ export const MOON = Object.freeze({ id: 'moon', name: 'The Moon', r: bodyRadius(
 // sows the square of it fewer). Moved out with the ring by HOME_OUT, across
 // and all, as thick as it was (scene.js sows HOME_OUT squared more), its
 // height as it was: its inside the stations' reach again past theirs
-// (`at`: what it goes round, the Sun's own place, not home's)
+// This local belt follows the station ring.
 export const BELT = { at: HOME_AT, inner: 130 * HOME_SPREAD * SUN_SCALE * HOME_OUT, outer: 185 * HOME_SPREAD * SUN_SCALE * HOME_OUT, height: 16 * HOME_SPREAD * SUN_SCALE, grow: ROCK_SCALE };
-// the home system: the sun, the stations and the belt (what the overview shows)
+// the local view: Earth, the stations and the belt (what the overview shows)
 export const HOME_RADIUS = 230 * HOME_SPREAD * SUN_SCALE * HOME_OUT;
 // the rim: a wide, thin ring of ice rocks right round the outside of the
 // map, out past every world and wonder and short of the edge (belt.js draws

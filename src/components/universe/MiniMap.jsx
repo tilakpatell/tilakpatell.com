@@ -34,7 +34,7 @@ function dotHitRadius(place, items, scale) {
   }
   return radius;
 }
-const SUN = HAND_MARKS.find((m) => m.id === 'chart:sun');
+const SUN = HAND_MARKS.find((m) => m.shape === 'sun');
 const BELT = REGIONS.find((r) => r.id === 'belt');
 // The label's line height and total inline padding, in CSS pixels (.minimap-name).
 const NAME_HEIGHT = 20;
@@ -49,7 +49,8 @@ const marksFor = (kind) => [
     name: labelOf(m),
     priority: m.id === 'home' ? 90 : m.kind === 'station' ? 70 : m.priority,
   })),
-  SUN,
+  // Home's teaser only links to portfolio worlds, but keeps the Sun as a landmark.
+  ...(kind ? [{ ...SUN, name: '', pickable: false }] : []),
 ];
 const within = (offset, position, limit, extent) => Math.max(-position, Math.min(offset, limit - position - extent));
 
@@ -102,14 +103,14 @@ export default function MiniMap({ selected = null, onSelect, linkTo, kind = null
     scale,
     measure,
     height: NAME_HEIGHT,
-    radius: (p) => (p.mark.kind === 'sun' ? sunRadius(p) : dot(p.mark) + (selected === p.id ? 6 : 0)),
+    radius: (p) => (p.mark.shape === 'sun' ? sunRadius(p) : dot(p.mark) + (selected === p.id ? 6 : 0)),
     gap: 6,
     avoid: shipAt ? [{ ...shipAt, r: 10 }] : [],
   });
   const items = placed.filter((p) => p.mark.pickable);
   const ids = items.map((p) => p.id);
   const focusable = selected && ids.includes(selected) ? selected : ids[0];
-  const sun = placed.find((p) => p.id === 'chart:sun');
+  const sun = placed.find((p) => p.mark.shape === 'sun');
 
   const onKeyDown = (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;

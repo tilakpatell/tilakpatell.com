@@ -1,0 +1,58 @@
+05  Earth under Federation rule
+section: Earths and their doubles
+checked by a second reader: yes
+
+KIND: region of a planet (a town street on the replacement Earth during an alien occupation; the right-hand picture is a mental simulation of an Earth street)
+
+WORTH GENERATING AS A WORLD: part of another entry (entry 3, the replacement Earth, itself the entry 1 template) - the text says outright it is a phase in that world's history; it adds set dressing (alien tourists, signage, a kiosk), not terrain.
+
+WHAT THE SCREENSHOTS SHOW: LEFT ('Federation promotional art showing Summer'): a picture framed as a web advert. A dark maroon header bar across the top carries a small red triangular emblem and a red label reading ':EARTH.GALATICFEDERATION' (spelled that way as drawn) at left and a pill button '//: REWARDS CARD -->' at right; a white strip across the bottom reads 'GET YOUR FEDERATION REWARDS CARD' in dark blue with a red 'CLICK HERE!' button. Between them: a pavement cafe table with white cloth, a plate, a rolled napkin, a dark wine bottle and a green bottle with a pourer; part of a second clothed table at far left. A teenage girl with orange hair in a purple vest looks at her phone. Around her crowd five aliens: a large blue furry one with six pink eyes and a camera on a neck strap; a small olive-yellow frog-like one with red eyes holding up a phone; a tall pale-green long-necked one with a yellow beak-like mouth on thin yellow legs holding a camera; a pink humanoid with an exposed brain for a head and a single green eye in its torso; a low purple spotted blob holding a camera. Background: a low-rise town street, two- and three-storey beige and sage buildings with regular large windows and one arched window, three round-crowned street trees, a grey road and pale beige pavement.
+
+RIGHT ('A Federation agent in Rick's mental simulation'): close view into the front of an old dark-teal sedan from just outside the near-side window. An old man with spiky pale-blue hair and a white lab coat leans out of the near window gesturing; at the wheel beyond him is a green-skinned insect-like alien with large red-orange compound eyes, antennae and mouthparts, in a dark suit. Brown steering wheel and brown bench seats. Through the windows: a commercial street of low flat-roofed shopfronts with awnings in washed teal-grey and one pedestrian in silhouette. The strip of sky at the top is dark crimson with paler pink vein-like lines and two small red glowing points. At the right edge is part of a tall golden pointed arch and, in the foreground, a dark box on a post, like a drive-through ordering point. A broadcaster watermark sits bottom right.
+
+PALETTE: 
+  - #701c35 simulation sky (dark crimson, right picture only)
+  - #b25a6a pale pink veins in that sky (estimated, thin lines)
+  - #d6ccad beige town buildings
+  - #9fab93 sage town buildings
+  - #c5d2b9 pale green facade
+  - #697742 street tree foliage
+  - #6d6d6b road (neutral mid grey)
+  - #cacbac pavement (pale beige)
+  - #e8e6d3 cafe tablecloth
+  - #584547 advert header bar (dark maroon)
+  - #c35c4b advert button red
+  - #346257 sedan body, dark teal
+  - #629681 sedan body, lit teal
+  - #97a79c shopfront awnings / street in haze
+  - #956e38 golden arch, shaded inner face (outer edge brighter yellow)
+  - #a4b376 insectoid official's skin
+  - #c84212 insectoid official's compound eyes
+  - #33546d blue furry alien
+  - #dda1b4 brain-headed alien
+
+SKY AND LIGHT: Seen (left): no sky in frame; even, shadowless daylight on a town street, overcast-bright. Seen (right): a narrow band of dark crimson sky #701c35 with pink branching lines and two red points of light; this is inside a simulation, so it is a glitch or stylised sky, not Earth's. Street light in that picture is still flat neutral daylight. No sun, moon or stars visible in either.
+
+TERRAIN: Flat paved town centre: pavement, road, building frontages. No natural ground visible in either picture.
+
+WATER AND WEATHER: No water. Dry, mild, flat daylight. Nothing stated.
+
+LIFE: Seen: three round-crowned street trees, mid olive-green, about 6 m. Aliens as visitors or officials, not fauna: blue furry six-eyed biped about 2 m; small frog-like biped about 1 m; tall slender pale-green beaked one on stilt legs about 2.3 m; pink brain-headed humanoid about 1.8 m; purple spotted blob about 0.7 m; green insectoid with red compound eyes, human-sized. Density: a small crowd round one table. No animals or wild plants.
+
+BUILT THINGS: Ordinary small-town main street: two- to three-storey rendered buildings in beige and sage with rectangular windows and one arched window, flat-roofed shopfronts with fabric awnings, street trees in pavement pits, pavement cafe tables. An old teal four-door sedan with brown bench seats. Part of a tall golden pointed arch sign and a dark ordering-post box (right picture, cropped). The advert chrome (header bar, banner, buttons) is graphic overlay, not part of the place. The kiosk, insectoid officials on residential streets and queues of humans are in the text but not in these pictures.
+
+PHOTOREAL TRANSLATION: Keep the planet exactly as entry 3's suburban Earth and treat the occupation as dressing on a real American small town: real brick-and-render main-street buildings with sash windows, canvas awnings, honey locust or linden street trees, concrete pavement, asphalt road. Add physically plausible occupier hardware in the Federation's implied palette (dark maroon and red from the advert): prefabricated kiosks of matte anodised metal and smoked glass bolted onto pavements, signage panels, queue barriers. Aliens become real-looking organisms: the insectoid officials with chitin plates and faceted red eyes that catch light like a horsefly's; tourists with fur, wet amphibian skin, and so on. Light: ordinary temperate daylight. The crimson veined sky belongs only to the simulated version; if used at all it should be a deliberate 'wrong sky' state (deep red overcast with lightning-like filaments), not the default atmosphere. Kept as shapes: the mundane street, the cafe table, the mix of body plans in a crowd. Become materials: facades, awnings, pavement, kiosk metal.
+
+CUSTOM TEXTURES NEEDED: 
+  - Federation signage panel: dark maroon #584547 field with a small red downward-pointing triangular emblem and red or pale lettering, satin, slightly backlit (the emblem's internal detail is not legible on the page)
+  - Occupation kiosk cladding: matte dark anodised metal with red accent stripe, roughness 0.4 (form is not shown; colours inferred from the advert chrome)
+  - Insectoid chitin: yellow-green #a4b376, lightly glossy with fine pitting, roughness 0.35; faceted compound eye, red-orange #c84212, glossy
+  - Simulation sky (optional state): dark crimson #701c35 with thin pink branching filaments and scattered red point lights
+  - Small-town rendered facade set: beige #d6ccad and sage #9fab93 painted stucco with rain streaks under sills, roughness 0.75
+
+GENERATOR PARAMETERS: World class: rocky, Earth twin; the same planet as entry 3, no change to terrain or oceans. Radius: Earth-like (it is an Earth). Sea level and colour: not shown; Earth defaults. Atmosphere: normal Earth blue for the real world; the crimson #701c35 sky is a simulation-only variant and should not be the default. Cloud cover: moderate, 40 to 60 percent, to match the flat shadowless street light. Dominant biome at the site: temperate town and suburb. Moon: one (default). Star: single G-type sun. Optional orbital dressing (alien ships or stations overhead) is not shown or stated on this page.
+
+TAKEN FROM TEXT ONLY: That Earth is under Galactic Federation control and this is a phase of the replacement Earth's history; the kiosk, insectoid officials sharing streets with lawns and houses, humans lining up for work assignments; that the Smith home is still recognisable; that Rick's interrogator in a distant prison reconstructs Earth interiors including a chain restaurant; that the apparent Earth setting can be deceptive. The 'Look closer' line tells the reader to watch how quickly the occupation becomes ordinary; treated as commentary.
+
+NOT SHOWN: The kiosk, the insectoid officials in the streets, the queues for work assignments, and the Smith house under occupation are all described but not pictured. No Federation architecture, vehicles, ships or uniforms; the emblem appears only as a tiny red triangle. No residential street view in this state. No real (non-simulated) sky. The left picture is promotional art with web-page chrome, so its street may not be a real location; the right picture is explicitly a simulation.
+

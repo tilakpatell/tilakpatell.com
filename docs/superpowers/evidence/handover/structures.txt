@@ -1,0 +1,47 @@
+Structures (space exteriors) lane: handover, 2026-12-15
+Session: https://claude.ai/code/session_01HdSkfAaKoiMRWtQdLEVugU
+
+DONE
+- Fault 1, the gate ring's plating at its own scale: PR #2571, merged.
+- Faults 2, 3 and 5a: claude/stations-weathered @0effc55e. Wrecks as nameable ships (places/shipWrecks.js), with the built things'
+  plating-scale bug fixed; lit windows as rooms (RoomMaterial); the last twelve stations planned (weathered six and Curve six,
+  rust set baked); the Meshy station path and its 24 GLBs removed. Green on all five checks at main 1eaab487. The captain carries
+  it in train 20.
+- Fault 4, a station's own shadow: claude/stations-shadow @d7569718, stacked on weathered. Green on all five checks. Sent to the
+  captain.
+
+PUSHED, NOT CHECKED
+- Grime (weathering in the kit's materials, measured against ISS and Mir photographs): claude/stations-grime @91e1a6bd, stacked
+  on shadow. HullMaterial: object-space aging, runs, stains and pitting; GRIME by family (sw and wrecks 1.4, things 0.8, own 0.7,
+  rm 0.45). The gate's shader patch is folded into HullMaterial's `fine`, keeping glsl-sites at 641. Unit tests pass; the full
+  five-check run was cut short by the stop. Before handing it over: merge main, run the five checks.
+  Evidence: evidence/space-exteriors/2026-12-15-grime.md and grime-sheet.jpg.
+
+IN PROGRESS (pushed as WIP; NOT green)
+- Fault 5b: claude/stations-mines (this branch), stacked on grime.
+  * Mines built from the kit (mineHull.js, mines.js); Meshy's mine.glb, its credit and its WARM entry removed. Its tests pass.
+  * Cache, navigation buoy and towed engine built from the kit (things/kitProps.js), wired into events/playSignals.js and
+    events/playWork.js. The buoy and engine lost their emissive glow and torus lamp (photoreal).
+  * FAILING: 3 tests in events/playSignals.test.js (lines ~196-260). They find the cache as a Mesh named 'cache', check its
+    colour #5b5550, and count shown meshes; the cache is now a Group of part meshes. Update the tests to the group (find by
+    name 'cache', the group), and drop the old colour check.
+  * Still to do: docs (architecture/universe.md for mines, playSignals and playWork; a landed entry; evidence), a
+    before/after pair at High and Low, the five checks.
+
+LEFT, IN ORDER
+1. Finish 5b (above).
+2. 5c: the giant hulks (things/gargantuans.js) and a fight's derelict (events/playFights.js, Meshy's `derelict` from Mid up),
+   onto shipWrecks.js; then delete derelict.glb and its credit.
+3. 6: a second look at the first eight stations. The farm's greenhouses read as green vaults; the graveyard station's hulks are
+   tubes (use shipWrecks.js); every hangar is the same shed.
+4. left/space-exteriors/blankets-like-the-iss.md: a quilted MLI blanket set and a foil slot for the own and Curve stations' habs.
+5. The gate's field light (the hand-off's "Owed"); a station by its seed; traffic and the dock (dock-check at a planned station).
+
+BLOCKERS AND NOTES
+- This session's auto mode blocks opening pull requests: send heads to the captain (session_01HdSkfDQSaGRStJy86gr7Xx).
+- Map pictures change with the map's clock: a world can eclipse the star. Compare within one session, or in
+  scripts/preview/station-kit.html (?model=, ?thing=, ?gate=1, ?wreck=N).
+- A worktree with node_modules symlinked cannot serve the KTX2 transcoder (vite's allow list): shoot pictures from the main
+  checkout only.
+- Records are files: scripts/docs-entries.mjs (new landed/left), dated evidence files. Never add lines to landed/<area>.md.
+- Nothing here has been timed on a graphics chip; every picture is software GL.
