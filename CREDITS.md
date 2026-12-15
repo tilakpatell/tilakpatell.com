@@ -42,7 +42,7 @@ Each one is its artist's, used under the Creative Commons licence it's published
 | --- | --- | --- | --- |
 | [A/SF-01 B-wing starfighter](https://sketchfab.com/3d-models/asf-01-b-wing-starfighter-af8de96df4424197aad06e6e0d25e22e) | [DrEgguin](https://sketchfab.com/DrEgguin) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the B-wings |
 | [Acclamator-Class Assault Ship](https://sketchfab.com/3d-models/acclamator-class-assault-ship-e6a2171be5c34bb68a05aba657fd8fa8) | [Kuat-Entralla 3D Engineering](https://sketchfab.com/KuatEntralla3D) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the Acclamators |
-| [Darth Vader's TIE Advanced x1](https://sketchfab.com/3d-models/darth-vaders-tie-advanced-x1-83654f360e1e4c72b716a2a60ed09031) | [Mimmus](https://sketchfab.com/mariusaskvik) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | Darth Vader’s TIE Advanced x1 |
+| [Darth Vader's TIE Advanced x1](https://sketchfab.com/3d-models/darth-vaders-tie-advanced-x1-83654f360e1e4c72b716a2a60ed09031) | [Mimmus](https://sketchfab.com/mariusaskvik) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | Darth Vader’s TIE Advanced x1 (with new enamel and collector textures) |
 | [Death Star - Star Wars](https://sketchfab.com/3d-models/death-star-star-wars-423fb92f677f4448aef407112a1fc032) | [Quiznos323](https://sketchfab.com/quiznos323) | [CC BY-NC-SA 4.0](http://creativecommons.org/licenses/by-nc-sa/4.0/) | the Death Star |
 | [Death Star II](https://sketchfab.com/3d-models/death-star-ii-17ccca0dbb6b4e338fa999202f9e6685) | [N8](https://sketchfab.com/nathanmlange) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the second Death Star, its hull’s gaps plated over |
 | [Death Star Trench Run](https://sketchfab.com/3d-models/death-star-trench-run-9f2a107b73e44941b4978444ff65593a) | [Daniel](https://sketchfab.com/DanielAndersson) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the Death Star’s trench |
@@ -63,7 +63,7 @@ Each one is its artist's, used under the Creative Commons licence it's published
 | [Star Wars: TIE/in Interceptor](https://sketchfab.com/3d-models/star-wars-tiein-interceptor-92a477bf7373414bbbce3b75e6ebb1b8) | [Daniel](https://sketchfab.com/DanielAndersson) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the TIE interceptors (the mesh; its paint by Meshy’s retexture) |
 | [Star Wars: TIE/sa Bomber](https://sketchfab.com/3d-models/star-wars-tiesa-bomber-f7047bcf9c464236b315a4daea9d8c31) | [Daniel](https://sketchfab.com/DanielAndersson) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the TIE bombers (the mesh; its paint by Meshy’s retexture) |
 | [Star Wars: YT-2400 Light Freighter](https://sketchfab.com/3d-models/star-wars-yt-2400-light-freighter-ccd2749df33641fba7a5326500abdbfb) | [Daniel](https://sketchfab.com/DanielAndersson) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the YT-2400 freighters |
-| [Tie Fighter](https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36) | [Cristianolop](https://sketchfab.com/Cristianolop) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the TIE fighters |
+| [Tie Fighter](https://sketchfab.com/3d-models/tie-fighter-722a39247ee84ed892bdc01e22bfbc36) | [Cristianolop](https://sketchfab.com/Cristianolop) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the TIE fighters (with new enamel and collector textures) |
 
 ### A galaxy far, far away: down on the worlds
 

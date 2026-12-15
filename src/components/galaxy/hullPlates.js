@@ -1,0 +1,147 @@
+// The galaxy's ships whose hulls came without a full set of maps.
+// scripts/fleet-panels.mjs bakes one set of weathered metal for all of
+// them. Project on the model once, before making copies of it. Use the
+// original UVs for markings and the second set for the plates.
+import * as THREE from 'three';
+import { modelTexCap } from '../../lib/detail';
+import { device } from '../../lib/device';
+import { loadTexture } from '../../lib/three/textures';
+import { completeRing } from './lucrehulk';
+
+// Tile repeats over the longest side, the material that carries the
+// plating and, where the model came bare or in uniform scratched metal,
+// its paint. A row without paint keeps the file's own markings.
+const metal = /^ScratchedMetal(Dark)?$/;
+const ships = {
+  shuttle:     { repeats: 1, match: metal, paint: 0xfffef7, dark: 0x9ca4aa },
+  executor:    { repeats: 7, match: metal, paint: 0xa9bbe1, dark: 0x51648b },
+  gozanti:     { repeats: 1.7, match: metal, paint: 0xb9c8dc, dark: 0x7185a0 },
+  freighter:   { repeats: 1.1, match: metal, paint: 0xe5daca, dark: 0x7c7270 },
+  transport:   { repeats: 1.8, match: metal, paint: 0xf9e9d5, dark: 0x66605b },
+  lightcruiser: { repeats: 3.5, match: /ImperialCruiser_PanelTile/, paint: 0xb8c1cc },
+  lucrehulk:   { repeats: 5, match: /DroidBattleShip_MainHull/, paint: 0xbfcfe0 },
+  acclamator:  { repeats: 3, match: /^(Material\.018|Mat_[012])$/, paint: 0x505967 },
+  coreship:    { repeats: 3.4, match: /^Material(\.001)?$/, paint: 0x6b6960 },
+  ig2000:      { repeats: 0.88, match: /^(base_white|Base_Color|Steel_|Copper_|Indigenous_)/ },
+  delta7:      { repeats: 0.62, match: /^Delta7_/ },
+  nebulon:     { repeats: 2.6, match: /^(Plane|Rear)$/ },
+  venator:     { repeats: 3.5 },
+  moncal:      { repeats: 3.5, paint: 0xc0cce0 },
+};
+
+export const plateSize = (cap, saveData = false) => saveData || cap < 1024 ? 512 : cap < 4096 ? 1024 : 4096;
+
+export function plateUrls(size) {
+  const path = import.meta.env.BASE_URL + 'models/galaxy/plates/';
+  return { colour: path + 'colour-' + size + '.ktx2', normal: path + 'normal-' + size + '.ktx2', orm: path + 'orm-' + size + '.ktx2' };
+}
+
+export async function loadPlates(kind, load = loadTexture, colourNeeded = true) {
+  if (!Object.hasOwn(ships, kind)) return null;
+  const urls = plateUrls(plateSize(modelTexCap(), device().saveData));
+  try {
+    const [colour, normal, orm] = await Promise.all([
+      colourNeeded ? load(urls.colour, { color: true, wrap: true }) : null,
+      load(urls.normal, { color: false, wrap: true }),
+      load(urls.orm, { color: false, wrap: true }),
+    ]);
+    for (const map of [colour, normal, orm]) if (map) map.channel = 1;
+    return { colour, normal, orm };
+  } catch {
+    // A missing sidecar must never cost a ship its entire model.
+    return null;
+  }
+}
+
+// Project along the biggest component of the face normal. A corner can
+// have a different projection on either side of a crease, so give each
+// triangle its own vertices. Work after all mesh transforms, including
+// the scales introduced by quantisation. Only the new UVs use that frame.
+function platedGeometry(o, scale, centre) {
+  const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+  const positions = g.attributes.position;
+  const uv = new THREE.BufferAttribute(new Float32Array(2 * positions.count), 2);
+  const a = new THREE.Vector3(), b = a.clone(), c = a.clone(), n = a.clone();
+  const tri = [a, b, c];
+  for (let i = 0; i < positions.count; i += 3) {
+    for (let k = 0; k < 3; k++) tri[k].fromBufferAttribute(positions, i + k).applyMatrix4(o.matrixWorld).sub(centre);
+    THREE.Triangle.getNormal(a, b, c, n);
+    const x = Math.abs(n.x), y = Math.abs(n.y), z = Math.abs(n.z);
+    const side = x > y && x > z, top = !side && y > z;
+    for (let k = 0; k < 3; k++) {
+      const p = tri[k];
+      uv.setXY(i + k, 0.5 + scale * (side ? p.z : p.x), 0.5 + scale * (top ? p.z : p.y));
+    }
+  }
+  g.setAttribute('uv1', uv);
+  return g;
+}
+
+const needsPaint = (m) => !m.map || metal.test(m.name);
+
+function wantsPlates(m, ship) {
+  if (!m?.isMeshStandardMaterial) return false;
+  if (ship.match) return ship.match.test(m.name);
+  // capitalPaint identifies the lower cuts of the Venator and MC80.
+  return m.userData.plate && !(m.map && m.normalMap && m.roughnessMap && m.metalnessMap);
+}
+
+export function bindPlates(root, kind, maps) {
+  if (!maps || !Object.hasOwn(ships, kind)) return;
+  const ship = ships[kind];
+  const box = new THREE.Box3().setFromObject(root, true);
+  const centre = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const scale = ship.repeats / Math.max(size.x, size.y, size.z, 1e-6);
+  // Several primitives may share the same material. Find them all
+  // before binding anything, or only the first one will get its UVs.
+  const targets = [];
+  root.traverse((o) => {
+    if (o.isMesh && wantsPlates(o.material, ship)) targets.push(o);
+  });
+  for (const o of targets) {
+    const m = o.material;
+    const g = platedGeometry(o, scale, centre);
+    o.geometry = g;
+    if (needsPaint(m)) {
+      m.map = maps.colour;
+      if (ship.paint) m.color.set(m.name.endsWith('Dark') ? ship.dark : ship.paint);
+    }
+    if (!m.normalMap || m.normalMap === maps.normal || ship.match) {
+      // The file's tangents follow its first UV set. Let the renderer
+      // compute the frame from the plate UVs instead.
+      g.deleteAttribute('tangent');
+      m.normalMap = maps.normal;
+      m.normalScale.setScalar(kind === 'shuttle' || kind === 'delta7' ? 0.55 : 0.85);
+    }
+    if (!m.roughnessMap || ship.match) {
+      m.roughnessMap = maps.orm;
+      m.roughness = 1;
+      m.userData.plated = true;
+    }
+    if (!m.metalnessMap || ship.match) {
+      m.metalnessMap = maps.orm;
+      m.metalness = ship.match ? 1 : Math.max(m.metalness, 0.55);
+    }
+    m.aoMap ??= maps.orm;
+    m.needsUpdate = true;
+  }
+}
+
+export async function plateShip(root, kind) {
+  if (kind === 'lucrehulk') completeRing(root);
+  if (!Object.hasOwn(ships, kind)) return;
+  let needed = false, paint = false;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    // The kit calls the whole engine housing an engine and a hatch a
+    // LightCruiser. Neither one is a light.
+    if ((kind === 'lightcruiser' || kind === 'lucrehulk') && /Engine|LightCruiser/.test(m.name)) m.userData.hull = true;
+    if (wantsPlates(m, ships[kind])) {
+      needed = true;
+      paint ||= needsPaint(m);
+    }
+  });
+  if (needed) bindPlates(root, kind, await loadPlates(kind, loadTexture, paint));
+}

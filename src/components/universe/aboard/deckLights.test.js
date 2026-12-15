@@ -9,7 +9,8 @@ describe('the deck’s lamps as panels of light', () => {
   it('are the kit’s own: a tall panel at each wall light, a strip along each room’s roof, inside their rooms', () => {
     const walls = FIXTURES.filter((f) => f.kind === 'wall');
     const roofs = FIXTURES.filter((f) => f.kind === 'roof');
-    expect(walls.length).toBe(20);
+    expect(walls.length).toBe(20 + 2 * 8 + 2 * 6);
+    for (const r of DECK.rooms.filter((r) => r.kind === 'compartment')) expect(walls.filter((f) => f.room === r.id)).toHaveLength(r.depth > 3 ? 4 : 2);
     expect(roofs.map((f) => f.room).sort()).toEqual(DECK.rooms.map((r) => r.id).sort());
     for (const f of FIXTURES) {
       expect(layout.roomAt(f.at[0], 1, f.at[2]), `${f.kind} in ${f.room}`).toBe(f.room);

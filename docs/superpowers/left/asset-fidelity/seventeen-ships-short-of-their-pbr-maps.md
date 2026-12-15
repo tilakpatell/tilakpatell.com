@@ -1,3 +1,5 @@
-# Seventeen ships short of their PBR maps, and the picture sheets
+# Two station cuts and the raw ship files
 
-2026-12-15. `scripts/ship-audit.test.mjs`'s `SHORT` names 17 ships whose top cut lacks a normal or metal-rough map, or has a colour map under 1,024. Each line gives its fix: the bucket's max cut where the game has the model (the Arquitens, the Lucrehulk, the TIE striker, the Acclamator), and a Meshy PBR remake at 4K where it has none (the B-wing, the shuttle, the gunboat). Take each off the list as it lands. The reference, old and new picture sheets of every ship, lit and in shadow, are still to make (`scripts/glb-shot.mjs`). The shadow cascades and bias per scene are the one picture's, and were not tuned here.
+The Death Star’s two cuts still lack a metal-roughness map. `scripts/ship-audit.test.mjs` checks those and twelve galaxy files that rely on the [shared plate maps](../../../assets/fleet-panels.md). Keep a ship on the raw file list until the GLB alone passes. The second check holds the twelve hulls to the material bindings that supply their missing layers in the galaxy.
+
+The next mesh work is a higher-detail Lambda with the wing mechanisms, and sharper native artwork for the painted surfaces such as the Delta-7’s original 512 px markings. The B-wing, gunboat and TIE striker already have their own mapped cuts. A complete lit and shaded comparison sheet of the fleet is still open. Use `scripts/ship-shot.mjs` in the galaxy so the pictures include runtime layers.

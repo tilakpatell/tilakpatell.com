@@ -3,7 +3,7 @@ import { budget, device } from '../../lib/device';
 import { createPace, RUNTIME_STEPS, RUNTIME_WAIT } from '../../lib/three/pace';
 import { createRenderer, disposeTree, maxRatio } from '../../lib/three/renderer';
 import { modelTexCap } from '../../lib/detail';
-import { destination, smallScans, TRAINING, walk } from './rules';
+import { DECK_HATCH, destination, smallScans, TRAINING, walk } from './rules';
 
 const rooms = {
   exterior: [() => import('./exterior')],
@@ -38,6 +38,7 @@ export function create(canvas, ctx) {
   const stick = new T.Vector2(), look = new T.Vector3();
   const vertical = new T.Vector3(0, 1, 0);
   const clamp = T.MathUtils.clamp;
+  let viaDeck = false;
   let current, busy = false, drag, active = true, door, entering, held, error;
   let width = 1, height = 1;
 
@@ -61,13 +62,16 @@ export function create(canvas, ctx) {
     report({
       busy, door, error, entering,
       room: current?.id, spot: current?.spot,
+      destinations: current?.destinations,
       spots: current?.spots.map((s) => s.name) ?? [],
     });
   }
   function nearby() {
     const { id, camera, berths } = current;
     const { x, z } = camera.position;
-    return destination(id, x, z, camera.rotation.y, berths);
+    if (current.nearby) return current.nearby();
+    const next = destination(id, x, z, camera.rotation.y, berths);
+    return id === 'hangar' && viaDeck && next === 'corridor' ? 'deck' : next;
   }
   function place(index = 0, from) {
     const { id, camera, spots } = current;
@@ -85,6 +89,10 @@ export function create(canvas, ctx) {
       camera.position.set(-1.1, 1.62, TRAINING.panel);
       camera.rotation.set(0, -Math.PI / 2, 0);
     }
+    if (id === 'corridor' && from === 'deck') {
+      camera.position.set(1.1, 1.62, DECK_HATCH);
+      camera.rotation.set(0, Math.PI / 2, 0);
+    }
     if (from === 'cockpit' && id === 'hangar' && held) {
       camera.position.copy(held);
       camera.lookAt(0, 2, held.z - 4);
@@ -98,13 +106,15 @@ export function create(canvas, ctx) {
   async function change(id, viaDoor = false) {
     if (busy || !active) return;
     stop();
+    // In flight the actual command deck is held at the lift below this view.
+    if (id === 'deck' && ctx.aboard) return onLeave();
     if (current?.id === id) return place();
     busy = true;
     error = null;
     entering = id;
     door = null;
     inform();
-    const [load, ...names] = rooms[id];
+    const [load, ...names] = id === 'deck' ? [ctx.loadDeck] : rooms[id];
     const loader = new T.TextureLoader();
     const maps = new Map();
     let cancelled = false;
@@ -122,9 +132,14 @@ export function create(canvas, ctx) {
       const from = viaDoor && current?.id;
       const berth = from === 'hangar' && id === 'cockpit' ? current.camera.position.clone() : null;
       const initial = !current && id === ctx.entry.room && ctx.entry.spot;
-      const index = initial ? next.spots.findIndex((view) => view.name === initial) : 0;
+      if (id === 'hangar' && from !== 'cockpit') viaDeck = from === 'deck' || (!current && ctx.aboard);
+      const spot = from === 'hangar' && id === 'deck' ? 'Hangar lift' : initial;
+      const index = spot ? next.spots.findIndex((view) => view.name === spot) : 0;
       release(current);
       current = { ...next, id, maps, fov: next.camera.fov };
+      const shadows = frame.renderer.shadowMap;
+      shadows.enabled = ['deck', 'hangar', 'bridge', 'training'].includes(id);
+      shadows.type = T.PCFShadowMap;
       busy = false;
       pace.reset();
       frame.setRatio(ratio);
@@ -176,9 +191,13 @@ export function create(canvas, ctx) {
   listen(window, 'blur', stop);
   listen(window, 'keyup', (e) => keys.delete(e.code));
   listen(window, 'keydown', (e) => {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select,dialog,[role="dialog"],[contenteditable]')) return;
-    if (document.querySelector('dialog[open],[aria-modal="true"]') || ctx.el.getBoundingClientRect().bottom < height / 2) return;
-    if (e.code === 'Escape') return onLeave();
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+    if (e.target.closest?.('dialog,[role="dialog"]') && !ctx.aboard) return;
+    if (document.querySelector('dialog[open]:not(.imperial-lift),[aria-modal="true"]:not(.imperial-lift)') || ctx.el.getBoundingClientRect().bottom < height / 2) return;
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      return onLeave();
+    }
     if (!current || busy) return;
     if (e.code === 'KeyE' && !e.repeat) return enter();
     if (!/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) return;
@@ -190,6 +209,7 @@ export function create(canvas, ctx) {
 
   return {
     change, enter, place,
+    drawMap: (ctx, size, target) => current?.drawMap?.(ctx, size, target) ?? null,
     move(x, z) { stick.set(x, z); invalidate(); },
     resize(w, h) {
       width = Math.max(w, 1);
@@ -212,9 +232,12 @@ export function create(canvas, ctx) {
       const x = key('KeyD') - key('KeyA') + stick.x;
       const z = key('KeyS') - key('KeyW') + stick.y;
       const moving = id !== 'cockpit' && (x || z);
-      if (moving) {
-        const speed = (id === 'hangar' || id === 'training' ? 4 : 2.7) * (key('ShiftLeft') || key('ShiftRight') ? 2.65 : 1);
-        look.set(x, 0, z).clampLength(0, 1).multiplyScalar(speed * dt).applyAxisAngle(vertical, camera.rotation.y);
+      const run = Boolean(key('ShiftLeft') || key('ShiftRight'));
+      look.set(x, 0, z).clampLength(0, 1).applyAxisAngle(vertical, camera.rotation.y);
+      const changing = current.advance?.(look, run, dt);
+      if (moving && !current.advance) {
+        const speed = (id === 'hangar' || id === 'training' ? 4 : 2.7) * (run ? 2.65 : 1);
+        look.multiplyScalar(speed * dt);
         walk(current, camera.position, look.x, look.z);
       }
       const next = nearby();
@@ -225,7 +248,7 @@ export function create(canvas, ctx) {
       current.update?.(dt);
       if (current.post) current.post(frame.renderer, width, height);
       else frame.renderer.render(scene, camera);
-      return Boolean(moving || dx || dy || current.live);
+      return Boolean(moving || dx || dy || changing || current.live);
     },
     dispose() {
       active = false;

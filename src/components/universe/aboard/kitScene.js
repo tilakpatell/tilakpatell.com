@@ -3,9 +3,8 @@
 // set as its author laid it out: every piece is taken where it stands,
 // turned onto the deck (KIT_TO_DECK), and the rooms the set has no pieces
 // for are stood from copies of them (COPIES). What stands still is baked
-// into one mesh a material a room (the kit has four materials, so a room is
-// four draws at most, whatever it holds), and only the rooms the stream
-// shows are drawn (src/lib/rooms/stream.js), as a station's are. A door's
+// into one mesh a material a room. Its fittings are a separate batch under
+// the same room, so only the rooms the stream shows are drawn (src/lib/rooms/stream.js), as a station's are. A door's
 // leaves are the kit's own, each a mesh that slides.
 //
 // Nothing here is painted over: the kit's materials are used as they came,
@@ -19,7 +18,8 @@
 //     pieces: { pad }     where you step out, and back in
 //     kit: { items }      (nothing to trade aboard: no stalls)
 //     ready               a promise: the kit in and stood, or given up (the deck stays empty: the dock fails the ride)
-//     solids              what the walker goes round: the walls' linings
+//     ao                  after ready, a promise for the worker's contact shading
+//     solids              what the walker goes round: door jambs, wall panels and the room's furniture
 //     stream(here, open)  draws the rooms in sight of `here`
 //     shows(room) → bool
 //     doors(state)        slides the leaves to the rooms library's door state
@@ -34,7 +34,9 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { forgetGLTF, loadGLTF } from '../../../lib/three/gltfCache';
 import { plan } from '../../../lib/rooms/stream';
 import { bakeStationAO, withAO } from '../stationFinish';
-import { COPIED, COPIES, DECK, FLOORS, H, KIT, KIT_TO_DECK, LEAF, LEAVES, LININGS, POLISH, roomOfKit } from './destroyer';
+import { furnish } from './compartments';
+import { junctionSigns } from './compartmentDisplays';
+import { COMPARTMENTS, COPIED, COPIES, DECK, FLOORS, H, KIT, KIT_TO_DECK, LEAF, LEAVES, SOLIDS, POLISH, roomOfKit } from './destroyer';
 
 const nameOf = (o) => o.name.replace(/_Venator.*$/, '');
 const FLOOR = /^pPlane/;
@@ -78,9 +80,10 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
   const keep = (x) => (own.push(x), x);
   const rooms = new Map(DECK.rooms.map((r) => [r.id, new THREE.Group()]));
   for (const [id, g] of rooms) (g.name = `ship-room-${id}`), root.add(g);
-  const leaves = []; // { mesh, door, base: Matrix4, axis: 'x' | 'z', sign, slide }
+  const leaves = []; // { mesh, door, base: Matrix4, travel: Vector3 }
   const pad = DECK.starts.rebel;
-  let counts = { rooms: 0, draws: 0, triangles: 0 };
+  const counts = { rooms: 0, draws: 0, triangles: 0 };
+  let ao = Promise.resolve(null);
   const decks = []; // (the deck planes' meshes, and their material: floorMirror.js's)
   let deckMaterial = null;
   let deckY = 0;
@@ -157,7 +160,6 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
     deckY = floorUv?.y ?? 0;
     if (deckMat && floorUv) for (const f of FLOORS) put(f.room, deckMat, floorOf(f, floorUv));
 
-    counts = { rooms: 0, draws: 0, triangles: 0 };
     const main = new THREE.Group();
     main.name = 'ship-room-main-deck';
     root.add(main);
@@ -179,11 +181,14 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
           mesh.receiveShadow = true;
           mesh.castShadow = true;
           group.add(mesh);
-          counts.draws++;
-          counts.triangles += g.index.count / 3;
         }
       }
-      counts.rooms++;
+      if (roomId !== 'main') counts.rooms++;
+    }
+    if (deckMat) {
+      const kit = { panels: byName.get('WallPanel6')?.mesh.material };
+      own.push(...junctionSigns(rooms.get('cross'), layout.doors));
+      for (const r of COMPARTMENTS) own.push(...furnish(r, rooms.get(r.id), kit, rooms.get(r.passage)));
     }
     // a door's leaves: the kit's own, each its own mesh. A bulkhead's stand in the set drawn back or shut: put shut
     // (LEAF.shut from the doorway's middle, on the side it stands) and slid from there
@@ -192,11 +197,18 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
       const d = layout.doors.get(doorId);
       const say = LEAVES[doorId];
       if (!p || !d) continue;
-      const along = say.axis === 'x' ? 'x' : 'z';
-      const from = p.at[along] - d[along];
-      const sign = Math.sign(from) || 1;
-      const shut = sign * LEAF.shut - from;
-      const base = moved(along === 'x' ? shut : 0, 0, along === 'z' ? shut : 0).multiply(p.matrix);
+      const base = p.matrix.clone();
+      const travel = new THREE.Vector3();
+      if (say.axis === 'y') {
+        travel.y = H; // the panel stands shut already, centred on the doorway
+      } else {
+        const from = p.at[say.axis] - d[say.axis];
+        const sign = Math.sign(from) || 1;
+        const shift = new THREE.Vector3();
+        shift[say.axis] = sign * LEAF.shut - from;
+        base.premultiply(moved(shift.x, 0, shift.z));
+        travel[say.axis] = sign * LEAF.slide;
+      }
       const mesh = new THREE.Mesh(p.mesh.geometry, p.mesh.material);
       mesh.name = `ship-leaf-${doorId}-${name}`;
       mesh.matrixAutoUpdate = false;
@@ -204,9 +216,14 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       root.add(mesh);
-      leaves.push({ mesh, door: doorId, a: d.a, b: d.b, base, along, sign, slide: LEAF.slide });
-      counts.draws++;
+      leaves.push({ mesh, door: doorId, a: d.a, b: d.b, base, travel });
     }
+    // Count the actual rooms, their fittings and the moving leaves once.
+    root.traverse((m) => {
+      if (!m.isMesh) return;
+      counts.draws++;
+      counts.triangles += (m.geometry.index ?? m.geometry.attributes.position).count / 3;
+    });
     // the turbolift's car: the lobby's own walls and roof again, shut in by its end wall on both sides, about its own middle
     const lobby = rooms.get('lift');
     const r = layout.rooms.get('lift');
@@ -244,7 +261,7 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
       if (root.userData.gone) return;
       build(gltf);
       // (off the page's thread; the deck stands open till it is in. Every level: the lowest bakes as Mid does)
-      bakeStationAO(root, { tier: tier === 'low' ? 'mid' : tier, reach: OCCLUDE }).catch(() => null);
+      ao = bakeStationAO(root, { tier: tier === 'low' ? 'mid' : tier, reach: OCCLUDE }).catch(() => null);
     });
 
   const m4 = new THREE.Matrix4();
@@ -254,7 +271,8 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
     pieces: { pad: { x: pad.x, z: pad.z, yaw: pad.yaw } },
     kit: { items: [] },
     ready,
-    solids: LININGS.map((l) => ({ ...l })),
+    get ao() { return ao; },
+    solids: SOLIDS.map((l) => ({ ...l })),
     stream(here, open) {
       const at = roomIds.indexOf(here);
       if (at < 0) return;
@@ -270,8 +288,8 @@ export function createShipInside(layout, { tier = 'high', load = loadGLTF, forge
     doors(state) {
       for (const l of leaves) {
         const open = state?.[l.door]?.open ?? 0;
-        const by = l.sign * l.slide * open;
-        l.mesh.matrix.copy(m4.makeTranslation(l.along === 'x' ? by : 0, 0, l.along === 'z' ? by : 0).multiply(l.base));
+        const { x, y, z } = l.travel;
+        l.mesh.matrix.copy(m4.makeTranslation(open * x, open * y, open * z).multiply(l.base));
         l.mesh.matrixWorldNeedsUpdate = true;
       }
     },
@@ -322,15 +340,19 @@ function uvOf(g) {
   return { u: solve(2), v: solve(3), y: p.getY(0) };
 }
 
+// The short falloff of a fitting's contact shadow needs samples across the
+// floor. A single quad has no sample under the furniture. Keep the lobby's
+// plain deck and space the fitted rooms' vertices at most 10 cm apart.
 function floorOf(f, uvw) {
-  const g = new THREE.BufferGeometry();
-  const y = uvw.y;
-  const xs = [f.x0, f.x1, f.x1, f.x0];
-  const zs = [f.z0, f.z0, f.z1, f.z1];
-  g.setAttribute('position', new THREE.Float32BufferAttribute(xs.flatMap((x, i) => [x, y, zs[i]]), 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-  g.setAttribute('tangent', new THREE.Float32BufferAttribute([1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1], 4));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(xs.flatMap((x, i) => [uvw.u[0] * x + uvw.u[1] * zs[i] + uvw.u[2], uvw.v[0] * x + uvw.v[1] * zs[i] + uvw.v[2]]), 2));
-  g.setIndex([0, 2, 1, 0, 3, 2]);
+  const width = f.x1 - f.x0, depth = f.z1 - f.z0;
+  const steps = (length) => f.room === 'lift' ? 1 : Math.ceil(length / 0.1);
+  const g = new THREE.PlaneGeometry(width, depth, steps(width), steps(depth));
+  g.rotateX(-Math.PI / 2).translate(f.x0 + width / 2, uvw.y, f.z0 + depth / 2);
+  const { position, uv } = g.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), z = position.getZ(i);
+    uv.setXY(i, uvw.u[0] * x + uvw.u[1] * z + uvw.u[2], uvw.v[0] * x + uvw.v[1] * z + uvw.v[2]);
+  }
+  g.computeTangents();
   return g;
 }

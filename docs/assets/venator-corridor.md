@@ -1,6 +1,6 @@
 # The corridor kit
 
-The Star Destroyer’s deck you walk as Vader is built from one third-party kit, a set of corridor pieces from a Republic cruiser. The owner supplied it on 2026-12-14 for the ship’s inside. It is used as it came: nothing is repainted, and the one room the set has no pieces for is stood from copies of its own.
+The Star Destroyer’s deck you walk as Vader is built from one third-party kit, a set of corridor pieces from a Republic cruiser. The owner supplied it on 2026-12-14 for the ship’s inside. The deck uses the kit’s original wall, door and floor maps. The bridge lobby and eight side rooms use copies of its pieces. The ship tour and the walk from flight share this deck.
 
 ## The kit
 
@@ -34,4 +34,6 @@ The set is laid out by its author as a preview, at a person’s scale, 31.2 by 2
 - The turbolift’s lobby is the side passage’s first four panels a side and its roof, turned half round across the junction and stood twice over, with the set’s end wall as the lift’s door. The turbolift’s car is the lobby’s own walls again, shut in at both ends.
 - A copy is a piece moved and turned by quarter turns, never mirrored or stretched. The lobby’s deck is the kit’s own floor material, its tiles carried on at their size.
 - The floor is polished: its material is drawn at 0.42 of its own roughness map (`POLISH`) and reads the deck’s mirror, so the wall lights lie in it as streaks. No other value of the kit’s is changed.
-- The set’s eight small doors open on nothing yet: they are dressed shut.
+- The eight small leaves rise above their frames. Each opens into a room made from the kit’s own panels and lit roof bars. A second frame finishes the back of the opening. The six rooms beside the main passage run seven panels deep. The two off the hangar passage fit three panels deep between their neighbours.
+- The furniture is original. Its enamel and alloy share parts of the kit’s wall texture set. The door plates and console graphics share a sheet drawn at up to 4,096 × 2,048 pixels by `src/components/universe/aboard/compartmentDisplays.js`. The four illuminated headers at the junction use one more draw. Their numbers match the cabin plaques. Amber marks the way to a lift.
+- The locations and sizes of the rooms follow the available kit. Their arrangement is an interpretation for the walk, with the paired slots and dark floors informed by the [Imperial interior artwork](https://www.starwars.com/series/star-wars-rebels/through-imperial-eyes-episode-guide).

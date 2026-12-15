@@ -57,7 +57,7 @@ export function dressShip(root, { anisotropy = 16, envIntensity = 1, shadows = t
       m.needsUpdate = true;
     }
     if ('envMapIntensity' in m) m.envMapIntensity = envIntensity;
-    if (GLOW.test(m.name ?? '') && m.emissive && m.toneMapped !== false) {
+    if (!m.userData?.hull && GLOW.test(m.name ?? '') && m.emissive && m.toneMapped !== false) {
       if (m.emissive.getHex() === 0) m.emissive.copy(m.color);
       m.emissiveIntensity = Math.max(m.emissiveIntensity ?? 1, 2.5);
     }
