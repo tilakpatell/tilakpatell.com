@@ -20,7 +20,16 @@ PULL REQUESTS, with the captain, merge in this order (each stacked on the one be
    storm-rock-wip.jpg, storm-rock-low-wip.jpg (before left, after right; not yet looked at). Owed: look at them,
    the map entry (docs/architecture/universe.md, meteors/heroRocks lines), evidence README row, five checks, PR.
 
-LEFT, IN ORDER
+LEFT, IN ORDER (the orchestrator's #2624 notes, 02:49 UTC, come first: a follow-up branch, then a grouped sheet of
+NASA/JAXA photos, old, new, angles, High and Low, its path to the orchestrator)
+0. Albedo: rocks draw chalk-white. Linear geometric albedo S-type (Eros, Itokawa, frag-a) ~0.25, C-type (Bennu)
+   0.04-0.05, slight grey-brown; measure the lit side's mean linear reflectance. One hard sun, black night side: find
+   and cut the belt's ambient/hemisphere fill. Keep the baked craters crisp close up (normal+height, regolith
+   micro-normal, shadowed craters dark). #2592's separation must hold for the library bodies (check that frame).
+   A gold rod/ring top left in the belt views: find what it is, remove if stray. Leave dark space near the camera.
+   Generator: no straight machined edge (frag-a's first view reads as a cut slab): fracture or rubble profile, checked.
+   New docs rules on main (#2565): measurements as new dated files in evidence/, merge main then run
+   node scripts/docs-entries.mjs unshare before a branch goes to the captain.
 1. The belt's albedo and lighting. Near rocks read too pale and pinkish with a sheen: the hero material keeps
    rockMaterial's envMapIntensity 0.4 and the map's environment fill tints it (one-picture lane removes fill:
    session_01HdSkfDC8uSEUc1JU4aQstf). Check base colour x tone against the measured albedos (belt.js TONES, the
