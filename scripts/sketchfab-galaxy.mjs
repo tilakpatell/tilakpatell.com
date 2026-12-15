@@ -99,6 +99,13 @@ export const MODELS = {
   transport: { uid: '071b158d02c044ee9b431aeb28b85b6a', tris: 20000, tex: 1024, as: 'the GR-75 transports' },
   cloudcar: { uid: '9bc20239f9c34ed1baacb9a49ba9377d', tris: 10000, tex: 512, as: 'Bespin’s cloud cars' },
   ig2000: { uid: '527958c20fdb4d4d9f3e858db62e6139', tris: 14000, tex: 1024, as: 'IG-88’s IG-2000' },
+  // The close-up cuts at the original download's own map size (2,048, native,
+  // never upscaled), the same mesh and triangles as the plain cut above: the
+  // ship-layers lane, 2026-12-15. Ultra and High draw these (models.js HQ),
+  // Mid and Low the plain cut. The Delta-7's original ships colour, normal and
+  // metal-rough at 2,048; the IG-2000's colour alone at 2,048.
+  delta7hq: { uid: 'b4a8ad8a1e8b4e5b961cf4726d8a8646', tris: 12000, tex: 2048, maps: 2048, out: 'hq/delta7', as: 'the Jedi starfighters, close up' },
+  ig2000hq: { uid: '527958c20fdb4d4d9f3e858db62e6139', tris: 14000, tex: 2048, maps: 2048, out: 'hq/ig2000', as: 'IG-88’s IG-2000, close up' },
 };
 
 const token = process.env.SKETCHFAB_API_TOKEN;
