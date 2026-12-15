@@ -310,10 +310,11 @@ const ENV = { destroyer: 1 };
 const LIGHTS = { xwing: /EngineGlow/ };
 // A model's nozzles in its own file's frame, for its engines' bank (lib/three/engineBank.js): each mouth's middle,
 // the way its exhaust leaves, its radius. The X-wing's four are measured on galaxy/hero/xwing.glb's own engine
-// layer ('xwingEngineGlow': the inside of each can, 0.115 across its radius, its throat at z 5.111 and its mouth
-// at 5.50; heroMounts.test.js holds them to the file).
+// file: each can's opening is 0.26 across its radius with its mouth at z 5.52, and its engine layer
+// ('xwingEngineGlow', the sleeve round its throat, 0.115 in radius) runs down to z 5.111, 1.6 radii in
+// (heroMounts.test.js holds them to the file).
 export const HERO_NOZZLES = {
-  xwing: [-1, 1].flatMap((sx) => [1, -1].map((sy) => ({ at: [sx * 1.495, sy * 0.7665, 5.5], aft: [0, 0, 1], r: 0.12, depth: 3.3 }))),
+  xwing: [-1, 1].flatMap((sx) => [1, -1].map((sy) => ({ at: [sx * 1.495, sy * 0.7665, 5.52], aft: [0, 0, 1], r: 0.26, depth: 1.6 }))),
   destroyer: imperialNozzles('destroyer'),
 };
 // The glow card a model's file lays across each mouth: out when the bank lights the nozzle's own faces (the X-wing's

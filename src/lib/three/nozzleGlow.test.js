@@ -12,12 +12,15 @@ describe('an engine’s glow and light on the ship’s own faces', () => {
       const centre = glowAt(0, 1, g);
       const mid = glowAt(0.5, 1, g);
       const rim = glowAt(0.88, 1, g);
-      const wall = glowAt(1, 0.5, g);
+      const wall = glowAt(1, 0.5, g, 0);
       const lip = glowAt(1, 0, g);
       expect(centre, name).toBeCloseTo(g.throat);
       expect(mid, name).toBeLessThan(centre * 0.6);
       expect(rim, name).toBeLessThan(mid * 0.4);
-      expect(wall, name).toBeLessThan(rim);
+      // the bell's wall is lit by the whole throat: brighter than the plate's own rim half way down, under its middle
+      expect(wall, name).toBeLessThan(mid);
+      expect(wall, name).toBeGreaterThan(0);
+      expect(glowAt(1, 1, g, 0), name).toBeCloseTo(g.throat * GLOW.side);
       expect(lip, name).toBeLessThan(0.1);
       // HDR: the throat over the film's white, the rim and the lip under it
       expect(centre, name).toBeGreaterThan(1);
@@ -57,10 +60,18 @@ describe('an engine’s glow and light on the ship’s own faces', () => {
     expect(out.fragmentShader).toContain('bankInside < 0.5');
     expect(out.vertexShader).toContain('vBankPos =');
     expect(out.fragmentShader).toContain(`exp(-${GLOW.core.toFixed(2)} * rho * rho)`);
+    expect(out.fragmentShader).toContain(`mix(${GLOW.side.toFixed(2)}, core,`);
     // (and still after the space light's finish has written lights_fragment_begin out whole)
     const finished = std();
     finished.fragmentShader = finished.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin);
     expect(bankShader(finished).swapped).toBe(true);
+    // every name it declares in the glow's block is declared once (a second `across` once stopped every hull compiling)
+    const from = out.fragmentShader.indexOf('float bankInside = 0.0;');
+    const block = out.fragmentShader.slice(from, out.fragmentShader.indexOf('uBankGlow.z * wall', from));
+    const declared = [...block.matchAll(/\b(?:float|vec3|vec2|int)\s+(\w+)\s*=/g)].map((m) => m[1]);
+    expect(declared.length).toBeGreaterThan(10);
+    // (`d` and `r` are also the light's, further down: counted here once each)
+    expect(declared.filter((n, i) => declared.indexOf(n) !== i)).toEqual(['bankN']); // (once for a flat-shaded face, once for a smooth one)
     // a shader with nowhere to put it is left as it was, and says so
     expect(bankShader({ vertexShader: 'void main() {}', fragmentShader: 'void main() {}' }).swapped).toBe(false);
   });
@@ -81,6 +92,14 @@ describe('an engine’s glow and light on the ship’s own faces', () => {
     expect(sh.uniforms.uBankGlow).toBe(uniforms.uBankGlow);
     expect(sh.uniforms.uBankFromModel).toBe(frame.uBankFromModel);
     expect(sh.uniforms.uBankTime).toBeDefined();
+    expect(sh.uniforms.uBankLayer.value).toBe(0);
+    // the model's own engine layer glows whichever way its normals were left
+    const layer = new THREE.MeshStandardMaterial();
+    layer.userData.engineLayer = true;
+    teachNozzles(layer, uniforms, 7, frame);
+    const lsh = { uniforms: {}, ...std() };
+    layer.onBeforeCompile(lsh, null);
+    expect(lsh.uniforms.uBankLayer.value).toBe(1);
     expect(sh.fragmentShader).toContain('#define BANK_N 7');
     // (in the shader's own text: a copy of a standard material has its defines put back as they were made)
     expect(m.clone().defines).toEqual({ STANDARD: '' });

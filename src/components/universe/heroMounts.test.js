@@ -8,8 +8,8 @@ import { facesIn } from '../../lib/three/nozzleFaces';
 import { HERO_NOZZLES } from './shipModelsCore';
 
 // The X-wing you fly, as its own file has it: each of its four nozzles must hold the file's engine layer (the
-// inside of each can), all of it, and the glow card across each mouth must be outside every nozzle, so the bank
-// takes the one and the mount puts the other out.
+// inside of each can), all of it, and the glow card the file lays across each mouth must lie in that same opening,
+// so the bank lights the one and the mount puts the other out.
 async function read(file) {
   await MeshoptDecoder.ready;
   const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
@@ -31,7 +31,7 @@ async function read(file) {
 
 describe('the X-wing’s nozzles on its own file', () => {
   for (const file of ['/models/galaxy/hero/xwing.glb', '/models/galaxy/hero/xwing.lo.glb'])
-    it(`holds the engine layer of ${file} in its four nozzles, and leaves the mouth’s card out`, async () => {
+    it(`holds the engine layer of ${file} in its four nozzles, the mouth’s card across each`, async () => {
       const nozzles = HERO_NOZZLES.xwing;
       expect(nozzles).toHaveLength(4);
       const prims = await read(file);
@@ -45,7 +45,9 @@ describe('the X-wing’s nozzles on its own file', () => {
         f.count.forEach((n, i) => (count[i] += n));
       }
       for (const n of count) expect(n).toBeGreaterThan(20);
-      for (const p of card) expect(facesIn(p.positions, p.index, nozzles, { matrix: p.matrix }).faces.length).toBe(0);
+      // each nozzle is the can's own opening, wider than the layer in it: the card lies across that opening, no wider
+      for (const p of card) expect(facesIn(p.positions, p.index, nozzles, { matrix: p.matrix }).faces.length).toBe((p.index ? p.index.length : p.positions.length / 3) / 3);
+      expect(card.length).toBeGreaterThan(0);
     }, 60000);
 
   it('burns by temperature: a blackbody near 3,200 K, orange with no pink in it', () => {

@@ -32,7 +32,7 @@
 //
 // MOST: the most nozzles a ship may have
 // GLOW: { core, wall, facing, white, heat }: the glow's shape (the throat's falloff across it, the
-//   wall's up the bell, how squarely a face must look into the bell, how white the throat's middle is,
+//   wall's up the bell, the wall's share of the throat's radiance, how squarely a face must look into the bell, how white the throat's middle is,
 //   the hot metal's share)
 // glowAt(rho, deep, { throat, lip }) → the glow's radiance at a place in the bell (the GLSL's sum, as numbers)
 // lightAt({ d, r, reach, along }) → the light's share at a distance d from the mouth's middle (r the
@@ -42,15 +42,18 @@
 // BANK_TIME: the one clock every bank's flicker reads
 
 export const MOST = 32;
-export const GLOW = Object.freeze({ core: 3, wall: 1.6, facing: 0.25, white: 0.8, heat: 0.05 });
+export const GLOW = Object.freeze({ core: 3, wall: 1.6, side: 0.3, facing: 0.25, white: 0.8, heat: 0.05 });
 export const BANK_TIME = { value: 0 };
 
 const sat = (v) => Math.max(0, Math.min(1, v));
 
-export function glowAt(rho, deep, { throat, lip }) {
+// (`plate`: how squarely the face looks out of the mouth, 1 the throat's own plate, 0 the bell's wall. The plate
+// falls from its middle to its rim; the wall is lit by the whole throat, `side` of its radiance, whatever its radius)
+export function glowAt(rho, deep, { throat, lip }, plate = 1) {
   const core = Math.exp(-GLOW.core * rho * rho);
   const wall = sat(deep) ** GLOW.wall;
-  return throat * core * wall + lip * (1 - wall) * sat(1.2 - rho * 0.2);
+  const across = GLOW.side + (core - GLOW.side) * sat(plate);
+  return throat * across * wall + lip * (1 - wall) * sat(1.2 - rho * 0.2);
 }
 
 // (a disc's light, windowed: three's own window for a punctual light, so it is nought at its reach)
@@ -94,6 +97,7 @@ uniform vec3 uBankColour;       // the drive's colour at the rim, as light
 uniform vec4 uBankGlow;         // the throat's radiance now, the lip's, the hot metal's, the flicker's depth
 uniform vec4 uBankLight;        // the light's strength now, its reach (radii), the flicker's rate, 0
 uniform float uBankTime;
+uniform float uBankLayer;       // 1 on the model's own engine layer: every face of it is the nozzle's inside, whichever way its normal was left
 varying vec3 vBankPos;
 varying vec3 vBankNormal;
 varying mat3 vBankToView;
@@ -131,7 +135,7 @@ float bankInside = 0.0;
     if (rho > ${(1.06).toFixed(2)} || down < ${(-0.12).toFixed(2)} || down > depth + ${(0.25).toFixed(2)}) continue;
     // an inner face: it looks at the axis, or out of the mouth
     float facing = max(dot(bankN, aft), -dot(bankN, across / max(rho * r, 1e-6)));
-    float inner = smoothstep(0.0, ${GLOW.facing.toFixed(2)}, facing);
+    float inner = max(uBankLayer, smoothstep(0.0, ${GLOW.facing.toFixed(2)}, facing));
     if (inner <= 0.0) continue;
     bankInside = max(bankInside, inner);
     float deep = clamp(down / max(depth, 1e-3), 0.0, 1.0);
@@ -140,9 +144,11 @@ float bankInside = 0.0;
     float flick = bankFlicker(float(i));
     // (the gas in the throat is never quite even: a slow, fine mottle across it, a few per cent)
     float mottle = 1.0 + 0.06 * bankNoise(rho * 9.0 + atan(across.y, across.x) * 3.0 + uBankTime * 2.3 + float(i) * 5.0);
-    vec3 hot = mix(uBankColour, vec3(1.0), ${GLOW.white.toFixed(2)} * core * wall);
+    // (the throat's plate falls from its middle to its rim; the bell's wall is lit by the whole throat)
+    float spread = mix(${GLOW.side.toFixed(2)}, core, clamp(abs(dot(bankN, aft)) * mix(step(0.0, dot(bankN, aft)), 1.0, uBankLayer), 0.0, 1.0));
+    vec3 hot = mix(uBankColour, vec3(1.0), ${GLOW.white.toFixed(2)} * spread * wall);
     float lip = uBankGlow.y * (1.0 - wall) * clamp(1.2 - rho * 0.2, 0.0, 1.0);
-    totalEmissiveRadiance += inner * flick * (hot * uBankGlow.x * core * wall * mottle + uBankColour * lip);
+    totalEmissiveRadiance += inner * flick * (hot * uBankGlow.x * spread * wall * mottle + uBankColour * lip);
     // the metal's own heat up the wall from the throat: a dull orange (a blackbody near 1,100 K)
     totalEmissiveRadiance += inner * vec3(1.0, 0.31, 0.06) * uBankGlow.z * wall * (1.0 - core * 0.6);
   }
@@ -200,7 +206,7 @@ export function teachNozzles(material, uniforms, n, frame, { parts = false } = {
     // copy. A copy another teacher made, the livery's, carries this hook and not the mark: it is lit as the
     // material it was copied from, and if it is then taught again the shader is written once, the later uniforms kept)
     const mine = this.userData.engineBank ?? taught;
-    Object.assign(sh.uniforms, mine.uniforms, mine.frame, { uBankTime: BANK_TIME });
+    Object.assign(sh.uniforms, mine.uniforms, mine.frame, { uBankTime: BANK_TIME, uBankLayer: { value: this.userData.engineLayer ? 1 : 0 } });
     if (sh.fragmentShader.includes('uniform vec4 uBankGlow;')) return;
     const out = bankShader(sh, { n: mine.count, parts: mine.parts });
     sh.vertexShader = out.vertexShader;
