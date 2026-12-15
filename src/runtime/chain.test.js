@@ -55,6 +55,8 @@ describe('what the chain draws at a level', () => {
     for (const row of [mid, low]) {
       for (const ratio of [1, 1.5, 2]) expect(chainLook({ row, ratio, ao: true })).toMatchObject({ samples: 0, smaa: true, ao: true });
     }
+    // (a row with no anti-aliasing at all, Low's on a software renderer, lib/device's rowOf: none, on any tier)
+    for (const tier of ['low', 'mid', 'high']) expect(chainLook({ row: { tier, samples: 2, antialias: false }, ratio: 1 })).toMatchObject({ samples: 0, smaa: false });
     // (Mid with the visitor’s anti-aliasing turned off: none)
     expect(chainLook({ row: { tier: 'mid', samples: 0 }, ratio: 1.5 })).toMatchObject({ samples: 0, smaa: false });
     // (no row, nothing)

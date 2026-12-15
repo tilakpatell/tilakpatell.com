@@ -72,10 +72,14 @@ export function checkChain(passes) {
 // which on Low are the screen's own at most), never samples. Mid with its
 // samples at 0 is the visitor's anti-aliasing turned off: none; Low's row
 // has none of its own, so there it cannot be told apart and SMAA stays.
+// A row whose `antialias` is false (Low's on a software renderer, where
+// every sample and every pass is the processor's: lib/device's rowOf and
+// docs/decisions/2026-12-14-low-on-a-software-renderer-is-not-multisampled.md)
+// gets neither.
 // The occlusion costs half the drawn size a side: at Low's 1× 1080p, 0.52 M
 // pixels × GTAO's samples, and it is the first thing the pace sheds.
 export function chainLook({ row, ratio = 1, level = 0, ao = false } = {}) {
   const high = row?.tier === 'high';
-  const edges = high ? edgesAt(ratio, { cap: row.samples ?? 0, smaa: true }) : { samples: 0, smaa: Boolean(row) && (row.tier === 'low' || (row.samples ?? 0) > 0) };
+  const edges = row?.antialias === false ? { samples: 0, smaa: false } : high ? edgesAt(ratio, { cap: row.samples ?? 0, smaa: true }) : { samples: 0, smaa: Boolean(row) && (row.tier === 'low' || (row.samples ?? 0) > 0) };
   return { samples: edges.samples, smaa: edges.smaa, ao: Boolean(ao) && Boolean(row) && level === 0, dither: Boolean(row) };
 }
