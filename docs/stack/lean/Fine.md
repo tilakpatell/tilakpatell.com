@@ -1,0 +1,3 @@
+# `proofs/Proofs/Fine.lean`
+
+the sky as sharp as the pixels (`src/components/universe/sky/fine.js`, `sky/shaders.js`). An octave `fineCut` holds has `CELL` texels a cell or more, a bigger face holds whatever a smaller does; the octaves not held weigh `fbmA`’s closing term at their mean, so the held octaves, those means and the octaves the look adds are the whole fbm again, and what the look adds never outweighs what it stands for; `fineShown` lies in [0, 1], none under 1.5 pixels a cell and all from 3, never more for a finer octave; `cubeSharp`’s Catmull-Rom weights sum to one and its five reads’ to between 63/64 and 1.

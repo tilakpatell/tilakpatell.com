@@ -1,4 +1,4 @@
-// What the crews say in a galaxy far, far away (systems.js): the four crews
+// What the crews say in a galaxy far, far away (systems.js): the crews
 // of the universe map (universe/crews.js) flying the Star Wars galaxy, over
 // the same comms. Pure data, in the crews' own shape: a line is
 // [speaker, text, clip?], an exchange is a list of lines said in turn,
@@ -23,6 +23,7 @@
 // the crews' own lines). galaxyCrew lays all this over a crew's own lines.
 
 import { CHARTED_ARRIVE } from './charted/lines';
+import { DESTROYER_CHARTED, DESTROYER_GALAXY } from './linesDestroyer';
 
 export const GALAXY_LINES = {
   cruiser: {
@@ -1171,8 +1172,11 @@ export const GALAXY_LINES = {
   },
 };
 
-// (and their arrivals at the charted worlds: charted/lines.js)
-for (const [crew, lines] of Object.entries(CHARTED_ARRIVE)) Object.assign(GALAXY_LINES[crew].arrive, lines);
+// (the Star Destroyer's, Vader's and Piett's: linesDestroyer.js, this file being long enough)
+GALAXY_LINES.destroyer = { ...DESTROYER_GALAXY, arrive: { ...DESTROYER_GALAXY.arrive } };
+
+// (and their arrivals at the charted worlds: charted/lines.js, and the Star Destroyer's from its own file)
+for (const [crew, lines] of Object.entries({ ...CHARTED_ARRIVE, destroyer: DESTROYER_CHARTED })) Object.assign(GALAXY_LINES[crew].arrive, lines);
 
 // A crew (universe/crews.js) as it is in the galaxy: its own lines, with
 // the galaxy's arrivals in place of the universe map's (there are no

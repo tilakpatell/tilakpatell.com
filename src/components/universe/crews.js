@@ -1,6 +1,8 @@
 // Who flies you round the universe map: Rick and Morty in the space cruiser,
-// Luke and Artoo in an X-wing, Han and Chewie in the Millennium Falcon, or
-// Walt and Jesse in their RV, which has grown wings.
+// Luke and Artoo in an X-wing, Han and Chewie in the Millennium Falcon,
+// Walt and Jesse in their RV, which has grown wings, or Vader and Admiral
+// Piett in a Star Destroyer (their lines are crewsDestroyer.js's: this file
+// was long enough).
 // Pure data: the panel offers the ships, the scene builds the one picked and
 // the comms box says these lines as things happen.
 //
@@ -18,6 +20,7 @@
 
 import { EVENT_LINES } from './events/lines';
 import { ODDITY_LINES } from './oddityLines';
+import { DESTROYER_CREW } from './crewsDestroyer';
 
 export const CREWS = [
   {
@@ -3040,6 +3043,7 @@ export const CREWS = [
       ],
     },
   },
+  DESTROYER_CREW,
 ];
 
 // where the ship you fly is remembered (the map's, and the cockpit's launch

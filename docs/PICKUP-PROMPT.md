@@ -17,7 +17,7 @@ MERGE:       {{yes: merge once CI is green | no: open the PR and stop}}
 
 ## What you have
 You have none of those sessions' conversation history. The `Claude-Session:` links in their commit trailers won't open on this account. Everything they knew is in the repo:
-- the handoffs: docs/superpowers/HANDOFF-*.md, one an area (battlefront, galaxy, universe, worlds, runtime), each with what is left; what landed is in the area’s record, docs/superpowers/landed/<area>.md (search it, don't read it whole)
+- the handoffs: docs/superpowers/HANDOFF-*.md, one an area (battlefront, galaxy, universe, worlds, runtime), each with what is left; what landed is in the area’s record, docs/superpowers/landed/<area>/ and, to 2026-12-14, docs/superpowers/landed/<area>.md (search them, don't read them whole)
 - the specs and plans: docs/superpowers/specs/ and plans/
 - the architecture notes: docs/architecture.md, the index of ten parts under docs/architecture/
 - the commit messages, which explain why
@@ -76,7 +76,7 @@ Follow the owner's standing rules: "The owner’s standing rules" in docs/health
   - **Left**, in order. Each item says where it is and what done looks like.
   - **The owner’s rules** for the area, kept as they were.
   Write it so a session on either account can pick up with no history.
-- Add what landed to the end of the area’s record, docs/superpowers/landed/<area>.md: a bold name, the date, where it is in the code, the PR number, the numbers measured.
+- Add what landed to the area’s record as a new file, docs/superpowers/landed/<area>/<date>-<slug>.md (node scripts/docs-entries.mjs new landed <area> "<its name>"): its name, the date, where it is in the code, the PR number, the numbers measured. Never add a line to a page other pull requests add to.
 - If you finished a backlog item, tick it. If you found something outside your lane, add it to the backlog rather than doing it.
 - End with a short report:
   - what changed
