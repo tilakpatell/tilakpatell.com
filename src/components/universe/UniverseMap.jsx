@@ -110,6 +110,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [landable, setLandable] = useState(null);
   const [phoneNear, setPhoneNear] = useState(false); // at the phone in the Vault (phone.js): a touch button to pick it up
   const [footHint, setFootHint] = useState(false);
+  const [aboard, setAboard] = useState(false); // (walking your own ship's decks, aboard/: the way back is its turbolift)
   const [stall, setStall] = useState(null); // (a stall's dialog open, walking a station: scene.js's 'stall', { spot, dest, vendor })
   // landing at a home station (places/homeBays.js): the way asked as the ship runs in ('homeWay'), the station walked
   // ({ id, colour }, from 'foot' out) and an exhibit's card open in it ('homeCard', { id, slot }), the walk held
@@ -224,6 +225,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       if (e.type === 'foot' && e.id === 'out') {
         setOnFoot(true);
         setInStation(e.where === 'station');
+        setAboard(Boolean(e.aboard));
         setFootHint(true);
         setHomeIn(e.home ? { id: e.home, colour: e.colour } : null);
       }
@@ -381,7 +383,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   // the touch buttons (FlightHud's grid: the held ones keep the finger till it lifts, so a thumb that drifts off doesn't let go)
   // (in a station there's no gun, and the view is your own eyes: the scene's swap() there)
   const buttons = {
-    fire: inStation ? null : (x) => view.current?.fire?.(x),
+    fire: inStation && !aboard ? null : (x) => view.current?.fire?.(x), // (aboard your own ship: a lead's lightsaber, scene.js's fire)
     boost: (x) => view.current?.boost?.(x),
     climb: (x) => view.current?.climb?.(x),
     // (the slide rocker, while the flight settings' A and D is Strafe: controls.js's steerInput)
@@ -490,10 +492,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                       className="universe-prompt"
                       aria-live="polite"
                       onClick={(e) => {
-                        // (a touch screen has no E: there the line of a thing or a planet near enough does what E does, thumbs.css lets a finger at it)
-                        if (e.currentTarget.dataset.key !== 'E') return;
-                        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
-                        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'e' }));
+                        // (a touch screen has no E: there the line of a thing or a planet near enough does what E does, thumbs.css lets a finger at it;
+                        // nor an L, a ship with decks' way below: aboard/)
+                        const key = e.currentTarget.dataset.key;
+                        if (key !== 'E' && key !== 'L') return;
+                        window.dispatchEvent(new KeyboardEvent('keydown', { key: key.toLowerCase() }));
+                        window.dispatchEvent(new KeyboardEvent('keyup', { key: key.toLowerCase() }));
                       }}
                     />
                     {/* (hidden until the crew are down on a planet with a world: the scene says when, and what it's called) */}
@@ -559,7 +563,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 </div>
               )}
               {onFoot && looking?.mode === 'lock' && !looking.locked && !stall && <Prompt k="" verb={LOOK_PROMPT} className="universe-look" onClick={() => view.current?.lookLock?.()} />}
-              {onFoot && footHint && <FootHint inStation={inStation} pad={pad} />}
+              {onFoot && footHint && <FootHint inStation={inStation} pad={pad} aboard={aboard} />}
               {homeWay && !onFoot && (
                 <Suspense fallback={null}>
                   <HomeWay way={homeWay.way} name={homeWay.name} colour={homeWay.colour} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onPick={(w) => view.current?.homeWay?.(w)} />

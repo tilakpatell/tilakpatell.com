@@ -181,6 +181,8 @@ describe('the mounts', () => {
       expect(Math.hypot(...m.at)).toBeLessThan(0.15); // (on the hull: the ship is 0.3 across)
     }
     expect(mountOf('tie')).toBe(null);
+    // (four of the five: the Star Destroyer has no mount on purpose, its gunner's station not being built)
+    expect(mountOf('destroyer')).toBe(null);
     expect(Object.keys(MOUNTS)).toHaveLength(4);
   });
 });

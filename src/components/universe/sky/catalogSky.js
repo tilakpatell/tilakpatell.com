@@ -7,37 +7,35 @@ import { catalogFrame } from './catalogFrame';
 import { surveyGain } from './survey';
 
 // Astra draws all 109,400 HYG stars and all 10,008 OpenNGC galaxies on every
-// machine, each one draw. Mid and above take every star; the galaxies, a
-// quad each, are whole on High and Ultra. Low, and a Mid browser that
-// reports under 4 GB, keep the cut to magnitude 7.
-const CUTS = { high: { hyg: 15167, ngc: 1731 }, ultra: { hyg: 109400, ngc: 10008 } };
+// machine, the stars one draw and the galaxies one instanced draw. So does
+// every level here, a small screen included: 3.4 MB after the first sky.
+// Data saver alone goes without, since the visitor asked for less.
 const PLATES = [
-  { file: 'hyg', draw: catalogStars, stride: 7, cut: { low: 'high', mid: 'ultra', high: 'ultra', ultra: 'ultra' } },
-  { file: 'ngc', draw: catalogGalaxies, stride: 9, cut: { low: 'high', mid: 'high', high: 'ultra', ultra: 'ultra' } },
+  { file: 'hyg', draw: catalogStars, stride: 7, count: 109400 },
+  { file: 'ngc', draw: catalogGalaxies, stride: 9, count: 10008 },
 ];
 
-export function canCatalog(small, level, signals) {
-  if (small || !PLATES[0].cut[level]) return false;
+export function canCatalog(level, signals) {
+  if (!level) return false;
   const dev = signals ?? device();
   return !dev.phone && !dev.saveData;
 }
 
-export function createCatalogSky(level, signals) {
-  const tight = level === 'mid' && (signals ?? device()).memory < 4; // (null, a browser that does not say, is not tight)
+export function createCatalogSky() {
   const group = new THREE.Group();
   group.name = 'Astra catalogues';
   const eye = { value: new THREE.Vector3() };
   const ratio = { value: 1 };
   const abort = new AbortController();
-  const plates = PLATES.map((plate) => ({ ...plate, cut: tight ? 'high' : plate.cut[level], asked: false, start: null, retry: 0, gain: { value: 0 } }));
+  const plates = PLATES.map((plate) => ({ ...plate, asked: false, start: null, retry: 0, gain: { value: 0 } }));
   async function load(plate) {
     plate.asked = true;
     try {
-      const response = await fetch('/astra/sky/' + plate.file + '-' + plate.cut + '.bin', { signal: abort.signal });
+      const response = await fetch('/astra/sky/' + plate.file + '-ultra.bin', { signal: abort.signal });
       if (!response.ok) throw new Error('Catalogue unavailable');
       const data = await response.arrayBuffer();
       if (abort.signal.aborted) return;
-      if (data.byteLength !== CUTS[plate.cut][plate.file] * plate.stride * 4) throw new Error('Incomplete catalogue');
+      if (data.byteLength !== plate.count * plate.stride * 4) throw new Error('Incomplete catalogue');
       const drawn = plate.draw(new Float32Array(data), { uEye: eye, uRatio: ratio, uGain: plate.gain });
       plate.gain.value = 0;
       group.add(drawn);
