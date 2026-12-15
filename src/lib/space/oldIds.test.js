@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OLD_RANGE, astraOfOld, oldOfAstra, unzig, zig } from './oldIds';
+import { OLD_RANGE, astraOfOld, heldBody, oldOfAstra, unzig, zig } from './oldIds';
 import { parseSpaceId, sameSpaceId } from './address.js';
 
 describe('an old generated id, an Astra system for ever', () => {
@@ -51,4 +51,15 @@ describe('an old generated id, an Astra system for ever', () => {
     for (const a of ['u1:mw:0', 'u1:mw:' + (2 ** 33 + 1), 'u1:mw:x', 's1:mw:0:0:0:1', 'h12', null]) expect(oldOfAstra(a), String(a)).toBeNull();
     expect(OLD_RANGE).toEqual({ systems: 1024, across: 512, updown: 32 });
   });
+});
+
+it('wraps only slots the legacy generator could save, and keeps new outer planets', () => {
+  const moons = (p) => p.moons;
+  const planets = [{ moons: ['a', 'b', 'c'] }, { moons: [] }, {}];
+  expect(heldBody(planets, 6, 8, moons)).toEqual({ kind: 'moon', row: 'c' });
+  expect(heldBody(planets, 4, 0, moons)).toEqual({ kind: 'planet', row: planets[1] });
+  expect(heldBody(planets, 2, 0, moons)).toBeNull();
+  expect(heldBody(planets, 7, undefined, moons)).toBeNull();
+  expect(heldBody(planets, 0, 9, moons)).toBeNull();
+  expect(heldBody([...planets, ...planets, ...planets], 8, undefined, moons)).toEqual({ kind: 'planet', row: planets[2] });
 });

@@ -108,6 +108,7 @@ import { forgetShip, shipMounted, shipPending } from '../../lib/shipReady';
 import { setJumpShip } from '../../lib/jumpShip';
 import { settle as settleWithin } from '../../lib/settle';
 import { device, holdMeasured, measuresAuto, pixelRatio, quality as qualityNow } from '../../lib/device';
+import { handheld } from '../../lib/handheld';
 import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
 import { DIVE_MS, FOV, camFollowK, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
@@ -535,10 +536,13 @@ export async function create(canvas, ctx) {
   // desktop window under 600 tall as the map loaded (the browser's tools
   // docked under it) wore the half-size maps, and never a near set, all visit
   // (the owner: “a lot of planets are like blurry”)
-  const { tier, phone: isPhone } = device();
+  const { tier, detail, phone: mobile } = device();
+  // The device flag includes tablets. Their Auto budget is unchanged,
+  // but an Ultra tablet can load the same near maps as a desktop.
+  const smallDevice = mobile && (detail !== 'ultra' || handheld());
   const compact = Math.min(window.innerWidth, window.innerHeight) < 600;
   const small = tier !== 'high' || compact;
-  const smallMaps = tier !== 'high' || isPhone;
+  const smallMaps = tier !== 'high' || smallDevice;
   // how far it's got, for the map's loading screen, from the first map in
   // (./loadSteps.js; the runtime's 'prepare' events, which the runtime only
   // starts to pass on at the prepare, after the shaders made before it)
@@ -567,7 +571,7 @@ export async function create(canvas, ctx) {
   // the finish on what the house look takes on, the ship's own shadow, its
   // live reflections and its engines' and the blasts' light, by the detail
   const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null }); // (each thunk reads a name declared further down)
-  // (drawn at the most the runtime's quality gives, module.js's 2 at most:
+  // (drawn at the same Ultra target as the map's canvas, including on rotation:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
   // steps coming off it; sharper than the canvas, folded down to it, and
@@ -577,7 +581,7 @@ export async function create(canvas, ctx) {
   // runtime: made at a handover, the renderer is still at the last world's
   // ratio)
   const targetLimit = { side: maxSide(renderer) };
-  const mostRatio = () => fitRatio(size.w, size.h, ctx.rt?.quality?.ratioUnder?.(2, { unscaled: true }) ?? pixelRatio(2), targetLimit);
+  const mostRatio = () => fitRatio(size.w, size.h, ctx.rt?.quality?.ratioUnder?.(undefined, { unscaled: true, ultra4k: true, viewport: size }) ?? pixelRatio(), targetLimit);
   const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true, film: true, shafts: device().detail !== 'low' });
   let videoValues = ctx.rt?.video;
   let video = universeVideo(videoValues, qualityNow().level);
@@ -796,7 +800,7 @@ export async function create(canvas, ctx) {
       state.sectorWas = id; // (a major area is named once, crossing into it: regionOf.js)
     },
   });
-  const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash) || outsized(), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { if (approach?.mode !== 'crash') state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour, outcome) => flyInto(id, colour, outcome), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { approach = null; powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down; E's run in ends as the air takes it, and going in hard says so itself, not to ease off the boost)
+  const landing = createSceneLanding({ map, renderer, lamps: () => footLights.slots, hull: () => state.kind, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { if (approach?.mode !== 'crash') state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour, outcome) => flyInto(id, colour, outcome), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { approach = null; powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down; E's run in ends as the air takes it, and going in hard says so itself, not to ease off the boost)
   const goneHere = goneRow({ sun: planetPlay.cosmos.sun, record: planetPlay.cosmos.record, eaten: mawEats.eaten }); // (a place gone for this visitor, left off the chart, the names and the aim: charted/gone.js)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT, isGone: goneHere, torn: (row) => (Array.isArray(row?.at) ? mawEats.until(row.at) : 0) }); // (the nav map's chart of them, and the places you know, less what's gone for this visitor: charted/sceneChart.js, charted/gone.js; places and state are declared further down)
   const oreLabel = createOreLabel({ record: () => props.record ?? null }); // (a scanned rich field's “· rich”: cargo/oreLabel.js)
@@ -1190,7 +1194,7 @@ export async function create(canvas, ctx) {
   };
   // A mid-tier desktop can stream the sharper maps for one nearby planet
   // while keeping its lower-resolution maps across the rest of the sky.
-  const near = createNearMaps({ small: isPhone, maxTextureSize: renderer.capabilities?.maxTextureSize, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
+  const near = createNearMaps({ small: smallDevice, maxTextureSize: renderer.capabilities?.maxTextureSize, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
   const crashFx = createCrash(map, { tier, flakes: true, warm: (o) => sendAndWarm(o) }); // (what a place throws up that is its own: crashFlavour.js)
   // through a planet's rings (ringScene.js): its ice, grit or notes off the hull, carried on round with it; the rattle, the shake and the drag of as much as was met
   // (the hull's velocity is the wall clock's, as the ship steps; the spray steps on the frame's, so on a slow frame it's catchUp times as much)
@@ -1966,10 +1970,10 @@ export async function create(canvas, ctx) {
   // whatever the guns are locked on
   // how many times the map's ship length (LENGTH) the hull flown is: its true length (scale.js's SHIP_SIZE, hulls.js)
   const hullSize = () => state.model?.size ?? 1;
-  // a hull too big for any bay (src/data/hulls.js's bayOf: over 44 m, the Star Destroyer's 1,600): it docks, lands and
-  // dives nowhere, and holds station outside (holdOff.js; the owner: “if we can't dock we can't; we just linger outside”)
+  // A ship too big for any bay holds outside. A generated world can offer
+  // the pilot a choice of descents from there (landing/sceneLanding.js).
   // what it says holding off a body: a station's dock, a world's landing (the map's or a generated one's), anything else
-  const holdWords = (id, core) => HOLD_LINES[core ? 'dock' : LANDING_IDS.has(id) || landing.near().some((b) => b.id === id) ? 'land' : 'in'];
+  const holdWords = (id, core, near) => HOLD_LINES[core ? 'dock' : LANDING_IDS.has(id) || near.some((b) => b.id === id) ? 'land' : 'in'];
   const outsized = () => !state.build && bayOf(state.kind) === 'none';
   const eyeOf = (k) => ({ ahead: EYE.ahead * k, up: EYE.up * k }); // (the pilot's seat, as far in for the hull's size)
   const chaseView = () =>
@@ -2773,6 +2777,7 @@ export async function create(canvas, ctx) {
     if (hasModel(kind)) {
       const model = dressed.model;
       veil = veilShip(model, {
+        ...(kind === 'destroyer' && { ms: 90000 }),
         later: (fn, ms) =>
           setTimeout(() => {
             if (disposed || state.model !== model) return;
@@ -2975,6 +2980,7 @@ export async function create(canvas, ctx) {
     if (pad) (state.padSeen = true), (state.touchSeen = false), setPadInUse(true);
     if (padAct.pressed(raw) && !onFoot()) {
       if (dock.owns()) homeSwitch(); // (landing at a home station: the way switched)
+      else if (capitalOffer) landCapital(capitalOffer.id, raw.lt || raw.ltv > 0.15 ? 'setdown' : 'hover');
       else if (state.at) homePress(); // (a home station's bay)
       else if (!dockPress()) thingPlay.press(state); // (E's order: a station's bay first)
     }
@@ -5106,6 +5112,17 @@ export async function create(canvas, ctx) {
     ctx.invalidate();
   };
 
+  let capitalOffer = null; // the offer seen on the HUD
+  let capitalNear = null; // this frame’s, from the same bodies the ship holds off
+  const canChoose = () => outsized() && dressed?.mounted && flying() && !onFoot() && !state.held && !state.crash && !state.dive && !state.jump && !state.auto && !approach && !gunTake && !crossing && !props.frozen && !props.charting && !dock.phase && !ride.gunner() && state.view !== 'map';
+  const landCapital = (id, mode) => {
+    if (!capitalOffer || id !== capitalOffer.id || !canChoose() || !landing.capital(id, mode)) return false;
+    heard();
+    handsOff();
+    ctx.invalidate();
+    return true;
+  };
+
   const fly = (dt, t) => {
     if (crossing && !crossing.told && (portalShot.dived || wall() >= crossing.tellBy)) tellCrossing(); // (dived in, or long enough)
     if (crossing && wall() >= crossing.until) crossNow();
@@ -5223,6 +5240,7 @@ export async function create(canvas, ctx) {
       }
     } else {
       input = steering(dt);
+      if (state.dive) return true; // the controller started a descent from the hold
       input.tune = state.stats; // (what's fitted; the autopilot flies it as it came, so it stops where it means to)
       // the nose follows the lock (sight.nudge: a nudge toward the lead,
       // as much as the lock-tracking setting allows, giving way to the
@@ -5271,16 +5289,18 @@ export async function create(canvas, ctx) {
     const ship = pulls.step(stepped, { boost: Boolean(input.boost), throttle: state.jump ? 0 : input.throttle, dt, now: state.clock, off: state.held || Boolean(jumping || crossing || gunTake || approach || docking), trip: state.auto?.id ?? null, came, onward: Boolean(state.then) });
     if (!state.held) state.ship = ship;
     if (!state.held && outsized() && state.model) {
-      const h = holdStation(state.ship, [...solidsNow.filter((o) => !o.ship && o.r > 0).map((o) => ({ id: o.id, at: o.at, r: o.r, air: LANDING_IDS.has(o.id) ? airTop(o) : o.r })), ...landing.near()], state.model.length ?? 0); // (the map's own, and the Expanse's generated bodies near: sceneLanding.js)
+      const near = landing.near();
+      const h = holdStation(state.ship, [...solidsNow.filter((o) => !o.ship && o.r > 0).map((o) => ({ id: o.id, at: o.at, r: o.r, air: LANDING_IDS.has(o.id) ? airTop(o) : o.r })), ...near], state.model.length ?? 0); // (the map's own, and the Expanse's generated bodies near: sceneLanding.js)
       if (h.body) {
         state.ship = h.ship;
-        if (holdSaid !== h.body || wall() > holdUntil) {
-          holdSaid = h.body;
-          holdUntil = wall() + 8;
-          const core = byId(h.body)?.kind === 'core';
-          state.note = { text: holdWords(h.body, core), until: wall() + 4 };
-        }
         if (state.auto?.id === h.body) endTrip(state.auto.id); // (a trip there ends where it holds)
+      }
+      if (canChoose()) capitalNear = landing.capitalOffer(near);
+      if (h.body && !capitalNear && (holdSaid !== h.body || wall() > holdUntil)) {
+        holdSaid = h.body;
+        holdUntil = wall() + 8;
+        const core = byId(h.body)?.kind === 'core';
+        state.note = { text: holdWords(h.body, core, near), until: wall() + 4 };
       }
     }
     portalShot.step({ pull: pulls.state, ship: state.ship, dt, aspect: size.w / size.h, fov: FOV, height: size.h });
@@ -5306,7 +5326,7 @@ export async function create(canvas, ctx) {
     // (met a solid this frame at a crash's speed: the air it crossed on the way in has the first word, so a dive at the
     // boost, or a slow frame's, into a body's air goes in rather than to the map's crash; entry.js's segment from
     // `before`, sceneLanding.js. The step stops it against the solid within the frame; the air went first)
-    if (!state.jump && !state.auto && !state.held && stepEvents.some((e) => e.type === 'crash' && !byId(e.id)?.portal) && landing.air(state.ship, before)) return true;
+    if (!outsized() && !state.jump && !state.auto && !state.held && stepEvents.some((e) => e.type === 'crash' && !byId(e.id)?.portal) && landing.air(state.ship, before)) return true;
     for (const e of stepEvents) {
       // into a gate (the way into a galaxy far, far away): not a crash nor a
       // bump, but through (the page jumps you to lightspeed)
@@ -5344,7 +5364,7 @@ export async function create(canvas, ctx) {
       else if (gunPortal.spot && gunCatch(state.ship, gunPortal.spot, gunPortal.age)) gunTake = { path: gunPull(state.ship, gunPortal.spot), t: 0 };
       else if (gunPortal.spot && gunHit(before, state.ship, gunPortal.spot, gunPortal.age)) cross(gunThrough);
     }
-    if (!state.jump && !state.auto && landing.air(state.ship)) return true; // (into a planet's air, not while the autopilot's taking it somewhere: sceneLanding.js)
+    if (!outsized() && !state.jump && !state.auto && landing.air(state.ship)) return true; // (into a planet's air, not while the autopilot's taking it somewhere: sceneLanding.js)
     if (pulls.maw) {
       if (!state.pullSaid && pulls.maw.k > 0.3) {
         state.pullSaid = true;
@@ -5508,7 +5528,7 @@ export async function create(canvas, ctx) {
   // ship flies on down through it onto the ground; without one (the dev
   // hooks' way, and the landing checks'), it's set down from where it is
   const startFoot = ({ id = state.landable, entry = null } = {}) => {
-    if (outsized()) return false; // (it lands nowhere: holdOff.js)
+    if (outsized()) return false; // A capital ship lands only at a generated world through landCapital.
     if (!flying() || onFoot() || state.crash || state.dive || props.frozen || !state.model) return false;
     powers.cancel(); // (a power is the ship's: out of it, whatever's on stops)
     unique.clear();
@@ -5558,7 +5578,7 @@ export async function create(canvas, ctx) {
   // it is, so the next frame isn't another way in, nor on into the ground
   // (outcome: 'crash' come in too fast for a world that brings the crash down itself, landing/sceneLanding.js)
   const flyInto = (id, colour = null, outcome = 'smooth') => {
-    if (outsized()) return false; // (it goes into no world: holdOff.js)
+    if (outsized()) return false; // Fandom worlds still keep it outside.
     const to = flownInto(id);
     if (!to || !props.onOpen) return false;
     dropAuto();
@@ -6643,6 +6663,7 @@ export async function create(canvas, ctx) {
       if (Math.abs(state.vel) < 2e-6) state.vel = 0;
     }
     let moving = false;
+    capitalNear = null;
     // (seated as a gunner, the ship is the pilot's, ridden: ride/ride.js)
     ride.tick(now, net, { flying: flying() && !onFoot() && !state.crash && !state.dive && !props.frozen, kind: state.kind, jump: Boolean(state.jump), who: playing.kind === state.kind ? playing.who : null }, state.ship);
     fightSteps(dt, state.catchUp, sightStep); // (this frame's fight, as adventure() will step it: the sight's lead is taken from where it carries the lock)
@@ -6662,6 +6683,12 @@ export async function create(canvas, ctx) {
     else if (dock.hides()) dockFrame(0);
     if (onFoot() || !flying() || state.dive || props.frozen || state.crash) scraper?.set(0); // (no rasp but while it flies and scrapes)
     if (flying() && (!state.dive || state.dive.generated) && !onFoot()) follow(dt);
+    const offered = capitalNear && canChoose() ? capitalNear : null;
+    if (offered?.id !== capitalOffer?.id) {
+      capitalOffer = offered;
+      if (offered) landing.ahead(offered.id);
+      emit({ type: 'capitalOffer', offer: offered });
+    }
     // somewhere to land and step out: a planet you're at (not a station)
     const landable = !outsized() && flying() && !onFoot() && !state.crash && !state.dive && state.at && byId(state.at)?.kind !== 'core' && !byId(state.at)?.portal ? state.at : null; // (not a station, nor the gate into the galaxy)
     if (landable !== state.landable) {
@@ -6695,6 +6722,7 @@ export async function create(canvas, ctx) {
     map.rotation.y = state.yaw;
     map.updateMatrixWorld();
 
+    const entryShot = landing.shot();
     let pose;
     if (state.dive && !state.dive.generated) {
       const d = state.dive;
@@ -6731,9 +6759,9 @@ export async function create(canvas, ctx) {
         state.blend = { from: viewOfPose({ target: [...o.target], dist: o.dist * 1.35, pitch: o.pitch + 0.12 }), start: now, dur: 1800 };
       }
       const kept = portalGone() ? portalShot.dove(state.cam) : null; // (held as it was the frame before, or diving on into the Rift's goo)
-      const to = kept ?? jumpRun.view(flightView(), { first: state.cabK >= 0.5 }); // (a launch from behind: the camera stays, jumpRun.js)
+      const to = entryShot ?? kept ?? jumpRun.view(flightView(), { first: state.cabK >= 0.5 }); // (a launch from behind: the camera stays, jumpRun.js)
       let view = to;
-      if (state.blend && !kept) {
+      if (state.blend && !kept && !entryShot) {
         const k = clamp01((now - state.blend.start) / state.blend.dur);
         if (k >= 1) state.blend = null;
         else view = blendView(state.blend.from, to, (state.blend.ease ?? easeOut)(k));
@@ -6798,7 +6826,7 @@ export async function create(canvas, ctx) {
     const plunging = state.crash?.swallow ? plungeAt(state.crash.age) : 0;
     const letGo = state.crash?.lens ? state.crash.lens * (1 - gently(clamp01((state.crash.age * 1000) / CRASH_CAM.lens))) : 0; // (a crash's lens, let go)
     // (eased out over a great portal's shot, which fits the portal to the lens's own angle: portalShotScene.js)
-    const fov = state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : (lensOf({ look: speedFeel.look, kick: state.kick, esc: state.escFov ?? 0, plunge: plunging }) + letGo + jumpRun.look.fov) * (1 - portalShot.k));
+    const fov = entryShot?.fov ?? state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : (lensOf({ look: speedFeel.look, kick: state.kick, esc: state.escFov ?? 0, plunge: plunging }) + letGo + jumpRun.look.fov) * (1 - portalShot.k));
     if (Math.abs(camera.fov - fov) > 0.005) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -7055,6 +7083,11 @@ export async function create(canvas, ctx) {
     // control took them itself (preventDefault: the planet labels, the
     // guide's tabs); taken here, Space's keydown is prevented, so no click
     const onControl = el instanceof HTMLElement && el !== document.body && el.closest('button, a, [role="button"], [tabindex]:not([tabindex="-1"])');
+    if (capitalOffer && (key === 'e' || (key === 'enter' && !onControl))) {
+      e.preventDefault();
+      if (!e.repeat) landCapital(capitalOffer.id, key === 'e' ? 'hover' : 'setdown');
+      return;
+    }
     if ((key === 'g' || key === 'e' || (key === 'enter' && !onControl)) && state.phoneNear && !onFoot() && !state.landable && (!state.at || state.at === PHONE.id)) {
       // at the phone (parked at the Vault, or flown up to it): it asks for its password
       e.preventDefault();
@@ -7882,7 +7915,7 @@ export async function create(canvas, ctx) {
     // hold the map, and the model comes in over it when it can. In the
     // scene by the steps below: its pictures and its first draw with the rest
     steps.ship(0);
-    await settleWithin(shipIn, Math.max(0, shipBy - performance.now()));
+    await settleWithin(shipIn, state.kind === 'destroyer' ? 90000 : Math.max(0, shipBy - performance.now()));
     if (!alive() || disposed) return;
     steps.ship(1);
     await prepareScene({
@@ -8333,7 +8366,9 @@ export async function create(canvas, ctx) {
     },
     // the one-shot way down onto a generated planet (landing/sceneLanding.js's hold, release and free,
     // and the flight's world for the dive's route; pages/Universe.jsx makes that world behind the dive)
+    landCapital,
     landHold: (id) => landing.hold(id),
+    landSkip: (id) => landing.skip(id),
     landRelease: (id) => landing.release(id),
     landFree: (id) => landing.free(id),
     landWorld: (to, st, o) => landing.world(to, st, o),

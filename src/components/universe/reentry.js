@@ -13,8 +13,8 @@
 // Everything is in the planet's own frame (footScene adds `group` to its
 // root, whose middle is the planet's), made once with the foot scene and
 // hidden, so the first entry doesn't make shaders mid-flight. Four draws
-// while it plays (the sheath, the streaks, the clouds, the white-out), and the murk's veils (four,
-// two on a phone) while there is murk; none when it's done. With reduced motion the sheath's flicker is held still and
+// while it plays (the sheath, the streaks, all cloud layers, the white-out),
+// none when it's done. With reduced motion the sheath's flicker is held still and
 // the clouds don't rush: they fade in and out where they are. On phones,
 // fewer streaks and puffs.
 //
@@ -25,8 +25,29 @@
 // fx: { burn, cloud, white, murk? }, 0…1 each; t: seconds since start().
 
 import * as THREE from 'three';
+import { createEntryCloud, nearGone } from './landing/entryCloud';
 
 const V = THREE.Vector3;
+
+// Measure the visible meshes once, in the pivot's unbanked frame. Their
+// bounding boxes are already kept by the ship's fit. The lengths below
+// include the pivot's scale to map units.
+export function shockShape(model) {
+  const pivot = model?.pivot;
+  if (!pivot) return null;
+  const hull = new THREE.Box3();
+  const part = new THREE.Box3();
+  const local = new THREE.Matrix4();
+  pivot.updateWorldMatrix(true, true);
+  const inverse = pivot.matrixWorld.clone().invert();
+  pivot.traverseVisible((mesh) => {
+    if (!mesh.isMesh || !mesh.geometry?.attributes.position) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    local.multiplyMatrices(inverse, mesh.matrixWorld);
+    hull.union(part.copy(mesh.geometry.boundingBox).applyMatrix4(local));
+  });
+  return hull.isEmpty() ? null : hull.getSize(new V()).multiply(pivot.scale);
+}
 
 // the sheath, in ship lengths: its tip a little ahead of the nose, its
 // inner shell and a wider, fainter one round it
@@ -41,15 +62,6 @@ const OUTER = { r: 0.68, len: 3.1, ahead: 0.08 };
 // out under them), and how fast they rush at the camera on top of its own
 // speed
 const DECK = { far: 9, wide: 3, low: -0.5, high: 0.9, rush: 6 };
-// the puffs fade out over this much (map units) down to a floor as far
-// under the ship's middle
-const FLOOR = 0.3;
-// and thin out as they come up to the lens, on how far their middle is in
-// front of it: all there at `full`, gone by `gone`, each that much further
-// out per unit of the puff's size (a big one fills the view sooner)
-const NEAR = { gone: [0.08, 0.1], full: [0.25, 0.55] };
-const nearGone = (size) => NEAR.gone[0] + NEAR.gone[1] * size;
-
 // The white-out: a sheet just in front of the lens (the camera's near plane
 // on foot is 0.004), wide enough to fill any view up to 160 degrees across.
 const WHITE_AT = 0.02;
@@ -61,9 +73,6 @@ const WHITE_SIZE = 2 * WHITE_AT * Math.tan((80 * Math.PI) / 180);
 // under one veil after another, so the ground under the ship thins away into the cloud rather than
 // ending at a wall. Their share of the view together is the show's `murk`.
 const MURK = [0.9, 2.2, 5, 11];
-// (the inside of a cloud is in its own shade: the murk a little darker than the deck's colour, so the
-// puffs rushing by, lit, are seen against it, and the cloud is seen to move)
-const MURK_SHADE = 0.8;
 
 // A streak's head, as many times its glow colour: hot enough to glare. The
 // universe's bloom (look.js's CHAIN) glares from a luminance of 1.2, its
@@ -96,9 +105,10 @@ float noise3(vec3 x) {
 // tip at the middle and opening back down −z, in ship lengths. aLayer is 0
 // on the inner one and 1 on the outer.
 function sheathGeometry() {
-  const RINGS = 22;
-  const AROUND = 36;
+  const RINGS = 40;
+  const AROUND = 80;
   const pos = [];
+  const normals = [];
   const layer = [];
   const index = [];
   for (const [k, shell] of [INNER, OUTER].entries()) {
@@ -110,7 +120,11 @@ function sheathGeometry() {
       const r = shell.r * Math.sqrt(s);
       for (let j = 0; j <= AROUND; j++) {
         const a = (j / AROUND) * Math.PI * 2;
-        pos.push(Math.cos(a) * r, Math.sin(a) * r, ahead - s * shell.len);
+        const x = Math.cos(a) * r, y = Math.sin(a) * r;
+        pos.push(x, y, ahead - s * shell.len);
+        // Gradient of the paraboloid. The coincident tips and seam share
+        // the same normal even on close views of the shock front.
+        normals.push(2 * shell.len * x, 2 * shell.len * y, shell.r ** 2);
         layer.push(k);
       }
     }
@@ -126,12 +140,15 @@ function sheathGeometry() {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('aLayer', new THREE.Float32BufferAttribute(layer, 1));
   geo.setIndex(index);
-  geo.computeVertexNormals();
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.normalizeNormals();
   return geo;
 }
 
 const SHEATH_VERT = `
 attribute float aLayer;
+uniform float uTime;
+uniform float uBurn;
 varying vec3 vP;
 varying vec3 vN;
 varying vec3 vV;
@@ -139,7 +156,12 @@ varying float vLayer;
 void main() {
   vP = position;
   vLayer = aLayer;
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vec3 p = position;
+  // Pressure waves travel away from the smooth stagnation point.
+  float phase = p.z * 23.0 + 9.0 * uTime;
+  float wake = smoothstep(0.06, 1.45, -p.z);
+  p.xy *= 1.0 + wake * uBurn * (0.054 * sin(phase + 13.0 * p.y) + 0.029 * sin(phase * 1.73 - 9.0 * p.x));
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vN = normalMatrix * normal;
   vV = -mv.xyz;
   gl_Position = projectionMatrix * mv;
@@ -162,10 +184,13 @@ void main() {
   // ship, not a solid cone (clamped: pow() of anything below zero is NaN)
   float facing = abs(dot(normalize(vN), normalize(vV)));
   float rim = pow(clamp(1.0 - facing, 0.0, 1.0), 2.5);
-  // tongues of flame running back along it
-  vec3 q = vec3(vP.xy * 7.0, vP.z * 2.2 + uTime * 7.0);
-  float n = noise3(q) * 0.65 + noise3(q * 2.7 + 3.1) * 0.35;
-  float flick = 0.35 + 1.3 * n * n;
+  // The fast stream stretches the filaments aft. Smaller vortices roll
+  // up away from the bow as the cooler gas mixes into the wake.
+  vec3 q = vec3(vP.xy * 8.0, vP.z * 1.65 + uTime * 5.1);
+  float eddy = noise3(q);
+  q.xy += 1.15 * (eddy - 0.5) * smoothstep(0.04, 0.46, s);
+  float n = eddy * 0.54 + noise3(q * 2.7 + 3.1) * 0.29 + noise3(q * 7.2) * 0.17;
+  float flick = mix(0.87, 0.21 + 2.4 * n * n, smoothstep(0.0, 0.22, s));
   // white-hot at the tip, through yellow, to the glow colour
   vec3 col = mix(vec3(1.0, 0.96, 0.88), vec3(1.0, 0.72, 0.28), smoothstep(0.0, 0.1, s));
   col = mix(col, uGlow, smoothstep(0.08, 0.3, s));
@@ -173,7 +198,8 @@ void main() {
   float heat = mix(3.6, 0.7, smoothstep(0.0, 0.3, s));
   // a ragged end, gone well before the open end (nearest the camera)
   float tail = 1.0 - smoothstep(0.15 + 0.25 * n, 0.7, s);
-  float a = (0.05 + rim) * tail * flick * heat * mix(1.0, 0.3, vLayer);
+  float filament = smoothstep(0.41, 0.74, n) * smoothstep(0.015, 0.17, s);
+  float a = (0.034 + 0.11 * filament + rim) * tail * flick * heat * mix(1.0, 0.29, vLayer);
   gl_FragColor = vec4(col * a * uBurn, 1.0);
 }`;
 
@@ -266,56 +292,6 @@ function puffTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-// Each puff a quad turned to face the camera (in view space), a little
-// lighter on its side toward the sky. Its bottom fades out over a floor
-// a little under the ship (uFloor, a distance from the planet's middle), so
-// a puff never cuts into the ground as a hard line.
-const CLOUD_VERT = `
-attribute vec4 aPuff;
-attribute vec2 aLook;
-uniform vec3 uUp;
-varying vec2 vUv;
-varying float vAlpha;
-varying float vTop;
-varying float vR;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(aPuff.xyz, 1.0);
-  // thinning out as it comes up to the lens. The quad lies flat at its
-  // middle's depth, so that depth (not each corner's distance, which stays
-  // large across a big puff) says how near all of it is: gone before it
-  // reaches the near plane, and before it passes the camera
-  float depth = -mv.z;
-  vAlpha = aLook.x * smoothstep(${NEAR.gone[0].toFixed(2)} + ${NEAR.gone[1].toFixed(2)} * aPuff.w, ${NEAR.full[0].toFixed(2)} + ${NEAR.full[1].toFixed(2)} * aPuff.w, depth);
-  float c = cos(aLook.y);
-  float s = sin(aLook.y);
-  vec2 corner = vec2(c * position.x - s * position.y, s * position.x + c * position.y);
-  mv.xy += corner * aPuff.w;
-  vUv = uv;
-  vec3 up = mat3(modelViewMatrix) * uUp;
-  vTop = dot(corner, up.xy);
-  vR = distance(mv.xyz, (modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
-  gl_Position = projectionMatrix * mv;
-}`;
-
-const CLOUD_FRAG = `
-uniform sampler2D uMap;
-uniform vec3 uColor;
-uniform float uOpacity;
-uniform float uFloor;
-varying vec2 vUv;
-varying float vAlpha;
-varying float vTop;
-varying float vR;
-void main() {
-  vec4 tex = texture2D(uMap, vUv);
-  float a = tex.a * vAlpha * uOpacity * smoothstep(uFloor, uFloor + ${FLOOR.toFixed(2)}, vR);
-  if (a < 0.002) discard;
-  // lit from above: lighter on top, greyer under, and its lumps shaded
-  vec3 col = uColor * (0.82 + 0.3 * vTop) * (0.7 + 0.35 * tex.r);
-  gl_FragColor = vec4(col, a);
-  #include <colorspace_fragment>
-}`;
-
 export function createReentry({ small = false, reduced = false } = {}) {
   const STREAKS = small ? 40 : 90;
   const PUFFS = small ? 14 : 28;
@@ -371,21 +347,20 @@ export function createReentry({ small = false, reduced = false } = {}) {
 
   // the cloud deck: a pool of puffs, placed ahead and recycled once past
   const puffTex = puffTexture();
+  // The same instanced quads draw the depth slices (back to front)
+  // and the wisps closer to the eye, in a single draw.
+  const slices = (small ? MURK.filter((_, i) => i % 2 === 1) : [...MURK]).reverse();
+  const count = slices.length + PUFFS;
   const cloudGeo = new THREE.PlaneGeometry(1, 1);
-  const puffAt = new Float32Array(PUFFS * 4); // middle, size
-  const puffLook = new Float32Array(PUFFS * 2); // opacity, turn
+  const puffAt = new Float32Array(count * 4); // middle, size
+  const puffLook = new Float32Array(count * 2); // opacity, turn
   cloudGeo.setAttribute('aPuff', new THREE.InstancedBufferAttribute(puffAt, 4).setUsage(THREE.DynamicDrawUsage));
   cloudGeo.setAttribute('aLook', new THREE.InstancedBufferAttribute(puffLook, 2).setUsage(THREE.DynamicDrawUsage));
-  const cloudMat = new THREE.ShaderMaterial({
-    vertexShader: CLOUD_VERT,
-    fragmentShader: CLOUD_FRAG,
-    uniforms: { uMap: { value: puffTex }, uColor: { value: new THREE.Color() }, uOpacity: { value: 0 }, uUp: { value: new V(0, 1, 0) }, uFloor: { value: 0 } },
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    forceSinglePass: true, // (flat: its faces never overlap each other)
-  });
-  const clouds = new THREE.InstancedMesh(cloudGeo, cloudMat, PUFFS);
+  const bank = createEntryCloud(small, puffTex);
+  const clouds = new THREE.InstancedMesh(cloudGeo, bank.material, count);
+  clouds.onBeforeRender = (renderer, scene, camera) => {
+    bank.material.uniforms.uFar.value = camera.far * 0.9;
+  };
   clouds.frustumCulled = false;
   clouds.visible = false;
   // before the sheath and streaks (the puffs nearer the camera than the
@@ -396,35 +371,8 @@ export function createReentry({ small = false, reduced = false } = {}) {
   let seeded = false;
   let deck = 0; // where the deck is: the ship's distance from the planet's middle as it reached it
 
-  // the murk: veils behind the ship (MURK), before the puffs
-  const whiteGeo = new THREE.PlaneGeometry(1, 1);
-  const murkMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthTest: true, depthWrite: false, fog: false });
-  const murkShip = new V(); // the ship's middle, in the group's frame
-  let murkSize = 1; // its length
-  const murkAt = new THREE.Matrix4();
-  const murkScale = new THREE.Matrix4();
-  const murkEye = new V();
-  const murkHull = new V();
-  const murks = (small ? MURK.filter((_, i) => i % 2 === 1) : MURK).map((lengths) => {
-    const veil = new THREE.Mesh(whiteGeo, murkMat);
-    veil.frustumCulled = false;
-    veil.visible = false;
-    veil.renderOrder = 4;
-    // (placed on the camera as it's drawn, as the white-out is: behind the ship by its own lengths,
-    // in the scene's units, and wide enough for the view there)
-    veil.onBeforeRender = (renderer, scene, camera) => {
-      murkEye.setFromMatrixPosition(camera.matrixWorld);
-      murkHull.copy(murkShip).applyMatrix4(group.matrixWorld);
-      const at = Math.min(camera.far * 0.9, murkEye.distanceTo(murkHull) + murkSize * group.matrixWorld.getMaxScaleOnAxis() * lengths);
-      const k = (WHITE_SIZE / WHITE_AT) * at;
-      murkAt.makeTranslation(0, 0, -at).multiply(murkScale.makeScale(k, k, 1));
-      veil.matrixWorld.multiplyMatrices(camera.matrixWorld, murkAt);
-    };
-    group.add(veil);
-    return veil;
-  });
-
   // the white-out: over everything
+  const whiteGeo = new THREE.PlaneGeometry(1, 1);
   const whiteMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false });
   const white = new THREE.Mesh(whiteGeo, whiteMat);
   white.frustumCulled = false;
@@ -453,28 +401,29 @@ export function createReentry({ small = false, reduced = false } = {}) {
   const tmp = new V();
   const m = new THREE.Matrix4();
   const X = new V(1, 0, 0);
+  const Y = new V(0, 1, 0);
   const rand = (a, b) => a + Math.random() * (b - a);
 
   // two directions square to `d` and each other, `d` the third (the first
   // level with the ground where it can be)
   const across = (d, up) => {
     side.crossVectors(d, up);
-    if (side.lengthSq() < 1e-8) side.crossVectors(d, X);
+    if (side.lengthSq() < 1e-8) side.crossVectors(d, Math.abs(d.x) < 0.9 ? X : Y);
     side.normalize();
     lift.crossVectors(side, d);
   };
 
-  const shed = (ship, dir, size) => {
+  const shed = (ship, dir, size, span, depth) => {
     const sv = streakV[nextStreak];
     nextStreak = (nextStreak + 1) % STREAKS;
     // off the sheath's rim, somewhere round it a little behind the tip
     const s = rand(0.06, 0.32);
-    const r = INNER.r * Math.sqrt(s) * size * rand(0.85, 1.05);
+    const r = INNER.r * Math.sqrt(s) * rand(0.85, 1.05);
     const a = Math.random() * Math.PI * 2;
     const ca = Math.cos(a);
     const sa = Math.sin(a);
     sv.off.copy(dir).multiplyScalar((TIP - s * INNER.len) * size);
-    sv.off.addScaledVector(side, ca * r).addScaledVector(lift, sa * r);
+    sv.off.addScaledVector(side, ca * r * span).addScaledVector(lift, sa * r * depth);
     // back along the way it's going, drifting out a little
     sv.v.copy(dir).multiplyScalar(-rand(4, 8) * size);
     sv.v.addScaledVector(side, ca * rand(0.2, 1) * size).addScaledVector(lift, sa * rand(0.2, 1) * size);
@@ -493,6 +442,42 @@ export function createReentry({ small = false, reduced = false } = {}) {
     if (level.lengthSq() < 1e-8) level.copy(side); // (straight down: any way along the ground)
     level.normalize();
     flank.crossVectors(level, up);
+  };
+
+  // Borrow the map's already compiled landing lights during the filmed
+  // descent. Inverse-square falloff makes the same spill reach the hull
+  // at every ship scale when its power grows with length squared.
+  let borrowed = null;
+  const dark = () => {
+    if (borrowed) for (const lamp of borrowed) lamp.intensity = 0;
+    borrowed = null;
+  };
+  const illuminate = (lamps, origin, radius, ship, dir, up, sun, size, fx) => {
+    if (lamps !== borrowed) dark();
+    if (!lamps?.length || !origin || reduced) return;
+    borrowed = lamps;
+    const burn = fx.burn;
+    const daylight = THREE.MathUtils.smoothstep(up.dot(sun), -0.25, 0.4);
+    const scatter = (0.4 * (fx.sky ?? 0) + 0.8 * fx.cloud) * (0.25 + 0.75 * daylight);
+    const power = size * size;
+    const clearance = radius ? Math.max(0, ship.length() - radius) : Infinity;
+    // Over and under the bow, then the sky and the deck reflected from
+    // below. On a single slot the bow light fades into the cloud bounce.
+    for (let i = 0; i < lamps.length; i++) {
+      const lamp = lamps[i];
+      const bow = i < 2 && (lamps.length > 1 || burn > 0);
+      const sign = i === 1 || i === 3 || lamps.length === 1 ? -1 : 1;
+      const reach = bow ? 0.26 : 0.85;
+      const offset = sign < 0 ? Math.min(reach, 0.4 * clearance / size) : reach;
+      lamp.position.copy(origin).add(ship).addScaledVector(dir, (bow ? 0.54 : -0.2) * size);
+      lamp.position.addScaledVector(lift, sign * offset * size);
+      lamp.color.copy(bow ? sheathMat.uniforms.uGlow.value : bank.color);
+      // On a small planet a carrier's bounced light would otherwise
+      // illuminate a patch of the planet directly underneath the ship.
+      const gap = radius ? lamp.position.distanceTo(origin) - radius : Infinity;
+      lamp.distance = Math.min(size * (bow ? 1.15 : 2), 0.95 * Math.max(0, gap));
+      lamp.intensity = gap <= 0 ? 0 : power * (offset / reach) ** 2 * (bow ? 0.55 * burn : scatter);
+    }
   };
 
   // a puff placed ahead of the camera along the ground, somewhere in the
@@ -518,39 +503,50 @@ export function createReentry({ small = false, reduced = false } = {}) {
   };
 
   const hideAll = () => {
+    dark();
     group.visible = false;
     sheath.visible = false;
     streaks.visible = false;
     clouds.visible = false;
     white.visible = false;
-    for (const veil of murks) veil.visible = false;
   };
 
   return {
     group,
+    releaseLights: dark,
 
     // cloud: the cloud deck's colour (the landing sky's horizon); glow: the
     // plasma's outer colour
     start({ cloud = '#ffffff', glow = '#ff8a3c' } = {}) {
+      dark();
       clearPools();
-      cloudMat.uniforms.uColor.value.set(cloud);
       whiteMat.color.set(cloud);
-      murkMat.color.set(cloud).multiplyScalar(MURK_SHADE);
+      bank.color.set(cloud);
       sheathMat.uniforms.uGlow.value.set(glow);
       streakMat.uniforms.uHot.value.set(glow).multiplyScalar(HEAD_HOT);
       group.visible = true;
     },
 
-    update(dt, { ship, dir, up, size, cam, fx, t }) {
+    update(dt, { ship, dir, up, size, shape, attitude, cam, fx, t, sun = up, lamps, origin, radius }) {
       const { burn, cloud, white: whiteK } = fx;
-      across(dir, up);
+      if (attitude) {
+        side.set(1, 0, 0).applyQuaternion(attitude);
+        lift.set(0, 1, 0).applyQuaternion(attitude);
+      } else across(dir, up);
+      illuminate(whiteK >= 1 ? null : lamps, origin, radius, ship, dir, up, sun, size, fx);
+      // At the middle of the hull the inner paraboloid's diameter is
+      // about 0.43 lengths. Fit it to the actual beam and depth, with a
+      // small stand-off for thin wings. The sparks follow that same rim.
+      const span = shape ? Math.max(0.5 * size, 2.5 * shape.x) : size;
+      const depth = shape ? Math.max(0.5 * size, 2.5 * shape.y) : size;
+      const bow = shape ? Math.max(0.5 * size, shape.z) : size;
 
       // the bow shock: round the nose, drawn out a little as it gets hotter
       sheath.visible = burn > 0.001;
       if (sheath.visible) {
-        sheath.position.copy(ship).addScaledVector(dir, TIP * size);
+        sheath.position.copy(ship).addScaledVector(dir, TIP * bow);
         sheath.quaternion.setFromRotationMatrix(m.makeBasis(side, tmp.crossVectors(dir, side), dir));
-        sheath.scale.set(size, size, size * (0.75 + 0.3 * burn));
+        sheath.scale.set(span, depth, bow * (0.75 + 0.3 * burn));
         sheathMat.uniforms.uBurn.value = burn;
         sheathMat.uniforms.uTime.value = reduced ? 0 : t;
       }
@@ -560,7 +556,7 @@ export function createReentry({ small = false, reduced = false } = {}) {
       owed = Math.min(STREAKS, owed + burn * (small ? 110 : 240) * dt);
       while (owed >= 1) {
         owed -= 1;
-        shed(ship, dir, size);
+        shed(ship, dir, bow, span, depth);
       }
       let anyStreak = false;
       for (let i = 0; i < STREAKS; i++) {
@@ -615,45 +611,41 @@ export function createReentry({ small = false, reduced = false } = {}) {
             place(pv, cam, rand(0.7, 1) * DECK.far);
             tmp.subVectors(pv.p, cam.pos);
           }
-          const o = i * 4;
+          const index = i + slices.length;
+          const o = index * 4;
           puffAt[o] = pv.p.x;
           puffAt[o + 1] = pv.p.y;
           puffAt[o + 2] = pv.p.z;
           puffAt[o + 3] = pv.size;
           // faded in as it's placed, and in from the far end
           const far = 1 - THREE.MathUtils.smoothstep(tmp.dot(level), DECK.far * 0.8, DECK.far * 1.1);
-          puffLook[i * 2] = Math.min(1, pv.age / 0.4) * far;
-          puffLook[i * 2 + 1] = pv.turn;
+          puffLook[index * 2] = Math.min(1, pv.age / 0.4) * far;
+          puffLook[index * 2 + 1] = pv.turn;
         }
         seeded = true;
-        cloudMat.uniforms.uOpacity.value = cloud;
-        cloudMat.uniforms.uUp.value.copy(up);
-        cloudMat.uniforms.uFloor.value = ship.length() - FLOOR;
-        cloudGeo.attributes.aPuff.needsUpdate = true;
         cloudGeo.attributes.aLook.needsUpdate = true;
-        clouds.visible = true;
-      } else if (seeded || clouds.visible) {
+      } else if (seeded) {
         // the deck's behind: the next one starts again round the camera
         for (const pv of puffV) pv.alive = false;
         seeded = false;
-        clouds.visible = false;
       }
 
       // the white-out: a sheet just in front of the lens, facing it (placed as it's drawn: above)
       white.visible = whiteK > 0.001;
       if (white.visible) whiteMat.opacity = Math.min(1, whiteK);
 
-      // the murk: the veils behind the ship, each an equal share of what's to go
       const murk = Math.min(1, fx.murk ?? 0);
-      const veiled = murk > 0.001;
-      if (veiled) {
-        murkShip.copy(ship);
-        murkSize = size;
-        murkMat.opacity = 1 - (1 - murk) ** (1 / murks.length);
+      clouds.visible = seeded || murk > 0.001;
+      if (clouds.visible) {
+        clouds.count = seeded ? count : slices.length;
+        for (let i = 0; i < slices.length; i++) {
+          ship.toArray(puffAt, i * 4);
+          puffAt[i * 4 + 3] = -slices[i];
+        }
+        cloudGeo.attributes.aPuff.needsUpdate = true;
+        bank.update({ ship, dir, size, up, cam, sun, t: reduced ? 0 : t, cloud, murk, slices: slices.length });
       }
-      for (const veil of murks) veil.visible = veiled;
-
-      group.visible = sheath.visible || streaks.visible || clouds.visible || white.visible || veiled;
+      group.visible = sheath.visible || streaks.visible || clouds.visible || white.visible;
     },
 
     // everything gone at once
@@ -667,7 +659,7 @@ export function createReentry({ small = false, reduced = false } = {}) {
       group.removeFromParent();
       streaks.dispose();
       clouds.dispose();
-      for (const thing of [sheathGeo, sheathMat, streakGeo, streakMat, cloudGeo, cloudMat, puffTex, whiteGeo, whiteMat, murkMat]) thing.dispose();
+      for (const thing of [sheathGeo, sheathMat, streakGeo, streakMat, cloudGeo, bank.material, puffTex, whiteGeo, whiteMat]) thing.dispose();
     },
   };
 }

@@ -13,6 +13,7 @@
 import { placeOf } from '../gen/space.js';
 import { UNIVERSE } from '../gen/seed.js';
 import { parseSpaceId } from '../../../lib/space/address.js';
+import { systemAtNumber } from '../../../lib/space/families.js';
 import { moonRowOf, planetLook, planetRowOf } from '../../../lib/space/planetLook';
 import { canonicalId } from '../../../lib/land/flight/expanse';
 
@@ -27,14 +28,16 @@ export function moonsSeen(spec) {
   const canon = canonicalId(spec?.id);
   const a = canon && parseSpaceId(canon);
   if (!a || a.planet === undefined) return null;
-  const planetId = a.moon === undefined ? canon : canon.slice(0, canon.lastIndexOf(':'));
-  const planet = placeOf(UNIVERSE, planetId)?.row;
-  if (!planet) return null;
+  // Use the resolved body. A saved moon index can wrap to an earlier
+  // moon, or to its planet if the new system has no moons there.
+  const place = placeOf(UNIVERSE, canon);
+  if (!place) return null;
+  const planet = place.kind === 'planet' ? place.row
+    : systemAtNumber(place.sector, a.system).planets[parseSpaceId(place.row.id).planet];
   const moons = planet.moonList ?? [];
   const swatchOf = (m) => planetLook(moonRowOf(m, planet)).swatch;
-  if (a.moon === undefined) return moons.slice(0, MOONS_SEEN.most).map((m) => ({ colour: swatchOf(m), size: moonOf(m.radius, m.orbit) }));
-  const self = moons[a.moon];
-  if (!self) return null;
+  if (place.kind === 'planet') return moons.slice(0, MOONS_SEEN.most).map((m) => ({ colour: swatchOf(m), size: moonOf(m.radius, m.orbit) }));
+  const self = place.row;
   const [lo, hi] = MOONS_SEEN.planet;
   const up = { colour: planetLook(planetRowOf(planet)).swatch, size: clamp(angular(planet.radius, self.orbit), lo, hi), planet: true };
   // (its siblings: as far off as their two orbits, square to each other, on the average)

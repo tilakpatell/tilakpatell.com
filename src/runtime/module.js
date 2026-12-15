@@ -2,7 +2,7 @@
 // written for lib/three/useScene (create(canvas, ctx) → { render(ms, now)
 // → bool, ... }) into a world module without changing it.
 //
-// A world module: { id, shading: 'glsl' | 'nodes', mb, label?, ratio?, sharpness?, canvas?, calibrateAs?, antialias?, pace?, create(rt, props) }
+// A world module: { id, shading: 'glsl' | 'nodes', mb, label?, ratio?, sharpness?, canvas?, ultra4k?, calibrateAs?, antialias?, pace?, create(rt, props) }
 // (`label` says what the canvas shows, for a screen reader; `ratio` caps its
 // pixel ratio; `sharpness: 'own'`: when frames run late its world draws
 // softer through its own passes, told the level by lowerQuality, and the
@@ -13,6 +13,8 @@
 // world's passes (more pixels there, folded down to the screen's, or fewer,
 // brought up to it), so a canvas bigger than the screen never costs a weak
 // chip its last passes and the browser's own fold down;
+// `ultra4k` requests at least 3840 pixels on the long edge at Ultra
+// wherever the renderer and any module cap permit it.
 // `calibrateAs`: the name its calibration is kept under, where not its id
 // (a new one when its picture is drawn another way, lib/three/calibrate);
 // `antialias`: the classic canvas multisampled or not, whatever the

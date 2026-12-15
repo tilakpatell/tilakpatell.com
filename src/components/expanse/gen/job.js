@@ -27,6 +27,7 @@
 import { SECTOR, sectorCentre } from '../../../lib/space/address.js';
 import { lumOf, starTint } from '../../../lib/space/starSky.js';
 import { LEAD, fullSector, leadSystems } from './space';
+import { withProfile } from './astraSystems.js';
 import { moonsOf } from './systems';
 import { STAR_CLASSES } from './tables';
 
@@ -93,6 +94,7 @@ export function withMoons(sector) {
   for (const s of sector.systems)
     for (const p of s.planets) {
       if ('moonList' in p) continue;
+      withProfile(p);
       Object.defineProperty(p, 'moonList', {
         get() {
           const list = moonsOf(p);
@@ -115,7 +117,7 @@ export function beyondKeys([cx, cy, cz], ring) {
   return out;
 }
 
-const makeSystems = (universe, sx, sy, sz) => fullSector(universe, sx, sy, sz, { things: false });
+const makeSystems = (universe, sx, sy, sz) => fullSector(universe, sx, sy, sz, { starsOnly: true });
 
 export function beyondJob({ key, universe, centre, ring, cap = Infinity }, cache = new Map(), make = makeSystems) {
   const mid = sectorCentre(...centre);

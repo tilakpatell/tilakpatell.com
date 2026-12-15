@@ -18,6 +18,7 @@ const HomeDo = lazy(() => import('./places/HomeDo.jsx'));
 const HomeSay = lazy(() => import('./places/HomeSay'));
 const HomeWay = lazy(() => import('./places/HomeWay'));
 const BayFilm = lazy(() => import('./places/BayFilm'));
+import CapitalPrompt from './landing/CapitalPrompt';
 import UniverseLoading from './UniverseLoading.jsx';
 import { crewById } from './crews';
 import { forgetMap, mapDrawing, mapLoading, mapReady } from '../../lib/mapReady';
@@ -109,6 +110,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [looking, setLooking] = useState(null); // the look on foot: its mode, and whether the pointer's locked (scene.js's 'look')
   const [reticle, setReticle] = useState(null); // the crosshair on foot (runtime/hud's reticleState, scene.js's 'reticle')
   const [landable, setLandable] = useState(null);
+  const [capital, setCapital] = useState(null);
   const [phoneNear, setPhoneNear] = useState(false); // at the phone in the Vault (phone.js): a touch button to pick it up
   const [footHint, setFootHint] = useState(false);
   const [aboard, setAboard] = useState(false); // (walking your own ship's decks, aboard/: the way back is its turbolift)
@@ -216,6 +218,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       if (e.type === 'aim') setAim(e.id ? { id: e.id, name: e.name } : null);
       if (e.type === 'hopRoute') setHopping(e.active);
       if (e.type === 'landable') setLandable(e.id);
+      if (e.type === 'capitalOffer') setCapital(e.offer);
       if (e.type === 'look') setLooking(e);
       if (e.type === 'reticle') setReticle(e.state);
       if (e.type === 'phone' && e.what !== 'open') setPhoneNear(e.what === 'near');
@@ -341,6 +344,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       // (the one-shot way down onto a generated planet: the box its world is made in behind the dive, and the dive held, let go and given back: landing/sceneLanding.js)
       host: () => host.current,
       landHold: (id) => view.current?.landHold?.(id) ?? false,
+      landSkip: (id) => view.current?.landSkip?.(id) ?? false,
       landRelease: (id) => view.current?.landRelease?.(id) ?? false,
       landFree: (id) => view.current?.landFree?.(id) ?? false,
       landWorld: (to, st, o) => view.current?.landWorld?.(to, st, o) ?? Promise.resolve(null),
@@ -486,7 +490,11 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 }
                 after={
                   <>
+                    {capital && !onFoot && !frozen && !charting && !hangar && (
+                      <CapitalPrompt pad={pad} name={capital.name} choose={(mode) => view.current?.landCapital?.(capital.id, mode)} />
+                    )}
                     <p
+                      hidden={Boolean(capital)}
                       ref={prompt}
                       className="universe-prompt"
                       aria-live="polite"

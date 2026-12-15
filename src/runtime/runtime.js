@@ -181,8 +181,8 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       if (resized) {
         const { w, h } = resized;
         resized = null;
-        if (w !== gfx.size.w || h !== gfx.size.h) {
-          gfx.setSize(w, h);
+        if (w !== gfx.size.w || h !== gfx.size.h || current.module.ultra4k) {
+          sizeFor(current.module, w, h);
           world.resize(gfx.size.w, gfx.size.h);
         }
       }
@@ -200,7 +200,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
         // (a module that draws through passes of its own sets its own
         // sharpness inside them, `sharpness: 'own'`: the canvas keeps its size,
         // whose every change waits on the graphics chip)
-        if (current.module.sharpness !== 'own' && quality.source !== 'gpu') gfx.setRatio(ratioFor(current.module));
+        if (current.module.sharpness !== 'own' && quality.source !== 'gpu') gfx.setRatio(ratioFor(current.module, gfx.size));
         world.lowerQuality?.(level);
       }
       const at = world.anchor?.();
@@ -350,7 +350,16 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   // passes, module.js's `sharpness: 'own'`: its canvas keeps its size; and
   // at the screen's own pixels for one that supersamples inside them,
   // `canvas: 'screen'`)
-  const ratioFor = (mod) => (quality.ratioUnder ? quality.ratioUnder(mod?.ratio, { unscaled: mod?.sharpness === 'own', screen: mod?.canvas === 'screen' }) : quality.ratio);
+  const ratioFor = (mod, viewport) => {
+    if (!quality.ratioUnder) return quality.ratio;
+    const options = { unscaled: mod?.sharpness === 'own', screen: mod?.canvas === 'screen' };
+    if (mod?.ultra4k) return quality.ratioUnder(mod.ratio, { ...options, ultra4k: true, viewport });
+    return quality.ratioUnder(mod?.ratio, options);
+  };
+  const sizeFor = (mod, w, h) => {
+    if (mod.ultra4k) gfx.setSize(w, h, ratioFor(mod, { w, h }));
+    else gfx.setSize(w, h);
+  };
 
   // (a module that says `antialias` has the canvas multisampled or not as
   // it says, on the classic kind: Middle-earth's stages drew on canvases of
@@ -441,7 +450,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   // so this runs after that draw and before the browser paints, with the
   // next frame not due till after it; a new ratio set here cleared the
   // buffer, and that blank was shown for a frame.
-  const build = async (module, props, host, token, { early }) => {
+  const build = async (module, props, host, token, { early, wanted = null }) => {
     const made = await backendFor(module);
     if (token !== seq || !made) return null;
     if (module.shading === 'nodes' && decideTier) {
@@ -484,8 +493,14 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     if (world.prepare) {
       const report = (value, step) => events.emit('prepare', { module: module.id, value, step });
       try {
-        await world.prepare(report, { alive: () => token === seq });
+        await world.prepare(report, { alive: () => token === seq && (!wanted || wanted()) });
       } catch (err) {
+        // Some worlds cannot draw at all without their prepared renderer.
+        // A failed handover keeps the old scene and takes the route's retry path.
+        if (world.requirePrepare) {
+          world.dispose();
+          throw err;
+        }
         if (dev) console.warn(`[${module.id}] prepare failed`, err);
       }
       if (token !== seq) {
@@ -550,7 +565,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     const w = Math.max(1, Math.round(r?.width ?? 1));
     const h = Math.max(1, Math.round(r?.height ?? 1));
     resized = null; // (measured just now)
-    gfx.setSize(w, h);
+    sizeFor(mod, w, h);
     world.resize(w, h);
   };
   const begin = (module, world, host, props) => {
@@ -781,7 +796,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       const kept = input.bindings?.() ?? null;
       input.unbind();
       try {
-        const world = await build(mod, { ...props, from }, host, token, { early: false });
+        const world = await build(mod, { ...props, from: from ?? props.from ?? null }, host, token, { early: false, wanted });
         if (!world) return false;
         // no longer wanted (`wanted`): the new world is let go, and the old one, still drawing, has
         // its keys back and stays; false, as a handover refused
@@ -927,7 +942,8 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       if (!current || rt.loading) return 'idle';
       // (a module that keeps its canvas, `sharpness: 'own'`, softens through
       // its own passes: a resize here, outside a frame, showed it cleared)
-      if (gfx && current.module.sharpness !== 'own') gfx.setRatio?.(ratioFor(current.module));
+      if (gfx && current.module.ultra4k) resized ??= { ...gfx.size };
+      else if (gfx && current.module.sharpness !== 'own') gfx.setRatio?.(ratioFor(current.module));
       const { world, module } = current;
       const tune = world.onQuality ? () => world.onQuality(level) : module.onQuality ? () => module.onQuality(level, world, rt) : null;
       if (!tune) return 'reload';
@@ -969,7 +985,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     sharpen(k) {
       quality.setSharpness?.(k);
       if (gfx && current) {
-        if (current.module.sharpness !== 'own') gfx.setRatio?.(ratioFor(current.module));
+        if (current.module.sharpness !== 'own') gfx.setRatio?.(ratioFor(current.module, gfx.size));
         loop.kick();
       }
     },

@@ -140,3 +140,45 @@ describe('the flown ship', () => {
     expect(chaseOf({ size: 3.6 })).toBeCloseTo(CHASE * 3.6, 12); // (a Falcon at its true length: as much of the picture as a ten-metre ship)
   });
 });
+
+describe('a Destroyer holds while its fighter flies', () => {
+  it('keeps the map’s hull through the flight and lights the fighter only on release', async () => {
+    const { view, hero, face, worn } = fakes();
+    const { hero: fighter } = fakes();
+    hero.kind = 'destroyer';
+    fighter.kind = 'tie';
+    const flown = createFlownShip(view, { load: async () => face, capital: 'hover', fighter: async () => fighter });
+    await flown.ready;
+    expect(view.wear).not.toHaveBeenCalled();
+    const site = { mode: 'hover', x: 0, z: 0, heading: 0, keel: 400 };
+    await flown.deploy(site);
+    expect(face.loadHeroShip).toHaveBeenCalledWith(expect.objectContaining({ kind: 'destroyer' }));
+    expect(view.wear).toHaveBeenCalledWith(hero.group, expect.objectContaining({ site }));
+    expect(view.wear).toHaveBeenCalledWith(fighter.group, expect.objectContaining({ scale: 1 / METRE }));
+    expect(await flown.whole).toBe(true);
+    expect(flown.kind).toBe('tie');
+    flown.step(0.1, { engines: false, speed: 20 }, 'arrive');
+    expect(fighter.park).toHaveBeenLastCalledWith(true);
+    flown.step(0.1, { engines: true, speed: 75 }, 'arrive');
+    expect(fighter.park).toHaveBeenLastCalledWith(false);
+    flown.step(0.1, { speed: 0 }, 'down');
+    expect(fighter.park).toHaveBeenLastCalledWith(true);
+    expect(hero.park).not.toHaveBeenCalledWith(true);
+    flown.dispose();
+    expect(worn.off).toHaveBeenCalledTimes(2);
+    expect(fighter.dispose).toHaveBeenCalledTimes(1);
+    expect(hero.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('never fetches a fighter on a flat site and waits for the fitted hull', async () => {
+    const { view, hero, face } = fakes();
+    const fighter = vi.fn();
+    const flown = createFlownShip(view, { load: async () => face, capital: 'setdown', fighter });
+    await flown.deploy({ mode: 'setdown', ground: 80 });
+    await flown.whole;
+    expect(view.wear).toHaveBeenCalledTimes(1);
+    expect(view.wear).toHaveBeenCalledWith(hero.group, { scale: 1 / METRE, rest: LAND.rest, chase: CHASE });
+    expect(fighter).not.toHaveBeenCalled();
+    flown.dispose();
+  });
+});

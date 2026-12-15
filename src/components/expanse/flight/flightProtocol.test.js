@@ -64,6 +64,14 @@ describe('the flight’s wire', () => {
     expect(readPose([NET_CELL + 100, 0, 10, 0, 0, 0, 300, 0], 'hoth/0,0')).not.toBeNull();
   });
 
+  it('round-trips a pilot on the far side of a fixed Astra chart', () => {
+    const x = 14766901;
+    const z = -7943912;
+    const tag = cellTag(netKeyOf('u1:mw:2049:3'), `${Math.floor(x / NET_CELL)},${Math.floor(z / NET_CELL)}`);
+    expect(readPose(writePose({ ...ship, x, z }), tag)).toMatchObject({ x, z });
+    expect(readPose(writePose({ ...ship, x, z }), 'u1_mw_2049_3/0,0')).toBeNull();
+  });
+
   it('a hello is a cleaned name and a ship kind, or a pilot and none', () => {
     expect(readHi(writeHi({ name: 'Han', kind: 'xwing' }))).toEqual({ name: 'Han', kind: 'xwing' });
     expect(readHi({ n: 7, k: '<script>' })).toEqual({ name: 'Pilot', kind: null });
@@ -144,8 +152,10 @@ describe('the room’s name', () => {
 
     // (the thirteen, and 200 more: the first layer's own after them)
     const ids = [...new Set([...PLANETS.slice(37).map((p) => p.id), ...idsOf(1, 0, 0, 113), ...idsOf(2, 1, -3, 100)].map((id) => id.toLowerCase()))];
-    expect(ids.length).toBe(213);
+    // Old addresses beyond a smaller Astra system alias its first worlds.
+    expect(ids).toHaveLength(216);
     const keys = [];
+    ids.push('u1:mw:2049:3', 'u1:mw:2049:3:0');
     for (const [id, chart] of [...ids.flatMap((id) => [[id, null], [id, '4,7']]), ['e:-999999,-999999,-999999:9999:99:9', '99,99']]) {
       const k = netKeyOf(id, chart);
       expect(k.length, k).toBeLessThanOrEqual(64);

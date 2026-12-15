@@ -40,7 +40,7 @@ export const ROOM = (planetId) => `fly-v1:${planetId}`;
 
 export function netKeyOf(id, chart = null) {
   const canon = canonicalId(id);
-  const base = canon ? canon.replace(/:/g, '_').replace(/,/g, 'c') : String(id);
+  const base = (canon ?? String(id)).replace(/:/g, '_').replace(/,/g, 'c');
   return chart ? `${base}_k${String(chart).replace(',', 'c')}` : base;
 }
 
@@ -48,7 +48,9 @@ export function netKeyOf(id, chart = null) {
 export const RATES = { pose: [20, 30], shot: [10, 12], hit: [10, 12], built: [1, 3], gone: [1, 3], hi: [1, 4], event: [0.5, 3] };
 export const flightLimiter = () => createLimiter(RATES);
 
-const FAR = 1e6; // metres from the planet's origin, at most (the ground streams on; this is sanity, not a border)
+// The seeded planets share a single chart, up to half a circumference
+// from their origin in metres. The tag still has to name the pilot's cell.
+const FAR = 1e8;
 const ALT = [-1000, 40000]; // metres, below and above the datum
 const SPEED_MAX = 400; // metres a second: the fastest ship flat out, and a margin
 const SHOT_MAX = 1500; // a bolt's speed, the ship's under it

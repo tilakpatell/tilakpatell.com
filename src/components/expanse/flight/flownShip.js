@@ -14,7 +14,8 @@
 //   throttleOf(speed) → 0…1: how hard the engines burn at a speed (./flightRules.js's SHIP)
 //   PARKED: the landing's phases (./landing.js) the ship stands on the ground in
 //   CHASE: how far behind it the chase camera sits, of the wedge's; chaseOf(hero): that for a ship of its size
-//   createFlownShip(view, { load, warm }) → { ready: Promise<boolean> (worn, or the wedge stays),
+//   createFlownShip(view, { load, warm, capital }) → { ready: Promise<boolean>, whole (model ready),
+//     deploy(site) (a Destroyer held over a world, with its fighter worn, or worn itself),
 //     kind (null until it's worn), step(dt, ship, phase), dispose() }
 
 import { SHIP } from './flightRules';
@@ -33,34 +34,44 @@ export const throttleOf = (speed) => Math.max(0, Math.min(1, ((Number(speed) || 
 // (nowhere to draw it: a check in Node flies the wedge)
 const faceOf = () => (typeof document === 'undefined' ? Promise.resolve(null) : import('../../universe/shared/ship'));
 
-export function createFlownShip(view, { load = faceOf, warm = () => {} } = {}) {
+const fromBay = () => import('./arrive/fighter').then((m) => m.loadFighter());
+
+export function createFlownShip(view, { load = faceOf, warm = () => {}, capital = null, fighter = fromBay } = {}) {
   let hero = null;
   let worn = null;
+  let site = null;
+  let launched = null;
+  let pilot = null;
   let gone = false;
   let phase = null;
   let t = 0;
   const dress = () => {
-    hero.park(PARKED.includes(phase));
+    hero.park(site?.mode !== 'hover' && PARKED.includes(phase));
     hero.seated(phase !== 'walk');
+  };
+  const mount = () => {
+    if (!hero || worn || (capital && !site)) return;
+    const hold = site?.mode === 'hover' ? { site } : {};
+    worn = view.wear(hero.group, { scale: 1 / METRE, rest: LAND.rest, chase: chaseOf(hero), ...hold });
+    dress();
   };
   const ready = (async () => {
     try {
       const face = await load();
       if (!face || gone) return false;
-      const got = await face.loadHeroShip({ ready: warm });
+      const got = await face.loadHeroShip({ ready: warm, ...(capital ? { kind: 'destroyer' } : {}) });
       // (the stand-in's own shaders, before it's shown)
-      if (!gone) await Promise.resolve(warm(got.group)).catch(() => {});
+      if (!gone) await Promise.resolve().then(() => warm(got.group)).catch(() => {});
       if (gone) {
         got.dispose();
         return false;
       }
       hero = got;
-      worn = view.wear(hero.group, { scale: 1 / METRE, rest: LAND.rest, chase: chaseOf(hero) });
-      dress();
+      mount();
       // (its own model is another shape than the stand-in's: stood on the ground again)
       hero.whole.then((ok) => {
         if (!ok || gone) return;
-        worn.fit();
+        worn?.fit();
         dress();
       });
       return true;
@@ -71,20 +82,43 @@ export function createFlownShip(view, { load = faceOf, warm = () => {} } = {}) {
 
   return {
     ready,
+    whole: ready.then((ok) => ok ? hero?.whole ?? true : false),
+    // Deploy as soon as the worker knows the berth. Either hull can finish
+    // loading first, including after a fallback or a route change.
+    async deploy(berth) {
+      if (gone || site) return;
+      site = berth;
+      mount();
+      if (site.mode !== 'hover') return;
+      const got = await Promise.resolve().then(fighter).catch(() => null);
+      if (!got) return;
+      if (!gone) await Promise.resolve().then(() => warm(got.group)).catch(() => {});
+      if (gone) return got.dispose();
+      got.park(true);
+      launched = got;
+      pilot = view.wear(got.group, { scale: 1 / METRE, rest: LAND.rest, chase: CHASE });
+    },
+    get chase() {
+      return capital && !hero ? undefined : chaseOf(hero);
+    },
     get kind() {
-      return hero?.kind ?? null;
+      return site?.mode === 'hover' ? 'tie' : hero?.kind ?? null;
     },
     step(dt, ship, now) {
       const changed = now !== phase;
       phase = now;
+      launched?.park(PARKED.includes(phase) || ship.engines === false);
       if (!hero) return;
       if (changed) dress();
       t += dt;
-      hero.setThrottle(PARKED.includes(phase) ? 0 : throttleOf(ship.speed));
+      hero.setThrottle(site?.mode === 'hover' ? 0 : PARKED.includes(phase) ? 0 : throttleOf(ship.speed));
       hero.update(t);
     },
     dispose() {
       gone = true;
+      pilot?.off();
+      launched?.dispose();
+      launched = pilot = site = null;
       worn?.off();
       worn = null;
       hero?.dispose();

@@ -330,3 +330,22 @@ describe('the chase camera’s boom', () => {
   });
 });
 
+it('keeps the Destroyer’s keel over its site as the origin moves and a new model comes in', () => {
+  const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(970, 300, 1600));
+  const site = { mode: 'hover', x: 120, z: 10, keel: 700, heading: 0.5 };
+  const carrier = view.wear(hull, { site, rest: 2.5, chase: 120 });
+  const fighter = view.wear(new THREE.Mesh(new THREE.BoxGeometry(8, 8, 7)), { rest: 2.5 });
+  for (const origin of [at, [1000, 200, 3000]]) {
+    hull.scale.y *= 1.1;
+    carrier.fit();
+    view.place(ship, origin);
+    view.scene.updateMatrixWorld(true);
+    expect(new THREE.Box3().setFromObject(hull).min.y).toBeCloseTo(site.keel - origin[1]);
+    expect(view.sight().boom).toBeLessThan(40);
+  }
+  fighter.off();
+  carrier.off();
+  expect(view.scene.getObjectByName('flight-carrier')).toBeUndefined();
+  view.dispose();
+});
