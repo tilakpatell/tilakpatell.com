@@ -23,12 +23,14 @@ import { FP_SET } from './firstPerson.js';
 import { NPC_SET } from './npc.js';
 import { SCENES } from './scenes.js';
 import { VEHICLE_SET } from './vehicles.js';
-import { STANCE_SET } from './stance.js';
+import { STANCE_SET, UNARMED } from './stance.js';
 
 export const SET_PACKS = {
   'stance-p': { set: STANCE_SET('p') },
   'stance-t': { set: STANCE_SET('t') },
   'stance-l': { set: STANCE_SET('l') },
+  // (empty hands: the man's, the woman's, and the heroes' own unarmed walks, walrusSets/stance.js's UNARMED)
+  ...Object.fromEntries(Object.keys(UNARMED).map((k) => [`stance-${k}`, { set: STANCE_SET(k) }])),
   additive: { set: ADD_SET, opts: { additive: true } },
   npc: { set: { ...NPC_SET, ...SOLDIER_VICTORY } },
   vehicles: { set: VEHICLE_SET },

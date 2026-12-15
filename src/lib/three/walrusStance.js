@@ -16,7 +16,7 @@
 //       first person's 1p…) added to the figure's own, to play on its animator
 
 import { PACK_DIR, clipsFor, loadWalrusPacks } from './walrus';
-import { STANCE_KEYS, stanceClips } from './walrusSets/stance';
+import { STANCE_KEYS, UNARMED, stanceClips } from './walrusSets/stance';
 
 export const stancePackUrl = (key) => `${PACK_DIR}/clips-stance-${key}.glb`;
 // the humanoid pack's held pose for a stance's weapon, a phone's idle:
@@ -35,7 +35,9 @@ export function withStance(fig, { model = fig.model, clips = fig.clips ?? {}, lo
   fig.stance = async (key) => {
     const token = ++ask;
     if (key === now) return now;
-    if (!STANCE_KEYS.includes(key) || !enabled) {
+    // (empty hands' stances load at every level, a few hundred KB: a figure with
+    // none of a gun never walks the humanoid pack's rifle cycle, 2026-12-15)
+    if (!(STANCE_KEYS.includes(key) || UNARMED[key]) || (!enabled && !UNARMED[key])) {
       // (the pack's own pose, never a copy of the idle standing in for it: walrus.js's fallbacks)
       const held = STANCE_KEYS.includes(key) && !clips[HELD[key]]?.userData?.fallback ? clips[HELD[key]] : null;
       const idle = held ? Object.assign(held.clone(), { name: 'idle', userData: { ...held.userData, stance: key } }) : null;
