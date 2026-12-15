@@ -4,12 +4,12 @@
 // after a change to lib/flight/speedFeel.js, lib/three/speedFx.js,
 // universe/rush.js or engines.js (docs/decisions/2026-12-09-the-boost-look.md).
 // It holds W, then Shift.
-// Each shot says the ship's speed, the boost's level (`streak`), the surge
+// Each shot says the ship's speed, the boost's level (`streak`), the chase distance
 // and the lens, and one frame's draw calls and triangles, with what hangs on
 // the camera (the boost's own draws: super speed's lines; the streaks before).
 // With the dev server up (npx vite --port 5173):
 //   node scripts/boost-shots.mjs [ship] [out dir] [quality]
-//     ship: falcon (the default), xwing, cruiser, rv …; quality: high (the default), mid or low
+//     ship: falcon (the default), xwing, cruiser, rv, destroyer; quality: high (the default), mid or low
 //   W, H (1280 × 720), PORT (5173), CHROME
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
@@ -38,14 +38,14 @@ try {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await page.goto(`http://localhost:${process.env.PORT ?? 5173}/?quality=${quality}#/universe`);
+  await page.goto(`http://localhost:${process.env.PORT ?? 5173}/?quality=${quality}#/universe`, { timeout: 180000 });
   await page.waitForFunction(() => window.__universeDebug?.state?.ship && window.__universeDebug.state.model, null, { timeout: 300000, polling: 500 });
   await page.mouse.click(W / 2, H / 2);
   const st = () =>
     page.evaluate(() => {
       const d = window.__universeDebug;
       const s = d.state;
-      return { speed: +s.ship.speed.toFixed(2), streak: +(s.streak ?? 0).toFixed(3), surge: +(s.surge ?? 0).toFixed(3), fov: +d.camera.fov.toFixed(2) };
+      return { speed: +s.ship.speed.toFixed(2), streak: +(s.streak ?? 0).toFixed(3), dist: +(s.cam?.dist ?? 0).toFixed(3), fov: +d.camera.fov.toFixed(2) };
     });
   // (one frame's calls: counted from just after the scene's frame to just after the next)
   const frame = () =>
@@ -75,15 +75,20 @@ try {
     }
   };
   const shot = async (name) => {
-    await page.screenshot({ path: `${out}/${ship}-${name}.png` });
+    await page.screenshot({ path: `${out}/${ship}-${name}.png`, timeout: 180000 });
     console.log(name, JSON.stringify(await st()), JSON.stringify(await frame()));
   };
+  const cruise = await page.evaluate(async () => {
+    const { cruiseOf, hullFlight } = await import('/src/components/universe/ship.js');
+    const { state } = window.__universeDebug;
+    return cruiseOf(state.stats, state.build ? null : hullFlight(state.kind));
+  });
   await page.keyboard.down('KeyW');
-  await until((v) => v.speed > 3, 120000, 'cruise');
+  await until((v) => v.speed > cruise * 0.9, 300000, 'cruise');
   await new Promise((r) => setTimeout(r, 4000));
   await shot('1-cruise');
   await page.keyboard.down('ShiftLeft');
-  await until((v) => v.streak > 0.2, 60000, 'lighting');
+  await until((v) => v.streak > 0.2, 300000, 'lighting');
   await shot('2-lighting');
   await until((v) => v.streak > 0.97, 120000, 'boost');
   await new Promise((r) => setTimeout(r, 1500));
