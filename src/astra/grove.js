@@ -367,7 +367,12 @@ export function createGrove(texture){
       float forward=pow(max(0.,-dot(groveDirection,toEye)),4.);
       float bladeLight=through*(.36+.45*forward)*(.21+.79*factor);
       outgoingLight+=diffuseColor.rgb*groveLight*vec3(.84,1.15,.48)*bladeLight;
-      outgoingLight+=diffuseColor.rgb*vec3(.104,.154,.092)*daylight*(.41+.59*factor);
+      outgoingLight+=diffuseColor.rgb*vec3(.104,.154,.092)*daylight*(.41+.59*factor);${elevated('plants')?`
+      // Elevation 'plants': thin leaves pass the sky's own diffuse light
+      // through to their undersides, strongest looking up into a crown, so a
+      // canopy against an overcast sky reads green-grey and never black.
+      float skyBehind=clamp(-toEye.y,0.,1.);
+      outgoingLight+=diffuseColor.rgb*vec3(.55,.72,.42)*daylight*(.35+1.1*skyBehind)*(1.-.4*through);`:''}
      `}
      ${key==='glow'?`
      float phase=tick*1.38+vGrove.y*1.7;

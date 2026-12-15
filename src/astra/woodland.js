@@ -1,3 +1,4 @@
+import {elevated} from './elevate.js'
 // Growth forms reflect representative architecture and site preferences.
 // https://www.nps.gov/articles/aps-v5-i1-c2.htm
 // https://www.fs.usda.gov/database/feis/pdfs/other/NatureServe_2013.pdf
@@ -25,6 +26,23 @@ export const treeForms=[
  ['Live oak',9.8,.53,5.69,.24,16,'oak','dome',[.72,.91,.61]]
 ].map(([name,height,trunk,spread,foot,count,texture,shape,color])=>
  ({name,height,trunk,spread,foot,count,texture,shape,color,conifer:texture==='pine'}))
+// Elevation 'plants': no form drawn short of its kind. The low end of each
+// species' mature height (USDA Forest Service, Silvics of North America,
+// Agriculture Handbook 654; Scots pine the common European range), and the
+// tallest a stand grows them (grove.js: Earth's gravity, a full wood term).
+export const TRUE_LOW={'Black spruce':9,'White spruce':15,'Red oak':20,'Ash':18,'Alpine fir':12,'White pine':24,'Scots pine':18,
+ 'Paper birch':15,'Aspen':12,'Maple':18,'Willow':9,'Swamp cypress':25,'Coastal pine':6,'Cedar':12,'Bald cypress':25,
+ 'Pond cypress':15,'Water tupelo':20,'Live oak':12}
+export const TALLEST_STATURE=1.16
+// A form whose tallest is under 0.95 of its kind's low end is raised to it,
+// its stem and limbs grown with it as a tree's are (width as height^0.7).
+export function trueToKind(form){
+ const want=.95*TRUE_LOW[form.name]/TALLEST_STATURE
+ if(!(form.height<want))return form
+ const k=want/form.height,w=k**.7
+ return {...form,height:want,trunk:form.trunk*w,spread:form.spread*w}
+}
+if(elevated('plants'))for(let i=0;i<treeForms.length;i++)treeForms[i]=trueToKind(treeForms[i])
 
 export function woodlandSpecies(biome,pine,moisture,alpine,patch,select,mix){
  if(biome==='wetland')return mix<.29?11:mix<.78?10:7
