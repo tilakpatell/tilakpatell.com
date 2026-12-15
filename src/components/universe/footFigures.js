@@ -17,6 +17,7 @@
 //   castSpec(kind), warmGameFigure(spec): a cast table's row as a spec, and its files fetched ahead
 //   rigged, rigScene, built, seedFor, lookFor, HAND_GUNS, getLoader
 
+import { CARRY } from '../../lib/arms/carry';
 import * as THREE from 'three';
 import { bodyTries, triedLine } from './bodyTries';
 import { gltfLoader } from '../../lib/three/gltf';
@@ -57,24 +58,26 @@ export const castSpec = (kind) => {
 // who steps out of each ship: the one you play first, and who comes along
 // (tall in metres; src: a Portal panic figure, a model of the site's, or
 // one built here; the Falcon's and the X-wing's people the game's, by
-// castSpec; the gun they carry (gunplay.js's GUNS), and the colour of its
-// bolts)
+// castSpec; the weapon they carry and its colour, lib/arms/carry.js's one
+// table for every ground)
+// (a crew member's weapon and its colour, from the one table: gun null, bolt null for none)
+const armed = (id) => ({ gun: CARRY[id]?.weapon ?? null, bolt: CARRY[id]?.colour ?? null });
 export const PARTY = {
   cruiser: [
-    { id: 'rick', name: 'Rick', tall: 1.88, src: { meshy: 'rick' }, gun: 'portal', bolt: '#8dff5a' },
-    { id: 'morty', name: 'Morty', tall: 1.6, src: { meshy: 'morty' }, gun: 'laser', bolt: '#8dff5a' },
+    { id: 'rick', name: 'Rick', tall: 1.88, src: { meshy: 'rick' }, ...armed('rick') },
+    { id: 'morty', name: 'Morty', tall: 1.6, src: { meshy: 'morty' }, ...armed('morty') },
   ],
   rv: [
-    { id: 'walt', name: 'Walt', tall: 1.79, src: { url: '/models/albuquerque/walt.glb' }, gun: 'revolver', bolt: '#ffd36b' },
-    { id: 'jesse', name: 'Jesse', tall: 1.73, src: { url: '/models/albuquerque/jesse.glb' }, gun: 'pistol', bolt: '#ffd36b' },
+    { id: 'walt', name: 'Walt', tall: 1.79, src: { url: '/models/albuquerque/walt.glb' }, ...armed('walt') },
+    { id: 'jesse', name: 'Jesse', tall: 1.73, src: { url: '/models/albuquerque/jesse.glb' }, ...armed('jesse') },
   ],
   falcon: [
-    { id: 'chewie', name: 'Chewie', ...castSpec('chewie'), gun: 'bowcaster', bolt: '#ff4a3d' },
-    { id: 'han', name: 'Han', ...castSpec('han'), gun: 'blaster', bolt: '#ff4a3d' },
+    { id: 'chewie', name: 'Chewie', ...castSpec('chewie'), ...armed('chewie') },
+    { id: 'han', name: 'Han', ...castSpec('han'), ...armed('han') },
   ],
   xwing: [
-    { id: 'luke', name: 'Luke', ...castSpec('luke'), gun: 'blaster', bolt: '#ff3b30' },
-    { id: 'artoo', name: 'Artoo', tall: 1.09, src: { built: 'artoo' }, gun: null, bolt: null },
+    { id: 'luke', name: 'Luke', ...castSpec('luke'), ...armed('luke') },
+    { id: 'artoo', name: 'Artoo', tall: 1.09, src: { built: 'artoo' }, ...armed('artoo') },
   ],
   // (the Star Destroyer's: Vader, the game's own body and its clips, and the officer of his bridge)
   destroyer: [
