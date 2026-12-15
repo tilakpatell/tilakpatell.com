@@ -179,7 +179,10 @@ function rosterHash() {
   const text = JSON.stringify(WORLDS.map(({ id }) => {
     const s = planetSpecOf(id);
     const f = planetField(s);
-    return [ROSTER_KEYS.map((k) => s[k] ?? null), ROSTER_POINTS.map(([x, z]) => f.heightAt(x, z).toFixed(4)), lifeFor(s), clutterKitOf(s)];
+    // (a landmark part may name its ultra cut, the same model's file with its own maps at their own size, 2026-12-15:
+    // that name is left out here, so the lock still holds every authored world exactly as it was measured)
+    const held = (k) => (k === 'landmarks' ? (s.landmarks ?? []).map((l) => ({ ...l, parts: l.parts.map((p) => Object.fromEntries(Object.entries(p).filter(([key]) => key !== 'ultra'))) })) : (s[k] ?? null));
+    return [ROSTER_KEYS.map(held), ROSTER_POINTS.map(([x, z]) => f.heightAt(x, z).toFixed(4)), lifeFor(s), clutterKitOf(s)];
   }));
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
