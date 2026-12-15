@@ -1,0 +1,217 @@
+{
+ "area": "air",
+ "findings": [
+  {
+   "feature": "Volumetric clouds seen in flight and from the ground",
+   "astra": "One continuous ray march of the spherical cloud shell from orbit to ground (/home/user/astra-universe/src/air.js:254-347). At quality 1 the body interval takes mix(26, 11, orbit) + min(19, 0.46 x thickness) samples plus 6 front and 6 back limb samples (air.js:281-286), so about 26-45 in-cloud samples near the ground. Density has 4 noise scales at 25, 148, 866 and 4089 cycles per radius from a 64-slice 64x64 volume (air.js:32-43, 191-203), three cloud types (flat-based cumulus towers, a mid deck, cirrus above h 0.92; air.js:205-229), and 1-2 light taps toward the sun per sample (air.js:330-333). Quality 1 is Ultra/4K, Eco is 0.22 (src/main.js:75).",
+   "site": "A flat slab from 1280 m to 1280 + (360..1140) m, capped at 25 km range, marched with 7 samples on High and Ultra and 4 on Mid (/home/user/tilakpatell.com/src/components/expanse/flight/astraAir.js:144-158; SKY_VEIL is High/Ultra only, sky.js:359). Density is 2 taps of a 256x256 RGBA noise tile (src/lib/three/noiseTex.js:11; astraAir.js:172-177), with 1 or 2 sun taps (astraAir.js:130-143). High/Ultra non-touch desktops with a 4096 texture limit and 4 GB or more also blend in the 4096x2048 weather.webp fronts (astraAir.js:25-36). Low has no Astra air: a 3-octave 2D fbm cloud layer (sky.js:317-341, 359, 378). The deck is built for a 4 km climb-out corridor (astraAir.js:4), so there is no continuous orbit-to-ground cloud volume, no separate mid deck and no cirrus layer.",
+   "verdict": "lower-resolution",
+   "visible": "high",
+   "siteFiles": "src/components/expanse/flight/astraAir.js, src/components/expanse/flight/sky.js, src/lib/three/noiseTex.js"
+  },
+  {
+   "feature": "Ocean surface near the water: waves, swell, foam, shore breakers",
+   "astra": "Two spectral maps of 64 Fourier modes each (swell period 240 m, chop 24 m) rendered every frame into 512x512 half-float targets holding height, analytic gradient and crest compression, with foam persisted between frames by ping-pong across 4 targets (/home/user/astra-universe/src/ocean.js:13-26, 80-84, 93-121, 167, 180-187). Mode energies follow wind, fetch, depth and cyclone state (src/seas.js:52-84). Two non-repeating long swell trains extend past the patch (ocean.js:69-75, 291-305). Capillary detail is the 4096x4096 seadetail.webp read at 3 scales (ocean.js:239-248). Whitecaps, windrows, bubbles and depth-limited breakers at H/d = 0.78 (ocean.js:330-388). Active below 160 km clearance (ocean.js:174).",
+   "site": "High and Ultra, non-touch: a 162x162-cell grid at 10 m spacing displaced by 3 sine swells of 87, 56 and 42 m, only between 12 and 295 m from the hull (/home/user/tilakpatell.com/src/components/expanse/flight/liquidSurface.js:29-39, 50-58, 216-218); normals from 2 taps of the 4096x4096 seadetail.webp plus a 256x256 gust tile (liquidSurface.js:11-13, 85-97); shore foam from a 256x256 contact map over 128 m (src/components/expanse/flight/liquidContact.js:6); whitecaps from the alpha of a static 256x256 tile of 24 baked sines, 40 m per tile (src/components/expanse/flight/waveMap.js:15-22; water.js:21, 57-93). Mid, non-touch: only the 256x256 normal tile, with whitecaps when chop exceeds 0.5 (water.js:57-63). Low and touch: a flat sheet with no waves (water.js:57). No per-frame spectrum, no foam persistence, no long swell beyond 295 m.",
+   "verdict": "different-and-cheaper",
+   "visible": "high",
+   "siteFiles": "src/components/expanse/flight/liquidSurface.js, src/components/expanse/flight/water.js, src/components/expanse/flight/waveMap.js, src/components/expanse/flight/liquidContact.js"
+  },
+  {
+   "feature": "Clouds on generated planets seen from space",
+   "astra": "The same applyAir march as on the ground: from orbit, 11 + min(19, 0.46 x thickness) body samples plus 12 limb samples at quality 1 (/home/user/astra-universe/src/air.js:281-286), 4 noise scales up to 4089 (air.js:191-203), synoptic weather from a 1024x512 map in the blue and alpha channels (air.js:46-47, 96-97, 173), fronts and cyclones applied on top (src/fronts.js:12-87), and true limb parallax because clouds are volumetric.",
+   "site": "High and Ultra only (/home/user/tilakpatell.com/src/components/galaxy/bodies.js:591): clouds are shaded on the sphere's surface with a parallax column of 3 samples, or 6 when the planet is large on screen (src/components/galaxy/astraShell.js:81-92), and 3 noise scales (25, 148, 866; the 4089 scale is dropped; astraShell.js:44-53). The weather map is 4096x2048 (public/astra/weather.webp, read from its header), loaded once the disc passes 52 px (src/components/galaxy/astraOrbit.js:80-86). Mid and Low keep the older procedural family clouds (src/components/galaxy/bodyFamilyShaders.js). The ten authored worlds use a painted cloud texture on a 64x40 sphere shell at 1.008-1.025 radii (src/components/universe/planets.js:1178-1184; Earth's mask is 4096 on eligible High/Ultra, 2048 hq, 1024 standard, 512 sm), with no clouds on Low (planetShading.js:192).",
+   "verdict": "lower-resolution",
+   "visible": "high",
+   "siteFiles": "src/components/galaxy/astraShell.js, src/components/galaxy/astraOrbit.js, src/components/galaxy/bodies.js, src/components/universe/planets.js, src/components/universe/planetShading.js"
+  },
+  {
+   "feature": "Storms: cyclones from orbit, storm walls and lightning on the ground",
+   "astra": "Up to 3 tracked cyclones are drawn into the cloud field as log-spiral rainbands with an eyewall and a clear eye, plus a polar front and a tropical plume (/home/user/astra-universe/src/fronts.js:5-87; src/meteorology.js:30-46). On the ground a separate volumetric pass for dust fronts, blizzards and cyclones marches 15 + 20 x quality + 5 samples (40 maximum) at up to (584 + 1824 x quality) px wide, with a bilateral upsample against full-resolution depth (src/storms.js:181-281, 301-315, 390). Lightning is a drawn bolt with 3 forks and a halo, timed with thunder (storms.js:287-348; src/meteorology.js:88-89). Winds follow a Holland pressure profile (src/cyclone.js:8-31).",
+   "site": "The Holland cyclone and the fronts are ported as numbers only: astraClimate.js samples wind, rain and a 'cyclone' regime (/home/user/tilakpatell.com/src/lib/land/flight/astraClimate.js:17, 86-106), and that drives cloud cover, fog and particle fall (src/components/expanse/flight/weathering.js:46-72). From orbit the fronts are whatever was baked into weather.webp; there are no moving storm tracks or spiral eyes in astraShell.js. There is no volumetric storm wall or dust front. Lightning is a whole-sky flash in the scripted 'storm' event only (src/components/expanse/flight/eventPlays.js:88-89; src/lib/land/flight/eventTables.js:30), on every tier.",
+   "verdict": "missing",
+   "visible": "high",
+   "siteFiles": "src/components/galaxy/astraShell.js, src/components/expanse/flight/astraAir.js, src/components/expanse/flight/sky.js, src/components/expanse/flight/weather.js, src/components/expanse/flight/eventPlays.js, src/lib/land/flight/astraClimate.js"
+  },
+  {
+   "feature": "Rain, snow, dust and mist on the ground",
+   "astra": "One instanced particle system with a pool of 46,656 quads in three interleaved wrapping volumes; the live count is (24,576 + up to 22,080 by wind force) x sqrt(strength) x (0.42 + 0.58 x quality) (/home/user/astra-universe/src/weather.js:53-60, 158-159). Drops, flakes, mist sheets and saltating sand with dust-devil funnels follow terrain clearance from a relief texture and shear together in squalls (weather.js:10-120). Splashes are a separate module (src/splashes.js).",
+   "site": "A points box of 220 x 110 x 220 m round the camera with 4,200 snow, 3,200 rain, 2,600 sand, 2,600 ash or 1,200 motes, scaled by 0.4 + 0.6 x amount (/home/user/tilakpatell.com/src/components/expanse/flight/weather.js:28-38), using the galaxy's shared weather shader; Low passes small: true (src/components/expanse/flight/module.js:198). No mist sheets, no dust-devil funnels, no splash rings. That is roughly 6-11 times fewer particles than Astra at full strength.",
+   "verdict": "lower-resolution",
+   "visible": "medium",
+   "siteFiles": "src/components/expanse/flight/weather.js, src/components/galaxy/shared/weather.js, src/components/expanse/flight/module.js"
+  },
+  {
+   "feature": "Atmospheric scattering: the limb from space and the sky in flight",
+   "astra": "Rayleigh plus Mie single scattering integrated along the view ray with quadratic spacing in three intervals; every sample gets an analytic curved-shell sun column (/home/user/astra-universe/src/air.js:127-140, 279-347). From orbit with no cloud it is 3 + 2 x quality body samples plus 2 x (3 + 3 x quality) limb samples (air.js:281-284). Earth uses 8 km and 1.28 km scale heights (air.js:119-123). A dust aureole, humid haze and desert dust are added (air.js:315-364). The same function draws space and ground views, and the canvas can be up to 4096 px wide (src/render.js:192).",
+   "site": "From space, generated planets: a back-face shell marched in 7 steps, 14 on Ultra (/home/user/tilakpatell.com/src/components/galaxy/bodies.js:621), on 96x64 segments. Authored planets: 16 steps Ultra, 8 High, 5 Mid (src/lib/three/atmosphere.js:205-206; src/components/universe/planets.js:1266-1267); Low gets an additive halo with no march (src/components/universe/planetShading.js:36-76). The sun's column is a local airmass formula, not a second march (atmosphere.js:44-100). In flight there is no march: asDiffuseAir is one closed-form column per pixel mixed at 58% into a two-colour gradient (src/components/expanse/flight/astraAir.js:106-123; sky.js:156-165), off on Low except on giants (sky.js:378). The column formula itself (asColumn) is Astra's airLight.",
+   "verdict": "different-and-cheaper",
+   "visible": "medium",
+   "siteFiles": "src/lib/three/atmosphere.js, src/components/galaxy/bodies.js, src/components/universe/planets.js, src/components/expanse/flight/astraAir.js, src/components/expanse/flight/sky.js"
+  },
+  {
+   "feature": "Ring shadow on the planet, moon shadows and eclipses on surfaces",
+   "astra": "Every lit surface point is multiplied by ringShade (the ring texture's alpha along the sun ray, up to 91% dark; /home/user/astra-universe/src/shader.js:78-83, 142) and by occultation, a soft-penumbra eclipse from up to 5 companion bodies sized by the sun's angular radius (src/companions.js:163-175; shader.js:143). Companion discs also take the primary's eclipse and ring shadow (companions.js:227-233), and moons fade when the primary occults them or its shadow covers them (companions.js:112-125).",
+   "site": "The planet's shadow falls on its ring (/home/user/tilakpatell.com/src/components/expanse/scene/ringLook.js:120-124) and on the ring arc in the flight sky (src/components/expanse/flight/sky.js:249-253), but nothing shadows a planet's surface: bodies.js and near.js have no ring-shadow or body-shadow term (a grep for shadow or umbra finds only the cloud-shadow field). The ship's key light dims in a world's shadow (src/components/universe/keyShade.js:1-9), and a scripted 22-second eclipse brings its own moon and dims the key by 85% (src/components/universe/eclipse.js:26-34). Same on every tier.",
+   "verdict": "missing",
+   "visible": "medium",
+   "siteFiles": "src/components/galaxy/bodies.js, src/components/galaxy/astraOrbit.js, src/components/galaxy/astraShell.js, src/components/expanse/scene/near.js, src/components/expanse/flight/sky.js, src/components/expanse/flight/astraStone.js"
+  },
+  {
+   "feature": "Ocean colour, sky and cloud reflections, glint and currents",
+   "astra": "Water colour comes from a 512x256 circulation map (current speed, warm and cold water, plankton bloom) sampled with LOD, with shelf and deep pigments and sediment whorls (/home/user/astra-universe/src/ocean.js:124-126, 252-258, 396-409). Reflections use Fresnel at f0 0.02037 on the wave normal, a Rayleigh sky term, and the actual cloud field sampled along the reflected ray (ocean.js:410-430). The sun glint is a GGX lobe whose width follows unresolved slope variance (ocean.js:351-362, 431-432). Wave crests are backlit green (ocean.js:389-392, 434). A moon glitter path follows the moon's phase (ocean.js:438-444).",
+   "site": "In flight on High/Ultra: Schlick Fresnel at 0.0204 against a two-colour sky gradient, or the sky environment cube where it is on (128 px a face, 256 on Ultra; /home/user/tilakpatell.com/src/components/expanse/flight/liquidSurface.js:99-103, 132-136; src/components/expanse/flight/flightLight.js:145). Depth colour and sediment come from the 256x256 contact map with Beer-Lambert extinction (liquidSurface.js:111-130). There is no circulation map, no bloom, no crest backlight and no moon glitter. From orbit on High/Ultra: a GGX glint widened by star size and normal variance, plus two ripple noises at 293 and 804 cycles per radius (src/components/galaxy/astraShell.js:159-168, 195-236). Mid and Low: three.js standard-material water in flight and the family shader from orbit.",
+   "verdict": "different-and-cheaper",
+   "visible": "medium",
+   "siteFiles": "src/components/expanse/flight/liquidSurface.js, src/components/expanse/flight/water.js, src/components/galaxy/astraShell.js, src/components/expanse/flight/flightLight.js"
+  },
+  {
+   "feature": "Cloud shadows on the ground",
+   "astra": "cloudShadow marches from the surface point toward the sun through the same density field the clouds are drawn from, with 5 taps at quality above 0.93, 3 above 0.48, otherwise 2 (/home/user/astra-universe/src/air.js:232-245; src/render.js:270), darkening to 21% at most, applied to terrain (src/terrain.js:1631) and visible from orbit and from the ground alike.",
+   "site": "In flight: one tap of the cloud atlas, or of the 4096x2048 weather map on eligible High/Ultra, offset along the sun to the deck height, darkening the key light by up to 40% (/home/user/tilakpatell.com/src/components/expanse/flight/astraStone.js:163-169). From orbit on High/Ultra: 3 or 6 blocker samples along the sun path summed with the cloud column (src/components/galaxy/astraShell.js:79-96). Authored planets: one lookup of the cloud texture darkening the ground by up to 55%, off on Low and from pace step 3 (src/components/universe/planetShading.js:270, 285).",
+   "verdict": "lower-resolution",
+   "visible": "medium",
+   "siteFiles": "src/components/expanse/flight/astraStone.js, src/components/galaxy/astraShell.js, src/components/universe/planetShading.js"
+  },
+  {
+   "feature": "Moons, the parent planet and other planets in the sky",
+   "astra": "Up to 5 resolved companions are ray-traced as spheres at their true orbital positions and sizes, with phase lighting, 4 noise scales of surface marking, gas banding, and the parent drawn with its own 4096x2048 map, gas deck, cloud cover and night lights (/home/user/astra-universe/src/companions.js:4, 75-153, 176-242). A ringed companion draws its rings with the planet's shadow on them (companions.js:243-251). Unresolved planets stay as up to 128 point lights sized by a magnitude from albedo and phase (companions.js:22-71, 100-110). The Moon adds a night aureole (companions.js:185-192).",
+   "site": "The flight sky draws at most 3 moons (or the parent plus 2 siblings) as analytic discs in a flat swatch colour with fbm marks, phase from the sun direction, at seeded sky positions and with sizes clamped to 0.012-0.09 rad (a parent 0.06-0.4 rad) (/home/user/tilakpatell.com/src/components/expanse/flight/sky.js:35, 261-279; src/components/expanse/flight/moonsSeen.js:19, 30-43). No texture, no banding on a gas parent, no rings on the parent, no moonlight aureole, no other planets as point lights. On the universe map itself moons are real meshes with their own looks (src/components/expanse/scene/near.js:207-218). Same on every tier.",
+   "verdict": "different-and-cheaper",
+   "visible": "medium",
+   "siteFiles": "src/components/expanse/flight/sky.js, src/components/expanse/flight/skyLook.js, src/components/expanse/flight/moonsSeen.js"
+  },
+  {
+   "feature": "Tides and icebergs",
+   "astra": "A degree-two equilibrium tide from the star and each moon, clamped to +/-25 m, moves the waterline and the breaker line (/home/user/astra-universe/src/tides.js:1-27; src/terrain.js:447-448; ocean.js:264-266, 382-383). Icebergs: 16 procedural forms (the first 10 on a 40x40 top grid with 11 wall layers, the rest 18x18 with 6), each an InstancedMesh of 144, placed on a latitude lattice in cold seas with firn, blue fractures and melt notches (src/icebergs.js:17, 22-75, 129-131).",
+   "site": "Missing. The sea is one sheet at a fixed level (/home/user/tilakpatell.com/src/components/expanse/flight/water.js:108-112, w.level); 'tide' appears only in an orbital-spin formula comment (src/lib/space/astra.js:93). A case-insensitive search of src for 'iceberg' finds nothing.",
+   "verdict": "missing",
+   "visible": "medium",
+   "siteFiles": "src/components/expanse/flight/water.js, src/components/expanse/flight/liquidSurface.js, src/components/expanse/flight/shore.js, src/lib/space/astra.js, a new iceberg module under src/components/expanse/flight/"
+  },
+  {
+   "feature": "Aurora over the poles",
+   "astra": "polarLight draws up to 10 stacked curtain layers between 1.86 and 2.49 atmosphere heights on the night side above |latitude| 0.7 for rocky worlds with air (kind 1), animated, green to magenta (/home/user/astra-universe/src/companions.js:255-283; loop count from src/render.js:98, uLoops = [7,6,65,10]); added before applyAir (src/shader.js:173).",
+   "site": "Missing on generated planets, from space and in flight: no aurora code under src/components/expanse or src/components/galaxy. The only aurora is a deep-space set piece, the rogue planet's ring of curtains (/home/user/tilakpatell.com/src/components/universe/deepspace.js:354-362, 976-992).",
+   "verdict": "missing",
+   "visible": "low",
+   "siteFiles": "src/components/galaxy/astraShell.js, src/components/galaxy/astraOrbit.js, src/components/expanse/flight/sky.js"
+  },
+  {
+   "feature": "Gas giants seen from space",
+   "astra": "giantDeck: latitude jets, 4 storm cells (ovals, dark vortices, methane plumes, a polar hexagon), ribbon turbulence with detail octaves gated by pixel footprint up to 1421 and 18047 cycles, relief turned into a shading normal (/home/user/astra-universe/src/giant.js:38-239). Noise is a 512x512 texture (src/terrain.js:462-468). Solar giants also use 4096x2048 atlases with fixed landmarks (giant.js:17-37, 103-108) and Uranus's polar hood (giant.js:128-133).",
+   "site": "On High and Ultra the deck is a line-for-line port: the same 4 cells, the same band, ribbon and vortex maths, the same 1421 and 18047 octaves, the same 512x512 noise (/home/user/tilakpatell.com/src/components/galaxy/astraGiantDeck.js:1-164; src/components/galaxy/astraOrbit.js:15-33; storm tracks in src/lib/space/giantWeather.js:9-48). Not ported: the polar hexagon (regime 3), the Uranus hood and the mapped-atlas branch, which only the solar system's planets use in Astra. Mid and Low draw the older GAS family (bands, one storm, up to 5 ovals; src/components/galaxy/bodyFamilyShaders.js:400-407). Separately, High/Ultra deep scans lend jupiter.webp, saturn.webp, neptune.webp and uranus.webp (4096x2048) as brightness detail to one nearby authored body (src/components/universe/deepScans.js:8-13, 29).",
+   "verdict": "same",
+   "visible": "low",
+   "siteFiles": "src/components/galaxy/astraGiantDeck.js, src/components/galaxy/bodies.js (to extend below High)"
+  },
+  {
+   "feature": "Rings",
+   "astra": "The 8192x500 RGBA rings.png is sampled along the radius from 1.11 to 2.345 planet radii with an explicit mip level (/home/user/astra-universe/src/shader.js:71-76; assets/rings.png read with file). The ring plane is lit by sun elevation, dimmed to 72% on the unlit face, and crossed by the planet's shadow (shader.js:162-172). Only Saturn or bodies flagged rings (src/render.js:270, uRings).",
+   "site": "A 96-segment disc per ringed planet (/home/user/tilakpatell.com/src/components/expanse/scene/near.js:190). On High and Ultra with an 8192 texture limit it samples ring-bands.webp, 8192x4, four rows of the same Astra strip (src/components/expanse/scene/ringLook.js:29, 105-115, 160-172; near.js:195; docs/assets/astra-resolution.md:48), over seeded analytic bands at 7, 31 and 113 cycles with 19 gaps (ringLook.js:31, 85-100). Mid and Low, or a 4096 limit, get the analytic bands only. Planet shadow and a forward-scatter phase lobe are included (ringLook.js:120-131). The flight sky draws the same atlas as an arc with the planet's shadow (src/components/expanse/flight/sky.js:213-259; astraNight.js:63). Radial resolution matches Astra on High/Ultra; the ring's shadow on the planet is the gap (see the shadows finding).",
+   "verdict": "same",
+   "visible": "low",
+   "siteFiles": "src/components/expanse/scene/ringLook.js, src/components/expanse/scene/near.js (only to bring the atlas below High)"
+  },
+  {
+   "feature": "City lights on the night side",
+   "astra": "Earth only: the 8192x4096 earth_nightmap.webp, raised to the power 2.6, tinted warm and faded in past the terminator with a footprint-based mip (/home/user/astra-universe/src/shader.js:145-149; asset size read with file). The same map lights Earth when seen from the Moon (src/companions.js:221).",
+   "site": "The Travel globe wears the same 8192x4096 file on High or Ultra desktops with an 8192 texture limit and 8 GB (or an automatic Ultra rating); other eligible High/Ultra/manual-Mid desktops get 4096; automatic Mid, Low, phones, data saving or low memory get the site's own 2048x1024 or 1024x512 copies (/home/user/tilakpatell.com/docs/assets/astra-resolution.md:33-40; src/components/universe/planetMaps.js:20; sizes of public/textures/universe/earth-night*.webp read from their headers). Lights are added past the terminator in the planet material (src/components/universe/planetShading.js:113-133).",
+   "verdict": "same",
+   "visible": "low",
+   "siteFiles": "none needed on High and Ultra; src/components/universe/planetMaps.js and nearMaps.js for lower tiers"
+  },
+  {
+   "feature": "Flying inside a gas giant's cloud deck",
+   "astra": "The giant is a shaded sphere surface (giantDeck) seen through applyAir; giant.js has no volumetric deck of its own. giantWeatherAt gives a local Rankine wind from the 4 tracked storms, and giantView sets orbit, deck and eyewall viewpoints (/home/user/astra-universe/src/giant.js:276-321). I did not confirm whether generated giants also carry a nonzero cloud value for applyAir's march.",
+   "site": "A dedicated volumetric march through a slab from -1350 m to +1740 m, out to 7800 m, in 8 steps on Low, 13 on Mid, 21 on High and 29 on Ultra, with a rotating eye and eyewall, anvils, one sun-facing second sample per step and a lightning flash in the eyewall (/home/user/tilakpatell.com/src/components/expanse/flight/astraGiant.js:9, 32-74, 76-145), layered over the normal cloud deck (src/components/expanse/flight/sky.js:310-312). It runs on every tier, Low included (sky.js:378). It does not take wind from the orbital storm tracks.",
+   "verdict": "site-better",
+   "visible": "low",
+   "siteFiles": "none"
+  }
+ ],
+ "siteExtras": "What the site has in this area that Astra lacks (all read in the code, none run):\n- A 4096x2048 weather field (public/astra/weather.webp, rebuilt by scripts/astra-weather.mjs) where Astra builds a 1024x512 one at start-up (astra src/air.js:46-47). The site's map is larger; its marches are shorter.\n- A volumetric in-deck storm for gas giants in flight on every tier, 8/13/21/29 steps (src/components/expanse/flight/astraGiant.js:9).\n- Procedural town lights on settled generated worlds, and night maps on the authored worlds (src/components/galaxy/bodyFamilyShaders.js:262; planetMaps.js). Astra lights only Earth.\n- A real 4096x2048 Earth cloud photograph with drifting shadows (public/textures/universe/earth-clouds-4k.webp); Astra's Earth clouds are procedural.\n- Two suns lighting one atmosphere shell (src/lib/three/atmosphere.js, uSunDir[2]) and companion stars in the flight sky (sky.js:282-294).\n- The ship's own light dimming and taking a world's sunset tint inside its shadow (src/components/universe/keyShade.js), and a scripted eclipse event (src/components/universe/eclipse.js).\n- Rings a ship can fly through, with contact effects (src/components/universe/ringScene.js, ringPass.js), each ring seeded with its own gaps and tint (ringLook.js).\n- More kinds of fall (ash, spores, spray) and a surface weathering state of wet, snow, runoff and dust that feeds the ground and the water (src/components/expanse/flight/weathering.js:12-32).\n- A rogue planet's aurora as a deep-space set piece (src/components/universe/deepspace.js:354).\n- Styled worlds Astra has no equivalent of: cel-shaded and dithered planets and flat-band atmospheres (planetShading.js).\n\nNot audited: the WebGPU node twins under src/components/galaxy/nodes/, and the particle shader in src/components/galaxy/shared/weather.js beyond its counts.",
+ "verdicts": [
+  {
+   "feature": "Volumetric clouds seen in flight and from the ground",
+   "holds": true,
+   "correction": "Confirmed in both checkouts; verdict lower-resolution is fair. Three small additions. (1) The 7-sample march applies only to the visible dome: the sky baked as light and reflected in water uses 4 samples on every tier (/home/user/tilakpatell.com/src/components/expanse/flight/astraAir.js:154-158, SKY_ENV). (2) The weather.webp fronts do not blend with the 256x256 tile once loaded; they replace its first tap after a 1.25 s fade (astraAir.js:64-72, 44). (3) Astra's quality is also 1 on Auto for a high-end device, not only Ultra/4K (/home/user/astra-universe/src/main.js:75)."
+  },
+  {
+   "feature": "Ocean surface near the water: waves, swell, foam, shore breakers",
+   "holds": true,
+   "correction": "Confirmed. Line slips only: the Low/touch gate is /home/user/tilakpatell.com/src/components/expanse/flight/water.js:55 (not 57), and the High/Ultra path also needs spec.round or spec.astra (water.js:103). The three sine swells are small: amplitude is gain x (0.05 + chop^2) with gains 0.53, 0.26, 0.17 m (liquidSurface.js:212-218), and the detail normals fade out between 160 and 1100 m (liquidSurface.js:97). Astra's detailed waves fade between 98 and 156 km clearance and 28-106 m per pixel (/home/user/astra-universe/src/ocean.js:257)."
+  },
+  {
+   "feature": "Clouds on generated planets seen from space",
+   "holds": false,
+   "correction": "The generated-planet part is right (High/Ultra only at /home/user/tilakpatell.com/src/components/galaxy/bodies.js:591; 3 samples, 6 when orbitGrade > 0.38, about 385 px tall, astraShell.js:81 and astraOrbit.js:35-38; scales 25/148/866; weather.webp 4096x2048). The authored-world part is wrong in two places. (1) Not ten worlds: seven have a painted cloud texture (middleearth, breakingbad, rickmorty, caribbean, invincible, potter, travel; /home/user/tilakpatell.com/src/components/universe/planetShading.js:192), plus The Office's pixel clouds (planets.js:741). Shells are 64x40 or 72x48, and 44x28 on a small device (planets.js:394, 515, 627, 820, 900, 1180). (2) Low does have clouds: the shell is built whenever its texture loaded, and Low and Mid load the 512x256 -sm copies (planetMaps.js:83, 149-174). What Low drops is the cloud shadow and cloud shading hook (planetShading.js:227). Mid and Low generated planets draw one fbm cloud layer of 4 octaves, 6 near (bodyShaders.js:129-147, 263). Verdict lower-resolution stands for generated planets."
+  },
+  {
+   "feature": "Storms: cyclones from orbit, storm walls and lightning on the ground",
+   "holds": true,
+   "correction": "Confirmed; verdict missing is fair for moving cyclones from orbit, the volumetric storm wall and the drawn bolt. Two precisions. (1) Lightning is not only the scripted storm: the gas-giant flight volume has an eyewall flash on every tier (/home/user/tilakpatell.com/src/components/expanse/flight/astraGiant.js:98-100, 135) and eruptions set look.flash (astraEruption.js:117). (2) weather.webp does carry static rotated pressure systems with a clear eye, baked as in Astra's createAirTexture (/home/user/tilakpatell.com/scripts/astra-weather.mjs:79; /home/user/astra-universe/src/air.js:60-87); what is absent is Astra's three moving tracks and log-spiral bands (fronts.js:28-86). Astra tracks exist only for kind 1 worlds with air (meteorology.js:27). The site's climate port has one cyclone per hemisphere, not three (astraClimate.js:76-95)."
+  },
+  {
+   "feature": "Rain, snow, dust and mist on the ground",
+   "holds": true,
+   "correction": "Confirmed. Astra's count formula is at /home/user/astra-universe/src/weather.js:252 and 357-358, not 158-159. Tier detail left out: Low multiplies every count by 0.45 (/home/user/tilakpatell.com/src/components/galaxy/surface/weather.js:93), so Low snow is 1,890 and rain 1,440, about 13-32 times fewer than Astra's 24,576-46,656 at quality 1. Mid, High and Ultra share the full counts. The 0.4 + 0.6 x amount scale applies only to non-chart planets; a generated round planet uses the full FALL count (expanse/flight/weather.js:38, 67)."
+  },
+  {
+   "feature": "Atmospheric scattering: the limb from space and the sky in flight",
+   "holds": false,
+   "correction": "Two errors; the verdict different-and-cheaper stands and is if anything mild. (1) Astra's cloudless body count is not 3 + 2 x quality: line 285 always adds min(9 + 10 x quality, 0.46 x thickness), so at quality 1 it is 5 to 24 body samples plus 12 limb samples, up to 36 on a grazing ray (/home/user/astra-universe/src/air.js:281-286). (2) The local-airmass sun column (/home/user/tilakpatell.com/src/lib/three/atmosphere.js:41-98) is only in the SCATTER shell, which only authored planets request (planets.js:1267, scatter: true). Generated planets' shell at bodies.js:621 uses the older ATMO march (atmosphere.js:100-135): one tint colour times exp density with a sunset smoothstep, no Rayleigh/Mie split and no sun column. It runs 7 steps on Low, Mid and High alike and 14 on Ultra, on 96x64 segments (48x32 for moons and small bodies). On High/Ultra the surface light alone gets an Astra-style column (astraShell.js:174-180)."
+  },
+  {
+   "feature": "Ring shadow on the planet, moon shadows and eclipses on surfaces",
+   "holds": true,
+   "correction": "Confirmed: no ring-shadow or body-shadow term in the site's planet surface shaders; only the ship's key light (/home/user/tilakpatell.com/src/components/universe/keyShade.js:1-9) and the scripted eclipse (eclipse.js:26-34) dim. One addition: the authored planets' SCATTER shell does put the planet's own shadow on its air (/home/user/tilakpatell.com/src/lib/three/atmosphere.js:84-87). Astra's occultation is 98.6% dark at most (/home/user/astra-universe/src/companions.js:172); a ringed companion takes 89% ring shadow (companions.js:232)."
+  },
+  {
+   "feature": "Ocean colour, sky and cloud reflections, glint and currents",
+   "holds": true,
+   "correction": "Confirmed (trSpec is GGX at /home/user/astra-universe/src/photometry.js:37-47; env cube 128, 256 on Ultra at /home/user/tilakpatell.com/src/components/expanse/flight/flightLight.js:145). Precision: Astra's reflected cloud is the synoptic weather map plus one noise tap (airWeather, ocean.js:419-425), not the full 4-scale density field."
+  },
+  {
+   "feature": "Cloud shadows on the ground",
+   "holds": true,
+   "correction": "Confirmed. Tier detail left out: the flight cloud shadow is on Mid, High and Ultra and absent on Low, because astraSurface returns null on Low (/home/user/tilakpatell.com/src/components/expanse/flight/astraSurface.js:25). It also dims ambient by up to 6.2% (astraStone.js:168). Astra multiplies its shadow further by (1 - 0.76 x uRegion.z) in terrain (/home/user/astra-universe/src/terrain.js:1631)."
+  },
+  {
+   "feature": "Moons, the parent planet and other planets in the sky",
+   "holds": true,
+   "correction": "Confirmed (capacity 5 at /home/user/astra-universe/src/companions.js:4; 128 points at :23; marks at 11, 31, 92 and 226 cycles at :199; MOONS = 3 and clamps at /home/user/tilakpatell.com/src/components/expanse/flight/sky.js:35 and moonsSeen.js:19)."
+  },
+  {
+   "feature": "Tides and icebergs",
+   "holds": true,
+   "correction": "Confirmed. Line slips: forms = 16 is /home/user/astra-universe/src/icebergs.js:19 and the InstancedMesh of 144 is :209-210. The site does use the word tide once more, as a fixed tree line 1.2 m above the water level, not a moving tide (/home/user/tilakpatell.com/src/lib/land/flight/leafMesh.js:191-199)."
+  },
+  {
+   "feature": "Aurora over the poles",
+   "holds": true,
+   "correction": "Verdict missing confirmed (no aurora under src/components/expanse or src/components/galaxy). One number is wrong: the 10 layers sit at 0.86 to 2.49 atmosphere heights above the surface (radius 1 + (0.86 + 1.63 x i/9) x uAir), not 1.86 to 2.49 (/home/user/astra-universe/src/companions.js:271-272). The 0.7 cut is on sin(latitude), about 44 degrees; the curtain centres near 0.923, about 67 degrees, and draws only within 13 radii (companions.js:256, 267, 278)."
+  },
+  {
+   "feature": "Gas giants seen from space",
+   "holds": true,
+   "correction": "Confirmed for High/Ultra (1421 and 18047 at /home/user/tilakpatell.com/src/components/galaxy/astraGiantDeck.js:139-143; 512x512 RG noise at astraOrbit.js:16-33; no regime 3, hood or mapped branch in the port). One caveat on the verdict 'same': in Astra most generated giants also carry cloud 0.05-0.46 (/home/user/astra-universe/src/worlds.js:25-41, 57, 143), so the deck is seen through applyAir's volumetric cloud march; the site puts only the 7-step (14 on Ultra) ATMO shell over it (bodies.js:621). The Mid/Low GAS family does have a polar hexagon of its own (bodyFamilyShaders.js:400-407)."
+  },
+  {
+   "feature": "Rings",
+   "holds": true,
+   "correction": "Confirmed (rings.png 8192x500; ring-bands.webp 8192x4; survey: sharp at /home/user/tilakpatell.com/src/components/expanse/scene/near.js:114, 195; 8192 limit at ringLook.js:168 and astraNight.js:63). Two look differences the 'same' verdict passes over: Astra dims the unlit face to 72% and the shadowed ring to 4.5% (/home/user/astra-universe/src/shader.js:168-169), while the site lights both faces alike and shadows to 8% (ringLook.js:29, 122-135); Astra's band is fixed at 1.11-2.345 radii while the site insets it per planet by up to 30% and 25% (ringLook.js:83-85)."
+  },
+  {
+   "feature": "City lights on the night side",
+   "holds": true,
+   "correction": "Confirmed (8192x4096 at /home/user/tilakpatell.com/public/astra/explorer/assets/earth_nightmap.webp; gates at planetMaps.js:109-114, 141; site copies 4096x2048, 2048x1024, 1024x512). Look difference: Astra raises the map to the power 2.6 with a warm tint (/home/user/astra-universe/src/shader.js:148); the site adds it linearly x 1.5 (planetShading.js:133). Low never swaps in a near map (planetMaps.js:127), so Low stays on the 1024x512 copy."
+  },
+  {
+   "feature": "Flying inside a gas giant's cloud deck",
+   "holds": false,
+   "correction": "The site numbers are right (8/13/21/29 steps at /home/user/tilakpatell.com/src/components/expanse/flight/astraGiant.js:9; slab -1350 to 1740 m, 7800 m range at :82-84; 7 steps in the env bake at :101-102). The open question resolves against the verdict: generated giants in Astra do carry cloud for applyAir, 0.11-0.22 for cold ice giants, 0.22 ammonia, 0.46 water deck, 0.05 alkali, 0.32 mineral, and 0 only for 350-850 K and above 2050 K (/home/user/astra-universe/src/worlds.js:25-41, 57, 143), with air up to 0.022 radii (worlds.js:133). The solar giants have cloud 0 (catalog.js:21-24). So over most generated giants Astra runs the same volumetric march as elsewhere: up to 26 + 19 body samples at quality 1, 4 noise scales, 1-2 sun taps (air.js:281-286, 191-203, 330-333), above a deck detailed to 18047 cycles. The site's volume reads the 256x256 tile at three scales (astraGiant.js:49-65). 'site-better' is not supported; 'different' is fairer: the site has a purpose-built eye, eyewall and anvil volume Astra lacks, and Astra samples finer."
+  }
+ ],
+ "missed": "1. Display resolution, which caps every item in this area. Astra draws up to 4096 px on the long side: Ultra dpr = min(4096/max(w,h), max(1.8, devicePixelRatio x 1.25)), 4K = 3840 px, Eco 0.73 (/home/user/astra-universe/src/main.js:76; src/render.js:192). The site caps the ratio at 2 on Ultra (minimum 1.5) and High (minimum 1.25), 1.5 on Mid and 1 on Low (/home/user/tilakpatell.com/src/lib/device.js:68-72, 337-340). On a 1920 px screen that is 4096 px in Astra against 2880 px on site Ultra by default.\n\n2. Orbit and ground weather do not line up on the site. Astra reads one body-fixed field from orbit to the ground (airWeather, /home/user/astra-universe/src/air.js:157-178). In flight the site wraps the whole 4096x2048 planet map onto a 32.768 km square (/home/user/tilakpatell.com/src/components/expanse/flight/astraAir.js:66-69), so the front you see from orbit is not the one over your landing site.\n\n3. Astra's baked synoptic map is 1024x512 (/home/user/astra-universe/src/air.js:47); the site's is 4096x2048 (public/astra/weather.webp, header read). On this one input the site is finer; the deficit is in march samples and the dropped 4089 scale.\n\n4. Rain impacts. Astra has a 288-line splash module (streak, sheet, ripple, ejecta per impact; /home/user/astra-universe/src/splashes.js:5-6) and capillary ripple rings on wet ground (src/groundlight.js:6-7). The reader noted only 'no splash rings'. No file under /home/user/tilakpatell.com/src/components/expanse mentions splash; the site does carry retained water, snow, runoff and dust on the ground on Mid and up (expanse/flight/astraStone.js:10-11).\n\n5. Low tier in flight has none of the Astra surface weather: astraSurface returns null on Low (/home/user/tilakpatell.com/src/components/expanse/flight/astraSurface.js:25) and the Astra sky is off unless the world is a giant (sky.js:378).\n\n6. Inland water was not covered by any finding: Astra has rivers and lakes with meanders, sediment, foam and ice (/home/user/astra-universe/src/lakes.js, 154 lines) and a planar mirror of the nearby stand in marsh water (src/backwater.js:3-5). The site's flight water is one sheet at one level per planet (/home/user/tilakpatell.com/src/components/expanse/flight/water.js:1-5, 98, 110). I did not check whether the site's terrain area draws rivers."
+}

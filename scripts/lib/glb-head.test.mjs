@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { glbFile } from './glb-file.mjs';
 import { describe, expect, it } from 'vitest';
 import { glbJson, imageRanges, imageSize, jsonLength, trianglesOf } from './glb-head.mjs';
 
@@ -70,5 +74,31 @@ describe('glb-head', () => {
     const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0, 0, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x02, 0x00, 0x04, 0x00, 0x03, 0, 0, 0, 0]);
     expect(imageSize(jpg)).toEqual({ w: 1024, h: 512 });
     expect(imageSize(Buffer.from('nothing'))).toBeNull();
+  });
+});
+
+describe('a local GLB', () => {
+  it('reads the JSON and only the requested image headers, respecting each view’s start and length', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'glb-head-'));
+    try {
+      const file = join(dir, 'model.glb');
+      const json = {
+        images: [{ uri: 'external.png' }, { bufferView: 0 }, { bufferView: 1 }, { bufferView: 2 }],
+        bufferViews: [{ byteLength: 4 }, { byteOffset: 8, byteLength: 128 }, { byteOffset: 136, byteLength: 70000 }],
+      };
+      const bin = Buffer.alloc(70136);
+      bin[8] = 0x89;
+      bin.set([0xff, 0xd8], 136);
+      const bytes = glb(json, bin);
+      writeFileSync(file, bytes);
+      expect(glbFile(file)).toEqual({ json });
+      expect(glbFile(file, (b) => [b[0], b.length]).sizes).toEqual([null, [0, 4], [0x89, 30], [0xff, 65536]]);
+      writeFileSync(file, bytes.subarray(0, 24));
+      expect(() => glbFile(file)).toThrow('Short GLB');
+      writeFileSync(file, Buffer.alloc(20));
+      expect(glbFile(file)).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

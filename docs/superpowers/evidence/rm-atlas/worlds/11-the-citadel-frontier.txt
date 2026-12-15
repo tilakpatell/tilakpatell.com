@@ -1,0 +1,61 @@
+11  The Citadel frontier
+section: Cities, stations and crossings
+checked by a second reader: yes
+
+KIND: city or station
+
+WORTH GENERATING AS A WORLD: part of another entry (10, The Citadel of Ricks): this is that station's ruined later state, and the page shows only one grand interior with the outside as a pink-hazed silhouette through its windows; the exterior could be generated as a region only with invention.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 317 px, both inside the same large room.
+
+LEFT, 'The reception room and its tall windows': a wide interior view from standing height on the hall's centre line, looking down a carpet runner toward a window wall. The window wall is a curved bay of tall panes in dark maroon-brown mullions, topped by a ribbed half-dome fanlight with a round gold sunburst medallion at its centre; it rises about 4 to 5 figure heights. Through it: a pink sky and paler-to-darker rose silhouettes of towers, pipes, tanks, cranes and frames. Four gold lantern fittings with fan-shaped finials hang on tall pilasters, two large outer ones and two smaller inner ones. The floor is deep red carpet with darker red bands in a stepped, meander-like geometric pattern and thin gold lines edging the central runner. At the window end is a raised platform of polished red-brown wood two steps up, with the runner continuing across it; at its centre a red high-backed throne stands on a low round dais with one small figure holding a tray to its right and two standing figures (one in a dark suit and bowler hat, one in white with a white hat and a cane) to its left. At left, a bar with red-topped stools and two seated figures in hats, with a teal-glowing fitting behind them; dark wall panels with gilt-framed gold leaf ornaments and a three-globe wall sconce above. At right, tables with seated figures in hats, dark wood chairs with red striped upholstery, gilt stepped-fan ornaments in framed niches on the wall, and the tip of a gold faceted pendant at the top corner. In the foreground a tall thin figure with long grey-blue hair and a grey shirt, holding a satchel, and a shorter figure in a maroon waistcoat carrying a tray.
+
+RIGHT, 'Boss Hogg Rick's seat of power': a closer view of the dais from one side. A figure in a white suit, white wide-brimmed hat, black waistcoat and black string tie sits in an oversized throne with a brown wooden frame, tan side panels, crimson upholstery and a stepped top, about 2 figure heights tall; a smaller attendant is at each side, one seated low at left, one standing at right holding a tray heaped with white objects. The dais is a round, polished amber-wood disc on a platform reached by two or three broad dark-red carpeted steps with gold-tan stripes; the platform beyond the dais is polished red-brown wood that reflects the windows. Behind, the window wall shows the pink sky and silhouetted structures more clearly: towers, a tall tank, lattice frames, crane booms and stacked blocks. Tall dark-red columns with bright orange-gold strips stand between the windows, and the back of the long-haired figure fills the right edge.
+
+PALETTE: 
+  - #ea878a sky seen through the windows (salmon pink), #f19192 in the left picture's main panes, hotter pink near #e06b76 in the right picture, turning mauve-pink #c67b97 at the very top of the fanlight
+  - #c85052 distant structure silhouettes (rose red), nearer ones darker #ba5b4e to #8b4643
+  - #8a1825 carpet (deep crimson)
+  - #571016 carpet in shade and pattern bands; step faces down to #390c16
+  - #d2b46c gilt trim, lanterns and carpet lines (pale gold)
+  - #9c7d3d brass and gilt in shade
+  - #d87b0d gold strips on the columns in the right picture (saturated orange-gold)
+  - #2b190f wall panelling and ceiling (near-black brown wood), down to #201010
+  - #4c3220 bar and furniture wood
+  - #7c1823 throne upholstery (crimson); throne frame brown wood #743b10
+  - #894a14 polished dais top (amber-brown wood)
+  - #753725 polished wood platform floor (red-brown)
+  - #48221e window mullions (dark maroon-brown), lighter near #672724 where backlit
+  - #f2efe8 white suit and hat, the brightest value in the room
+
+SKY AND LIGHT: Seen only through the windows: an even salmon-pink sky with no sun disc, clouds, stars or planet visible, turning slightly mauve at the very top of the fanlight; distant structures fade toward the sky colour with distance, which implies thick pink haze or dust. Indoors the room is lit mainly by this pink window light from behind the throne (figures near the window are rim-lit, the foreground is dimmer) plus warm gold points from the lanterns and a three-globe wall sconce. Overall low-key, warm red.
+
+TERRAIN: No ground is visible outside; only the upper parts of structures against the sky. Inside, level carpeted floor with a stepped polished-wood platform. The text speaks of scattered settlements and a farm; neither is pictured.
+
+WATER AND WEATHER: No water visible. The pink, depth-fading air suggests dust or smoke haze; nothing else about weather is shown.
+
+LIFE: No plants or animals visible in either picture. About twelve to fifteen human figures, all variants of the same two people (tall adults, shorter boys), dressed in western frontier clothing: wide-brimmed hats, waistcoats, dusters, a white suit.
+
+BUILT THINGS: Seen, interior: a hall roughly 20 m deep and 8 to 9 m high in art-deco style crossed with a western saloon: dark timber panelling with gilt-framed gold ornaments, fluted pilasters carrying faceted gold lanterns about 1 m tall with fan-shaped gold finials, a floor-to-ceiling curved bay of maroon-brown mullioned windows under a ribbed half-dome fanlight with a round sunburst medallion, crimson carpet with darker meander bands and gold-edged runner, a bar counter with round red-cushioned stools, round tables with dark wood armchairs upholstered in red, gilt stepped-fan wall niches, a gold faceted pendant, a polished wood platform two steps up across the window end, a round dais about 4 m across on it, and a throne about 3.5 m tall with a brown wooden frame, crimson upholstery and a stepped ziggurat top.
+
+Seen, exterior through glass: a skyline of industrial forms: slender towers, tanks, pipe runs, open lattice gantries, stacked box volumes, cranes with diagonal booms, all in silhouette; no single intact building can be identified, and it reads as much like a refinery or shipyard as like wreckage.
+
+From text only: scattered settlements, shop signs trading on the family name, a modest farm.
+
+PHOTOREAL TRANSLATION: Interior: a real 1930s-style hotel lobby built inside salvaged station structure. Materials: dark fumed walnut or mahogany panelling with a wax sheen, gilded plaster and polished brass fittings with fingerprints and tarnish in the recesses, riveted dark oxide-red steel window frames with slightly wavy, dusty glass, a wool Axminster carpet in crimson with darker woven meander bands, gold lines and visible wear paths, a French-polished mahogany platform reflecting the windows, oxblood leather or mohair on the throne in a carved brown hardwood frame with brass nailheads, a French-polished burr-wood dais. Light it honestly from the window wall so the room is backlit pink with warm tungsten lantern pools and visible dust motes in the shafts. Exterior: treat the outside as a real debris field of a broken megastructure being worked over: twisted truss sections, sheared hull plates in the olive-gold of entry 10, exposed decks, tanks, pipe racks, cranes and scaffolds, with small shanty and timber-frame settlements built among them. The pink sky becomes physically motivated haze: fine reddish dust or thin vented gas held around the wreck, lit by a low star, giving salmon aerial perspective like a dust-storm sunset or the Martian sky colour, strong enough that structures 1 to 2 km off drop to flat silhouettes. Shapes that stay: the curved bay window with half-dome and sunburst, single oversized throne on a round dais, towers and crane booms outside. Fills that become materials: carpet, wood, gilt, the flat pink sky.
+
+CUSTOM TEXTURES NEEDED: 
+  - Art-deco crimson carpet: #8a1825 field with darker #571016 stepped meander bands and 2 to 3 cm woven gold (#d2b46c) lines edging the runner and borders; cut wool pile, roughness 0.95, darker wear lanes
+  - Gilded deco metalwork: pale gold leaf over stepped and fluted relief, roughness 0.25 on high points, dark tarnish in recesses
+  - Dark panelled wall: near-black brown (#2b190f) timber panels with raised frames and thin gilt inlay lines, satin wax finish, roughness 0.4
+  - Throne upholstery: crimson (#7c1823) buttoned leather or mohair with brass nail trim, set in a brown hardwood frame (#743b10) with a stepped outline
+  - Polished platform wood: red-brown (#753725) French-polished boards, roughness 0.15, clear pink window reflections
+  - Wreck-field hull scrap for the exterior: olive-gold station plating, torn edges, scorched and dust-coated pink-grey, mixed with exposed truss steel
+  - Pink dust haze: not a surface; a volumetric fog tint near #ea878a with strong distance falloff
+
+GENERATOR PARAMETERS: Not a natural planet. World class: artificial (a ruined station or its debris field with settlements on the fragments). Radius: below small-moon scale; the same order as entry 10's station, now broken up, so several kilometres of scattered wreckage (a guess; no outside view is shown). Sea level: none. Atmosphere: as seen from inside, a thick salmon-pink haze (#ea878a) with heavy distance fade; whether this is a held atmosphere, a dome, or the sky of a planet the wreck landed on is not shown. Cloud cover: none visible, uniform haze. Biomes: 'wreckage and scrap towers' everywhere visible; text adds scattered frontier towns and small farms, so a patchwork of scrap field with small cultivated plots would fit. Ring, moons: none visible. Star: not visible; the even pink light suggests a low or diffused single source.
+
+TAKEN FROM TEXT ONLY: That this is the Citadel's remains after its destruction (the outside view alone would pass for a working industrial plant); scattered settlements replacing the continuous skyline; polished shop signs using the family name; clones, farms and an attempted reconstruction as the story; Homesteader Rick's farm and its modest scale; that the room is the boss's headquarters and that there is exactly one oversized chair (the picture agrees). 'Deep red carpeting and gold fixtures' is also visible in the pictures.
+
+NOT SHOWN: Any exterior at ground level: streets, the frontier town, signs, the farm, soil, crops, how settlements sit on the wreckage, whether there is ground, gravity source or open space beneath. The sun or any sky feature. The ceiling of the hall and its entrance. Whether the pink sky is atmosphere, dome or nebula. Scale of the outside structures (no figure outside). No text on this page reads as an instruction to an automated reader; 'Compare the modest scale of Homesteader Rick's farm' addresses a viewer of the series and refers to something not pictured.
+

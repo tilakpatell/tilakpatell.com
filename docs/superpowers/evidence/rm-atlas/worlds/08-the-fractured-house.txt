@@ -1,0 +1,55 @@
+08  The fractured house
+section: Earths and their doubles
+checked by a second reader: yes
+
+KIND: pocket or nested universe
+
+WORTH GENERATING AS A WORLD: part of another entry (the Smith house on one of the Earths, entries 01 to 03; the episode belongs to the replacement Earth, entry 03, by my reading of the series rather than this page): the only new geometry here is a torn-off suburban block floating in black void, which is a small set piece, not a planet.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 317 px; both are split into an upper and a lower panel by a horizontal, ragged, glowing pale band.
+
+LEFT, 'The house suspended in two versions of space': each half is a high oblique aerial view (camera about 45 degrees down, perhaps 30 to 40 m up) of the same two-storey suburban house and its lot: dark brown hipped roofs, grey walls, an open garage door with a basketball hoop above it, and a driveway lit almost white by light spilling out of the garage. Two tiny human figures stand on the lit driveway in both panels (about 12 px tall), which gives the scale. Hard-edged bright green patches lie on the lawn where window light falls; the rest of the lawn is dim grey-green. Round-crowned trees, a picket fence, a hedge strip, a front path and a slabbed sidewalk along the near edge. Neighbours: a two-storey house with a dark wooden balcony and lit windows at right, a large grey-roofed house beyond it, and at left a house with a grey roof, dusty-pink wall and a striped awning over a lit window. The lot and these neighbours form an island with crumbling edges that break up into dashes of turf and paving; beyond it is flat black. Loose chunks of ground drift at the island's edges, and the larger ones show dark faceted undersides; a short dark soil face is visible where the island ends at lower right. Dozens of cats float through the black at every distance: white-grey bodies with dusty-pink patches, pink ears, green eyes and, on some, a red collar; the nearest ones fill a quarter of a panel, the far ones a few pixels. One sits on a floating chunk. A stop sign on its post stands in a drifting chunk at top left of the upper panel, with a tree floating behind it; the sign is dim maroon-grey, not bright red. A small table or chair drifts at left. The two halves show the same scene with the cats, debris and the two driveway figures in different positions. The whole picture is dim and desaturated.
+
+RIGHT, 'Parallel versions of the garage': a narrower image with dark teal-black bars at left and right. Two stacked panels, each an eye-level interior view of a cluttered garage workshop: three figures stand behind a pale workbench; a boxy old monitor with a black screen showing two green dots like eyes sits tilted on a stack of equipment at left; a metal shelving unit with a cardboard box, jars and a skull on top stands behind; a washer and dryer at far left; a wall lamp with a lit orange shade at upper left; a brown door; a louvred window at upper right; a broom and red dustpan against the right wall; a white gadget with red knobs at right, and a grey gun-like device, papers and a red screwdriver on the bench. Between the panels, the figures change places (the orange-haired figure is at left above and at right below). Mostly flat, even, cool-white light.
+
+PALETTE: 
+  - #000000 void, pure black, up to #171616 near the island
+  - #afd3ce seam between panels, pale mint-cyan, core nearly white near #caf5ef
+  - #2b2223 house roofs (very dark warm brown); neighbours' roofs slate grey #3c3c3d to #5e5e60
+  - #575852 house walls (mid grey), #33292b in shade
+  - #ececc3 lit windows (cream); #dcddce the lit driveway (off-white)
+  - #90ba70 lawn where window light falls (the only saturated colour outdoors); #464d41 lawn elsewhere
+  - #50564c tree crowns (grey-green), down to #363d36
+  - #b2b2b2 cat fur as it reads in the dim light, with dusty-pink patches near #a18385
+  - #4d4c52 sidewalk slabs (dark slate); floating chunks #1e1e1e underneath, a few grey-teal near #45534f
+  - #221c1e stop sign (dim maroon-grey)
+  - #111e24 pillarbox bars on the garage picture (page layout, not the place)
+  - #8e7c6e garage walls (grey-taupe), #63564b in shade
+  - #d0d6e2 workbench top (pale lavender-white)
+  - #5b5a51 shelving and clutter in shade
+  - #d18a42 lit orange lampshade in the garage
+
+SKY AND LIGHT: There is no sky: the surround is featureless black with no stars, sun, moon or horizon. Outdoors the light comes from the house: the open garage throws a near-white patch across the driveway, lit windows throw hard-edged bright green patches on the lawn, and the seam glows; everything else is dim grey, as under weak ambient light from nowhere. No cast shadows can be made out at this size. Indoors (garage) the light is flat and cool white with almost no shadow, plus one warm wall lamp with an orange shade at upper left.
+
+TERRAIN: Seen: a fragment of flat suburban ground, perhaps 60 to 80 m across, cut off on all sides with an irregular, crumbling edge; angular chunks of soil, turf and paving from a fraction of a metre to several metres drift near the edge, and the larger chunks show dark, faceted, rock-like undersides. A short dark soil face shows at the island's lower right edge, but the underside of the main island is not visible, so its thickness and what is beneath it are unknown. There is no planet, slope or geology beyond this.
+
+WATER AND WEATHER: None visible. No air cues at all (no haze, cloud or wind); objects simply drift.
+
+LIFE: Seen: a dense scatter of drifting domestic cats (dozens in frame), short-haired, white to pale grey with dusty-pink blotches, pink ears, green eyes and sometimes a red collar, in sitting, stretching and tumbling poses, all the same design at different sizes from distance. Trees with round dark grey-green crowns (4 to 6 of them, about roof height, one adrift beside the stop sign). Mown lawn, a clipped hedge strip and shrubs by the house. Two tiny human figures on the driveway; three human figures indoors.
+
+BUILT THINGS: Seen outdoors: a two-storey suburban house with attached garage (door open, basketball hoop above it), dark brown shingle hipped roofs, grey siding, several lit windows; a pale concrete driveway about 6 m wide with cracks; a front path, picket fence, hedge strip and slabbed sidewalk; neighbouring houses at the island edges (one with a dark timber balcony, one with a striped awning and dusty-pink wall, one with a large grey hipped roof); a stop sign adrift in its own chunk of ground. No street lamp can be made out. Seen indoors: a garage fitted as a workshop: workbench across the foreground, metal shelving against the back wall with jars and boxes, a louvred window at upper right, a wall lamp with an orange shade, a washer and dryer, a boxy monitor on a stack of equipment, hand tools, cables, a broom and dustpan, and a white gadget with red knobs. Figures stand about 1.7 m; the shelving reaches about 2.2 m.
+
+PHOTOREAL TRANSLATION: Treat this as a real suburban lot lifted out of the world. Build the house, driveway, lawn and trees as an ordinary North American subdivision plot with real materials (asphalt shingles, painted lap siding, poured concrete, turf, maples or similar), then cut the ground on an irregular boundary and show the cut honestly: turf over dark topsoil, a band of subsoil and clay, severed tree roots, broken kerb and asphalt, snapped utility pipes and conduit hanging from the underside; the drifting chunks keep the dark, faceted undersides the picture gives them. Surround it with true black and no stars, and light it only from practical sources: the open garage spilling near-white light across the driveway, warm tungsten spill from windows laying bright rectangles on the lawn, and the seam as a long, cold, slightly cyan area light with visible bloom. That gives the dim, desaturated look of the pictures physically. The cats stay as real cats (white shorthairs with pale pink-beige patches) drifting weightless with slow tumble and fur catching the seam light; their sameness is the recognisable part. The seam stays as a shape: a jagged horizontal tear of light, best rendered as an emissive ribbon with noisy edges and refraction, not as a material on any surface. The garage is a plain lit interior: painted drywall, steel shelving, fluorescent tubes (named in the text), and one warm shaded wall lamp.
+
+CUSTOM TEXTURES NEEDED: 
+  - Torn ground cross-section for the island edge and underside: 5 to 10 cm green turf, 30 cm dark brown topsoil with roots, then paler clay subsoil with stones, broken irregularly; roughness 0.9
+  - Timeline seam: emissive pale mint-cyan (#afd3ce) with white-hot core, edges ragged like torn paper or frost, animated noise; not a PBR surface
+  - Patched shorthair cat coat: white base with soft-edged dusty pink-beige patches, pink inner ears, short fur, roughness 0.7 with slight sheen
+  - Broken suburban paving chunks: pale concrete and dark asphalt with a painted kerb edge, fractured faces rougher and lighter than the weathered tops
+
+GENERATOR PARAMETERS: A planet generator does not apply directly; the place is a fragment in a void. If it must be expressed: world class artificial (a floating island of ground, about 60 to 80 m across), radius far below a small moon, no sea level, no atmosphere tint (black background, zero haze, no stars), no clouds, single biome 'temperate suburb lawn and street trees' on the top face only, no ring or moons, no star: lighting is local emissive sources only. The parent world is an ordinary Earth: rocky, Earth radius, blue oceans, one moon, G-type star (covered by the Earth entries).
+
+TAKEN FROM TEXT ONLY: That the cause is time restarting and 'uncertainty' splitting the moment into diverging versions; that the views are versions of the same instant rather than different places; that the differences between panels are in where people stand and look; that the lights are fluorescent (consistent with the cool flat light but not identifiable in the picture, which shows only a shaded wall lamp); that the neighbourhood 'gives way' to the void beyond the garage (the picture shows the island already isolated).
+
+NOT SHOWN: The underside and thickness of the main floating lot; how far the void extends or whether anything else floats in it besides cats and debris; the rest of the street; the interior of the house apart from the garage; how many panels the split eventually reaches (the pictures show two); any transition between normal neighbourhood and void. Outdoor scale rests on the two tiny figures on the driveway and on the house itself. No text on this page reads as an instruction to an automated reader; 'Follow one person across its panels' addresses a viewer of the picture.
+

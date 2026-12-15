@@ -13,6 +13,8 @@ import {photometryGLSL} from './photometry.js'
 import {elevated} from './elevate.js'
 import {plateSet,plateAt,plateBelt,plateVigor,plateGLSL,PLATE_MAX} from './plates.js'
 import {coverGLSL,coverCall} from './cover.js'
+import {reliefGLSL,reliefPhase,reliefAt,reliefCharacter,RELIEF_OCTAVES,RELIEF_BOUND} from './relief.js'
+import {buildDrainage,drainageCut,drainageGLSL,DRAIN_W,DRAIN_H} from './drainage.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
 // RG stores adjacent slices of 3D noise. B is impact relief and A is stone.
 const SIZE = 512, MASK = SIZE - 1
@@ -170,6 +172,7 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
   const level=tide/(radiusKm*1000)
   const H=Math.min(.024,(kind===1?8.5:kind===2?10:6)/radiusKm)
   let h=0,belt=null,strike=0,side=1
+  groundBank=4
   if(kind===1 && mapped) {
     return Math.max(level,earthSample(x,y,z)/(radiusKm*1000))
   } else {
@@ -225,9 +228,65 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
     h=belt?mountainRange(x/H,y/H,z/H,H,h,s,amount,noise,smooth,side*strike,belt.lift):mountainRange(x/H,y/H,z/H,H,h,s,amount,noise,smooth)
   }
   if(kind===1&&!mapped&&!regional)h=marshHeight(x,y,z,h,seed,radiusKm)
-  if(kind===1&&!mapped&&!dry)h=river(x,y,z,seed,radiusKm,H,h)?.h??h
+  if(kind===1&&!mapped&&!dry){
+    const water=river(x,y,z,seed,radiusKm,H,h)
+    if(water){h=water.h;groundBank=water.edge}
+  }
+  if(kind===1&&!mapped&&!regional&&!building&&h>0&&elevated('drainage')){
+    // Drainage (drainage.js): the valleys of the world's river network.
+    const m=radiusKm*1000,cut=drainageCut(drainageTable(seed,radiusKm),x,y,z,h*H*m,m,tide,smooth(.105,.47,h))
+    h-=cut.depth/(H*m);groundBank=Math.min(groundBank,cut.bank)
+  }
   if(kind===2 && climate>1100)h+=volcanoHeight(x,y,z,seed,climate,noise,crater,H,h)
-  return H*Math.max(kind===1?level/H:-1,Math.min(1.1,h))
+  const base=H*Math.max(kind===1?level/H:-1,Math.min(1.1,h))
+  if(plain||building||regional||mapped||!elevated('relief')||kind===2&&climate>1100)return base
+  return base+reliefGround(x,y,z,kind,s,radiusKm,H,base,level).h/(radiusKm*1000)
+}
+// Relief detail (relief.js) at a point of the base ground. plain>0 asks
+// terrainHeight for the base alone: the near patch takes its tangent plane
+// from the base and adds the detail point by point.
+let plain=0,groundBank=4
+// While a river network is built its ground is sampled without drainage
+// or relief: the network stands on the world's ground, not on itself.
+let building=0
+const networks=new Map()
+function drainageTable(seed,radiusKm) {
+  const key=seed+'/'+radiusKm
+  let data=networks.get(key)
+  if(data)return data
+  building++
+  try{data=buildDrainage((x,y,z)=>terrainHeight({x,y,z},1,seed,radiusKm,false,0,0,true)*radiusKm*1000,seed,0)}
+  finally{building--}
+  if(networks.size>=4)networks.delete(networks.keys().next().value)
+  networks.set(key,data)
+  return data
+}
+// The network as the shader reads it, in the uDEM unit (only Earth's grid
+// uses that unit, and Earth has no network).
+const drainageTextures=new Map()
+export function drainageSampler(T,o) {
+  if(!elevated('drainage')||!o||o.k!==1||o.map)return null
+  const key=o.seed+'/'+o.r
+  let tex=drainageTextures.get(key)
+  if(!tex){
+    tex=new T.DataTexture(drainageTable(o.seed,o.r),DRAIN_W,DRAIN_H,T.RGBAFormat,T.FloatType)
+    tex.minFilter=tex.magFilter=T.NearestFilter;tex.generateMipmaps=false;tex.needsUpdate=true
+    if(drainageTextures.size>=4){drainageTextures.values().next().value.dispose();drainageTextures.delete(drainageTextures.keys().next().value)}
+    drainageTextures.set(key,tex)
+  }
+  return tex
+}
+const lattice=(i,j)=>terrainPixels[index(i,j)]/255
+const phase64=new Float64Array(RELIEF_OCTAVES*3)
+function reliefGround(x,y,z,kind,s,radiusKm,H,base,level) {
+  const zr=base/H,m=radiusKm*1000
+  const character=reliefCharacter(kind,zr-(kind===1?level/H:0),kind===1?smooth(.105,.47,zr):smooth(.092,.34,zr),noise(x*9+s,y*9-s,z*9+2*s))
+  character.amp*=smooth(.072,1.68,groundBank)
+  return {h:reliefAt(reliefPhase(x*m,y*m,z*m,phase64),lattice,character,[x,y,z]),character}
+}
+function baseHeight(n,o,tide) {
+  plain++
+  try{return terrainHeight(n,o.k,o.seed,o.r,!!o.map,o.eq||o.temp||0,tide)}finally{plain--}
 }
 
 // Match the tangent chart used by the ray tracer. The world-space scatter
@@ -269,14 +328,17 @@ function patchAt(x,y,d,peak,sand,desert) {
   const broad=patchField(u/112+12,v/112+12),ridge=patchField(x/37+32,y/37+32)
   const drift=patchField(u/11.7,v/11.7)+.34*patchField(x/5.32,y/5.32)
   const wind=Math.sin(x*.095+y*.187+drift*.73+ridge*.6)
-  let height=(broad*5.8+ridge*2.4+drift*.43)*(1+2.4*peak)
+  // With relief on, the world-anchored octaves (relief.js) carry the swells
+  // at every distance; the patch keeps its stones, dunes and sand ripples.
+  const swells=!elevated('relief')
+  let height=swells?(broad*5.8+ridge*2.4+drift*.43)*(1+2.4*peak):0
   if(desert>.01){
     const phase=x*.105+y*.041+.76*Math.sin(v*.052)+1.24*broad+.31*ridge
     const lee=Math.sin(phase+.56*Math.sin(phase-.75))
     const dune=lee*(3.04+1.07*broad)+.71*Math.sin(.87*phase+y*.166+.81*ridge)
     height=mix(height,height*.55+dune,desert)
   }
-  height+=sand*(wind*.65+wind*wind*.21)-Math.abs(ridge+.22*drift)*(.65+4.1*peak)
+  height+=sand*(wind*.65+wind*wind*.21)-(swells?Math.abs(ridge+.22*drift)*(.65+4.1*peak):0)
   if(d<490) {
     const talus=Math.max(.075,Math.min(.65,.29+.27*ridge+.25*drift-.13*sand))
     const wobble=patchField(x/1.6,y/1.6)
@@ -296,7 +358,7 @@ export function terrainPatch(v) {
   if(patchCache.has(v))return patchCache.get(v)
   const o=v.obj,up=v.eye.clone().normalize(),radius=o.r*1000
   const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r)
-  const sample=n=>terrainHeight(n,o.k,o.seed,o.r,!!o.map,o.eq||o.temp||0,v.tide||0)
+  const sample=n=>baseHeight(n,o,v.tide||0)
   const ground=sample(up),eps=H*(v.hotEdge?.(0,0,0)<260?.0012:o.id==='s3'?.0028:.032)
   const tx=up.clone().cross(Math.abs(up.y)>.8?{x:1,y:0,z:0}:{x:0,y:1,z:0}).normalize()
   const ty=up.clone().cross(tx)
@@ -329,13 +391,19 @@ export function terrainPatch(v) {
   const second=ax+ay+az-dominant-Math.min(ax,ay,az)
   const edge=smooth(0,150,(dominant-second)*radius)
   const fade=dryWeight*edge*(1-smooth(H*.013,H*.025,v.clearance))
+  // Relief detail at a point less its value under the eye, unfaded: the
+  // same ground the shader draws at that point.
+  const reliefH=u=>reliefGround(u.x,u.y,u.z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight(u,o,v.tide||0),(v.tide||0)/radius).h
+  const reliefOn=elevated('relief')&&!o.map&&!(o.k===2&&(o.eq||o.temp||0)>1100)
+  const here=reliefOn?reliefH(up):0
+  const relief=reliefOn?(x,y,z)=>reliefH(up.clone().multiplyScalar(radius).add({x,y,z}).normalize())-here:null
   function height(x,y,z) {
     const d2=x*x+y*y+z*z,h=x*slope.x+y*slope.y+z*slope.z
     const d=Math.sqrt(d2+(h-radius*v.clearance)**2)*scale
     const weight=fade*(1-smooth(limit*.48,limit,d))
     const du=(i==='x'?x:z)*scale,dv=(j==='y'?y:z)*scale
     const local=weight>0?patchHeight(u+du,w+dv,d,peak,sand,desert)*smooth(-4,8,hotEdge.x+du*hotEdge.y+dv*hotEdge.z)-base:0
-    return h-.5*d2/radius+weight*local/scale
+    return h-.5*d2/radius+weight*local/scale+(relief?relief(x,y,z):0)
   }
   const patch={hotEdge,up,slope,height,ground,peak,scale,u,v:w,i,j,fade,edge}
   patchCache.set(v,patch)
@@ -426,6 +494,34 @@ export function plateUniforms(o) {
   const set=plateSet(o.seed,o.r,o.k)
   return {uPlateSite:set.site,uPlateSpin:set.spin,uPlateCount:set.count}
 }
+const reliefStill={uReliefPhase:new Float32Array(RELIEF_OCTAVES*3),uReliefCharacter:[0,0,1],uReliefGround:0,uReliefPixel:.001}
+// The point of the datum under the eye: each octave's lattice position
+// there in doubles, and the detail's character and height there.
+export function reliefUniforms(v) {
+  const o=v?.obj
+  if(!elevated('relief')||!o||!v.eye||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100)return reliefStill
+  const l=Math.hypot(v.eye.x,v.eye.y,v.eye.z),x=v.eye.x/l,y=v.eye.y/l,z=v.eye.z/l,m=o.r*1000
+  const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r),level=(v.tide||0)/m
+  const base=baseHeight({x,y,z},o,v.tide||0)
+  const here=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,base,level)
+  const c=here.character
+  return {uReliefPhase:reliefPhase(x*m,y*m,z*m),uReliefCharacter:[c.amp,c.crease,c.fine],uReliefGround:here.h,uReliefPixel:2*(v.scale?.y||.4)/(v.h||1080)}
+}
+// The slope of the relief detail at a planet-local direction, metres per
+// metre along the ground, as a vector tangent to it: the CPU twin of
+// trReliefSlope (the same three sums, the same reach). Zero with relief off.
+export function reliefSlope(direction,o,tide=0,footprint=0) {
+  if(!elevated('relief')||!o||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100)return {x:0,y:0,z:0}
+  const l=Math.hypot(direction.x,direction.y,direction.z),x=direction.x/l,y=direction.y/l,z=direction.z/l,m=o.r*1000
+  const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r)
+  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m)
+  let ex=y*.48-z*.82,ey=z*.31-x*.48,ez=x*.82-y*.31
+  const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el
+  const nx=y*ez-z*ey,ny=z*ex-x*ez,nz=x*ey-y*ex,reach=Math.max(.12,.75*footprint),up=[x,y,z]
+  const at=(dx,dy,dz)=>reliefAt(reliefPhase(x*m+dx,y*m+dy,z*m+dz,phase64),lattice,character,up,footprint)
+  const c=at(0,0,0),a=(at(ex*reach,ey*reach,ez*reach)-c)/reach,b=(at(nx*reach,ny*reach,nz*reach)-c)/reach
+  return {x:ex*a+nx*b,y:ey*a+ny*b,z:ez*a+nz*b}
+}
 export function drainage(o) {
   return o.k===1&&!o.map?basins(o.seed,o.r):noRiver
 }
@@ -499,7 +595,7 @@ vec3 trWeights(vec3 n) {
 }
 ${erosionGLSL}
 ${rangeGLSL}
-${elevated('plates')?plateGLSL:``}${marshGLSL}
+${elevated('plates')?plateGLSL:``}${elevated('relief')?reliefGLSL:``}${elevated('drainage')?drainageGLSL:``}${marshGLSL}
 vec2 trTri(vec3 w,vec3 uv,float lod) {
   return textureLod(uTerrainNoise,uv.yz,lod).ba*w.x
        + textureLod(uTerrainNoise,uv.zx,lod).ba*w.y
@@ -629,7 +725,13 @@ ${elevated('plates')?`      h+=(uKind==2.?.75:uKind==6.?.4:.15)*(.26*belt.x-.34*
     h=mountainRange(n.x/H,n.y/H,n.z/H,H,h,seed,amount${elevated('plates')?`,plate.x*plate.z,belt.x`:``});
   }
   if(uKind==1. && uMapped<.5 && h>0.) h=trWatershed(n,H,marshHeight(n,h));
-  if(vent.z>0.) { trBaseLand=h; h+=volcanoDisplacement(vent); }
+${elevated('drainage')?`  if(uKind==1.&&uMapped<.5&&h>0.){
+    // Drainage (drainage.js): the valleys of the world's river network.
+    float metres=uRadius*1000.;
+    vec2 cut=trDrainage(n,h*H*metres,metres,trTide()*metres,smoothstep(.105,.47,h));
+    h-=cut.x/(H*metres);trBank=min(trBank,cut.y);
+  }
+`:``}  if(vent.z>0.) { trBaseLand=h; h+=volcanoDisplacement(vent); }
   return H*clamp(h,uKind==1.?trTide()/H:-1.,1.1);
 }
 
@@ -692,7 +794,7 @@ vec3 trPatchAt(vec2 p,float range) {
     float wind=sin(p.x*.095+p.y*.187+drift*.73+ridge*.6);
     // Crest lines cut across the wider weathered slopes. Limit the added
     // relief to a few metres on plains, reserving tall slopes for highlands.
-    float height=(broad*5.8+ridge*2.4+drift*.43)*(1.+2.4*trPeak);
+    float height=${elevated('relief')?`0.`:`(broad*5.8+ridge*2.4+drift*.43)*(1.+2.4*trPeak)`};
     if(uDesert>.01){
       // Long shallow windward flanks steepen into leeward slip faces.
       // Broken ridges cross on two wind axes and flatten on gravel plains.
@@ -702,8 +804,8 @@ vec3 trPatchAt(vec2 p,float range) {
       height=mix(height,height*.55+dune,uDesert);
     }
     height+=trSand*(wind*.65+wind*wind*.21);
-    height-=abs(ridge+.22*drift)*(.65+4.1*trPeak);
-    float stone=0.;
+${elevated('relief')?``:`    height-=abs(ridge+.22*drift)*(.65+4.1*trPeak);
+`}    float stone=0.;
     if(range<490.) {
       float talus=clamp(.29+.27*ridge+.25*drift-.13*trSand,.075,.65);
       float perturb=trField(p/1.6);
@@ -782,7 +884,7 @@ float trCloseHit(vec3 rd,float limit,float b) {
   float incline=b-dot(rd,trLocalSlope);
   float altitude=uClearance*trCell;
   float bend=.5*(1.-b*b)/trCell;
-  if(trLocalFade<=0.){
+  if(trLocalFade<=0.${elevated('relief')?`&&uReliefCharacter.x<=0.`:``}){
     float discriminant=incline*incline-4.*bend*altitude;
     if(incline>=0.||discriminant<=0.)return limit;
     return min(limit,2.*altitude/(-incline+sqrt(discriminant)));
@@ -797,7 +899,13 @@ float trCloseHit(vec3 rd,float limit,float b) {
     float field=trPatch(trPatchOrigin+t*stepUV,t).x;
     if(i==0)trBase=field;
     float d=altitude+t*(incline+t*bend)-(field-trBase)*trPatchWeight(t);
-    if(d<=0.||refinement>0){
+${elevated('relief')?`    if(uReliefCharacter.x>0.){
+      // World-anchored relief, unfaded: metres from the datum under the eye.
+      float unit=uRadius*1000./trCell;
+      vec3 rel=(rd-trUp*dot(rd,trUp))*(t*unit);
+      d-=(trReliefDetail(rel,trUp,uReliefCharacter,t*unit*uReliefPixel,.25*t*unit*.00024)-uReliefGround)/unit;
+    }
+`:``}    if(d<=0.||refinement>0){
       if(d>0.){prev=t;clearance=d;}else{hi=t;dh=d;}
       float fraction=clearance/max(1.e-9,clearance-dh);
       if(refinement++>=int(2.+uQuality*2.))return mix(prev,hi,fraction);
@@ -807,7 +915,7 @@ float trCloseHit(vec3 rd,float limit,float b) {
     if(d<max(.00012,t*.00017))return t;
     if(t>0. && d/t<error){error=d/t;closest=t;}
     prev=t;clearance=d;
-    float speed=max(.25,.32-incline+trPeak*.19);
+    float speed=max(${elevated('relief')?`.36`:`.25`},.32-incline+trPeak*.19);
     float stride=d/speed;
     if(d<.45)stride=min(stride,d*1.09);
     stride=max(stride,.0008+t*.00055);
@@ -819,7 +927,17 @@ float trCloseHit(vec3 rd,float limit,float b) {
   return closest;
 }
 
-// Use the exact clearance and a rationalized radial increment near the
+${elevated('relief')?`// Metres from the datum point under the eye to the datum point under a ray
+// point at distance t. The altitude difference comes from the rationalized
+// increment, never from subtracting two radii.
+vec3 trReliefOffset(vec3 rd,float t,float H){
+  float r=length(trCamera),b=dot(trCamera,rd)/r;
+  float pr=length(trCamera+rd*t);
+  float dh=t*(2.*b*r+t)/(r+pr);
+  float start=uClearance>=0.&&r<1.+2.*H?uUnderfoot.x+max(uClearance,1.e-10):r-1.;
+  return (rd*t-(trCamera/r)*dh)*(uRadius*1000./(1.+start+dh));
+}
+`:``}// Use the exact clearance and a rationalized radial increment near the
 // surface. Directly subtracting two radii here would erase metre-scale hits.
 float tangentRadius(float H) {
  // The small crater rim can be tens of metres away. Resolve its real relief
@@ -892,7 +1010,9 @@ float intersectTerrain(vec3 ro,vec3 rd,float tSphere) {
     }
   }
   float lastT=t, lastD=1., nearest=1.e8, tangentError=.0011;
-  // Close to tangency, a few metres of elevation can hide a distant range.
+${elevated('relief')?`  bool reliefOn=uMapped<.5&&!(uKind==2.&&uClimate>1100.);
+  vec3 reliefFar=vec3(0.,0.,1.),reliefSeed=fract(uSeed*(35./2048.))*13.*vec3(1.,-1.,2.);
+`:``}  // Close to tangency, a few metres of elevation can hide a distant range.
   // Concentrate extra samples there, leaving the nadir and empty sky cheap.
   float grazing=(1.-smoothstep(.04,.42,abs(b)))*(1.-smoothstep(.024,.18,r-1.));
   int steps=int(25.+uQuality*21.+grazing*(29.+66.*uQuality));
@@ -911,8 +1031,23 @@ float intersectTerrain(vec3 ro,vec3 rd,float tSphere) {
       float offset=trHeight(point/pr,H)*reliefScale;
       if(orbit)return tSphere-offset/max(.13,-dot(point/pr,rd));
       d=mix(start+dh-offset,d,local);
+${elevated('relief')?`      reliefFar=trReliefCharacter(uKind,(offset-(uKind==1.?trTide():0.))/H,uKind==1.?smoothstep(.105,.47,offset/H):smoothstep(.092,.34,offset/H),contour(point/pr*9.+reliefSeed));
+      reliefFar.x*=smoothstep(.072,1.68,trBank);
+`:``}    }
+${elevated('relief')?`    if(reliefOn){
+      // The detail stands on the base ground. Far above it only its
+      // envelope is subtracted, which keeps the step safe and cheap.
+      float metres=uRadius*1000.;
+      vec3 character=mix(reliefFar,uReliefCharacter,local);
+      float bound=${RELIEF_BOUND.toFixed(1)}*character.x;
+      if(d*metres>2.*bound)d-=bound/metres;
+      else{
+        vec3 rel=(rd*t-(ro/r)*dh)*(metres/(1.+start+dh));
+        float detail=trReliefDetail(rel,point/pr,character,t*metres*uReliefPixel,.25*t*.00024*metres);
+        d-=(detail-local*uReliefGround)*reliefScale/metres;
+      }
     }
-    if(refine>0){
+`:``}    if(refine>0){
       if(d>0.){lastT=t;lastD=d;}else{highT=t;highD=d;}
       if(--refine>0&&highT-lastT>max(1.e-9,t*.00032)){
         t=mix(lastT,highT,clamp(lastD/max(lastD-highD,1.e-12),.21,.79));continue;
@@ -1461,7 +1596,21 @@ ${elevated('cover')?coverGLSL:''}vec3 trShadeSolid(vec3 p,vec3 rd,vec3 sunDir,fl
   float ew=(1.-uEarth)*erosionWeight(h/H,dist)*(1.-water)*(1.-.65*ice)*(.99-.87*float(inland));
   macro+=trBump(n,dx,dy,er.x)*ew;
   erosionMaterial(er,ew,albedo,rock);
-  if(trActive>.001&&trSea<.5) {
+${elevated('relief')?`  // Relief detail (relief.js): the slope of the world-anchored octaves at
+  // the hit, from 6 km down to two pixels. Inside the near patch the
+  // patch's own relief stands.
+  float reliefLow=1.;
+  if(uMapped<.5){
+    float metres=uRadius*1000.;
+    float seedR=fract(uSeed*(35./2048.))*13.;
+    float rise=uKind==1.?mountain:smoothstep(.092,.34,h/H);
+    vec3 character=trReliefCharacter(uKind,h/H-(uKind==1.?trTide()/H:0.),rise,contour(n*9.+seedR*vec3(1.,-1.,2.)));
+    character.x*=smoothstep(.072,1.68,bank)*float(!(uKind==2.&&uClimate>1100.));
+    // The slope of the drawn ground: the same sum, a pixel to each side.
+    vec3 g=trReliefSlope(trReliefOffset(rd,dist,H),n,character,pixel*metres);
+    macro+=g*inversesqrt(1.+1.55*dot(g,g))*(1.-water)*(1.-.5*ice)*(1.-trActive);
+  }
+`:``}  if(trActive>.001&&trSea<.5) {
     float travel=dist*trCell;
     vec2 uv=mod(trPatchOrigin+travel*trOffset(rd),8192.);
     vec3 localSlope=trLocalNormal(uv,travel,pixel*trCell,sunDir,castLight,contact,rock,drift);

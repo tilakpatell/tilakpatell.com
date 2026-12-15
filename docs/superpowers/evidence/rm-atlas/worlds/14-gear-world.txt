@@ -1,0 +1,64 @@
+14  Gear World
+section: Cities, stations and crossings
+checked by a second reader: yes
+
+KIND: planet
+
+WORTH GENERATING AS A WORLD: yes: a distinct fully built mechanical city-world with a strong yellow sky and a repeatable cog motif at every scale.
+
+WHAT THE SCREENSHOTS SHOW: 1) 'Street arches and a toothed skyline': the frame is pillarboxed (dark bars left and right; the picture fills about the middle three quarters). A low-angle street view looking up and along a street. Sulphur-yellow sky filling the top, with faint mottled cloud texture. In the sky upper left a pale cog-shaped disc (square teeth, a hub hole) encircled by a thin tilted elliptical ring, like a ringed planet shaped as a gear; it is only slightly darker than the sky. In front of it a tall two-bladed propeller with a cone spinner, mounted on the side of a red-and-pink cylindrical tower with pink pipes. A teal arch spans the street with brass-brown pegs or teeth radiating from its outer edge; a red-brown cog and a smaller purple-pink cog are bolted at its right foot, and a yellow-and-teal toothed band curves away beside them. At right a large blue riveted metal building with porthole-like round studs, a glazed front, a gold gear emblem and a sign that reads 'BED BATH & GEARS'. Stacked boxy olive-yellow buildings above it and a tan board with partly legible lettering. Down the street a second, smaller toothed arch and peach-orange towers fade into haze. A blue-black overhang with deep red trim fills the left edge; an orange-brown wall with a round glass porthole and a half-embedded orange cog sits at lower left; an orange-brown hull-like overhang at lower right. No figures in frame; from door and sign size the arch spans very roughly 10 to 15 m.
+2) 'The cruiser in the repair shop': a wide interior of a tall workshop. Rust-red iron columns and girders; a ceiling crowded with hanging mechanisms, cables, a suspended copper-red pod and a striped torpedo-shaped object; a dark teal funnel-shaped fitting with portholes at upper right; huge cog wheels cropped at the frame edges (teal-green at left, blue-black over a brown one at right, each several metres across); a fluted dark-red drum on a toothed base at lower left; dusty mauve-pink pipes and orange cog-patterned panels on the back wall; a saucer-shaped grey-green craft with a glass dome held up at centre right on a stand with a red coil spring and yellow collar; glowing yellow multi-pane windows on the right wall; an ochre-tan floor with a row of pale yellow slanted bar markings (not chevrons) and a rectangular grey-tan mat under the craft; a tipped wooden pallet, green gas bottles, a green trolley jack with a long handle. Four small figures stand centre (a boy, a tall man, a squat pink-and-purple mechanical person with blue boots reaching up under the craft, a green glowing cloud): they are about one sixth of the room height, so the hall is roughly 10 to 12 m tall.
+
+PALETTE: 
+  - #e4e570 sky at zenith, sulphur yellow
+  - #e4ea73 sky low between the buildings, the same yellow (no darker horizon band is visible)
+  - #dbc762 cog-shaped body in sky, slightly darker yellow
+  - #ebe599 its ring, paler yellow
+  - #3b6857 toothed street arch, dark teal-green (sampled #324a4c to #3b6857)
+  - #806936 arch pegs, brass-brown
+  - #416385 blue riveted building (lit faces to #49839d)
+  - #c9a13a brass trim and gear emblem (estimate)
+  - #804037 red-brown cog
+  - #a05d54 red cylindrical tower
+  - #d7c15c stacked box buildings, olive-yellow
+  - #d79e5f distant buildings in haze, peach-orange
+  - #151c24 left foreground overhang, blue-black
+  - #b89146 workshop floor, ochre-tan
+  - #eac46f floor bar markings, pale yellow
+  - #81402c workshop columns, rust red (shade #622e24)
+  - #472519 workshop wall, dark brown
+  - #e6d689 window glow, warm yellow
+  - #2b3830 large cog wheels, green-black (right-hand one #1d242a blue-black)
+  - #767a77 cruiser hull, grey-green
+  - #866973 background pipes, dusty mauve
+  - #d26630 orange cog-patterned wall panels
+  - #5b2c24 hanging copper-red mechanisms
+
+SKY AND LIGHT: Flat sulphur-yellow sky with faint mottled cloud texture and almost no gradient: it is the same yellow where it shows low between the buildings. Haze tints the distant buildings peach-orange rather than darkening the sky. No sun disc visible; light is warm and soft but directional enough to give the buildings lit tops and shaded sides. One pale cog-shaped disc with a thin tilted ring hangs in the sky (cannot tell from the picture whether it is a distant structure, a moon or a planet). Time of day unreadable; reads as hazy daytime. Interior is lit by warm yellow windows with deep maroon and brown shadows.
+
+TERRAIN: No natural ground visible. The street is a canyon between bolted metal buildings; whatever is underfoot is out of frame. The workshop floor is flat, ochre-tan, with a row of pale yellow painted bars and a rectangular mat. No rock, soil or erosion shown.
+
+WATER AND WEATHER: No water. Weather reads as still haze or smog; no rain, wind or distinct cloud shown.
+
+LIFE: No plants. The only inhabitants pictured are in the workshop: one squat pink-and-purple mechanical-looking local with circular marks on its torso panel (small in frame). The text says inhabitants' faces repeat the circle and cog shapes.
+
+BUILT THINGS: Street: arches with peg-like teeth radiating from the outer curve, cogs 1 to 2 m across mounted as ornament or working parts, slab-sided riveted storefronts with rounded corners and porthole-like round details, buildings stacked irregularly like bolted-on boxes, a cylindrical tower with pipes and a tall two-bladed propeller, signage painted on metal. Workshop: iron column-and-girder hall, giant wheels flanking the entrance, vertical pipes and shafts, overhead hoists and hanging spare mechanisms, a saucer craft about 5 to 6 m across on a spring-and-pedestal stand, multi-pane factory windows.
+
+PHOTOREAL TRANSLATION: A real, heavy-industry city that covers the ground: wrought and cast iron, weathering steel, riveted boiler plate with chipped enamel paint in deep blue and teal, verdigris bronze, polished and tarnished brass, oiled black cast-iron gears with worn bright tooth faces, grease streaks and soot. Ground as steel deck plate, setts and oil-stained concrete. Air as sulphurous industrial haze; the real-world analogue for the light is a dust-storm or wildfire-smoke sky, where the sun disappears and everything is lit yellow with soft shadows and strong aerial perspective, so distant arches fade to flat peach-orange silhouettes within a few hundred metres while the sky itself stays yellow. Stay as shapes: toothed arches, cog-edged skyline, the ringed cog in the sky (a natural body cannot be cog-shaped, so treat it as a built megastructure: a machined cog-rimmed moon or station with a thin ring, seen pale through haze), the tall propeller. Become materials: the flat colour panels (riveted painted steel with rust at seams), the warm glow (sodium-coloured light through dirty glass). Workshop: a Victorian engine shed crossed with a shipyard machine shop.
+
+CUSTOM TEXTURES NEEDED: 
+  - Riveted steel plate painted deep blue, paint chipped to rust at seams and rivet heads, mid roughness
+  - Verdigris bronze, teal-green over brown metal, matte with brighter worn edges
+  - Oiled cast iron for gears, green-black, low roughness on tooth faces, greasy grime in roots
+  - Tarnished brass trim and arch pegs, yellow-brown, medium gloss
+  - Rust-red painted iron girder with soot streaks, rough
+  - Workshop concrete floor, ochre-tan, oil-stained, with a row of worn pale yellow bar markings
+  - Dirty factory glass, warm yellow emissive, grid of small panes
+  - Orange enamelled wall panel with a relief cog pattern, semi-gloss
+
+GENERATOR PARAMETERS: World class: artificial (rocky body fully built over). Radius: Earth-like guess, only because figures stand and walk normally; nothing on the page fixes it. Sea level: none shown, treat as dry. Atmosphere: thick, tinted sulphur yellow (#e4e570) with no darker horizon band; haze that turns distant structures peach-orange (#d79e5f) within a few hundred metres. Cloud cover: a uniform, faintly mottled haze layer rather than distinct clouds. Dominant biome: continuous metal city everywhere pictured; no natural biome. Ring or moons: one cog-shaped body with a thin tilted ring in the sky (model as a cog-rimmed artificial moon with its own ring). Star: not visible; warm diffuse light is consistent with a G or K star behind haze (guess).
+
+TAKEN FROM TEXT ONLY: That this is the 'Gear system' reached to repair the cruiser; that the local contact is Gearhead and that the cloud is a gaseous being; that inhabitants' faces repeat the circle motif; 'copper and dark red' is in the text and matches what is seen.
+
+NOT SHOWN: Any view from orbit or of the planet as a whole, the street surface, the sun, whether the ringed cog in the sky is a structure or a moon, anything outside the city, how tall the buildings are overall, any moving gears' scale across the planet. No text on this page reads as an instruction to the reader.
+

@@ -183,6 +183,34 @@ describe('the copy of the map’s ship', () => {
     const physical = ownMaterial(new THREE.MeshPhysicalMaterial({ transmission: 1 }));
     expect(physical.type).toBe('MeshStandardMaterial'); // (no second pass for glass a tunnel hides)
   });
+
+  it('copies every lit material as a standard one, in the one picture: none falls back to Lambert', () => {
+    const lambert = ownMaterial(new THREE.MeshLambertMaterial({ color: '#336699' }));
+    expect(lambert.type).toBe('MeshStandardMaterial');
+    expect(`#${lambert.color.getHexString()}`).toBe('#336699');
+    expect([lambert.roughness, lambert.metalness]).toEqual([1, 0]);
+    // (as rough as it was shiny: Blinn-Phong's exponent as GGX's roughness)
+    const phong = ownMaterial(new THREE.MeshPhongMaterial({ shininess: 98 }));
+    expect(phong.type).toBe('MeshStandardMaterial');
+    expect(phong.roughness).toBeCloseTo(Math.sqrt(2 / 100), 9);
+    expect(ownMaterial(new THREE.MeshPhongMaterial({ shininess: 0 })).roughness).toBe(1);
+  });
+
+  it('copies a toon material as a standard one stepped by its own gradient, so its drawn terminator stays', () => {
+    const gradient = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255, 115, 115, 115, 255, 255, 255, 255, 255]), 3, 1);
+    const toon = new THREE.MeshToonMaterial({ color: '#ff8800', gradientMap: gradient });
+    const copy = ownMaterial(toon);
+    expect(copy.type).toBe('MeshStandardMaterial');
+    expect(`#${copy.color.getHexString()}`).toBe('#ff8800');
+    expect(copy.roughness).toBe(1);
+    expect(Array.from(copy.userData.pictureRamp).map((v) => Math.round(v * 255))).toEqual([0, 115, 255]);
+    const sh = { fragmentShader: '#include <lights_physical_pars_fragment>', vertexShader: '', uniforms: {} };
+    copy.onBeforeCompile(sh);
+    expect(sh.fragmentShader).toContain('pictureRamp');
+    expect(copy.customProgramCacheKey()).toContain('ramp:');
+    // (a toon one with no gradient: three's three bands, as the picture's default)
+    expect(ownMaterial(new THREE.MeshToonMaterial()).userData.pictureRamp).toBeDefined();
+  });
 });
 
 describe('the ship riding the tunnel', () => {
@@ -193,7 +221,7 @@ describe('the ship riding the tunnel', () => {
     expect(rideShip({ object: null, engines: [] }, look)).toBeNull();
   });
 
-  it('is a length long, lit three ways, its engines alight where its exhaust leaves', () => {
+  it('is a length long, lit by the light ahead, its engines alight where its exhaust leaves', () => {
     const { pivot } = mapShip();
     const ride = rideShip({ object: pivot, engines: [[-0.05, 0, 0.18], [0.05, 0, 0.18], ['not', 'a', 'place']] }, look);
     const box = new THREE.Box3();
@@ -201,7 +229,12 @@ describe('the ship riding the tunnel', () => {
     ride.holder.traverse((o) => o.isMesh && o.name !== 'engine-flame' && box.union(new THREE.Box3().setFromObject(o)));
     const size = box.getSize(new THREE.Vector3());
     expect(size.z).toBeCloseTo(1, 1);
-    expect(ride.lights.map((l) => l.type)).toEqual(['HemisphereLight', 'DirectionalLight', 'DirectionalLight']);
+    // (one key, the tunnel's heart: no sky, no fill; the light round it is the one picture's, ridePicture.js)
+    expect(ride.lights.map((l) => l.type)).toEqual(['DirectionalLight']);
+    expect(ride.key).toBe(ride.lights[0]);
+    // (aimed at a mark of its own: the picture moves its key's target, which must never be the ship)
+    expect(ride.key.target).not.toBe(ride.holder);
+    expect(ride.key.position.z).toBeLessThan(ride.key.target.position.z); // (from ahead)
     let sprites = 0;
     let flames = 0;
     ride.holder.traverse((o) => {

@@ -2,6 +2,7 @@
 // so when the camera turns we can submit just the visible arcs in a handful of contiguous copies.
 import * as THREE from 'three';
 import { detailSelection } from './beltDetail';
+import { spinHook } from './beltSpin';
 
 const CELLS = 12;
 const ALL = (1 << CELLS) - 1;
@@ -37,6 +38,9 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
     gone ? scale.setScalar(0) : scale.set(r.sx, r.sy, r.sz),
   );
 
+  // every rock turning about its own axis on the belt's clock (beltSpin.js), the far batches and the close alike
+  const turning = { uBeltSpinT: { value: 0 }, uBeltSpinLargest: { value: Math.max(...rocks.map((r) => Math.max(r.sx, r.sy, r.sz)), 1e-6) } };
+  spinHook(material, turning);
   const batches = shapes.map((geometry, shape) => {
     const mesh = new THREE.InstancedMesh(geometry, material, rocks.filter((r) => r.shape === shape).length);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -154,7 +158,7 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
       const far = heroes.map((hero) => {
         if (!hero.far || !farMaterial) return null;
         if (made.has(hero)) return made.get(hero);
-        const m = farMaterial();
+        const m = spinHook(farMaterial(), turning);
         made.set(hero, m);
         m.vertexColors = false;
         m.normalMap = hero.far.normalMap;
@@ -165,6 +169,7 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
       });
       for (const hero of heroes) {
         worn.geometries.add(hero.geometry);
+        if (!worn.materials.has(hero.material)) spinHook(hero.material, turning);
         worn.materials.add(hero.material);
       }
       batches.forEach(({ mesh, close }, shape) => {
@@ -183,6 +188,7 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
     show: (i) => setHidden(i, false),
     update(t, viewProjection, focal = 0) {
       group.rotation.y = t * spin;
+      turning.uBeltSpinT.value = t;
       if (!group.visible) return;
       let visible = ALL;
       if (viewProjection) {

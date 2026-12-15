@@ -1,0 +1,59 @@
+45  Valhalla
+section: Worlds within worlds
+checked by a second reader: yes
+
+KIND: pocket or nested universe
+
+WORTH GENERATING AS A WORLD: yes - an open grass plain under storm light, ringed by jagged mountains, with one great golden-roofed hall is exactly the kind of terrain-plus-landmark scene a planet generator does well
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page (small; figures dominate both).
+
+LEFT, 'Warriors on the open plain': a low camera in the grass looking up slightly at about nine Norse-style warriors charging toward the viewer, shouting, with round painted shields (alternating pale and mid blue wedges around a steel boss ringed with rivets; green with a pale cross and knotwork; dark red with a grey ring-cross; a teal cross on bronze quarters), a spear, long axes, a large sword, a spiked club, horned and plain helmets and one bone-white skull-like helmet, fur mantles and leather. In the grass at the bottom edge sit three small disc-shaped devices in blue-grey metal with an orange-brown band, a raised cylindrical cap and a small side arm, each roughly 30 to 40 cm across, clearly modern against everything else. Ground: long grass, dark olive-gold in the near shade, with a brilliant yellow-green band of sunlit grass in the middle distance. Left: a steep grey-green craggy massif with dark gullies and paler lit faces, and rounded olive-green foothills with bushy trees below it. Right: lower rugged olive-green ridges against the bright horizon. Sky: heavy, swirled dark green-grey cloud with scalloped undersides; the glowing cream-white breaks sit mostly low, in a band between the cloud base and the mountains on both sides, with one more opening in the top right corner.
+
+RIGHT, 'The roofline of the great hall': a steep upward view at the gable front of a large timber hall, tightly cropped. The roof is in stacked tiers covered with overlapping scale-shaped shingles in tan-gold with scattered bright yellow highlights, the roof hips edged with a yellow trim; between tiers run bands of dark red-brown vertical plank wall; in the centre, nested A-frame gables with broad yellow bargeboards carved or painted with diagonal rope-like hatching, and dark plank infill; a small warm-lit arched opening is just visible low in the centre. At the foot, three rough grey standing stones about waist to chest high. Corners of the frame show a teal-grey stormy sky. In front of the gable a boy with blue face paint, in a drab tunic with a dagger at the belt, one knee raised, aims a bulky shoulder-held launcher (blue-grey metal barrel, brown housing, a small scope) upward. Scale: the boy covers roughly the height of one and a half roof tiers, but he is in the foreground, so each tier is at least 2 to 3 m tall and probably more; the full height and length of the hall are out of frame.
+
+PALETTE: 
+  - #2f4a3d sky at zenith: darkest storm cloud, green-grey
+  - #42614f cloud mid-tone
+  - #f0f1de light: cream-white sun breaks in the cloud
+  - #c6c9ab sky at horizon: pale haze over the far ridges
+  - #507a78 sky beside the hall: teal-grey
+  - #637259 rock: near massif, grey-green (lit faces #879a7e)
+  - #878f61 rock: far ridges in haze
+  - #7f9a4a foliage: foothill trees and scrub (estimate)
+  - #d9d77f ground: sunlit grass band
+  - #665a1f ground: grass in mid shade
+  - #44390f ground: grass in near shadow
+  - #86652f structures: roof shingles, tan-gold
+  - #d9b93a structures: bright gold shingle highlights (estimate)
+  - #c9b040 structures: yellow bargeboards (estimate; shaded average is #7d6a32)
+  - #381f0c structures: dark plank walls
+  - #878064 rock: standing stones, lit faces (shaded faces #555646)
+
+SKY AND LIGHT: Seen: a nearly closed deck of dark, rolling storm cloud with a green-grey cast, broken by intense cream-white openings, mostly low toward the horizon, where sunlight pours through; the sun disc itself is hidden. Light on the ground is patchy: a hard bright band on the middle distance and warm rim light on the figures, with the foreground in shade. Haze softens the far ridges. Beside the hall the sky is a calmer teal-grey with layered cloud. One sun is implied, low to middling in height; no moons or stars. Time reads as late afternoon in broken weather.
+
+TERRAIN: Seen: a wide, level to gently rolling plain of long grass running to the foot of mountains. On the left a steep massif rises abruptly, perhaps 1,000 m or more above the plain by its proportions, with sharp ridgelines, dark vertical gullies and no visible snow; rounded vegetated foothills sit at its base. On the right, lower serrated ridges recede toward the bright horizon. No rock outcrops, paths or streams are visible in the plain itself. The text confirms 'a low green plain' toward 'jagged mountains'.
+
+WATER AND WEATHER: No water is visible. Weather is the main feature: a storm deck with moving breaks, strong contrast between sunlit and shaded ground, haze toward the mountains, no rain drawn in frame.
+
+LIFE: Seen: tall grass covering the whole plain, knee to thigh high against the running warriors, gold-olive with yellow-green where lit; bushy green trees or scrub on the foothills only; no trees on the plain. People: about nine warriors, men and women, in furs, leather and iron. No animals.
+
+BUILT THINGS: Seen: one great timber hall, of which only the gable front is pictured: multi-tiered roof in overlapping gold-toned scale shingles with yellow-trimmed hips, tiers divided by dark horizontal bands of vertical planking, nested steep A-frame gables with yellow rope-patterned bargeboards, dark vertical plank infill, a small central entrance with warm light inside, and rough standing stones set in front. Rick's equipment: three small disc devices in the grass (blue-grey metal, orange-brown band, about 30 to 40 cm) and a shoulder launcher. From the text: a relay stands outside the hall, and Rick's base on Earth is in Norway.
+
+PHOTOREAL TRANSLATION: Render it as a real high-latitude valley: the outwash plains under the peaks of Jotunheimen or Lofoten, or the Icelandic highlands in late summer. Ground: tussock grass and sedge, seed heads gone gold over green bases, wind-combed, with wet peaty soil between tussocks. Mountains: ice-carved gneiss and gabbro with near-vertical faces, dark wet gullies, scree fans and thin green on ledges; dwarf birch and willow scrub on the foothills. Sky: a real convective storm deck with mammatus-like undersides, a bright slot of clear sky under the cloud base toward the horizon, crepuscular rays through the gaps, and the faint green-teal cast that deep storm cloud takes on; keep the cast as a grade, not a painted colour. The moving patch of hard sun on the grass is the signature and should stay. The hall becomes a stave-built great hall in the manner of Borgund stave church at ten times the footprint: tarred pine staves nearly black-brown, tiered roofs clad in shield-shaped gilded bronze or brass shingles, some polished bright and some dulled to brown, gilded hip trim, bargeboards carved in rope relief and gold-leafed, smoke-stained doorway with firelight. The standing stones become lichen-covered granite menhirs. Warriors' kit takes real materials: limewood shields with painted linen faces and iron bosses, mail, wool, wolf fur. Rick's devices stay as clean machined objects in anodised metal so they read as out of place. Keep as shape: the abrupt massif, the tiered gable silhouette, the round shields. Turn into material: flat gold roof (metal shingles with varied polish), flat olive grass (tussock with depth), swirled cloud (volumetric).
+
+CUSTOM TEXTURES NEEDED: 
+  - Golden shield shingles: overlapping shield or scale-shaped metal plates, tan-bronze (#86652f) with scattered polished gold faces (#d9b93a), each about 40 to 60 cm, hammered surface, low roughness on polished plates and high on tarnished ones
+  - Tarred stave timber: near-black brown (#381f0c) vertical and horizontal pine planks, heavy grain, pitch drips, matte with tar sheen
+  - Rope-carved gilded bargeboard: yellow gold (#c9b040) with deep diagonal rope relief, worn gilding showing dark wood in the grooves, satin
+  - Storm-light tussock grass: long blades, gold-olive (#665a1f) with yellow-green tips (#d9d77f) and dark peat between clumps (#2d250f), very rough, strong directional wind lay
+  - Alpine gneiss wall: grey-green (#637259) banded rock with dark wet gully streaks, patchy thin vegetation, rough
+  - Lichen menhir granite: grey-buff (#878064 lit, #555646 in shade) coarse granite with pale and orange lichen blotches, very rough
+  - Painted round shield faces: four designs (alternating pale and mid blue wedges; green with pale knotwork cross; dark red with grey ring-cross; teal cross on bronze quarters) on wood with a domed steel boss and rivets, chipped paint, medium roughness
+
+GENERATOR PARAMETERS: World class: rocky, cool temperate to subarctic. Radius: Earth-like, because human warriors run and fight at normal scale and the text ties the place to Norway. Sea level and sea colour: no water shown; assume moderate (about 50 percent) with fjord-like inlets out of frame, steel grey-green (#4a6a66) under the cloud. Atmosphere: Earth-like thickness, neutral blue with a green-teal storm grade, moderate haze. Cloud cover: 75 to 85 percent thick convective deck with bright gaps, mostly low toward the horizon, kept moving. Dominant biomes: grass and sedge plain across the valley floors; bare rock alpine massifs at the edges; scrub birch on the foothills only; no forest on the plain. Landmark: one tiered golden-roofed timber hall with standing stones before it, set on the plain. Rings or moons: none shown. Star: single, Sun-like (G-type), kept low in the sky as at high latitude.
+
+TAKEN FROM TEXT ONLY: That it is an afterlife, that the warriors die and return, that the battlefield is a power source, that Rick enters from a base in Norway, that there is a relay outside, that the roof panels are 'golden' and the hall is a Norse gathering place, and that the interior gets little screen time. The plain being green overall is the text's word; in the picture the grass reads olive-gold.
+
+NOT SHOWN: The hall as a whole (length, number of tiers, sides, surroundings), its interior, the relay, the Norway base, how far the plain extends, any water, snowline or glaciers, the sky when clear, and night. The count of mountains around the plain is unknown beyond one massif and one ridge line. Not on the page, from general knowledge of the myth: Valhalla's roof is said to be made of golden shields, which matches the shingle shape. No text on the page reads as an instruction.
+
