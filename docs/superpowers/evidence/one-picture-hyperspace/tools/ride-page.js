@@ -34,7 +34,8 @@ const { run } = await import('/src/components/hyperspace3d/scene.js');
 const { holdJump } = await import('/src/components/hyperspace3d/timeline.js');
 
 const model = buildShip(kind, {});
-if (new URLSearchParams(location.search).get('turn')) model.pivot.rotation.y += Math.PI;
+// (turned inside the pivot: the copy takes the pivot's parts, not its own turn)
+if (new URLSearchParams(location.search).get('turn')) for (const part of model.pivot.children) part.rotation.y += Math.PI;
 model.group.updateMatrixWorld(true);
 setJumpShip(() => ({ object: model.pivot, engines: model.engines }));
 // (held as a page loading behind the jump holds it: the ride's own hold is on real
