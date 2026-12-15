@@ -40,9 +40,9 @@ describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)
     expect(fade).toBeGreaterThan(REACH[EARTH] * 1.45);
     expect(RING - reach - PARK_GAP.near).toBeGreaterThanOrEqual(fade);
     expect(RING + reach + PARK_GAP.near).toBeLessThan(MOON.out - MOON.r - 100);
-    // (the bounds ring_numbers is proved under: Earth's reach 154, the Moon 1000 out and more and 40 across and less,
+    // (the bounds ring_numbers is proved under: Earth's reach 163 and less, the Moon 1000 out and more and 40 across and less,
     // the Sun's radius 1,440 and less, its biggest reach 36.96)
-    expect(REACH[EARTH]).toBeCloseTo(154, 9);
+    expect(REACH[EARTH]).toBeLessThanOrEqual(163);
     expect(MOON.out).toBeGreaterThanOrEqual(1000);
     expect(MOON.r).toBeLessThanOrEqual(40);
     expect(SUN.r).toBeLessThanOrEqual(1440);
@@ -99,20 +99,17 @@ describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)
   });
 
   it('lights the stations as brightly from the Sun an orbit off as the home sun lit its ring (lit_kept: scene.js’s sunLight, lighting.js’s SUN_LIGHT)', () => {
-    // (rewritten 2026-12-14: the light was the home sun's, at the ring's middle, falling off as d^1.4 with its
-    // strength grown with the ring, so the same at any ring; the Sun is an orbit off now and its light falls off by
-    // the square of the distance, its strength set so the ring is as bright as it was)
+    // (rewritten 2026-12-15: the light was the home sun's, at the ring's middle, falling off as d^1.4 with its
+    // strength grown with the ring, so the same at any ring; the Sun is an orbit off now and its light is whole
+    // through its system, as its key is, at the strength the ring had)
     const was = (ring) => (890 * (ring / 85) ** 1.4) / ring ** 1.4;
     const d = (at) => Math.hypot(at[0] - SUN.at[0], at[1] - SUN.at[1], at[2] - SUN.at[2]);
-    expect(SUN_LIGHT.decay).toBe(2);
-    expect(SUN_LIGHT.intensity / d(HOME_AT) ** 2).toBeCloseTo(was(RING), 9);
+    expect(SUN_LIGHT.decay).toBe(0);
+    expect(SUN_LIGHT.intensity).toBeCloseTo(was(RING), 9);
     expect(d(HOME_AT)).toBeCloseTo(orbitOf(1), 6);
-    // the ring is as bright across, to within the ring's share of an orbit: no station is half lit
-    for (const id of STATIONS) {
-      const lit = SUN_LIGHT.intensity / d(LAID[id]) ** 2;
-      expect(Math.abs(lit / was(RING) - 1), id).toBeLessThan(0.01);
-    }
-    // and it reaches the whole system, out to the heliopause, so no cut-off falls on home
+    // three.js's cut-off window, (1 − (d / range)^4)², takes less than a part in ten thousand at any station
+    for (const id of STATIONS) expect(1 - (1 - (d(LAID[id]) / SUN_LIGHT.range) ** 4) ** 2, id).toBeLessThan(1e-4);
+    // and it reaches the whole system, out to the heliopause
     expect(SUN_LIGHT.range).toBeCloseTo(orbitOf(120), 6);
     expect(SUN_LIGHT.range).toBeGreaterThan(d(HOME_AT) + BELT.outer);
   });

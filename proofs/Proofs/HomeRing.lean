@@ -23,10 +23,10 @@ numbers:
 * `moon_clear`: the same point is no nearer the Moon, `out` from Earth, than
   `out − R − reach − park`, so the ring lies inside the Moon's orbit and clear of its body;
 * `ring_numbers`: with the unit `110`, `R = 2.6` of it, the biggest reach `36.96` and a park
-  of `4`, `2.2 · 110 + 36.96 + 4 ≤ R`, Earth's reach `154` is inside the room by half again,
-  and the ring with a reach and a park is inside the Moon (out `1000` and more, `40` and less
-  across its radius) by `100` and more; and the Sun's hot zone (`1.3` of its radius, under
-  `1,440`) is past the ring by `100,000` and more, an orbit (`150,000`) off;
+  of `4`, `2.2 · 110 + 36.96 + 4 ≤ R`, Earth's reach (`163` and less) is inside the room by
+  half again, and the ring with a reach and a park is inside the Moon (out `1000` and more,
+  `40` and less across its radius) by `100` and more; and the Sun's hot zone (`1.3` of its
+  radius, under `1,440`) is past the ring by `100,000` and more, an orbit (`150,000`) off;
 * `belt_clear`: the belt's inside `130 · ∛3 · (110 / 75) · (39 / 28)` is past the ring and a
   station's reach by a reach again (the belt stays round home until it is rebuilt as the
   main belt);
@@ -37,10 +37,11 @@ numbers:
   are apart while `2 s < r`, at any ring: the stations are not one another's moons;
 * `ring_year`, `ring_slower`: by Kepler's 3/2 (`lib/space/year.js`'s `yearAt`), the ring
   `HOME_OUT` wider takes `HOME_OUT ^ 3/2` as long a year, and the stations go round it slower;
-* `lit_kept`: the Sun's light (`lighting.js`'s `SUN_LIGHT`, `scene.js`'s `sunLight`) falling
-  off by the square of the distance, its strength `I · D²` for home `D` from the Sun, is `I` at
-  home: as bright as the home sun's light was on its ring, `890 / 85 ^ 1.4`, wherever the ring
-  stood (the light it replaces fell off as `d ^ 1.4` with its strength grown with the ring).
+* `lit_kept`: the Sun's light (`lighting.js`'s `SUN_LIGHT`, `scene.js`'s `sunLight`) is whole
+  through its system, as its key is, at the strength the home sun's light had on its ring,
+  `890 / 85 ^ 1.4` (that light fell off as `d ^ 1.4` with its strength grown with the ring, so
+  was the same at any ring); so the ring is as bright, and no ship near the Sun is lit hundreds
+  of times brighter than at home.
 -/
 
 open Real
@@ -79,16 +80,17 @@ theorem moon_clear {X : Type*} [MetricSpace X] {earth moon st p : X} {R reach pa
   linarith
 
 /-- The numbers: the ring's unit 110, the ring 2.6 of it, the room round Earth `0.55 · 4 = 2.2`
-of it, the biggest reach 36.96 (Home, 18.48 across, twice) and a park of 4; Earth's reach 154
-inside the room by half again; the Moon `out ≥ 1000` with a radius `rm ≤ 40` clear of the ring by
-100; the Sun an orbit, 150,000, off, its hot zone `1.3 · rs` with `rs ≤ 1440`, past the ring by
-100,000. -/
-theorem ring_numbers {out rm rs : ℝ} (hout : 1000 ≤ out) (hrm : rm ≤ 40) (hrs : rs ≤ 1440) :
+of it, the biggest reach 36.96 (Home, 18.48 across, twice) and a park of 4; Earth's reach
+`e ≤ 163` inside the room by half again; the Moon `out ≥ 1000` with a radius `rm ≤ 40` clear of
+the ring by 100; the Sun an orbit, 150,000, off, its hot zone `1.3 · rs` with `rs ≤ 1440`, past
+the ring by 100,000. -/
+theorem ring_numbers {e out rm rs : ℝ} (he : e ≤ 163) (hout : 1000 ≤ out) (hrm : rm ≤ 40)
+    (hrs : rs ≤ 1440) :
     (0.55 * 4 : ℝ) * 110 + 36.96 + 4 ≤ 2.6 * 110 ∧
-      (154 : ℝ) * 1.45 < 0.55 * 4 * 110 ∧
+      e * 1.45 < 0.55 * 4 * 110 ∧
       (2.6 : ℝ) * 110 + 36.96 + 4 < out - rm - 100 ∧
       (2.6 : ℝ) * 110 + 36.96 + 1.3 * rs + 100000 < 150000 := by
-  refine ⟨by norm_num, by norm_num, by linarith, by linarith⟩
+  refine ⟨by norm_num, by linarith, by linarith, by linarith⟩
 
 /-- The belt's inside, grown by `∛3` (`scale.js`'s `HOME_SPREAD`), `110 / 75` (`SUN_SCALE`) and
 `39 / 28` (`HOME_OUT`, `286 / (140 · 110 / 75)`), is past the ring and a station's reach by a
@@ -134,11 +136,10 @@ theorem ring_slower {cycle K out : ℝ} (hc : 0 < cycle) (hK : 0 < K) (hout : 0 
     Home.speedAt cycle K ((39 / 28) * out) < Home.speedAt cycle K out :=
   Home.speed_slower hc hK hout (by norm_num)
 
-/-- The Sun's light at home: a strength `I · D²` falling off as the square of the distance is `I`
-at `D`, home's distance from the Sun. -/
-theorem lit_kept {I D : ℝ} (hD : 0 < D) : I * D ^ 2 / D ^ 2 = I := by
-  have : 0 < D ^ 2 := by positivity
-  field_simp
+/-- The Sun's light at home: a light whole through its system, `I · d ^ 0`, is `I` at any
+distance, as bright at the ring as the old light was. -/
+theorem lit_kept (I d : ℝ) : I * d ^ (0 : ℕ) = I := by
+  simp
 
 end
 

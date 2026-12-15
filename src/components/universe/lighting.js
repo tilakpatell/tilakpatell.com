@@ -56,7 +56,7 @@
 //   looks from +z: a world picked on the map is seen from its day side
 
 import { orbitOf } from '../../lib/space/milkyway';
-import { HOME_AT, POSITIONS, SUN } from './layout';
+import { POSITIONS, SUN } from './layout';
 import { DEEP_SOLIDS, PULSAR_GLARE, WONDERS } from './deep';
 import { SPREAD } from './scale';
 import { NEIGHBOURHOODS, offsetFrom } from './neighbourhoods';
@@ -77,15 +77,11 @@ const solidAt = (id) => DEEP_SOLIDS.find((o) => o.id === id)?.at;
 // more than the old light and the farthest in less; the Curve's sun's is the
 // middle of its sector's spiral of worlds; a pulsar and a white dwarf, small
 // as they are, light little past their own fields)
-// SUN_LIGHT: the map's own light from the Sun (scene.js's sunLight), from where the Sun is, an orbit off. It falls off
-// by the square of the distance, as light does, out to the heliopause, and is as bright on the stations as the old home
-// sun's was on its ring (890 · (RING / 85)^1.4 falling off as d^1.4: 890 / 85^1.4 wherever the ring stood): its
-// strength that over the square of home's distance from the Sun
-export const SUN_LIGHT = Object.freeze({
-  intensity: (890 / 85 ** 1.4) * Math.hypot(SUN.at[0] - HOME_AT[0], SUN.at[1] - HOME_AT[1], SUN.at[2] - HOME_AT[2]) ** 2,
-  range: orbitOf(120),
-  decay: 2,
-});
+// SUN_LIGHT: the map's own light from the Sun (scene.js's sunLight), from where the Sun is, an orbit off. It is whole
+// through the Sun's system, as its key is (FULL.sun: whole at Earth's orbit and past it), so the ring is as bright as
+// the old home sun's light made it (890 · (RING / 85)^1.4 falling off as d^1.4: 890 / 85^1.4 wherever the ring stood),
+// a ship flown in near the Sun is not lit hundreds of times brighter than at home, and it ends at the heliopause
+export const SUN_LIGHT = Object.freeze({ intensity: 890 / 85 ** 1.4, range: orbitOf(120), decay: 0 });
 export const FULL = Object.freeze({ sun: 1.2 * orbitOf(1), star: 950 * SPREAD, curve: 3000, pulsar: 1500, dwarf: 1200, glow: 1500 * SPREAD });
 export const STARS = [
   // (the Sun lights its whole system, out to the heliopause on the law the system is drawn on, lib/space/milkyway.js:
