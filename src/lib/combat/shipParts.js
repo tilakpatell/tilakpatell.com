@@ -14,8 +14,8 @@
 //
 //   SHIP_PARTS[kind] → { file, nose, hull, parts, mounts, turrets, systems? }, or { file: null, done: false, why }
 //     file: the model measured (under public/); nose: the turn about y that brings its nose to +z
-//     hull: { tris, fit } the hit hull's budget (TRIS) and its measured agreement with the drawn model
-//       (scripts/hull-fit.mjs, 2,000 rays), or fit null where not yet measured
+//     hull: { tris, fit } the hit hull's budget, the least that fits the drawn model to 97%, and the
+//       agreement it measured (scripts/hull-fit.mjs --find, 2,000 rays)
 //     parts: [{ id, kind, box: [x0, y0, z0, x1, y1, z1], material, from, root?, at?, axis? }]
 //       kind: PART_KINDS; material: MATERIALS; root: where a wing, panel or foil comes off;
 //       an engine's at and axis: its nozzle's middle and the way its exhaust leaves
@@ -34,7 +34,8 @@
 //       lib/physics (a cuboid round the part: { shape, at, size }, unit frame, times the metres)
 //   EXPOSED[kind] → [{ part, shape }]: what a break shows that the model has no geometry for (a torn
 //     root, a ruptured bell): the pieces to be made, none yet
-//   TRIS: the most triangles a hull keeps, by size class: { fighter, corvette, capital }
+//   TRIS: the budget a kind not yet measured is given, by size class: { fighter, corvette, capital }
+//   FIT_FLOOR: the least fit a measured kind may have
 //   partsOf(kind) → the row, or null for a kind not done
 //   partAt(kind, local) → the part a point of the hull (unit frame) is in: the smallest box holding it,
 //     the body where none does; null for a kind not done
@@ -44,6 +45,7 @@
 import { HEAVY_BATTERIES, TURRET } from '../capital/destroyerHardpoints';
 
 export const TRIS = Object.freeze({ fighter: 600, corvette: 4000, capital: 12000 });
+export const FIT_FLOOR = 0.97;
 export const PART_KINDS = Object.freeze(['cockpit', 'engine', 'wing', 'panel', 'foil', 'gun', 'shield', 'turret', 'bridge', 'hangar', 'sensors', 'tractor', 'dock', 'droid', 'body']);
 export const MATERIALS = Object.freeze(['plating', 'glass', 'engine', 'panel', 'shield-emitter']);
 
@@ -211,15 +213,16 @@ const destroyer = {
   },
 };
 
-// the hit hulls' fit, measured by scripts/hull-fit.mjs at each budget with today's reducer (hulls.js's
-// grid clustering; 2,000 rays, seed 1), 2026-12-15. Under 0.97 is a fault still open: a fighter's foils,
-// barrels and a glass bubble melt at 600 triangles (the X-wing keeps 0.98 at 15,000)
+// the hit hulls' budgets: for each kind the least of scripts/hull-fit.mjs's LADDER that fits 97% with
+// hulls.js's reducer (its --find; 2,000 rays, seed 1, 2026-12-15), and the fit it measured. Under
+// 0.97 fails the test. The reducer melts a fighter's foils and barrels at the old 600 (the X-wing 77%);
+// a hull is made in the worker and a bolt's cost grows with the log of its triangles (8.8 µs at 16,000)
 const FIT = {
-  xwing: { tris: TRIS.fighter, fit: 0.771 },
-  falcon: { tris: TRIS.corvette, fit: 0.952 },
-  rv: { tris: TRIS.fighter, fit: 0.896 },
-  cruiser: { tris: TRIS.fighter, fit: 0.639 },
-  destroyer: { tris: TRIS.capital, fit: 0.977 },
+  xwing: { tris: 16000, fit: 0.98 },
+  falcon: { tris: 6000, fit: 0.974 },
+  rv: { tris: 4000, fit: 0.978 },
+  cruiser: { tris: 6000, fit: 0.973 },
+  destroyer: { tris: 9000, fit: 0.974 },
 };
 
 const inBox = (b, [x, y, z]) => x >= b[0] && x <= b[3] && y >= b[1] && y <= b[4] && z >= b[2] && z <= b[5];

@@ -3,7 +3,7 @@ import { HULLS } from '../../data/hulls';
 import { HEAVY_BATTERIES } from '../capital/destroyerHardpoints';
 import { KINDS } from '../capital/batteries';
 import { CORE } from '../capital/systems';
-import { BREAKS, EXPOSED, gaps, MATERIALS, materialAt, PART_KINDS, partAt, partsOf, rowOf, SHIP_PARTS, TRIS } from './shipParts';
+import { BREAKS, EXPOSED, FIT_FLOOR, gaps, MATERIALS, materialAt, PART_KINDS, partAt, partsOf, rowOf, SHIP_PARTS, TRIS } from './shipParts';
 
 const PLAYER = ['xwing', 'falcon', 'cruiser', 'rv', 'destroyer'];
 const inUnit = (p) => p.every((v) => Number.isFinite(v) && Math.abs(v) <= 0.75);
@@ -49,8 +49,9 @@ describe('shipParts', () => {
         for (const b of t.barrels) expect(inUnit(b.at) && unit(b.dir)).toBe(true);
         for (const id of t.blockedBy) expect(ids.has(id), `${kind} ${t.id} blockedBy ${id}`).toBe(true);
       }
-      expect(row.hull.tris).toBeLessThanOrEqual(TRIS.capital);
-      expect(row.hull.fit === null || (row.hull.fit > 0 && row.hull.fit <= 1)).toBe(true);
+      expect(row.hull.tris, kind).toBeGreaterThanOrEqual(TRIS.fighter);
+      expect(row.hull.fit, `${kind}: its hit hull fits the drawn model under 97%`).toBeGreaterThanOrEqual(FIT_FLOOR);
+      expect(row.hull.fit).toBeLessThanOrEqual(1);
     }
   });
 

@@ -32,6 +32,7 @@
 //     (lib/combat/hulls.js’s hullFromTriangles, here and now, unless given)
 
 import { hullFromTriangles } from '../../lib/combat/hulls';
+import { partsOf } from '../../lib/combat/shipParts';
 import { drawnTriangles } from '../../lib/three/drawnHull';
 
 // triangles kept: a fighter is a few pixels long, a big ship fills the screen, and a capital ship is fought up close, part by part
@@ -40,7 +41,8 @@ export const HULL_TRIS = { small: 900, big: 4000, capital: 16000 };
 const later = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 0));
 
 export function createHitHulls({ fleet, big = () => false, capital = () => false, idle = later, build = hullFromTriangles } = {}) {
-  const tris = (kind) => (capital(kind) ? HULL_TRIS.capital : big(kind) ? HULL_TRIS.big : HULL_TRIS.small);
+  // (a kind measured in lib/combat/shipParts.js keeps the least that fits its model to 97%, never fewer than its class's)
+  const tris = (kind) => Math.max(capital(kind) ? HULL_TRIS.capital : big(kind) ? HULL_TRIS.big : HULL_TRIS.small, partsOf(kind)?.hull.tris ?? 0);
   const made = new Map(); // kind → { hull, model: whether it was the loaded model’s }
   const making = new Set(); // kinds whose hull is out with `build`
   const queue = [];
