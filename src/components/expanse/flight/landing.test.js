@@ -636,3 +636,51 @@ describe('the arrival: the way in flown before the stick is handed over', () => 
     expect(rig().landing.arrive(null)).toBe(false);
   });
 });
+
+describe('the pair out on foot: the other one of the crew beside you (lib/pair.js)', () => {
+  const two = () => parked({ crew: () => ({ who: 'Rick', mate: 'Morty', armed: true }) });
+  const apart2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+  it('has nobody beside you where the crew is one, or until the crew is known', () => {
+    const r = parked();
+    r.step(0.1, { press: ['KeyG'] });
+    r.step(0.1);
+    expect(r.landing.phase).toBe('walk');
+    expect(r.landing.mate).toBeNull();
+    expect(r.landing.mateAt()).toBeNull();
+  });
+
+  it('sets him down beside you, keeps up as you walk off, and stands near you when you stop', () => {
+    const r = two();
+    r.step(0.1, { press: ['KeyG'] });
+    r.step(0.1);
+    expect(r.landing.mate).not.toBeNull();
+    expect(apart2(r.landing.mateAt(), r.landing.at())).toBeLessThan(3);
+    const start = r.landing.at();
+    for (let i = 0; i < 80; i++) r.step(0.1, { held: ['KeyW'] });
+    expect(apart2(r.landing.at(), start)).toBeGreaterThan(5);
+    expect(apart2(r.landing.mateAt(), r.landing.at())).toBeLessThan(6);
+    for (let i = 0; i < 60; i++) r.step(0.1);
+    expect(apart2(r.landing.mateAt(), r.landing.at())).toBeLessThan(3);
+  });
+
+  it('goes aboard when you do', () => {
+    const r = two();
+    r.step(0.1, { press: ['KeyG'] });
+    r.step(0.1);
+    r.step(0.1, { press: ['KeyG'] });
+    expect(r.landing.phase).toBe('down');
+    expect(r.landing.mate).toBeNull();
+  });
+
+  it('swaps: you play him from where he stood, and the one you left carries on from where you stood', () => {
+    const r = two();
+    r.step(0.1, { press: ['KeyG'] });
+    r.step(0.1);
+    const me = r.landing.at();
+    const him = r.landing.mateAt();
+    expect(r.landing.swapPair()).toBe(true);
+    expect(r.landing.at()).toEqual(him);
+    expect(r.landing.mateAt()).toEqual(me);
+  });
+});

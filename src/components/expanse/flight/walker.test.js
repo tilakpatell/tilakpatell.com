@@ -355,10 +355,10 @@ describe('the walker’s crew: either one played, the portal gun in their hand',
     const bodyOf = (id) => figs[id].model.parent;
     expect(bodyOf('rick').visible).toBe(true);
     expect(walker.swap()).toBe('Morty');
-    // (Morty's not in yet: the stand-in walks, Rick put away)
+    // (Morty's not in yet: the stand-in walks; Rick is the one left, carrying on beside you: lib/pair.js)
     const stand = root.getObjectByName('flight-walker-stand-in');
     expect(stand.visible).toBe(true);
-    expect(bodyOf('rick').visible).toBe(false);
+    expect(bodyOf('rick').parent.name).toBe('flight-walker-mate');
     await settle();
     await settle();
     expect(face.loadCrewFigure).toHaveBeenCalledTimes(2);
@@ -369,7 +369,8 @@ describe('the walker’s crew: either one played, the portal gun in their hand',
     expect(walker.swap()).toBe('Rick');
     expect(face.loadCrewFigure).toHaveBeenCalledTimes(2);
     expect(bodyOf('rick').visible).toBe(true);
-    expect(bodyOf('morty').visible).toBe(false);
+    expect(bodyOf('rick').parent.name).toBe('flight-walker');
+    expect(bodyOf('morty').parent.name).toBe('flight-walker-mate');
     // (the one played is the one moved)
     const w = footing.stand(0, 0, 0);
     walker.update(1 / 30, w, [0, 0, 0]);

@@ -80,7 +80,8 @@ import { readLooks } from '../rickmorty/wardrobe/looks';
 import { GUNS, buildGun, createGunplay } from './gunplay';
 import { createGunFx } from './gunfx';
 import { fallTurn } from './locomotion';
-import { followMove, mateDown, mateHit, mateStand, readWalkerExtras, walkerExtras } from './footLife';
+import { MATE, followMove, mateDown, mateHit, mateStand, readWalkerExtras, walkerExtras } from './footLife';
+import { clearOfDoors, coverSpot, pairMode } from '../../lib/pair';
 import { applyEmote, createEmoteWheel, heardEmote, keepEmote, readEmote, readEmoteWire } from '../../lib/emote';
 import { createPortalFx, meshyJoints } from '../../lib/three/portalFx';
 import { createGadgetFx } from '../../lib/three/gadgetFx';
@@ -2625,7 +2626,26 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     if (S.mate) {
       const mate = mateP();
       const near = alive.length ? alive.reduce((a, b) => (apart(S.mate, a, S.R) < apart(S.mate, b, S.R) ? a : b)) : null;
-      const behind = offset(S.me, -1.4 * METRE, (S.lead ? -1 : 1) * 1.3 * METRE, S.R);
+      // the pair's rules (lib/pair.js), on the ground round you laid flat: x to your right, z behind you, metres
+      const right = rightOf(S.me);
+      const flatOf = (n) => {
+        const d = vec.add(n, S.me.n, -1);
+        return { x: (vec.dot(d, right) * S.R) / METRE, z: (-vec.dot(d, S.me.f) * S.R) / METRE };
+      };
+      const onGround = (p) => offset(S.me, -p.z * METRE, p.x * METRE, S.R);
+      // his spot a step behind you, on his side; the other side, or further back, where that is a doorway
+      const side = S.lead ? -1 : 1;
+      const doors = (rocks?.spots ?? []).filter((o) => !o.resident && o.n && apart(S.me, o, S.R) < 12 * METRE).map((o) => ({ ...flatOf(o.n), r: 0.5 }));
+      const spot = clearOfDoors([{ x: 1.3 * side, z: 1.4 }, { x: -1.3 * side, z: 1.4 }, { x: 1.3 * side, z: 3 }], doors);
+      let behind = onGround(spot);
+      // hurt, shot at lately or with nothing to fight with, and a foe near: behind the nearest rock on its far side
+      const health = (S.mateSt?.health ?? MATE.health) / MATE.health;
+      const hitAgo = S.clock - (S.mateSt?.hitAt ?? -Infinity);
+      const foe = near ? apart(S.mate, near, S.R) / METRE : null;
+      const things = foe != null && foe < 30 ? (rocks?.solids ?? []).filter((o) => o.n && !o.pass && apart(S.me, o, S.R) < 16 * METRE).map((o) => ({ ...flatOf(o.n), r: o.r / METRE })) : [];
+      const hide = foe != null && things.length ? coverSpot(things, flatOf(S.mate.n), flatOf(near.n)) : null;
+      const mode = pairMode({ gap: apart(S.mate, behind, S.R) / METRE, health, hitAgo, threat: foe, cover: hide ? Math.hypot(hide.x - flatOf(S.mate.n).x, hide.z - flatOf(S.mate.n).z) : null, armed: Boolean(mate?.spec.gun) });
+      if (mode === 'cover') behind = onGround(hide);
       // (sets off once you're a stride ahead, slows in to arrive, stops a
       // half metre off, so it neither overshoots and comes back nor shuffles
       // at the edge: footLife.js's followMove; down, it stays where it fell)

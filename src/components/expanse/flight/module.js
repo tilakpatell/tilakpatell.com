@@ -396,9 +396,14 @@ export default {
     const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null, crew: () => walker.crew() });
     // on foot: X plays the other one of the crew, F fires the portal gun (a portal where the shot
     // lands: through it is the way back to the ship), and the page's harvest is shown by its beam
+    // (with the other one out beside you, the swap is the pair's: you take him from where he stands,
+    // the one you left carries on from there, and the camera eases across: lib/pair.js)
     const swap = () => {
       const who = landing.phase === 'walk' ? walker.swap() : null;
-      if (who) tell('toast', { text: `Playing ${who}.` });
+      if (who) {
+        landing.swapPair();
+        tell('toast', { text: `Playing ${who}.` });
+      }
       return Boolean(who);
     };
     const fire = () => landing.phase === 'walk' && walker.fire((shot) => arms?.shoot(shot.from, shot.dir));
@@ -669,7 +674,8 @@ export default {
         shared.step(dt, ship, landing.phase === 'fly' ? snap : QUIET);
         const at = rt.origin?.at ?? [0, 0, 0];
         if (w) {
-          walker.update(dt, w, at, me);
+          walker.update(dt, w, at, me, landing.yaw());
+          walker.mate(dt, landing.mate, at, landing.mateAt(), landing.mateYaw());
           view.look(walker.view(dt, w, at, me, firstNow() || firstPerson(footCam), footCam));
           // (into the open portal: out by the parked ship, where they first got out)
           outAt ??= [me[0], me[2]];
