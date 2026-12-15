@@ -215,14 +215,16 @@ function grassGeometry(straw=false){
 // Elevation 'plants': a wider tuft for the sward past the near clumps,
 // blades of mixed heights with dead thatch among them, so a cell of ground
 // is covered and not dotted.
-function swardGeometry(){
- const grass=model(),r=stream(197)
- for(let i=0;i<36;i++){
+// `wide` broadens each blade for a ring seen from further off, so a blade
+// still covers a pixel there rather than shimmering out of sight.
+function swardGeometry(wide=1,count=36){
+ const grass=model(),r=stream(197+count)
+ for(let i=0;i<count;i++){
   const a=r()*tau,dist=Math.sqrt(r())*.55,p=radial(a).multiplyScalar(dist);p.y=-.04
-  const b=a+.9*r(),d=radial(b).multiplyScalar(.05+.17*r());d.y=.08+r()*r()*.42
+  const b=a+.9*r(),d=radial(b).multiplyScalar(.05+.17*r());d.y=.12+r()*.4
   const thatch=r()<.22
   if(thatch){d.y*=.55;d.multiplyScalar(1.3)}
-  grass.blade(p,d,.007+.013*r(),(r()-.5)*.16,.45+.8*r(),thatch)
+  grass.blade(p,d,(.007+.013*r())*wide,(r()-.5)*.16,.45+.8*r(),thatch)
  }
  return grass.geometry()
 }
@@ -452,7 +454,7 @@ export function createGrove(texture){
  }
  const wild=createJungle(T,true,true)
  const herbs=mesh(grassGeometry(),'grass',4800),hay=mesh(grassGeometry(true),'grass',2048)
- const plantsOn=elevated('plants'),sward=plantsOn?mesh(swardGeometry(),'grass',12000):null
+ const plantsOn=elevated('plants'),sward=plantsOn?mesh(swardGeometry(2.2),'grass',8000):null,swardFar=plantsOn?mesh(swardGeometry(4.5,22),'grass',5000):null
  const fern=mesh(wild.fern,'grass',1160),bloom=mesh(wild.bloom,'grass',240),brush=mesh(wild.brush,'grass',560)
  let tropical
  function rainforest(){
@@ -711,7 +713,7 @@ export function createGrove(texture){
    // Elevation 'plants': the sward goes on past the near clumps in wider
    // tufts, a ring at a time, each tuft as wide as its cell.
    const tufts=plantsOn?[]:null
-   const spread=(step,inner,reach,density)=>{
+   const spread=(step,inner,reach,density,into)=>{
     const stride=step*scale,ix=Math.floor(u/stride),iy=Math.floor(w/stride),R=Math.ceil(reach/step)+1,wide=step/.95
     eachCell(ix,iy,R,(a,b)=>{
      if(rnd(a,b,seed+311)>density*(.77+.13*wood)/.77)return
@@ -724,7 +726,7 @@ export function createGrove(texture){
      const patch=.50+.26*Math.sin(a*step*.45+b*step*.21+seed)+.24*Math.sin(b*step*.72-a*step*.22)
      const size=(.82+.42*rnd(a,b,41))*(.8+.3*patch)*clamp01((range-inner+3)/6)*clamp01((reach-range)/(reach*.15))*(1-.86*frost.value)*wide
      if(size<.05)return
-     place(sward,tau*rnd(a,b,574),size,m,.68+.41*rnd(a,b,53)+.14*patch,1/wide)
+     place(into,tau*rnd(a,b,574),size,m,.68+.41*rnd(a,b,53)+.14*patch,1/wide)
      tufts.push([x,z,.55*size])
     })
    }
@@ -739,15 +741,15 @@ export function createGrove(texture){
    const grassy=!biome?1:{grassland:1,temperate:.8,savanna:.55,tundra:.55}[biome]||0
    if(sward&&alt<38&&grassy>0){
     const level=swardLevel(v.quality??1),near=17+3*wood
-    spread(.95,near,level.reach[0],level.density*grassy)
-    if(level.reach[1]>level.reach[0])spread(1.9,level.reach[0],level.reach[1],level.density*grassy)
+    spread(.95,near,level.reach[0],level.density*grassy,sward)
+    if(level.reach[1]>level.reach[0])spread(1.9,level.reach[0],level.reach[1],level.density*grassy,swardFar)
    }
    if(tufts){
     // What the sward covers at 5, 20 and 80 m, for the pictures' check.
     for(let k=0;k<herbs.count;k++){herbs.getMatrixAt(k,temp.matrix);const e=temp.matrix.elements;tufts.push([e[12],e[14],.23*Math.hypot(e[0],e[2])])}
     const near=tufts.slice(tufts.length-herbs.count)
     globalThis.__ASTRA_SWARD__={cover5:swardCover(tufts,4,6),cover20:swardCover(tufts,18,22),cover80:swardCover(tufts,75,85),
-     nearOnly:[swardCover(near,4,6),swardCover(near,18,22),swardCover(near,75,85)],tufts:sward.count,herbs:herbs.count}
+     nearOnly:[swardCover(near,4,6),swardCover(near,18,22),swardCover(near,75,85)],tufts:sward.count+swardFar.count,herbs:herbs.count}
    }
    for(const m of all){
     m.visible=m.count>0
