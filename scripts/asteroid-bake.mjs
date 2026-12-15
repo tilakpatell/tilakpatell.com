@@ -49,7 +49,7 @@ const MODULES = 'spiceypy, numpy, scipy, fast_simplification, xatlas, embreex, P
 
 // bake.py's generator changes shape: a new number here, and every generated
 // rock is a new rock
-export const GENERATOR_VERSION = 1;
+export const GENERATOR_VERSION = 2;
 
 // What a generated rock is made with. Sizes are in mean radii. Where a
 // number is measured, the README says by whom.
@@ -64,29 +64,37 @@ export const GENERATED = {
   // edge between two is (higher is sharper)
   facets: [3, 6],
   facetDistance: [0.5, 0.8],
-  facetSharpness: 14,
+  facetSharpness: 24,
   hollows: [1, 2],
   hollowRadius: [0.5, 0.8],
   hollowDepth: [0.08, 0.16],
-  // ridged noise on the body: its first frequency (cycles a mean radius), its
-  // first swing either side (so 8 % of the radius crest to hollow), each
-  // octave half the last
-  noise: { frequency: 1.3, amplitude: 0.07, octaves: 4 },
+  // plain noise on the body (ridged noise this large draws contour lines on
+  // a facet): its first frequency (cycles a mean radius), its first swing
+  // either side, each octave half the last
+  noise: { kind: 'fbm', frequency: 1, amplitude: 0.085, octaves: 5 },
   craters: 220,
   craterIndex: 2.5,
   craterDiameter: [0.02, 0.45],
   craterDepth: [0.12, 0.15],
   craterRim: 0.04,
-  boulders: 12000,
+  // a crater smaller than `below` is at least `age` worn at the smallest,
+  // less as it nears `below`: fresh small bowls read as the holes of pumice
+  craterWear: { below: 0.12, age: 0.9 },
+  // 32,000 blocks of 1 % to 8 % of the radius: a rubble skin over the body,
+  // as Itokawa's and Bennu's are, and not clay
+  boulders: 32000,
   boulderIndex: 2.7,
-  boulderDiameter: [0.006, 0.07],
+  boulderDiameter: [0.01, 0.08],
   // one block a tenth of the body across, as Itokawa and Bennu each have
   largestBoulder: 0.2,
   boulderAspect: [0.55, 0.85],
   boulderHeight: [0.5, 0.95],
   boulderPatches: [3, 5],
+  // how likely a block is kept between the patches: the smooth seas between
+  // them, as Itokawa's Muses Sea is
+  boulderSparse: 0.12,
   // the grain, down to the mesh's own triangles
-  fine: { frequency: 12, amplitude: 0.003, octaves: 3 },
+  fine: { frequency: 12, amplitude: 0.004, octaves: 4 },
 };
 
 /** A seeded stream of numbers from 0 to 1 (mulberry32). `label` gives each
@@ -151,8 +159,9 @@ export function rockPlan(seed, parameters = GENERATED, meanRadiusM = 1) {
     // depth and rim height, of the diameter
     depth: tidy(between(p.craterDepth, random)),
     rim: p.craterRim,
-    // 0 fresh, 1 worn almost away
-    age: tidy(random()),
+    // 0 fresh, 1 worn almost away; a small crater is never fresh, since the
+    // regolith shaken across a small body fills a small bowl first
+    age: tidy(Math.max(random(), p.craterWear ? p.craterWear.age * Math.max(0, 1 - diameter / p.craterWear.below) : 0)),
   }));
 
   random = stream(seed, 'boulders');
@@ -167,7 +176,7 @@ export function rockPlan(seed, parameters = GENERATED, meanRadiusM = 1) {
       // floor of a crater young enough to have cleared it
       const crowded = patches.some((patch) => Math.acos(Math.min(1, dot(patch.centre, centre))) < patch.radius);
       const cleared = craters.some((crater) => crater.age < 0.35 && crater.diameter > 4 * diameter && Math.acos(Math.min(1, dot(crater.centre, centre))) < 0.3 * crater.diameter);
-      if (random() < (crowded ? 1 : 0.25) * (cleared ? 0.15 : 1)) break;
+      if (random() < (crowded ? 1 : p.boulderSparse ?? 0.25) * (cleared ? 0.15 : 1)) break;
     }
     boulders.push({
       centre: tidy(centre),
@@ -191,7 +200,7 @@ export function rockPlan(seed, parameters = GENERATED, meanRadiusM = 1) {
     facets,
     facetSharpness: p.facetSharpness,
     hollows,
-    noise: { seed: Math.floor(stream(seed, 'noise')() * 2 ** 31), octaves: octaves(p.noise) },
+    noise: { seed: Math.floor(stream(seed, 'noise')() * 2 ** 31), ...(p.noise.kind ? { kind: p.noise.kind } : {}), octaves: octaves(p.noise) },
     craters,
     boulders,
     fine: { seed: Math.floor(stream(seed, 'fine')() * 2 ** 31), octaves: octaves(p.fine) },

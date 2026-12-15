@@ -131,7 +131,7 @@ export function rockHook(mat, { scale = 1, paint = 1 } = {}) {
     uRockScale: uniform(4 * scale),
     uSeed: uniform(new THREE.Vector3(17, 3, 41)),
     uRockRelief: ROCK_RELIEF,
-    uRockPaint: uniform(paint), // (rock.js's: how much of the pits' colour is laid on)
+    uRockPaint: uniform(paint), // (rock.js's: how much of the pits is laid on, their colour, roughness and relief)
   };
   m.userData.rock = u;
   const { noise } = noiseWith(u.uSeed);
@@ -153,7 +153,7 @@ export function rockHook(mat, { scale = 1, paint = 1 } = {}) {
     const obj = varying(im ? positionGeometry.add(im.mul(vec4(0, 0, 0, 1)).xyz.mul(0.37)) : positionGeometry, 'vRockObj');
     const size = varying(length(modelWorldMatrix.mul(vec4(im ? im.mul(vec4(1, 0, 0, 0)).xyz : vec3(1, 0, 0), 0)).xyz), 'vRockSize');
     const h = rockPits(obj).toVar('rockH');
-    const pit = fall(0.05, -0.45, h).toVar('rockPit');
+    const pit = fall(0.05, -0.45, h).mul(u.uRockPaint).toVar('rockPit');
     // (the pits' colour whatever the pace; their relief, below, flat from its step 3)
     const show = fall(0.6, 0.2, length(fwidth(obj)).mul(u.uRockScale)).toVar('rockShow');
     k = { h, pit, show, size };
@@ -169,7 +169,7 @@ export function rockHook(mat, { scale = 1, paint = 1 } = {}) {
       const { pit, show } = parts(builder);
       return diffuse.rgb.mul(
         float(1.0).sub(
-          float(0.45).mul(u.uRockPaint)
+          float(0.45)
             .mul(pit)
             .mul(float(0.4).add(float(0.6).mul(show))),
         ),
@@ -195,7 +195,7 @@ export function rockHook(mat, { scale = 1, paint = 1 } = {}) {
     m,
     (normal, builder) => {
       const { h: rockH, show, size } = parts(builder);
-      const h = rockH.mul(0.6).mul(show).mul(size).div(u.uRockScale).mul(u.uRockRelief);
+      const h = rockH.mul(0.6).mul(u.uRockPaint).mul(show).mul(size).div(u.uRockScale).mul(u.uRockRelief);
       const sx = dFdx(positionView);
       const sy = dFdy(positionView);
       const r1 = cross(sy, normal);

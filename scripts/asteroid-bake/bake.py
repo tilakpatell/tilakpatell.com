@@ -260,6 +260,17 @@ def ridged(points, seed, octaves):
     return total
 
 
+def fbm(points, seed, octaves):
+    """Plain gradient noise summed over octaves, signed: lumps and hollows
+    with no crest. Ridged noise drawn this large leaves long sharp creases
+    that read on a flat break as the lines of a contour map."""
+    total = np.zeros(len(points))
+    for number, (frequency, amplitude) in enumerate(octaves):
+        points = points @ TURN.T
+        total += amplitude * gradient_noise(points * frequency + 17.3 * number, seed + number)
+    return total
+
+
 def crater_profile(x, depth, rim, age):
     """The height of a crater at x radii from its centre: a parabolic bowl
     `depth` deep, a crest `rim` high at the rim, falling away over half a
@@ -311,7 +322,8 @@ def cmd_generate(args):
     # the body's own roughness: ridged noise read at each point's place in
     # space, not at its direction, so on a facet seen edge-on from the centre
     # the pattern is still round and not drawn out into streaks
-    positions += outward * (mean_radius * ridged(positions / mean_radius, plan['noise']['seed'], plan['noise']['octaves']))[:, None]
+    body = fbm if plan['noise'].get('kind') == 'fbm' else ridged
+    positions += outward * (mean_radius * body(positions / mean_radius, plan['noise']['seed'], plan['noise']['octaves']))[:, None]
     shaped = time.time()
 
     by_direction = cKDTree(outward)

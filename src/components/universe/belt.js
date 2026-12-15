@@ -15,7 +15,7 @@
 // belt's dust (beltFines.js), and the home belt's rocks are drawn smaller
 // far off (beltFines.js's FAR).
 //
-// createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t, viewProjection?, focalPixels?), dispose() }
+// createBelt({ small, band, seed, tones, scale, spin, count, tier, detail }) → { group, rocks, hide(i), show(i), update(t, viewProjection?, focalPixels?), dispose() }
 // beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure)
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across
 //   (lib/three/rock; meteors.js uses it too)
@@ -25,7 +25,7 @@ import * as THREE from 'three';
 import { drawBelt } from './beltCells';
 import { beltSurfaces } from './beltDetail';
 import { createBeltDust, createFines, farSmaller } from './beltFines';
-import { loadHero } from './heroRocks';
+import { HERO_DEAL, loadHero } from './heroRocks';
 import { DUST_BOX, flightDust } from './flightDust';
 import { BELT } from './layout';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rock';
@@ -99,7 +99,7 @@ export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, 
 // `tones`: its rocks' colours; `spin`: radians a second round the sun.
 // hide(i) and show(i) take one of `rocks` out of the ring and put it back
 // (one the ship has smashed)
-export function createBelt({ small = false, band = BELT, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high' } = {}) {
+export function createBelt({ small = false, band = BELT, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high', detail = tier } = {}) {
   const rocks = beltRocks({ small, band, seed, scale, count, tones: tones.length });
   const mat = rockMaterial({ tier });
   mat.flatShading = false;
@@ -116,17 +116,34 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
   const extras = [createFines({ band, seed, scale, tones, tier, small })];
   if (home) extras.push(createBeltDust({ band }));
   belt.group.children[0].add(...extras);
-  // and its nearest rocks as a measured asteroid on its baked ladder (heroRocks.js), once the file is in: the pits
-  // and cracks of the rock's shader still go over it, finer than the survey that measured it
+  // and its rocks as baked hero rocks (heroRocks.js), a measured asteroid and a generated one dealt across its
+  // shapes, once the files are in: the close rocks on the level's rung, the far on the last. The shader's finer
+  // cracks and grit still go over them; its painted pits do not (paint 0), as the baked maps shade the rock's own.
   let gone = false;
   if (home) {
-    loadHero('bennu', { tier }).then((hero) => {
-      if (!hero || gone) return;
-      const closeMat = rockMaterial({ paint: 0.2 });
-      closeMat.flatShading = false;
-      closeMat.normalMap = hero.normalMap;
-      closeMat.aoMap = hero.aoMap;
-      belt.wear(hero.geometry, closeMat, hero.far);
+    const ids = [...new Set(HERO_DEAL)];
+    Promise.all(ids.map((id) => loadHero(id, { detail }))).then((loaded) => {
+      if (gone || loaded.some((hero) => !hero)) return;
+      const heroes = HERO_DEAL.map((id) => loaded[ids.indexOf(id)]);
+      const made = new Map();
+      belt.wear(
+        heroes.map((hero) => {
+          if (!made.has(hero)) {
+            const material = rockMaterial({ paint: 0 });
+            material.flatShading = false;
+            material.normalMap = hero.normalMap;
+            material.aoMap = hero.aoMap;
+            made.set(hero, { ...hero, material });
+          }
+          return made.get(hero);
+        }),
+        () => {
+          const m = rockMaterial({ tier });
+          m.flatShading = false;
+          farSmaller(m, band);
+          return m;
+        },
+      );
     });
   }
   const dispose = belt.dispose;

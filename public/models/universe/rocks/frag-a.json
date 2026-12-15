@@ -22,7 +22,7 @@
         0.5,
         0.8
       ],
-      "facetSharpness": 14,
+      "facetSharpness": 24,
       "hollows": [
         1,
         2
@@ -36,9 +36,10 @@
         0.16
       ],
       "noise": {
-        "frequency": 1.3,
-        "amplitude": 0.07,
-        "octaves": 4
+        "kind": "fbm",
+        "frequency": 1,
+        "amplitude": 0.085,
+        "octaves": 5
       },
       "craters": 220,
       "craterIndex": 2.5,
@@ -51,11 +52,15 @@
         0.15
       ],
       "craterRim": 0.04,
-      "boulders": 12000,
+      "craterWear": {
+        "below": 0.12,
+        "age": 0.9
+      },
+      "boulders": 32000,
       "boulderIndex": 2.7,
       "boulderDiameter": [
-        0.006,
-        0.07
+        0.01,
+        0.08
       ],
       "largestBoulder": 0.2,
       "boulderAspect": [
@@ -70,45 +75,46 @@
         3,
         5
       ],
+      "boulderSparse": 0.12,
       "fine": {
         "frequency": 12,
-        "amplitude": 0.003,
-        "octaves": 3
+        "amplitude": 0.004,
+        "octaves": 4
       }
     },
-    "generator": 1,
-    "sha256": "4c9e9553cfebb3f0cba66118d22f8ad991e557f50f1ba77f2fe0f3ab5d5559b1",
+    "generator": 2,
+    "sha256": "14f7413e39372e875a958468293a200df31e8c55a74f61adadf3ce4ad436152e",
     "plates": 2949120,
     "vertices": 1474562,
     "licence": "made for this site"
   },
   "meanRadiusM": 180,
-  "boundingRadius": 1.62555,
+  "boundingRadius": 1.6355,
   "extent": [
-    2.88812,
-    1.68765,
-    2.29941
+    2.96846,
+    1.63818,
+    2.39846
   ],
   "principalAxes": [
-    3.092,
-    2.31537,
-    1.70654
+    3.13366,
+    2.36877,
+    1.67784
   ],
   "principalAxesM": [
-    556.56,
-    416.766,
-    307.177
+    564.06,
+    426.379,
+    302.012
   ],
   "normalMap": "tangent",
   "levels": [
     {
       "file": "frag-a-150000.glb",
       "target": 150000,
-      "triangles": 149796,
-      "vertices": 77462,
-      "bytes": 5692972,
+      "triangles": 149908,
+      "vertices": 76544,
+      "bytes": 7200664,
       "uv": "own",
-      "charts": 18,
+      "charts": 9,
       "textures": {
         "baseColour": 4,
         "normal": 4096,
@@ -116,19 +122,19 @@
         "height": 4096
       },
       "height": {
-        "scale": 0.00410508,
-        "offset": -0.00157948
+        "scale": 0.00744502,
+        "offset": -0.00307335
       },
-      "occlusionMean": 0.960203
+      "occlusionMean": 0.912961
     },
     {
       "file": "frag-a-30000.glb",
       "target": 30000,
-      "triangles": 29938,
-      "vertices": 15862,
-      "bytes": 1674492,
+      "triangles": 29984,
+      "vertices": 15763,
+      "bytes": 2228228,
       "uv": "own",
-      "charts": 14,
+      "charts": 10,
       "textures": {
         "baseColour": 4,
         "normal": 2048,
@@ -136,19 +142,19 @@
         "height": 2048
       },
       "height": {
-        "scale": 0.0106135,
-        "offset": -0.00384216
+        "scale": 0.0180362,
+        "offset": -0.00698878
       },
-      "occlusionMean": 0.960924
+      "occlusionMean": 0.919591
     },
     {
       "file": "frag-a-6000.glb",
       "target": 6000,
-      "triangles": 5920,
-      "vertices": 3562,
-      "bytes": 509152,
+      "triangles": 5806,
+      "vertices": 3388,
+      "bytes": 679444,
       "uv": "shared with 30000",
-      "charts": 14,
+      "charts": 10,
       "textures": {
         "baseColour": 4,
         "normal": 1024,
@@ -156,19 +162,19 @@
         "height": 1024
       },
       "height": {
-        "scale": 0.0252973,
-        "offset": -0.0112509
+        "scale": 0.0326523,
+        "offset": -0.0126487
       },
-      "occlusionMean": 0.962039
+      "occlusionMean": 0.92356
     },
     {
       "file": "frag-a-1200.glb",
       "target": 1200,
-      "triangles": 1198,
-      "vertices": 820,
-      "bytes": 157928,
+      "triangles": 1172,
+      "vertices": 777,
+      "bytes": 192240,
       "uv": "shared with 30000",
-      "charts": 14,
+      "charts": 10,
       "textures": {
         "baseColour": 4,
         "normal": 512,
@@ -176,19 +182,19 @@
         "height": 512
       },
       "height": {
-        "scale": 0.0562525,
-        "offset": -0.0250186
+        "scale": 0.0612114,
+        "offset": -0.0265886
       },
-      "occlusionMean": 0.962368
+      "occlusionMean": 0.924653
     },
     {
       "file": "frag-a-250.glb",
       "target": 250,
       "triangles": 250,
-      "vertices": 213,
-      "bytes": 127888,
+      "vertices": 209,
+      "bytes": 159556,
       "uv": "shared with 30000",
-      "charts": 14,
+      "charts": 10,
       "textures": {
         "baseColour": 4,
         "normal": 512,
@@ -196,10 +202,10 @@
         "height": 512
       },
       "height": {
-        "scale": 0.133261,
-        "offset": -0.0477326
+        "scale": 0.139225,
+        "offset": -0.0431364
       },
-      "occlusionMean": 0.962326
+      "occlusionMean": 0.924507
     }
   ]
 }

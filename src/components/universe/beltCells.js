@@ -126,7 +126,8 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
 
   const bounds = cells.map((cell) => cell.bounds);
   let current = ALL;
-  let worn = null;
+  // (what wear() brought: disposed once, however many shapes share it)
+  const worn = { geometries: new Set(), materials: new Set() };
   const frustum = new THREE.Frustum();
   const projection = new THREE.Matrix4();
   return {
@@ -136,35 +137,47 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
       for (const { mesh, close } of batches) {
         for (const batch of [mesh, close]) {
           batch.dispose();
-          if (batch.geometry !== worn?.geometry && batch.geometry !== worn?.far) batch.geometry.dispose();
+          if (!worn.geometries.has(batch.geometry)) batch.geometry.dispose();
         }
       }
       material.dispose();
-      worn?.geometry.dispose();
-      worn?.far?.dispose();
-      worn?.material.dispose();
+      for (const g of worn.geometries) g.dispose();
+      for (const m of worn.materials) m.dispose();
     },
-    // the close rocks as a hero rock (heroRocks.js): its mesh for every shape and a material of its own, with its
-    // baked maps; the pushed shapes they were are let go. The far batches keep theirs.
-    // `far`: the same rock's last rung for the far batches, with its maps on the belt's own material (which then
-    // reads no vertex colours: the pushed shapes' bands are not the rock's)
-    wear(geometry, closeMaterial, far = null) {
-      for (const { mesh, close } of batches) {
-        if (close.geometry !== geometry) close.geometry.dispose();
-        close.geometry = geometry;
-        close.material = closeMaterial;
-        if (far) {
-          if (mesh.geometry !== far.geometry) mesh.geometry.dispose();
-          mesh.geometry = far.geometry;
+    // the rocks as hero rocks (heroRocks.js), dealt by shape: shape s wears heroes[s % heroes.length], its close
+    // batch the hero's mesh and material with its baked maps, the pushed shapes they were let go.
+    // hero: { geometry, material, far }: `far` the same rock's last rung for the far batches, drawn with a material
+    // of `farMaterial()`'s, one a hero, carrying that rung's maps (and no vertex colours: the pushed shapes' bands
+    // are not the rock's). Without `far` or `farMaterial` the far batches keep theirs.
+    wear(heroes, farMaterial = null) {
+      const made = new Map();
+      const far = heroes.map((hero) => {
+        if (!hero.far || !farMaterial) return null;
+        if (made.has(hero)) return made.get(hero);
+        const m = farMaterial();
+        made.set(hero, m);
+        m.vertexColors = false;
+        m.normalMap = hero.far.normalMap;
+        m.aoMap = hero.far.aoMap;
+        worn.materials.add(m);
+        worn.geometries.add(hero.far.geometry);
+        return m;
+      });
+      for (const hero of heroes) {
+        worn.geometries.add(hero.geometry);
+        worn.materials.add(hero.material);
+      }
+      batches.forEach(({ mesh, close }, shape) => {
+        const k = shape % heroes.length;
+        if (!worn.geometries.has(close.geometry)) close.geometry.dispose();
+        close.geometry = heroes[k].geometry;
+        close.material = heroes[k].material;
+        if (far[k]) {
+          if (!worn.geometries.has(mesh.geometry)) mesh.geometry.dispose();
+          mesh.geometry = heroes[k].far.geometry;
+          mesh.material = far[k];
         }
-      }
-      if (far) {
-        material.vertexColors = false;
-        material.normalMap = far.normalMap;
-        material.aoMap = far.aoMap;
-        material.needsUpdate = true;
-      }
-      worn = { geometry, material: closeMaterial, far: far?.geometry ?? null };
+      });
     },
     hide: (i) => setHidden(i, true),
     show: (i) => setHidden(i, false),
