@@ -24,7 +24,7 @@ import { hullStats, CLIP } from './lib/hull-stats.mjs';
 
 const args = parseArgs(process.argv.slice(2));
 const quality = args.quality ?? 'ultra';
-const out = args.out ?? 'destroyer-outside';
+const out = args.out ?? process.env.OUT ?? 'destroyer-outside'; // (OUT: where the desktop's proof collects a script's pictures)
 const W = Number(process.env.W ?? 1280);
 const H = Number(process.env.H ?? 720);
 mkdirSync(out, { recursive: true });
@@ -166,7 +166,7 @@ try {
     await page.evaluate(() => window.__universe().frames(4));
     const without = await page.screenshot({ type: 'png', timeout: 300000 });
     await hull(true);
-    await sharp(withHull).jpeg({ quality: 90 }).toFile(join(out, `${quality}-${name}.jpg`));
+    await sharp(withHull).jpeg({ quality: 90 }).toFile(join(out, `star-destroyer-${name}-${quality}.jpg`));
     const [a, b] = await Promise.all([withHull, without].map((p) => sharp(p).removeAlpha().raw().toBuffer()));
     const s = hullStats(a, b);
     report.views[name] = s;
