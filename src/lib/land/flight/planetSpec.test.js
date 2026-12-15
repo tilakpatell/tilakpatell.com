@@ -177,7 +177,11 @@ function rosterHash() {
   const text = JSON.stringify(WORLDS.map(({ id }) => {
     const s = planetSpecOf(id);
     const f = planetField(s);
-    return [ROSTER_KEYS.map((k) => s[k] ?? null), ROSTER_POINTS.map(([x, z]) => f.heightAt(x, z).toFixed(4)), lifeFor(s), clutterKitOf(s)];
+    // (a landmark's part marked `added` is an addition among what stood there, 2026-12-15: the lock is taken without
+    // it, so it still holds every authored world exactly as it was measured; that the rest keeps its place is held
+    // in components/expanse/flight/module.test.js)
+    const held = (k) => (k === 'landmarks' ? (s.landmarks ?? []).map((l) => ({ ...l, parts: l.parts.filter((p) => !p.added) })) : (s[k] ?? null));
+    return [ROSTER_KEYS.map(held), ROSTER_POINTS.map(([x, z]) => f.heightAt(x, z).toFixed(4)), lifeFor(s), clutterKitOf(s)];
   }));
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
