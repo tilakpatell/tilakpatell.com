@@ -26,6 +26,7 @@ import * as THREE from 'three';
 import { STAR_FRAG, STAR_OUT, STAR_UNIFORMS, starDefines, starUniforms } from '../../../lib/three/starLook';
 import { SECTOR, sectorAt } from '../../../lib/space/address';
 import { LEAD, UNIVERSE } from '../../expanse/shared/gen';
+import { SEEN_GLSL, seenUniforms } from './seen';
 import { skyMaterial } from './shaders';
 import { createNeighbours } from './starNeighbours';
 import { STAR_SKY, createStarBook, starReach } from './stars';
@@ -44,12 +45,13 @@ attribute vec4 aLook; // its tint, and its light
 uniform vec3 uCamCell; // the ship's sector
 uniform vec3 uCamOff;  // and its place in it, in sectors
 ${STAR_UNIFORMS}
+${SEEN_GLSL}
 ${STAR_OUT}
 void main() {
   // (whole sectors taken from whole sectors first: what is left is small, wherever in the universe this is)
   vec3 rel = (aCell - uCamCell) + (position - uCamOff);
   float d = max(length(rel), 1e-5);
-  float stops = log2(max(aLook.w * STAR_LIGHT / (d * d), 1e-4));
+  float stops = log2(max(aLook.w * STAR_LIGHT / (d * d), 1e-4)) - seenStops();
   float fade = (1.0 - smoothstep(STAR_FAR0, STAR_FAR1, d)) * smoothstep(STAR_NEAR0, STAR_NEAR1, d) * step(1e-6, aLook.w);
   float seed = fract(sin(dot(mod(aCell, 64.0) + position, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
   starOut(rel / d, stops, aLook.rgb, seed, fade);
@@ -70,7 +72,7 @@ export function createStarField({ small = false, level = null, universe = UNIVER
     vertexShader: STAR_VERT,
     fragmentShader: STAR_FRAG,
     defines: { ...starDefines(SKY_R), STAR_LIGHT: glsl(STAR_SKY.light), STAR_NEAR0: glsl(STAR_SKY.near[0]), STAR_NEAR1: glsl(STAR_SKY.near[1]), STAR_FAR0: glsl(book.far * STAR_SKY.edge), STAR_FAR1: glsl(book.far) },
-    uniforms: { ...starUniforms(), uCamCell: { value: new THREE.Vector3() }, uCamOff: { value: new THREE.Vector3() } },
+    uniforms: { ...starUniforms(), ...seenUniforms(), uCamCell: { value: new THREE.Vector3() }, uCamOff: { value: new THREE.Vector3() } },
     blending: THREE.AdditiveBlending,
     transparent: true,
     depthTest: true,

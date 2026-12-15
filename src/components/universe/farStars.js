@@ -72,6 +72,7 @@ import { NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
 import { SHIMMER } from '../../lib/space/starSky';
 import { ASTRA_SKY_LIGHT, STAR_PROFILE, starQuad } from '../../lib/three/starLook';
 import { APPARENT, APPARENT_GLSL, apparentOf, phaseOf, pxPerRadian } from '../../lib/space/apparent';
+import { SEEN_GLSL, seenUniforms } from './sky/seen';
 
 const REAL_REACHES = 20; // a place is real within this many of its reaches
 const REAL_LEAST = 1500; // and never less
@@ -154,6 +155,7 @@ const VERT = /* glsl */ `
   uniform float uHeight; // the frame's pixels tall, as drawn
   uniform float uSkyFar;
   uniform float uFar;
+  ${SEEN_GLSL}
   uniform vec4 uSlot[SLOTS]; // a slot's centre from the camera, and how much of it shows
   varying vec3 vColor;
   varying float vK;
@@ -218,7 +220,7 @@ const VERT = /* glsl */ `
       bright = clamp(q * q, ${SPECK_DIM}, 1.0);
       // (its own magnitude, from where it is in its sector: speckLook)
       float m = fract(sin(dot(position, vec3(0.12989, 0.78233, 0.37719))) * 43758.5453);
-      lum = bright * (${SPECK_LOOK.least.toFixed(2)} + ${(1 - SPECK_LOOK.least).toFixed(2)} * m * m * m);
+      lum = bright * (${SPECK_LOOK.least.toFixed(2)} + ${(1 - SPECK_LOOK.least).toFixed(2)} * m * m * m) * exp2(-seenStops());
       size = ${SPECK_LOOK.px[0].toFixed(1)} + ${(SPECK_LOOK.px[1] - SPECK_LOOK.px[0]).toFixed(1)} * sqrt(lum);
       color = aColor * (1.1 + 2.0 * bright);
       k = aK * slot.w * smoothstep(uFar * ${(1 - FADE).toFixed(2)}, uFar, d);
@@ -269,7 +271,8 @@ const VERT = /* glsl */ `
     vColor = color;
     vK = k;
     vBright = bright;
-    vLum = lum;
+    // (a point's light as the sky's other points are seen, sky/seen.js: a speck's size took it above)
+    vLum = aKind > 0.5 && aKind < 1.5 ? lum : lum * exp2(-seenStops());
     vFocus = aFocus;
   }
 `;
@@ -480,7 +483,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uDpr: { value: 1 }, uTime: { value: 0 }, uLive: { value: 1 }, uHeight: { value: 1080 }, uSkyFar: { value: skyFar }, uFar: { value: farPlane }, uSlot: { value: slotU } },
+    uniforms: { uDpr: { value: 1 }, uTime: { value: 0 }, uLive: { value: 1 }, uHeight: { value: 1080 }, uSkyFar: { value: skyFar }, uFar: { value: farPlane }, uSlot: { value: slotU }, ...seenUniforms() },
     blending: THREE.CustomBlending,
     blendEquation: THREE.AddEquation,
     blendSrc: THREE.OneFactor,

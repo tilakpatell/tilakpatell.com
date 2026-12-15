@@ -2,6 +2,7 @@
 // are already in the Galactic texture's frame, with angles and sizes intact.
 import * as THREE from 'three';
 import { ASTRA_SKY_LIGHT, STAR_PROFILE, starQuad } from '../../../lib/three/starLook';
+import { SEEN_GLSL, STOPS_PER_MAG, seenUniforms } from './seen';
 import { skyMaterial } from './shaders';
 
 const starVertex = /* glsl */ `
@@ -9,12 +10,13 @@ attribute float aAbsolute;
 attribute vec3 aTint;
 uniform vec3 uEye;
 uniform float uRatio, uGain;
+${SEEN_GLSL}
 varying vec3 vLight;
 varying vec2 vPixels;
 void main() {
   vec3 offset = position - uEye;
   float pc = max(length(offset), 0.0001);
-  float mag = aAbsolute + 5.0 * log2(pc * 0.1) / log2(10.0);
+  float mag = aAbsolute + 5.0 * log2(pc * 0.1) / log2(10.0) + seenMag();
   float flux = exp2(clamp((5.7 - mag) * 0.81, -12.0, 6.6));
   float radius = 1.3 + min(7.0, pow(flux, 0.46));
   // Astra's amplitude: min(2.1, flux) at its gain of .66, drawn down to .021.
@@ -58,6 +60,7 @@ void main() {
 }`;
 const galaxyFragment = /* glsl */ `
 uniform float uGain;
+${SEEN_GLSL}
 varying vec2 vDisc;
 varying vec3 vShape;
 void main() {
@@ -71,7 +74,7 @@ void main() {
   float bar = exp(-length(vDisc * vec2(6.0, 19.0))) * step(1.5, vShape.x) * spiral;
   vec3 col = vec3(1.0, 0.80, 0.64) * (0.45 * bulge + 0.13 * bar)
     + mix(vec3(0.77, 0.72, 0.66), vec3(0.63, 0.72, 0.85), spiral) * disc * 0.21;
-  gl_FragColor = vec4(col * edge * vShape.z * uGain, 1.0);
+  gl_FragColor = vec4(col * edge * vShape.z * uGain * seenAmp(${STOPS_PER_MAG.toFixed(6)}), 1.0);
   #include <colorspace_fragment>
 }`;
 const blend = { transparent: true, depthTest: true, blending: THREE.AdditiveBlending };
@@ -82,7 +85,7 @@ export function catalogStars(data, common) {
   geom.setAttribute('position', new THREE.InterleavedBufferAttribute(rows, 3, 0));
   geom.setAttribute('aAbsolute', new THREE.InterleavedBufferAttribute(rows, 1, 3));
   geom.setAttribute('aTint', new THREE.InterleavedBufferAttribute(rows, 3, 4));
-  const material = skyMaterial({ ...blend, name: 'sky.hyg', vertexShader: starVertex, fragmentShader: starFragment, uniforms: common });
+  const material = skyMaterial({ ...blend, name: 'sky.hyg', vertexShader: starVertex, fragmentShader: starFragment, uniforms: { ...common, ...seenUniforms() } });
   const stars = new THREE.Points(geom, material);
   stars.frustumCulled = false;
   stars.renderOrder = -19.15;
@@ -101,7 +104,7 @@ export function catalogGalaxies(data, common) {
   geom.instanceCount = rows.count;
   const uHeight = { value: 1 };
   const material = skyMaterial({ ...blend, name: 'sky.openngc', side: THREE.DoubleSide, forceSinglePass: true,
-    vertexShader: galaxyVertex, fragmentShader: galaxyFragment, uniforms: { uHeight, ...common } });
+    vertexShader: galaxyVertex, fragmentShader: galaxyFragment, uniforms: { uHeight, ...common, ...seenUniforms() } });
   const galaxies = new THREE.Mesh(geom, material);
   const viewport = new THREE.Vector4();
   galaxies.onBeforeRender = (renderer) => { uHeight.value = renderer.getCurrentViewport(viewport).w; };

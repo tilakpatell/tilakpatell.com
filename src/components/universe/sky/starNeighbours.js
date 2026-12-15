@@ -5,11 +5,13 @@ import * as THREE from 'three';
 import { ASTRA_SKY_LIGHT } from './astraLight';
 import { PC_PER_DRIFT } from './catalogFrame';
 import { BAND_DRIFT } from './place';
+import { SEEN_GLSL, seenUniforms } from './seen';
 import { skyMaterial } from './shaders';
 
 const vertexShader = /* glsl */ `
 uniform vec3 uSector, uPc, uResidents;
 uniform float uDpr;
+${SEEN_GLSL}
 varying vec3 vColour;
 varying float vBloom;
 uvec4 starHash4(uvec4 x) {
@@ -28,7 +30,7 @@ void main() {
   float d = max(.0001, length(rel));
   float t = base.w;
   float absolute = t < .063 ? -2.8 + 4.4 * sqrt(t/.063) : 1.6 + 6.7 * pow(t,.83);
-  float mag = absolute + 5. * log2(d * .1) * .30103;
+  float mag = absolute + 5. * log2(d * .1) * .30103 + seenMag();
   float flux = exp2(clamp((5.1 - mag) * .904, -11., 7.));
   float life = 1. - smoothstep(59.,79.,d);
   float energy = min(2.25,flux) * life * .55 * uResidents.x * uResidents.y;
@@ -81,7 +83,7 @@ export function createNeighbours(universe, uDpr) {
   geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(125 * count * 3), 3));
   const material = skyMaterial({
     name: 'sky.neighbours', vertexShader, fragmentShader,
-    uniforms: { uSector, uPc, uResidents, uDpr }, defines: { PER_CELL: count },
+    uniforms: { uSector, uPc, uResidents, uDpr, ...seenUniforms() }, defines: { PER_CELL: count },
     blending: THREE.AdditiveBlending, transparent: true, depthTest: true,
   });
   const points = new THREE.Points(geometry, material);

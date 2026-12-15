@@ -35,7 +35,10 @@ export const CLASSES = Object.freeze([
   { cls: 'O', share: 0.01, hex: '#9db4ff' },
 ]);
 
-export const COUNT = Object.freeze({ ultra: 48000, high: 32000, mid: 16000, low: 8000 });
+// (halved 2026-12-15, the owner: "I don't like how many stars and how cluttered it is ... the less dense B Curve is
+// better", of both skies: made from the same seed, half as many at every brightness; sky.js keeps each level's head
+// of Ultra's list, the brightest, so a level's sky is Ultra's with its faintest left out)
+export const COUNT = Object.freeze({ ultra: 24000, high: 16000, mid: 8000, low: 4000 });
 export const starCount = (level) => COUNT[level] ?? COUNT.high;
 
 const DISC = 0.6; // the share of the stars that lie in the band's disc

@@ -1,5 +1,6 @@
 // Astra's resolved stellar population. The largest galaxy alone can open
 // far enough to see individual stars; smaller galaxies keep their integrated light.
+import { SEEN_GLSL, STOPS_PER_MAG } from './seen';
 import * as THREE from 'three';
 import { DEEP_GLSL } from './deep';
 import { ASTRA_SKY_LIGHT } from './astraLight';
@@ -57,6 +58,7 @@ const STELLAR_VERT = /* glsl */ `
 `;
 const STELLAR_FRAG = /* glsl */ `
   ${ASTRA_SKY_LIGHT}
+  ${SEEN_GLSL}
   varying vec3 intensity;
   varying float giant;
   void main(){
@@ -65,7 +67,7 @@ const STELLAR_FRAG = /* glsl */ `
     if(r>=1.) discard;
     float profile=exp(-r*(3.24+32.*giant))+.115*giant*exp(-3.*r);
     profile+=giant*.088*exp(-32.*min(abs(p.x),abs(p.y))-3.*r);
-    gl_FragColor=vec4(astraSkyLight(intensity*profile),1.);
+    gl_FragColor=vec4(astraSkyLight(intensity*profile)*seenAmp(${STOPS_PER_MAG.toFixed(6)}),1.);
     #include <colorspace_fragment>
   }
 `;
