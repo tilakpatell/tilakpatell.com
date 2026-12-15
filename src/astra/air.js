@@ -249,6 +249,11 @@ ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metr
         if(footprint<.000016) {
           vec2 puff=airNoise(q*16350.+.07*erosion.x);
           cells+=dot(puff,vec2(.07,.08))*(1.-smoothstep(.000003,.000016,footprint));
+          // Turrets of about 100 m on a near cloud.
+          if(footprint<.000004) {
+            vec2 turret=airNoise(q*65400.+.09*puff.x);
+            cells+=dot(turret,vec2(.045,.05))*(1.-smoothstep(.0000008,.000004,footprint));
+          }
         }
 `:``}      }
     }
@@ -295,12 +300,18 @@ float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
   // through the layer the clouds stand in, so a cumulus casts a shadow with
   // an edge. What still lights the ground under it is the sky and the cloud.
   {
-    float slant=1./max(.105,mu),from=max(h,.1),to=1.4,tau=0.;
-    int n=2*uShadowTaps+2;
-    float span=(to-from)/float(n);
+    // Most taps go through the cumulus layer (to .6 scale heights), the rest
+    // above it. Each reads a footprint that widens with its height above the
+    // ground, so a shadow's edge softens as its cloud stands higher: the
+    // penumbra of a cloud's own soft edge, seen along the sun.
+    float slant=1./max(.105,mu),from=max(h,.1),tau=0.;
+    int n=2*uShadowTaps+2,upper=2;
+    float span=max(0.,.6-from)/float(n-upper),high=(1.4-max(from,.6))/float(upper);
     for(int i=0;i<n;++i) {
-      float a=from+(float(i)+.5)*span;
-      tau+=span*slant*cloudBody(airDensity(p+sunDir*((a-h)*H*slant),a,.00008,false));
+      bool low=i<n-upper;
+      float a=low?from+(float(i)+.5)*span:max(from,.6)+(float(i-n+upper)+.5)*high;
+      float rise=(a-h)*H*slant;
+      tau+=(low?span:high)*slant*cloudBody(airDensity(p+sunDir*rise,a,.00002+.06*rise,false));
     }
     // The bright base above still lights its own shadow a little.
     return .18+.82*exp(-tau);
@@ -426,7 +437,7 @@ bool airClear=false;
         float lit=0.,thin=1.,carry=1.,round=1.;
         for(int k=0;k<4;++k) {
           lit+=carry*exp(-thin*tau)*mix(airPhase(muView,-.25*round),airPhase(muView,.8*round),.78);
-          thin*=.42;carry*=.52;round*=.5;
+          thin*=.5;carry*=.45;round*=.5;
         }
         // Powder: just inside a lit face the light has not yet built up by
         // scattering, so creases and the near side of a tower seen with the
@@ -436,7 +447,8 @@ bool airClear=false;
         // ground below.
         float above=.22*cloudBody(airDensity(p*(1.+H*.11/r),h+.11,2.*footprint,false))
           +.4*cloudBody(airDensity(p*(1.+H*.32/r),h+.32,4.*footprint,false));
-        vec3 ambient=${elevated('air')?`airSkyLight(mu)*(1.+.6*min(1.5,h))`:`vec3(.40,.56,.83)*(.142+.31*h)*daylight`}*(.12+.88*exp(-.5*above));
+        // Inside a cloud the sky lights from every side, not only from above.
+        vec3 ambient=1.6*${elevated('air')?`airSkyLight(mu)*(1.+.6*min(1.5,h))`:`vec3(.40,.56,.83)*(.142+.31*h)*daylight`}*(.12+.88*exp(-.5*above));
         ambient+=.12*direct*max(0.,mu)+vec3(.0014,.0019,.0034)${elevated('air')?`*uAirBase.y`:``};
         source+=dC*(direct*lit+ambient);
         extinction+=dC;
