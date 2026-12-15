@@ -222,8 +222,10 @@ export function create(canvas, ctx) {
         door = next;
         inform();
       }
-      frame.renderer.render(scene, camera);
-      return Boolean(moving || dx || dy);
+      current.update?.(dt);
+      if (current.post) current.post(frame.renderer, width, height);
+      else frame.renderer.render(scene, camera);
+      return Boolean(moving || dx || dy || current.live);
     },
     dispose() {
       active = false;

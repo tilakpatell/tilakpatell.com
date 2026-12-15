@@ -1,6 +1,8 @@
 import * as T from 'three'
-import { Reflector } from 'three/addons/objects/Reflector.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { detailLevel } from '../../lib/detail'
+import { glow, panelMaps, roomPost } from './trainingLook'
 import { TRAINING } from './rules'
 
 // The training room off the corridor’s access panel: a room of the site’s own
@@ -67,7 +69,7 @@ function floor(scene, wear, high) {
         float band=smoothstep(.02,0.,abs(fract(r/1.5)-.5)-.48);
         float seam=max(spoke,band);
         float fresnel=pow(clamp(1.-1.4/vUv.w,0.,1.),3.);
-        vec3 base=vec3(.010,.012,.016)*(.55+1.3*b);
+        vec3 base=vec3(.022,.026,.032)*(.55+1.3*b);
         c=base*(1.-.6*seam)+c*(.11+fresnel*.4)*(.55+.45*a)*(1.-.75*seam)/6.;
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
@@ -81,8 +83,8 @@ function floor(scene, wear, high) {
   return mirror
 }
 
-export function training(texture, { renderer } = {}) {
-  const high = (renderer?.capabilities?.maxTextureSize ?? 0) >= 8192
+export function training(texture, { renderer, level = renderer ? detailLevel() : 'low' } = {}) {
+  const high = level === 'high' || level === 'ultra'
   const scene = new T.Scene()
   scene.background = new T.Color(0x020306)
   scene.fog = new T.FogExp2(0x0b1018, 0.018)
@@ -102,13 +104,20 @@ export function training(texture, { renderer } = {}) {
   wear.repeat.set(2, 3)
   const mirror = floor(scene, wear, high)
 
-  const plate = new T.MeshStandardMaterial({ color: 0x3a414b, metalness: 0.72, roughness: 0.5, roughnessMap: wear, envMapIntensity: 1 })
-  const dark = new T.MeshStandardMaterial({ color: 0x0c0e12, metalness: 0.6, roughness: 0.62, roughnessMap: wear })
-  const trim = new T.MeshStandardMaterial({ color: 0x7c838d, metalness: 0.92, roughness: 0.24 })
-  const slotLight = new T.MeshStandardMaterial({ color: 0x000000, emissive: new T.Color(1, 0.95, 0.86), emissiveIntensity: 6 })
+  // the wall plate: painted gunmetal with its own normal, occlusion, roughness and metal maps
+  const panel = panelMaps(level === 'ultra' ? 1024 : level === 'low' ? 256 : 512)
+  const plate = new T.MeshPhysicalMaterial({
+    color: 0x4a515b, metalness: 1, roughness: 1, normalMap: panel.normal, normalScale: new T.Vector2(1.1, 1.1),
+    aoMap: panel.arm, aoMapIntensity: 1, roughnessMap: panel.arm, metalnessMap: panel.arm,
+    clearcoat: 0.25, clearcoatRoughness: 0.35, envMapIntensity: 1.15,
+  })
+  const dark = new T.MeshStandardMaterial({ color: 0x14171c, metalness: 0.85, roughness: 0.55, roughnessMap: wear, normalMap: panel.normal, normalScale: new T.Vector2(0.4, 0.4) })
+  const trim = new T.MeshPhysicalMaterial({ color: 0x8a919b, metalness: 1, roughness: 0.18, clearcoat: 0.6, clearcoatRoughness: 0.08 })
+  const slotLight = new T.MeshStandardMaterial({ color: 0x000000, emissive: new T.Color(1, 0.95, 0.86), emissiveIntensity: 3.6 })
   const cold = new T.MeshStandardMaterial({ color: 0x000000, emissive: new T.Color(0.5, 0.78, 1.25), emissiveIntensity: 5 })
+  const screen = new T.MeshStandardMaterial({ color: 0x05080c, roughness: 0.15, metalness: 0, emissive: new T.Color(0.18, 0.42, 0.7), emissiveIntensity: 1.1 })
   const red = new T.MeshStandardMaterial({ color: 0x000000, emissive: new T.Color(2.4, 0.03, 0.01), emissiveIntensity: 2 })
-  const parts = { plate: [], dark: [], trim: [], slotLight: [], cold: [], red: [] }
+  const parts = { plate: [], dark: [], trim: [], slotLight: [], cold: [], red: [], screen: [] }
   const add = (kind, geometry, x, y, z, ry = 0) => {
     const g = geometry.clone()
     g.rotateY(ry)
@@ -169,7 +178,8 @@ export function training(texture, { renderer } = {}) {
   const ringGlow = new T.TorusGeometry(RING, 0.035, 8, 128)
   ringGlow.rotateX(Math.PI / 2)
   ringGlow.translate(0, 0.11, 0)
-  parts.cold.push(ringGlow)
+  const ringRun = glow('ring', { strength: 5.5 })
+  const ringMesh = new T.Mesh(ringGlow, ringRun)
   for (let k = 0; k < 12; k++) {
     const a = (k / 12) * Math.PI * 2
     add('dark', box(0.3, 0.09, 0.42), Math.cos(a) * RING, 0.045, Math.sin(a) * RING, -a)
@@ -178,11 +188,11 @@ export function training(texture, { renderer } = {}) {
   const cz = -(RING + 1.3)
   add('dark', box(1.4, 1.0, 0.6), 0, 0.5, cz)
   add('plate', box(1.5, 0.08, 0.72), 0, 1.04, cz + 0.05)
-  add('cold', box(1.1, 0.02, 0.4), 0, 1.09, cz + 0.08)
+  add('screen', box(1.1, 0.02, 0.4), 0, 1.09, cz + 0.08)
   add('red', box(0.1, 0.02, 0.06), 0.6, 1.09, cz - 0.18)
 
   const group = new T.Group()
-  const materials = { plate, dark, trim, slotLight, cold, red }
+  const materials = { plate, dark, trim, slotLight, cold, red, screen }
   for (const [kind, list] of Object.entries(parts)) {
     if (!list.length) continue
     const mesh = new T.Mesh(mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g))), materials[kind])
@@ -191,7 +201,30 @@ export function training(texture, { renderer } = {}) {
     group.add(mesh)
     list.forEach((g) => g.dispose())
   }
-  scene.add(group)
+  scene.add(group, ringMesh)
+
+  // light in the air: a soft shaft from the well to the ring, and dust hanging in it
+  const shaftGeo = new T.CylinderGeometry(2.3, 3.3, H - 0.2, 48, 1, true)
+  shaftGeo.translate(0, (H - 0.2) / 2, 0)
+  const shaftLook = glow('shaft', { tint: new T.Color(0.72, 0.82, 1), strength: 0.16 })
+  const shaft = new T.Mesh(shaftGeo, shaftLook)
+  shaft.renderOrder = 2
+  const motes = level === 'low' ? 500 : level === 'ultra' ? 2400 : 1400
+  const dustGeo = new T.BufferGeometry()
+  const pos = new Float32Array(motes * 3), seeds = new Float32Array(motes)
+  for (let i = 0; i < motes; i++) {
+    const a = (i * 2.399963) % (Math.PI * 2), r = Math.sqrt(((i * 0.618034) % 1)) * (R - 1.5)
+    pos.set([Math.cos(a) * r, ((i * 0.381966) % 1) * 10, Math.sin(a) * r], i * 3)
+    seeds[i] = (i * 0.7548776) % 1
+  }
+  dustGeo.setAttribute('position', new T.BufferAttribute(pos, 3))
+  dustGeo.setAttribute('seed', new T.BufferAttribute(seeds, 1))
+  const dustLook = glow('dust', { tint: new T.Color(1, 0.97, 0.92), strength: 0.9, radius: RING, size: 26 })
+  const dust = new T.Points(dustGeo, dustLook)
+  dust.frustumCulled = false
+  dust.renderOrder = 3
+  scene.add(shaft, dust)
+  const live = [ringRun, shaftLook, dustLook]
 
   // real light: two cool keys from the well, the ring’s glow, a warm fill
   const keyLight = new T.SpotLight(0xdfe8ff, 260, 26, 0.62, 0.6, 2)
@@ -203,6 +236,9 @@ export function training(texture, { renderer } = {}) {
   keyLight.shadow.radius = 4
   scene.add(keyLight, keyLight.target)
   const ringLight = new T.PointLight(0x9fd0ff, 14, 9, 2)
+  ringLight.castShadow = Boolean(renderer) && high
+  ringLight.shadow.mapSize.set(512, 512)
+  ringLight.shadow.bias = -0.002
   ringLight.position.set(0, 0.6, 0)
   scene.add(ringLight)
   scene.add(new T.HemisphereLight(0x8aa0c4, 0x10141c, 0.32))
@@ -211,15 +247,37 @@ export function training(texture, { renderer } = {}) {
     renderer.shadowMap.type = T.PCFSoftShadowMap
   }
 
+  let composer = null, t = 0
   const walkable = (x, z) => Math.hypot(x, z) < R - 1.05 || (Math.abs(x) < DOOR.w / 2 - 0.2 && z > 0 && z < DOOR.z)
   return {
     scene, camera, spots,
     bounds: [-R, R, -R, DOOR.z],
     walkable,
     emitter: { position: new T.Vector3(0, 0, 0), radius: RING, light: ringLight },
+    live: true,
+    // the room's light moves (the ring's run, the dust): the tour keeps drawing it
+    update(dt) {
+      t += dt
+      for (const m of live) m.uniforms.time.value = t
+      ringLight.intensity = 14 * (0.96 + 0.04 * Math.sin(t * 2.6))
+    },
+    // drawn through its post: occlusion, the house bloom, the tone map
+    post(r, w, h) {
+      if (!composer) composer = roomPost(r, scene, camera, { level })
+      if (composer.w !== w || composer.h !== h || composer.ratio !== r.getPixelRatio()) {
+        composer.setSize(w, h)
+        Object.assign(composer, { w, h, ratio: r.getPixelRatio() })
+      }
+      composer.render()
+    },
     dispose() {
       mirror.dispose()
       env.dispose()
+      panel.dispose()
+      composer?.dispose()
+      live.forEach((m) => m.dispose())
+      shaftGeo.dispose()
+      dustGeo.dispose()
     },
   }
 }
