@@ -21,7 +21,7 @@ A kit’s bucket triangles are the sum of its parts at LOD 0, each part once, as
 | ARC-170, V-wing | 1,024 maps | LOD 0, fuselage colour at 4,096 | 33.0, 25.2 MB | faults: none |
 | U-wing, N-1, vulture, tri-fighter, cloud car, Hyena, Slave I, Scimitar | the plain surface cut, 1,024 maps | the surface `.ultra.glb`: LOD 0 at the game’s 2,048 | as published | faults: none |
 
-High, Mid and Low draw what they drew before. The galaxy’s people (38 `crew/*.ultra.glb`) already drew LOD 0 at the game’s own 2,048 maps (the heroes’ maps are 2,048 in the library), so nothing about them changed, and no new character is served.
+High, Mid and Low draw what they drew before. The galaxy’s people (38 `crew/*.ultra.glb`) already drew LOD 0 at the game’s own 2,048 maps (the heroes’ maps are 2,048 in the library), so nothing about them changed. The one exception is Iden Versio, whose Ultra cut the site asked for and nobody had made. It is made from the bucket at LOD 0 with her outfit’s parts (55,429 triangles, 258 joints, 2,048 maps). Before it was published, it was shot in idle, walk, run and jump on the humanoid pack: textured, helmeted, no tearing.
 
 ## What a visit downloads
 
