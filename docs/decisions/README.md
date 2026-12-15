@@ -247,9 +247,14 @@ Why the site works the way it does.
 | 2026-12-14 | [Every tier draws the measured sky, and a far place is a point](2026-12-14-every-tier-draws-the-measured-sky.md) |
 | 2026-12-14 | [Far things are drawn at their true size](2026-12-14-far-things-at-their-true-size.md) |
 | 2026-12-14 | [The sky’s light is in Astra’s units, exactly](2026-12-14-the-skys-light-is-in-astras-units.md) |
+| 2026-12-14 | [A generated planet’s day turns as it is flown](2026-12-14-a-generated-planets-day-turns.md) |
 | 2026-12-14 | [One shedding order](2026-12-14-one-shedding-order.md) |
 | 2026-12-14 | [Low’s row has every feature](2026-12-14-lows-row-has-every-feature.md) |
 | 2026-12-14 | [A world’s night side is dark: a fiftieth of its day, where it was a seventh](2026-12-14-the-night-side-is-dark.md) |
+| 2026-12-14 | [A generated station is built from a kit in code, the same station on every level](2026-12-14-a-generated-station-is-built-from-a-kit.md) |
 | 2026-12-14 | [The Curve is photographed, not drawn](2026-12-14-the-curve-is-photographed.md) |
 | 2026-12-14 | [The drawing buffer is the chip’s to limit](2026-12-14-the-drawing-buffer-is-the-chips-to-limit.md) |
 | 2026-12-14 | [Every level traces the worlds, a weaker one against fewer](2026-12-14-every-level-traces-the-worlds.md) |
+| 2026-12-14 | [In space, the light probe is a hull’s one diffuse light](2026-12-14-the-probe-is-the-one-diffuse-light-in-space.md) |
+| 2026-12-14 | [Ultra draws Astra’s pixels, or more](2026-12-14-ultra-draws-astras-pixels-or-more.md) |
+| 2026-12-14 | [Rock is lit as airless rock is: its own law, no fill, its measured colours](2026-12-14-rock-is-lit-as-airless-rock-is.md) |
