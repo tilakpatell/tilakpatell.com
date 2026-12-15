@@ -6,12 +6,12 @@
 //   createShip({ length, mass, batteries = layoutFor(length), fighters = 1 }) → ship
 //     { helm, motion: { yawRate, pitchRate, speed }, course: { yaw, pitch, throttle }, target,
 //       bay, batteries: { [id]: battery }, attacks (attacks.js's), active: { [attack]: ends },
-//       last: { type, by } | null }
+//       systems (systems.js's, a battery a system of its own), last: { type, by } | null }
 //   STATION_OF: { course: 'command', target: 'command', attack: 'command', fire: 'gunnery', launch: 'hangar', land: 'hangar' }
 //     the station a player must be at to give each order; the officer needs none
-//   order(ship, o, now, { hangar = true, effects = allWorking(ship) } = {}) → { ship, ok, why }
-//     effects: what the ship still has, in systems.js's effectsOf shape (every system working until the
-//     scene says otherwise); hangar: whether the hangar works (effects.launches where not given)
+//   order(ship, o, now, { effects = effectsOf(ship.systems), hangar = effects.launches } = {}) → { ship, ok, why }
+//     effects: what the ship still has (systems.js's effectsOf of its own systems unless a scene
+//     says otherwise); hangar: whether the hangar works
 //     o: { type, by: 'player' | 'officer', station (the player's), …the order's own }
 //       course: { yaw, pitch, throttle } (−1 … 1, −1 … 1, 0 … 1; what the helm steers toward)
 //       target: { id } (what the batteries and attacks are laid on; null clears it)
@@ -20,16 +20,20 @@
 //       attack: { id, facts } (one of attacks.js's ATTACKS, with the scene's facts: the target, the
 //         heavy guns bearing on each beam, the side, holding over a world, a ground target)
 //     why: 'station' (a player away from the order's station), 'away' (a player in the fighter giving
-//       the ship's orders), 'type', 'battery', or the refusing rule's own (hangar.js's, batteries.js's,
-//       attacks.js's: 'cooldown', a system it needs, 'hover', 'target')
+//       the ship's orders), 'type', 'battery' (none such), 'out' (that battery knocked out), or the
+//       refusing rule's own (hangar.js's, batteries.js's, attacks.js's: 'cooldown', a system it needs,
+//       'hover', 'target')
 //   allWorking(ship) → effects   every system whole, every battery working
-//   stepShip(ship, dt, now, { engines = 1 } = {}) → ship   the helm toward the course, the bay's
-//     launch and landing on, every battery cooled, an attack whose time is up taken off `active`
+//   damage(ship, id, amount) → ship   a hit on one system (systems.js's hit)
+//   stepShip(ship, dt, now, { engines = effects' turn, crews = 2 } = {}) → ship   the helm toward the
+//     course on what is left of the engines, the bay's launch and landing on, every battery cooled, an
+//     attack whose time is up taken off `active`, and the crews' repairs
 
 import { createAttacks, ready } from './attacks';
 import { cool, canFire, fire, layoutFor } from './batteries';
 import { createBay, commandOf, land, launch, stepBay } from './hangar';
 import { helmFor, stepHelm } from './helm';
+import { createSystems, effectsOf, hit, repair } from './systems';
 
 export const STATION_OF = Object.freeze({ course: 'command', target: 'command', attack: 'command', fire: 'gunnery', launch: 'hangar', land: 'hangar' });
 
@@ -46,6 +50,7 @@ export function createShip({ length, mass, batteries, fighters = 1 } = {}) {
     batteries: Object.fromEntries(guns.map((b) => [b.id, b])),
     attacks: createAttacks(),
     active: {},
+    systems: createSystems({ batteries: guns }),
     last: null,
   };
 }
@@ -55,7 +60,11 @@ export const allWorking = (ship) => ({ shields: true, bridge: true, turn: 1, thr
 const done = (ship, o, patch) => ({ ship: { ...ship, ...patch, last: { type: o.type, by: o.by } }, ok: true, why: null });
 const no = (ship, why) => ({ ship, ok: false, why });
 
-export function order(ship, o, now, { effects = allWorking(ship), hangar = effects.launches !== false } = {}) {
+const effectsOfShip = (ship) => (ship.systems ? effectsOf(ship.systems) : allWorking(ship));
+
+export const damage = (ship, id, amount) => ({ ...ship, systems: hit(ship.systems, id, amount) });
+
+export function order(ship, o, now, { effects = effectsOfShip(ship), hangar = effects.launches !== false } = {}) {
   if (!o || !Object.hasOwn(STATION_OF, o.type)) return no(ship, 'type');
   if (o.by === 'player') {
     // the player flies the fighter or stands at one station; the ship's own orders are the officer's then
@@ -79,6 +88,7 @@ export function order(ship, o, now, { effects = allWorking(ship), hangar = effec
     case 'fire': {
       const b = ship.batteries[o.battery];
       if (!b) return no(ship, 'battery');
+      if (!(effects.batteries ?? []).includes(b.id)) return no(ship, 'out');
       const can = canFire(b, now, { target: o.target });
       return can.ok ? done(ship, o, { batteries: { ...ship.batteries, [b.id]: fire(b, now) } }) : no(ship, can.why);
     }
@@ -91,9 +101,10 @@ export function order(ship, o, now, { effects = allWorking(ship), hangar = effec
   }
 }
 
-export function stepShip(ship, dt, now, { engines = 1 } = {}) {
+export function stepShip(ship, dt, now, { engines = effectsOfShip(ship).turn, crews = 2 } = {}) {
   const batteries = {};
   for (const [id, b] of Object.entries(ship.batteries)) batteries[id] = cool(b, dt);
   const active = Object.fromEntries(Object.entries(ship.active ?? {}).filter(([, ends]) => now < ends));
-  return { ...ship, motion: stepHelm(ship.motion, ship.course, ship.helm, dt, { engines }), bay: stepBay(ship.bay, now), batteries, active };
+  const systems = ship.systems ? repair(ship.systems, dt, { crews }) : ship.systems;
+  return { ...ship, motion: stepHelm(ship.motion, ship.course, ship.helm, dt, { engines }), bay: stepBay(ship.bay, now), batteries, active, systems };
 }
