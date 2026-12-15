@@ -13,7 +13,7 @@ OPEN PULL REQUESTS (with the captain, galaxy first)
   (docs/superpowers/evidence/sky/), skipped for usage.
 
 BRANCHES, NO PR
-- claude/universe-sky-emptier a6400e84 (local commit, pushed head is 0d5e77ea/…; push it): the sky to the Curve's look.
+- claude/universe-sky-emptier (pushed with this note; code head a6400e84): the sky to the Curve's look.
   sky/seen.js (a point kept only if it passes its cut SEEN.dim 5.5 mag fainter, at its own light; band/gas/galaxies at
   SEEN.band 1; lit hook at 0), the band's grain removed (astraBandShader.js: SURVEY_SOFT 1.6, strip detail off,
   fieldStars cut), galaxy GALAXY_DEEP 1.25, scripts/sky-measure.mjs. Carries #2493-era merges, empty-sky (gas from
