@@ -100,7 +100,7 @@ function cruiser(T) {
     ]),
     plated(T, '#b4bfc3', 'plates', 1),
   );
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.055, segments(16), segments(10), 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#bfe8ff', roughness: 0.05, metalness: 0, ior: 1.5, transparent: true, opacity: 0.45 })); // (glass: it takes the sky's reflection, as a Lambert dome took nothing of it)
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.055, segments(16), segments(10), 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: '#0b1418', roughness: 0.05, metalness: 0, ior: 1.5, transparent: true, opacity: 0.25 })); // (clear glass: near black, so its reflection of the sky carries it, where a Lambert dome took nothing of it)
   dome.position.set(0, 0.025, -0.02);
   stand.add(body, dome);
   const glowM = glowMat('#9df06b');

@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { coreOf, loadCore } from '../../../lib/three/core';
 import { LENGTH } from '../shipModels';
 
-export const FLOOR = Object.freeze({ role: 'metal', tint: 0x262b33, metal: 0.15, metres: 13 });
+export const FLOOR = Object.freeze({ role: 'metal', tint: 0x40474f, metal: 0.15, metres: 13 });
 
 // the scan's own repeat (metres), in the ship's units, across the disc's diameter
 export const floorRepeat = (radius, metresPerRepeat) => (2 * radius) / ((metresPerRepeat * LENGTH) / FLOOR.metres);
