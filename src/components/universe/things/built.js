@@ -11,7 +11,7 @@
 // buildThing(kind, { detail }) → { slots, triangles } | null (pure: lib/three/hull/build.js's buffers)
 
 import { createHull } from '../../../lib/three/hull/build';
-import { hullGeometry, hullMaterialsNow } from '../../../lib/three/hull/materials';
+import { GRIME, hullGeometry, hullMaterialsNow } from '../../../lib/three/hull/materials';
 import { LIGHT, PAINT, dish, drum, habBlock, mast, navLight, pod, solarWing, tank, truss } from '../places/stationParts';
 import { WRECK_SHIPS } from '../places/shipWrecks';
 
@@ -138,7 +138,7 @@ export function buildThing(kind, { detail = 1 } = {}) {
 export function builtParts(kind, { level = 'high', load } = {}) {
   const built = buildThing(kind, { detail: DETAIL[level] ?? 1 });
   if (!built) return null;
-  const shared = hullMaterialsNow({ level, ...(load ? { load } : {}) });
+  const shared = hullMaterialsNow({ level, grime: GRIME.thing, ...(load ? { load } : {}) });
   const parts = [];
   const mine = new Map();
   for (const [slot, buffers] of Object.entries(built.slots)) {
