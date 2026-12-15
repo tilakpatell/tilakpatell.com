@@ -65,6 +65,7 @@ import * as THREE from 'three';
 import { createDeckShadow } from '../../lib/three/light/detailShadow';
 import { FINISH, aoOf, teachFinish } from '../../lib/three/light/finish';
 import { createHeroShadow, fitOf, heroSignature, heroSphere, shadowRoles, sizeFor } from '../../lib/three/light/heroShadow';
+import { castBothSides } from '../../lib/three/light/sheetShadow';
 import { choose, createLightPool } from '../../lib/three/light/lightPool';
 import { levelTo, planetSH, projectSky, rotateY, shAdd, shWindow, shZero } from '../../lib/three/light/spaceSH';
 import { TRACE, TRACED, castersFor, keyFix, shadeAt } from '../../lib/three/light/traced';
@@ -229,7 +230,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
       bounds.frames = 0;
       bounds.deck = null;
       heroSphere(group, bounds, takes); // (its shadow's box round what takes the shadow)
-      if (shadow)
+      if (shadow) {
         group.traverse((o) => {
           if (!o.isMesh) return;
           const { cast, receive } = shadowRoles(o.material);
@@ -237,6 +238,9 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
           o.receiveShadow = receive;
           if (group.userData.destroyer && o.material?.userData?.destroyer && cast) bounds.deck = o;
         });
+        // (a fin or a panel modelled as one open sheet casts from both sides, as in the galaxy: lib/three/light/sheetShadow.js)
+        castBothSides(group);
+      }
     }
     bounds.frames += 1;
     return bounds.r > 0 ? bounds : null;

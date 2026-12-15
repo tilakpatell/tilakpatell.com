@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { OPEN, SHEET_DEPTH, createHullShadow, openShare, sheetDepthMaterial } from './hullShadow';
+import { OPEN, SHEET_DEPTH, openShare, sheetDepthMaterial } from '../../lib/three/light/sheetShadow';
+import { createHullShadow } from './hullShadow';
 
 function rig(detail = 'high') {
   const scene = new THREE.Scene();
