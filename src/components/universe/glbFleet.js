@@ -121,7 +121,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
             const box = new THREE.Box3().setFromObject(turn, true); // (precise: the vertices, as galaxy/models.js normalise measures)
             // The light belongs to the nozzles in the file’s own frame.
             // Measure the metal alone so exhaust cannot shift the ship.
-            const ownExhaust = Boolean(lightImperial(kind, root));
+            const ownExhaust = Boolean(lightImperial(kind, root, { fill: false })); // (the map's fleet shares the one picture with the ship you fly: no fill)
             root.position.sub(box.getCenter(new THREE.Vector3()).applyAxisAngle(new THREE.Vector3(0, 1, 0), -def.nose));
             const holder = new THREE.Group();
             holder.add(turn);
