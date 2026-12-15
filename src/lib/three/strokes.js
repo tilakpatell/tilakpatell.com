@@ -25,9 +25,11 @@
 //   parseStrokes(buffer) → { fps, bones, clips: { [name]: { name, dur, n, hp, q } } } (copies)
 //   sampleLocal(strokes, clip, frame) → Float32Array of the 22 local rotations at a whole frame
 //   retargetFrame(local, target) → { [target bone]: Quaternion } (target: rigTarget's)
-//   rigTarget(byName, { names, parentOf }) → { bones: [{ name, src, parent }], rest: model-space
+//   rigTarget(byName, { names, root }) → { bones: [{ name, src, parent, between }], rest: model-space
 //     rest rotations, local: rest locals, hipsName, hipsAt (the hips' rest position, the target's units) }
-//     from a target skeleton's rest (names: MESHY_NAMES)
+//     from a target skeleton's rest, through its real tree (names: MESHY_NAMES, or GAME_NAMES for the
+//     2017 game's rig, whose roll bones lie between; root: where its model's space begins)
+//   rigNames(byName) → MESHY_NAMES, GAME_NAMES or null: which rig a figure stands on
 //   strokeClip(strokes, name, target, { hipScale }) → a THREE.AnimationClip on the target's bone names, its hips
 //     rising and dropping as the game's do (hipScale: the target's units to the game's metres; by default from
 //     the target's own hips at rest, in its own units, so a rig in centimetres is moved in centimetres)
@@ -60,6 +62,10 @@ export const SOURCE_HIPS_Y = 1.134;
 
 // (Meshy's spine runs Spine02, Spine01, Spine up from the hips, and its neck is lower case)
 export const MESHY_NAMES = Object.freeze({ ...Object.fromEntries(STROKE_BONES.map((b) => [b, b])), Spine: 'Spine02', Spine1: 'Spine01', Spine2: 'Spine', Neck: 'neck' });
+
+// (the 2017 game's rig names its bones as the source does, with roll and phys bones between them)
+export const GAME_NAMES = Object.freeze(Object.fromEntries(STROKE_BONES.map((b) => [b, b])));
+export const rigNames = (byName) => (byName('Spine02') && byName('neck') ? MESHY_NAMES : byName('Spine1') && byName('Neck') && byName('Hips') ? GAME_NAMES : null);
 
 export function parseStrokes(buffer) {
   const view = new DataView(buffer);
@@ -109,23 +115,37 @@ const SOURCE_REST_WORLD = (() => {
   return out;
 })();
 
-// a target skeleton at rest: `byName(name)` its bone (its quaternion the rest's), `parentOf(bone)` the
-// bone above it among the mapped ones (or null); model-space rests chained the same way
-export function rigTarget(byName, { names = MESHY_NAMES, parentOf = null } = {}) {
+// a bone's rotation at rest in the space of `root` (or of the whole tree above it): its own and every
+// parent's, whatever lies between the mapped bones (a game rig's roll bones, an armature's turn)
+const restIn = (bone, root = null) => {
+  const chain = [];
+  for (let o = bone; o && o !== root; o = o.parent) chain.push(o);
+  const q = new THREE.Quaternion();
+  for (let i = chain.length - 1; i >= 0; i--) q.multiply(chain[i].quaternion);
+  return q;
+};
+
+// a target skeleton at rest: `byName(name)` its bone (its quaternion the rest's), each mapped bone's rest
+// in the model's space, and the turn from the mapped bone above it to its own parent (`between`), so a
+// bone is set under its real parent however many unmapped ones lie between
+export function rigTarget(byName, { names = MESHY_NAMES, root = null } = {}) {
   const bones = [];
   const rest = {};
   const local = {};
-  const up = parentOf ?? ((src) => SOURCE_PARENT[src]);
-  // (anything above the hips, an armature's turn, is the model's own and left as it is)
   for (const src of STROKE_BONES) {
     const name = names[src];
     const bone = byName(name);
     if (!bone) continue;
-    const pSrc = up(src);
-    const q = bone.quaternion.clone();
-    local[name] = q;
-    rest[name] = pSrc && rest[names[pSrc]] ? rest[names[pSrc]].clone().multiply(q) : q.clone();
-    bones.push({ name, src, parent: pSrc ? names[pSrc] : null });
+    local[name] = bone.quaternion.clone();
+    rest[name] = restIn(bone, root);
+    // (the nearest mapped bone above it, by the source's tree)
+    let pSrc = SOURCE_PARENT[src];
+    while (pSrc && !byName(names[pSrc])) pSrc = SOURCE_PARENT[pSrc];
+    const parent = pSrc ? names[pSrc] : null;
+    const real = bone.parent && bone.parent !== root ? restIn(bone.parent, root) : new THREE.Quaternion();
+    // (from the mapped parent's rest to the real parent's; with none mapped, the real parent's own)
+    const between = parent ? rest[parent].clone().invert().multiply(real) : real;
+    bones.push({ name, src, parent, between });
   }
   const hips = byName(names.Hips);
   return { bones, rest, local, hipsName: hips ? names.Hips : null, hipsAt: hips ? hips.position.toArray() : null };
@@ -142,12 +162,13 @@ export function retargetFrame(local, target) {
   });
   const posed = {};
   const out = {};
-  for (const { name, src, parent } of target.bones) {
-    // (its turn from rest, laid on the target's own rest, then under its parent as posed)
+  for (const { name, src, parent, between } of target.bones) {
+    // (its turn from rest, laid on the target's own rest, then under its real parent as posed)
     _d.copy(world[src]).multiply(SOURCE_REST_WORLD[src].clone().invert());
     const w = _d.clone().multiply(target.rest[name]);
     posed[name] = w;
-    out[name] = parent && posed[parent] ? posed[parent].clone().invert().multiply(w) : w.clone();
+    const under = parent ? posed[parent].clone().multiply(between) : between.clone();
+    out[name] = under.invert().multiply(w);
   }
   return out;
 }

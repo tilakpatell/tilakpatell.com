@@ -2,14 +2,14 @@
 // blade: the owner's Seven Forms clips (lib/three/strokes.js), fetched the
 // first time anyone swings, moved onto the figure's own rig once, added to its
 // animator and played on its upper body over whatever its legs are doing, one
-// after another as the swings come. A figure off the Meshy rig (the 2017
-// game's, built ones) has none, and keeps the cut drawn in code.
+// after another as the swings come. The site's Meshy figures and the 2017
+// game's take them; a built figure has none, and keeps the cut drawn in code.
 //
 //   STROKES: the strokes played in turn, a swing each
 //   createFootStrokes({ fetch }) → { swing(fig, who) → whether a stroke was played, ready(fig) → bool }
 //     who: 'vader' for his own set, anyone else the duelist's
 
-import { MESHY_NAMES, parseStrokes, rigTarget, strokeClip } from '../../lib/three/strokes';
+import { parseStrokes, rigNames, rigTarget, strokeClip } from '../../lib/three/strokes';
 
 export const STROKES = Object.freeze(['Right_Hand_Sword_Slash', 'Left_Slash', 'Thrust_Slash', 'Attack', 'Charged_Slash']);
 const FILE = { duelist: '/models/duel/strokes-duelist.bin', vader: '/models/duel/strokes-vader.bin' };
@@ -32,15 +32,18 @@ export function createFootStrokes({ fetch: get = (url) => fetch(url).then((r) =>
     done.set(fig, 'asked');
     const strokes = await setOf(which);
     const bones = fig?.bones ?? {};
-    if (!strokes || !fig?.anim?.add || !bones[MESHY_NAMES.Spine]) return done.set(fig, 'none');
-    const target = rigTarget((n) => bones[n] ?? null);
-    const names = [];
+    const byName = (n) => bones[n] ?? null;
+    // (the site's Meshy rig, or the 2017 game's: rigNames knows them apart)
+    const names = rigNames(byName);
+    if (!strokes || !fig?.anim?.add || !names) return done.set(fig, 'none');
+    const target = rigTarget(byName, { names });
+    const played = [];
     for (const s of STROKES) {
       const clip = strokeClip(strokes, s, target);
       const name = `stroke.${s}`;
-      if (clip && (fig.anim.add(name, clip) || fig.anim.actions?.[name])) names.push(name);
+      if (clip && (fig.anim.add(name, clip) || fig.anim.actions?.[name])) played.push(name);
     }
-    done.set(fig, names.length ? { names, next: 0 } : 'none');
+    done.set(fig, played.length ? { names: played, next: 0 } : 'none');
   };
   return {
     ready: (fig) => typeof done.get(fig) === 'object',

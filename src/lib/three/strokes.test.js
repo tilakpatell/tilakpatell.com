@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { MESHY_NAMES, SOURCE_PARENT, SOURCE_REST, STROKE_BONES, parseStrokes, retargetFrame, rigTarget, sampleLocal, strokeClip } from './strokes';
+import { GAME_NAMES, MESHY_NAMES, SOURCE_PARENT, SOURCE_REST, STROKE_BONES, parseStrokes, retargetFrame, rigNames, rigTarget, sampleLocal, strokeClip } from './strokes';
 
 const file = (name) => {
   const b = readFileSync(`public/models/duel/strokes-${name}.bin`);
@@ -9,16 +9,28 @@ const file = (name) => {
 };
 
 // a skeleton of bones by name, each at rest at `restOf(bone)`
-function skeleton(restOf, names = MESHY_NAMES) {
+function skeleton(restOf, names = MESHY_NAMES, { roll = null, armature = null } = {}) {
   const map = new Map();
+  const top = new THREE.Group();
+  if (armature) top.quaternion.copy(armature);
   for (const b of STROKE_BONES) {
     const bone = new THREE.Bone();
     bone.name = names[b];
     bone.quaternion.copy(restOf(b));
     if (b === 'Hips') bone.position.set(0, 0.95, 0);
-    map.set(bone.name, bone);
+    map.set(b, bone);
+    const up = SOURCE_PARENT[b] ? map.get(SOURCE_PARENT[b]) : top;
+    // (a roll bone between, as the 2017 game's rig has: unmapped, with a rest of its own)
+    if (roll && SOURCE_PARENT[b]) {
+      const r = new THREE.Bone();
+      r.name = `${b}Roll`;
+      r.quaternion.copy(roll);
+      up.add(r);
+      r.add(bone);
+    } else up.add(bone);
   }
-  return (n) => map.get(n) ?? null;
+  const byName = new Map([...map.values()].map((x) => [x.name, x]));
+  return (n) => byName.get(n) ?? null;
 }
 const worldOf = (locals) => {
   const w = {};
@@ -54,21 +66,33 @@ describe('a stroke moved onto another rig', () => {
     const out = retargetFrame(local, target);
     for (const b of STROKE_BONES) expect(Math.abs(out[MESHY_NAMES[b]].dot(srcLocal[b]))).toBeCloseTo(1, 4);
   });
-  it('turns each bone from its own rest as the game’s turns from the game’s, on a rig whose bones lie otherwise at rest', () => {
-    // (each target bone's rest given a twist of its own)
+  it('turns each bone from its own rest as the game’s turns from the game’s, through roll bones and an armature’s turn', () => {
+    // (each target bone's rest given a twist of its own, a roll bone between each and its parent, the armature turned)
     const twist = (b) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0.3, 1, -0.2).normalize(), 0.1 + STROKE_BONES.indexOf(b) * 0.07);
     const tRest = Object.fromEntries(STROKE_BONES.map((b) => [b, new THREE.Quaternion(...SOURCE_REST[b]).normalize().multiply(twist(b))]));
-    const target = rigTarget(skeleton((b) => tRest[b]));
+    const roll = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0.4);
+    const armature = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+    const byName = skeleton((b) => tRest[b], GAME_NAMES, { roll, armature });
+    const worldNow = (n) => byName(n).getWorldQuaternion(new THREE.Quaternion());
+    byName('Hips').parent.updateMatrixWorld(true);
+    const restW = Object.fromEntries(STROKE_BONES.map((b) => [b, worldNow(b)]));
+    const target = rigTarget(byName, { names: GAME_NAMES });
     const out = retargetFrame(local, target);
-    const tPosed = worldOf(Object.fromEntries(STROKE_BONES.map((b) => [b, out[MESHY_NAMES[b]]])));
-    const tRestW = worldOf(tRest);
+    for (const b of STROKE_BONES) byName(b).quaternion.copy(out[b]);
+    byName('Hips').parent.updateMatrixWorld(true);
     const sPosed = worldOf(srcLocal);
     const sRestW = worldOf(srcRest);
     for (const b of STROKE_BONES) {
-      const dT = tPosed[b].clone().multiply(tRestW[b].clone().invert());
+      const dT = worldNow(b).multiply(restW[b].clone().invert());
       const dS = sPosed[b].clone().multiply(sRestW[b].clone().invert());
+      // (the armature's turn is the model's own: in the world each bone turns as the source's does)
       expect(Math.abs(dT.dot(dS)), b).toBeCloseTo(1, 4);
     }
+  });
+  it('knows which rig a figure stands on', () => {
+    expect(rigNames(skeleton((b) => new THREE.Quaternion(...SOURCE_REST[b]).normalize()))).toBe(MESHY_NAMES);
+    expect(rigNames(skeleton((b) => new THREE.Quaternion(...SOURCE_REST[b]).normalize(), GAME_NAMES))).toBe(GAME_NAMES);
+    expect(rigNames(() => null)).toBeNull();
   });
   it('makes a clip on the target’s own names, as long as the stroke, its hips rising and dropping', () => {
     const target = rigTarget(skeleton((b) => new THREE.Quaternion(...SOURCE_REST[b]).normalize()));
