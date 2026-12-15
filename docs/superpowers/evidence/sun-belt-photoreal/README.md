@@ -20,3 +20,7 @@ Drawn in software (SwiftShader); nothing here was timed on a graphics chip.
 Draw calls and triangles for a frame, before to after: overview 125 and 1,568,174 to 119 and 1,568,881; falcon-sun 101 and 1,434,143 to 103 and 1,434,499; belt 60 and 1,300,470 to 62 and 1,300,910. On Low: overview 110 and 444,681 to 115 and 444,783; belt 50 and 174,319 to 51 and 174,689.
 
 What got worse: the orbit line is hard to see from the overview at this size; the sun on `main`’s tone curve is still orange until #2458 lands.
+
+## The grey veil round the home sun (2026-12-14)
+
+`home-sun-veil-before.jpg` and `home-sun-veil-after.jpg`: the overview on High at full sharpness, on `main` and with the lens’s wide skirts gone round a resolved disc (`lib/three/flare.js`’s `WIDE`). Look at the sky between the sun and the picture’s edge: 300 pixels to the sun’s right it read 17, 19, 21 of 255 and reads 8, 9, 13. Drawn in software.

@@ -42,6 +42,10 @@ export const CALLERS = {
   echobase: { name: 'Echo Base', voice: 'rebeltrooper' },
   fleet: { name: 'The Rebel fleet', voice: 'rebeltrooper' },
   ig88: { name: 'IG-88', voice: null },
+  // (on the Star Destroyer's radio: its own pilots, and the Rebels who come for it)
+  tiepilot: { name: 'A TIE pilot', voice: 'imperialofficer' },
+  skywalker: { name: 'Luke Skywalker', voice: 'luke' },
+  rebelscout: { name: 'An Alliance scout', voice: 'rebeltrooper' },
   // Albuquerque
   tuco: { name: 'Tuco', voice: 'tuco' },
   hank: { name: 'Hank', voice: 'hank' },
@@ -125,6 +129,27 @@ const CALLS = {
     'crashInto.citadel': 'citadel',
     'events.wingmen.xwing': 'rogue',
     'events.wingmenGone': 'rogue',
+  },
+  // (the Star Destroyer's: the Rebels on its radio are whoever came for it, the Imperials its own wing and shipping)
+  destroyer: {
+    ...GALAXY,
+    'npc.skywalker': 'skywalker',
+    'npc.rebelscout': 'rebelscout',
+    'hunted.ace': 'rogue',
+    'hunted.gold': 'goldleader',
+    'traffic.tie': 'tiepilot',
+    'crashInto.citadel': 'citadel',
+    'events.wingmen': 'tiepilot',
+    'events.wingmenGone': 'tiepilot',
+    'events.standing.wanted': 'fleet',
+    'events.standing.hero': 'empire',
+    'events.standing.friend': 'hondo',
+    'events.stage.redleader': 'rogue',
+    'events.skirmishThanks': 'officer',
+    'events.distress': 'officer',
+    'events.rescued': 'officer',
+    'events.escort': 'officer',
+    'events.escorted': 'officer',
   },
   rv: {
     ...GALAXY,

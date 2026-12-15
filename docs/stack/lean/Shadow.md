@@ -1,0 +1,3 @@
+# `proofs/Proofs/Shadow.lean`
+
+a world’s shadow on the key. `src/components/universe/worldShadow.js`’s `shadowLight`: with `h` of the star hidden and `ρ` of its light bent round the world’s air, the gain `(1 − h) + ρ·h` lies between `ρ` and 1, never reaches 0 behind a world with air, and falls as more is hidden (`gain_ge`, `gain_le_one`, `gain_pos`, `gain_anti`); each channel of its colour is a share, white out of the shadow and the sunset’s at totality (`colour_nonneg`, `colour_le_one`, `colour_clear`, `colour_total`); and `livery.js`’s light from behind, a product of shares, is a share (`back_le_one`).
