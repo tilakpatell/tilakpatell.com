@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fakeServer } from './qwen-fake.mjs';
-import { addresses, chat, chatRetry, estimate, find, fromCommandLine, inlineCalls, opening, prune, slotFree, unthink, work } from './qwen-loop.mjs';
+import { addresses, chat, isOwn, chatRetry, estimate, find, fromCommandLine, inlineCalls, opening, prune, slotFree, unthink, work } from './qwen-loop.mjs';
 import { tools } from './qwen-tools.mjs';
 
 let open = [];
@@ -67,6 +67,14 @@ describe('finding the server on the desktop', () => {
     expect(await slotFree(s)).toBe(false);
     const t = await serve([], { busy: [0, 1] });
     expect(await slotFree(t)).toBe(true);
+  });
+});
+
+describe("this machine's own addresses", () => {
+  it('takes literal loopback and private addresses only, never a name that looks like one', () => {
+    for (const h of ['127.0.0.1', 'localhost', '[::1]', '10.0.0.5', '192.168.1.20', '172.20.1.1', '100.101.102.103', 'fd00::1']) expect(isOwn(h, []), h).toBe(true);
+    for (const h of ['10.example.com', '192.168.evil.org', '100.example.net', '8.8.8.8', '172.32.0.1', '100.1.2.3', 'example.com']) expect(isOwn(h, []), h).toBe(false);
+    expect(isOwn('203.0.113.9', ['203.0.113.9'])).toBe(true); // this machine's own LAN address, whatever its range
   });
 });
 

@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
+import { isIP } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { TOOLS, cap } from './qwen-tools.mjs';
 
@@ -28,7 +29,16 @@ const KEEP = 6; // the last tool results kept whole
 
 // This machine's own addresses: loopback and its LAN ones.
 export const ownHosts = (ifs = networkInterfaces()) => ['127.0.0.1', 'localhost', '::1', ...Object.values(ifs).flat().filter((a) => a && !a.internal && (a.family === 'IPv4' || a.family === 4)).map((a) => a.address)];
-const isOwn = (host) => ownHosts().includes(String(host).replace(/^\[|\]$/g, '')) || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.)/.test(host);
+// Whether a host is this machine or its private network, as a literal address
+// (or localhost): only those take a self-signed certificate. A name that only
+// looks like one (10.example.com) is not.
+export const isOwn = (host, own = ownHosts()) => {
+  const h = String(host).replace(/^\[|\]$/g, '');
+  if (h === 'localhost' || own.includes(h)) return true;
+  if (isIP(h) === 4) return /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(h);
+  if (isIP(h) === 6) return h === '::1' || /^f[cd]/i.test(h);
+  return false;
+};
 
 // fetch for the model's server, with nothing between: Node's own http and
 // https (no proxy from the environment), and, on this machine's own
