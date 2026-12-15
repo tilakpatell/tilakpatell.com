@@ -7,17 +7,17 @@
 // points as the Curve's, drawn as Astra draws them, counted in squares of empty sky with one counter
 // (docs/superpowers/evidence/sky-choices/README.md).
 //
-// `dim` is the points' cut, in magnitudes: every point of light on the sky (a catalogue or a
-// neighbour star, a live system's star, a far speck, a galaxy) is drawn as if it were `dim`
-// magnitudes fainter, so the faint ones fall under the cut each draw keeps and are not drawn, the
-// bright ones are where they are, a little fainter. The data are untouched. The band's diffuse light
-// is not a point and keeps its level (Astra's faint band).
+// `dim` is the points' cut, in magnitudes: a point of light on the sky (a catalogue or a neighbour
+// star, a live system's star, a far speck) is drawn only if it would still pass its own draw's cut
+// were it `dim` magnitudes fainter, and then at its own light: the faint ones go, the bright ones are
+// as bright and as coloured as they are (the Curve's sky has its brightest and its colours; dimming
+// every star left the map's grey). The data are untouched.
 //
 // `lit` is the exposure a sunlit thing in the frame sets, in magnitudes: a lens set for a lit hull
-// sees the whole sky that much fainter, the band too, as a real photograph taken in space does
-// (dark adapted it is 0). It adds to `dim` for the points.
+// sees the whole sky that much fainter, as a real photograph taken in space does (dark adapted it is
+// 0). It adds to `dim` for the cut, and takes the diffuse light down with it.
 //
-// `band` is the band's own light and the regions' gas's, a share of Astra's (1).
+// `band` is the diffuse light's share of Astra's (1): the band's, the regions' gas's and the galaxies'.
 //
 // SEEN → { dim, lit } (magnitudes), band (a share)
 // seenUniforms() → { uSeenDim, uSeenLit, uSeenBand }: the one pair of uniforms every sky material shares (the same
@@ -25,13 +25,12 @@
 // setSeen({ dim, lit, band }) → the uniforms updated
 // STOPS_PER_MAG → stops of light a magnitude (2.5 log2 10 over 2.5 ... 0.4 log2 10)
 // SEEN_GLSL → GLSL: float seenMag() (dim + lit), float seenStops() (seenMag in stops of light),
-//   float seenAmp(float k) (2^(-k seenMag): an amplitude law k stops a magnitude), float seenLit() (the
-//   band's and gas's share of light at `lit`)
+//   float seenLit() (the light left at `lit`), float seenDiffuse() (the diffuse light's share: band × seenLit)
 
 // (the owner's pick of the choices, 2026-12-15: "Left for sure", the Curve's sky as it is, B: the map's sky shows
 // the Curve's count of bright points, 34 to 39 standing 32 of 255 over their floor in a square of empty sky, the
 // band and the gas soft and faint at 0.6 of Astra's; docs/superpowers/evidence/sky-choices/)
-export const SEEN = Object.freeze({ dim: 1.4, lit: 0, band: 0.6 });
+export const SEEN = Object.freeze({ dim: 5.5, lit: 0, band: 1 });
 export const STOPS_PER_MAG = 0.4 * Math.log2(10);
 
 const uniforms = Object.freeze({ uSeenDim: { value: SEEN.dim }, uSeenLit: { value: SEEN.lit }, uSeenBand: { value: SEEN.band } });
@@ -49,8 +48,8 @@ uniform float uSeenLit;
 uniform float uSeenBand;
 float seenMag() { return uSeenDim + uSeenLit; }
 float seenStops() { return seenMag() * ${STOPS_PER_MAG.toFixed(6)}; }
-float seenAmp(float k) { return exp2(-k * seenMag()); }
 float seenLit() { return exp2(-uSeenLit * ${STOPS_PER_MAG.toFixed(6)}); }
+float seenDiffuse() { return uSeenBand * seenLit(); }
 `;
 
 // (DEV: set from a page script, for a picture of each setting: scripts/sky-choices.mjs)

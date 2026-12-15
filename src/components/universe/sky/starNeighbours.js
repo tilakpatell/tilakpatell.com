@@ -30,11 +30,13 @@ void main() {
   float d = max(.0001, length(rel));
   float t = base.w;
   float absolute = t < .063 ? -2.8 + 4.4 * sqrt(t/.063) : 1.6 + 6.7 * pow(t,.83);
-  float mag = absolute + 5. * log2(d * .1) * .30103 + seenMag();
+  float mag = absolute + 5. * log2(d * .1) * .30103;
   float flux = exp2(clamp((5.1 - mag) * .904, -11., 7.));
   float life = 1. - smoothstep(59.,79.,d);
   float energy = min(2.25,flux) * life * .55 * uResidents.x * uResidents.y;
-  if (energy < .018) {
+  // (kept only if it would pass its cut seenMag() magnitudes fainter: sky/seen.js)
+  float kept = min(2.25,exp2(clamp((5.1 - mag - seenMag()) * .904, -11., 7.))) * life * .55 * uResidents.x * uResidents.y;
+  if (kept < .018) {
     gl_Position = vec4(3.,3.,3.,1.);
     gl_PointSize = 1.;
     return;

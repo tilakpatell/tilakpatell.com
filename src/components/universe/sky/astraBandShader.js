@@ -26,7 +26,10 @@ vec3 stellarSurvey(vec2 uv,float px){
   // Astra's LODs are counted in the mips of its 8192 plate. A smaller plate
   // reads the same angular scales, so many mips less.
   float plate=log2(8192./width);
-  vec3 base=textureLod(uStars,uv,clamp(mip-.12,0.,max(0.,4.-plate))).rgb;
+  // (read 1.2 mips coarser than Astra's own, -.12: under the map's narrow lens its finest
+  // texels came out as a grey grain over the whole band, not as light; the owner, 2026-12-15,
+  // the band's gas smooth and black between the stars; the lanes come from \`field\` and \`medium\`)
+  vec3 base=textureLod(uStars,uv,max(0.,mip+1.2)).rgb;
   vec3 field=textureLod(uStars,uv,max(max(0.,2.7-plate),mip+1.47)).rgb;
   float wide=surveyLuma(field);
   float y=surveyLuma(base);

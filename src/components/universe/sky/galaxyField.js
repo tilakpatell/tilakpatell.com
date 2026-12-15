@@ -27,7 +27,7 @@
 
 import * as THREE from 'three';
 import { DEEP_GLSL, bandWidth } from './deep';
-import { SEEN_GLSL, STOPS_PER_MAG, seenUniforms } from './seen';
+import { SEEN_GLSL, seenUniforms } from './seen';
 import { skyMaterial } from './shaders';
 import { galaxyMost, galaxySky, galaxyTargets } from './galaxies';
 import { GALAXY_VOLUME_FRAG, GALAXY_VOLUME_VERT, createGalaxyTurbulence } from './galaxyVolume';
@@ -197,7 +197,7 @@ void main() {
     }
     col *= edge;
   }
-  gl_FragColor = vec4(col * vShow.x * uGain * seenAmp(${STOPS_PER_MAG.toFixed(6)}), 1.0);
+  gl_FragColor = vec4(col * vShow.x * uGain * seenDiffuse(), 1.0);
   #include <colorspace_fragment>
 }`;
 

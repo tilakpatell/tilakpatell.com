@@ -220,10 +220,12 @@ const VERT = /* glsl */ `
       bright = clamp(q * q, ${SPECK_DIM}, 1.0);
       // (its own magnitude, from where it is in its sector: speckLook)
       float m = fract(sin(dot(position, vec3(0.12989, 0.78233, 0.37719))) * 43758.5453);
-      lum = bright * (${SPECK_LOOK.least.toFixed(2)} + ${(1 - SPECK_LOOK.least).toFixed(2)} * m * m * m) * exp2(-seenStops());
+      lum = bright * (${SPECK_LOOK.least.toFixed(2)} + ${(1 - SPECK_LOOK.least).toFixed(2)} * m * m * m);
       size = ${SPECK_LOOK.px[0].toFixed(1)} + ${(SPECK_LOOK.px[1] - SPECK_LOOK.px[0]).toFixed(1)} * sqrt(lum);
       color = aColor * (1.1 + 2.0 * bright);
       k = aK * slot.w * smoothstep(uFar * ${(1 - FADE).toFixed(2)}, uFar, d);
+      // (kept only if it would still be at its least seenStops() fainter: sky/seen.js)
+      if (lum * exp2(-seenStops()) < ${(Number(SPECK_DIM) * SPECK_LOOK.least).toFixed(4)}) k = 0.0;
     } else if (aKind > 1.5) {
       // a disc: its true size, lit from where its light is
       float d = max(length(position), 1e-3);
@@ -271,8 +273,7 @@ const VERT = /* glsl */ `
     vColor = color;
     vK = k;
     vBright = bright;
-    // (a point's light as the sky's other points are seen, sky/seen.js: a speck's size took it above)
-    vLum = aKind > 0.5 && aKind < 1.5 ? lum : lum * exp2(-seenStops());
+    vLum = lum;
     vFocus = aFocus;
   }
 `;

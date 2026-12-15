@@ -258,7 +258,7 @@ function takeOff(sys) {
 
 // how deep the dark between the band's star clouds is (sky.js's setDeep: 0 as baked, 1 the faint glow toward black,
 // 2 the whole dimmed too)
-export const GALAXY_DEEP = 2;
+export const GALAXY_DEEP = 1.25;
 
 export async function create(canvas, ctx) {
   const { reduced, rt } = ctx;

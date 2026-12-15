@@ -2,7 +2,7 @@
 // are already in the Galactic texture's frame, with angles and sizes intact.
 import * as THREE from 'three';
 import { ASTRA_SKY_LIGHT, STAR_PROFILE, starQuad } from '../../../lib/three/starLook';
-import { SEEN_GLSL, STOPS_PER_MAG, seenUniforms } from './seen';
+import { SEEN_GLSL, seenUniforms } from './seen';
 import { skyMaterial } from './shaders';
 
 const starVertex = /* glsl */ `
@@ -16,7 +16,7 @@ varying vec2 vPixels;
 void main() {
   vec3 offset = position - uEye;
   float pc = max(length(offset), 0.0001);
-  float mag = aAbsolute + 5.0 * log2(pc * 0.1) / log2(10.0) + seenMag();
+  float mag = aAbsolute + 5.0 * log2(pc * 0.1) / log2(10.0);
   float flux = exp2(clamp((5.7 - mag) * 0.81, -12.0, 6.6));
   float radius = 1.3 + min(7.0, pow(flux, 0.46));
   // Astra's amplitude: min(2.1, flux) at its gain of .66, drawn down to .021.
@@ -27,7 +27,9 @@ void main() {
   gl_PointSize = ${starQuad('natural')};
   vPixels = vec2(natural, gl_PointSize);
   vec4 clip = projectionMatrix * modelViewMatrix * vec4(offset / pc * 5095.0, 1.0);
-  gl_Position = amp >= 0.021 ? vec4(clip.xy, clip.w * 0.99999, clip.w) : vec4(2.0, 2.0, 2.0, 1.0);
+  // (kept only if it would pass Astra's cut seenMag() magnitudes fainter: sky/seen.js)
+  float kept = min(2.1, exp2(clamp((5.7 - mag - seenMag()) * 0.81, -12.0, 6.6))) * 0.66 * uGain;
+  gl_Position = kept >= 0.021 ? vec4(clip.xy, clip.w * 0.99999, clip.w) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 const starFragment = /* glsl */ `
 varying vec3 vLight;
@@ -74,7 +76,7 @@ void main() {
   float bar = exp(-length(vDisc * vec2(6.0, 19.0))) * step(1.5, vShape.x) * spiral;
   vec3 col = vec3(1.0, 0.80, 0.64) * (0.45 * bulge + 0.13 * bar)
     + mix(vec3(0.77, 0.72, 0.66), vec3(0.63, 0.72, 0.85), spiral) * disc * 0.21;
-  gl_FragColor = vec4(col * edge * vShape.z * uGain * seenAmp(${STOPS_PER_MAG.toFixed(6)}), 1.0);
+  gl_FragColor = vec4(col * edge * vShape.z * uGain * seenDiffuse(), 1.0);
   #include <colorspace_fragment>
 }`;
 const blend = { transparent: true, depthTest: true, blending: THREE.AdditiveBlending };

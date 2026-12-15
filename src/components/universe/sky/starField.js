@@ -51,9 +51,11 @@ void main() {
   // (whole sectors taken from whole sectors first: what is left is small, wherever in the universe this is)
   vec3 rel = (aCell - uCamCell) + (position - uCamOff);
   float d = max(length(rel), 1e-5);
-  float stops = log2(max(aLook.w * STAR_LIGHT / (d * d), 1e-4)) - seenStops();
+  float stops = log2(max(aLook.w * STAR_LIGHT / (d * d), 1e-4));
   float fade = (1.0 - smoothstep(STAR_FAR0, STAR_FAR1, d)) * smoothstep(STAR_NEAR0, STAR_NEAR1, d) * step(1e-6, aLook.w);
   float seed = fract(sin(dot(mod(aCell, 64.0) + position, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  // (kept only if it would still be drawn seenStops() fainter: sky/seen.js)
+  fade *= step(0.0, STAR_B0 + STAR_B1 * (stops - seenStops()));
   starOut(rel / d, stops, aLook.rgb, seed, fade);
 }`;
 

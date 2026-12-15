@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { SEEN, SEEN_GLSL, STOPS_PER_MAG, seenUniforms, setSeen } from './seen';
 
 describe("how much of the map's sky is seen", () => {
-  it('is the owner’s pick, the Curve’s count: points 1.4 magnitudes under Astra’s law, the band and gas at 0.6, no lit frame', () => {
-    expect(SEEN).toEqual({ dim: 1.4, lit: 0, band: 0.6 });
+  it('is the owner’s pick, the Curve’s count: points kept only 5.5 magnitudes over their cut, the band and gas at Astra’s, no lit frame', () => {
+    expect(SEEN).toEqual({ dim: 5.5, lit: 0, band: 1 });
   });
 
   it('counts a magnitude as 0.4 log2 10 stops of light', () => {
@@ -25,6 +25,6 @@ describe("how much of the map's sky is seen", () => {
 
   it('declares the uniforms its GLSL reads', () => {
     for (const name of Object.keys(seenUniforms())) expect(SEEN_GLSL).toContain(`uniform float ${name};`);
-    for (const fn of ['seenMag()', 'seenStops()', 'seenAmp(float k)', 'seenLit()']) expect(SEEN_GLSL).toContain(fn);
+    for (const fn of ['seenMag()', 'seenStops()', 'seenLit()', 'seenDiffuse()']) expect(SEEN_GLSL).toContain(fn);
   });
 });
