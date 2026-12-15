@@ -3,9 +3,11 @@
 // in code that stood for them: the loose cargo, a crash's torn hull, the
 // meteors and asteroid fields, the mines, and lane 4a's things in space.
 //
-// The shape built in code is all the low tier draws (no download there);
-// from mid up the model is fetched once (lib/three/gltfCache), warmed ahead
-// (warmProps) so it's usually in before it's wanted, and takes the mesh's
+// Every tier draws the model (the owner's rule: each level draws Ultra's
+// picture, made cheaper, never with something left out). It is fetched once
+// (lib/three/gltfCache); from mid up warmed ahead (warmProps) so it's usually
+// in before it's wanted, and on the low tier only when a mesh asks for it,
+// the built shape standing in until then. It takes the mesh's
 // place as soon as it is (at once, when it's in already): its geometry fitted
 // to the shape it stands in for (centred, its longest side the built one's,
 // turned as PROPS says), and its textured material in place of the built
@@ -28,7 +30,7 @@
 // fitted(geometry, to, { turn, size }) → a copy of the prop's geometry, as big as `to` along its
 //   longest side, centred where `to` is
 // upgrade(mesh, name, { tier, adopt, free, swim, loader }) → Promise<boolean>: the mesh given the model
-//   (false on the low tier, for a mesh marked userData.propGone since, or a file that failed: it
+//   (false for a mesh marked userData.propGone since, or a file that failed: it
 //   keeps its built shape). The old geometry and material are left to their owner, which disposes
 //   them as it always has (or freed here, `free`, where they were the mesh's alone); the new ones
 //   are the mesh's own, for its owner to dispose as mesh.geometry and mesh.material. `swim`: a
@@ -42,7 +44,7 @@
 //   instances' colours vary the model's own a little and don't darken it
 // propReady(name) → whether its model is in (or failed: then the built shape is its for good);
 //   propNow(name) → what came (loadProp's), once it has
-// warmProps({ tier, loader, names, now }) → Promise: from mid up, once the map has drawn its first
+// warmProps({ tier, loader, names, now }) → Promise: from mid up (the low tier fetches on demand), once the map has drawn its first
 //   frame (lib/afterFirstFrame; `now` at once, a test's), the models that come with an event
 //   (WARM: the creatures, the rocks, the cargo, the debris, a fight's wreck) fetched one after
 //   another, so what spawns is whole when it's first seen. The first ask for any prop starts it.
@@ -309,7 +311,7 @@ function swapMesh(mesh, name, p, { adopt, free, swim: swims }) {
 }
 
 export async function upgrade(mesh, name, { tier = 'mid', adopt = false, free = false, swim: swims = false, loader } = {}) {
-  if (tier === 'low' || !PROPS[name]) return false;
+  if (!PROPS[name]) return false;
   warmProps({ tier, loader });
   // (in already: in place now, before the mesh is next drawn)
   if (settled.has(name)) return swapMesh(mesh, name, settled.get(name), { adopt, free, swim: swims });
@@ -332,7 +334,7 @@ function swapPart(part, p, swapped) {
 
 export async function upgradePart(part, { tier = 'mid', swapped, loader } = {}) {
   const spec = PROPS[part.prop];
-  if (tier === 'low' || !spec) return false;
+  if (!spec) return false;
   warmProps({ tier, loader });
   if (settled.has(part.prop)) return swapPart(part, settled.get(part.prop), swapped);
   return swapPart(part, await loadProp(part.prop, { loader }), swapped);
