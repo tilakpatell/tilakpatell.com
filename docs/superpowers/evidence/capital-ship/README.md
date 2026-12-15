@@ -84,3 +84,15 @@ A full battle runs by itself from a battery’s seat (the enemy’s line of four
 ## Reference pictures of the other capital ships
 
 `node scripts/capital-refs.mjs` shoots each capital kind’s own model alone in space at its true length, from nine angles (front, left, back, top, right, a three-quarter, and close passes down each flank and the back), for the guns made to sit on them: the pictures are what a generated gun is matched to. On the desktop: `node scripts/desktop/proof.mjs script --ref claude/capital-refs --script capital-refs --serve none --args "--quality ultra --size 2048x2048" --evidence capital-ship --pr`. At Low in software one kind (the corvette) drew from all nine.
+
+## Where each capital ship’s own model has its guns (measured, no render)
+
+`node scripts/capital-hardpoints.mjs` reads each capital kind’s file and gathers every part whose material names a gun into its separate pieces, each with its middle, its top and its size in the file’s own frame (`--json` for the table). On 2026-12-15:
+
+| ship | what its model names | what that means for mounting |
+| --- | --- | --- |
+| Venator | `Turret_01`: eight pieces, four a side, 13.2 × 7.1 × 15.3 of its units each (311 vertices: a whole turret, not a bare drum), at x ±70 to ±81, y 39 to 53, z −29, −107, −187, −267; and `HangerGunBase_02`: 29 pieces under the hull | its eight heavy turrets are already modelled: a mount at each, and no second gun added on top; the bases under the hull are to be looked at in the pictures |
+| Lucrehulk | `CannonA`: eighteen pieces round the ring’s rim, about 45 × 17 × 30 each, alternating y +27 and −50 | its cannon are already modelled: a mount at each |
+| MC80, Arquitens, CR90, Nebulon-B, Gozanti, Hammerhead, Interdictor, Acclamator, Munificent, Providence | no part named for a gun (several are one mesh) | their gun positions wait for the pictures (`scripts/capital-refs.mjs`); the CR90’s turret drums were seen in one Low frame |
+
+The frames differ a file (the Venator’s bow is toward +z in its own file, its turrets aft of the middle at −z): a mount is carried into the fight’s frame by the same turn `capitalFoes.js`’s `loadFoe` gives the model.
