@@ -12,10 +12,13 @@ import { dressShip } from '../../lib/three/shipLook';
 
 export const AGAIN = [1500, 6000]; // ms before the second and the third try
 
+// The player needs the ventral bay, even on Low. The loader can cap
+// textures with the identical mesh in .lo.glb. The fleet's distant cut
+// has no maps or hangar and is never a substitute for the player's hull.
+const DESTROYER = imperialHull('destroyer', 'near', 'high').url;
+
 export function heroFile(kind, file, level) {
-  // (the Star Destroyer's cut is the fleet's own rule, lib/three/imperial.js's: its one plain mesh on Low, the
-  // master above it, which the shared loader takes at 1,024 px maps on Mid)
-  if (kind === 'destroyer') return imperialHull(kind, 'near', level ?? detailLevel()).url;
+  if (kind === 'destroyer') return DESTROYER;
   return fileAt(kind, file, level ?? (kind === 'falcon' || kind === 'rv' ? detailLevel() : undefined));
 }
 
@@ -29,15 +32,15 @@ async function falcon(file) {
 
 // Each caller gets its own paint, with the geometry and maps shared as usual.
 export async function loadHeroModel(file, { wait = pause } = {}) {
-  if (file !== FULL && file !== SMALL) {
-    const model = await loadGLTF(file);
-    return model && dressShip(cloneScene(model));
-  }
-  let model = await falcon(file);
-  for (const ms of AGAIN) {
-    if (model) break;
-    await wait(ms);
-    model = await falcon(file);
+  const isFalcon = file === FULL || file === SMALL;
+  const fetchModel = isFalcon ? falcon : loadGLTF;
+  let model = await fetchModel(file);
+  if (isFalcon || file === DESTROYER) {
+    for (const ms of AGAIN) {
+      if (model) break;
+      await wait(ms);
+      model = await fetchModel(file);
+    }
   }
   return model && dressShip(cloneScene(model));
 }

@@ -13,6 +13,7 @@ Prepare a flight behind the map's entry shots. Only a successful first draw rele
 ## Consequences
 
 - The generator switch and the need for a preview query are gone. A saved index beyond the new system's last planet or moon wraps onto one that exists. Multiple old addresses can lead to the same body.
+- Generated names and orbital envelopes change. The ten [shared-link sectors](../../src/components/expanse/shared/links.test.js) retain their system and station counts and the same wonders. Old rocks and field sites inside new orbits can disappear. The lattice keeps its slot numbers, so removing a rock does not renumber its neighbours.
 - Orbital charts sample Astra heights and colours. The flight uses Astra's surface renderer. The map scales orbital separations for travel and clearance.
 - A slow fetch can hold the final camera shot. Reduced motion and low-memory tablets can load the same flight directly.
 - A capital ship asks for a dry, level site large enough for its hull. A failed search leaves the ship aloft where it can launch a fighter.

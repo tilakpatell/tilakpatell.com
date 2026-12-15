@@ -121,6 +121,20 @@ describe('The Imperial fleet outside Battlefront', () => {
     }
     expect(seen.size).toBe(20);
   });
+  it('only fills unlit plates in a multi-material mesh, leaving baked light and emissive colours alone', () => {
+    const root = new Group();
+    root.name = 'Imperial_II';
+    const plate = () => new MeshStandardMaterial({ map: new Texture(), name: 'Painted alloy' });
+    const bare = plate(), baked = plate(), lamp = plate();
+    baked.lightMap = new Texture();
+    lamp.emissive.set(0x114488);
+    root.add(new Mesh(new BoxGeometry(), [bare, baked, lamp]));
+    lightImperial('destroyer', root);
+    expect(bare.emissiveMap).toBe(bare.map);
+    expect(baked.emissiveMap).toBeNull();
+    expect(lamp.emissive.getHex()).toBe(0x114488);
+    expect(lamp.emissiveMap).toBeNull();
+  });
   it('carries a fill in flight that the paint map shades, and only the viewer’s small one in its studio', () => {
     const hull = () => {
       const root = new Group();

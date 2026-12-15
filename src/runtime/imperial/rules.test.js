@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { destination, entryView, smallScans, TRAINING, walk } from './rules';
+import { destination, entryView, smallScans, tourRatio, TRAINING, walk } from './rules';
 
 describe('the Star Destroyer tour', () => {
   it('opens the requested section directly and falls back to the bridge', () => {
@@ -39,6 +39,15 @@ describe('the Star Destroyer tour', () => {
     expect(point.z).toBe(3);
     walk(room, point, -4, -12);
     expect(point).toEqual({ x: -1, z: -3 });
+  });
+  it('matches the 4K map on Ultra, while keeping the selected screen and device limits', () => {
+    const wide = { level: 'ultra', w: 1280, h: 720, base: 1.8 };
+    expect(tourRatio(wide)).toBe(3);
+    expect(tourRatio({ ...wide, w: 768, h: 1024, base: 2 })).toBe(3.75);
+    expect(tourRatio({ ...wide, level: 'mid', base: 1 })).toBe(1);
+    expect(tourRatio({ ...wide, w: 3840, h: 2160, base: 1.5 })).toBe(1.5);
+    expect(tourRatio({ ...wide, phone: true })).toBe(wide.base);
+    expect(tourRatio({ ...wide, sharp: 0.75, base: 0.75 })).toBe(0.75);
   });
   it('gives Low, Mid, data saving and a small chip the 1,024 px room scans', () => {
     expect(smallScans({ cap: 512, maxTexture: 16384 })).toBe(true);

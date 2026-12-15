@@ -10,7 +10,7 @@ import { dressShip } from '../../../../lib/three/shipLook';
 
 export async function loadFighter(load = loadGLTF) {
   const file = imperialHull('tie');
-  const gltf = await load(file.url) ?? await load(imperialHull('tie', 'far').url);
+  const gltf = await load(file.url);
   if (!gltf) return null;
   const model = dressShip(cloneScene(gltf));
   const box = new THREE.Box3().setFromObject(model);

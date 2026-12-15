@@ -397,6 +397,9 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
       }
       landmarks.update(s, at, dt);
     },
+    hideStandIn() {
+      wedge.visible = false;
+    },
     wear(model, { scale = 1, rest = 0, chase = 1, site = null } = {}) {
       // A held Destroyer stays on the chart while the fighter has the chase.
       // The bay light belongs to its keel, independent of the moving pilot.

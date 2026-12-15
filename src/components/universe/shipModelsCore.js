@@ -295,13 +295,12 @@ const NOSE = { xwing: 0, falcon: Math.PI, destroyer: 0 }; // (the Star Destroyer
 // Destroyer's hull and its plating, not its windows, its bells or its greebles)
 export const PAINTABLE = { xwing: /^xwing_(fuselage|wings|nose)$/, falcon: /^(Main|Details)_Shader1$/, destroyer: /^Painted alloy$/ };
 // a model whose other surfaces were given their values as it was cut
-// (scripts/hero-ships.mjs: the X-wing's glass, steel, plastics and lamps),
-// which the ship profile's satin and metal would undo: only its paint is
-// finished here
-const AS_MADE = new Set(['xwing']);
+// (the X-wing's glass and plastics, the Destroyer's plating and machinery).
+// Keep their PBR factors and maps unless FINISH explicitly changes the paint.
+const AS_MADE = new Set(['xwing', 'destroyer']);
 // a model's own engine glow, which takes over from the stand-in's (its
 // emissive maps too, as the Falcon's sublight band is): lit with the throttle
-const LIGHTS = { xwing: /EngineGlow/ };
+const LIGHTS = { xwing: /EngineGlow/, destroyer: /^Engine (liner|core)$/ };
 // where a model sits once it's centred (BUILT units): the Falcon's saucer
 // on the stand-in's, so the parts and the exhaust are where they should be
 const SHIFT = { falcon: [0, 0, -0.047] };
@@ -359,12 +358,19 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
   let modules = null; // the core systems that show
   let hull = null; // the model mounted over the stand-in, which they sit on
   let fittedTiers = null; // (the tiers that show, as last fitted)
-  let lights = []; // the model's own engine glow, once it's mounted
+  const lights = new Map(); // engine materials and their original emission
   let parked = false;
   const glow = () => {
     const k = parked ? 0.15 : 0.5 + 2.8 * throttle; // (past 1 at speed, so it blooms)
     for (const g of ship.glow) g.mat.color.copy(g.color).multiplyScalar(k);
-    for (const m of lights) {
+    for (const [m, lamp] of lights) {
+      if (kind === 'destroyer') {
+        // Keep the core brighter than the vanes and restore each lamp's own
+        // colour after a repaint. Its authored strength is the idle setting.
+        m.emissive.set(coat?.glow ?? lamp.colour);
+        m.emissiveIntensity = parked ? 0 : lamp.intensity * (1 + 0.5 * throttle);
+        continue;
+      }
       m.emissive.set(coat?.glow ?? (m.emissiveMap ? '#ffffff' : ship.glow[0]?.own ?? '#ffffff'));
       // The grille has its own HDR lamp. Keep its full blue at idle and
       // let the plume pick up the throttle without bleaching the slot.
@@ -477,11 +483,14 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
           if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE); // (unless it has its own finish, or was made with one)
           else if ('envMapIntensity' in m) m.envMapIntensity = SHIP_PROFILE.envMapIntensity;
           sharpenMaterial(m);
-          if (m.emissive && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);
+          // The Destroyer also has static light on its hull and windows.
+          // Only its drive materials follow the throttle.
+          const drive = LIGHTS[kind]?.test(m.name) || (kind !== 'destroyer' && m.emissiveMap);
+          if (m.emissive && drive && !lights.has(m)) lights.set(m, { colour: m.emissive.clone(), intensity: m.emissiveIntensity });
         }
       });
       if (SHIFT[kind]) holder.position.set(...SHIFT[kind]);
-      if (lights.length) extra = { ...extra, ownGlow: true };
+      if (lights.size) extra = { ...extra, ownGlow: true };
       ship.stand.visible = false;
       ship.group.add(holder);
       hull = holder;

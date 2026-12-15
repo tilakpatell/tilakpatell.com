@@ -130,7 +130,7 @@ export function cockpit(texture){
     pixels[p+3]=T.DataUtils.toHalfFloat(1)
   }
   const env=new T.DataTexture(pixels,256,128,T.RGBAFormat,T.HalfFloatType)
-  env.mapping=T.EquirectangularReflectionMapping;env.needsUpdate=true
+  env.mapping=T.EquirectangularReflectionMapping;env.colorSpace=T.LinearSRGBColorSpace;env.needsUpdate=true
   scene.environment=env;scene.environmentIntensity=.68
   function finish(shader){
     shader.uniforms.wear={value:wear}
@@ -272,7 +272,10 @@ export function cockpit(texture){
         vec3 c=vec3(.42,.68,1.)*glass;
         c+=vec3(.3,.5,.7)*pow(max(0.,dot(r,normalize(vec3(.19,-.57,1.)))),38.)*.058;
         c+=vec3(.7,.06,.04)*pow(max(0.,dot(r,normalize(vec3(.94,.22,1.)))),42.)*.054;
-        gl_FragColor=vec4(c,1.);
+        // Keep the thin reflected glints faint after the linear to sRGB conversion.
+        gl_FragColor=vec4(c,.32);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }`
   })
   const pane=new T.Mesh(new T.SphereGeometry(1.225,80,32,0,tau,0,.595),glass)

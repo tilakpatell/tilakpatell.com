@@ -1,4 +1,5 @@
 import { fighters } from './fighters'
+import { deckLight } from './deckLight'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -15,7 +16,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 //
 // The deck is drawn in metres, with the hangar aperture at -Z. All detailing
 // is local geometry, including the cockpit frames and the solar collector mesh.
-export function hangar(texture){
+export function hangar(texture,{level}={}){
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(63, 1, .06, 360)
   const V = (...p) => new T.Vector3(...p), pi = Math.PI, H=pi/2, sides=[-1,1]
@@ -35,6 +36,7 @@ export function hangar(texture){
   }
   const env=new T.DataTexture(data,256,128,T.RGBAFormat,T.HalfFloatType)
   env.mapping=T.EquirectangularReflectionMapping
+  env.colorSpace=T.LinearSRGBColorSpace
   env.needsUpdate=true
   scene.environment=env
   scene.environmentIntensity=.71
@@ -52,7 +54,7 @@ export function hangar(texture){
     scene.add(p)
   }
   const plate = new T.MeshStandardMaterial({color:0xffffff,metalness:.58,roughness:.274})
-  const glass = new T.MeshStandardMaterial({color:0x283953,metalness:.94,roughness:.096,envMapIntensity:.68,transparent:true,opacity:.32,depthWrite:false})
+  const glass = new T.MeshStandardMaterial({color:0x283953,metalness:0,roughness:.096,envMapIntensity:.68,transparent:true,opacity:.32,depthWrite:false})
   const glow = new T.MeshBasicMaterial()
   const batches=new Map()
   const box=new T.BoxGeometry(), soft=new RoundedBoxGeometry(1,1,1,1,.042)
@@ -379,7 +381,8 @@ export function hangar(texture){
       #include <project_vertex>
       vec3 xyz=(instanceMatrix*vec4(transformed,1.)).xyz;
       localPoint=xyz;
-      vec3 n=abs(normalize(mat3(instanceMatrix)*objectNormal));
+      // Project on the correct face even on long, non-uniformly scaled beams.
+      vec3 n=abs(normalize(mat3(instanceMatrix)*(objectNormal/(sz*sz))));
       wornUV=(n.y>max(n.z,n.x)?xyz.xz:(n.z>n.x?xyz.xy:xyz.zy))*.43;`)
     program.fragmentShader=varying+'uniform sampler2D scan;uniform sampler2D wear;\n'+program.fragmentShader
       .replace('#include <map_fragment>',`#include <map_fragment>
@@ -400,7 +403,6 @@ export function hangar(texture){
         float nearPod=1.-smoothstep(.96,1.29,cockpit);
         float nearWing=1.-smoothstep(.1,.85,abs(abs(axis.x)-2.88));
         ao*=1.-.54*nearPod-.4*nearWing*(1.-smoothstep(1.4,3.,abs(axis.y)))*(1.-smoothstep(6.,8.,localPoint.y));
-        diffuseColor.rgb*=ao;
       `)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor+scuffs*.47+grime*.16-machined*.32,.135,.61);
@@ -412,7 +414,9 @@ export function hangar(texture){
         normal=normalize(normal+vec3(micro*.175,0.));
       `)
       .replace('#include <opaque_fragment>',`
-        outgoingLight*=mix(.46,1.,ao);
+        // Apply contact once. Darkening the paint as well made the
+        // fighter's wing and cockpit shadows absorb the direct light twice.
+        outgoingLight*=ao;
         vec3 faceN=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
         float chamfer=edge*pow(clamp(1.-abs(dot(faceN,normalize(normal))),0.,1.),.65);
         outgoingLight+=vec3(.24,.27,.31)*chamfer*(.92-scuffs)*ao;
@@ -424,12 +428,12 @@ export function hangar(texture){
   }
   const shader={
     ...Reflector.ReflectorShader,
-    uniforms:{...Reflector.ReflectorShader.uniforms,rough:{value:null}},
+    uniforms:{...Reflector.ReflectorShader.uniforms,rough:{value:null},irradianceMap:{value:null}},
     vertexShader:Reflector.ReflectorShader.vertexShader
       .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec2 tile;')
       .replace('vUv =','tile = position.xy; vUv ='),
     fragmentShader:`
-      uniform sampler2D tDiffuse,rough;
+      uniform sampler2D tDiffuse,rough,irradianceMap;
       varying vec4 vUv;
       varying vec2 tile;
       void main(){
@@ -444,12 +448,15 @@ export function hangar(texture){
         refl+=texture2D(tDiffuse,xy+vec2(.0000,.0044)).rgb*.065;
         refl+=texture2D(tDiffuse,xy+vec2(.0000,-.0044)).rgb*.065;
         float seam=1.-smoothstep(.001,.004,min(abs(fract(p.x)-.5),abs(fract(p.y)-.5)));
-        vec3 c=min(refl,vec3(2.4))*max(.031,.213-r*.36);
+        vec4 light=texture2D(irradianceMap,.5+vec2(tile.x,-tile.y)/vec2(48.,66.));
+        vec3 eye=normalize(cameraPosition-vec3(tile.x,0.,-tile.y));
+        float fresnel=pow(1.-clamp(eye.y,0.,1.),5.);
+        float shine=mix(max(.031,.213-r*.36),.36,fresnel);
+        vec3 c=min(refl,vec3(2.4))*shine;
         float rails=length(vec2(abs(tile.x)-4.83,mod(tile.y+2.4,4.8)-2.4));
         c+=vec3(.026,.046,.082)*exp(-3.9*rails);
-        c+=vec3(.006,.011,.017)*(.27+2.75*r+.8*s);
-        vec2 bay=vec2(abs(tile.x)-10., mod(tile.y+9.82,12.8)-6.4);
-        c*=.44+.56*smoothstep(1.,5.,length(bay));
+        c+=(vec3(.005,.009,.014)+.012*light.rgb)*(.27+2.75*r+.8*s)*(1.-shine);
+        c*=light.a;
         gl_FragColor=vec4(c*(1.-.74*seam),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -482,6 +489,7 @@ export function hangar(texture){
     if(!deck.fullSize || deck.getRenderTarget().width!==320) deck.getRenderTarget().setSize(Math.max(16,Math.round(size.x*ratio)),Math.max(16,Math.round(size.y*ratio)))
     reflect.call(deck,renderer,scene,source,...args)
   }
+  deck.material.uniforms.irradianceMap.value=deckLight(scene,{width:48,depth:66,berths,level})
   deck.material.uniforms.rough.value=scratches
   deck.rotation.x=-H
   scene.add(deck)
@@ -508,6 +516,8 @@ export function hangar(texture){
         float core=local.x/(.07+.24*local.y);
         float haze=exp(-2.5*core*core)*exp(-4.*local.y)*(1.-smoothstep(.67,1.,local.y));
         gl_FragColor=vec4(vec3(.51,.74,1.),haze*.27);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }`
   })
   const lightVolume=new T.InstancedMesh(new T.PlaneGeometry(1,1),volumeMat,26)

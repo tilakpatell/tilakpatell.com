@@ -1,9 +1,10 @@
 import * as T from 'three';
-import { budget, device } from '../../lib/device';
+import { budget, device, holdsSharp, sharpness } from '../../lib/device';
+import { handheld } from '../../lib/handheld';
 import { createPace, RUNTIME_STEPS, RUNTIME_WAIT } from '../../lib/three/pace';
 import { createRenderer, disposeTree, maxRatio } from '../../lib/three/renderer';
 import { modelTexCap } from '../../lib/detail';
-import { destination, smallScans, TRAINING, walk } from './rules';
+import { destination, smallScans, tourRatio, TRAINING, walk } from './rules';
 
 const rooms = {
   exterior: [() => import('./exterior')],
@@ -28,10 +29,11 @@ function release(room) {
 
 export function create(canvas, ctx) {
   const frame = createRenderer(canvas, { alpha: false, toneMapping: T.ACESFilmicToneMapping, onLost: ctx.onLost });
-  const pace = createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT });
-  const ratio = maxRatio();
+  const pace = createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT, steady: holdsSharp });
+  const level = device().detail;
+  const ratio = () => tourRatio({ w: width, h: height, level, base: maxRatio(), sharp: sharpness(), phone: handheld() });
   const { invalidate, report, onLeave } = ctx;
-  const { aniso } = budget();
+  const aniso = Math.min(budget().aniso, frame.renderer.capabilities.getMaxAnisotropy() || 1);
   const small = smallScans({ saveData: device().saveData, maxTexture: frame.renderer.capabilities.maxTextureSize, cap: modelTexCap() });
   const signal = new AbortController();
   const keys = new Set();
@@ -113,10 +115,14 @@ export function create(canvas, ctx) {
         const prefix = import.meta.env.BASE_URL + 'models/imperial/interior/';
         const tex = await loader.loadAsync(prefix + name + (small ? '-sm.webp' : '.webp'));
         if (!active || cancelled) tex.dispose();
-        else maps.set(name, tex);
+        else {
+          // Wear and roughness are data. Only the cockpit panorama is colour.
+          tex.colorSpace = name === 'cockpit-bay' ? T.SRGBColorSpace : T.NoColorSpace;
+          maps.set(name, tex);
+        }
       })]);
       if (!active) return;
-      const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, invalidate, reduced: ctx.reduced });
+      const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, level, invalidate, reduced: ctx.reduced });
       if (!active) return release({ ...next, maps });
       maps.forEach((map) => { map.anisotropy = aniso; });
       const from = viaDoor && current?.id;
@@ -127,7 +133,7 @@ export function create(canvas, ctx) {
       current = { ...next, id, maps, fov: next.camera.fov };
       busy = false;
       pace.reset();
-      frame.setRatio(ratio);
+      frame.setRatio(ratio());
       place(Math.max(0, index), from);
       held = berth;
     } catch (err) {
@@ -194,7 +200,12 @@ export function create(canvas, ctx) {
     resize(w, h) {
       width = Math.max(w, 1);
       height = Math.max(h, 1);
+      // Reduce the ratio before enlarging the box. The other way round
+      // can allocate the new size at the previous, much larger, ratio.
+      const target = ratio() * pace.scale;
+      if (target < frame.ratio) frame.setRatio(target);
       frame.setSize(width, height);
+      if (target !== frame.ratio) frame.setRatio(target);
       if (current) fit();
     },
     setVisible(on) { if (!on) stop(); },
@@ -203,7 +214,7 @@ export function create(canvas, ctx) {
       const { camera, scene, id } = current;
       const key = (name) => Number(keys.has(name));
       const scale = pace.frame(now);
-      if (scale) frame.setRatio(ratio * scale);
+      if (scale) frame.setRatio(ratio() * scale);
       if (current.draw) return current.draw(key, ms / 1000);
       const dx = key('ArrowRight') - key('ArrowLeft');
       const dy = key('ArrowDown') - key('ArrowUp');

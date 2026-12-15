@@ -175,13 +175,16 @@ const FILL = {
 };
 function hullFill(root, studio) {
   root.traverse((o) => {
-    const m = o.material;
-    // (a hull that lights itself, cannon glow or lamps on its own emissive map, keeps that light)
-    const fill = m?.map && m.emissive && !(m.emissiveMap && m.emissiveMap !== m.map) && FILL[m.name || 'hull'];
-    if (!fill) return;
-    m.emissive.setRGB(...(studio ? fill.slice(3) : fill.slice(0, 3)));
-    m.emissiveMap = m.map;
-    m.needsUpdate = true;
+    if (!o.material) return;
+    for (const m of [].concat(o.material)) {
+      // Baked lighting and authored lamps take precedence over this fallback.
+      if (!m?.map || !m.emissive || m.emissiveMap || m.lightMap || m.emissive.r || m.emissive.g || m.emissive.b) continue;
+      const fill = FILL[m.name || 'hull'];
+      if (!fill) continue;
+      m.emissive.setRGB(...(studio ? fill.slice(3) : fill.slice(0, 3)));
+      m.emissiveMap = m.map;
+      m.needsUpdate = true;
+    }
   });
 }
 

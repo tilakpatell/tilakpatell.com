@@ -160,6 +160,8 @@ export function corridor(texture){
     fragmentShader:`varying vec2 pos; varying vec3 tint; void main(){
       float r=dot(pos,pos);
       gl_FragColor=vec4(tint,exp(-25.*r)*.39);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
     }`
   })
   const glow=new T.PlaneGeometry()

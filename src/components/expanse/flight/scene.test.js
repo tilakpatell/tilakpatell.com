@@ -332,6 +332,9 @@ describe('the chase camera’s boom', () => {
 
 it('keeps the Destroyer’s keel over its site as the origin moves and a new model comes in', () => {
   const view = createFlightScene({ spec: planetSpecOf('hoth'), palette: STRIP });
+  view.hideStandIn();
+  view.place(ship, at);
+  expect(view.ship.children.some((o) => o.visible)).toBe(false);
   const hull = new THREE.Mesh(new THREE.BoxGeometry(970, 300, 1600));
   const site = { mode: 'hover', x: 120, z: 10, keel: 700, heading: 0.5 };
   const carrier = view.wear(hull, { site, rest: 2.5, chase: 120 });

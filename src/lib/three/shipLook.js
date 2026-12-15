@@ -50,15 +50,21 @@ export function dressShip(root, { anisotropy = 16, envIntensity = 1, shadows = t
     o.castShadow = o.receiveShadow = shadows;
     for (const k of COLOUR) sharpen(m[k], THREE.SRGBColorSpace, anisotropy);
     for (const k of DATA) sharpen(m[k], THREE.NoColorSpace, anisotropy);
-    // glTF packs occlusion in the ORM map's red: bind it when the file says nothing else
-    if (!m.aoMap && m.roughnessMap && m.roughnessMap === m.metalnessMap && m.roughnessMap.userData?.orm) m.aoMap = m.roughnessMap;
+    // Light maps can be linear HDR or encoded colour. Keep the file's
+    // colour space and UV channel, just as we keep a separate AO set.
+    if (m.lightMap) sharpen(m.lightMap, m.lightMap.colorSpace, anisotropy);
+    // Only a declared ORM texture has occlusion in its red channel.
+    if (!m.aoMap && m.roughnessMap && m.roughnessMap === m.metalnessMap && m.roughnessMap.userData?.orm) {
+      m.aoMap = m.roughnessMap;
+      m.needsUpdate = true;
+    }
     if (o.geometry?.attributes?.color && !m.vertexColors && m.userData?.vertexColors !== false) {
       m.vertexColors = true;
       m.needsUpdate = true;
     }
     if ('envMapIntensity' in m) m.envMapIntensity = envIntensity;
-    if (GLOW.test(m.name ?? '') && m.emissive && m.toneMapped !== false) {
-      if (m.emissive.getHex() === 0) m.emissive.copy(m.color);
+    if (GLOW.test(m.name ?? '') && m.emissive && !m.emissiveMap && m.emissive.getHex() === 0 && m.toneMapped !== false) {
+      m.emissive.copy(m.color);
       m.emissiveIntensity = Math.max(m.emissiveIntensity ?? 1, 2.5);
     }
   });
@@ -80,7 +86,7 @@ export function shipRow(root) {
     uv &&= Boolean(o.geometry?.attributes?.uv);
   });
   each(root, (m) => {
-    for (const k of [...COLOUR, ...DATA]) {
+    for (const k of [...COLOUR, ...DATA, 'lightMap']) {
       const img = m[k]?.image;
       const px = Math.max(img?.width ?? 0, img?.height ?? 0);
       if (m[k]) maps[k] = Math.max(maps[k] ?? 0, px);

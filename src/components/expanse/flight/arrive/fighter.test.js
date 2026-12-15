@@ -25,3 +25,9 @@ it('launches a true-size TIE nose first and leaves its shared model in the cache
   expect(free).not.toHaveBeenCalled();
   expect(scene.children).toHaveLength(1);
 });
+
+it('requires the close fighter and never substitutes an untextured distant mesh', async () => {
+  const load = vi.fn(async () => null);
+  expect(await loadFighter(load)).toBeNull();
+  expect(load).toHaveBeenCalledExactlyOnceWith('/models/imperial/tie-fighter.glb');
+});

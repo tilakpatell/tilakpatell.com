@@ -353,7 +353,7 @@ export default {
     const casters = () => {
       light.cast(view.ship);
       light.cast(ground.root);
-      for (const o of view.scene.children) if (o.name.startsWith('landmark')) light.cast(o);
+      for (const o of view.scene.children) if (o.name === 'flight-carrier' || o.name.startsWith('landmark')) light.cast(o);
     };
     let castIn = 0;
     // a generated planet's wonders, its own few kinds of strange thing round the ship (./wonderScene.js)
