@@ -16,7 +16,7 @@
 // The first time the ship comes near a kind, `spotted` names it once.
 //
 //   createWonders(root, { spec, heightAt, tier, load, adopt(material) }) → { materials, update(ship, dt),
-//     hit(ship) → name | null, spotted(ship) → name | null, stats() → { kinds, placed }, dispose() }
+//     solidsAt(x, z, y, tall) → [{ x, z, r }]: what a walker there meets, hit(ship) → name | null, spotted(ship) → name | null, stats() → { kinds, placed }, dispose() }
 
 import * as THREE from 'three';
 import { beacon, cloudWorld, plume } from './astraGiant';
@@ -403,6 +403,15 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', touch = fals
       // (what glows breathes)
       const breath = 1 + 0.25 * Math.sin(clock * 1.3);
       for (const m of glows) m.emissiveIntensity = 1.4 * breath;
+    },
+    // what a walker at (x, z), its feet at y, would walk into: each solid its body's height meets,
+    // as the walk's obstacles ({ x, z, r }); an arch's crown or a fungus's cap overhead is walked under
+    solidsAt(x, z, y, tall = 2) {
+      const out = [];
+      if (!plan) return out;
+      for (const w of near({ x, z }))
+        for (const c of cloudy(w.kind) || WONDER_KINDS[w.kind].float ? [] : w.solids) if (c.y0 < y + tall && c.y1 > y && Math.hypot(x - c.x, z - c.z) < c.r + 40) out.push({ x: c.x, z: c.z, r: c.r });
+      return out;
     },
     hit(ship) {
       if (!plan || !ship) return null;

@@ -3712,8 +3712,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       partyModels.clear();
       abilities.dispose();
       footHand.dispose();
-      wash.dispose();
       footArc.dispose();
+      wash.dispose();
       boltGeo.dispose();
       sleeveGeo.dispose();
       fx.dispose();
