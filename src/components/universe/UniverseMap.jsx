@@ -35,6 +35,7 @@ import SurveyRadar from './explore/SurveyRadar';
 import '../../runtime/hud/hud.css';
 import '../../runtime/hud/cluster.css';
 import Abilities from '../../runtime/hud/Abilities.jsx';
+import LookPad from '../../runtime/hud/LookPad.jsx';
 import FlightHud from '../../runtime/hud/flight/FlightHud.jsx';
 import GunnerHud from './ride/GunnerHud.jsx';
 import Prompt from '../../runtime/hud/Prompt.jsx';
@@ -70,7 +71,7 @@ const FOOT_ABILITIES = [
   { slot: 'second', key: 'V' },
 ];
 
-export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, covered = false, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
+export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, covered = false, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, risen = false, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
   const labels = useRef({});
   const tags = useRef(null);
   const stick = useRef(null);
@@ -195,6 +196,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       drive,
       charting,
       startAt,
+      risen, // (startAt is the way back up out of that planet's flight: the ship over its air, climbing on, arrival/rise.js; read once, at the spawn)
       onPick: onSelect,
       onOpen,
       onLand,
@@ -517,6 +519,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <>
                     {!onFoot && touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} picks={powerPicks} carry={skillFx?.carry} planet />}
                     {!onFoot && touch && <div ref={aids} className="universe-aids" hidden />}
+                    {/* (on foot, the look pad: the thumb turns you as the mouse does, lib/footCamera.js) */}
+                    {onFoot && touch && <LookPad className="universe-lookpad" onLook={(dx, dy) => view.current?.padLook?.(dx, dy)} />}
                     {onFoot && !inStation && touch && <Abilities slots={FOOT_ABILITIES} rootRef={abilitiesEl} onPress={(slot, down) => view.current?.ability?.(slot, down)} />}
                     {onFoot && (
                       <button type="button" className="universe-out" onPointerDown={(e) => (e.preventDefault(), view.current?.out?.())} onContextMenu={(e) => e.preventDefault()}>

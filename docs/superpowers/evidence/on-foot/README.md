@@ -78,3 +78,16 @@ A thing that looked like a fault and was not: in runs an hour apart Albuquerque�
 The box is held to whole texels of the shadow map as it follows the walker (`landings/grounding.js`’s `snapTo`, along the shadow camera’s own axes taken into the landing’s as the ground is drawn, from where the shade first stood), so a shadow’s edge does not crawl as they walk: the check’s `offTexel` read 0.002 and 0 of a texel at this spot (0.49 before it was held). The sun’s own slow turn still moves a shadow, as it should.
 
 Not seen in software rendering: the shadow’s edge at a real chip’s frame rate while walking, and its cost. Both want a look on a real chip.
+
+## A drawn figure under the sky, 2026-12-14
+
+The third change (`claude/toon-sky`, on top of the walker’s shadow): Rick, Morty and the Meshy cast keep their toon material on the map’s planets and take the sky’s light (`src/lib/three/toonSky.js`): the scene’s environment in their indirect light, the ramp’s dark end stretched to nought where the sky is on, the rim put out. The pairs are in `toon/`, shot with `node scripts/foot-figure-shots.mjs --views c137 --spot -10.17,-6.42`, before with the change stashed and after with it, 1280 × 720, software rendering, the sun at 0.994 and 0.999.
+
+| the pair, in `toon/` | what to look at |
+| --- | --- |
+| `c137-feet-before.jpg`, `c137-feet-after.jpg` | High. Morty’s shirt and jeans a little brighter and less grey-green: the sky’s light added where the ramp’s own half-key fill was. Rick’s white coat, already near white, barely moves |
+| `c137-feet-low-before.jpg`, `c137-feet-low-after.jpg` | Low: the same term, the same size of environment |
+
+The frame’s counts are as they were (High 184 → 185 draw calls and 788k triangles; Low 243 → 246 and 897k → 900k, within what moves from one run to the next): the term is a few lines in a shader the figure already ran.
+
+What these pictures do not show: the side of a figure turned from the sun, which is where the change is largest (the ramp gave it 0.52 of the key; it now has the sky’s light and the ground’s bounce alone). On these landings the sun stands overhead wherever a crew comes down (0.99 at two spots 64° apart), and from above nothing is turned from it. A lower sun, or a camera at eye height on a real chip, is needed to judge it; in software rendering it is held by the shader’s tests, not by a picture.

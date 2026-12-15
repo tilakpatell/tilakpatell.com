@@ -1,0 +1,81 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { createBelt } from './belt';
+import { HERO_DEAL, HERO_FAR, HERO_LEVEL, heroFrom, heroUrl, loadHero } from './heroRocks';
+
+// a level as the loader hands it over: whole numbers scaled by their node, tangents and uvs with them
+function level(triangles) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Int16Array([0, 0, 0, 1000, 0, 0, 0, 1000, 0]), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
+  g.setAttribute('tangent', new THREE.BufferAttribute(new Float32Array([1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1]), 4));
+  g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1]), 2));
+  const normalMap = new THREE.Texture();
+  const aoMap = new THREE.Texture();
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ normalMap, aoMap }));
+  mesh.scale.setScalar(0.001);
+  mesh.name = String(triangles);
+  const scene = new THREE.Group();
+  scene.add(mesh);
+  return { scene, normalMap, aoMap };
+}
+
+describe('the hero rocks', () => {
+  it('is one rock on every level: a lower rung of the same ladder for a weaker chip, and files that are there', () => {
+    expect(HERO_LEVEL.ultra).toBeGreaterThan(HERO_LEVEL.high);
+    expect(HERO_LEVEL.high).toBeGreaterThan(HERO_LEVEL.mid);
+    expect(HERO_LEVEL.mid).toBeGreaterThan(HERO_LEVEL.low);
+    expect(HERO_LEVEL.low).toBeGreaterThan(HERO_FAR);
+    for (const id of new Set(HERO_DEAL)) {
+      const record = JSON.parse(readFileSync(new URL(`../../../public/models/universe/rocks/${id}.json`, import.meta.url), 'utf8'));
+      for (const rung of [...Object.values(HERO_LEVEL), HERO_FAR]) {
+        expect(existsSync(new URL(`../../../public${heroUrl(id, rung)}`, import.meta.url)), `${id} ${rung}`).toBe(true);
+        expect(record.levels.some((l) => l.file === `${id}-${rung}.glb`), `${id} ${rung}`).toBe(true);
+      }
+    }
+  });
+
+  it('takes a level in floats with its node’s size baked in, and its baked maps', () => {
+    const gltf = level(30000);
+    const hero = heroFrom(gltf);
+    expect(hero.geometry.attributes.position.array).toBeInstanceOf(Float32Array);
+    expect(hero.geometry.attributes.position.getX(1)).toBeCloseTo(1, 6);
+    expect(hero.geometry.attributes.tangent.count).toBe(3);
+    expect(hero.normalMap).toBe(gltf.normalMap);
+    expect(hero.aoMap).toBe(gltf.aoMap);
+    expect(heroFrom(null)).toBe(null);
+  });
+
+  it('loads the level’s rung for the close rocks and the last rung for the far, and the belt deals its rocks by shape', async () => {
+    const asked = [];
+    const loader = { loadAsync: async (url) => (asked.push(url), level(url)) };
+    const hero = await loadHero('test-rock', { detail: 'mid', loader });
+    expect(asked.sort()).toEqual([heroUrl('test-rock', HERO_FAR), heroUrl('test-rock', HERO_LEVEL.mid)].sort());
+    expect(hero.far.geometry).not.toBe(hero.geometry);
+    asked.length = 0;
+    await loadHero('test-rock', { detail: 'ultra', loader });
+    expect(asked).toContain(heroUrl('test-rock', HERO_LEVEL.ultra));
+    const other = await loadHero('other-rock', { detail: 'mid', loader });
+    const belt = createBelt({ count: 200 });
+    const shapes = belt.group.children;
+    const a = { ...hero, material: new THREE.MeshStandardMaterial() };
+    const b = { ...other, material: new THREE.MeshStandardMaterial() };
+    const farMaterials = [];
+    belt.wear([a, b], () => (farMaterials.push(new THREE.MeshStandardMaterial({ vertexColors: true })), farMaterials.at(-1)));
+    // one far material a rock, not a shape
+    expect(farMaterials).toHaveLength(2);
+    shapes.forEach((mesh, shape) => {
+      const worn = shape % 2 ? b : a;
+      expect(mesh.geometry).toBe(worn.far.geometry);
+      expect(mesh.material.normalMap).toBe(worn.far.normalMap);
+      expect(mesh.material.vertexColors).toBe(false);
+      const close = mesh.children.find((c) => c.name.startsWith('close belt rock'));
+      expect(close.geometry).toBe(worn.geometry);
+      expect(close.material).toBe(worn.material);
+    });
+    // the near rocks are more than one asteroid
+    expect(new Set(HERO_DEAL).size).toBeGreaterThan(1);
+    belt.dispose();
+  });
+});

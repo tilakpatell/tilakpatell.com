@@ -9,6 +9,7 @@ import curveModule from '../components/curve/module';
 import CurveHud from '../components/curve/CurveHud';
 import { PLACES, startOf } from '../components/curve/places';
 import { markCurveReady } from '../components/curve/ready';
+import { portalVoice } from '../components/curve/heard';
 import { CROSS_JOIN } from '../components/hyperspace3d/crossing';
 import { canRide, warmCrossing } from '../components/hyperspace3d/load';
 import { setHeldProgress } from '../components/hyperspace3d/timeline';
@@ -89,20 +90,30 @@ export default function Curve() {
   const props = useMemo(() => ({ ...first, controls, tiers, padState }), [first, controls, tiers]);
   const homeTrip = useRef(null); // (the crossing home, once it's begun: the page goes at its peak)
 
+  // what a portal sounds like here: the gun and the portal opening, its hum while it holds, its snap as it
+  // shuts, the rush of going through (curve/heard.js; the hum stops with the page)
+  const heard = useRef(null);
+  const portalHeard = useCallback((what) => (heard.current ??= portalVoice()).hear(what), []);
+  useEffect(() => () => heard.current?.hear(null), []);
+
   const onEvent = useCallback(
     (e) => {
       if (e.type === 'pad') padAction.current?.(e.action);
       else if (e.type === 'ready') markCurveReady(true);
       else if (e.type === 'near') setNear(e.id ? { id: e.id, label: e.label } : null);
       else if (e.type === 'line') setToast({ key: Date.now() + Math.random(), text: `${e.who === 'rick' ? 'Rick' : 'Morty'}: ${e.text}` });
+      else if (e.type === 'portal') portalHeard(e.open);
       else if (e.type === 'cross' && e.home && canRide() && !homeTrip.current) {
-        import('../components/universe/sounds').then((s) => s.portalSound()).catch(() => {});
+        portalHeard('through');
         homeTrip.current = jumpOut({ style: 'hyper', to: e.home, navigate, delay: 1250, ride: { look: 'rifthome' }, from: CROSS_JOIN, quiet: true, hold: true, holdMost: HOME_HOLD });
-      } else if (e.type === 'cross') setFlash(Date.now());
+      } else if (e.type === 'cross') {
+        portalHeard('through');
+        setFlash(Date.now());
+      }
       else if (e.type === 'arrived') setHere(e.id);
       else if (e.type === 'leave' && !homeTrip.current) navigate(e.to, e.approach ? { state: { from: 'curve', approach: e.approach, ship: 'cruiser' } } : undefined);
     },
-    [navigate],
+    [navigate, portalHeard],
   );
   // (the ships that come out of the portal home, once the Curve has had its moment)
   useEffect(() => {

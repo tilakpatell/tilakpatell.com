@@ -1,11 +1,11 @@
 // Which pull requests CI runs whole, and which only the pages’ half: one
 // that changes nothing but pages leaves out the suite, the builds and the
 // browsers, which no page can break. Anything in doubt runs whole.
-import { readdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, normalize, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { PAGE_TESTS, isPage, scope } from './ci-scope.mjs';
+import { PAGE_TESTS, isPage, isTool, scope } from './ci-scope.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const pr = (files) => scope({ event: 'pull_request', parents: 2, files });
@@ -23,7 +23,36 @@ describe('a page', () => {
   });
 });
 
+describe('a tool', () => {
+  it('is a page, a proof, a test, or the tooling of the docs and the sessions', () => {
+    for (const f of ['docs/SESSION.md', 'proofs/Proofs/Sky.lean', 'proofs/lakefile.toml', 'src/lib/three/starLook.test.js', 'docs/docs.test.js', 'scripts/docs-check.mjs', 'scripts/docs-entries.mjs', 'scripts/health/doc-paths.mjs', 'scripts/hooks/claude.mjs', 'scripts/train.mjs', '.githooks/pre-push', '.claude/settings.json', '.github/workflows/docs.yml', '.github/pull_request_template.md', '.gitattributes']) expect(isTool(f), f).toBe(true);
+  });
+  it('is not what a browser is served, what its checks run, or CI itself', () => {
+    for (const f of ['src/App.jsx', 'public/sw.js', 'index.html', 'package.json', 'package-lock.json', 'vite.config.js', 'cloudflare/worker.js', 'scripts/online-check.mjs', 'scripts/galaxy-check.mjs', 'scripts/lib/fake-relays.mjs', 'scripts/prerender.mjs', '.github/workflows/ci.yml', 'src/data/health/latest.json']) expect(isTool(f), f).toBe(false);
+  });
+  it('is nothing the dev server or a browser check imports', () => {
+    // every file reached by relative imports from the dev server’s config and
+    // the checks CI’s browser jobs run
+    const seen = new Set();
+    const walk = (file) => {
+      const f = normalize(file);
+      if (seen.has(f) || !existsSync(join(ROOT, f)) || statSync(join(ROOT, f)).isDirectory()) return;
+      seen.add(f);
+      for (const m of readFileSync(join(ROOT, f), 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) walk(join(dirname(f), m[1]));
+    };
+    for (const f of ['vite.config.js', 'scripts/online-check.mjs', 'scripts/flyto-check.mjs', 'scripts/galaxy-check.mjs']) walk(f);
+    expect(seen.size).toBeGreaterThan(20);
+    expect([...seen].filter((f) => isTool(f))).toEqual([]);
+  });
+});
+
 describe('the scope of a run', () => {
+  it('leaves the browser jobs out when nothing a browser is served changed', () => {
+    expect(pr(['scripts/docs-check.mjs', 'docs/SESSION.md', 'proofs/Proofs/Sky.lean'])).toMatchObject({ code: true, site: false });
+    expect(pr(['scripts/docs-check.mjs', 'src/App.jsx'])).toMatchObject({ code: true, site: true });
+    expect(pr(['docs/SESSION.md'])).toMatchObject({ code: false, site: false });
+    expect(scope({ event: 'merge_group', parents: 2, files: ['docs/SESSION.md'] })).toMatchObject({ code: true, site: true });
+  });
   it('is the pages’ half when a pull request changes pages alone', () => {
     expect(pr(['docs/SESSION.md', 'README.md', 'docs/readme/hero.webp'])).toMatchObject({ code: false });
   });
