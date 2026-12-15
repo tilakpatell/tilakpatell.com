@@ -40,13 +40,30 @@ describe('the meter', () => {
 });
 
 describe('the shadow map near the ship', () => {
-  it('is High’s and Ultra’s, and never by touch', () => {
-    expect(shadowPlan(BUDGETS.high)).toEqual({ size: 2048, span: SHADOW_SPAN[2048] });
-    expect(shadowPlan(BUDGETS.ultra)).toEqual({ size: 4096, span: SHADOW_SPAN[4096] });
-    expect(shadowPlan(BUDGETS.mid)).toBe(null);
-    expect(shadowPlan(BUDGETS.low)).toBe(null);
-    expect(shadowPlan(BUDGETS.high, { coarse: true })).toBe(null);
+  it('is on every level and by touch, the row’s map size, reaching about as far on each: a weaker chip gets coarser texels, never a shorter shadow', () => {
+    expect(shadowPlan(BUDGETS.ultra)).toMatchObject({ size: 4096, span: SHADOW_SPAN[4096] });
+    expect(shadowPlan(BUDGETS.high)).toMatchObject({ size: 2048, span: SHADOW_SPAN[2048] });
+    expect(shadowPlan(BUDGETS.mid)).toMatchObject({ size: 1024, span: SHADOW_SPAN[1024] });
+    expect(shadowPlan(BUDGETS.low)).toMatchObject({ size: 512, span: SHADOW_SPAN[512] });
+    // (a ten-metre hull with the sun 8° up throws its shadow 71 m: Low's square still holds it)
+    expect(SHADOW_SPAN[512]).toBeGreaterThanOrEqual(10 / Math.tan((8 * Math.PI) / 180));
+    // (each texel no coarser than three tenths of a metre)
+    for (const t of ['low', 'mid', 'high', 'ultra']) {
+      const p = shadowPlan(BUDGETS[t]);
+      expect(texelOf(p.span, p.size)).toBeLessThanOrEqual(0.3);
+    }
+    // (a touch screen takes its level's: the row is the device's)
+    expect(shadowPlan(BUDGETS.mid, { coarse: true })).toEqual(shadowPlan(BUDGETS.mid));
+    // (a row with its shadows turned off, the visitor's choice, or none: none)
+    expect(shadowPlan({ ...BUDGETS.high, shadows: false })).toBe(null);
     expect(shadowPlan(null)).toBe(null);
+  });
+  it('sheds the map when frames run past the level’s own beat, not High’s', () => {
+    const [low, mid, high] = ['low', 'mid', 'high'].map((t) => shadowPlan(BUDGETS[t]));
+    expect(low.slow).toBeGreaterThan(mid.slow);
+    expect(mid.slow).toBeGreaterThan(high.slow);
+    for (const p of [low, mid, high]) expect(p.room).toBeLessThan(p.slow);
+    expect(high).toMatchObject({ slow: 20, room: 15 });
   });
   it('bakes the sky on every level, smaller and less often lower down, whatever the shadows', () => {
     const order = ['low', 'mid', 'high', 'ultra'].map((t) => SKY[t]);
@@ -58,8 +75,6 @@ describe('the shadow map near the ship', () => {
       expect(order[i].size).toBeGreaterThanOrEqual(order[i - 1].size);
       expect(order[i].minMs).toBeLessThanOrEqual(order[i - 1].minMs);
     }
-    // (the levels without the sun's shadows still have a sky to bake)
-    for (const tier of ['low', 'mid']) expect(shadowPlan(BUDGETS[tier])).toBe(null);
   });
   it('snaps to a whole texel, never more than half of one away', () => {
     const t = texelOf(120, 2048);
