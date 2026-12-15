@@ -580,7 +580,7 @@ describe('the scene’s landings: down into a generated planet', () => {
     w.put(GAS, gas);
     expect(w.landing.debug.nearest('rock')).toBe(ROCK.id);
     expect(w.landing.debug.nearest('gas')).toBe(GAS.id);
-    expect(w.landing.debug.state()).toEqual({ diving: false, id: null, how: null, tau: 0, handed: false, held: false, released: null, whole: false, air: null, crushed: null, to: null });
+    expect(w.landing.debug.state()).toEqual({ diving: false, id: null, how: null, tau: 0, handed: false, held: false, released: null, whole: false, air: null, fx: null, crushed: null, to: null });
     expect(w.landing.debug.diveAt(ROCK.id)).toBe(true);
     const s = w.d.state.ship;
     expect(apart(s, rock)).toBeCloseTo(airTop({ r: R }) + 0.6, 9);

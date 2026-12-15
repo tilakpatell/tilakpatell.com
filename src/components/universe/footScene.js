@@ -989,7 +989,9 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   const rand = Math.random;
   // the way in through the air (entry.js, reentry.js): made once and kept
   // hidden, so the map's warm-up makes its shaders before the first entry
-  const reentry = createReentry({ small, reduced });
+  const reentry = createReentry({ small, reduced, level: detailLevel() });
+  const entrySun = new V(0, 1, 0); // (toward the star the landing is lit by: the cloud's sun)
+  let entryLit = false;
   root.add(reentry.group);
   // the fallen leaves round you (landings/litter.js), made once and kept,
   // as many as the device steps easily; and the canopy's wind noise made
@@ -1720,6 +1722,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   // in ({ n, h }), how fast and which way (`vel`, `speed`); the ship's flown
   // down to the ground from there instead of set down from where it was
   const begin = ({ id, ship, model, kind, light, near = null, entry = null, who = null }) => {
+    entryLit = Array.isArray(light) && light.length === 3;
+    if (entryLit) entrySun.set(...light).normalize();
     const planet = planetOf[id];
     const u = byId(id);
     if (!planet || !u || u.kind === 'core' || u.portal || !model) return false; // (a station, or the gate into the galaxy: nowhere to walk)
@@ -1882,7 +1886,10 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // the place's name: flown in, once it's out under the clouds
     if (landing && S.entry) S.entry.title = { title: landing.title, sub: landing.sub };
     else if (landing) emit({ type: 'foot', id: 'arrive', title: landing.title, sub: landing.sub });
-    if (S.entry) reentry.start({ cloud: landing?.sky?.horizon ?? '#e9eef4' });
+    if (S.entry) {
+      reentry.wear(S.model); // (the plasma wraps the ship's own hull)
+      reentry.start({ cloud: landing?.sky?.horizon ?? '#e9eef4' });
+    }
     sides =S.band ? createTrenchSides(n, S.R, S.band) : null;
     if (sides) root.add(sides.mesh);
     // the whole landing readied at once, while the ship comes down: once
@@ -2071,7 +2078,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     entryCam.pos.copy(S.cam.pos).sub(S.c);
     entryCam.look.copy(S.cam.look).sub(S.c);
     entryCam.up.copy(S.cam.up);
-    reentry.update(dt, { ship: entryAt, dir: e.dir, up: e.up, size: 0.26 * parkedSpan(S.kind) * S.model.group.scale.x, cam: entryCam, fx: e.fx, t: e.t });
+    reentry.update(dt, { ship: entryAt, dir: e.dir, up: e.up, size: 0.26 * parkedSpan(S.kind) * S.model.group.scale.x, cam: entryCam, fx: e.fx, t: e.t, sun: entryLit ? entrySun : null });
   };
 
   // the people out of the door: beside the ship, on its right

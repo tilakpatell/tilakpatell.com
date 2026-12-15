@@ -63,7 +63,7 @@
 //     rogue is now (a crash's ship comes back out beside it)
 //   debug: { diveAt(id, speed, from, aside), nearest('rock' | 'gas' | 'rogue') → id | null (a body that
 //     lands, a giant, a rogue that lands), ball(id) → { id, at, r } | null (a body's or a rogue's
-//     air, as entry.js reads it), state() → { diving, id, how, tau, handed, crushed, to },
+//     air, as entry.js reads it), state() → { diving, id, how, tau, handed, fx (the show's last), crushed, to },
 //     pending, settled() → nothing baking, and every map that came in worn whole (orbitIn 1),
 //     so a measure shows the maps, not their fade }
 //     (scripts/entry-check.mjs, scripts/universe-check.mjs, scripts/universe-endless-check.mjs)
@@ -77,7 +77,8 @@
 // ship is (ball: the body's { at, r }, should the scene have no solid for it); clock() is the
 // wall's seconds; things() the expanse's near things, [{ id, kind, at, size, row?, wonder? }] in the map's frame. link undefined is the flight's own; a test hands a fake,
 // or null for none. workers and tier are read on the flight's marked line alone, so
-// with it gone nothing is left unused.
+// with it gone nothing is left unused. level (or tier) is the show's (reentry.js: how finely its cloud is
+// marched); sunOf(id) toward a map planet's star, in the map's axes (a generated body's is its system's).
 
 import * as THREE from 'three';
 import { createFlightLink } from '../../expanse/shared/flight'; // planet flight
@@ -142,7 +143,7 @@ export function createSceneLanding(deps = {}) {
   // float32 positions stay tens of units, so the ship's sheath doesn't shake far out. Made with
   // the flight gone too (a fandom planet's dive plays it, and a plunge); none with reduced
   // motion (the hand-off, or the crash, comes at once).
-  let show = !reduced ? makeShow({ small, reduced }) : null;
+  let show = !reduced ? makeShow({ small, reduced, level: deps.level ?? deps.tier ?? 'mid' }) : null;
   const holder = show ? new THREE.Group() : null;
   if (holder) {
     holder.name = 'landing:entry';
@@ -388,6 +389,7 @@ export function createSceneLanding(deps = {}) {
   const shipV = new THREE.Vector3();
   const upV = new THREE.Vector3();
   const atV = new THREE.Vector3();
+  const sunV = new THREE.Vector3();
   const lookV = new THREE.Vector3();
   const mapQ = new THREE.Quaternion();
   const bodyQ = new THREE.Quaternion();
@@ -441,8 +443,15 @@ export function createSceneLanding(deps = {}) {
     // the flight's world behind the dive with it, and hold the dive for that, hold())
     if (how === 'land') d.route = routeOf(d);
     emit({ type: 'land', what: 'begin', id: b.id, ...(d.route ? { to: d.route.to, state: d.route.state } : null) }); // (the page keeps its menu shut from here)
+    // (the light the cloud is lit by, toward the body's own star: a generated one's from its system, a
+    // map planet's as the scene lights it, sunOf)
+    const star = b.of?.system?.at;
+    d.sun = Array.isArray(star) ? [star[0] - b.at[0], star[1] - b.at[1], star[2] - b.at[2]] : (deps.sunOf?.(b.id) ?? null);
     if (reduced) hand(dive);
-    else show?.start(air ? { cloud, glow: air.glow } : { cloud });
+    else {
+      show?.wear?.(m); // (the plasma wraps the ship's own hull)
+      show?.start(air ? { cloud, glow: air.glow } : { cloud });
+    }
   };
 
   // The route to a generated planet's flight, from where its dive comes down: the spot and the way the
@@ -549,7 +558,8 @@ export function createSceneLanding(deps = {}) {
     // reads it: the page's fade comes up over it, and the cloud mustn't clear onto the ground under the
     // fade meanwhile: entry.js's diveHeldFx)
     const fx = d.fx(tau);
-    show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV.set(...a.n), size: LENGTH * (m?.group.scale.x ?? 1), cam, fx, t: tau });
+    d.shownFx = fx;
+    show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV.set(...a.n), size: LENGTH * (m?.group.scale.x ?? 1), cam, fx, t: tau, sun: d.sun ? sunV.set(...d.sun) : null });
     roar(fx.burn + 0.45 * fx.cloud);
     rumble(fx.shake * RUMBLE); // (the air shaking the camera a little as it's heard)
     // (held and let go: the view has gone whole, said once, and the page changes the world under it)
@@ -703,7 +713,7 @@ export function createSceneLanding(deps = {}) {
     }
     return best;
   };
-  const state = () => ({ diving: Boolean(dive), id: dive?.id ?? null, how: dive?.how ?? null, tau: dive?.tau ?? 0, handed: dive?.handed ?? false, held: Boolean(dive?.hold), released: dive?.release ?? null, whole: Boolean(dive?.whole), air: dive?.air ?? null, crushed, to });
+  const state = () => ({ diving: Boolean(dive), id: dive?.id ?? null, how: dive?.how ?? null, tau: dive?.tau ?? 0, handed: dive?.handed ?? false, held: Boolean(dive?.hold), released: dive?.release ?? null, whole: Boolean(dive?.whole), air: dive?.air ?? null, fx: dive?.shownFx ?? null, crushed, to });
   // what a crash into a generated body is made of: a giant's goes down into its clouds in its
   // colour; anything else lays its crater over the surface mesh buildBody hands back. A rogue
   // the expanse only lends, by its type alone. A giant with no look of its own to read goes
