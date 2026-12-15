@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { DRIVES, flicker as turbulence } from '../../lib/flight/exhaustSpec';
 import { sharpen } from '../../lib/three/textures';
 
 const { PI, sin, cos, hypot } = Math;
@@ -434,5 +435,8 @@ export function solarTexture(rand, outline, hub, uv) {
 
 export const standard = (k, o) => k.own(new THREE.MeshStandardMaterial({ vertexColors: true, ...o }));
 export const glowMaterial = (k) => k.own(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
-export const flicker = (t, seed = 0) => 1 + 0.07 * sin(t * 37 + seed) + 0.05 * sin(t * 23.7 + seed * 2.3);
+// an engine's glow flickering as its drive's gas does: the exhaust spec's
+// turbulence (noise that never repeats), at a sublight drive's depth as the
+// maps' own engines take it (engines.js's FLICK)
+export const flicker = (t, seed = 0) => turbulence(t, seed, DRIVES.ion.turbulence * 1.6);
 export const pulse = (t, period, phase = 0, width = 0.08) => ((((t / period + phase) % 1) + 1) % 1 < width ? 1 : 0);

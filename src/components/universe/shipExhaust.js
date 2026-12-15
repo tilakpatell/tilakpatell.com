@@ -11,7 +11,7 @@
 // engines' light, universe/spaceLight.js) }.
 import * as THREE from 'three';
 import { CRUISER_CAN, FLAME_CAP, HERO_ENGINES, MOUNTED_ENGINES, burnReach, capPlume } from './engines';
-import { exhaustOf, lightOf, plumeIn } from './exhaustSpec';
+import { exhaustOf, lightOf, plumeIn } from '../../lib/flight/exhaustSpec';
 import { BUILT, LENGTH } from './shipModels';
 import { sizeOf } from './scale';
 import { engineList } from './ships/looks';
@@ -166,7 +166,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
       if (list) setNozzles(list);
       plasma?.dispose();
       plasma = kind === 'cruiser' && cans?.length === 2
-        ? cruiserPlasma(model.pivot, list.map((e) => e.at), BUILT / CRUISER_CAN.width, 1)
+        ? cruiserPlasma(model.pivot, list.map((e) => e.at), BUILT / CRUISER_CAN.width, 1, undefined, { spooled: true })
         : null;
     },
     paint(paintGlow, engineTier = 1) {

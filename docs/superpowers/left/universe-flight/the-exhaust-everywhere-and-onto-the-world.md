@@ -1,8 +1,8 @@
 # The exhaust, everywhere and onto the world
 
-2026-12-15, [the table](../../../research/2026-12-15-exhaust.md). Every flame and glow on the maps reads `exhaustSpec.js`. Still drawing their own:
+2026-12-15, [the table](../../../research/2026-12-15-exhaust.md). Every flame and glow reads `lib/flight/exhaustSpec.js`, and a landing lights, blows and scorches its ground (`landings/engineWash.js`). Left:
 
-- The lit Imperial models (`lib/three/imperial.js`'s `lightImperial`, `glbFleet.js`'s `ownExhaust`): their colour and flicker are still their own, not the spec's.
-- The galaxy's fleets, the Death Star trench, the hyperspace rides and the Rick and Morty pages' cruiser.
-- A landing or a take-off lights the hull but not the ground. Missing: light from the nozzles onto the ground, dust and grit kicked up close, and a scorch left behind.
-- The spool waits on the ships lane's table of each hull's true length.
+- The galaxy's code-built fleet (`fleetExtras.js`, `fleetRebels.js`) flickers by the spec, but its glow colours are its own: those kinds are not in `SHIPS`.
+- The ground's light is centred under the ship's middle, not under its nozzles. The RV's jets and a Star Destroyer's are aft of it.
+- The landing has been seen only in software GL, on a preview ground ([the frames](../../evidence/exhaust/2026-12-15-landing.md)). Still to do: land on a real chip at Low and Ultra, in air and on an airless world, and time the dust's draw.
+- Cross-check the spec's true lengths against the ships lane's table once that table is on main.

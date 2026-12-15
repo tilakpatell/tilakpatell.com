@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Texture } from 'three';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { imperialHull, imperialEngines, lightImperial } from './imperial';
+import { exhaustColours, imperialHull, imperialEngines, lightImperial } from './imperial';
+import { exhaustOf } from '../flight/exhaustSpec';
 import { lighterUrl } from './lighter';
 
 const KINDS = ['destroyer', 'tie', 'interceptor', 'tiebomber', 'tieadvanced', 'tiestriker', 'tiedefender'];
@@ -76,6 +77,29 @@ describe('The Imperial fleet outside Battlefront', () => {
     const before = copy.material.map.offset.y;
     copy.flicker(0.25);
     expect(copy.material.map.offset.y).not.toBe(before);
+  });
+  it('burns in the exhaust spec’s colours: a Destroyer’s bells blue-white, a TIE’s red-orange, each middle whiter than its rim', () => {
+    const sd = exhaustColours('destroyer');
+    const tie = exhaustColours('tie');
+    expect(sd.cold[2]).toBeGreaterThan(sd.cold[0]);
+    expect(tie.cold[0]).toBeGreaterThan(tie.cold[2]);
+    const spread = (c) => (Math.max(...c) - Math.min(...c)) / Math.max(...c);
+    for (const { cold, hot } of [sd, tie]) expect(spread(hot)).toBeLessThan(spread(cold));
+    expect(sd.turbulence).toBe(exhaustOf('destroyer').turbulence);
+  });
+  it('flickers as turbulence, within its depth, and never twice the same over a second', () => {
+    const root = new Group();
+    root.name = 'Imperial_II';
+    const light = lightImperial('tie', root);
+    const seen = new Set();
+    for (let t = 0; t < 1; t += 0.05) {
+      light.flicker(t);
+      const o = light.material.opacity;
+      expect(o).toBeGreaterThan(0.9 * (1 - 1.6 * light.userData.turbulence) - 1e-9);
+      expect(o).toBeLessThan(0.9 * (1 + 1.6 * light.userData.turbulence) + 1e-9);
+      seen.add(o.toFixed(6));
+    }
+    expect(seen.size).toBe(20);
   });
   it('carries a fill in flight that the paint map shades, and only the viewer’s small one in its studio', () => {
     const hull = () => {
