@@ -173,7 +173,7 @@ export async function make(job, root, { log = console.log, publish = true, serve
   log(`#${job.number} ${job.name}: ${job.text.split('\n')[0].slice(0, 120)}`);
   fresh(root, branch);
   deps(root, log);
-  const server = given ?? (await find());
+  const server = given ?? (await find({ log }));
   const secrets = [server.key, process.env.GH_TOKEN, process.env.GITHUB_TOKEN].filter(Boolean);
   log(`the server answers with ${server.model}; ${job.turns} turns, ${job.minutes} min`);
   const kit = tools(root, { secrets, log });
