@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { SCARS, SURFACE, SURFACE_ON, fieldTone, paintLevel, plateHull, scar, surfaceShader, turretAt } from './hullSurface';
+import { SCARS, SURFACE, SURFACE_ON, fieldTone, plateHull, scar, surfaceShader, turretAt } from './hullSurface';
 
 const FILE_MEAN = 0.5 * 0.9 * 0.58; // the paint map, the factor, the vertex colours
 const physical = () => ({ vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader });
@@ -18,29 +18,18 @@ function hull() {
   return { root, mats };
 }
 
-describe('the paint’s level', () => {
-  it('takes the file’s mean grey to a pale grey paint’s', () => {
+describe('the paint is the file’s', () => {
+  it('has no gain, no ceiling and no lean of its own: every term is a multiplier round one', () => {
+    for (const k of ['gain', 'knee', 'ceiling', 'hue']) expect(SURFACE[k], k).toBeUndefined();
+    const fs = surfaceShader(physical()).fragmentShader;
+    expect(fs).not.toContain('hsPaint');
+    expect(fs).not.toContain('hsLean');
+    expect(fs).toContain('hsC *= hsTone * ( 1.0 - hsG );');
+    // the mean of a field's tone over its hash is one: the layer moves no hull's mean grey but by its grime
+    let sum = 0;
+    for (let i = 0; i <= 100; i++) sum += fieldTone(i / 100);
+    expect(sum / 101).toBeCloseTo(1, 12);
     expect(FILE_MEAN).toBeCloseTo(0.26, 2);
-    const p = paintLevel(FILE_MEAN);
-    expect(p).toBeGreaterThan(0.35);
-    expect(p).toBeLessThan(0.45);
-  });
-  it('never makes paint brighter than paint can be, and never darker than it was lifted from', () => {
-    let last = 0;
-    for (let a = 0; a <= 1.0001; a += 0.01) {
-      const p = paintLevel(a);
-      expect(p).toBeLessThan(SURFACE.ceiling);
-      expect(p).toBeGreaterThanOrEqual(last);
-      expect(p).toBeGreaterThanOrEqual(Math.min(a, SURFACE.knee) - 1e-9);
-      last = p;
-    }
-    expect(paintLevel(0)).toBe(0);
-    expect(paintLevel(-1)).toBe(0);
-  });
-  it('is a straight gain below the knee and joins it without a step', () => {
-    expect(paintLevel(0.2)).toBeCloseTo(0.2 * SURFACE.gain, 12);
-    const at = SURFACE.knee / SURFACE.gain;
-    expect(paintLevel(at + 1e-7) - paintLevel(at - 1e-7)).toBeLessThan(1e-6);
   });
   it('keeps a field within a tenth of its neighbours’ mean', () => {
     expect(fieldTone(0)).toBeCloseTo(0.9, 12);
@@ -69,7 +58,6 @@ describe('the layer in three’s own physical shader', () => {
   });
   it('carries the numbers of SURFACE', () => {
     const fs = surfaceShader(physical()).fragmentShader;
-    expect(fs).toContain(`a *= ${SURFACE.gain};`);
     expect(fs).toContain(`vec2( ${SURFACE.field[0]}.0, ${SURFACE.field[1]}.0 )`);
     expect(fs).toContain(`uHsScars[ ${SCARS} ]`);
   });
@@ -92,13 +80,13 @@ describe('teaching a hull', () => {
     const { root, mats } = hull();
     const m = mats['Painted alloy'];
     const seen = [];
-    m.onBeforeCompile = (sh) => seen.push(sh.fragmentShader.includes('hsPaint'));
+    m.onBeforeCompile = (sh) => seen.push(sh.fragmentShader.includes('hsScar'));
     m.customProgramCacheKey = () => 'livery';
     plateHull(root);
     const sh = { uniforms: {}, ...physical() };
     m.onBeforeCompile(sh, null);
     expect(seen).toEqual([false]);
-    expect(sh.fragmentShader).toContain('hsPaint');
+    expect(sh.fragmentShader).toContain('hsScar');
     expect(m.customProgramCacheKey()).toBe('livery|hullSurface');
     expect(sh.uniforms.uHsOn).toBe(SURFACE_ON);
     // the mesh's place in the hull's metres: its own scale and offset
