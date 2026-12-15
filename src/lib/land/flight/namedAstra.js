@@ -12,6 +12,8 @@
 //   astra   what is this planet's own, over the base, in Astra's names and units: r (km), tint, cloud, spin (days),
 //           tilt (degrees), temp and eq (K), ocean, ice, air, ray, pressure, world: { haze, … }
 //   spot    { lat, lon } in degrees: where the world's origin, the visitor's old (0, 0), stands on the sphere
+//   afloat  true for a world whose origin and places stand over open water (Kamino's platforms): none is moved
+//           to land, and its spot is chosen over the sea
 //   style   a style layer's name (./worldStyles.js, when a world has an art style), or null: photoreal
 //   needs   what Astra cannot draw yet for it, each a line naming the lane: a world with a need stays off
 //
@@ -174,9 +176,10 @@ export const NAMED_ASTRA = Object.freeze([
     ground: 1,
     base: 'u1:mw:16672:2',
     astra: Object.freeze({ r: 9744, cloud: 0.95, spin: 1.1, tilt: 6 }),
-    spot: Object.freeze({ lat: 10, lon: -170 }),
+    spot: Object.freeze({ lat: -35, lon: 150 }),
+    afloat: true,
     style: null,
-    needs: Object.freeze(['a storm sea with breaking swell and rain to the horizon (the sea lane; the clouds and weather lane)', 'its platforms stand on stilts over open water: a named world\'s places on the sea, not moved to dry land (the named worlds lane)']),
+    needs: Object.freeze(['a storm sea with breaking swell and rain to the horizon (the sea lane; the clouds and weather lane)']),
   }),
   // Mustafar: a small lava world, rivers of fire under a black sky. Its base is a lava world of a K star, 2,777 km
   // in radius at 1,584 K, airless; Mustafar itself is 4,200 km across with a thin ash air.

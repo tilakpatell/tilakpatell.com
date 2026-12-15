@@ -81,9 +81,19 @@ describe.each(NAMED_ASTRA.map((r) => r.id))('%s as Astra’s world', (id) => {
     expect(groundVersionOf(spec)).toBe(TERRAIN_VERSION + row.ground);
   });
 
-  it('stands its origin on dry land within reach of its spot', () => {
+  it('stands its origin on dry land within reach of its spot, or over open water where its places are afloat', () => {
     const at = spec.round.at;
     expect(Math.hypot(...at)).toBeCloseTo(1, 9);
+    if (row.afloat) {
+      // (Kamino: the spot itself, over the sea, which is Astra's datum, height 0, and every place exactly where it was)
+      expect(heightOn(spec.hosted, at)).toBeLessThanOrEqual(0);
+      const chart = chartOf(at, spec.round.radius);
+      for (const [i, p] of spec.pois.entries()) {
+        expect(p.at).toEqual(w.pois[i].at);
+        expect(heightOn(spec.hosted, chart.toDir(p.at[0], p.at[1])), `${p.id} stands over water`).toBeLessThanOrEqual(0);
+      }
+      return;
+    }
     expect(heightOn(spec.hosted, at)).toBeGreaterThan(0);
     const lat = (Math.asin(at[1]) * 180) / Math.PI;
     expect(Math.abs(lat - row.spot.lat)).toBeLessThan(15);
@@ -96,7 +106,7 @@ describe.each(NAMED_ASTRA.map((r) => r.id))('%s as Astra’s world', (id) => {
     expect(spec.hero).toEqual(w.hero ?? null);
     expect(spec.suns).toEqual(w.suns ?? null);
     const chart = chartOf(spec.round.at, spec.round.radius);
-    for (const [i, p] of spec.pois.entries()) {
+    for (const [i, p] of row.afloat ? [] : spec.pois.entries()) {
       const was = w.pois[i].at;
       // (moved, if at all, no further than the search for gentle land goes)
       expect(Math.hypot(p.at[0] - was[0], p.at[1] - was[1]), p.id).toBeLessThanOrEqual(GENTLE.step * GENTLE.tries);
