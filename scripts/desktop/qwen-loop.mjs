@@ -13,6 +13,9 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
+import { networkInterfaces } from 'node:os';
 import { TOOLS, cap } from './qwen-tools.mjs';
 
 export const MODEL = 'qwen3.8-flash-next-abliterated';
@@ -22,6 +25,30 @@ export const REPLY = 8192;
 const KEEP = 6; // the last tool results kept whole
 
 // ── the server ──────────────────────────────────────────────────────────
+
+// This machine's own addresses: loopback and its LAN ones.
+export const ownHosts = (ifs = networkInterfaces()) => ['127.0.0.1', 'localhost', '::1', ...Object.values(ifs).flat().filter((a) => a && !a.internal && (a.family === 'IPv4' || a.family === 4)).map((a) => a.address)];
+const isOwn = (host) => ownHosts().includes(String(host).replace(/^\[|\]$/g, '')) || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.)/.test(host);
+
+// fetch for the model's server, with nothing between: Node's own http and
+// https (no proxy from the environment), and, on this machine's own
+// addresses only, a self-signed certificate taken as it is. → a Response's shape.
+export function reach(url, { method = 'GET', headers = {}, body, signal } = {}) {
+  const u = new URL(url);
+  const tls = u.protocol === 'https:';
+  return new Promise((done, fail) => {
+    const req = (tls ? httpsRequest : httpRequest)(u, { method, headers: { ...headers, ...(body ? { 'content-length': Buffer.byteLength(body) } : {}) }, agent: false, signal, ...(tls && isOwn(u.hostname) ? { rejectUnauthorized: false } : {}) }, (res) => {
+      const text = async () => {
+        let t = '';
+        for await (const c of res) t += c;
+        return t;
+      };
+      done({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode, headers: { get: (k) => res.headers[k.toLowerCase()] ?? null }, body: res, text, json: async () => JSON.parse(await text()) });
+    });
+    req.on('error', fail);
+    req.end(body);
+  });
+}
 
 // A llama-server command line → its port, host and key (or key file).
 export function fromCommandLine(line) {
@@ -57,53 +84,73 @@ export function serverProcesses(platform = process.platform) {
 
 const loopback = (host) => (!host || host === '0.0.0.0' || host === '::' || host === '[::]' || host === 'localhost' ? '127.0.0.1' : host.includes(':') ? `[${host}]` : host);
 
-// The addresses to try for one process: where it listens, then what its command line says.
-export function addresses(proc) {
+// The addresses to try for one process: where it listens, the host its
+// command line names, then this machine's own (loopback, localhost, ::1, the
+// LAN's), each by http and by https (a server started with --ssl-key-file).
+export function addresses(proc, own = ownHosts()) {
   const p = typeof proc === 'string' ? { line: proc, listen: [] } : proc;
   const c = fromCommandLine(p.line);
-  const seen = new Set();
+  const ports = [...new Set([...(p.listen ?? []).map((a) => a.port), c.port].filter(Boolean))];
+  const hosts = [...(p.listen ?? []).map((a) => a.host), c.host ?? '127.0.0.1', ...own].filter(Boolean).map(loopback);
+  const tls = /--ssl-(key|cert)-file/.test(p.line);
   const out = [];
-  for (const a of [...(p.listen ?? []), { host: c.host, port: c.port }]) {
-    const base = `http://${loopback(a.host)}:${a.port}`;
-    if (a.port && !seen.has(base)) seen.add(base) && out.push(base);
-  }
-  return { bases: out, key: c.key, keyFile: c.keyFile };
+  for (const port of ports) for (const host of [...new Set(hosts)]) for (const scheme of tls ? ['https', 'http'] : ['http', 'https']) out.push(`${scheme}://${host}:${port}`);
+  return { bases: [...new Set(out)], key: c.key, keyFile: c.keyFile };
 }
 
+// What a request's failure was, in a word or two.
+const failure = (e) => e.cause?.code ?? e.code ?? e.name ?? 'error';
+
 // → { base, key, model } or throws one line saying what was found and what to set on the runner.
-export async function find({ env = process.env, processes = serverProcesses, fetcher = fetch } = {}) {
+// Each attempt is logged: address, scheme, what came back (no key is shown).
+export async function find({ env = process.env, processes = serverProcesses, fetcher = reach, log = () => {}, own } = {}) {
   const want = env.QWEN_MODEL ?? MODEL;
   const candidates = [];
   if (env.QWEN_BASE) candidates.push({ base: env.QWEN_BASE.replace(/\/+$/, '').replace(/\/v1$/, ''), key: env.QWEN_KEY, given: true });
   const procs = processes();
   for (const proc of procs) {
-    const a = addresses(proc);
+    const a = addresses(proc, own);
     let key = a.key;
     if (!key && a.keyFile && existsSync(a.keyFile)) key = readFileSync(a.keyFile, 'utf8').split(/\r?\n/)[0].trim();
     for (const base of a.bases) candidates.push({ base, key: key ?? env.QWEN_KEY });
   }
   const seen = [];
+  const say = (line) => {
+    seen.push(line);
+    log(`server: ${line}`);
+  };
   for (const c of candidates) {
-    const where = c.given ? 'QWEN_BASE' : `a llama-server on port ${new URL(c.base).port}`;
+    const where = c.given ? `QWEN_BASE (${new URL(c.base).protocol.slice(0, -1)})` : c.base;
+    let health;
+    try {
+      health = await fetcher(`${c.base}/health`, { signal: AbortSignal.timeout(8000) });
+      await health.text().catch(() => '');
+    } catch (e) {
+      say(`${where} /health: ${failure(e)}`);
+      continue;
+    }
     try {
       const r = await fetcher(`${c.base}/v1/models`, { headers: c.key ? { authorization: `Bearer ${c.key}` } : {}, signal: AbortSignal.timeout(10000) });
       if (!r.ok) {
-        seen.push(`${where} said ${r.status}${r.status === 401 ? (c.key ? ' to the key it was given' : ': it needs a key (QWEN_KEY)') : ''}`);
+        say(`${where} /health ${health.status}, /v1/models ${r.status}${r.status === 401 ? (c.key ? ' to the key it was given' : ': it needs a key (QWEN_KEY)') : ''}`);
         continue;
       }
       const ids = ((await r.json()).data ?? []).map((m) => m.id);
-      if (ids.includes(want) || (c.given && ids.length)) return { base: c.base, key: c.key, model: ids.includes(want) ? want : ids[0] };
-      seen.push(`${where} serves ${ids.join(', ') || 'no model'}`);
+      if (ids.includes(want) || (c.given && ids.length)) {
+        say(`${where} /health ${health.status}, /v1/models 200: ${ids.join(', ')}`);
+        return { base: c.base, key: c.key, model: ids.includes(want) ? want : ids[0] };
+      }
+      say(`${where} /health ${health.status}, serves ${ids.join(', ') || 'no model'}`);
     } catch (e) {
-      seen.push(`${where} did not answer (${e.cause?.code ?? e.name})`);
+      say(`${where} /health ${health.status}, /v1/models: ${failure(e)}`);
     }
   }
   const found = procs.length ? `${procs.length} llama-server process${procs.length > 1 ? 'es' : ''} found; ${seen.join('; ')}` : seen.length ? seen.join('; ') : 'no llama-server process visible to the runner';
-  throw new Error(`no server for ${want} answered on this machine (${found}): set QWEN_BASE (and QWEN_KEY if it has one) in the runner's environment (the runner's .env file, then restart its service)`);
+  throw new Error(`no server for ${want} answered on this machine (${cap(found, 2500)}): set QWEN_BASE (and QWEN_KEY if it has one) in the runner's environment (the runner's .env file, then restart its service)`);
 }
 
 // Whether the server has a slot free (llama-server's /slots, when it's on). → true | false | null (can't tell)
-export async function slotFree({ base, key }, fetcher = fetch) {
+export async function slotFree({ base, key }, fetcher = reach) {
   try {
     const r = await fetcher(`${base}/slots`, { headers: key ? { authorization: `Bearer ${key}` } : {}, signal: AbortSignal.timeout(10000) });
     if (!r.ok) return null;
@@ -156,7 +203,7 @@ export function inlineCalls(text) {
 export const unthink = (text) => String(text ?? '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/<tool_call>[\s\S]*?<\/tool_call>/g, '').trim();
 
 // One streamed completion. → { content, calls, usage, finish }
-export async function chat(server, messages, { tools = TOOLS, fetcher = fetch, maxTokens = REPLY, timeoutMs = 20 * 60000, effort = 'low', onToken = () => {} } = {}) {
+export async function chat(server, messages, { tools = TOOLS, fetcher = reach, maxTokens = REPLY, timeoutMs = 20 * 60000, effort = 'low', onToken = () => {} } = {}) {
   const r = await fetcher(`${server.base}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(server.key ? { authorization: `Bearer ${server.key}` } : {}) },
