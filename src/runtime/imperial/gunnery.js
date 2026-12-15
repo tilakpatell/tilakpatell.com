@@ -19,6 +19,8 @@ import { FACE, LAMP, createKit } from './deckKit';
 import { beamsOf, createLamps, lampEnv } from './deckLamps';
 import { createDisplays } from './deckDisplays';
 import { createCrew } from './deckCrew';
+import { loadFittings } from './deckFittings';
+import { device } from '../../lib/device';
 import { createSky } from './deckSky';
 import { GUNNERY_AT, createBow, outside } from './bow';
 import { lampOf, readout, shipNow } from './shipState';
@@ -74,6 +76,8 @@ export async function gunnery(texture, { renderer }) {
     outgoingLight *= ao;
   }`;
   const kit = createKit({ scan, floors: [0, dais.rise], shade });
+  // the fittings' models, each in the kit's plain shape where one will not load
+  const fittings = await loadFittings(device().detail);
   const { m, box, frame, tells } = kit;
   scene.environment = lampEnv(LAMP);
   scene.environmentIntensity = 0.6;
@@ -135,9 +139,11 @@ export async function gunnery(texture, { renderer }) {
   // ── the gun-layers' stations at the viewport ──
   stations.forEach((x, i) => {
     kit.desk(x, -0.12, fore + 1.35, i % 2 ? systems : batteries, { w: 1.3 });
-    kit.seat(x, 0, fore + 2.3);
+    if (fittings.has('seat')) fittings.put('seat', x, 0, fore + 2.3);
+    else kit.seat(x, 0, fore + 2.3);
     // the laying yoke: a column with two grips and a firing key
-    frame(x, 0, fore + 1.78, 0, () => {
+    if (fittings.has('yoke')) fittings.put('yoke', x + 0.52, 0, fore + 1.78);
+    else frame(x, 0, fore + 1.78, 0, () => {
       box(m.gun, 0.52, 0.5, 0, 0.07, 1.0, 0.07, { shape: 'round' });
       box(m.black, 0.52, 1.0, 0, 0.34, 0.05, 0.05, { shape: 'round', rz: Math.PI / 2 });
       for (const s of [-1, 1]) box(m.rubber, 0.52 + s * 0.17, 0.94, 0.02, 0.045, 0.16, 0.045, { shape: 'round', rx: 0.25 });
@@ -182,10 +188,13 @@ export async function gunnery(texture, { renderer }) {
   for (const s of [-1, 1]) {
     for (let i = 0; i < 5; i++) {
       const x = s * (1.75 + i * 0.86);
-      box(m.gun, x, 1.35, aft - 0.55, 0.6, 2.7, 0.6, { shape: 'round' });
-      for (const y of [0.12, 1.1, 2.1, 2.62]) box(m.trim, x, y, aft - 0.55, 0.68, 0.07, 0.68, { shape: 'round' });
-      box(m.black, x, 1.55, aft - 0.86, 0.12, 0.9, 0.04);
-      for (let k = 0; k < 7; k++) box(k < 3 + ((i * 3 + (s > 0 ? 1 : 0)) % 4) ? tells.amber : m.dark, x, 1.2 + k * 0.115, aft - 0.875, 0.07, 0.07, 0.012);
+      if (fittings.has('capacitor')) fittings.put('capacitor', x, 0, aft - 0.55, Math.PI);
+      else {
+        box(m.gun, x, 1.35, aft - 0.55, 0.6, 2.7, 0.6, { shape: 'round' });
+        for (const y of [0.12, 1.1, 2.1, 2.62]) box(m.trim, x, y, aft - 0.55, 0.68, 0.07, 0.68, { shape: 'round' });
+        box(m.black, x, 1.55, aft - 0.86, 0.12, 0.9, 0.04);
+        for (let k = 0; k < 7; k++) box(k < 3 + ((i * 3 + (s > 0 ? 1 : 0)) % 4) ? tells.amber : m.dark, x, 1.2 + k * 0.115, aft - 0.875, 0.07, 0.07, 0.012);
+      }
       kit.pipe([x, 2.7, aft - 0.55], [x, height - 0.32, aft - 0.55], 0.09, m.dark);
       // the coolant run, forward along the roof to the guns
       kit.pipe([x, height - 0.34, aft - 0.55], [x, height - 0.34, fore + 0.2], i % 2 ? 0.045 : 0.07, i % 2 ? m.trim : m.dark);
@@ -227,6 +236,7 @@ export async function gunnery(texture, { renderer }) {
   }
   const furniture = kit.count();
   kit.build(scene);
+  fittings.build(scene);
 
   // the ship's own hull beyond the glass, at its true size
   const bow = await createBow(renderer, GUNNERY_AT, fore - 0.15);
@@ -255,7 +265,7 @@ export async function gunnery(texture, { renderer }) {
   return {
     scene, camera, spots, walkable, bounds: [-half + 0.95, half - 0.95, fore + 1.9, aft - 0.55],
     air: { ...GUNNERY_AIR, hide: [bow.root] },
-    fixtures: GUNNERY_FIXTURES, lamps, displays, crew, bow, furniture, live: true,
+    fixtures: GUNNERY_FIXTURES, lamps, displays, crew, bow, furniture, fittings, live: true,
     // (the way back: the hatch aft leads to the passage)
     nearby: () => (camera.position.z > aft - 1.5 && Math.abs(camera.position.x) < 1.1 && Math.cos(camera.rotation.y) < -0.3 ? 'corridor' : null),
     update(dt) {

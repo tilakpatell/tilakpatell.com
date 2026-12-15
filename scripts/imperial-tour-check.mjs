@@ -110,7 +110,9 @@ const facts = () =>
       if (o.isMesh && !o.userData.outside && !o.userData.borrowed) {
         out.things++;
         const m = o.material;
-        if (m?.isMeshStandardMaterial) m.userData.deckSurface ? out.dressed++ : out.bare++;
+        // (a fitting is a model with its own maps, not the room's scanned metal)
+        if (o.userData.fitting) out.fittings = (out.fittings ?? 0) + o.count;
+        else if (m?.isMeshStandardMaterial) m.userData.deckSurface ? out.dressed++ : out.bare++;
       }
       o.children.forEach(walk);
     };

@@ -19,6 +19,8 @@ import { FACE, LAMP, createKit } from './deckKit';
 import { beamsOf, createLamps } from './deckLamps';
 import { createDisplays } from './deckDisplays';
 import { createCrew } from './deckCrew';
+import { loadFittings } from './deckFittings';
+import { device } from '../../lib/device';
 import { lampOf, readout, shipNow } from './shipState';
 
 // The floor's height over the flight deck, the glass's z (just inside the
@@ -73,6 +75,8 @@ export async function control(texture, opts) {
     outgoingLight *= ao;
   }`;
   const kit = createKit({ scan, floors: [Y, Y + dais.rise], shade });
+  // the fittings' models, each in the kit's plain shape where one will not load
+  const fittings = await loadFittings(device().detail);
   const { m, box, frame, tells } = kit;
   const lamps = createLamps(scene, CONTROL_FIXTURES, { face: FACE });
   const displays = createDisplays();
@@ -122,9 +126,11 @@ export async function control(texture, opts) {
     // ── the controllers' desks along the glass ──
     desks.forEach((x, i) => {
       kit.desk(x, -0.14, 1.25, [bayBoard, helm, systems, batteries][i % 4], { w: 1.5 });
-      kit.seat(x, 0, 2.2);
+      if (fittings.has('seat')) fittings.put('seat', x, Y, Z + 2.2);
+      else kit.seat(x, 0, 2.2);
       // a handset and a strip of launch keys at each elbow
-      box(m.black, x + 0.62, 0.74, 1.5, 0.08, 0.05, 0.22, { shape: 'soft' });
+      if (fittings.has('handset')) fittings.put('handset', x + 0.6, Y + 0.72, Z + 1.52, Math.PI / 2);
+      else box(m.black, x + 0.62, 0.74, 1.5, 0.08, 0.05, 0.22, { shape: 'soft' });
       for (let k = 0; k < 4; k++) box(k === i % 4 ? tells.amber : m.gun, x - 0.6, 0.75, 1.36 + k * 0.07, 0.07, 0.02, 0.05);
     });
 
@@ -182,6 +188,7 @@ export async function control(texture, opts) {
   }
   const furniture = kit.count();
   kit.build(scene);
+  fittings.build(scene);
   const glass = new T.Mesh(new T.PlaneGeometry(half * 2, head - sill), new T.MeshStandardMaterial({ color: 0x0c1218, metalness: 0.9, roughness: 0.06, transparent: true, opacity: 0.12, depthWrite: false }));
   glass.position.set(0, Y + (sill + head) / 2, Z - 0.02);
   glass.userData.outside = true; // (a pane, not the room's metal)
@@ -207,7 +214,7 @@ export async function control(texture, opts) {
   return {
     scene, camera, spots, walkable, bounds: [-half + 0.95, half - 0.95, Z + 0.55, Z + depth - 0.5],
     air: { ...bay.air, beams: [...bay.air.beams, ...beamsOf(CONTROL_FIXTURES, { drop: 3.1, spread: 0.9, strength: 0.45 })] },
-    fixtures: CONTROL_FIXTURES, lamps, displays, crew, furniture, live: true,
+    fixtures: CONTROL_FIXTURES, lamps, displays, crew, furniture, fittings, live: true,
     // (the way back: the hatch aft leads down to the flight deck)
     nearby: () => (camera.position.z > Z + depth - 1.6 && Math.abs(camera.position.x) < 1.1 && Math.cos(camera.rotation.y) < -0.3 ? 'hangar' : null),
     update(dt) {
