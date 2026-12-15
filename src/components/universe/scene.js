@@ -110,7 +110,7 @@ import { settle as settleWithin } from '../../lib/settle';
 import { device, holdMeasured, measuresAuto, pixelRatio, quality as qualityNow } from '../../lib/device';
 import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
-import { DIVE_MS, FOV, camFollowK, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
+import { DIVE_MS, FOV, camFollowK, cover, cameraFrom, focusPose, overviewPose, overviewYaw, poseAt, startFlight, worldPos } from './flight';
 import { diveOf, undiveOf } from './dive';
 import { createChaseFollow } from './chaseFollow';
 import { FLIGHT_FEEL, HITSTOP, SCRAPE_SHAKE, chaseViewOf, cockpitViewOf, driveShip, feelSpeed, lensOf, poseShip, rushOf } from './flightRig';
@@ -119,13 +119,17 @@ import { GLANCE, catchUp, fightSteps, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels, noseClear } from './sceneLabels';
-import { BELT, BODIES, HOME_OUT, ORDER, POSITIONS, REACH, RIM, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
+import { BELT, BODIES, EARTH, HOME_OUT, ORDER, POSITIONS, REACH, RIM, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures, orbitSolids } from './planets';
 import { detailLevel } from '../../lib/detail';
 import { createLazy, standIn, wanted as nearEnough } from './nearby';
 import { loadSteps } from './loadSteps';
 import { buildSun } from './sun';
+import { placeSun } from './solarLimb';
+import { createSolarBodies } from './solarDraw';
+import { SOLAR_SOLIDS } from './solarGoals';
+import { SOLAR_PLANETS } from './solarSystem';
 import { MAP_LENS, aberrationFor, createPost, createSpaceEnvironment } from './post';
 import { universeVideo } from '../../lib/videoLook';
 import { grainFor } from '../../lib/three/noise';
@@ -676,7 +680,7 @@ export async function create(canvas, ctx) {
   const novae = createSupernovae({ small });
   map.add(novae.group);
 
-  // the sun in the middle, warming the stations round it
+  // The Sun lights the stations from one orbit away.
   const sun = buildSun(T);
   map.add(sun.group);
   // (from the Sun an orbit off, whole through its system, as bright on the
@@ -692,12 +696,13 @@ export async function create(canvas, ctx) {
   const worldT0 = spaceTime(Date.now());
   const releaseWorlds = claimWorlds(); // (the clock is this scene's while it lives: a mini-map drawn beside it leaves it be)
   setWorldsTime(worldT0);
+  const solar = createSolarBodies(map, { tier: device().detail, renderer, key: keyW, fix: keyFix });
   const sunInMap = Object.fromEntries(BODIES.map((id) => [id, sunFor(id)]));
   // (and by how far it is from that star: its share of the key, systems.js; lights() keeps each)
   const worldLit = Object.fromEntries(BODIES.map((id) => [id, { value: 1 }]));
   const planets = [];
   for (const id of BODIES) {
-    const p = buildPlanet(byId(id), T, { sun: new THREE.Vector3(...sunInMap[id]), tier, key: keyW, spin: systemOf(id)?.spin ?? null, share: worldLit[id], fix: keyFix });
+    const p = buildPlanet(byId(id), T, { sun: new THREE.Vector3(...sunInMap[id]), tier, key: keyW, spin: systemOf(id)?.spin ?? null, orientation: id === EARTH ? SOLAR_PLANETS[2].orientation : null, share: worldLit[id], fix: keyFix });
     p.group.position.set(...POSITIONS[id]);
     map.add(p.group);
     planets.push(p);
@@ -726,7 +731,7 @@ export async function create(canvas, ctx) {
     const p = planetOf[id];
     return p && sunInMap[id] && !p.sign && p.body?.material?.visible !== false ? { r: p.radius, tones: tonesOf(p.body?.material), light: sunInMap[id] } : null;
   };
-  const farStars = createFarStars(map, { places: FAR_STARS.map((p) => ({ ...p, ...bodyOf(p.id), group: planetOf[p.id]?.group ?? deep.groupOf(p.id) ?? null })), skyFar: SKY_FAR, slots: FAR_SLOTS, slotSize: spaceBudget.slotSize, discs: spaceBudget.discs });
+  const farStars = createFarStars(map, { places: FAR_STARS.map((p) => ({ ...p, ...bodyOf(p.id), group: planetOf[p.id]?.group ?? deep.groupOf(p.id) ?? null })).concat(solar.far), skyFar: SKY_FAR, slots: FAR_SLOTS, slotSize: spaceBudget.slotSize, discs: spaceBudget.discs });
   // the endless space (expanse/scene/expanse.js) round the camera, the site's own places kept clear; lane 4a's things drawn near
   const thingDrawers = createThingDrawers({ budget: () => spaceBudget, tier }); // (lane 4a's things drawn near; its black hole's lens: bend)
   // the black holes out in the generated universe near enough to be drawn, as wells (maw.js: the Maw's rules at their
@@ -1043,7 +1048,7 @@ export async function create(canvas, ctx) {
   // and the big things, the Maw and the big stars, as landmarks on the sky, upright in the world (landmarks.js)
   const landmarks = createLandmarks(map, { skyFar: SKY_FAR });
   await breathe();
-  const landmarkGroup = (id) => deep.groupOf(id) ?? (id === 'sun' ? sun.group : null);
+  const landmarkGroup = (id) => deep.groupOf(id);
   // the aim (aim.js): while flying, the star the nose is on (the way the
   // reticle is from the eye, the ship's nose out where its guns meet), in this
   // sector, not the place you're at; the page hears when it changes (its
@@ -2047,7 +2052,8 @@ export async function create(canvas, ctx) {
   const screen = planets.map((p) => ({ id: p.id, x: 0, y: 0, r: 0, z: -1 }));
   // and each of deep space's wonders (its reach, as a radius in px), for
   // picking one to fly to
-  const wscreen = WONDERS.map((wd) => ({ id: wd.id, x: 0, y: 0, r: 0, z: -1 }));
+  const sights = [...WONDERS, ...SOLAR_SOLIDS];
+  const wscreen = sights.map((wd) => ({ id: wd.id, x: 0, y: 0, r: 0, z: -1 }));
   const hudPoint = new THREE.Vector3();
   const hudDepth = new THREE.Vector3();
   // a point in the map's space, on the canvas: x, y in px and z its depth in
@@ -2111,7 +2117,7 @@ export async function create(canvas, ctx) {
       s.r = z > 0 ? (p.radius / (z * tanHalf)) * (size.h / 2) : 0;
     });
     if (flying()) {
-      WONDERS.forEach((wd, i) => {
+      sights.forEach((wd, i) => {
         const s = toScreen(wd.at[0], wd.at[1], wd.at[2], wscreen[i]);
         s.r = s.z > 0 ? (reachOf(wd) / (s.z * tanHalf)) * (size.h / 2) : 0;
       });
@@ -2160,7 +2166,7 @@ export async function create(canvas, ctx) {
   const coveredAt = (x, y, z, id) => {
     const sector = state.ship ? mapSectorOf(state.ship.x, state.ship.y, state.ship.z) : 'main';
     if (screen.some((o) => SECTOR_OF[o.id] === sector && covers(o, x, y, z, id))) return true;
-    return flying() && wscreen.some((o, i) => (WONDERS[i].sector ?? 'main') === sector && covers(o, x, y, z, id));
+    return flying() && wscreen.some((o, i) => (sights[i].sector ?? 'main') === sector && covers(o, x, y, z, id));
   };
   const placeLabels = () => {
     const els = props.labels?.current;
@@ -2741,7 +2747,7 @@ export async function create(canvas, ctx) {
       refit();
       state.ship = null;
       state.at = null;
-      state.yaw = 0;
+      state.yaw = overviewYaw(size, state.rect);
       retarget();
       return;
     }
@@ -3553,7 +3559,7 @@ export async function create(canvas, ctx) {
     const mate = pilotId(goal.id) ? pilots.pose(pilotId(goal.id)) : null;
     const place = !mate && isPlace(goal.id) ? byId(goal.id) : null;
     const gm = !mate && !place ? places.mark(goal.id, state.auto?.place?.dest ?? state.jump?.place?.dest) : null; // (a generated place: where it is now)
-    const wd = place || mate || gm ? null : wonderById(goal.id);
+    const wd = place || mate || gm ? null : sights.find((o) => o.id === goal.id);
     const at = mate ? [mate.x, mate.y, mate.z] : place ? POSITIONS[goal.id] : gm ? gm.at : wd?.at;
     if (!at) return null;
     navIn.at = at;
@@ -5958,6 +5964,10 @@ export async function create(canvas, ctx) {
   const openSpot = () => {
     const d = dock.phase === 'inside' ? dock.info() : null;
     if (!d?.spot) return false;
+    if (d.spot.kind === 'shipLift') {
+      emit({ type: 'shipLift' });
+      return true;
+    }
     // (a home station's: an exhibit's card, or the screen, the way on into the page)
     if (d.home) {
       if (d.spot.kind === 'page') return dock.page();
@@ -6153,7 +6163,7 @@ export async function create(canvas, ctx) {
         shown = keyCap() ?? 'E';
       } else if (d.phase === 'inside' && d.spot) {
         // (at a stall, the exchange's board or a service, facing it: E, a pad's X or a tap opens it)
-        text = DOCK_WORDS.at(d.spot.kind, d.spot.sign);
+        text = d.spot.kind === 'shipLift' ? 'Take lift to hangar' : DOCK_WORDS.at(d.spot.kind, d.spot.sign);
         cap = 'E';
         shown = keyCap() ?? 'E';
       } else if (d.station.type === 'ship') {
@@ -6332,8 +6342,10 @@ export async function create(canvas, ctx) {
       if (star && !onFoot()) {
         map.localToWorld(starAt.set(...star.at));
         const dist = starAt.distanceTo(eyeAt);
-        starAt.project(camera);
-        if (starAt.z < 1) {
+        // A star beyond the far plane still shines into the lens.
+        starAt.applyMatrix4(camera.matrixWorldInverse);
+        if (starAt.z < -camera.near) {
+          starAt.applyMatrix4(camera.projectionMatrix);
           ndc = [starAt.x, starAt.y];
           // Match the disc on the sky. A distant point has no separate lens glare.
           const radius = star.id === 'sun' ? solarRadius(dist) : star.r;
@@ -6625,11 +6637,11 @@ export async function create(canvas, ctx) {
         state.yawTo = null;
         map.rotation.y = state.yaw;
         map.updateMatrixWorld();
-      }
+      } else state.yaw = overviewYaw(size, state.rect);
       const to = goal();
       if (state.sel || reduced) state.pose = to;
       else {
-        state.pose = { target: [...(state.overview?.target ?? to.target)], dist: (state.overview?.dist ?? to.dist) * 1.35, pitch: (state.overview?.pitch ?? to.pitch) + 0.12 };
+        state.pose = { target: [...(state.overview?.target ?? to.target)], dist: (state.overview?.dist ?? to.dist) * 1.35, pitch: state.overview?.pitch ?? to.pitch };
         state.flight = startFlight(state.pose, now, 1800);
       }
     }
@@ -6733,7 +6745,7 @@ export async function create(canvas, ctx) {
       // from a little way out over the overview)
       if (!state.cam && !state.sel && !reduced && state.overview && !first.straightIn()) {
         const o = state.overview;
-        state.blend = { from: viewOfPose({ target: [...o.target], dist: o.dist * 1.35, pitch: o.pitch + 0.12 }), start: now, dur: 1800 };
+        state.blend = { from: viewOfPose({ target: [...o.target], dist: o.dist * 1.35, pitch: o.pitch }), start: now, dur: 1800 };
       }
       const kept = portalGone() ? portalShot.dove(state.cam) : null; // (held as it was the frame before, or diving on into the Rift's goo)
       const to = kept ?? jumpRun.view(flightView(), { first: state.cabK >= 0.5 }); // (a launch from behind: the camera stays, jumpRun.js)
@@ -6879,7 +6891,6 @@ export async function create(canvas, ctx) {
     const shooting = props.frozen ? false : moveBolts(dt);
     const launching = props.frozen ? false : moveMissiles(dt);
     if (armory) armory.update(dt);
-    sun.update(plasmaTime, camera);
     const drawnAt = followDrawn(); // (the pixels the post draws at, the sky's points sized by them: the quality may have softened them)
     // each place's own motion (a station's lights, particles, its screen)
     // only while it's in view and more than a speck
@@ -6939,9 +6950,12 @@ export async function create(canvas, ctx) {
     if (houseFrames++ % 30 === 0) house.adopt(scene);
     deep.update(t, eye, camLocal, { plasmaTime, orbitT: state.worldT, names: footOn() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
     const skySector = mapSectorOf(camLocal.x, camLocal.y, camLocal.z);
+    placeSun(sun.group, camLocal, eye, skySector, size.h);
+    if (sun.group.visible) sun.update(plasmaTime, eye);
     farStars.update(eye, dt, { sector: skySector, live: !reduced });
+    solar.update(eye, state.worldT, { sector: skySector, keyStrength: keyFull.intensity });
     mapSky.focus(state.jump?.id ?? state.aim ?? state.auto?.id ?? null); // (and the sky's own, the far stars and galaxies)
-    landmarks.update(eye, t, { sector: skySector, groups: landmarkGroup, orbitT: state.worldT });
+    landmarks.update(eye, t, { sector: skySector, groups: landmarkGroup, orbitT: state.worldT, sunResolved: sun.group.visible, height: size.h });
     aimAt();
     const nowMs = state.held || reduced ? 0 : Date.now();
     state.spaceT = spaceTime(nowMs);
@@ -8463,6 +8477,7 @@ export async function create(canvas, ctx) {
       capitalLight.dispose();
       deep.dispose();
       farStars.dispose();
+      solar.dispose();
       landmarks.dispose();
       expanse.dispose();
       landing.dispose();

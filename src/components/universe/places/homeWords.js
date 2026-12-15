@@ -74,8 +74,8 @@ function home() {
     holo: { panel: { title: profile.name, sub: profile.identity }, card: null },
     // ── the concourse’s own (home/home.js): the orrery, the gallery’s worlds, its wings’ signs ──
     orrery: {
-      panel: { title: 'The home system', sub: 'The orrery overhead', lines: [`${pages.map((u) => u.label).join(' · ')}: the site’s ${pages.length} pages, ${pages.length} stations on one ring round the sun.`], foot: year ? `Going round as they do on the map, ${year}` : 'Each where it is on the map' },
-      card: { title: 'The orrery', sub: 'The home system, as it stands now', lines: [`The ${pages.length} stations round the sun are the site’s ${pages.length} pages: ${pages.map((u) => u.label).join(', ')}.`, `The orrery keeps the map’s own clock: where a station hangs overhead is where it is out there${year ? `, ${year}` : ''}.`], links: [{ label: 'The Home page', href: '/home', page: true }] },
+      panel: { title: 'The home system', sub: 'The orrery overhead', lines: [`${pages.map((u) => u.label).join(' · ')}: the site’s ${pages.length} pages, ${pages.length} stations on one ring orbiting Earth.`], foot: year ? `Going round as they do on the map, ${year}` : 'Each where it is on the map' },
+      card: { title: 'The orrery', sub: 'The home system, as it stands now', lines: [`The ${pages.length} stations orbiting Earth are the site’s ${pages.length} pages: ${pages.map((u) => u.label).join(', ')}.`, `The orrery keeps the map’s own clock: where a station hangs overhead is where it is out there${year ? `, ${year}` : ''}.`], links: [{ label: 'The Home page', href: '/home', page: true }] },
     },
     worlds: {
       panel: { title: 'Out of the windows', sub: `${worlds.length} worlds beyond the home system`, lines: [worlds.map((u) => u.label).join(' · ')] },

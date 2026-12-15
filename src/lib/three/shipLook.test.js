@@ -50,6 +50,14 @@ describe('dressShip', () => {
     expect(m.envMapIntensity).toBe(0.8);
   });
 
+  it('keeps the unlit housing around an engine in shadow', () => {
+    const { root, m } = hull({ name: 'engine_casing' });
+    m.userData.hull = true;
+    dressShip(root);
+    expect(m.emissive.getHex()).toBe(0);
+    expect(shipRow(root).shadows).toBe(true);
+  });
+
   it('says what a ship lacks, and at what size it has the rest', () => {
     expect(shipRow(hull({ maps: false }).root).missing).toEqual(['map', 'normalMap', 'roughnessMap', 'metalnessMap']);
     const row = shipRow(hull().root);

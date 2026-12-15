@@ -5,6 +5,8 @@ import { PARK_GAP, SHIP } from './ship';
 import { MOVERS, STATIONS_ORBIT, ringAt, systemOf, worldAt } from './systems';
 import { DEEP_LAID, DEEP_MOVERS, DEEP_SOLIDS, deepAt, orbitPeriod, WONDERS } from './deep';
 import { STARS } from './lighting';
+import { SOLAR_MOVERS, solarAt } from './solarSystem';
+import { SOLAR_SOLIDS } from './solarGoals';
 import { heatAt, hotEdge } from './starHeat';
 
 // (the ring a world with a star would go round, whether or not it is flown yet)
@@ -21,10 +23,26 @@ const gap = (ship, t) => {
 
 describe('a ship carried by a hand-made world', () => {
   it('has a body for every world that goes round, parked where the autopilot stops', () => {
-    expect(WORLD_BODIES.map((b) => b.id)).toEqual([...MOVERS, ...DEEP_MOVERS]);
+    expect(WORLD_BODIES.map((b) => b.id)).toEqual([...MOVERS, ...DEEP_MOVERS, ...SOLAR_MOVERS]);
     const b = body();
     expect(b.park).toBe(REACH.marvel + PARK_GAP.near);
     expect(b.move(null, 0)).toEqual([...LAID.marvel]);
+  });
+
+  it('keeps the ship beside each moving solar body after an hour away', () => {
+    for (const id of SOLAR_MOVERS) {
+      const { park } = SOLAR_SOLIDS.find((s) => s.id === id);
+      const c = createWorldCarry();
+      const p = solarAt(id, T);
+      const ship = { x: p[0], y: p[1], z: p[2] + park, heading: 1, speed: 0 };
+      c.since(T);
+      const next = c.step(ship, { t: T + 3600, dt: 1 / 60 });
+      expect(c.beside()).toBe(id);
+      const q = solarAt(id, T + 3600);
+      expect(next.x - q[0]).toBeCloseTo(0, 6);
+      expect(next.y - q[1]).toBeCloseTo(0, 6);
+      expect(next.z - q[2]).toBeCloseTo(park, 6);
+    }
   });
 
   it('keeps a parked ship at its park for an hour, frame by frame', () => {

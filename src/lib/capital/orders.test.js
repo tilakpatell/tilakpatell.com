@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ATTACKS } from './attacks';
 import { KINDS } from './batteries';
 import { BAY } from './hangar';
 import { STATION_OF, createShip, order, stepShip } from './orders';
@@ -69,5 +70,24 @@ describe('orders to a capital ship', () => {
     const ship = order(createShip({ length: 1600 }), { type: 'target', by: 'player', station: 'command', id: 'cruiser-2' }, 0).ship;
     expect(ship.target).toBe('cruiser-2');
     expect(order(ship, { type: 'target', by: 'officer', id: null }, 1).ship.target).toBeNull();
+  });
+
+  it('ready a capital attack from command on the ship’s target, its cooldown and its systems the attack’s own', () => {
+    let ship = order(createShip({ length: 1600 }), { type: 'target', by: 'officer', id: 'cruiser-3' }, 0).ship;
+    const facts = { side: 'starboard', inArc: { starboard: 3, port: 0 } };
+    expect(order(ship, { type: 'attack', by: 'player', station: 'gunnery', id: 'broadside', facts }, 0)).toMatchObject({ ok: false, why: 'station' });
+    const fired = order(ship, { type: 'attack', by: 'player', station: 'command', id: 'broadside', facts }, 10);
+    expect(fired.ok).toBe(true);
+    ship = fired.ship;
+    expect(ship.active.broadside).toBe(10 + ATTACKS.broadside.lasts);
+    expect(order(ship, { type: 'attack', by: 'officer', id: 'broadside', facts }, 20)).toMatchObject({ ok: false, why: 'cooldown' });
+    // its time up, it is off the active list; its cooldown still holds
+    ship = stepShip(ship, 0.1, 10 + ATTACKS.broadside.lasts);
+    expect(ship.active).toEqual({});
+    // a system it needs, gone
+    const effects = { shields: true, bridge: false, turn: 1, thrust: 1, launches: true, sensors: 1, tractor: false, batteries: [] };
+    expect(order(ship, { type: 'attack', by: 'officer', id: 'tractor' }, 30, { effects })).toMatchObject({ ok: false, why: 'tractor' });
+    expect(order(ship, { type: 'launch', by: 'officer' }, 30, { effects: { ...effects, launches: false } })).toMatchObject({ ok: false, why: 'hangar' });
+    expect(order(ship, { type: 'attack', by: 'officer', id: 'orbitalStrike', facts: { holding: false, ground: 'site-2' } }, 30)).toMatchObject({ ok: false, why: 'hover' });
   });
 });

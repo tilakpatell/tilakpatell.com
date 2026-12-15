@@ -10,10 +10,14 @@ const ids = (rows) => rows.map((r) => r.id);
 const far = (n = 1) => [DEEP.system * 3 * n, 0, DEEP.system * 3 * n];
 
 describe('the wonders named by a tag, as the places are', () => {
+  it('can name an aimed Solar System body without naming every planet', () => {
+    expect(ids(wonderTags(out, { cam: [0, 0, 0], focus: ['sun', 'mars'] }))).toEqual(['sun', 'mars']);
+  });
+
   it('is every wonder but the portals, which keep their names in the sky', () => {
-    expect(ids(TAGGED)).toEqual(WONDERS.filter((w) => w.kind !== 'portal').map((w) => w.id));
+    expect(ids(TAGGED.filter((t) => !t.solar))).toEqual(WONDERS.filter((w) => w.kind !== 'portal').map((w) => w.id));
     expect(ids(TAGGED)).toContain('wanderer');
-    for (const t of TAGGED) {
+    for (const t of TAGGED.filter((t) => !t.solar)) {
       const w = WONDERS.find((x) => x.id === t.id);
       expect(t).toMatchObject({ name: sunName(w.name, WORLDS_OF[w.id]), reach: reachOf(w), sector: w.sector ?? 'main' });
     }

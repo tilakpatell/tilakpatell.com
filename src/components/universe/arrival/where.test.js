@@ -7,6 +7,7 @@ import { byId } from '../universes';
 import { ringAt } from '../systems';
 import { WHERE, clearToResume, farFromHome, forgetSaved, goesRound, inTheWay, readSaved, readWhere, shipNow, shipOfWhere, whereOf, writeSaved } from './where';
 import { DEEP_MOVERS, deepAt } from '../deep';
+import { solarAt } from '../solarSystem';
 
 // a stand-in for localStorage, over a Map
 const store = () => {
@@ -166,6 +167,25 @@ describe('where you were', () => {
     // a mark on a save with no place, or anything but true, is dropped
     expect(readWhere({ ...w, place: null }).round).toBeUndefined();
     expect(readWhere({ ...w, round: 'yes' }).round).toBeUndefined();
+  });
+  it('keeps a saved position when a corrupt timestamp cannot be used for an orbit', () => {
+    const where = whereOf({ x: 1300, y: 0, z: 0, heading: 0 }, { place: 'moon', t: 1e300 });
+    expect(shipNow(where, 1_800_000_000)).toEqual(shipOfWhere(where));
+  });
+  it('resumes a solar orbit at its current centre after a week away', () => {
+    const t = 1_800_000_000;
+    const later = t + 7 * 86400;
+    for (const id of ['moon', 'mars', 'neptune']) {
+      const p = solarAt(id, t);
+      const saved = whereOf({ x: p[0] + 1200, y: p[1], z: p[2], heading: 1 }, { place: id, t });
+      expect(saved).toMatchObject({ place: id, round: true });
+      const ship = shipNow(readWhere(saved), later);
+      const centre = solarAt(id, later);
+      expect(ship.x - centre[0]).toBeCloseTo(1200, 2);
+      expect(ship.y - centre[1]).toBeCloseTo(0, 2);
+      expect(ship.z - centre[2]).toBeCloseTo(0, 2);
+    }
+    expect(goesRound('sun')).toBe(false);
   });
   it('puts a save beside a deep star’s planet back at the same offset from where it is now, by default', () => {
     const id = DEEP_MOVERS[0];
