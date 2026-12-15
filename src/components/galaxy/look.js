@@ -26,7 +26,9 @@
 export const LOOK = {
   art: 'own',
   tone: 'none',
-  bloom: Object.freeze({ threshold: 1.4, knee: 0.5, strength: 0.5, radius: 0, falloff: Object.freeze([1, 0.6, 0.3, 0.12, 0.04]), peak: Infinity, flareMax: 1.6, cap: 960 }),
+  // (2026-12-15: strength 0.35 and a moment's flare at most 1.3, from 0.5 and 1.6, as the universe map's chain:
+  // a boost lights the engines, not a halo over the frame; the owner, “the bloom looks cheap”)
+  bloom: Object.freeze({ threshold: 1.4, knee: 0.5, strength: 0.35, radius: 0, falloff: Object.freeze([1, 0.6, 0.3, 0.12, 0.04]), peak: Infinity, flareMax: 1.3, cap: 960 }),
   why: {
     art: 'drawn in code: the planets, the stars, the lanes, most ships and the fleets; the few models take the house’s shade',
     tone: 'the universe map’s lens (universe/post.js) tone-maps and grades the picture in its last pass, so the renderer maps none',
