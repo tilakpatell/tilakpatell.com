@@ -20,14 +20,15 @@
 //   z  the rate under a full storm cell far from the place (0: nothing falls on this world)
 //   w  the snow share far from the place
 // A host with a forecast gives the frame { precip: { rate, snow, far, farSnow } }
-// (mm an hour and shares); without one Astra's own climate fills it
+// (mm an hour and shares; precipFrame makes it from forecastAt's result);
+// without one Astra's own climate fills it by the forecast's own rule
 // (precipOf below). The wind is uSurfaceWind, as the sea and the fronts read it.
 const {min,max,pow}=Math
 const sat=x=>min(1,max(0,x))
 export const PRECIP=Object.freeze({
   rainA:.25,rainB:.63,snowA:4.7,snowB:.8, // extinction per km from mm an hour
   rainFall:7,snowFall:1.2,                 // fall speeds, m/s
-  heavy:40,                                // mm an hour where Astra's climate reads 1
+  rains:.8,drizzle:.3,steady:7,            // the forecast's rule: Astra's potential rains above .8, from .3 mm an hour to 7.3
   far:14,                                  // mm an hour under a full storm cell on a wet world
   reach:[18,45],                           // km: the place's own rate holds to the first, the chart's storms rule past the second
 })
@@ -38,15 +39,27 @@ export const precipVisibility=(mm,snow=0)=>{const k=rainPerKm(mm*(1-snow))+snowP
 // The share that is snow by the air's temperature at the ground: all snow at
 // freezing and below, none from 2.5 degrees up, sleet between.
 export const snowShare=celsius=>{const t=sat((2.5-celsius)/2.5);return t*t*(3-2*t)}
-// Astra's own weather where no host gives a forecast: its climate's
-// precipitation (0..1, the hour's) as a rate, its temperature as the phase,
-// and whether anything falls on this world at all (a wet world's storms).
+// Astra's own weather where no host gives a forecast: the forecast's own
+// rule for its climate (src/lib/space/forecast.js: the precipitation is a
+// potential, and the top fifth of it rains, from drizzle to a front's steady
+// 7 mm an hour), its temperature as the phase, and whether anything falls on
+// this world at all (a wet world's storms).
 export function precipOf(o,climate,weight=1){
   const wet=!!o&&o.k===1&&!!o.air
-  const p=climate?sat(climate.precipitation||0)*weight:0
+  const p=climate?sat(climate.precipitation||0):0
+  const t=sat((p-PRECIP.rains)/(1-PRECIP.rains)),ramp=t*t*(3-2*t)
   const snow=climate?snowShare(climate.temp??15):0
   const cold=wet&&(o.temp??288)<262?1:snow
-  return {rate:PRECIP.heavy*p*p,snow,far:wet?PRECIP.far:0,farSnow:cold}
+  return {rate:p>PRECIP.rains?(PRECIP.drizzle+PRECIP.steady*ramp*ramp)*weight:0,snow,far:wet?PRECIP.far:0,farSnow:cold}
+}
+// A forecast's weather (forecastAt's result) as the frame's precip: its rate,
+// and the share of it that falls frozen (snow, and half of sleet). What the
+// forecast does not say (the far cells) is left to Astra.
+export function precipFrame(forecast){
+  const p=forecast&&forecast.precip
+  if(!p||!(p.rate>0))return {rate:0,snow:0}
+  const frozen=(p.snow||0)+.5*(p.sleet||0),all=(p.rain||0)+(p.freezing||0)+(p.snow||0)+(p.sleet||0)+(p.hail||0)
+  return {rate:p.rate,snow:all>0?sat(frozen/all):0}
 }
 // The frame's uniform from a host's forecast or from Astra's own climate.
 export function precipUniform(v,o,climate,weight,into){
