@@ -275,6 +275,33 @@ describe('the flight module', () => {
     expect(rt.bound.keys).toBeNull();
   });
 
+  it('draws through the runtime’s chain where there is one: a frame of scene light, developed at the tier’s level', async () => {
+    const rt = fakeRt();
+    const chains = [];
+    const post = { state: { samples: 0, smaa: true }, composer: { readBuffer: {} }, render: vi.fn(), setSize: vi.fn(), dispose: vi.fn() };
+    rt.gfx.post = (passes) => (chains.push(passes), post);
+    rt.gfx.compile = vi.fn(() => Promise.resolve());
+    const world = await flight.create(rt, { spec: planetSpecOf('tatooine') });
+    expect(chains.length).toBe(1);
+    expect(chains[0].map((p) => p.kind)).toEqual(['render', 'output']);
+    expect(chains[0][1].develop).toEqual({ level: 'mid' });
+    // (the dome and the air write light: worked back from this frame's exposure)
+    const { scene } = chains[0][0];
+    const sky = scene.children.find((o) => o.material?.uniforms?.uShown);
+    rt.renderer.toneMappingExposure = 0.8;
+    world.draw({ renderer: rt.renderer });
+    expect(post.render).toHaveBeenCalledTimes(1);
+    expect(rt.renderer.drawn).toBe(0);
+    expect(sky.material.uniforms.uShown.value).toBe(0.8);
+    expect(world.light().developed).toMatchObject({ level: 'mid', smaa: true });
+    // (what is readied behind the frames is readied for the frame it is drawn into)
+    expect(rt.gfx.compile.mock.calls.every((c) => c[3] === post.composer.readBuffer)).toBe(true);
+    world.resize(800, 600);
+    expect(post.setSize).toHaveBeenCalledWith(800, 600);
+    world.dispose();
+    expect(post.dispose).toHaveBeenCalledTimes(1);
+  });
+
   it('follows the origin when the ship goes far', async () => {
     const rt = fakeRt();
     const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
