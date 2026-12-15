@@ -1,4 +1,6 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
+import { usePageActive } from '../lib/page';
+import { handheld } from '../lib/handheld';
 import { Link } from 'react-router-dom';
 import { roles, roleLink } from '../data/roles';
 import { education } from '../data/profile';
@@ -21,6 +23,9 @@ function Title({ text }) {
 const SCHOOL = { id: 'northeastern', short: 'Northeastern', shortTitle: education.degree, to: '/resume', color: '#C8102E' };
 
 export default function CareerStrip() {
+  const active = usePageActive();
+  // Only a phone opening here should compete for the logos at first paint.
+  const [eager] = useState(() => active && handheld());
   const stops = [
     ...roles.map((r) => ({ id: r.id, short: r.short, shortTitle: r.shortTitle, to: roleLink(r.id), color: THEMES[r.id].fill || THEMES[r.id].swatch })),
     SCHOOL,
@@ -62,7 +67,7 @@ export default function CareerStrip() {
         {stops.map((r) => (
           <li key={r.id} className="min-w-0">
             <Link to={r.to} className="flex min-h-11 items-center gap-3">
-              <CompanyLogo id={r.id} className="h-10 w-12 flex-none" />
+              <CompanyLogo id={r.id} eager={eager} className="h-10 w-12 flex-none" />
               <span className="min-w-0">
                 <span className="stretch-semi block font-semibold text-ink">{r.short}</span>
                 <span className="block text-xs leading-snug text-muted">

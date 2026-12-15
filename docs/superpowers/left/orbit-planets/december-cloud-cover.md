@@ -1,0 +1,3 @@
+# Keep Pelara’s cloud bank on Low
+
+The [cloud sheet](../../evidence/sheets-2026-12/clouds.jpg) shows an isolated cloud above the ridge and a bank in the valley on Ultra. On Low the small cloud goes missing and most of the bank disappears. Both views use the same date, time, camera and 16 frames of cloud history. Repeat at 600 m, longitude −0.7583 and latitude −0.1383 radians, heading −1 and pitch 0.215. Check the fine density path in src/astra/air.js below quality 0.28 and compare occupancy as well as edge softness. Also check how long the blocks around the horizon take to clear after the camera moves.

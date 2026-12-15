@@ -79,7 +79,8 @@
 // wall's seconds; things() the expanse's near things, [{ id, kind, at, size, row?, wonder? }] in the map's frame. link undefined is the flight's own; a test hands a fake,
 // or null for none. workers and tier are read on the flight's marked line alone, so
 // with it gone nothing is left unused. level (or tier) is the show's (reentry.js: how finely its cloud is
-// marched); keyWay(into) the scene's key light's way in the world, into `into` (the cloud's sun); sunOf(id)
+// marched); keyWay(into) the scene's key light's way in the world, into `into` (the cloud's sun), and
+// keyLight(into) its colour times its strength (the cloud's light); sunOf(id)
 // toward a map planet's star in the map's axes, and a generated body's its system's, where there is no key.
 
 import * as THREE from 'three';
@@ -393,6 +394,7 @@ export function createSceneLanding(deps = {}) {
   const atV = new THREE.Vector3();
   const sunV = new THREE.Vector3();
   const holdQ = new THREE.Quaternion();
+  const keyC = new THREE.Color();
   const lookV = new THREE.Vector3();
   const mapQ = new THREE.Quaternion();
   const bodyQ = new THREE.Quaternion();
@@ -567,7 +569,7 @@ export function createSceneLanding(deps = {}) {
     let sun = deps.keyWay ? deps.keyWay(sunV) : null;
     if (sun) sun.applyQuaternion(holder.getWorldQuaternion(holdQ).invert());
     else if (d.sun) sun = sunV.set(...d.sun);
-    show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV.set(...a.n), size: LENGTH * (m?.group.scale.x ?? 1), cam, fx, t: tau, sun });
+    show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV.set(...a.n), size: LENGTH * (m?.group.scale.x ?? 1), cam, fx, t: tau, sun, light: deps.keyLight ? deps.keyLight(keyC) : null });
     roar(fx.burn + 0.45 * fx.cloud);
     rumble(fx.shake * RUMBLE); // (the air shaking the camera a little as it's heard)
     // (held and let go: the view has gone whole, said once, and the page changes the world under it)

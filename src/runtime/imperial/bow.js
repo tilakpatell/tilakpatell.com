@@ -1,5 +1,5 @@
 // The ship's own hull, seen from inside it: the fleet's 1,600 m Destroyer
-// (lib/three/imperial, the model the hull's lane dresses) stood round a room
+// (lib/three/destroyer's loadDestroyer: the model as the hull's lane dresses it) stood round a room
 // at its true size, so the bridge's windows look down the real bow. The
 // room's frame is the ship's turned by nothing: bow along −z, a metre a unit.
 //
@@ -13,21 +13,19 @@
 //     rearmost window can be seen through the glass
 //   createBow(renderer, roomAt = BRIDGE_AT) → Promise<{ root, triangles, dispose() }>
 //     the hull, its materials its own copies (the room's lamps and
-//     reflections are no part of it: it is lit by the room's sun, with the
-//     hull's own fill for its shade), drawn behind everything in the room.
+//     reflections are no part of it: it is lit by the room's sun, in the
+//     hull's own dress), drawn behind everything in the room.
 
 import { Plane, Vector3 } from 'three';
-import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
-import { imperialHull, lightImperial } from '../../lib/three/imperial';
+import { loadDestroyer } from '../../lib/three/destroyer';
 
 export const BRIDGE_AT = Object.freeze([0, 285, 498.5]);
 export const CLEAR = -3.6;
 export const offsetOf = (roomAt = BRIDGE_AT) => [-roomAt[0], -roomAt[1], -roomAt[2]];
 
 export async function createBow(renderer, roomAt = BRIDGE_AT) {
-  const file = await loadGLTF(imperialHull('destroyer').url);
-  if (!file) throw new Error('Could not load the Imperial hull');
-  const root = cloneScene(file);
+  const root = await loadDestroyer();
+  if (!root) throw new Error('Could not load the Imperial hull');
   root.name = 'Imperial hull outside';
   const own = new Map();
   const forward = [new Plane(new Vector3(0, 0, -1), CLEAR)];
@@ -50,10 +48,6 @@ export async function createBow(renderer, roomAt = BRIDGE_AT) {
     o.userData.outside = true;
     triangles += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
   });
-  lightImperial('destroyer', root);
-  // (the drives are astern of the tower and never in a window: their light is left off)
-  const drives = root.children.filter((o) => o.userData.imperialExhaust);
-  drives.forEach((o) => { o.visible = false; });
   root.position.fromArray(offsetOf(roomAt));
   root.updateMatrixWorld(true);
   return {
@@ -63,7 +57,6 @@ export async function createBow(renderer, roomAt = BRIDGE_AT) {
       renderer.localClippingEnabled = clipped;
       root.parent?.remove(root);
       own.forEach((m) => m.dispose());
-      drives.forEach((o) => { o.geometry.dispose(); o.material.dispose(); });
     },
   };
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
-import { BAY_LIGHT, HULL_SIZE, ROOM_DEPTH, ROOM_FRAG, RoomMaterial, hullGeometry, hullMapUrl, hullMaterials } from './materials';
+import { BAY_LIGHT, HULL_SIZE, ROOM_DEPTH, ROOM_FRAG, RoomMaterial, hullGeometry, hullMapUrl, hullMapUrls, hullMaterials } from './materials';
 import { createHull } from './build';
 
 describe('the hull’s materials', () => {
@@ -23,6 +23,7 @@ describe('the hull’s materials', () => {
     expect(Object.keys(mats).sort()).toEqual(['bay', 'blink', 'dark', 'glow', 'pane', 'plating', 'rock', 'room', 'rust', 'worn']);
     // (one ask a file, the rust set's three among them: the bay wears the worn plate's maps)
     expect(load).toHaveBeenCalledTimes(14);
+    expect(hullMapUrls('mid')).toEqual(new Set(load.mock.calls.map(([url]) => url)));
     expect(load).toHaveBeenCalledWith('/textures/space/hull/plating-color-2k.ktx2', expect.objectContaining({ color: true, wrap: true }));
     expect(load).toHaveBeenCalledWith('/textures/space/hull/plating-normal-2k.ktx2', expect.objectContaining({ color: false, wrap: true }));
     for (const slot of ['plating', 'worn', 'dark', 'bay']) {

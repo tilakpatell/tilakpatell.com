@@ -12,6 +12,7 @@ import { edges, readPad } from '../games/pad';
 import { slotPadAction } from './pad';
 import { hashSeed } from './rules/noise';
 import { MC } from './scene/atlasTexture';
+import { HUD } from './hudSprites';
 import './minecraft.css';
 
 // The Minecraft tribute, on the page or over the island: the world module
@@ -25,7 +26,7 @@ import './minecraft.css';
 // <Minecraft mode="page" | "overlay" onExit />
 // On the page the world is the address's ?world=<seed> (set to the world played when missing).
 
-const sprite = (name) => `${MC}sprites/${name}.webp`;
+const sprite = (name) => HUD[name] ?? `${MC}sprites/${name}.webp`;
 // the room for the others online: a world has no edge, so the link takes
 // them out to 30 km from its middle (no one walks further), and people jump
 const ROOM = { bound: 30000, motion: true };
