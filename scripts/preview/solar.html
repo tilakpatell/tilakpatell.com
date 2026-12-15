@@ -14,6 +14,7 @@
         …&sun=35                                          degrees from the camera to the sun (85: the terminator)
         …&turn=0                                          the body turned, degrees of longitude
         …&dist=2.6                                        the camera's distance, in radii
+        …&lat=-25                                         the latitude under the camera (a spacecraft's view: Voyager's Neptune is from 25° south)
         …&map=/astra/explorer/assets/moon.webp            another colour file in its place, and no normals (a before)
         …&normal=/textures/solar/moon-normal-4k.webp      with &map: that file's normals too
         …&rings=20                                        Saturn's measured rings round the body, the camera this many degrees above their plane
@@ -60,6 +61,7 @@
       const [map, normalMap] = await Promise.all([load(colour.url, true), normal ? load(normal.url, false) : null]);
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 256, 128), new THREE.MeshStandardMaterial({ map, normalMap, roughness: 1, metalness: 0 }));
       mesh.rotation.y = -Math.PI / 2 + (Number(q.get('turn') ?? 0) * Math.PI) / 180;
+      mesh.rotation.x = (Number(q.get('lat') ?? 0) * Math.PI) / 180;
       scene.add(mesh);
       if (q.has('rings')) {
         // a flat ring, its strip looked up by radius; lit by how the strip says it shines, no shadows (the map's own
