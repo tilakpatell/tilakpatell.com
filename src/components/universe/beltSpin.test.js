@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { SPIN, spinHook, spinOf } from './beltSpin';
+import { farSmaller } from './beltFines';
 import { createBelt } from './belt';
 
 const length = (v) => Math.hypot(...v);
@@ -44,6 +45,28 @@ describe('the belt’s rocks turn', () => {
     expect(v).toContain('objectTangent = beltSpinM * objectTangent');
     expect(v.indexOf('transformed = beltSpinM * transformed')).toBeGreaterThan(v.indexOf('#include <begin_vertex>'));
     expect(mat.customProgramCacheKey()).toContain('belt-spin');
+  });
+
+  it('keeps the earlier material patch and keys each band by the distances in its shader', () => {
+    function compile(inner) {
+      const mat = new THREE.MeshStandardMaterial();
+      mat.customProgramCacheKey = () => 'rock';
+      mat.onBeforeCompile = function (shader, renderer) {
+        expect(this).toBe(mat);
+        shader.uniforms.earlier = renderer;
+      };
+      farSmaller(mat, { inner, outer: inner + 20 });
+      spinHook(mat, {});
+      const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader };
+      mat.onBeforeCompile(shader, 'renderer');
+      expect(shader.uniforms.earlier).toBe('renderer');
+      expect(shader.vertexShader).toContain('beltAway');
+      expect(shader.vertexShader).toContain('beltSpinM');
+      expect(mat.customProgramCacheKey()).toMatch(/^rock\|far-smaller.*\|belt-spin$/);
+      return mat.customProgramCacheKey();
+    }
+    expect(compile(200)).not.toBe(compile(100));
+    expect(compile(200)).toBe(compile(200));
   });
 
   it('is held by the belt’s clock: still at a held pose, turning as it runs', () => {

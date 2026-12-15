@@ -11,6 +11,7 @@
 // spinHook(material, { uBeltSpinT, uBeltSpinLargest }): the turn on a standard material's vertex shader; the
 //   uniforms are shared, so one clock turns every batch
 
+import { patchBelt } from './beltShader';
 export const SPIN = Object.freeze({ shortest: 120, longest: 900 });
 
 const fract = (v) => v - Math.floor(v);
@@ -62,10 +63,7 @@ mat3 beltSpin() {
 }`;
 
 export function spinHook(mat, uniforms) {
-  const prev = Object.hasOwn(mat, 'onBeforeCompile') ? mat.onBeforeCompile : null;
-  const prevKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
-  mat.onBeforeCompile = (shader, renderer) => {
-    prev?.call(mat, shader, renderer);
+  return patchBelt(mat, 'belt-spin', (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${PARS}`)
@@ -79,7 +77,5 @@ export function spinHook(mat, uniforms) {
         #endif`,
       )
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = beltSpinM * transformed;');
-  };
-  mat.customProgramCacheKey = () => `${prevKey?.call(mat) ?? ''}|belt-spin`;
-  return mat;
+  });
 }
