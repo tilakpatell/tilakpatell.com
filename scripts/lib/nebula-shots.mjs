@@ -14,11 +14,13 @@
 // 4. Edge: the Cradle flown into from its bounding radius to 0.3 of it in even steps; no step changes the picture more
 //    than one and a half times the middle step does (no jump where the renderer hands over).
 // 5. Round: the Veil and the Cradle seen whole from five radii; neither outline within 0.035 of an ellipse.
+// 6. Heart: the frame at 0.3 of the Cradle's radius keeps a third of the dark pixels it has with the nebulae hidden
+//    (nothing lifting the blacks), and 0.6 of the contrast of the frame a quarter deep in its gas.
 //
 // Each pose is let settle first: the sky's own gas arrives over the frames after a pose is held, and a cloud
 // measured against a sky that changed between its two shots is measured wrong.
 //
-// measureNebulae(page, { width, height, verdict, keep }) → { parallax, roll, inside, edge, round }, each { ok, ...detail }
+// measureNebulae(page, { width, height, verdict, keep }) → { parallax, roll, inside, edge, round, heart }, each { ok, ...detail }
 //   verdict(name, ok, detail): called as each measure is made; keep(png): each shot as it's taken (or none)
 // hideAround(page) / showAround(page): the page's bar, panel and HUD hidden round the map's canvas, and back
 import sharp from 'sharp';
@@ -215,6 +217,8 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
         const middle = g.position.clone();
         const v = state.held.view;
         window.__nebulaFrom ??= {};
+        window.__nebulaCloud ??= {};
+        window.__nebulaCloud[nid] = cloud;
         window.__nebulaFrom[nid] ??= v.target.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), -v.dist).sub(middle).setY(0).normalize();
         const from = middle.clone().addScaledVector(window.__nebulaFrom[nid], cloud * k);
         v.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(from, middle, new THREE.Vector3(0, 1, 0)));
@@ -261,5 +265,49 @@ export async function measureNebulae(page, { width: W, height: H, verdict = () =
     rounds[id] = outlineDeviation(diffMask({ ...sh, width: W, height: H }, 6), W);
   }
   said('round', Object.values(rounds).every((d) => d !== null && d >= 0.035), Object.fromEntries(Object.entries(rounds).map(([k, d]) => [k, d === null ? null : +d.toFixed(3)])));
+
+  // 6. heart: inside a nebula you see its structure, not a veil. Its gas is so thin that what is near the eye is
+  // next to nothing: a dim glow with dark lanes, the threads and the lit star standing out, the stars sharp through
+  // it, nothing lifting the blacks. At 0.3 of the Cradle's radius the frame must keep a third of the dark pixels (under
+  // 40 of 255) the same frame has with the nebulae hidden, and 0.6 of the contrast (the luminance's spread over its
+  // mean) of the rim, the frame where the eye is first a quarter deep in the gas on the same line. On Low, with the
+  // eye adapting by half at the heart (2026-12-15), the heart was an even veil (main's figures to be measured);
+  // by Weber's law, a quarter there, 39 % of the bare frame's dark pixels and 0.92 of the rim's contrast.
+  const stats = (img) => {
+    let sum = 0, sq = 0, dark = 0;
+    const n = img.length / 4;
+    for (let p = 0; p < img.length; p += 4) {
+      const l = lum(img, p);
+      sum += l;
+      sq += l * l;
+      if (l < 40) dark++;
+    }
+    const mean = sum / n;
+    return { contrast: Math.sqrt(Math.max(0, sq / n - mean * mean)) / Math.max(mean, 1e-6), dark: dark / n };
+  };
+  // (the rim: on the same line in, the first twentieth of the radius where the eye is a quarter deep in the gas, as
+  // the renderer's own insideOf says: a cloud's outline is its own, so where its gas begins differs line by line)
+  await pose('veil-side');
+  await toward('cradle', 1);
+  const rimAt = await page.evaluate(() => {
+    const { scene } = window.__universeDebug;
+    const g = scene.getObjectByName('deep-cradle');
+    const nebulae = scene.getObjectByName('nebulae');
+    const from = window.__nebulaFrom.cradle;
+    const cloud = window.__nebulaCloud.cradle;
+    for (let k = 0.95; k > 0.34; k -= 0.05) {
+      // (the walk is in the map's own frame, deep space's, which the renderer's group shares with the Cradle's)
+      const at = g.position.clone().addScaledVector(from, cloud * k);
+      const hit = nebulae.userData.inside?.([at.x, at.y, at.z]);
+      if (hit && hit.id === 'cradle' && hit.depth >= 0.25) return +k.toFixed(2);
+    }
+    return null;
+  });
+  await toward('cradle', rimAt ?? 0.85);
+  const near = stats(await shot());
+  await toward('cradle', 0.3);
+  const hearts = await both();
+  const [deepIn, bare] = [stats(hearts.on), stats(hearts.off)];
+  said('heart', rimAt !== null && deepIn.contrast >= 0.6 * near.contrast && deepIn.dark >= bare.dark / 3, { rim: rimAt, contrast: [+near.contrast.toFixed(3), +deepIn.contrast.toFixed(3)], dark: [+deepIn.dark.toFixed(3), +bare.dark.toFixed(3)] });
   return out;
 }

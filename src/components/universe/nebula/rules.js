@@ -217,12 +217,17 @@ export function slotShare(row, steps) {
 // (1 / 4π) ∫ dV / s² = (r / 2) [1 + (r² − D²) / (2rD) · ln |(D + r) / (D − r)|],
 // in radii: 1 at its middle, a half at its skin from either side, r² / 3D²
 // far off (a cloud at ten radii, a third of a per cent). skyShare is that.
-// The gas's light is taken down by 1 / (1 + ADAPT · it): unchanged far off,
-// two thirds at the skin, a half at the middle, and smooth across the edge
-// (no corner there: the log's slope is gentle where a bare angle's is not).
-// ADAPT is set by eye at the Cradle's heart (its threads read as they do
-// from outside); a frame-wide exposure would be the post's to make.
-export const ADAPT = 1;
+// The gas's light is taken down by 1 / (1 + ADAPT · it), the eye's own law
+// (Weber's: what it sees is light against the light round it, so a glow it
+// is wholly inside reads dim, as a cloud's gas does to an eye in a dark ship,
+// and only its threads and its lit star stand out): unchanged far off (a
+// cloud at ten radii, 0.99), 0.8 at two radii, 0.4 at the skin, a quarter
+// at the middle, smooth across the edge (no corner there: the log's slope is
+// gentle where a bare angle's is not). ADAPT 3: at 1, the heart was an even
+// bright veil, 0.55 of the contrast just inside the edge and 2 % of its dark
+// pixels; at 3, 0.66 and 48 % (scripts/nebula-check.mjs's `heart`, on Low).
+// A frame-wide exposure would be the post's to make.
+export const ADAPT = 3;
 export function skyShare(dist, r) {
   const x = dist / r;
   if (x < 1e-6) return 1;
