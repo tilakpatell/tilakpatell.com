@@ -79,6 +79,10 @@ describe('every hull drawn is the table’s length', () => {
   it('the crews’ own ships, flying and parked', () => {
     for (const c of CREWS) expect(shipLength(c.id), c.id).toBe(mapLength(c.id));
   });
+  it('the Star Destroyer alone of the ships you fly is too big for any bay: it docks and lands nowhere', () => {
+    for (const c of CREWS) expect(bayOf(c.id) === 'none', c.id).toBe(c.id === 'destroyer');
+    expect(src('./scene.js')).toMatch(/bayOf\(state\.kind\) === 'none'/);
+  });
   it('the traffic', () => {
     for (const [kind, t] of Object.entries(TYPES)) expect(t.size, kind).toBe(mapLength(kind));
   });
