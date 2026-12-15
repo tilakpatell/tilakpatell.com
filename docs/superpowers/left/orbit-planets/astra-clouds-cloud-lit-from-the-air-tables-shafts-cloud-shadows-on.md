@@ -1,0 +1,3 @@
+# Astra clouds: cloud lit from the air tables, shafts, cloud shadows on ground and sea, cloud types and anvils
+
+Step C of the clouds lane (`src/astra/air.js`, `src/astra/airtables.js`). The cloud's sun is today `airSunAt` and its sky `airSkyLight`; sunset colour on cloud from the transmittance table, shafts under broken cloud (the air march shadowed by the cloud column), cloud shadows on ground and sea, and profiles for stratus, cumulus and cumulonimbus with anvils, written from the published talk (v-cloud's code is method only: its upstream licences are unread). Inherited: overcast at low sun is too warm until cloud is table-lit (it reads neutral grey at sun 10° on Earth now; check at sun 3°).
