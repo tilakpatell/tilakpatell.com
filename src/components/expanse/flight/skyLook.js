@@ -4,8 +4,11 @@
 // and the flight's lights and fog (./scene.js) draw what this says; nothing
 // here knows three.js.
 //
-// The hour is the spot's own and does not move: a planet's noon is one place
-// on it, and the sun's height where you fly is the angle between the two. A
+// The hour is the spot's own: a planet's noon is one place on it, and the
+// sun's height where you fly is the angle between the two. It starts where
+// the visit found it and then turns with the planet (dayOf, noonAt: the spot
+// under the sun goes round the planet's pole once a day, a day here some
+// tens of minutes; a world locked to its star keeps its hour for good). A
 // dive from the universe names it (where its star stood as the ship came down:
 // the spot's `round.noon`, ../../../lib/land/flight/arrival.js), so the ground's
 // hour is the one seen from orbit; a plain link has the planet's seeded one. Come down on the far side and it is
@@ -20,11 +23,17 @@
 //     moons: [{ dir, size, colour }] }
 //   noonOf(spec) → [x, y, z]: the spot under the planet's sun, on its own sphere: the dive's
 //     (`spec.round.noon`), or else seeded from the planet
-//   sunOver(spec) → { dir: [x, y, z] (the flight's frame: x east, y up, z south), h (the sine
-//     of its height) }: where the sun stands at the landing
+//   dayOf(spec) → { period (seconds a turn; Infinity: it never turns) }: a day as it is flown,
+//     DAY.base for a planet that spins once in an earth's day, longer for a slower one
+//   noonAt(spec, t) → [x, y, z]: the spot under the sun t seconds after the visit began
+//   sunOver(spec, noon?) → { dir: [x, y, z] (the flight's frame: x east, y up, z south), h (the
+//     sine of its height) }: where the sun stands at the landing (with the spot under it `noon`)
+//   sunWays(spec, steps?) → [[x, z], [x, z]]: the two ways along the ground the sun is low in, its
+//     rising and its setting (unit; a sun that never crosses the horizon: its lowest way, twice)
+//   wayShare(dir, ways) → 0…1: how much of the second way a sun standing at `dir` is in
 //   hourOf(h) → { day, low, night, dusk }: 0…1 each: how much daylight, how low a risen sun
 //     is, how much night, and how much of the low sun's colour is in the air
-//   skyLookOf(spec, { star, moons }) → null (no sky) | the look (below); `star` is its system's
+//   skyLookOf(spec, { star, moons, noon? }) → null (no sky) | the look (below); `star` is its system's
 //     { color, size, companions? } (./star.js), null for a rogue; `moons` what ./moonsSeen.js
 //     sees (null: its sky's seeded count, in its rock's colour)
 //   LIGHT → the flight's daylight, as it always was (the sun's and the sky's strength)
@@ -119,9 +128,29 @@ export function noonOf(spec) {
   return [r * Math.cos(a), y, r * Math.sin(a)];
 }
 
-export function sunOver(spec) {
-  if (!spec?.round?.at) return { dir: [...OLD_SUN], h: OLD_SUN[1] };
+// A day as it is flown: the modern open-world games' own, 48 minutes, for a planet that turns once
+// in an earth's day; a slow turner's is longer, to a bound each way. A world locked to its star, a
+// rogue with none and a deck with no round ground keep their hour.
+export const DAY = { base: 2880, least: 0.5, most: 2.5 };
+export function dayOf(spec) {
+  const p = spec?.astra;
+  if (!spec?.round?.at || !p || p.locked || !(p.spin > 0)) return { period: Infinity };
+  return { period: DAY.base * Math.min(DAY.most, Math.max(DAY.least, p.spin)) };
+}
+
+// the spot under the sun, t seconds on: turned about the planet's pole (its sphere's +y), the
+// sun going west (the planet turning east under it)
+export function noonAt(spec, t = 0) {
   const noon = noonOf(spec);
+  const { period } = dayOf(spec);
+  if (!Number.isFinite(period) || !t) return noon;
+  const a = (-2 * Math.PI * t) / period;
+  const c = Math.cos(a), s = Math.sin(a);
+  return [noon[0] * c + noon[2] * s, noon[1], noon[2] * c - noon[0] * s];
+}
+
+export function sunOver(spec, noon = noonOf(spec)) {
+  if (!spec?.round?.at) return { dir: [...OLD_SUN], h: OLD_SUN[1] };
   const { up, east, north } = frameAt(spec.round.at);
   // (the chart's +x is east and −z north: lib/land/flight/sphere.js's chartOf)
   const dir = unit([dot(noon, east), dot(noon, up), -dot(noon, north)]);
@@ -138,6 +167,41 @@ export function sunOver(spec) {
     dir[1] = dir[1] * Math.cos(a) + forward * Math.sin(a);
   }
   return { dir, h: dir[1] };
+}
+
+// The two ways the sun is low in, over a day: where it rises and where it sets, as ways along the
+// ground (./horizon.js reads the land's horizon toward each, once, and the shade follows the sun
+// between them: high in the sky the land seldom stands in its way). Found by walking the day.
+export function sunWays(spec, steps = 96) {
+  const flat = (d) => {
+    const n = Math.hypot(d[0], d[2]);
+    return n > 1e-6 ? [d[0] / n, d[2] / n] : [1, 0];
+  };
+  const { period } = dayOf(spec);
+  if (!Number.isFinite(period)) {
+    const w = flat(sunOver(spec).dir);
+    return [w, w];
+  }
+  let rise = null, set = null, lowest = null;
+  let last = sunOver(spec, noonAt(spec, 0));
+  for (let i = 1; i <= steps; i++) {
+    const now = sunOver(spec, noonAt(spec, (i * period) / steps));
+    if (!lowest || Math.abs(now.h) < Math.abs(lowest.h)) lowest = now;
+    if (last.h < 0 && now.h >= 0) rise = now;
+    if (last.h >= 0 && now.h < 0) set = last;
+    last = now;
+  }
+  const a = flat((rise ?? set ?? lowest).dir), b = flat((set ?? rise ?? lowest).dir);
+  return [a, b];
+}
+
+// how much of the second way the sun's own way along the ground is in: by which it is nearer
+export function wayShare(dir, ways) {
+  const n = Math.hypot(dir[0], dir[2]);
+  if (!(n > 1e-6)) return 0.5;
+  const toA = (dir[0] * ways[0][0] + dir[2] * ways[0][1]) / n;
+  const toB = (dir[0] * ways[1][0] + dir[2] * ways[1][1]) / n;
+  return clamp01(0.5 + 0.5 * (toB - toA));
 }
 
 export function hourOf(h) {
@@ -168,11 +232,11 @@ function daylight(profile, star, mu) {
   return { colour: rgb.map(c => toSrgb(c / peak)), strength: peak * gain };
 }
 
-export function skyLookOf(spec, { star = null, moons = null } = {}) {
+export function skyLookOf(spec, { star = null, moons = null, noon = undefined } = {}) {
   const hangs = skyOf(spec, moons);
   if (!hangs) return null;
   const sky = spec.sky;
-  const at = star ? sunOver(spec) : null;
+  const at = star ? sunOver(spec, noon) : null;
   const vacuum = spec.astra?.air === 0;
   const hour = at ? hourOf(at.h) : { day: 0, low: 0, night: 1, dusk: 0 };
   const { day, night, dusk } = hour;

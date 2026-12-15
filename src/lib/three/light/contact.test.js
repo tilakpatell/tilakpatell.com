@@ -3,12 +3,19 @@ import * as THREE from 'three/webgpu';
 import { CONTACT_SIZE, contactFor, createContactShadows } from './contact';
 
 describe('contactFor', () => {
-  it('on ultra and high only: the target’s size and how many figures', () => {
+  it('on every level: the target’s size, how many figures and how far, by the level', () => {
     expect(CONTACT_SIZE).toBe(2);
     expect(contactFor('ultra')).toEqual({ on: true, target: 256, count: 16, range: 30 });
     expect(contactFor('high')).toEqual({ on: true, target: 128, count: 8, range: 20 });
-    expect(contactFor('mid').on).toBe(false);
-    expect(contactFor('low').on).toBe(false);
+    // (every level has it, each amount no more than the level above's and never nothing)
+    expect(contactFor('mid')).toEqual({ on: true, target: 64, count: 4, range: 12 });
+    expect(contactFor('low')).toEqual({ on: true, target: 64, count: 2, range: 8 });
+    const rows = ['low', 'mid', 'high', 'ultra'].map((t) => contactFor(t));
+    for (const k of ['target', 'count', 'range']) {
+      expect(rows[0][k]).toBeGreaterThan(0);
+      expect(rows.map((r) => r[k])).toEqual([...rows.map((r) => r[k])].sort((a, b) => a - b));
+    }
+    expect(contactFor('nothing').on).toBe(false);
   });
 });
 
@@ -70,17 +77,28 @@ describe('createContactShadows', () => {
     expect(current).toBe(target);
     contact.dispose();
   });
-  it('nothing on mid and low', async () => {
-    const contact = await createContactShadows(new THREE.Scene(), {}, { tier: 'mid' });
-    contact.track(figure(0, 0));
-    expect(contact.planes).toHaveLength(0);
+  it('mid and low have their squares too; the visitor’s Off and an unknown level have none', async () => {
+    for (const tier of ['mid', 'low']) {
+      const contact = await createContactShadows(new THREE.Scene(), {}, { tier });
+      contact.track(figure(0, 0));
+      expect(contact.planes).toHaveLength(1);
+      contact.dispose();
+    }
+    for (const opts of [{ tier: 'low', video: { contactShadows: 'off' } }, { tier: 'nothing' }]) {
+      const contact = await createContactShadows(new THREE.Scene(), {}, opts);
+      contact.track(figure(0, 0));
+      expect(contact.planes).toHaveLength(0);
+    }
   });
 });
 
 describe('contactFor with the video settings (lane V1)', () => {
-  it('off turns them off on any tier; on gives a tier without them high’s set', () => {
+  it('off turns them off on any tier; on is the tier’s own set', () => {
     expect(contactFor('ultra', { contactShadows: 'off' }).on).toBe(false);
-    expect(contactFor('mid', { contactShadows: 'on' })).toEqual(contactFor('high'));
+    // (on is the level's own set, never high's on a lower level)
+    expect(contactFor('mid', { contactShadows: 'on' })).toEqual(contactFor('mid'));
+    expect(contactFor('low', { contactShadows: 'on' })).toEqual({ on: true, target: 64, count: 2, range: 8 });
+    expect(contactFor('low', { contactShadows: 'off' }).on).toBe(false);
     expect(contactFor('ultra', { contactShadows: 'on' })).toEqual(contactFor('ultra'));
     expect(contactFor('ultra', {})).toEqual(contactFor('ultra'));
   });

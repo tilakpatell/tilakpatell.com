@@ -664,6 +664,7 @@ export async function create(canvas, ctx) {
   // layout.js's HOME_OUT, past the belt: the same share of it at the ring)
   const sunLight = new THREE.PointLight('#ffd6a8', 890 * (RING / 85) ** 1.4, 320 * HOME_SPREAD * SUN_SCALE * HOME_OUT, 1.4);
   map.add(sunLight);
+  sunLight.position.set(SUN.at[0], SUN.at[1], SUN.at[2]); // (the Sun's light from where the Sun is: it sat at the map's middle unsaid)
 
   // each planet lit from its own star (lighting.js's sunFor, in the map's
   // axes; turned with the map into the world's each frame: lights())

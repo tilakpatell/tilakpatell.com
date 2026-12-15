@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { starNoise } from '../../../lib/three/astraFusion';
 import { SKY_VERT, skyMaterial } from './shaders';
 import { discWays } from './galaxies';
-import { canSurvey, createSurvey } from './survey';
+import { createSurvey, surveyPlan } from './survey';
 import { ASTRA_BAND } from './astraBandShader';
 
 export function createAstraBand({ renderer, level, universe = 0n }) {
-  const survey = canSurvey(renderer, false, level) ? createSurvey(renderer, level) : null;
+  const plan = surveyPlan(renderer, false, level);
+  const survey = plan ? createSurvey(renderer, plan) : null;
   const salt = Number(BigInt.asUintN(32, universe ^ (universe >> 32n))) / 4294967296;
   const u = {
     uSpace: { value: new THREE.Matrix3() },
