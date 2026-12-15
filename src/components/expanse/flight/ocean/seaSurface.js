@@ -10,7 +10,7 @@
 //   SEA_VERTEX, SEA_LIGHT: the GLSL, for the tests
 
 import * as T from 'three';
-import { BED_LIMIT, liquidContact } from '../liquidContact';
+import { BED_LIMIT, FAR, liquidContact } from '../liquidContact';
 import { LIQUID_COMMON, LIQUID_VARYING, liquidMaps } from '../liquidSurface';
 import { waveMap } from '../waveMap';
 import { teachShade } from '../flightShade';
@@ -79,7 +79,8 @@ uniform vec3 uUnpackG, uSlopeVar;
 uniform vec4 uSeaForce; // how readily it breaks, its roughness, a tile's texels, a lake's 1
 uniform vec4 uTrain;    // two long trains' phases here, and the first's wavenumber
 uniform vec3 uSeaSwitch; // 1 the mean Fresnel, 0 Schlick's; 1 foam as the tiles give it, 0 scaled by the state's breaking; 1 the glint's width from the table, 0 Astra's fit
-uniform sampler2D uVarTable;
+uniform sampler2D uVarTable, uContactFar;
+uniform vec2 uPatchFar;
 // the slope variance of every wave too short for a footprint of that many metres (./spectrum.js's varianceTable)
 float hiddenSlopes(float metres) {
   float u = log(3.14159265 / max(metres, .004) / ${VARIANCE_K.from.toFixed(6)}) / ${Math.log(VARIANCE_K.to / VARIANCE_K.from).toFixed(6)};
@@ -92,6 +93,12 @@ export const SEA_LIGHT = /* glsl */ `
   vec2 m = vLiquidMetres;
   vec3 contact = liquidContactAt(m);
   float shore = contact.x;
+  // Past the near chart, the far one's bed (2 m a texel): the shallows, their colour and the bed
+  // seen through them reach the whole beach in view, not only the water round the ship.
+  float farG = texture2D(uContactFar, (m * vec2(1., -1.) - uPatchFar) / ${FAR.width.toFixed(1)} + .5).g;
+  float farKnown = step(.5 / 255., farG) * (1. - smoothstep(${(0.35 * FAR.width).toFixed(1)}, ${(0.405 * FAR.width).toFixed(1)}, length(m - uHull)));
+  contact.y = mix((1. - farG) * (${BED_LIMIT.toFixed(1)} * 255. / 254.), contact.y, contact.z);
+  contact.z = max(contact.z, farKnown);
   float distanceM = length(vViewPosition);
   vec2 q = m + uAnchor;
   // (a pixel's own width on the water, metres: what it cannot resolve of a tile is its mips' to average)
@@ -164,8 +171,18 @@ export const SEA_LIGHT = /* glsl */ `
   float threads = smoothstep(.27, .72, windrow + .58 * tip + .25 * pulse) * (1. - smoothstep(1.2, 5.8, px));
   float windFoam = smoothstep(.13, .98, uSeaForce.y);
   // (Astra scales the whole by the state's breaking; the wind-set threshold has done that already)
-  float whitecap = cap * (.17 + .81 * bubbles + .34 * lace + .17 * windrow);
-  whitecap += threads * (.09 * windFoam + .34 * cap) * (.41 + .59 * lace);
+  // Foam is never a filled sheet: how much of a crest is white sets how much of a fine cell field
+  // passes (thick in the middle of a cap, opening into holes toward its edge), and what is left round
+  // the holes is a thin lace along the cells' rims. Too far for the cells, it is their mean.
+  float grain = .5 * a.b + .5 * texture2D(uLiquidDetail, crossWind * v * 4.37 - uAdvection.xy).b;
+  // (and broken at a scale of metres, so a cap is a scatter of torn patches and streaks, never a floe)
+  float torn = texture2D(uLiquidDetail, crossWind * v * vec2(.21, .52) + uAdvection.zw).b;
+  float coverage = clamp(cap * (.34 + .62 * bubbles + .22 * windrow) * (.3 + 1.05 * smoothstep(.3, .72, torn + .12 * lace)), 0., 1.);
+  float porous = smoothstep(.9 - .86 * coverage, 1.04 - .86 * coverage, grain + .08 * lace);
+  float rims = (1. - smoothstep(.018, .055, abs(grain - .78 + .5 * coverage))) * smoothstep(.04, .3, cap);
+  float cells = 1. - smoothstep(.06, .5, px);
+  float whitecap = mix(.82 * coverage, max(porous, .7 * rims), cells) + .16 * cap * lace;
+  whitecap += threads * (.09 * windFoam + .34 * cap) * (.41 + .59 * lace) * mix(1., .55 + .45 * porous, cells);
   whitecap = clamp(whitecap * mix(1., .061, uSeaForce.w), 0., 1.);
   // Light through the water (ocean.js:389-392): a crest standing between the eye and the sun glows
   // green from behind, and a trough is the darker for the water over it.
@@ -203,11 +220,15 @@ export const SEA_LIGHT = /* glsl */ `
     depthMix = mix(depthMix, 1. - transmittance, contact.z);
     float bedOpacity = 1. - transmittance * (1. - .28 * shallowsAlpha);
     // (and at the very edge the water thins to a wet film on the sand, never a cut line)
-    bedOpacity *= smoothstep(0., .22, contact.y + .35 * shore);
+    bedOpacity *= smoothstep(0., .6, contact.y + .35 * shore);
     diffuseColor.a = mix(1., bedOpacity, contact.z);
   }
   float clearPatch = 1. - smoothstep(.5, .85, diffuseColor.g);
   diffuseColor.rgb = mix(diffuseColor.rgb, uDeepSea, depthMix * clearPatch);
+  // Shoaling water is the green-blue of light that has crossed a few metres of it over sand, between
+  // the clear edge and the deep colour (the bed shows through it above, by the sheet's see-through).
+  float shoaling = contact.z * smoothstep(.2, 1.6, contact.y) * (1. - smoothstep(2.5, ${(0.6 * BED_LIMIT).toFixed(1)}, contact.y));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.06, .3, .3), .42 * shoaling * clearPatch * (1. - sediment));
   // (Astra's body colour is uneven: brighter along the fronts, darker in a trough, ocean.js:409, 433)
   float filaments = windrow * .36 + eddy * .39 + front * .55 + .28 * detailZ + .37 * pulse;
   diffuseColor.rgb *= clamp(.91 + .23 * filaments, .56, 1.42) * (1. - .34 * trough);
@@ -251,6 +272,7 @@ export const SEA_LIGHT = /* glsl */ `
 export function seaSurface(scene, spec, mesh, size, level, { load, switches = SEA_OWN } = {}) {
   const maps = liquidMaps(false, load, level.detail);
   const field = liquidContact(scene, spec.water.level, { depth: true });
+  const farField = liquidContact(scene, spec.water.level, { depth: true, bank: false, ...FAR });
   const tiles = waveTiles(level, switches);
   const mat = mesh.material;
   mesh.geometry.dispose();
@@ -258,6 +280,7 @@ export function seaSurface(scene, spec, mesh, size, level, { load, switches = SE
   let state = seaOf(spec);
   const u = {
     ...maps.uniforms, uLiquidNoise: U(waveMap()), uContact: U(field.texture),
+    uContactFar: U(farField.texture), uPatchFar: U(new T.Vector2()),
     uAdvection: U(new T.Vector4()), uPatch: U(new T.Vector2()), uHull: U(new T.Vector2()), uBeat: U(0),
     uTileSwell: U(null), uTileSea: U(null), uTileChop: U(null),
     uAnchor: U(new T.Vector2()), uMetres: U(new T.Vector3()), uPackBias: U(0),
@@ -305,6 +328,8 @@ export function seaSurface(scene, spec, mesh, size, level, { load, switches = SE
     place(ship, x, z, t, weather) {
       field.update(ship.x, ship.z);
       u.uPatch.value.set(field.centre.x - x, field.centre.y - z);
+      farField.update(ship.x, ship.z);
+      u.uPatchFar.value.set(farField.centre.x - x, farField.centre.y - z);
       u.uHull.value.set(ship.x - x, z - ship.z);
       // (the weather moves the waves' energies, never a phase: ./spectrum.js)
       state = seaOf(spec, weather || undefined);
@@ -332,6 +357,7 @@ export function seaSurface(scene, spec, mesh, size, level, { load, switches = SE
     dispose() {
       mesh.onBeforeRender = () => {};
       field.texture.dispose();
+      farField.texture.dispose();
       tiles.dispose();
       maps.dispose();
     },
