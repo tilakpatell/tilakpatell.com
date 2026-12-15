@@ -43,6 +43,7 @@ import { grassRadius } from './tuftGrass';
 import { createTuftField } from './tuftField';
 import { shoreBand } from './shore';
 import { touchScreen } from './water';
+import { hostedDepth } from './hosted/depth';
 
 // slots a kind, at most (halved on low)
 export const CAP = { rock: 4000, spire: 600, debris: 2000, trunk: 3000, hive: 300, crystal: 800, block: 2000, tower: 6000, slab: 4000, needle: 4000, hero: 300 };
@@ -328,11 +329,12 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
   const root = new THREE.Group();
   root.name = 'flight-ground';
   scene.add(root);
-  const { material, surface, shore } = groundMaterial(spec, tier, touch, fronts);
+  // (a hosted planet's leaves hold Astra's hills in the depth and draw nothing: Astra draws its ground, ./hosted/depth.js)
+  const { material, surface, shore } = spec.hosted ? { material: hostedDepth(spec.round.radius), surface: null, shore: null } : groundMaterial(spec, tier, touch, fronts);
   // (its own shade, and the shadow map's edge, before its first draw: chained after the look and the shore)
   // (a sun that moves, `{ ways, uniform }`: the leaf keeps its horizon and the shader the sun's height)
   const turning = sun && !Array.isArray(sun) ? sun : null;
-  const lit = Boolean(sun) && teachShade(material, { horizon: true, sun: turning?.uniform ?? null });
+  const lit = Boolean(sun) && !spec.hosted && teachShade(material, { horizon: true, sun: turning?.uniform ?? null });
   const biome = Boolean(spec.round);
   // (a generated planet's trees in the accent its ground wears, so they aren't its ground's own
   // high: an ocean's variety accent is its sea, a lava world's its glow; the fifty's in the high)
@@ -354,7 +356,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
     return p;
   });
   // the kits' models for the kinds the planet names one for (./kitClutter.js): the rest stay code-built
-  const kits = kitsOf?.(root, { spec, tier, touch: touch ?? touchScreen() }) ?? null;
+  const kits = (!spec.hosted && kitsOf?.(root, { spec, tier, touch: touch ?? touchScreen() })) || null;
   // the film-made tower, once it's in (heroTower): the city's nearest leaves wear it
   let hero = null;
   const boxes = new Map(); // kind → the code-built shape's { r, h }, a row's scale 1
@@ -489,6 +491,9 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
   };
 }
 
+// (a hosted planet's cover is Astra's: no tufts of the site's)
+const noTufts = { update() {}, clear() {}, setWind() {}, stats: () => null, dispose() {} };
+
 // (the kits' maps are read on a canvas: with no page, in Node, the clutter stays code-built)
 const pageKits = (root, opts) => (typeof document === 'undefined' ? null : createKitClutter(root, opts));
 
@@ -503,7 +508,7 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
   const clearers = new Set();
   core.origin(rt.origin?.at ?? [0, 0, 0]);
   // a generated world's cover thick round the eye, from the kit's own model (./tuftField.js)
-  const tufts = createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: coarse, n: gridFor(tier), kitOf: sink.kitOf, depthUnder: (x, z) => core.depthUnder(x, z), heightUnder: (x, z) => core.heightUnder(x, z) });
+  const tufts = spec.hosted ? noTufts : createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: coarse, n: gridFor(tier), kitOf: sink.kitOf, depthUnder: (x, z) => core.depthUnder(x, z), heightUnder: (x, z) => core.heightUnder(x, z) });
   // (the tufts cleared by a crash's way as the clutter is: one of the layers onClear tells)
   clearers.add(tufts.clear);
   return {
