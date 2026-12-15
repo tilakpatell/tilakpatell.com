@@ -10,7 +10,7 @@ Mario 64 keeps its own drawn look (its shapes and its bright, flat-reading colou
 
 ## Consequences
 
-The six files carry maps (28 KB to 1.4 MB each); the world’s own code that sets a colour or a value (`hd.js`’s coin and star, `paintByHeight` on the tree) still sets it, now through the maps. Minecraft and Dot Matrix stay undecided.
+The six files carry maps (26 to 283 KB each, 512 px, the tree 256, the world’s models still under their 2.5 MB); the world’s own code that sets a colour or a value (`hd.js`’s coin and star, `paintByHeight` on the tree) still sets it, now through the maps. Minecraft and Dot Matrix stay undecided.
 
 ## Revisit when
 
