@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BUDGETS } from '../device';
 import { ASTRA, GREY, exposureOf, film } from './filmTone';
-import { EXPOSURE, KOSCHMIEDER, MEASURE, SUN, airMass, airSigma, airThrough, envSize, groundLight, keyLevel, measureDir, shadowPlan, skyLight, skyMeasure, snapTo, sunThrough, texelOf } from './pictureRules';
+import { EXPOSURE, KOSCHMIEDER, MEASURE, SUN, airMass, airSigma, airThrough, envSize, groundLight, KEY_OFFSET, keyLevel, keyOffsets, measureDir, shadowPlan, skyLight, skyMeasure, snapTo, sunThrough, texelOf } from './pictureRules';
 
 describe('one exposure', () => {
   it('is the universe map’s key, so the map and every world hold the same one', () => {
@@ -147,3 +147,34 @@ describe('the sky measured', () => {
     expect(skyMeasure(px, MEASURE, [0, 1, 0]).sunSide).toEqual(skyMeasure(px).horizon);
   });
 });
+
+describe('the key’s shadow held off its surfaces in texels, at any scale', () => {
+  it('offsets along the normal by half a texel of its square, and down the ray by three, as depth', () => {
+    const plan = shadowPlan('high');
+    const o = keyOffsets(plan, 1, 1001);
+    expect(o.normalBias).toBeCloseTo(KEY_OFFSET.normal * plan.texel, 12);
+    expect(-o.bias * 1000).toBeCloseTo(KEY_OFFSET.depth * plan.texel, 12);
+  });
+
+  it('is the same share of a texel for a world and for a ship 0.26 long', () => {
+    const world = shadowPlan('high');
+    const ship = shadowPlan('high', 0.34);
+    expect(keyOffsets(ship, 1, 801).normalBias / ship.texel).toBeCloseTo(keyOffsets(world, 1, 801).normalBias / world.texel, 12);
+    // (a ship's offsets are a ship's: under a millimetre, where a world's are centimetres)
+    expect(keyOffsets(ship, 1, 801).normalBias).toBeLessThan(1e-3);
+  });
+
+  it('takes a scene’s own offsets in the same texels, the rest the picture’s', () => {
+    const plan = shadowPlan('low', 0.34);
+    const own = keyOffsets(plan, 1, 801, { normal: 1.5 });
+    expect(own.normalBias).toBeCloseTo(1.5 * plan.texel, 12);
+    expect(own.bias).toBeCloseTo(keyOffsets(plan, 1, 801).bias, 15);
+  });
+
+  it('keeps a world’s depth offset as its sun goes down, where a fixed share of the depth grew with it', () => {
+    const plan = shadowPlan('high');
+    const world = (far) => -keyOffsets(plan, 1, far).bias * (far - 1);
+    expect(world(3800)).toBeCloseTo(world(1000), 12);
+  });
+});
+

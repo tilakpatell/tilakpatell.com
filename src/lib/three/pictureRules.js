@@ -41,6 +41,7 @@
 //   shadowPlan(tier, span?) → { size, span, texel }: the key's shadow map
 //   envSize(tier) → texels a face of the sky's environment
 //   texelOf(span, size), snapTo(v, texel) → the shadow square, held still on whole texels
+//   KEY_OFFSET, keyOffsets(plan, near, far, offset?) → { normalBias, bias }: the key's offsets, in texels of its square
 //   MEASURE, measureDir(u, v) → [x, y, z]: where a cell of the sky's measure looks
 //   skyMeasure(px, { width, height }, sunDir?) → { up, horizon, sunSide }: the sky's light on a
 //     level face (its irradiance over π), its mean round the horizon, and the horizon toward the
@@ -93,6 +94,20 @@ export function shadowPlan(tier, span = null) {
   const s = span > 0 ? Math.min(span, SPAN[level] * 4) : SPAN[level];
   return { size, span: s, texel: texelOf(s, size) };
 }
+
+// Its offsets, in texels of its square, so a shadow of a ship 0.26 long and
+// one of a world are held off their surfaces alike: along the normal half a
+// texel (2 × span ÷ size), and down the key's ray three texels' worth of
+// world turned into the depth the map stores by its far − near (the filter
+// reaches three texels round). Fixed numbers had a world's bias grow as its
+// sun went down (0.0004 of a depth that lengthens toward the horizon).
+export const KEY_OFFSET = Object.freeze({ normal: 0.5, depth: 3 });
+// (`offset`: a scene's own, in the same texels, where its models ask more: a hull with dense detail and
+// normals smoothed across its creases takes the filter's three texels as acne at half a texel)
+export const keyOffsets = (plan, near, far, offset = KEY_OFFSET) => ({
+  normalBias: (offset.normal ?? KEY_OFFSET.normal) * plan.texel,
+  bias: -((offset.depth ?? KEY_OFFSET.depth) * plan.texel) / Math.max(1e-6, far - near),
+});
 
 const ENV = { ultra: 256, high: 128, mid: 64, low: 32 };
 export const envSize = (tier) => ENV[tier] ?? ENV.high;
