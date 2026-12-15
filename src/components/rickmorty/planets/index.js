@@ -36,7 +36,7 @@ export function planetSite(id, { mission = false } = {}) {
   const out = raw.lines?.out ?? LINES[id]?.landing;
   // (its weather is the forecast's, by the wall clock: ../air.js says what the world wears, the engine's
   // airNow.js draws it by the hour; a mission keeps the weather it was timed under)
-  const air = mission ? {} : { weather: layersOf(id), air: (ms) => weatherOf(id, secondsOf(ms)) };
+  const air = mission ? {} : { weather: layersOf(id), forecast: (ms) => weatherOf(id, secondsOf(ms)) };
   return siteFrom({ ...raw, ...air, ...(out ? { lines: { ...raw.lines, out } } : {}), jobs: RM_JOBS }, id, { name: byId(id)?.label ?? id, accent: ACCENT });
 }
 

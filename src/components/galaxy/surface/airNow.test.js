@@ -7,11 +7,11 @@ const storm = { layers: { rain: 1, motes: 0 }, deck: 1, haze: 0.004, gust: 0.9, 
 describe('a site’s air by the hour', () => {
   it('is nothing for a site with no forecast', () => {
     expect(createAir({})).toBe(null);
-    expect(createAir({ air: () => null })).toBe(null);
+    expect(createAir({ forecast: () => null })).toBe(null);
   });
 
   it('starts as the forecast stands, with no fade in', () => {
-    const air = createAir({ air: () => storm });
+    const air = createAir({ forecast: () => storm });
     expect(air.state).toMatchObject({ deck: 1, dim: 0.3, layers: { rain: 1 } });
     expect(air.step(1 / 60)).toMatchObject({ deck: 1, haze: 0.004 });
   });
@@ -19,7 +19,7 @@ describe('a site’s air by the hour', () => {
   it('asks the forecast now and then, never every frame, and eases toward it', () => {
     let asked = 0;
     let sky = fair;
-    const air = createAir({ air: () => (asked++, sky) });
+    const air = createAir({ forecast: () => (asked++, sky) });
     for (let i = 0; i < 600; i++) air.step(1 / 60); // ten seconds
     expect(asked).toBe(1);
     sky = storm;
@@ -36,7 +36,7 @@ describe('a site’s air by the hour', () => {
 
   it('never leaves the range between where it was and where it is going, whatever the frame’s length', () => {
     let sky = fair;
-    const air = createAir({ air: () => sky, every: 0 });
+    const air = createAir({ forecast: () => sky, every: 0 });
     sky = storm;
     for (const dt of [0.001, 0.5, 3, 60]) {
       const s = air.step(dt);
@@ -48,8 +48,8 @@ describe('a site’s air by the hour', () => {
   });
 
   it('flashes at the forecast’s rate, and never under a quiet sky', () => {
-    const quiet = createAir({ air: () => fair });
-    const loud = createAir({ air: () => storm });
+    const quiet = createAir({ forecast: () => fair });
+    const loud = createAir({ forecast: () => storm });
     let n = 0;
     for (let i = 0; i < 60 * 600; i++) {
       expect(quiet.strike(1 / 60)).toBe(false);

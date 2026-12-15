@@ -31,7 +31,7 @@ export function createLandingAir(scene, { small = false, reduced = false, now = 
   const of = (id) => {
     if (!WORLDS.includes(id)) return null;
     if (!made.has(id)) {
-      const air = createAir({ air: (ms) => weatherOf(id, secondsOf(ms)) }, { now });
+      const air = createAir({ forecast: (ms) => weatherOf(id, secondsOf(ms)) }, { now });
       const weather = air && !reduced ? createWeather({ weather: layersOf(id) }, { small }) : null;
       if (weather) {
         weather.group.visible = false;

@@ -15,7 +15,7 @@
 //   layersOf(id) → the engines' weather rows, [{ kind, color, count }]
 //   whenOf(id, test, from, { within, step }) → the first second the sky passes test, or null
 
-import { forecastAt } from '../../lib/space/forecast';
+import { forecastAt } from '../../lib/space/forecast.js';
 
 const { min, max, hypot, sqrt } = Math;
 const sat = (x) => min(1, max(0, x));
