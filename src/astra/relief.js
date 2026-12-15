@@ -89,7 +89,7 @@ export function reliefCharacter(kind,z,mountain,region){
  const province=.3+2.3*smooth(-.45,.55,region)
  if(kind===1){
   const shore=smooth(0,.012,z),up=smooth(.03,.16,z)
-  return {amp:shore*(province*(20+34*up)+70*mountain),crease:.75-1.6*smooth(.15,.75,mountain),fine:.7+.7*mountain}
+  return {amp:shore*(province*(42+60*up)+140*mountain),crease:.75-1.6*smooth(.15,.75,mountain),fine:1-.25*mountain}
  }
  if(kind===2)return {amp:province*26+60*mountain,crease:.35-1.1*mountain,fine:.8+.6*mountain}
  if(kind===6)return {amp:province*11+26*mountain,crease:-.55,fine:.55}
@@ -226,12 +226,21 @@ float trReliefDetail(vec3 rel,vec3 up,vec3 character,float footprint,float toler
   }
   return h;
 }
+// The slope of the detail at rel, metres per metre, tangent to up: three
+// sums a reach apart. The cover and weather passes read the ground's slope
+// here; its CPU twin is reliefSlope in terrain.js.
+vec3 trReliefSlope(vec3 rel,vec3 up,vec3 character,float footprint){
+  vec3 east=normalize(cross(up,vec3(.31,.82,.48))),north=cross(up,east);
+  float reach=max(.12,.75*footprint);
+  float centre=trReliefDetail(rel,up,character,footprint,0.);
+  return (east*(trReliefDetail(rel+east*reach,up,character,footprint,0.)-centre)+north*(trReliefDetail(rel+north*reach,up,character,footprint,0.)-centre))/reach;
+}
 // The same rule as reliefCharacter on the CPU.
 vec3 trReliefCharacter(float kind,float z,float mountain,float region){
   float province=.3+2.3*smoothstep(-.45,.55,region);
   if(kind==1.){
     float shore=smoothstep(0.,.012,z),up=smoothstep(.03,.16,z);
-    return vec3(shore*(province*(20.+34.*up)+70.*mountain),.75-1.6*smoothstep(.15,.75,mountain),.7+.7*mountain);
+    return vec3(shore*(province*(42.+60.*up)+140.*mountain),.75-1.6*smoothstep(.15,.75,mountain),1.-.25*mountain);
   }
   if(kind==2.)return vec3(province*26.+60.*mountain,.35-1.1*mountain,.8+.6*mountain);
   if(kind==6.)return vec3(province*11.+26.*mountain,-.55,.55);

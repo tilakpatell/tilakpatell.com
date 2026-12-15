@@ -470,6 +470,21 @@ export function reliefUniforms(v) {
   const c=here.character
   return {uReliefPhase:reliefPhase(x*m,y*m,z*m),uReliefCharacter:[c.amp,c.crease,c.fine],uReliefGround:here.h,uReliefPixel:2*(v.scale?.y||.4)/(v.h||1080)}
 }
+// The slope of the relief detail at a planet-local direction, metres per
+// metre along the ground, as a vector tangent to it: the CPU twin of
+// trReliefSlope (the same three sums, the same reach). Zero with relief off.
+export function reliefSlope(direction,o,tide=0,footprint=0) {
+  if(!elevated('relief')||!o||o.map||![0,1,2,6].includes(o.k)||o.k===2&&(o.eq||o.temp||0)>1100)return {x:0,y:0,z:0}
+  const l=Math.hypot(direction.x,direction.y,direction.z),x=direction.x/l,y=direction.y/l,z=direction.z/l,m=o.r*1000
+  const H=Math.min(.024,(o.k===1?8.5:o.k===2?10:6)/o.r)
+  const {character}=reliefGround(x,y,z,o.k,fract(o.seed*(35/2048))*13,o.r,H,baseHeight({x,y,z},o,tide),tide/m)
+  let ex=y*.48-z*.82,ey=z*.31-x*.48,ez=x*.82-y*.31
+  const el=Math.hypot(ex,ey,ez);ex/=el;ey/=el;ez/=el
+  const nx=y*ez-z*ey,ny=z*ex-x*ez,nz=x*ey-y*ex,reach=Math.max(.12,.75*footprint),up=[x,y,z]
+  const at=(dx,dy,dz)=>reliefAt(reliefPhase(x*m+dx,y*m+dy,z*m+dz,phase64),lattice,character,up,footprint)
+  const c=at(0,0,0),a=(at(ex*reach,ey*reach,ez*reach)-c)/reach,b=(at(nx*reach,ny*reach,nz*reach)-c)/reach
+  return {x:ex*a+nx*b,y:ey*a+ny*b,z:ez*a+nz*b}
+}
 export function drainage(o) {
   return o.k===1&&!o.map?basins(o.seed,o.r):noRiver
 }
@@ -1541,10 +1556,7 @@ ${elevated('relief')?`  // Relief detail (relief.js): the slope of the world-anc
     vec3 character=trReliefCharacter(uKind,h/H-(uKind==1.?trTide()/H:0.),rise,contour(n*9.+seedR*vec3(1.,-1.,2.)));
     character.x*=smoothstep(.072,1.68,bank)*float(!(uKind==2.&&uClimate>1100.));
     // The slope of the drawn ground: the same sum, a pixel to each side.
-    vec3 rel=trReliefOffset(rd,dist,H),east=normalize(cross(n,vec3(.31,.82,.48))),north=cross(n,east);
-    float foot=pixel*metres,reach=max(.12,.75*foot);
-    float centre=trReliefDetail(rel,n,character,foot,0.);
-    vec3 g=(east*(trReliefDetail(rel+east*reach,n,character,foot,0.)-centre)+north*(trReliefDetail(rel+north*reach,n,character,foot,0.)-centre))/reach;
+    vec3 g=trReliefSlope(trReliefOffset(rd,dist,H),n,character,pixel*metres);
     macro+=g*inversesqrt(1.+1.55*dot(g,g))*(1.-water)*(1.-.5*ice)*(1.-trActive);
   }
 `:``}  if(trActive>.001&&trSea<.5) {

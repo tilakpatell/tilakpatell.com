@@ -49,6 +49,7 @@ export const SUITE = [
   'mudslide.mjs',
   'plates.mjs',
   'quasar.mjs',
+  'relief.mjs',
   'rocks.mjs',
   'routes.mjs',
   'sky-locations.mjs',
