@@ -44,6 +44,8 @@ export function createAstraBand({ renderer, level, small = false, universe = 0n 
   let galaxy;
   return {
     mesh, live: true,
+    // (the survey's plates fetched and sent now: the map's loading page waits for them, scene.js's startAhead)
+    ahead: () => survey?.ahead() ?? Promise.resolve(),
     setVantage(vantage) {
       if (gone) return;
       const { disc, axis, core, band } = vantage;
