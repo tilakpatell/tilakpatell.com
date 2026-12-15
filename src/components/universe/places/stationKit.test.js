@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { ARCHETYPES, FAMILIES, MOUTHS, MOUTH_GLOW, SPAN, archetypeOf, familyOf, mouthOf, stationKindOf, stationModelOf, stationUrl } from './stationKit';
+import { ARCHETYPES, FAMILIES, MOUTHS, MOUTH_GLOW, SPAN, archetypeOf, familyOf, mouthIn, mouthOf, stationKindOf, stationModelOf, stationUrl } from './stationKit';
+import { PLANS, planned } from './stationPlans';
 import { AREAS } from '../market/areas';
 import { stationFor } from '../market/trade';
 import { STATION_MODELS } from '../../../../scripts/meshy-stations.mjs';
@@ -35,13 +36,15 @@ describe('a station’s look', () => {
     expect(archetypeOf('nonsense', area('rift'))).toBe('frontier');
   });
 
-  it('has a model made for every family and archetype, and its light cut, and nothing else', () => {
+  it('has a station for every family and archetype and nothing else: a plan built from the kit, or a model made and its light cut', () => {
     const want = FAMILIES.flatMap((f) => ARCHETYPES[f].map((a) => stationModelOf(f, a))).sort();
     expect(Object.keys(STATION_MODELS).sort()).toEqual(want);
+    for (const m of Object.keys(PLANS)) expect(want, m).toContain(m);
     for (const m of want) {
       for (const light of [false, true]) {
         const file = new URL(`../../../../public${stationUrl(m, { light })}`, import.meta.url);
-        expect(existsSync(file), file).toBe(true);
+        // (a planned station's old model is gone from the site: nothing fetches it)
+        expect(existsSync(file), file).toBe(!planned(m));
       }
     }
   });
@@ -71,9 +74,11 @@ describe('a station’s look', () => {
     expect(stationUrl('st-own-haven', { light: true })).toBe('/models/universe/stations/own-havenlo.glb');
   });
 
-  it('has a hangar mouth on every model, inside its box, opening sideways, lit in its family’s colour', () => {
-    expect(Object.keys(MOUTHS).sort()).toEqual(Object.keys(STATION_MODELS).sort());
-    for (const [model, { at, face, r }] of Object.entries(MOUTHS)) {
+  it('has a hangar mouth on every station, inside its box, opening sideways: read off a Meshy model, built into a plan', () => {
+    const models = Object.keys(STATION_MODELS);
+    expect(Object.keys(MOUTHS).sort()).toEqual(models.filter((m) => !planned(m)).sort());
+    for (const model of models) {
+      const { at, face, r } = mouthIn(model);
       for (const v of at) expect(Math.abs(v), model).toBeLessThanOrEqual(0.5);
       expect(Math.hypot(...face), model).toBeCloseTo(1, 9);
       expect(face[1], model).toBe(0);
@@ -88,7 +93,7 @@ describe('a station’s look', () => {
     for (const id of ids.slice(0, 40)) {
       const kind = stationKindOf({ id }, area(['core', 'rift', 'maelstrom', 'haven'][id.length % 4]));
       const got = mouthOf(kind, at, 25);
-      const mouth = MOUTHS[kind.model];
+      const mouth = mouthIn(kind.model);
       const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(kind.tilt[0], kind.yaw, kind.tilt[1]));
       const m = new THREE.Matrix4().compose(new THREE.Vector3(...at), q, new THREE.Vector3(25 * SPAN, 25 * SPAN, 25 * SPAN));
       const want = new THREE.Vector3(...mouth.at).applyMatrix4(m);

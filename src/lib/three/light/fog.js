@@ -99,7 +99,10 @@ const values = (fog) => ({
 
 export async function createFog(entry, { origin, gradient = null } = {}) {
   const { THREE, tsl } = await loadThree();
-  const { uniform, float, clamp, exp, max, mix, positionView, positionWorld, fog, cameraPosition, normalize, asin, atan, fract, vec2, texture } = tsl;
+  const { float, clamp, exp, max, mix, positionView, positionWorld, fog, cameraPosition, normalize, asin, atan, fract, vec2, texture, renderGroup } = tsl;
+  // (in the render's group: three r186 reads a uniform inside scene.fogNode once and never again unless it
+  // is, so a weather's crossfade would never reach the fog; lib/three/hookNodes.js does the same for its fog)
+  const uniform = (value) => tsl.uniform(value).setGroup(renderGroup);
   const v = values(readEntry(entry, { origin }).fog);
   const u = {
     color: uniform(new THREE.Color(...v.color)),

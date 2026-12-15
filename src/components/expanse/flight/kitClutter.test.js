@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { CLUTTER_KINDS } from '../../../lib/land/flight/leafMesh';
-import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
+import { clutterKitOf, TREE_HEIGHT } from '../../../lib/land/flight/landmarkTables';
 import { floraLookOf } from '../../../lib/land/flight/floraLook';
-import { createKitClutter, dimsOf } from './kitClutter';
+import { createKitClutter, dimsOf, STANDS } from './kitClutter';
+import { FORM_HEIGHT, TREE_FORMS } from './woodlandRules';
 
 const ROCK = CLUTTER_KINDS.indexOf('rock');
 const TREE = CLUTTER_KINDS.indexOf('trunk');
@@ -192,42 +193,133 @@ describe('the ground with kit clutter', () => {
     const palette = { low: '#5a3f7a', high: '#9a7fc0', rock: '#40304c', accent: '#b060d0', deep: '#2a1840' };
     const violet = { id: 'e:9,9:0:1', type: 'forest', round: { radius: 20000, at: [0, 1, 0] }, palette, ground: { palette }, flora: { family: 'forest', density: 1, pick: 0.1 } };
 
-    it('keeps full branches and distant crowns longer on Ultra desktop without expanding tablet view', async () => {
-      const spec = { ...violet, astra: { seed: 29 } };
-      for (const touch of [false, true]) {
+    it('keeps mineral tones and readable shadows on generated rocks across devices', async () => {
+      const palette = { ...violet.palette, rock: '#1e2f2f' };
+      const spec = { ...violet, astra: { seed: 29 }, ground: { palette } };
+      const colours = [];
+      for (const [tier, touch] of [['mid', true], ['high', false], ['ultra', false]]) {
         const f = fakes();
-        const info = () => ({ radius: 4, height: 15, trunk: 0.3, tones: [[0.1, 0.3, 0.1], [0.2, 0.5, 0.2]] });
-        const load = (pack) => ({ ...f.load(pack), info });
-        const kc = createKitClutter(new THREE.Group(), { spec, tier: 'ultra', touch, load, makePool: f.makePool });
+        const kc = createKitClutter(new THREE.Group(), { spec, tier, touch, load: f.load, makePool: f.makePool });
         await kc.settled;
-        const trees = f.makePool.mock.calls.filter(([, , options]) => options.puff);
-        expect(trees.length).toBe(2);
-        for (const [, , options] of trees) {
-          expect(options.reach).toBe(touch ? 2400 : 3000);
-          if (!touch) expect(options.bands).toEqual([90, 365]);
-        }
+        const [, { tint }] = f.load.mock.calls.find(([pack]) => pack === 'naturemega');
+        colours.push(tint.Rocks.recolour);
+        expect(tint.Grass).toEqual(floraLookOf(spec).tints.naturemega.Grass);
         kc.dispose();
       }
+      expect(new Set(colours).size).toBe(1);
+      const mineral = new THREE.Color(colours[0]);
+      expect(mineral.r).toBeGreaterThan(mineral.g);
+      expect(mineral.b).toBeGreaterThan(0.08);
+      expect(floraLookOf(spec).tints.naturemega.Rocks.recolour).toBe(palette.rock);
     });
 
-    it('mixes two modelled species, with lightweight shaded distant crowns, on an Astra forest', async () => {
+    it('keeps the detailed rock on approach and smooths its UV seam without touching the kit or collision', async () => {
+      const spec = { ...violet, type: 'rock', flora: null, astra: { seed: 45 } };
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute([
+        0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0,
+      ], 3));
+      geometry.setAttribute('normal', new THREE.Float32BufferAttribute([
+        0, 0, 1, 0, 0, 1, 0, 0, 1, 0.6, 0, 0.8, -1, 0, 0,
+      ], 3));
+      geometry.setIndex([0, 1, 2, 3, 2, 1, 4, 1, 2]);
+      const material = new THREE.MeshLambertMaterial({ map: new THREE.Texture() });
+      const original = vi.spyOn(material, 'dispose');
+      const source = vi.spyOn(geometry, 'dispose');
+      material.onBeforeCompile = (sh) => { sh.uniforms.tint = { value: 1 }; };
+      material.customProgramCacheKey = () => 'kit-recolour';
+      const part = { geometry, material, local: new THREE.Matrix4() };
+      const info = () => ({ radius: 4, height: 3 });
+      const load = () => ({ info, manifest: Promise.resolve({}), model: async () => ({ parts: [part] }), lod1: async () => [part] });
+      const root = new THREE.Group();
+      const kc = createKitClutter(root, { spec, tier: 'ultra', load });
+      await kc.settled;
+      kc.add(rows(row(40, ROCK), row(480, ROCK), row(700, ROCK)));
+      kc.update({ x: 0, z: 0 });
+      expect(kc.stats().drawn).toEqual([2, 1, 0]);
+      const [near, far] = root.children[0].children;
+      expect(near.castShadow).toBe(true);
+      expect(far.castShadow).toBe(false);
+      expect(near.geometry.index.array).toEqual(geometry.index.array);
+      expect(near.geometry.attributes.position.array).toEqual(geometry.attributes.position.array);
+      const normals = near.geometry.attributes.normal;
+      expect(normals.getX(0)).toBeGreaterThan(0);
+      expect(normals.getX(0)).toBe(normals.getX(3));
+      expect(normals.getX(4)).toBe(-1);
+      expect(geometry.attributes.normal.getX(0)).toBe(0);
+      expect(near.material).not.toBe(material);
+      expect(near.material.map).toBe(material.map);
+      const sh = { ...THREE.ShaderLib.lambert, uniforms: {} };
+      near.material.onBeforeCompile(sh);
+      expect(sh.uniforms.tint.value).toBe(1);
+      expect(near.material.customProgramCacheKey()).toContain('kit-recolour');
+      expect(far.geometry).toBe(geometry);
+      expect(far.material).toBe(material);
+      expect(kc.extent(ROCK)).toEqual(dimsOf(info(), clutterKitOf(spec).rock.size));
+      const dispose = vi.spyOn(near.material, 'dispose');
+      const free = vi.spyOn(near.geometry, 'dispose');
+      kc.dispose();
+      expect(dispose).toHaveBeenCalledOnce();
+      expect(free).toHaveBeenCalledOnce();
+      expect(original).not.toHaveBeenCalled();
+      expect(source).not.toHaveBeenCalled();
+    });
+
+    it('stands a wood on every tier, by touch too, in the tier’s own ranges', async () => {
+      const spec = { ...violet, astra: { seed: 29 } };
+      for (const tier of ['ultra', 'high', 'mid', 'low']) for (const touch of [false, true]) {
+        const f = fakes();
+        const kc = createKitClutter(new THREE.Group(), { spec, tier, touch, load: f.load, makePool: f.makePool });
+        await kc.settled;
+        const trees = f.makePool.mock.calls.filter(([, , options]) => options.puff);
+        expect(trees.length).toBeGreaterThan(2);
+        // (a generated world's near rocks stay full for longer on a High or Ultra desktop: ./rockKit.js)
+        if (tier !== 'low') {
+          const native = !touch && (tier === 'high' || tier === 'ultra');
+          const [, , rocks] = f.makePool.mock.calls.find(([, name]) => name === clutterKitOf(spec).rock.name);
+          expect(rocks.bands).toEqual(native ? [tier === 'ultra' ? 540 : 380, 900] : [150, 900]);
+          expect(rocks.shadows).toBe(native);
+        }
+        for (const [, , options] of trees) {
+          expect(options.bands).toEqual(STANDS[tier].bands);
+          expect(options.reach).toBe(STANDS[tier].reach);
+          expect(options.shadows).toBe(STANDS[tier].shadows);
+          expect(options.lod1).toBe(true);
+        }
+        // (Low stands the wood and nothing else of the kit's: no pack is fetched for it)
+        if (tier === 'low') expect(f.load).not.toHaveBeenCalled();
+        kc.dispose();
+      }
+      expect(STANDS.ultra.reach).toBeGreaterThan(STANDS.high.reach);
+      expect(STANDS.high.bands[0]).toBeGreaterThan(STANDS.mid.bands[0]);
+    });
+
+    it('stands Astra’s forms where their climate puts them, each at its own height, with shaded distant crowns', async () => {
       const f = fakes();
       const spec = { ...violet, astra: { seed: 29 } };
-      const lead = clutterKitOf(spec).trunk.name;
-      const info = (name) => ({ radius: 4, height: name === lead ? 15 : 10, trunk: 0.3, tones: [[0.1, 0.3, 0.1], [0.2, 0.5, 0.2]] });
-      const load = (pack) => ({ ...f.load(pack), info });
-      const kc = createKitClutter(new THREE.Group(), { spec, tier: 'high', load, makePool: f.makePool });
+      const lead = clutterKitOf(spec).trunk;
+      const scale = (TREE_HEIGHT[lead.name] * lead.size) / FORM_HEIGHT;
+      const kc = createKitClutter(new THREE.Group(), { spec, tier: 'high', load: f.load, makePool: f.makePool });
       await kc.settled;
       const trees = f.makePool.mock.calls.filter(([, , options]) => options.puff);
-      expect(trees).toHaveLength(2);
-      expect(trees[0][1]).toBe(lead);
-      expect(trees[1][1].split('_')[0]).not.toBe(lead.split('_')[0]);
+      expect(trees.length).toBeGreaterThan(2);
+      // (the kit's own tree is not asked for: every tree is one of the eighteen)
+      expect(f.makePool.mock.calls.some(([, name]) => name === lead.name)).toBe(false);
+      const form = (name) => TREE_FORMS.find((t) => t.slug === name);
       const disposals = [];
-      for (const [, name, { puff, bands, reach, shadows }] of trees) {
-        expect(shadows).toBe(true);
-        expect(bands).toEqual([70, 300]);
-        expect(reach).toBe(2600);
+      for (const [kit, name, { puff }] of trees) {
+        expect(form(name)).toBeTruthy();
+        expect(kit.info(name).height).toBeCloseTo(form(name).h * scale, 4);
         expect(puff.material.vertexColors).toBe(true);
+        expect(puff.material.alphaToCoverage).toBe(true);
+        // The native leaf maps stay green on this planet with violet skies.
+        const colour = puff.geometry.attributes.color;
+        let green = 0, blue = 0;
+        for (let i = 0; i < colour.count; i++) {
+          green += colour.getY(i);
+          blue += colour.getZ(i);
+        }
+        expect(green).toBeGreaterThan(blue * 2);
         const map = puff.material.map;
         expect(map.image.width).toBeGreaterThanOrEqual(256);
         expect(map.generateMipmaps).toBe(true);
@@ -244,17 +336,19 @@ describe('the ground with kit clutter', () => {
         disposals.push(vi.spyOn(map, 'dispose'));
         expect(puff.geometry.index.count / 3).toBeLessThan(160);
         puff.geometry.computeBoundingBox();
-        expect(puff.geometry.boundingBox.max.y).toBeCloseTo(info(name).height, 4);
+        expect(puff.geometry.boundingBox.max.y).toBeCloseTo(form(name).h * scale, 3);
         disposals.push(vi.spyOn(puff.geometry, 'dispose'), vi.spyOn(puff.material, 'dispose'));
       }
       const leaf = rows(...Array.from({ length: 100 }, (_, i) => row(i * 37, TREE)));
       const { key, kitted } = kc.add(leaf);
       expect(kitted).toBe(100);
-      const groups = trees.map(([, name]) => f.made.find((p) => p.name === name).keys.get(key));
-      expect(groups[1].length).toBeGreaterThan(10);
-      expect(groups[1].length).toBeLessThan(50);
-      for (const [i, group] of groups.entries()) for (const { x, z, scale } of group) {
-        expect(kc.extent(TREE, x, z).h).toBeCloseTo(info(trees[i][1]).height * scale, 4);
+      const groups = trees.map(([, name]) => f.made.find((p) => p.name === name).keys.get(key) ?? []);
+      // (a mixed wood: no one form is every tree, and each tree is as tall as its own form)
+      expect(groups.filter((g) => g.length).length).toBeGreaterThan(2);
+      expect(Math.max(...groups.map((g) => g.length))).toBeLessThan(80);
+      for (const [i, group] of groups.entries()) for (const { x, z, scale: size } of group) {
+        expect(size).toBeCloseTo(1, 6);
+        expect(kc.extent(TREE, x, z).h).toBeCloseTo(form(trees[i][1]).h * scale, 4);
       }
       kc.free(key);
       for (const made of f.made) expect(made.keys.size).toBe(0);

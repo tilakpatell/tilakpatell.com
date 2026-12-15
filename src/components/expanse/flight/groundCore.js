@@ -113,8 +113,9 @@ export function wholeAnswer(a, n) {
   // (a round planet's leaf: its biomes' tints, four bytes a vertex)
   if (tints !== null && (!(tints instanceof Uint8Array) || tints.length !== verts * 4)) return false;
   if (climate !== null && (!(climate instanceof Uint8Array) || climate.length !== verts * 4)) return false;
-  // (on High and Ultra: the ground's own shade, two bytes a vertex, ./horizon.js)
-  if (light !== null && (!(light instanceof Uint8Array) || light.length !== verts * 2)) return false;
+  // (on High and Ultra: the ground's own shade, two bytes a vertex, or under a sun that moves its
+  // horizon, three, ./horizon.js)
+  if (light !== null && (!(light instanceof Uint8Array) || (light.length !== verts * 2 && light.length !== verts * 3))) return false;
   for (let i = 0; i < indices.length; i++) if (indices[i] >= verts) return false;
   return finite(positions) && finite(normals) && finite(heights) && finite(clutter);
 }
@@ -285,7 +286,13 @@ export function createGroundCore({ workers, sink, spec, tier = 'mid', touch = fa
       }
       for (const key of drop) free(key);
       for (const key of asks) ask(key);
-      for (const [key, m] of meshes) show(m, stream.shows(key));
+      for (const [key, m] of meshes) {
+        // A temporary parent has the same mesh as a regular tile at its
+        // depth. When the ship moves away and that depth becomes the target,
+        // use the existing triangles for contact instead of leaving a gap.
+        if (m.cover && leaves.has(key)) m.cover = false;
+        show(m, stream.shows(key));
+      }
       // (a kit's model come in since a leaf's clutter went in: that leaf's put in again, a few a frame)
       const epoch = epochNow();
       const kit = kitNow();

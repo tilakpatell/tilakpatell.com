@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUDGETS, MEASURED_DAYS, MEASURED_MS, budget, capStands, classifyDevice, device, holdAuto, holdMeasured, holdsSharp, measuredAuto, measuresAuto, noteGpu, pixelRatio, quality, rendererTier, resetDevice, setQuality, setSharpness, sharpness, signals, worldCheck } from './device';
+import { BUDGETS, MEASURED_DAYS, MEASURED_MS, budget, capStands, classifyDevice, device, holdAuto, holdMeasured, holdsSharp, measuredAuto, measuresAuto, noteGpu, pixelRatio, quality, rendererTier, resetDevice, rowOf, setQuality, setSharpness, sharpness, signals, worldCheck } from './device';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const PIXEL = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
@@ -32,8 +32,61 @@ describe('telling what a device can afford', () => {
     }
   });
 
+  describe('a chip whose name says nothing, once measured (lib/headroom)', () => {
+    const SAFARI_MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+    const mac = { ua: SAFARI_MAC, renderer: 'Apple GPU', cores: 8 };
+    it('is High on a guess and Ultra with room measured', () => {
+      expect(classifyDevice(mac)).toMatchObject({ tier: 'high', grade: null, detail: 'high', auto: 'high' });
+      expect(classifyDevice({ ...mac, room: true })).toMatchObject({ tier: 'high', grade: null, detail: 'ultra', auto: 'ultra' });
+      expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce GTX 980, or similar)', room: true })).toMatchObject({ detail: 'ultra', auto: 'ultra' });
+    });
+    it('never lifts a chip the name does grade: a weak one stays Low, a good one High', () => {
+      expect(classifyDevice({ ua: WINDOWS, memory: 16, cores: 8, renderer: 'ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11 vs_5_0 ps_5_0, D3D11)', room: true })).toMatchObject({ detail: 'low', auto: 'low' });
+      expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11)', room: true })).toMatchObject({ detail: 'high', auto: 'high' });
+      expect(classifyDevice({ ua: SAFARI_MAC, renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', room: true })).toMatchObject({ detail: 'high', auto: 'high' });
+    });
+    it('gives way to a hold, to the cap a chip earned by struggling at Ultra, to a pick, and to the tier', () => {
+      expect(classifyDevice({ ...mac, room: true, hold: 'low' })).toMatchObject({ detail: 'low', auto: 'low' });
+      expect(classifyDevice({ ...mac, room: true, cap: { renderer: 'Apple GPU', level: 'high' } })).toMatchObject({ detail: 'high', auto: 'high' });
+      expect(classifyDevice({ ...mac, room: true, override: 'mid' })).toMatchObject({ detail: 'mid', auto: 'ultra' });
+      expect(classifyDevice({ ...mac, room: true, software: true })).toMatchObject({ tier: 'low', detail: 'low' });
+      expect(classifyDevice({ ...mac, room: true, memory: 4 })).toMatchObject({ tier: 'mid', detail: 'mid' });
+      // (an iPad says Macintosh too: a phone's level is its tier's)
+      expect(classifyDevice({ ...mac, room: true, touchPoints: 5 })).toMatchObject({ phone: true, detail: 'mid', auto: 'mid' });
+    });
+  });
+
   it('puts software WebGL low wherever it runs', () => {
     expect(classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'SwiftShader', software: true })).toMatchObject({ tier: 'low', why: ['software'] });
+  });
+
+  it('draws Low without multisampling on a software renderer, and every other row as it is', () => {
+    const soft = classifyDevice({ ua: WINDOWS, memory: 16, renderer: 'SwiftShader', software: true });
+    const chip = classifyDevice({ ua: WINDOWS, memory: 16, renderer: RTX5090 });
+    // (nothing else of the row changes: its shadows, its bloom, its ratio)
+    expect(rowOf('low', soft)).toEqual({ ...BUDGETS.low, antialias: false, samples: 0 });
+    expect(rowOf('low', chip)).toBe(BUDGETS.low);
+    // (a weak machine with a graphics chip is not a software renderer)
+    expect(rowOf('low', classifyDevice({ ua: WINDOWS, memory: 8, cores: 2 }))).toBe(BUDGETS.low);
+    // (a level pinned over a software renderer is the visitor's own)
+    for (const level of ['mid', 'high', 'ultra']) expect(rowOf(level, soft)).toBe(BUDGETS[level]);
+    expect(rowOf('none', soft)).toBe(null);
+  });
+
+  it('gives a software renderer that row through budget()', () => {
+    try {
+      vi.stubGlobal('window', { localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} }, location: { search: '', hash: '' }, addEventListener: () => {}, navigator: { userAgent: WINDOWS, deviceMemory: 16, hardwareConcurrency: 8 }, screen: { width: 1920, height: 1080 }, innerWidth: 1920, dispatchEvent: () => {} });
+      resetDevice();
+      noteGpu({ renderer: 'ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', software: true });
+      expect(budget()).toMatchObject({ tier: 'low', antialias: false, samples: 0, shadows: BUDGETS.low.shadows, bloom: BUDGETS.low.bloom });
+      expect(budget('low')).toMatchObject({ antialias: false, samples: 0 });
+      expect(budget('mid')).toMatchObject({ antialias: true, samples: BUDGETS.mid.samples });
+    } finally {
+      vi.unstubAllGlobals();
+      noteGpu(null);
+      resetDevice();
+    }
+    expect(budget('low')).toMatchObject({ antialias: BUDGETS.low.antialias, samples: BUDGETS.low.samples });
   });
 
   it('starts small or low-memory computers in the middle', () => {
@@ -170,7 +223,15 @@ describe('budgets', () => {
   it('step down with the tier', () => {
     expect(budget('high').ratio).toBeGreaterThan(budget('mid').ratio);
     expect(budget('mid').ratio).toBeGreaterThan(budget('low').ratio);
-    expect(budget('low')).toMatchObject({ shadows: false, bloom: 0, samples: 0, antialias: false });
+    // (no row leaves a feature out: Low has each at its least amount)
+    expect(budget('low')).toMatchObject({ shadows: true, shadowMap: 512, bloom: 0.25, samples: 2, antialias: true, ratio: 1 });
+    for (const level of ['low', 'mid', 'high', 'ultra']) {
+      const row = budget(level);
+      expect(row.shadows, level).toBe(true);
+      expect(row.antialias, level).toBe(true);
+      expect(row.bloom, level).toBeGreaterThan(0);
+      expect(row.samples, level).toBeGreaterThan(0);
+    }
     expect(budget('nonsense')).toBe(BUDGETS.high);
   });
 

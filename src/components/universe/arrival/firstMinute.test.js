@@ -476,6 +476,18 @@ describe('the first minute', () => {
     const far = rig({ missing: (id) => id === 'E:9,0:0' });
     far.spawn({ link: 'E:9,0:0' });
     expect(far.deps.travel).toHaveBeenCalledWith('E:9,0:0', 'hyper');
+    // (the same link as the way back up out of that place's flight: put over its air by the scene, no jump)
+    const up = rig({ missing: (id) => id === 'E:9,0:0' });
+    up.deps.rise = vi.fn();
+    const risen = createFirstMinute(up.deps);
+    risen.started(risen.start({ link: 'E:9,0:0', risen: true }));
+    expect(up.deps.rise).toHaveBeenCalledWith('E:9,0:0');
+    expect(up.deps.travel).not.toHaveBeenCalled();
+    expect(risen.debug.plan()).toMatchObject({ kind: 'link', travel: true, rise: true });
+    // (a scene with no way to do so: the jump, as before)
+    const old = rig({ missing: (id) => id === 'E:9,0:0' });
+    old.first.started(old.first.start({ link: 'E:9,0:0', risen: true }));
+    expect(old.deps.travel).toHaveBeenCalledWith('E:9,0:0', 'hyper');
     // (a pick: today's start, the gentle minute as before)
     const pick = rig();
     pick.spawn({ sel: 'marvel' });

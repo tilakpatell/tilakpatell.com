@@ -53,7 +53,7 @@
 import { still } from '../define';
 import { isFlight } from '../../where';
 import { parseShip } from '../../../crews';
-import { crewOf, crewWho, pairFor } from '../../../ride/pairs';
+import { NO_SEAT, crewOf, crewWho, hasGunSeat, pairFor } from '../../../ride/pairs';
 
 export const ANSWER_MS = 20000; // an offer or an ask lapses
 export const QUIET_MS = 8000; // a seating with nothing heard this long is off
@@ -189,6 +189,8 @@ export function step(state, event, ctx) {
       case 'offer': {
         const p = peerOf(ctx, a0);
         if (!flying(state) || s || !isMateRow(p) || !isFlight(p.where) || !inReach(ctx, p.id)) return still(state);
+        // (a ship with no gunner's seat built, the Star Destroyer: nothing offered, and the pilot told why)
+        if (!hasGunSeat(state.kit.kind)) return { state, feed: [{ text: NO_SEAT, tone: 'info' }] };
         const n = fresh(ctx);
         return { state: { ...state, invite: null, pending: { n, pilot: { id: ctx.me.id, name: ctx.me.name }, gunner: who(p), at: ctx.now, offered: true } }, send: [{ data: { t: 'offer', n, to: p.id, k: state.kit.kind, ...wOf(ownWho(state.kit)) }, to: p.id }], feed: [{ text: `You offered ${p.name} your guns`, tone: 'info' }] };
       }
@@ -251,7 +253,8 @@ export function step(state, event, ctx) {
       case 'offer':
       case 'ask': {
         // (to me, while I fly and sit nowhere: the latest kept, one at a time)
-        if (msg.to !== ctx.me.id || !flying(state) || s || state.pending) return { state, send: [{ data: { t: 'no', n: msg.n }, to: from.id }] };
+        // (nor an ask to ride in a ship of mine that has no gunner's seat: no, as to any ask I can't take)
+        if (msg.to !== ctx.me.id || !flying(state) || s || state.pending || (msg.t === 'ask' && !hasGunSeat(state.kit.kind))) return { state, send: [{ data: { t: 'no', n: msg.n }, to: from.id }] };
         return { state: { ...state, invite: { n: msg.n, from: who(from), role: msg.t === 'offer' ? 'gunner' : 'pilot', k: msg.t === 'offer' ? msg.k : state.kit.kind, w: msg.w ?? null, at: ctx.now } } };
       }
       case 'yes': {

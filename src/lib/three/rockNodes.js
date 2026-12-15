@@ -12,10 +12,10 @@
 // its GLSL beside them, so importing them would bring it into a 'nodes'
 // world's closure (FL4 deletes the original, and this copy is the one left).
 //
-// rockMaterial({ tier, scale }) → a MeshStandardNodeMaterial in two tones (rock.js's `stone` layers,
+// rockMaterial({ scale }) → a MeshStandardNodeMaterial in two tones (rock.js's `stone` layers,
 //   like its cracks and grit, are not yet twinned: FL4's port takes them with the rest)
 // ROCK_RELIEF: a uniform node, 1; every rock's relief at once
-// rockHook(material, { tier, scale }) → the node material, pitted after any hook on it
+// rockHook(material, { scale }) → the node material, pitted after any hook on it
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across; rng(seed)
 
 import * as THREE from 'three';
@@ -103,26 +103,25 @@ const fall = (a, b, x) => smoothstep(b, a, x).oneMinus();
 
 export const ROCK_RELIEF = uniform(1);
 // (rock.js's, held equal: on the node renderer nothing reads the fill yet, the space light's finish being GLSL)
-export const ROCK_FILL = 1.2;
+export { AIRLESS, airless, surge } from './airless'; // (the node material is not yet taught them: the asteroids' hand-off)
+export const ROCK_FILL = 0; // (rock.js's: no fill since 2026-12-14)
 
-export function rockMaterial({ tier = 'high', scale = 1 } = {}) {
+// (a `tier` given is not read: every tier is pitted alike, as rock.js's)
+export function rockMaterial({ scale = 1, paint = 1 } = {}) {
   return rockHook(
     new MeshStandardNodeMaterial({
       roughness: 0.92,
       metalness: 0,
-      // faceted: the low tier’s cheaper rock keeps its flat faces; rockHook rounds it from the mid tier up
-      flatShading: true,
       envMapIntensity: 0.4,
     }),
-    { tier, scale },
+    { scale, paint },
   );
 }
 
-export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
+export function rockHook(mat, { scale = 1, paint = 1 } = {}) {
   // (stone, whatever the tier, as rock.js's)
   mat.metalness = 0;
   mat.userData.fill = ROCK_FILL;
-  if (tier === 'low') return mat;
   const m = asNode(mat);
   m.metalness = 0;
   m.userData.fill = ROCK_FILL;
@@ -132,6 +131,7 @@ export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
     uRockScale: uniform(4 * scale),
     uSeed: uniform(new THREE.Vector3(17, 3, 41)),
     uRockRelief: ROCK_RELIEF,
+    uRockPaint: uniform(paint), // (rock.js's: how much of the pits is laid on, their colour, roughness and relief)
   };
   m.userData.rock = u;
   const { noise } = noiseWith(u.uSeed);
@@ -153,7 +153,7 @@ export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
     const obj = varying(im ? positionGeometry.add(im.mul(vec4(0, 0, 0, 1)).xyz.mul(0.37)) : positionGeometry, 'vRockObj');
     const size = varying(length(modelWorldMatrix.mul(vec4(im ? im.mul(vec4(1, 0, 0, 0)).xyz : vec3(1, 0, 0), 0)).xyz), 'vRockSize');
     const h = rockPits(obj).toVar('rockH');
-    const pit = fall(0.05, -0.45, h).toVar('rockPit');
+    const pit = fall(0.05, -0.45, h).mul(u.uRockPaint).toVar('rockPit');
     // (the pits' colour whatever the pace; their relief, below, flat from its step 3)
     const show = fall(0.6, 0.2, length(fwidth(obj)).mul(u.uRockScale)).toVar('rockShow');
     k = { h, pit, show, size };
@@ -195,7 +195,7 @@ export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
     m,
     (normal, builder) => {
       const { h: rockH, show, size } = parts(builder);
-      const h = rockH.mul(0.6).mul(show).mul(size).div(u.uRockScale).mul(u.uRockRelief);
+      const h = rockH.mul(0.6).mul(u.uRockPaint).mul(show).mul(size).div(u.uRockScale).mul(u.uRockRelief);
       const sx = dFdx(positionView);
       const sy = dFdy(positionView);
       const r1 = cross(sy, normal);

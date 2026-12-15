@@ -16,11 +16,28 @@ const masters = {
   'melt.webp': [4096, 4096, 6331570, '567e11bb734e193b4d24ee05f5e8151cf9a197c45f7f7441d275b0d3dde16993'],
   'meltgrain.webp': [4096, 4096, 12676096, 'a862573fdca56c1a171896795f8da81af4d62ec0d83f24d8f5e40f5e61111d79'],
   'relief.webp': [4096, 4096, 25465182, '8b9b47a5966ad684392fa804c3f6fe98fb1e377edcc1d4f83840d1dd3a6fa865'],
+  // (Mid's and Low's, halved from the master: scripts/astra-relief-tiers.mjs)
+  'relief-sm.webp': [2048, 2048, 7991664, '7e56babfd7ac9ecd650beb2051f5b8cd185b1fd4ae22eb667eae78090101e78a'],
+  'relief-xs.webp': [1024, 1024, 2176018, 'dec2bb120172a366aaf19216c31ee3ce9575ec9048d87189ee975372524b69e5'],
   'seadetail.webp': [4096, 4096, 5862004, '189d9d595247feb616fd4f6d4e4d82a0e1d63595cadfa1b9bcf40103f0d40209'],
   'strata.webp': [4096, 4096, 5105160, '87551c421c4ecb510678a2f9203f1e396e4f28aa1b208bc5a77f3ca7196b86a1'],
   'stratanormal.webp': [4096, 4096, 6824572, '27b1b86f85973ad8119acb75dbec35788a3b1e04d113e7216be62e9fda2c8dfc'],
   'weather-sm.webp': [2048, 1024, 2160364, '75383bae809fe9f9fbccfd224c69d6c7d3d5c855fe4f9a90f637b8ad3f9d1474'],
   'weather.webp': [4096, 2048, 4851764, '31dd73905c13521fb36c0b4f52e59dd0e7e24476e4fa2424bf02559530f8c797'],
+  // The flight ground's scans as Mid and Low draw them: each master's own
+  // mip at 1024 and 512 (scripts/astra-ground-copies.mjs makes them).
+  'forestfloor-md.webp': [1024, 1024, 576610, '153db94d24fccc1bdbcfeb3f6e30293ab24d3ef25011ccda9ced3542827921f8'],
+  'forestfloor-sm.webp': [512, 512, 138922, 'f0e759b2475cb908773f0853eee678f5b0f60423b491f25da33ea78fd7d053d1'],
+  'forestnormal-md.webp': [1024, 1024, 731918, '139e3783c866bfc45f90ca96b85ae372b21c7470473cdbb2baefa7b73c3e1412'],
+  'forestnormal-sm.webp': [512, 512, 166924, '4bdfa290dec41136b98f69ad0b39f69d91064a41262ad8a4af7f1757ced50f76'],
+  'melt-md.webp': [1024, 1024, 415652, 'ffd9156bd4b6ec44cfc13553c99d0d2c77f5aa73f4f08905efcbeaf4005b497e'],
+  'melt-sm.webp': [512, 512, 127400, '7b80d7c447fc14af424587ba100e74447c8d5e6064b3ce69e044559e0e312279'],
+  'meltgrain-md.webp': [1024, 1024, 612704, 'cfe28d9c6432e4bc43f5b1c2606cedf2a739b4a8758b2c26cd8dd04c30fe0cb3'],
+  'meltgrain-sm.webp': [512, 512, 146178, 'e6083b3bb7d76bb6f1e027fee2e16d07f0c71df599508bcaadf2112eaa7a8189'],
+  'strata-md.webp': [1024, 1024, 515662, 'b3de1c3e92743d2b51db79f0c4acf6dea85c710678fe301bee0de239513e00d7'],
+  'strata-sm.webp': [512, 512, 126414, 'a50b2e9d51a45dbf5d11bb578a3c6d7fefd3af60abcc4a8eacdc0da68ae434be'],
+  'stratanormal-md.webp': [1024, 1024, 594078, '7d1a39034274d5f4374a917d8fb658f730292e3603b0a0265957b793f2155dc8'],
+  'stratanormal-sm.webp': [512, 512, 143174, '40a1b90334b2a5e6766166da1e1740d18d09ae921b8a8c5b7db831b82ef13ee5'],
 };
 
 function check(ok, message) {
@@ -121,7 +138,7 @@ async function audit() {
       check(m.width === w && m.height === h, 'expected ' + w + 'x' + h + ', found ' + m.width + 'x' + m.height);
       check(m.channels === 3 && m.depth === 'uchar' && !m.hasProfile && (m.orientation ?? 1) === 1,
         'expected unprofiled, upright RGB8');
-      if (name === 'relief.webp' || name === 'galaxy-turbulence.webp' || name.startsWith('weather')) {
+      if (name.startsWith('relief') || name === 'galaxy-turbulence.webp' || name.startsWith('weather')) {
         check(file.toString('ascii', 12, 16) === 'VP8L', 'expected lossless packed WebP');
       }
       const data = await image.raw().toBuffer();
@@ -129,7 +146,7 @@ async function audit() {
       const stats = channels(data);
       let extra = '';
       if (name === 'galactic16.webp') extra = survey(data, w, h);
-      if (name === 'relief.webp') {
+      if (name.startsWith('relief')) {
         const x = joinRatio(data, w, h, 0), y = joinRatio(data, w, h, 0, true);
         check(x < 2 && y < 2, 'discontinuous height at relief tile edge');
         extra = 'height seam X/Y ' + x.toFixed(2) + '/' + y.toFixed(2) + 'x';

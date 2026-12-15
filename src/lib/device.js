@@ -20,7 +20,9 @@
 //             Auto gives a laptop or desktop with a graphics chip the level
 //             its name earns (lib/gpuGrade's score, AUTO_BY_SCORE): a
 //             strong one 'ultra', a good one 'high', a weak one 'low', and
-//             'high' where the name doesn't say; a phone or a small computer its tier, software WebGL
+//             'high' where the name doesn't say, or 'ultra' there once the
+//             chip has measurably run High's picture with room to spare
+//             (lib/headroom: Safari's "Apple GPU" on a strong Mac); a phone or a small computer its tier, software WebGL
 //             'low'; and 'low' for a chip the renderer tier kept as weak,
 //             slow or lost (lib/gpuProbe's tierHold: the owner's word on
 //             2026-10-13, a weak chip or none is Low under Auto).
@@ -53,6 +55,8 @@
 // address pins one for that visit, over what is kept.
 
 import { GRADE_AT, gpuGrade, gpuScore } from './gpuGrade';
+import { raises, readHeadroom, screenKey } from './headroom';
+import { ultraRatio } from './resolution';
 import { readTier, tierHold, TIER_KEY } from './gpuProbe';
 import { anisotropyOf, read as readVideo, resolve as resolveVideo, samplesFor } from './video.js';
 
@@ -73,11 +77,32 @@ const MOBILE_UA = /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i;
 // ultra, and a quarter more at high (Active Theory's `getDPR` does the same,
 // max(1.25, dpr) on most desktops), smoothing every edge and every highlight,
 // as long as the frames keep up: each renderer's watchdog drops it when not.
+// No row leaves a feature out (the owner, 2026-12-14: "Give low everything
+// too just make it work"; docs/health/RULES.md, "Photoreal"): Low has its
+// edges smoothed, its shadows and its bloom, each at the least amount (two
+// samples, a 512 map, a quarter of the glow), and is made to run by its
+// resolution and its counts.
 export const BUDGETS = {
   ultra: { tier: 'high', ratio: 2, minRatio: 1.5, antialias: true, samples: 8, shadows: true, shadowMap: 4096, bloom: 1, aniso: 16, stars: 1 },
   high: { tier: 'high', ratio: 2, minRatio: 1.25, antialias: true, samples: 4, shadows: true, shadowMap: 2048, bloom: 1, aniso: 16, stars: 1 },
   mid: { tier: 'mid', ratio: 1.5, antialias: true, samples: 2, shadows: true, shadowMap: 1024, bloom: 0.5, aniso: 4, stars: 0.6 },
-  low: { tier: 'low', ratio: 1, antialias: false, samples: 0, shadows: false, shadowMap: 512, bloom: 0, aniso: 1, stars: 0.35 },
+  low: { tier: 'low', ratio: 1, antialias: true, samples: 2, shadows: true, shadowMap: 512, bloom: 0.25, aniso: 1, stars: 0.35 },
+};
+
+// Low on a software renderer (SwiftShader, llvmpipe: lib/gpu's `software`,
+// the device's why 'software'): Low's row without the multisampling. There
+// every sample of every pixel is a turn of the processor, so the two samples
+// that cost a graphics chip next to nothing cost a software one most of its
+// frame again (measured over a planet at Low, two pages on four cores:
+// 137 ms a frame without, 232 ms with; on CI's runner a frame went from
+// 0.1 s to 0.8 s). Low is the only level that has this floor: a software renderer is
+// Low by Auto, and a higher level there is one the visitor pinned.
+const SOFTWARE_LOW = Object.freeze({ ...BUDGETS.low, antialias: false, samples: 0 });
+
+// The row a level draws by on this device, or null where it names no level.
+export const rowOf = (level, d = device()) => {
+  const row = BUDGETS[level] ?? null;
+  return row === BUDGETS.low && d?.why?.includes('software') ? SOFTWARE_LOW : row;
 };
 
 // Auto by the chip's score where its name gives one (lib/gpuGrade, a GTX
@@ -92,7 +117,11 @@ export const BUDGETS = {
 const AUTO_BY_SCORE = [[GRADE_AT.high, 'low'], [GRADE_AT.ultra, 'high']];
 // A chip whose name gives no score (Firefox's rounded names, Safari's
 // "Apple GPU", a built-in chip with no model): High, never Ultra on a guess.
+// Ultra once it is measured: lib/headroom's raise, the chip's own frames of
+// High's picture under its line (`room`)
+// (docs/decisions/2026-12-14-a-measured-chip-may-be-raised-to-ultra.md).
 const AUTO_UNGRADED = 'high';
+const AUTO_MEASURED = 'ultra';
 
 // What Auto picks from the tier and the chip: a laptop or desktop with a
 // graphics chip the level its score earns (AUTO_BY_SCORE), High where the
@@ -102,10 +131,10 @@ const AUTO_UNGRADED = 'high';
 // `why` is what holds it under the level the name earns, the last to lower
 // it: 'tier', 'measured' or 'struggled'; null where nothing does.
 const under = (a, b) => LEVELS.indexOf(b) < LEVELS.indexOf(a);
-function detailOf(tier, score, renderer, cap, hold) {
+function detailOf(tier, score, renderer, cap, hold, room = false) {
   let detail = tier;
   let why = null;
-  if (tier === 'high') detail = Number.isFinite(score) ? (AUTO_BY_SCORE.find(([line]) => score < line)?.[1] ?? 'ultra') : AUTO_UNGRADED;
+  if (tier === 'high') detail = Number.isFinite(score) ? (AUTO_BY_SCORE.find(([line]) => score < line)?.[1] ?? 'ultra') : room ? AUTO_MEASURED : AUTO_UNGRADED;
   if (LEVELS.includes(hold) && under(detail, hold)) {
     detail = hold;
     why = 'tier';
@@ -151,7 +180,7 @@ export function capStands(cap, now = Date.now()) {
 }
 
 // The tier from what the browser tells us. Pure, so it can be tested.
-export function classifyDevice({ ua = '', touchPoints = 0, coarse = false, screen = 1920, memory = null, cores = null, saveData = false, net = '', renderer = '', software = false, override = null, cap = null, hold = null } = {}) {
+export function classifyDevice({ ua = '', touchPoints = 0, coarse = false, screen = 1920, memory = null, cores = null, saveData = false, net = '', renderer = '', software = false, override = null, cap = null, hold = null, room = false } = {}) {
   const phone = MOBILE_UA.test(ua) || (/Macintosh/.test(ua) && touchPoints > 1) || (coarse && screen < 900);
   const lowData = Boolean(saveData) || /(^|-)2g$/.test(net);
   const why = [];
@@ -167,7 +196,7 @@ export function classifyDevice({ ua = '', touchPoints = 0, coarse = false, scree
     if (why.length) tier = 'mid';
   }
   const grade = phone ? null : gpuGrade(renderer);
-  const { detail: auto, why: autoWhy } = detailOf(tier, phone ? null : gpuScore(renderer), renderer, cap, hold);
+  const { detail: auto, why: autoWhy } = detailOf(tier, phone ? null : gpuScore(renderer), renderer, cap, hold, Boolean(room) && !phone);
   let detail = auto;
   // (a level picked by hand: never capped)
   if (LEVELS.includes(override)) {
@@ -236,6 +265,8 @@ export function signals(gpuInfo = {}) {
     override: readOverride(),
     cap: readCap() ?? pageCap,
     hold: tierHold(readKey(TIER_KEY)) ?? pageHold,
+    // (lib/headroom: this chip's measured runs on this screen)
+    room: raises(readHeadroom(), { chip: gpuInfo.renderer ?? '', screen: screenKey(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1) }),
   };
 }
 
@@ -396,7 +427,7 @@ export const budget = (tier, video = videoValues()) => {
     const d = device();
     tier = LEVELS.includes(d.detail) ? d.detail : d.tier;
   }
-  const row = BUDGETS[tier] ?? BUDGETS.high;
+  const row = rowOf(tier) ?? BUDGETS.high;
   // (the video settings, lib/video.js: multisampling and anisotropy under
   // the row's own, never over it)
   const samples = samplesFor(video);
@@ -424,6 +455,12 @@ if (typeof window !== 'undefined') window.addEventListener('tp:video', resetVide
 export function pixelRatio(cap = 2, tier) {
   const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
   const b = budget(tier);
+  // (Ultra: Astra's rule where that is more than the row's, lib/resolution)
+  const level = tier ?? device().detail;
+  if (level === 'ultra' && typeof window !== 'undefined') {
+    const u = ultraRatio({ w: window.innerWidth, h: window.innerHeight, dpr, renderer: gpuLook?.renderer ?? '', row: b });
+    return Math.min(cap, Math.max(b.ratio, u), Math.max(dpr, u) * sharpness());
+  }
   return Math.min(cap, b.ratio, Math.max(dpr, b.minRatio ?? 0) * sharpness());
 }
 

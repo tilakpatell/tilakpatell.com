@@ -27,7 +27,7 @@ import { loadTexture, sharpen, sharpenMaterial, warm } from '../../lib/three/tex
 import { glowMap } from '../../lib/three/glowMaps';
 import { createQuipSprite } from '../../lib/three/quipSprite';
 import { device } from '../../lib/device';
-import { earthMap } from '../../lib/three/earthMaps';
+import { flightMaps, loadFirst } from './maps';
 import { ghostNodeMaterial } from '../middleearth/shared/ghostNodes';
 import { AIR, airMaterial, beamMaterial, classicOutput, cloudMaterial, globeMaterial, skyMaterial, trailMaterial } from './nodes';
 import { CLOUD_ALT, HOME_V, STAMPS, TRAIL as LOG, cross, placeById, routeArc, unit, unpackPose } from './rules';
@@ -119,14 +119,15 @@ function maxTexture(r) {
 }
 
 export function createEarth(renderer, { small = false, lost = () => false, compile = () => Promise.resolve() } = {}) {
-  const tier = device().tier;
+  const signals = device();
+  const { tier } = signals;
   // the renderer's own output off: each material tone maps and encodes
   // itself before it's blended, as the classic renderer did (./nodes.js's
   // classicOutput says why), so nothing is converted at the end
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setClearColor(0x000000, 1);
-  const big = !small && tier === 'high' && maxTexture(renderer) >= 8192;
+  const files = flightMaps(signals, maxTexture(renderer), small);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.0005, 80);
   const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
@@ -139,37 +140,29 @@ export function createEarth(renderer, { small = false, lost = () => false, compi
   // come (decoded off the main thread, as sharp as the device's tier
   // allows), each late one sent to the chip in an idle slice before its
   // uniform takes it, so no frame after the first pays for an upload and its
-  // mips. The night side is always the small file: city lights are a soft
-  // mask (8,192 × 4,096 of them was 180 MB on the chip at the high tier).
-  const tex = (name, colour, small = !big) =>
-    loadTexture(earthMap(name, small), { renderer, color: colour }).then((t) => {
-      t.wrapS = THREE.RepeatWrapping;
-      return t;
-    });
+  // mips. A missing image falls back to the next smaller one.
+  let gone = false;
   const globeLook = globeMaterial({ blank, flat, sunDir });
   const globeU = globeLook.u;
   const owned = [];
-  const want = (name, colour, set, { late = true, small } = {}) =>
-    tex(name, colour, small)
+  const want = (name, colour, set, { late = true } = {}) =>
+    loadFirst(files[name], url => loadTexture(url, { renderer, color: colour }), () => !gone)
       .then(async (t) => {
+        if (!t || gone) return null;
+        if (name !== 'sky') t.wrapS = THREE.RepeatWrapping;
         owned.push(t);
         if (late) await warm(renderer, [t], { idle: true });
-        if (!gone) set(t); // (gone: the plane's, below; set on dispose)
+        if (!gone) set(t);
         return t;
       })
       .catch(() => null);
   const ready = want('day', true, (t) => (globeU.tDay.value = t), { late: false });
   want('water', false, (t) => (globeU.tWater.value = t));
   want('relief', false, (t) => (globeU.tRelief.value = t));
-  want(
-    'night',
-    true,
-    (t) => {
-      globeU.tNight.value = t;
-      globeU.uHasNight.value = 1;
-    },
-    { small: true },
-  );
+  want('night', true, (t) => {
+    globeU.tNight.value = t;
+    globeU.uHasNight.value = 1;
+  });
   want('clouds', false, (t) => {
     globeU.tClouds.value = t;
     cloudU.tClouds.value = t;
@@ -197,13 +190,10 @@ export function createEarth(renderer, { small = false, lost = () => false, compi
   sky.frustumCulled = false;
   sky.visible = false;
   scene.add(sky);
-  loadTexture(`/textures/universe/sky${big ? '' : '-sm'}.webp`, { renderer, color: true })
-    .then((t) => {
-      owned.push(t);
-      skyLook.u.tSky.value = t;
-      sky.visible = true;
-    })
-    .catch(() => {});
+  want('sky', true, (t) => {
+    skyLook.u.tSky.value = t;
+    sky.visible = true;
+  });
 
   // the sun, far off in its direction: its glare, a hard heart and a long soft fall (the soft round glow the
   // plane's lights wear as well, worked out in half floats: a painted one stepped in rings), no brighter than
@@ -273,7 +263,6 @@ export function createEarth(renderer, { small = false, lost = () => false, compi
   let model = paperPlane();
   body.add(model);
   scene.add(plane);
-  let gone = false;
   gltfLoader()
     .loadAsync('/models/sketchfab/earth-plane.glb')
     .then((g) => {

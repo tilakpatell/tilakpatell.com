@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createCatalogSky } from './catalogSky';
+import { canCatalog, createCatalogSky } from './catalogSky';
 import { HEART, vantageAt } from './place';
 
 const home = vantageAt([0, 0, 0]);
@@ -9,6 +9,7 @@ const read = (name) => {
   const bytes = readFileSync(new URL('../../../../public/astra/sky/' + name, import.meta.url));
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 };
+vi.mock('../../../lib/device', () => ({ device: () => ({}) }));
 afterEach(() => vi.unstubAllGlobals());
 
 it('registers Sirius and Andromeda to the survey, including the fitted major axis', () => {
@@ -46,13 +47,13 @@ it('loads each plate only at home, honours the travelled frame and disposes in-f
   const open = [];
   const fetch = vi.fn((_url, { signal }) => new Promise((resolve) => open.push({ resolve, signal })));
   vi.stubGlobal('fetch', fetch);
-  const sky = createCatalogSky('high');
+  const sky = createCatalogSky();
   sky.update(vantageAt(HEART), 1);
   expect(fetch).not.toHaveBeenCalled();
   expect(sky.update(home, 1)).toBe(0);
   expect(sky.update(home, 1)).toBe(0);
   expect(fetch).toHaveBeenCalledTimes(2);
-  open[0].resolve({ ok: true, arrayBuffer: async () => read('hyg-high.bin') });
+  open[0].resolve({ ok: true, arrayBuffer: async () => read('hyg-ultra.bin') });
   await vi.waitFor(() => expect(sky.group.children).toHaveLength(1));
   const stars = sky.group.children[0];
   sky.update(vantageAt([32000, 0, 0]), .5);
@@ -72,10 +73,45 @@ it('loads each plate only at home, honours the travelled frame and disposes in-f
 it('keeps the simulated foreground when HYG fails even if NGC arrives', async () => {
   vi.stubGlobal('fetch', async (url) => url.includes('hyg')
     ? { ok: false }
-    : { ok: true, arrayBuffer: async () => read('ngc-high.bin') });
-  const sky = createCatalogSky('high');
+    : { ok: true, arrayBuffer: async () => read('ngc-ultra.bin') });
+  const sky = createCatalogSky();
   expect(sky.update(home, 1)).toBe(0);
   await vi.waitFor(() => expect(sky.group.children).toHaveLength(1));
   expect(sky.update(home, 1)).toBe(0);
+  sky.dispose();
+});
+
+it('asks for Astra’s whole catalogue on every level; data saver alone goes without', async () => {
+  const urls = [];
+  vi.stubGlobal('fetch', vi.fn((url) => (urls.push(url), new Promise(() => {}))));
+  const sky = createCatalogSky();
+  sky.update(home, 1);
+  sky.dispose();
+  expect(urls).toEqual(['/astra/sky/hyg-ultra.bin', '/astra/sky/ngc-ultra.bin']);
+  for (const level of ['low', 'mid', 'high', 'ultra']) {
+    expect(canCatalog(level, {})).toBe(true);
+    expect(canCatalog(level, { memory: 2 })).toBe(true);
+    for (const dev of [{ phone: true }, { saveData: true }]) expect(canCatalog(level, dev)).toBe(false);
+  }
+  expect(canCatalog(null, {})).toBe(false);
+});
+
+it('takes the whole of HYG as one draw, and refuses a plate of the wrong length', async () => {
+  vi.stubGlobal('fetch', async (url) => ({ ok: true, arrayBuffer: async () => read(url.includes('hyg') ? 'hyg-ultra.bin' : 'ngc-high.bin') }));
+  const sky = createCatalogSky(); // (asks for ngc-ultra and is handed the cut: refused)
+  sky.update(home, 1);
+  await vi.waitFor(() => expect(sky.group.children).toHaveLength(1));
+  const stars = sky.group.children[0];
+  expect(stars.isPoints).toBe(true);
+  expect(stars.geometry.getAttribute('position').count).toBe(109400);
+  // (Astra’s, exactly: its amplitude at its gain of .66 by the survey’s, drawn to .021, a sprite of a pixel at
+  // least, and its decode over the two Gaussians)
+  const { vertexShader: v, fragmentShader: f } = stars.material;
+  expect(v).toContain('float amp = min(2.1, flux) * 0.66 * uGain;');
+  expect(v).toContain('amp >= 0.021 ?');
+  expect(v).toContain('gl_PointSize = max(1.0, natural);');
+  expect(v).not.toContain('max(5.0');
+  expect(f).toContain('astraSkyLight(vLight * starProfile(');
+  expect(f).toContain('.48 * pow(max(image, vec3(0.)), vec3(2.2)) + .009 * image');
   sky.dispose();
 });

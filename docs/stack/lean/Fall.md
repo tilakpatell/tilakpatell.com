@@ -1,0 +1,3 @@
+# `proofs/Proofs/Fall.lean`
+
+watching a fall into a black hole (`src/components/universe/maw.js`’s `fallWatch`: the universe map’s holes’ and the galaxy’s, `src/components/galaxy/holes.js`). Before the knee one over the distance goes a share `(k / c) ^ p` of the way from `1 / witness` to `1 / near`, so the shadow grows as the share does; the watch starts at the witness, its two parts meet at `near`, it ends at half the shadow, only ever closes, stays between the two and never jumps; and through `plungeAt` (`Arrive.fadeIn`’s smoothstep, which it imports) it only ever closes as the fall goes on.

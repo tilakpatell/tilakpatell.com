@@ -1,0 +1,43 @@
+HAND-OVER: THE RICK AND MORTY LANE (2026-12-14)
+A hand-over between sessions; not a living page. Written by the lane that stops here.
+
+THE OWNER'S WORDS
+- "the sound effects for Rick sucks and the green portal is a Rick exclusive I want you to start a lane with all the Rick and Morty universe world generations and fixes and how it actually is ... it needs to be photorealistic everything ... generate it with the generation pipeline for the custom worlds (which will need new custom textures ...)".
+- Of sounds, later: "it can be part of a film and series that's the point we want it accurate accuracy is key". The series' clips stay; accuracy to the series is the bar, for worlds too: his atlas says what each place is, photoreal is how it is drawn.
+- "Fix any faults the things found don't stop them until they are done".
+
+THE AUDIT
+- Has: the Curve (/curve, src/components/curve): the Citadel, one sun, ten globes (universes.js MOONS; curve/places.js): gazorpazorp, squanch, birdworld, gearworld, pluto, snakeplanet, nuptia, resort, cronenberg, purge. The same ten are rows of the planet flight's roster (src/lib/land/flight/planetTables.js). Only Gazorpazorp is a whole walkable world (rickmorty/planets/sites); nine are boxed landings with a painted horizon; 36 portal rooms (rickmorty/world/dimensions/rows1-3.js); the Citadel and Mortytown.
+- Wrong: every globe is a hand-drawn cel band surface; six roster rows are type 'stylised' with flat palettes; landings draw flat colour and one step of shadow (HANDOFF-c137's 2026-10-20 rule, superseded for ground, sky, sea and plants by the Photoreal rule in docs/health/RULES.md). Every globe is 0.36 to 0.44 x 21 units, so Pluto is as big as the rest. No world has its moon, ring or own sun. "Cronenberg World" stands as its own planet; in the atlas it is entry 01, Earth C-137. NONE OF THESE FOUR IS FIXED YET.
+- The 54: globes to regenerate: 01 (as cronenberg), 14, 15, 18, 20, 21, 23, 24, 25, 26. Rooms today that the specs call worlds: 17, 19. Missing worlds: 02 and 07 (the Earth doubles with a look of their own), 22, 27 to 36. Not worlds (rooms inside a world, or nothing): 03 to 06 and 08, 09 (variants and interiors of the Earth template), 10 to 12 (the station, its ruin, the pocket itself), 13, 16 (interiors), 37 to 54 (nested universes, pocket realms, dreams, memories, simulations).
+- Order, agreed by the orchestrator: A Earth C-137, Gazorpazorp, Bird World. B Squanch, Pluto, Purge. C Gear World, Snake Planet, Nuptia 4, the resort. D 19, 22, 29, 31. E 28, 32, 33, 34, 35. F the Earth doubles, then 27, 30, 36. Grow the Curve's spiral and the roster; existing ids and positions do not move (tests hold both to 10 and 50: change them with the data).
+
+HOW AN AUTHORED WORLD IS MADE TODAY
+- A row in planetTables.js: { id, name, type, biomes: ringed([b(name, height, [dunes|mesas|mountains|level|island ...])]), pois, palette { low, high, rock, accent, skyLow, skyHigh }, clutter, ground: ground(detail, palette, hLow, hHigh, { rockAt }) }. planetSpec.js serves it (planetSpecOf); TERRAIN_VERSION is bumped by hand when a ground moves, and planetSpec.test.js hashes the ground.
+- `detail` names a scan set ('redsoil', 'rock', 'sand' ...) used by galaxy/bodies.js, galaxy/charted/looks.js, lib/land/wilds.js. Stock scans are Poly Haven's, under public/cc0 and public/astra, credited in public/cc0/README.md. docs/stack/assets-pipeline.md is the tools' page (sharp, basisu via scripts/ktx2.mjs; WebP by default, KTX2 where it pays).
+- The globe from orbit: universe/planets.js, planetShading.js, rmWorlds.js (ALL THREE are in open PR #2527, the pocket-universes lane's: wait for its merge). A world's size, swatch, palette and air are its MOONS row in universe/universes.js.
+- NOT DONE: no recipe steps are written and no world is generated. What a photoreal world needs added: per world a texture set (colour, normal, roughness; each spec lists them under CUSTOM TEXTURES NEEDED with hex and roughness), a real `type` in place of 'stylised', sea, air and cloud values from the spec's GENERATOR PARAMETERS, its moon or neighbouring body and star, and its landmark placed as a poi. Make each set from a Poly Haven scan re-toned to the spec's colours with sharp (a script under scripts/, output committed and credited); no key for an image service is in this environment, and no runtime call is allowed. One before/after pair per world, from orbit and from the ground, every quality level the same picture.
+
+THE GREEN PORTAL
+- Traced every user. Rick's, and left: the gun (the map lets only the cruiser fire it, scene.js; on a flown planet only rick and morty carry it, walker.js ARMED), the cruiser's jump and its return after a crash, the Citadel's and the Council's, the Curve Rift and the portals home, the Smith family's themes. The one breach: the Curve's traffic and the Gazorpians' hunt came and went by green portals.
+- Fixed on branch claude/green-portal-ricks-alone (commit c7e1a250, NOT YET A PULL REQUEST): traffic.js wayOf/RICKS (only councilship keeps a portal), curve/foldDraw.js (a fold of light in the drive's colour), fleet.js, fleet.test.js, src/lib/three/rickPortalOwners.test.js (the list of files that may draw the portal), the rule in RULES.md, the pages.
+- The pocket-universes lane (session_01HdSkfAo4XMhV8KXdoitP5A) NEVER ANSWERED. Nothing was agreed. fleet.js is also changed by its open PR #2520: whichever merges second merges main and keeps both (my change is the wayOf branch round the two portal() calls and the folds calls).
+
+THE SOUNDS (PR #2558, with the merge captain, head aad4037c, mergeable)
+- scripts/audio/synth.mjs (seeded DSP parts: sweeping biquads, a comb, a small room, a WAV writer; reusable by any lane), scripts/audio/rickDesigns.mjs, scripts/rick-sounds.mjs -> public/audio/rick/*.mp3 through ffmpeg. src/lib/rickSounds.js plays: SERIES puts the site's two series recordings (portalGun, portalOpen in lib/clips.js) first everywhere; designed matches fill what has no recording (hum loop, shut, crossing, steps hard/soft, hit). curve/heard.js gives the Curve its portal sounds (it was silent).
+- No session has heard any of it. Rick's voice untouched. No clip was removed.
+
+LOOK-SPECS: origin claude/wizardly-heisenberg-pmemhp, docs/superpowers/evidence/rm-atlas/ (README.txt, worlds/NN-name.txt, specs.json). Read with git show; never merge that branch. 01 to 12 are checked by a second reader, the rest first readings. Colours are by eye: keep the family and relations.
+
+NEXT THREE STEPS
+1. On claude/green-portal-ricks-alone: run the five checks (only lint had passed when this was written; the Curve's 129 tests and the owners test pass), look at a fold close up in /curve (window.__CURVE__.traffic; my one frame had it too far to judge), open the pull request, hand it to the captain.
+2. The four audit faults, one pull request, after #2527 merges: cronenberg becomes Earth C-137 (id kept so saves and links hold; label, palette, air and the spec's Earth values change), each globe its size from its spec, moons, neighbouring bodies and suns where a spec's SKY AND LIGHT shows them (Gazorpazorp's giant red-brown neighbour, Bird World's large pale moon).
+3. Pull request A: the three worlds as photoreal recipes with their texture sets, and the numbered recipe written into docs as you go, so B to F follow it.
+
+TRAPS
+- The full `npm test` takes about ten minutes; with build and health run it in the background with a long timeout (a 10-minute limit killed mine mid-build).
+- Do not edit the checkout while checks run: they read the working tree. Merge main for a conflicting PR in a separate git worktree (symlink node_modules to run its tests).
+- docs gate: a code change needs its page in the same commits; the append-only records merge themselves only with .gitattributes in place.
+- A test that encoded the old behaviour (fleet.test.js's portal counts) was rewritten to the new rule, not loosened: say so in the pull request.
+- I would not model the series' own landmark figures in code (Gazorpazorp's carved head): a model the owner supplies or approves stands there; terrain, sky, water, plants and materials come from real analogues.
+- I would not cut, remaster or derive files from the series' recordings, nor fetch any: owner-supplied recordings drop into SERIES by one row.

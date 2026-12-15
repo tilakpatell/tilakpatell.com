@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { SYSTEMS } from './systems';
 import { FAMILIES, FINE_PX, LOOKS, buildBody, nearOctaves, pxTall, segmentsFor } from './bodies';
+import { astraFragment, giantOf } from './astraOrbit';
 import { surfaceFrag } from './bodyShaders';
 import { ORBIT_SKIN } from './bodySkin';
 import { createRocks } from './rocks';
@@ -353,7 +354,8 @@ const ROWS = {
   rock: { id: 'e:1,0:2:2', type: 'rock', seed: '9427998713908529229', radius: 45, moons: 1, rings: false },
   moon: { id: 'e:1,0:0:4:0', type: 'rocky', seed: '15305569163418523559', radius: 3, parent: 'e:1,0:0:4' },
 };
-// what each compiled before a body could wear an orbit map (bodies.fixture.json)
+// what each compiles with no orbit map (bodies.fixture.json): the painted worlds as before a body could
+// wear one, the generated ones with the Astra orbit shading every level has (astraOrbit.js)
 const CASES = {
   hoth: () => ['hoth', {}],
   mustafar: () => ['mustafar', {}],
@@ -606,8 +608,9 @@ describe('a body wearing an orbit map', () => {
     expect(surfaceOf(hot).fragmentShader).toContain(`* ${ORBIT_SKIN.glow.toFixed(1)}, k);`);
     expect(surfaceOf(hot).fragmentShader).not.toContain('s.emit *= 1.0 - k;');
     // (an orbit map's land is grained as fine as the pixel: bodySkin.js's SKIN_FINE)
-    expect(surfaceOf(cold).fragmentShader).toBe(surfaceFrag('lava', FAMILIES.lava.slots, { skin: true, fine: true }));
-    expect(surfaceOf(hot).fragmentShader).toBe(surfaceFrag('lava', FAMILIES.lava.slots, { skin: true, fine: true, glow: ORBIT_SKIN.glow }));
+    // (and over it the orbit shading every generated world wears, giant or not: astraOrbit.js)
+    expect(surfaceOf(cold).fragmentShader).toBe(astraFragment(surfaceFrag('lava', FAMILIES.lava.slots, { skin: true, fine: true }), giantOf(look.astra)));
+    expect(surfaceOf(hot).fragmentShader).toBe(astraFragment(surfaceFrag('lava', FAMILIES.lava.slots, { skin: true, fine: true, glow: ORBIT_SKIN.glow }), giantOf(look.astra)));
     hot.dispose();
     cold.dispose();
   });

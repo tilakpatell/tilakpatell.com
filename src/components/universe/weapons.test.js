@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DAMAGE_MAX } from './online/protocol';
 import { WEAPONS as TABLE } from '../../lib/arms/ship';
 import { STOCK_LOADOUT } from './outfit';
-import { ARSENAL, LINES, WEAPONS, armsView, byCode, createArmory, fan, nextBarrel, steer } from './weapons';
+import { ARSENAL, LINES, WEAPONS, armsView, byCode, createArmory, fan, nextBarrel, steer, MUZZLES, muzzleOf } from './weapons';
 
 describe('the armoury, as the HUD shows it', () => {
   it('names the line picked, with the ordnance rack whichever it is (it’s the one count of the rounds)', () => {
@@ -17,6 +17,39 @@ describe('the armoury, as the HUD shows it', () => {
     a.select(1);
     expect(armsView(a, out)).toBe(out);
     expect(out.name).toBe('Flak burst');
+  });
+});
+
+describe('where a ship’s own guns fire from', () => {
+  it('is the nose for a ship with one mouth, and a mouth either side in turn for the X-wing and the Star Destroyer', () => {
+    for (const kind of ['falcon', 'cruiser', 'rv', null, undefined, 'nope', 'constructor']) expect(muzzleOf(kind)).toEqual({ ahead: 0.16, out: 0 });
+    expect(muzzleOf('xwing')).toEqual({ ahead: 0.16, out: 0.12 }); // (its wingtips: as the scenes had it)
+    expect(Object.keys(MUZZLES).sort()).toEqual(['destroyer', 'xwing']);
+    // the Destroyer's batteries flank its tower: aft of its middle, and inside its hull's half-width there (0.91 long, 0.51 across its stern)
+    const d = muzzleOf('destroyer');
+    expect(d.ahead).toBeLessThan(0);
+    expect(d.out).toBeGreaterThan(muzzleOf('xwing').out);
+    expect(d.out).toBeLessThan(0.2);
+  });
+});
+
+describe('the Star Destroyer’s turbolasers', () => {
+  it('are its primary with a battery’s punch and a bigger bolt, and leave the other lines and the other ships’ as the table has them', () => {
+    const d = createArmory('destroyer');
+    expect(d.name).toBe('Turbolasers');
+    expect(d.weapon.punch).toBe(3 * TABLE.blaster.punch);
+    expect(d.weapon.scale).toBeCloseTo(1.8 * TABLE.blaster.scale, 12);
+    expect(d.weapon.damage).toBe(TABLE.blaster.damage); // (what another pilot takes is the wire's, unchanged)
+    expect(TABLE.blaster.punch).toBe(1); // (the table itself untouched)
+    d.select(1);
+    expect(d.weapon).toBe(TABLE.spread);
+    d.select(2);
+    expect(d.weapon).toBe(TABLE.heavy);
+    for (const kind of ['xwing', 'falcon', 'cruiser', 'rv']) expect(createArmory(kind).weapon, kind).toBe(TABLE.blaster);
+    // (a refit keeps it)
+    d.select(0);
+    d.refit(STOCK_LOADOUT);
+    expect(d.weapon.punch).toBe(3);
   });
 });
 

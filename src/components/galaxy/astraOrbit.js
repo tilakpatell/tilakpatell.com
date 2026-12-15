@@ -39,8 +39,24 @@ export function orbitGrade(px) {
 
 export const giantOf = (profile) => profile.k === 3 || profile.k === 4;
 
+// Every level wears the same orbit shading. A level reads the weather and
+// the erosion tile at its own size (scripts/astra-weather.mjs's two,
+// scripts/astra-relief-tiers.mjs's three), and marches the cloud column in
+// its own number of samples (uAstraDetail.w, astraShell.js): fewer texels and
+// fewer steps on a weaker chip, never a missing layer.
+export const ASTRA_MAPS = {
+  low: { weather: 'weather-sm', relief: 'relief-xs' },
+  mid: { weather: 'weather-sm', relief: 'relief-sm' },
+  high: { weather: 'weather', relief: 'relief' },
+  ultra: { weather: 'weather', relief: 'relief' },
+};
+// The disc's height in pixels at which the erosion tile is asked for: where
+// orbitGrade leaves zero, so the tile is in hand as its relief starts to show.
+export const RELIEF_PX = 110;
+
 export function astraOrbit(profile, tier, uniforms, load) {
   const sharp = tier === 'ultra' || tier === 'high';
+  const maps = ASTRA_MAPS[tier] ?? ASTRA_MAPS.mid;
   const cloud = profile.air > 0 && profile.cloud > .005;
   const gas = giantOf(profile);
   const tracks = gas ? giantTracks(profile) : null;
@@ -82,11 +98,11 @@ export function astraOrbit(profile, tier, uniforms, load) {
         if (gas) {
           uniforms.uGiantNoise.value = giantNoise();
           giantUsers++;
-        } else read('weather', uniforms.uWeatherVolume);
+        } else read(maps.weather, uniforms.uWeatherVolume);
       }
-      if (!seenRock && px > 190 && !gas && sharp) {
+      if (!seenRock && px > RELIEF_PX && !gas) {
         seenRock = true;
-        read('relief', uniforms.uRockField);
+        read(maps.relief, uniforms.uRockField);
       }
     },
     step(dt, time) {
@@ -143,7 +159,12 @@ export function astraFragment(frag, gas = false) {
   astraRelief(P, Gt, s);
   ${clouds}
   vec3 N = normalize(R * normalize(P - Gt));`)
-    .replace('  vec3 nightSky = NIGHT_LIGHT *', '  vec3 nightSky = .155 * NIGHT_LIGHT *')
-    .replace('0.018 + nightSky', '0.0024 + nightSky')
-    .replace('+ 0.012 + nightSky', '+ 0.002 + nightSky');
+    // Astra has no night fill: its ambient is the sky's share of the sun's
+    // light at the point, and its bounce carries max(0, mu) (astra-universe
+    // src/terrain.js:1640-1650). Past the terminator a world is black but
+    // for what it emits. So the family shader's night light and its floors
+    // are taken to nothing here.
+    .replace('  vec3 nightSky = NIGHT_LIGHT *', '  vec3 nightSky = 0. * NIGHT_LIGHT *')
+    .replace('0.018 + nightSky', 'nightSky')
+    .replace('+ 0.012 + nightSky', '+ nightSky');
 }

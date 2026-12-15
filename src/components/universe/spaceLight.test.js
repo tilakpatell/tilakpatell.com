@@ -9,18 +9,23 @@ import { PLAN, aoOf, createSpaceLight, shed, tracePlan, worldLight } from './spa
 const close = (a, b, eps = 1e-6) => a.every((v, i) => Math.abs(v - b[i]) < eps);
 
 describe('what the space light keeps as the pace steps down', () => {
-  it('lets the probe and the traced reflection go first, then the shadow’s sharpness and the traced shadow, then the lights', () => {
+  it('lets the probe go first, then the shadow’s sharpness, then the lights, and traces a world fewer, never none', () => {
     const high = PLAN.high;
-    expect(shed(high, 0)).toEqual({ probe: true, shadow: 2048, lights: 4, traceShadows: true, traceReflect: true });
-    expect(shed(high, 1)).toEqual({ probe: false, shadow: 2048, lights: 4, traceShadows: true, traceReflect: false });
-    expect(shed(high, 2)).toEqual({ probe: false, shadow: 1024, lights: 4, traceShadows: false, traceReflect: false });
-    expect(shed(high, 3)).toEqual({ probe: false, shadow: 1024, lights: 0, traceShadows: false, traceReflect: false });
-    expect(shed(PLAN.low, 0)).toEqual({ probe: false, shadow: 0, lights: 0, traceShadows: false, traceReflect: false });
-    expect(shed(PLAN.mid, 0).traceShadows).toBe(false);
+    expect(shed(high, 0)).toEqual({ probe: true, shadow: 2048, lights: 4, trace: 3 });
+    expect(shed(high, 1)).toEqual({ probe: false, shadow: 2048, lights: 4, trace: 2 });
+    expect(shed(high, 2)).toEqual({ probe: false, shadow: 1024, lights: 4, trace: 1 });
+    expect(shed(high, 3)).toEqual({ probe: false, shadow: 1024, lights: 0, trace: 1 });
+    expect(shed(PLAN.low, 0)).toEqual({ probe: false, shadow: 512, lights: 0, trace: 1 });
+    expect(shed(PLAN.low, 2).shadow).toBe(256);
+    expect(shed(PLAN.low, 3).trace).toBe(1);
+    expect(shed(PLAN.mid, 0).trace).toBe(2);
+    // (a strong card's map is twice as fine, and halves as any other does)
+    expect(shed(PLAN.ultra, 0).shadow).toBe(4096);
+    expect(shed(PLAN.ultra, 2).shadow).toBe(2048);
   });
-  it('traces on High and Ultra alone, and never on a touch screen', () => {
-    expect(['low', 'mid', 'high', 'ultra'].map((d) => tracePlan(d).trace)).toEqual([false, false, true, true]);
-    expect(tracePlan('ultra', true).trace).toBe(false);
+  it('traces on every level, against fewer worlds on a weaker one and on a touch screen', () => {
+    expect(['low', 'mid', 'high', 'ultra'].map((d) => tracePlan(d).trace)).toEqual([1, 2, 3, 3]);
+    expect(tracePlan('ultra', true).trace).toBe(TRACE.touch);
     expect(tracePlan('ultra', true).shadow).toBe(PLAN.ultra.shadow);
   });
   it('traces with the eclipse’s own overlap of two discs', () => {
@@ -100,7 +105,7 @@ function fakeHouse() {
     material: (opts) => new THREE.MeshLambertMaterial(opts),
   };
 }
-function setUp(detail, { worldKey, world: given, touch = false } = {}) {
+function setUp(detail, { worldKey, world: given, also = null, touch = false, skyLevel = null, noAmbient = false } = {}) {
   const renderer = fakeRenderer();
   const scene = new THREE.Scene();
   const map = new THREE.Group();
@@ -142,11 +147,13 @@ function setUp(detail, { worldKey, world: given, touch = false } = {}) {
     detail,
     hero: () => ship,
     hide: () => [],
-    worlds: { near: () => [world], sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70', key: worldKey },
+    worlds: { near: () => (also ? [world, also] : [world]), sun: () => [0, 1, 0], lit: () => 1, albedo: () => '#0f6b70', key: worldKey },
     engine: () => exhaust,
     blasts,
     reflect,
     touch,
+    skyLevel,
+    ...(noAmbient ? { ambient: null } : {}),
   });
   return { renderer, scene, map, camera, key, ambient, sky, house, ship, hull, light, cube, reflect };
 }
@@ -196,10 +203,11 @@ describe('the space light on the map', () => {
     light.dispose();
   });
 
-  it('turns no shadow, no lights and no probe on at low; at mid the ship’s shadow, two lights and the probe', () => {
+  it('turns the ship’s shadow on at low, with no lights and no probe; at mid the shadow, two lights and the probe', () => {
     const low = setUp('low');
-    expect(low.renderer.shadowMap.enabled).toBe(false);
-    expect(low.key.castShadow).toBe(false);
+    expect(low.renderer.shadowMap.enabled).toBe(true);
+    expect(low.key.shadow.mapSize.x).toBe(512);
+    expect(low.map.children.filter((o) => o.isPointLight)).toHaveLength(0);
     low.light.frame({ yaw: 0 });
     low.light.draw(() => 'drawn');
     expect(low.cube.step).not.toHaveBeenCalled();
@@ -215,6 +223,41 @@ describe('the space light on the map', () => {
     expect(mid.map.children.find((o) => o.isPointLight).intensity).toBeGreaterThan(0);
     const sh = mid.light.probe.sh.coefficients.map((v) => v.toArray());
     expect(shIrradiance(sh, 0, -1, 0)[1]).toBeGreaterThan(shIrradiance(sh, 0, 1, 0)[1]);
+  });
+
+  it('gives a model its shadow in the frame it is mounted, glass taking it and casting none, the glow left out', () => {
+    const { light, ship, hull, key } = setUp('high');
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect(hull.castShadow && hull.receiveShadow).toBe(true);
+    const model = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 4), new THREE.MeshStandardMaterial());
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(1, 0.5, 0.1), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.4 }));
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(0.2, 8), new THREE.MeshBasicMaterial());
+    model.add(body, glass, glow);
+    hull.visible = false; // (the stand-in goes as its model comes: shipModelsCore.js's mount)
+    ship.add(model);
+    light.frame({ yaw: 0 });
+    light.draw(() => null);
+    expect([body.castShadow, body.receiveShadow]).toEqual([true, true]);
+    expect([glass.castShadow, glass.receiveShadow]).toEqual([false, true]);
+    expect([glow.castShadow, glow.receiveShadow]).toEqual([false, false]);
+    expect(key.shadow.radius).toBeGreaterThan(0);
+    light.dispose();
+  });
+
+  it('frames the shadow as tightly round the ship whichever way it is turned', () => {
+    const { light, ship, key } = setUp('high');
+    const wide = () => {
+      light.frame({ yaw: 0 });
+      light.draw(() => null);
+      return key.shadow.camera.right - key.shadow.camera.left;
+    };
+    const straight = wide();
+    expect(straight).toBeCloseTo(2 * 1.05 * Math.hypot(1, 0.5, 2), 6); // (the hull's own corner, a twentieth to spare)
+    ship.rotation.set(0.3, Math.PI / 4, -0.5, 'YXZ');
+    expect(wide()).toBeCloseTo(straight, 6);
+    light.dispose();
   });
 
   it('steps the probe round the ship just after the frame is drawn, the ship and the camera left out, and remakes the environment when it’s whole', () => {
@@ -281,22 +324,42 @@ describe('the light traced against the worlds', () => {
     expect(TRACED.uSlWorld.value[1].w).toBe(0);
     light.dispose();
   });
-  it('traces nothing at mid, on a touch screen, with the part off, or past the pace’s steps', () => {
+  it('traces on low, mid, by touch and past the pace’s steps, a world fewer each time; nothing with the part off', () => {
+    // (two worlds near, so a count of one is seen as the second slot left empty)
+    const two = () => {
+      const a = ball();
+      const b = ball();
+      b.p.id = 'office';
+      b.p.group.position.set(400, 80, -900);
+      return [a, b];
+    };
     const seen = (o, step = 0, part = true) => {
-      const { light } = setUp(o.detail, { world: ball(), touch: o.touch });
+      const [a, b] = two();
+      const { light } = setUp(o.detail, { world: a, also: b, touch: o.touch });
       light.setStep(step);
       light.parts({ trace: part });
       light.frame({ yaw: 0 });
-      let on = null;
-      light.draw(() => (on = TRACED.uSlTrace.value.toArray()));
+      let got = null;
+      light.draw(() => (got = { on: TRACED.uSlTrace.value.toArray(), n: TRACED.uSlWorld.value.filter((w) => w.w > 0).length }));
       light.dispose();
-      return on;
+      return got;
     };
-    expect(seen({ detail: 'mid' })).toEqual([0, 0]);
-    expect(seen({ detail: 'ultra', touch: true })).toEqual([0, 0]);
-    expect(seen({ detail: 'ultra' }, 0, false)).toEqual([0, 0]);
-    expect(seen({ detail: 'ultra' }, TRACE.reflectFrom)).toEqual([1, 0]);
-    expect(seen({ detail: 'ultra' }, TRACE.shadowsFrom)).toEqual([0, 0]);
+    expect(seen({ detail: 'low' })).toEqual({ on: [1, 1], n: 1 });
+    expect(seen({ detail: 'mid' })).toEqual({ on: [1, 1], n: 2 });
+    expect(seen({ detail: 'ultra' })).toEqual({ on: [1, 1], n: 2 });
+    expect(seen({ detail: 'ultra', touch: true })).toEqual({ on: [1, 1], n: 1 });
+    expect(seen({ detail: 'ultra' }, 2)).toEqual({ on: [1, 1], n: 1 });
+    expect(seen({ detail: 'low' }, 3)).toEqual({ on: [1, 1], n: 1 });
+    expect(seen({ detail: 'ultra' }, 0, false).on).toEqual([0, 0]);
+  });
+  it('leaves the low level’s light from the sky as it was: no world’s glow on it', () => {
+    const plain = setUp('low');
+    plain.light.frame({ yaw: 0 });
+    const was = shMean(plain.light.probe.sh.coefficients.map((v) => v.toArray()));
+    const traced = setUp('low', { world: ball() });
+    traced.light.frame({ yaw: 0 });
+    expect(close(shMean(traced.light.probe.sh.coefficients.map((v) => v.toArray())), was, 1e-12)).toBe(true);
+    for (const o of [plain, traced]) o.light.dispose();
   });
   it('leaves a station’s sign and a hidden ball out of the casters', () => {
     const w = ball();
@@ -328,6 +391,45 @@ describe('the space light’s parts, for a look with and without each', () => {
     expect(ambient.visible).toBe(false);
     expect(FINISH.uSlShade.value).toBe(1);
     expect(key.shadow.intensity).toBe(1);
+    light.dispose();
+  });
+});
+
+describe('the sky’s own light in place of the ambient', () => {
+  it('levels the probe by skyLevel() in space and takes the cube’s diffuse off, so a shade is lit once', () => {
+    const sky = [0.02, 0.025, 0.04];
+    const { light } = setUp('high', { skyLevel: () => sky, noAmbient: true });
+    light.frame({ yaw: 0 });
+    expect(close(FINISH.uSlMean.value.toArray(), sky, 1e-12)).toBe(true);
+    expect(FINISH.uSlEnvDiffuse.value).toBe(0);
+    light.parts({ probe: false });
+    light.frame({ yaw: 0 });
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1); // (no probe: the cube's diffuse back)
+    light.dispose();
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1);
+  });
+  it('keeps the ambient’s level indoors, and today’s behaviour with no skyLevel given', () => {
+    const { light, ambient } = setUp('high', { skyLevel: () => [9, 9, 9] });
+    light.frame({ yaw: 0, indoors: true });
+    expect(FINISH.uSlMean.value.x).toBeCloseTo(ambient.color.r * ambient.intensity, 12);
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1);
+    light.dispose();
+    const plain = setUp('high');
+    plain.light.frame({ yaw: 0 });
+    expect(FINISH.uSlEnvDiffuse.value).toBe(1);
+    plain.light.dispose();
+  });
+  it('teaches the finish to a material the picture marks, as to one the house look does', () => {
+    const { house, light } = setUp('low');
+    // (a phong one: the fake house look takes standard and lambert only)
+    const marked = new THREE.MeshPhongMaterial();
+    Object.defineProperty(marked.userData, 'picture', { value: {}, enumerable: false });
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()), new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial()));
+    root.children[1].material = marked;
+    // (the house adopts the plain one; the picture's own mark is enough for the other)
+    house.adopt(root);
+    expect(Boolean(marked.userData.spaceLight)).toBe(true);
     light.dispose();
   });
 });

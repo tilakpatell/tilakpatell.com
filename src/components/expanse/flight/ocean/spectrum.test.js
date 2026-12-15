@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASCADES, MODES, RMS, heightAt, lattice, metresOf, oceanModes, shapeModes, swellPhase } from './spectrum';
+import { CASCADES, MODES, RMS, VARIANCE_K, coxMunk, heightAt, lattice, metresOf, oceanModes, shapeModes, swellPhase, varianceTable } from './spectrum';
 import { seaState } from './seaState';
 
 const body = { seed: 37.25, g: 9.81, pressure: 1 };
@@ -81,6 +81,24 @@ describe('the sea’s spectrum', () => {
     const lake = seaState(body, 9, 0, 0, { fresh: true });
     expect(metresOf(CASCADES[0], lake)).toBe(0);
     expect(metresOf(CASCADES[1], lake)).toBeLessThan(0.2 * metresOf(CASCADES[1], state));
+  });
+
+  it('tables the slope variance past each cut-off: all of it at the longest, less and less after, none at the end', () => {
+    for (const wind of [3, 9, 20]) {
+      const s = seaState(body, wind);
+      const sea = CASCADES.map((cascade) => ({ cascade, modes: oceanModes(cascade, s), metres: metresOf(cascade, s) }));
+      const t = varianceTable(sea, s.speed);
+      expect(t.length).toBe(VARIANCE_K.n);
+      for (let j = 1; j < t.length; j++) expect(t[j]).toBeLessThanOrEqual(t[j - 1] + 1e-9);
+      expect(t[t.length - 1]).toBeCloseTo(0, 6);
+      // (the whole is the measured sea's, or the tiles' own where they carry more)
+      expect(t[0]).toBeGreaterThanOrEqual(coxMunk(s.speed) - 1e-6);
+      expect(t[0]).toBeLessThan(0.4);
+    }
+    // (a rougher sea is rougher at every cut-off that still holds waves)
+    const at = (wind) => { const s = seaState(body, wind); return varianceTable(CASCADES.map((cascade) => ({ cascade, modes: oceanModes(cascade, s), metres: metresOf(cascade, s) })), s.speed); };
+    expect(at(15)[0]).toBeGreaterThan(at(4)[0]);
+    expect(coxMunk(8)).toBeCloseTo(0.04396, 5);
   });
 
   it('carries two long trains past the tiles, their phase wrapped', () => {

@@ -91,7 +91,7 @@ describe('the map’s sky', () => {
     expect(stub.group.children).toContain(band.mesh);
     // (the far galaxies over the band and the stars over them, and nothing else: the highlight is drawn on the page,
     // over the picture, by the scene, sky/twinkle.js, since 2026-12-07)
-    expect(stub.group.children).toEqual([band.mesh, deep.mesh, galaxies.mesh, stars.points]);
+    expect(stub.group.children.filter((c) => c.name !== 'Astra catalogues')).toEqual([band.mesh, deep.mesh, galaxies.mesh, stars.points]);
     expect(stub.group.getObjectByName('sky-twinkle')).toBeUndefined();
     expect(band.bake).not.toHaveBeenCalled();
     await settle();
@@ -508,7 +508,7 @@ describe('the map’s sky', () => {
     const light = { id: 'E:1,0:0', at: [0, 0, -SECTOR], color: '#ffd9a0', tint: null, reach: 200, seen: null };
     // (handed one as it was before 2026-12-07, it draws none: the scene draws it, sky/twinkle.js)
     sky.update(cam(), 0.5, { twinkle: light, reduced: true });
-    expect(stub.group.children).toEqual([band.mesh, deep.mesh, galaxies.mesh, stars.points]);
+    expect(stub.group.children.filter((c) => c.name !== 'Astra catalogues')).toEqual([band.mesh, deep.mesh, galaxies.mesh, stars.points]);
     expect(stars.setTime.mock.calls.at(-1)).toEqual([0.5, false]);
     stars.tintOf.mockImplementation((id) => (id === 'S:1' ? [1, 0.5, 0.25] : null));
     expect(sky.tintOf('S:1')).toEqual([1, 0.5, 0.25]);
@@ -560,5 +560,23 @@ describe('the map’s sky', () => {
     gone.dispose();
     await settle();
     expect(band.bake).not.toHaveBeenCalled();
+  });
+});
+
+describe('the catalogue, on every level', () => {
+  const held = (sky) => sky.sky.group.children.some((c) => c.name === 'Astra catalogues');
+  it('is drawn on every level and on a small screen, the same sky made to run; a caller with no level has none', async () => {
+    for (const level of ['low', 'mid', 'high', 'ultra']) {
+      for (const compact of [false, true]) {
+        stub.group = new THREE.Group();
+        const sky = await made({ small: true, compact, level });
+        expect(held(sky), level).toBe(true);
+        sky.dispose();
+      }
+    }
+    stub.group = new THREE.Group();
+    const bare = await made({ small: false, level: null });
+    expect(held(bare)).toBe(false);
+    bare.dispose();
   });
 });

@@ -26,9 +26,10 @@
 // though it is off the screen. The hull does not hide a world from itself
 // (no self-occlusion: that is a tree of its triangles, not traced here).
 //
-//   TRACE                   the cost knobs, in one table (the casters a point is traced against, the lobe,
-//                           the roughness past which no world is traced, the night side's share, the most
-//                           the key is raised by, and the pace steps each goes at)
+//   TRACE                   the cost knobs, in one table (the casters a point is traced against at most and
+//                           by level, touch and pace step, the lobe, the roughness past which no world is
+//                           traced, the night side's share, the most the key is raised by)
+//   castersFor(detail, { touch, step }) → how many worlds a point is traced against: at least one, always
 //   TRACED                  the uniforms every taught material shares (view space; set once a frame)
 //   cover(a, b, d)          the share of a disc of angular radius a another of b hides, d apart: the GLSL's
 //   shadeAt(p, star, casters) → [r, g, b]: the key's light still reaching p, of its whole (the GLSL's slEclipse)
@@ -48,8 +49,12 @@ export const TRACE = Object.freeze({
   rough: 0.7, // above this roughness the probe's blur is all a face reflects
   night: 0.015, // a world's night side in a hull, of its lit side
   most: 20, // the key raised at most this much to undo a shadow at the ship
-  shadowsFrom: 2, // the pace's step the traced shadow goes at
-  reflectFrom: 1, // and the traced reflection, first
+  // the worlds traced against, by the level of detail, on a touch screen, and as the pace steps down: every
+  // level traces, a weaker one against fewer worlds; the pace takes a world off at its first and second
+  // steps, never the last one (the owner, 2026-12-14: "give low everything too … just increase performance")
+  tier: Object.freeze({ low: 1, mid: 2, high: 3, ultra: 3 }),
+  touch: 1,
+  shedAt: Object.freeze([1, 2]),
 });
 
 const many = (make) => Array.from({ length: TRACE.casters }, make);
@@ -121,6 +126,13 @@ export function shadeAt(p, star, casters) {
   return [0, 1, 2].map(
     (i) => direct + ring * best * clamp(air?.[i] ?? 1, 0, 1),
   );
+}
+
+export function castersFor(detail, { touch = false, step = 0 } = {}) {
+  let n = TRACE.tier[detail] ?? TRACE.tier.low;
+  if (touch) n = Math.min(n, TRACE.touch);
+  for (const at of TRACE.shedAt) if (step >= at) n -= 1;
+  return Math.max(1, Math.min(TRACE.casters, n));
 }
 
 export const keyFix = (shade) =>

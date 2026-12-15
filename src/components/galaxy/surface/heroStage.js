@@ -22,6 +22,11 @@ import { ktx2Loader, loadGltf } from '../../../lib/three/gltf';
 import { pixelRatio } from '../../../lib/device';
 import { quiet, releaseContext } from '../../../lib/three/renderer';
 import { shownLoop } from '../../../lib/shownLoop';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { paintCrew } from './crewPaint.js';
+
+// the crew kind a body's file is ('…/crew/hanhoth.glb' → 'hanhoth'): what its paint is listed under
+export const kindOfUrl = (url) => /([^/]+?)(?:\.(?:ultra|lod1))?\.glb$/.exec(url ?? '')?.[1] ?? null;
 
 // where the pieces stand: src/data/bf2017/stage.json (the level's own
 // placings, from the dome's foot; the hero at its middle)
@@ -73,6 +78,13 @@ export function createHeroStage(canvas, { level = 'high', reduced = false } = {}
   const pills = new THREE.PointLight('#cfe4ff', 9, 14, 1.6);
   pills.position.set(STAGE.nowherepilllights_01.at[0], 1.6, 3.2);
   scene.add(pills);
+  // something for a gloss to mirror (an eye, a buckle, a lacquered helmet): a
+  // plain room, dim, so the stage's own lights still set the picture
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const room = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  pmrem.dispose();
+  scene.environment = room.texture;
+  scene.environmentIntensity = 0.3;
   const stage = new THREE.Group();
   scene.add(stage);
   const turn = new THREE.Group();
@@ -158,6 +170,11 @@ export function createHeroStage(canvas, { level = 'high', reduced = false } = {}
         mixer.update(reduced ? 0 : 0.01);
         if (asked) play(asked);
         draw();
+        // (its painted costume and its mended eyes, as the worlds draw it: crewPaint.js)
+        const shown = figure;
+        paintCrew(shown, kindOfUrl(url), { renderer, tier: level })
+          .then((n) => n && alive && figure === shown && draw())
+          .catch(() => {});
       })
       .catch(() => {});
   };
@@ -216,6 +233,7 @@ export function createHeroStage(canvas, { level = 'high', reduced = false } = {}
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
       clear();
+      room.dispose();
       renderer.dispose();
       releaseContext(renderer);
     },

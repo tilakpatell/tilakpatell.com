@@ -1,0 +1,63 @@
+{
+  "tie-fighter": {
+    "task": "01a27653-821a-752c-aff5-e1cf6831d10b",
+    "model": "meshy-7.5",
+    "settings": {
+      "geometry_resolution": "4k",
+      "should_remesh": false,
+      "texture_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true
+    },
+    "echo": {
+      "ai_model": null,
+      "credits": 40
+    },
+    "tris": {
+      "raw": 3311118,
+      "packed": 149998
+    }
+  },
+  "tie-interceptor-re": {
+    "task": "01a276b3-4bea-7531-8570-7c68e3335a41",
+    "mesh": "lab/sketchfab/92a477bf7373414bbbce3b75e6ebb1b8.glb",
+    "style": "lab/meshy/imperial/style-fighter.jpg",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "tie-bomber-re": {
+    "task": "01a276b6-3a94-70e2-8fca-40828b13007f",
+    "mesh": "lab/sketchfab/f7047bcf9c464236b315a4daea9d8c31.glb",
+    "style": "lab/meshy/imperial/style-fighter.jpg",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  },
+  "tie-defender-re": {
+    "task": "01a276b6-59c7-7469-bee4-20c25e5402a6",
+    "mesh": "lab/sketchfab/53b9db83fd474ad6bf1013d4f193bbab.glb",
+    "style": "lab/meshy/imperial/style-fighter.jpg",
+    "settings": {
+      "ai_model": "meshy-7",
+      "texture_resolution": "8k",
+      "enable_pbr": true,
+      "enable_original_uv": false
+    },
+    "echo": {
+      "credits": 15
+    }
+  }
+}

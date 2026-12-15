@@ -5,7 +5,7 @@
 // Heights are sampled on a padded grid, (n + 2)² points a `step` apart with
 // the leaf's own n² inside, so a normal at the edge reads its neighbour's
 // ground by central differences and two leaves agree on the light where they
-// meet (the spec's decision 5). A skirt hangs SKIRT metres under the edge
+// meet (the spec's decision 5). A skirt hangs at least SKIRT metres under the edge
 // ring, so where a coarser leaf meets a finer one the gap between their
 // edges shows skirt, not sky.
 //
@@ -106,7 +106,11 @@ export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
       const len = Math.hypot(dx, 1, dz);
       put(ix * step, y, iz * step, -dx / len, 1 / len, -dz / len);
     }
-  // the skirt: the edge ring again, SKIRT lower; its normals copy the edge's,
+  // The coarser neighbour can miss an entire ravine between samples.
+  // Give generated cliffs four grid steps of overlap, bounded by the
+  // sphere field's floor. Neither the top grid nor contact heights move.
+  const drop = spec.round && spec.astra ? Math.max(SKIRT, 4 * step) : SKIRT;
+  // the skirt: the edge ring again, lower; its normals copy the edge's,
   // so the band that shows in a crack is lit as the ground above it
   const ring = [];
   for (let ix = 0; ix < n; ix++) ring.push([ix, 0]);
@@ -119,7 +123,8 @@ export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
     skirtAt[top] = v;
     if (tints) tints.copyWithin(v * 4, top * 4, top * 4 + 4);
     if (climate) climate.copyWithin(v * 4, top * 4, top * 4 + 4);
-    put(ix * step, heights[top] - SKIRT, iz * step, normals[top * 3], normals[top * 3 + 1], normals[top * 3 + 2]);
+    const bottom = drop === SKIRT ? heights[top] - SKIRT : Math.max(-200 - SKIRT, heights[top] - drop);
+    put(ix * step, bottom, iz * step, normals[top * 3], normals[top * 3 + 1], normals[top * 3 + 2]);
   }
 
   const indices = new Uint32Array((n - 1) * (n - 1) * 6 + ringLength * 6);

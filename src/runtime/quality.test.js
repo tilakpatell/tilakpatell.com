@@ -50,10 +50,17 @@ describe('createQuality', () => {
     expect(sharp.ratioUnder(1.5)).toBe(1.5);
     expect(sharp.ratioUnder(undefined)).toBe(2);
     // and the pace's scale comes off whatever that is, unless asked for without it
-    const softer = createQuality({ tier: 'high', pace: fakePace([2]), dpr: 2 });
+    // (on Low and Mid: a level that holds sharp, High and Ultra, keeps it whole)
+    const softer = createQuality({ tier: 'mid', pace: fakePace([2]), dpr: 2 });
     softer.frame(0);
     expect(softer.ratioUnder(1.5)).toBeCloseTo(1.5 * STEPS[2]);
     expect(softer.ratioUnder(1.5, { unscaled: true })).toBe(1.5);
+    const held = createQuality({ tier: 'high', pace: fakePace([2]), dpr: 2 });
+    expect(held.frame(0)).toBe(2);
+    expect(held.level).toBe(2);
+    expect(held.scale).toBe(1);
+    expect(held.ratioUnder(1.5)).toBe(1.5);
+    expect(held.ratio).toBe(2);
   });
 
   // (a module that supersamples inside its own passes, module.js's `canvas:
@@ -74,17 +81,17 @@ describe('createQuality', () => {
   });
 
   it('follows the pace down and tells listeners once per change', () => {
-    const q = createQuality({ tier: 'high', pace: fakePace([null, 1, null, 1, 0]) });
+    const q = createQuality({ tier: 'mid', pace: fakePace([null, 1, null, 1, 0]) });
     const seen = [];
     q.on((l) => seen.push(l));
     expect(q.frame(0)).toBe(null);
     expect(q.frame(16)).toBe(1);
-    expect(q.ratio).toBeCloseTo(2 * STEPS[1]);
+    expect(q.ratio).toBeCloseTo(1.5 * STEPS[1]);
     expect(q.frame(32)).toBe(null);
     expect(q.frame(48)).toBe(null); // the same level again: no change
     expect(q.frame(64)).toBe(0);
     expect(seen).toEqual([1, 0]);
-    expect(q.ratio).toBe(2);
+    expect(q.ratio).toBe(1.5);
   });
 
   it('floors once when the last step still misses', () => {
@@ -269,6 +276,14 @@ describe('the renderer row a quality level starts from', () => {
     expect(q.tier).toBe('high');
     expect(q.budget.samples).toBe(8);
     expect(q.budget.shadowMap).toBe(4096);
+    expect(q.detail).toBe('ultra');
+    q.retune('high');
+    expect(q.detail).toBe('high');
+    expect(q.tier).toBe('high');
+    q.retune('ultra');
+    expect(q.detail).toBe('ultra');
+    q.retune('nonsense');
+    expect(q.detail).toBe('high');
   });
 
   it('keeps high on high’s row', () => {
@@ -465,6 +480,29 @@ describe('the mip bias following the scale (lane N2)', () => {
   });
 });
 
+describe('a level that holds sharp sheds by its level and keeps every pixel', () => {
+  it('walks the runtime’s pace to the floor on High with the frames late, telling each level, at a scale of 1 throughout', () => {
+    const q = createQuality({ tier: 'high', dpr: 2, pace: createPace({ steady: true, steps: RUNTIME_STEPS, wait: RUNTIME_WAIT, onFloor: () => {} }), floorAfter: 1000 });
+    const seen = [];
+    q.on((l) => seen.push(l));
+    let t = 1000;
+    const scales = new Set();
+    const feed = (count, ms) => {
+      for (let i = 0; i < count; i++) {
+        q.frame((t += ms));
+        scales.add(q.scale);
+        scales.add(q.ratio);
+      }
+    };
+    feed(121, 16.7);
+    feed(600, 60);
+    expect(seen.slice(0, 5)).toEqual([1, 2, 3, 4, 5]);
+    expect(q.floored).toBe(true);
+    expect([...scales]).toEqual([1, 2]);
+    expect(q.internal).toBe(1);
+  });
+});
+
 describe('tune (a module’s own pace)', () => {
   it('hands a module’s pace to the pace, and null for the one it was made with', () => {
     const pace = { ...createPace(), tune: vi.fn() };
@@ -476,7 +514,7 @@ describe('tune (a module’s own pace)', () => {
   });
 
   it('on the runtime’s pace, is never softer than 0.67 and climbs back to the sharpest once frames come on time', () => {
-    const q = createQuality({ tier: 'high', dpr: 2, pace: createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT }), floorAfter: 1000 });
+    const q = createQuality({ tier: 'mid', dpr: 2, pace: createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT }), floorAfter: 1000 });
     let t = 1000;
     const feed = (count, ms) => {
       for (let i = 0; i < count; i++) q.frame((t += ms));
@@ -484,7 +522,7 @@ describe('tune (a module’s own pace)', () => {
     feed(121, 16.7);
     feed(600, 60); // (36 s at 16 a second: as soft as it goes, and floored)
     expect(q.scale).toBe(0.67);
-    expect(q.ratio).toBeCloseTo(2 * 0.67);
+    expect(q.ratio).toBeCloseTo(1.5 * 0.67);
     q.reset();
     feed(121, 16.7);
     feed(40, 60); // (a hitch as a world streams in)
@@ -532,5 +570,54 @@ describe('holds asked for while one is going', () => {
     q.hold(3000);
     expect(q.frame(5400)).toBe(null); // (past the short one's end: held by the longer)
     expect(q.frame(8300)).toBe(null);
+  });
+});
+
+describe('Ultra’s ratio by the window (lib/resolution: Astra’s rule, or the row’s where that is more)', () => {
+  const at = (w, h, dpr, chip = '', detail = 'ultra') => createQuality({ tier: 'high', detail, dpr, pace: fakePace([null]), size: () => ({ w, h }), chip: () => chip });
+  const RTX5090 = 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)';
+
+  it('draws a 1080p monitor at 1.8, not the row’s 1.5: 3456 × 1944', () => {
+    const q = at(1920, 1080, 1);
+    expect(q.ratio).toBe(1.8);
+    expect(q.ratioUnder(2, { unscaled: true })).toBe(1.8);
+    // (a world that draws its sharpness itself keeps its canvas at the screen's own pixels)
+    expect(q.ratioUnder(2, { unscaled: true, screen: true })).toBe(1);
+  });
+
+  it('draws 3840 on the long edge of a 1080p monitor on a card Astra names', () => {
+    expect(at(1920, 1080, 1, RTX5090).ratio).toBe(2);
+  });
+
+  it('goes past the row’s most of 2 on a laptop’s Retina screen, a quarter over its pixels, under a module’s cap', () => {
+    const q = at(1512, 982, 2);
+    expect(q.ratio).toBe(2.5);
+    expect(q.ratioUnder(2)).toBe(2);
+  });
+
+  it('keeps the row’s own where that is more: a 4K monitor at 1× and a 5K Retina display', () => {
+    expect(at(3840, 2160, 1, RTX5090).ratio).toBe(1.5);
+    expect(at(2560, 1440, 2).ratio).toBe(2);
+  });
+
+  it('leaves High, Mid and Low as their rows have them, and Ultra as its row with no window to measure', () => {
+    expect(at(1920, 1080, 1, RTX5090, 'high').ratio).toBe(1.25);
+    expect(createQuality({ tier: 'mid', dpr: 1, pace: fakePace([null]), size: () => ({ w: 1920, h: 1080 }) }).ratio).toBe(1);
+    expect(createQuality({ tier: 'high', detail: 'ultra', dpr: 1, pace: fakePace([null]) }).ratio).toBe(1.5);
+    expect(createQuality({ tier: 'high', detail: 'ultra', dpr: 1, pace: fakePace([null]), size: () => null }).ratio).toBe(1.5);
+  });
+
+  it('follows a level picked while a world is up', () => {
+    const q = at(1920, 1080, 1, '', 'high');
+    expect(q.ratio).toBe(1.25);
+    q.retune('ultra');
+    expect(q.ratio).toBe(1.8);
+    q.retune('high');
+    expect(q.ratio).toBe(1.25);
+  });
+
+  it('takes a Sharpness the visitor picked as given, as before', () => {
+    const q = createQuality({ tier: 'high', detail: 'ultra', dpr: 1, sharp: 1.2, pace: fakePace([null]), size: () => ({ w: 1920, h: 1080 }) });
+    expect(q.ratio).toBeCloseTo(1.2);
   });
 });
