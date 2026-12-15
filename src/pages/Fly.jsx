@@ -221,6 +221,7 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
           numbers={numbers}
           touch={touch}
           onStick={(x, y) => rt?.input?.setStick(x, y)}
+          onLook={(dx, dy) => api()?.look?.(dx, dy)}
           onThrottle={(v) => api()?.throttle?.(v)}
           shared={shared}
           onShared={(what) => {

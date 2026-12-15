@@ -96,7 +96,7 @@ describe('the flight rig, every map’s', () => {
     expect(m.pivot.rotation.z).toBeCloseTo(-0.2);
     const set = [];
     const sound = [];
-    const out = driveShip(m, { set: (...a) => set.push(a) }, { set: (o) => sound.push(o) }, ship(), { throttle: 0.5, boost: true }, { boosting: true });
+    const out = driveShip(m, { set: (...a) => set.push(a) }, { set: (o) => sound.push(o) }, ship(), { throttle: 0.5, boost: true }, { streak: 1 });
     expect(out).toEqual({ drive: 0.5, afterburner: 0.5 });
     expect(set).toEqual([[0.5, 0.5]]);
     expect(m.throttle).toBe(0.5);
