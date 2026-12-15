@@ -10,11 +10,6 @@
 //
 // flyCheck({ a, b, relays, durable, base, check, waitFor }) → the numbers measured
 
-export const FLY_WORLD = '/fly/hoth';
-// Navigation only needs the new document. The online check below waits
-// for the actual flight room, including after a reload. The page load
-// event can wait on unrelated resources beyond Playwright's 30 s default.
-const navigation = { waitUntil: 'commit' };
 const CELL = 2048;
 // The room's leg, Bravo's change of cell to Alpha hearing the pose. A change of
 // cell sends the pose at once (online.js's lastPose cut short, POSE_MS 100) in a
@@ -69,7 +64,7 @@ async function rate(page, other, at, ms, extra = () => {}) {
 export async function flyCheck({ a, b, relays, durable, base, check, waitFor }) {
   await durable.attach(a.context(), 'alpha-uid');
   await durable.attach(b.context(), 'bravo-uid');
-  await Promise.all([a.goto(base + FLY_WORLD, navigation), b.goto(base + FLY_WORLD, navigation)]);
+  await Promise.all([a.goto(base + '/fly/hoth'), b.goto(base + '/fly/hoth')]);
   await Promise.all([ready(a), ready(b)]);
   console.log('ok   both in the planet’s room');
   const numbers = {};
@@ -178,7 +173,7 @@ export async function flyCheck({ a, b, relays, durable, base, check, waitFor }) 
   const turret = [...durable.store.rows.values()][0];
 
   // both reload: still there
-  await Promise.all([a.reload(navigation), b.reload(navigation)]);
+  await Promise.all([a.reload(), b.reload()]);
   await Promise.all([ready(a), ready(b)]);
   await waitFor(async () => {
     await hold(a, ...A);
