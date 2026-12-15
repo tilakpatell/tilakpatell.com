@@ -299,15 +299,17 @@ describe('the help measured in the target (helpCone, the design’s §3.5)', () 
       expect(c.edge, hand).toBeLessThan(deg(no));
     }
   });
-  it('widens as the target fills the sight, in every hand, and is never under the hand’s floor', () => {
+  it('widens as the target fills the sight for a mouse and a pad, and is never under the hand’s floor', () => {
     for (const hand of Object.keys(HELP_BY)) {
       const far = helpCone(hand, 0.3, 50);
       const near = helpCone(hand, 0.3, 7);
-      expect(near.assist, hand).toBeGreaterThan(far.assist);
+      if (hand === 'touch') expect(near.assist, hand).toBe(far.assist); // (a thumb keeps the cone it had: the fight bench holds it)
+      else expect(near.assist, hand).toBeGreaterThan(far.assist);
       expect(far.assist, hand).toBeGreaterThanOrEqual(HELP_BY[hand].floor);
       expect(near.edge, hand).toBeGreaterThan(near.assist);
       expect(helpCone(hand, 0, 10).assist, hand).toBe(HELP_BY[hand].floor); // (no size: the floor alone)
     }
+    expect(helpCone('touch', 0.3, 7).assist).toBeCloseTo(ASSIST_BY.touch.assist, 9);
   });
   it('gives a mouse onto a fighter at the range the fight is flown about its own width, where it had 0.7°', () => {
     const c = helpCone('mouse', 0.3, 7);
