@@ -18,6 +18,7 @@
 //   skyDefines(look, tier) → the shader's defines: what this sky has, and how fine (pure)
 //   createSky(look, { tier }) → { mesh, air: { low, high, below, halo } (the house's fog sky),
 //     sunDir (Vector3: the sun's way, the light's on a world with none), tick(clock),
+//     set(look) (the same sky at another hour, the day having turned),
 //     envMaterial (the same sky on the same uniforms, without the sun's disc, whose light the
 //       sun gives, in linear light: what ./flightLight.js bakes into the environment) }
 //   shownOf('#rrggbb') → the colour as the screen shows it, its numbers unconverted: what the
@@ -373,11 +374,11 @@ export function skyDefines(look, tier = 'mid') {
 // a colour as the screen shows it, its numbers unconverted: what the house's fog mixes with
 export const shownOf = (hex) => new THREE.Color().setRGB(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), THREE.LinearSRGBColorSpace);
 
-export function createSky(look, { tier = 'mid', renderer, chart, load } = {}) {
+export function createSky(look, { tier = 'mid', renderer, chart, load, turning = false } = {}) {
   const giant = look.astra?.k === 3 || look.astra?.k === 4;
   const air = look.astra && (tier !== 'low' || giant) ? airUniforms(look.astra) : null;
   const fronts = air && weatherFronts(look, { tier, renderer, coarse: touchScreen(), load });
-  const night = nightLayers(chart,renderer,tier,look.stars>.003, Boolean(look.rings));
+  const night = nightLayers(chart,renderer,tier,look.stars>.003 || turning, Boolean(look.rings));
   const defines = { ...skyDefines(look, tier), ...(air ? { AS_AIR: 1 } : {}), ...night?.defines,
     ...(fronts ? { AS_FRONTS: 1 } : {}),
     ...(giant ? { AS_GIANT: 1, AS_STEPS:gasSteps(tier) } : {}) };
@@ -445,12 +446,33 @@ export function createSky(look, { tier = 'mid', renderer, chart, load } = {}) {
     vertexShader: VERT,
     fragmentShader: FRAG.replace(DISC, '#ifndef SKY_ENV\n        ' + DISC + '\n        #endif'),
   });
+  const fogSky = { low: shownOf(look.low), high: shownOf(look.high), below: look.below, halo };
+  const hexInto = (c, hex) => c.setRGB(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), THREE.LinearSRGBColorSpace);
   return {
     mesh,
     envMaterial,
     fronts: fronts?.uniforms,
-    air: { low: shownOf(look.low), high: shownOf(look.high), below: look.below, halo },
+    air: fogSky,
     sunDir,
+    // the same sky at another hour (./skyLook.js's look again, the day having turned): its air, its
+    // sun, its clouds' light and its stars, into the uniforms it was made with. What hangs in it
+    // (the moons, the rings, the companions' places) stays as it was made
+    set(now) {
+      uniforms.uLow.value.set(now.low);
+      uniforms.uHigh.value.set(now.high);
+      uniforms.uBelow.value = now.below;
+      hexInto(halo, now.halo);
+      sunDir.set(...(now.sun?.dir ?? now.light.dir));
+      hexInto(uniforms.uSunCol.value, now.sun?.colour ?? '#000000');
+      uniforms.uSun.value.set(now.sun?.size ?? 0, now.sun?.glow ?? 0, now.hour.day, now.hour.dusk);
+      uniforms.uNight.value.x = now.stars;
+      uniforms.uNight.value.y = now.murk;
+      hexInto(uniforms.uCloudLit.value, now.clouds.lit);
+      hexInto(uniforms.uCloudShade.value, now.clouds.shade);
+      hexInto(fogSky.low, now.low);
+      hexInto(fogSky.high, now.high);
+      fogSky.below = now.below;
+    },
     // the clouds' drift and the stars' twinkle
     tick(clock, eye, at = [0,0,0]) {
       uniforms.uNight.value.w = clock;

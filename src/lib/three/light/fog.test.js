@@ -37,6 +37,11 @@ describe('createFog', () => {
     expect(f.uniforms.useCurve.value).toBe(0);
     expect(f.uniforms.useHeight.value).toBe(0);
   });
+  it('keeps every uniform in the render’s group, so a change after the first frame reaches the fog', async () => {
+    const { renderGroup } = await import('three/tsl');
+    const f = await createFog(hoth.sunny, { origin: [0, 300, 0] });
+    for (const [k, u] of Object.entries(f.uniforms)) expect([k, u.groupNode]).toEqual([k, renderGroup]);
+  });
   it('takes the record’s gradient as its colour (lane Q6); without one, FogColor as before', async () => {
     const { Texture } = await import('three/webgpu');
     const { uniform } = await import('three/tsl');

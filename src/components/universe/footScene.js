@@ -62,7 +62,7 @@
 // you where one's between you and the camera. None of it moves with
 // motion turned down.
 //
-// createFoot({ map, emit, reduced, small, planetOf, renderer, prepare, lights }) → { phase, prefetch(id, kind),
+// createFoot({ map, emit, reduced, small, planetOf, renderer, prepare, lights, shadowOf }) → { phase, prefetch(id, kind),
 //   prefetchAt(id, { light, near, entry }), begin(...),
 //   update(dt, t, input), view(dt) → camera, fire(), trigger(down), vent(), ability(slot, down), cycle(), swap(),
 //   board(), look(dx, dy) (px), turn(dx, dy) (radians), first(), aimPoint(), info(), crew(),
@@ -101,6 +101,7 @@ import { byId } from './universes';
 import { landingOf, seedOf as landingSeed } from './landings/landings';
 import { fromLatLon, landOn, readableMap, sampleMap, viewOf } from './landings/biomes';
 import { styleOf } from './landings/ground';
+import { SHADE, SPOT, shadeReach, snapTo, spotOf } from './landings/grounding';
 import { createSky } from './landings/sky';
 import { furnish, furnished, prefetch as prefetchLanding, within } from './landings/furnish';
 import { LAMPS, createLamps } from './landings/lamps';
@@ -920,8 +921,9 @@ function blobTexture() {
   c.width = c.height = 64;
   const x = c.getContext('2d');
   const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(0,0,0,0.55)');
-  g.addColorStop(0.55, 'rgba(0,0,0,0.3)');
+  // (whole in the middle: how dark it is under a figure is the material's, landings/grounding.js's spotOf)
+  g.addColorStop(0, 'rgba(0,0,0,1)');
+  g.addColorStop(0.55, 'rgba(0,0,0,0.5)');
   g.addColorStop(1, 'rgba(0,0,0,0)');
   x.fillStyle = g;
   x.fillRect(0, 0, 64, 64);
@@ -936,7 +938,7 @@ const blobMat = () => new THREE.MeshBasicMaterial({ map: blobTexture(), transpar
 // (`prepare(roots, alive)`: the map's way of readying a landing before it's
 // shown, its look put on, its pictures sent and its shaders made, a slice at
 // a time; a promise)
-export function createFoot({ map, emit, reduced = false, small = false, planetOf, renderer = null, prepare = null, cone = () => ASSIST.mouse, skills = () => null, lights = null }) {
+export function createFoot({ map, emit, reduced = false, small = false, planetOf, renderer = null, prepare = null, cone = () => ASSIST.mouse, skills = () => null, lights = null, shadowOf = () => null }) {
   // the skill tree's ground branch (foot.js's footSkills, of the scene's fx),
   // worked out again only when the skills change
   let skillsOf;
@@ -1144,9 +1146,71 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     }
     m.visible = true;
     stand(m, { ...w, h: 0 }, 0.01 * METRE);
-    m.scale.setScalar(size * METRE * (1 - Math.min(0.5, (w.h ?? 0) / METRE) * 0.6));
+    // (under the key's shadow map only the last of the contact, a footprint's worth; without one, all of it)
+    const spot = spotOf(shadowMapped(), size / 0.55, (w.h ?? 0) / METRE);
+    shadowMat.opacity = shadowMapped() ? SPOT.mapped.dark : SPOT.bare.dark;
+    m.scale.setScalar(spot.size * METRE);
     return m;
   };
+  // the ground round whoever walks, for the key's shadow box: the scene hands it to the space
+  // light as its hero while you're on foot (../spaceLight.js frames the box round its hero's
+  // bounds), so the crew, the ship parked by them and the rocks throw the sun's shadow on the ground
+  const shade = new THREE.Group();
+  shade.name = 'foot-shade';
+  const shadeBall = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+  shadeBall.visible = false; // (never drawn: its bounds are all it is for)
+  // (half the reach: the space light takes the ball of the box round it, which comes out about twice the size)
+  shadeBall.scale.setScalar((shadeReach(device().detail) * METRE) / 2);
+  shade.add(shadeBall);
+  root.add(shade);
+  const shadowMapped = () => Boolean(renderer?.shadowMap?.enabled);
+  // the shade over whoever leads, held to whole texels of the key's shadow map as it follows them
+  // (landings/grounding.js's snapTo), in the landing's own axes, where the ground stays put: the
+  // map is drawn round the camera, so the world's axes slide under it every frame. As the ground
+  // is drawn, seeShade takes the shadow camera's two axes into those axes and a texel's width
+  // there (the box's width over the map's, less the landing's scale); the next step holds to them,
+  // measured from where the shade first stood on this landing: from the planet's middle, a sun a
+  // hair further round would move the grid whole texels under the walker.
+  const turn = new THREE.Matrix4();
+  const camX = new V();
+  const camY = new V();
+  const held = new V();
+  const grid = { x: [1, 0, 0], y: [0, 1, 0], t: 0, off: null, from: null };
+  const q = [0, 0, 0];
+  const seeShade = () => {
+    const sh = shadowOf();
+    const cam = sh?.camera;
+    const size = sh?.mapSize?.x ?? 0;
+    if (!cam || !(size > 0) || !shadowMapped()) {
+      grid.t = 0;
+      return;
+    }
+    turn.copy(root.matrixWorld).setPosition(0, 0, 0).invert();
+    const k = camX.setFromMatrixColumn(cam.matrixWorld, 0).normalize().applyMatrix4(turn).length();
+    camX.normalize().toArray(grid.x);
+    camY.setFromMatrixColumn(cam.matrixWorld, 1).normalize().applyMatrix4(turn).normalize().toArray(grid.y);
+    grid.t = ((cam.right - cam.left) / size) * k;
+    // (development: how far off a whole texel the shade sat as this frame was drawn, in texels)
+    if (import.meta.env.DEV && grid.from) {
+      held.copy(shade.position).sub(grid.from);
+      grid.off = [camX, camY].map((a) => Math.abs(held.dot(a) / grid.t - Math.round(held.dot(a) / grid.t)));
+    }
+  };
+  const placeShade = (at, n) => {
+    shade.position.copy(at).addScaledVector(held.set(...n), SHADE.lift * METRE);
+    grid.from ??= shade.position.clone();
+    if (!(grid.t > 0)) return;
+    held.copy(shade.position).sub(grid.from).toArray(q);
+    shade.position.fromArray(snapTo(q, grid.x, grid.y, grid.t)).add(grid.from);
+  };
+  // whatever stands on the ground throws the key's shadow and takes it (its see-through parts neither)
+  const grounded = (object, { cast = true } = {}) =>
+    object?.traverse((o) => {
+      if (!o.isMesh || o.userData.noShadow) return;
+      const solid = [].concat(o.material).every((m) => m && !m.transparent && m.depthWrite !== false);
+      if (cast) o.castShadow = solid;
+      o.receiveShadow = solid;
+    });
   const dropShadow = (key) => {
     const m = blobs.get(key);
     if (!m) return;
@@ -1380,6 +1444,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       fig = b;
     }
     root.add(group);
+    grounded(group);
     const gp = troopGun(t) ? createGunplay(fig, troopGun(t), { unit: METRE, who: b ? 'built' : null }) : null;
     // (k: the cast's units in the map's, for its motion's speeds)
     got = { c, b, own, body: c ?? own ?? b, anim: c?.anim ?? own?.anim ?? null, k: c ? c.group.scale.x : 1, group, gp, prevF: null, death: null, blow: 1 };
@@ -1407,6 +1472,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     got.b.dispose();
     got.gp?.dispose();
     got.group.add(fig.model);
+    grounded(got.group);
     Object.assign(got, { b: null, own: fig, body: fig, anim: fig.anim ?? null });
     got.gp = troopGun(t) ? createGunplay(fig, troopGun(t), { unit: METRE, who: null }) : null;
   };
@@ -1784,6 +1850,10 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     rocks.ready = false;
     rocks.mesh.visible = false;
     root.add(rocks.mesh);
+    grounded(rocks.mesh);
+    grounded(ground.mesh, { cast: false });
+    ground.mesh.onBeforeRender = seeShade;
+    grid.from = null;
     // (flown in, the ground's out of sight till the clouds, stepEntry)
     if (S.entry) ground.mesh.visible = false;
     // (the sky from the planet's own air, where it has one: landings/sky.js)
@@ -1854,6 +1924,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         return;
       }
       party = p;
+      for (const o of p) grounded(o.group);
     });
     return true;
   };
@@ -2132,6 +2203,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       if (!guests.has(g.id) || !g.walkers.includes(wk)) return fig.dispose?.();
       wk.fig = fig;
       wk.group.add(fig.model);
+      grounded(wk.group);
       if (wk.alt) otherDimension(fig.model, g.dim.hue, wk.own);
       if (spec.gun) wk.gp = createGunplay(fig, fig.gun ?? spec.gun, { unit: METRE, who: fig.built ? 'built' : spec.id });
     })();
@@ -2822,6 +2894,9 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       p.w = w;
       p.group.visible = show && !(i === S.lead && S.cam.first);
       stand(p.group, w);
+      // (its middle a head's height up, not on the ground: the space light also asks whether a world
+      // stands between its hero and the sun, and a point on the planet's own surface is in its shadow)
+      if (i === S.lead) placeShade(p.group.position, w.n);
       if (i === S.lead) {
         // (about the feet: the figure's own origin; its scale as built, times the squash)
         const [sx, sy, sz] = squash.step(dt);
@@ -3193,6 +3268,15 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     get sky() {
       return haze?.set && S.spot ? { day: haze.day, sun: haze.sunDir, up: haze.mat.uniforms.uUp.value, ground: S.groundTint, colours: haze.colours } : null;
     },
+    // the ground round whoever walks, as an object whose bounds the key's shadow box is framed round
+    // (null: nobody out yet)
+    get shade() {
+      return S.me && party ? shade : null;
+    },
+    // (development: how far off a whole texel of the shadow map the shade last sat, [x, y] in texels)
+    get shadeOff() {
+      return import.meta.env.DEV ? grid.off : null;
+    },
     // how far from the camera there's anything to see (the map's units), or
     // null: as far as it sees. Under a full day's sky, only as far as the
     // sky (landings/sky.js's seenTo): it hides the rest of the universe.
@@ -3523,6 +3607,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       lamps.dispose();
       if (vm) for (const o of vm.owned) o.dispose?.();
       shadowMat.dispose();
+      shadeBall.geometry.dispose();
+      shadeBall.material.dispose();
       for (const m of boltMats.values()) {
         m.core.dispose();
         m.sleeve.dispose();
