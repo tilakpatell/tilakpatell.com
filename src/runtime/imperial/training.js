@@ -39,10 +39,6 @@ export function radiance(width = 256, height = 128) {
     data[i + 3] = T.DataUtils.toHalfFloat(1)
   }
   const env = new T.DataTexture(data, width, height, T.RGBAFormat, T.HalfFloatType)
-  // This array begins at the ceiling. Equirectangular sampling puts up
-  // at v=1, while a DataTexture otherwise puts its first row at v=0.
-  env.flipY = true
-  env.colorSpace = T.LinearSRGBColorSpace
   env.mapping = T.EquirectangularReflectionMapping
   env.needsUpdate = true
   return env

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { buildLayout } from '../../../lib/rooms/layout';
+import { createDoors, passable, stepDoors } from '../../../lib/rooms/doors';
+import { createBody, stepBody } from '../../../lib/rooms/walker';
 import { createNav, route } from '../../../lib/rooms/nav';
 import { lampsOf, lightProblems } from '../places/homeLights';
-import { COPIED, COPIES, DECK, FLOORS, GRADE, H, LEAVES, LIGHTS, LININGS, SEALED, deckProblems, roomOfKit } from './destroyer';
+import { COPIED, COPIES, DECK, FLOORS, GRADE, H, LEAVES, LIGHTS, LININGS, COMPARTMENTS, SOLIDS, HANGAR_DOOR, deckProblems, roomOfKit } from './destroyer';
 
 const layout = buildLayout(DECK);
 
@@ -27,15 +29,51 @@ describe('the Star Destroyer’s deck', () => {
     }
   });
 
-  it('gives every door its leaves, and seals the doors that open on nothing', () => {
+  it('uses every leaf once, including all eight compartment doors', () => {
     expect(Object.keys(LEAVES).sort()).toEqual(DECK.doors.map((d) => d.id).sort());
     const moved = Object.values(LEAVES).flatMap((l) => l.leaves);
     expect(new Set(moved).size).toBe(moved.length);
-    for (const name of SEALED) expect(moved).not.toContain(name);
-    // (the set has eight small leaves, all sealed, and five pairs of large ones, all moved: none left over)
-    expect(moved.filter((n) => n.startsWith('Venator_Door'))).toEqual([]);
-    expect(SEALED).toHaveLength(8);
+    const small = moved.filter((n) => n.startsWith('Venator_Door'));
+    expect(small.sort()).toEqual(Array.from({ length: 8 }, (_, i) => 'Venator_Door' + (i || '')));
     expect(moved.filter((n) => n.startsWith('L_Door_Part')).length).toBe(10);
+  });
+
+  it('has eight distinct compartments and a hangar lift at the end of the spur', () => {
+    expect(COMPARTMENTS.map((r) => r.id).sort()).toEqual(['barracks', 'briefing', 'comms', 'engineering', 'medbay', 'mess', 'navigation', 'quarters']);
+    expect(layout.roomAt(HANGAR_DOOR.x, 0, HANGAR_DOOR.z)).toBe('spur');
+  });
+
+  it('walks from the bridge lift to every compartment and back through the actual doorways, with furniture in place', () => {
+    const pad = DECK.starts.imperial;
+    for (const r of COMPARTMENTS) {
+      const doors = createDoors(layout);
+      const p = createBody({ ...pad, y: 0 });
+      const world = { layout, open: (id) => passable(doors, id), solids: SOLIDS };
+      const move = (x, z, room) => {
+        for (let i = 0; i < 200; i++) {
+          const dx = x - p.x, dz = z - p.z;
+          const distance = Math.hypot(dx, dz);
+          if (distance < 0.09) break;
+          stepDoors(doors, layout, 1 / 30, { near: [p] });
+          stepBody(p, { dir: { x: dx / distance, z: dz / distance }, run: true }, 1 / 30, world);
+        }
+        expect(p.room, r.id).toBe(room);
+        expect(Math.hypot(p.x - x, p.z - z), r.id).toBeLessThan(0.09);
+      };
+      // Turn only on the centreline of a passage. The door must open on the
+      // approach, admit the whole body both ways and close again behind it.
+      const x = r.door.axis === 'x' ? r.door.x : pad.x;
+      const z = r.door.axis === 'z' ? r.door.z : 0;
+      move(pad.x, 0, 'cross');
+      move(x, z, r.passage);
+      expect(world.open(r.door.id)).toBe(false);
+      move(r.x, r.z, r.id);
+      move(x, z, r.passage);
+      move(pad.x, 0, 'cross');
+      move(pad.x, pad.z, 'lift');
+      expect(doors[r.door.id].open).toBe(0);
+      expect(p.falls).toBe(0);
+    }
   });
 
   it('copies only walls and roof by region, into rooms that are there', () => {
@@ -49,20 +87,26 @@ describe('the Star Destroyer’s deck', () => {
     for (const no of ['Small_DoorFrame3', 'Venator_Door2', 'LargeDoorFrame1', 'L_Door_Part1', 'pPlane28', 'LargeDoor_End']) expect(COPIED.test(no), no).toBe(false);
   });
 
-  it('floors the room the set has no deck for, under the whole of it', () => {
-    for (const id of ['lift']) {
+  it('floors every new room under the whole of it', () => {
+    for (const id of ['lift', ...COMPARTMENTS.map((r) => r.id)]) {
       const r = layout.rooms.get(id);
       const f = FLOORS.find((x) => x.room === id);
       expect(f, id).toBeTruthy();
       expect(f.x0).toBeLessThanOrEqual(r.box.x0 + 1e-9);
       expect(f.x1).toBeGreaterThanOrEqual(r.box.x1 - 1e-9);
+      expect(f.z0).toBeLessThanOrEqual(r.box.z0 + 1e-9);
+      expect(f.z1).toBeGreaterThanOrEqual(r.box.z1 - 1e-9);
     }
   });
 
-  it('lines the main passage’s long walls, both sides of each section', () => {
-    expect(LININGS).toHaveLength(6);
+  it('cuts through both the passage and compartment linings', () => {
+    expect(LININGS).toHaveLength(32);
     // (a lining stands in the room it names, and leaves the passage its panels' width)
-    for (const l of LININGS) expect(layout.roomAt((l.box.x0 + l.box.x1) / 2, 0.5, (l.box.z0 + l.box.z1) / 2)).toBe(l.room);
+    for (const l of LININGS) {
+      expect(layout.roomAt((l.box.x0 + l.box.x1) / 2, 0.5, (l.box.z0 + l.box.z1) / 2)).toBe(l.room);
+      const { x0, x1, z0, z1 } = l.box;
+      expect(Math.min(x1 - x0, z1 - z0)).toBeCloseTo(0.24);
+    }
   });
 
   it('lights every room, with rows the lamps’ rules accept', () => {

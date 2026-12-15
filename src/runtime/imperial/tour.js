@@ -4,7 +4,12 @@ import { handheld } from '../../lib/handheld';
 import { createPace, RUNTIME_STEPS, RUNTIME_WAIT } from '../../lib/three/pace';
 import { createRenderer, disposeTree, maxRatio } from '../../lib/three/renderer';
 import { modelTexCap } from '../../lib/detail';
-import { destination, smallScans, tourRatio, TRAINING, walk } from './rules';
+import { DECK_HATCH, destination, smallScans, tourRatio, TRAINING, walk } from './rules';
+import { createPicture } from './picture';
+import { createForce, facingOf } from './force';
+
+// The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
+export const POWER_KEYS = Object.freeze({ KeyQ: 'push', KeyF: 'pull', KeyG: 'grip', KeyR: 'throw', KeyX: 'slam', KeyC: 'sense' });
 
 const rooms = {
   exterior: [() => import('./exterior')],
@@ -33,13 +38,21 @@ export function create(canvas, ctx) {
   const level = device().detail;
   const ratio = () => tourRatio({ w: width, h: height, level, base: maxRatio(), sharp: sharpness(), phone: handheld() });
   const { invalidate, report, onLeave } = ctx;
+  const { samples } = budget();
   const aniso = Math.min(budget().aniso, frame.renderer.capabilities.getMaxAnisotropy() || 1);
+  // the walked rooms through the one chain (./picture.js); the hull outside
+  // and the fighter's cockpit draw straight, under three's ACES as before
+  const picture = createPicture(frame.renderer, { level: device().detail, samples: Math.min(samples ?? 0, frame.renderer.capabilities.maxSamples ?? 0) });
+  // (dev hook, scripts/imperial-tour-check.mjs: the chain, its passes to
+  // switch off one at a time, and the renderer for a frame's counts)
+  if (import.meta.env.DEV) window.__imperialTour = { picture, renderer: frame.renderer };
   const small = smallScans({ saveData: device().saveData, maxTexture: frame.renderer.capabilities.maxTextureSize, cap: modelTexCap() });
   const signal = new AbortController();
   const keys = new Set();
   const stick = new T.Vector2(), look = new T.Vector3();
   const vertical = new T.Vector3(0, 1, 0);
   const clamp = T.MathUtils.clamp;
+  let viaDeck = false;
   let current, busy = false, drag, active = true, door, entering, held, error;
   let width = 1, height = 1;
 
@@ -47,6 +60,39 @@ export function create(canvas, ctx) {
     keys.clear();
     stick.set(0, 0);
     drag = null;
+  }
+  // the room's loose things as bodies, and the powers over them (./force.js)
+  let force = null;
+  function arm(room) {
+    force?.dispose();
+    force = null;
+    if (!room.air) return;
+    createForce({ scene: room.scene, room, renderer: frame.renderer, picture }).then(
+      (f) => {
+        if (active && current === room) force = f;
+        else f.dispose();
+      },
+      (err) => import.meta.env.DEV && console.error('The Force is unavailable', err),
+    );
+  }
+  const caster = () => ({ at: current.camera.position.toArray(), facing: facingOf(current.camera) });
+  function power(name) {
+    if (!force || !current || busy) return { ok: false, why: 'unready' };
+    const out = force.cast(name, caster(), performance.now() / 1000);
+    ctx.onPower?.(name, out);
+    invalidate();
+    return out;
+  }
+  function sizePicture() {
+    picture.setSize(width, height, frame.renderer.getPixelRatio());
+  }
+  function dress(room) {
+    const r = frame.renderer;
+    if (room.air) picture.room(room.scene, room.camera, room.air);
+    else {
+      r.toneMapping = T.ACESFilmicToneMapping;
+      r.toneMappingExposure = 1;
+    }
   }
   function fit() {
     const { camera, fov } = current;
@@ -63,13 +109,16 @@ export function create(canvas, ctx) {
     report({
       busy, door, error, entering,
       room: current?.id, spot: current?.spot,
+      destinations: current?.destinations,
       spots: current?.spots.map((s) => s.name) ?? [],
     });
   }
   function nearby() {
     const { id, camera, berths } = current;
     const { x, z } = camera.position;
-    return destination(id, x, z, camera.rotation.y, berths);
+    if (current.nearby) return current.nearby();
+    const next = destination(id, x, z, camera.rotation.y, berths);
+    return id === 'hangar' && viaDeck && next === 'corridor' ? 'deck' : next;
   }
   function place(index = 0, from) {
     const { id, camera, spots } = current;
@@ -87,6 +136,10 @@ export function create(canvas, ctx) {
       camera.position.set(-1.1, 1.62, TRAINING.panel);
       camera.rotation.set(0, -Math.PI / 2, 0);
     }
+    if (id === 'corridor' && from === 'deck') {
+      camera.position.set(1.1, 1.62, DECK_HATCH);
+      camera.rotation.set(0, Math.PI / 2, 0);
+    }
     if (from === 'cockpit' && id === 'hangar' && held) {
       camera.position.copy(held);
       camera.lookAt(0, 2, held.z - 4);
@@ -100,13 +153,15 @@ export function create(canvas, ctx) {
   async function change(id, viaDoor = false) {
     if (busy || !active) return;
     stop();
+    // In flight the actual command deck is held at the lift below this view.
+    if (id === 'deck' && ctx.aboard) return onLeave();
     if (current?.id === id) return place();
     busy = true;
     error = null;
     entering = id;
     door = null;
     inform();
-    const [load, ...names] = rooms[id];
+    const [load, ...names] = id === 'deck' ? [ctx.loadDeck] : rooms[id];
     const loader = new T.TextureLoader();
     const maps = new Map();
     let cancelled = false;
@@ -115,25 +170,29 @@ export function create(canvas, ctx) {
         const prefix = import.meta.env.BASE_URL + 'models/imperial/interior/';
         const tex = await loader.loadAsync(prefix + name + (small ? '-sm.webp' : '.webp'));
         if (!active || cancelled) tex.dispose();
-        else {
-          // Wear and roughness are data. Only the cockpit panorama is colour.
-          tex.colorSpace = name === 'cockpit-bay' ? T.SRGBColorSpace : T.NoColorSpace;
-          maps.set(name, tex);
-        }
+        else maps.set(name, tex);
       })]);
       if (!active) return;
-      const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, level, invalidate, reduced: ctx.reduced });
+      const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, invalidate, reduced: ctx.reduced });
       if (!active) return release({ ...next, maps });
       maps.forEach((map) => { map.anisotropy = aniso; });
       const from = viaDoor && current?.id;
       const berth = from === 'hangar' && id === 'cockpit' ? current.camera.position.clone() : null;
       const initial = !current && id === ctx.entry.room && ctx.entry.spot;
-      const index = initial ? next.spots.findIndex((view) => view.name === initial) : 0;
+      if (id === 'hangar' && from !== 'cockpit') viaDeck = from === 'deck' || (!current && ctx.aboard);
+      const spot = from === 'hangar' && id === 'deck' ? 'Hangar lift' : initial;
+      const index = spot ? next.spots.findIndex((view) => view.name === spot) : 0;
       release(current);
       current = { ...next, id, maps, fov: next.camera.fov };
+      const shadows = frame.renderer.shadowMap;
+      shadows.enabled = ['deck', 'hangar', 'bridge', 'training'].includes(id);
+      shadows.type = T.PCFShadowMap;
       busy = false;
       pace.reset();
       frame.setRatio(ratio());
+      dress(current);
+      sizePicture();
+      arm(current);
       place(Math.max(0, index), from);
       held = berth;
     } catch (err) {
@@ -182,20 +241,38 @@ export function create(canvas, ctx) {
   listen(window, 'blur', stop);
   listen(window, 'keyup', (e) => keys.delete(e.code));
   listen(window, 'keydown', (e) => {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select,dialog,[role="dialog"],[contenteditable]')) return;
-    if (document.querySelector('dialog[open],[aria-modal="true"]') || ctx.el.getBoundingClientRect().bottom < height / 2) return;
-    if (e.code === 'Escape') return onLeave();
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+    if (e.target.closest?.('dialog,[role="dialog"]') && !ctx.aboard) return;
+    if (document.querySelector('dialog[open]:not(.imperial-lift),[aria-modal="true"]:not(.imperial-lift)') || ctx.el.getBoundingClientRect().bottom < height / 2) return;
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      return onLeave();
+    }
     if (!current || busy) return;
     if (e.code === 'KeyE' && !e.repeat) return enter();
+    if (POWER_KEYS[e.code] && !e.repeat) {
+      e.preventDefault();
+      return power(POWER_KEYS[e.code]);
+    }
     if (!/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) return;
     keys.add(e.code);
     e.preventDefault();
     invalidate();
   });
   change(ctx.entry.room);
+  if (import.meta.env.DEV && window.__imperialTour) {
+    // (the powers, their state and the eye, for scripts/imperial-force-check.mjs)
+    Object.assign(window.__imperialTour, {
+      power,
+      force: () => force,
+      camera: () => current?.camera ?? null,
+    });
+  }
 
   return {
-    change, enter, place,
+    change, enter, place, power,
+    forceState: () => force?.state(performance.now() / 1000) ?? null,
+    drawMap: (ctx, size, target) => current?.drawMap?.(ctx, size, target) ?? null,
     move(x, z) { stick.set(x, z); invalidate(); },
     resize(w, h) {
       width = Math.max(w, 1);
@@ -206,6 +283,7 @@ export function create(canvas, ctx) {
       if (target < frame.ratio) frame.setRatio(target);
       frame.setSize(width, height);
       if (target !== frame.ratio) frame.setRatio(target);
+      sizePicture();
       if (current) fit();
     },
     setVisible(on) { if (!on) stop(); },
@@ -214,7 +292,10 @@ export function create(canvas, ctx) {
       const { camera, scene, id } = current;
       const key = (name) => Number(keys.has(name));
       const scale = pace.frame(now);
-      if (scale) frame.setRatio(ratio() * scale);
+      if (scale) {
+        frame.setRatio(ratio() * scale);
+        sizePicture();
+      }
       if (current.draw) return current.draw(key, ms / 1000);
       const dx = key('ArrowRight') - key('ArrowLeft');
       const dy = key('ArrowDown') - key('ArrowUp');
@@ -223,9 +304,12 @@ export function create(canvas, ctx) {
       const x = key('KeyD') - key('KeyA') + stick.x;
       const z = key('KeyS') - key('KeyW') + stick.y;
       const moving = id !== 'cockpit' && (x || z);
-      if (moving) {
-        const speed = (id === 'hangar' || id === 'training' ? 4 : 2.7) * (key('ShiftLeft') || key('ShiftRight') ? 2.65 : 1);
-        look.set(x, 0, z).clampLength(0, 1).multiplyScalar(speed * dt).applyAxisAngle(vertical, camera.rotation.y);
+      const run = Boolean(key('ShiftLeft') || key('ShiftRight'));
+      look.set(x, 0, z).clampLength(0, 1).applyAxisAngle(vertical, camera.rotation.y);
+      const changing = current.advance?.(look, run, dt);
+      if (moving && !current.advance) {
+        const speed = (id === 'hangar' || id === 'training' ? 4 : 2.7) * (run ? 2.65 : 1);
+        look.multiplyScalar(speed * dt);
         walk(current, camera.position, look.x, look.z);
       }
       const next = nearby();
@@ -234,14 +318,27 @@ export function create(canvas, ctx) {
         inform();
       }
       current.update?.(dt);
+      if (force) {
+        // (the Force's one clock, the same its casts are timed by)
+        const t = performance.now() / 1000;
+        force.step(Math.min(dt, 0.05), t, caster());
+        ctx.onForce?.(force.state(t));
+      }
+      // (a room with a chain of its own draws itself: the training room's)
       if (current.post) current.post(frame.renderer, width, height);
-      else frame.renderer.render(scene, camera);
-      return Boolean(moving || dx || dy || current.live);
+      else if (current.air) {
+        picture.tick(now / 1000);
+        picture.render();
+      } else frame.renderer.render(scene, camera);
+      // (the dust drifts and glints: a room with air is drawn every frame)
+      return Boolean(moving || dx || dy || changing || current.live || current.air);
     },
     dispose() {
       active = false;
       signal.abort();
+      force?.dispose();
       release(current);
+      picture.dispose();
       frame.dispose();
     },
   };

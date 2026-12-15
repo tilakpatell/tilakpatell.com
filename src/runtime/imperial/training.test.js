@@ -6,8 +6,6 @@ import { TRAINING } from './rules';
 describe('the training room', () => {
   it('bakes its slots, its well and the ring into the radiance', () => {
     const env = radiance(64, 32);
-    expect(env.flipY).toBe(true); // the first row is the ceiling (v=1)
-    expect(env.colorSpace).toBe(T.LinearSRGBColorSpace);
     const at = (x, y) => T.DataUtils.fromHalfFloat(env.image.data[(y * 64 + x) * 4 + 1]);
     expect(at(4, 12)).toBeGreaterThan(3); // a light slot
     expect(at(0, 12)).toBeLessThan(0.1); // the plate between

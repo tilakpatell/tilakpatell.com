@@ -12,6 +12,7 @@ import { ORDER, keyStep } from './layout';
 import FlatMap from './FlatMap';
 import FootHint from './FootHint';
 // (a stall's dialog, walking a station: fetched the first time one's opened)
+const ShipLift = lazy(() => import('./aboard/ShipLift'));
 const StallDialog = lazy(() => import('./places/StallDialog'));
 const HomeCard = lazy(() => import('./places/HomeCard'));
 const HomeDo = lazy(() => import('./places/HomeDo.jsx'));
@@ -114,6 +115,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [phoneNear, setPhoneNear] = useState(false); // at the phone in the Vault (phone.js): a touch button to pick it up
   const [footHint, setFootHint] = useState(false);
   const [aboard, setAboard] = useState(false); // (walking your own ship's decks, aboard/: the way back is its turbolift)
+  const [shipLift, setShipLift] = useState(false);
   const [stall, setStall] = useState(null); // (a stall's dialog open, walking a station: scene.js's 'stall', { spot, dest, vendor })
   // landing at a home station (places/homeBays.js): the way asked as the ship runs in ('homeWay'), the station walked
   // ({ id, colour }, from 'foot' out) and an exhibit's card open in it ('homeCard', { id, slot }), the walk held
@@ -191,7 +193,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       cargo: cargoEl,
       sight: sightEl,
       enter: enterBtn,
-      frozen: frozen || hangar || Boolean(stall) || Boolean(homeCard) || homeHeld, // (the Shipyard over it: nothing moves, nothing's drawn; a stall's or an exhibit's dialog: the walk held)
+      frozen: frozen || hangar || shipLift || Boolean(stall) || Boolean(homeCard) || homeHeld, // (the Shipyard over it: nothing moves, nothing's drawn; a stall's or an exhibit's dialog: the walk held)
       covered, // (the menu's still over the page: stepped, not drawn, scene.js's underStill)
       drive,
       charting,
@@ -236,6 +238,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
         setInStation(false);
         setArrive(null);
         setStall(null);
+        setShipLift(false);
         setHomeIn(null);
         setHomeCard(null);
         setHomeUse(null);
@@ -249,6 +252,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       if (e.type === 'homeSay') setHomeSay((was) => ({ name: e.name, line: e.line, n: (was?.n ?? 0) + 1 }));
       if (e.type === 'homeStep') setHomeIn((h) => h && { ...h, stepping: e.on });
       if (e.type === 'homePage') (setHomeWay(null), setHomeBay(null), setHomeCard(null));
+      if (e.type === 'shipLift') setShipLift(true);
       if (e.type === 'stall') setStall({ spot: e.spot, dest: e.dest, vendor: e.vendor ?? null, look: e.look ?? 'own' });
       events.current?.(e);
     },
@@ -617,6 +621,11 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                       navigate(href, { state: { from: 'universe' } });
                     }}
                   />
+                </Suspense>
+              )}
+              {shipLift && inStation && (
+                <Suspense fallback={null}>
+                  <ShipLift onLeave={() => setShipLift(false)} />
                 </Suspense>
               )}
               {stall && inStation && (

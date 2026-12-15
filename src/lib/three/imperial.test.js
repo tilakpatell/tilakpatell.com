@@ -5,15 +5,14 @@ import { exhaustColours, imperialHull, imperialEngines, lightImperial } from './
 import { exhaustOf } from '../flight/exhaustSpec';
 import { lighterUrl } from './lighter';
 
-const LEVELLED = ['tie', 'interceptor', 'tieadvanced', 'tiebomber', 'tiedefender'];
 const KINDS = ['destroyer', 'tie', 'interceptor', 'tiebomber', 'tieadvanced', 'tiestriker', 'tiedefender'];
 
 // each embedded WebP's size, read from the file's own header (VP8X, lossy or lossless)
-function mapSizes(file) {
+function inspect(file) {
   const b = readFileSync(file);
   const json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
   const bin = b.subarray(20 + b.readUInt32LE(12) + 8);
-  return (json.images ?? []).map((im) => {
+  const sizes = (json.images ?? []).map((im) => {
     const v = json.bufferViews[im.bufferView];
     const w = bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength);
     const kind = w.toString('latin1', 12, 16);
@@ -21,6 +20,8 @@ function mapSizes(file) {
     if (kind === 'VP8L') return [1 + (w.readUInt32LE(21) & 0x3fff), 1 + ((w.readUInt32LE(21) >> 14) & 0x3fff)];
     return [w.readUInt16LE(26) & 0x3fff, w.readUInt16LE(28) & 0x3fff];
   });
+  const size = (slot) => sizes[json.textures[slot.index].extensions.EXT_texture_webp.source];
+  return { sizes, materials: json.materials, size };
 }
 
 describe('The Imperial fleet outside Battlefront', () => {
@@ -38,21 +39,41 @@ describe('The Imperial fleet outside Battlefront', () => {
 
   it('keeps the masters from Low and Mid', () => {
     for (const kind of KINDS) {
-      // (five fighters have a lower level of their own mesh: both levels name the master and are served its .lo.glb)
-      if (LEVELLED.includes(kind)) {
+      // (all fighters have a lighter cut: both levels name the master and are served its .lo.glb)
+      if (kind !== 'destroyer') {
         const master = imperialHull(kind, 'near', 'ultra').url;
         for (const [level, cap] of [['low', 512], ['mid', 1024]]) expect(lighterUrl(imperialHull(kind, 'near', level).url, cap)).toBe(master.replace(/\.glb$/, '.lo.glb'));
         expect(lighterUrl(imperialHull(kind, 'near', 'high').url, 8192)).toBe(master);
         continue;
       }
       expect(imperialHull(kind, 'near', 'low')).toEqual(imperialHull(kind, 'far', 'low'));
-      if (kind !== 'destroyer') expect(imperialHull(kind, 'near', 'mid')).toEqual(imperialHull(kind, 'far', 'mid'));
     }
     // Mid names the destroyer’s plain file, and the shared loader fetches its 1,024-texel cut
     const mid = imperialHull('destroyer', 'near', 'mid').url;
     expect(lighterUrl(mid, 1024)).toBe('/models/imperial/star-destroyer.lo.glb');
     expect(lighterUrl(mid, 512)).toBe('/models/imperial/star-destroyer.lo.glb');
     expect(lighterUrl(mid, 8192)).toBe(mid);
+  });
+
+  it('binds the fine maps to the actual hulls, including the drive casings and gallery walls', () => {
+    for (const kind of KINDS) {
+      const file = new URL('../../../public' + imperialHull(kind, 'near', 'ultra').url, import.meta.url);
+      const { materials, size } = inspect(file);
+      const painted = materials.filter((m) => m.pbrMetallicRoughness?.baseColorTexture);
+      expect(painted.length, kind).toBeGreaterThan(0);
+      for (const m of painted) {
+        const p = m.pbrMetallicRoughness;
+        const gallery = m.name === 'Service galleries';
+        const colour = kind !== 'destroyer' ? 4096 : gallery ? 1024 : 8192;
+        const data = kind !== 'destroyer' ? 2048 : gallery ? 1024 : 4096;
+        expect(size(p.baseColorTexture), kind).toEqual([colour, colour]);
+        for (const slot of [m.normalTexture, p.metallicRoughnessTexture]) {
+          expect(slot, kind).toBeDefined();
+          expect(Math.min(...size(slot)), kind).toBeGreaterThanOrEqual(data);
+        }
+        if (kind === 'destroyer' || kind === 'tiestriker') expect(m.occlusionTexture?.index, kind).toBe(p.metallicRoughnessTexture.index);
+      }
+    }
   });
 
   it('puts the TIE fighter’s two ports where its hull has them', () => {
@@ -73,7 +94,7 @@ describe('The Imperial fleet outside Battlefront', () => {
         const file = new URL('../../../public' + lighterUrl(imperialHull(kind, range, level).url, cap || 8192, undefined, '/'), import.meta.url);
         expect(existsSync(file), file.pathname).toBe(true);
         expect(statSync(file).size).toBeLessThan(25 * 1024 * 1024);
-        for (const [w, h] of mapSizes(file)) expect(Math.max(w, h), file.pathname).toBeLessThanOrEqual(cap);
+        for (const [w, h] of inspect(file).sizes) expect(Math.max(w, h), file.pathname).toBeLessThanOrEqual(cap);
       }
     }
   });
@@ -152,6 +173,14 @@ describe('The Imperial fleet outside Battlefront', () => {
     expect(flight.painted.material.emissive.b).toBeCloseTo(0.12);
     expect(flight.plain.material.emissive.getHex()).toBe(0); // (no map to shade it: left alone)
     expect(flight.lamp.material.emissiveMap).toBeNull();
+    // (on the universe map's one picture, the ship you fly and the map's fleet ask for none: lit by their star and sky alone)
+    const own = hull();
+    const exhaust = lightImperial('destroyer', own.root, { fill: false });
+    expect(exhaust?.name).toBe('Ion exhaust');
+    for (const m of [own.painted, own.plain, own.lamp].map((o) => o.material)) {
+      expect(m.emissive.getHex(), m.name).toBe(0);
+      expect(m.emissiveMap, m.name).toBeNull();
+    }
     // (a hull with lights of its own on an emissive map keeps them, and an unnamed hull material is filled as the hull)
     const lit = hull();
     const glow = new Texture();

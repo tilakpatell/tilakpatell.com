@@ -3,11 +3,12 @@
 // https://www.theforce.net/swtc/Pix/books/swtj/bridgeblue.jpg
 // Blue Metal Plate 4k roughness by Rob Tuytel / Poly Haven (CC0).
 import * as T from 'three'
-import { bridgeRadiance, deckLight } from './deckLight'
+import { DECK_EXPOSURE } from './rules'
+import { deckLight } from './deckLight'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 
-function deck(scene,texture,level) {
+function deck(scene,texture) {
   const outline = new T.Shape()
   outline.moveTo(-12,-12); outline.lineTo(12,-12); outline.lineTo(12,10); outline.lineTo(-12,10); outline.closePath()
   for (const s of [-1,1]) {
@@ -20,12 +21,12 @@ function deck(scene,texture,level) {
   metal.wrapS=metal.wrapT=T.RepeatWrapping; metal.anisotropy=8
   const shader = {
     ...Reflector.ReflectorShader,
-    uniforms:{...Reflector.ReflectorShader.uniforms,scuffs:{value:null},irradianceMap:{value:null}},
+    uniforms:{...Reflector.ReflectorShader.uniforms,scuffs:{value:null}},
     vertexShader:Reflector.ReflectorShader.vertexShader
       .replace('varying vec4 vUv;', 'varying vec4 vUv; varying vec2 pos;')
       .replace('vUv =','pos = position.xy; vUv ='),
     fragmentShader:`
-      uniform sampler2D scuffs, tDiffuse, irradianceMap;
+      uniform sampler2D scuffs, tDiffuse;
       varying vec4 vUv; varying vec2 pos;
       void main(){
         vec2 p=pos*.4;
@@ -33,10 +34,7 @@ function deck(scene,texture,level) {
         vec2 grid=abs(fract(pos/1.2)-.5);
         float width=max(.004,fwidth(grid.x)+fwidth(grid.y));
         float groove=.008/width*smoothstep(.497-width*.5,.497+width*.5,max(grid.x,grid.y));
-        vec4 light=texture2D(irradianceMap,vec2(pos.x+12.,10.-pos.y)/vec2(24.,22.));
-        vec3 eye=normalize(cameraPosition-vec3(pos.x,0.,-pos.y));
-        float fresnel=pow(1.-clamp(eye.y,0.,1.),5.);
-        float shine=mix(clamp(.23+(.3-wear)*.75,.05,.6),.52,fresnel);
+        float shine=clamp(.23+(.3-wear)*.75,.05,.6);
         vec2 st=vUv.xy/vUv.w+vec2(.003,.008)*(wear-.3);
         vec3 reflected=vec3(0.);
         for(int i=0;i<9;i++){
@@ -45,21 +43,21 @@ function deck(scene,texture,level) {
         }
         float ao=.23+.77*smoothstep(0.,1.6,min(8.64+pos.y,min(8.3-abs(pos.x),8.41-length(vec2(pos.x,max(0.,pos.y))))));
         ao*=.63+.37*smoothstep(.0,.23,min(abs(1.2-abs(pos.x)),abs(5.4-abs(pos.x)))+max(0.,abs(pos.y+2.)-4.52));
-        vec3 paint=(vec3(.017,.027,.039)+.024*light.rgb)*(.45+wear*1.7);
-        vec3 c=(reflected*shine/9.+paint*(1.-shine))*ao;
-        gl_FragColor=vec4(c*(1.-min(groove,1.)*.78),1.);
+        // Sunlight cut by the sloping frames crosses only the brushed paint.
+        vec3 paint=vec3(.019,.029,.043)+vec3(.031,.044,.055)*getShadowMask();
+        vec3 c=(reflected*shine/9.+paint*(.45+wear*1.7))*ao;
+        gl_FragColor=vec4(c*(1.-groove*.78),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
   }
-  const scale=level==='ultra'?2:level==='high'?1.5:1
-  const floor=new Reflector(new T.ShapeGeometry(outline), {shader,textureWidth:1024*scale,textureHeight:640*scale,multisample:0})
+  const floor=new Reflector(new T.ShapeGeometry(outline), {shader,textureWidth:1024,textureHeight:640,multisample:0})
   floor.material.uniforms.scuffs.value=metal
   floor.rotation.x=-Math.PI/2
   const reflection=floor.getRenderTarget().texture
   reflection.generateMipmaps=true; reflection.minFilter=T.LinearMipmapLinearFilter
   scene.add(floor)
-  return floor
+  return metal
 }
 
 // A distant planet with an ice-blue atmosphere, projected in world directions.
@@ -191,10 +189,16 @@ function scope(n,rng) {
   return new T.MeshBasicMaterial({map,color:new T.Color(1.7,1.7,1.7)})
 }
 
-export function bridge(texture,{level}={}){
+// The air under the six lanes of overhead banks (each twelve lamps of
+// 1.55 m pitch, merged to one beam a lane), falling past the walk into the
+// crew pits; the room's haze as far as the viewports.
+export const BRIDGE_AIR = Object.freeze({
+  beams: [-9.73, -6.21, -2.69, 2.69, 6.21, 9.73].map((x) => ({ at: [x, 3.82, -0.237], size: [0.75, 18.32], drop: 5.5, spread: 1.1, colour: [0.72, 0.86, 1], strength: 0.7 })),
+  haze: [0.016, 0.022, 0.03], sigma: 0.04, reach: 24, exposure: DECK_EXPOSURE,
+})
+
+export function bridge(texture){
   const scene = new T.Scene()
-  scene.environment=bridgeRadiance()
-  scene.environmentIntensity=.58
   const camera = new T.PerspectiveCamera(62,1,.035,4000)
   let seed=8711
   const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -298,16 +302,31 @@ export function bridge(texture,{level}={}){
     const l=new T.PointLight(color,intensity,distance)
     l.position.set(x,y,z);scene.add(l)
   }
-  scene.add(new T.HemisphereLight(0xc8e4ff,0x6d7483,.48))
-  const key=new T.DirectionalLight(0xceecff,.79)
-  key.position.set(-4,7,-10);scene.add(key)
+  // A low sun through the nine windows reaches the command walk
+  // between the mullions and the sills.
+  const key=new T.DirectionalLight(0xe1efff,2.04)
+  key.position.set(-9,6,-30);scene.add(key)
+  // Broad reflections of the ceiling louvres and the console banks for
+  // painted metal. The deck itself reflects the live view.
+  const panels=new Uint16Array(256*128*4)
+  for(let y=0;y<128;y++) for(let x=0;x<256;x++){
+    const ceiling=y>82 && y<115 && x%32<6 && y%7<4
+    const strip=y>53 && y<67 && x%16<2 && y%4<3
+    const l=ceiling ? 3.6 : strip ? 1.7 : y>63 ? .128 : .043
+    const i=(y*256+x)*4
+    ;[l*.71,l*.86,l,1].forEach((v,j)=>panels[i+j]=T.DataUtils.toHalfFloat(v))
+  }
+  const env=new T.DataTexture(panels,256,128,T.RGBAFormat,T.HalfFloatType)
+  env.mapping=T.EquirectangularReflectionMapping
+  env.needsUpdate=true
+  scene.environment=env
+  scene.environmentIntensity=.65
   point(0,1.9,-5.9,0x97cbff,26,14)
   point(0,2.72,4,0xb7ceec,12,13)
   point(0,2.52,-1,0xa6d2ff,10,12)
   for(let s of [-1,1]) point(s*3.6,.8,2,0xd5eaff,10,7)
   const skyMat=sky()
-  const floor=deck(scene,texture,level)
-  const wear=floor.material.uniforms.scuffs.value
+  const wear=deck(scene,texture)
   // Vary the finish continuously over the panels. Contact darkening corresponds
   // to the deck edges, sill and ceiling junctions in room coordinates.
   function finish(shader){
@@ -628,8 +647,6 @@ export function bridge(texture,{level}={}){
     transforms.forEach((t,i)=>batch.setMatrixAt(i,t))
     scene.add(batch)
   }
-  // Bake after all the lamps, including the aft stations, have been placed.
-  floor.material.uniforms.irradianceMap.value=deckLight(scene,{width:24,depth:22,centreZ:1,level})
   const spots=[
     {name:'Command walk',position:[0,1.63,5.48],target:[0,.79,-6.2]},
     {name:'Observation deck',position:[-.81,1.62,-5.61],target:[1.97,1.67,-11.62]},
@@ -646,5 +663,5 @@ export function bridge(texture,{level}={}){
     const edge=x<3.9 ? -4.8+(x-1.2)*(1.3/2.7) : -3.5+(x-3.9)*1.2
     return z<edge-.28
   }
-  return {scene,camera,bounds,spots,walkable}
+  return {scene,camera,bounds,spots,walkable,air:BRIDGE_AIR,dispose:deckLight(scene,key,14)}
 }

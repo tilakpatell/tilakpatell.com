@@ -6,6 +6,7 @@ import { useDocumentTitle } from '../lib/hooks';
 import { wayOut } from '../components/worlds/worlds';
 
 const Interior = lazy(() => import('../runtime/imperial/Interior.jsx'));
+const loadDeck = () => import('../components/universe/aboard/tourDeck');
 const Inside = lazy(() => import('../components/deathstar/inside/Inside.jsx'));
 
 // Aboard the Death Star: both battle stations walked room by room, a world
@@ -27,7 +28,7 @@ export default function DeathStarInsidePage() {
       <div className="pt-[var(--nav-h)]">
         {three.on ? (
           <Suspense fallback={<div style={{ height: 'calc(100svh - var(--nav-h, 64px))', background: '#07080a' }} aria-hidden="true" />}>
-            {destroyer ? <Interior key={start} start={start} onLeave={back} way={way} /> : <Inside mode="page" onExit={back} />}
+            {destroyer ? <Interior loadDeck={loadDeck} key={start} start={start} onLeave={back} way={way} /> : <Inside mode="page" onExit={back} />}
           </Suspense>
         ) : (
           <section className="shell py-16">
@@ -45,7 +46,7 @@ export default function DeathStarInsidePage() {
         <p className="eyebrow">Star Wars · {destroyer ? 'Imperial Star Destroyer' : 'The Death Star'}</p>
         <p className="lead mt-3 max-w-[62ch]">
           {destroyer ? (
-            <>Orbit the hull in Exterior or explore the command bridge and walk to the aft lift. Follow the corridor to the hangar and approach a fighter to climb into its cockpit. Choose any compartment or viewpoint to go straight there.</>
+            <>Walk aft from the bridge to the lift. In the corridor, take the B4 hatch to the command deck or C6 to the training room. The deck’s white doorways open as you approach. The amber lifts lead to the corridor and the hangar, where you can board a TIE fighter.</>
           ) : (
             <>Walk the first Death Star and the second, room by room: the docking bays, the detention block, the core shaft and the throne room. Come aboard as a Rebel in borrowed armour, or serve in the garrison and catch the intruders. Follow the films’ story, or roam the station free.</>
           )}

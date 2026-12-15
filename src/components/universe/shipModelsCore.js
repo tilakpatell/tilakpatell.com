@@ -298,6 +298,9 @@ export const PAINTABLE = { xwing: /^xwing_(fuselage|wings|nose)$/, falcon: /^(Ma
 // (the X-wing's glass and plastics, the Destroyer's plating and machinery).
 // Keep their PBR factors and maps unless FINISH explicitly changes the paint.
 const AS_MADE = new Set(['xwing', 'destroyer']);
+// the sky in its hull as the scene's own, not brighter (lib/three/shipLook.js's dressShip gave it 1): the Star
+// Destroyer is on the one picture, its paint and steel the file's own values (AS_MADE)
+const ENV = { destroyer: 1 };
 // a model's own engine glow, which takes over from the stand-in's (its
 // emissive maps too, as the Falcon's sublight band is): lit with the throttle
 const LIGHTS = { xwing: /EngineGlow/, destroyer: /^Engine (liner|core)$/ };
@@ -310,13 +313,14 @@ const SHIFT = { falcon: [0, 0, -0.047] };
 // Falcon's was clay at roughness 1)
 const PAINT = { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1] };
 const FINISH = { xwing: { metalnessMap: null, roughnessMap: null, ...PAINT }, falcon: PAINT };
-// The Star Destroyer's hull carries a little light of its own (lib/three/imperial.js's lightImperial: a flight
-// scene has one key, and every face turned from it went black; the fleet's Star Destroyers on this map wear the
-// same). Its own exhaust comes with that and is put out: the ship you fly burns the drives engines.js lights,
-// which follow the throttle as every ship's do.
+// The Star Destroyer you fly carries no light of its own on its hull: lit by its star and the sky as everything on
+// the one picture is (the Photoreal rule). It did (lib/three/imperial.js's fill, the paint as its own emissive
+// map), and a hull with an emissive map was taken for an engine's glow below, so the whole ship shone white with the
+// throttle. Its own exhaust comes with lightImperial and is put out: the ship you fly burns the drives engines.js
+// lights, which follow the throttle as every ship's do.
 const lit = (kind, model) => {
   if (kind !== 'destroyer') return;
-  const exhaust = lightImperial(kind, model);
+  const exhaust = lightImperial(kind, model, { fill: false });
   if (exhaust) exhaust.visible = false;
 };
 // a model's hull in its finish (before its shaders are made: a map gone is a different shader)
@@ -481,7 +485,7 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
         if (!o.isMesh) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
           if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE); // (unless it has its own finish, or was made with one)
-          else if ('envMapIntensity' in m) m.envMapIntensity = SHIP_PROFILE.envMapIntensity;
+          else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? SHIP_PROFILE.envMapIntensity;
           sharpenMaterial(m);
           // The Destroyer also has static light on its hull and windows.
           // Only its drive materials follow the throttle.

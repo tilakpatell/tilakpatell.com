@@ -71,9 +71,9 @@ describe('the ships you fly', () => {
     expect(core.emissiveIntensity).toBeGreaterThan(3.6);
     expect(core.emissiveIntensity / liner.emissiveIntensity).toBeCloseTo(3);
     expect(core.emissive.getHex()).toBe(0xff0000);
-    expect(plates.emissive.b).toBeCloseTo(0.12);
-    expect(plates.emissiveIntensity).toBe(1);
-    expect(gallery.emissive.b).toBeCloseTo(0.195);
+    // (the hull you fly carries no light of its own: lightImperial's fill is off, destroyerLook.test.js)
+    expect(plates.emissive.getHex()).toBe(0);
+    expect(gallery.emissive.getHex()).toBe(0);
     ship.park(true);
     expect(core.emissiveIntensity).toBe(0);
     expect(lamp.emissive.getHex()).toBe(0xffcc88);

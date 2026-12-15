@@ -32,15 +32,15 @@ const turnTo = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(
 // lasts at most past its hand-off before it is given up as any dive is (a ground that never came)
 export const HELD = { drift: 0.045, bare: 0.2, driftIn: 1.2, cruise: 0.55, most: 150 };
 
-export function createEntryGlide({ way, ship, setShip, model, camera, map, show, holder, roar, rumble, lamps }) {
+export function createEntryGlide({ way, ship, setShip, model, camera, map, show, holder, roar, rumble, keyWay }) {
   const zero = new THREE.Vector3();
   const aligned = new THREE.Matrix4();
-  const nose = new THREE.Vector3();
   const tangent = new THREE.Vector3();
   const step = new THREE.Vector3();
   const shipV = new THREE.Vector3();
   const upV = new THREE.Vector3();
-  const sunlight = new THREE.Vector3();
+  const sunV = new THREE.Vector3();
+  const holdQ = new THREE.Quaternion();
   const atV = new THREE.Vector3();
   const lookV = new THREE.Vector3();
   const mapQ = new THREE.Quaternion();
@@ -154,11 +154,13 @@ export function createEntryGlide({ way, ship, setShip, model, camera, map, show,
     // reads it: the page's fade comes up over it, and the cloud mustn't clear onto the ground under the
     // fade meanwhile: entry.js's diveHeldFx)
     const fx = shot ? entryLight(d, tau) : d.fx(tau);
-    const attitude = d.shape ? m?.group.quaternion : null;
-    const dir = attitude ? nose.set(0, 0, -1).applyQuaternion(attitude) : way;
-    const star = d.of?.system?.at;
-    const sun = Array.isArray(star) ? sunlight.set(...star).sub(atV).normalize() : upV;
-    show.update(dt, { ship: shipV.set(...a.p), dir, up: upV, size: d.size, shape: d.shape, attitude, cam, fx, t: tau, sun, lamps: shot ? lamps?.() : null, origin: atV, radius: d.r });
+    d.shownFx = fx;
+    // (the light the planet and the ship are lit by, the scene's key, turned into the planet's frame: the
+    // cloud's sun and its shadow past the terminator; the body's own star only where the scene gives none)
+    let sun = keyWay ? keyWay(sunV) : null;
+    if (sun) sun.applyQuaternion(holder.getWorldQuaternion(holdQ).invert());
+    else if (d.sun) sun = sunV.set(...d.sun);
+    show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV, size: d.size, cam, fx, t: tau, sun });
     roar(fx.burn + 0.45 * fx.cloud);
     rumble(fx.shake * RUMBLE); // (the air shaking the camera a little as it's heard)
   };

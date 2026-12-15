@@ -1,169 +1,99 @@
 import * as THREE from 'three';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createReentry } from './reentry';
+import { drawables } from '../../lib/three/gpuWork';
 
-// (the puffs' picture is drawn on a canvas: a stand-in that takes the pixels, as models.test.js's)
-const ctx = { createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} };
-beforeAll(() => vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) }));
-afterAll(() => vi.unstubAllGlobals());
-
-// where the white-out is drawn for a camera: its middle's depth in front of the lens, and its
-// half-width over that (the tangent of half the widest view it fills)
-const whiteFor = (show, near) => {
-  const white = show.group.children.find((o) => o.renderOrder === 1000);
-  const camera = new THREE.PerspectiveCamera(56, 1.6, near, 45000);
-  camera.position.set(3, 4, 5);
-  camera.lookAt(0, 0, 0);
-  camera.updateMatrixWorld();
-  white.onBeforeRender(null, null, camera);
-  const at = new THREE.Vector3().setFromMatrixPosition(white.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
-  const half = new THREE.Vector3().setFromMatrixColumn(white.matrixWorld, 0).length() / 2;
-  return { depth: -at.z, across: [at.x, at.y], fill: half / -at.z };
+// a ship of three parts: a hull, a wing, a greeble too small to wrap, and a glow of its own
+const shipModel = () => {
+  const group = new THREE.Group();
+  const solid = new THREE.MeshStandardMaterial();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.26), solid);
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.01, 0.08), solid);
+  const bolt = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.004, 0.004), solid);
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.05), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
+  group.add(hull, wing, bolt, glow);
+  return { group, hull, wing, bolt, glow };
 };
 
+const cam = (pos, look) => ({ pos: new THREE.Vector3(...pos), look: new THREE.Vector3(...look), up: new THREE.Vector3(0, 1, 0) });
+const ship = new THREE.Vector3(0, 10, 0);
+const along = { ship, dir: new THREE.Vector3(0, -0.5, -1).normalize(), up: new THREE.Vector3(0, 1, 0), size: 0.26, cam: cam([0, 10.2, 0.8], [0, 10, 0]), t: 1 };
+
 describe('the entry show', () => {
-  it('keeps the white-out in front of the lens, whatever the near plane', () => {
+  it('is drawn of volumes and the hull: no card, sprite, plane, point or light', () => {
+    const show = createReentry({ small: false });
+    show.wear(shipModel());
+    const kinds = [];
+    show.group.traverse((o) => kinds.push(o));
+    expect(kinds.some((o) => o.isLight)).toBe(false);
+    expect(kinds.some((o) => o.isSprite || o.isPoints)).toBe(false);
+    expect(kinds.some((o) => o.geometry?.type === 'PlaneGeometry')).toBe(false);
+    expect(kinds.filter((o) => o.isMesh).every((o) => o.material.isShaderMaterial)).toBe(true);
+    show.dispose();
+  });
+
+  it('readies every program it draws from its group alone, before the first dive', () => {
+    const show = createReentry({ small: false });
+    // (the warm-up compiles a thing of each kind under a root: the shell's layers instanced, the skin,
+    // and the cloud's two passes, all there before any hull is worn)
+    const found = drawables([show.group]);
+    const mats = new Set(found.map((o) => o.material));
+    expect(found.some((o) => o.isInstancedMesh)).toBe(true);
+    expect(mats.size).toBe(4);
+    show.dispose();
+  });
+
+  it('wraps the ship’s own hull: its parts’ geometry shared, its glows and specks left out', () => {
+    const show = createReentry({ small: false });
+    const m = shipModel();
+    expect(show.wear(m)).toBe(2);
+    expect(show.parts()).toEqual([m.hull, m.wing]);
+    const shells = [];
+    show.group.traverse((o) => o.isInstancedMesh && o.geometry !== undefined && o.parent?.name === 'entry:shell' && shells.push(o));
+    expect(shells.map((o) => o.geometry)).toEqual([m.hull.geometry, m.wing.geometry]);
+    expect(shells.every((o) => o.count === 3)).toBe(true);
+    // (worn again, the same model is the same wrap)
+    expect(show.wear(m)).toBe(2);
+    show.dispose();
+  });
+
+  it('wraps fewer parts in fewer layers on a small screen', () => {
     const show = createReentry({ small: true });
-    const tan80 = Math.tan((80 * Math.PI) / 180);
-    // (on foot, the lens's near plane is 0.004: where it always was, 0.02 in front)
-    const foot = whiteFor(show, 0.004);
-    expect(foot.depth).toBeCloseTo(0.02, 12);
-    expect(foot.fill).toBeCloseTo(tan80, 9);
-    // (flying, it's 0.06 behind the ship, further out the further off: never cut off by it)
-    for (const near of [0.06, 0.3, 6]) {
-      const w = whiteFor(show, near);
-      expect(w.depth).toBeGreaterThan(near);
-      expect(w.fill).toBeCloseTo(tan80, 9);
-      w.across.forEach((v) => expect(Math.abs(v)).toBeLessThan(1e-9 * near * 1e3));
-    }
-    show.dispose();
-  });
-});
-
-it('fits the bow shock to the actual hull, even on a bank and away from the map origin', async () => {
-  const { shockShape } = await import('./reentry');
-  const pivot = new THREE.Group();
-  const group = new THREE.Group();
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(8, 3, 10), new THREE.MeshBasicMaterial());
-  pivot.add(hull);
-  pivot.scale.setScalar(2);
-  pivot.rotation.y = 0.3;
-  group.add(pivot);
-  group.rotation.x = -1.5;
-  group.position.set(50000, 1200, 70000);
-  const shape = shockShape({ pivot, group });
-  expect(shape.x).toBeCloseTo(16);
-  expect(shape.y).toBeCloseTo(6);
-  expect(shape.z).toBeCloseTo(20);
-  const show = createReentry();
-  show.start();
-  show.update(0, { ship: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), up: new THREE.Vector3(0, 1, 0), size: 20, shape, fx: { burn: 1, cloud: 0, white: 0 }, t: 0 });
-  const sheath = show.group.children[0];
-  expect(sheath.scale.x / sheath.scale.y).toBeCloseTo(8 / 3);
-  expect(sheath.position.z).toBeLessThan(-10);
-  show.dispose();
-  hull.geometry.dispose();
-  hull.material.dispose();
-});
-
-describe('the light on the hull and in the deck', () => {
-  const v = (x, y, z) => new THREE.Vector3(x, y, z);
-  const frame = {
-    ship: v(0, 10, 0), dir: v(0, 0, -1), up: v(0, 1, 0), sun: v(1, 1, 0).normalize(),
-    cam: { pos: v(0, 10, 2), look: v(0, 10, 0), up: v(0, 1, 0) },
-    size: 1, origin: v(65000, 90, 10), t: 2,
-    fx: { burn: 1, cloud: 0, white: 0 },
-  };
-  const slots = (n) => Array.from({ length: n }, () => new THREE.PointLight(0xffffff, 0));
-
-  it('fits a smooth shock front at the nose and a continuous seam all the way down the wake', () => {
-    const show = createReentry();
-    const { position, normal } = show.group.children[0].geometry.attributes;
-    for (const start of [0, position.count / 2]) {
-      const nose = new THREE.Vector3().fromBufferAttribute(normal, start);
-      expect(nose.z).toBeCloseTo(1, 6);
-      const edge = start + position.count / 2 - 1;
-      const seam = new THREE.Vector3().fromBufferAttribute(normal, edge);
-      expect(seam.distanceTo(new THREE.Vector3().fromBufferAttribute(normal, edge - 80))).toBeLessThan(1e-6);
-    }
+    show.wear(shipModel());
+    const shells = [];
+    show.group.traverse((o) => o.isInstancedMesh && o.parent?.name === 'entry:shell' && shells.push(o));
+    expect(shells.every((o) => o.count === 2)).toBe(true);
     show.dispose();
   });
 
-  it.each([1, 4])('borrows %i existing lights, scales their power and returns them on fallback, cancellation and disposal', (n) => {
-    const show = createReentry({ small: n === 1 });
-    const lamps = slots(n);
-    show.start();
-    show.update(0, { ...frame, lamps });
-    const power = lamps[0].intensity;
-    expect(power).toBeGreaterThan(0);
-    expect(lamps[0].position.z).toBeLessThan(frame.origin.z);
-    expect(lamps[0].position.x).toBeCloseTo(frame.origin.x);
-    show.update(0, { ...frame, lamps, size: 30 });
-    expect(lamps[0].intensity).toBeCloseTo(power * 900);
-    show.update(0, frame);
-    expect(lamps.every((lamp) => !lamp.intensity)).toBe(true);
-    show.update(0, { ...frame, lamps });
-    show.releaseLights();
-    expect(lamps.every((lamp) => !lamp.intensity)).toBe(true);
-    show.update(0, { ...frame, lamps });
-    show.update(0, { ...frame, lamps, fx: { ...frame.fx, white: 1 } });
-    expect(lamps.every((lamp) => !lamp.intensity)).toBe(true);
-    show.update(0, { ...frame, lamps });
+  it('draws the plasma only while it burns, the cloud only while there is cloud, murk or white', () => {
+    const show = createReentry({ small: false });
+    show.wear(shipModel());
+    show.start({ cloud: '#dfe6ee', glow: '#ff9050' });
+    const shell = show.group.getObjectByName('entry:shell');
+    const far = show.group.getObjectByName('entry:cloud:far');
+    show.update(0.016, { ...along, fx: { burn: 0.8, cloud: 0, white: 0 } });
+    expect([shell.visible, far.visible]).toEqual([true, false]);
+    show.update(0.016, { ...along, fx: { burn: 0, cloud: 0.7, white: 0 } });
+    expect([shell.visible, far.visible]).toEqual([false, true]);
+    show.update(0.016, { ...along, fx: { burn: 0, cloud: 0, white: 0, murk: 0.4 } });
+    expect(far.visible).toBe(true);
+    show.update(0.016, { ...along, fx: { burn: 0, cloud: 0, white: 0, murk: 0 } });
+    expect(show.group.visible).toBe(false);
     show.stop();
-    expect(lamps.every((lamp) => !lamp.intensity)).toBe(true);
-    show.start();
-    show.update(0, { ...frame, lamps });
-    show.dispose();
-    expect(lamps.every((lamp) => !lamp.intensity)).toBe(true);
-  });
-
-  it.each([true, false])('layers the shared 3D sky field at the correct optical depth with fewer slices = %s', (small) => {
-    const show = createReentry({ small });
-    const lamps = slots(small ? 1 : 4);
-    show.start();
-    const fx = { burn: 0, cloud: 0.7, white: 0.025, murk: 0.92 };
-    show.update(0.016, { ...frame, lamps, fx });
-    const decks = show.group.children.filter((o) => o.material.uniforms?.uDepth);
-    expect(decks).toHaveLength(1);
-    const [pass] = decks;
-    expect(pass.isInstancedMesh && pass.visible && pass.material.depthTest && !pass.material.depthWrite).toBe(true);
-    const sizes = Array.from({ length: pass.count }, (_, i) => pass.geometry.attributes.aPuff.getW(i));
-    // One draw in depth order, the negative distances of the slices
-    // followed by the positive widths of the foreground wisps.
-    const slices = small ? 2 : 4;
-    const depths = sizes.slice(0, slices);
-    expect(depths.every((value) => value < 0)).toBe(true);
-    expect(depths).toEqual([...depths].sort((a, b) => a - b));
-    expect(sizes.length).toBeGreaterThan(slices);
-    expect(sizes.slice(slices).every((size) => size > 0)).toBe(true);
-    const { uDepth, uSun, uEye, uFine } = pass.material.uniforms;
-    expect(1 - Math.exp(-slices * uDepth.value)).toBeCloseTo(fx.murk);
-    expect(uFine.value.isData3DTexture).toBe(true);
-    expect(uSun.value.equals(frame.sun)).toBe(true);
-    const previous = uEye.value.clone();
-    show.update(0.016, { ...frame, lamps, fx, t: 2.016 });
-    expect(uEye.value.distanceTo(previous)).toBeGreaterThan(0);
-    expect(lamps.some((lamp) => lamp.intensity > 0)).toBe(true);
-    show.update(0, { ...frame, lamps, fx: { ...fx, cloud: 0 } });
-    expect(pass.count).toBe(slices);
-    show.update(0, { ...frame, lamps, fx: { burn: 0, cloud: 0, white: 0 } });
-    expect(lamps.every((lamp) => !lamp.intensity)).toBe(true);
-    expect(pass.visible).toBe(false);
     show.dispose();
   });
 
-  it('keeps a large hull’s cloud bounce off the planet under it', () => {
-    const show = createReentry();
-    const lamps = slots(4);
-    const radius = 100;
-    show.start();
-    show.update(0, { ...frame, lamps, ship: v(0, 126, 0), size: 43.2, radius, fx: { burn: 0, cloud: 1, white: 0 } });
-    const lit = lamps.filter((lamp) => lamp.intensity > 0);
-    expect(lit.length).toBeGreaterThan(0);
-    for (const lamp of lit) {
-      expect(lamp.distance).toBeGreaterThan(0);
-      expect(lamp.position.distanceTo(frame.origin) - lamp.distance).toBeGreaterThan(radius);
-    }
+  it('places each shell on its hull part as it is drawn', () => {
+    const show = createReentry({ small: false });
+    const m = shipModel();
+    m.group.position.set(0, 10, 0);
+    m.group.rotation.set(0.3, 1.1, -0.2);
+    m.group.updateMatrixWorld(true);
+    show.wear(m);
+    const shell = show.group.getObjectByName('entry:shell').children.find((o) => o.isInstancedMesh && o.geometry === m.hull.geometry);
+    shell.onBeforeRender();
+    expect(shell.matrixWorld.equals(m.hull.matrixWorld)).toBe(true);
     show.dispose();
   });
 });
