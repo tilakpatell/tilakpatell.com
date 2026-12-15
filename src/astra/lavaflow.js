@@ -42,6 +42,14 @@ const FREEZE=150,PHI_MAX=.5
 // Older flows beside the active one: count, and their ages in years.
 const EPISODES=[{age:0},{age:14},{age:160},{age:2300}]
 const CELL=30          // metres: the routing grid
+// Lava tubes (Peterson et al. 1994, Bull. Volcanol. 56; Keszthelyi 1995,
+// J. Geophys. Res. 100): a slow, fluid channel whose crust has closed over
+// on a gentle slope roofs itself, and the roof insulates the melt, which
+// then cools by about a kelvin a kilometre rather than tens. The roof is a
+// metre or two of rock at ROOF_K; skylights, where it has fallen in, open
+// one cell in about SKY_EVERY and radiate as open melt.
+const TUBE_SLOPE=.07,TUBE_BREAK=.12,TUBE_SPEED=2.5,TUBE_VISCOUS=1e3
+const ROOF=1.5,ROOF_K=1.2,SKY_EVERY=12
 
 function hash(i,j,k){
  let x=Math.imul(i|0,374761393)^Math.imul(j|0,668265263)^Math.imul(k|0,2147483647)
@@ -173,7 +181,7 @@ export function traceFlow(o,vent,episode=0){
   return [x/w,y/w]
  })
  const nodes=[]
- let T=fam.T0,crust=.35,s=0,stop=order.length>=budget?'volume':'span'
+ let T=fam.T0,crust=.35,s=0,tube=false,stop=order.length>=budget?'volume':'span'
  for(let c=0;c<line.length;c++){
   const [i,j]=line[c],p=at(i,j)
   const step=c?hypot(i-line[c-1][0],j-line[c-1][1])*cell:0
@@ -186,9 +194,15 @@ export function traceFlow(o,vent,episode=0){
   const d=(3*eta*Q/(RHO*env.g*sinT*ASPECT))**.25
   const w=ASPECT*d,u=Q/(w*d)
   crust=min(.97,max(.2,crust+(1-crust)*step/4000-.004*max(0,u-2)*step/cell))
+  // A roof forms over a closed crust on gentle ground and holds until the
+  // slope steepens or the flow speeds up enough to tear it.
+  if(!tube&&crust>.9&&u<TUBE_SPEED&&sinT<TUBE_SLOPE&&fam.eta0<TUBE_VISCOUS)tube=true
+  else if(tube&&(sinT>TUBE_BREAK||u>2*TUBE_SPEED))tube=false
+  const skylight=tube&&hash(vent.row*977+vent.col,floor(s/cell),episode+31)<1/SKY_EVERY
   const Tc=max(env.T,780)
-  const radiate=EMISSIVITY*SIGMA*(crust*Tc**4+(1-crust)*T**4-env.T**4)
-  const convect=env.h*max(0,crust*Tc+(1-crust)*T-env.T)
+  const open=EMISSIVITY*SIGMA*(T**4-env.T**4)
+  const radiate=tube?open/SKY_EVERY:EMISSIVITY*SIGMA*(crust*Tc**4+(1-crust)*T**4-env.T**4)
+  const convect=tube?ROOF_K*max(0,T-env.T)/ROOF:env.h*max(0,crust*Tc+(1-crust)*T-env.T)
   T-=(radiate+convect)*w*step/(RHO*Q*(CP+LATENT*PHI_MAX/FREEZE))
   const ahead2=line[min(line.length-1,c+1)],behind=line[max(0,c-1)]
   const dx=ahead2[0]-behind[0],dy=ahead2[1]-behind[1],dl=hypot(dx,dy)||1
@@ -196,7 +210,7 @@ export function traceFlow(o,vent,episode=0){
   // Ground well below the lava surface: this stretch is a pool the
   // channel passes through, drawn as the pool and not as a channel.
   const pooled=surf[c]-zAt(chain[c])>max(.5,.5*d)
-  nodes.push({p,w,d,u,T,s,crust,slope:sinT,dir,surface:surf[c],pool:pooled})
+  nodes.push({p,w,d,u,T,s,crust,slope:sinT,dir,surface:surf[c],pool:pooled,tube:tube&&!pooled,skylight:skylight&&!pooled})
   if(cool>FREEZE*.92){stop='cooled';break}
  }
  // Pools and fans: flooded cells whose ground lies below the lava surface
@@ -321,7 +335,8 @@ export function lavaRaster(o,F){
       A[id*4+1]=hw
       A[id*4+2]=na.T+(nb.T-na.T)*t
       A[id*4+3]=na.u+(nb.u-na.u)*t
-      B[id*4+2]=na.crust
+      // A roofed stretch writes 1.25 (the shader's roof), a skylight its crust.
+      B[id*4+2]=na.tube&&!na.skylight?1.25:na.crust
      }
     }else{
      const edge=dist-lobe
@@ -391,12 +406,13 @@ export function lavaRaster(o,F){
 // flows directly, so it agrees with the raster wherever the raster reaches.
 // n: a direction from the planet's centre. Returns null on worlds with no
 // lava, else {inside, edge (m, negative in lava), T (K), speed (m/s),
-// age (years of the nearest older flow, or 0), oldEdge (m)}.
+// age (years of the nearest older flow, or 0), oldEdge (m), roofed (over a
+// lava tube's roof: rock underfoot, melt below)}.
 export function lavaAt(o,n,km=60){
  if(!lavaWorld(o))return null
  const p=norm(n),R=o.r*1000
  const [X,Y]=basis(p),F={X,Y,R}
- let edge=1e9,T=0,speed=0,oldEdge=1e9,age=0
+ let edge=1e9,T=0,speed=0,oldEdge=1e9,age=0,roofed=false
  const px=0,py=0
  for(const f of flowsNear(o,p,km)){
   const active=f.episode===0
@@ -412,7 +428,7 @@ export function lavaAt(o,n,km=60){
    const t=max(0,min(1,((px-ax)*dx+(py-ay)*dy)/L2))
    const dist=hypot(ax+t*dx,ay+t*dy),hw=max(a.w,b.w)*.5
    if(active){
-    if(dist-hw<edge){edge=dist-hw;T=a.T+(b.T-a.T)*t;speed=a.u+(b.u-a.u)*t}
+    if(dist-hw<edge){edge=dist-hw;T=a.T+(b.T-a.T)*t;speed=a.u+(b.u-a.u)*t;roofed=(t<.5?a:b).tube&&!(t<.5?a:b).skylight}
    }else{
     const lobe=hw*(2.2+1.4*hash(i>>4,f.episode,f.vent.row))
     if(dist-lobe<oldEdge){oldEdge=dist-lobe;age=f.age}
@@ -424,13 +440,13 @@ export function lavaAt(o,n,km=60){
    for(const [i,j] of pool.cells){
     const qx=o2.x+(i*pool.e.x+j*pool.n.x)*pool.cell/R,qy=o2.y+(i*pool.e.y+j*pool.n.y)*pool.cell/R,qz=o2.z+(i*pool.e.z+j*pool.n.z)*pool.cell/R
     const e2=hypot(p.x-qx,p.y-qy,p.z-qz)*R-pool.cell*.75
-    if(active){if(e2<edge){edge=e2;T=pool.T;speed=.05}}
+    if(active){if(e2<edge){edge=e2;T=pool.T;speed=.05;roofed=false}}
     else if(e2<oldEdge){oldEdge=e2;age=f.age}
    }
   }
  }
  void F
- return {inside:edge<0,edge,T:edge<0?T:0,speed:edge<0?speed:0,age:oldEdge<0?age:0,oldEdge}
+ return {inside:edge<0,edge,T:edge<0?T:0,speed:edge<0?speed:0,age:oldEdge<0?age:0,oldEdge,roofed:edge<0&&roofed}
 }
 
 // Uniforms for the planet program: the frame in uBasins[0..2] (rivers use

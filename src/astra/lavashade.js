@@ -92,7 +92,9 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
  }
  float lfEdge=max(abs(lfA.x)-lfA.y,lfB.w-.75*uBasins[0].w/512.);
  bool lfPool=lfB.z>1.5;
- float lfCrust=lfB.z-(lfPool?2.:0.);
+ // A roofed tube writes 1.25: rock over the melt, dark but for skylights.
+ float lfRoof=lfPool?0.:smoothstep(1.04,1.2,lfB.z);
+ float lfCrust=min(1.,lfB.z-(lfPool?2.:0.));
  float lfReach=300.;
  bool lfNear=lfEdge<lfReach||lfB.x<lfReach;
  if(v.z<=0.&&trFire<.018&&!lfNear)return;
@@ -118,7 +120,8 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    vec2 g=vec2(textureLod(uCirculation,lfUV+vec2(1./512.,0.),0.).x,textureLod(uCirculation,lfUV+vec2(0.,1./512.),0.).x)-lfA.x;
    lfDir=length(g)>1.e-4?normalize(vec2(-g.y,g.x)):vec2(0.,1.);
    float w=lfPool?40.:2.*max(lfA.y,.5);
-   lfStream=(1.-smoothstep(-aa,aa,lfEdge))*(1.-coverage);
+   float lfInside=(1.-smoothstep(-aa,aa,lfEdge))*(1.-coverage);
+   lfStream=lfInside*(1.-lfRoof);
    float stream0=lfStream;
    // Older flows: black glass when young, then oxidised brown and red,
    // then weathered grey. Weathering runs faster under thicker air.
@@ -137,6 +140,11 @@ void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
    // The levee: chilled glassy rock at the channel's margin, a third of
    // its width either side, lit by the melt beside it.
    lfLevee=(1.-smoothstep(0.,.35*w+aa,lfEdge))*smoothstep(-aa,aa,lfEdge)*(1.-coverage);
+   // A tube's roof: fresh, glassy pahoehoe crust over the channel, with the
+   // levees either side, as black as the youngest flows and as smooth.
+   float roof=lfInside*lfRoof;
+   albedo=mix(albedo,vec3(.019,.018,.02)*(1.+.3*trN(vec3(lfP*.05,5.3))),roof);
+   rough=mix(rough,.4,roof);
    albedo=mix(albedo,vec3(.011,.010,.012),.9*lfLevee);
    rough=mix(rough,.36,lfLevee);
    // Lava is a light: the rock beside a channel sees a strip of open melt

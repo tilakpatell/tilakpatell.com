@@ -68,6 +68,35 @@ test('On a cooler world a flow cools downstream; on a world hotter than its melt
  assert.ok(drop(f)>drop(hot),'a hotter world cools its lava less')
 })
 
+test('Slow fluid lava on gentle ground roofs itself into a tube that keeps it hot',()=>{
+ // On ground at Earth's temperature, where tubes matter.
+ const cool={...vey,temp:288,eq:288,id:'earthlike-vey-tube'}
+ const f=traceFlow(cool,shield,0),tubes=f.nodes.filter(q=>q.tube)
+ assert.ok(tubes.length>50,'the shield flow has a tube: '+tubes.length)
+ // Only where the crust has closed, on gentle ground, at a walking pace...
+ // (a roof that runs on under a pool it passes is not a new roof)
+ f.nodes.forEach((q,i)=>{
+  const before=f.nodes[i-1]
+  if(q.tube&&before&&!before.tube&&!before.pool)assert.ok(q.crust>.9&&q.slope<.07&&q.u<2.5,JSON.stringify({crust:q.crust,slope:q.slope,u:q.u}))
+ })
+ // ...and skylights only in a tube, about one cell in twelve.
+ for(const q of f.nodes)if(q.skylight)assert.ok(q.tube)
+ const sky=f.nodes.filter(q=>q.skylight).length/tubes.length
+ assert.ok(sky>.03&&sky<.2,'skylights: '+sky)
+ // Viscous andesite never tubes.
+ assert.equal(traceFlow(cool,{...shield,family:4,id:shield.id+':a'},0).nodes.filter(q=>q.tube).length,0)
+ // Under its roof the melt loses heat per kilometre several times slower
+ // than in the open channel upstream (Keszthelyi 1995: about 1 K/km).
+ const rate=list=>{let dT=0,ds=0;for(let i=1;i<f.nodes.length;i++)if(list(f.nodes[i])&&list(f.nodes[i-1])){dT+=f.nodes[i-1].T-f.nodes[i].T;ds+=f.nodes[i].s-f.nodes[i-1].s}return dT/ds*1000}
+ const inTube=rate(q=>q.tube),open=rate(q=>!q.tube&&!q.pool)
+ assert.ok(inTube<1.5,'tube: '+inTube+' K/km')
+ assert.ok(open>3*inTube,'open '+open+' K/km, tube '+inTube)
+ // lavaAt says when the ground underfoot is a roof.
+ // (on Vey itself: a world that cool has no lava to ask about)
+ const roofed=ventFlows(vey,shield)[0].nodes.find(q=>q.tube&&!q.skylight&&!q.pool&&q.w>20)
+ assert.equal(lavaAt(vey,roofed.p).roofed,true)
+})
+
 test('The same flows whoever asks and wherever they stand',()=>{
  const a=traceFlow(vey,shield,1),b=traceFlow(vey,{...shield},1)
  assert.deepEqual(a.nodes.map(q=>q.T),b.nodes.map(q=>q.T))
