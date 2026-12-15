@@ -6,7 +6,9 @@ import { modelTexCap } from '../../lib/detail';
 import { DECK_HATCH, destination, smallScans, TRAINING, walk } from './rules';
 import { createPicture } from './picture';
 import { createForce, facingOf } from './force';
-import { spotOf, stationNear } from './capital/deck';
+import { IN_PLACE, spotOf, stationNear } from './capital/deck';
+import { helmInput, helmNote, steer } from './capital/helmRules';
+import { whyWords } from './capital/words';
 import { STATION_ROOMS } from './capital/rooms';
 import { createWatch } from './capital/watch';
 
@@ -56,7 +58,7 @@ export function create(canvas, ctx) {
   const clamp = T.MathUtils.clamp;
   // the one ship of this hull, and where the player stands on it (./capital/watch.js)
   const watch = ctx.watch ?? createWatch();
-  let viaDeck = false, pending = null, said;
+  let viaDeck = false, pending = null, said, helm = false;
   let current, busy = false, drag, active = true, door, entering, held, error;
   let width = 1, height = 1;
 
@@ -114,7 +116,8 @@ export function create(canvas, ctx) {
       busy, door, error, entering,
       room: current?.id, spot: current?.spot,
       destinations: current?.destinations,
-      note: current?.note?.() || null,
+      note: current?.note?.() || said || null,
+      helm,
       spots: current?.spots.map((s) => s.name) ?? [],
     });
   }
@@ -122,6 +125,7 @@ export function create(canvas, ctx) {
     const { id, camera, berths } = current;
     const { x, z } = camera.position;
     if (current.nearby) return current.nearby();
+    if (helm) return 'helm-off';
     const next = destination(id, x, z, camera.rotation.y, berths) ?? stationNear(id, x, z, camera.rotation.y);
     return id === 'hangar' && viaDeck && next === 'corridor' ? 'deck' : next;
   }
@@ -157,6 +161,8 @@ export function create(canvas, ctx) {
       camera.rotation.set(0, spot.yaw, 0);
     }
     if (!current.draw) watch.stand(pending?.room === id ? pending.station : null);
+    helm = false;
+    said = null;
     pending = null;
     held = null;
     fit();
@@ -222,6 +228,16 @@ export function create(canvas, ctx) {
   }
   function enter() {
     // (a view may take the prompt itself: the fighter's landing is an order, not a door)
+    // the helm is taken where it stands: the player stays on the bridge, their keys the wheel
+    if (door === 'helm' || door === 'helm-off') {
+      helm = door === 'helm';
+      watch.stand(helm ? IN_PLACE.helm : null);
+      stop();
+      said = null;
+      door = nearby();
+      inform();
+      return invalidate();
+    }
     if (door && current.enter?.() !== false) change(door, true);
   }
   // a boarding player put at a station (lib/capital/stations.js's spawnAt, by the watch)
@@ -294,6 +310,7 @@ export function create(canvas, ctx) {
       key: (code, on) => { if (on) keys.add(code); else keys.delete(code); invalidate(); },
       enter,
       room: () => current,
+      helm: () => helm,
     });
   }
 
@@ -331,13 +348,21 @@ export function create(canvas, ctx) {
         }
         return current.draw(key, ms / 1000, stick);
       }
-      watch.walk(id, camera.position.x, camera.position.z);
-      const dx = key('ArrowRight') - key('ArrowLeft');
-      const dy = key('ArrowDown') - key('ArrowUp');
       const dt = ms / 1000;
+      if (helm) {
+        // at the helm the keys and the stick steer the ship; the eye still looks about by the drag
+        steer(watch, helmInput(key, stick), dt);
+        const note = helmNote(watch.ship(), watch.pose, whyWords(watch.why));
+        if (note !== said) {
+          said = note;
+          inform();
+        }
+      } else watch.walk(id, camera.position.x, camera.position.z);
+      const dx = helm ? 0 : key('ArrowRight') - key('ArrowLeft');
+      const dy = helm ? 0 : key('ArrowDown') - key('ArrowUp');
       if (dx || dy) rotate(dx * dt * 1.7, dy * dt * 1.7);
-      const x = key('KeyD') - key('KeyA') + stick.x;
-      const z = key('KeyS') - key('KeyW') + stick.y;
+      const x = helm ? 0 : key('KeyD') - key('KeyA') + stick.x;
+      const z = helm ? 0 : key('KeyS') - key('KeyW') + stick.y;
       const moving = id !== 'cockpit' && (x || z);
       const run = Boolean(key('ShiftLeft') || key('ShiftRight'));
       look.set(x, 0, z).clampLength(0, 1).applyAxisAngle(vertical, camera.rotation.y);
@@ -366,7 +391,7 @@ export function create(canvas, ctx) {
         picture.render();
       } else frame.renderer.render(scene, camera);
       // (the dust drifts and glints: a room with air is drawn every frame)
-      return Boolean(moving || dx || dy || changing || current.live || current.air);
+      return Boolean(moving || dx || dy || changing || current.live || current.air || helm);
     },
     dispose() {
       active = false;

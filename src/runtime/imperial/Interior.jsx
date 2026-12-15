@@ -19,8 +19,8 @@ const names = {
 };
 // the stations' views are reached from their stations, not from the rooms' row
 const all = { ...names, ...STATION_NAMES };
+const HELM_HINT = ['Stick to turn · Ahead and Astern for the engines · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · Drag to look · E leave the helm'];
 const HINTS = {
-  helm: ['Stick to turn · Ahead and Astern for the engines · Drag to look', 'A D turn · W S engines · ↑ ↓ pitch · Drag to look'],
   sortie: ['Stick to fly · Hold Boost', 'W S pitch · A D turn · ↑ ↓ throttle · Shift boost'],
 };
 
@@ -39,7 +39,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, aboar
   const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, aboard, onForce } });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'hangar';
   const outside = ui.room === 'exterior';
-  const taken = HINTS[ui.room];
+  const taken = ui.helm ? HELM_HINT : HINTS[ui.room];
   const orbitHint = touch ? 'Drag to orbit · Pinch to zoom · Two fingers to pan' : 'Drag to orbit · Scroll to zoom · Shift-drag to pan';
   const failed = status === 'failed' || status === 'lost';
   return (
@@ -62,7 +62,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, aboar
           {!ui.busy && !ui.error && (
             <p className="imperial-hint hud-chip" aria-live="polite">
               {outside ? orbitHint : taken ? taken[touch ? 0 : 1] : ui.room === 'cockpit' ? 'Drag to look around' : touch ? 'Stick to move · Drag to look' : 'WASD to walk · Shift to run · Drag to look'}
-              {walked && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
+              {walked && !ui.helm && !touch && ' · Q push · F pull · G grip · X slam · C sense'}
             </p>
           )}
           {walked && !ui.busy && (
@@ -78,7 +78,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, aboar
         </>}
         thumbs={ui.room && !outside && ui.room !== 'cockpit' && <>
           <Stick onMove={(x, y) => view.current?.move(x, y)} />
-          {ui.room === 'helm' && touch && (
+          {ui.helm && touch && (
             <div className="imperial-powers">
               <TouchButton size={64} aria-label="Engines ahead" onPress={() => view.current?.press('KeyW', true)} onRelease={() => view.current?.press('KeyW', false)}>Ahead</TouchButton>
               <TouchButton size={64} aria-label="Engines astern" onPress={() => view.current?.press('KeyS', true)} onRelease={() => view.current?.press('KeyS', false)}>Astern</TouchButton>
@@ -89,7 +89,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, aboar
               <TouchButton size={64} aria-label="Boost" onPress={() => view.current?.press('ShiftLeft', true)} onRelease={() => view.current?.press('ShiftLeft', false)}>Boost</TouchButton>
             </div>
           )}
-          {walked && touch && (
+          {walked && !ui.helm && touch && (
             <div className="imperial-powers">
               {[['push', 'Push'], ['pull', 'Pull'], ['grip', 'Grip'], ['slam', 'Slam'], ['sense', 'Sense']].map(([name, label]) => (
                 <TouchButton key={name} size={52} aria-label={label} onPress={() => view.current?.power(name)}>{label}</TouchButton>

@@ -9,7 +9,8 @@ What the check holds, in a browser, against the ship’s own state:
 | step | must hold | measured at Low, software GL |
 | --- | --- | --- |
 | spawn at Command, Gunnery, Hangar | the eye at `spawnAt`’s spot, the player standing at that station | `0, −6.3` and `−0.8, 1.2` on the bridge, `0, −24` in the hangar |
-| the helm hard over, full throttle, 30 s | the turn builds, holds at `turnMax` and no further; the speed under 40% of full | 0.026 rad/s at 4 s, 0.0524 (3° a second) at 30 s, 79° round, 44 of 220 m/s |
+| the helm taken at the command station | the player still on the bridge, at the station, the prompt “Leave the helm”; the keys steer and walk no step | held |
+| the helm hard over, full throttle, 30 s | the turn builds, holds at `turnMax` and no further; the speed under 40% of full; the ship read back | 0.026 rad/s at 4 s, 0.0524 (3° a second) at 30 s, 79° round, 44 of 220 m/s |
 | the TIE Advanced launched | the bay `launching`, then `flying`; the ship’s last order the officer’s | handed over at 192 m/s |
 | the landing | the prompt only under the bay with the ship hove to; `landing`, then `docked` with the fighter back | held |
 | the helm by touch, 1,180 × 820 | the stick and both engine buttons there, each 44 px or more; Ahead held 1.5 s opens the throttle past 0.3 | not yet run |
@@ -20,8 +21,8 @@ Taken on the owner’s desktop at 3,840 × 2,160, Ultra and Low, new only (these
 
 `node scripts/desktop/proof.mjs script --ref claude/capital-stations --script scripts/capital-check.mjs --args "--quality ultra --size 3840x2160" --serve dev`
 
-- **Helm, ahead:** the deck’s plating sharp to the bow, each plate its own grey, the tower’s shadow on the deck, the console’s words readable, no star in front of the desk.
-- **Helm, hard over:** the same after 79° of turn: the shadow has moved across the deck with the key.
+- **Helm, taken on the bridge:** the bridge as the deck lane draws it, the eye at the head of the command walk, the windows ahead, the prompt “Leave the helm”.
+- **Helm, hard over:** the same after 79° of turn, the ship read back; once #2731 is in, the real bow beyond the glass and the sun and the world come round with the turn.
 - **TIE Advanced, release and away:** the fighter’s panels and frames with their maps, the hull’s underside over it in its own shadow, lit by the bay’s lamp; then the fighter clear with the whole hull behind.
 - **Landing:** the fighter under the bay, rising into it.
 

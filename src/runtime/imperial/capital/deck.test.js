@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { routeBetween, spawnAt, stationsOf, STATIONS } from '../../../lib/capital/stations';
-import { FACING, REACH, spotOf, STATION_OF_VIEW, stationNear, TOUR_DECK, VIEW_OF } from './deck';
+import { FACING, IN_PLACE, REACH, spotOf, STATION_OF_VIEW, stationNear, TOUR_DECK, VIEW_OF } from './deck';
 
 describe('the tour’s deck', () => {
   it('has a spot for every station, each in a room the tour walks', () => {
@@ -47,6 +47,7 @@ describe('the tour’s deck', () => {
   });
 
   it('puts you back at the station when you leave its view', () => {
+    expect(IN_PLACE).toEqual({ helm: 'command' });
     for (const [view, id] of Object.entries(STATION_OF_VIEW)) {
       const s = spawnAt(TOUR_DECK, id);
       expect(spotOf(view)).toEqual({ room: s.room, x: s.x, z: s.z, yaw: s.yaw });

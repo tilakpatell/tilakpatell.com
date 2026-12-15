@@ -8,6 +8,10 @@
 //   velocityOf(pose, motion) → [x, y, z] metres a second
 //   fromShip(pose, p) → the point p of the ship's frame, in space; toShip(pose, p) its inverse
 //   turnFromShip(pose, v), turnToShip(pose, v): the same for a direction or a velocity (no offset)
+//   outsideFor(pose, standing) → { sun, world }   what lies outside the ship's windows as it heads now:
+//     the deck lane's outside (its outsideState.js: unit ways to the sun and to the world, as they
+//     lay with the ship on its first heading) turned into the ship's frame, so the view through the
+//     bridge glass comes round as the helm does
 
 export const PITCH_MAX = 0.45;
 
@@ -43,3 +47,11 @@ export function turnToShip({ yaw, pitch }, [x, y, z]) {
 
 export const fromShip = (pose, p) => turnFromShip(pose, p).map((v, i) => v + pose.at[i]);
 export const toShip = (pose, p) => turnToShip(pose, [p[0] - pose.at[0], p[1] - pose.at[1], p[2] - pose.at[2]]);
+
+export function outsideFor(pose, standing) {
+  const turned = { at: [0, 0, 0], yaw: pose.yaw, pitch: pose.pitch };
+  return {
+    sun: turnToShip(turned, standing.sun),
+    world: standing.world ? { ...standing.world, dir: turnToShip(turned, standing.world.dir) } : null,
+  };
+}

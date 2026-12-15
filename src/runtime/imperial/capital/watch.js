@@ -14,6 +14,8 @@
 //   watch.give(o) → { ok, why }   the player's order, from where they stand
 //   watch.why → the last refusal's reason (null once an order is accepted)
 //   watch.step(dt) → ship   the officer's decisions (every THINK seconds), the ship's step, its pose
+//   watch.onStep(fn) → off   told after every step: fn({ ship, pose }) (the decks' lamps, consoles and
+//     windows read the ship through this)
 //   watch.fighter: the flown fighter's state while it is out (./sortieRules.js's), kept here so the
 //     ship and its fighter are one picture from any view
 
@@ -29,6 +31,7 @@ export function createWatch({ hull = 'destroyer', holder = flown(hull), deck = T
   let now = 0;
   let think = 0;
   let why = null;
+  const told = new Set();
   return {
     holder,
     fighter: null,
@@ -43,6 +46,10 @@ export function createWatch({ hull = 'destroyer', holder = flown(hull), deck = T
       return at;
     },
     stand(id) { station = id ?? null; },
+    onStep(fn) {
+      told.add(fn);
+      return () => told.delete(fn);
+    },
     walk(room, x, z) {
       const spot = station && deck.stations?.[station];
       if (spot && (spot.room !== room || Math.hypot(x - (spot.x ?? 0), z - (spot.z ?? 0)) > REACH)) station = null;
@@ -62,6 +69,7 @@ export function createWatch({ hull = 'destroyer', holder = flown(hull), deck = T
       }
       const ship = holder.step(t, now);
       pose = stepPose(pose, ship.motion, t);
+      for (const fn of told) fn({ ship, pose });
       return ship;
     },
   };

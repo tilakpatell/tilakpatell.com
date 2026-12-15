@@ -63,6 +63,7 @@ const state = () =>
       motion: ship.motion, course: ship.course, bay: ship.bay.phase, ready: ship.bay.ready, last: ship.last,
       turnMax: ship.helm.turnMax, speedMax: ship.helm.speedMax, pose: t.watch.pose, fighter: t.watch.fighter,
       prompt: document.querySelector('.hud-prompt')?.textContent?.trim() ?? null,
+      helm: t.helm(), note: document.querySelector('.hud-foot [role=status]')?.textContent?.trim() ?? null,
     };
   });
 const keys = (codes, on) => page.evaluate(([c, o]) => c.forEach((k) => window.__imperialTour.key(k, o)), [codes, on]);
@@ -100,25 +101,25 @@ try {
     hold(await ready(), 'the bridge loads');
     hold((await state()).prompt?.includes('Take the helm'), 'the command station offers the helm');
     await page.evaluate(() => window.__imperialTour.enter());
-    hold(await room('helm'), 'the helm’s view loads');
-    await shot('helm', 'at-rest', { motion: (await state()).motion });
+    const taken = await state();
+    hold(taken.room === 'bridge' && taken.helm && taken.station === 'command' && taken.prompt?.includes('Leave the helm'), `the helm is taken on the bridge itself: ${taken.room}, ${taken.prompt}`);
+    await shot('helm', 'taken-on-the-bridge', { motion: taken.motion });
     await keys(['KeyD', 'KeyW'], true);
     await run(4);
     const early = await state();
     await run(26);
     const s = await state();
     await keys(['KeyD', 'KeyW'], false);
+    hold(Math.abs(s.eye[0]) < 0.02 && Math.abs(s.eye[1] + 6.3) < 0.02, `the keys steer the ship and do not walk the player: ${JSON.stringify(s.eye)}`);
     hold(early.motion.yawRate > 0 && early.motion.yawRate < s.turnMax, `the turn builds: ${early.motion.yawRate} after 4 s`);
     hold(s.motion.yawRate <= s.turnMax + 1e-9 && s.motion.yawRate > 0.9 * s.turnMax, `the turn holds at its limit: ${s.motion.yawRate} of ${s.turnMax}`);
     hold(s.motion.speed > 0 && s.motion.speed < 0.4 * s.speedMax, `half a minute is nowhere near full speed: ${s.motion.speed} of ${s.speedMax}`);
     hold(s.last?.by === 'player' && s.last.type === 'course', 'the course is the player’s order');
-    await shot('helm', 'hard-over', { motion: s.motion, course: s.course, yaw: s.pose.yaw });
-    await page.locator('.imperial-views button', { hasText: 'Console' }).click({ timeout: 240000, noWaitAfter: true });
-    await shot('helm', 'console', {});
+    hold(/Helm · \d{3}°/.test(s.note ?? ''), `the ship is read back: ${s.note}`);
+    await shot('helm', 'hard-over', { motion: s.motion, course: s.course, yaw: s.pose.yaw, note: s.note });
     await page.evaluate(() => window.__imperialTour.enter());
-    hold(await room('bridge'), 'leaving the helm is the bridge again');
-    const back = await state();
-    hold(Math.abs(back.eye[1] + 6.3) < 0.02, `back at the command station: ${JSON.stringify(back.eye)}`);
+    const left = await state();
+    hold(!left.helm && left.station === null && left.prompt?.includes('Take the helm'), `the helm is given up where it was taken: ${left.prompt}`);
   }
   if (steps.includes('sortie')) {
     await open('station=hangar');
@@ -181,9 +182,11 @@ try {
     });
     const pad = await tablet.newPage();
     pad.on('pageerror', (e) => errors.push(String(e)));
-    await pad.goto(`http://127.0.0.1:${port}/?quality=${quality}#/deathstar/inside?ship=destroyer&view=helm`, { waitUntil: 'domcontentloaded' });
-    const up = await pad.waitForFunction(() => window.__imperialTour?.room?.()?.id === 'helm' && !document.querySelector('.imperial-status'), null, { timeout: 300000, polling: 250 }).then(() => true, () => false);
-    hold(up, 'the helm loads on a tablet');
+    await pad.goto(`http://127.0.0.1:${port}/?quality=${quality}#/deathstar/inside?ship=destroyer&station=command`, { waitUntil: 'domcontentloaded' });
+    const up = await pad.waitForFunction(() => window.__imperialTour?.room?.()?.id === 'bridge' && !document.querySelector('.imperial-status'), null, { timeout: 300000, polling: 250 }).then(() => true, () => false);
+    hold(up, 'the bridge loads on a tablet');
+    await pad.evaluate(() => window.__imperialTour.enter());
+    await pad.waitForSelector('button[aria-label="Engines ahead"]', { timeout: 60000 }).catch(() => {});
     const ahead = pad.locator('button[aria-label="Engines ahead"]');
     hold((await ahead.count()) === 1 && (await pad.locator('.hud-stick').count()) >= 1, 'the tablet has the stick and the engine buttons');
     const box = await ahead.boundingBox();

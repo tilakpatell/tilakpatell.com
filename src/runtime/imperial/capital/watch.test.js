@@ -100,6 +100,18 @@ describe('the tour’s hold on the flown ship', () => {
     expect(w.ship().motion.speed).toBe(0);
   });
 
+  it('tells whoever listens of every step, with the ship and its pose', () => {
+    const w = createWatch();
+    const seen = [];
+    const off = w.onStep((e) => seen.push(e));
+    const first = w.step(0.05);
+    off();
+    w.step(0.05);
+    expect(seen).toHaveLength(1);
+    expect(seen[0].ship).toBe(first);
+    expect(seen[0].pose).toEqual({ at: [0, 0, 0], yaw: 0, pitch: 0 });
+  });
+
   it('is the same ship from two watches of the one hull', () => {
     const a = createWatch();
     const b = createWatch();

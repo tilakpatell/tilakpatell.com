@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createShip, order, stepShip } from '../../../lib/capital/orders';
-import { forwardOf, fromShip, PITCH_MAX, stepPose, toShip, turnFromShip, turnToShip, velocityOf } from './space';
+import { forwardOf, fromShip, outsideFor, PITCH_MAX, stepPose, toShip, turnFromShip, turnToShip, velocityOf } from './space';
 
 const near = (a, b) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i], 9));
 
@@ -44,5 +44,18 @@ describe('the flown hull in space', () => {
     expect(pose.yaw).toBeLessThan((3 * Math.PI) / 180 * 60 + 1e-9);
     expect(pose.yaw).toBeGreaterThan(2);
     expect(ship.motion.speed).toBeLessThan(ship.helm.speedMax * 0.5);
+  });
+
+  it('brings what lies outside the windows round as the ship turns', () => {
+    const standing = { sun: [0, 0, -1], world: { dir: [1, 0, 0], radius: 0.6 } };
+    const still = outsideFor({ at: [5, 5, 5], yaw: 0, pitch: 0 }, standing);
+    near(still.sun, [0, 0, -1]);
+    // a quarter turn to starboard: the sun that was dead ahead is on the port beam, the world that
+    // was to starboard is dead ahead
+    const turned = outsideFor({ at: [9000, 0, 0], yaw: Math.PI / 2, pitch: 0 }, standing);
+    near(turned.sun, [-1, 0, 0]);
+    near(turned.world.dir, [0, 0, -1]);
+    expect(turned.world.radius).toBe(0.6);
+    expect(outsideFor({ at: [0, 0, 0], yaw: 1, pitch: 0 }, { sun: [0, 1, 0], world: null }).world).toBeNull();
   });
 });

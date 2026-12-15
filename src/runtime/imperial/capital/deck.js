@@ -7,6 +7,8 @@
 //     frame, yaw the camera's: 0 looks forward, −z)
 //   VIEW_OF: { command: 'helm', hangar: 'sortie' } and STATION_OF_VIEW its inverse (the gunnery's
 //     view, a battery's own, comes with the gunnery: until then its station is a place to stand)
+//   IN_PLACE: the stations taken without leaving their room: the helm is the bridge itself, the bow
+//     through its own windows ('helm' takes it, 'helm-off' gives it up)
 //   STATION_NAMES: the views' names; STATION_VERBS: what the tour's prompt says at each
 //   stationNear(room, x, z, yaw, deck = TOUR_DECK) → a view's id | null
 //     within REACH of a station's spot and facing within FACING of its yaw
@@ -28,8 +30,9 @@ export const TOUR_DECK = Object.freeze({
 
 export const VIEW_OF = Object.freeze({ command: 'helm', hangar: 'sortie' });
 export const STATION_OF_VIEW = Object.freeze({ helm: 'command', sortie: 'hangar' });
-export const STATION_NAMES = Object.freeze({ helm: 'Helm', sortie: 'TIE Advanced', landing: 'Bay' });
-export const STATION_VERBS = Object.freeze({ helm: 'Take the helm', sortie: 'Launch in the TIE Advanced', landing: 'Land in the bay' });
+export const IN_PLACE = Object.freeze({ helm: 'command' });
+export const STATION_NAMES = Object.freeze({ sortie: 'TIE Advanced', landing: 'Bay' });
+export const STATION_VERBS = Object.freeze({ helm: 'Take the helm', 'helm-off': 'Leave the helm', sortie: 'Launch in the TIE Advanced', landing: 'Land in the bay' });
 export const REACH = 1.3;
 export const FACING = Math.PI / 3;
 
