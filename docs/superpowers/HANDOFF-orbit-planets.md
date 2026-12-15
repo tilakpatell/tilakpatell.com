@@ -16,6 +16,7 @@ What has landed here is recorded in [`landed/galaxy.md`](landed/galaxy.md), an e
 
 ## Left
 
+- **One to one with Astra first.** The owner’s rule of 2026-12-14 (below) puts everything else here on hold until a route is chosen: nothing Astra does not have is added, and nothing of Astra’s is restyled. What is known: a site row has no Astra address and is not Astra’s world for the same seed (`node scripts/astra-seed-compare.mjs`, correlation of heights about 0; `evidence/orbit-planet/README.md`), and the same profile is a different picture in Astra’s own renderer (`node scripts/orbit-planet-astra-side.mjs`). Astra ships its height field for the CPU (`terrainHeight`), so an identical field is to hand; saved landings and landmarks placed on the site’s field would move with it. Paused for the route: the bigger bake and its tile, the height shadows, and all of “Past Astra”.
 - **Resolution.** `orbitMapSize.js` still gives Low and Mid 256 × 128 and High and Ultra 2048 × 1024 with 4096 × 2048 only at 750 pixels. Wanted: 1024 × 512, 2048 × 1024, 4096 × 2048 and 8192 × 4096 by level, a finer tile baked round the point under the camera (`src/lib/land/flight/orbitMaps.js` and its worker), the relief kept as height so ridges shadow the terminator, and a rounder limb. `src/lib/land/flight/orbitMap.js` is also changed by pull request #2438: add to it, and merge after it.
 - **The air.** The shell is 7 steps, 14 on Ultra (`bodies.js`’s `createAtmosphere`, `src/lib/three/atmosphere.js`); the cloud column 3 samples, 6 on High and Ultra. Astra’s is three ordered intervals, 9 to 42 samples from orbit (its air.js). Wanted: that march, with a terminator, a limb and a twilight band.
 - **Giants.** Astra’s 7 pressure cells (its terrain.js, `trGas`) are not in `astraGiantDeck.js`, which has the 4 storm tracks; `astraGiant.js`’s `gasSteps` is 8, 13, 21 and 29.
@@ -28,10 +29,13 @@ What has landed here is recorded in [`landed/galaxy.md`](landed/galaxy.md), an e
 
 - `npx vitest run src/components/galaxy/astraOrbit.test.js src/components/galaxy/bodies.test.js`: each level’s maps, one program for every level, what a body compiles.
 - `node scripts/astra-assets.mjs`: every Astra map’s size, bytes, fingerprint and seams.
+- `node scripts/astra-seed-compare.mjs --astra <an Astra checkout>`: the site’s height field against Astra’s for the same seed, a line a row type; 1 would be the same world.
+- `node scripts/orbit-planet-astra-side.mjs`: the rig’s three worlds’ profiles drawn by Astra’s bundled build, to set beside the site’s pictures.
 - `node scripts/orbit-planet-shots.mjs --quality high` and `--quality low`: a rocky world, an ocean world and a giant, each filling the frame and at half phase, with their rows; `--probe` lists the worlds it finds.
 
 ## The owner’s rules
 
 - 2026-12-14: “fix all of those gaps so it matches astra and goes beyond. Astra is baseline we want it tobe even better ventually”.
 - 2026-12-14: “All textures in the universe should be high res … Also the generated planets”.
+- 2026-12-14: “Also the generated planets 1:1 to astra first then we will differentiate”: the same seed gives the same world and the same picture as Astra’s, from orbit to the ground, before anything is added or restyled.
 - 2026-12-14: “Give low everything too just make it work … just increase performance or lower draw distance etc”: Low and Mid get the same features sized by resolution, never a stand-in or a missing one.

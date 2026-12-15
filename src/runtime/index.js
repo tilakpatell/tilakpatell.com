@@ -234,7 +234,7 @@ export function runtime() {
     // visit's sharpness. The least ratio is the budget row's own, quality.js's `minRatio`)
     // (`follow`: a level Auto came to hold while a world was up, lib/device's
     // holdMeasured, is the next world's, and the video values with it)
-    quality: createQuality({ dpr: win?.devicePixelRatio || 1, pace: createPace({ steady: holdsSharp, steps: RUNTIME_STEPS, wait: RUNTIME_WAIT }), follow: followDevice }),
+    quality: createQuality({ dpr: win?.devicePixelRatio || 1, size: () => (win ? { w: win.innerWidth, h: win.innerHeight } : null), chip: () => gpu().renderer ?? '', pace: createPace({ steady: holdsSharp, steps: RUNTIME_STEPS, wait: RUNTIME_WAIT }), follow: followDevice }),
     saves: localSaves(),
     store: worldStore(),
     assets: createAssets({ loaders, forget }),

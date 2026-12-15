@@ -6,7 +6,8 @@ Every built thing the ship sees from outside on the universe map (`/universe`): 
 
 - `evidence/space-exteriors/README.md`: the fixed cameras, each structure’s before picture and, as each lands, its after.
 - `specs/2026-12-09-docks-stations-and-far-space-design.md`, part B: the stations as a kit of parts, the design this lane returns to.
-- `../decisions/2026-12-09-a-generated-station-is-a-whole-meshy-model.md`: the choice this lane proposes to reverse, with a decision of its own when the kit lands.
+- `../decisions/2026-12-14-a-generated-station-is-built-from-a-kit.md`: a station is built in code from a kit, the same on every level; it reverses `2026-12-09-a-generated-station-is-a-whole-meshy-model.md` for each station as its plan lands.
+- `../assets/space-hull.md`: the plating’s sets, where they came from and how they are baked.
 - `../decisions/2026-12-14-the-universe-is-photoreal.md` and `../health/RULES.md`, “Photoreal”: the look everything here is held to.
 
 ## Landed
@@ -15,23 +16,31 @@ What has landed here is recorded in the universe’s record, [`landed/universe.m
 
 ## Left
 
-What draws each structure today, and the order they are rebuilt in, the most seen first. Each is one pull request with its before and after pair from `scripts/space-exteriors-shots.mjs`.
+What draws each structure today, and the order they are rebuilt in, the most seen first. Each is one pull request with its before and after pair from `scripts/space-exteriors-shots.mjs`. The kit everything is built from has landed (`src/lib/three/hull/`, `places/stationParts.js`, `places/stationPlans.js`; [the decision](../decisions/2026-12-14-a-generated-station-is-built-from-a-kit.md)), with the first station on it.
 
 | # | the structure | what draws it today | what is wrong |
 | --- | --- | --- | --- |
-| 1 | the hull’s materials, for all that follows | `lib/three/grain.js` (128-pixel tiles), `public/textures/universe/plates*.webp` (1,024) | nothing tiled at 4K; no shared plating, trim or glass set |
-| 2 | the twenty generated stations | `places/stationLook.js`, `places/stationKit.js`; whole Meshy models (`public/models/universe/stations/`, 2,048 colour, 1,024 normal), a hub and a ring of primitives on Low | soft generated shapes with their detail painted on, windows baked into the colour, no emitters, a haze quad for a lit bay; Low is another station |
-| 3 | the Star Wars gate’s ring | `galaxy/gateRing.js` (drawn by `galaxy/gateway.js` from `planets.js`) | flat grey sections, a 128-pixel grain on High alone, no plating or depth |
-| 4 | the Vault’s hoops and lamps | `vault.js`, `phone.js` | three plain brown tori, no maps |
-| 5 | loose rock and ice | `meteors.js`, `expanse/scene/nearThings.js`, `things/shapes.js`, `meshyProps.js` (`asteroid`, `ice`: 1,024 colour) | 1,024 maps close to; the home belt is another lane’s (pull request 2467) |
-| 6 | relays, beacons, outposts, rigs, mines, caches, buoys | `things/shapes.js`, `things/drawers.js`, `meshyProps.js`, `mines.js`, `events/playSignals.js`, `events/playWork.js` | Meshy props at 1,024 to 2,048, primitives on Low, few emitters |
-| 7 | wrecks and hulks | `deepspace.js`’s `graveyard`, `things/gargantuans.js`, `meshyProps.js`’s `derelict` | three flat dark primitives, no maps, no light |
+| 1 | nineteen of the twenty generated stations | `places/stationLook.js`’s unplanned path: whole Meshy models (`public/models/universe/stations/`, 2,048 colour, 1,024 normal), a hub and a ring of primitives on Low | soft generated shapes with their detail painted on, no emitters, a haze quad for a lit bay; Low is another station. Each wants a plan in `stationPlans.js` from the parts there (and new parts: a ring, a truss spine, a drum, a greenhouse, a furnace, a radiator), then its model’s files and its row in `stationKit.js`’s `MOUTHS` go: the universe’s own seven first, then the weathered six (`worn` and `rust` for their skin) and the Curve’s six |
+| 2 | the Star Wars gate’s ring | `galaxy/gateRing.js` (drawn by `galaxy/gateway.js` from `planets.js`) | flat grey sections, a 128-pixel grain on High alone, no plating or depth |
+| 3 | the Vault’s hoops and lamps | `vault.js`, `phone.js` | three plain brown tori, no maps |
+| 4 | loose rock and ice | `meteors.js`, `expanse/scene/nearThings.js`, `things/shapes.js`, `meshyProps.js` (`asteroid`, `ice`: 1,024 colour) | 1,024 maps close to; the station’s own rock already wears the `rock` set on `lib/three/stone.js`’s lumps with flat UVs (`stationMeshes.js`’s `rockGeometry`): the same for these. The home belt is another lane’s (pull request 2467) |
+| 5 | relays, beacons, outposts, rigs, mines, caches, buoys | `things/shapes.js`, `things/drawers.js`, `meshyProps.js`, `mines.js`, `events/playSignals.js`, `events/playWork.js` | Meshy props at 1,024 to 2,048, primitives on Low, few emitters |
+| 6 | wrecks and hulks | `deepspace.js`’s `graveyard`, `things/gargantuans.js`, `meshyProps.js`’s `derelict` | three flat dark primitives, no maps, no light |
+
+Owed on what has landed:
+
+- **A station’s own shadow.** The sun casts no shadow of a station on itself (the map’s shadow map is the ship’s): its big forms are shaded by their facing alone. With the lane that owns the map’s shadows.
+- **A real chip.** The kit’s maps are about 65 MB of files on High (19 on Mid, 6 on Low) and a station 60,000 triangles in 8 draws: a frame time beside one, and several, on an M-series Mac and an RTX card; and the far cut’s hand-over at `NEAR` seen in motion.
+- **A station by its seed.** Two stations of one kind are one plan turned and tinted apart; a plan can take its seed (which racks are full, which windows lit, a wing more or less).
+- **Traffic and the dock.** `scripts/dock-check.mjs` run at a planned station by each pair of hands: the ship runs into the plan’s mouth (`planMouth`), where a room now is.
 
 The portals (the Curve Rift, the sector portals, the gun’s) are shaders with no frame: nothing built to resurface. The Citadel is the Curve’s. Nothing here has been seen on a graphics chip: this container draws in software.
 
 ## Checks
 
 - `node scripts/space-exteriors-shots.mjs [--quality high|mid|low] [--views station,station-mouth,vault,gate,graveyard] [--tag before|after]`: each structure from its fixed camera, with the frame’s draw calls and triangles.
+- `scripts/preview/station-kit.html?model=st-own-mining&level=high` through the dev server: one planned station under the map’s light, from round it (`window.__kit.view({ az, el, dist, sun })`), in seconds where the map takes minutes.
+- `npx vitest run src/lib/three/hull src/components/universe/places/stationPlans.test.js src/components/universe/places/stationMeshes.test.js`: the builder, every plan in the map’s frame at every detail, and its meshes.
 - `npx vitest run src/components/universe/places/stationKit.test.js src/components/universe/places/stationLook.test.js`, and `node scripts/dock-check.mjs` once a station’s mouth moves: docking runs the ship into it.
 
 ## The owner’s rules
