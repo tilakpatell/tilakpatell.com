@@ -2,11 +2,11 @@
 
 ## Context
 
-The owner, 2026-12-14: “The sky still does not look like astra”, “Astras background looks so much better in the pictures”. Measured on the map with its film in (`docs/superpowers/evidence/universe-beside-astra/README.md`): a 300 px square of sky with no body in it averaged 39/39/42 of 255 in Astra’s viewer, neutral; on the map 71/52/63 beside Middle-earth and 111/73/91 half way to the galaxy’s heart, magenta. With the regions’ gas given no light the same squares fell to 28/25/30 and 42/36/38, and the Milky Way’s band and its dark lanes stood where the wash had been. So the gas was the whole of it: `sky/gasPass.js` marches every body of gas the view crosses, and a body the ship is inside is crossed along every ray, a lift over the whole frame and no longer a cloud.
+The owner, 2026-12-14: “The sky still does not look like astra”, “Astras background looks so much better in the pictures”. Measured on the map with its film in (`docs/superpowers/evidence/universe-empty-sky/README.md`; the figures in `universe-beside-astra/README.md` were whole-picture means and are corrected there): a 300 px square of sky with no body in it averaged 10/9/9 to 17/15/15 of 255 in Astra’s viewer, and 34/29/28 in its band, neutral; on the map 97/63/68 beside Middle-earth and 106/74/109 half way to the galaxy’s heart, magenta. With the regions’ gas given no light the same squares fell to 32/28/29 and 28/24/26, and the Milky Way’s band and its dark lanes stood where the wash had been. So the gas was the whole of it: `sky/gasPass.js` marches every body of gas the view crosses, and a body the ship is inside is crossed along every ray, a lift over the whole frame and no longer a cloud.
 
 ## Decision
 
-A body of a region’s gas gives the sky its whole glow only from outside itself. From `dist` off its middle it gives `withinOf(dist, r)` of it (`src/components/universe/sky/gas.js`): `WITHIN.least`, 0.08, inside 0.7 of its radius, all of it past 1.3, eased between (`proofs/Proofs/SkyGas.lean`). The one number goes into the glow `gasFor` hands the pass, so every level takes it: the marched cube and Low’s alike. The gas’s own light on the sky (`LIGHT`) and the hand-made nebulae, which are places, are as they were.
+A body of a region’s gas gives the sky its whole glow only from outside itself. From `dist` off its middle it gives `withinOf(dist, r)` of it (`src/components/universe/sky/gas.js`): `WITHIN.least`, 0.02, inside 0.7 of its radius, all of it past 1.3, eased between (`proofs/Proofs/SkyGas.lean`). The one number goes into the glow `gasFor` hands the pass, so every level takes it: the marched cube and Low’s alike. The gas’s own light on the sky (`LIGHT`) and the hand-made nebulae, which are places, are as they were.
 
 ## Consequences
 

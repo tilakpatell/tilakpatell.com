@@ -4,9 +4,11 @@ Branch `claude/universe-empty-sky`: a body of a region’s gas gives its whole g
 
 ## How they were made
 
-2026-12-14, SwiftShader (no graphics chip), 1280 × 720, the pace held at its whole picture: `node scripts/universe-check.mjs --url <a dev server> --quality high|low --level 0 --poses heartward,middleearth-limb --frames 3`. `-before.jpg` is `main` at `d42d1004`; `-after.jpg` is the branch with that `main` merged in. `sky-astra.jpg` is the vendored Astra viewer’s opening view, controls hidden.
+2026-12-14, SwiftShader (no graphics chip), 1280 × 720, the pace held at its whole picture: `node scripts/universe-check.mjs --url <a dev server> --quality high|low --level 0 --poses heartward,middleearth-limb --frames 3`. `heartward-before.jpg` is `main` at `d42d1004`; `heartward-after.jpg` is the branch with that `main` merged in. `sky-astra.jpg` is the vendored Astra viewer’s opening view, controls hidden.
 
 ## The numbers
+
+One pair is kept (`heartward`, High); the other squares were measured from shots not kept.
 
 A 300 px square of sky with no body in it, cropped and then averaged, r/g/b of 255.
 
@@ -20,7 +22,7 @@ With the gas given no light at all the first two squares are 28/24/26 and 32/28/
 
 ## A correction
 
-`../universe-beside-astra/README.md` gives Astra’s sky as 39/39/42 and the map’s as 71/52/63 and 111/73/91. Those were the means of whole pictures: the crop was not applied before the statistics. The figures above are the squares’.
+`../universe-beside-astra/README.md` first gave Astra’s sky as 39/39/42 and the map’s as 71/52/63 and 111/73/91: the means of whole pictures, as the crop was not applied before the statistics. It now gives the squares’ figures above.
 
 ## What is left
 
