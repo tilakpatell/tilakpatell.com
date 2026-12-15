@@ -3,7 +3,7 @@
 // judge's host (scripts/astra-judge/host.js) and adds what a lane's proof
 // needs: a camera at any height over any site, and what a frame costs (its
 // draw calls and triangles, and its time with the chip made to finish).
-//   ?at=<address>     window.proof.place({ site: [lon, lat], km, look, heading, time, quality })
+//   ?at=<address>[&materials=<a world's materials block, as JSON>]     window.proof.place({ site: [lon, lat], km, look, heading, time, quality })
 import { renderer, assets } from './src/render.js';
 import { catalogs, earth, all } from './src/catalog.js';
 import { makeNav, startDate } from './src/nav.js';
@@ -34,6 +34,8 @@ try {
   await view.compile();
   const o = lookup(q.get('at'));
   if (!o) throw new Error(`no world at ${q.get('at')}`);
+  // a world's own ground materials, for the subject that proves them
+  if (q.get('materials')) o.materials = JSON.parse(q.get('materials'));
   // the star's azimuth in the body's frame at a date (viewDefault puts the camera 1.04 past it)
   const starAz = (date) => { s.date = date; nav.reset(o); return s.a - 1.04; };
   const az0 = starAz(startDate);

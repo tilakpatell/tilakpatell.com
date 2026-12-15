@@ -20,7 +20,8 @@ describe('the cover proof’s plan', () => {
       expect(rows.filter((r) => r.level === 'ultra').map((r) => r.name)).toEqual(Object.keys(s.shots));
       expect(rows.filter((r) => r.level === 'low').map((r) => r.name)).toEqual([s.low]);
       for (const sw of [...s.old, ...s.new]) expect(ELEVATIONS, name).toContain(sw);
-      expect(s.new.length).toBeGreaterThan(s.old.length);
+      // the new side differs from the old: by a switch, or by a world's own materials
+      expect(s.new.length > s.old.length || !!s.materials, name).toBe(true);
     }
   });
   it('keeps only the angles asked for, and refuses a subject it does not know', () => {
