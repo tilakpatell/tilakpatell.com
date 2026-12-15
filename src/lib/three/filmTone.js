@@ -40,7 +40,7 @@
 //   (METER.rise a second up, METER.fall down), at once under reduced motion.
 //   A world with a meter of its own passes `meter` (a row shaped as METER)
 //   and `base`, the exposure its light is held at when `key` is `full`
-//   (the planet flight's frame meter: components/expanse/flight/lightRules.js)
+//   (a world's frame meter: the planet flight's, its own row)
 // glareLine(exposure) → the scene light over which the lens's glare starts:
 //   where the film is METER.white at that exposure, so what glares is what
 //   the picture cannot hold, not a number painted on a material
