@@ -24,6 +24,7 @@ import { landsOn } from '../../space/world.js';
 import { coloursOf, familyOf, profileOf } from './astraSpec.js';
 import { DRY, dryLandNear, hostedOf, placedRound } from './hosted.js';
 import { namedRow } from './namedAstra.js';
+import { chartOf } from './sphere.js';
 
 export const NAMED = 'n1:';
 export const namedAddress = (id) => `${NAMED}${id}`;
@@ -90,9 +91,16 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
   if (!landsOn(o)) return null;
   const hosted = hostedOf(astra);
   const spot = dirOf(row.spot);
-  const at = dryLandNear(hosted, spot, DRY) ?? spot;
   const water = wet ? { kind: 'sea', level: 0, colour: palette.deep } : null;
   // (each place keeps its offset from the world's origin, which stands at the spot now)
   const pois = (w.pois ?? []).map(({ at: off, ...p }) => ({ ...p, off }));
-  return placedRound({ ...common, hosted, water, soft: false, pois, round: { radius: o.r * 1000, at } }, at);
+  const round = { radius: o.r * 1000 };
+  // (a world whose places stand over open water, Kamino's cities on their stilts: its origin is the spot itself
+  // and every place is exactly where it was, none moved to land)
+  if (row.afloat) {
+    const chart = chartOf(spot, round.radius);
+    return { ...common, hosted, water, soft: false, round: { ...round, at: spot }, pois: pois.map((p) => ({ ...p, dir: chart.toDir(p.off[0], p.off[1]), at: [...p.off] })) };
+  }
+  const at = dryLandNear(hosted, spot, DRY) ?? spot;
+  return placedRound({ ...common, hosted, water, soft: false, pois, round: { ...round, at } }, at);
 }
