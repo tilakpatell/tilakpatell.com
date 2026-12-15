@@ -66,20 +66,14 @@ describe('a star that is a place, as a sky shows it', () => {
     expect(starHue([1, 1, 1], 0.5)).toEqual([1, 1, 1]);
   });
 
-  it('shimmers a little, each star in its own time, the same at the same moment on every machine', () => {
-    let low = 2;
-    let high = 0;
-    for (let t = 0; t < 60; t += 0.05) {
+  it('holds a star steady: no air out here to make it dance', () => {
+    expect([SHIMMER.amp, SHIMMER.hue]).toEqual([0, 0]);
+    for (let t = 0; t < 60; t += 0.7) {
       const { light, lean } = shimmerAt(0.37, t);
-      low = Math.min(low, light);
-      high = Math.max(high, light);
+      expect(light).toBe(1);
       expect(Math.abs(lean)).toBeLessThanOrEqual(1);
     }
-    expect(low).toBeGreaterThanOrEqual(1 - SHIMMER.amp);
-    expect(high).toBeLessThanOrEqual(1 + SHIMMER.amp);
-    expect(high - low).toBeGreaterThan(SHIMMER.amp);
     expect(shimmerAt(0.37, 12.5)).toEqual(shimmerAt(0.37, 12.5));
-    expect(shimmerAt(0.37, 12.5).light).not.toBeCloseTo(shimmerAt(0.81, 12.5).light, 3);
   });
 });
 

@@ -19,17 +19,20 @@
 //   multiplier on the model's own colours
 // stationUrl(model, { light }) → its file (light: the light cut, drawn from further off)
 // SPAN: a model's longest side, in its station's sizes (the built station's ring across)
-// MOUTHS: { [model]: { at: [x, y, z], face: [x, y, z], r } }: its hangar mouth in the model's own frame
+// MOUTHS: { [model]: { at: [x, y, z], face: [x, y, z], r } }: a Meshy model's hangar mouth in the model's own frame
 //   (centred on its box, its longest side 1: meshyProps.js's fromScene), the way it opens and how
 //   far it reaches from its middle, read off scripts/station-views.mjs's pictures by eye. Every
-//   mouth opens sideways, none up or down
-// MOUTH_GLOW: { [family]: hex }: the light in a mouth
+//   mouth opens sideways, none up or down. A model with a plan (stationPlans.js) has its mouth from the
+//   plan, planMouth, where its hangar is built
+// mouthIn(model) → a model's mouth in its own frame, its plan's or MOUTHS'
+// MOUTH_GLOW: { [family]: hex }: the light in a Meshy model's mouth
 // mouthOf(kind, at, size) → { at, face, r }: that station's mouth where the map draws it (its
 //   at, turned and tipped as stationLook.js turns it, SPAN × size across), face a unit vector out
 //   of it; kind null for the built station, whose docking arm's cradle hangs under its pole
 
 import { hash64 } from '../../expanse/shared/gen';
 import { STATION_TYPES, stationTypeOf } from '../market/stations';
+import { planMouth, planned } from './stationPlans';
 
 export const FAMILY_OF = Object.freeze({ rift: 'rm', curve: 'rm', maelstrom: 'sw', starwars: 'sw' });
 export const FAMILIES = Object.freeze(['own', 'rm', 'sw']);
@@ -79,17 +82,8 @@ export const SPAN = 1.7;
 
 const m = (at, face, r) => Object.freeze({ at: Object.freeze(at), face: Object.freeze(face), r });
 const X = [1, 0, 0];
-const NX = [-1, 0, 0];
 const Z = [0, 0, 1];
 export const MOUTHS = Object.freeze({
-  'st-own-mining': m([0.5, 0.17, 0], X, 0.1), // (the octagonal bay at the end of the hab, over the rock)
-  'st-own-industry': m([0.5, 0, 0], X, 0.06), // (the spindle's lit end)
-  'st-own-farming': m([-0.47, -0.1, 0], NX, 0.12), // (the framed bay between the drums)
-  'st-own-research': m([-0.27, -0.07, 0], NX, 0.1), // (the end of the hab under the spire)
-  'st-own-military': m([0, 0, 0.48], Z, 0.12), // (the lit bay in the ring)
-  'st-own-frontier': m([0.5, 0, 0], X, 0.07), // (the end of the truss)
-  'st-own-haven': m([-0.13, 0, 0.38], Z, 0.11), // (the lit door in the rock)
-  'st-own-grave': m([-0.47, 0, 0], NX, 0.06), // (the ring at the end of the spine)
   'st-rm-mining': m([0, 0.06, 0.3], Z, 0.08), // (the lit door under the sign)
   'st-rm-industry': m([0, -0.11, 0.25], Z, 0.1), // (the hatch under the green core)
   'st-rm-farming': m([0, -0.21, 0.36], Z, 0.1), // (the window in the dome's base)
@@ -117,8 +111,10 @@ function turned([x, y, z], [ax, ay, az]) {
 
 // (the built station's cradle, under its pole: stationLook.js's hull)
 const CRADLE = m([0, -0.79, 0], [0, -1, 0], 0.17);
+// (a model's mouth in its own frame: its plan's where it has one, else the Meshy model's as read off it)
+export const mouthIn = (model) => (planned(model) ? planMouth(model) : (MOUTHS[model] ?? null));
 export function mouthOf(kind, at, size) {
-  const mouth = kind ? MOUTHS[kind.model] : CRADLE;
+  const mouth = kind ? mouthIn(kind.model) : CRADLE;
   if (!mouth) return null;
   const k = kind ? size * SPAN : size;
   const turn = kind ? [kind.tilt[0], kind.yaw, kind.tilt[1]] : [0, 0, 0];

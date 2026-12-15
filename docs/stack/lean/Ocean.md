@@ -1,0 +1,3 @@
+# `proofs/Proofs/Ocean.lean`
+
+a generated planet’s sea (`src/components/expanse/flight/ocean/`). The tide’s lobe lies in [−½, 1] and is the same under the far side (`lobe_bounds`, `lobe_far`), so a body’s tide lies between half its scale down and its scale up (`tide_bounds`) and the level held is within its limit (`held_bounds`); a wind sea is never past the fully developed one (`windWave_le`) nor a wave past 0.78 of the depth (`stands_le`); foam that persists stays in [0, 1], never loses a fresh break and never grows from an old one (`foam_bounds`, `foam_keeps`, `foam_fades`); a sharpened crest is never lowered (`crest_ge`); and a cascade’s normalised waves hold its energy whatever their weights (`energy_held`). <!-- planet flight -->

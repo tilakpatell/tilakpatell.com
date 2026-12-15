@@ -64,6 +64,9 @@ export const NODES = {
   'b-falcon': node('powers', 4, 2, 'Smuggler’s tricks', 'Any ship may carry Never tell me the odds and Chewie on the quad guns.', {}, { key: 'starwars', borrows: 'falcon' }),
   'b-cruiser': node('powers', 4, 2, 'Portal tech', 'Any ship may carry the Portal gun and Wubba lubba dub dub.', {}, { key: 'rickmorty', borrows: 'cruiser' }),
   'b-rv': node('powers', 4, 2, 'Yeah, science', 'Any ship may carry Magnets and Say my name.', {}, { key: 'breakingbad', borrows: 'rv' }),
+  // (four lenders for five crews: the Star Destroyer's pair has none, on purpose. The tree's points are counted, 60 in
+  // all and 15 a branch (rules.test.js), and a fifth lender would break the count; its tractor beam and its barrage stay
+  // the Destroyer's own, while it may carry any of these four's: powersTabRules.js's LENDERS)
 };
 
 // any one of these opens a universe's nodes (sorted by hand from Achievements.jsx: the worlds of each)

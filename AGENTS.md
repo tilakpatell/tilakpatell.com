@@ -10,7 +10,7 @@ These steps are not advice. They bind every session in this repository: Claude C
 
 1. **Start** from today’s `main`, on a branch of your own (the one the harness names, when it names one), and run `npm ci`: `docs/SESSION.md`, steps 1 and 2.
 2. **Read** `docs/README.md`: it maps every folder under `docs/` and says where to look for a question.
-3. **Write it down.** A change to how the site works changes its page in the same commits: `docs/DOCUMENTING.md` says which page, and the shape it keeps. When no page describes what changed, a commit says `Docs: none, <why>`. Battlefront (`bf2-web`’s engine and the 2017 game’s data) is left out: its changes need no page.
+3. **Write it down.** A change to how the site works changes its page in the same commits: `docs/DOCUMENTING.md` says which page, and the shape it keeps. What a change adds (what landed, a decision, a proof, a line of what is left) is a new file of its own, never a line added to a page other pull requests add to (`docs/DOCUMENTING.md`, “An entry is a file”). When no page describes what changed, a commit says `Docs: none, <why>`. Battlefront (`bf2-web`’s engine and the 2017 game’s data) is left out: its changes need no page.
 4. **Check**, then **open a pull request** to `main`, and **merge it** with a merge commit once every check is green: `docs/SESSION.md`, steps 5 to 7. Nothing is pushed to `main`.
 
 Phones use the Classic site in both orientations. For any Universe change, read the device support rule in `docs/health/RULES.md` before working from older specs or hand-offs. Test touch gameplay on a supported tablet.
@@ -23,7 +23,7 @@ The site is photoreal. For anything drawn, read “Photoreal” under the owner�
 | --- | --- |
 | how a part works, found by its folder | `docs/architecture.md`, then the part it names under `docs/architecture/`; or `grep -rn '<path>' docs/architecture/` |
 | what is open in an area, its checks, the owner’s rules | its hand-off, `docs/superpowers/HANDOFF-<area>.md` |
-| whether something was done, and what it measured | the area’s record, `docs/superpowers/landed/<area>.md`: search it, it is not read whole |
+| whether something was done, and what it measured | the area’s record, a file an entry under `docs/superpowers/landed/<area>/` (to 2026-12-14, the page `docs/superpowers/landed/<area>.md`): search it, `grep -rn '<a name>' docs/superpowers/landed/` |
 | who the universe’s people are: an enemy, a creature, a talking character, a spawn, a line of dialogue, in any world | the living cast’s hand-off, `docs/superpowers/HANDOFF-living-cast.md` |
 | why it is so | `docs/decisions/README.md`, oldest first |
 | a library | its page, `docs/stack/<library>.md` |

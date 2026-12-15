@@ -1,5 +1,5 @@
 // What a thing done in C-137 feels like, besides being seen (./RmWorld.jsx's):
-// a sound of gameAudio's own (no new audio files), a shake, a hitstop and an
+// a sound of gameAudio's (Rick's designed ones over its own), a shake, a hitstop and an
 // FOV punch through the world's feel (lib/three/feel.js), a pad's rumble
 // and a tablet's buzz. And the footsteps' cadence. Pure but for what it's
 // handed (rmFeedback and footsteps reach for the page's own); the cadence and windows are proved in proofs/Proofs/RmFeel.lean.
@@ -11,13 +11,15 @@ import { sound } from './sound';
 
 // rumble: [strong, weak, ms]; vibrate: ms, or a pattern
 export const FEEDBACK = {
-  step: { sound: 'footstep' }, // (a soft scuff of its own: gameAudio's)
+  step: { sound: 'footstep' }, // (Rick's designed step, hard or soft by the ground, over gameAudio's scuff)
   use: { rumble: [0, 0.2, 40], vibrate: 10 },
   door: { sound: 'thud', rumble: [0.25, 0.1, 90], vibrate: 20 },
   ring: { sound: 'seed', rumble: [0, 0.35, 70], vibrate: 15 },
   hit: { sound: 'ouch', shake: 0.35, rumble: [0.7, 0.4, 180], vibrate: 60 },
   down: { sound: 'thud', shake: 0.5, hitstop: 90, punch: 4, rumble: [1, 0.6, 260], vibrate: [40, 30, 80] },
 };
+// the places whose ground is earth, sand, grass or snow: a step there is grit underfoot, not a heel on a floor
+export const SOFT_GROUND = new Set(['gazorpazorp', 'squanch', 'birdworld', 'pluto', 'snakeplanet', 'nuptia', 'cronenberg', 'purge', 'froopyland', 'fantasy', 'meeseeksgolf', 'nimbus', 'dim35c', 'frundles']);
 // metres a footstep, walking and running
 export const STRIDE = { walk: 1.15, run: 1.7 };
 
@@ -48,5 +50,5 @@ export const rmFeedback = (kind, api, touch) =>
 export function footsteps(s, dist) {
   const r = stepsOver(s.stepCarry ?? 0, dist, s.m.running ? STRIDE.run : STRIDE.walk);
   s.stepCarry = r.carried;
-  if (r.n) sound(FEEDBACK.step.sound);
+  if (r.n) sound(FEEDBACK.step.sound, SOFT_GROUND.has(s.area));
 }
