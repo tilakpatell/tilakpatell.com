@@ -8,6 +8,7 @@ import { SIDES } from '../sides';
 import { EVENT } from '../words';
 import { createSignalsPlay } from './playSignals';
 import { SIGNAL, STRANDED, TREASURE, WORMHOLE, signalSpot, wormholeFrom } from './signals';
+import { HullMaterial } from '../../../lib/three/hull/materials';
 
 // The signals played, with fakes for the scene's hunters and traffic: a
 // distress beacon answered and defended, a treasure signal followed to its
@@ -28,7 +29,8 @@ const seeded = (seed = 7) => () => {
 const shown = (group) => {
   const out = [];
   group.traverse((o) => {
-    if (o !== group && o.visible && (o.isMesh || o.isSprite)) out.push(o);
+    // (a thing shown is a sprite, a mesh of its own, or the cache: a group of the kit's part meshes, one thing)
+    if (o !== group && o.visible && (o.isSprite || o.name === 'cache' || (o.isMesh && o.parent?.name !== 'cache'))) out.push(o);
   });
   return out;
 };
@@ -201,7 +203,7 @@ describe('a treasure signal', () => {
     expect(r.p.busy).toBe(false); // (it doesn't hold the director)
     expect(r.deps.note).toHaveBeenCalledWith(EVENT.treasure);
     const beacon = shown(r.group).find((o) => o.isSprite);
-    const waiting = shown(r.group).find((o) => o.isMesh);
+    const waiting = shown(r.group).find((o) => o.name === 'cache');
     expect(waiting.position.toArray()).toEqual(run.at);
     r.fly(3);
     expect(beacon.material.opacity).toBe(1);
@@ -210,11 +212,15 @@ describe('a treasure signal', () => {
     expect(beacon.material.opacity).toBeCloseTo(0.5);
     r.to(run.at.map((v, k) => v + (k === 1 ? 35 : 0)));
     r.frame();
-    const cache = shown(r.group).find((o) => o.isMesh);
+    const cache = shown(r.group).find((o) => o.name === 'cache');
     expect(cache).toBe(waiting);
     expect(cache.position.toArray()).toEqual(run.at);
     expect(r.deps.prepare).toHaveBeenCalledWith(cache);
-    expect(cache.material.color.getHexString()).toBe(new THREE.Color('#5b5550').getHexString());
+    // (the one container on every level, built from the hull's kit: its parts the kit's own weathered materials)
+    const parts = cache.children.filter((o) => o.isMesh);
+    expect(parts.filter((part) => part.material instanceof HullMaterial).length).toBeGreaterThan(1);
+    // (and nothing on it glows but its beacon lamp)
+    for (const part of parts) expect(part.material instanceof HullMaterial || /glow|blink/.test(part.name)).toBe(true);
     expect(r.deps.pay).not.toHaveBeenCalled();
     r.to(run.at);
     r.fly(3);
@@ -242,7 +248,7 @@ describe('a treasure signal', () => {
   it('brings its guards with a guarded one, and puts the cache where it’s told', () => {
     const r = rig({ rand: () => 0.1 });
     r.p.start('treasure', r.ship, r.ctx({ at: [0, 0, -100], force: true }));
-    expect(shown(r.group).map((o) => (o.isMesh ? 'cache' : 'beacon'))).toEqual(['cache']); // (the beacon's the one you followed)
+    expect(shown(r.group).map((o) => (o.name === 'cache' ? 'cache' : 'beacon'))).toEqual(['cache']); // (the beacon's the one you followed)
     r.to([0, 0, -100]);
     r.frame();
     expect(r.hunters.pack).toHaveBeenCalledWith('weequay', r.ship, { size: 2, ace: false });

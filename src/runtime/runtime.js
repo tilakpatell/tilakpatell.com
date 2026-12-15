@@ -92,6 +92,12 @@ export function createEvents() {
   };
 }
 
+// How many frames in a row may throw before the world is failed: one that throws is reported (`failure`)
+// and the next drawn, so a single bad frame (a texture swapped mid-draw, a value a frame too early) does not
+// put a page on its flat map for good, while a world that throws every frame still stops within a few.
+// (The owner's report of 2026-12-15: the Universe drew for half a second and then showed its flat map.)
+export const FRAME_TRIES = 3;
+
 export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input, quality, saves = null, store = null, assets, audio, workers = null, video = null, origin = createOrigin(), events = createEvents(), gpu = false, override = null, visible = () => true, calibrate: calibrating = true, debug = createDebug(), gpuClock = null, fps = null, tier: decideTier = null, onLoss = null, onPark = null, lost: startLost = false }) {
   let gfx = null;
   const clocks = new WeakMap(); // a renderer's GPU clock, made once (it turns on its timestamps)
@@ -119,6 +125,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   };
   let last = 0; // the previous frame's time
   let kicked = false;
+  let throwing = 0; // frames thrown in a row (FRAME_TRIES)
   let shown = true; // the host on screen (setVisible)
   let parked = false; // kept under a page that does not show it (./park.js): whole, still, out of the page
   let snap = null; // the old world's last frame, fading out
@@ -194,8 +201,8 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       if (resized) {
         const { w, h } = resized;
         resized = null;
-        if (w !== gfx.size.w || h !== gfx.size.h) {
-          gfx.setSize(w, h);
+        if (w !== gfx.size.w || h !== gfx.size.h || current.module.ultra4k) {
+          sizeFor(current.module, w, h);
           world.resize(gfx.size.w, gfx.size.h);
         }
       }
@@ -213,7 +220,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
         // (a module that draws through passes of its own sets its own
         // sharpness inside them, `sharpness: 'own'`: the canvas keeps its size,
         // whose every change waits on the graphics chip)
-        if (current.module.sharpness !== 'own' && quality.source !== 'gpu') gfx.setRatio(ratioFor(current.module));
+        if (current.module.sharpness !== 'own' && quality.source !== 'gpu') gfx.setRatio(ratioFor(current.module, gfx.size));
         world.lowerQuality?.(level);
       }
       const at = world.anchor?.();
@@ -234,9 +241,12 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       if (pipes) pipes.holding(stepAndDraw, world, dt, snapshot, t);
       else stepAndDraw(world, dt, snapshot, t);
       cpuMs = clockNow() - began;
+      throwing = 0;
     } catch (err) {
       if (dev) console.error(`[${current.module.id}] frame failed`, err);
       failed(current.module, err);
+      throwing += 1;
+      if (throwing < FRAME_TRIES) return true; // (reported; the next frame is drawn: FRAME_TRIES)
       fail();
       return false;
     }
@@ -369,6 +379,9 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     clearHost();
     letGo(was);
     loop.stop();
+    // (its canvas off the page: left, its last frame stayed frozen under the page's fallback; the next mount
+    // puts it back. The owner's report of 2026-12-15)
+    gfx?.canvas?.remove?.();
     setStatus('failed');
   };
 
@@ -377,7 +390,16 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   // passes, module.js's `sharpness: 'own'`: its canvas keeps its size; and
   // at the screen's own pixels for one that supersamples inside them,
   // `canvas: 'screen'`)
-  const ratioFor = (mod) => (quality.ratioUnder ? quality.ratioUnder(mod?.ratio, { unscaled: mod?.sharpness === 'own', screen: mod?.canvas === 'screen' }) : quality.ratio);
+  const ratioFor = (mod, viewport) => {
+    if (!quality.ratioUnder) return quality.ratio;
+    const options = { unscaled: mod?.sharpness === 'own', screen: mod?.canvas === 'screen' };
+    if (mod?.ultra4k) return quality.ratioUnder(mod.ratio, { ...options, ultra4k: true, viewport });
+    return quality.ratioUnder(mod?.ratio, options);
+  };
+  const sizeFor = (mod, w, h) => {
+    if (mod.ultra4k) gfx.setSize(w, h, ratioFor(mod, { w, h }));
+    else gfx.setSize(w, h);
+  };
 
   // (a module that says `antialias` has the canvas multisampled or not as
   // it says, on the classic kind: Middle-earth's stages drew on canvases of
@@ -585,7 +607,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     const w = Math.max(1, Math.round(r?.width ?? 1));
     const h = Math.max(1, Math.round(r?.height ?? 1));
     resized = null; // (measured just now)
-    gfx.setSize(w, h);
+    sizeFor(mod, w, h);
     world.resize(w, h);
   };
   const begin = (module, world, host, props) => {
@@ -734,6 +756,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       clearHost();
       letGo(was);
       loop.stop();
+      gfx?.canvas?.remove?.(); // (nothing frozen under the fallback: fail's)
       gfx?.dispose();
       gfx = null;
       setStatus('lost');
@@ -747,6 +770,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       const mod = validateModule(module);
       const token = advance();
       making = { module, token };
+      throwing = 0;
       const was = current;
       current = null;
       clearHost();
@@ -804,6 +828,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       const mod = validateModule(module);
       const token = advance();
       making = { module, token };
+      throwing = 0;
       const old = current;
       let from = null;
       try {
@@ -963,7 +988,8 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       if (!current || rt.loading) return 'idle';
       // (a module that keeps its canvas, `sharpness: 'own'`, softens through
       // its own passes: a resize here, outside a frame, showed it cleared)
-      if (gfx && current.module.sharpness !== 'own') gfx.setRatio?.(ratioFor(current.module));
+      if (gfx && current.module.ultra4k) resized ??= { ...gfx.size };
+      else if (gfx && current.module.sharpness !== 'own') gfx.setRatio?.(ratioFor(current.module));
       const { world, module } = current;
       const tune = world.onQuality ? () => world.onQuality(level) : module.onQuality ? () => module.onQuality(level, world, rt) : null;
       if (!tune) return 'reload';
@@ -1005,7 +1031,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     sharpen(k) {
       quality.setSharpness?.(k);
       if (gfx && current) {
-        if (current.module.sharpness !== 'own') gfx.setRatio?.(ratioFor(current.module));
+        if (current.module.sharpness !== 'own') gfx.setRatio?.(ratioFor(current.module, gfx.size));
         loop.kick();
       }
     },

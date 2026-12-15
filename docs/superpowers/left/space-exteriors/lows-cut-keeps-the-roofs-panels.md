@@ -1,0 +1,3 @@
+# Low’s cut keeps the roof’s panels and the mast’s lattice
+
+At Low a planned station is a lighter cut of its hull (`places/stationMeshes.js`’s `DETAIL`): the hangar roof’s raised panels and the mast’s lattice are gone, so the same camera at Low is not quite Ultra’s picture ([the sheet](../../evidence/space-exteriors/2026-12-15-grime.md), `grime-roof-low-sun-low-new.jpg` beside `grime-roof-low-sun-ultra-new.jpg`). The owner’s rule is that every level draws Ultra’s picture, made cheaper. Owed: the cut made by fewer segments and merged faces, never by a part left out; the lattice as a normal-mapped card far off, the panels kept.

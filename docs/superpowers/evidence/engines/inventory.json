@@ -1,0 +1,3317 @@
+{
+ "generated": "2026-12-15",
+ "note": "Read-only sweep. file:line refer to the working tree at the time. GLB material names parsed from the JSON chunk of the files present in the checkout; files marked \"not in checkout\" live in the asset bucket.",
+ "totals": {
+  "entries": 151,
+  "capital": 24,
+  "guessedEngines": 11
+ },
+ "regexes": [
+  {
+   "regex": "/glow|light|engine/i",
+   "where": "src/components/universe/glbFleet.js:145",
+   "effect": "emissive := base colour if black, emissiveIntensity 3.2; else any emissiveMap -> 2.4 (:148). Skipped for Imperial hulls (ownExhaust) and when the galaxy passes finish"
+  },
+  {
+   "regex": "/glow|light|engine/i",
+   "where": "src/components/galaxy/models.js:429",
+   "effect": "same, 3.2 / emissiveMap 2.2 (:432); skipped for userData.hull (only capitalPaint.js sets it, for moncal + venator)"
+  },
+  {
+   "regex": "/glow|light|engine/i",
+   "where": "src/components/galaxy/models.js:477",
+   "effect": "tinted(): such materials are NOT multiplied by the slot tint"
+  },
+  {
+   "regex": "/EngineGlow/",
+   "where": "src/components/universe/shipModelsCore.js:307 (used :484)",
+   "effect": "hero X-wing glow materials; plus ANY material with an emissiveMap on any hero model (:484)"
+  },
+  {
+   "regex": "/^M_(VenatorStarDestroyer|MC80)_Engine_(?:Module_)?(\\d+)(?:_lods)?$/ and /^M_MC80_Engine_Skirt_/",
+   "where": "src/lib/three/capitalPaint.js:9, 119",
+   "effect": "marks casings userData.hull and projects the ionLight emissive map"
+  },
+  {
+   "regex": "/light|glass|screen|window/i",
+   "where": "src/components/rickmorty/portal/toonCore.js:61",
+   "effect": "toon glow on C-137 props (not ships)"
+  }
+ ],
+ "wrongMatches": {
+  "lightcruiser": {
+   "M_ImperialLightCruiser_Hatch_01_lods": "a HATCH, caught by /light/ in 'LightCruiser'",
+   "M_ImperialCruiser_Engine_01_lods": "the whole engine casing texture set, caught by /engine/",
+   "M_ImperialCruiser_DetailsEngine_01_lods": "engine-block detail plating, caught by /engine/"
+  },
+  "lucrehulk": {
+   "M_LucrehulkClass_DroidBattleShip_Engine_01_A": "engine casing plating",
+   "M_LucrehulkClass_DroidBattleShip_Engine_01_B": "engine casing plating",
+   "M_LucrehulkClass_DroidBattleShip_Engine_02": "engine casing plating",
+   "m_DoorGlow": "a door glow (not an engine; has no emissive, so its base colour becomes the emissive)"
+  },
+  "moncal": {
+   "MC_80_light_Met": "window/lamp lights (intended by \"engines and lights\", emissive forced to #a8d4ed in capitalPaint.js:115)"
+  },
+  "delta7": {
+   "R2_glow": "astromech lamp",
+   "R2_glow_green": "astromech lamp",
+   "RedGlow": "nav light",
+   "WhiteGlow": "light",
+   "BlueGlow_trans": "glow shell"
+  },
+  "executor": {
+   "BlueLight": "city/window lights"
+  },
+  "gozanti": {
+   "WhiteLight": "running light"
+  },
+  "gunboat": {
+   "RedGlow": "nav/cannon glow",
+   "YellowGlow": "lamp",
+   "WhiteLight": "running light"
+  },
+  "shuttle": {
+   "YellowGlow": "lamp"
+  }
+ },
+ "latentMatches": {
+  "/models/galaxy/lod/lightcruiser.glb": "its ONE material is named 'lightcruiser-lod' (matches /light/): the whole far hull would glow if this file ever went through glbFleet.js farCut; today the galaxy swaps it for lodMaterial (galaxy/models.js:649)",
+  "/models/galaxy/lod/twilight.glb": "'twilight-lod' matches /light/ the same way",
+  "/models/sketchfab/earth-plane.glb": "'Engine-paint', 'Engine.001-paint'",
+  "/models/galaxy/surface/sandcrawler.glb": "'Lights', 'Hull_Light'",
+  "/models/galaxy/surface/rebelpilot.glb": "a PILOT figure's material 'atlas-xwing-rebel-flightsuit_Baked' matches /light/i through 'fLIGHTsuit' (not sent through either regex today)"
+ },
+ "entries": [
+  {
+   "id": "universe-map/hero-xwing",
+   "scene": "universe-map",
+   "kind": "xwing",
+   "what": "The X-wing you fly (hero model over a built stand-in)",
+   "capital": false,
+   "metres": 13.4,
+   "model": "/models/galaxy/hero/xwing.glb (stand-in built in code: src/components/universe/hulls.js:419-578)",
+   "engineKindToday": "ion",
+   "nozzles": 4,
+   "nozzleSource": "MOUNTED_ENGINES.xwing, measured by hand on the hull (src/components/universe/engines.js:149-153); stand-in HERO_ENGINES.xwing from hulls.js XWING_ENGINES (src/components/universe/hulls.js:419). GLB has no nozzle sockets",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617) via src/components/universe/shipExhaust.js:78",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "trail.js wake ribbon/points per nozzle, additive (src/components/universe/trail.js:102-122; made src/components/universe/shipExhaust.js:82-90)",
+    "exhaustSparks.js instanced PlaneGeometry(2,2) quads, additive (src/components/universe/exhaustSparks.js:160-187)",
+    "GLB emissive materials 'xwingEngineGlow' and 'xwingEngineGlowTrans' taken as engine light by name regex /EngineGlow/ and driven with the throttle (src/components/universe/shipModelsCore.js:307, 484, 368-377)",
+    "stand-in: 4 flat CircleGeometry discs in unlit MeshBasicMaterial 'exhaust' (src/components/universe/hulls.js:536, 575-576), hidden once the model has its own glow (src/components/universe/shipModelsCore.js:494)"
+   ],
+   "lights": [
+    "THREE.PointLight pool shared with blasts: 1 on low, 2 on mid, 4 on high/ultra, one per nozzle chosen by on-screen strength (src/lib/three/light/lightPool.js:42-47; src/components/universe/spaceLight.js:78-82, 384-417; positions from nozzle.js mouthLights via src/components/universe/shipExhaust.js plume.mouths)"
+   ],
+   "fake": "flat additive glow disc per nozzle; round point lights (max 4, 1 on low); wake drawn as a ribbon/points trail; sparks are camera-facing quads; hand-measured nozzle positions"
+  },
+  {
+   "id": "universe-map/hero-falcon",
+   "scene": "universe-map",
+   "kind": "falcon",
+   "what": "The Millennium Falcon you fly",
+   "capital": false,
+   "metres": 34.75,
+   "model": "/models/universe/arrivals/falcon-sm.glb (falcon.glb on high/ultra, src/lib/heroFile.js:3-16); stand-in built in code: src/components/universe/hulls.js:939-963",
+   "engineKindToday": "slot",
+   "nozzles": 13,
+   "nozzleSource": "one band cut into 13 sections by falconBand() (src/components/universe/engines.js:103-126, MOUNTED_ENGINES.falcon :155); only 3 sections leave a wake",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617) via src/components/universe/shipExhaust.js:78",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "trail.js wake ribbon/points per nozzle, additive (src/components/universe/trail.js:102-122; made src/components/universe/shipExhaust.js:82-90)",
+    "exhaustSparks.js instanced PlaneGeometry(2,2) quads, additive (src/components/universe/exhaustSparks.js:160-187)",
+    "GLB material 'Drive' (emissiveMap, KHR strength 6) taken as engine glow because it has an emissiveMap; intensity 6 + 2 x throttle (src/components/universe/shipModelsCore.js:375, 484)",
+    "stand-in: a lathe arc band in unlit MeshBasicMaterial 'sublight' (src/components/universe/hulls.js:960-961)"
+   ],
+   "lights": [
+    "THREE.PointLight pool shared with blasts: 1 on low, 2 on mid, 4 on high/ultra, one per nozzle chosen by on-screen strength (src/lib/three/light/lightPool.js:42-47; src/components/universe/spaceLight.js:78-82, 384-417; positions from nozzle.js mouthLights via src/components/universe/shipExhaust.js plume.mouths) (13 candidate mouths, at most 4 lit)"
+   ],
+   "fake": "13 overlapping flat discs + 13 raymarched boxes standing in for one grille; round point lights; ribbon wake"
+  },
+  {
+   "id": "universe-map/hero-cruiser",
+   "scene": "universe-map",
+   "kind": "cruiser",
+   "what": "Rick's space cruiser you fly (built by rickmorty/cruiser3dCore.js from cruiser.glb)",
+   "capital": false,
+   "metres": 6,
+   "model": "/games/meshy/cruiser.glb (cruiser.lo.glb light cut); stand-in built in code: src/components/universe/shipModelsCore.js:92-110",
+   "engineKindToday": "cruiser",
+   "nozzles": 2,
+   "nozzleSource": "the two can Sprites' world positions, read at mount (src/components/universe/shipExhaust.js:175-184; CANS src/components/rickmorty/cruiser3dCore.js:44); stand-in HERO_ENGINES.cruiser, one nozzle (src/components/universe/engines.js:141)",
+   "draws": [
+    "2 THREE.Sprite additive glow cards at the can rims, pulsing by sin(t) (src/components/rickmorty/cruiser3dCore.js:356-361, 429-430)",
+    "cruiserPlasma: 6 sculpted Blender meshes from /games/meshy/cruiser-plasma.bin, custom additive ShaderMaterial (src/components/rickmorty/cruiserPlasma.js:87-135; mounted src/components/universe/shipExhaust.js:187-189)",
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617) via src/components/universe/shipExhaust.js:78",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654) (switched off once the sculpted jets load, shipExhaust.js:212)",
+    "trail.js wake ribbon/points per nozzle, additive (src/components/universe/trail.js:102-122; made src/components/universe/shipExhaust.js:82-90)",
+    "exhaustSparks.js instanced PlaneGeometry(2,2) quads, additive (src/components/universe/exhaustSparks.js:160-187)",
+    "GLB emissive materials (not regexed here): 'Pod / Drive coil', 'Pod / Flux gap', 'Pod / Heater coils', 'Pod / Arc light'",
+    "stand-in: one CircleGeometry(0.03) disc, unlit (src/components/universe/shipModelsCore.js:106-109)"
+   ],
+   "lights": [
+    "THREE.PointLight pool shared with blasts: 1 on low, 2 on mid, 4 on high/ultra, one per nozzle chosen by on-screen strength (src/lib/three/light/lightPool.js:42-47; src/components/universe/spaceLight.js:78-82, 384-417; positions from nozzle.js mouthLights via src/components/universe/shipExhaust.js plume.mouths)"
+   ],
+   "fake": "THREE.Sprite glow cards on each can; flat additive disc; round point lights; sprite pulse is a sine loop (not the spec flicker)"
+  },
+  {
+   "id": "universe-map/hero-rv",
+   "scene": "universe-map",
+   "kind": "rv",
+   "what": "The flying RV you fly",
+   "capital": false,
+   "metres": 8.2,
+   "model": "/models/universe/rv-wings.glb (.hq.glb on ultra); stand-in built in code: src/components/universe/shipModelsCore.js:124-161",
+   "engineKindToday": "rocket",
+   "nozzles": 2,
+   "nozzleSource": "HERO_ENGINES.rv from shipModelsCore ENGINES.rv, the POD constant (src/components/universe/shipModelsCore.js:116, 257-260; src/components/universe/engines.js:140). No MOUNTED_ENGINES row: the model reuses the stand-in's",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617) via src/components/universe/shipExhaust.js:78",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "trail.js wake ribbon/points per nozzle, additive (src/components/universe/trail.js:102-122; made src/components/universe/shipExhaust.js:82-90)",
+    "exhaustSparks.js instanced PlaneGeometry(2,2) quads, additive (src/components/universe/exhaustSparks.js:160-187)",
+    "2 flat CircleGeometry(0.0085) discs in unlit MeshBasicMaterial, kept with the model (src/components/universe/shipModelsCore.js:136, 159-160)",
+    "GLB rv-wings.glb has no emissive material at all"
+   ],
+   "lights": [
+    "THREE.PointLight pool shared with blasts: 1 on low, 2 on mid, 4 on high/ultra, one per nozzle chosen by on-screen strength (src/lib/three/light/lightPool.js:42-47; src/components/universe/spaceLight.js:78-82, 384-417; positions from nozzle.js mouthLights via src/components/universe/shipExhaust.js plume.mouths)"
+   ],
+   "fake": "flat glow discs (two sets: built CircleGeometry + engines.js); round point lights; ribbon wake"
+  },
+  {
+   "id": "universe-map/hero-destroyer",
+   "scene": "universe-map",
+   "kind": "destroyer",
+   "what": "The Star Destroyer you fly",
+   "capital": true,
+   "metres": 1600,
+   "model": "/models/imperial/star-destroyer.glb (src/components/universe/shipModelsCore.js:170, 341); stand-in built in code: src/components/universe/shipModelsCore.js:206-242",
+   "engineKindToday": "ion",
+   "nozzles": 7,
+   "nozzleSource": "DESTROYER_ENGINES (3 big + 4 small) measured from the model's box (src/components/universe/shipModelsCore.js:178-199; src/components/universe/engines.js:128-131, 144, 156)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617)",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654) (capital: haze cut to 0.15 of a fighter's, src/lib/flight/nozzle.js:44-56)",
+    "GLB materials 'Engine core' (emissiveMap, strength 3.6) and 'Engine liner' (emissiveMap, 1.2) taken as engine glow by the any-emissiveMap rule; both set to the same throttle intensity k*0.9 (src/components/universe/shipModelsCore.js:372-376, 484)",
+    "imperial.js 'Ion exhaust' shell is added then hidden for the hero (src/components/universe/shipModelsCore.js:324-325)",
+    "no wake and no sparks: trails() is false for a capital (src/components/universe/shipExhaust.js:80-83, 244)",
+    "stand-in: flat discs in unlit MeshBasicMaterial (src/components/universe/shipModelsCore.js:239-241)"
+   ],
+   "lights": [
+    "THREE.PointLight pool shared with blasts: 1 on low, 2 on mid, 4 on high/ultra, one per nozzle chosen by on-screen strength (src/lib/three/light/lightPool.js:42-47; src/components/universe/spaceLight.js:78-82, 384-417; positions from nozzle.js mouthLights via src/components/universe/shipExhaust.js plume.mouths) (7 mouths, at most 4 lit; 1 on low)"
+   ],
+   "fake": "flat additive disc per bell; only 4 of 7 bells can cast light, as round point lights; authored emissive strengths of core/liner overwritten with one value"
+  },
+  {
+   "id": "universe-map/xwing",
+   "scene": "universe-map",
+   "kind": "xwing",
+   "what": "T-65 X-wing in traffic / as a hunter / wingman",
+   "capital": false,
+   "metres": 13.4,
+   "model": "/models/galaxy/surface/xwing.lod1.glb (src/components/universe/glbFleet.js:46-72)",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 4,
+   "nozzleSource": "ENGINES.xwing, by hand as shares of the model's box (src/components/universe/engines.js:163)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "GLB not in this checkout (fetched from the bucket): material names unknown; glbFleet.js:145-148 would raise any /glow|light|engine/i material to emissiveIntensity 3.2 and any emissiveMap material to 2.4",
+    "stand-in till loaded: built X-wing src/components/universe/trafficModels.js:164-250: jets x4 (src/components/universe/trafficModels.js:227) + 4 CircleGeometry glow discs (src/components/universe/trafficModels.js:226)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "flat additive disc; hand-placed box-share nozzles"
+  },
+  {
+   "id": "universe-map/tie",
+   "scene": "universe-map",
+   "kind": "tie",
+   "what": "TIE fighter",
+   "capital": false,
+   "metres": 7.24,
+   "model": "/models/imperial/tie-fighter.glb (.lo.glb on mid, .far.glb far / low Destroyer; src/lib/three/imperial.js:9-25; src/components/universe/glbFleet.js:54)",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 2,
+   "nozzleSource": "imperial.js `ln`, read from the emissive map (src/lib/three/imperial.js:33-34)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/universe/glbFleet.js:131",
+    "engines.js adds NOTHING for it once the model is in: userData.ownExhaust empties the list (src/components/universe/engines.js:676-678)",
+    "GLB's own emissive materials as authored (not regexed: ownExhaust skips src/components/universe/glbFleet.js:140): 'lamps'",
+    ".far.glb cut: one vertex-coloured mesh, no emissive, but still gets the shell on the map (src/components/universe/glbFleet.js:131)",
+    "built stand-in only if the file never comes: PlaneGeometry glow cards in tieCockpit (src/components/universe/trafficModels.js:74) + ENGINES.tie 1 nozzle (src/components/universe/engines.js:164)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "texture-strip shell: a scrolling noise DataTexture on additive rings/cones, not gas; no light on the hull from it"
+  },
+  {
+   "id": "universe-map/interceptor",
+   "scene": "universe-map",
+   "kind": "interceptor",
+   "what": "TIE interceptor",
+   "capital": false,
+   "metres": 9.6,
+   "model": "/models/imperial/tie-interceptor.glb (.lo.glb on mid, .far.glb far / low Destroyer; src/lib/three/imperial.js:9-25; src/components/universe/glbFleet.js:54)",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 2,
+   "nozzleSource": "imperial.js PORTS.interceptor, measured on the rear face (src/lib/three/imperial.js:39-40)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/universe/glbFleet.js:131",
+    "engines.js adds NOTHING for it once the model is in: userData.ownExhaust empties the list (src/components/universe/engines.js:676-678)",
+    "GLB has no emissive material",
+    ".far.glb cut: one vertex-coloured mesh, no emissive, but still gets the shell on the map (src/components/universe/glbFleet.js:131)",
+    "built fallback: ENGINES.interceptor 1 nozzle (src/components/universe/engines.js:165)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "texture-strip shell: a scrolling noise DataTexture on additive rings/cones, not gas; no light on the hull from it"
+  },
+  {
+   "id": "universe-map/tieadvanced",
+   "scene": "universe-map",
+   "kind": "tieadvanced",
+   "what": "Vader's TIE Advanced",
+   "capital": false,
+   "metres": 9.2,
+   "model": "/models/imperial/tie-advanced.glb (.lo.glb on mid, .far.glb far / low Destroyer; src/lib/three/imperial.js:9-25; src/components/universe/glbFleet.js:54)",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 2,
+   "nozzleSource": "imperial.js PORTS.tieadvanced (src/lib/three/imperial.js:42)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/universe/glbFleet.js:131",
+    "engines.js adds NOTHING for it once the model is in: userData.ownExhaust empties the list (src/components/universe/engines.js:676-678)",
+    "GLB's own emissive materials as authored (not regexed: ownExhaust skips src/components/universe/glbFleet.js:140): 'hull'",
+    ".far.glb cut: one vertex-coloured mesh, no emissive, but still gets the shell on the map (src/components/universe/glbFleet.js:131)",
+    "built fallback src/components/universe/fleetStarwars.js:625: PlaneGeometry glow cards (src/components/universe/fleetStarwars.js:671); NOT in ENGINES so its flame is guessed"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "texture-strip shell: a scrolling noise DataTexture on additive rings/cones, not gas; no light on the hull from it"
+  },
+  {
+   "id": "universe-map/tiebomber",
+   "scene": "universe-map",
+   "kind": "tiebomber",
+   "what": "TIE bomber",
+   "capital": false,
+   "metres": 7.8,
+   "model": "/models/imperial/tie-bomber.glb (.lo.glb on mid, .far.glb far / low Destroyer; src/lib/three/imperial.js:9-25; src/components/universe/glbFleet.js:54)",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 2,
+   "nozzleSource": "imperial.js PORTS.tiebomber (src/lib/three/imperial.js:43)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/universe/glbFleet.js:131",
+    "engines.js adds NOTHING for it once the model is in: userData.ownExhaust empties the list (src/components/universe/engines.js:676-678)",
+    "GLB has no emissive material",
+    ".far.glb cut: one vertex-coloured mesh, no emissive, but still gets the shell on the map (src/components/universe/glbFleet.js:131)",
+    "built fallback src/components/universe/fleetStarwars.js:743: CircleGeometry discs (src/components/universe/fleetStarwars.js:778); ENGINES.tiebomber 2 (src/components/universe/engines.js:166)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "texture-strip shell: a scrolling noise DataTexture on additive rings/cones, not gas; no light on the hull from it"
+  },
+  {
+   "id": "universe-map/tiestriker",
+   "scene": "universe-map",
+   "kind": "tiestriker",
+   "what": "TIE striker",
+   "capital": false,
+   "metres": 12.9,
+   "model": "/models/imperial/tie-striker.glb (.lo.glb on mid, .far.glb far / low Destroyer; src/lib/three/imperial.js:9-25; src/components/universe/glbFleet.js:54)",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 2,
+   "nozzleSource": "imperial.js generic `deep` twin(-1.95), not measured (src/lib/three/imperial.js:31-32, 51)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/universe/glbFleet.js:131",
+    "engines.js adds NOTHING for it once the model is in: userData.ownExhaust empties the list (src/components/universe/engines.js:676-678)",
+    "GLB's own emissive materials as authored (not regexed: ownExhaust skips src/components/universe/glbFleet.js:140): 'ion', 'console'",
+    ".far.glb cut: one vertex-coloured mesh, no emissive, but still gets the shell on the map (src/components/universe/glbFleet.js:131)",
+    "no built stand-in of its own; not in ENGINES"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "texture-strip shell: a scrolling noise DataTexture on additive rings/cones, not gas; no light on the hull from it; nozzle positions are a generic twin, not measured on this hull"
+  },
+  {
+   "id": "universe-map/tiedefender",
+   "scene": "universe-map",
+   "kind": "tiedefender",
+   "what": "TIE defender",
+   "capital": false,
+   "metres": 9.2,
+   "model": "/models/imperial/tie-defender.glb (.lo.glb on mid, .far.glb far / low Destroyer; src/lib/three/imperial.js:9-25; src/components/universe/glbFleet.js:54)",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 2,
+   "nozzleSource": "imperial.js PORTS.tiedefender (src/lib/three/imperial.js:41)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/universe/glbFleet.js:131",
+    "engines.js adds NOTHING for it once the model is in: userData.ownExhaust empties the list (src/components/universe/engines.js:676-678)",
+    "GLB has no emissive material",
+    ".far.glb cut: one vertex-coloured mesh, no emissive, but still gets the shell on the map (src/components/universe/glbFleet.js:131)",
+    "no built stand-in of its own; not in ENGINES"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "texture-strip shell: a scrolling noise DataTexture on additive rings/cones, not gas; no light on the hull from it; nozzle positions are a generic twin, not measured on this hull"
+  },
+  {
+   "id": "universe-map/destroyer",
+   "scene": "universe-map",
+   "kind": "destroyer",
+   "what": "Imperial Star Destroyer: traffic, hunters' capital, set piece",
+   "capital": true,
+   "metres": 1600,
+   "model": "/models/imperial/star-destroyer.glb (.lo.glb on mid, .far.glb far / low Destroyer; src/lib/three/imperial.js:9-25; src/components/universe/glbFleet.js:54)",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 7,
+   "nozzleSource": "imperial.js `stern`, 3 + 4, measured at the exported rims (src/lib/three/imperial.js:27-30)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/universe/glbFleet.js:131",
+    "engines.js adds NOTHING for it once the model is in: userData.ownExhaust empties the list (src/components/universe/engines.js:676-678)",
+    "GLB's own emissive materials as authored (not regexed: ownExhaust skips src/components/universe/glbFleet.js:140): 'Engine core', 'Engine liner', 'Cool lights', 'Warm lights'",
+    ".far.glb cut: one vertex-coloured mesh, no emissive, but still gets the shell on the map (src/components/universe/glbFleet.js:131)",
+    "built stand-in src/components/universe/trafficModels.js:337-450 (only if the file is lost): 7 CircleGeometry discs (src/components/universe/trafficModels.js:410-418) while ENGINES.destroyer lists only 3 bells (src/components/universe/engines.js:175)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "texture-strip shell: a scrolling noise DataTexture on additive rings/cones, not gas; no light on the hull from it"
+  },
+  {
+   "id": "universe-map/corvette",
+   "scene": "universe-map",
+   "kind": "corvette",
+   "what": "CR90 corvette (traffic, set-piece capital)",
+   "capital": false,
+   "metres": 150,
+   "model": "/models/universe/cr90.glb (src/components/universe/glbFleet.js:46-72)",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 4,
+   "nozzleSource": "ENGINES.corvette, by hand as shares of the model's box (src/components/universe/engines.js:173) — 4 nozzles in a cross, though the ship and the spec text have 11",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "emissive material(s) 'BlueEngineGlow' x3.2 via name regex /glow|light|engine/i (src/components/universe/glbFleet.js:145-147)",
+    "stand-in till loaded: built corvette src/components/universe/fleetStarwars.js:477: 11 CircleGeometry glow discs (src/components/universe/fleetStarwars.js:567-574), no jets"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "flat additive disc; hand-placed box-share nozzles; name-regex emissive"
+  },
+  {
+   "id": "universe-map/councilship",
+   "scene": "universe-map",
+   "kind": "councilship",
+   "what": "Council of Ricks cruiser (Rick's saucer model)",
+   "capital": false,
+   "metres": 6,
+   "model": "/games/meshy/saucer.glb (src/components/universe/glbFleet.js:46-72)",
+   "engineKindToday": "cruiser",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 2,
+   "nozzleSource": "ENGINES.councilship, by hand as shares of the model's box (src/components/universe/engines.js:177)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "emissive material(s) 'Pod / Arc light', 'headlight' x3.2 via name regex /glow|light|engine/i (src/components/universe/glbFleet.js:145-147)",
+    "stand-in till loaded: built councilship src/components/universe/fleetRickmorty.js:747: jets x2 (src/components/universe/fleetRickmorty.js:852) + CircleGeometry discs (src/components/universe/fleetRickmorty.js:851)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "flat additive disc; hand-placed box-share nozzles; name-regex emissive"
+  },
+  {
+   "id": "universe-map/slave1",
+   "scene": "universe-map",
+   "kind": "slave1",
+   "what": "Slave I (far copy)",
+   "capital": false,
+   "metres": 21.5,
+   "model": "/models/galaxy/lod/slave1.glb (src/components/universe/glbFleet.js:46-72)",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 2,
+   "nozzleSource": "ENGINES.slave1, by hand as shares of the model's box (src/components/universe/engines.js:172)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "GLB has no emissive engine material"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "flat additive disc; hand-placed box-share nozzles"
+  },
+  {
+   "id": "universe-map/ywing",
+   "scene": "universe-map",
+   "kind": "ywing",
+   "what": "Y-wing (far copy)",
+   "capital": false,
+   "metres": 16,
+   "model": "/models/galaxy/lod/ywing.glb (src/components/universe/glbFleet.js:46-72)",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 2,
+   "nozzleSource": "ENGINES.ywing, by hand as shares of the model's box (src/components/universe/engines.js:171)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "GLB has no emissive engine material",
+    "stand-in till loaded: built Y-wing src/components/galaxy/fleetRebels.js:963 nozzle() discs"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "flat additive disc; hand-placed box-share nozzles"
+  },
+  {
+   "id": "universe-map/awing",
+   "scene": "universe-map",
+   "kind": "awing",
+   "what": "A-wing (far copy)",
+   "capital": false,
+   "metres": 9.6,
+   "model": "/models/galaxy/lod/awing.glb (src/components/universe/glbFleet.js:46-72)",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 2,
+   "nozzleSource": "ENGINES.awing, by hand as shares of the model's box (src/components/universe/engines.js:170)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "GLB has no emissive engine material",
+    "stand-in till loaded: built A-wing src/components/galaxy/fleetRebels.js:906 nozzle() discs"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "flat additive disc; hand-placed box-share nozzles"
+  },
+  {
+   "id": "universe-map/shuttle",
+   "scene": "universe-map",
+   "kind": "shuttle",
+   "what": "Lambda shuttle",
+   "capital": false,
+   "metres": 20,
+   "model": "built in code: src/components/universe/trafficModels.js:254",
+   "engineKindToday": "guessed",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "guessed (guessEngines: one nozzle mid-stern, r = 0.18 x min(w,h), colour #ffc080; src/components/universe/engines.js:187-199)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): 2 PlaneGeometry cards (src/components/universe/trafficModels.js:300)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "GUESSED nozzle: a disc + flame in the middle of the stern box whatever the model has; flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)",
+   "alsoDrawnAs": [
+    "repairshuttle",
+    "isbshuttle"
+   ]
+  },
+  {
+   "id": "universe-map/freighter",
+   "scene": "universe-map",
+   "kind": "freighter",
+   "what": "Light freighter (YT-like)",
+   "capital": false,
+   "metres": 34.75,
+   "model": "built in code: src/components/universe/fleetStarwars.js:198",
+   "engineKindToday": "guessed",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "guessed (guessEngines: one nozzle mid-stern, r = 0.18 x min(w,h), colour #ffc080; src/components/universe/engines.js:187-199)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): lathe arc band round the stern (src/components/universe/fleetStarwars.js:277)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "GUESSED nozzle: a disc + flame in the middle of the stern box whatever the model has; flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/transport",
+   "scene": "universe-map",
+   "kind": "transport",
+   "what": "GR-75 medium transport",
+   "capital": false,
+   "metres": 90,
+   "model": "built in code: src/components/universe/fleetStarwars.js:325",
+   "engineKindToday": "guessed",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "guessed (guessEngines: one nozzle mid-stern, r = 0.18 x min(w,h), colour #ffc080; src/components/universe/engines.js:187-199)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): 5 CircleGeometry discs (src/components/universe/fleetStarwars.js:443-447)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "GUESSED nozzle: a disc + flame in the middle of the stern box whatever the model has; flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)",
+   "alsoDrawnAs": [
+    "rebelmedic"
+   ]
+  },
+  {
+   "id": "universe-map/gunboat",
+   "scene": "universe-map",
+   "kind": "gunboat",
+   "what": "Imperial gunboat",
+   "capital": false,
+   "metres": null,
+   "model": "built in code: src/components/universe/fleetStarwars.js:835",
+   "engineKindToday": "guessed",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "guessed (guessEngines: one nozzle mid-stern, r = 0.18 x min(w,h), colour #ffc080; src/components/universe/engines.js:187-199)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): 2 CircleGeometry discs (src/components/universe/fleetStarwars.js:910)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "GUESSED nozzle: a disc + flame in the middle of the stern box whatever the model has; flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)",
+   "alsoDrawnAs": [
+    "missileboat",
+    "isbgunboat"
+   ]
+  },
+  {
+   "id": "universe-map/ig2000",
+   "scene": "universe-map",
+   "kind": "ig2000",
+   "what": "IG-88's IG-2000",
+   "capital": false,
+   "metres": null,
+   "model": "built in code: src/components/universe/fleetStarwars.js:943",
+   "engineKindToday": "guessed",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "guessed (guessEngines: one nozzle mid-stern, r = 0.18 x min(w,h), colour #ffc080; src/components/universe/engines.js:187-199)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): 3 CircleGeometry discs (src/components/universe/fleetStarwars.js:1005-1012)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "GUESSED nozzle: a disc + flame in the middle of the stern box whatever the model has; flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/houndstooth",
+   "scene": "universe-map",
+   "kind": "houndstooth",
+   "what": "Bossk's Hound's Tooth",
+   "capital": false,
+   "metres": null,
+   "model": "built in code: src/components/universe/fleetStarwars.js:1044",
+   "engineKindToday": "guessed",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "guessed (guessEngines: one nozzle mid-stern, r = 0.18 x min(w,h), colour #ffc080; src/components/universe/engines.js:187-199)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): 2 PlaneGeometry cards (src/components/universe/fleetStarwars.js:1105)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "GUESSED nozzle: a disc + flame in the middle of the stern box whatever the model has; flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/punishingone",
+   "scene": "universe-map",
+   "kind": "punishingone",
+   "what": "Dengar's Punishing One",
+   "capital": false,
+   "metres": null,
+   "model": "built in code: src/components/universe/fleetStarwars.js:1156",
+   "engineKindToday": "guessed",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "guessed (guessEngines: one nozzle mid-stern, r = 0.18 x min(w,h), colour #ffc080; src/components/universe/engines.js:187-199)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry discs (src/components/universe/fleetStarwars.js:1191, 1210)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "GUESSED nozzle: a disc + flame in the middle of the stern box whatever the model has; flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/skiff",
+   "scene": "universe-map",
+   "kind": "skiff",
+   "what": "Weequay pirate skiff",
+   "capital": false,
+   "metres": 9.1,
+   "model": "built in code: src/components/universe/fleetStarwars.js:1246",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetStarwars.js:1315), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry(0.06) disc (src/components/universe/fleetStarwars.js:1314)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/saucer",
+   "scene": "universe-map",
+   "kind": "saucer",
+   "what": "Flying saucer (R&M)",
+   "capital": false,
+   "metres": 6,
+   "model": "built in code: src/components/universe/fleetRickmorty.js:44",
+   "engineKindToday": "plasma",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 4,
+   "nozzleSource": "ENGINES.saucer by hand, shares of the model's box (src/components/universe/engines.js:178)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): belly CircleGeometry disc facing down (src/components/universe/fleetRickmorty.js:80)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc"
+  },
+  {
+   "id": "universe-map/hauler",
+   "scene": "universe-map",
+   "kind": "hauler",
+   "what": "Cargo hauler (R&M)",
+   "capital": false,
+   "metres": 80,
+   "model": "built in code: src/components/universe/fleetRickmorty.js:298",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetRickmorty.js:436), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry in the big nozzle (src/components/universe/fleetRickmorty.js:435) and 2 small ones with no flame (src/components/universe/fleetRickmorty.js:442), blinked by blink('jet') (src/components/universe/fleetRickmorty.js:462)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/gearship",
+   "scene": "universe-map",
+   "kind": "gearship",
+   "what": "Gear ship (Gearhead)",
+   "capital": false,
+   "metres": 60,
+   "model": "built in code: src/components/universe/fleetRickmorty.js:480",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetRickmorty.js:569), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry discs: main (src/components/universe/fleetRickmorty.js:568) and 2 keel thrusters with no flame (src/components/universe/fleetRickmorty.js:572)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/citadelsaucer",
+   "scene": "universe-map",
+   "kind": "citadelsaucer",
+   "what": "Citadel saucer (councilship builder under another name; fedenforcer flies it)",
+   "capital": false,
+   "metres": 6,
+   "model": "built in code: src/components/universe/fleetRickmorty.js:747",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 2,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetRickmorty.js:852), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry discs (src/components/universe/fleetRickmorty.js:851)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)",
+   "alsoDrawnAs": [
+    "fedenforcer"
+   ]
+  },
+  {
+   "id": "universe-map/patrol",
+   "scene": "universe-map",
+   "kind": "patrol",
+   "what": "Galactic Federation patrol fighter",
+   "capital": false,
+   "metres": 9,
+   "model": "built in code: src/components/universe/trafficModels.js:457",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 2,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/trafficModels.js:492), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): 2 CircleGeometry discs (src/components/universe/trafficModels.js:491)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)",
+   "alsoDrawnAs": [
+    "fedcop"
+   ]
+  },
+  {
+   "id": "universe-map/federation",
+   "scene": "universe-map",
+   "kind": "federation",
+   "what": "Galactic Federation cruiser (300 m in hulls.js, 60 m in exhaustSpec SHIPS)",
+   "capital": false,
+   "metres": 300,
+   "model": "built in code: src/components/universe/trafficModels.js:526",
+   "engineKindToday": "plasma",
+   "inExhaustSpecSHIPS": true,
+   "nozzles": 3,
+   "nozzleSource": "ENGINES.federation by hand, shares of the model's box (src/components/universe/engines.js:179)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): 3 CircleGeometry discs (src/components/universe/trafficModels.js:618-622) + 2 wing PlaneGeometry cards (src/components/universe/trafficModels.js:606)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc"
+  },
+  {
+   "id": "universe-map/gromflomite",
+   "scene": "universe-map",
+   "kind": "gromflomite",
+   "what": "A Gromflomite soldier on the wing (an insect, not a ship)",
+   "capital": false,
+   "metres": 8,
+   "model": "built in code: src/components/universe/trafficModels.js:645",
+   "engineKindToday": "guessed",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "guessed (guessEngines: one nozzle mid-stern, r = 0.18 x min(w,h), colour #ffc080; src/components/universe/engines.js:187-199)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "GUESSED nozzle: a disc + flame in the middle of the stern box whatever the model has; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)",
+   "alsoDrawnAs": [
+    "wardrone"
+   ]
+  },
+  {
+   "id": "universe-map/meeseeks",
+   "scene": "universe-map",
+   "kind": "meeseeks",
+   "what": "Mr. Meeseeks floating by",
+   "capital": false,
+   "metres": 1.9,
+   "model": "built in code: src/components/universe/trafficModels.js:792",
+   "engineKindToday": "none",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 0,
+   "nozzleSource": "listed empty in ENGINES (src/components/universe/engines.js:180-183)",
+   "draws": [],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "n/a"
+  },
+  {
+   "id": "universe-map/birdperson",
+   "scene": "universe-map",
+   "kind": "birdperson",
+   "what": "Birdperson flapping",
+   "capital": false,
+   "metres": 4,
+   "model": "built in code: src/components/universe/trafficModels.js:867",
+   "engineKindToday": "none",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 0,
+   "nozzleSource": "listed empty in ENGINES (src/components/universe/engines.js:180-183)",
+   "draws": [],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "n/a"
+  },
+  {
+   "id": "universe-map/phoenixperson",
+   "scene": "universe-map",
+   "kind": "phoenixperson",
+   "what": "Phoenixperson (bounty hunter; Birdperson builder)",
+   "capital": false,
+   "metres": 4,
+   "model": "built in code: src/components/universe/trafficModels.js:987",
+   "engineKindToday": "guessed",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "guessed (guessEngines: one nozzle mid-stern, r = 0.18 x min(w,h), colour #ffc080; src/components/universe/engines.js:187-199)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "GUESSED nozzle: a disc + flame in the middle of the stern box whatever the model has; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/gunship",
+   "scene": "universe-map",
+   "kind": "gunship",
+   "what": "Federation gunship",
+   "capital": false,
+   "metres": 17.4,
+   "model": "built in code: src/components/universe/fleetRickmortyFoes.js:46",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 2,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetRickmortyFoes.js:141), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): 2 CircleGeometry discs (src/components/universe/fleetRickmortyFoes.js:140)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)",
+   "alsoDrawnAs": [
+    "fedmedic",
+    "fedwarden"
+   ]
+  },
+  {
+   "id": "universe-map/fedcruiser",
+   "scene": "universe-map",
+   "kind": "fedcruiser",
+   "what": "Federation cruiser (capital, 600 m)",
+   "capital": true,
+   "metres": 600,
+   "model": "built in code: src/components/universe/fleetRickmortyFoes.js:176",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 5,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetRickmortyFoes.js:324, 336), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry discs: 2 nacelles (src/components/universe/fleetRickmortyFoes.js:323) + 3 stern (src/components/universe/fleetRickmortyFoes.js:335)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/mortyfighter",
+   "scene": "universe-map",
+   "kind": "mortyfighter",
+   "what": "Morty fighter",
+   "capital": false,
+   "metres": 7,
+   "model": "built in code: src/components/universe/fleetRickmortyFoes.js:364",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 2,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetRickmortyFoes.js:423), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): 2 CircleGeometry discs (src/components/universe/fleetRickmortyFoes.js:422)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)",
+   "alsoDrawnAs": [
+    "mortysniper"
+   ]
+  },
+  {
+   "id": "universe-map/evilmortyship",
+   "scene": "universe-map",
+   "kind": "evilmortyship",
+   "what": "Evil Morty's ship",
+   "capital": false,
+   "metres": null,
+   "model": "built in code: src/components/universe/fleetRickmortyFoes.js:449",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 2,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetRickmortyFoes.js:520), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): 2 CircleGeometry discs (src/components/universe/fleetRickmortyFoes.js:519)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/zigerion",
+   "scene": "universe-map",
+   "kind": "zigerion",
+   "what": "Zigerion scammer ship",
+   "capital": false,
+   "metres": 40,
+   "model": "built in code: src/components/universe/fleetRickmortyFoes.js:565",
+   "engineKindToday": "guessed",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "guessed (guessEngines: one nozzle mid-stern, r = 0.18 x min(w,h), colour #ffc080; src/components/universe/engines.js:187-199)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): 2 PlaneGeometry cards (src/components/universe/fleetRickmortyFoes.js:650)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "GUESSED nozzle: a disc + flame in the middle of the stern box whatever the model has; flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/krombopulos",
+   "scene": "universe-map",
+   "kind": "krombopulos",
+   "what": "Krombopulos Michael's ship",
+   "capital": false,
+   "metres": null,
+   "model": "built in code: src/components/universe/fleetRickmortyFoes.js:692",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetRickmortyFoes.js:718), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): 2 CircleGeometry pod discs (src/components/universe/fleetRickmortyFoes.js:737)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/squanchship",
+   "scene": "universe-map",
+   "kind": "squanchship",
+   "what": "Squanchy's ship",
+   "capital": false,
+   "metres": 10,
+   "model": "built in code: src/components/universe/fleetRickmortyFriends.js:26",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetRickmortyFriends.js:79), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc (src/components/universe/fleetRickmortyFriends.js:78)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/poopyship",
+   "scene": "universe-map",
+   "kind": "poopyship",
+   "what": "Mr. Poopybutthole's ship",
+   "capital": false,
+   "metres": 8,
+   "model": "built in code: src/components/universe/fleetRickmortyFriends.js:114",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetRickmortyFriends.js:164), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc (src/components/universe/fleetRickmortyFriends.js:163), popped on a 0.16 s pulse loop (src/components/universe/fleetRickmortyFriends.js:175)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/suv",
+   "scene": "universe-map",
+   "kind": "suv",
+   "what": "DEA SUV, flying",
+   "capital": false,
+   "metres": 5.13,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:178",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 2,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetBreakingbad.js:140 (jet() called at :184)), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc per jet can (src/components/universe/fleetBreakingbad.js:139)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)",
+   "alsoDrawnAs": [
+    "apdcruiser",
+    "deatactical"
+   ]
+  },
+  {
+   "id": "universe-map/suvace",
+   "scene": "universe-map",
+   "kind": "suvace",
+   "what": "DEA ace SUV",
+   "capital": false,
+   "metres": 5.13,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:178",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 2,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetBreakingbad.js:140 (jet() called at :184)), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc per jet can (src/components/universe/fleetBreakingbad.js:139)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/lowrider",
+   "scene": "universe-map",
+   "kind": "lowrider",
+   "what": "Cartel lowrider",
+   "capital": false,
+   "metres": 5.33,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:214",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 3,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetBreakingbad.js:140 (jet() called at :222)), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc per jet can (src/components/universe/fleetBreakingbad.js:139)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)",
+   "alsoDrawnAs": [
+    "carbomb"
+   ]
+  },
+  {
+   "id": "universe-map/pollostruck",
+   "scene": "universe-map",
+   "kind": "pollostruck",
+   "what": "Los Pollos truck",
+   "capital": false,
+   "metres": 7.5,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:253",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 2,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetBreakingbad.js:140 (jet() called at :278)), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc per jet can (src/components/universe/fleetBreakingbad.js:139)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)",
+   "alsoDrawnAs": [
+    "swattruck",
+    "pollosrocket"
+   ]
+  },
+  {
+   "id": "universe-map/madrigal",
+   "scene": "universe-map",
+   "kind": "madrigal",
+   "what": "Madrigal freighter (400 m, capital set piece)",
+   "capital": true,
+   "metres": 400,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:284",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 3,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetBreakingbad.js:140 (jet() called at :300)), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc per jet can (src/components/universe/fleetBreakingbad.js:139)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/pestvan",
+   "scene": "universe-map",
+   "kind": "pestvan",
+   "what": "Vamonos Pest van",
+   "capital": false,
+   "metres": 5.7,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:306",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetBreakingbad.js:140 (jet() called at :313)), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc per jet can (src/components/universe/fleetBreakingbad.js:139)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)",
+   "alsoDrawnAs": [
+    "apdsupport"
+   ]
+  },
+  {
+   "id": "universe-map/saulcaddy",
+   "scene": "universe-map",
+   "kind": "saulcaddy",
+   "what": "Saul's Cadillac",
+   "capital": false,
+   "metres": 5.33,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:329",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 2,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetBreakingbad.js:140 (jet() called at :335)), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc per jet can (src/components/universe/fleetBreakingbad.js:139)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/mikesedan",
+   "scene": "universe-map",
+   "kind": "mikesedan",
+   "what": "Mike's sedan",
+   "capital": false,
+   "metres": 5,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:346",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetBreakingbad.js:140 (jet() called at :352)), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc per jet can (src/components/universe/fleetBreakingbad.js:139)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/cousins",
+   "scene": "universe-map",
+   "kind": "cousins",
+   "what": "The Cousins' two cars flown side by side",
+   "capital": false,
+   "metres": 5.6,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:360",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 4,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetBreakingbad.js:140 (jet() called at :365)), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc per jet can (src/components/universe/fleetBreakingbad.js:139)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/pickup",
+   "scene": "universe-map",
+   "kind": "pickup",
+   "what": "Pickup",
+   "capital": false,
+   "metres": 5.5,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:377",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetBreakingbad.js:140 (jet() called at :392)), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc per jet can (src/components/universe/fleetBreakingbad.js:139)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/gusvolvo",
+   "scene": "universe-map",
+   "kind": "gusvolvo",
+   "what": "Gus's Volvo",
+   "capital": false,
+   "metres": 4.71,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:400",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetBreakingbad.js:140 (jet() called at :450)), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc per jet can (src/components/universe/fleetBreakingbad.js:139)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/beater",
+   "scene": "universe-map",
+   "kind": "beater",
+   "what": "Jesse's beater",
+   "capital": false,
+   "metres": 5.1,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:469",
+   "engineKindToday": "ion",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "userData.jets from trafficKit exhaust() (src/components/universe/trafficKit.js:37, 157-159; src/components/universe/fleetBreakingbad.js:140 (jet() called at :549)), handed on by buildModel (src/components/universe/trafficModels.js:1045-1047)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "baked into the model's unlit 'glow' MeshBasicMaterial (vertexColors, toneMapped:false; src/components/universe/trafficKit.js:437): CircleGeometry disc per jet can (src/components/universe/fleetBreakingbad.js:139)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "flat unlit CircleGeometry/PlaneGeometry glow cards baked in the nozzle mouths; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/balloon",
+   "scene": "universe-map",
+   "kind": "balloon",
+   "what": "Hot-air balloon",
+   "capital": false,
+   "metres": 20,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:631",
+   "engineKindToday": "none",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 0,
+   "nozzleSource": "listed empty in ENGINES (src/components/universe/engines.js:180-183)",
+   "draws": [],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "n/a"
+  },
+  {
+   "id": "universe-map/deachopper",
+   "scene": "universe-map",
+   "kind": "deachopper",
+   "what": "DEA helicopter (rotor craft)",
+   "capital": false,
+   "metres": null,
+   "model": "built in code: src/components/universe/fleetBreakingbad.js:766",
+   "engineKindToday": "guessed",
+   "inExhaustSpecSHIPS": false,
+   "nozzles": 1,
+   "nozzleSource": "guessed (guessEngines: one nozzle mid-stern, r = 0.18 x min(w,h), colour #ffc080; src/components/universe/engines.js:187-199)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617); added at src/components/universe/traffic.js:343 / src/components/universe/hunters.js:111 / src/components/universe/setpieces.js:216",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)"
+   ],
+   "lights": [
+    "none (no light for traffic/hunters: spaceLight only takes the hero's exhaust)"
+   ],
+   "fake": "GUESSED nozzle: a disc + flame in the middle of the stern box whatever the model has; flat additive engines.js disc; kind not in exhaustSpec SHIPS: drive defaults to a 12.5 m ion fighter's (spool, haze, capital rule)"
+  },
+  {
+   "id": "universe-map/gate-fleet-destroyers",
+   "scene": "universe-map",
+   "kind": "destroyer",
+   "what": "Star Destroyers on station at the hyperspace gate (instanced far fleet + 1-2 full ships)",
+   "capital": true,
+   "metres": 1600,
+   "model": "/models/imperial/star-destroyer(.far).glb, mounted by src/components/universe/gateFleet.js:142, 167",
+   "engineKindToday": "ion",
+   "nozzles": 7,
+   "nozzleSource": "imperial.js `stern` (src/lib/three/imperial.js:27-30)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200) — full ships src/components/universe/gateFleet.js:142-145; one InstancedMesh of the shell shared across the distant guard ships src/components/universe/gateFleet.js:166-187"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "texture-strip shell, instanced; no engines.js, no light"
+  },
+  {
+   "id": "galaxy/hero-ships",
+   "scene": "galaxy",
+   "kind": "xwing|falcon|cruiser|rv|destroyer",
+   "what": "The ship you fly in a galaxy system (same five hulls as the map)",
+   "capital": false,
+   "model": "as universe-map/hero-*",
+   "engineKindToday": "ion|slot|cruiser|rocket (per kind)",
+   "nozzles": null,
+   "nozzleSource": "as universe-map/hero-* (HERO_ENGINES / MOUNTED_ENGINES)",
+   "draws": [
+    "the galaxy scene reuses the map's createEngines + createShipExhaust for the ship you fly only (src/components/galaxy/scene.js:671-672, 772-796)",
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617)",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "trail wakes + sparks (src/components/universe/shipExhaust.js)",
+    "boost heat haze post pass from exhaust.plume (src/components/galaxy/scene.js:2795)"
+   ],
+   "lights": [
+    "none found in galaxy/scene.js for the exhaust: no createSpaceLight there (the map's PointLight pool is universe/scene.js:574 only)"
+   ],
+   "fake": "as the map; and no engine light on the hull at all in this scene"
+  },
+  {
+   "id": "galaxy/venator",
+   "scene": "galaxy",
+   "kind": "venator",
+   "what": "venator in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": null,
+   "model": "/models/galaxy/venator.glb",
+   "engineKindToday": "own-code",
+   "nozzles": 10,
+   "nozzleSource": "capitalPaint.js BELLS, measured centres/radii/depths in metres (src/lib/three/capitalPaint.js:14-25)",
+   "draws": [
+    "capitalPaint.js: a 128px radial 'ionLight' DataTexture projected on uv2 into each bell recess as emissiveMap x4.5 on the Engine_Module / Engine_0N materials (src/lib/three/capitalPaint.js:29-47, 69-82, 117-127; bells table :14-25); those materials are marked userData.hull so the name regex skips them",
+    "flies as built 'destroyer' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/venator.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "glow texture: a radial gradient card projected into the bell, static (no throttle, no flicker)"
+  },
+  {
+   "id": "galaxy/moncal",
+   "scene": "galaxy",
+   "kind": "moncal",
+   "what": "moncal in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": 1200,
+   "model": "/models/galaxy/moncal.glb",
+   "engineKindToday": "own-code",
+   "nozzles": 9,
+   "nozzleSource": "capitalPaint.js BELLS, measured centres/radii/depths in metres (src/lib/three/capitalPaint.js:14-25)",
+   "draws": [
+    "capitalPaint.js: a 128px radial 'ionLight' DataTexture projected on uv2 into each bell recess as emissiveMap x4.5 on the Engine_Module / Engine_0N materials (src/lib/three/capitalPaint.js:29-47, 69-82, 117-127; bells table :14-25); those materials are marked userData.hull so the name regex skips them",
+    "emissive x3.2 via name regex /glow|light|engine/i (src/components/galaxy/models.js:429-431): 'MC_80_light_Met' [NOT an engine: window/lamp lights (intended by \"engines and lights\", emissive forced to #a8d4ed in capitalPaint.js:115)]",
+    "built stand-in src/components/galaxy/fleetRebels.js:302-307: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/moncal.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "glow texture: a radial gradient card projected into the bell, static (no throttle, no flicker); name regex lights non-engine material(s): MC_80_light_Met; engine = a flat emissive material, constant (no throttle/flicker), where it has no emissive colour of its own the BASE colour is copied into emissive (models.js:430)"
+  },
+  {
+   "id": "galaxy/xwing",
+   "scene": "galaxy",
+   "kind": "xwing",
+   "what": "xwing in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 13.4,
+   "model": "/models/galaxy/hero/xwing.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissive x3.2 via name regex /glow|light|engine/i (src/components/galaxy/models.js:429-431): 'xwingEngineGlow', 'xwingEngineGlowTrans'",
+    "other emissive materials left as authored: 'xwing_cockpit_lamp_green', 'xwing_cockpit_screen', 'xwing_cockpit_screen_amber', 'xwing_cockpit_lamp_red', 'xwing_cockpit_lamp_white'",
+    "in a battle: one round additive gl.POINTS glow 0.55 lengths behind its middle (src/components/universe/battleScene.js:313, 108; shader src/components/universe/battleFx.js:104-128; same in battleSceneNodes.js)",
+    "far LOD (/models/galaxy/lod/xwing.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "engine = a flat emissive material, constant (no throttle/flicker), where it has no emissive colour of its own the BASE colour is copied into emissive (models.js:430); billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/falcon",
+   "scene": "galaxy",
+   "kind": "falcon",
+   "what": "falcon in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 34.75,
+   "model": "/models/universe/arrivals/falcon-sm.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissiveMap material(s) x2.2 (src/components/galaxy/models.js:432): 'Drive'",
+    "other emissive materials left as authored: 'Windows_Shader1', 'Beacons'",
+    "flies as built 'freighter' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/falcon.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/slave1",
+   "scene": "galaxy",
+   "kind": "slave1",
+   "what": "slave1 in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 21.5,
+   "model": "/models/galaxy/surface/slave1.glb (not in checkout)",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB not in this checkout (bucket): material names unknown; finishShip would raise any /glow|light|engine/i material to emissiveIntensity 3.2 and any emissiveMap to 2.2 (src/components/galaxy/models.js:429-432)",
+    "flies as built 'freighter' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/slave1.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/scimitar",
+   "scene": "galaxy",
+   "kind": "scimitar",
+   "what": "scimitar in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/surface/scimitar.glb (not in checkout)",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB not in this checkout (bucket): material names unknown; finishShip would raise any /glow|light|engine/i material to emissiveIntensity 3.2 and any emissiveMap to 2.2 (src/components/galaxy/models.js:429-432)",
+    "flies as built 'shuttle' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/scimitar.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/awing",
+   "scene": "galaxy",
+   "kind": "awing",
+   "what": "awing in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 9.6,
+   "model": "/models/galaxy/hero/awing.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "in a battle: one round additive gl.POINTS glow 0.55 lengths behind its middle (src/components/universe/battleScene.js:313, 108; shader src/components/universe/battleFx.js:104-128; same in battleSceneNodes.js)",
+    "built stand-in src/components/galaxy/fleetRebels.js:906: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/awing.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/ywing",
+   "scene": "galaxy",
+   "kind": "ywing",
+   "what": "ywing in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 16,
+   "model": "/models/galaxy/ywing.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "in a battle: one round additive gl.POINTS glow 0.55 lengths behind its middle (src/components/universe/battleScene.js:313, 108; shader src/components/universe/battleFx.js:104-128; same in battleSceneNodes.js)",
+    "built stand-in src/components/galaxy/fleetRebels.js:963: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/ywing.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/uwing",
+   "scene": "galaxy",
+   "kind": "uwing",
+   "what": "uwing in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 24.98,
+   "model": "/models/galaxy/uwing.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "in a battle: one round additive gl.POINTS glow 0.55 lengths behind its middle (src/components/universe/battleScene.js:313, 108; shader src/components/universe/battleFx.js:104-128; same in battleSceneNodes.js)",
+    "built stand-in src/components/galaxy/fleetRebels.js:990: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/uwing.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/n1",
+   "scene": "galaxy",
+   "kind": "n1",
+   "what": "n1 in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/n1.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "built stand-in src/components/galaxy/fleetRepublic.js:416: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/n1.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/arc170",
+   "scene": "galaxy",
+   "kind": "arc170",
+   "what": "arc170 in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 12.71,
+   "model": "/models/galaxy/arc170.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "in a battle: one round additive gl.POINTS glow 0.55 lengths behind its middle (src/components/universe/battleScene.js:313, 108; shader src/components/universe/battleFx.js:104-128; same in battleSceneNodes.js)",
+    "built stand-in src/components/galaxy/fleetRepublic.js:483: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/arc170.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/vulture",
+   "scene": "galaxy",
+   "kind": "vulture",
+   "what": "vulture in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 3.5,
+   "model": "/models/galaxy/vulture.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "in a battle: one round additive gl.POINTS glow 0.55 lengths behind its middle (src/components/universe/battleScene.js:313, 108; shader src/components/universe/battleFx.js:104-128; same in battleSceneNodes.js)",
+    "built stand-in src/components/galaxy/fleetRepublic.js: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/vulture.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/trifighter",
+   "scene": "galaxy",
+   "kind": "trifighter",
+   "what": "trifighter in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 5.4,
+   "model": "/models/galaxy/trifighter.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissiveMap material(s) x2.2 (src/components/galaxy/models.js:432): 'DroidTriFighter_Fuselage_01_Emissive'",
+    "in a battle: one round additive gl.POINTS glow 0.55 lengths behind its middle (src/components/universe/battleScene.js:313, 108; shader src/components/universe/battleFx.js:104-128; same in battleSceneNodes.js)",
+    "built stand-in src/components/galaxy/fleetRepublic.js: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/trifighter.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/cloudcar",
+   "scene": "galaxy",
+   "kind": "cloudcar",
+   "what": "cloudcar in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/cloudcar.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "built stand-in src/components/galaxy/fleetExtras.js:46-47: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/cloudcar.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/vwing",
+   "scene": "galaxy",
+   "kind": "vwing",
+   "what": "vwing in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 7.9,
+   "model": "/models/galaxy/vwing.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'delta7' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/vwing.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/hyena",
+   "scene": "galaxy",
+   "kind": "hyena",
+   "what": "hyena in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 8.8,
+   "model": "/models/galaxy/hyena.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'vulture' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/hyena.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/xwing65",
+   "scene": "galaxy",
+   "kind": "xwing65",
+   "what": "xwing65 in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 13.4,
+   "model": "/models/galaxy/hero/xwing.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissive x3.2 via name regex /glow|light|engine/i (src/components/galaxy/models.js:429-431): 'xwingEngineGlow', 'xwingEngineGlowTrans'",
+    "other emissive materials left as authored: 'xwing_cockpit_lamp_green', 'xwing_cockpit_screen', 'xwing_cockpit_screen_amber', 'xwing_cockpit_lamp_red', 'xwing_cockpit_lamp_white'",
+    "flies as built 'xwing' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/xwing65.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "engine = a flat emissive material, constant (no throttle/flicker), where it has no emissive colour of its own the BASE colour is copied into emissive (models.js:430)"
+  },
+  {
+   "id": "galaxy/deathstar",
+   "scene": "galaxy",
+   "kind": "deathstar",
+   "what": "deathstar in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": null,
+   "model": "/models/universe/death-star.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissiveMap material(s) x2.2 (src/components/galaxy/models.js:432): 'Death_Star'",
+    "far LOD (/models/galaxy/lod/deathstar.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/nebulon",
+   "scene": "galaxy",
+   "kind": "nebulon",
+   "what": "nebulon in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 300,
+   "model": "/models/galaxy/nebulon.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "built stand-in src/components/galaxy/fleetRebels.js:376-377: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/nebulon.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/bwing",
+   "scene": "galaxy",
+   "kind": "bwing",
+   "what": "bwing in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 16.9,
+   "model": "/models/galaxy/bwing.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "in a battle: one round additive gl.POINTS glow 0.55 lengths behind its middle (src/components/universe/battleScene.js:313, 108; shader src/components/universe/battleFx.js:104-128; same in battleSceneNodes.js)",
+    "built stand-in src/components/galaxy/fleetRebels.js: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/bwing.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/ghost",
+   "scene": "galaxy",
+   "kind": "ghost",
+   "what": "ghost in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 43.9,
+   "model": "/models/galaxy/ghost.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissiveMap material(s) x2.2 (src/components/galaxy/models.js:432): 'LeftFrontTex', 'LeftRearTex', 'MiddleTex', 'RightFrontTex', 'RightRearTex'",
+    "in a battle: one round additive gl.POINTS glow 0.55 lengths behind its middle (src/components/universe/battleScene.js:313, 108; shader src/components/universe/battleFx.js:104-128; same in battleSceneNodes.js)",
+    "flies as built 'freighter' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/ghost.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/executor",
+   "scene": "galaxy",
+   "kind": "executor",
+   "what": "executor in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": null,
+   "model": "/models/galaxy/executor.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissive x3.2 via name regex /glow|light|engine/i (src/components/galaxy/models.js:429-431): 'BlueLight' [NOT an engine: city/window lights], 'RedEngineGlow'",
+    "built stand-in src/components/galaxy/fleetRebels.js:827: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/executor.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "name regex lights non-engine material(s): BlueLight; engine = a flat emissive material, constant (no throttle/flicker), where it has no emissive colour of its own the BASE colour is copied into emissive (models.js:430)"
+  },
+  {
+   "id": "galaxy/shuttle",
+   "scene": "galaxy",
+   "kind": "shuttle",
+   "what": "shuttle in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 20,
+   "model": "/models/galaxy/shuttle.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissive x3.2 via name regex /glow|light|engine/i (src/components/galaxy/models.js:429-431): 'BlueEngineGlow', 'YellowGlow' [NOT an engine: lamp]",
+    "far LOD (/models/galaxy/lod/shuttle.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "name regex lights non-engine material(s): YellowGlow; engine = a flat emissive material, constant (no throttle/flicker), where it has no emissive colour of its own the BASE colour is copied into emissive (models.js:430)"
+  },
+  {
+   "id": "galaxy/lightcruiser",
+   "scene": "galaxy",
+   "kind": "lightcruiser",
+   "what": "lightcruiser in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": 325,
+   "model": "/models/galaxy/lightcruiser.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissive x3.2 via name regex /glow|light|engine/i (src/components/galaxy/models.js:429-431): 'M_ImperialCruiser_Engine_01_lods' [NOT an engine: the whole engine casing texture set, caught by /engine/], 'M_ImperialCruiser_DetailsEngine_01_lods' [NOT an engine: engine-block detail plating, caught by /engine/], 'M_ImperialLightCruiser_Hatch_01_lods' [NOT an engine: a HATCH, caught by /light/ in 'LightCruiser']",
+    "flies as built 'destroyer' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/lightcruiser.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "name regex lights non-engine material(s): M_ImperialCruiser_Engine_01_lods, M_ImperialCruiser_DetailsEngine_01_lods, M_ImperialLightCruiser_Hatch_01_lods; engine = a flat emissive material, constant (no throttle/flicker), where it has no emissive colour of its own the BASE colour is copied into emissive (models.js:430)"
+  },
+  {
+   "id": "galaxy/gozanti",
+   "scene": "galaxy",
+   "kind": "gozanti",
+   "what": "gozanti in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 63.8,
+   "model": "/models/galaxy/gozanti.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissive x3.2 via name regex /glow|light|engine/i (src/components/galaxy/models.js:429-431): 'WhiteLight' [NOT an engine: running light], 'BlueEngineGlow'",
+    "flies as built 'freighter' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/gozanti.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "name regex lights non-engine material(s): WhiteLight; engine = a flat emissive material, constant (no throttle/flicker), where it has no emissive colour of its own the BASE colour is copied into emissive (models.js:430)"
+  },
+  {
+   "id": "galaxy/lucrehulk",
+   "scene": "galaxy",
+   "kind": "lucrehulk",
+   "what": "lucrehulk in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": null,
+   "model": "/models/galaxy/lucrehulk.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissive x3.2 via name regex /glow|light|engine/i (src/components/galaxy/models.js:429-431): 'm_DoorGlow' [NOT an engine: a door glow (not an engine; has no emissive, so its base colour becomes the emissive)], 'M_LucrehulkClass_DroidBattleShip_Engine_01_A' [NOT an engine: engine casing plating], 'M_LucrehulkClass_DroidBattleShip_Engine_01_B' [NOT an engine: engine casing plating], 'M_LucrehulkClass_DroidBattleShip_Engine_02' [NOT an engine: engine casing plating]",
+    "built stand-in src/components/galaxy/fleetRepublic.js:131: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/lucrehulk.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "name regex lights non-engine material(s): m_DoorGlow, M_LucrehulkClass_DroidBattleShip_Engine_01_A, M_LucrehulkClass_DroidBattleShip_Engine_01_B, M_LucrehulkClass_DroidBattleShip_Engine_02; engine = a flat emissive material, constant (no throttle/flicker), where it has no emissive colour of its own the BASE colour is copied into emissive (models.js:430)"
+  },
+  {
+   "id": "galaxy/coreship",
+   "scene": "galaxy",
+   "kind": "coreship",
+   "what": "coreship in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": null,
+   "model": "/models/galaxy/coreship.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "built stand-in src/components/galaxy/fleetRepublic.js:161: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/coreship.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/munificent",
+   "scene": "galaxy",
+   "kind": "munificent",
+   "what": "munificent in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": null,
+   "model": "/models/galaxy/munificent.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "built stand-in src/components/galaxy/fleetRepublic.js:366-367: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/munificent.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/acclamator",
+   "scene": "galaxy",
+   "kind": "acclamator",
+   "what": "acclamator in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": null,
+   "model": "/models/galaxy/acclamator.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "other emissive materials left as authored: 'Material.017', 'Material.016', 'Material.019'",
+    "built stand-in src/components/galaxy/fleetRepublic.js:602: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/acclamator.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/delta7",
+   "scene": "galaxy",
+   "kind": "delta7",
+   "what": "delta7 in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 8,
+   "model": "/models/galaxy/delta7.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissive x3.2 via name regex /glow|light|engine/i (src/components/galaxy/models.js:429-431): 'BlueGlow', 'BlueGlow_trans' [NOT an engine: glow shell], 'R2_glow' [NOT an engine: astromech lamp], 'R2_glow_green' [NOT an engine: astromech lamp], 'RedGlow' [NOT an engine: nav light], 'WhiteGlow' [NOT an engine: light]",
+    "in a battle: one round additive gl.POINTS glow 0.55 lengths behind its middle (src/components/universe/battleScene.js:313, 108; shader src/components/universe/battleFx.js:104-128; same in battleSceneNodes.js)",
+    "built stand-in src/components/galaxy/fleetRepublic.js: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/delta7.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "name regex lights non-engine material(s): BlueGlow_trans, R2_glow, R2_glow_green, RedGlow, WhiteGlow; engine = a flat emissive material, constant (no throttle/flicker), where it has no emissive colour of its own the BASE colour is copied into emissive (models.js:430); billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/nubian",
+   "scene": "galaxy",
+   "kind": "nubian",
+   "what": "nubian in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/nubian.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "built stand-in src/components/galaxy/fleetRepublic.js:324: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/nubian.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/razorcrest",
+   "scene": "galaxy",
+   "kind": "razorcrest",
+   "what": "razorcrest in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/surface/razorcrest.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissiveMap material(s) x2.2 (src/components/galaxy/models.js:432): 'RazorCrest'",
+    "built stand-in src/components/galaxy/fleetExtras.js:128: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/razorcrest.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/freighter",
+   "scene": "galaxy",
+   "kind": "freighter",
+   "what": "freighter in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 34.75,
+   "model": "/models/galaxy/freighter.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissive x3.2 via name regex /glow|light|engine/i (src/components/galaxy/models.js:429-431): 'BlueEngineGlow'",
+    "far LOD (/models/galaxy/lod/freighter.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "engine = a flat emissive material, constant (no throttle/flicker), where it has no emissive colour of its own the BASE colour is copied into emissive (models.js:430)"
+  },
+  {
+   "id": "galaxy/gunboat",
+   "scene": "galaxy",
+   "kind": "gunboat",
+   "what": "gunboat in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/gunboat.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissive x3.2 via name regex /glow|light|engine/i (src/components/galaxy/models.js:429-431): 'RedGlow' [NOT an engine: nav/cannon glow], 'YellowGlow' [NOT an engine: lamp], 'WhiteLight' [NOT an engine: running light], 'BlueEngineGlow'",
+    "far LOD (/models/galaxy/lod/gunboat.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "name regex lights non-engine material(s): RedGlow, YellowGlow, WhiteLight; engine = a flat emissive material, constant (no throttle/flicker), where it has no emissive colour of its own the BASE colour is copied into emissive (models.js:430)"
+  },
+  {
+   "id": "galaxy/transport",
+   "scene": "galaxy",
+   "kind": "transport",
+   "what": "transport in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 90,
+   "model": "/models/galaxy/transport.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissive x3.2 via name regex /glow|light|engine/i (src/components/galaxy/models.js:429-431): 'BlueEngineGlow'",
+    "far LOD (/models/galaxy/lod/transport.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "engine = a flat emissive material, constant (no throttle/flicker), where it has no emissive colour of its own the BASE colour is copied into emissive (models.js:430)"
+  },
+  {
+   "id": "galaxy/ig2000",
+   "scene": "galaxy",
+   "kind": "ig2000",
+   "what": "ig2000 in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/ig2000.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "other emissive materials left as authored: 'LED_Blue'",
+    "far LOD (/models/galaxy/lod/ig2000.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/interdictor",
+   "scene": "galaxy",
+   "kind": "interdictor",
+   "what": "interdictor in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": null,
+   "model": "/models/galaxy/interdictor.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "built stand-in src/components/galaxy/fleetRebels.js:469: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/interdictor.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/deathstar2",
+   "scene": "galaxy",
+   "kind": "deathstar2",
+   "what": "deathstar2 in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": null,
+   "model": "/models/galaxy/deathstar2.glb",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "emissiveMap material(s) x2.2 (src/components/galaxy/models.js:432): '05_-_Defaultasdasd', '06_-_Default', '06_-_Defaultasdsdaasdaasdsdassadasdassdasasdss', '06_-_Defaultasdsdaasdaasdsdassadasdassdasasd'",
+    "far LOD (/models/galaxy/lod/deathstar2.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/houndstooth",
+   "scene": "galaxy",
+   "kind": "houndstooth",
+   "what": "houndstooth in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/houndstooth.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "far LOD (/models/galaxy/lod/houndstooth.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/punishingone",
+   "scene": "galaxy",
+   "kind": "punishingone",
+   "what": "punishingone in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/punishingone.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "far LOD (/models/galaxy/lod/punishingone.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/hammerhead",
+   "scene": "galaxy",
+   "kind": "hammerhead",
+   "what": "hammerhead in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/hammerhead.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "built stand-in src/components/galaxy/fleetRebels.js:1042: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/hammerhead.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/gauntlet",
+   "scene": "galaxy",
+   "kind": "gauntlet",
+   "what": "gauntlet in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/gauntlet.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "built stand-in src/components/galaxy/fleetExtras.js:187: nozzle() housings with flat CircleGeometry glow discs in unlit 'glow' material (src/components/galaxy/fleetRebels.js:114-117 / fleetRepublic.js:65-70 / fleetExtras.js:67-70)",
+    "far LOD (/models/galaxy/lod/gauntlet.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/twilight",
+   "scene": "galaxy",
+   "kind": "twilight",
+   "what": "twilight in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/twilight.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'freighter' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/twilight.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/eta2",
+   "scene": "galaxy",
+   "kind": "eta2",
+   "what": "eta2 in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/hero/eta2.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'delta7' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/eta2.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/sentinel",
+   "scene": "galaxy",
+   "kind": "sentinel",
+   "what": "sentinel in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/sentinel.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'shuttle' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/sentinel.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/zeta",
+   "scene": "galaxy",
+   "kind": "zeta",
+   "what": "zeta in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/zeta.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'shuttle' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/zeta.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/fang",
+   "scene": "galaxy",
+   "kind": "fang",
+   "what": "fang in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/fang.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'awing' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/fang.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/naboocruiser",
+   "scene": "galaxy",
+   "kind": "naboocruiser",
+   "what": "naboocruiser in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": null,
+   "model": "/models/galaxy/naboocruiser.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'nubian' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/naboocruiser.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/corvette",
+   "scene": "galaxy",
+   "kind": "corvette",
+   "what": "corvette in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": false,
+   "metres": 150,
+   "model": "/models/galaxy/corvette.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "far LOD (/models/galaxy/lod/corvette.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/providence",
+   "scene": "galaxy",
+   "kind": "providence",
+   "what": "providence in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": null,
+   "model": "/models/galaxy/providence.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'munificent' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/providence.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/councildread",
+   "scene": "galaxy",
+   "kind": "councildread",
+   "what": "councildread in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": 1200,
+   "model": "/models/universe/war/councildread.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'councilship' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/councildread.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/fedbattleship",
+   "scene": "galaxy",
+   "kind": "fedbattleship",
+   "what": "fedbattleship in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": 1400,
+   "model": "/models/universe/war/fedbattleship.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'fedcruiser' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/fedbattleship.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/superlab",
+   "scene": "galaxy",
+   "kind": "superlab",
+   "what": "superlab in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": 1000,
+   "model": "/models/universe/war/superlab.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'madrigal' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/superlab.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/hacienda",
+   "scene": "galaxy",
+   "kind": "hacienda",
+   "what": "hacienda in galaxy systems / war battles (MODELS row, src/components/galaxy/models.js:58-178)",
+   "capital": true,
+   "metres": 1100,
+   "model": "/models/universe/war/hacienda.glb",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none: the galaxy scene hands no `engines` to createHunters / createSetPieces / createWarFront (src/components/galaxy/scene.js:371, 391, 403), so nothing but the model's own materials shows an engine",
+   "draws": [
+    "GLB has no emissive material at all: nothing shows an engine",
+    "flies as built 'lowrider' till loaded (src/components/galaxy/models.js:321-346)",
+    "far LOD (/models/galaxy/lod/hacienda.glb): one vertex-coloured mesh in a shared lodMaterial, no engine at all (src/components/galaxy/models.js:644-650)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust drawn at all (dead engines)"
+  },
+  {
+   "id": "galaxy/destroyer",
+   "scene": "galaxy",
+   "kind": "destroyer",
+   "what": "destroyer in galaxy systems, hunters and battles (Imperial hull)",
+   "capital": true,
+   "metres": 1600,
+   "model": "/models/imperial/star-destroyer.glb (+ .lo / .far cuts; src/components/galaxy/imperialFleet.js:13-21)",
+   "engineKindToday": "ion",
+   "nozzles": 7,
+   "nozzleSource": "imperial.js imperialEngines() (src/lib/three/imperial.js:27-52)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/galaxy/imperialFleet.js:46 (near cut only: the far mesh has none) and by the hunters' fleet src/components/universe/glbFleet.js:131",
+    "hullFill here: the paint map reused as emissiveMap for a fill light (src/lib/three/imperial.js:153-175)",
+    "GLB emissive as authored: 'Engine core', 'Engine liner', 'Cool lights', 'Warm lights'"
+   ],
+   "lights": [
+    "none (hullFill is a fake fill via emissive, not an engine light)"
+   ],
+   "fake": "texture-strip shell; far cut has no engine; "
+  },
+  {
+   "id": "galaxy/tie",
+   "scene": "galaxy",
+   "kind": "tie",
+   "what": "tie in galaxy systems, hunters and battles (Imperial hull)",
+   "capital": false,
+   "metres": 7.24,
+   "model": "/models/imperial/tie-fighter.glb (+ .lo / .far cuts; src/components/galaxy/imperialFleet.js:13-21)",
+   "engineKindToday": "ion",
+   "nozzles": 2,
+   "nozzleSource": "imperial.js imperialEngines() (src/lib/three/imperial.js:27-52)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/galaxy/imperialFleet.js:46 (near cut only: the far mesh has none) and by the hunters' fleet src/components/universe/glbFleet.js:131",
+    "hullFill here: the paint map reused as emissiveMap for a fill light (src/lib/three/imperial.js:153-175)",
+    "GLB emissive as authored: 'lamps'",
+    "in a battle: one round gl.POINTS glow behind it (src/components/universe/battleScene.js:313)"
+   ],
+   "lights": [
+    "none (hullFill is a fake fill via emissive, not an engine light)"
+   ],
+   "fake": "texture-strip shell; far cut has no engine; billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/interceptor",
+   "scene": "galaxy",
+   "kind": "interceptor",
+   "what": "interceptor in galaxy systems, hunters and battles (Imperial hull)",
+   "capital": false,
+   "metres": 9.6,
+   "model": "/models/imperial/tie-interceptor.glb (+ .lo / .far cuts; src/components/galaxy/imperialFleet.js:13-21)",
+   "engineKindToday": "ion",
+   "nozzles": 2,
+   "nozzleSource": "imperial.js imperialEngines() (src/lib/three/imperial.js:27-52)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/galaxy/imperialFleet.js:46 (near cut only: the far mesh has none) and by the hunters' fleet src/components/universe/glbFleet.js:131",
+    "hullFill here: the paint map reused as emissiveMap for a fill light (src/lib/three/imperial.js:153-175)",
+    "GLB has no emissive material",
+    "in a battle: one round gl.POINTS glow behind it (src/components/universe/battleScene.js:313)"
+   ],
+   "lights": [
+    "none (hullFill is a fake fill via emissive, not an engine light)"
+   ],
+   "fake": "texture-strip shell; far cut has no engine; billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/tieadvanced",
+   "scene": "galaxy",
+   "kind": "tieadvanced",
+   "what": "tieadvanced in galaxy systems, hunters and battles (Imperial hull)",
+   "capital": false,
+   "metres": 9.2,
+   "model": "/models/imperial/tie-advanced.glb (+ .lo / .far cuts; src/components/galaxy/imperialFleet.js:13-21)",
+   "engineKindToday": "ion",
+   "nozzles": 2,
+   "nozzleSource": "imperial.js imperialEngines() (src/lib/three/imperial.js:27-52)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/galaxy/imperialFleet.js:46 (near cut only: the far mesh has none) and by the hunters' fleet src/components/universe/glbFleet.js:131",
+    "hullFill here: the paint map reused as emissiveMap for a fill light (src/lib/three/imperial.js:153-175)",
+    "GLB emissive as authored: 'hull'",
+    "in a battle: one round gl.POINTS glow behind it (src/components/universe/battleScene.js:313)"
+   ],
+   "lights": [
+    "none (hullFill is a fake fill via emissive, not an engine light)"
+   ],
+   "fake": "texture-strip shell; far cut has no engine; billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/tiebomber",
+   "scene": "galaxy",
+   "kind": "tiebomber",
+   "what": "tiebomber in galaxy systems, hunters and battles (Imperial hull)",
+   "capital": false,
+   "metres": 7.8,
+   "model": "/models/imperial/tie-bomber.glb (+ .lo / .far cuts; src/components/galaxy/imperialFleet.js:13-21)",
+   "engineKindToday": "ion",
+   "nozzles": 2,
+   "nozzleSource": "imperial.js imperialEngines() (src/lib/three/imperial.js:27-52)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/galaxy/imperialFleet.js:46 (near cut only: the far mesh has none) and by the hunters' fleet src/components/universe/glbFleet.js:131",
+    "hullFill here: the paint map reused as emissiveMap for a fill light (src/lib/three/imperial.js:153-175)",
+    "GLB has no emissive material",
+    "in a battle: one round gl.POINTS glow behind it (src/components/universe/battleScene.js:313)"
+   ],
+   "lights": [
+    "none (hullFill is a fake fill via emissive, not an engine light)"
+   ],
+   "fake": "texture-strip shell; far cut has no engine; billboard point glow in battles"
+  },
+  {
+   "id": "galaxy/tiestriker",
+   "scene": "galaxy",
+   "kind": "tiestriker",
+   "what": "tiestriker in galaxy systems, hunters and battles (Imperial hull)",
+   "capital": false,
+   "metres": 12.9,
+   "model": "/models/imperial/tie-striker.glb (+ .lo / .far cuts; src/components/galaxy/imperialFleet.js:13-21)",
+   "engineKindToday": "ion",
+   "nozzles": 2,
+   "nozzleSource": "imperial.js imperialEngines() (src/lib/three/imperial.js:27-52)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/galaxy/imperialFleet.js:46 (near cut only: the far mesh has none) and by the hunters' fleet src/components/universe/glbFleet.js:131",
+    "hullFill here: the paint map reused as emissiveMap for a fill light (src/lib/three/imperial.js:153-175)",
+    "GLB emissive as authored: 'ion', 'console'"
+   ],
+   "lights": [
+    "none (hullFill is a fake fill via emissive, not an engine light)"
+   ],
+   "fake": "texture-strip shell; far cut has no engine; "
+  },
+  {
+   "id": "galaxy/tiedefender",
+   "scene": "galaxy",
+   "kind": "tiedefender",
+   "what": "tiedefender in galaxy systems, hunters and battles (Imperial hull)",
+   "capital": false,
+   "metres": 9.2,
+   "model": "/models/imperial/tie-defender.glb (+ .lo / .far cuts; src/components/galaxy/imperialFleet.js:13-21)",
+   "engineKindToday": "ion",
+   "nozzles": 2,
+   "nozzleSource": "imperial.js imperialEngines() (src/lib/three/imperial.js:27-52)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/galaxy/imperialFleet.js:46 (near cut only: the far mesh has none) and by the hunters' fleet src/components/universe/glbFleet.js:131",
+    "hullFill here: the paint map reused as emissiveMap for a fill light (src/lib/three/imperial.js:153-175)",
+    "GLB has no emissive material"
+   ],
+   "lights": [
+    "none (hullFill is a fake fill via emissive, not an engine light)"
+   ],
+   "fake": "texture-strip shell; far cut has no engine; "
+  },
+  {
+   "id": "galaxy/battle-fighters-and-runners",
+   "scene": "galaxy",
+   "kind": "(every battle fighter + blockade runner)",
+   "what": "Engine glow for all fighters and runners in a war battle",
+   "capital": false,
+   "model": "whatever models.slot(kind) gives",
+   "engineKindToday": "own-code",
+   "nozzles": 1,
+   "nozzleSource": "a point 0.55 x size behind the ship's middle along -fwd (src/components/universe/battleScene.js:313, 323)",
+   "draws": [
+    "createGlows: one THREE.Points, 96 max, round gaussian point sprites, additive, 1.5-22 px (src/components/universe/battleFx.js:96-128)",
+    "colour from the side's paint, not the ship's drive (src/components/universe/battleScene.js:108)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "screen-facing round point sprite per ship; one per ship regardless of engine count; colour by team"
+  },
+  {
+   "id": "galaxy/built-stand-ins",
+   "scene": "galaxy",
+   "kind": "moncal,nebulon,awing,ywing,bwing,uwing,executor,interdictor,hammerhead,deathstar2,lucrehulk,coreship,munificent,vulture,trifighter,n1,nubian,delta7,arc170,acclamator,cloudcar,razorcrest,gauntlet",
+   "what": "Galaxy ships built in code (flown until/unless the GLB loads; also surface fly-bys)",
+   "capital": false,
+   "model": "built in code: src/components/galaxy/fleetRebels.js:1048, src/components/galaxy/fleetRepublic.js:614, src/components/galaxy/fleetExtras.js:208",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "each builder's own nozzle()/exhaust() calls (src/components/galaxy/fleetRebels.js:114-117, src/components/galaxy/fleetRepublic.js:65-70, src/components/galaxy/fleetExtras.js:67-70); no userData.jets, so on the universe map they would be guessed",
+   "draws": [
+    "flat CircleGeometry glow disc just inside each lathe housing, unlit vertex-coloured MeshBasicMaterial 'glow' (src/components/galaxy/fleetRebels.js:116, src/components/galaxy/fleetRepublic.js:69, src/components/galaxy/fleetExtras.js:46-47, 69)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "flat unlit glow cards"
+  },
+  {
+   "id": "galaxy-surface/ships",
+   "scene": "galaxy-surface",
+   "kind": "(any kind a site flies or parks)",
+   "what": "Ships overhead or landed on a planet surface (surfaceShip)",
+   "capital": false,
+   "model": "built via buildGalaxyShip, or the Imperial hull (src/components/galaxy/surface/ships.js:21-56)",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "built model discs, or imperial.js imperialEngines()",
+   "draws": [
+    "Imperial kinds: imperial.js shell unless landed (powered = !settle, src/components/galaxy/surface/ships.js:41; src/components/galaxy/imperialFleet.js:46)",
+    "others: the built model's CircleGeometry glow discs only",
+    "catalog GLBs (bf2017 surface vehicles: razorcrest 'RazorCrest' emissiveMap x5.79, lambda 'LambdaShuttle' x10, gr75 'BlueEngineGlow', airspeeder emissiveMap x10) are the Battlefront engine's, out of scope"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "texture-strip shell / flat discs"
+  },
+  {
+   "id": "hyperspace/ride-ship",
+   "scene": "hyperspace",
+   "kind": "(copy of the ship you fly)",
+   "what": "Your ship in the hyperspace tunnel and at the crossing",
+   "capital": false,
+   "model": "copyShip(ship.object) (src/components/hyperspace3d/shipCopy.js)",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "ship.engines from setJumpShip = shipModelsCore ENGINES[kind] in BUILT units (src/lib/jumpShip.js:10; src/components/universe/shipModelsCore.js:248-262) — the stand-in table, not MOUNTED_ENGINES",
+   "draws": [
+    "THREE.Sprite per engine: 32px round glow picture, additive (src/components/hyperspace3d/rideShip.js:67, 127-140; used :176, :241)",
+    "open ConeGeometry(1,1,14) flame per engine, additive shader (src/components/hyperspace3d/rideFlames.js:77, 83-111)",
+    "Imperial hull: imperial.js shell too (src/components/hyperspace3d/shipCopy.js:272-277)",
+    "sprites/points/lights on the original are dropped from the copy (shipCopy.js:225)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "Sprite glow card + cone flame per engine; uses the stand-in nozzle table"
+  },
+  {
+   "id": "hyperspace/crossing-destroyer",
+   "scene": "hyperspace",
+   "kind": "destroyer",
+   "what": "destroyer crossing the hyperspace lane",
+   "capital": true,
+   "model": "/models/imperial/star-destroyer.glb (src/components/hyperspace3d/crossingTraffic.js:33-39)",
+   "engineKindToday": "ion",
+   "nozzles": 7,
+   "nozzleSource": "imperial.js imperialEngines()",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200) via shipCopy.js:272; faded with rideFade (crossingTraffic.js:108-114)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "texture-strip shell"
+  },
+  {
+   "id": "hyperspace/crossing-corvette",
+   "scene": "hyperspace",
+   "kind": "corvette",
+   "what": "corvette crossing the hyperspace lane",
+   "capital": false,
+   "model": "/models/universe/cr90.glb (src/components/hyperspace3d/crossingTraffic.js:33-39)",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: only the GLB's materials",
+   "draws": [
+    "GLB emissive as authored, no regex here: 'BlueEngineGlow'"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "emissive material only"
+  },
+  {
+   "id": "hyperspace/crossing-xwing",
+   "scene": "hyperspace",
+   "kind": "xwing",
+   "what": "xwing crossing the hyperspace lane",
+   "capital": false,
+   "model": "/models/universe/xwing-traffic.glb (src/components/hyperspace3d/crossingTraffic.js:33-39)",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: only the GLB's materials",
+   "draws": [
+    "GLB emissive as authored, no regex here: 'SW_X-Wing', 'SW_DummyAstromech'"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "whole-hull atlas material 'SW_X-Wing' carries the emissive map"
+  },
+  {
+   "id": "hyperspace/crossing-interceptor",
+   "scene": "hyperspace",
+   "kind": "interceptor",
+   "what": "interceptor crossing the hyperspace lane",
+   "capital": false,
+   "model": "/models/imperial/tie-interceptor.glb (src/components/hyperspace3d/crossingTraffic.js:33-39)",
+   "engineKindToday": "ion",
+   "nozzles": 2,
+   "nozzleSource": "imperial.js imperialEngines()",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200) via shipCopy.js:272; faded with rideFade (crossingTraffic.js:108-114)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "texture-strip shell"
+  },
+  {
+   "id": "hyperspace/crossing-saucer",
+   "scene": "hyperspace",
+   "kind": "saucer",
+   "what": "saucer crossing the hyperspace lane",
+   "capital": false,
+   "model": "/games/meshy/saucer.glb (src/components/hyperspace3d/crossingTraffic.js:33-39)",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: only the GLB's materials",
+   "draws": [
+    "GLB emissive as authored, no regex here: 'Pod / Flux gap', 'Pod / Drive coil', 'Pod / Arc light', 'Sodium', 'teal', 'ruby', 'headlight'"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "emissive material only"
+  },
+  {
+   "id": "trench/xwing",
+   "scene": "trench",
+   "kind": "xwing",
+   "what": "Your X-wing in the Death Star trench run",
+   "capital": false,
+   "model": "gen3d X-wing over a built hull (src/components/deathstar/Trench3D.js:66-117, 124-146)",
+   "engineKindToday": "ion",
+   "nozzles": 4,
+   "nozzleSource": "XW_MODEL.engine, fractions of the model's half box (src/components/deathstar/Trench3D.js:124, 143-146)",
+   "draws": [
+    "4 flat CircleGeometry(0.021) discs in one unlit glow material, colour = spec core x3 x flicker (src/components/deathstar/Trench3D.js:104-107, 60-62, 909)"
+   ],
+   "lights": [
+    "none (the PointLight at :408 is the blast)"
+   ],
+   "fake": "flat glow discs; no plume, no light"
+  },
+  {
+   "id": "trench/ties",
+   "scene": "trench",
+   "kind": "tie|tieadvanced",
+   "what": "TIEs (and Vader) chasing you down the trench",
+   "capital": false,
+   "model": "imperialHull(kind) over built hulls (src/components/deathstar/Trench3D.js:636-660)",
+   "engineKindToday": "ion",
+   "nozzles": 2,
+   "nozzleSource": "imperial.js imperialEngines()",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added src/components/deathstar/Trench3D.js:651"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "texture-strip shell"
+  },
+  {
+   "id": "cruiser-flight/cruiser",
+   "scene": "cruiser-flight",
+   "kind": "cruiser",
+   "what": "Rick's cruiser flying down the C-137 page (CruiserFlight.jsx)",
+   "capital": false,
+   "model": "/games/meshy/cruiser.glb via buildCruiser (src/components/rickmorty/cruiser3d.js:45-74)",
+   "engineKindToday": "cruiser",
+   "nozzles": 2,
+   "nozzleSource": "CANS (src/components/rickmorty/cruiser3dCore.js:44)",
+   "draws": [
+    "2 THREE.Sprite glow cards (src/components/rickmorty/cruiser3dCore.js:356-361)",
+    "cruiserPlasma 6 sculpted meshes (src/components/rickmorty/cruiser3d.js:74; cruiserPlasma.js:118-135)",
+    "page-level SVG exhaust trail path .rm-trail-glow/.rm-trail-line (src/components/rickmorty/CruiserFlight.jsx:227-230)"
+   ],
+   "lights": [
+    "1 THREE.PointLight 'Cruiser exhaust light', decay 2, set behind both cans' middle (src/components/rickmorty/cruiserPlasma.js:100-106, 147-149)"
+   ],
+   "fake": "Sprite glow cards; ONE round point light for two cans; SVG trail"
+  },
+  {
+   "id": "rickmorty-world/cruiser",
+   "scene": "rickmorty-world",
+   "kind": "cruiser",
+   "what": "Rick's cruiser in the C-137 3D world",
+   "capital": false,
+   "model": "/games/meshy/cruiser.glb (src/components/rickmorty/world/scene.js)",
+   "engineKindToday": "cruiser",
+   "nozzles": 2,
+   "nozzleSource": "CANS x K (src/components/rickmorty/world/scene.js:396-401, 535)",
+   "draws": [
+    "2 THREE.Sprite additive glow cards, colour 0x62cfff x2.2 (src/components/rickmorty/world/scene.js:395-401)",
+    "cruiserPlasma sculpted jets (src/components/rickmorty/world/scene.js:535)"
+   ],
+   "lights": [
+    "1 THREE.PointLight 'Cruiser exhaust light' (cruiserPlasma.js:100, light:true at world/scene.js:535)"
+   ],
+   "fake": "Sprite glow cards; one round point light"
+  },
+  {
+   "id": "rickmorty-world/fedship-visitor",
+   "scene": "rickmorty-world",
+   "kind": "fedship",
+   "what": "Federation ship hovering over the street (motorcade visitor)",
+   "capital": false,
+   "model": "/models/c137/fedship.glb (src/components/rickmorty/world/visitors.js:103-111)",
+   "engineKindToday": "own-code",
+   "nozzles": 2,
+   "nozzleSource": "hand offsets +-0.27 x SHIP_H (src/components/rickmorty/world/visitors.js:116)",
+   "draws": [
+    "2 THREE.Sprite jets, additive fadeUp texture, stretched 0.9 x 2.2 (src/components/rickmorty/world/visitors.js:113-121)",
+    "searchlight: open CylinderGeometry cone, additive (visitors.js:123-126; not an engine)",
+    "GLB has no emissive material"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "Sprite billboards as jets"
+  },
+  {
+   "id": "rickmorty-world/dimension-fliers",
+   "scene": "rickmorty-world",
+   "kind": "fedship|zigerion-ship|snakerocket|jerry-ship|spacebeth-ship|vindicators-ship|gazorp-ship",
+   "what": "Ships flying lanes / parked in the dimension worlds",
+   "capital": false,
+   "model": "/models/c137/fedship.glb, /models/c137/rm/*.glb (src/components/rickmorty/world/dimensions/worlds.js:156-180, worlds2.js:272, 522, 538; outskirts.js:329-335)",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none",
+   "draws": [
+    "nothing: every one of these GLBs has a single material with no emissive"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "no exhaust at all on flying craft (snakerocket climbs with no flame)"
+  },
+  {
+   "id": "curve/ship",
+   "scene": "curve",
+   "kind": "cruiser (or ctx.ship)",
+   "what": "The ship flown through the Central Finite Curve",
+   "capital": false,
+   "model": "buildShip(KIND) + mounted model (src/components/curve/scene.js:101, 217-229)",
+   "engineKindToday": "cruiser",
+   "nozzles": 2,
+   "nozzleSource": "as universe-map/hero-* (shipExhaust mount/mounted, src/components/curve/scene.js:220, 229)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617)",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "trail wakes + sparks",
+    "cruiserPlasma sculpted jets when the cruiser (shipExhaust.js:187)",
+    "heat haze post (src/components/curve/scene.js:533)"
+   ],
+   "lights": [
+    "none found: no spaceLight pool in the Curve"
+   ],
+   "fake": "as the map hero, without any engine light"
+  },
+  {
+   "id": "cutscene/ship",
+   "scene": "cutscene",
+   "kind": "(the ship you fly)",
+   "what": "The dressed ship in arrival cutscenes (worker thread)",
+   "capital": false,
+   "model": "dressShip (src/components/cutscene/thread/worker.js:276-284)",
+   "engineKindToday": "ion|slot|cruiser|rocket (per kind)",
+   "nozzles": null,
+   "nozzleSource": "as universe-map/hero-* via createPlumes (src/components/universe/shipDress.js:52-54)",
+   "draws": [
+    "engines.js glow disc: one instance of a flat PlaneGeometry(2,2) per nozzle, additive, lying in the nozzle's plane, 3 px minimum on screen (src/components/universe/engines.js:629-643, shader :574-617)",
+    "engines.js raymarched plume: one instanced BoxGeometry 'room' per nozzle, additive (src/components/universe/engines.js:274-280, 653-654)",
+    "trail wakes + sparks (worker.js:150-159)"
+   ],
+   "lights": [
+    "none found for the exhaust in the cutscene stage"
+   ],
+   "fake": "as the map hero"
+  },
+  {
+   "id": "arrival/ship",
+   "scene": "arrival",
+   "kind": "(the ship you fly; stock Falcon fast path)",
+   "what": "The ship setting down over a page (PageArrival)",
+   "capital": false,
+   "model": "/models/universe/arrivals/falcon.glb or dressShip (src/components/arrival/ship.js:42-84)",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none: exhaust is stubbed out (noTrails, src/components/arrival/ship.js:12, 68)",
+   "draws": [
+    "stock Falcon: only the 'Drive' material's emissiveIntensity x throttle, 0 when parked (src/components/arrival/ship.js:47-52)",
+    "other ships: model.setThrottle -> shipModelsCore glow() on the emissive mats / stand-in discs (src/components/universe/shipModelsCore.js:368-377)"
+   ],
+   "lights": [
+    "none (arrival.js:189 PointLight is the damage flash)"
+   ],
+   "fake": "emissive strip only; no plume, no wash light"
+  },
+  {
+   "id": "viewer/falcon",
+   "scene": "viewer",
+   "kind": "falcon",
+   "what": "The Falcon explorer exterior (falcon/viewer.js)",
+   "capital": false,
+   "model": "own baked geometry + shader (src/components/falcon/exterior.js)",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "shader: a rim band at radius 5.06-5.21 in model metres (src/components/falcon/exterior.js:123-127)",
+   "draws": [
+    "fragment-shader emissive grating on the sublight band, power x (.45,2.8,6.) (src/components/falcon/exterior.js:123-127)",
+    "45 additive THREE.Sprite glow cards strung along the band, diameter 2.25, opacity .38 (src/components/falcon/exterior.js:136-147)"
+   ],
+   "lights": [
+    "none for the drive (key/fill/rim/bounce are the studio lights, exterior.js:163-172)"
+   ],
+   "fake": "45 Sprite glow cards in a row standing for the grille's bloom"
+  },
+  {
+   "id": "viewer/star-destroyer",
+   "scene": "viewer",
+   "kind": "destroyer",
+   "what": "The Star Destroyer exterior viewer (runtime/imperial/exterior.js)",
+   "capital": true,
+   "metres": 1600,
+   "model": "/models/imperial/star-destroyer.glb (src/runtime/imperial/exterior.js:207-217)",
+   "engineKindToday": "ion",
+   "nozzles": 7,
+   "nozzleSource": "imperial.js `stern` (src/lib/three/imperial.js:27-30)",
+   "draws": [
+    "imperial.js 'Ion exhaust': one additive DoubleSide shell mesh (concentric rings per nozzle; fighters also 5 haze shells) with a scrolling 128px DataTexture, MeshBasicMaterial (src/lib/three/imperial.js:57-75, 91-131, 186-200); added with studio fill at src/runtime/imperial/exterior.js:221",
+    "7 additive THREE.Sprite halos, a 512px canvas radial gradient, 6.1 x the bell radius, opacity 0.45 (src/runtime/imperial/exterior.js:186-205, 222)",
+    "GLB 'Engine core' (emissiveMap x3.6) and 'Engine liner' (x1.2) as authored"
+   ],
+   "lights": [
+    "none for the engines (sun DirectionalLight etc. only)"
+   ],
+   "fake": "Sprite halo card behind every bell, 6x the nozzle; texture-strip shell"
+  },
+  {
+   "id": "shipyard/showroom",
+   "scene": "shipyard",
+   "kind": "(the hero ships on show)",
+   "what": "Ship on the Shipyard stage / Hangar",
+   "capital": false,
+   "model": "loadHeroModel(heroFile(kind, hero.glb)) (src/components/universe/shipyard/shipStage.js:138-139)",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none",
+   "draws": [
+    "model.setThrottle(0.2): the emissive mats / stand-in glow discs at idle (src/components/universe/shipyard/showroom.js:340; shipModelsCore.js:368-377)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "emissive only"
+  },
+  {
+   "id": "expanse-flight/wedge",
+   "scene": "expanse-flight",
+   "kind": "wedge (stand-in ship)",
+   "what": "The built wedge ship flown over an Expanse world until the hero ship is worn",
+   "capital": false,
+   "model": "built in code: src/components/expanse/flight/scene.js:76-105",
+   "engineKindToday": "own-code",
+   "nozzles": 2,
+   "nozzleSource": "x = +-1.3, z = 5.81 by hand (src/components/expanse/flight/scene.js:96-103)",
+   "draws": [
+    "2 flat CircleGeometry(0.4) discs in a plain MeshBasicMaterial (src/components/expanse/flight/scene.js:101-103)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "flat glow discs"
+  },
+  {
+   "id": "expanse-flight/flown-ship",
+   "scene": "expanse-flight",
+   "kind": "(the ship you fly)",
+   "what": "Your map ship worn in the Expanse flight",
+   "capital": false,
+   "model": "shared/ship.js face of the universe ship (src/components/expanse/flight/flownShip.js)",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "none here",
+   "draws": [
+    "engine glow by speed via the ship model's setThrottle; out when parked (src/components/expanse/flight/flownShip.js:10-12)",
+    "landing wash on planets is the map's engineWash.js: an additive ground-light disc, scorch disc and dust quads (src/components/universe/landings/engineWash.js:181-231)"
+   ],
+   "lights": [
+    "engineWash \"light\" is an additive MeshBasicMaterial disc on the ground, not a light (src/components/universe/landings/engineWash.js:181-193)"
+   ],
+   "fake": "emissive only in flight; ground light is a glow card"
+  },
+  {
+   "id": "expanse-flight/life-traffic",
+   "scene": "expanse-flight",
+   "kind": "transport,hauler,freighter,coreship,acclamator,cloudcar,shuttle,gunship,patrol,deachopper,saucer + Imperial patrols",
+   "what": "A planet's air traffic, one InstancedMesh a kind",
+   "capital": false,
+   "model": "galaxy/fleet.js built ships baked to one vertex-coloured geometry (src/components/expanse/flight/lifeScene.js:1-12, 40)",
+   "engineKindToday": "own-code",
+   "nozzles": null,
+   "nozzleSource": "the built models' baked discs",
+   "draws": [
+    "baked glow-disc vertex colours, flat on the house look",
+    "Imperial patrols close by: whole hull + imperial.js shell (src/components/expanse/flight/lifeScene.js:231)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "baked flat discs; texture-strip shell"
+  },
+  {
+   "id": "astra/surveyor-07",
+   "scene": "astra",
+   "kind": "ASTRA Surveyor 07",
+   "what": "The Astra page's own craft",
+   "capital": false,
+   "model": "built in code: src/astra/craft.js:3",
+   "engineKindToday": "own-code",
+   "nozzles": 2,
+   "nozzleSource": "x = +-2.03 by hand (src/astra/shiplight.js:120-126)",
+   "draws": [
+    "per engine: one raymarched BoxGeometry volume + 3 flat quad \"tiles\" (r .53, 1.0, .56), one additive ShaderMaterial (src/astra/shiplight.js:113-133; used src/astra/craft.js:406)"
+   ],
+   "lights": [
+    "2 THREE.PointLight 0x41abff, distance 2.84, decay 2, one per engine (src/astra/shiplight.js:45-50)"
+   ],
+   "fake": "flat glow quads at each nozzle; round point lights"
+  },
+  {
+   "id": "avengers/quinjet-tesseract",
+   "scene": "avengers-tesseract",
+   "kind": "quinjet",
+   "what": "The Quinjet in Tesseract Run",
+   "capital": false,
+   "model": "built in code: src/components/avengers/tesseract/models.js:351",
+   "engineKindToday": "own-code",
+   "nozzles": 4,
+   "nozzleSource": "FAN constant + tail offsets by hand (src/components/avengers/tesseract/models.js:166, 395, 427)",
+   "draws": [
+    "2 fan glow discs: CircleGeometry with a canvas glowTexture, additive (src/components/avengers/tesseract/models.js:414-415)",
+    "2 fan plumes: open CylinderGeometry cones (models.js:419)",
+    "2 tail nozzle PlaneGeometry(0.62,0.36) glow cards, unlit (models.js:425-427)",
+    "2 rear plumes: open CylinderGeometry cones, scaled by thrust (models.js:428-432, 505-507)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "glow cards + cone/cylinder flames"
+  },
+  {
+   "id": "avengers/quinjet-compound",
+   "scene": "avengers-world",
+   "kind": "quinjet",
+   "what": "Quinjets at the Avengers compound (parked + one that flies)",
+   "capital": false,
+   "model": "built in code: src/components/avengers/compound/models.js:397",
+   "engineKindToday": "own-code",
+   "nozzles": 4,
+   "nozzleSource": "by hand (src/components/avengers/compound/models.js:444, 468)",
+   "draws": [
+    "flat CircleGeometry discs in the 'glow' material: 2 VTOL fans (:444) + 2 rear engines (:468)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "flat glow discs"
+  },
+  {
+   "id": "cybertron/seeker-jets",
+   "scene": "cybertron-rollout",
+   "kind": "jetfire|skywarp|thundercracker|dreadwing jets",
+   "what": "Jets in Roll Out",
+   "capital": false,
+   "model": "/models/cybertron/*-jet.glb (src/components/cybertron/rollout/meshyCast.js:346-360)",
+   "engineKindToday": "own-code",
+   "nozzles": 1,
+   "nozzleSource": "one point at 0.45 x height, half a length back (meshyCast.js:356)",
+   "draws": [
+    "one additive SphereGeometry glow ball at the tail (src/components/cybertron/rollout/meshyCast.js:289-295, 359)",
+    "GLB emissiveMaps as authored (jetfire 'VH_Jetfire_NormSpec_Cust_E_Mat_INST' x10; skywarp/thundercracker 'Material.007/.009' x10)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "a single glowing sphere for all engines"
+  },
+  {
+   "id": "earth/plane",
+   "scene": "earth",
+   "kind": "airliner",
+   "what": "The plane over the Earth world",
+   "capital": false,
+   "model": "/models/sketchfab/earth-plane.glb (src/components/earth/scene.js:267)",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none",
+   "draws": [
+    "nothing; materials 'Engine-paint' / 'Engine.001-paint' are nacelle paint and would match /engine/i if this GLB ever went through the fleet regex (it does not)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "n/a (turbofans, no exhaust drawn)"
+  },
+  {
+   "id": "cockpit/xwing-and-rv",
+   "scene": "cockpit",
+   "kind": "xwing|rv",
+   "what": "Cockpit interiors (you sit inside; no exterior engine in view)",
+   "capital": false,
+   "model": "src/components/cockpit/vehicles/xwing.js, rv.js (/models/cockpit/rv-wing.glb, /models/universe/rv-wings.glb)",
+   "engineKindToday": "none",
+   "nozzles": null,
+   "nozzleSource": "none",
+   "draws": [
+    "none found for engines (PointLights at xwing.js:536, rv.js:2461-2468 are panel/dash lamps; SpotLight rv.js:2589 is headlights)"
+   ],
+   "lights": [
+    "none"
+   ],
+   "fake": "n/a"
+  }
+ ]
+}

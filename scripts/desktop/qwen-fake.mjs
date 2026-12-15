@@ -30,6 +30,7 @@ export function fakeServer(script, { key = FAKE_KEY, model = MODEL_ID, busy = []
   const requests = [];
   let at = 0;
   const server = createServer((req, res) => {
+    if (req.url === '/health') return res.writeHead(200, { 'content-type': 'application/json' }).end('{"status":"ok"}'); // as llama-server's: no key
     if (key && req.headers.authorization !== `Bearer ${key}`) {
       res.writeHead(401).end('{"error":"bad key"}');
       return;
