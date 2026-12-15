@@ -13,7 +13,8 @@ describe('landings in the named systems', () => {
         expect(spec.id).toBe(addr);
         expect(starOf(spec)?.class).toBe(f.spectral);
       }
-      expect(expanseRow(`${f.id}:${f.slots.length - 1}`)).toBeNull();
+      // (the slot a named world has, or had: Halcyon's was Earth's and is empty, lib/space/families.js)
+      expect(expanseRow(`${f.id}:${f.count - 1}`)).toBeNull();
     }
   });
 });

@@ -8,9 +8,9 @@ import { courseWords, coursesOf } from './homeCourse';
 const system = SYSTEMS.find((s) => s.worlds.includes('home'));
 
 describe('the course console', () => {
-  it('offers every world of the home system but Home, its stations first', () => {
+  it('offers every world of the home system but Home and Earth it goes round, its stations first', () => {
     const c = coursesOf(0);
-    expect(c.map((x) => x.id).sort()).toEqual(system.worlds.filter((id) => id !== 'home').sort());
+    expect(c.map((x) => x.id).sort()).toEqual(system.worlds.filter((id) => id !== 'home' && id !== 'travel').sort());
     const kinds = c.map((x) => x.kind);
     expect(kinds.indexOf('world') === -1 || kinds.lastIndexOf('station') < kinds.indexOf('world')).toBe(true);
     for (const x of c) expect(x.label).toBe(byId(x.id)?.label ?? WONDERS.find((w) => w.id === x.id).name);
