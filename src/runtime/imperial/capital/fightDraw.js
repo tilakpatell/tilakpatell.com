@@ -19,12 +19,14 @@ export const BOLT_LOOK = Object.freeze({
   heavy: Object.freeze({ colour: [0.35, 6.5, 0.55], radius: 1.5, length: 70, max: 192, candela: 90000, reach: 320, blast: 34 }),
   defence: Object.freeze({ colour: [0.3, 5, 0.5], radius: 0.45, length: 22, max: 384, candela: 9000, reach: 90, blast: 7 }),
   ion: Object.freeze({ colour: [1.1, 2.6, 6.5], radius: 2.2, length: 46, max: 96, candela: 70000, reach: 300, blast: 42 }),
+  // the ship's own fighters' guns
+  fighter: Object.freeze({ colour: [0.3, 5, 0.5], radius: 0.3, length: 14, max: 192, candela: 4000, reach: 60, blast: 5 }),
 });
 export const POOL = Object.freeze({ low: 4, mid: 6, high: 8, ultra: 10 });
 
 export function boltLights(bolts, cap = 12) {
   const out = [];
-  const seen = { heavy: 0, defence: 0, ion: 0 };
+  const seen = { heavy: 0, defence: 0, ion: 0, fighter: 0 };
   for (let i = bolts.length - 1; i >= 0; i--) {
     const b = bolts[i];
     if (seen[b.kind]++ >= cap) continue;
@@ -113,6 +115,14 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high' })
         way.fromArray(foe.velocity);
         if (way.lengthSq() > 1) root.lookAt(way.multiplyScalar(-1).add(root.position)); // (lookAt points +z at it: the bow is −z)
       }
+      // the ship's own squadron, out: the fleet's TIE, each heading the way it flies
+      for (const fr of battle.friends) {
+        if (!drawn.has(fr.id)) add({ ...fr, small: true, metres: 7.24 });
+        const { root } = drawn.get(fr.id);
+        root.position.fromArray(fr.at);
+        way.fromArray(fr.velocity);
+        if (way.lengthSq() > 1) root.lookAt(way.multiplyScalar(-1).add(root.position));
+      }
       for (const e of fight.drain()) {
         const look = BOLT_LOOK[e.kind];
         const row = drawn.get(e.foe.id);
@@ -145,7 +155,7 @@ export function createFightDraw({ scene, fight, loadFoe = null, tier = 'high' })
         row.shell.visible = live;
       }
       // every bolt of a kind, one draw
-      const n = { heavy: 0, defence: 0, ion: 0 };
+      const n = { heavy: 0, defence: 0, ion: 0, fighter: 0 };
       for (const b of battle.bolts) {
         const mesh = meshes[b.kind];
         if (n[b.kind] >= mesh.instanceMatrix.count) continue;

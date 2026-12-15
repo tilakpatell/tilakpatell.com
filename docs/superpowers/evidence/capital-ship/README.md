@@ -45,3 +45,18 @@ The pictures, on the desktop at 3,840 × 2,160, Ultra and Low, and what each mus
 - **The ship’s fire:** several bolts in flight at once, each lighting what it passes; a hit’s fireball with its light on the cruiser’s hull; a shield hit as a flash and ring on the shell, not a sprite.
 
 Not judged in software: the bloom round a bolt’s core, the lights’ falloff on the plating, the fireball’s billows at size, any frame time. The battle’s frame-time chart is `proof.mjs frames`’ job on the desktop, relative while the owner’s model holds the card.
+
+## Capital attacks (2026-12-15)
+
+`node scripts/capital-check.mjs --steps attacks` orders each from the command station and looks from a battery’s seat:
+
+| attack | must hold | measured at Low, software GL |
+| --- | --- | --- |
+| broadside | refused with no target; ordered, every heavy gun of the beam fires at once; refused again inside its cooldown | 3 heavy bolts in the first second |
+| ion barrage | the ion guns fire; the target’s shields fall | shields to 58% within 2 s |
+| tractor hold | the target is held | held |
+| squadrons | six fighters out at the target | six; its shields gone 8 s on |
+| orbital strike | refused with no ground target; marked and holding, fire falls | 4 bolts in 4 s |
+| bridge knocked out | the broadside is refused, “Bridge out of action” | (run cut short by the software frame rate: held in the tests) |
+
+The pictures, on the desktop at 3,840 × 2,160, Ultra and Low: **the broadside** (three heavy bolts abreast leaving the beam, the plating under them lit green), **the ion barrage** (the blue bolts, and their rings on the cruiser’s shield shell), **a fighter strike** (the six TIEs with their maps closing on the target, their fire and its hits), **the orbital strike** (bolts leaving under the keel).

@@ -19,7 +19,7 @@ const args = {};
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
 const quality = String(args.quality ?? 'high');
-const steps = String(args.steps ?? 'stations,helm,sortie,battery,touch').split(',');
+const steps = String(args.steps ?? 'stations,helm,sortie,battery,attacks,touch').split(',');
 const out = resolve(HERE, String(args.out ?? 'lab/capital'));
 const port = Number(args.port ?? 5299);
 const tag = String(args.tag ?? 'new');
@@ -200,6 +200,59 @@ try {
     const g2 = await guns();
     hold(g2.target === 'moncal-1' && g2.last?.by === 'officer' && g2.last.type === 'fire' && g2.hurt >= 1, `the ship’s batteries fire on the target and it is hurt: ${JSON.stringify(g2)}`);
     await shot('battery', 'the-ships-fire', { bolts: g2.bolts, target: g2.target, hurt: g2.hurt });
+  }
+  if (steps.includes('attacks')) {
+    const fightNow = () => page.evaluate(() => {
+      const t = window.__imperialTour;
+      const ship = t.watch.ship();
+      const b = t.fight.battle;
+      const count = (k) => b.bolts.filter((x) => x.kind === k).length;
+      const flag = b.foes.find((f) => f.id === ship.target);
+      return { heavy: count('heavy'), ion: count('ion'), friends: b.friends.length, strikes: t.fight.strikes ?? 0, active: Object.keys(ship.active), last: ship.last, shields: flag ? flag.shields / flag.shieldsMax : null, held: Boolean(flag?.held),
+        buttons: [...document.querySelectorAll('[aria-label="Heavy attacks"] button')].map((x) => x.textContent.trim()) };
+    });
+    // ordered from the command station, seen from a battery's seat (the bridge's windows do not show the fight yet)
+    const order = (id) => page.evaluate((a) => { const t = window.__imperialTour; t.watch.stand('command'); const r = t.attack(a); t.watch.stand('gunnery'); return r; }, id);
+    await open('station=command');
+    hold(await ready(), 'the bridge loads at the command station');
+    await page.evaluate(() => window.__imperialTour.enter());
+    await page.waitForFunction(() => window.__imperialTour.fight.battle.foes.length > 0 && document.querySelector('[aria-label="Heavy attacks"] button'), null, { timeout: 120000, polling: 250 }).catch(() => {});
+    hold((await order('broadside')).why === 'target', 'no target, no broadside');
+    await page.evaluate(() => { const t = window.__imperialTour; t.watch.stand('command'); t.target(); });
+    const at = await fightNow();
+    hold(at.buttons.length === 6 && at.buttons[0].includes('Broadside'), `the helm shows the five attacks and the ground target: ${at.buttons}`);
+    await shot('attacks', 'at-the-helm', { buttons: at.buttons });
+    await page.evaluate(() => window.__imperialTour.change('battery'));
+    hold(await room('battery'), 'a battery’s seat, to see the fight from');
+    await page.waitForTimeout(3000);
+    hold((await order('broadside')).ok, 'the broadside is ordered');
+    await run(1.2);
+    const b = await fightNow();
+    hold(b.heavy >= 2 && b.active.includes('broadside'), `every heavy gun of the beam has fired: ${JSON.stringify(b)}`);
+    await shot('attacks', 'broadside', { heavy: b.heavy });
+    hold((await order('broadside')).why === 'cooldown', 'a broadside just fired is not ready again');
+    await run(6);
+    hold((await order('ionBarrage')).ok, 'the ion barrage is ordered');
+    await run(2.2);
+    const i = await fightNow();
+    hold(i.ion >= 1, `the ion guns have fired: ${i.ion}`);
+    await shot('attacks', 'ion-barrage', { ion: i.ion, shields: i.shields });
+    hold((await order('tractor')).ok && (await run(0.3), (await fightNow()).held), 'the tractor holds the target');
+    hold((await order('squadrons')).ok, 'the squadrons are called');
+    await run(8);
+    const s = await fightNow();
+    hold(s.friends === 6, `six fighters are out: ${s.friends}`);
+    await shot('attacks', 'fighter-strike', { friends: s.friends, shields: s.shields });
+    hold((await order('orbitalStrike')).why === 'target', 'no ground target, no strike');
+    await page.evaluate(() => window.__imperialTour.ground());
+    hold((await order('orbitalStrike')).ok, 'holding over the world with the ground marked, the strike is ordered');
+    await run(4);
+    const o = await fightNow();
+    hold(o.strikes >= 2, `fire is falling: ${o.strikes}`);
+    await shot('attacks', 'orbital-strike', { strikes: o.strikes });
+    await page.evaluate(() => window.__imperialTour.watch.holder.hurt('bridge', 1000));
+    await run(46);
+    hold((await order('broadside')).why === 'bridge', 'with the bridge knocked out there is no broadside');
   }
   if (steps.includes('touch')) {
     // a supported tablet: a coarse pointer, no keys. The helm's stick and its two engine buttons give the same orders.

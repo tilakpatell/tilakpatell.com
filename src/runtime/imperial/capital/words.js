@@ -19,6 +19,14 @@ export const WHY = Object.freeze({
   arc: 'Outside this battery’s arc',
   size: 'Point-defence fires on fighters only',
   target: 'No target',
+  cooldown: 'Not ready yet',
+  bridge: 'Bridge out of action',
+  sensors: 'Sensors out of action',
+  tractor: 'Tractor out of action',
+  ion: 'No ion gun working',
+  heavy: 'Too few heavy guns bear: bring the target onto a beam',
+  hover: 'Hold the ship still over a world first',
+  unknown: 'No such attack',
 });
 
 export const whyWords = (why) => (why ? WHY[why] ?? 'Order refused' : '');
