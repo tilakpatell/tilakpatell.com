@@ -184,7 +184,8 @@ export function lightImperial(kind, root, { studio = false, fill = true } = {}) 
   if (!Object.hasOwn(models, kind) || !root || ![root, ...root.children].some(o => /^Imperial/.test(o.name))) return null;
   const found = root.children.find(o => o.userData.imperialExhaust);
   if (found) return found;
-  if (fill) hullFill(root, studio);
+  // (no fill where asked, #2701; never on the close Imperial II, which takes the sky and its own lamps, #2699)
+  if (fill && !root.userData.destroyer) hullFill(root, studio);
   const mat = new THREE.MeshBasicMaterial({
     map: stream(), vertexColors: true, side: THREE.DoubleSide,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,

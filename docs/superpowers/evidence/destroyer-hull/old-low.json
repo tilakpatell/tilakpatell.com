@@ -1,0 +1,77 @@
+{
+  "files": [
+    [
+      "/models/imperial/star-destroyer.far.glb",
+      148676
+    ]
+  ],
+  "detail": "low",
+  "exposure": 1.1229522676661388,
+  "sky": [
+    0.007237272057029841,
+    0.006600307558101289,
+    0.006303487537796473
+  ],
+  "environment": 1,
+  "shadowSize": 512,
+  "rows": [
+    {
+      "mesh": "Imperial",
+      "material": "Imperial alloy",
+      "instances": 1,
+      "uv": [],
+      "vertexColour": true,
+      "instanceColour": false,
+      "aoAttribute": false,
+      "colour": [
+        1,
+        1,
+        1
+      ],
+      "roughness": 0.6,
+      "metalness": 0,
+      "emissive": [
+        0,
+        0,
+        0
+      ],
+      "strength": 1,
+      "environment": 1.3,
+      "cast": true,
+      "receive": true,
+      "slots": {}
+    }
+  ],
+  "views": [
+    {
+      "title": "Bow in sunlight",
+      "calls": 22,
+      "triangles": 17734
+    },
+    {
+      "title": "The seven drives",
+      "calls": 16,
+      "triangles": 17662
+    },
+    {
+      "title": "The tower’s shadow",
+      "calls": 16,
+      "triangles": 17662
+    },
+    {
+      "title": "Bridge and plating",
+      "calls": 16,
+      "triangles": 17662
+    },
+    {
+      "title": "Side trench",
+      "calls": 16,
+      "triangles": 17662
+    },
+    {
+      "title": "Ventral bay in shade",
+      "calls": 16,
+      "triangles": 17662
+    }
+  ]
+}
