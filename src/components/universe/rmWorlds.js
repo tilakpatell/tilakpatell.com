@@ -13,11 +13,18 @@
 
 import * as THREE from 'three';
 import { celShade } from './planetShading';
+import { NIGHT } from '../../lib/three/nightSide';
 import { orbit, rng } from './kit';
 import { RM_NOISE, RM_SURFACES } from './rmWorldsGlsl';
 
 // (the colours are written as the show's, in sRGB: into light to be lit)
 const SRGB = 'vec3 rmLin(vec3 c) { return pow(max(c, 0.0), vec3(2.2)); }';
+// What a thing drawn by a shader of its own (Bird World's clouds, Snake Planet's serpents) takes of its sun where
+// its world is lit by its own star (RM_LIT, the planet's `lit`): its colours stay the drawing's, and the light on
+// them is the day falling to the night side's share (lib/three/nightSide.js's) over a soft terminator, in place
+// of the show's three flat steps. rmDay(ndl) → that share, for the colour once it is light (after rmLin)
+const RM_DAY = `float rmDay(float ndl) { return mix(${NIGHT.share.toFixed(3)}, 1.0, smoothstep(-0.12, 0.3, ndl)); }`;
+const litDefines = (p) => (p.lit ? { RM_LIT: 1 } : {});
 const VERT_BASIC = `
 varying vec3 vP;
 varying vec3 vWN;
@@ -36,7 +43,9 @@ void main() {
 // from `glsl`'s rmSurface, worked out where it's drawn; lit in flat bands.
 // `land`: a map of where its land is (white on black, the usual layout),
 // read as uRmLand with RM_LAND defined (Cronenberg World's Earth coasts)
-function wear(mesh, key, glsl, { p, sun, metal = 0, land = null }) {
+// `lit`: the planet is lit by its own star (planets.js's `key`, lib/three/bodyLight.js): the drawing stays and
+// the light is real, so the bands go (celShade's `light: false`) and a sea keeps the gloss its surface gives it
+function wear(mesh, key, glsl, { p, sun, metal = 0, land = null, lit = false }) {
   const time = { value: 0 };
   const sunU = { value: sun };
   const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, metalness: metal });
@@ -58,18 +67,18 @@ function wear(mesh, key, glsl, { p, sun, metal = 0, land = null }) {
         diffuseColor.rgb = rmLin(rmSurface(normalize(vRmP), uRmTime, rmNight, rmGlow, rmRough));`,
       )
       // (matte: the show's planets have no glossy hot spot)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = max(rmRough, 0.65);')
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = max(rmRough, ${lit ? '0.3' : '0.65'});`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += rmLin(rmGlow);');
   };
-  mat.customProgramCacheKey = () => `rmworld-${key}${land ? '-land' : ''}`;
-  celShade(mat);
+  mat.customProgramCacheKey = () => `rmworld-${key}${land ? '-land' : ''}${lit ? '-lit' : ''}`;
+  celShade(mat, lit ? { light: false } : undefined);
   mesh.material = mat;
   p.tick.push((t) => (time.value = t));
   return mat;
 }
 
 // the body itself, worn as its world
-const ground = (p, u, { land = null } = {}) => wear(p.body, u.id, RM_SURFACES[u.id], { p, sun: p.sun, land });
+const ground = (p, u, { land = null } = {}) => wear(p.body, u.id, RM_SURFACES[u.id], { p, sun: p.sun, land, lit: Boolean(p.lit) });
 
 // a flat brass-and-ink look for the made things round them (gears, rings)
 const metal = (color, { rough = 0.4, metalness = 0.35, emissive = '#000000', glow = 0 } = {}) =>
@@ -157,6 +166,7 @@ uniform vec3 uSun;
 varying vec3 vP;
 varying vec3 vWN;
 ${SRGB}
+${RM_DAY}
 ${RM_NOISE}
 void main() {
   vec3 q = rmTurn(normalize(vP), uTime * 0.018) * 5.5 + vec3(uTime * 0.02, 0.0, -uTime * 0.012);
@@ -164,17 +174,21 @@ void main() {
   float ink = rmInk(f, 0.64);
   float a = smoothstep(0.635, 0.645, f);
   float ndl = dot(normalize(vWN), normalize(uSun));
-  float lit = ndl > 0.35 ? 1.0 : ndl > 0.0 ? 0.8 : 0.32;
-  vec3 col = mix(vec3(1.0) * lit, vec3(0.22, 0.27, 0.38) * lit, ink);
   float alpha = max(a * 0.93, ink * 0.8);
   if (alpha < 0.01) discard;
+  #ifdef RM_LIT
+  gl_FragColor = vec4(rmLin(mix(vec3(1.0), vec3(0.22, 0.27, 0.38), ink)) * rmDay(ndl), alpha);
+  #else
+  float lit = ndl > 0.35 ? 1.0 : ndl > 0.0 ? 0.8 : 0.32;
+  vec3 col = mix(vec3(1.0) * lit, vec3(0.22, 0.27, 0.38) * lit, ink);
   gl_FragColor = vec4(rmLin(col), alpha);
+  #endif
   #include <colorspace_fragment>
 }`;
 
 function clouds(p, r, small) {
   const time = { value: 0 };
-  const mat = new THREE.ShaderMaterial({ vertexShader: VERT_BASIC, fragmentShader: CLOUD_FRAG, uniforms: { uTime: time, uSun: { value: p.sun } }, transparent: true, depthWrite: false });
+  const mat = new THREE.ShaderMaterial({ vertexShader: VERT_BASIC, fragmentShader: CLOUD_FRAG, defines: litDefines(p), uniforms: { uTime: time, uSun: { value: p.sun } }, transparent: true, depthWrite: false });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(r * 1.02, small ? 44 : 72, small ? 28 : 48), mat);
   sky.renderOrder = 1;
   p.group.add(sky);
@@ -362,6 +376,7 @@ varying vec3 vWN;
 varying vec3 vViewN;
 varying vec3 vViewPos;
 ${SRGB}
+${RM_DAY}
 void main() {
   float s = vSv.x;
   float up = cos(vSv.y);
@@ -374,8 +389,12 @@ void main() {
   col = mix(col, vec3(1.0, 0.86, 0.2), eye);
   col = mix(col, vec3(0.05), eye * step(abs(fract(s * 300.0) - 0.5), 0.12));
   float ink = 1.0 - smoothstep(0.2, 0.36, abs(dot(normalize(vViewN), normalize(vViewPos))));
+  #ifdef RM_LIT
+  gl_FragColor = vec4(rmLin(mix(col, vec3(0.05, 0.08, 0.04), ink * 0.92)) * rmDay(ndl), 1.0);
+  #else
   col = mix(col * lit, vec3(0.05, 0.08, 0.04), ink * 0.92);
   gl_FragColor = vec4(rmLin(col), 1.0);
+  #endif
   #include <colorspace_fragment>
 }`;
 
@@ -407,6 +426,7 @@ function serpents(p, r, small) {
     const mat = new THREE.ShaderMaterial({
       vertexShader: SERPENT_VERT,
       fragmentShader: SERPENT_FRAG,
+      defines: litDefines(p),
       uniforms: {
         uTime: time,
         uR: { value: r * 1.02 },

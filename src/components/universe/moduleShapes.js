@@ -1,4 +1,4 @@
-// The shapes the fitted parts (modules.js) are made of, and the ways they're
+// The shapes the core systems that show (modules.js: cargo pods, a scanner dish) are made of, and the ways they're
 // put together: geometries placed and merged into one, a pair across the
 // ship's middle, a skin's texture coordinates projected from whichever way a
 // face looks. In the ship's own frame (BUILT units, nose −z, x to starboard).

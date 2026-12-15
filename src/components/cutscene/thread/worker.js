@@ -278,7 +278,6 @@ function play(start) {
     dressed = dressShip({
       kind: dress.kind,
       T,
-      build: dress.build ?? null,
       loadout,
       tiers: dress.tiers ?? null,
       looks: dress.looks,
@@ -286,7 +285,7 @@ function play(start) {
       take: (kind) => takeShip(kind, level),
       prepare: (root) => stage.prepare(root),
       wanted: () => !hullSet,
-      // (the stand-in as built, before its parts: made SHIP_M long, nose along −z as every ship is)
+      // (the stand-in as built: made SHIP_M long, nose along −z as every ship is)
       place: (model) => {
         const length = new Box3().setFromObject(model.group).getSize(new Vector3()).z;
         model.group.scale.setScalar(SHIP_M / Math.max(length, 1e-6));

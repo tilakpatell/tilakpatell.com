@@ -1,0 +1,235 @@
+// Aboard the Falcon: up out of the pilot's seat, walking the ship's inside in first person, and back to fly. The
+// rooms are falcon.js's, walked by the rooms library's body (src/lib/rooms/walker.js); what is drawn is falconBuild.js's,
+// lit by its own lamps and the star through the canopy under the shared picture (src/lib/three/picture.js).
+//
+// It wears the dock's face (places/dockScene.js) for scene.js: phase, hides(), frame(dt, input), view(dt, cam),
+// info(), turn(dx, dy), first(), board(), leave(), light(key, fill, ambient), exposure(), so the walk on foot in a
+// station's rooms (the look and its pointer lock, the keys, the thumbs on a tablet, the arrive card, the prompt
+// and E) serves the walk aboard too: ./walkRoute.js sends those calls here while you are aboard.
+//
+// Where it runs: in the universe page's own scene, at its origin, in the ship's frame and in metres, the map hidden
+// while you are aboard (the ship holds where it is: nothing flies it). The inside is built once, behind the seat,
+// the first time the Falcon's cockpit is sat in (want()), and kept.
+//
+//   createAboard({ scene, map, renderer, tier }) → aboard
+//     want(): start building, if not begun
+//     ready(): built
+//     start({ star }) → whether you are up: star, the way to the system's star in the ship's frame, for the
+//       light through the glass; false while the inside is still being built (the prompt says so)
+//     use: the thing in reach (falcon.js's uses), with its prompt's words
+//     board(): E: at the seat, back to the controls (the phase ends); at the ladder, up or down it; elsewhere a
+//       word for the thing (info().note)
+//     leave(): straight back to the seat (Esc's way, or a crash or a jump calling you back)
+import * as THREE from 'three';
+import { buildLayout } from '../../../lib/rooms/layout';
+import { BODY, createBody, stepBody } from '../../../lib/rooms/walker';
+import { joinPicture } from '../../../lib/three/picture';
+import { FALCON, ladderStop, reachOf } from './falcon';
+
+const TURN = 2.6; // radians a second, the keys turning you (the dock's)
+const PITCH = [-1.2, 1.2];
+const NOTE = 3; // seconds a thing's word stays up
+const CLIMB = 1.1; // seconds the ladder takes, one stop
+const LOOK = { yaw: 1, pitch: 1 }; // the look's radians as given
+
+export const WORDS = Object.freeze({
+  ship: 'Millennium Falcon',
+  standing: 'Standing up…',
+  table: 'Dejarik: the holograms wait for a player',
+  bunk: 'A bunk, made up',
+  station: 'The engineering station: hyperdrive, shields and the sublight drive',
+  ramp: 'The ramp is sealed: we are in space',
+});
+
+export function createAboard({ scene, map, renderer, tier = 'high' }) {
+  const layout = buildLayout(FALCON);
+  let building = null;
+  let built = null;
+  let picture = null;
+  let phase = null;
+  let body = null;
+  let yaw = 0;
+  let pitch = 0;
+  let room = null;
+  let use = null;
+  let note = null;
+  let clock = 0;
+  let climb = null; // { from: y, to: spot, t }
+  let envWas = null;
+  const open = (id) => !String(id).startsWith('floor:');
+  const focus = new THREE.Vector3(); // (where the picture's key fits its shadow: round you)
+  const sunDir = new THREE.Vector3(0.3, 0.6, -0.75).normalize(); // (toward the star, in the ship's frame: start's, from the flight)
+
+  const want = () => {
+    if (!building)
+      building = import('./falconBuild')
+        .then(({ buildInside }) => buildInside({ tier }))
+        .then((b) => {
+          built = b;
+          built.root.visible = false;
+          scene.add(built.root);
+          return b;
+        })
+        .catch((e) => {
+          building = null;
+          console.warn('aboard: the Falcon’s inside did not build', e);
+        });
+    return building;
+  };
+
+  const show = (on) => {
+    map.visible = !on;
+    built.root.visible = on;
+    if (on) {
+      if (!picture) {
+        const dome = new THREE.MeshBasicMaterial({ color: 0x04060b, side: THREE.BackSide });
+        picture = joinPicture({ renderer, scene: built.root, tier, sun: built.sun, sunDir, dome: { material: dome, drawn: 'picture' }, space: true, toneMap: false });
+        picture.cast(built.root);
+        for (const g of built.glass) g.castShadow = false;
+      }
+      // (the inside's environment, the picture's bake of its own dark sky, worn by the whole scene while the map is
+      // hidden; the scene's own given back as you sit down)
+      envWas = { env: scene.environment, k: scene.environmentIntensity };
+    } else if (envWas) {
+      scene.environment = envWas.env;
+      scene.environmentIntensity = envWas.k;
+      envWas = null;
+    }
+  };
+
+  const toSpot = (name) => {
+    const s = FALCON.spots[name];
+    const r = layout.rooms.get(s.room);
+    body = createBody({ x: s.x, y: r.y, z: s.z, yaw: s.yaw, room: s.room });
+    room = s.room;
+    yaw = s.yaw;
+  };
+
+  const say = (text) => (note = { text, until: clock + NOTE });
+
+  const self = {
+    get phase() {
+      return phase;
+    },
+    hides: () => phase === 'inside',
+    owns: () => false,
+    filmed: () => false,
+    want,
+    ready: () => Boolean(built),
+    start({ star = null } = {}) {
+      want();
+      if (!built) return false;
+      if (star) sunDir.set(star[0], star[1], star[2]).normalize();
+      picture?.set({ sunDir });
+      built.aim(sunDir);
+      toSpot('seat');
+      pitch = 0;
+      phase = 'inside';
+      note = null;
+      show(true);
+      return true;
+    },
+    frame(dt, input = {}) {
+      if (phase !== 'inside' || !body) return;
+      clock += dt;
+      if (climb) {
+        climb.t += dt / CLIMB;
+        if (climb.t >= 1) {
+          toSpot(climb.to);
+          climb = null;
+        }
+        return;
+      }
+      yaw += -(input.turn ?? 0) * TURN * dt;
+      const f = [-Math.sin(yaw), -Math.cos(yaw)];
+      const r = [Math.cos(yaw), -Math.sin(yaw)];
+      let dx = f[0] * (input.move ?? 0) + r[0] * (input.strafe ?? 0);
+      let dz = f[1] * (input.move ?? 0) + r[1] * (input.strafe ?? 0);
+      const l = Math.hypot(dx, dz);
+      if (l > 1) (dx /= l), (dz /= l);
+      const events = stepBody(body, { dir: { x: dx, z: dz }, run: Boolean(input.run), jump: false }, dt, { layout, open, solids: [...FALCON.solids, ...built.solids] });
+      for (const e of events) if (e.type === 'room') room = e.to;
+      room = body.room ?? room;
+      use = reachOf(body.x, body.y, body.z, room);
+      if (note && clock > note.until) note = null;
+    },
+    view() {
+      if (phase !== 'inside' || !body) return null;
+      let y = body.y + (body.crouch ? BODY.crouchEyes : BODY.eyes);
+      if (climb) {
+        const to = layout.rooms.get(FALCON.spots[climb.to].room).y + BODY.eyes;
+        y = climb.from + (to - climb.from) * (climb.t * climb.t * (3 - 2 * climb.t));
+      }
+      const c = Math.cos(pitch);
+      return { pos: [body.x, y, body.z], look: [body.x - Math.sin(yaw) * c, y + Math.sin(pitch), body.z - Math.cos(yaw) * c], up: [0, 1, 0], cut: false };
+    },
+    info() {
+      if (!phase) return null;
+      const name = layout.rooms.get(room)?.name ?? '';
+      return { phase, station: { name: WORDS.ship, type: 'falcon' }, near: false, spot: null, roomName: name, room, use, note: note?.text ?? null, x: body?.x, y: body?.y, z: body?.z, yaw };
+    },
+    turn(dx, dy) {
+      yaw -= dx * LOOK.yaw;
+      pitch = Math.max(PITCH[0], Math.min(PITCH[1], pitch - dy * LOOK.pitch));
+    },
+    first: () => true,
+    board() {
+      if (phase !== 'inside' || climb) return false;
+      if (!use) return false;
+      if (use.id === 'seat') return self.leave();
+      const dir = use.id === 'up' || use.id === 'upFromBottom' ? 1 : use.id === 'down' || use.id === 'downFromTop' ? -1 : 0;
+      if (dir) {
+        const to = ladderStop(room, dir);
+        if (to) climb = { from: body.y + BODY.eyes, to, t: 0 };
+        return Boolean(to);
+      }
+      say(WORDS[use.id] ?? use.say);
+      return true;
+    },
+    leave() {
+      if (phase !== 'inside') return false;
+      phase = null;
+      climb = null;
+      use = null;
+      show(false);
+      return true;
+    },
+    light(key, fill, ambient) {
+      if (phase !== 'inside') return;
+      // (under the picture: no fill, no ambient, and the map's key is the inside's own, the star through the glass)
+      key.intensity = 0;
+      fill.intensity = 0;
+      ambient.intensity = 0;
+      if (built?.root.environment) scene.environment = built.root.environment;
+      if (body) focus.set(body.x, body.y + 1, body.z);
+      picture?.follow(focus, { value: 0, now: clock * 1000 });
+    },
+    // the film's exposure for the inside, against the map's (scene.js multiplies it by its own card's): metered for
+    // the lamps, as a camera indoors would be
+    exposure: () => (phase === 'inside' ? EXPOSE : 1),
+    debug: () => (body ? { x: body.x, y: body.y, z: body.z, yaw, pitch, room, use: use?.id ?? null, built: Boolean(built), solids: built?.solids ?? null } : { built: Boolean(built) }),
+    put({ x, z, yaw: to = yaw, room: r = null, pitch: p = pitch } = {}) {
+      if (!body) return;
+      climb = null; // (put somewhere: off the ladder)
+      if (r) {
+        const rr = layout.rooms.get(r);
+        body = createBody({ x, y: rr.y, z, yaw: to, room: r });
+        room = r;
+      } else Object.assign(body, { x, z });
+      yaw = to;
+      pitch = p;
+    },
+    dispose() {
+      picture?.dispose();
+      if (built) {
+        scene.remove(built.root);
+        built.dispose();
+      }
+    },
+  };
+  return self;
+}
+
+// the film's gain aboard over the map's card (tuned by eye on High in software GL: the hold's lamp reads as a lit
+// room at it, the canopy's star does not blow out the cockpit)
+export const EXPOSE = 2.0;

@@ -92,16 +92,16 @@ describe('the missile lock', () => {
 });
 
 describe('acquire times', () => {
-  it('missiles 0.6 to 1.0 s, torpedoes 1.2 to 1.5 s, the short end on a capital’s part', () => {
+  it('a quick homing round 0.6 to 1.0 s, torpedoes 1.2 to 1.5 s, the short end on a capital’s part', () => {
     const fighter = { size: 0.6, kind: 'tie' };
     const part = { size: 5, kind: 'capital' };
-    for (const id of ['missiles', 'crystal']) {
+    for (const id of ['crystal']) {
       const [a, b] = [acquireOf(WEAPONS[id], part), acquireOf(WEAPONS[id], fighter)];
       expect(a).toBe(0.6);
       expect(b).toBeGreaterThan(a);
       expect(b).toBeLessThanOrEqual(1);
     }
-    for (const id of ['heavy', 'mk2']) {
+    for (const id of ['heavy']) {
       const [a, b] = [acquireOf(WEAPONS[id], part), acquireOf(WEAPONS[id], fighter)];
       expect(a).toBe(1.2);
       expect(b).toBeGreaterThan(a);
@@ -136,15 +136,15 @@ describe('the scenes’ frame (stepLauncher)', () => {
 
   it('a TIE off to the side, inside the guns’ cone but not the launcher’s, never locks', () => {
     const m = createMissileLock();
-    expect(run(m, WEAPONS.missiles, tie({ at: { x: 6, y: 0, z: -20 } }), 3)).toBe('acquiring'); // (about 17° off)
+    expect(run(m, WEAPONS.crystal, tie({ at: { x: 6, y: 0, z: -20 } }), 3)).toBe('acquiring'); // (about 17° off)
     expect(m.fill).toBe(0);
   });
 
   it('nothing for a friend, a round that doesn’t home, or no lock', () => {
     const m = createMissileLock();
-    expect(run(m, WEAPONS.missiles, tie({ side: 'friend' }), 2)).toBe('none');
+    expect(run(m, WEAPONS.crystal, tie({ side: 'friend' }), 2)).toBe('none');
     expect(run(m, WEAPONS.seismic, tie(), 2)).toBe('none');
-    expect(run(m, WEAPONS.missiles, null, 2)).toBe('none');
+    expect(run(m, WEAPONS.crystal, null, 2)).toBe('none');
   });
 });
 

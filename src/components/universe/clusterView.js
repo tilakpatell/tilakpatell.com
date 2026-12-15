@@ -10,7 +10,7 @@
 // or on. Pure, and it fills the record it's handed, so a frame makes nothing.
 //
 // clusterView({ flying, onFoot, view, crash, dive, frozen, filmed, shield (0–100),
-//   footInfo: { health (0–1), troops, hand: { name, value, locked, vent } | null, abilities: [tile] | null } | null, armory, asleep? (outfit.js's dormantLines) }, out?) → out: { on, vitals: { value, max, low }, arms, abilities }
+//   footInfo: { health (0–1), troops, hand: { name, value, locked, vent } | null, abilities: [tile] | null } | null, armory }, out?) → out: { on, vitals: { value, max, low }, arms, abilities }
 
 import { armsView } from './weapons';
 
@@ -37,7 +37,7 @@ export function clusterView(s, out = fresh()) {
     out.on = Boolean(s.flying && !s.onFoot && s.view !== 'map' && !s.crash && !s.dive && !s.frozen && !s.filmed);
     out.vitals.value = s.shield;
     out.abilities = null;
-    out.arms = s.armory ? (out.armsOut = armsView(s.armory, out.armsOut, s.asleep)) : null;
+    out.arms = s.armory ? (out.armsOut = armsView(s.armory, out.armsOut)) : null;
   }
   out.vitals.max = 100;
   out.vitals.low = out.vitals.value < LOW;

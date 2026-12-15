@@ -1,5 +1,5 @@
 // The ship you fly, dressed: its stand-in built, its plumes put on it, the
-// parts fitted in the hangar bolted on, the paint job worn, and its own model
+// core systems that show put on, the paint job worn, and its own model
 // taken, taught the paint, readied and mounted over the stand-in when it
 // comes. The universe map did all this in scene.js’s setShip; the entry
 // cutscene draws the same ship in a Web Worker over its film, and the owner
@@ -8,7 +8,7 @@
 // rounds, the cockpit, the swap’s flare, lib/shipReady, the marks).
 //
 // Nothing here reads storage, device() or the page: a worker has none of
-// them. What they would give is handed in (the paint and the parts, the
+// them. What they would give is handed in (the paint, the tiers, the
 // crew’s looks, the detail level), and so are the model’s taking and its
 // readying, which differ between the map and the worker.
 //
@@ -20,8 +20,8 @@
 //   readyShip({ kind, model, take, prepare, wanted, looks? }) → Promise<{ made } | { none } | null>:
 //     the model taken, dressed in `model`’s paint and readied, while wanted()
 //   goneShip(made) → lets go of a model taken and not mounted
-//   dressShip({ kind, T, build, loadout, tiers, looks?, exhaust, take, prepare, ahead?, place?, wanted? }) →
-//     { model, paint(loadout, tiers?), outfit(loadout, tiers), ready: Promise<{ made } | { none } | null>,
+//   dressShip({ kind, T, loadout, tiers, looks?, exhaust, take, prepare, ahead?, place?, wanted? }) →
+//     { model, paint(loadout, tiers?), outfit(tiers), ready: Promise<{ made } | { none } | null>,
 //     dispose() }
 //     take(kind): shipLoad.js’s takeShip, or the worker’s own
 //     prepare(root): the model’s pictures sent and its shaders made (a promise)
@@ -91,17 +91,15 @@ export const readyShip = ({ kind, model, take, prepare, wanted, looks }) =>
     })
     .catch(() => null);
 
-export function dressShip({ kind, T, build = null, loadout, tiers = null, looks, exhaust, take, prepare, ahead = null, place = null, wanted = () => true }) {
-  const model = ahead?.model ?? buildShip(kind, T, { build });
+export function dressShip({ kind, T, loadout, tiers = null, looks, exhaust, take, prepare, ahead = null, place = null, wanted = () => true }) {
+  const model = ahead?.model ?? buildShip(kind, T);
   place?.(model); // (in its space before its plumes are, and its time marked there, as setShip always had it)
   exhaust.mount(kind, model);
   let worn = tiers; // (the tiers that show, as last fitted: the engines’ glow goes by them)
-  // the parts fitted (outfit.js’s loadout) and their own plumes (a booster’s, a racing pipe’s)
-  const outfit = (next, nextTiers) => {
+  // the tiers that show (ships/looks.js)
+  const outfit = (nextTiers) => {
     worn = nextTiers;
-    const mods = model.outfit(next, nextTiers); // (and the tiers that show: ships/looks.js)
-    exhaust.fit(mods);
-    return mods;
+    return model.outfit(nextTiers);
   };
   // a paint job (paint.js), on its hull and in its engines’ glow and exhaust
   const paint = (next, nextTiers = worn) => {
@@ -109,11 +107,10 @@ export function dressShip({ kind, T, build = null, loadout, tiers = null, looks,
     model.paint(coat);
     exhaust.paint(coat.glow, nextTiers?.engines);
   };
-  outfit(loadout, tiers);
+  outfit(tiers);
   paint(loadout);
   let gone = false;
-  // a garage build is whole as it is: no model to load over it
-  const readying = ahead?.made ?? (build || !hasModel(kind) ? Promise.resolve({ none: true }) : readyShip({ kind, model, take, prepare, looks, wanted: () => !gone && wanted() }));
+  const readying = ahead?.made ?? (!hasModel(kind) ? Promise.resolve({ none: true }) : readyShip({ kind, model, take, prepare, looks, wanted: () => !gone && wanted() }));
   // a readied model mounted over its stand-in, if that’s still the ship
   const ready = readying.then((r) => {
     if (!r?.made) return r ?? null;

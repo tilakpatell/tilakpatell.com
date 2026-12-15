@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
+import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, SKY, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
 import { planetSpecOf } from './planets';
 
@@ -47,6 +47,19 @@ describe('the shadow map near the ship', () => {
     expect(shadowPlan(BUDGETS.low)).toBe(null);
     expect(shadowPlan(BUDGETS.high, { coarse: true })).toBe(null);
     expect(shadowPlan(null)).toBe(null);
+  });
+  it('bakes the sky on every level, smaller and less often lower down, whatever the shadows', () => {
+    const order = ['low', 'mid', 'high', 'ultra'].map((t) => SKY[t]);
+    for (const p of order) {
+      expect(p.size).toBeGreaterThanOrEqual(64);
+      expect(p.minMs).toBeGreaterThan(0);
+    }
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i].size).toBeGreaterThanOrEqual(order[i - 1].size);
+      expect(order[i].minMs).toBeLessThanOrEqual(order[i - 1].minMs);
+    }
+    // (the levels without the sun's shadows still have a sky to bake)
+    for (const tier of ['low', 'mid']) expect(shadowPlan(BUDGETS[tier])).toBe(null);
   });
   it('snaps to a whole texel, never more than half of one away', () => {
     const t = texelOf(120, 2048);
@@ -140,13 +153,13 @@ describe('the frame meter', () => {
     expect(at(0)).toBeCloseTo(0.8, 6);
   });
   it('follows a share of the stops a frame stands from a day’s, darker opening and brighter closing, within its bounds', () => {
-    expect(at(-1)).toBeCloseTo(0.8 * 2 ** (1 * FRAME_METER.follow), 6);
-    expect(at(2)).toBeCloseTo(0.8 * 2 ** (-2 * FRAME_METER.follow), 6);
+    expect(at(-1)).toBeCloseTo(0.8 * 2 ** (1 * FRAME_METER.followUp), 6);
+    expect(at(2)).toBeCloseTo(0.8 * 2 ** (-2 * FRAME_METER.followDown), 6);
     expect(at(-40)).toBeCloseTo(0.8 * 2 ** FRAME_METER.up, 6);
     expect(at(40)).toBeCloseTo(0.8 * 2 ** -FRAME_METER.down, 6);
     // (a dark world stays darker than day: only a share is followed, and it lifts at most half a
     // stop, less than a bright frame is lowered: Mustafar's rock opened a stop read as sandstone)
-    expect(FRAME_METER.follow).toBeLessThan(1);
+    expect(FRAME_METER.followUp).toBeLessThan(1);
     expect(FRAME_METER.up).toBeLessThanOrEqual(0.5);
     expect(FRAME_METER.up).toBeLessThan(FRAME_METER.down);
   });

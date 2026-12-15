@@ -5,7 +5,7 @@ import * as T from 'three'
 import {asset} from '../asset.js'
 import {PI} from './kit.js'
 
-const resource=(file)=>'/hold/'+file
+const resource=(file)=>asset('/hold/'+file)
 
 export async function loadMaterials(k){
   const {bake,mat,glow,rnd,canvas}=k

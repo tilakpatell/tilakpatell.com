@@ -17,10 +17,11 @@ import { ORBIT_SKIN, SKIN_FINE, SKIN_HD, SKIN_FRAG, skinBytes, skinFile, skinMix
 // (2026-12-09: every family's night side lit by the sky, lib/three/nightSide.js: its text moved by
 // that alone, the old text back byte for byte with it taken out)
 // (2026-12-14: the night side dark, nightSide.js's share a fiftieth: its text moved by that number alone)
-const BEFORE = { desert: 'f9183813310a3530', ice: '1fb2bc7ec33c8778', lush: 'b73030150c1e3874', city: '246c2da604ea9eec', lava: '62eb663c406b31fc', gas: 'bbcd05ab04fb7d83', moon: 'b8c40a05f528c3e0' };
+// (2026-12-15: the night side black, the share nought: the one line `const vec3 NIGHT_LIGHT = …` moved, to zeros, and nothing else)
+const BEFORE = { desert: '7ecf2ab0e8ebf407', ice: 'c81f51e86799d8f6', lush: '89735f144f9ab6e3', city: '19e25e5dd4ef11ba', lava: '7fb7e5f6d84573e5', gas: '974ece6ba7f90362', moon: '7d9eae30779bacf4' };
 // and with a skin, as it was before an orbit map's lava could glow: a painted
 // look compiles exactly what it did
-const SKINNED_BEFORE = { desert: '36cdc6ac4e437b9e', ice: '9723785c5c3863b0', lush: '7a6fe51eed1218b1', city: '4dd9abfb38fe92d9', lava: '734f474dcf4b5c66', gas: 'dec73d0c455851d3', moon: '293fe53133bfd9cd' };
+const SKINNED_BEFORE = { desert: '2aa8313f65ba4788', ice: '972d72659b485d93', lush: 'b5a78be0b00195bc', city: '29888d8387138e19', lava: '0a41a22587d63801', gas: 'a84f88ed06880889', moon: '30a12060962b9f5f' };
 const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 // a skin as the import writes one, and a loader that hands back a texture a call

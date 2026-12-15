@@ -6,16 +6,12 @@
 // wantsOf(item, count) → the goods a tier takes: [{ id, name, n, have, short,
 //   part, where (a part's works, a rare's distance), from (a part's recipe) }]
 //   (count(good) → units aboard: the market's hold)
-// systemRows({ crew, build, economy, market }) → [{ id, label, tier, mk, value,
+// systemRows({ crew, economy, market }) → [{ id, label, tier, mk, value,
 //   nextValue (null at Mk V), item (the next tier's, or null), pill (shop.js's
 //   pillOf, or null with no wallet or at Mk V; a lock names only what's
 //   missing) }]
-// signatureLine(crew, build) → { role, line }: the Systems tab's head
-// partsSheet({ crew, loadout, economy, unlocked }) → [{ slot, label, fitted: { id,
-//   name, does }, options: [{ id, name, does, open, owned, price, pill, lock }] }]: the
-//   ship's parts for the flight menu (outfit.js's parts, catalog.js's prices;
-//   a lock in words, yardRules.js's lockOf)
-// shipSheet({ crew, build, economy, hold, record }) → { ship, role,
+// signatureLine(crew) → { role, line }: the Systems tab's head
+// shipSheet({ crew, economy, hold, record }) → { ship, role,
 //   signature, systems (systemRows'), hold: { used, room, goods }, credits,
 //   data (exploration data not yet paid), explored: { sectors, systems,
 //   surveyed, furthest } } (the hold and the record are lanes 2 and 3's: empty
@@ -24,7 +20,6 @@
 import { needText } from '../catalog';
 import { SHIP } from '../ship';
 import { pillOf } from '../shop';
-import { readBuild } from '../shipyard/build';
 import { MAX_TIER, SYSTEMS, SYSTEM_LABEL, coreStats, profileOf } from './profiles';
 import { MK, tierItem, tiersOf } from './tiers';
 import { GOODS, goodName } from '../market/goods';
@@ -32,14 +27,15 @@ import { PURE_FROM, RARE_FROM } from '../market/areas';
 import { STATION_TYPES } from '../market/stations';
 import { makerOf } from '../market/works';
 import { SIGNATURE_LINE } from '../signatures';
-import { PARTS_SLOTS, SLOT_LABEL, STOCK, capacityOf, partById, partEffects, partsFor } from '../outfit';
-import { itemFor } from '../catalog';
-import { lockOf, partOpen } from '../yardRules';
 
 export const LIVE = Object.freeze(['engines', 'pulse', 'hyperdrive', 'shields', 'scanner', 'hold', 'reactor']);
 const HYPER_RECHARGE = 5; // (nav.js's HYPER.recharge: the seconds the stock hyperdrive takes)
 const times = (v) => `×${v.toFixed(2)}`;
 const seconds = (v) => `${+v.toFixed(1)} s`;
+// each ship's own power plant (MW), which its reactor's tiers add to: the
+// Falcon's got it where it counts, the RV's a camper's generator, a Star
+// Destroyer's reactor the biggest by far
+const PLANT = { xwing: 7, falcon: 9, cruiser: 8, rv: 5, destroyer: 14 };
 
 // a system's number at a core, in words a pilot reads
 function valueOf(system, core, plant) {
@@ -54,7 +50,6 @@ function valueOf(system, core, plant) {
 
 const rec = (r) => (typeof r?.record === 'function' ? r.record() : r);
 const owner = (economy) => (economy ? (key) => economy.owns(key) : null);
-const buildOf = (build) => (build ? readBuild(build) : null);
 
 // what a tier's goods are and where they come from: a part, a station's works that make it; a rare, how far out
 const typeList = (types) => {
@@ -74,16 +69,15 @@ export function wantsOf(item, count = null) {
   });
 }
 
-export function systemRows({ crew, build = null, economy = null, market = null }) {
-  const b = buildOf(build);
+export function systemRows({ crew, economy = null, market = null }) {
   const tiers = tiersOf(owner(economy), crew);
-  const core = coreStats(crew, tiers, { build: b });
-  const plant = capacityOf(crew, b);
+  const core = coreStats(crew, tiers);
+  const plant = PLANT[crew] ?? 0;
   const hold = market ? market.hold(crew, coreStats(crew, tiers).hold) : null;
   return SYSTEMS.filter((id) => LIVE.includes(id)).map((id) => {
     const tier = tiers[id];
     const top = tier >= MAX_TIER;
-    const next = top ? null : coreStats(crew, { ...tiers, [id]: tier + 1 }, { build: b });
+    const next = top ? null : coreStats(crew, { ...tiers, [id]: tier + 1 });
     const item = top ? null : tierItem(crew, id, tier + 1);
     let pill = item && economy ? pillOf(economy, item) : null;
     // (what's missing only: the tier before it is fitted, or it wouldn't be next)
@@ -93,38 +87,24 @@ export function systemRows({ crew, build = null, economy = null, market = null }
 }
 
 // The ship's role and its signature, in words: the Systems tab's head
-export function signatureLine(crew, build = null) {
-  const p = profileOf(crew, build ? readBuild(build) : null);
-  return { role: p.role, line: p.signature ? SIGNATURE_LINE[p.signature] : 'A garage build: no signature of its own.' };
+export function signatureLine(crew) {
+  const p = profileOf(crew);
+  return { role: p.role, line: p.signature ? SIGNATURE_LINE[p.signature] : 'No signature of its own.' };
 }
 
-export function shipSheet({ crew, build = null, economy = null, hold = null, record = null }) {
-  const b = buildOf(build);
-  const p = profileOf(crew, b);
-  const core = coreStats(crew, tiersOf(owner(economy), crew), { build: b });
+export function shipSheet({ crew, economy = null, hold = null, record = null }) {
+  const p = profileOf(crew);
+  const core = coreStats(crew, tiersOf(owner(economy), crew));
   const goods = Array.isArray(hold?.goods) ? hold.goods : [];
   return {
     ship: crew,
     role: p.role,
     signature: p.signature,
-    systems: systemRows({ crew, build, economy }),
+    systems: systemRows({ crew, economy }),
     hold: { used: goods.reduce((n, g) => n + (g.n ?? 0), 0), room: core.hold, goods },
     credits: economy?.credits ?? 0,
     // (the explorer's record, explore/record.js's: its record() read-out, or the record itself)
     data: rec(record)?.data ?? 0,
     explored: { sectors: rec(record)?.sectors ?? 0, systems: rec(record)?.systems ?? 0, surveyed: rec(record)?.surveyed ?? 0, furthest: rec(record)?.furthest ?? 0 },
   };
-}
-
-export function partsSheet({ crew, loadout = {}, economy = null, unlocked = [] }) {
-  return PARTS_SLOTS.map((slot) => {
-    const fitted = partById(slot, loadout[slot] ?? STOCK);
-    const options = partsFor(slot).map((p) => {
-      const item = itemFor('part', slot, p.id);
-      const owned = p.id === STOCK || Boolean(economy?.owns(item?.key));
-      const open = partOpen(p, unlocked, economy);
-      return { id: p.id, name: p.name, does: partEffects(p, crew), open, owned, price: item?.price ?? 0, pill: item && economy ? pillOf(economy, item) : null, lock: open ? null : lockOf(p, item) };
-    });
-    return { slot, label: SLOT_LABEL[slot], fitted: { id: fitted.id, name: fitted.name, does: partEffects(fitted, crew) }, options };
-  });
 }

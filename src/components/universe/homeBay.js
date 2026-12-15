@@ -20,6 +20,8 @@
 // seal and vent). All of it in the model’s own measure (TUNNEL), drawn only
 // within FAR of its widths, the lights one merged mesh.
 //
+// A station with its own hangar (homeBays.js's ownBay: Projects) has its hull here instead (homeHull.js).
+//
 //   buildHomeBay(p, u, { tier, load }) → { group, hold(on), face(yaw), yaw(), mouth(map), film(bay, t),
 //     tick(t, camera) }
 //     face(yaw): turned to it at once, and held (a launch out of it: homeLanding.js)
@@ -32,7 +34,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loadGLTF } from '../../lib/three/gltfCache';
-import { BAY, mouthAt } from './places/homeBays';
+import { BAY, mouthAt, ownBay } from './places/homeBays';
+import { buildHomeHull } from './homeHull';
 import { homeUrl } from './places/homeDress';
 
 const TURN_RATE = 1.2; // the turn toward the camera, as the stations’ (stations.js’s faceCamera)
@@ -75,6 +78,9 @@ function signTexture(u) {
 }
 
 export function buildHomeBay(p, u, { tier = 'high', load = loadGLTF } = {}) {
+  // (a station that lands its ships in its own hangar hangs that hangar's hull here instead: homeHull.js)
+  const ownHull = ownBay(u.id);
+  if (ownHull) return buildHomeHull(p, u, ownHull, { tier });
   const s = u.size;
   const group = new THREE.Group();
   group.name = `home-bay-${u.id}`;

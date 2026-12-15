@@ -290,3 +290,34 @@ describe('the row the universe sends, and the spot', () => {
     expect(flightRoute(id, { search: '' }).spec).toEqual(plain);
   });
 });
+
+describe('with Astra’s worlds on (the switch, or ?astra=1 for the checks)', () => {
+  it('is off until the map’s systems are Astra’s: the planet seen is the planet landed on', async () => {
+    const { ASTRA_WORLDS } = await import('../../../lib/land/flight/planetSpec');
+    expect(ASTRA_WORLDS).toBe(false);
+    expect(planetSpecOf('e:2,1:3:0').address).toBeUndefined();
+  });
+
+  it('flies Astra’s world at the old id’s address, and an Astra address as it is', async () => {
+    const { worldOf } = await import('../../../lib/space/world');
+    const spec = planetSpecOf('e:2,1:3:0', { astra: true });
+    expect(spec.address).toBe(worldOf('e:2,1:3:0').id);
+    expect(spec.id).toBe('e:2,1:3:0');
+    expect(spec.hosted).toBeTruthy();
+    expect(planetSpecOf('u1:mw:42:1', { astra: true }).name).toBe(worldOf('u1:mw:42:1').name);
+    // an authored world is as it was
+    expect(planetSpecOf('hoth', { astra: true })).toEqual(planetSpecOf('hoth'));
+  });
+
+  it('hands the page one spec, its places travelling with the spot landed at, as far off as they were', async () => {
+    const { chartedAt } = await import('../../../lib/land/flight/generated');
+    const hosted = planetSpecOf('e:2,1:3:0', { astra: true });
+    const r = flightRoute('e:2,1:3:0', { search: '?at=12,-40,90&astra=1' });
+    expect(r.spec).toBe(r.landing.spec);
+    expect(r.spec.hosted).toEqual(hosted.hosted);
+    const c = chartCellOf(12, -40, hosted.round.radius);
+    expect(r.spec.pois).toEqual(chartedAt(hosted, dirOfLatLon(c.lat, c.lon)).pois);
+    expect(r.spec.pois.map((p) => p.off)).toEqual(hosted.pois.map((p) => p.off));
+    expect(flightRoute('e:2,1:3:0', { search: '?astra=1' }).spec).toEqual(hosted);
+  });
+});

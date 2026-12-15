@@ -300,3 +300,39 @@ float volcanoDisplacement(vec4 v){
 
 
 `
+
+// Every vent whose centre lies within km of the direction n, with the same
+// fields as nearestVolcano. The `lava` elevation traces flows from these.
+export function volcanoesNear(o,n,km){
+  if(!o||o.k!==2||!((o.eq||o.temp)>1100)||!(o.r>0&&Number.isFinite(o.r)))return []
+  const length=hypot(n.x,n.y,n.z)
+  if(!length||!Number.isFinite(length))return []
+  const lat=asin(max(-1,min(1,n.y/length))),lon=atan2(n.z,n.x)
+  const H=min(.024,10/o.r),gap=H*12,pole=floor((1.3467-5*H)/gap)
+  const reach=km/o.r+2.5*H*12
+  const out=[]
+  for(let row=max(-pole,floor((lat-reach)/gap));row<=min(pole,floor((lat+reach)/gap)+1);row++){
+    const cols=columns(row,gap),b0=row*gap
+    const span=Math.ceil(reach/max(.05,cos(min(1.5,abs(b0)+reach)))*cols/TAU)+1
+    const near=floor((lon-pivot)*cols/TAU+.5)
+    const seen=new Set()
+    for(let j=-span;j<=span;j++){
+      const col=wrap(near+j,cols)
+      if(seen.has(col))continue
+      seen.add(col)
+      const v=site(row,col,o.seed)
+      if(!v)continue
+      const a0=pivot+TAU*(col+v.east/12)/cols,b=b0+v.north*H
+      const a=atan2(sin(a0),cos(a0))
+      const d=sin(.5*(b-lat))**2+cos(b)*cos(lat)*sin(.5*(a-lon))**2
+      const distanceKm=2*o.r*asin(min(1,Math.sqrt(d)))
+      if(distanceKm>km)continue
+      const family=vcType(v.style)
+      out.push({a,b,row,col,id:(o.id??o.seed)+'@'+row+':'+col,angle:v.angle,scale:v.scale,
+        normal:{x:cos(a)*cos(b),y:sin(b),z:sin(a)*cos(b)},main:v.main,family,type:names[family],
+        style:v.style,lake:vcLake(v.style),run:vcRun(v.style),width:vcWidth(v.style),distanceKm,
+        elevationKm:vcLevel(v.style)*v.scale*o.r*H})
+    }
+  }
+  return out.sort((p,q)=>p.distanceKm-q.distanceKm)
+}

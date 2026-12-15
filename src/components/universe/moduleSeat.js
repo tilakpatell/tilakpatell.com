@@ -1,4 +1,4 @@
-// Settling a ship's fitted parts on the hull it has (modules.js's seat):
+// Settling what a ship's tiers show (modules.js's cargo pods and dish) on the hull it has (modules.js's seat):
 // each part says which way the hull is from it ('up' for one slung under a
 // wing or the belly, 'down' for one on top, 'in' for one strapped to a side,
 // its mirror the other way), a few rays go that way from the part's facing
@@ -9,7 +9,7 @@
 // so a part built sunk into the hull finds the hull's outside first and comes
 // out to it (from inside, a model's own inner faces would draw it deeper). So
 // a part sits flush on whatever's there: the real model once it's mounted,
-// the stand-in before, a garage build's own hull.
+// the stand-in before.
 //
 // createSeat({ group, holders, seats, ports }) → seat(root)
 //   group: the parts' group (in the ship's frame); holders: { slot: Group };

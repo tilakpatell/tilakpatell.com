@@ -12,7 +12,8 @@
 //   groundRadius(row) → metres: 15 to 60 km from the universe radius (a moon's 15)
 //   POI_NAMES[kind] → what a place is called
 //   generatedSpecOf(row, family) → spec (planetSpec.js's shape, buildable false)
-//   chartedAt(spec, dir) → the same spec charted round dir (its POIs' `at` again)
+//   chartedAt(spec, dir) → the same spec charted round dir (its POIs' `at` again; a hosted spec's places
+//     moved round it: ./hosted.js's placedRound)
 //   deckOf(row, variety) → a giant's variety with its deck's colours its look's bands (and its clouds)
 
 import { fold } from './fnl.js';
@@ -25,6 +26,7 @@ import { COVER_PER_KM2, coverOf } from './landmarkTables.js';
 import { varietyOf } from './variety.js';
 import { planetLook } from '../../space/planetLook.js';
 import { astraOf } from '../../space/astra.js';
+import { placedRound } from './hosted.js';
 import { PLANE_CLIMATE, TYPE_BIOMES, TYPE_LOOK, expand, roundBiomes } from './planetTables.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -238,6 +240,8 @@ export function generatedSpecOf(row, family) {
 
 export function chartedAt(spec, dir) {
   if (!spec?.round) return spec;
+  // (a hosted planet's places travel with its spot, as far off as they were: ./hosted.js)
+  if (spec.hosted) return placedRound(spec, dir);
   const at = unit(dir);
   return { ...spec, round: { ...spec.round, at }, pois: charted(spec.pois, chartOf(at, spec.round.radius)) };
 }

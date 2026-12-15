@@ -71,7 +71,7 @@ const FOOT_ABILITIES = [
   { slot: 'second', key: 'V' },
 ];
 
-export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, covered = false, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, risen = false, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
+export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, covered = false, quiet = false, controls, onControls, ship, loadout, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, risen = false, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
   const labels = useRef({});
   const tags = useRef(null);
   const stick = useRef(null);
@@ -168,8 +168,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       selected,
       ship,
       loadout,
-      build,
-      tune,
       tiers,
       skillFx, // (the skill tree's effects and the powers picked: hangar/skills's, the page's)
       powerPicks,
@@ -306,10 +304,10 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   }, [on, reduced, ship]);
   // the ship's own model on its way as soon as the ship's known, beside the
   // map's code rather than after it, so the first frame has it (./shipLoad.js;
-  // the scene takes it; a garage build has none)
+  // the scene takes it)
   useEffect(() => {
-    if (meant && ship && !build) import('./shipLoad').then((m) => m.shipAhead(ship), () => {});
-  }, [meant, ship, build]);
+    if (meant && ship) import('./shipLoad').then((m) => m.shipAhead(ship), () => {});
+  }, [meant, ship]);
   // and the one the cockpit seats you in, while you sit there: a replay keeps
   // flying its ship until the flash (pages/Universe's tp:board), and the
   // model it comes out in is ready by then rather than fetched from it
