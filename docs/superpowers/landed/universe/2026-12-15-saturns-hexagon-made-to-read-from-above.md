@@ -1,0 +1,3 @@
+# Saturn’s hexagon, made to read from above
+
+**Saturn’s hexagon, made to read from above** (2026-12-15, `claude/saturn-hexagon`, stacked on `claude/venus-clouds`). Looked at from over the pole beside Cassini’s PIA21611, #2552’s hexagon (a ±1.25° six-sided bend of the 78° N band) did not read at all. Now `giant-maps.mjs` lays every band within about nine degrees of the jet out on hexagons (`hexagonal`), with the jet’s dark line and the bright one outside, nested hexagons, the darker air inside with rings, the eye and 260 small storms (`hexTone`, `storms`); Saturn’s whole set is baked again (8,192 colour 0.72 MB); only the north polar cap changes. Pictures: `evidence/giant-planets/README.md` (`saturn-hexagon-*`, `saturn-pole-disc-*`).
