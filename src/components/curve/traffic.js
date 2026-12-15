@@ -1,7 +1,8 @@
 // The Central Finite Curve's traffic (piece 2 of its design): everyone else
-// out here, and how they get about, which is the Curve's way, by portal. A
-// ship comes out of a green portal somewhere near you, flies across your way
-// and dives into a second portal that opens ahead of it, then both shut. Who
+// out here, and how they get about. A ship comes in somewhere near you,
+// flies across your way and leaves ahead, by a portal at each end if it is
+// one of Rick's own (`wayOf`: the Council's saucers) and by a fold of its own
+// drive if it is anyone else: the green portal is Rick's alone. Who
 // flies depends on where you are: out in the open, families in their saucers,
 // junk haulers, Gear People, Gromflomite bugs and the Galactic Federation's
 // patrols, now and then a wing of three; by the Citadel, mostly the Council of
@@ -184,5 +185,15 @@ export function ringAt(i, t) {
   const dir = unit([d[0], d[2] * sin(tilt), d[2] * cos(tilt)]);
   return { at, dir };
 }
+
+// How a kind gets about. The green portal is Rick's alone (the owner,
+// 2026-12-14): only his own open one, so of the traffic only the Council of
+// Ricks' saucers come and go by portal. Everyone else folds in and out: a
+// flash of their drive, drawn by ./foldDraw.js, in their own colour.
+//   wayOf(kind) → 'portal' | 'fold'; foldColour(kind) → its drive's light
+export const RICKS = Object.freeze(['councilship']);
+const DRIVE = Object.freeze({ saucer: '#bfe0ff', hauler: '#ffc27a', gearship: '#ffdf9a', gromflomite: '#c8a8ff', patrol: '#c8a8ff', 'gazorp-ship': '#ff9a6a' });
+export const wayOf = (kind) => (RICKS.includes(kind) ? 'portal' : 'fold');
+export const foldColour = (kind) => DRIVE[kind] ?? '#bfe0ff';
 
 export const TRAFFIC_KINDS = Object.freeze(Object.keys(KINDS));

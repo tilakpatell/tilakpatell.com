@@ -78,6 +78,8 @@ import { createFlightPadGate } from './padGate';
 import { WALK_KEYS, createFlightLanding, pressed } from './landing';
 import { createFooting } from './footing';
 import { createWalker, noWalker } from './walker';
+import { createLook } from '../../../runtime/look';
+import { createFootCamera, firstPerson, lookPrefs, turnCamera, zoomCamera } from '../../../lib/footCamera';
 import { ARMS, createWalkerArms } from './walkerArms';
 import { firstNow, listen as onView, setFirst, turn as turnView } from './viewNews';
 import { SEAT_WORDS, VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
@@ -219,6 +221,7 @@ export default {
     // (a generated planet's standing weather, round the camera all the while: ./weather.js)
     const weather = createPlanetWeather(view.scene, spec, { small: tier === 'low' });
     let clock = 0; // s, the weather's
+    let clockHeld = false; // (the shots' hold on it: `weather.hold`)
     let house = null;
     // the planet's models (Coruscant's: the Senate, the Jedi Temple, its
     // nearest towers), fetched behind the first frames; a planet without
@@ -328,7 +331,7 @@ export default {
     let touchThrottle = 0; // the touch buttons' (FlightHud), −1, 0 or 1
     // the weather round the camera, over the ground relative to the origin
     const fall = (at, dt) => {
-      clock += dt;
+      if (!clockHeld) clock += dt;
       if (turning) {
         if (!dayHeld) dayT += dt;
         // (the sky asked again once the sun has moved DAY_STEP; the exposure comes round after it)
@@ -354,6 +357,36 @@ export default {
     // waits on them; where nobody gets out, none is made, readied or drawn)
     const warm = (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene));
     const walker = walkable ? createWalker(view.scene, { footing, warm }) : noWalker();
+    // out on foot the pointer moves the view (runtime/look.js: a click locks it, Esc lets go, a drag
+    // where the lock is refused) and the wheel pulls it in to their eyes and out: lib/footCamera.js
+    const footCam = createFootCamera();
+    const store = typeof window !== 'undefined' ? window.localStorage : null;
+    const lookHost = walkable ? (rt.gfx?.canvas ?? null) : null;
+    // (the pointer's and the tablet's look pad's, radians: + right, + down)
+    const lookBy = (dx, dy) => {
+      if (landing.phase !== 'walk') return;
+      landing.turn(turnCamera(footCam, dx, dy, lookPrefs(store)));
+      rt.invalidate?.();
+    };
+    const looker = lookHost?.addEventListener
+      ? createLook({
+          host: lookHost,
+          active: () => landing.phase === 'walk',
+          onTurn: (dx, dy) => lookBy(dx, dy),
+        })
+      : null;
+    let wheeled = 0;
+    const onWheel = (e) => {
+      if (landing.phase !== 'walk') return;
+      e.preventDefault();
+      // (a notch a flick: a trackpad sends dozens of wheel events for one)
+      if (e.timeStamp - wheeled < 120) return;
+      wheeled = e.timeStamp;
+      zoomCamera(footCam, Math.sign(e.deltaY));
+      rt.invalidate?.();
+    };
+    looker?.attach();
+    if (looker) lookHost.addEventListener('wheel', onWheel, { passive: false });
     // (the ship you fly round the map in the wedge's place, readied the same way: ./flownShip.js)
     const flown = createFlownShip(view, { load: props.shipFace, warm });
     // (the streaks, the dust and the jets' wash round the ship: ./flightFx.js)
@@ -459,6 +492,10 @@ export default {
       throttle(v) {
         touchThrottle = v;
       },
+      // on foot, the tablet's look pad (runtime/hud/LookPad.jsx): radians, as the pointer's
+      look: lookBy,
+      // (the checks': the on-foot camera's tilt and distance behind, lib/footCamera.js)
+      footCam: () => ({ ...footCam }),
       // the HUD's buttons and the checks: as the keys do (./landing.js)
       landing: {
         quake,
@@ -634,7 +671,7 @@ export default {
         const at = rt.origin?.at ?? [0, 0, 0];
         if (w) {
           walker.update(dt, w, at, me);
-          view.look(walker.view(dt, w, at, me, firstNow()));
+          view.look(walker.view(dt, w, at, me, firstNow() || firstPerson(footCam), footCam));
           // (into the open portal: out by the parked ship, where they first got out)
           outAt ??= [me[0], me[2]];
           const gate = arms?.portal();
@@ -710,6 +747,20 @@ export default {
         },
         sun: () => view.skyLook?.sun ?? null,
       },
+      // the weather's clock, for the shots: seconds since the visit began, which the weather, the sea and
+      // the ground's time all read. `at(t)` puts it there, so two pages shot at one t meet one sky;
+      // `hold(on)` stops it.
+      weather: {
+        get t() {
+          return clock;
+        },
+        at(t) {
+          if (Number.isFinite(t)) clock = t;
+        },
+        hold(on) {
+          clockHeld = Boolean(on);
+        },
+      },
       // (the light's state, for the checks: shadows drawn, the sky baked, its gain, the casters)
       light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure }),
       // (the checks: the shadows held on whatever the frames, as software GL runs too slow to keep them)
@@ -738,6 +789,8 @@ export default {
         unOrigin();
         unView();
         rt.input.unbind();
+        looker?.detach();
+        if (looker) lookHost.removeEventListener('wheel', onWheel);
         walker.dispose();
         arms?.dispose();
         fx.dispose();

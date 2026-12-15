@@ -1,3 +1,5 @@
+# From 2026-12-14 these pages take no more lines: an entry is a file of its own
+# (docs/decisions/2026-12-14-an-entry-is-a-file.md). The rule below stays for the branches cut before.
 # Pages that only ever grow merge by keeping both sides' lines, so two branches that each
 # add an entry at the same place merge without a hand fix (docs/decisions/2026-12-09-append-only-pages-merge-themselves.md).
 # Only for files that are added to and not rewritten: a living page (a hand-off, a part of the map,

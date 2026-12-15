@@ -1,0 +1,3 @@
+# `proofs/Proofs/RmPress.lean`
+
+C-137’s waiting presses (`src/components/rickmorty/world/presses.js`, through `lib/press.js`’s `createCooldownPress`). A press made no more than `w` before its moment, with `w` and a frame (`DT`, 0.05 s) inside the buffer, is still held at the first frame after (`taken_of_window`): an E pressed as a door’s fade (0.26 s) or a hatch’s (0.48 s) begins acts as it ends under `ACT_BUFFER` (`act_door`, `act_hatch`), an F up to 0.2 s before a duel’s gap ends fires as it does (`fire_late`); two shots are never closer than `FIRE_GAP` (`fire_gap`), and a press older than its buffer is never taken (`stale`).

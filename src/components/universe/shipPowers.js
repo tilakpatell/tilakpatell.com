@@ -16,10 +16,17 @@
 // - Walt and Jesse (the RV): Magnets, every fighter near dragged into a ball
 //   ahead of you with its guns jammed; and Say my name, a crystal of
 //   fulminated mercury thrown ahead (magnets, then the bang, is the idea).
+// - Vader and Piett (the Star Destroyer): the tractor beam, every fighter
+//   near caught and drawn in ahead of the bow with its guns dead; and a
+//   turbolaser barrage, every battery firing at will, all the way round.
+//   Neither is a new play: the beam is the magnet's hold and the barrage the
+//   quad guns' turret, each with a capital ship's numbers (a card's `plays`).
 // Powers are for the fights with the game's own ships (the hunters, the
 // war's battles): they never touch another pilot online.
 //
-//   POWERS                 by id: { crew, slot, name, short, about, cool? (s), dur (s), …its own numbers }
+//   POWERS                 by id: { crew, slot, name, short, about, cool? (s), dur (s), plays?, …its own numbers }
+//   playsOf(id)            the card whose play this one is (its own, or its `plays`: powers.js plays it,
+//                          powerFx.js draws it and sounds.js sounds it by that, on this card's numbers)
 //   CREW_POWERS / powersOf(crew)   { primary, ultimate } ids, or null
 //   CHARGE                 what fills the big one (0…1)
 //   createPowers(crew, { charge, cool, picks, fx }) → state, or null for no crew
@@ -84,9 +91,16 @@ export const POWERS = {
   magnets: { crew: 'rv', slot: 'primary', name: 'Magnets', short: 'Magnets', about: 'Yeah, science: every fighter near is dragged into a ball ahead of you, guns jammed.', cool: 20, dur: 4, radius: 22, ahead: 6, pull: 16, daze: 1 },
   // (on until the crystal goes off: its fuse, and a moment)
   heisenberg: { crew: 'rv', slot: 'ultimate', name: 'Say my name', short: 'Heisenberg', about: 'A crystal of fulminated mercury, thrown ahead: a big blue bang.', dur: 1.6, fuse: 1.4, speed: 26, near: 2, radius: 10, punch: 10, edge: 3, sub: 0.5 },
+  // Vader and Piett
+  // (the magnet's hold as a capital ship has it: a longer reach and a longer
+  // hold, a slower pull, further out ahead of a hull this long, and longer between)
+  tractor: { crew: 'destroyer', slot: 'primary', plays: 'magnets', name: 'Tractor beam', short: 'Tractor', about: 'Every fighter near is caught in the beam and drawn in ahead of the bow, its guns dead.', cool: 24, dur: 5, radius: 28, ahead: 9, pull: 12, daze: 1 },
+  // (the quad guns' turret as a Destroyer's batteries: slower, from further off, each bolt twice a quad laser's)
+  barrage: { crew: 'destroyer', slot: 'ultimate', plays: 'quad', name: 'Turbolaser barrage', short: 'Barrage', about: 'Every battery fires at will, at anything near, all the way round.', dur: 10, every: 0.3, range: 45, punch: 2, chance: 0.75, speed: 60, miss: 1.5 },
 };
-export const CREW_POWERS = { xwing: { primary: 'focus', ultimate: 'salvo' }, falcon: { primary: 'odds', ultimate: 'quad' }, cruiser: { primary: 'portal', ultimate: 'wubba' }, rv: { primary: 'magnets', ultimate: 'heisenberg' } };
+export const CREW_POWERS = { xwing: { primary: 'focus', ultimate: 'salvo' }, falcon: { primary: 'odds', ultimate: 'quad' }, cruiser: { primary: 'portal', ultimate: 'wubba' }, rv: { primary: 'magnets', ultimate: 'heisenberg' }, destroyer: { primary: 'tractor', ultimate: 'barrage' } };
 export const powersOf = (crew) => CREW_POWERS[crew] ?? null;
+export const playsOf = (id) => POWERS[id]?.plays ?? id;
 // The pair a crew carries: its own, or another crew's card in the same slot
 // where the skill tree lets it (`carry`: the crews whose powers any ship may
 // carry, hangar/skills's borrowed pairs). `picks` is what's been chosen, by
