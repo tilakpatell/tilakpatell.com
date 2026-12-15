@@ -93,6 +93,9 @@ describe('Imperial ships in flight and over a landing', () => {
     expect(mat(close, 'Warm lights').emissiveIntensity).toBeCloseTo(portGlow(FLEET_KEY), 12);
     expect(mat(close, 'Cool lights').emissiveIntensity).toBeCloseTo(portGlow(FLEET_KEY), 12);
     expect(mat(close, 'Painted alloy').customProgramCacheKey()).toContain('|hullSurface');
+    // no fill on the Destroyer's paint; a fighter's keeps its own
+    expect(mat(close, 'Painted alloy').emissiveMap).toBeNull();
+    expect(mat(close, 'Painted alloy').emissive.getHex()).toBe(0);
     // (the cached file is left as it came)
     expect(file.scene.children[1].material.emissiveIntensity).toBe(2.5);
     const far = await imperialModel('destroyer', { url: 'x', nose: Math.PI, distance: 90 }, async () => destroyer());
@@ -100,6 +103,15 @@ describe('Imperial ships in flight and over a landing', () => {
     expect(mat(far, 'Painted alloy').userData.hullSurface).toBeUndefined();
     const tie = await imperialModel('tie', { url: 'x', nose: 0, distance: 0 }, async () => destroyer());
     expect(mat(tie, 'Warm lights').emissiveIntensity).toBe(2.5);
+    const painted = () => {
+      const f = destroyer();
+      f.scene.children[0].material.map = new THREE.Texture();
+      return f;
+    };
+    const lit = await imperialModel('tie', { url: 'x', nose: 0, distance: 0 }, async () => painted());
+    expect(mat(lit, 'Painted alloy').emissiveMap).toBe(mat(lit, 'Painted alloy').map);
+    const bare = await imperialModel('destroyer', { url: 'x', nose: Math.PI, distance: 0 }, async () => painted());
+    expect(mat(bare, 'Painted alloy').emissiveMap).toBeNull();
   });
 
   it('retains the small cut when the master fails', async () => {

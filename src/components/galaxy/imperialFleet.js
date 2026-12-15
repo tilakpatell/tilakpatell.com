@@ -48,7 +48,10 @@ export async function imperialModel(kind, cut, load = loadGLTF, powered = true) 
   // Every Imperial ship here is fitted by its nose-to-tail length.
   const k = 1 / Math.max(size.z, 1e-6);
   // The far mesh stays a single draw, with no separate light.
-  if (powered && !cut.distance) lightImperial(kind, root);
+  // The Star Destroyer carries no fill (the Photoreal rule): its paint as its own emissive map was 0.04 to 0.06, a
+  // quarter of its sunlit plate, on every face, lit or not. The galaxy's sky (scene.environment) and its ambient
+  // light its shade now. The fighters keep theirs till they are looked at.
+  if (powered && !cut.distance) lightImperial(kind, root, { fill: kind !== 'destroyer' });
   // One ship, one look: the fleet's Star Destroyer has the flown one's ports and paint (lib/three/destroyer.js,
   // hullSurface.js). Its far mesh has neither material, and is left.
   if (kind === 'destroyer' && !cut.distance) {
