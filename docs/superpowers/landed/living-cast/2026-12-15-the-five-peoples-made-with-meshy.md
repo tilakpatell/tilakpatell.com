@@ -1,0 +1,3 @@
+# The five peoples made with Meshy
+
+**The five peoples made with Meshy** (2026-12-15, `claude/peoples-made`; [the evidence](../../evidence/living-cast/2026-12-15-peoples-made.md)). Lane D's bodies and ships, made by `scripts/meshy-peoples.mjs` through `scripts/lib/meshy-spec.mjs`'s floor: the biped (rigged, with four armour pieces), the quadruped (rigged, six library clips), the floater, the swarm and the serpent (a 14-joint chain), each with its ship, under `public/models/universe/peoples/`, each under 1.5 MB. They replace the Quaternius stand-ins. A rigged body is remeshed under Meshy's rigging limit first (`remesh`), the rig check is waited for, and `fetch` splits the library's one clips file into a file a clip. 556 credits of 600.

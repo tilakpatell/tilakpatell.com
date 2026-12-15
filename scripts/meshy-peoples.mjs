@@ -25,8 +25,8 @@
 // module recolours per person. Credited in public/games/credits.json.
 //
 //   node scripts/meshy-peoples.mjs <step> [plan …]
-//   steps, in order: balance (free), body, ship, pieces (biped), check (1
-//   credit, the rig check), rig, clips (quadruped), fetch (free: the
+//   steps, in order: balance (free), body, ship, pieces (biped), remesh (the
+//   rigged two, under Meshy's rigging limit), check (1 credit, the rig check), rig, clips (quadruped), fetch (free: the
 //   results into the site), look (free: each file's size and triangles)
 //
 // Meshy's v2 routes throughout (v1's stop on 15 March 2027, `mode` with
@@ -157,6 +157,15 @@ export const pieceBody = (plan, name) => {
   const x = PLANS[plan].pieces[name];
   return modelBody({ prompt: x.prompt, texture_prompt: 'Dark gunmetal armour plate, scuffed and dented at the edges, dull rivets.' });
 };
+// What a body Meshy rigs is remeshed to first: the mesh as made at the 4K geometry pass is millions
+// of triangles, and Meshy rigs 380,000 at most (its rig check, 2026-12-15, says remesh to 300,000
+// or fewer). The site still cuts the rigged body to its plan's `tris`. (pure)
+export const RIG_TRIS = 300000;
+export function remeshBody(plan, task) {
+  const p = PLANS[plan];
+  if (p.rig !== 'biped' && p.rig !== 'quadruped') throw new Error(`${plan} is not rigged by Meshy`);
+  return { input_task_id: task, target_polycount: RIG_TRIS, topology: 'triangle', target_formats: ['glb'] };
+}
 // What the rigger is asked: the biped on `meshyrig`, the 24-bone skeleton the clip library was
 // made on (v2's default is another), at its height; a quadruped as one. (pure)
 export function rigBody(plan, task) {
@@ -236,6 +245,22 @@ async function api(method, path, data) {
   return text ? JSON.parse(text) : {};
 }
 const idOf = (t) => t.result ?? t.id;
+// Meshy's v1 routes (the remesh and the rig check have no v2 ones), and a wait on one of their tasks
+async function v1(method, path, data) {
+  const r = await fetch(`${API.replace('/v2', '/v1')}${path}`, { method, headers, body: data ? JSON.stringify(data) : undefined });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`${method} ${path}: ${r.status} ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : {};
+}
+async function waitAt(path, label) {
+  for (let i = 0; ; i++) {
+    const task = await v1('GET', path);
+    if (task.status === 'SUCCEEDED') return task;
+    if (['FAILED', 'CANCELED', 'EXPIRED'].includes(task.status)) throw new Error(`${label}: ${task.status} ${task.task_error?.message ?? ''}`);
+    if (i % 6 === 0) console.log(`  ${label}: ${task.status} ${task.progress ?? 0}%`);
+    await sleep(5000);
+  }
+}
 async function wait(id, label) {
   for (let i = 0; ; i++) {
     const t = await api('GET', `/tasks/${id}`);
@@ -300,26 +325,39 @@ const STEPS = {
       for (const [name, id] of Object.entries(s[n].pieces)) await thumb(await wait(id, `${n} ${name}`), `${n}-${name}`);
     }
   },
-  // the rig check (1 credit): whether Meshy reads the body as the plan it is, before 5 on a rig
-  // (the v2 check's page was not read on 2026-12-13: this is the v1 route the changelog gives)
+  // the remesh (rigged plans only) under Meshy's rigging limit, on its v1 route
+  async remesh(plans, s) {
+    for (const n of plans.filter((x) => costOf('rig', x))) {
+      if (!s[n].remesh) {
+        const now = await balance();
+        if (!afford({ start: (s._start ??= now), balance: now, cost: 5 }).ok) throw new Error(`${n} remesh: past the budget`);
+        s[n].remesh = idOf(await v1('POST', '/remesh', remeshBody(n, s[n].body)));
+        await save(s);
+        console.log(`${n} remesh asked`);
+      }
+      await waitAt(`/remesh/${s[n].remesh}`, `${n} remesh`);
+    }
+  },
+  // the rig check (1 credit): whether Meshy reads the remeshed body as the plan it is, before 5 on
+  // a rig; a task of its own on the v1 route, waited for
   async check(plans, s) {
     for (const n of plans.filter((x) => costOf('check', x))) {
       if (s[n].checked) continue;
+      if (!s[n].remesh) throw new Error(`${n}: remesh it first`);
       const now = await balance();
       if (!afford({ start: (s._start ??= now), balance: now, cost: 1 }).ok) throw new Error(`${n} check: past the budget`);
-      const r = await fetch(`${API.replace('/v2', '/v1')}/rigging/check`, { method: 'POST', headers, body: JSON.stringify({ input_task_id: s[n].body }) });
-      const out = await r.json();
-      console.log(`${n} check: ${r.status} ${JSON.stringify(out).slice(0, 300)}`);
-      const said = JSON.stringify(out).match(/biped|quadruped|other/i)?.[0]?.toLowerCase();
-      if (said !== PLANS[n].rig) throw new Error(`${n}: the rig check says ${said ?? 'nothing'}, not ${PLANS[n].rig}: make the body again (delete its entry)`);
-      s[n].checked = said;
+      const id = idOf(await v1('POST', '/rigging/check', { input_task_id: s[n].remesh }));
+      const out = (await waitAt(`/rigging/check/${id}`, `${n} check`)).result ?? {};
+      console.log(`${n} check: ${JSON.stringify(out).slice(0, 300)}`);
+      if (!out.riggable || out.animation_type !== PLANS[n].rig) throw new Error(`${n}: the rig check says ${out.animation_type ?? 'nothing'}${out.riggable ? '' : ', not riggable'}: ${(out.reasons ?? []).map((r) => r.code).join(', ')}`);
+      s[n].checked = out.animation_type;
       await save(s);
     }
   },
   async rig(plans, s) {
     for (const n of plans.filter((x) => costOf('rig', x))) {
       if (!s[n]?.checked) throw new Error(`${n}: run the rig check first`);
-      s[n].rig ??= await pay(s, 5, `${n} rig`, () => api('POST', '/rigging', rigBody(n, s[n].body)));
+      s[n].rig ??= await pay(s, 5, `${n} rig`, () => api('POST', '/rigging', rigBody(n, s[n].remesh ?? s[n].body)));
       await save(s);
       await wait(s[n].rig, `${n} rig`);
     }

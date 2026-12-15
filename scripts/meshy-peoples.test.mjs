@@ -1,7 +1,7 @@
 // meshy-peoples.mjs: what Meshy is asked for each people, what it costs, the
 // budget it never passes, the pieces' fit and the serpent's chain.
 import { describe, expect, it } from 'vitest';
-import { BUDGET, MAX_BYTES, PLANS, SHIPS, afford, bodyBody, castMask, chainWeights, clipsBody, costOf, credit, fitPiece, nearest, pieceBody, rigBody, shipBody } from './meshy-peoples.mjs';
+import { BUDGET, MAX_BYTES, PLANS, SHIPS, RIG_TRIS, afford, remeshBody, bodyBody, castMask, chainWeights, clipsBody, costOf, credit, fitPiece, nearest, pieceBody, rigBody, shipBody } from './meshy-peoples.mjs';
 import { credits, problems } from './lib/meshy-spec.mjs';
 
 const NAMED = /\b(star wars|trek|marvel|halo|xenomorph|warhammer|tyranid|zerg|protoss|covenant|klingon|wookiee)\b/i;
@@ -37,6 +37,14 @@ describe('the peoples asked of Meshy', () => {
     expect(bodyBody('biped').pose_mode).toBe('a-pose');
     expect(bodyBody('quadruped').pose_mode).toBeUndefined();
     expect(bodyBody('floater').pose_mode).toBeUndefined();
+  });
+
+  it('remeshes a body Meshy rigs under its rigging limit first, and only those', () => {
+    // (the mesh as made at the 4K geometry pass is millions of triangles; Meshy rigs 380,000 at most)
+    expect(RIG_TRIS).toBeLessThanOrEqual(300000);
+    expect(remeshBody('biped', 'b1')).toEqual({ input_task_id: 'b1', target_polycount: RIG_TRIS, topology: 'triangle', target_formats: ['glb'] });
+    expect(remeshBody('quadruped', 'q1').input_task_id).toBe('q1');
+    expect(() => remeshBody('floater', 'f1')).toThrow(/not rigged/);
   });
 
   it('rigs the biped on the 24-bone skeleton the clip library plays, not v2’s default', () => {

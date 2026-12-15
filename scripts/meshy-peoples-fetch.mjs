@@ -309,13 +309,20 @@ export async function cut(raw, out, a, { ship = false, pieces = {}, maxBytes, ct
   return { bytes, tris: trianglesOf(doc), size, mask };
 }
 
-// a clip file: the skeleton and its one clip, compressed
-async function clipFile(raw, out) {
+// a clip file: the skeleton and its one clip, compressed; `pick` { index, name }: the one clip
+// kept of a file that holds several (Meshy's animations task gives every action in one GLB, in
+// the order they were asked), under the plan's name for it
+async function clipFile(raw, out, pick = null) {
   const io = await webIo();
   const doc = await io.read(raw);
   const { meshopt, prune } = await import('@gltf-transform/functions');
   const { MeshoptEncoder } = await import('meshoptimizer');
   for (const m of doc.getRoot().listMeshes()) m.dispose();
+  if (pick) {
+    const all = doc.getRoot().listAnimations();
+    if (!all[pick.index]) throw new Error(`${raw}: no clip ${pick.index} (${all.length} in it)`);
+    all.forEach((c, i) => (i === pick.index ? c.setName(pick.name) : c.dispose()));
+  }
   await doc.transform(prune(), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
   await io.write(out, doc);
 }
@@ -341,7 +348,11 @@ export async function fetchPeople(n, s, ctx) {
     const pieces = {};
     for (const [name, id] of Object.entries(e.pieces ?? {})) {
       const file = join(RAW, `${n}-${name}.glb`);
-      if (!existsSync(file)) await download((await wait(id, name)).model_urls.glb, file);
+      if (!existsSync(file)) {
+        const t = await wait(id, name);
+        // (v2's tasks route puts a model's urls in `output`)
+        await download(t.model_urls?.glb ?? t.output?.model_urls?.glb, file);
+      }
       pieces[name] = file;
     }
     for (const [name, p] of Object.entries(a.pieces ?? {})) if (p.from && pieces[p.from]) pieces[name] = pieces[p.from];
@@ -351,16 +362,18 @@ export async function fetchPeople(n, s, ctx) {
     // the clips: Meshy's own walk and run with a rig, and the library's by name
     if (rigged) {
       const anim = t.result?.basic_animations ?? t.output?.basic_animations ?? t.basic_animations ?? {};
-      const own = { walk: anim.walking_armature_glb_url ?? anim.walking_glb_url, run: anim.running_armature_glb_url ?? anim.running_glb_url };
+      const own = { walk: { url: anim.walking_armature_glb_url ?? anim.walking_glb_url }, run: { url: anim.running_armature_glb_url ?? anim.running_glb_url } };
+      // (the library's clips, asked by name, come first: a quadruped's basic walk and run are empty)
       if (e.clips) {
         const urls = urlsIn(await wait(e.clips, `${n} clips`));
-        Object.keys(a.clips).forEach((name, i) => (own[name] ??= urls[i]));
+        Object.keys(a.clips).forEach((name, i) => (own[name] = urls.length === 1 ? { url: urls[0], pick: { index: i, name } } : { url: urls[i] }));
       }
-      for (const [name, u] of Object.entries(own)) {
+      for (const [name, { url: u, pick }] of Object.entries(own)) {
         if (!u) continue;
-        const rawClip = join(RAW, `${n}-${name}.glb`);
+        const rawClip = join(RAW, pick ? `${n}-clips.glb` : `${n}-${name}.glb`);
         if (!existsSync(rawClip)) await download(u, rawClip);
-        await clipFile(rawClip, join(OUT, `${n}-${name}.glb`));
+        await clipFile(rawClip, join(OUT, `${n}-${name}.glb`), pick);
+        credits[`meshy/peoples/${n}-${name}`] = { ...credit(`${n}'s ${name} clip`), id: pick ? e.clips : e.rig };
         console.log(`clip     ${n}-${name}`);
       }
     }
