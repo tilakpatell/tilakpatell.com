@@ -27,6 +27,12 @@ name: bf2017 desktop
 # .ultra.glb put in the same GLB as KTX2 UASTC at its own size, the same
 # picture in a quarter of the chip's memory (scripts/desktop/
 # bf2017-landmarks.mjs). Not in `all`: it is asked for once.
+#
+# `refit` is the ship PBR lane's (2026-12-15): the ships short of their maps
+# and the two that lost a layer (the Venator's UVs, both capitals' lower cuts
+# drawn white) made again from the bucket at their best cut, every vertex
+# colour and UV set kept, then checked, published and measured
+# (scripts/desktop/bf2017-refit.mjs). Not in `all`: it is asked for once.
 
 run-name: >-
   ${{ format('bf2017 desktop: {0}{1}{2}', inputs.job, inputs.dry && ' (dry)' || '', inputs.name && format(' · {0}', inputs.name) || '') }}
@@ -38,7 +44,7 @@ on:
         description: 'Which job (all runs the first six in turn, stream requires a separate receiver)'
         required: true
         type: choice
-        options: [panoramas, atlases, textures, uastc, depots, gate, all, stream, horizon, ships, landmarks]
+        options: [panoramas, atlases, textures, uastc, depots, gate, all, stream, horizon, ships, landmarks, refit]
       name:
         description: 'A name for this run, shown in the list (optional)'
         required: false

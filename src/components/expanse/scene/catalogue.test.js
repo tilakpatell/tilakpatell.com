@@ -60,7 +60,7 @@ describe('lane 4a’s rows far', () => {
     d.feed([s], near(beacon.at, THING_NEAR * beacon.size * 0.5), 0);
     expect(w.got.some((x) => x.at[0] === beacon.at[0] && x.at[2] === beacon.at[2])).toBe(false);
   });
-  it('draws a binary’s companion beside its star, and a gargantuan far past the far plane', () => {
+  it('keeps a binary’s companion beside its star and a giant’s disc local to its neighbourhood', () => {
     const sys = s.systems.find((x) => companionsOf(x).length);
     const c = companionsOf(sys)[0];
     const w = writer();
@@ -68,13 +68,13 @@ describe('lane 4a’s rows far', () => {
     d.feed([s], near(sys.at, 10000), 1000);
     const at = companionAt(c, sys, 1000);
     expect(w.got.find((x) => x.at[0] === at[0] && x.at[2] === at[2]).r).toBe(c.size);
-    const w2 = writer();
-    const d2 = createDiscs(w2, { budget: { discs: 4000 } });
-    d2.feed([], [0, 0, 0], 0, null, null, null, 1 / 60, [giant]);
-    expect(w2.got.map((x) => x.r)).toEqual([giant.size]);
-    d2.feed([], [-GIANT.far * 1.3, 0, 0], 0, null, null, null, 1 / 60, [giant]);
-    w.got.length = 0;
-    w.got.push(...w2.got);
-    expect(w.got).toEqual([]);
+    const atDistance = (d) => {
+      const out = writer();
+      createDiscs(out, { budget: { discs: 4000 } }).feed([], near(giant.at, d), 0, null, null, null, 1 / 60, [giant]);
+      return out.got.map((x) => x.r);
+    };
+    expect(atDistance(GIANT.far)).toEqual([giant.size]);
+    expect(atDistance(GIANT.far * 1.3)).toEqual([]);
+    expect(atDistance(200000)).toEqual([]);
   });
 });
