@@ -75,6 +75,19 @@ describe('dressShip, the ship the map and the cutscene both draw', () => {
     expect(exhaust.mounted).toHaveBeenCalledWith(undefined);
   });
 
+  it('only offers a capital descent after the actual model has mounted', async () => {
+    const { ship } = dress({ kind: 'destroyer' });
+    expect(ship.mounted).toBe(false);
+    await ship.ready;
+    expect(ship.mounted).toBe(true);
+    ship.dispose();
+    expect(ship.mounted).toBe(false);
+    const missing = dress({ kind: 'destroyer', take: async () => null }).ship;
+    await missing.ready;
+    expect(missing.mounted).toBe(false);
+    missing.dispose();
+  });
+
   it('a ship with no model of its own has none to come', async () => {
     const { ship, take } = dress({ kind: 'nobody' });
     await expect(ship.ready).resolves.toEqual({ none: true });
