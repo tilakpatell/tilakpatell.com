@@ -9,7 +9,7 @@ Why the site works the way it does.
 - Under 80 lines. Link the spec that holds the long version rather than copying it.
 - Never edited after a week. A change of mind is a new entry that links the old one; the old one stays as it was, so the record shows what was known when.
 - Written when a session makes or touches a choice, not retroactively.
-- Start from `_template.md` and append the new row in date order. `scripts/docs-tree.mjs` (run by `docs/docs.test.js`, CI and the deploy) holds every entry to the four sections, to its row and to that order; the entries older than the test that have other headings are listed in it, and that list only shrinks.
+- Start from `_template.md`. A decision has no row to add: the index is this folder, oldest first by the date in each name, and `node scripts/docs-entries.mjs decisions` prints it with every title ([the decision](2026-12-14-an-entry-is-a-file.md)). The table below is the index as it stood on 2026-12-14 and takes no more rows. `scripts/docs-tree.mjs` (run by `docs/docs.test.js`, CI and the deploy) holds every entry to its title and the four sections; the entries older than the test that have other headings are listed in it, and that list only shrinks.
 
 ## Entries
 
@@ -248,6 +248,10 @@ Why the site works the way it does.
 | 2026-12-14 | [One shedding order](2026-12-14-one-shedding-order.md) |
 | 2026-12-14 | [Low’s row has every feature](2026-12-14-lows-row-has-every-feature.md) |
 | 2026-12-14 | [A world’s night side is dark: a fiftieth of its day, where it was a seventh](2026-12-14-the-night-side-is-dark.md) |
+| 2026-12-14 | [A generated station is built from a kit in code, the same station on every level](2026-12-14-a-generated-station-is-built-from-a-kit.md) |
 | 2026-12-14 | [The Curve is photographed, not drawn](2026-12-14-the-curve-is-photographed.md) |
 | 2026-12-14 | [The drawing buffer is the chip’s to limit](2026-12-14-the-drawing-buffer-is-the-chips-to-limit.md) |
 | 2026-12-14 | [Every level traces the worlds, a weaker one against fewer](2026-12-14-every-level-traces-the-worlds.md) |
+| 2026-12-14 | [In space, the light probe is a hull’s one diffuse light](2026-12-14-the-probe-is-the-one-diffuse-light-in-space.md) |
+| 2026-12-14 | [Ultra draws Astra’s pixels, or more](2026-12-14-ultra-draws-astras-pixels-or-more.md) |
+| 2026-12-14 | [Rock is lit as airless rock is: its own law, no fill, its measured colours](2026-12-14-rock-is-lit-as-airless-rock-is.md) |

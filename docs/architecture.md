@@ -33,7 +33,7 @@ Where things live and how the bigger pieces fit: a map of the code, not a copy o
 
 - **By its path.** Every entry opens with its path, backticked, so a search finds it: `grep -rn 'src/components/universe/landings/' docs/architecture/`. A file with no entry of its own is found by its folder’s, one folder up at a time.
 - **By its group.** In a part, the list under “Where things live” is grouped by area (its `###` headings), and each group is in the order of its paths, Battlefront’s excepted. The `##` sections after the list are the bigger pieces, at length.
-- **What is open, and what landed.** Each part names its hand-off: what is open in the area, its checks, the owner’s rules (`superpowers/HANDOFF-<area>.md`). What has landed is in the area’s record, `superpowers/landed/<area>.md`, searched rather than read whole.
+- **What is open, and what landed.** Each part names its hand-off: what is open in the area, its checks, the owner’s rules (`superpowers/HANDOFF-<area>.md`). What has landed is in the area’s record, `superpowers/landed/<area>/` (to 2026-12-14, `superpowers/landed/<area>.md`), searched rather than read whole.
 
 ## Writing an entry
 
