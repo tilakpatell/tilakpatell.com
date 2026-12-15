@@ -24,9 +24,13 @@
 //   the shade over it there; here the shade is blended over the picture
 //   where it is, a full-size draw saved.
 //
-// createOcclusion(scene, camera, { radius, intensity, thickness, falloff, samples }) → the pass,
+// createOcclusion(scene, camera, { radius, intensity, thickness, falloff, samples, scale, exponent, share, hide }) → the pass,
 //   with `.tune(opts)`, `.hidden(scene)` (for the tests) and three's own
 //   `.dispose()`; enabled false to skip it.
+//   scale, exponent: three's own `scale` and `distanceExponent` (1 and 1 unless given)
+//   share: its size as a share of the composer's (a half unless given)
+//   hide: what else it leaves out of its normals, whatever its material (a
+//     scene's own list: a station's glass, its dust, its sky)
 
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 
@@ -44,19 +48,27 @@ export function occludes(o) {
 class StageOcclusion extends GTAOPass {
   constructor(scene, camera, opts) {
     super(scene, camera, 2, 2);
+    this.share = 0.5;
+    this.hide = null;
     this.needsSwap = false; // (drawn over the picture where it is)
     this.output = GTAOPass.OUTPUT.Off; // (super draws the shade alone; render() blends it)
     this.tune(opts);
   }
 
   tune(opts = {}) {
-    const o = { ...OCCLUSION, ...opts };
-    this.updateGtaoMaterial({ radius: o.radius, thickness: o.thickness, distanceFallOff: o.falloff, samples: o.samples, scale: 1 });
+    const o = { ...OCCLUSION, scale: 1, exponent: 1, ...opts };
+    this.updateGtaoMaterial({ radius: o.radius, thickness: o.thickness, distanceFallOff: o.falloff, samples: o.samples, scale: o.scale, distanceExponent: o.exponent });
     this.blendIntensity = o.intensity;
+    if (opts.hide !== undefined) this.hide = opts.hide;
+    if (opts.share && opts.share !== this.share) {
+      this.share = opts.share;
+      if (this.full) this.setSize(...this.full);
+    }
   }
 
   setSize(width, height) {
-    super.setSize(Math.max(1, Math.ceil(width / 2)), Math.max(1, Math.ceil(height / 2)));
+    this.full = [width, height]; // (the composer's: three's own width and height are the pass's)
+    super.setSize(Math.max(1, Math.ceil(width * (this.share ?? 0.5))), Math.max(1, Math.ceil(height * (this.share ?? 0.5))));
   }
 
   _overrideVisibility() {
@@ -67,6 +79,11 @@ class StageOcclusion extends GTAOPass {
         cache.push(o);
       }
     });
+    for (const o of this.hide ?? [])
+      if (o.visible) {
+        o.visible = false;
+        cache.push(o);
+      }
   }
 
   _renderOverride(renderer, material, target, clearColor, clearAlpha) {

@@ -106,10 +106,10 @@ describe('watchCrew', () => {
     expect(dress).toHaveBeenCalledTimes(2);
   });
 
-  it('never dresses a figure the classic renderer draws', () => {
+  it('never dresses a figure without paint that the classic renderer draws', () => {
     const dress = vi.fn(async () => 1);
     const { model } = figure();
-    watchCrew(model, 'luke', { dress, tierOf: () => 'high' });
+    watchCrew(model, 'stormtrooper', { dress, tierOf: () => 'high' });
     for (const m of model.children) m.onBeforeRender({ isWebGLRenderer: true });
     expect(dress).not.toHaveBeenCalled();
   });

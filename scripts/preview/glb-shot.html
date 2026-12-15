@@ -48,6 +48,11 @@
       // &look=toon: as a Meshy figure or prop is drawn in the game
       // (rickmorty/portal/meshyCast.js): its colour map only, on three light
       // steps, no normal or metal maps, with a cool rim
+      // &look=clay: every surface one grey, no maps, so the form in the geometry is all that shows
+      if (q.get('look') === 'clay') {
+        const clay = new THREE.MeshStandardMaterial({ color: '#b9b9b9', roughness: 0.75, metalness: 0 });
+        root.traverse((o) => o.isMesh && (o.material = clay));
+      }
       if (q.get('look') === 'toon') {
         const ramp = new THREE.DataTexture(new Uint8Array([165, 165, 165, 255, 215, 215, 215, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
         ramp.minFilter = ramp.magFilter = THREE.NearestFilter;

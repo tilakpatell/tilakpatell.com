@@ -1,0 +1,3 @@
+# `proofs/Proofs/Incursion.lean`
+
+the Doomsday masthead’s two Earths (`src/components/avengers/incursion/rules.js`). The gap for a reading (`gapOf`) lies between the touch and the furthest, is the touch with nothing held and the furthest with everything, and only widens as fronts are held (`gapOf_bounds`, `gapOf_zero`, `gapOf_one`, `gapOf_mono`); each effect of the collision lies in [0, 1], is nothing at its start and whole a span in, and only grows as the gap closes (`ramp_bounds`, `ramp_off`, `ramp_whole`, `ramp_anti`); the arrival starts far apart, lands on the reading, never passes it and only closes (`approach_between`, `approach_start`, `approach_lands`, `approach_anti`), through `Arrive.late`.

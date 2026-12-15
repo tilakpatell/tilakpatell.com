@@ -18,6 +18,7 @@ export { default as Bubble } from './Bubble';
 export { default as QuestList } from './QuestList';
 export { default as PlayersChip } from './PlayersChip';
 export { default as Stick } from './Stick';
+export { default as LookPad } from './LookPad';
 export { default as TouchButton } from './TouchButton';
 export { default as MiniMap } from './MiniMap';
 export { default as Film } from './Film';
