@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { weaponClassOf } from '../../lib/three/walrusSets/stance';
 import { GUNS, createGunplay } from './gunplay';
 
@@ -99,5 +99,59 @@ describe('where the gun hangs', () => {
     expect(hung[0][1]).toBe(gp.gun);
     expect(gp.gun.parent).not.toBe(fig.sockets.weapon);
     expect(gp.holder).toBe(gp.gun.parent);
+  });
+});
+
+// the stance for what it carries (lib/arms/stance.js), asked of the figure as the weapon's taken up
+describe('the stance a weapon stands a figure in', () => {
+  const guard = () => ({ on: vi.fn(() => false), take: vi.fn(async () => true), leave: vi.fn() });
+  const asked = (fig) => (fig.stance = vi.fn(async (k) => k));
+
+  it('stands a saber on a figure that does not fence in the duel’s guard, and leaves a fencer in its own', () => {
+    const g = guard();
+    const plain = duelist();
+    asked(plain);
+    plain.anim = { has: () => false };
+    createGunplay(plain, 'saber', { guard: g });
+    expect(g.take).toHaveBeenCalledWith(plain);
+    expect(plain.stance).toHaveBeenCalledWith('humanoid');
+    const fencer = duelist();
+    asked(fencer);
+    fencer.anim = { has: (n) => n === 'sword.block' };
+    createGunplay(fencer, 'saber', { guard: g });
+    expect(g.take).not.toHaveBeenCalledWith(fencer);
+    expect(g.leave).toHaveBeenCalledWith(fencer);
+    expect(fencer.stance).toHaveBeenCalledWith('humanoid');
+  });
+
+  it('takes a gun’s stance on a fencer and leaves the guard, never keeping its own set under the gun', () => {
+    const g = guard();
+    const fencer = duelist();
+    asked(fencer);
+    fencer.anim = { has: (n) => n === 'sword.block' };
+    createGunplay(fencer, 'blaster', { guard: g });
+    expect(fencer.stance).toHaveBeenCalledWith('p');
+    createGunplay(fencer, 'rifle', { guard: g });
+    expect(fencer.stance).toHaveBeenLastCalledWith('t');
+    expect(g.leave).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a guarded blade’s wrist as the clip has it at ease, where a carried one is turned to hang', () => {
+    const wristAfter = (on) => {
+      const fig = duelist();
+      delete fig.sockets; // (in the hand, not a 2017 socket)
+      const g = guard();
+      g.on.mockReturnValue(on);
+      const gp = createGunplay(fig, 'saber', { guard: g });
+      const hand = fig.model.getObjectByName('RightHand');
+      const forward = new THREE.Vector3(0, 0, 1);
+      const up = new THREE.Vector3(0, 1, 0);
+      fig.stand();
+      const clip = hand.quaternion.clone();
+      gp.set(1 / 60, { aim: 0, look: 0, dir: forward, forward, up, move: 0 });
+      return hand.quaternion.angleTo(clip);
+    };
+    expect(wristAfter(true)).toBeLessThan(1e-6);
+    expect(wristAfter(false)).toBeGreaterThan(0.05);
   });
 });

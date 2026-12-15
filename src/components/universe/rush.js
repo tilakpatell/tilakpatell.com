@@ -14,8 +14,8 @@
 // flame, widening as it goes, where the picture is wavered by a noise
 // carried down it.
 //
-// RUSH: the numbers. `full` is the rush at the boost (speedFeel's
-//   FEEL.blur.rush), `length` the furthest a read goes back at the full,
+// RUSH: the numbers. `full` calibrates the post’s optional blur,
+//   `length` is the furthest a read goes back at that level,
 //   as a share of the way to the vanishing point, `taps` the reads (fewer
 //   on a small device), `vignette` how much darker the corners go at the
 //   full, never past `darkest`, and `close` how far in toward the middle

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import PageTitle from '../components/PageTitle';
 import { Link } from 'react-router-dom';
 import { RiArrowRightLine, RiFileTextLine, RiGithubFill, RiLinkedinBoxFill, RiMailLine, RiRocket2Line } from 'react-icons/ri';
@@ -58,11 +58,11 @@ function LazyMount({ children, minHeight }) {
     const io = new IntersectionObserver(
       ([e]) => {
         if (e.isIntersecting) {
-          setOn(true);
+          startTransition(() => setOn(true));
           io.disconnect();
         }
       },
-      { rootMargin: '300px 0px' },
+      { rootMargin: handheld() ? '150% 0px' : '300px 0px' },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -105,13 +105,19 @@ export default function Home() {
   const page = useRef(null);
   useSectionThemes(page);
 
-  // Load the two live demos while the browser is idle, so they don't stall a scroll later.
-  useEffect(() => {
+  // On a phone ask for the demos with the first page, before it paints.
+  // Mount them only near the screen, so neither starts work at the top.
+  useLayoutEffect(() => {
+    const load = () => {
+      import('../stages/GameBoyStage').catch(() => {});
+      import('../stages/ClaudeStage').catch(() => {});
+    };
+    if (handheld()) {
+      load();
+      return undefined;
+    }
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1200));
-    const id = idle(() => {
-      import('../stages/GameBoyStage');
-      import('../stages/ClaudeStage');
-    });
+    const id = idle(load);
     return () => (window.cancelIdleCallback || clearTimeout)(id);
   }, []);
   const gameboy = projectById('gameboy-emulator');

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
-import { BAY_LIGHT, HULL_SIZE, ROOM_DEPTH, ROOM_FRAG, RoomMaterial, hullGeometry, hullMapUrl, hullMaterials } from './materials';
+import { BAY_LIGHT, GRIME, GRIME_FRAG, HULL_SIZE, HullMaterial, ROOM_DEPTH, ROOM_FRAG, RoomMaterial, hullGeometry, hullMapUrl, hullMapUrls, hullMaterials } from './materials';
 import { createHull } from './build';
 
 describe('the hull’s materials', () => {
@@ -23,6 +23,7 @@ describe('the hull’s materials', () => {
     expect(Object.keys(mats).sort()).toEqual(['bay', 'blink', 'dark', 'glow', 'pane', 'plating', 'rock', 'room', 'rust', 'worn']);
     // (one ask a file, the rust set's three among them: the bay wears the worn plate's maps)
     expect(load).toHaveBeenCalledTimes(14);
+    expect(hullMapUrls('mid')).toEqual(new Set(load.mock.calls.map(([url]) => url)));
     expect(load).toHaveBeenCalledWith('/textures/space/hull/plating-color-2k.ktx2', expect.objectContaining({ color: true, wrap: true }));
     expect(load).toHaveBeenCalledWith('/textures/space/hull/plating-normal-2k.ktx2', expect.objectContaining({ color: false, wrap: true }));
     for (const slot of ['plating', 'worn', 'dark', 'bay']) {
@@ -63,6 +64,37 @@ describe('the hull’s materials', () => {
     expect(Math.max(...uv.filter((_, i) => i % 2 === 0))).toBeCloseTo(2, 6);
     expect(Math.max(...uv.filter((_, i) => i % 2 === 1))).toBeCloseTo(1, 6);
     expect(Math.min(...uv)).toBeCloseTo(0, 6);
+  });
+
+  it('weathers a hull in its own space, as space and use leave one, the worked stations the grubbiest', async () => {
+    const mats = await hullMaterials({ level: 'low', load: vi.fn(async () => new THREE.Texture()), grime: GRIME.sw });
+    for (const slot of ['plating', 'worn', 'dark', 'rust', 'bay']) {
+      expect(mats[slot]).toBeInstanceOf(HullMaterial);
+      expect(mats[slot].grime.value).toBe(GRIME.sw);
+    }
+    expect(mats.rock).not.toBeInstanceOf(HullMaterial);
+    // (a clone's grime is its own: one station's family does not set another's)
+    const c = mats.plating.clone();
+    c.grime.value = GRIME.rm;
+    expect(mats.plating.grime.value).toBe(GRIME.sw);
+    expect(c).toBeInstanceOf(HullMaterial);
+    const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>\n#include <roughnessmap_fragment>\n#include <metalnessmap_fragment>\n#include <normal_fragment_maps>' };
+    c.onBeforeCompile(shader);
+    expect(shader.uniforms.uGrime).toBe(c.grime);
+    expect(shader.vertexShader).toContain('vHullAt = position;');
+    expect(shader.fragmentShader).toContain(GRIME_FRAG);
+    expect(shader.fragmentShader).toContain('roughnessFactor = clamp(');
+    // (on every channel the light reads, so the sun and the hull's own shadow show it: the dirt matt and no
+    // metal, the scuffed paint bright and all metal, the normal pitted and buckled; each after the set's own map)
+    const f = shader.fragmentShader;
+    expect(f.indexOf('hullDirt = clamp(')).toBeGreaterThan(f.indexOf('#include <color_fragment>'));
+    expect(f.indexOf('roughnessFactor = mix(')).toBeGreaterThan(f.indexOf('#include <roughnessmap_fragment>'));
+    expect(f.indexOf('metalnessFactor = mix(')).toBeGreaterThan(f.indexOf('#include <metalnessmap_fragment>'));
+    expect(f.indexOf('normal = hullBump(')).toBeGreaterThan(f.indexOf('#include <normal_fragment_maps>'));
+    // (and none of it where there is none: every term is scaled by the grime)
+    for (const line of f.split('\n').filter((l) => /hullDirt = clamp|^ +hullBare = |float h = /.test(l))) expect(line).toMatch(/uGrime|g1/);
+    expect(GRIME.sw).toBeGreaterThan(GRIME.own);
+    expect(GRIME.own).toBeGreaterThan(GRIME.rm);
   });
 
   it('makes a geometry of the builder’s numbers', () => {

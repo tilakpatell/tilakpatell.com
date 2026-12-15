@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { adapterFacts, CAPPING, SLOW_DAYS, classifyTier, decideTier, judgeTier, keepTier, lossHolds, LOST_DAYS, lostTwice, nameScore, nameVendor, noteLoss, PROBE, probeTier, readTier, tierHold, TIER_KEY } from './gpuProbe';
+import { adapterFacts, CAPPING, SLOW_DAYS, classifyTier, decideTier, judgeTier, keepTier, lossHolds, holdsAfterLoss, LOST_DAYS, lostTwice, nameScore, nameVendor, noteLoss, PROBE, probeTier, readTier, tierHold, TIER_KEY } from './gpuProbe';
 
 const TS = 'timestamp-query';
 const set = (...f) => new Set(f);
@@ -288,5 +288,17 @@ describe('a loss holds a weak chip only', () => {
     expect(lossHolds({ tier: null, name: R5090 })).toBe(false);
     expect(lossHolds({ tier: null, name: R740M })).toBe(true);
     expect(lossHolds({ tier: null, name: 'Some New GPU' })).toBe(true);
+  });
+  // (the owner's report of 2026-12-15: a work laptop's WebGL context lost under the Universe's maps came back at the
+  // same level, was lost again and left the page on its flat map; a loss on any backend holds a weak chip at Low)
+  it('holds a weak chip after a loss on any backend, WebGL as well as WebGPU; never a strong one', () => {
+    for (const kind of ['webgpu', 'webgl', 'nodes-webgl']) {
+      expect(holdsAfterLoss({ kind }, { tier: 'T0' })).toBe(true);
+      expect(holdsAfterLoss({ kind }, { tier: null, name: R740M })).toBe(true);
+      expect(holdsAfterLoss({ kind }, { tier: 'T1', name: R740M })).toBe(false);
+      expect(holdsAfterLoss({ kind }, { tier: null, name: R5090 })).toBe(false);
+    }
+    expect(holdsAfterLoss(null, { tier: 'T0' })).toBe(false);
+    expect(holdsAfterLoss({}, { tier: 'T0' })).toBe(false);
   });
 });

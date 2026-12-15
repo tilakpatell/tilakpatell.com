@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DECK, MARCH, NEAR, THICK, TWILIGHT, cloudGrainTexture, createEntryCloud, extinctionFor } from './entryCloud';
+import { CLOUD_LIGHT, DECK, MARCH, NEAR, THICK, TWILIGHT, cloudGrainTexture, createEntryCloud, extinctionFor } from './entryCloud';
+import { SUN, skyLight } from '../../lib/three/pictureRules';
+import { LIGHT_STEP, LOBES, OCTAVES, TAPS, deckReturn } from './cloudMarch';
 
 const camera = (near) => {
   const c = new THREE.PerspectiveCamera(56, 16 / 9, near, 4000);
@@ -107,6 +109,49 @@ describe('the cloud’s medium', () => {
     const frag = createEntryCloud({ level: 'mid' }).far.material.fragmentShader;
     expect(frag).toContain(`smoothstep(${TWILIGHT.sun[0].toFixed(2)}, ${TWILIGHT.sun[1].toFixed(2)}, day)`);
     expect(frag).toMatch(/sun \*= uSunCol \* lit;/);
+  });
+
+  it('is lit by the key the hull is, in the picture’s unit, and by the sky undone through the film', () => {
+    const cloud = createEntryCloud({ level: 'mid' });
+    const u = cloud.far.material.uniforms;
+    // (with no key given, the full sun's white: SUN in the picture's unit)
+    expect(u.uSunCol.value.r).toBeCloseTo(SUN * CLOUD_LIGHT.key, 9);
+    // (a dim orange star's key: the cloud takes its colour and its strength, as the hull does)
+    const key = new THREE.Color(1, 0.62, 0.35).multiplyScalar(0.9);
+    cloud.update({ ship, size: 0.26, cam: view, fx: { cloud: 1 }, light: key });
+    expect(u.uSunCol.value.toArray()).toEqual(key.clone().multiplyScalar(CLOUD_LIGHT.key).toArray());
+    // (a thick deck lit from straight above and seen from above reads as a white face times a cloud's
+    // reflectance, by what the march gives back through its depth)
+    const white = SUN / Math.PI;
+    expect((SUN * CLOUD_LIGHT.key * deckReturn({ mu: -1 })) / white).toBeGreaterThan(0.7);
+    expect((SUN * CLOUD_LIGHT.key * deckReturn({ mu: -1 })) / white).toBeLessThan(0.8);
+    // (side-lit it reads dimmer, and toward the sun through its edge brighter than a white face: the silver edge)
+    expect((SUN * CLOUD_LIGHT.key * deckReturn({ mu: 0 })) / white).toBeLessThan(0.75);
+    expect((SUN * CLOUD_LIGHT.key * deckReturn({ mu: 0.7 })) / white).toBeGreaterThan(1);
+    cloud.start({ colour: '#e9eef4' });
+    const c = new THREE.Color('#e9eef4');
+    expect(u.uSky.value.g).toBeCloseTo(skyLight(c.g) * CLOUD_LIGHT.sky, 9);
+    cloud.dispose();
+  });
+
+  it('scatters more than once only where the medium is thick, and lets the sky down through the cloud above', () => {
+    const frag = createEntryCloud({ level: 'mid' }).far.material.fragmentShader;
+    expect(frag).toMatch(/\(k == 0 \? 1\.0 : edge\)/);
+    expect(frag).toMatch(/float edge = 1\.0 - exp\(-tau\);/);
+    expect(frag).toMatch(/vec3 sky = uSky \* exp\(-over\) \* dusk;/);
+  });
+
+  it('marches as its sums in cloudMarch.js do, so the light’s scale is the shader’s own', () => {
+    const frag = createEntryCloud({ level: 'mid' }).far.material.fragmentShader;
+    // (the octaves halved, as many as the twin sums; the two taps toward the sun at its distances and weights;
+    // the light step's share of the deck; the phase's two lobes and their mix)
+    expect(frag).toContain(`for (int k = 0; k < ${OCTAVES.count}; k++)`);
+    for (const [v, n] of [['a', OCTAVES.a], ['b', OCTAVES.b], ['c', OCTAVES.c]]) expect(frag).toContain(`${v} *= ${n.toFixed(1)};`);
+    expect(frag).toContain(`float ls = (uHi - uLo) * ${LIGHT_STEP};`);
+    const [[d1, w1], [d2, w2]] = TAPS;
+    expect(frag).toContain(`deck(p + uSun * ls) * ls + deck(p + uSun * ls * ${d2.toFixed(1)}) * ls * ${w2.toFixed(1)}`);
+    expect([d1, w1]).toEqual([1, 1]);
+    expect(frag).toContain(`mix(cs(mu, ${LOBES.forward}), cs(mu, ${LOBES.back}), ${LOBES.share})`);
   });
 
   it('shows nothing with no cloud, murk or white, and the deck begins again', () => {

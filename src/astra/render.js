@@ -123,9 +123,30 @@ export async function renderer(canvas,host={}){
  const resolve=edgeResolve(T,quad,vert,cam)
  const ctx=gl.getContext(),debug=ctx.getExtension('WEBGL_debug_renderer_info')
  const highEnd=!!(debug&&/RTX (?:4090|50[89]0|6000)/i.test(ctx.getParameter(debug.UNMASKED_RENDERER_WEBGL)))
+ const programs=[]
  function pass(scene,fragmentShader,uView){
  let material=new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms:{...u,uView},vertexShader:vert,fragmentShader,depthTest:scene!==sky,depthWrite:scene!==sky,depthFunc:T.AlwaysDepth})
  let m=new T.Mesh(quad,material);m.frustumCulled=false;m.renderOrder=-100;scene.add(m)
+ if(scene!==sky)programs.push(material)
+ }
+ // With 'variants' on, the ground and orbit programs are built for one world's kind and one level's
+ // quality as constants, so each compiles only what that world draws (elevate.js). Off, nothing changes.
+ // A variant draws one kind at one quality: draw() checks what it is given against `built`, and where they
+ // differ (another body, another level) goes back to the program for every world, so no picture is ever wrong.
+ let built=null
+ function variant({kind,quality}={},hold=true){
+  if(!elevated('variants'))return false
+  const k=Number.isFinite(kind)?kind.toFixed(1):null,q=Number.isFinite(quality)?quality.toFixed(3):null
+  built=k===null&&q===null?null:{kind:k===null?null:kind,quality:q===null?null:quality}
+  let changed=false
+  for(const m of programs){
+   const d={...m.defines}
+   if(k===null)delete d.ASTRA_KIND;else d.ASTRA_KIND=k
+   if(q===null)delete d.ASTRA_QUALITY;else d.ASTRA_QUALITY=q
+   if(d.ASTRA_KIND!==m.defines?.ASTRA_KIND||d.ASTRA_QUALITY!==m.defines?.ASTRA_QUALITY){m.defines=d;m.needsUpdate=true;changed=true}
+  }
+  if(changed&&hold)surfaceReady=false
+  return changed
  }
  // High orbits use the same surface, weather, height and illumination.
  // Only compile the local ray intersections for the descent program.
@@ -181,11 +202,25 @@ export async function renderer(canvas,host={}){
   if(metres<=0)return -1
   const x=(.5+Math.atan2(n.z,n.x)/(2*Math.PI))*4096
   const y=(.5-Math.asin(clamp(n.y,-1,1))/Math.PI)*2048
+  const h=clamp((4150-metres)/1750,0,1)*clamp((.94-Math.abs(n.y))/.08,0,1)
+  // Elevation 'plants': the map's texels are 7 to 10 km across; read four
+  // and blend them, so a stand thins across a texel and never ends along
+  // its straight edge.
+  if(plantsOn)return h*mapCover(x-.5,y-.5)
   const i=4*((Math.floor(x)&4095)+4096*clamp(Math.floor(y),0,2047))
   const r=thumb[i],g=thumb[i+1],b=thumb[i+2]
   const v=clamp((g-r+11)/22,0,1)*clamp((g-b-1)/20,0,1)
-  const h=clamp((4150-metres)/1750,0,1)*clamp((.94-Math.abs(n.y))/.08,0,1)
   return h*v*clamp((164-r)/54,0,1)
+ }
+ const plantsOn=elevated('plants')
+ function texelCover(x,y){
+  const i=4*((x&4095)+4096*clamp(y,0,2047))
+  const r=thumb[i],g=thumb[i+1],b=thumb[i+2]
+  return clamp((g-r+11)/22,0,1)*clamp((g-b-1)/20,0,1)*clamp((164-r)/54,0,1)
+ }
+ function mapCover(x,y){
+  const x0=Math.floor(x),y0=Math.floor(y),fx=x-x0,fy=y-y0
+  return (1-fy)*((1-fx)*texelCover(x0,y0)+fx*texelCover(x0+1,y0))+fy*((1-fx)*texelCover(x0,y0+1)+fx*texelCover(x0+1,y0+1))
  }
  function cover(v){
   const {obj:o,eye}=v
@@ -217,6 +252,7 @@ export async function renderer(canvas,host={}){
  }
  function draw(v){
  let {w,h,time,obj:o,pos,local,eye,light,view,scale,shift,quality,exposure}=v
+ if(built&&(built.kind!==null&&built.kind!==(o.k??-1)||built.quality!==null&&built.quality!==quality))variant({},false)
  coverQuality=quality
  let ratio=Math.min(v.dpr,4096/w,4096/h),W=Math.max(2,Math.round(w*ratio)),H=Math.max(2,Math.round(h*ratio))
  const kept=host.gl?{autoClear:gl.autoClear,toneMapping:gl.toneMapping,target:gl.getRenderTarget()}:null
@@ -377,5 +413,5 @@ export async function renderer(canvas,host={}){
   if(layers)await layers.ready
   surfaceReady=true
  }
- return {gl,highEnd,addPoints,draw,texture,compile,prepareGround,orbital,get terrainReady(){return surfaceReady}}
+ return {gl,highEnd,addPoints,draw,texture,compile,prepareGround,orbital,variant,get terrainReady(){return surfaceReady}}
 }

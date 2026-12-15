@@ -9,7 +9,7 @@
 //   wreck, the materials shared by all three
 
 import { createHull } from '../../lib/three/hull/build';
-import { hullGeometry, hullMaterialsNow } from '../../lib/three/hull/materials';
+import { GRIME, hullGeometry, hullMaterialsNow } from '../../lib/three/hull/materials';
 import { WRECK_SHIPS } from './places/shipWrecks';
 
 // (a field is sixty hulls, most of them far: Mid and Low take the light cut, the same hulls without their
@@ -30,7 +30,7 @@ export function buildWreck(i, { detail = 1 } = {}) {
 }
 
 export function wreckParts({ level = 'high', load } = {}) {
-  const mats = hullMaterialsNow({ level, live: true, ...(load ? { load } : {}) });
+  const mats = hullMaterialsNow({ level, live: true, grime: GRIME.wreck, ...(load ? { load } : {}) });
   const made = [];
   const wrecks = WRECKS.map((_, i) =>
     Object.entries(buildWreck(i, { detail: DETAIL[level] ?? 1 }).slots)
