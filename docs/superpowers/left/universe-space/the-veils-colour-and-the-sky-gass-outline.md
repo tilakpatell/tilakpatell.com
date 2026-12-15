@@ -1,0 +1,3 @@
+# The Veil’s colour and the sky gas’s outline
+
+Since every cloud took its own outline (`src/components/universe/nebula/outline.js`, 2026-12-15), two things are open. The Veil, a remnant, reads pale white where a real one shows its hydrogen’s red and its oxygen’s teal apart (ESA/Hubble’s `heic1520a`): `nursery.js`’s bands mix and `astraSkyLight` takes them toward white; the remnant’s colours want to stay apart along its filaments, and faint, as the owner’s rule for space asks. And the sky’s gas bodies (`sky/gasPass.js`, the same `FIELD`) took the same outline with no measure of their own: `nebula-check.mjs`’s `round` reads the Veil and the Cradle only.

@@ -53,13 +53,11 @@
 //   point of no return (maw.js) you watch your ship spiral down it from a
 //   way off, then go in after it (infall.js draws the fall), and the page
 //   goes on to what's beyond.
-//   The ship is fitted out in the hangar (outfit.js): a paint job on its
-//   hull, glow and shots (livery.js), and parts bolted on (modules.js) that
-//   change how it flies (ship.js's tune: boosters push the boost, thrusters
-//   turn it quicker, mass slows it), how its guns fire (faster, or harder
-//   on a hunter, from barrels of their own) and what its shields take; its
-//   boosters burn exhausts of their own as it boosts. The autopilot flies
-//   it as it came, so it still stops where it means to.
+//   The ship flies as it came from its yard (outfit.js): a paint job on its
+//   hull, glow and shots (livery.js) is all the hangar puts on it; the
+//   skill tree and its core systems' tiers change how it flies and fights
+//   (ship.js's tune). The autopilot flies it as it came, so it still stops
+//   where it means to.
 //   Gone online (online/), the other visitors flying it are here too
 //   (online/pilots.js): their ships and callsigns, and their shots; the guns
 //   lock on to anyone who isn't your ally (nor just back from being shot
@@ -73,9 +71,8 @@
 // sizes it, paces it and tells it the quality level, lowerQuality(level))
 // and returns { ready, prepare, resize, render, update, setVisible,
 //   lowerQuality, hover, dive, escape, whole, boost, climb, fire, dispose }.
-// Props: selected (an id or null), ship (a crew id or null), loadout (what's
-// fitted to it in the hangar: outfit.js's paint job and parts, which it
-// wears and flies on), controls (the
+// Props: selected (an id or null), ship (a crew id or null), loadout (its
+// paint job: outfit.js's, which it wears), controls (the
 // visitor's flying settings: controls.js), labels (a ref
 // to { id: element }), stick (a ref to the steering ring), alt (a ref to the
 // height gauge), shield (a ref to the shields bar), hud (a ref to the
@@ -149,7 +146,7 @@ import { createFeel, feelGroups } from '../../lib/three/feel';
 import { bloomGroups } from '../../lib/three/bloom';
 import { createImpacts, impactGroups } from '../../lib/impact';
 import { debugOn, debugPanel } from '../../lib/debugPanel';
-import { LEAN, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, autopilot, clearPark, crashLoud, cruiseOf, forward, headingTo, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
+import { LEAN, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, autopilot, clearPark, crashLoud, cruiseOf, forward, headingTo, hullFlight, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
 import { coreStats } from './ships/profiles';
 import { SHOWS_FROM, jumpSize } from './ships/looks';
 import { areaOf, galaxyNote, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
@@ -263,8 +260,8 @@ import { LENGTH, buildShip } from './shipModels';
 import { crewLooks, takeShip } from './shipLoad';
 import { swapFlare, veilShip } from './shipSwap';
 import { createPlumes, dressShip, goneShip, hasModel, readyShip } from './shipDress';
-import { paintById } from './paint';
-import { FASTEST, PARTS, PARTS_SLOTS, STOCK, STOCK_LOADOUT, dormantLines, liveFx, readLoadout, statsOf } from './outfit';
+import { PAINTS, paintById } from './paint';
+import { FASTEST, STOCK, STOCK_LOADOUT, readLoadout, statsOf } from './outfit';
 import { createNpcs } from './npcs';
 import { NPCS, visitorsOf } from './npcs/index';
 import { addVisitor, npcStation } from './npcs/portWatch';
@@ -274,7 +271,6 @@ import { vendorAt } from './market/haggle';
 import { createWanted } from './wanted';
 import { inThe, jurisdictionAt, jurisdictionOf } from './jurisdiction';
 import { createLaw } from './law';
-import { readBuildWire, readTune, tuneKey, writeBuild } from './shipyard/build';
 import { readLooks } from '../rickmorty/wardrobe/looks';
 import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { bayAirSound, bayClearSound, bayDoorSound, bayKlaxon, entrySound, lockSound, missileLockSound, missileWarnSound, ringSound, shipEngine, wellSound } from './sounds';
@@ -294,7 +290,7 @@ import { priced } from '../../lib/money';
 import { FOOT_PRESSES, footInputOf } from './footInput';
 import { byId } from './universes';
 import { SIZE as PILOT_SIZE, createPilots } from './online/pilots';
-import { arsenalOf, createArmory, fan, muzzleOf, nextBarrel } from './weapons';
+import { arsenalOf, createArmory, fan, muzzleOf } from './weapons';
 import { CADENCE, createGuns, pace, shotPunch } from '../../lib/combat/flight/guns';
 import { createTrips } from './trips';
 import { CORE, GENS, citadelGeometry, createSiege, segmentSphere } from './siege';
@@ -328,6 +324,8 @@ import { createSkyLight } from './landings/skyEnv';
 import { setToonSky } from '../../lib/three/toonSky';
 import { sayVoiced, stopVoiced } from '../../lib/voiced';
 import { ENTRY, LANDABLE, airTop, entryGuess } from './entry';
+import { HOLD_LINES, holdOff as holdStation } from './holdOff';
+import { bayOf } from '../../data/hulls';
 import { createNearMaps } from './nearMaps';
 import { poseFor } from './poses';
 import { REMOVER, hitRemover, hpLeft, landingOpen, newRemover, stepRemover } from './remover';
@@ -353,6 +351,8 @@ import { planetsAround } from './places/planetsAround';
 import { richFields } from './cargo/richFields';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY, cabCrew, crewKey, hasCab, seatFor } from './cabs';
 import { createRide } from './ride/ride';
+import { createAboard, WORDS as WALK_WORDS } from './aboard/falconWalk';
+import { routeDock } from './aboard/walkRoute';
 import { heldBySeat } from './ride/rideRules';
 import { WEAPONS } from '../../lib/arms/ship';
 import { blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
@@ -373,7 +373,6 @@ const SIEGE_NEAR = 420; // map units from the Citadel's middle: its parts can be
 // (seconds between shots with the trigger held: lib/combat/flight/guns.js's CADENCE)
 const BOLT_COLOR = BOLT_COLOURS; // (each crew's guns' colour: shotLooks.js, which the other pilots' shots wear too)
 const IDLE = 40000; // ms sitting still before the crew get bored
-const PARTS_CHANGED = (a, b) => PARTS_SLOTS.some((slot) => a[slot] !== b[slot]);
 const SAFE = 3; // seconds after coming back when other pilots' shots don't count
 const RISE_WAIT = 20000; // ms at most a ship back up out of a planet's flight waits for that planet's sector (riseTo)
 const RISE_DRIFT = 50; // map units: flown further than this meanwhile, it is not put back over the planet
@@ -388,6 +387,7 @@ const PREFETCH_AHEAD = 2; // seconds, at most, from flying into its air when the
 // black hole there's no impact: the fall plays out instead, on maw.js's
 // timings, and goes on through to what's beyond it (and if the page doesn't
 // take it on, back out past its reach)
+const LANDING_IDS = new Set(LANDABLE.map((p) => p.id)); // (the worlds with air to hold off by its top, holdOff.js)
 const CRASH = { impact: 0.32, through: 1.6, back: 2.7, done: 3.3 };
 const FALL = { through: MAW.through, back: MAW.through + 0.3, done: MAW.through + 0.9 };
 // into a giant it's a dive down into the clouds
@@ -550,7 +550,7 @@ export async function create(canvas, ctx) {
   // what metal reflects, and the passes after the scene (post.js): its
   // shaders linked first, a slice at a time (./prepFrame.js's pace), so its
   // first making doesn't hold the page on their links
-  const envMaker = createSpaceEnvironment(renderer, T['sky-glow']);
+  const envMaker = createSpaceEnvironment(renderer, T['sky-glow'], { joined: true }); // (the sky alone: the key is the sun, and the picture has no fill)
   await envMaker.prime({ frame: () => prepFrame() });
   let env = envMaker.make();
   await breathe();
@@ -559,7 +559,7 @@ export async function create(canvas, ctx) {
   // compiled: the ambient's light from a probe with the near worlds' in it,
   // the finish on what the house look takes on, the ship's own shadow, its
   // live reflections and its engines' and the blasts' light, by the detail
-  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() } }); // (each thunk reads a name declared further down)
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() } }); // (each thunk reads a name declared further down)
   // (drawn at the most the runtime's quality gives, module.js's 2 at most:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
@@ -606,7 +606,7 @@ export async function create(canvas, ctx) {
   const universe = typeof ctx.universe === 'bigint' ? ctx.universe : UNIVERSE;
   const mapSky = createMapSky(map, { renderer, universe, small, compact, level: device().detail, post, prepFrame, lead: leadThunk, out: (sys) => Boolean(disturbed?.star(sys)?.gone) }); // (a star blown or torn up shines no more in the sky)
   const { sky, followDrawn } = mapSky;
-  // (what metal reflects is that sky and what's near, taken at the ship as it changes: ./skyReflect.js; the weakest tier keeps the picture)
+  // (what metal reflects is that sky and what's near, taken at the ship as it changes: ./skyReflect.js; on every level, Low's small and slow)
   const reflectAt = reflectTier({ small, level: device().detail });
   const skyReflect = reflectAt ? createSkyReflect({ renderer, sky: sky.group, root: scene, ...reflectAt }) : null; // (stepped by the space light, just after the frame is drawn: ./spaceLight.js)
   const reflectWhole = () => {
@@ -643,7 +643,7 @@ export async function create(canvas, ctx) {
   // (the ship the page's jump takes through a great portal with it: lib/jumpShip.js)
   // (and the sky its metal reflects, for the overlay to make what it reflects again: hyperspace3d/rideLook.js; its lights it finds in the scene)
   // (through the Curve Rift, its portal as it shows, for the crossing to open its mouth right on it: sectorPortals.js's onScreen)
-  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines, look: { sky: T['sky-glow'] }, ...(crossing?.id === 'rmportal' ? { portal: sectorPortals.crossing('rmportal', camera) } : {}) } : null));
+  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines, kind: state.kind, look: { sky: T['sky-glow'] }, ...(crossing?.id === 'rmportal' ? { portal: sectorPortals.crossing('rmportal', camera) } : {}) } : null));
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);
   // (and the way out of a great portal, home from the galaxy or the Curve: the ship out of its mouth, the camera round it: emergeOutScene.js)
@@ -791,7 +791,7 @@ export async function create(canvas, ctx) {
       state.sectorWas = id; // (a major area is named once, crossing into it: regionOf.js)
     },
   });
-  const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { if (approach?.mode !== 'crash') state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour, outcome) => flyInto(id, colour, outcome), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { approach = null; powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down; E's run in ends as the air takes it, and going in hard says so itself, not to ease off the boost)
+  const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash) || outsized(), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { if (approach?.mode !== 'crash') state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour, outcome) => flyInto(id, colour, outcome), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { approach = null; powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down; E's run in ends as the air takes it, and going in hard says so itself, not to ease off the boost)
   const goneHere = goneRow({ sun: planetPlay.cosmos.sun, record: planetPlay.cosmos.record, eaten: mawEats.eaten }); // (a place gone for this visitor, left off the chart, the names and the aim: charted/gone.js)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT, isGone: goneHere, torn: (row) => (Array.isArray(row?.at) ? mawEats.until(row.at) : 0) }); // (the nav map's chart of them, and the places you know, less what's gone for this visitor: charted/sceneChart.js, charted/gone.js; places and state are declared further down)
   const oreLabel = createOreLabel({ record: () => props.record ?? null }); // (a scanned rich field's “· rich”: cargo/oreLabel.js)
@@ -1210,7 +1210,11 @@ export async function create(canvas, ctx) {
     () => import('./places/dockScene').then(({ createDock }) => createDock({ scene, map, renderer, prepare: (roots, alive) => prepareLanding(roots, alive), tier, reduced, inside: { batch: renderer.extensions?.has?.('WEBGL_multi_draw') ?? false } })), // (the renderer for the hangar's reflections: places/insideLight.js)
     (d) => d.dispose(),
   );
-  const dock = standIn(dockCode, { props: { phase: null } });
+  // aboard the Falcon (aboard/falconWalk.js): up out of its pilot's seat and walking the ship, back to the controls at the
+  // seat; while you are aboard the dock's calls are its (aboard/walkRoute.js), so the walk's keys, look, thumbs and
+  // prompt are the station walk's
+  const falconWalk = createAboard({ scene, map, renderer, tier });
+  const dock = routeDock(standIn(dockCode, { props: { phase: null } }), falconWalk);
   // (the picture is the dock's: a home bay's filmed shots, or its lift and rooms. No cluster, no hold's gauge)
   const docked = () => Boolean(dock.phase && (dock.filmed() || dock.hides()));
   // on foot: down on a planet (footScene.js), or in a station (the dock
@@ -1291,6 +1295,8 @@ export async function create(canvas, ctx) {
   siege.load(siegeSaves?.get(SIEGE_KEY, null), Date.now());
   const siegeView = citadelGeo ? createCitadelSiege({ parent: map, model: deep.groupOf('citadel'), geo: citadelGeo, small }) : null;
   const SOLIDS_OPEN = SOLIDS.filter((o) => o.id !== 'citadel' && !o.id.startsWith('citadel-')); // (with it gone, there's nothing there to hit)
+  let holdSaid = null; // (the body it last said it holds off, and till when it won't say so again)
+  let holdUntil = 0;
   let solidsNow = SOLIDS; // (the frame's, handed to step: the map's and the big ships moving through it, shipHits.js's solidsWith)
   let riftFrom = null; // (where the ship was before its last step: a rift takes a ship whose way went through it, riftRules.js)
   // The big ships' hulls: each as its own shapes at the pose it's drawn at
@@ -1712,11 +1718,8 @@ export async function create(canvas, ctx) {
     lastInput: performance.now(),
     idleSaid: false,
     side: 1, // which wing the X-wing fires from next
-    barrels: {}, // and which of each line's mouths fired last (weapons.js's nextBarrel: a count a line)
-    loadout: STOCK_LOADOUT, // what's fitted in the hangar (outfit.js)
-    build: null, // the garage build flown in place of the stock hull (shipyard/), or null
-    tune: {}, // the crew's own ship tuned with modules ({ slot: module id }); applies while the hull is the stock one
-    stats: statsOf(null, STOCK_LOADOUT), // and what it does
+    loadout: STOCK_LOADOUT, // its paint job (outfit.js)
+    stats: statsOf(null), // and what it does
     tiers: {}, // the crew's core systems, Mk I to V ({ system: tier }: ships/tiers.js's tiersOf, the page's)
     core: coreStats(null), // and what they do (ships/profiles.js's coreStats; setCores)
     flySpace: OPEN_SPACE, // where it flies: the open universe, at its pulse drive's tier (ship.js's pulsedSpace)
@@ -1956,6 +1959,14 @@ export async function create(canvas, ctx) {
   // points, further back the faster it goes; sliding out the way it leans
   // into a turn, so you see where it's going, and leaning a little toward
   // whatever the guns are locked on
+  // how many times the map's ship length (LENGTH) the hull flown is: its true length (scale.js's SHIP_SIZE, hulls.js)
+  const hullSize = () => state.model?.size ?? 1;
+  // a hull too big for any bay (src/data/hulls.js's bayOf: over 44 m, the Star Destroyer's 1,600): it docks, lands and
+  // dives nowhere, and holds station outside (holdOff.js; the owner: “if we can't dock we can't; we just linger outside”)
+  // what it says holding off a body: a station's dock, a world's landing (the map's or a generated one's), anything else
+  const holdWords = (id, core) => HOLD_LINES[core ? 'dock' : LANDING_IDS.has(id) || landing.near().some((b) => b.id === id) ? 'land' : 'in'];
+  const outsized = () => !state.build && bayOf(state.kind) === 'none';
+  const eyeOf = (k) => ({ ahead: EYE.ahead * k, up: EYE.up * k }); // (the pilot's seat, as far in for the hull's size)
   const chaseView = () =>
     // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean; and back at the speed
     // eased, speedFeel's pace, so it never turns a corner as the ship's does: every map's, flightRig.js)
@@ -1965,7 +1976,7 @@ export async function create(canvas, ctx) {
   // From the pilot's seat: the eye a little ahead of the ship's middle and
   // above it, looking along the nose, the horizon tilting a little more with
   // the lean of a turn
-  const cockpitView = () => cockpitViewOf(state.ship, camQ, EYE);
+  const cockpitView = () => cockpitViewOf(state.ship, camQ, eyeOf(hullSize()));
   const cabFov = () => {
     const a = size.w / size.h;
     const vf = (2 * Math.atan(Math.tan((CAB_HFOV * Math.PI) / 360) / a) * 180) / Math.PI;
@@ -2430,6 +2441,7 @@ export async function create(canvas, ctx) {
       const { built } = cabin;
       cab = { ...cabin, kind, key, plan: cockpitPlan(kind), look: { yaw: 0, pitch: (built.rest?.[1] ?? 0) * (built.restShare ?? REST_PITCH) }, toe: seatToe(built.eye, built.sight), rig: built.rig ? bindRig(built.rig, kind, { full: KEY_FULL }) : null, probe: cabin.live ? createSeatProbe(cabin.live, { shadows: renderer.shadowMap }) : null };
       cabLook.glanceAt = state.clock; // a look over at the crew, a moment after you sit down
+      if (kind === 'falcon') falconWalk.want(); // (the ship's inside built behind the seat, for E's stand up: aboard/falconWalk.js)
       // (already in the seat, the wait run out or the view come back to it: it comes in under a blink)
       state.cabB = seatLook(state.cabK, state.cabWant).inside ? 0 : 1;
       camIn.position.set(...built.eye);
@@ -2538,10 +2550,9 @@ export async function create(canvas, ctx) {
   };
   gunnerWho = () => ride.gunnerWho();
 
-  // What's fitted in the hangar (outfit.js): the paint job the ship wears
-  // (paint.js), on its hull, in its engines' glow and exhaust and in its
-  // shots (the factory's is each ship's own); and the parts bolted on, with
-  // what they do to how it flies and fights (state.stats).
+  // The paint job the ship wears (outfit.js, paint.js), on its hull, in its
+  // engines' glow and exhaust and in its shots (the factory's is each
+  // ship's own).
   let dressed = null; // (the ship as ./shipDress.js dressed it, which paints it and fits it again)
   const coat = () => paintById(state.loadout.paint);
   const dress = () => {
@@ -2550,13 +2561,12 @@ export async function create(canvas, ctx) {
     const heavy = arsenalOf(state.kind).heavy;
     rounds.setColor(heavy);
   };
-  // What the ship does, from what's fitted, the tune, the skills and its
-  // tiers: the core (its tiers on its own Mk I) and the space it flies at
+  // What the ship does, from the skills and its tiers: the core (its tiers on its own Mk I) and the space it flies at
   // its pulse drive's tier made again with the stats
   const restat = () => {
-    state.core = coreStats(state.kind, state.tiers, { build: state.build });
+    state.core = coreStats(state.kind, state.tiers);
     state.flySpace = pulsedSpace(OPEN_SPACE, state.core.pulse);
-    state.stats = statsOf(state.kind, state.loadout, state.build, state.tune, state.fx, state.core);
+    state.stats = statsOf(state.kind, state.fx, state.core);
   };
   // The crew's tiers (the page's, from the wallet): only its numbers change
   const tiersKey = (t) => JSON.stringify(t ?? {});
@@ -2568,33 +2578,19 @@ export async function create(canvas, ctx) {
     state.tiers = next;
     if (reshow) refit(); // (a cargo pod or a dish to put on, or to grow)
     else restat();
-    armory?.refit(state.loadout, armsFx()); // (a bigger reactor: a unique waiting on power may come live)
     exhaust.paint(coat().glow, state.tiers.engines);
   };
   const refit = () => {
     restat();
     if (!state.kind || !state.model) return;
-    dressed.outfit(state.loadout, state.tiers); // (the parts and their plumes: ./shipDress.js)
-    state.barrels = {};
+    dressed.outfit(state.tiers); // (the tiers that show: ./shipDress.js)
   };
   const setLoadout = (raw) => {
     const next = readLoadout(raw);
     const was = state.loadout;
     state.loadout = next;
-    armory?.refit(next, armsFx(next)); // (the same line stays picked; the rack's rounds carry over)
     if (next.paint !== was.paint) dress();
-    if (PARTS_CHANGED(was, next)) refit();
     ctx.invalidate();
-  };
-
-  // The garage build flown in place of the stock hull (or null): the ship
-  // built again when it changes, where it was.
-  const buildKey = (b) => (b ? writeBuild(b).join() : '');
-  const sameBuild = (b) => buildKey(b) === buildKey(state.build);
-  const setBuild = (raw) => {
-    if (sameBuild(raw)) return;
-    state.build = raw ? readBuildWire(writeBuild(raw)) : null;
-    if (state.kind) setShip(state.kind, true);
   };
   // the wardrobe's new looks: the cruiser's crew in their seats sat down
   // again in them, the cruiser as it is
@@ -2603,18 +2599,9 @@ export async function create(canvas, ctx) {
   };
   window.addEventListener('tp:looks', onLooks);
 
-  // The tune on the crew's own ship (shipyard/build.js's): only its numbers
-  // change, so the ship is not built again.
-  const setTune = (raw) => {
-    const next = readTune(raw);
-    if (tuneKey(next) === tuneKey(state.tune)) return;
-    state.tune = next;
-    restat();
-  };
-
   // The skill tree's effects and the powers picked for each crew (the page's,
   // hangar/skills's useSkills): the ship's numbers, its guns and its powers
-  // made again when either changes (a new loadout's way: the line picked and
+  // made again when either changes (the line picked and
   // the rounds left carry over, and the same crew keeps its charge)
   const skillsKey = (fx, picks) => JSON.stringify([fx ?? {}, picks ?? null]);
   let skillsAt = skillsKey(state.fx, state.picks);
@@ -2627,7 +2614,7 @@ export async function create(canvas, ctx) {
     if (key === skillsAt) return;
     skillsAt = key;
     restat();
-    armory?.refit(state.loadout, armsFx());
+    armory?.refit(state.fx);
     powers.setCrew(state.kind, crewSkills(state.kind));
   };
 
@@ -2679,7 +2666,7 @@ export async function create(canvas, ctx) {
     const kind = e.detail?.ship;
     if (disposed || typeof kind !== 'string' || !state.kind || kind === state.kind || ahead?.kind === kind || !hasModel(kind)) return;
     dropAhead();
-    const model = buildShip(kind, T, { build: null });
+    const model = buildShip(kind, T);
     precompile(renderer, model.group, camera, scene, post.on ? post.composer.readBuffer : undefined);
     const a = { kind, model, made: null };
     ahead = a;
@@ -2695,25 +2682,19 @@ export async function create(canvas, ctx) {
     jumpRun.clear();
     emit({ type: 'arrived', id, done: false });
   };
-  // (force: the same crew, built again: its garage build changed)
-  const setShip = (kind, force = false) => {
-    if (kind === state.kind && !force) return;
-    // (forced: the same crew, a new hull: only the model's made again; the
-    // fight, the autopilot, the engine's sound and the cockpit go on)
-    const same = force && kind === state.kind;
+  const setShip = (kind) => {
+    if (kind === state.kind) return;
     if (footOn()) foot.end();
     if (dock.phase) dock.abort(); // (a ship changed while it's lent to the dock: given back first)
     seatCrew = null;
-    if (!same) {
-      cancelJump();
-      engine?.stop();
-      engine = null;
-      well?.stop();
-      well = null;
-      scraper?.stop();
-      scraper = null;
-      quietRoar();
-    }
+    cancelJump();
+    engine?.stop();
+    engine = null;
+    well?.stop();
+    well = null;
+    scraper?.stop();
+    scraper = null;
+    quietRoar();
     veil?.drop();
     veil = null;
     if (state.model) {
@@ -2729,23 +2710,21 @@ export async function create(canvas, ctx) {
     state.kind = kind;
     shipPending(kind); // (the cockpit's flash holds its white on it: lib/shipReady)
     powers.setCrew(kind, crewSkills(kind));
-    if (!same) {
-      state.kills = 0;
-      traffic?.setCrew(crewAt(kind, mapSectorOf(state.ship?.x ?? 0, 0, state.ship?.z ?? 0)));
-      hunters?.clear();
-      meteors.clear();
-      mines.clear();
-      events.clear();
-      wingmen?.clear();
-      skirmishes?.clear();
-      npcs?.clear();
-      dropCab();
-      cabWanted = null;
-      if (kind && state.seat === 'cockpit') buildCab(kind);
-      stockUp(); // (the hunters this ship's side meets)
-      state.auto = state.arrived = state.pending = null;
-      state.flown = false;
-    }
+    state.kills = 0;
+    traffic?.setCrew(crewAt(kind, mapSectorOf(state.ship?.x ?? 0, 0, state.ship?.z ?? 0)));
+    hunters?.clear();
+    meteors.clear();
+    mines.clear();
+    events.clear();
+    wingmen?.clear();
+    skirmishes?.clear();
+    npcs?.clear();
+    dropCab();
+    cabWanted = null;
+    if (kind && state.seat === 'cockpit') buildCab(kind);
+    stockUp(); // (the hunters this ship's side meets)
+    state.auto = state.arrived = state.pending = null;
+    state.flown = false;
     if (!kind) {
       refit();
       state.ship = null;
@@ -2756,17 +2735,16 @@ export async function create(canvas, ctx) {
     }
     // (the one the cockpit seated you in, readied behind it at tp:board: its
     // stand-in and its model, dressed and warmed already, so only the mount's left)
-    const readied = !state.build && ahead?.kind === kind ? ahead : null;
+    const readied = ahead?.kind === kind ? ahead : null;
     if (!readied) dropAhead();
     ahead = null;
     // the ship dressed as the cutscene’s is (./shipDress.js): its stand-in
-    // (or the one readied), put in the map as it’s built, its plumes, its
-    // parts and its paint; then the map’s own, from what’s fitted
+    // (or the one readied), put in the map as it’s built, its plumes, the
+    // tiers that show and its paint; then the map’s own
     let standInAt = 0;
     dressed = dressShip({
       kind,
       T,
-      build: state.build,
       loadout: state.loadout,
       tiers: state.tiers,
       exhaust,
@@ -2781,7 +2759,7 @@ export async function create(canvas, ctx) {
     });
     // (its own model to come: the stand-in veiled till it's on, ./shipSwap.js;
     // only a model that never comes lets the stand-in show)
-    if (!state.build && hasModel(kind)) {
+    if (hasModel(kind)) {
       const model = dressed.model;
       veil = veilShip(model, {
         later: (fn, ms) =>
@@ -2796,14 +2774,12 @@ export async function create(canvas, ctx) {
     }
     state.model = dressed.model;
     restat();
-    state.barrels = {};
     rounds.setColor(arsenalOf(kind).heavy);
     // its shaders (and its exhaust's) made now, off the main thread, not on
     // its first frame: it may be set under the intro's cockpit, before the
     // flash (pages/Universe's tp:board)
     for (const root of [state.model.group, ...exhaust.meshes, exhaust.sparks.mesh]) precompile(renderer, root, camera, scene, post.on ? post.composer.readBuffer : undefined);
-    if (state.build || !hasModel(kind)) {
-      // a garage build is whole as it is: no model to load over it
+    if (!hasModel(kind)) {
       shipMounted(kind);
     } else {
       // its model, made ahead (./shipLoad.js: the page asked for it as soon
@@ -3058,18 +3034,12 @@ export async function create(canvas, ctx) {
   // the nose, bent onto the lead point when the guns are locked on and the
   // nose is near enough to it (targeting.js, as much as the aim-assist
   // setting allows); held, the guns keep firing at the ship's own pace
-  // the guns fitted for each ship (weapons.js): the blaster, and the
-  // secondary and ordnance the loadout fits (stock: the spread and the
-  // heavy rack), R or 1 2 3 to change
+  // each ship's guns (weapons.js): the blaster, and its secondary and
+  // ordnance (stock: the spread and the heavy rack; or the unique the skill
+  // tree has opened on that line), R or 1 2 3 to change
   let armory = null;
-  // the skill tree's effects as the guns take them: only the live uniques open (outfit.js's liveFx: a unique part
-  // after a skill reset, or with no room on the reactor, is dormant, its line stock's, from the stock mouths)
-  const armsFx = (loadout = state.loadout) => {
-    state.asleep = dormantLines(state.kind, loadout, state.fx, state.build, state.tune, state.core);
-    return liveFx(state.kind, loadout, state.fx, state.build, state.tune, state.core);
-  };
   const arms = () => {
-    if (!armory || armory.kind !== state.kind) armory = Object.assign(createArmory(state.kind, state.loadout, armsFx()), { kind: state.kind });
+    if (!armory || armory.kind !== state.kind) armory = Object.assign(createArmory(state.kind, state.fx), { kind: state.kind });
     return armory;
   };
   const shotAt = new THREE.Vector3();
@@ -3107,19 +3077,10 @@ export async function create(canvas, ctx) {
     state.lastInput = now;
     const [fx, fz] = forward(s.heading);
     const ahead = nose(s);
-    // from the part fitted for the line (the guns' barrels, the secondary's
-    // pods, the ordnance's launcher), each in turn; or the ship's own
-    const mods = state.model?.modules;
-    const asleep = state.asleep?.has(arm.line); // (a dormant unique's line: the stock shot from the stock mouths)
-    const mouths = (asleep ? null : mods?.muzzlesFor?.(arm.line)) ?? mods?.muzzles;
-    if (mouths?.length) {
-      map.worldToLocal(state.model.pivot.localToWorld(shotAt.set(...mouths[nextBarrel(state.barrels, arm.line, mouths.length)])));
-      mods.fire(asleep ? 'primary' : arm.line);
-    } else {
-      const mouth = muzzleOf(state.kind); // (weapons.js: the X-wing's wingtips in turn, the Star Destroyer's batteries either side of its tower)
-      const side = mouth.out ? (state.side = -state.side) * mouth.out : 0;
-      shotAt.set(s.x + ahead[0] * mouth.ahead - fz * side, s.y + ahead[1] * mouth.ahead, s.z + ahead[2] * mouth.ahead + fx * side);
-    }
+    // from the ship's own guns (weapons.js: the X-wing's wingtips in turn, the Star Destroyer's batteries either side of its tower)
+    const mouth = muzzleOf(state.kind);
+    const side = mouth.out ? (state.side = -state.side) * mouth.out : 0;
+    shotAt.set(s.x + ahead[0] * mouth.ahead - fz * side, s.y + ahead[1] * mouth.ahead, s.z + ahead[2] * mouth.ahead + fx * side);
     // through the point the mark is on, whichever mouth it leaves (targeting.js's convergeFrom); then bent onto the
     // lead from where it leaves, the muzzle, not the ship's middle, so it meets the lead (Force Focus's help onto the game's ships only)
     const dir = sight.aim(convergeFrom(shotAt, s, AIM.converge, ahead), shotAt, powers.aim(controls()).assist);
@@ -3128,7 +3089,7 @@ export async function create(canvas, ctx) {
     if (w.unique) v = unique.fire(arm.id, shotAt, dir, speed, w, shotPunch(w, g, gun));
     else if (w.heavy) launch(shotAt, dir, speed, w, g);
     else {
-      guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch: shotPunch(w, g, gun), damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { guns: state.loadout.guns, paint: coat() }) });
+      guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch: shotPunch(w, g, gun), damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { paint: coat() }) });
       showBolts(); // (keys and touch fire between frames)
     }
     net?.shot(shotAt, v, w.code);
@@ -4330,7 +4291,7 @@ export async function create(canvas, ctx) {
   // when each shows), the speed and the kills; the records are filled into
   // the HUD's each frame (flightHud.js writes them), nothing made
   const abilitiesWriter = createAbilitiesWriter(); // (on foot, on a touch screen: the abilities' buttons in the thumbs)
-  const clusterNow = { flying: false, onFoot: false, view: '', crash: false, dive: false, frozen: false, filmed: false, shield: 100, footInfo: null, armory: null, asleep: null };
+  const clusterNow = { flying: false, onFoot: false, view: '', crash: false, dive: false, frozen: false, filmed: false, shield: 100, footInfo: null, armory: null };
   const clusterOut = clusterView(clusterNow);
   // the law's strip (UniverseMap's): its stars, what it's doing (wanted, a
   // witness's report on its way, searching, or just the bounty), the bounty
@@ -4368,14 +4329,13 @@ export async function create(canvas, ctx) {
     c.shield = state.shield;
     c.footInfo = c.onFoot && foot.phase === 'walk' ? foot.info() : null;
     c.armory = state.kind ? arms() : null;
-    c.asleep = state.asleep ?? null; // (a dormant unique on the line picked: named beside it, lane 2's slice 9)
     frame.cluster = clusterView(c, clusterOut);
     // (in a ship: the speed against the boost's top, and the kills; on foot, neither)
     const s = c.flying && !c.onFoot ? state.ship : null;
     if (s) {
       readSpeed(speedPart, s, { held: state.keys.boost || state.boostBtn, tune: state.stats }); // (against its own boost's, as the galaxy's: speedLook.js)
       // (the speed the throttle's set to, its mark on the bar: only with the flight settings' Set it)
-      speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(state.stats) : null;
+      speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(state.stats, state.build ? null : hullFlight(state.kind)) : null;
       speedPart.nudging = speedPart.set !== null && throttleSet.nudging; // (the touch stick moving it: the readout says SET)
     }
     frame.speed = s ? speedPart : null;
@@ -4517,11 +4477,11 @@ export async function create(canvas, ctx) {
       }
     }
   };
-  // a part the hangar has that this ship hasn't got fitted (a merchant's offer)
+  // a paint job the hangar sells that this ship isn't wearing (a merchant's offer)
   const offerFor = () => {
-    const fitted = new Set(Object.values(state.loadout ?? {}));
-    const open = PARTS.filter((p) => p.id !== STOCK && !p.achievement && !fitted.has(p.id));
-    return open[Math.floor(Math.random() * open.length)] ?? null;
+    const open = PAINTS.filter((p) => p.id !== STOCK && !p.achievement && p.id !== state.loadout?.paint);
+    const p = open[Math.floor(Math.random() * open.length)];
+    return p ? { name: `${p.name} paint job` } : null;
   };
 
   // the fight with the director's capital ship (capitalRules.js's events,
@@ -5301,7 +5261,7 @@ export async function create(canvas, ctx) {
       ? { ship: gunPullAt(gunTake.path, (gunTake.t += dt)), events: [] }
       : portalShot.owns
       ? { ship: state.ship, events: [] } // (a great portal's haul has it: pull.js moves it, into the mouth, bumping nothing)
-      : step(state.ship, input, dt * state.catchUp, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace); // (the wall clock's time on a slow device: handling.js)
+      : step(state.ship, input && !state.build ? { ...input, hull: hullFlight(state.kind) } : input, dt * state.catchUp, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace); // (the wall clock's time on a slow device: handling.js; flown on its own hull's numbers, hulls.js, a garage build on the map's)
     const steppedRaw = held.length ? keepOut(state.ship, steppedFree, held, stepEvents, dt * state.catchUp) : steppedFree;
     if (state.point) state.point = pointStep(state.point, steppedRaw, dt * state.catchUp); // (a drag's aim, less what it turned)
     const stepped = powers.afterStep(steppedRaw, dt); // (Han's corkscrew: its sidestep)
@@ -5311,6 +5271,19 @@ export async function create(canvas, ctx) {
     const came = state.arrived?.id === 'rmportal' && jumpRun.dropping ? null : state.arrived;
     const ship = pulls.step(stepped, { boost: Boolean(input.boost), throttle: state.jump ? 0 : input.throttle, dt, now: state.clock, off: state.held || Boolean(jumping || crossing || gunTake || approach || docking), trip: state.auto?.id ?? null, came, onward: Boolean(state.then) });
     if (!state.held) state.ship = ship;
+    if (!state.held && outsized() && state.model) {
+      const h = holdStation(state.ship, [...solidsNow.filter((o) => !o.ship && o.r > 0).map((o) => ({ id: o.id, at: o.at, r: o.r, air: LANDING_IDS.has(o.id) ? airTop(o) : o.r })), ...landing.near()], state.model.length ?? 0); // (the map's own, and the Expanse's generated bodies near: sceneLanding.js)
+      if (h.body) {
+        state.ship = h.ship;
+        if (holdSaid !== h.body || wall() > holdUntil) {
+          holdSaid = h.body;
+          holdUntil = wall() + 8;
+          const core = byId(h.body)?.kind === 'core';
+          state.note = { text: holdWords(h.body, core), until: wall() + 4 };
+        }
+        if (state.auto?.id === h.body) endTrip(state.auto.id); // (a trip there ends where it holds)
+      }
+    }
     portalShot.step({ pull: pulls.state, ship: state.ship, dt, aspect: size.w / size.h, fov: FOV, height: size.h });
     // an open rift draws a ship flown near it toward its mouth, gently (riftRules.js: the boost gets away); not on a trip
     const drawn = state.held || state.jump || state.auto || crossing || gunTake || approach || docking ? null : pieces.riftDrift(state.ship, dt);
@@ -5476,7 +5449,7 @@ export async function create(canvas, ctx) {
     jumpRun.stepDrop(dt * state.catchUp);
     jumpRun.shape(m.group, noseOf(ship)); // (drawn out going into the jump and coming out of it: jumpRun.js)
     if (jumpRun.look.shake > 0 && !reduced) state.shake = Math.max(state.shake, jumpRun.look.shake);
-    driveShip(m, exhaust, engine, ship, input, { held: Boolean(state.held), dt, streak: state.streak, on: state.shown && !props.frozen && !document.hidden });
+    driveShip(m, exhaust, engine, ship, input, { held: Boolean(state.held), dt, streak: state.streak, warp: speedFeel.look.warp, on: state.shown && !props.frozen && !document.hidden });
     // sitting still a good while: the crew notice
     if (!state.idleSaid && !state.auto && Math.abs(ship.speed) < 0.05 && state.shown && !document.hidden && performance.now() - state.lastInput > IDLE) {
       state.idleSaid = true;
@@ -5536,6 +5509,7 @@ export async function create(canvas, ctx) {
   // ship flies on down through it onto the ground; without one (the dev
   // hooks' way, and the landing checks'), it's set down from where it is
   const startFoot = ({ id = state.landable, entry = null } = {}) => {
+    if (outsized()) return false; // (it lands nowhere: holdOff.js)
     if (!flying() || onFoot() || state.crash || state.dive || props.frozen || !state.model) return false;
     powers.cancel(); // (a power is the ship's: out of it, whatever's on stops)
     unique.clear();
@@ -5585,6 +5559,7 @@ export async function create(canvas, ctx) {
   // it is, so the next frame isn't another way in, nor on into the ground
   // (outcome: 'crash' come in too fast for a world that brings the crash down itself, landing/sceneLanding.js)
   const flyInto = (id, colour = null, outcome = 'smooth') => {
+    if (outsized()) return false; // (it goes into no world: holdOff.js)
     const to = flownInto(id);
     if (!to || !props.onOpen) return false;
     dropAuto();
@@ -5603,6 +5578,7 @@ export async function create(canvas, ctx) {
   // up and away: flying again from where the ship rose to (out past the
   // planet's air, its nose away from it: footScene's liftFrame)
   const endFoot = (done) => {
+    engines.setAir(0); // (back in space: the plume is a vacuum's)
     quietRoar();
     handOff(1200);
     const m = state.model;
@@ -5658,8 +5634,12 @@ export async function create(canvas, ctx) {
     m.group.visible = true;
     m.park?.(foot.phase !== 'land' && foot.phase !== 'lift');
     const lifting = foot.phase === 'land' || foot.phase === 'lift';
-    exhaust.set(lifting ? 0.25 : 0, 0, lifting ? 1 : 0);
-    m.setThrottle(lifting ? 0.25 : 0);
+    // (the flame as hard as the landing burns it: footScene.js's burn, what lights the ground under it)
+    const burn = lifting ? Math.max(0.25, foot.burn?.() ?? 0.25) : 0;
+    exhaust.set(burn, 0, lifting ? 1 : 0);
+    // (down in a world's air, the plume is the air's: a rocket's diamonds, a tight jet; an airless one's is space's)
+    engines.setAir(lifting && !byId(foot.id)?.airless ? 1 : 0);
+    m.setThrottle(burn);
     engine?.set({ speed: foot.phase === 'land' || foot.phase === 'lift' ? SHIP.cruise * 0.6 : 0, boost: false, on: state.shown && !props.frozen && !document.hidden && (foot.phase === 'land' || foot.phase === 'lift') });
     foot.day(sunInMap[foot.id] ? footSun.set(...sunInMap[foot.id]) : lightInMap());
     // on the way in through the air: shaken by the burn and the clouds (not
@@ -5718,9 +5698,28 @@ export async function create(canvas, ctx) {
   };
   // the station you're parked by, where it has a bay to dock in (scenePlaces.js's berth)
   const dockable = () => {
+    if (outsized()) return null; // (it holds station outside: holdOff.js)
     if (!flying() || onFoot() || state.crash || state.dive || state.jump || state.auto || approach || gunTake || crossing || props.frozen || state.at || dock.phase || ride.gunner() || state.view === 'map') return null;
     const id = places.docked();
     return id ? places.berth(id) : null;
+  };
+  // In the Falcon's pilot's seat, settled in and flying free (no jump, no autopilot, no crash, no gunner's seat):
+  // E stands you up to walk the ship (aboard/falconWalk.js). Chewie holds her where she is meanwhile: the ship stops.
+  // The star's light comes in through the canopy from where the map's key is, turned into the ship's frame.
+  const standable = () => Boolean(flying() && !onFoot() && state.view === 'cockpit' && state.kind === 'falcon' && cab?.kind === 'falcon' && state.cabK >= 1 && !state.crash && !state.dive && !state.jump && !state.auto && !dock.phase && !ride.gunner() && !props.frozen);
+  const starAboard = new THREE.Vector3();
+  const standUp = () => {
+    if (!standable()) return false;
+    heard();
+    const q = state.model?.group?.getWorldQuaternion(new THREE.Quaternion());
+    starAboard.copy(key.position).sub(key.target.position).normalize();
+    if (q) starAboard.applyQuaternion(q.invert());
+    if (!falconWalk.start({ star: starAboard.toArray() })) {
+      state.note = { text: WALK_WORDS.standing, until: wall() + 2 };
+      return true;
+    }
+    state.ship = { ...state.ship, speed: 0 };
+    return true;
   };
   // E there: the dock runs the ship in (its code fetched as you parked; a
   // press before it has come says so, and the next goes in)
@@ -5743,6 +5742,7 @@ export async function create(canvas, ctx) {
   // a home station you're at (the site's own pages): E lands in its bay, the way you'll go in asked as the ship runs
   // in (places/homeBays.js); less motion, or a gunner's seat, and the page's own way in as before
   const homeLandable = () => {
+    if (outsized()) return null;
     if (reduced || !flying() || onFoot() || state.crash || state.dive || state.jump || state.auto || approach || gunTake || crossing || props.frozen || dock.phase || ride.gunner() || state.view === 'map') return null;
     return state.at ? homeLand.berth(state.at) : null;
   };
@@ -6101,6 +6101,7 @@ export async function create(canvas, ctx) {
   // being the button there (universe.css hides its cap on a coarse pointer) and the line said once a note
   const keyCap = () => (state.padSeen ? PAD_ACT.cap : state.touchSeen ? null : 'E');
   let promptWas = null;
+  let standOffered = false; // (the prompt says E stands you up: the key does that, whatever else E does here)
   let figureSaid = null; // the line of whoever's near, said or waiting its turn (lib/speech.js)
   const placePrompt = () => {
     const el = props.prompt?.current;
@@ -6111,6 +6112,7 @@ export async function create(canvas, ctx) {
     let cap = 'G'; // (the key the prompt's for)
     let shown = null; // (the key it says, where that isn't cap: keyCap's)
     const info = footOn() ? foot.info() : null;
+    standOffered = false;
     if (props.frozen) text = '';
     else if (radioInFocus && radioHint && !onFoot() && !dock.phase && !state.crash && !state.dive && wall() >= radioReplyUntil) {
       text = radioHint;
@@ -6121,6 +6123,15 @@ export async function create(canvas, ctx) {
     } else if (radioHint && state.padSeen && !onFoot() && !dock.phase && flying() && !state.dive && !state.crash) {
       text = radioHint;
       plain = true;
+    } else if (falconWalk.hides()) {
+      // (aboard the Falcon: the thing in reach, E's; or what E said of it)
+      const d = falconWalk.info();
+      text = d.note ?? d.use?.say ?? '';
+      if (d.note || !d.use) plain = true;
+      else {
+        cap = 'E';
+        shown = keyCap() ?? 'E';
+      }
     } else if (dock.phase) {
       // (docking: running in, the lift's word, a room's name as you walk in, and by the ship the way back into it;
       // the launch says nothing, the ship not yet the pilot's)
@@ -6222,6 +6233,13 @@ export async function create(canvas, ctx) {
       text = `${THINGS.verb[near.verb] ?? near.verb}${near.name ? ` · ${near.name}` : ''}${THINGS.graded(near.grade)}`;
       cap = 'E';
       shown = keyCap() ?? 'E'; // (the key it says: X on a pad; data-key stays E, the touch screen's tap)
+    } else if (standable()) {
+      // (in the Falcon's pilot's seat: E stands you up to walk the ship, aboard/falconWalk.js)
+      text = falconWalk.ready() ? 'Stand up and walk the ship' : WALK_WORDS.standing;
+      standOffered = falconWalk.ready();
+      cap = 'E';
+      shown = keyCap() ?? 'E';
+      if (!falconWalk.ready()) plain = true;
     } else if (!onFoot() && state.aim && state.aimTorn && !state.jump && flying()) {
       // (where a star the Maw has torn up was: no J, and when it re-forms)
       text = `${skyName(state.aim) ?? destinationById(state.aim, places.look)?.name ?? state.aim} · ${CHART_WORDS.torn(mawEats.until(state.aimTorn))}`;
@@ -6464,7 +6482,9 @@ export async function create(canvas, ctx) {
     const skyOn = skyLight.step(footOn() ? foot.sky : null, { key: keyFull.intensity, ground: foot.sky?.ground, dt });
     setToonSky(scene, skyOn); // (and in a drawn figure's shade: lib/three/toonSky.js; nought off the ground, where the probe lights it)
     // (out in space a fill with no star behind it is no light at all: only a second star's own stays)
-    inSpace = !footOn() && !dock.hides();
+    // (in a station: inside its rooms, hides(), or in its own hangar as a ship lands or launches, indoors(): the
+    // station's light then, its ambient and fill, as spaceLit.frame below reads it)
+    inSpace = !footOn() && !dock.hides() && !dock.indoors();
     const fillTo = inSpace && l.fill.id === null ? 0 : l.fill.strength * (skyOn ? 1 - foot.sky.day : 1);
     fill.intensity += Math.max(-k, Math.min(k, fillTo - fill.intensity));
     // and a world between the ship and its star: its shadow, the key dimmed and
@@ -6644,7 +6664,7 @@ export async function create(canvas, ctx) {
     if (onFoot() || !flying() || state.dive || props.frozen || state.crash) scraper?.set(0); // (no rasp but while it flies and scrapes)
     if (flying() && (!state.dive || state.dive.generated) && !onFoot()) follow(dt);
     // somewhere to land and step out: a planet you're at (not a station)
-    const landable = flying() && !onFoot() && !state.crash && !state.dive && state.at && byId(state.at)?.kind !== 'core' && !byId(state.at)?.portal ? state.at : null; // (not a station, nor the gate into the galaxy)
+    const landable = !outsized() && flying() && !onFoot() && !state.crash && !state.dive && state.at && byId(state.at)?.kind !== 'core' && !byId(state.at)?.portal ? state.at : null; // (not a station, nor the gate into the galaxy)
     if (landable !== state.landable) {
       state.landable = landable;
       if (landable) footCode.want(); // (nearby.js asked already, unless it's come some other way)
@@ -7172,6 +7192,8 @@ export async function create(canvas, ctx) {
       handle.jettison();
       return e.preventDefault();
     }
+    // (the prompt offering to stand up in the Falcon's seat: E does what it says, before a place's own E)
+    if ((key === 'e' || (key === 'enter' && !onControl)) && standOffered && standUp()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && dockPress()) return e.preventDefault();
     if (key === 'l' && !e.repeat && belowPress()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && podTake()) return e.preventDefault();
@@ -7573,7 +7595,6 @@ export async function create(canvas, ctx) {
   canvas.addEventListener('pointerleave', onLeave);
 
   state.loadout = readLoadout(props.loadout);
-  state.tune = readTune(props.tune);
   state.tiers = props.tiers && typeof props.tiers === 'object' ? props.tiers : {};
   setSkills(props.skillFx, props.powerPicks);
   setShip(props.ship ?? null);
@@ -7685,7 +7706,7 @@ export async function create(canvas, ctx) {
 
   // in development, renderer counts and the ship, for checking from a browser
   if (import.meta.env.DEV) {
-    window.__universeDebug = { light: spaceLit, burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), skills: (fx) => setSkills(fx, state.picks), asleep: () => [...(state.asleep?.keys() ?? [])], seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), crewAs: (who = null, gunner, mate) => ((playing = { kind: state.kind, who }), gunner !== undefined && (gunnerKind = () => gunner), mate !== undefined && (gunnerWho = () => mate)), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), home: { at: (id) => planetOf[id]?.group.position.toArray(), bay: (id) => planetOf[id]?.bay, berth: (id) => homeLand.berth(id), way: () => homeLand.way, press: () => homePress(), page: () => dock.page(), card: (slot) => dock.info()?.home && emit({ type: 'homeCard', id: dock.info().home, slot }) }, dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), below: () => belowPress(), strike: () => dock.strike(), sheathe: () => dock.sheathe(), armed: () => dock.armed(), orbit: (a) => dock.orbit(a), aboard: (kind) => Boolean(dockCode.value && aboardOf(kind) && dock.aboard({ station: aboardOf(kind), model: state.model, kind })), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, boardAt: m.boardAt, spots: m.spots, sleds: m.sleds, folk: m.folk, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), put: (x, z, yaw) => dock.put({ x, z, yaw }), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, dust: (hold) => (hold === undefined ? { gain: shaftHold ?? dustLit.now, held: shaftHold, medium: state.ship ? mediumAt([state.ship.x, state.ship.y, state.ship.z], dusty) : null, colour: [...shaft.colour] } : (shaftHold = hold)), shade: () => ({ k: keyShade.now.k, gain: keyShade.now.gain, colour: keyShade.now.colour.toArray(), body: keyShade.now.body?.id ?? null, key: key.intensity }), remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
+    window.__universeDebug = { engine: () => engine, light: spaceLit, burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), skills: (fx) => setSkills(fx, state.picks), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), crewAs: (who = null, gunner, mate) => ((playing = { kind: state.kind, who }), gunner !== undefined && (gunnerKind = () => gunner), mate !== undefined && (gunnerWho = () => mate)), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, rings: ringPasses, startFoot: async (o) => (await footCode.want(), startFoot(o)), home: { at: (id) => planetOf[id]?.group.position.toArray(), bay: (id) => planetOf[id]?.bay, berth: (id) => homeLand.berth(id), way: () => homeLand.way, press: () => homePress(), page: () => dock.page(), card: (slot) => dock.info()?.home && emit({ type: 'homeCard', id: dock.info().home, slot }) }, dock: { want: () => dockCode.want(), able: () => dockable(), press: () => dockPress(), below: () => belowPress(), strike: () => dock.strike(), sheathe: () => dock.sheathe(), armed: () => dock.armed(), orbit: (a) => dock.orbit(a), aboard: (kind) => Boolean(dockCode.value && aboardOf(kind) && dock.aboard({ station: aboardOf(kind), model: state.model, kind })), now: () => { const m = dock.debug(); return { phase: dock.phase, info: dock.info(), me: m && { x: m.x, y: m.y, z: m.z, yaw: m.yaw, room: m.room, pad: m.pad, boardAt: m.boardAt, spots: m.spots, sleds: m.sleds, folk: m.folk, layout: { doors: [...m.layout.doors.values()].map(({ id, a, b, x, z }) => ({ id, a, b, x, z })), rooms: [...m.layout.rooms.values()].map(({ id, kind, box }) => ({ id, kind, box })) } } }; }, leave: () => dock.leave(), board: () => dock.board(), put: (x, z, yaw) => dock.put({ x, z, yaw }), turn: (dx, dy) => dock.turn(dx, dy), first: () => dock.first() }, travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, approach: () => (approach ? { id: approach.id, mode: approach.mode, t: approach.t, speed: approach.speed, over: approach.over, at: [...approach.planet.at], r: approach.R } : null), net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, dust: (hold) => (hold === undefined ? { gain: shaftHold ?? dustLit.now, held: shaftHold, medium: state.ship ? mediumAt([state.ship.x, state.ship.y, state.ship.z], dusty) : null, colour: [...shaft.colour] } : (shaftHold = hold)), shade: () => ({ k: keyShade.now.k, gain: keyShade.now.gain, colour: keyShade.now.colour.toArray(), body: keyShade.now.body?.id ?? null, key: key.intensity }), remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -7698,6 +7719,7 @@ export async function create(canvas, ctx) {
       return b.key;
     } };
     window.__universeDebug.cast = { ledger: castLedger, space: spaceCast, flush: castFlush }; // (the living cast: lane C)
+    window.__universeDebug.falconWalk = falconWalk; // (the walk aboard the Falcon: scripts/falcon-tour-shots.mjs)
     window.__universeDebug.skyLight = () => skyLight.state(); // (the sky as the light on foot: landings/skyEnv.js)
     window.__universeDebug.planets = Object.assign([...planets], planetPlay.debug); // (the planets, as the landings' checks find one, and the planet powers: cataclysm/play.js)
     window.__universeDebug.gunner = (kind, aim = null, opts = null) => (kind !== undefined && ride.preview(kind, aim, opts), ctx.invalidate(), ride.debug()); // (a gun station from your own ship, ride/ride.js; null leaves it, { tail: true } a foe closing from behind; nothing reads it)
@@ -7733,7 +7755,6 @@ export async function create(canvas, ctx) {
       controls: controls(),
       loadout: { ...state.loadout },
       stats: { ...state.stats },
-      modules: state.model?.modules ? { nozzles: state.model.modules.nozzles.length, muzzles: state.model.modules.muzzles.length, flame: state.model.modules.flame } : null,
       pilots: pilots.targets.filter((p) => p.peer).map((p) => ({ id: p.peer, name: p.name, kind: p.kind, loadout: p.loadout, at: p.at.toArray().map((v) => +v.toFixed(2)) })),
       online: net?.snapshot().status ?? null,
       lead: state.lead && { x: +state.lead.x.toFixed(2), y: +state.lead.y.toFixed(2), z: +state.lead.z.toFixed(2), t: +state.lead.t.toFixed(2), hot: state.hot },
@@ -7962,14 +7983,10 @@ export async function create(canvas, ctx) {
       syncJumpPause();
       if (next.controls?.longJump !== 'hops') stopHops();
       if ((next.ship ?? null) !== state.kind) {
-        state.loadout = readLoadout(next.loadout); // (a new ship comes fitted as it was left)
-        state.build = sameBuild(next.build) ? state.build : readBuildWire(next.build ? writeBuild(next.build) : null); // (and on the hull it was left on)
-        state.tune = readTune(next.tune); // (and tuned as it was)
+        state.loadout = readLoadout(next.loadout); // (a new ship comes in the paint it was left in)
       }
       setShip(next.ship ?? null);
-      setBuild(next.build ?? null);
       setLoadout(next.loadout);
-      setTune(next.tune);
       setCores(next.tiers);
       showPod();
       setSkills(next.skillFx, next.powerPicks);
@@ -8281,7 +8298,7 @@ export async function create(canvas, ctx) {
     // level the map's own, ./planetMaps.js's)
     shipDress() {
       if (!state.kind) return null;
-      return { kind: state.kind, build: state.build ?? null, loadout: state.loadout, tiers: state.tiers ?? null, looks: ['cruiser', 'rv'].includes(state.kind) ? crewLooks() : undefined, level: smallMaps ? 'mid' : detailLevel() };
+      return { kind: state.kind, loadout: state.loadout, tiers: state.tiers ?? null, looks: ['cruiser', 'rv'].includes(state.kind) ? crewLooks() : undefined, level: smallMaps ? 'mid' : detailLevel() };
     },
     // the one-shot way down onto a generated planet (landing/sceneLanding.js's hold, release and free,
     // and the flight's world for the dive's route; pages/Universe.jsx makes that world behind the dive)
@@ -8373,6 +8390,7 @@ export async function create(canvas, ctx) {
       canvas.removeEventListener('pointerdown', onDown);
       window.removeEventListener('pointerdown', onTouchSeen, true);
       looker.detach();
+      falconWalk.dispose();
       canvas.removeEventListener('wheel', onWheel);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);

@@ -22,10 +22,6 @@ export default function Arms({ className = '', keys = false }) {
           </span>
         )}
       </div>
-      {/* (a dormant unique on the line picked: its name and why, dimmed, the line's name above staying what fires) */}
-      <span className="hud-arms-sleep" hidden>
-        <span className="hud-arms-sleep-name" /> <span className="hud-arms-sleep-why" />
-      </span>
       <span className="hud-arms-lines">
         <i className="hud-arms-line" />
         <i className="hud-arms-line" />

@@ -1,7 +1,7 @@
-// The Hangar's Arms, as plain rules: the ship's three lines as they're
-// fitted (the universe's armoury, weapons.js), each with what it does (a
-// hit's damage, shots a second at the ship's stock pace, the shots in a
-// burst, the ordnance rack), and the shipyard slot it's changed in; and a
+// The Hangar's Arms, as plain rules: the ship's three lines (the universe's
+// armoury, weapons.js: its own stock, or a unique the skill tree opened on
+// that line), each with what it does (a hit's damage, shots a second at the
+// ship's stock pace, the shots in a burst, the ordnance rack); and a
 // crew member's guns for the hand, their own first and then the ones any
 // of them may pick (the galaxy's table, weaponRules.js), none for a Jedi
 // (their blade is the Crew's) or for Artoo; and the skill tree's eight
@@ -12,10 +12,10 @@
 // the torpedoes heaviest a shot, whichever ship), a hand's on every hand
 // gun's; none past full, whatever the skills add.
 //
-//   LINE_SLOT, STOCK_CADENCE
-//   shipLines(ship, loadout, fx) → [{ line, name, weapon, damage, rate, shots, volley (a pull's damage), dps, rack: { ammo, reload } | null, meters: { volley, rate, dps } }]
+//   STOCK_CADENCE
+//   shipLines(ship, fx) → [{ line, name, weapon, damage, rate, shots, volley (a pull's damage), dps, rack: { ammo, reload } | null, meters: { volley, rate, dps } }]
 //   handGuns(who, arms) → [{ id, name, about, damage, hit (a pull's damage), rate, range, heat, unique, meters: { damage, rate, range } }]
-//   uniqueArms(arms) → [{ id, node, name, does, line (its words alone), fits ('Ordnance' | 'Secondary' | 'In the hand'), from, where ('ship' | 'hand'), slot (the shipyard's, a ship's), opens ('Skills · Guns · Seismic charge'), open }]
+//   uniqueArms(arms) → [{ id, node, name, does, line (its words alone), fits ('Ordnance' | 'Secondary' | 'In the hand'), from, where ('ship' | 'hand'), opens ('Skills · Guns · Seismic charge'), open }]
 //   stepsTo(node, nodes, met) → [{ says, done } × 3]: what opening a unique weapon takes, in its order:
 //     an achievement from its universe, a skill of its branch's tier above, then its own skill taken
 // (`fx`, `arms`: the skill tree's effects and its fx.arms, the unique weapons opened)
@@ -26,7 +26,6 @@ import { SHIP_WEAPONS, createArmory } from '../universe/shared/hangar';
 import { BRANCH_LABEL, KEY_LABEL, NODES } from './skills/tree';
 import { CADENCE } from '../../lib/combat/flight/guns';
 
-export const LINE_SLOT = { primary: 'guns', secondary: 'secondary', ordnance: 'ordnance' };
 // each ship's seconds between blaster shots, as both maps fly them
 // (lib/combat/flight/guns.js's CADENCE)
 export const STOCK_CADENCE = CADENCE;
@@ -35,8 +34,8 @@ const share = (v, most) => Math.min(1, Math.round((v / most) * 100) / 100);
 // (a ship gun's rate is the ship's pace over its own cadence, so a share of the quickest is the same at any pace)
 const SHIP_MOST = Object.values(SHIP_WEAPONS).reduce((m, w) => ({ volley: Math.max(m.volley, w.damage * w.count), rate: Math.max(m.rate, 1 / w.cadence), dps: Math.max(m.dps, (w.damage * w.count) / w.cadence) }), { volley: 0, rate: 0, dps: 0 });
 
-export function shipLines(ship, loadout, fx = undefined) {
-  const arm = createArmory(ship, loadout, fx);
+export function shipLines(ship, fx = undefined) {
+  const arm = createArmory(ship, fx);
   const base = STOCK_CADENCE[ship] ?? 0.18;
   return [0, 1, 2].map((i) => {
     arm.select(i);
@@ -84,7 +83,6 @@ export function uniqueArms(arms = []) {
         fits: ship ? cap(ship.line) : 'In the hand',
         from: cap(KEY_LABEL[n.key]),
         where: ship ? 'ship' : 'hand',
-        slot: ship ? LINE_SLOT[ship.line] : null,
         opens: `Skills · ${BRANCH_LABEL[n.branch]} · ${n.name}`,
         open: open.includes(n.arms),
       };

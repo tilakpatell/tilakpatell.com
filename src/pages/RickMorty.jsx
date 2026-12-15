@@ -120,7 +120,7 @@ export default function RickMorty() {
 
   return (
     <div className="relative rm-page" style={{ '--rm-horizon': `url("/art/curve/${d.id}.webp")`, '--rm-horizon-sm': `url("/art/curve/${d.id}-sm.webp")` }}>
-      <RmWorld frozen={aboard.yard.yard} onHangar={aboard.open} menu={menu} cruiser={aboard.stats} loadout={aboard.yard.loadout} skillFx={aboard.fx} powerPicks={aboard.picks} />
+      <RmWorld frozen={aboard.yard.yard} onHangar={aboard.open} menu={menu} cruiser={aboard.stats} skillFx={aboard.fx} powerPicks={aboard.picks} />
       <HangarAboard yard={aboard.yard} tab={aboard.tab} onTab={aboard.setTab} shipName={CRUISER} doorAt=".rm-hangar-btn" />
       <RmEarnNote note={aboard.yard.yardNote} />
       <WorldMenu menu={menu} title="Dimension C-137" sub="The Smiths’ street" where="rickmorty" chip={false} />

@@ -87,13 +87,16 @@ describe('where there is to go', () => {
     expect(findDestinations('station', 'nebula')).toEqual([]);
   });
 
-  it('Gazorpazorp’s about says the cruiser sets down, and the walked-into planets’ that Morty goes in by their portal', () => {
-    const about = destinationById('gazorpazorp').about;
-    expect(about).toMatch(/the cruiser sets down/);
-    expect(about).toMatch(/climb out as Rick/);
-    expect(about).toMatch(/take off/);
-    expect(about).not.toMatch(/on foot as Morty|portal/);
-    for (const m of MOONS.filter((x) => x.id !== 'gazorpazorp')) {
+  it('a whole world’s about says the cruiser sets down, and the walked-into planets’ that Morty goes in by their portal', () => {
+    expect(MOONS.filter((x) => x.big).map((x) => x.id)).toEqual(expect.arrayContaining(['gazorpazorp', 'birdworld']));
+    for (const m of MOONS.filter((x) => x.big)) {
+      const about = destinationById(m.id).about;
+      expect(about, m.id).toMatch(/the cruiser sets down/);
+      expect(about, m.id).toMatch(/climb out as Rick/);
+      expect(about, m.id).toMatch(/take off/);
+      expect(about, m.id).not.toMatch(/on foot as Morty|portal/);
+    }
+    for (const m of MOONS.filter((x) => !x.big)) {
       expect(destinationById(m.id).about, m.id).toMatch(/on foot as Morty/);
       expect(destinationById(m.id).about, m.id).toMatch(/portal/);
     }
@@ -217,10 +220,11 @@ describe('the drives', () => {
 
   it('drops out of super speed in a couple of seconds once the pilot takes the stick', () => {
     // flying out at super speed, then let go of the autopilot (no overdrive). (It weaves out among the stations
-    // first: 8 s, since Hero Reach moved 2,500 further out, 2026-12-06, and Invincible's bearing with it; 7 s before)
+    // first: 8 s, since Hero Reach moved 2,500 further out, 2026-12-06, and Invincible's bearing with it; 7 s before;
+    // 15 s since the home drive took ship.js's HOME_PULSE between the stations, 2026-12-15: 13.7 measured)
     let s = spawn('home');
     const park = parkFor('invincible', [s.x, s.z]);
-    for (let t = 0; t < 8; t += 1 / 60) s = step(s, autopilot(s, 'invincible', park, undefined, OVERDRIVE).input, 1 / 60).ship;
+    for (let t = 0; t < 15; t += 1 / 60) s = step(s, autopilot(s, 'invincible', park, undefined, OVERDRIVE).input, 1 / 60).ship;
     expect(s.speed).toBeGreaterThan(SHIP.pulse * 2);
     for (let t = 0; t < 2; t += 1 / 60) s = step(s, { throttle: 1, boost: true }, 1 / 60).ship;
     expect(s.speed).toBeLessThanOrEqual(SHIP.pulse + 1);

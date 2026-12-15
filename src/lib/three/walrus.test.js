@@ -130,6 +130,9 @@ describe('a 2017 figure, light first and its full cut swapped in', () => {
     expect(cutsToLoad('/c/luke.glb', 'ultra')).toEqual(['/c/luke.lod1.glb', '/c/luke.ultra.glb']);
     expect(cutsToLoad('/c/luke.glb', 'mid')).toEqual(['/c/luke.lod1.glb']);
     expect(cutsToLoad('/c/luke.glb', 'ultra', { lowData: true })).toEqual(['/c/luke.lod1.glb']);
+    // (a full-fidelity row's plain cut is its LOD 0: it asks for no `.ultra`, which it has none of)
+    expect(cutFor('/c/stormtrooper.glb', 'ultra', { full: true })).toBe('/c/stormtrooper.glb');
+    expect(cutsToLoad('/c/stormtrooper.glb', 'ultra', { full: true })).toEqual(['/c/stormtrooper.lod1.glb', '/c/stormtrooper.glb']);
   });
 
   it('puts the full cut’s skinned meshes on the bones already playing, and takes the light ones off', () => {

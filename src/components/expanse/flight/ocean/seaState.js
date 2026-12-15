@@ -7,12 +7,14 @@
 //   windWaveHeight(speed, reach, seconds, g?) → metres: the wind sea a wind raises over a fetch
 //   seaState(body, wind, rain?, cyclone?, local?) → { seed, g, heading, windHeading, fetch, strength,
 //     swell, windHeight, offshore, significant, waveLength, period, windShare, breaking, roughness, fresh }
-//     body: { seed, g, pressure }; wind m/s; local: { fresh, reach, depth, duration, windHeading, gust, following }
+//     body: { seed, g, pressure }; wind m/s; local: { fresh, reach, depth, duration, windHeading, gust (m/s), storm (0…1), following }
 //   whitecapCover(speed) → 0…1: the share of the sea that is breaking white under a wind
 //   foamCover(state) → 0…FOAM_MOST: the share of the sea that is breaking now, by its wind and its weather
 //   probit(p) → the standard normal's quantile: how many deviations a share p of a bell lies under
 //   windAtSea(share) → m/s: the weather's wind, 0…1, as the sea's surface feels it (WIND_GALE at most)
-//   seaOf(spec, weathering?, local?) → a generated planet's sea state from its own spec and weather
+//   seaOf(spec, weathering?, local?) → a generated planet's sea state from its own spec and weather: the
+//     forecast's `windMs`, `gust` (m/s), `heading`, `storm` and `cyclone` (0…1) where it gives them
+//    , else its `wind` as a share; `rain` 0…1
 
 const { sin, min, max, sqrt, tanh, hypot, PI } = Math;
 const sat = (x) => min(1, max(0, x));
@@ -24,6 +26,8 @@ export const STRENGTH = Object.freeze([0.065, 2.74]);
 // over water runs to hurricane force in any rain. At the sea's surface that share is read as far as
 // a whole gale and no further, more gently at first, so a wet day is a rough sea and not a white one.
 export const WIND_GALE = 22;
+// (the most wind the sea's rules are read at, m/s: past a strong hurricane's)
+export const WIND_MOST = 60;
 export const windAtSea = (share) => WIND_GALE * Math.min(1, Math.max(0, share)) ** 1.3;
 
 export function windWaveHeight(speed, reach, seconds, g = G_EARTH) {
@@ -55,9 +59,10 @@ export function seaState(body, wind, rain = 0, cyclone = 0, local = {}) {
   const strength = min(STRENGTH[1], max(STRENGTH[0], significant / (fresh ? RMS4.fresh : RMS4.salt)));
   const steepness = windHeight / max(1, waveLength);
   const opposed = max(0, -(local.following ?? 0));
-  const breaking = sat((speed - 3) * 0.049 + max(0, steepness - 0.028) * 3.1 + 0.12 * rain + 0.21 * cyclone + 0.13 * opposed + 0.08 * min(1, residual / 3));
+  const storm = sat(local.storm ?? 0);
+  const breaking = sat((speed - 3) * 0.049 + max(0, steepness - 0.028) * 3.1 + 0.12 * rain + 0.21 * cyclone + 0.14 * storm + 0.13 * opposed + 0.08 * min(1, residual / 3));
   const windShare = windHeight ** 2 / max(0.0001, offshore ** 2);
-  const roughness = sat((speed + 0.24 * max(0, (local.gust ?? wind) - wind)) / 16 + 0.16 * rain + 0.11 * opposed);
+  const roughness = sat((speed + 0.24 * max(0, (local.gust ?? wind) - wind)) / 16 + 0.16 * rain + 0.12 * storm + 0.11 * opposed);
   // (the longest cascade's metres: the far swell's own, a share of the whole so the sum stays the sea's)
   const swell = min(0.39 * depth, 0.5 * farSwell) * min(1, significant / max(0.001, offshore));
   return { seed, g, heading, fetch, strength, swell, breaking, windShare, windHeight, offshore, significant,
@@ -102,8 +107,12 @@ export function seaOf(spec, weathering, local = {}) {
   const w = spec.water ?? {};
   const fresh = local.fresh ?? w.kind === 'lake';
   const usual = 2 + 14 * (w.chop ?? (fresh ? 0.23 : min(0.92, 0.42 + 0.32 * (a.jet ?? 0.5))));
-  const blown = weathering ? windAtSea(weathering.wind ?? 0) : 0;
+  // (the forecast's own wind, m/s at ten metres, where the weather has it; the share's reading else)
+  const forecast = Number.isFinite(weathering?.windMs) ? min(WIND_MOST, max(0, weathering.windMs)) : null;
+  const blown = weathering ? forecast ?? windAtSea(weathering.wind ?? 0) : 0;
   const wind = max(blown, weathering ? 0.35 * usual : usual);
   const body = { seed: a.seed ?? ((spec.seed ?? 0) % 1024), g: a.gravity, pressure: a.pressure || 1 };
-  return seaState(body, wind, weathering?.rain ?? 0, 0, { ...local, fresh, windHeading: local.windHeading ?? weathering?.heading });
+  const gust = Number.isFinite(weathering?.gust) ? min(WIND_MOST, weathering.gust) : undefined;
+  return seaState(body, wind, weathering?.rain ?? 0, sat(weathering?.cyclone ?? 0), {
+    ...local, fresh, windHeading: local.windHeading ?? weathering?.heading, gust: local.gust ?? gust, storm: local.storm ?? sat(weathering?.storm ?? 0) });
 }

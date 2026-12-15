@@ -17,11 +17,12 @@
 //
 //   siteFor(spec, poi) → the walkable site (siteOf's) | null
 //   placementsFor(spec, poi, { heightAt, site }) → { list: [{ kind, model?,
-//     opts?, at: [x, z], y, yaw, pitch?, roll?, scale, abs: true, solid:
-//     false }], dropped }
+//     opts?, at: [x, z], y (its foot: lib/land/flight/seat.js's seatOn), yaw, pitch?, roll?, scale,
+//     abs: true, solid? (as the row says; none: solid as its model is) }], dropped }
 
 import { makeHeight, siteOf } from '../../galaxy/shared/ground';
 import { DROP_Y, LANDMARK_MAX, SITE_PLACES, landmarkRowsOf } from '../../../lib/land/flight/landmarkTables';
+import { seatOn } from '../../../lib/land/flight/seat';
 
 // the site's air, not its places': drawn by the walkable site round you, never from a ship
 const AIR = new Set(['lightshafts', 'ds2sky', 'ds1sky']);
@@ -79,8 +80,15 @@ function relief(h, x, z) {
   return Math.max(...ys) - Math.min(...ys);
 }
 
+// where a thing's foot goes: on the lowest ground its footprint covers (lib/land/flight/seat.js's
+// rule, every placed thing's), its footprint LANDMARK_FOOT metres round at its scale, or its own
+const LANDMARK_FOOT = 2;
+const seatOf = (heightAt, at, t) => seatOn(heightAt, at[0], at[1], (t.foot ?? LANDMARK_FOOT) * (t.scale ?? 1))?.y ?? heightAt(at[0], at[1]);
+
 const spec4 = (t, at, y) => {
-  const out = { kind: t.kind, at, y, yaw: t.yaw ?? 0, scale: t.scale ?? 1, abs: true, solid: false };
+  // (solid as its own model is: walked round, flown into; the owner, 2026-12-15, nothing phased through)
+  const out = { kind: t.kind, at, y, yaw: t.yaw ?? 0, scale: t.scale ?? 1, abs: true };
+  if (t.solid != null) out.solid = t.solid;
   for (const k of ['model', 'opts', 'pitch', 'roll']) if (t[k] != null) out[k] = t[k];
   return out;
 };
@@ -116,7 +124,7 @@ function fromSite({ site, height }, m, poi, heightAt) {
       list.push(spec4(t, at, base + (t.y ?? 0) - siteBase));
       continue;
     }
-    const ground = heightAt(at[0], at[1]);
+    const ground = seatOf(heightAt, at, t);
     // (what matters is the ground under it, not how high its place is: a
     // house on a gentle slope stands on the flight's level ground as well,
     // a wall along a riverbank doesn't)
@@ -132,7 +140,7 @@ function fromSite({ site, height }, m, poi, heightAt) {
 
 function fromRow(t, poi, heightAt) {
   const at = [poi.at[0] + t.at[0], poi.at[1] + t.at[1]];
-  return spec4(t.kit ? { ...t, kind: 'kit', model: `kit:${t.kit.kit}/${t.kit.name}` } : t, at, heightAt(at[0], at[1]));
+  return spec4(t.kit ? { ...t, kind: 'kit', model: `kit:${t.kit.kit}/${t.kit.name}` } : t, at, seatOf(heightAt, at, t));
 }
 
 function fromTable(rows, poi, heightAt) {

@@ -25,7 +25,7 @@ const el = () => {
   };
   return e;
 };
-const ONE = ['.hud-vitals', '.hud-vitals-n', '.hud-arms', '.hud-arms-name', '.hud-arms-heat', '.hud-arms-sleep', '.hud-arms-sleep-name', '.hud-arms-sleep-why'];
+const ONE = ['.hud-vitals', '.hud-vitals-n', '.hud-arms', '.hud-arms-name', '.hud-arms-heat'];
 const dom = () => {
   const parts = Object.fromEntries(ONE.map((s) => [s, el()]));
   const many = { '.hud-arms-line': [el(), el(), el()], '.hud-arms-pip': Array.from({ length: PIPS }, el) };
@@ -64,22 +64,6 @@ describe('the flight cluster’s writer', () => {
     expect(pips.map((p) => p.hasAttribute('data-full'))).toEqual([true, true, false, false, false, false, false, false]);
     expect(pips[2].style.getPropertyValue('--fill')).toBe('0.50');
     expect(pips.map((p) => p.hidden)).toEqual([false, false, false, false, true, true, true, true]);
-  });
-
-  it('names a dormant unique under the line picked, and why; hidden with none, and on foot (lane 2, slice 9)', () => {
-    const root = dom();
-    const c = createFlightCluster();
-    const sleep = q(root, '.hud-arms-sleep');
-    c.place(root, { on: true, vitals: null, arms: { ...torpedoes, sleep: 'Blue sky cluster', why: 'Needs its skill' } });
-    expect(q(root, '.hud-arms-name').textContent).toBe('Proton torpedoes'); // (what fires, stock's)
-    expect([sleep.hidden, q(root, '.hud-arms-sleep-name').textContent, q(root, '.hud-arms-sleep-why').textContent]).toEqual([false, 'Blue sky cluster', 'Needs its skill']);
-    c.place(root, { on: true, vitals: null, arms: { ...torpedoes, sleep: 'Blue sky cluster', why: 'Needs power' } });
-    expect(q(root, '.hud-arms-sleep-why').textContent).toBe('Needs power');
-    c.place(root, { on: true, vitals: null, arms: { ...torpedoes, sleep: '', why: '' } });
-    expect(sleep.hidden).toBe(true);
-    c.place(root, { on: true, vitals: null, arms: { ...torpedoes, sleep: 'Blue sky cluster', why: 'Needs its skill' } });
-    c.place(root, { on: true, vitals: null, arms: { name: 'DL-44', line: 'hand', heat: 0, locked: false, vent: null } });
-    expect(sleep.hidden).toBe(true);
   });
 
   it('writes a gun in the hand: its name and its heat, and the vent’s marker while it’s locked', () => {

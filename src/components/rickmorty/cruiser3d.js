@@ -71,7 +71,7 @@ export async function createCruiser3D(canvas) {
   }
   const ship = cruiser.group;
   const bells = CANS.map(([x, y, z]) => [x, y - TALL / 2, z]);
-  const jets = cruiserPlasma(ship, bells, 3.54 / 8.532, -1);
+  const jets = cruiserPlasma(ship, bells, 3.54 / 8.532, -1, undefined, { light: true });
   let previous = 0;
   let lean = 0;
   let dive = 0; // (pose's v, for the crew)

@@ -20,6 +20,7 @@
 //   hull.ring(slot, R, w, h, { seg, bevel, color, arc, start })  a band of w by h at radius R
 //   hull.beam(slot, a, b, r, { seg, color, square })       a strut from a to b
 //   hull.quad(slot, a, b, c, d, { color, uv })             one face, a b c d going round
+//   hull.pane(slot, w, h, { color })                        a window's glass looking down +z, its UV a unit its height
 //   hull.plates(slot, w, h, { min, lift, gap, tone, color, thick })
 //       a face (x by y, looking down +z) covered in raised plates of many sizes, a gap between them
 //   hull.lit(slot, o, u, v, { nu, nv, light, tone })      a face cut fine, each corner coloured by light(p, n)
@@ -183,6 +184,22 @@ export function createHull({ detail = 1, texel = 1, seed = 'hull', dry = false }
     quad(slot, a, b, c, d, { color = WHITE } = {}) {
       const n = unit([(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])]);
       face(slot, d ? [a, b, c, d] : [a, b, c], n, color, [0, 0]);
+      return hull;
+    },
+    // a window's glass, w by h looking down +z about the origin: its UV a unit its height whatever the
+    // hull's texel (u from 0 to w / h, v from 0 to 1), for a room drawn behind it (materials.js's RoomMaterial)
+    pane(slot, w, h, { color = WHITE } = {}) {
+      const k = frame.s * texel;
+      const [a, b, c, d] = [
+        [-w / 2, -h / 2, 0],
+        [w / 2, -h / 2, 0],
+        [w / 2, h / 2, 0],
+        [-w / 2, h / 2, 0],
+      ];
+      const uv = (p) => [(p[0] + w / 2) / h / k, (p[1] + h / 2) / h / k];
+      const n = [0, 0, 1];
+      tri(slot, a, b, c, n, n, n, uv(a), uv(b), uv(c), color);
+      tri(slot, a, c, d, n, n, n, uv(a), uv(c), uv(d), color);
       return hull;
     },
     // a flat face o + u·s + v·t cut nu by nv, each corner's colour asked of `light(point, normal)`: a wall a

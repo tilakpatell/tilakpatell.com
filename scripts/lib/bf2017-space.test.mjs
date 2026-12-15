@@ -97,3 +97,20 @@ describe('the maps a kit’s shader graph binds', () => {
     }
   });
 });
+
+describe('withMounts', () => {
+  it('puts the CR90’s six turrets where its prefab does, through the hull’s own place', async () => {
+    const { MOUNTS, withMounts } = await import('./bf2017-space.mjs');
+    const hull = Object.keys(MOUNTS)[0];
+    const parts = withMounts([{ file: hull, at: [10, 0, 0], quaternion: [0, Math.SQRT1_2, 0, Math.SQRT1_2], scale: [1, 1, 1] }]);
+    expect(parts).toHaveLength(7);
+    // (the top turret, 37.8 m forward and 6.8 up: forward along the hull's +z, which the hull's quarter turn brings to +x)
+    const top = parts.find((p) => /largeturrettop/.test(p.file));
+    expect(top.at[0]).toBeCloseTo(10 + 37.76684, 3);
+    expect(top.at[1]).toBeCloseTo(6.80464, 3);
+    expect(top.at[2]).toBeCloseTo(0, 3);
+    for (const p of parts) expect(Math.hypot(...p.quaternion)).toBeCloseTo(1, 5);
+    // (a model with no mounts keeps its parts as they are)
+    expect(withMounts([{ file: 'x.glb', at: [0, 0, 0], quaternion: [0, 0, 0, 1], scale: [1, 1, 1] }])).toHaveLength(1);
+  });
+});

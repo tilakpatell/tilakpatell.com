@@ -5,9 +5,9 @@
 //   keys: H opens the yard (the map behind it holds still), Escape closes it; H does nothing with the galaxy map open or a jump
 //     under way; the flight settings and the yard are never open together; a jump that begins with the yard open shuts it and
 //     goes on (and buff time and a pickup's age stand still while it's open), the doors (the button, the panel's link) are gone while it's on and back after, and Escape closes the yard there
-//   fit: twin-linked cannons staged and applied change the ship in flight (__galaxyDebug.state.stats's cadence), are kept under
-//     the universe map's own storage keys, and say so (the page's note); the secondary line says it fires on the universe map only;
-//     a Quad picked on the Engines tab tunes the X-wing (its acceleration in flight) with the hull still stock, kept under the tune's key
+//   paint: the yard offers the paint alone (a ship flies as it came); a paint staged and applied goes on the ship in flight
+//     (__galaxyDebug.state.loadout), is kept under the universe map's own storage key, and says so (the page's note); the
+//     ship's numbers are as they were
 // Shots are in OUT/hangar-*.png.
 import { check, out } from '../galaxy-map-check/lib.mjs';
 import { open, settle } from './lib.mjs';
@@ -72,45 +72,26 @@ export async function hangar() {
     await G(() => window.__galaxyDebug.pickups.clear());
     await page.screenshot({ path: `${out}/hangar-open.png` });
 
-    // the secondary line says where it fires
-    await openSlot(page, 'secondary');
-    await settle(page, 300);
-    const hint = await G(() => document.querySelector('.yard-hint')?.textContent ?? '');
-    say(/universe map/.test(hint) && /crew/.test(hint), `the secondary line says it fires on the universe map only (${hint.slice(0, 60)}…)`);
-    await page.screenshot({ path: `${out}/hangar-secondary.png` });
-    await openSlot(page, 'guns');
-    await settle(page, 300);
-    say((await G(() => document.querySelector('.yard-hint')?.textContent ?? '')) === '', 'and the primary line doesn’t');
-
-    // twin-linked cannons on
-    await page.locator('.yl-row', { hasText: 'Twin-linked cannons' }).click();
+    // the paint alone, and a paint put on
+    const cats = await G(() => [...document.querySelectorAll('.yl-cat[data-slot]')].map((e) => e.dataset.slot));
+    say(cats.join() === 'paint', `the yard offers the paint alone (${cats.join(', ')})`);
+    await G(() => window.__galaxyDebug.economy.earn('warWin', 90));
+    await openSlot(page, 'paint');
+    await page.locator('.yl-row', { hasText: 'Hutt gold' }).click();
     await settle(page, 400);
     await page.screenshot({ path: `${out}/hangar-staged.png` });
     await page.locator('.yc-apply').click();
     await settle(page, 900);
-    say(!(await yardOpen(page)), 'Apply fits it and closes the yard');
-    const after = await G(() => ({ ...window.__galaxyDebug.state.stats }));
-    say(after.cadence < before.cadence, `and the guns are quicker in flight (cadence ${before.cadence} → ${after.cadence})`);
+    say(!(await yardOpen(page)), 'Apply paints it and closes the yard');
+    const after = await G(() => ({ stats: { ...window.__galaxyDebug.state.stats }, paint: window.__galaxyDebug.state.loadout?.paint }));
+    say(after.paint === 'huttgold', `and the ship flies in it (${after.paint})`);
+    say(after.stats.cadence === before.cadence && after.stats.accel === before.accel, 'and its numbers are as they were');
     const kept = await G(() => ({ loadout: JSON.parse(localStorage.getItem('tp-universe-loadout') ?? 'null') }));
-    say(kept.loadout?.xwing?.guns === 'twin', `and it's kept under the universe map's key (${JSON.stringify(kept.loadout?.xwing ?? null)})`);
+    const keptL = kept.loadout?.data ?? kept.loadout;
+    say(keptL?.xwing?.paint === 'huttgold', `and it's kept under the universe map's key (${JSON.stringify(keptL?.xwing ?? null)})`);
     const note = await G(() => document.querySelector('.universe-earn, .universe-earn-note, [data-earn]')?.textContent ?? '');
-    say(note === '' || /Fitted|Bought/.test(note), `and says so (${note || 'the note’s gone already'})`);
-    await page.screenshot({ path: `${out}/hangar-fitted.png` });
-
-    // a module on the crew's own ship is tuning: the hull stays stock, and the galaxy's ship flies on its numbers
-    await G(() => window.__galaxyDebug.economy.earn('killAce', 6));
-    await press(page, 'h');
-    await openSlot(page, 'engines');
-    await page.locator('.yl-row', { hasText: 'Quad' }).click();
-    await settle(page, 300);
-    await page.locator('.yc-apply').click();
-    await settle(page, 900);
-    const tuned = await G(() => ({ stats: { ...window.__galaxyDebug.state.stats }, build: window.__galaxyDebug.state.build, tune: JSON.parse(localStorage.getItem('tp-universe-tune') ?? 'null'), hull: JSON.parse(localStorage.getItem('tp-universe-hull') ?? 'null') }));
-    say(tuned.stats.accel > after.accel && !tuned.build, `a Quad tuned onto the X-wing quickens it, on its own hull (acceleration ${after.accel} → ${tuned.stats.accel})`);
-    const keptTune = tuned.tune?.data ?? tuned.tune;
-    const keptHull = tuned.hull?.data ?? tuned.hull;
-    say(keptTune?.xwing?.engines === 'quad' && !keptHull?.xwing, `and it's kept under the tune's own key, with no garage hull (${JSON.stringify(keptTune?.xwing ?? null)})`);
-    await page.screenshot({ path: `${out}/hangar-tuned.png` });
+    say(note === '' || /Painted|Bought/.test(note), `and says so (${note || 'the note’s gone already'})`);
+    await page.screenshot({ path: `${out}/hangar-painted.png` });
 
     // H and Escape, and the one-at-a-time rule
     await press(page, 'h');

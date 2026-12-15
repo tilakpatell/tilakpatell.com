@@ -15,12 +15,18 @@
 //   hullGeometry({ position, normal, uv, color }) → BufferGeometry
 //   BAY_LIGHT: what a bay's baked light of 1 is worth to the room (its lightMap's strength)
 //
-// The slots: plating, worn, dark (the sets); rock (a craggy stone, its colour the
+// The slots: plating, worn, dark, rust (the sets; rust the weathered stations' plates run with rust); rock (a craggy stone, its colour the
 // material's own); bay (the worn plate, its vertex
 // colour the light its strips throw there, baked by the plan, laid on as a
 // light map of one texel: lit by its fixtures on every level, with no light
-// added to the scene); pane (dark glass); glow and blink (what gives light:
-// their vertex colours over 1, drawn as they are for the bloom to find).
+// added to the scene); pane (dark glass); room (a lit window: a room seen
+// through it, RoomMaterial); glow and blink (what gives light: their vertex
+// colours over 1, drawn as they are for the bloom to find).
+//
+//   RoomMaterial: a lit window's glass with a room behind it, drawn by interior mapping: each
+//       pane's UV (hull.pane's: a unit its height) opens on a room ROOM_DEPTH deep, a lamp on its
+//       ceiling and its floor, walls and back wall lit by it, so a window has depth that moves as the
+//       ship does; its vertex colour is the room's light. A room under a few pixels is its mean.
 
 import * as THREE from 'three';
 import { loadTexture } from '../textures';
@@ -33,6 +39,7 @@ const SETS = Object.freeze({
   plating: { set: 'plating', metalness: 0.12, roughness: 1, normal: 1.4 },
   worn: { set: 'worn', metalness: 0.3, roughness: 1, normal: 1.2 },
   dark: { set: 'dark', metalness: 0.85, roughness: 1, normal: 1 },
+  rust: { set: 'rust', metalness: 0.4, roughness: 1, normal: 1.1 },
   bay: { set: 'worn', metalness: 0.3, roughness: 1, normal: 1.2 },
   rock: { set: 'rock', normal: 1.6, plain: true },
 });
@@ -45,6 +52,87 @@ export function hullGeometry({ position, normal, uv, color }) {
   g.setAttribute('color', new THREE.BufferAttribute(color, 3));
   g.computeBoundingSphere();
   return g;
+}
+
+// ── A lit window's room ──
+
+export const ROOM_DEPTH = 0.9; // (a room's depth behind its window, in the window's heights)
+const ROOM_VERT = `
+varying vec2 vRoomUv;
+varying vec3 vRoomPos;`;
+// (the room's surfaces, lit by its lamp: what the ray through the glass meets first)
+export const ROOM_FRAG = `
+varying vec2 vRoomUv;
+varying vec3 vRoomPos;
+float roomHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+float roomLight( vec3 tone ) {
+  // the pane's own frame from the screen: its normal toward the eye, its u and v along the glass
+  vec3 dpx = dFdx( vRoomPos ), dpy = dFdy( vRoomPos );
+  vec2 dux = dFdx( vRoomUv ), duy = dFdy( vRoomUv );
+  vec3 n = normalize( cross( dpx, dpy ) );
+  if ( dot( n, vRoomPos ) > 0.0 ) n = -n;
+  vec3 px = cross( dpy, n ), py = cross( n, dpx );
+  vec3 t = px * dux.x + py * duy.x;
+  vec3 b = px * dux.y + py * duy.y;
+  float s = inversesqrt( max( max( dot( t, t ), dot( b, b ) ), 1e-20 ) );
+  t *= s;
+  b *= s;
+  vec3 eye = normalize( vRoomPos );
+  vec3 d = vec3( dot( eye, t ), dot( eye, b ), min( dot( eye, n ), -0.05 ) );
+  // the room this fragment's window opens on: a pane-height wide, ROOM_DEPTH deep
+  float cell = floor( vRoomUv.x );
+  vec3 p = vec3( fract( vRoomUv.x ), clamp( vRoomUv.y, 0.0, 1.0 ), 0.0 );
+  float tx = d.x > 0.0 ? ( 1.0 - p.x ) / d.x : ( d.x < 0.0 ? -p.x / d.x : 1e9 );
+  float ty = d.y > 0.0 ? ( 1.0 - p.y ) / d.y : ( d.y < 0.0 ? -p.y / d.y : 1e9 );
+  float tz = -${ROOM_DEPTH.toFixed(2)} / d.z;
+  float hitT = min( tx, min( ty, tz ) );
+  vec3 h = p + d * hitT;
+  float deep = clamp( -h.z / ${ROOM_DEPTH.toFixed(2)}, 0.0, 1.0 ); // (0 at the glass, 1 at the back)
+  float r = roomHash( vec2( cell, floor( vRoomUv.y ) ) + tone.rg * 17.0 );
+  // the lamp: a bar across the ceiling, somewhere in the front half of the room; its pool on the floor
+  float lampAt = 0.25 + 0.3 * r;
+  float light;
+  if ( hitT == tz ) {
+    // the back wall: lit from above, a dark run of furniture along its foot, a doorway in one room of three
+    light = 0.28 + 0.32 * h.y;
+    if ( h.y < 0.32 && fract( h.x * 2.0 + r ) < 0.7 ) light *= 0.35;
+    if ( r > 0.66 && abs( h.x - 0.3 - r * 0.4 ) < 0.1 && h.y < 0.75 ) light *= 0.15;
+  } else if ( hitT == ty && d.y > 0.0 ) {
+    // the ceiling, dim but for the lamp
+    float bar = smoothstep( 0.09, 0.03, abs( deep - lampAt ) ) * smoothstep( 0.48, 0.4, abs( h.x - 0.5 ) );
+    light = 0.1 + 3.2 * bar;
+  } else if ( hitT == ty ) {
+    // the floor, its pool of light under the lamp
+    float f = deep - lampAt;
+    light = 0.1 + 0.55 * exp( -8.0 * ( f * f + 0.3 * ( h.x - 0.5 ) * ( h.x - 0.5 ) ) );
+  } else {
+    // a side wall: lit more toward the ceiling and the lamp
+    float f = deep - lampAt;
+    light = 0.18 + 0.25 * h.y + 0.35 * exp( -10.0 * f * f );
+  }
+  // (deep corners darker; the glass's own sheen at a glancing look)
+  light *= 1.0 - 0.35 * deep * deep;
+  light += 0.08 * pow( 1.0 - abs( d.z ), 4.0 );
+  // a room under a few pixels is its mean: no glitter from far off
+  float far = smoothstep( 0.12, 0.45, max( length( dux ), length( duy ) ) );
+  return mix( light, 0.4, far );
+}`;
+
+export class RoomMaterial extends THREE.MeshBasicMaterial {
+  constructor(params = {}) {
+    super({ vertexColors: true, toneMapped: false, name: 'hull-room', ...params });
+  }
+  onBeforeCompile(shader) {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>${ROOM_VERT}`)
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vRoomUv = uv;\n  vRoomPos = mvPosition.xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <color_pars_fragment>', `#include <color_pars_fragment>${ROOM_FRAG}`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= roomLight( vColor.rgb );');
+  }
+  customProgramCacheKey() {
+    return 'hull-room';
+  }
 }
 
 let white = null;
@@ -83,6 +171,7 @@ export async function hullMaterials({ renderer = null, level = 'high', load = lo
     }),
   );
   out.pane = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0.9, vertexColors: true, name: 'hull-pane' });
+  out.room = new RoomMaterial();
   out.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, name: 'hull-glow' });
   out.blink = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, name: 'hull-blink' });
   return out;
@@ -111,6 +200,7 @@ export function hullMaterialsNow({ renderer = null, level = 'high', load = loadT
     );
   }
   out.pane = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0.9, vertexColors: true, name: 'hull-pane' });
+  out.room = new RoomMaterial();
   out.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, name: 'hull-glow' });
   out.blink = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false, name: 'hull-blink' });
   // whenMaps(lay): `lay(slot, maps)` for each set as it comes in (the caller lays them on its own materials)

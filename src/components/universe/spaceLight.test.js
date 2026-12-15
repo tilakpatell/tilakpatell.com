@@ -15,7 +15,7 @@ describe('what the space light keeps as the pace steps down', () => {
     expect(shed(high, 1)).toEqual({ probe: false, shadow: 2048, lights: 4, trace: 2 });
     expect(shed(high, 2)).toEqual({ probe: false, shadow: 1024, lights: 4, trace: 1 });
     expect(shed(high, 3)).toEqual({ probe: false, shadow: 1024, lights: 0, trace: 1 });
-    expect(shed(PLAN.low, 0)).toEqual({ probe: false, shadow: 512, lights: 0, trace: 1 });
+    expect(shed(PLAN.low, 0)).toEqual({ probe: true, shadow: 512, lights: 0, trace: 1 });
     expect(shed(PLAN.low, 2).shadow).toBe(256);
     expect(shed(PLAN.low, 3).trace).toBe(1);
     expect(shed(PLAN.mid, 0).trace).toBe(2);
@@ -134,7 +134,7 @@ function setUp(detail, { worldKey, world: given, also = null, touch = false, sky
   // (./skyReflect.js's probe as the scene gives it: whole on every sixth face)
   const cube = { seen: [] };
   cube.step = vi.fn((dt, o) => (cube.seen.push(o), cube.seen.length % 6 === 0));
-  const reflect = { probe: () => (detail === 'low' ? null : cube), ready: () => true, whole: vi.fn() };
+  const reflect = { probe: () => cube, ready: () => true, whole: vi.fn() };
   const light = createSpaceLight({
     renderer,
     scene,
@@ -203,14 +203,14 @@ describe('the space light on the map', () => {
     light.dispose();
   });
 
-  it('turns the ship’s shadow on at low, with no lights and no probe; at mid the shadow, two lights and the probe', () => {
+  it('turns the ship’s shadow and the probe round it on at low, with no lights; at mid the shadow, two lights and the probe', () => {
     const low = setUp('low');
     expect(low.renderer.shadowMap.enabled).toBe(true);
     expect(low.key.shadow.mapSize.x).toBe(512);
     expect(low.map.children.filter((o) => o.isPointLight)).toHaveLength(0);
     low.light.frame({ yaw: 0 });
     low.light.draw(() => 'drawn');
-    expect(low.cube.step).not.toHaveBeenCalled();
+    expect(low.cube.step).toHaveBeenCalledTimes(1);
     const mid = setUp('mid');
     expect(mid.renderer.shadowMap.enabled).toBe(true);
     expect(mid.key.shadow.mapSize.x).toBe(1024);

@@ -57,7 +57,7 @@ const BRIEF_KEYS = [
 ];
 const BRIEF_TOUCH = 'Drag to fly · hold Boost and Fire · point at a star and tap Jump';
 
-export default function GalaxyView({ system, here, handle, holo = null, quiet = false, controls, onControls, onLive = null, homeNew = false, ship, loadout, build = null, tune = null, net = null, frozen, onEvent, onArrive, onAt, onBoard, onCrash, onMap, oath = null, found = [], course = null, hangar = false, onHangar = null, skillFx = null, powerPicks = null }) {
+export default function GalaxyView({ system, here, handle, holo = null, quiet = false, controls, onControls, onLive = null, homeNew = false, ship, loadout, net = null, frozen, onEvent, onArrive, onAt, onBoard, onCrash, onMap, oath = null, found = [], course = null, hangar = false, onHangar = null, skillFx = null, powerPicks = null }) {
   const labels = useRef({});
   const stars = useRef({});
   const [aim, setAim] = useState(null); // the star the nose is on
@@ -107,8 +107,6 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
       reduced,
       ship,
       loadout,
-      build,
-      tune,
       tiers,
       skillFx, // (the skill tree's effects and the powers picked: hangar/skills's, the page's)
       powerPicks,

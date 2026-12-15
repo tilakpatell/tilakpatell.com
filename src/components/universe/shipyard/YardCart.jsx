@@ -1,32 +1,24 @@
 import { partById } from '../outfit';
-import { moduleById } from './parts';
 import { RAIL_LABEL } from './rail';
-import { itemOfModule, itemOfPart } from '../yardRules';
+import { itemOfPart } from '../yardRules';
 import { priced } from '../../../lib/money';
 
 // The shipyard's purchase bar along the showroom's foot, a game garage's:
 // what's staged (each change, its price or "owned"), the total and how short
-// you'd be, anything in the way (the plant overdrawn, a part not owned yet,
-// the shop still opening), and Revert and Apply. Nothing's bought until
-// Apply; a note from the yard (a sale, a copy, a lock) shows over it.
+// you'd be, anything in the way (a paint locked, the shop still opening),
+// and Revert and Apply. Nothing's bought until Apply; a note from the yard
+// (a lock, a purchase) shows over it.
 
 const cr = (n) => priced(n); // (in the ship's money: lib/money.js)
-const nameOf = (c) => {
-  if (c.slot === 'build') return c.to === 'garage' ? 'Garage build' : 'Stock ship';
-  if (c.tune && !c.to) return 'As it came';
-  if (c.module) return moduleById(c.slot, c.to)?.name ?? c.to;
-  return partById(c.slot, c.to)?.name ?? c.to;
-};
-const itemOfChange = (c) => (c.slot === 'build' ? null : c.module ? itemOfModule(c.slot, c.to) : itemOfPart(c.slot, c.to));
+const nameOf = (c) => partById(c.slot, c.to)?.name ?? c.to;
 
-export default function YardCart({ checked, changes, toBuyKeys, note, dropped, onApply, onRevert, ready }) {
+export default function YardCart({ checked, changes, toBuyKeys, note, onApply, onRevert, ready }) {
   const dirty = changes.length > 0;
   const can = ready && checked.ok && dirty;
   const issues = [
     ...(!ready ? ['The shop’s still opening.'] : []),
     // (short: the total says it, beside the price)
     ...checked.issues.filter((i) => i.why !== 'short' && (ready || i.why !== 'unowned')).map((i) => (i.slot ? `${RAIL_LABEL[i.slot]}: ${i.text}` : i.text)),
-    ...(dropped?.length ? [`Off for want of power now: ${dropped.map((p) => p.name).join(', ')}.`] : []),
   ];
   return (
     <div className="yc" data-dirty={dirty || undefined}>
@@ -40,18 +32,18 @@ export default function YardCart({ checked, changes, toBuyKeys, note, dropped, o
           {dirty ? (
             <ul className="yc-changes" aria-label="Staged">
               {changes.map((c) => {
-                const item = itemOfChange(c);
+                const item = itemOfPart(c.slot, c.to);
                 const buying = item && toBuyKeys.has(item.key);
                 return (
                   <li key={c.slot}>
-                    <span className="yc-slot">{RAIL_LABEL[c.slot] ?? 'Hull'}</span> {nameOf(c)}
+                    <span className="yc-slot">{RAIL_LABEL[c.slot]}</span> {nameOf(c)}
                     <b>{buying ? cr(item.price) : 'owned'}</b>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="yc-quiet">Pick a part to try it on. Nothing’s bought until you apply.</p>
+            <p className="yc-quiet">Pick a paint to try it on. Nothing’s bought until you apply.</p>
           )}
           {issues.length > 0 && (
             <p className="yc-issue" id="yard-issues">

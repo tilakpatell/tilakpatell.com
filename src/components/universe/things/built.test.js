@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { BUILT, buildThing, builtParts } from './built';
+import { BUILT, TILE, buildThing, builtParts } from './built';
 
 const spanOf = (slots) => {
   const lo = [Infinity, Infinity, Infinity];
@@ -12,6 +12,18 @@ const spanOf = (slots) => {
     }
   return Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
 };
+
+// the middle ratio of UV run to length along each triangle's first edge: a repeat every 1 / it of length
+function uvPerLength({ position: p, uv }) {
+  const r = [];
+  for (let t = 0; t < p.length / 9; t++) {
+    const [a, b] = [t * 3, t * 3 + 1];
+    const len = Math.hypot(p[b * 3] - p[a * 3], p[b * 3 + 1] - p[a * 3 + 1], p[b * 3 + 2] - p[a * 3 + 2]);
+    if (len > 1e-4) r.push(Math.hypot(uv[b * 2] - uv[a * 2], uv[b * 2 + 1] - uv[a * 2 + 1]) / len);
+  }
+  r.sort((x, y) => x - y);
+  return r[r.length >> 1];
+}
 
 describe('the lattice’s built things', () => {
   it('has a plan for each kind it stands in for, about the size of the part it replaces, the same every time', () => {
@@ -29,6 +41,14 @@ describe('the lattice’s built things', () => {
       for (const [slot, b] of Object.entries(whole.slots)) expect(again.slots[slot].position.length, `${kind} ${slot}`).toBe(b.position.length);
     }
     expect(buildThing('monolith')).toBeNull();
+  });
+
+  it('wears its plating at a TILE of its plan, however small the plan is drawn', () => {
+    for (const kind of Object.keys(BUILT)) {
+      const { slots } = buildThing(kind);
+      // (UV run against length, the middle of the triangles: a repeat a TILE of the plan's forty to a unit)
+      expect(uvPerLength(slots.plating ?? slots.worn), kind).toBeCloseTo(40 / TILE, 1);
+    }
   });
 
   it('is the same structure lighter on a lower level, never another one', () => {

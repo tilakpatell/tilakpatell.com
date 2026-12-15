@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BAY, FLY_IN, HULL, TUNNEL, WAYS, bayAt, bayMeets, fliesIn, homeBerth, mouthAt, otherWay, screenUrl, wayOf } from './homeBays';
+import { BAY, FLY_IN, HULL, TUNNEL, WAYS, bayAt, bayMeets, fliesIn, homeBerth, mouthAt, otherWay, ownBay, screenUrl, wayOf } from './homeBays';
+import { METRE } from '../foot';
+import { BERTH } from './home/station/plan';
 import { UNIVERSES, byId } from '../universes';
 import { homeUrl } from './homeDress';
 import { HOME_PIECES } from '../../../../scripts/meshy-home.mjs';
@@ -108,3 +110,38 @@ describe('the bay’s hull, met', () => {
     expect(bayMeets(m, [m.at[0] - 0.2 * s, m.at[1] + 0.3 * s, m.at[2]], [m.at[0] - 0.21 * s, m.at[1] + 0.3 * s, m.at[2]])).toBeNull();
   });
 });
+
+describe('a station with its own hangar: its door the mouth, its hull what is met', () => {
+  const own = ownBay('projects');
+  const yaw = 0.7;
+  const m = mouthAt([10, 2, -4], 18, yaw, own);
+  // (a point from the door's middle: out along the face, across (the dock's −x), up, metres)
+  const at = (out, across, up) => [m.at[0] + (m.face[0] * out + m.face[2] * across) * METRE, m.at[1] + up * METRE, m.at[2] + (m.face[2] * out - m.face[0] * across) * METRE];
+  it('is the door’s middle, the hull hung under the station, in the door’s own measures', () => {
+    expect(ownBay('home')).toBeNull();
+    // (under the station, below its underside, out along its face)
+    expect(m.at[1]).toBeLessThan(2 - 18 / 2);
+    const out = (m.at[0] - 10) * m.face[0] + (m.at[2] + 4) * m.face[2];
+    expect(out).toBeGreaterThan(0);
+    expect(m.r).toBeCloseTo(BERTH.reach * METRE, 9);
+    expect(m.deck).toBeCloseTo(BERTH.door.y * METRE - 0.08, 9);
+    expect(homeBerth({ id: 'projects', place: 'Projects', size: 18, accent: '#6fd3ff' }, yaw, [10, 2, -4]).mouth.shape).toEqual(m.shape);
+  });
+  it('lets a ship in through the door, and meets one that flies into the wall beside it or the roof over it', () => {
+    expect(bayMeets(m, at(40, 0, 0), at(-30, 0, 0))).toBeNull();
+    expect(bayMeets(m, at(40, 18, 2), at(-30, 18, 2))).toBeNull();
+    const wall = bayMeets(m, at(40, 30, 0), at(-10, 30, 0));
+    expect(wall).not.toBeNull();
+    expect(wall.tunnel).toBe(false);
+    // (met on the door's wall, facing out)
+    expect(wall.normal[0]).toBeCloseTo(m.face[0], 6);
+    expect(wall.normal[2]).toBeCloseTo(m.face[2], 6);
+    expect(bayMeets(m, at(40, 0, 12), at(-10, 0, 12))).not.toBeNull();
+  });
+  it('meets the hangar’s back wall from inside it, facing in', () => {
+    const hit = bayMeets(m, at(-60, 0, 0), at(-120, 0, 0));
+    expect(hit.tunnel).toBe(true);
+    expect(hit.normal[0]).toBeCloseTo(m.face[0], 6);
+  });
+});
+

@@ -11,10 +11,6 @@ const rows = randomSystems(20, 3).flat();
 const lookup = lookupOf(rows);
 const spec = rows.map((r) => planetSpecOf(r.id, { expanse: lookup })).find((s) => !s.soft);
 const FLAT = 50;
-// (a rocky world's isle, body and top: vertices, position hash. The pin's job is that a giant's cloud
-// leaves a rocky isle alone; renewed 2026-12-06 to the isle the house style re-made on purpose, #1731,
-// whose own head 5683949 draws these same hashes)
-const ROCKY_ISLE = [[714, 'd7eccf4f'], [144, '711f79f5']];
 const make = (s = spec) => {
   const root = new THREE.Group();
   return { root, w: createWonders(root, { spec: s, heightAt: () => FLAT, tier: 'mid', load: null }) };
@@ -95,7 +91,9 @@ describe('the wonders drawn', () => {
     expect(m.material.map).toBe(map);
     expect(adopted).toContain(m.material);
     m.geometry.computeBoundingBox();
-    expect(m.geometry.boundingBox.min.y).toBeCloseTo(0, 3);
+    // (its foot at the shape's: on the ground or a hair into it, never over it)
+    expect(m.geometry.boundingBox.min.y).toBeLessThanOrEqual(1e-3);
+    expect(m.geometry.boundingBox.min.y).toBeGreaterThan(-0.05);
     expect(m.count + meshes[1].count).toBeGreaterThan(0);
     expect(adopted).toContain(meshes[1].material);
     expect(meshes[1].material.vertexColors).toBe(true);
@@ -212,12 +210,6 @@ describe('a giant’s isles, cloud', () => {
     root.traverse((o) => o.isInstancedMesh && o.name.startsWith('wonder-isle') && meshes.push(o));
     return { w, meshes };
   };
-  // (position hash of a geometry: what a rocky world's isle is drawn from)
-  const hashOf = (g) => {
-    let h = 2166136261;
-    for (const v of g.attributes.position.array) h = Math.imul(h ^ Math.round(v * 1e5), 16777619) >>> 0;
-    return [g.attributes.position.count, h.toString(16)];
-  };
 
   it('draws a giant’s isles as one heap of cloud, smooth, in 160 triangles', () => {
     expect(soft).toBeTruthy();
@@ -264,12 +256,8 @@ describe('a giant’s isles, cloud', () => {
     w.dispose();
   });
 
-  it('keeps a rocky world’s isle as it was: its body and its top', () => {
-    const rocky = rows.map((r) => planetSpecOf(r.id, { expanse: lookup })).find((s) => !s.soft && wondersOf(s)?.kinds.some((k) => k.kind === 'isle'));
-    expect(rocky).toBeTruthy();
-    const { w, meshes } = isleMeshes(rocky);
-    expect(meshes.map((m) => m.name)).toEqual(['wonder-isle-body', 'wonder-isle-top']);
-    expect(meshes.map((m) => hashOf(m.geometry))).toEqual(ROCKY_ISLE);
-    w.dispose();
+  it('floats no isle over a world with ground: only a gas giant’s deck has them, as cloud', () => {
+    const specs = rows.map((r) => planetSpecOf(r.id, { expanse: lookup }));
+    expect(specs.filter((s) => !s.soft && wondersOf(s)?.kinds.some((k) => k.kind === 'isle'))).toEqual([]);
   });
 });

@@ -4,14 +4,13 @@ import { linesFor } from '../weapons';
 import { POWERS, POWER_KEYS, picksFor } from '../shipPowers';
 import { POWER_ICONS } from '../powerIcons';
 import { paintById } from '../paint';
-import { PARTS_SLOTS, STOCK, partById } from '../outfit';
 import Face from '../Faces';
 import { LINE_ICONS, SYSTEM_ICONS } from '../../hangar/shared/icons';
 
 // The flight menu's Ship tab: the ship and its crew, and what it carries as
 // a row of slots each (an inventory's): its three guns (the armoury's names
-// for this crew with this loadout, weapons.js), its two powers (the pair
-// carried, shipPowers.js) and what's fitted in the shipyard (outfit.js), the
+// for this crew with these skills, weapons.js), its two powers (the pair
+// carried, shipPowers.js) and its paint from the shipyard (outfit.js), the
 // one picked or pointed at said in full beside them, and its systems' tiers
 // (`systems`: ships/sheet.js's systemRows, Mk I to V). A slot goes to the
 // Hangar's page for it (`onHangar(tab)`: the Arms, the Systems, the Powers,
@@ -24,7 +23,6 @@ import { LINE_ICONS, SYSTEM_ICONS } from '../../hangar/shared/icons';
 const LINE_WORD = ['Blaster', 'Secondary', 'Heavy ordnance'];
 // (the lines' and the systems' marks are the Hangar's, one drawing each)
 const GUN_ICON = [LINE_ICONS.primary, LINE_ICONS.secondary, LINE_ICONS.ordnance];
-const and = (names) => (names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
 function Slot({ slot, picked, onPick, onOpen }) {
   return (
@@ -93,7 +91,7 @@ export default function ShipTab({ ship, loadout = null, picks = null, carry = nu
   const [pick, setPick] = useState('g0');
   const [changing, setChanging] = useState(false);
   if (!crew) return <Pick onShip={onShip} />;
-  const guns = linesFor(ship, loadout, fx).map((l, i) => ({ id: `g${i}`, name: l.name, title: l.name, line: LINE_WORD[i], badge: String(i + 1), icon: GUN_ICON[i], page: 'Arms', tab: 'arms', about: `${LINE_WORD[i]}: key ${i + 1}, or R along the three.` }));
+  const guns = linesFor(ship, fx).map((l, i) => ({ id: `g${i}`, name: l.name, title: l.name, line: LINE_WORD[i], badge: String(i + 1), icon: GUN_ICON[i], page: 'Arms', tab: 'arms', about: `${LINE_WORD[i]}: key ${i + 1}, or R along the three.` }));
   const own = picksFor(ship, picks, carry);
   const powers = own
     ? ['primary', 'ultimate'].map((slot, i) => {
@@ -102,11 +100,8 @@ export default function ShipTab({ ship, loadout = null, picks = null, carry = nu
       })
     : [];
   const paint = paintById(loadout?.paint);
-  const parts = PARTS_SLOTS.filter((s) => loadout?.[s] && loadout[s] !== STOCK).map((s) => partById(s, loadout[s]));
   const fitted = [
     { id: 'f-paint', name: paint.hull ? paint.name : 'Stock paint', title: paint.hull ? `${paint.name} paint` : 'Stock paint', line: 'Paint', icon: <path d="M4 20c2-1 3-3 3-5l8-8 3 3-8 8c-2 0-4 1-5 3zM14 6l2-2 4 4-2 2" />, page: 'Shipyard', tab: 'shipyard', about: paint.hull ? `Painted ${paint.name}.` : 'The paint it came in.' },
-    ...parts.map((p, i) => ({ id: `f${i}`, name: p.name, title: p.name, line: 'Fitted', icon: <path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L4 16.7 7.3 20l5.3-5.3a4 4 0 0 0 5.1-5.4l-2.4 2.4-2.4-.6-.6-2.4z" />, page: 'Shipyard', tab: 'shipyard', about: p.about ?? `${p.name}, bolted on in the shipyard.` })),
-    ...(parts.length ? [] : [{ id: 'f-none', name: 'Nothing bolted on', empty: true, icon: <path d="M12 8v8M8 12h8" opacity="0.5" /> }]),
   ];
   const tiers = systems.map((r) => ({
     id: `s-${r.id}`,
@@ -125,7 +120,7 @@ export default function ShipTab({ ship, loadout = null, picks = null, carry = nu
     ['Guns', guns],
     ['Powers', powers],
     ['Systems', tiers],
-    ['Fitted in the shipyard', fitted],
+    ['From the shipyard', fitted],
   ];
   const names = Object.keys(crew.speakers).slice(0, 2);
 
@@ -147,7 +142,7 @@ export default function ShipTab({ ship, loadout = null, picks = null, carry = nu
           </span>
           with {crew.label}
         </p>
-        <p className="fm-sub">{paint.hull ? `${paint.name} paint` : 'Stock paint'}{parts.length ? `, with ${and(parts.map((p) => p.name))}` : ', nothing bolted on'}</p>
+        <p className="fm-sub">{paint.hull ? `${paint.name} paint` : 'Stock paint'}</p>
         {onShip && (
           <button type="button" className="fm-btn" aria-expanded={changing} onClick={() => setChanging((v) => !v)}>
             Change ship

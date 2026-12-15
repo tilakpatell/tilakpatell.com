@@ -1,12 +1,14 @@
 // Every weapon a ship can carry, as numbers: one table for every world that
 // flies the universe's ships (the universe map and the galaxy). A leaf
 // module: the universe's outfit.js reads it as it loads (the read-out's
-// ordnance row) and its weapons.js builds the armoury from outfit.js's parts,
-// so the table sits apart from both and neither waits on the other.
+// ordnance row, the unique on a line) and its weapons.js builds the armoury
+// from it, so the table sits apart from both and neither waits on the other.
 // (universe/weaponTable.js re-exports it, for the callers it had.)
 //
 // code: what goes over the wire with a shot (the universe's protocol.js), so the others
-// draw it as it is; never reused, never over 15. line: which of the three
+// draw it as it is; never reused, never over 15 (4 to 6 were the hangar's
+// parts, the flak, the missile rack and the Mk II torpedoes, gone with the
+// mods: a peer on an older build that fires one is drawn as the blaster). line: which of the three
 // it's fired from (weapons.js's LINES). damage: what one hit takes off
 // another pilot's shields (a blaster bolt is protocol.js's DAMAGE; none over
 // its DAMAGE_MAX). punch: against hunters and the Citadel (a hunter's hp is
@@ -24,10 +26,8 @@ export const WEAPONS = {
   blaster: { code: 0, line: 'primary', cadence: 1, count: 1, cone: 0, life: 1, speed: 1, damage: 10, punch: 1, scale: 1 },
   spread: { code: 1, line: 'secondary', cadence: 2.4, count: 5, cone: 0.075, life: 0.55, speed: 0.9, damage: 6, punch: 0.6, scale: 0.75 },
   heavy: { code: 2, line: 'ordnance', cadence: 3.2, count: 1, cone: 0, life: 2.8, speed: 0.5, damage: 30, punch: 8, scale: 1, homing: 2.4, acquire: [1.2, 1.4], ammo: 4, reload: 6.5, heavy: true },
+  // the ion burst: the X-wing's turret's (universe/ride/rideRules.js's TURRET_WEAPON), on no line of the ship's own
   ion: { code: 3, line: 'secondary', cadence: 3, count: 3, cone: 0.05, life: 0.7, speed: 0.85, damage: 8, punch: 1.2, scale: 0.9 },
-  flak: { code: 4, line: 'secondary', cadence: 2, count: 7, cone: 0.12, life: 0.4, speed: 0.95, damage: 4, punch: 0.45, scale: 0.65 },
-  missiles: { code: 5, line: 'ordnance', cadence: 2.2, count: 1, cone: 0, life: 2.2, speed: 0.65, damage: 20, punch: 5, scale: 1, homing: 3.4, acquire: [0.6, 0.8], ammo: 6, reload: 4.5, heavy: true },
-  mk2: { code: 6, line: 'ordnance', cadence: 4, count: 1, cone: 0, life: 3.2, speed: 0.45, damage: 30, punch: 12, scale: 1, homing: 2, acquire: [1.2, 1.5], ammo: 3, reload: 9, heavy: true },
   // ── the unique four ──
   // the Seismic charge (Attack of the Clones): dropped behind, then a flat ring of it
   seismic: { code: 7, line: 'ordnance', cadence: 4, count: 1, cone: 0, life: 1.4, speed: 0.1, damage: 26, punch: 9, scale: 1.4, ammo: 2, reload: 10, heavy: true, unique: true },

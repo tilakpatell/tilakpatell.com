@@ -13,7 +13,8 @@
 //   DOORS: [{ id, a, b, x, z, axis, w, h }] the six doorways, open arches
 //   KINDS: the rooms’ kinds beyond the spine’s
 //   HANGAR: the hangar’s ship volume, the reference’s frame (its room, its door, its pads)
-//   PAD: { room, x, z, yaw } pad 01’s middle; BERTH: where a ship comes in, and how (places/hangarRun.js)
+//   PAD: { room, x, z, yaw } pad 01’s middle; BERTH: where a ship comes in, and how (places/hangarRun.js), its
+//     door { x, y, z } the mouth’s middle; HULL: { solid, open } boxes { x0, x1, y0, y1, z0, z1 }, the hull as the map meets it
 //   POCKETS: [{ room, box }] the walls’ own thickness inside those boxes, as solids to the walker
 //   solidsOf(blocks) → [{ room, circle }] the reference’s own blocks ([x, y, z, r], its frame) as the walker’s
 
@@ -106,7 +107,7 @@ export const PAD = Object.freeze({ room: 'bay', x: PAD_AT[0], z: PAD_AT[2], yaw:
 // pad holds does not come in.
 const DOOR_Z = toDock([0, 0, HANGAR.z0])[2] + 1;
 export const BERTH = Object.freeze({
-  door: Object.freeze({ y: HANGAR.door.h / 2, z: DOOR_Z }),
+  door: Object.freeze({ x: toDock([HANGAR.cx, 0, 0])[0], y: HANGAR.door.h / 2, z: DOOR_Z }),
   yaw: 0,
   reach: 30,
   back: 0, // (the back wall, the dock’s z: nothing stops nearer it than half its length and four metres)
@@ -151,3 +152,16 @@ export function solidsOf(blocks) {
     return { room: roomOf(dx, dz), circle: { x: dx, z: dz, r, y0: 0, y1: 8 } };
   });
 }
+
+// The hull round the rooms as the map meets it (places/homeBays.js’s bayMeets), the dock’s frame, metres: a box a
+// room, out by its walls’ thickness and over by its roof’s (exterior.js’s 1.8 and 1.35), its floor’s underside at
+// −1.6; and what is open in it, the hangar’s own room and the slot through its door’s wall
+const WALL = 1.8;
+const bayRoom = ROOMS.find((r) => r.id === 'bay');
+export const HULL = Object.freeze({
+  solid: Object.freeze(ROOMS.map((r) => Object.freeze({ x0: r.x0 - WALL, x1: r.x0 + r.w + WALL, y0: -1.6, y1: r.h + 1.35, z0: r.z0 - WALL, z1: r.z0 + r.d + WALL }))),
+  open: Object.freeze([
+    Object.freeze({ x0: bayRoom.x0, x1: bayRoom.x0 + bayRoom.w, y0: 0, y1: bayRoom.h, z0: bayRoom.z0, z1: bayRoom.z0 + bayRoom.d }),
+    Object.freeze({ x0: BERTH.door.x - HANGAR.door.half, x1: BERTH.door.x + HANGAR.door.half, y0: 0, y1: HANGAR.door.h, z0: bayRoom.z0 + bayRoom.d - 0.1, z1: bayRoom.z0 + bayRoom.d + WALL + 0.1 }),
+  ]),
+});

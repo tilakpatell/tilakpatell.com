@@ -23,6 +23,29 @@ function fakePlacer(fail = new Set()) {
 afterEach(() => vi.restoreAllMocks());
 
 describe('createLandmark', () => {
+  it('makes what it puts solid: a walker goes round it, a ship flies into it', async () => {
+    const scene = new THREE.Scene();
+    // (a placer that adds what it puts to the group, a box 4 m across and 1 m tall, and says it is solid)
+    const make = (group, solids) => ({
+      put: (spec) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 4).translate(0, 0.5, 0), new THREE.MeshBasicMaterial());
+        m.position.set(spec.at[0], spec.y, spec.at[1]);
+        group.add(m);
+        solids.box(spec.at[0], spec.at[1], 4, 4, 0);
+        return Promise.resolve(m);
+      },
+    });
+    const lm = createLandmark(scene, { list: [{ kind: 'hut', at: [30, 40], y: 5, yaw: 0, scale: 1, abs: true }], placer: make, origin: [1000, 0, -1000] });
+    await lm.ready;
+    expect(lm.solids).toEqual([{ x: 30, z: 40, r: 2, top: null }]);
+    expect(lm.bodies).toHaveLength(1);
+    expect(lm.bodies[0].x).toBeCloseTo(30, 6);
+    expect(lm.bodies[0].z).toBeCloseTo(40, 6);
+    expect(lm.bodies[0].r).toBeCloseTo(2, 6);
+    expect([lm.bodies[0].y0, lm.bodies[0].y1]).toEqual([5, 6]);
+    lm.dispose();
+  });
+
   it('puts every placement once, under its own group, relative to the origin', async () => {
     const scene = new THREE.Scene();
     const { placer, make } = fakePlacer();

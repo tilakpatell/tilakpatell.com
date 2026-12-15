@@ -1,0 +1,70 @@
+HAND-OVER: ground lighting lane (the site-drawn worlds' light on the ground and on foot)
+15 December 2026. Branch claude/flight-light-chain, cut from origin/main 4fa29b90. WIP, no pull request yet.
+
+WHAT THE PLAN ASKS (PLAN.txt, VERIFY.txt on claude/wizardly-heisenberg-pmemhp; where they disagree VERIFY wins)
+One shared chain for the worlds the site draws itself, classic and node twins from one rules module:
+L1/L11 HDR frame, one scale, bloom with no threshold, metered exposure, air before the tone map, plus (VERIFY)
+a colour grade and local exposure; L2 cascades + soft shadow on classic; L3/L4 contact march, multi-bounce and
+specular occlusion; L13 classic TAA; L8/L14 night sources and lamps; L6/L7/L9/L10 sky as occluded light, bounce,
+fog shafts, reflections. Astra's hosted half (A1 to A5) is NOT this lane's (ground lane, session_01HdSkfCeWPAXCxhbCb1vUGB).
+
+ALREADY ON MAIN (checked at 4fa29b90)
+joinPicture (src/lib/three/picture.js, #2478) but the flight is NOT on it (one-picture hand-off: generated planets
+"wait for a route"); the flight still draws straight to the canvas through houseOn + PHYSICAL (three's ACES),
+fog mixed after the tone map. Device rows give Low shadows and bloom as amounts (#2494). The day turns (#2506).
+Not on main when I read it: #2496, #2532, #2538, #2551, #2547 (train 5, open). Check them before items 2 and 3.
+
+WHAT I BUILT (item 1, first slice; all on this branch, uncommitted pages owed)
+- src/lib/three/light/develop.js (+test, 14 pass): pure rules. VEIL 0.04 (energy-kept mix with the frame's own blur,
+  no threshold), LOCAL (strength 0.35, +1/-0.5 stops round grey 0.18), GRADE (S contrast 1.08 at pivot 0.18,
+  saturation 1.12, after the tone map), ROWS per level, tapsOf(level), three's ACES forward and inverse
+  (acesLight; GLSL displayLight/shownLight) so painted skies and fog become scene light.
+- src/lib/three/light/developPass.js (+test): createVeil(level) mip chain (reuses bloomChain's shaders, now exported)
+  and developOutput(pass): patches three's OutputPass so veil, local exposure, tone map, grade, encode, dither are ONE draw.
+- src/runtime/chain.js, webgl.js: { kind: 'output', develop: { level } }; a developed output refuses a bloom beside it.
+- src/lib/three/house.js: look.hdr (physical only): fog's sky as shownLight(..., uLookExposure); unlit toneMapped:false
+  basic/points/sprite/line materials turned to light (shownShader). Tests added.
+- flight: sky.js (shown option, SKY_HDR), dome.js (shown), scene.js (hdr, view.shown), module.js (chain render +
+  developed output at the tier's level, exposure uniforms set each draw, resize, dispose, compile target, light().developed).
+- proofs/Proofs/Develop.lean + its import. NOT BUILT: no Lean toolchain can be fetched here (GitHub releases 403). lake build is owed.
+Per level (texture reads a drawn pixel, counted not timed): Ultra 19.7, High 19.7, Mid 11.6, Low 5.9. Every level
+has veil, local exposure and grade; Low's chain starts at a quarter size and reaches 3 mips.
+
+STATE
+Tests green for: develop, developPass, runtime/chain, runtime/webgl, bloomChain, house, flight sky and module.
+NOT run: full npm test, lint, build, health, docs-check. One browser look (High, e:1,0:0:6 at its spawn, night):
+draws correctly through the chain, no shader errors. No before/after pair exists yet.
+
+IN THE MIDDLE OF
+Shooting the before/after pair. Before = origin/main served from a second checkout (git worktree, vite --port 5189),
+after = branch on 5188:  BASE=... OUT=<dir> QUALITY=high|low LABEL=before-high FREEZE=1797000000000
+node scripts/flight-survey-shot.mjs e:1,0:0:6@noon e:1,0:0:6@dusk --views landed,low
+NEXT THREE STEPS
+1. Shoot the pair (High and Low), look at it: tune LOCAL/GRADE/VEIL by eye beside a photograph; check the horizon
+   (far ground must meet the dome with no band) and an authored planet (/fly/tatooine, /fly/hoth: dome.js path).
+2. Pages: docs/architecture/runtime.md (chain, flight entries), shared part for lib/three/light, HANDOFF-flight-light
+   ("Left": bloom/chain lines go; correct its last line, the rule is not in RULES.md) + landed/flight-light.md,
+   look.js's comment (it still says no chain, no bloom), stack/lean.md line for Develop.lean, evidence README.
+   Then the five checks, pull request, hand the head to the captain (session_01HdSkfDQSaGRStJy86gr7Xx). Tell the
+   pull request what each level gets. Scene code: it waits for the Multiplayer check.
+3. Then the plan's order: a frame meter on the HDR frame (extend filmTone.meteredExposure and passes.js's meter, do not
+   add a second), node twin of develop (TSL), then L2 cascades on classic.
+
+AGREED WITH OTHER LANES: nothing yet. No message was exchanged with one-picture, on-foot or the Multiplayer helper.
+Open questions for them: one-picture (session_01HdSkfDC8uSEUc1JU4aQstf): the flight keeps ACES here; moving it to the film
+is theirs (film at exposure ~0.76 matches ACES mid-grey). On-foot (session_01HdSkfBoKRbdW2qKpn64Soo): grounding module L5. INHERITED FAULTS FROM CLOSED LANES: none reached this session.
+
+MEASURING LOW UNDER SOFTWARE RENDERING: not done yet. Way: the survey script at QUALITY=low prints the median of
+twenty frames, draw calls and triangles; compare main and branch from the same camera. It is a count of work, never
+a chip's frame time. Low now adds a half-float target, about 6 reads a pixel and SMAA (chain.js gives Low SMAA
+always); #2551 found canvas multisampling turned Multiplayer red on software, so watch SMAA there.
+
+TRAPS
+- Planet ids are e:1,0:0:6 (comma). e:1:0:0:6 is a 404 and the shot waits ten minutes silently.
+- @t:noon at e:1,0:0:6's spawn is night (sun -0.2); use @noon / @dusk (the spot under that sun).
+- Editing src while a shoot runs through the same dev server changes the "before": use the second checkout.
+- In a render target three compiles NoToneMapping, so toneMappingExposure is not declared: own uniform (uLookExposure, uShown).
+- OutputShader is a raw ES 1 shader: no inverse(), no texture(); OutputPass resets material.defines, so use uniforms.
+- three's CSM add-on replaces light chunks globally (drops the probe grid); classic PCF uses a shadow sampler (VERIFY).
+- Shaders of a world's own with toneMapped:false (fire, walker arms' beam) are not turned to light: they map a little dimmer.
+FAULTS: Develop.lean unbuilt; local exposure has no edge-aware filter (halo risk at hull edges, unjudged); canvas still asks for MSAA though the chain resolves edges itself; nothing measured on a real chip.
