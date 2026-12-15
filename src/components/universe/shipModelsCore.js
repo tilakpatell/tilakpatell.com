@@ -308,6 +308,17 @@ const ENV = { destroyer: 1 };
 // a model's own engine glow, which takes over from the stand-in's (its
 // emissive maps too, as the Falcon's sublight band is): lit with the throttle
 const LIGHTS = { xwing: /EngineGlow/ };
+// A model's nozzles in its own file's frame, for its engines' bank (lib/three/engineBank.js): each mouth's middle,
+// the way its exhaust leaves, its radius. The X-wing's four are measured on galaxy/hero/xwing.glb's own engine
+// layer ('xwingEngineGlow': the inside of each can, 0.115 across its radius, its throat at z 5.111 and its mouth
+// at 5.50; heroMounts.test.js holds them to the file).
+export const HERO_NOZZLES = {
+  xwing: [-1, 1].flatMap((sx) => [1, -1].map((sy) => ({ at: [sx * 1.495, sy * 0.7665, 5.5], aft: [0, 0, 1], r: 0.12, depth: 3.3 }))),
+  destroyer: imperialNozzles('destroyer'),
+};
+// The glow card a model's file lays across each mouth: out when the bank lights the nozzle's own faces (the X-wing's
+// was a pink disc 1.4 nozzles wide at up to 3.3 times white: the starburst over each engine).
+const MOUTH_CARD = { xwing: /^xwingEngineGlowTrans$/ };
 // where a model sits once it's centred (BUILT units): the Falcon's saucer
 // on the stand-in's, so the parts and the exhaust are where they should be
 const SHIFT = { falcon: [0, 0, -0.047] };
@@ -474,10 +485,11 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
       // paint over metal (lib/three/gltf's SHIP_PROFILE: the paint a satin
       // with no metal in it, the parts named as metal 0.65), the sky round
       // it in the hull (./skyReflect.js), its maps sharp at a grazing angle (the chase camera's)
-      // The Star Destroyer's engines are a bank on its own model (lib/three/engineBank.js): the glow on its bells'
-      // own faces, a light a nozzle, its thrust from engines.js. Made before the materials are read below, so the
+      // The Star Destroyer's and the X-wing's engines are a bank on the model itself (lib/three/engineBank.js): the
+      // glow on its nozzles' own faces, a light a nozzle, its thrust from engines.js. Made before the materials are read below, so the
       // file's engine layer ('Engine core', 'Engine liner') is the bank's and not a flat emissive (`bells`).
-      const banked = kind === 'destroyer' ? (bankOf(model) ?? createEngineBank(model, { kind, nozzles: imperialNozzles(kind) })) : null;
+      const banked = HERO_NOZZLES[kind] ? (bankOf(model) ?? createEngineBank(model, { kind, nozzles: HERO_NOZZLES[kind] })) : null;
+      if (banked && MOUTH_CARD[kind]) model.traverse((o) => o.isMesh && MOUTH_CARD[kind].test(o.material?.name ?? '') && (o.visible = false));
       model.traverse((o) => {
         if (!o.isMesh) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -490,7 +502,8 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
           if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE); // (unless it has its own finish, or was made with one)
           else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? SHIP_PROFILE.envMapIntensity;
           sharpenMaterial(m);
-          if (kind !== 'destroyer' && m.emissive && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);
+          // (a model's engine layer that a bank has taken is the bank's to light, not this glow's)
+          if (kind !== 'destroyer' && m.emissive && !m.userData.engineLayer && !(banked && MOUTH_CARD[kind]?.test(m.name)) && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);
         }
       });
       if (kind === 'destroyer' && model.userData.destroyer) {

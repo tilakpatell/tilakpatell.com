@@ -1,11 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { LEVELS, kindOf, ENGINE_KINDS } from '../../lib/flight/engineKinds';
 import { thrust } from '../../lib/flight/nozzle';
 import { bankOf } from '../../lib/three/engineBank';
 import { imperialNozzles, lightImperial } from '../../lib/three/imperial';
 import { createEngines } from './engines';
+import { createShipExhaust } from './shipExhaust';
 import { buildShip } from './shipModels';
+import { HERO_NOZZLES } from './shipModelsCore';
 
 // A Star Destroyer as its file gives it, as far as its engines go: a hull, and a throat plate in each bell.
 function destroyer() {
@@ -91,5 +93,68 @@ describe('a ship whose engines are a bank: nothing else draws them', () => {
       expect(o.isLight ?? false).toBe(false);
       expect(o.isSprite ?? false).toBe(false);
     });
+  });
+
+  // (the X-wing's stand-in paints its skin on a canvas: one that draws nothing stands in here)
+  class Blank {
+    constructor(width, height) {
+      Object.assign(this, { width, height });
+    }
+    getContext() {
+      const gradient = { addColorStop() {} };
+      return new Proxy({}, {
+        get: (_, k) => (k === 'canvas' ? this : /Gradient$/.test(String(k)) ? () => gradient : /ImageData$/.test(String(k)) ? (a, b, w, h) => ({ data: new Uint8ClampedArray((w ?? a) * (h ?? b) * 4), width: w ?? a, height: h ?? b }) : k === 'measureText' ? () => ({ width: 0 }) : () => {}),
+        set: () => true,
+      });
+    }
+  }
+
+  it('puts the X-wing you fly on the bank: its cans’ own faces glow, the card across each mouth and the wake go', () => {
+    // the file's engines, as far as they go: the inside of each can, and a disc laid across its mouth
+    const root = new THREE.Group();
+    const layer = new THREE.MeshStandardMaterial({ name: 'xwingEngineGlow', emissive: new THREE.Color(1, 0.45, 0.5) });
+    const card = new THREE.MeshStandardMaterial({ name: 'xwingEngineGlowTrans', emissive: new THREE.Color(1, 0.4, 0.6), transparent: true });
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(10.98, 2.1, 12.2), new THREE.MeshStandardMaterial({ name: 'xwing_fuselage' })));
+    const cards = [];
+    for (const n of HERO_NOZZLES.xwing) {
+      const throat = new THREE.Mesh(new THREE.CircleGeometry(0.11, 12), layer);
+      throat.position.set(n.at[0], n.at[1], 5.12);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.164, 12), card);
+      disc.position.set(n.at[0], n.at[1], 5.517);
+      root.add(throat, disc);
+      cards.push(disc);
+    }
+    root.updateMatrixWorld(true);
+    vi.stubGlobal('OffscreenCanvas', Blank);
+    const ship = buildShip('xwing', {});
+    vi.unstubAllGlobals();
+    expect(ship.mount(root)).toBe(true);
+    ship.setThrottle(1);
+    const bank = bankOf(ship.group);
+    expect(bank.nozzles).toHaveLength(4);
+    expect(bank.lights()).toHaveLength(4);
+    expect(bank.found.unmapped).toEqual([]);
+    for (const d of cards) expect(d.visible).toBe(false);
+    // the throttle no longer drives the file's flat pink to 3.3 times white: the layer is the bank's
+    expect(layer.userData.engineLayer).toBe(true);
+    expect(layer.emissive.getHex()).toBe(0);
+    expect(card.emissiveIntensity).toBe(1);
+    // and nothing is left behind it: no disc, no flame, no wake
+    const scene = new THREE.Scene();
+    scene.add(ship.group);
+    const engines = createEngines({ parent: scene, clock: () => 0 });
+    const exhaust = createShipExhaust({ parent: scene, engines });
+    exhaust.mount('xwing', ship);
+    exhaust.mounted(undefined);
+    exhaust.set(1, 1, 1);
+    exhaust.update(1 / 30, 0, new THREE.PerspectiveCamera());
+    engines.update(0, new THREE.PerspectiveCamera(), 720);
+    expect(engines.mesh.count).toBe(0);
+    expect(engines.flames.count).toBe(0);
+    expect(exhaust.meshes).toHaveLength(0);
+    expect(exhaust.plume.mouths).toHaveLength(0);
+    expect(bank.level).toBeGreaterThan(0);
+    exhaust.dispose();
+    engines.dispose();
   });
 });

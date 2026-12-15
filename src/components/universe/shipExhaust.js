@@ -78,7 +78,8 @@ export function createShipExhaust({ parent, engines, small = false }) {
     const handle = engines.add(kind, model.pivot, { list, aft: AFT, size: { z: BUILT } });
     // (a nozzle that's one section of a band, `wake: false`, leaves none: the band's few that do stand for it)
     // (and a capital ship leaves none at all: the owner, 2026-12-15, “a star destroyer does not have a tail either”: nozzle.js's trails)
-    const tail = trails(exhaustOf(kind).metres);
+    // (and a ship whose engines are a bank with no plume, an ion drive's, leaves nothing behind it: lib/flight/engineKinds.js's `trail`)
+    const tail = trails(exhaustOf(kind).metres) && !(handle.bank && !handle.flame);
     const wakes = list.map((e) => {
       if (e.wake === false || !tail) return null;
       // (as long and as wide as the ship it trails: its kind's size, scale.js, the model's own for a garage build)
@@ -239,7 +240,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
       else if (dt > 0) velocity.copy(nozzle).sub(was).divideScalar(dt);
       was.copy(nozzle);
       seen = true;
-      if (main && !sculpted && trails(exhaustOf(kind).metres)) sparks.shed(main.sparks, dt, { local, throttle: drive, boost: burn, power: lit, lengths: main.handle.lengths, velocity, shipLength, rings: true });
+      if (main && !sculpted && trails(exhaustOf(kind).metres) && !(main.handle.bank && !main.handle.flame)) sparks.shed(main.sparks, dt, { local, throttle: drive, boost: burn, power: lit, lengths: main.handle.lengths, velocity, shipLength, rings: true });
       sparks.update(dt, t, camera);
     },
     clear,
