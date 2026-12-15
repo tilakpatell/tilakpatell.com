@@ -77,7 +77,7 @@ export function createReentry({ small = false, reduced = false, level = 'mid' } 
       const now = reduced ? 0 : t;
       shell.update({ ship, dir, size, burn: fx.burn ?? 0, glow, t: now, to });
       sunAt.copy(sun ?? up ?? ship).normalize();
-      cloud.update({ ship, size, cam, fx, sun: sunAt, burn: fx.burn ?? 0, glow, t: now, to });
+      cloud.update({ ship, size, cam, fx, sun: sunAt, burn: fx.burn ?? 0, glow, t: now });
       group.visible = shell.group.visible || cloud.far.visible;
     },
 

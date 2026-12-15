@@ -31,7 +31,8 @@
 //   MARCH → { far: steps by level, near: steps by level }
 //   cloudGrainTexture() → the baked grain (./cloudNoise.js) as a tiling 3D texture
 //   createEntryCloud({ level, small, grain }) → { far, near, start({ colour, sky }), update(o), hide(), dispose() }
-//     update({ ship, size, cam, fx: { cloud, white, murk }, deck, sun, burn, glow, t, to, near })
+//     update({ ship, size, cam, fx: { cloud, white, murk }, sun, burn, glow, t }), all in the planet's frame, the
+//     frame of the group the two passes are put in
 
 import * as THREE from 'three';
 import { CLOUD_GRAIN, bakeCloudNoise } from './cloudNoise';
@@ -71,20 +72,21 @@ export function cloudGrainTexture() {
   return tex;
 }
 
+// (a sphere round the eye, made in the planet's frame itself: the eye and the radius are the planet frame's,
+// so the march needs no turn from the world's frame into it, and none can be got wrong)
 const VERT = `
-varying vec3 vW;
+uniform vec3 uEye;
+uniform float uR;
+varying vec3 vL;
 void main() {
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vW = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  vL = uEye + position * uR;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(vL, 1.0);
 }`;
 
 const FRAG = `
 precision highp sampler3D;
 uniform sampler3D uGrain;
-uniform mat3 uRot;      // the world's turn into the planet's frame
-uniform vec3 uCentre;   // the planet's middle, in the world
-uniform float uScale;   // world units a planet-frame unit
+uniform vec3 uEye;      // the eye, in the planet's frame
 uniform float uLo;
 uniform float uHi;
 uniform float uCover;
@@ -106,7 +108,7 @@ uniform float uFreq;
 uniform float uDeckK;   // the share of the deck's density this pass draws
 uniform float uWispFreq; // the murk's grain: a billow a few ship lengths across
 uniform float uEvenTo;   // how far along the ray the murk and the white-out reach
-varying vec3 vW;
+varying vec3 vL;
 
 const float PI = 3.14159265;
 // Cornette–Shanks' phase (proofs/Proofs/AirScatter.lean: cs_pos)
@@ -136,9 +138,8 @@ float deck(vec3 p) {
   return d * uDensity;
 }
 void main() {
-  vec3 rd = normalize(vW - cameraPosition);
-  vec3 o = uRot * (cameraPosition - uCentre) / uScale;
-  vec3 d = normalize(uRot * rd);
+  vec3 o = uEye;
+  vec3 d = normalize(vL - uEye);
   // the span the deck is in along this ray, cut to the pass's own
   vec2 hi = ball(o, d, uHi);
   vec2 lo = ball(o, d, uLo);
@@ -213,9 +214,7 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
   const steps = { far: MARCH.far[lv] ?? MARCH.far.mid, near: MARCH.near[lv] ?? MARCH.near.mid };
   const shared = {
     uGrain: { value: grain },
-    uRot: { value: new THREE.Matrix3() },
-    uCentre: { value: new THREE.Vector3() },
-    uScale: { value: 1 },
+    uEye: { value: new THREE.Vector3() },
     uLo: { value: 1 },
     uHi: { value: 2 },
     uCover: { value: 0 },
@@ -233,7 +232,7 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
   };
   // (each pass its own span, steps and share of the medium: the near one, between the eye and the ship,
   // draws the white-out whole but only a trace of the murk and a thinned deck, so the ship is still seen)
-  const pass = (n) => ({ ...shared, uFrom: { value: 0 }, uTo: { value: 1 }, uSteps: { value: n }, uMurk: { value: 0 }, uWhite: { value: 0 }, uDeckK: { value: 1 }, uEvenTo: { value: 1 } });
+  const pass = (n) => ({ ...shared, uFrom: { value: 0 }, uTo: { value: 1 }, uSteps: { value: n }, uMurk: { value: 0 }, uWhite: { value: 0 }, uDeckK: { value: 1 }, uEvenTo: { value: 1 }, uR: { value: 1 } });
   // (premultiplied: the light it scatters, over what it lets through of what's behind)
   const material = (u, depthTest) =>
     new THREE.ShaderMaterial({
@@ -262,30 +261,25 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
   // the far pass under the plasma (it is further off), the near pass over everything the show draws
   far.renderOrder = 4;
   near.renderOrder = 8;
-  const eye = new THREE.Vector3();
-  const sizeAt = { far: 1, near: 1 };
-  for (const [m, which] of [
-    [far, 'far'],
-    [near, 'near'],
+  const sizeAt = { far: 1 };
+  for (const [m, u, which] of [
+    [far, farU, 'far'],
+    [near, nearU, 'near'],
   ]) {
     m.frustumCulled = false;
     m.visible = false;
-    m.matrixAutoUpdate = false;
-    m.matrixWorldAutoUpdate = false;
-    // (round the eye as it's drawn, shaken and all: the far one just behind the ship, the near one inside
-    // the near plane's reach, so neither is ever cut by it nor crosses the ship)
+    // (round the eye as it's drawn, shaken and all, in the frame of the group it is in (the planet's): the far
+    // one just behind the ship, the near one inside the near plane's reach, so neither is ever cut by it nor
+    // crosses the ship)
     m.onBeforeRender = (renderer, scene, camera) => {
-      eye.setFromMatrixPosition(camera.matrixWorld);
-      const r = which === 'near' ? camera.near * 4 : Math.max(camera.near * 8, sizeAt.far);
-      m.matrixWorld.makeScale(r, r, r).setPosition(eye);
+      const frame = m.parent;
+      shared.uEye.value.setFromMatrixPosition(camera.matrixWorld);
+      if (frame) frame.worldToLocal(shared.uEye.value);
+      const k = frame ? frame.matrixWorld.getMaxScaleOnAxis() : 1;
+      u.uR.value = which === 'near' ? (camera.near * 4) / k : Math.max((camera.near * 8) / k, sizeAt.far);
     };
   }
 
-  const rot = new THREE.Matrix3();
-  const inv = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const sc = new THREE.Vector3();
-  const tmp = new THREE.Vector3();
   let deckAt = 0;
   let seeded = false;
 
@@ -299,7 +293,7 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
       shared.uSky.value.set(sky ?? colour).multiplyScalar(0.45);
       seeded = false;
     },
-    update({ ship, size, cam, fx, sun = null, burn = 0, glow = null, t = 0, to = null }) {
+    update({ ship, size, cam, fx, sun = null, burn = 0, glow = null, t = 0 }) {
       const cloud = fx.cloud ?? 0;
       const white = Math.min(1, fx.white ?? 0);
       const murk = Math.min(1, fx.murk ?? 0);
@@ -311,18 +305,6 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
       }
       if (!seeded) deckAt = ship.length();
       seeded = true;
-      // (the frame: the group's turn and scale in the world, and its middle, the planet's)
-      if (to) {
-        to.decompose(tmp, q, sc);
-        shared.uCentre.value.copy(tmp);
-        shared.uScale.value = sc.x;
-        inv.makeRotationFromQuaternion(q).invert();
-        shared.uRot.value.setFromMatrix4(inv);
-      } else {
-        shared.uCentre.value.set(0, 0, 0);
-        shared.uScale.value = 1;
-        shared.uRot.value.copy(rot.identity());
-      }
       const r = ship.length();
       // (the deck's floor follows the ship down, so a dive held in it stays in it)
       shared.uLo.value = Math.min(deckAt + DECK.low, r - DECK.belowShip);
@@ -355,7 +337,7 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
       nearU.uEvenTo.value = past;
       nearU.uMurk.value = extinctionFor(murk * NEAR.murk, past);
       nearU.uDeckK.value = NEAR.deck;
-      sizeAt.far = past * shared.uScale.value;
+      sizeAt.far = past;
     },
     hide() {
       far.visible = near.visible = false;

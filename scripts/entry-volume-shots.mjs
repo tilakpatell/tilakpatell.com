@@ -157,6 +157,16 @@ if (body) {
           return { flow: flow?.toArray(), look: look.toArray(), dot: flow ? flow.dot(look) : null, parts: shell?.children.length, mats: mats.slice(0, 12) };
         });
         console.log('probe', JSON.stringify(seen));
+        const sky = await page.evaluate(() => {
+          const d = window.__universeDebug;
+          const far = d.scene.getObjectByName('entry:cloud:far');
+          if (!far) return null;
+          const u = far.material.uniforms;
+          const up = u.uShip.value.clone().normalize();
+          const st = d.landing.state();
+          return { sun: u.uSun.value.toArray(), up: up.toArray(), day: u.uSun.value.dot(up), lo: u.uLo.value, hi: u.uHi.value, r: u.uShip.value.length(), centre: u.uCentre.value.toArray(), scale: u.uScale.value, id: st.id };
+        });
+        console.log('sky', JSON.stringify(sky));
         for (const hide of ['skin', 'shell']) {
           await page.evaluate((hide) => {
             const shell = window.__universeDebug.scene.getObjectByName('entry:shell');

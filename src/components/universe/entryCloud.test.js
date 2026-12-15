@@ -9,7 +9,6 @@ const camera = (near) => {
   c.updateMatrixWorld();
   return c;
 };
-const radiusOf = (m) => new THREE.Vector3().setFromMatrixColumn(m.matrixWorld, 0).length();
 const ship = new THREE.Vector3(0, 10, 0);
 const view = { pos: new THREE.Vector3(1, 10.4, 1.2), look: new THREE.Vector3(0, 10, 0), up: new THREE.Vector3(0, 1, 0) };
 
@@ -41,22 +40,32 @@ describe('the cloud’s medium', () => {
     expect(createEntryCloud({ level: 'low', small: true }).steps.far).toBe(MARCH.far.low);
   });
 
-  it('holds its passes round the eye: the near one inside the ship, the far one just past it', () => {
+  it('holds its passes round the eye in the planet’s own frame: the near one inside the ship, the far one past it', () => {
     const cloud = createEntryCloud({ level: 'high', grain: cloudGrainTexture() });
+    // (the planet's frame turned and scaled in the world, as the map turns it: the eye and the radii are its)
+    const frame = new THREE.Group();
+    frame.position.set(40, -12, 7);
+    frame.rotation.set(0.2, 0.9, -0.1);
+    frame.scale.setScalar(2);
+    frame.add(cloud.far, cloud.near);
+    frame.updateMatrixWorld(true);
     cloud.start({ colour: '#e9eef4' });
     cloud.update({ ship, size: 0.26, cam: view, fx: { cloud: 1, white: 0, murk: 0 } });
+    const u = (m) => m.material.uniforms;
     for (const near of [0.004, 0.06, 0.3]) {
       const c = camera(near);
+      c.position.copy(frame.localToWorld(view.pos.clone()));
+      c.updateMatrixWorld();
       cloud.near.onBeforeRender(null, null, c);
       cloud.far.onBeforeRender(null, null, c);
       const gap = view.pos.distanceTo(ship);
-      expect(radiusOf(cloud.near)).toBeCloseTo(near * 4, 9);
-      expect(radiusOf(cloud.near)).toBeLessThan(gap);
-      expect(radiusOf(cloud.far)).toBeGreaterThan(gap);
-      expect(new THREE.Vector3().setFromMatrixPosition(cloud.far.matrixWorld).distanceTo(c.position)).toBeLessThan(1e-9);
+      expect(u(cloud.far).uEye.value.distanceTo(view.pos)).toBeLessThan(1e-9);
+      expect(u(cloud.near).uR.value).toBeCloseTo((near * 4) / 2, 9);
+      expect(u(cloud.near).uR.value).toBeLessThan(gap);
+      expect(u(cloud.far).uR.value).toBeGreaterThan(gap);
     }
     // (and the two spans meet where the far one starts: nothing marched twice, nothing missed)
-    expect(cloud.near.material.uniforms.uTo.value).toBe(cloud.far.material.uniforms.uFrom.value);
+    expect(u(cloud.near).uTo.value).toBe(u(cloud.far).uFrom.value);
     cloud.dispose();
   });
 
