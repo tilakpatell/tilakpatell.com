@@ -296,6 +296,7 @@ export function stopPageClips() {
 }
 
 // Plays a clip. `offset` skips into it, `duration` cuts it short with a fade,
+// `rate` plays it faster or slower (and so higher or lower),
 // `voice` sends it through the voice tap (lib/audio.js) so a speaker's face
 // can move its mouth with it, and makes it speech: it takes its turn on the
 // one floor (lib/speech.js, `mode` and `tag` as there), so no two voices
@@ -319,7 +320,7 @@ export function playFile(src, opts = {}) {
   return speech.say(src, (alive) => start(src, opts, alive), { mode, tag, keep });
 }
 
-async function start(src, { offset = 0, when = 0, duration, gain = 1, keep = false, voice = false } = {}, alive = () => true) {
+async function start(src, { offset = 0, when = 0, duration, gain = 1, rate = 1, keep = false, voice = false } = {}, alive = () => true) {
   const ac = audioContext(); // first, while still inside the gesture
   if (!ac || !src) return null;
   let buf;
@@ -335,6 +336,7 @@ async function start(src, { offset = 0, when = 0, duration, gain = 1, keep = fal
   if (!alive()) return null;
   const node = ac.createBufferSource();
   node.buffer = buf;
+  node.playbackRate.value = rate;
   const g = ac.createGain();
   const t = ac.currentTime + when;
   g.gain.setValueAtTime(gain, t);

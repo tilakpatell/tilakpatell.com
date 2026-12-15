@@ -56,6 +56,15 @@ describe('the flight menu’s Settings tab', () => {
     expect(html).not.toContain('Quality, sound levels and this device');
   });
 
+  it('has the look on foot: its speed and its way up, as the visitor kept them', () => {
+    pointer(false, { 'tp-look-sense': '1.5', 'tp-look-invert': '1' });
+    const html = tab();
+    expect(html).toContain('On foot');
+    expect(html).toContain('Look speed');
+    expect(html).toContain('1.50×');
+    expect(html).toMatch(/-invert" type="checkbox" role="switch" checked=""/);
+  });
+
   it('opens with the pilot’s kept picture, sound and data preferences', () => {
     pointer(true, {
       'tp-sharpness': '1.5',

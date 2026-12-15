@@ -1,0 +1,3 @@
+# The beach: shallows to 200 m, foam as lace
+
+**The beach: shallows to 200 m, foam as lace** (2026-12-15, `claude/photoreal-ocean`; [the pictures](../../evidence/ocean/README.md)). `liquidContact.js` takes a width, a texel count and `bank: false`; `seaSurface.js` reads a second chart, `FAR` (512 m, 2 m a texel, the bed alone, redrawn every 64 m), past the near one’s 55 m, so the see-through shallows and a shoaling green-blue reach the beach in view; the edge thins over 0.6 m of water, not 0.22. Foam is a fine cell field passed by the crest’s coverage and torn at a scale of metres, its rims a lace; far off, the mean of it. The owner’s notes it answers: foam lying in flat hard-edged sheets, and a hard waterline with no shoaling.
