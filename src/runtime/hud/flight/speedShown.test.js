@@ -1,6 +1,18 @@
-// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { createSpeedReadout, speedShown, speedText } from './speedShown';
+
+// (an element as the writer touches it: its style's properties, its attributes and its text; no DOM needed)
+const element = () => {
+  const props = new Map();
+  const attrs = new Set();
+  return {
+    style: { setProperty: (k, v) => props.set(k, v), getPropertyValue: (k) => props.get(k) ?? '' },
+    setAttribute: (k) => attrs.add(k),
+    removeAttribute: (k) => attrs.delete(k),
+    hasAttribute: (k) => attrs.has(k),
+    textContent: '',
+  };
+};
 
 describe('speedShown: the HUD speed, every map', () => {
   it('fills against the top and says the figure', () => {
@@ -13,8 +25,8 @@ describe('speedShown: the HUD speed, every map', () => {
   });
 
   it('writes the bar and the figure, only what changed', () => {
-    const bar = document.createElement('span');
-    const figure = document.createElement('b');
+    const bar = element();
+    const figure = element();
     const write = createSpeedReadout();
     write(bar, figure, { v: 60, top: 60, boosting: true });
     expect(bar.style.getPropertyValue('--v')).toBe('1');
