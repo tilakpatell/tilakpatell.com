@@ -13,7 +13,7 @@ const arg = (n, f) => {
 };
 const SET = arg('set', 'curve');
 const QUALITY = arg('quality', 'high');
-const OUT = arg('out', '/tmp/claude-0/s/064714361282/scratchpad/before');
+const OUT = arg('out', '/tmp/claude-0/s/170352604307/scratchpad/before');
 const TAG = arg('tag', 'before');
 const ONLY = arg('only', null)?.split(',') ?? null;
 const BASE = arg('url', 'http://localhost:5173');
@@ -168,6 +168,9 @@ if (SET === 'map') {
     ['map-vault-far', ['vault', 2400, 0.9, 0.02]],
     ['map-vault-hoop', ['vault', 215, 2.2, 0.32]],
     ['map-rift', ['rmportal', 190, 0.4, 0.06]],
+    ['map-rift-far', ['rmportal', 700, 0.4, 0.05]],
+    ['map-rift-side', ['rmportal', 260, 1.4, 0.12]],
+    ['map-rift-close', ['rmportal', 110, 0.15, 0.0]],
   ];
   for (const [name, v] of views) {
     if (!want(name)) continue;
