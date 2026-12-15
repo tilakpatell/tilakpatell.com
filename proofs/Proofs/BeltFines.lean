@@ -15,6 +15,8 @@ home system's orbits (`stationOrbits.js`) and the light round the sun's limb (`s
 * `phase_zero`, `phase_pi`, `phase_half`, `phase_anti`, `phase_mem`: a Lambert ball's phase,
   `(sin α + (π − α) cos α) / π`, is whole with the sun behind the eye, nothing from its night
   side, `1 / π` side on, never rises as the angle opens, and lies in [0, 1];
+* `hg_zero`, `hg_mem`, `hg_anti`: the H–G law a speck is lit by, over `t = tan (α / 2)`, is whole
+  at opposition, lies in [0, 1] and only falls as the phase opens;
 * `cover_mem`, `drawn_ge`: a speck's share of its pixel lies in [0, 1], and it is never drawn
   smaller than it is;
 * `far_mem`, `far_near`: a rock drawn smaller far off is between `least` of itself and
@@ -130,6 +132,40 @@ theorem phase_mem {a : ℝ} (h0 : 0 ≤ a) (h1 : a ≤ π) : phase a ∈ Set.Icc
     rwa [phase_pi] at this
   · have := phase_anti hz ha h0
     rwa [phase_zero] at this
+
+/-- The H–G law over `t = tan (α / 2)`: `(1 − G) exp(−A₁ t^B₁) + G exp(−A₂ t^B₂)`. -/
+noncomputable def hg (G A₁ B₁ A₂ B₂ t : ℝ) : ℝ :=
+  (1 - G) * exp (-A₁ * t ^ B₁) + G * exp (-A₂ * t ^ B₂)
+
+theorem hg_zero {G A₁ B₁ A₂ B₂ : ℝ} (h₁ : B₁ ≠ 0) (h₂ : B₂ ≠ 0) : hg G A₁ B₁ A₂ B₂ 0 = 1 := by
+  simp [hg, zero_rpow h₁, zero_rpow h₂]
+
+theorem hg_mem {G A₁ B₁ A₂ B₂ t : ℝ} (hG0 : 0 ≤ G) (hG1 : G ≤ 1) (hA₁ : 0 ≤ A₁) (hA₂ : 0 ≤ A₂)
+    (ht : 0 ≤ t) : hg G A₁ B₁ A₂ B₂ t ∈ Set.Icc 0 1 := by
+  have p₁ : 0 ≤ t ^ B₁ := rpow_nonneg ht _
+  have p₂ : 0 ≤ t ^ B₂ := rpow_nonneg ht _
+  have e₁ : exp (-A₁ * t ^ B₁) ≤ 1 := exp_le_one_iff.mpr (by nlinarith)
+  have e₂ : exp (-A₂ * t ^ B₂) ≤ 1 := exp_le_one_iff.mpr (by nlinarith)
+  have q₁ := (exp_pos (-A₁ * t ^ B₁)).le
+  have q₂ := (exp_pos (-A₂ * t ^ B₂)).le
+  unfold hg
+  constructor
+  · have := mul_nonneg (by linarith : (0 : ℝ) ≤ 1 - G) q₁
+    have := mul_nonneg hG0 q₂
+    linarith
+  · nlinarith
+
+theorem hg_anti {G A₁ B₁ A₂ B₂ s t : ℝ} (hG0 : 0 ≤ G) (hG1 : G ≤ 1) (hA₁ : 0 ≤ A₁)
+    (hA₂ : 0 ≤ A₂) (hB₁ : 0 ≤ B₁) (hB₂ : 0 ≤ B₂) (hs : 0 ≤ s) (hst : s ≤ t) :
+    hg G A₁ B₁ A₂ B₂ t ≤ hg G A₁ B₁ A₂ B₂ s := by
+  have r₁ : s ^ B₁ ≤ t ^ B₁ := rpow_le_rpow hs hst hB₁
+  have r₂ : s ^ B₂ ≤ t ^ B₂ := rpow_le_rpow hs hst hB₂
+  have e₁ : exp (-A₁ * t ^ B₁) ≤ exp (-A₁ * s ^ B₁) := exp_le_exp.mpr (by nlinarith)
+  have e₂ : exp (-A₂ * t ^ B₂) ≤ exp (-A₂ * s ^ B₂) := exp_le_exp.mpr (by nlinarith)
+  unfold hg
+  have := mul_le_mul_of_nonneg_left e₁ (by linarith : (0 : ℝ) ≤ 1 - G)
+  have := mul_le_mul_of_nonneg_left e₂ hG0
+  linarith
 
 /-- A speck's share of the pixel it is drawn in: `min(1, px²)`. -/
 theorem cover_mem (px : ℝ) : min 1 (px ^ 2) ∈ Set.Icc (0 : ℝ) 1 :=

@@ -56,6 +56,7 @@
 
 import { GRADE_AT, gpuGrade, gpuScore } from './gpuGrade';
 import { raises, readHeadroom, screenKey } from './headroom';
+import { ultraRatio } from './resolution';
 import { readTier, tierHold, TIER_KEY } from './gpuProbe';
 import { anisotropyOf, read as readVideo, resolve as resolveVideo, samplesFor } from './video.js';
 
@@ -86,6 +87,22 @@ export const BUDGETS = {
   high: { tier: 'high', ratio: 2, minRatio: 1.25, antialias: true, samples: 4, shadows: true, shadowMap: 2048, bloom: 1, aniso: 16, stars: 1 },
   mid: { tier: 'mid', ratio: 1.5, antialias: true, samples: 2, shadows: true, shadowMap: 1024, bloom: 0.5, aniso: 4, stars: 0.6 },
   low: { tier: 'low', ratio: 1, antialias: true, samples: 2, shadows: true, shadowMap: 512, bloom: 0.25, aniso: 1, stars: 0.35 },
+};
+
+// Low on a software renderer (SwiftShader, llvmpipe: lib/gpu's `software`,
+// the device's why 'software'): Low's row without the multisampling. There
+// every sample of every pixel is a turn of the processor, so the two samples
+// that cost a graphics chip next to nothing cost a software one most of its
+// frame again (measured over a planet at Low, two pages on four cores:
+// 137 ms a frame without, 232 ms with; on CI's runner a frame went from
+// 0.1 s to 0.8 s). Low is the only level that has this floor: a software renderer is
+// Low by Auto, and a higher level there is one the visitor pinned.
+const SOFTWARE_LOW = Object.freeze({ ...BUDGETS.low, antialias: false, samples: 0 });
+
+// The row a level draws by on this device, or null where it names no level.
+export const rowOf = (level, d = device()) => {
+  const row = BUDGETS[level] ?? null;
+  return row === BUDGETS.low && d?.why?.includes('software') ? SOFTWARE_LOW : row;
 };
 
 // Auto by the chip's score where its name gives one (lib/gpuGrade, a GTX
@@ -410,7 +427,7 @@ export const budget = (tier, video = videoValues()) => {
     const d = device();
     tier = LEVELS.includes(d.detail) ? d.detail : d.tier;
   }
-  const row = BUDGETS[tier] ?? BUDGETS.high;
+  const row = rowOf(tier) ?? BUDGETS.high;
   // (the video settings, lib/video.js: multisampling and anisotropy under
   // the row's own, never over it)
   const samples = samplesFor(video);
@@ -438,6 +455,12 @@ if (typeof window !== 'undefined') window.addEventListener('tp:video', resetVide
 export function pixelRatio(cap = 2, tier) {
   const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
   const b = budget(tier);
+  // (Ultra: Astra's rule where that is more than the row's, lib/resolution)
+  const level = tier ?? device().detail;
+  if (level === 'ultra' && typeof window !== 'undefined') {
+    const u = ultraRatio({ w: window.innerWidth, h: window.innerHeight, dpr, renderer: gpuLook?.renderer ?? '', row: b });
+    return Math.min(cap, Math.max(b.ratio, u), Math.max(dpr, u) * sharpness());
+  }
   return Math.min(cap, b.ratio, Math.max(dpr, b.minRatio ?? 0) * sharpness());
 }
 

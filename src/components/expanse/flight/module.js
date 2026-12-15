@@ -64,7 +64,9 @@ import { createGround, heroOf, siteOf } from './ground';
 import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { createFlightLight, meterOf } from './flightLight';
-import { shadowPlan } from './lightRules';
+import { adaptOf, albedoOf, easeTo, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
+import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
@@ -76,6 +78,8 @@ import { createFlightPadGate } from './padGate';
 import { WALK_KEYS, createFlightLanding, pressed } from './landing';
 import { createFooting } from './footing';
 import { createWalker, noWalker } from './walker';
+import { createLook } from '../../../runtime/look';
+import { createFootCamera, firstPerson, lookPrefs, turnCamera, zoomCamera } from '../../../lib/footCamera';
 import { ARMS, createWalkerArms } from './walkerArms';
 import { firstNow, listen as onView, setFirst, turn as turnView } from './viewNews';
 import { SEAT_WORDS, VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
@@ -198,13 +202,26 @@ export default {
     // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
     // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
     const plan = shadowPlan(budget(), { coarse });
-    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: plan ? view.sunDir.toArray() : null, fronts: view.fronts });
+    // the day (./skyLook.js): a generated planet turns under its sun, from the hour the visit found.
+    // The land keeps its horizon toward the sun's two low ways and the shader the sun's own height
+    // (./horizon.js, ./flightShade.js), so nothing is baked again as it goes
+    const day = dayOf(spec);
+    const turning = Boolean(view.skyLook?.sun) && Number.isFinite(day.period);
+    const ways = turning ? sunWays(spec) : null;
+    const shadeSun = turning ? { value: new THREE.Vector4() } : null;
+    const shadeNow = () => {
+      const s = view.skyLook.sun;
+      shadeSun?.value.set(Math.asin(Math.max(-1, Math.min(1, s.h))), wayShare(s.dir, ways), SOFT, s.h > 0 ? 1 : 0);
+    };
+    if (turning) shadeNow();
+    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = createWater(view.scene, spec, { tier });
     // (a generated planet's standing weather, round the camera all the while: ./weather.js)
     const weather = createPlanetWeather(view.scene, spec, { small: tier === 'low' });
     let clock = 0; // s, the weather's
+    let clockHeld = false; // (the shots' hold on it: `weather.hold`)
     let house = null;
     // the planet's models (Coruscant's: the Senate, the Jedi Temple, its
     // nearest towers), fetched behind the first frames; a planet without
@@ -270,8 +287,27 @@ export default {
     house.air({ ...aerialUniforms(aerialOf(spec, view.scene.fog.far)), fade: FADE, clear: view.scene.fog.far });
     // the meter: bright ground (snow, salt) held under the tone map's shoulder, every tier; then
     // on High and Ultra the sun's shadows and the sky as the light (./flightLight.js)
-    meterOf({ renderer, view, palette: siteOf(spec).ground.palette });
+    const albedo = albedoOf(siteOf(spec).ground.palette);
+    const exposure0 = renderer.toneMappingExposure;
+    // (the light on a sunward face at an hour's look, clear of any weather)
+    const litOf = (look) => faceLight({ sun: lumaOf(linearOf(look.light.colour)) * look.light.strength, sunEl: Math.asin(Math.max(-1, Math.min(1, look.sun.h))), sky: lumaOf(linearOf(look.light.sky)) * look.light.skyStrength });
+    // (the planet's own noon, the spot under the sun: what the day's exposure opens against)
+    const noonLit = turning ? litOf(view.lookFor(spec.round.at)) : 0;
+    const exposureGoal = () => exposureFor({ base: exposure0 * adaptOf({ noon: noonLit, now: litOf(view.skyLook) }), albedo, light: litOf(view.skyLook) });
+    if (turning) renderer.toneMappingExposure = exposureGoal();
+    else meterOf({ renderer, view, palette: siteOf(spec).ground.palette });
     const light = createFlightLight({ renderer, view, plan, tier });
+    // the day's clock: seconds since the visit began, and the moment the sky was last asked
+    let dayT = 0, lookedT = 0, dayHeld = false, goal = renderer.toneMappingExposure;
+    const relook = () => {
+      lookedT = dayT;
+      view.relook(noonAt(spec, dayT));
+      shadeNow();
+      light.relight();
+      house.sky(view.air);
+      house.air({ clear: view.clearFar() });
+      goal = exposureGoal();
+    };
     // (what stands casts: the ship, whatever it wears; the clutter, the wonders and the models on
     // the ground; the POIs' buildings. Looked for again each second, as they stream in)
     const casters = () => {
@@ -288,12 +324,20 @@ export default {
     // (as `create` made it, for the checks)
     const first = Object.freeze({ ...ship });
     let hudIn = 0;
+    // radians of the sun's way round between two looks at the sky (0.086°: under a second of a day)
+    const DAY_STEP = 0.0015;
     let down = false; // crashed: put back up once the ground under it is in
     const foot = { x: 0, y: 0, z: 0 }; // where the walker is, for the ground to stream round
     let touchThrottle = 0; // the touch buttons' (FlightHud), −1, 0 or 1
     // the weather round the camera, over the ground relative to the origin
     const fall = (at, dt) => {
-      clock += dt;
+      if (!clockHeld) clock += dt;
+      if (turning) {
+        if (!dayHeld) dayT += dt;
+        // (the sky asked again once the sun has moved DAY_STEP; the exposure comes round after it)
+        if ((Math.abs(dayT - lookedT) * 2 * Math.PI) / day.period > DAY_STEP) relook();
+        renderer.toneMappingExposure = easeTo(renderer.toneMappingExposure, goal, dt);
+      }
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
@@ -313,6 +357,36 @@ export default {
     // waits on them; where nobody gets out, none is made, readied or drawn)
     const warm = (o) => (house.adopt(o), rt.gfx?.compile?.(o, view.camera, view.scene));
     const walker = walkable ? createWalker(view.scene, { footing, warm }) : noWalker();
+    // out on foot the pointer moves the view (runtime/look.js: a click locks it, Esc lets go, a drag
+    // where the lock is refused) and the wheel pulls it in to their eyes and out: lib/footCamera.js
+    const footCam = createFootCamera();
+    const store = typeof window !== 'undefined' ? window.localStorage : null;
+    const lookHost = walkable ? (rt.gfx?.canvas ?? null) : null;
+    // (the pointer's and the tablet's look pad's, radians: + right, + down)
+    const lookBy = (dx, dy) => {
+      if (landing.phase !== 'walk') return;
+      landing.turn(turnCamera(footCam, dx, dy, lookPrefs(store)));
+      rt.invalidate?.();
+    };
+    const looker = lookHost?.addEventListener
+      ? createLook({
+          host: lookHost,
+          active: () => landing.phase === 'walk',
+          onTurn: (dx, dy) => lookBy(dx, dy),
+        })
+      : null;
+    let wheeled = 0;
+    const onWheel = (e) => {
+      if (landing.phase !== 'walk') return;
+      e.preventDefault();
+      // (a notch a flick: a trackpad sends dozens of wheel events for one)
+      if (e.timeStamp - wheeled < 120) return;
+      wheeled = e.timeStamp;
+      zoomCamera(footCam, Math.sign(e.deltaY));
+      rt.invalidate?.();
+    };
+    looker?.attach();
+    if (looker) lookHost.addEventListener('wheel', onWheel, { passive: false });
     // (the ship you fly round the map in the wedge's place, readied the same way: ./flownShip.js)
     const flown = createFlownShip(view, { load: props.shipFace, warm });
     // (the streaks, the dust and the jets' wash round the ship: ./flightFx.js)
@@ -418,6 +492,10 @@ export default {
       throttle(v) {
         touchThrottle = v;
       },
+      // on foot, the tablet's look pad (runtime/hud/LookPad.jsx): radians, as the pointer's
+      look: lookBy,
+      // (the checks': the on-foot camera's tilt and distance behind, lib/footCamera.js)
+      footCam: () => ({ ...footCam }),
       // the HUD's buttons and the checks: as the keys do (./landing.js)
       landing: {
         quake,
@@ -593,7 +671,7 @@ export default {
         const at = rt.origin?.at ?? [0, 0, 0];
         if (w) {
           walker.update(dt, w, at, me);
-          view.look(walker.view(dt, w, at, me, firstNow()));
+          view.look(walker.view(dt, w, at, me, firstNow() || firstPerson(footCam), footCam));
           // (into the open portal: out by the parked ship, where they first got out)
           outAt ??= [me[0], me[2]];
           const gate = arms?.portal();
@@ -650,6 +728,39 @@ export default {
         ground.setTier(tierAt(tier, level));
         light.level(level);
       },
+      // the day, for the checks and the shots: its period (s; Infinity where the planet never turns),
+      // its clock, `at(t)` to put the clock there and take that hour's sky at once (the exposure
+      // with it), and `hold(on)` to stop it turning
+      day: {
+        period: turning ? day.period : Infinity,
+        get t() {
+          return dayT;
+        },
+        at(t) {
+          if (!turning) return;
+          dayT = t;
+          relook();
+          renderer.toneMappingExposure = goal;
+        },
+        hold(on) {
+          dayHeld = Boolean(on);
+        },
+        sun: () => view.skyLook?.sun ?? null,
+      },
+      // the weather's clock, for the shots: seconds since the visit began, which the weather, the sea and
+      // the ground's time all read. `at(t)` puts it there, so two pages shot at one t meet one sky;
+      // `hold(on)` stops it.
+      weather: {
+        get t() {
+          return clock;
+        },
+        at(t) {
+          if (Number.isFinite(t)) clock = t;
+        },
+        hold(on) {
+          clockHeld = Boolean(on);
+        },
+      },
       // (the light's state, for the checks: shadows drawn, the sky baked, its gain, the casters)
       light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure }),
       // (the checks: the shadows held on whatever the frames, as software GL runs too slow to keep them)
@@ -678,6 +789,8 @@ export default {
         unOrigin();
         unView();
         rt.input.unbind();
+        looker?.detach();
+        if (looker) lookHost.removeEventListener('wheel', onWheel);
         walker.dispose();
         arms?.dispose();
         fx.dispose();

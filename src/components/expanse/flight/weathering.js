@@ -56,15 +56,15 @@ export function overcastLow(low, cover) {
 export function localClimate(look, sky, fog, sun, air = null) {
   if (!look?.astra?.air) return null;
   const state = look.weathering = surfaceClimate();
-  const near = fog.near, far = fog.far, light = sun.intensity;
+  let near = fog.near, far = fog.far, light = sun.intensity;
   const u = sky.material.uniforms;
   const cloud = u.uCloud.value;
   const cover = look.clouds.cover;
-  const veil = cloud.z;
-  const glare = u.uSun.value.y;
-  const low = u.uLow.value.toArray();
+  let veil = cloud.z;
+  let glare = u.uSun.value.y;
+  let low = u.uLow.value.toArray();
   let dim = 0;
-  return (sample, dt, event) => {
+  const step = (sample, dt, event) => {
     if (!sample || !(dt > 0)) return;
     weatherStep(state, sample, dt);
     const rain = sample.precipitation;
@@ -86,4 +86,16 @@ export function localClimate(look, sky, fog, sun, air = null) {
     fog.near = approach(fog.near, near * transit, dt, 2.5);
     sun.intensity = light * (1 - dim * .74);
   };
+  // The hour has moved (./scene.js's relook): the clear sky's own numbers are the new hour's, and
+  // the weather is laid over them again at once, so the light never jumps back to a clear day's.
+  step.rebase = (to) => {
+    ({ near, far, light, glare, veil } = { near, far, light, glare, veil, ...to });
+    low = u.uLow.value.toArray();
+    u.uLow.value.fromArray(overcastLow(low, cloud.x));
+    air?.low.copy(u.uLow.value).convertLinearToSRGB();
+    cloud.z = veil * (1 - .67 * cloud.x);
+    u.uSun.value.y = glare * (1 - dim);
+    sun.intensity = light * (1 - dim * .74);
+  };
+  return step;
 }

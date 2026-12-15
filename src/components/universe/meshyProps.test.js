@@ -88,7 +88,7 @@ describe('the universe’s props', () => {
       expect(await upgrade(mesh, name, { loader: loaderOf({ scene }) })).toBe(true);
       expect(mesh.material.color.r).toBeCloseTo(PROPS[name].look.albedo, 5);
       expect(mesh.material.metalness).toBe(0);
-      expect(mesh.material.userData.fill).toBe(ROCK_FILL);
+      expect(mesh.material.userData.fill ?? 0).toBe(ROCK_FILL); // (nought: no fill is asked for)
     }
     // (its map's mean is 0.05 linear, the belt's stone's 0.18: the gain takes it most of the way)
     expect(PROPS.asteroid.look.albedo * 0.05).toBeGreaterThan(0.12);

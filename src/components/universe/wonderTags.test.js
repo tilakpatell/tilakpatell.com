@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEEP, WONDERS, reachOf } from './deep';
-import { TAGGED, wonderTags } from './wonderTags';
+import { TAGGED, WORLDS_OF, wonderTags } from './wonderTags';
+import { sunName } from './finding';
+import { systemOf } from './systems';
+import { UNIVERSES } from './universes';
 
 const out = [];
 const ids = (rows) => rows.map((r) => r.id);
@@ -12,8 +15,22 @@ describe('the wonders named by a tag, as the places are', () => {
     expect(ids(TAGGED)).toContain('wanderer');
     for (const t of TAGGED) {
       const w = WONDERS.find((x) => x.id === t.id);
-      expect(t).toMatchObject({ name: w.name, reach: reachOf(w), sector: w.sector ?? 'main' });
+      expect(t).toMatchObject({ name: sunName(w.name, WORLDS_OF[w.id]), reach: reachOf(w), sector: w.sector ?? 'main' });
     }
+  });
+
+  it('names a sun with the worlds that go round it, since a far world is a point or nothing: its sun is where it is looked for', () => {
+    const name = (id) => TAGGED.find((t) => t.id === id).name;
+    expect(name('vesper')).toBe('Vesper · Middle-earth');
+    expect(name('wanderer')).toBe('The Wanderer');
+    // every fandom's world with a sun of its own is on that sun's tag, once, and no station is
+    const listed = Object.values(WORLDS_OF).flat();
+    for (const u of UNIVERSES.filter((x) => x.kind !== 'core')) {
+      const star = systemOf(u.id)?.star;
+      expect(listed.filter((n) => n === (u.world ?? u.label)).length, u.id).toBe(star && star !== 'sun' ? 1 : 0);
+      if (star && star !== 'sun') expect(name(star)).toContain(u.world ?? u.label);
+    }
+    for (const u of UNIVERSES.filter((x) => x.kind === 'core')) expect(listed).not.toContain(u.world ?? u.label);
   });
 
   it('names what was picked, aimed at or gone to, wherever the ship is', () => {

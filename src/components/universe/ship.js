@@ -60,7 +60,7 @@
 
 import { DEEP, DEEP_SOLIDS, WONDERS, driveOpen, easeOpen, gapAlong, openness, pairReach, trenchBand } from './deep';
 import { STAR_HEAT } from './starHeat';
-import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SECTOR_RADIUS, SUN, sectorById, sectorOf, sectorOut } from './layout';
+import { BODIES, HOME_AT, HOME_RADIUS, POSITIONS, REACH, SECTORS, SECTOR_RADIUS, SUN, sectorById, sectorOf, sectorOut } from './layout';
 import { MAW } from './maw';
 import { SUN_SCALE } from './scale';
 import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
@@ -342,7 +342,7 @@ export function parkAt(id, from = [0, HOME_RADIUS], { out = null } = {}) {
 // y, d }: what it starts off, the height it starts at, and how far from
 // its middle.
 export const STARTS = [
-  { id: 'sun', at: SUN.at, y: SHIP.height, d: HOME_RADIUS + 1.5 }, // (the home system's middle)
+  { id: 'sun', at: HOME_AT, y: SHIP.height, d: HOME_RADIUS + 1.5 }, // (the home system's middle: home's, layout.js's HOME_AT, where the Sun stands today; its id is the old one)
 ];
 // the near edge of the home system, facing its middle: where a ship starts
 // unless told otherwise
@@ -420,13 +420,16 @@ const POCKET = SECTORS.rickmorty;
 // boost, the cruise and the getting up to them times the engines, the turns
 // times the agility. Its pulse drive is the space's (pulsedSpace), so the
 // autopilot plans its stops on it too.
-export const CORE_CAP = { engines: [0.85, 1.5], agility: [0.85, 1.2] };
+// (the floors are the heaviest hull's, ships/profiles.js's Star Destroyer: 0.62 of a fighter's engines, half its turn)
+export const CORE_CAP = { engines: [0.6, 1.5], agility: [0.5, 1.2] };
 const cored = (core) => ({
   engines: clamp(Number.isFinite(core?.engines) ? core.engines : 1, ...CORE_CAP.engines),
   agility: clamp(Number.isFinite(core?.agility) ? core.agility : 1, ...CORE_CAP.agility),
 });
 // the cruise, as the step works it out for what's fitted (`tune`, the input's): the HUD's mark of a throttle set (controls.js's setThrottle)
 export const cruiseOf = (tune) => SHIP.cruise * tuned(tune).cruise * cored(tune?.core).engines;
+// and the boost's, as the step works it out (before a surge or the open space's drive): the HUD's top (speedLook.js's readSpeed)
+export const boostOf = (tune) => SHIP.boost * tuned(tune).boost * cored(tune?.core).engines;
 // The pulse drive a ship's tier gives, `k` times the space's own (its
 // `pulse`, SHIP.pulse where it says none: the universe map's; the galaxy's
 // systems have theirs), held to PULSE_CAP: a space whose open-space speed is
