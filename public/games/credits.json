@@ -8286,5 +8286,14 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "id": "01a27772-3255-7121-a55d-0092a16e9bfc"
+  },
+  "seven-forms/vader": {
+    "source": "https://github.com/tilakpatell/tilakpatell.com",
+    "name": "Vader as the owner’s Seven Forms duel game draws him: one skinned figure in five PBR materials (helmet, cape, suit, gloves, robe) on a Mixamo rig, copied unchanged from the game (public/models/seven-forms/README.md)",
+    "authors": [
+      "Tilak Patel"
+    ],
+    "license": "From the owner’s own Seven Forms duel game; the owner fills in the licence. Mixamo animations (Adobe), from the owner’s Seven Forms duel game. Star Wars and its characters belong to Lucasfilm",
+    "use": "Drawn in the Star Destroyer’s training room. vader.anim and duelist.anim are the game’s clips (36 each, 30 fps, 22 bones), read by src/lib/three/sevenFormsAnim.js."
   }
 }
