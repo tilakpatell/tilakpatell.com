@@ -218,7 +218,7 @@ export default {
       shadeSun?.value.set(Math.asin(Math.max(-1, Math.min(1, s.h))), wayShare(s.dir, ways), SOFT, s.h > 0 ? 1 : 0);
     };
     if (turning) shadeNow();
-    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray() });
+    const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
     const water = hosted ? null : createWater(view.scene, spec, { tier });
@@ -689,6 +689,7 @@ export default {
         fx.update(dt, { ship, at, camera: view.camera, phase: landing.phase, under: Number.isFinite(g) ? g : groundAt(ship.x, ship.z), water: spec.water?.level ?? null });
         fall(at, dt);
         water?.place(ship, at, clock, view.skyLook?.weathering);
+        ground.setTime(clock, at, view.skyLook);
         hudIn -= dt;
         if (hudIn <= 0) {
           hudIn = HUD_EVERY;

@@ -28,8 +28,8 @@
 //     extent(kindIndex) → { r, h } as the kit draws it (a row's scale 1) | null,
 //     settled (a promise: every kind in, or given up on; the flight's prepare waits on it, bounded),
 //     stats() → { ready (kinds in), kinds (their names), items, drawn ([full, LOD1, puff]) },
-//     kit(pack) → the kit it loaded for a pack (null: none),
-//     dispose() }
+//     kit(pack) → the kit it loaded for a pack (null: none; ./tuftField.js draws the cover's
+//     tufts from it), dispose() }
 //   rows: the worker's [x, y, z, yaw, scale, kindIndex] each
 
 import { createPool, loadKit } from '../../../lib/three/kit';

@@ -1,7 +1,7 @@
 // Shared by the orbital paint, the streamed surface and the grass roots.
 import { coverOf } from './landmarkTables.js';
 
-// roots for a cover's light blades, never instances of the opaque kit.
+// Only these covers use the kit's cut-out leaves. A grass row supplies
 // roots for tuftField's light blades, never instances of the opaque kit.
 export const TUFT_COVERS = /^(Plant|Fern|Clover)_/;
 

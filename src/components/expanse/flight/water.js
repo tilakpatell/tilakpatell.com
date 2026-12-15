@@ -6,8 +6,8 @@
 //
 // A generated sea with a chop (lib/space/variety.js's `sea`) also wears waves: the shared tiling
 // normal map (./waveMap.js) a 40 m tile, its strength the chop, drifting with the scene's time; past
-// FOAM_FROM, whitecaps on its crests, in clumps, torn close by. Never on the low tier or a touch
-// screen, nor on the fifty's or a site's water.
+// FOAM_FROM, whitecaps on its crests, in clumps, torn close by. Its shore's foam is the ground's own
+// (./shore.js). Never on the low tier or a touch screen, nor on the fifty's or a site's water.
 //
 //   createWater(scene, spec, { tier, touch }?) → { place(ship, at, t?, weathering?), dispose() } | null (no water)
 
