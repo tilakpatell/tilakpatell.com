@@ -64,7 +64,7 @@ import { createGround, heroOf, siteOf } from './ground';
 import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { createFlightLight, meterOf } from './flightLight';
-import { adaptOf, albedoOf, develops, easeTo, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { FRAME_METER, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
@@ -308,6 +308,29 @@ export default {
     const light = createFlightLight({ renderer, view, plan, tier });
     // the day's clock: seconds since the visit began, and the moment the sky was last asked
     let dayT = 0, lookedT = 0, dayHeld = false, goal = renderer.toneMappingExposure;
+    // the developed frame's own meter (./lightRules.js's frameExposure): the prediction above is its
+    // base, and what the prediction cannot see (a hull over the walker, a storm, lamps at night)
+    // moves the exposure from it; read back every FRAME_METER.every seconds
+    const metering = post?.composer.passes?.find((p) => p.develop)?.develop ?? null;
+    let meterIn = 0;
+    let frameStops = 0;
+    const lum3 = (c) => lumaOf([c.r, c.g, c.b]);
+    // (the light the prediction meters by, on sunward ground: the hour's, or the lights' own)
+    const lightNow = () => (view.skyLook ? litOf(view.skyLook) : faceLight({ sun: lum3(view.sun.color) * view.sun.intensity, sunEl: Math.asin(Math.max(-1, Math.min(1, view.sunDir.y))), sky: lum3(view.hemi.color) * view.hemi.intensity }));
+    const meterFrame = (dt) => {
+      if (!metering) return false;
+      meterIn -= dt;
+      if (meterIn <= 0) {
+        meterIn = FRAME_METER.every;
+        metering.meter();
+      }
+      if (metering.light == null) return false;
+      const expected = albedo * lightNow();
+      const base = goal;
+      renderer.toneMappingExposure = frameExposure({ light: metering.light, expected, base, last: renderer.toneMappingExposure, dt, reduced: Boolean(props.reduced) });
+      frameStops = Math.log2(renderer.toneMappingExposure / base);
+      return true;
+    };
     const relook = () => {
       lookedT = dayT;
       view.relook(noonAt(spec, dayT));
@@ -345,8 +368,9 @@ export default {
         if (!dayHeld) dayT += dt;
         // (the sky asked again once the sun has moved DAY_STEP; the exposure comes round after it)
         if ((Math.abs(dayT - lookedT) * 2 * Math.PI) / day.period > DAY_STEP) relook();
-        renderer.toneMappingExposure = easeTo(renderer.toneMappingExposure, goal, dt);
+        if (metering?.light == null) renderer.toneMappingExposure = easeTo(renderer.toneMappingExposure, goal, dt);
       }
+      meterFrame(dt);
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
@@ -728,7 +752,7 @@ export default {
         sun: () => view.skyLook?.sun ?? null,
       },
       // (the light's state, for the checks: shadows drawn, the sky baked, its gain, the casters)
-      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure, developed: post ? { level: tier, ...post.state } : null }),
+      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure, developed: post ? { level: tier, ...post.state } : null, metered: metering?.light == null ? null : { light: metering.light, expected: albedo * lightNow(), base: goal, stops: frameStops } }),
       // (the checks: the shadows held on whatever the frames, as software GL runs too slow to keep them)
       pinLight: (on) => light.pin(on),
       // (the checks: the developed chain itself, its passes to turn off one at a time and weigh)

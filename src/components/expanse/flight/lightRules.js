@@ -18,6 +18,8 @@
 //     three's units (a light's luminance × its intensity, over π)
 //   exposureFor({ base, albedo, light, key }) → min(base, key / (albedo × light))
 //   adaptOf, easeTo: the exposure as the day turns (below)
+//   FRAME_METER, frameExposure({ light, expected, base, last, dt, reduced }) → the exposure the
+//     developed frame's own meter asks for (below)
 //   develops({ chain, why }) → whether the frame is drawn in scene light and developed by the
 //     runtime's chain (below)
 //
@@ -35,7 +37,23 @@
 //     light kept for what it can't give (a dark dome, Mustafar's: its sky light was made
 //     paler than its sky, and the dome alone would flood everything in its red)
 
+import { METER as FILM_METER, meteredExposure } from '../../../lib/three/filmTone';
+
 export const METER = { key: 0.62, tilt: 0.35 };
+
+// The frame's own meter, where the frame is developed (lib/three/light/develop.js's frameLight,
+// read back every `every` seconds). The exposure above is a prediction: the sky's light on
+// sunward ground of the planet's albedo. The frame meter corrects it for what the prediction
+// cannot see (the hull or the ship filling the frame, a walk into shade, a storm, lamps at
+// night): it compares the frame's measured light (its log mean) with the light the prediction
+// expects there (`expected`, the albedo times that light, times `key`, what a frame of it
+// measures when all is as predicted) and follows `follow` of the stops between, within `down`
+// and `up`, eased in stops as lib/three/filmTone's meter is (its `meteredExposure`, proved in
+// proofs/Proofs/FilmTone.lean with these as variables). A frame as predicted keeps the
+// prediction's exposure.
+export const FRAME_METER = Object.freeze({ ...FILM_METER, follow: 0.5, down: 1.5, up: 2, every: 0.2, key: 1 });
+export const frameExposure = ({ light, expected, base, last, dt, reduced = false, meter = FRAME_METER }) =>
+  meteredExposure({ key: 2 ** light, full: meter.key * Math.max(expected, 1e-9), base, last, dt, reduced, meter });
 
 // The developed frame (lib/three/light/develop.js) on every level a graphics chip is drawn at.
 // Not on a software renderer (lib/device's why says 'software'): there the frame's half-float

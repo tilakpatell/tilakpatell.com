@@ -37,7 +37,10 @@
 //   has fallen from `full`, within METER.down and METER.up stops, less
 //   METER.sun stops for a sun that fills the frame (both shares nought
 //   today: one exposure everywhere, as Astra holds one); eased in stops
-//   (METER.rise a second up, METER.fall down), at once under reduced motion
+//   (METER.rise a second up, METER.fall down), at once under reduced motion.
+//   A world with a meter of its own passes `meter` (a row shaped as METER)
+//   and `base`, the exposure its light is held at when `key` is `full`
+//   (the planet flight's frame meter: components/expanse/flight/lightRules.js)
 // glareLine(exposure) → the scene light over which the lens's glare starts:
 //   where the film is METER.white at that exposure, so what glares is what
 //   the picture cannot hold, not a number painted on a material
@@ -79,13 +82,13 @@ vec3 film(vec3 x) {
 
 export const cardExposure = (full) => (filmInverse(GREY) * Math.PI) / (GREY * full);
 
-export function meteredExposure({ key, full, sunShare = 0, last = 1, dt = 1 / 60, reduced = false }) {
+export function meteredExposure({ key, full, sunShare = 0, last = 1, dt = 1 / 60, reduced = false, base = exposureOf(full), meter = METER }) {
   const fallen = Math.log2(full / Math.max(key, full * 1e-9));
-  const stops = clamp(METER.follow * fallen, -METER.down, METER.up) - METER.sun * clamp(sunShare, 0, 1);
-  const target = exposureOf(full) * 2 ** stops;
+  const stops = clamp(meter.follow * fallen, -meter.down, meter.up) - meter.sun * clamp(sunShare, 0, 1);
+  const target = base * 2 ** stops;
   if (reduced || !(last > 0)) return target;
   const gap = Math.log2(target / last);
-  const step = (gap > 0 ? METER.rise : METER.fall) * Math.max(0, dt);
+  const step = (gap > 0 ? meter.rise : meter.fall) * Math.max(0, dt);
   return last * 2 ** clamp(gap, -step, step);
 }
 

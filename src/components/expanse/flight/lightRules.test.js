@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops } from './lightRules';
+import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
 import { planetSpecOf } from './planets';
 
@@ -132,3 +132,21 @@ describe('develops', () => {
     expect(develops({ chain: true })).toBe(true);
   });
 });
+
+describe('the frame meter', () => {
+  const settle = { last: 1, dt: 100 };
+  it('keeps the prediction where the frame measures what it expects', () => {
+    expect(frameExposure({ light: Math.log2(0.3 * FRAME_METER.key), expected: 0.3, base: 0.8, ...settle })).toBeCloseTo(0.8, 6);
+  });
+  it('opens half the stops a frame darker than expected (a hull over the walker), never past its bound', () => {
+    const e = (stops) => frameExposure({ light: Math.log2(0.3 * FRAME_METER.key) - stops, expected: 0.3, base: 0.8, ...settle });
+    expect(e(2)).toBeCloseTo(0.8 * 2 ** (2 * FRAME_METER.follow), 6);
+    expect(e(20)).toBeCloseTo(0.8 * 2 ** FRAME_METER.up, 6);
+    expect(e(-20)).toBeCloseTo(0.8 * 2 ** -FRAME_METER.down, 6);
+  });
+  it('eases in stops, as the film’s meter does', () => {
+    const at = frameExposure({ light: -40, expected: 0.3, base: 0.8, last: 0.8, dt: 0.1 });
+    expect(at).toBeCloseTo(0.8 * 2 ** (FRAME_METER.rise * 0.1), 6);
+  });
+});
+

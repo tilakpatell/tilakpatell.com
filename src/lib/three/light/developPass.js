@@ -13,7 +13,9 @@
 // mean. What a level draws is ./develop.js's ROWS: every level has all of
 // it; a weaker chip's chain starts smaller and reaches less far.
 //
-//   createVeil(level) → { veil, mean, step, setSize(w, h), render(renderer, texture), materials, dispose() }
+//   createVeil(level) → { veil, mean, step, setSize(w, h), render(renderer, texture), materials, dispose(),
+//     meter() (the frame's cells drawn and read back after the next render, one read at a time),
+//     light (the last frame read: its weighted mean light, log2, ./develop.js's frameLight; null till then) }
 //   developOutput(pass, { level, veil, local, grade }) → pass: three's OutputPass (or the runtime's
 //     dithered one), developing; `veil` the share scattered (0: none), `local` and `grade` false to
 //     leave either out (a check's before and after; a world always has both)
@@ -23,9 +25,16 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { DOWN_FRAG, FIRST_FRAG, UP_FRAG, VERT, bloomWeights } from '../bloomChain';
-import { DEVELOP_GLSL, VEIL, rowOf } from './develop';
+import { DEVELOP_GLSL, METER_GLSL, VEIL, frameLight, rowOf } from './develop';
 
 const target = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+// a cell of the frame meter: the coarsest level's luminance there, in stops, in two bytes
+const METER_FRAG = /* glsl */ `
+uniform sampler2D tDiffuse;
+varying vec2 vUv;
+${METER_GLSL}
+void main() { gl_FragColor = meterCode(log2(max(dot(texture2D(tDiffuse, vUv).rgb, vec3(0.2126, 0.7152, 0.0722)), 1e-6))); }`;
+const cells = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
 const material = (fragmentShader, uniforms) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false });
 
 export function createVeil(level) {
@@ -38,6 +47,11 @@ export function createVeil(level) {
   const up = material(UP_FRAG, { tDiffuse: { value: null }, tLevel: { value: null }, uStep: { value: new THREE.Vector2() }, uWeight: { value: 1 }, uUpWeight: { value: 1 } });
   const downs = Array.from({ length: levels }, target);
   const ups = Array.from({ length: row.mips - 1 }, target);
+  const metered = material(METER_FRAG, { tDiffuse: { value: null } });
+  const meterTarget = cells();
+  let asked = false;
+  let reading = false;
+  let light = null;
   const quad = new FullScreenQuad(first);
   const step = new THREE.Vector2();
   const draw = (renderer, mat, to) => {
@@ -48,7 +62,13 @@ export function createVeil(level) {
   return {
     row,
     step,
-    materials: [first, down, up],
+    materials: [first, down, up, metered],
+    meter() {
+      asked = true;
+    },
+    get light() {
+      return light;
+    },
     get veil() {
       return ups[0].texture;
     },
@@ -63,6 +83,7 @@ export function createVeil(level) {
       for (let i = 0; i < levels; i++) {
         downs[i].setSize(w, h);
         if (i < ups.length) ups[i].setSize(w, h);
+        if (i === levels - 1) meterTarget.setSize(w, h);
         w = Math.max(1, Math.ceil(w / 2));
         h = Math.max(1, Math.ceil(h / 2));
       }
@@ -75,6 +96,19 @@ export function createVeil(level) {
         down.uniforms.tDiffuse.value = downs[i - 1].texture;
         down.uniforms.uStep.value.set(0.5 / downs[i].width, 0.5 / downs[i].height);
         draw(renderer, down, downs[i]);
+      }
+      // (the meter's cells, when asked and nothing is being read: drawn now, read back when the chip has them)
+      if (asked && !reading && typeof renderer.readRenderTargetPixelsAsync === 'function') {
+        asked = false;
+        reading = true;
+        metered.uniforms.tDiffuse.value = downs[levels - 1].texture;
+        draw(renderer, metered, meterTarget);
+        const { width: mw, height: mh } = meterTarget;
+        const bytes = new Uint8Array(mw * mh * 4);
+        Promise.resolve(renderer.readRenderTargetPixelsAsync(meterTarget, 0, 0, mw, mh, bytes))
+          .then(() => (light = frameLight(bytes, mw, mh)))
+          .catch(() => {})
+          .finally(() => (reading = false));
       }
       // (the widest at its weight, brought up level by level, each added at its own: they sum to one)
       const u = up.uniforms;
@@ -90,8 +124,8 @@ export function createVeil(level) {
       }
     },
     dispose() {
-      for (const t of [...downs, ...ups]) t.dispose();
-      for (const m of [first, down, up]) m.dispose();
+      for (const t of [...downs, ...ups, meterTarget]) t.dispose();
+      for (const m of [first, down, up, metered]) m.dispose();
       quad.dispose();
     },
   };

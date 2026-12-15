@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { OutputShader } from 'three/examples/jsm/shaders/OutputShader.js';
-import { ROWS, VEIL } from './develop';
+import { ROWS, VEIL, meterCode } from './develop';
 import { createVeil, developOutput, developShader } from './developPass';
 
 // a renderer that records where each full-screen draw went
@@ -71,6 +71,55 @@ describe('the veil’s chain', () => {
   });
 });
 
+describe('the frame meter', () => {
+  it('draws its cells from the coarsest level only when asked, reads them back once at a time, and keeps the frame’s light', async () => {
+    for (const level of ['high', 'low']) {
+      const chain = createVeil(level);
+      chain.setSize(1280, 720);
+      const r = recorder();
+      let reads = 0;
+      let done;
+      r.readRenderTargetPixelsAsync = (t, x, y, w, h, buf) => {
+        reads++;
+        expect([w, h]).toEqual([t.width, t.height]);
+        for (let i = 0; i < w * h; i++) buf.set([...meterCode(-3.25), 0, 255], i * 4);
+        return new Promise((ok) => (done = ok));
+      };
+      chain.render(r, {});
+      const plain = r.drawn.length;
+      expect(chain.light).toBeNull();
+      chain.meter();
+      r.drawn.length = 0;
+      chain.render(r, {});
+      // (one draw more, into the meter's cells, from the chain's coarsest level: about 40 × 22)
+      expect(r.drawn.length).toBe(plain + 1);
+      const cells = r.drawn.find((d) => d.material === chain.materials[3]);
+      expect(cells.to.width).toBeGreaterThan(30);
+      expect(cells.to.width).toBeLessThan(50);
+      expect(reads).toBe(1);
+      // (asked again while it reads: no second read)
+      chain.meter();
+      chain.render(r, {});
+      expect(reads).toBe(1);
+      done();
+      await new Promise((ok) => setTimeout(ok, 0));
+      expect(chain.light).toBeCloseTo(-3.25, 2);
+      chain.dispose();
+    }
+  });
+
+  it('reads nothing on a renderer that cannot read back', () => {
+    const chain = createVeil('mid');
+    chain.setSize(640, 360);
+    const r = recorder();
+    chain.meter();
+    chain.render(r, {});
+    expect(chain.light).toBeNull();
+    expect(r.drawn.every((d) => d.material !== chain.materials[3])).toBe(true);
+    chain.dispose();
+  });
+});
+
 describe('an output pass asked to develop', () => {
   it('draws its chain, then itself with the veil and the mean in hand', () => {
     const pass = developOutput(new OutputPass(), { level: 'low' });
@@ -85,7 +134,8 @@ describe('an output pass asked to develop', () => {
     expect(pass.uniforms.tMean.value).toBe(pass.develop.mean);
     expect(pass.uniforms.tDiffuse.value).toBe(read.texture);
     expect(pass.uniforms.uDevelop.value.toArray()).toEqual([VEIL, 0, 1, 1]);
-    expect(pass.developMaterials.length).toBe(3);
+    // (the chain's three and the meter's)
+    expect(pass.developMaterials.length).toBe(4);
     pass.dispose();
   });
 
