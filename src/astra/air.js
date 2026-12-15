@@ -293,7 +293,7 @@ float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
   if(h>1.44 || mu<0.) return 1.;${elevated('clouds')?`
   // Elevation 'clouds': the shadow of the cloud body itself, read at 500 m
   // through the layer the clouds stand in, so a cumulus casts a shadow with
-  // an edge. What still lights the ground under it is the sky.
+  // an edge. What still lights the ground under it is the sky and the cloud.
   {
     float slant=1./max(.105,mu),from=max(h,.1),to=1.4,tau=0.;
     int n=2*uShadowTaps+2;
@@ -302,7 +302,8 @@ float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
       float a=from+(float(i)+.5)*span;
       tau+=span*slant*cloudBody(airDensity(p+sunDir*((a-h)*H*slant),a,.00008,false));
     }
-    return exp(-tau);
+    // The bright base above still lights its own shadow a little.
+    return .18+.82*exp(-tau);
   }`:``}
   float stepH=(1.45-h)/float(uShadowTaps);
   float slant=1./max(.105,mu);
