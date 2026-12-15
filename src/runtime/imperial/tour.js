@@ -3,7 +3,7 @@ import { budget, device } from '../../lib/device';
 import { createPace, RUNTIME_STEPS, RUNTIME_WAIT } from '../../lib/three/pace';
 import { createRenderer, disposeTree, maxRatio } from '../../lib/three/renderer';
 import { modelTexCap } from '../../lib/detail';
-import { destination, smallScans, walk } from './rules';
+import { destination, smallScans, TRAINING, walk } from './rules';
 
 const rooms = {
   exterior: [() => import('./exterior')],
@@ -11,6 +11,7 @@ const rooms = {
   corridor: [() => import('./corridor'), 'corridor-wear'],
   hangar: [() => import('./hangar'), 'bridge-metal', 'corridor-wear'],
   cockpit: [() => import('./cockpit'), 'bridge-metal', 'cockpit-bay'],
+  training: [() => import('./training'), 'corridor-wear'],
 };
 
 function release(room) {
@@ -79,6 +80,10 @@ export function create(canvas, ctx) {
     if (id === 'corridor' && from) {
       camera.position.z = from === 'bridge' ? -14.8 : 14.8;
       camera.rotation.y = from === 'bridge' ? Math.PI : 0;
+    }
+    if (id === 'corridor' && from === 'training') {
+      camera.position.set(-1.1, 1.62, TRAINING.panel);
+      camera.rotation.set(0, -Math.PI / 2, 0);
     }
     if (from === 'cockpit' && id === 'hangar' && held) {
       camera.position.copy(held);
@@ -208,7 +213,7 @@ export function create(canvas, ctx) {
       const z = key('KeyS') - key('KeyW') + stick.y;
       const moving = id !== 'cockpit' && (x || z);
       if (moving) {
-        const speed = (id === 'hangar' ? 5 : 2.7) * (key('ShiftLeft') || key('ShiftRight') ? 2.65 : 1);
+        const speed = (id === 'hangar' || id === 'training' ? 4 : 2.7) * (key('ShiftLeft') || key('ShiftRight') ? 2.65 : 1);
         look.set(x, 0, z).clampLength(0, 1).multiplyScalar(speed * dt).applyAxisAngle(vertical, camera.rotation.y);
         walk(current, camera.position, look.x, look.z);
       }
@@ -217,8 +222,10 @@ export function create(canvas, ctx) {
         door = next;
         inform();
       }
-      frame.renderer.render(scene, camera);
-      return Boolean(moving || dx || dy);
+      current.update?.(dt);
+      if (current.post) current.post(frame.renderer, width, height);
+      else frame.renderer.render(scene, camera);
+      return Boolean(moving || dx || dy || current.live);
     },
     dispose() {
       active = false;
