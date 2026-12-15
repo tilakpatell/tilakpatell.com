@@ -11,6 +11,6 @@ The flown Star Destroyer now takes no fill (`lightImperial`’s new `fill: false
 
 `destroyerLook.test.js` mounts a model shaped as the file through the scene’s path (`shipLook.js`’s dressShip, then the mount) with the throttle open. It fails if the hull glows, if it loses a map (colour 8,192, normal, metal-rough, vertex colours), if the file’s paint and steel are overridden, if it stops casting or taking shadow, or if its sky is not 1. It fails in all three cases on the code before this change.
 
-Shadows on the flown ship were already on after #2666 (12 of its 14 meshes cast and take shadow; the other two are the exhaust and the stand-in).
+On Ultra the whole frame’s mean grey falls from 32.1 to 16.1 from its star’s side, from 53.7 to 36.0 from the far side and from 93.3 to 39.5 close over the deck: the hull is shaded by its star, not lit evenly ([the evidence](../../evidence/destroyer-lit/README.md)). Low draws its far mesh, which has no maps and so never took the fill, and does not change. Shadows on the flown ship were already on after #2666 (12 of its 14 meshes cast and take shadow; the other two are the exhaust and the stand-in).
 
 The galaxy’s fleet keeps its fill for now (`left/galaxy/the-galaxys-imperial-hulls-still-carry-a-fill.md`). The model is the owner’s own (`public/models/imperial/README.md`), so the Battlefront export cannot supply its missing layers, and swapping in the Battlefront hull would replace the owner’s model; that option was not taken.
