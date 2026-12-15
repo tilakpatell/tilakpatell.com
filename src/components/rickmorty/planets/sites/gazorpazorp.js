@@ -42,7 +42,7 @@ export const SITE = {
   fog: { color: '#e2a04a', density: 0.0012 },
   light: { sun: 2.2, sky: '#e7b45a', ground: '#b8662a', ambient: 0.78 },
   ground: {
-    // (a level plain of orange dust and desert pavement, paler in the middle distance, no channels,
+    // (a level plain of orange dust and desert pavement, paler in the middle distance,
     // tilted sandstone shelves and low mesas, boulder fields: its own scans,
     // scripts/galaxy-textures.mjs's gz sets, re-toned to the entry's colours)
     detail: 'gzdust',
@@ -56,6 +56,9 @@ export const SITE = {
       // the two mesas: east of the landing, and south toward the men's ground
       { type: 'island', at: [260, 60], r: 110, height: 44, core: 0.8, ragged: 0.25 },
       { type: 'island', at: [-210, 230], r: 90, height: 36, core: 0.8, ragged: 0.3 },
+      // the dry riverbed the dust-wall mission runs (index.js's MISSIONS): not
+      // in the entry's one view, which shows no channel, so it wanders out of it
+      { type: 'channels', scale: 520, depth: 3.5, width: 0.05 },
       { type: 'mountains', from: 700, to: 3000, height: 380, scale: 1200 },
     ],
     // (set so the plain comes out at the entry's #dc9030 under its warm
