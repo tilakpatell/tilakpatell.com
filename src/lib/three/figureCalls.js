@@ -8,7 +8,7 @@
 // animatorCalls(anim, { model, seed, loader, own, sit, act, library }) → {
 //   play, stop, base, look, react, tick, seated }
 //   model: the figure's (its head, for a look without a height); own: the
-//   names of its own clips; sit: whether it has a sat clip of its own (as
+//   names of its own clips (and any the animator has later, anim.has); sit: whether it has a sat clip of its own (as
 //   the animator's SEAT); act: the figure's actions by name, a whole-body
 //   one-shot added once it's played; library: whether the clip library's
 //   clips fit it (the Meshy skeleton's), else it plays only its own; loader:
@@ -72,7 +72,9 @@ export const NO_CALLS = Object.freeze({
 export function animatorCalls(anim, { model = null, seed = 0, loader = null, own = [], sit = false, act = null, library = true } = {}) {
   const mine = new Set(own);
   const fromLibrary = (name) => library && !mine.has(name) && Object.hasOwn(CLIPS, name);
-  const can = (name) => typeof name === 'string' && (mine.has(name) || fromLibrary(name));
+  // (or one the animator has now: a clip added to it after these calls were made, the strokes'
+  // and a stance pack's, is the figure's own as much as those it came with)
+  const can = (name) => typeof name === 'string' && (mine.has(name) || Boolean(anim.has?.(name)) || fromLibrary(name));
   // a library clip's file asked for through this figure's loader before
   // the animator asks for it (the library keeps one copy of a file, whoever
   // fetched it)
