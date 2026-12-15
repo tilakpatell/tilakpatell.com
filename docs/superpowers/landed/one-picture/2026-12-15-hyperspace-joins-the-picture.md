@@ -5,7 +5,7 @@
 A ship riding a jump, and a crossing's traffic, are drawn in the one picture. `src/components/hyperspace3d/ridePicture.js` joins the jump's scene with `joinPicture({ space: true })`: through the film, with one key that casts the ship's shadow on itself, and nothing in the shade but the light round it.
 
 What lights it:
-- **In the tunnel:** the tunnel's own colours, as they show, are the dome. The key is its white heart ahead, the light the ship flies into, with the flicker the old rim had.
+- **In the tunnel:** the tunnel's own colours, as they show, are the dome. Each dome is a picture worked out a direction at a time (`tunnelAt`, `portalAt`) on a basic material, with no shader of its own, keeping `glsl-sites` at its budget. The key is its white heart ahead, the light the ship flies into, with the flicker the old rim had.
 - **Through a great portal:** the map's key, with the dark of space and the portal's light ahead as the dome.
 
 What went:
