@@ -155,7 +155,7 @@ describe('the capitals fly nose first', () => {
     return n ? sum / n / (hi - lo) : null;
   }
 
-  for (const [file, nose, , from] of FLEET.filter((r) => r[3].space)) {
+  for (const [file, nose] of FLEET.filter((r) => r[3].space)) {
     it(`flies ${file} with its engines aft`, async () => {
       const along = await engineAlong(new URL(`../public/models/galaxy/${file}.glb`, import.meta.url).pathname, nose);
       if (along === null) return; // (a kit whose materials name no engine)
