@@ -10,6 +10,6 @@
   globalThis.__ASTRA_ELEVATE__ = ELEVATE[new URLSearchParams(window.location.search).get('level') ?? 'high'] ?? [];
   const special = { earthdem: 'earthdem.gz', glaciers: 'glaciers.png', khumbu: 'khumbu.png', quasars: 'quasars.gz', earth: 'earth.jpg', topo: 'topo.jpg', rings: 'rings.png', hyg: 'hyg.gz', galaxies: 'galaxies.gz', exoplanets: 'exoplanets.gz' };
   // (a .gz would be inflated by the dev server's HTTP stack: the bundled build's .bin copies are the same bytes)
-  window.ASSETS = new Proxy({}, { get: (_, k) => (String(special[k]).endsWith('.gz') ? '/astra/explorer/assets/' + k + '.bin' : '__ASTRA_ASSETS__' + (special[k] || k + '.webp')) });
+  window.ASSETS = new Proxy({}, { get: (_, k) => (String(k).startsWith('cover_') ? '/astra/cover/' + k + '.webp' : String(special[k]).endsWith('.gz') ? '/astra/explorer/assets/' + k + '.bin' : '__ASTRA_ASSETS__' + (special[k] || k + '.webp')) });
 })();
 </script><script type="module" src="./host.js"></script></body></html>
