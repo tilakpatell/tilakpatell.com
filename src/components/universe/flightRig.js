@@ -38,9 +38,10 @@
 //   poseShip(model, ship, input, { t, reduced, roll }): the model on the ship's
 //     pose, bobbing a little, leaning into the turn and dipping its nose with
 //     the throttle; `roll` a power's own roll on top
-//   driveShip(model, exhaust, engine, ship, input, { held, spool, dt, boosting, on }):
+//   driveShip(model, exhaust, engine, ship, input, { held, spool, dt, streak, on }):
 //     the throttle and the afterburner to the model, the exhaust and the
-//     engine's sound (`spool`: a jump spooling, flat out)
+//     engine's sound (`spool`: a jump spooling, flat out; the boost's sound
+//     past speedLook.js's boostingAt of the boost's eased level, `streak`)
 //   catchUp(ms, wallMs): handling.js's, the ship's step kept on the wall clock
 
 import * as THREE from 'three';
@@ -48,6 +49,7 @@ import { CHASE, camFollowK, chaseDist } from './flight';
 import { OVERDRIVE, SHIP } from './ship';
 import { flightVelocity } from './flightPath';
 import { createChaseFollow } from './chaseFollow';
+import { boostingAt } from './speedLook';
 import { SEAT_LEAN } from '../../lib/flight/seatSwap';
 
 export { catchUp } from './handling';
@@ -122,13 +124,13 @@ export function poseShip(m, ship, input, { t = 0, reduced = false, roll = 0 } = 
   m.pivot.rotation.set(reduced ? 0 : clamp(-(input.throttle ?? 0) * 0.06, -0.08, 0.08), 0, -(ship.lean || 0) - roll);
 }
 
-export function driveShip(m, exhaust, engine, ship, input, { held = false, spool = 0, dt = 0, boosting = false, on = true } = {}) {
+export function driveShip(m, exhaust, engine, ship, input, { held = false, spool = 0, dt = 0, streak = 0, on = true } = {}) {
   const drive = Math.max(spool, held ? 0 : clamp01(input.throttle ?? 0));
   const afterburner = Math.max(spool, input.boost ? drive : 0);
   m.setThrottle(drive);
   exhaust?.set(drive, afterburner);
   // the parts fitted in the hangar: their vanes and glows with the throttle and the stick
   m.drive?.(dt, { throttle: drive, boost: afterburner > 0, turn: input.turn || 0, climb: input.climb || 0 });
-  engine?.set({ speed: Math.min(ship.speed, SHIP.boost * 1.2), boost: boosting || spool > 0, on });
+  engine?.set({ speed: Math.min(ship.speed, SHIP.boost * 1.2), boost: boostingAt(streak) || spool > 0, on });
   return { drive, afterburner };
 }
