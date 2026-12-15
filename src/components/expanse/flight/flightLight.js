@@ -50,8 +50,18 @@
 import * as THREE from 'three';
 import { createSkyEnv } from '../../../lib/three/skyEnv';
 import { createLadder } from '../../../lib/three/stageLadder';
-import { SKY, albedoOf, envShare, exposureFor, faceLight, lumaOf, shadowReach, snapTo, texelOf, zenithMean } from './lightRules';
+import { albedoOf, envShare, exposureFor, faceLight, lumaOf, shadowReach, snapTo, texelOf, skyOf, zenithMean } from './lightRules';
 import { teachShade } from './flightShade';
+import { device } from '../../../lib/device';
+
+// (what the device says of itself: a software renderer's floor, lightRules' skyOf)
+const deviceWhy = () => {
+  try {
+    return device()?.why ?? [];
+  } catch {
+    return [];
+  }
+};
 
 const lum = (c) => lumaOf([c.r, c.g, c.b]);
 // the measure of the dome: pixels a side, and the lens's half-width (75° from the zenith)
@@ -154,7 +164,7 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
   const on = Boolean(plan);
   const nothing = () => {};
   // (the sky's plan: as given, else the level's own)
-  const sky = skyLight({ renderer, view, plan: skyAt ?? SKY[tier] ?? SKY.low });
+  const sky = skyLight({ renderer, view, plan: skyAt ?? skyOf(tier, deviceWhy()) });
   if (!on) return { on, cast: nothing, receive: nothing, teach: nothing, follow: (ship, dt) => sky.follow(dt), relight: () => sky.relight(), level: nothing, pin: nothing, info: () => ({ shadows: false, ...sky.info() }), dispose: () => sky.dispose() };
   const { sun } = view;
 
