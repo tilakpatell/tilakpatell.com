@@ -253,11 +253,13 @@ ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metr
   // The humid boundary layer gives clouds a relatively flat base. The
   // tops rise with the local cell strength, breaking into rounded towers.
   float storm=smoothstep(.32,.90,w.y+.53*cells+.21*uRegion.z);
-  float bottom=.116+.036*large.x-.045*uRegion.z-.017*uRegion.w;
+  float bottom=.116+${elevated('clouds')?`.008`:`.036`}*large.x-.045*uRegion.z-.017*uRegion.w;
   float top=.37+.82*storm+.21*cells;
   float rounding=smoothstep(bottom+.066,max(bottom+.081,top),h);
-  float body=smoothstep(.352,.735,w.x+cells-.278*rounding);
-  body*=smoothstep(bottom,bottom+${elevated('clouds')?`.024`:`.061`},h)*(1.-smoothstep(.67,1.,rounding));
+  float body=smoothstep(.352,.735,w.x+cells-${elevated('clouds')?`.5`:`.278`}*rounding);
+  body*=smoothstep(bottom,bottom+${elevated('clouds')?`.024`:`.061`},h)*(1.-smoothstep(.67,1.,rounding))${elevated('clouds')?`
+    // Elevation 'clouds': a cumulus fills out as it builds above its base.
+    *mix(.55,1.,smoothstep(bottom,bottom+.2,h))`:``};
   // Cold or saturated mountain basins retain a separate middle deck.
   // Heights stay relative to the planet, so higher ridges pierce the
   // bank naturally. Ray integration stops at the actual terrain hit.
@@ -277,10 +279,28 @@ ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metr
   return (max(body,deck)+cirrus)*smoothstep(0.,.27,uCloud);
 }
 
-float cloudShadow(vec3 p,vec3 sunDir) {
+${elevated('clouds')?`// Cloud body: the weather's density, edged so thin fringes fall away and
+// cores are liquid cloud, about 20 per km at the peak on Earth (cumulus run
+// 20 to 100 per km).
+const float cloudK=160.;
+float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
+`:``}float cloudShadow(vec3 p,vec3 sunDir) {
   if(uCloud<=0. || uAir<=0.) return 1.;
   float H=airH(), h=(length(p)-1.)/H, mu=dot(p,sunDir);
-  if(h>1.44 || mu<0.) return 1.;
+  if(h>1.44 || mu<0.) return 1.;${elevated('clouds')?`
+  // Elevation 'clouds': the shadow of the cloud body itself, read at 500 m
+  // through the layer the clouds stand in, so a cumulus casts a shadow with
+  // an edge. What still lights the ground under it is the sky.
+  {
+    float slant=1./max(.105,mu),from=max(h,.1),to=1.4,tau=0.;
+    int n=2*uShadowTaps+2;
+    float span=(to-from)/float(n);
+    for(int i=0;i<n;++i) {
+      float a=from+(float(i)+.5)*span;
+      tau+=span*slant*cloudBody(airDensity(p+sunDir*((a-h)*H*slant),a,.00008,false));
+    }
+    return exp(-tau);
+  }`:``}
   float stepH=(1.45-h)/float(uShadowTaps);
   float slant=1./max(.105,mu);
   float depth=0.;
@@ -304,11 +324,6 @@ ${elevated('clouds')?`
 // what the air lets through in airThrough; airClear marches the air alone.
 uniform float uAirFrame;
 uniform int uCloudTaps;
-// Cloud body: the weather's density, edged so thin fringes fall away and
-// cores are liquid cloud, about 20 per km at the peak on Earth (cumulus run
-// 20 to 100 per km).
-const float cloudK=160.;
-float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
 vec3 airThrough=vec3(1.);
 bool airClear=false;
 `:``}vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
@@ -385,7 +400,9 @@ bool airClear=false;
       source+=vec3(.12,.51,1.1)*aureole*lowSun*(dM*1.7+.24*dR.r)*smoothstep(-.11,.025,mu);
     }
     ${elevated('clouds')?`if(uCloud>0. && !airClear && i>=nFront && i<nFront+nBody) {
-      float footprint=max(dt*H*.18,(t+center)*max(uPx,.0004));
+      // The footprint is the pixel's alone: the jitter and the frames cover
+      // the step, so a cumulus edge stays sharp from kilometres away.
+      float footprint=(t+center)*max(uPx,.0004);
       float dC=cloudBody(airDensity(p,h,footprint,uQuality>.28));
       if(dC>.0001) {
         // The sun's column through the cloud: taps whose reach and footprint
@@ -407,9 +424,14 @@ bool airClear=false;
           lit+=carry*exp(-thin*tau)*mix(airPhase(muView,-.25*round),airPhase(muView,.8*round),.78);
           thin*=.42;carry*=.52;round*=.5;
         }
+        // Powder: just inside a lit face the light has not yet built up by
+        // scattering, so creases and the near side of a tower seen with the
+        // sun behind are darker; toward the sun the effect fades.
+        lit*=mix(1.,1.-exp(-2.*tau),.5-.5*muView);
         // Sky light from above, dimmer under the cloud overhead, and the lit
         // ground below.
-        float above=.22*cloudBody(airDensity(p*(1.+H*.11/r),h+.11,2.*footprint,false));
+        float above=.22*cloudBody(airDensity(p*(1.+H*.11/r),h+.11,2.*footprint,false))
+          +.4*cloudBody(airDensity(p*(1.+H*.32/r),h+.32,4.*footprint,false));
         vec3 ambient=${elevated('air')?`airSkyLight(mu)*(1.+.6*min(1.5,h))`:`vec3(.40,.56,.83)*(.142+.31*h)*daylight`}*(.12+.88*exp(-.5*above));
         ambient+=.12*direct*max(0.,mu)+vec3(.0014,.0019,.0034)${elevated('air')?`*uAirBase.y`:``};
         source+=dC*(direct*lit+ambient);
