@@ -19,7 +19,6 @@
 // which lifts as Morty comes near.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { AREAS, FURNITURE, HATCH, LINKS, PEOPLE } from '../rules';
 import { at, mergeParts, rng, speckle } from '../kit';
 import { BALL, BALL8, BOX, CYL, CYL8, DOOR_H, PLANE, TAU, casing, fitText, lathe, makeRoom, tiledPaint, tube, wallLine, win, windowView } from './shell';
@@ -27,7 +26,7 @@ import { govPortal } from './govportal';
 import { needCast, onEntry, person, seatOwn, tinker } from './people';
 import { LOOKS } from './furniture';
 import { PINS, paintCells, planks } from './labpaint';
-import { sharpen } from '../../../../lib/three/textures';
+import { crossed, fadeUp, glowSpot } from './glow';
 
 const H = 2.9; // the lab's walls, to its ceiling
 const TOP = 0xc9ccc6; // the bench top
@@ -759,55 +758,3 @@ export function holed([X0, X1, Z0, Z1], [x0, x1, z0, z1], down = false) {
   return new THREE.ShapeGeometry(s).rotateX(down ? Math.PI / 2 : -Math.PI / 2);
 }
 
-// two planes crossed at right angles, standing, w × h, for a glow seen from anywhere round it
-export function crossed(w, h) {
-  const a = new THREE.PlaneGeometry(w, h);
-  const b = new THREE.PlaneGeometry(w, h).rotateY(Math.PI / 2);
-  const g = mergeGeometries([a, b], false);
-  a.dispose();
-  b.dispose();
-  return g;
-}
-
-// a soft glow, bright at the foot and gone by the top, faded at the sides
-// (`down` turns it over: bright at the top)
-export function fadeUp(down = false) {
-  const c = document.createElement('canvas');
-  c.width = 32;
-  c.height = 128;
-  const g = c.getContext('2d');
-  const v = g.createLinearGradient(0, down ? 0 : 128, 0, down ? 128 : 0);
-  v.addColorStop(0, 'rgba(255,255,255,1)');
-  v.addColorStop(0.45, 'rgba(255,255,255,0.4)');
-  v.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = v;
-  g.fillRect(0, 0, 32, 128);
-  g.globalCompositeOperation = 'destination-in';
-  const s = g.createLinearGradient(0, 0, 32, 0);
-  s.addColorStop(0, 'rgba(0,0,0,0)');
-  s.addColorStop(0.5, 'rgba(0,0,0,1)');
-  s.addColorStop(1, 'rgba(0,0,0,0)');
-  g.fillStyle = s;
-  g.fillRect(0, 0, 32, 128);
-  const t = new THREE.CanvasTexture(c);
-  sharpen(t);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-// a soft round spot, for the portal's light
-export function glowSpot() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(255,255,255,1)');
-  gr.addColorStop(0.5, 'rgba(255,255,255,0.35)');
-  gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(c);
-  sharpen(t);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}

@@ -90,14 +90,16 @@ function keep(id, row) {
   while (kept.size > KEPT) kept.delete(kept.keys().next().value);
 }
 
-export function planetSpecOf(id, { row = null, astra = ASTRA_WORLDS } = {}) {
+export function planetSpecOf(id, { row = null, astra = ASTRA_WORLDS, asAstra = false } = {}) {
   if (row !== null) keep(id, row);
-  return specWith(id, { expanse: expanseRow, astra });
+  return specWith(id, { expanse: expanseRow, astra, asAstra });
 }
 
 export function flightRoute(planet, { search = '', state = null } = {}) {
   const astra = ASTRA_WORLDS || new URLSearchParams(search).get('astra') === '1';
-  const base = planetSpecOf(planet ?? 'hoth', { row: state?.row ?? null, astra });
+  // (`?named=1`: a named world as Astra draws it, before its own switch is on: lib/land/flight/namedAstra.js)
+  const asAstra = new URLSearchParams(search).get('named') === '1';
+  const base = planetSpecOf(planet ?? 'hoth', { row: state?.row ?? null, astra, asAstra });
   if (!base) return null;
   const landing = landingOf(base, readSpot(search));
   return { spec: landing?.spec ?? base, landing };

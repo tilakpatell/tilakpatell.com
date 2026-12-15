@@ -224,7 +224,10 @@ void coverShade(vec2 uv,float metres,float pixel,float dist,vec3 n,vec3 rd,float
   float wood=smoothstep(.19,.58,moisture)*smoothstep(.025,.247,warmth)*(1.-smoothstep(.218,.495,z))*smoothstep(.003,.016,z);
   float damp=uKind==1.?smoothstep(.3,.62,moisture):0.;
   float wet=uKind==1.?max(max(1.-smoothstep(.5,3.2,shore),hollow*damp),uSoak.x):0.;
-  // Jittered samples of the rule table. The noise is anchored to the ground
+${elevated('plants')?`  // Elevation 'plants': a grassland region is sward wall to wall; only banks
+  // and real soaking leave bare soil in it.
+  wet=max(wet*(1.-.6*uHerbs),max(1.-smoothstep(.5,3.2,shore),uSoak.x));
+`:''}  // Jittered samples of the rule table. The noise is anchored to the ground
   // at three scales, so an edge is a fixed irregular line with clumps.
   float n0=trField(uv/23.+7.),n1=trField(uv/2.7+3.),n2=trField(uv*2.9);
   float W[6]=float[6](0.,0.,0.,0.,0.,0.);
@@ -282,7 +285,26 @@ void coverShade(vec2 uv,float metres,float pixel,float dist,vec3 n,vec3 rd,float
     height=mix(hB*cvDepth[second],height,wa);
     snow+=second==4?1.-wa:0.;soil+=second==2?1.-wa:0.;
   }
-  vec3 relief=vec3(slope,0.);
+${elevated('plants')?`  // Elevation 'plants': past the last blades a sward is shading, not
+  // geometry: soft clumps of height and colour, a sheen where the wind lays
+  // the blades over, from the same grass weight that plants the blades, faded
+  // in over the range where the blades thin out so there is no ring.
+  float grassW=wa*float(first==3)+(1.-wa)*float(second==3);
+  float far=grassW*smoothstep(12.,28.,dist*uRadius*1000.);
+  if(far>.001){
+    vec2 g=m/1.9;
+    float clump=.62*trField(g)+.38*trField(g*2.7+5.1);
+    float patchy=trField(m/23.+1.7);
+    vec2 wind=normalize(vec2(.83,.56));
+    float gust=sin(dot(m,wind)*.55-uTime*1.6+2.6*trField(m/11.))*.5+.5;
+    vec3 sward=mix(vec3(.105,.15,.045),vec3(.2,.17,.075),smoothstep(-.5,.6,patchy+.25*clump))*(.82+.36*clump);
+    sward*=1.+.3*gust*gust;
+    col=mix(col,mix(col,sward,.7),far);
+    vec2 tilt=vec2(trField(g+vec2(.37,0.))-trField(g-vec2(.37,0.)),trField(g+vec2(0.,.37))-trField(g-vec2(0.,.37)));
+    slope=mix(slope,slope*.4+.3*tilt+.12*gust*wind,far);
+    gloss=mix(gloss,.55+.3*gust,far);
+  }
+`:''}  vec3 relief=vec3(slope,0.);
   if(axis.x>axis.y&&axis.x>axis.z)relief=relief.zyx;
   else if(axis.y>axis.z)relief=relief.xzy;
   finish=gloss;
