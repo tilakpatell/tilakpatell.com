@@ -2,6 +2,7 @@ import './cloudgate.js'
 import {frontsGLSL} from './fronts.js'
 import {elevated} from './elevate.js'
 import {airTableGLSL,AIR_GRADE} from './airtables.js'
+import {cloudLightGLSL} from './cloudlight.js'
 // A periodic weather map shares one sampler with a small volume of smooth
 // turbulent noise (red) and cellular erosion (green). Each 64x64 slice has
 // a wrapping border for hardware bilinear filtering across tile boundaries.
@@ -249,6 +250,11 @@ ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metr
         if(footprint<.000016) {
           vec2 puff=airNoise(q*16350.+.07*erosion.x);
           cells+=dot(puff,vec2(.07,.08))*(1.-smoothstep(.000003,.000016,footprint));
+          // Turrets of about 100 m on a near cloud.
+          if(footprint<.000004) {
+            vec2 turret=airNoise(q*65400.+.09*puff.x);
+            cells+=dot(turret,vec2(.045,.05))*(1.-smoothstep(.0000008,.000004,footprint));
+          }
         }
 `:``}      }
     }
@@ -287,7 +293,7 @@ ${elevated('clouds')?`// Cloud body: the weather's density, edged so thin fringe
 // 20 to 100 per km).
 const float cloudK=160.;
 float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
-`:``}float cloudShadow(vec3 p,vec3 sunDir) {
+`+cloudLightGLSL:``}float cloudShadow(vec3 p,vec3 sunDir) {
   if(uCloud<=0. || uAir<=0.) return 1.;
   float H=airH(), h=(length(p)-1.)/H, mu=dot(p,sunDir);
   if(h>1.44 || mu<0.) return 1.;${elevated('clouds')?`
@@ -295,12 +301,18 @@ float cloudBody(float d){return cloudK*d*smoothstep(.12,.24,d);}
   // through the layer the clouds stand in, so a cumulus casts a shadow with
   // an edge. What still lights the ground under it is the sky and the cloud.
   {
-    float slant=1./max(.105,mu),from=max(h,.1),to=1.4,tau=0.;
-    int n=2*uShadowTaps+2;
-    float span=(to-from)/float(n);
+    // Most taps go through the cumulus layer (to .6 scale heights), the rest
+    // above it. Each reads a footprint that widens with its height above the
+    // ground, so a shadow's edge softens as its cloud stands higher: the
+    // penumbra of a cloud's own soft edge, seen along the sun.
+    float slant=1./max(.105,mu),from=max(h,.1),tau=0.;
+    int n=2*uShadowTaps+2,upper=2;
+    float span=max(0.,.6-from)/float(n-upper),high=(1.4-max(from,.6))/float(upper);
     for(int i=0;i<n;++i) {
-      float a=from+(float(i)+.5)*span;
-      tau+=span*slant*cloudBody(airDensity(p+sunDir*((a-h)*H*slant),a,.00008,false));
+      bool low=i<n-upper;
+      float a=low?from+(float(i)+.5)*span:max(from,.6)+(float(i-n+upper)+.5)*high;
+      float rise=(a-h)*H*slant;
+      tau+=(low?span:high)*slant*cloudBody(airDensity(p+sunDir*rise,a,.00002+.06*rise,false));
     }
     // The bright base above still lights its own shadow a little.
     return .18+.82*exp(-tau);
@@ -412,7 +424,7 @@ bool airClear=false;
         // The sun's column through the cloud: taps whose reach and footprint
         // double, so the far ones read the coarse weather. The reach sums
         // to 1.9 scale heights whatever the number of taps.
-        float tau=.03*dC;
+        float tau=.03*dC,under=0.;
         if(mu>-.095) {
           float span=1.9/(exp2(float(uCloudTaps))-1.),from=0.,wide=footprint;
           for(int k=0;k<uCloudTaps;++k) {
@@ -420,18 +432,33 @@ bool airClear=false;
             tau+=span*cloudBody(airDensity(p+sunDir*(H*mid),h+mu*mid,wide,false));
             from+=span;span*=2.;wide*=2.;
           }
+          // The cloud on the far side from the sun, to .6 scale heights: how
+          // much there is to turn the light round. Two coarse taps, one on
+          // the lower levels.
+          wide=max(4.*footprint,.00008);
+          if(uCloudTaps>2) {
+            under=.15*cloudBody(airDensity(p-sunDir*(H*.075),h-mu*.075,wide,false))
+              +.45*cloudBody(airDensity(p-sunDir*(H*.375),h-mu*.375,2.*wide,false));
+          } else under=.6*cloudBody(airDensity(p-sunDir*(H*.2),h-mu*.2,2.*wide,false));
         }
-        // Four octaves of scattering: each deeper one sees a thinner cloud,
-        // carries less light and has a rounder phase.
+        // The first two scatterings keep the sun's direction: each deeper one
+        // sees a thinner cloud, carries less light and has a rounder phase.
         float lit=0.,thin=1.,carry=1.,round=1.;
-        for(int k=0;k<4;++k) {
+        for(int k=0;k<2;++k) {
           lit+=carry*exp(-thin*tau)*mix(airPhase(muView,-.25*round),airPhase(muView,.8*round),.78);
-          thin*=.42;carry*=.52;round*=.5;
+          thin*=.5;carry*=.45;round*=.5;
         }
         // Powder: just inside a lit face the light has not yet built up by
         // scattering, so creases and the near side of a tower seen with the
         // sun behind are darker; toward the sun the effect fades.
         lit*=mix(1.,1.-exp(-2.*tau),.5-.5*muView);
+        // Everything scattered after that has no direction left but toward
+        // the sun or away (cloudlight.js): looking with the sun behind, the
+        // light the cloud turns back, a deep deck's white top; looking toward
+        // it, the light it passes on, a grey base. A level deck takes the sun
+        // by its height; a tower's flank faces it.
+        vec2 stream=cloudStreams(tau,under);
+        lit+=mix(stream.x,stream.y,.5+.5*muView)*(.35+.65*max(0.,mu));
         // Sky light from above, dimmer under the cloud overhead, and the lit
         // ground below.
         float above=.22*cloudBody(airDensity(p*(1.+H*.11/r),h+.11,2.*footprint,false))
