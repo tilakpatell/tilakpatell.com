@@ -1,7 +1,8 @@
 // The universe map's scale against the ship, in one place.
 //
 // LENGTH: how long a ship is drawn, in map units (shipModels.js builds every
-// hull to it; the HUD's ship-lengths are counted in it).
+// hull to it; the HUD's ship-lengths are counted in it). SHIP_SIZE, below, is
+// how many of it each ship you fly is long.
 //
 // HOME_SCALE: how much bigger the home system's stations are drawn against
 // the ship than they were on 2026-10-05, when Home was 32 ship lengths
@@ -49,6 +50,29 @@
 // the prerender can load it in Node; scale.test.js keeps them the same.)
 
 export const LENGTH = 0.26;
+// SHIP_SIZE: how many of LENGTH each ship you fly is long. One number a kind,
+// and everything sized to the ship reads it (sizeOf): the hull's fit
+// (shipModelsCore.js's pivot), the chase camera's distance and its aim
+// (flightRig.js), the wake behind the engines (shipExhaust.js), the ball that
+// hides a flare behind the hull and where it stands parked (scene.js, foot.js).
+// A fighter is 1. The Star Destroyer is 3.5: a capital ship beside the other
+// four, long enough that its wedge and tower read from the chase camera, and
+// still a ship of this map, which docks, lands and threads the trench in map
+// units (the traffic's own Destroyers are 11 units long, traffic.js: one of
+// those could not come in to a station half its size). A garage build is 1.
+export const SHIP_SIZE = Object.freeze({ cruiser: 1, xwing: 1, falcon: 1, rv: 1, destroyer: 3.5 });
+export const sizeOf = (kind) => (typeof kind === 'string' && Object.hasOwn(SHIP_SIZE, kind) ? SHIP_SIZE[kind] : 1);
+// How the chase camera frames a ship beside what its size alone would set (flightRig.js's chaseViewOf): `reach`
+// times as far back, and its aim `rise` times as far over the ship. A fighter is 1 and 1. By its size alone the Star
+// Destroyer was framed as a fighter is, four lengths off with the aim well over it: a small dagger low in the view,
+// its stern behind the flight panel at 720 px high. The owner, 2026-12-14: “Bring the camera closer for driving
+// star destroyer”. So it is flown from 0.62 of that distance, some two and a half lengths, where its stern is
+// about 400 px across, and the aim comes down onto the hull itself (no height over it), which lifts the whole
+// ship into the middle of the view with its bells clear of the panel (at 0.58 and a little height they still
+// stood behind its top edge, seen in a browser).
+export const CHASE_FIT = Object.freeze({ destroyer: Object.freeze({ reach: 0.62, rise: 0 }) });
+const FIGHTER_FIT = Object.freeze({ reach: 1, rise: 1 });
+export const chaseFitOf = (kind) => (typeof kind === 'string' && Object.hasOwn(CHASE_FIT, kind) ? CHASE_FIT[kind] : FIGHTER_FIT);
 export const HOME_SCALE = 3;
 export const HOME_SPREAD = Math.cbrt(HOME_SCALE);
 export const WORLD_SCALE = 4.5;

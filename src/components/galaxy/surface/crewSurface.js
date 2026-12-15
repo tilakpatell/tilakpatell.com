@@ -23,7 +23,7 @@ import { recipeMaps, sharpenPack } from './level/levelGltf.js';
 import { tierTexture } from './level/levelPack.js';
 import { gameWordOf } from './level/levelGltf.js';
 import { ledger } from '../../../lib/cacheLedger';
-import { paintCrew, paintPlan } from './crewPaint.js';
+import { paintCrew, wearsPaint } from './crewPaint.js';
 
 const DIR = '/models/galaxy/bf2017/crew/';
 
@@ -142,7 +142,7 @@ export function watchCrew(model, kind, { dress = dressCrew, tierOf = detailLevel
       unhook();
       const tier = tierOf();
       // (the classic renderer draws a kind as its GLB has it, unless it has paint for this tier)
-      if (!renderer.isWebGPURenderer && !paintPlan(kind, tier).length) return;
+      if (!renderer.isWebGPURenderer && !wearsPaint(kind, tier)) return;
       dress(model, kind, { renderer, tier });
       if (tier !== 'low') follow(renderer, tier);
     };

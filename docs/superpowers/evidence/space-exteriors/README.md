@@ -76,29 +76,3 @@ Before is `claude/stations-own` at 83abd9c4, the same fixed camera.
 | `gate-plating-close-after.jpg` | the ring at a station’s size from close by, in `scripts/preview/station-kit.html?gate=1`: the plates, ribs and the plating’s louvres hold, the plating’s relief read again five times finer over it |
 
 The ring (sections and pylons, every instance): 10,112 triangles before and 13,568 after on High and Mid, 2,288 and 3,584 on Low; draws unchanged (four). The whole frame: High 104 draw calls and 2,994,936 triangles before, 107 and 2,998,780 after (the traffic passing differs); Low 56 and 359,567 after (the before was shot again with its maps in, its numbers not kept). Software GL only.
-
-## The wreck field’s ships, and the plating on the built things (2026-12-15, `claude/stations-wrecks-ships`, stacked on `claude/stations-gate-plating`)
-
-Before is `claude/stations-own` at 83abd9c4, the same fixed camera; the close pictures are `scripts/preview/station-kit.html?wreck=<i>`.
-
-| pair | what changed, and what did not |
-| --- | --- |
-| `wrecks-ships-before.jpg`, `wrecks-ships-after.jpg` (High) | a ribbed tube a wreck becomes a ship: from here a frigate snapped in two, its prow, bridge and stern adrift. The field is still small from this camera |
-| `wrecks-ships-low-before.jpg`, `wrecks-ships-low-after.jpg` (Low) | the tube with its engine bells becomes the freighter (its bridge block, broken spine and engines) and the frigate behind it, plated |
-| `wreck-frigate-close-after.jpg`, `wreck-freighter-after.jpg`, `wreck-gunship-after.jpg` | the three from close by: a lofted prow, a bridge with its windows, guns, decks and bulkheads where the hull broke, frames standing out of torn plating, engines; the plating’s panels a deck high |
-| `wreck-frigate-low-after.jpg` | the frigate on Low: the same ship without its small parts and chamfers |
-| `thing-outpost-plating-before.jpg`, `thing-outpost-plating-after.jpg` | the lattice’s outpost: its plating was laid at one repeat in twenty-two of its own sizes, so it wore none; it wears its panels now. Every built thing had the same fault, and the wrecks too |
-
-Triangles, the three ships together: High 22,810 (the tubes 19,108), Mid 4,982 (6,680), Low 4,854 (6,016); the field of sixty about 456,000 on High where it was 382,000. The whole frame: High 64 draw calls and 1,605,494 triangles before, 70 and 1,679,506 after; Low 59 and 315,554 before, 69 and 296,212 after (the traffic passing differs). Software GL only.
-
-## A station’s windows, rooms behind their glass (2026-12-15, `claude/stations-window-rooms`, stacked on `claude/stations-wrecks-ships`)
-
-Tarae Yards’ upper hab in `scripts/preview/station-kit.html?model=st-own-mining`, before on `claude/stations-wrecks-ships`, after with the rooms; `view({ az: 15, el: 2, dist: 0.45, look: [0, 0.36, 0] })` and, close, `view({ az: 40, el: -4, dist: 0.2, look: [0, 0.36, 0] })`.
-
-| pair | what changed, and what did not |
-| --- | --- |
-| `windows-before.jpg`, `windows-after.jpg` (High) | a band of flat lit squares, each with a lamp bar, is a band of small rooms: a lit back wall over a dark run of furniture, the walls and floor. From further off a room is its mean, so the band no longer sparkles |
-| `windows-close-before.jpg`, `windows-close-after.jpg` (High) | a flat pane becomes a room a window deep whose walls move as the eye does; the dark panes are glass as they were |
-| `windows-close-low-before.jpg`, `windows-close-low-after.jpg` (Low) | the same rooms on Low, the same shader |
-
-A lit pane was two boxes (24 triangles) and is one quad (2) with its room in the shader: Tarae Yards 65,168 triangles to 57,710 at High and 16,430 to 13,040 at Low; the farm 45,300 to 42,654, the trading post 54,900 to 49,494. A planned station is one draw more a cut (its rooms). Software GL only: the shader has not been timed on a chip.

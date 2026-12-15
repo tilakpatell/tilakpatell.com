@@ -1,0 +1,3 @@
+# `proofs/Proofs/SystemLaw.lean`
+
+the law a system is drawn on and the jump between stars (`src/lib/space/milkyway.js`). A radius or an orbit drawn as `c · x ^ p` is longer than nothing and `c` at its anchor (`law_pos`, `law_anchor`), strictly bigger for a bigger body or a further orbit (`law_strictMono`), undone by `earthRadiiOf` and `auOf` and undoing them (`law_inverse`, `inverse_law`), keeps the true ratio of two lengths to the `p` (`ratio_kept`), and never draws a planet inside its sun while `e · k ^ p ≤ d` (`orbit_outside_star`); `jumpSeconds` stays between its least and its most, never shortens with the way and is the least for no way (`jump_bounds`, `jump_mono`, `jump_zero`).

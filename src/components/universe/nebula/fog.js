@@ -13,11 +13,14 @@ import * as THREE from 'three';
 import { formUniforms } from './uniforms';
 import { FOG_FRAG, FOG_VERT } from './shaders';
 import { EMIT } from './tone';
+import { SHADE } from './nursery';
 
 // how quickly a layer of gas hides what's behind it, per radius; tuned at the in-nebula pose
 export const ABSORB_FOG = 0.45;
 // and how bright the gas round the ship glows, against the clouds' (it fills the screen: kept dimmer)
 export const FOG_EMIT = 0.5;
+// the steps toward the star a layer's gas takes for its shadow
+export const FOG_LIGHT_STEPS = 1;
 // the ship's lights' warm white
 const GLOW = new THREE.Color(1, 0.9, 0.78).multiplyScalar(0.35);
 
@@ -34,7 +37,8 @@ export function createFog({ volume, row, nurseryTexture = null }) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: FOG_VERT,
     fragmentShader: FOG_FRAG,
-    defines: nurseryTexture ? { ASTRA_NURSERY: 1 } : {},
+    // (the shadows the march has, from one step toward the star: a layer fills the frame at its own pixels)
+    defines: nurseryTexture ? { ASTRA_NURSERY: 1, NEB_LIGHT_STEPS: FOG_LIGHT_STEPS, NEB_SHADE: SHADE.toFixed(3) } : {},
     uniforms: {
       uVolume: { value: volume },
       ...nurseryTexture?.uniforms,

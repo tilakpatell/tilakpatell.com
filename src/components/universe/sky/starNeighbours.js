@@ -43,13 +43,13 @@ void main() {
   rgb = mix(rgb,vec3(.58,.76,1.),smoothstep(.55,.97,heat));
   vColour = rgb * min(energy,.62);
   vBloom = clamp(flux*.2,0.,1.);
-  gl_PointSize = max(3., uDpr * (4.15 + min(15.,2.98*pow(flux,.414))));
+  gl_PointSize = max(1.4, uDpr * (4.15 + min(15.,2.98*pow(flux,.414))));
   vec4 clip = projectionMatrix * modelViewMatrix * vec4(rel/d * 5095.,1.);
   gl_Position = vec4(clip.xy,clip.w*.99999,clip.w);
 }`;
 
 // A compact photosphere and a broader, dimmer halo. Heat and apparent
-// magnitude affect the ratio of the two. Both star draws share the profile.
+// magnitude affect the ratio of the two (Astra's skyfield.js, its own point).
 const profile = /* glsl */ `
 float starLight(float r, float bloom) {
   return exp(-r * (13. + 26.*bloom)) + (.086 + .082*bloom) * exp(-r * 5.8);
@@ -65,26 +65,6 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-// The live stars keep their true class, light falloff, focus beat and
-// antialiasing floor. Map the core width from pixels to Astra's profile.
-export const LIVE_STAR_FRAG = /* glsl */ `
-${profile}
-varying vec3 vColor;
-varying float vBig;
-varying float vPx;
-varying float vWant;
-void main() {
-  vec2 p = (gl_PointCoord - .5) * vPx;
-  float natural = .2 * vWant;
-  float sigma = max(natural, .65);
-  float radius = sigma * sqrt(2. * (13. + 26.*vBig));
-  float r = dot(p,p) / (radius * radius);
-  float gain = min(1., natural / .65 + .4);
-  float mask = 1. - smoothstep(.16,.25,dot(p,p) / (vPx*vPx));
-  gl_FragColor = vec4(vColor * starLight(r,vBig) * gain * mask, 1.);
-  #include <colorspace_fragment>
-}`;
-
 // Astra's catalogue hash, scoped to a particular universe.
 function fieldSeed(universe, galaxy) {
   let n = 2166136261;
@@ -92,8 +72,8 @@ function fieldSeed(universe, galaxy) {
   return (n >>> 0) % 65521;
 }
 
-export function createNeighbours(level, universe, uDpr) {
-  const count = level === 'ultra' ? 384 : 192;
+export function createNeighbours(universe, uDpr) {
+  const count = 384; // (Astra's, a cell, on every tier)
   const uSector = { value: new THREE.Vector3() };
   const uPc = { value: new THREE.Vector3() };
   const uResidents = { value: new THREE.Vector3() };

@@ -50,8 +50,20 @@ it('darkens sky, shadows and fog together, leaving an event in charge of the lig
   expect(look.clouds.cover).toBeGreaterThan(.8);
   expect(look.clouds.cover).toEqual(sky.material.uniforms.uCloud.value.x);
   // (and the horizon under the deck: greyer and darker, once the event lets go)
-  expect(horizon[1]).toBeLessThan(.7);
+  expect(horizon[1]).toBeLessThan(.7);  // the hour moves: the weather is laid over the new hour's light at once, never a clear day's
+  horizon.splice(0, 3, .2, .1, .1);
+  apply.rebase({ near: 800, far: 9000, light: 1, glare: .5 });
+  expect(sun.intensity).toBeLessThan(1);
+  expect(sun.intensity).toBeGreaterThan(.2);
+  expect(sky.material.uniforms.uSun.value.y).toBeLessThan(.5);
+  expect(horizon[0]).toBeLessThan(.2);
+  const farNow = fog.far;
+  apply({ ...weather, kind: 'none', precipitation: 0, cloud: 0, humidity: .1 }, 60, false);
+  // (and clears to the new hour's reach, not the old one's)
+  expect(fog.far).toBeGreaterThan(farNow);
+  expect(fog.far).toBeLessThanOrEqual(9000);
 });
+
 
 it('greys and darkens the horizon under a deck, never a clear one, and keeps its hue’s order', () => {
   const low = [.5, .7, .3];

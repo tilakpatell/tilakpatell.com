@@ -76,7 +76,10 @@ export const RELAYS = ['nostr-01.uid.ovh', 'relay.mostro.network', 'bucket.corac
 export const FLUSH_MS = 100; // a bundle at most this often
 export const HURRY_MS = 1000; // a change of cell sends the next bundle at once, at most this often
 const READY_MS = 12000; // no relay listening by now: couldn't connect
-const STALE_S = 30; // an event this much older than the pilot's others is a replay
+// An event this much older than the pilot's newest is a replay. Against their newest, not your clock: a page
+// stalled a minute reads what came meanwhile a minute late, and a line said in it is no replay (a party's chat
+// lost so on CI, 2026-12-14). One older than all of theirs is still caught here; one from a past visit at SKEW_S.
+const STALE_S = 30;
 // A pilot first heard: their clock may be this far from yours, no further.
 // Clocks set from the network agree to within seconds; five minutes leaves
 // room for one kept by hand, and turns away a word from a past visit (minutes
@@ -182,7 +185,7 @@ export function joinRoom({ appId, relays = RELAYS, WebSocket = globalThis.WebSoc
     ['visit', visit],
   ];
   const actions = {};
-  const known = new Map(); // pilot → { heard (ms), skew (s, their clock against yours), chain, met, visit (theirs now, from a word whose signature checked out) }
+  const known = new Map(); // pilot → { heard (ms), newest (s, their newest word's own time), chain, met, visit (theirs now, from a word whose signature checked out) }
   const seen = new Map(); // event id → ms (taken once, from whichever relay's first)
   let hurried = -Infinity; // the last change of cell that sent its bundle at once
   let left = false;
@@ -192,6 +195,7 @@ export function joinRoom({ appId, relays = RELAYS, WebSocket = globalThis.WebSoc
   let want; // the cells listened for once setCells has said (till then, cells()'s)
   let reask = 0; // setCells said something new: the relays asked on the next tick
   let offCell = 0; // events dropped for a cell not listened for
+  let stale = 0; // and as replays, older than their pilot's newest by STALE_S
   // (an empty list is no list: all)
   const listening = () => {
     const g = want !== undefined ? want : cells?.();
@@ -262,10 +266,10 @@ export function joinRoom({ appId, relays = RELAYS, WebSocket = globalThis.WebSoc
       // further from now than SKEW_S is an old one of theirs played back
       // (their key lasts, so a past visit's words are still theirs)
       if (leaving || Math.abs(nowS() - ev.created_at) > SKEW_S) return;
-      known.set(ev.pubkey, (p = { heard: Date.now(), skew: nowS() - ev.created_at, chain: Promise.resolve(), met: false, visit: undefined }));
+      known.set(ev.pubkey, (p = { heard: Date.now(), newest: Math.min(ev.created_at, nowS()), chain: Promise.resolve(), met: false, visit: undefined }));
     }
     // (a goodbye's signed ahead of time, so it may be old: its visit tag says whether it's this visit's)
-    if (!leaving && nowS() - ev.created_at - p.skew > STALE_S) return;
+    if (!leaving && p.newest - ev.created_at > STALE_S) return void (stale += 1);
     p.heard = Date.now();
     // (where they are, for a message to them to carry: their last words' cell, or none)
     const g = ev.tags.find((t) => Array.isArray(t) && t[0] === 'g');
@@ -278,6 +282,8 @@ export function joinRoom({ appId, relays = RELAYS, WebSocket = globalThis.WebSoc
         seen.delete(ev.id); // (a forged copy mustn't keep the real one out)
         return;
       }
+      // (their newest moved on only by a word whose signature you checked: a relay's forged pose dated ahead mustn't stale the rest)
+      if (check) p.newest = Math.max(p.newest, ev.created_at);
       if (!left) take(ev, msgs, p, check ? (tagged?.[1] ?? null) : undefined);
     });
   };
@@ -382,7 +388,7 @@ export function joinRoom({ appId, relays = RELAYS, WebSocket = globalThis.WebSoc
         sub.refresh();
       }, 0);
     },
-    stats: () => ({ offCell }),
+    stats: () => ({ offCell, stale }),
     // the party's chat on the room's own key: a line sealed for each of `to`
     // (their ids) → the blobs; a mate's blobs opened → the line, or null.
     // Junk is null, never a throw (it may have come from anyone), and so is

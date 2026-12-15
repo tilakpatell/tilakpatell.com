@@ -30,7 +30,7 @@ let unsaved = null;
 function readArrival(raw, kind) {
   if (!raw || !['crash', 'smooth'].includes(raw.mode) || !Number.isFinite(raw.speed) || raw.speed < 0) return null;
   const d = raw.dress;
-  if (!d || d.kind !== kind || !['falcon', 'cruiser', 'rv', 'xwing'].includes(kind) || !d.loadout || typeof d.loadout !== 'object') return null;
+  if (!d || d.kind !== kind || !['falcon', 'cruiser', 'rv', 'xwing', 'destroyer'].includes(kind) || !d.loadout || typeof d.loadout !== 'object') return null;
   return { mode: raw.mode, speed: raw.speed, dress: { kind, build: d.build ?? null, loadout: d.loadout, tiers: d.tiers ?? null, ...(d.looks ? { looks: d.looks } : {}), level: d.level ?? 'high' } };
 }
 

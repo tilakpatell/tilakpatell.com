@@ -49,7 +49,9 @@ describe('groundLookNodes, the twin of groundLook', () => {
     expect(plain(n.uniforms.uScanFar.value)).toEqual(plain(a.uniforms.uScanFar.value));
     expect(n.uniforms.uScanFar.value.y).toBeGreaterThan(0);
     expect(n.material.customProgramCacheKey()).toContain('galaxy-ground:carry');
-    for (const o of [{}, { carry: true, splat: true }, { carry: true, small: true }]) {
+    // (a small ground carries the scan as the GLSL's does)
+    expect(nodes.groundMaterial(scanned, { carry: true, small: true }).material.customProgramCacheKey()).toContain('carry');
+    for (const o of [{}, { carry: true, splat: true }]) {
       const m = nodes.groundMaterial(scanned, o);
       expect(m.material.customProgramCacheKey()).not.toContain('carry');
       expect(m.uniforms.uScanFar.value.y).toBe(0);

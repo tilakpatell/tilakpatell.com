@@ -1,4 +1,4 @@
-// What the four crews say the first time they drop out of hyperspace at a
+// What four of the crews say (the Star Destroyer's are ../linesDestroyer.js's) the first time they drop out of hyperspace at a
 // charted world (./index.js), in lines.js's shape ([speaker, text], said in
 // turn; Artoo and Chewie in brackets) and joined to GALAXY_LINES's `arrive`.
 

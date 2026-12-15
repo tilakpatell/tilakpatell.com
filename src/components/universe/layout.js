@@ -102,6 +102,10 @@ export function sectorOut(x, z) {
   return { sec, out: Math.hypot(x - sec.origin[0], z - sec.origin[2]) };
 }
 
+// Home: the middle of the stations' ring, and the map's origin for good. The home sun stands there too today,
+// but the two are not one thing (the real-galaxy lane's design: the ring goes round Earth, the Sun 150,000 off):
+// what means home reads HOME_AT, or measures from the origin as it always has; what means the Sun reads SUN.at.
+export const HOME_AT = Object.freeze([0, 0, 0]);
 // the sun in the middle: something to fly round, not somewhere to go
 export const SUN = { at: [0, 0, 0], r: SUN_R }; // (110: a fifth past the biggest world)
 
@@ -110,7 +114,8 @@ export const SUN = { at: [0, 0, 0], r: SUN_R }; // (110: a fifth past the bigges
 // sows the square of it fewer). Moved out with the ring by HOME_OUT, across
 // and all, as thick as it was (scene.js sows HOME_OUT squared more), its
 // height as it was: its inside the stations' reach again past theirs
-export const BELT = { inner: 130 * HOME_SPREAD * SUN_SCALE * HOME_OUT, outer: 185 * HOME_SPREAD * SUN_SCALE * HOME_OUT, height: 16 * HOME_SPREAD * SUN_SCALE, grow: ROCK_SCALE };
+// (`at`: what it goes round, the Sun's own place, not home's)
+export const BELT = { at: SUN.at, inner: 130 * HOME_SPREAD * SUN_SCALE * HOME_OUT, outer: 185 * HOME_SPREAD * SUN_SCALE * HOME_OUT, height: 16 * HOME_SPREAD * SUN_SCALE, grow: ROCK_SCALE };
 // the home system: the sun, the stations and the belt (what the overview shows)
 export const HOME_RADIUS = 230 * HOME_SPREAD * SUN_SCALE * HOME_OUT;
 // the rim: a wide, thin ring of ice rocks right round the outside of the
