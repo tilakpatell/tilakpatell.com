@@ -64,3 +64,15 @@ The whole frame at each (`renderer.info.render`), which has whatever traffic was
 | `thing-outpost-after.jpg`, `thing-relay-after.jpg`, `thing-shipyard-after.jpg`, `thing-derelict-after.jpg` | the lattice’s outpost, relay, yard and derelict from `scripts/preview/station-kit.html?thing=<kind>`. There is no before in the same camera: in the map they are met by chance, and were Meshy’s props from Mid up and primitives on Low. The beacon and the rig were looked at and not kept as pictures |
 
 The whole frame (`renderer.info.render`): the gate 55 draw calls and 1,235,374 triangles before, 55 and 1,239,214 after; the wreck field 55 and 1,227,598 before, 64 and 1,605,438 after, which is sixty hulls of 3,400 to 9,000 triangles each on High (382,000 in all; 134,000 on Mid and 84,000 on Low, whose cut has flat plates and half the frames). Neither was shot again on Low. Software GL only: none of it has been timed on a graphics chip.
+
+## The gate’s plating at its own scale (2026-12-15, `claude/stations-gate-plating`, stacked on `claude/stations-own`)
+
+Before is `claude/stations-own` at 83abd9c4, the same fixed camera.
+
+| pair | what changed, and what did not |
+| --- | --- |
+| `gate-plating-before.jpg`, `gate-plating-after.jpg` (High) | the plating was laid flat across each face at a repeat of a third of the mouth’s radius, a chequer of small squares; it is laid round the ring along its arc at a repeat of about two sections, so its panels are a third of a section, under raised plates with darker ribs over their seams and a band between their rows. The field’s light on it is as it was |
+| `gate-plating-low-before.jpg`, `gate-plating-low-after.jpg` (Low) | the twelve plainer sections were smooth grey from here; they carry the same panels and ribs, at 1,024 |
+| `gate-plating-close-after.jpg` | the ring at a station’s size from close by, in `scripts/preview/station-kit.html?gate=1`: the plates, ribs and the plating’s louvres hold, the plating’s relief read again five times finer over it |
+
+The ring (sections and pylons, every instance): 10,112 triangles before and 13,568 after on High and Mid, 2,288 and 3,584 on Low; draws unchanged (four). The whole frame: High 104 draw calls and 2,994,936 triangles before, 107 and 2,998,780 after (the traffic passing differs); Low 56 and 358,271 before, 56 and 359,567 after. Software GL only.

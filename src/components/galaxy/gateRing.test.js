@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { CHASE, NODE_AT, PYLON, RING, TILE, blinkAt, buildRing, chargeOf, fieldLight, lightsOf, reachOf, sectionsOf } from './gateRing';
+import { CHASE, DETAIL, DETAIL_NORMAL, NODE_AT, PYLON, RING, TILE, blinkAt, buildRing, chargeOf, fieldLight, lightsOf, reachOf, sectionsOf } from './gateRing';
 import { MOUTH_EDGE } from './gatewayGlsl';
 
 const find = (root, name) => root.getObjectByName(name);
@@ -224,6 +224,42 @@ describe('buildRing', () => {
     const late = buildRing({ load });
     late.dispose();
     expect(await late.ready).toBe(false);
+  });
+
+  it('lays its plating round the ring at a section’s scale, with ribs over the seams, and its relief again finer close up', () => {
+    const ring = buildRing();
+    const g = find(ring.group, 'gate-sections').geometry;
+    const pos = g.getAttribute('position');
+    const nor = g.getAttribute('normal');
+    const uv = g.getAttribute('uv');
+    // (on the front face, u runs along the arc: across one section's outer plate, its arc over TILE)
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < pos.count; i++) {
+      const r = Math.hypot(pos.getX(i), pos.getY(i));
+      if (nor.getZ(i) > 0.99 && r > 1.3 && r < 1.36) {
+        lo = Math.min(lo, uv.getX(i));
+        hi = Math.max(hi, uv.getX(i));
+      }
+    }
+    const arc = ((2 * Math.PI) / sectionsOf(false)) * 1.33;
+    expect(hi - lo).toBeGreaterThan((arc * 0.85) / TILE);
+    expect(hi - lo).toBeLessThan((arc * 1.1) / TILE);
+    // (a repeat is about a third of a ring's width: panels the ring's size, not a chequer)
+    expect(TILE).toBeGreaterThan((RING.outer - RING.inner) * 1.5);
+    // (the ribs, the darkest raised shade on the faces, stand over the plates)
+    const col = g.getAttribute('color');
+    let rib = -Infinity;
+    for (let i = 0; i < pos.count; i++) if (Math.abs(col.getX(i) - 0.36) < 1e-6) rib = Math.max(rib, pos.getZ(i));
+    expect(rib).toBeGreaterThan(RING.depth + 0.015);
+    // (the material reads its normal map twice: its own repeat and DETAIL times finer, faded by its size on screen)
+    const hull = find(ring.group, 'gate-sections').material;
+    const shader = { fragmentShader: '#include <normal_fragment_maps>' };
+    hull.onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain(DETAIL_NORMAL);
+    expect(shader.fragmentShader).toContain(`vNormalMapUv * ${DETAIL.toFixed(1)}`);
+    expect(DETAIL).toBeGreaterThan(2);
+    ring.dispose();
   });
 
   it('lets go of everything it made', () => {
