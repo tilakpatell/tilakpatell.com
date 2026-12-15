@@ -7,6 +7,7 @@
 // (npx vite --port 5173):
 //   OUT=/tmp/shots node scripts/entry-volume-shots.mjs [--quality low|mid|high|ultra] [--size 1280x720]
 //     [--ship rv] [--at burn:1.0,cloud:1.75,held:3.4] [--tag before] [--speed 5.5] [--kind rock] [--body <id>]
+//     [--time 2026-12-15T08:50:00Z]
 // Writes <OUT>/<tag>-<quality>-<w>x<h>-<name>.png, and beside each a .json of the moment (the show's numbers,
 // the lens on a 24 mm-high frame and the camera's pitch against the ground's level); --probe also shoots
 // each without the plasma's skin and without its shell; --hud keeps the page's glass in the picture.
@@ -51,7 +52,10 @@ await ctx.addInitScript((kind) => {
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => m.type() === 'error' && errors.push(`${m.type()}: ${m.text()}`));
-await page.clock.install();
+// (the page's clock: now, or the hour asked, so worlds that turn by the wall clock show the same side lit
+// to every run of a pair)
+const at = flag('--time', null);
+await page.clock.install(at ? { time: new Date(at) } : {});
 const until = (fn, arg, timeout = 300000) =>
   page
     .waitForFunction(fn, arg, { timeout, polling: 50 })

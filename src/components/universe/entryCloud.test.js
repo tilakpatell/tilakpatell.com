@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DECK, MARCH, NEAR, THICK, cloudGrainTexture, createEntryCloud, extinctionFor } from './entryCloud';
+import { DECK, MARCH, NEAR, THICK, TWILIGHT, cloudGrainTexture, createEntryCloud, extinctionFor } from './entryCloud';
 
 const camera = (near) => {
   const c = new THREE.PerspectiveCamera(56, 16 / 9, near, 4000);
@@ -86,6 +86,18 @@ describe('the cloud’s medium', () => {
       expect(Math.exp(-n.uWhite.value * n.uTo.value)).toBeCloseTo(Math.max(1e-4, 1 - white), 6);
     }
     cloud.dispose();
+  });
+
+  it('goes dark past the terminator: the sun first, the sky’s light a little after, both soft', () => {
+    for (const [a, b] of [TWILIGHT.sun, TWILIGHT.sky]) {
+      expect(a).toBeLessThan(0);
+      expect(b).toBeGreaterThan(0);
+    }
+    expect(TWILIGHT.sky[0]).toBeLessThan(TWILIGHT.sun[0]);
+    // (and the shader is made with them: the shadow is drawn, not only stated)
+    const frag = createEntryCloud({ level: 'mid' }).far.material.fragmentShader;
+    expect(frag).toContain(`smoothstep(${TWILIGHT.sun[0].toFixed(2)}, ${TWILIGHT.sun[1].toFixed(2)}, day)`);
+    expect(frag).toMatch(/sun \*= uSunCol \* lit;/);
   });
 
   it('shows nothing with no cloud, murk or white, and the deck begins again', () => {

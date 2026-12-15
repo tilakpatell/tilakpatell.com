@@ -12,6 +12,8 @@
 //     extinction and the phase's lean halved, the light a half, three times);
 //   - the sky's, the deck's colour from the air's own scattering (the landing sky's horizon, or the
 //     cover a generated planet wears from orbit), brighter toward the deck's top;
+//   - none of either past the terminator: the planet's shadow (TWILIGHT), so a dive on the night side
+//     comes down through dark cloud lit only by its own plasma;
 //   - the plasma's, while it burns: the ship's glow lighting the cloud round it, falling off as the
 //     square of the distance.
 // Cornette–Shanks and e^(−τ) are the proved ones (proofs/Proofs/AirScatter.lean); the step and the
@@ -47,6 +49,9 @@ export const DECK = Object.freeze({ low: -0.5, high: 0.9, far: 14, freq: 0.34, b
 export const THICK = Object.freeze({ deck: 3.5, murkLengths: 12, whiteLengths: 0.6 });
 // between the eye and the ship: the share of the murk let veil the ship, and of the deck's density
 export const NEAR = Object.freeze({ murk: 0.12, deck: 0.3 });
+// the twilight, by the cosine of the sun's height over a point's horizon: where the sun's light goes (the
+// planet's shadow, softened by the air's own scattering round the terminator) and, a little later, the sky's
+export const TWILIGHT = Object.freeze({ sun: Object.freeze([-0.15, 0.1]), sky: Object.freeze([-0.25, 0.15]) });
 
 // a share of light let through (1 − the share) over a span, as an extinction per unit (proved: the
 // span's transmittance is then exactly that share)
@@ -173,6 +178,11 @@ void main() {
     float hgt = clamp((length(p) - uLo) / (uHi - uLo), 0.0, 1.0);
     // the sun's light through the cloud toward it, and many times scattered (three octaves)
     float tau = deck(p + uSun * ls) * ls + deck(p + uSun * ls * 3.0) * ls * 2.0 + evenHere * ls * 3.0;
+    // (the planet's own shadow: past the terminator the sun is behind it, and the sky's light goes with it,
+    // softly over the twilight; a night-side deck is lit by nothing but the plasma)
+    float day = dot(normalize(p), uSun);
+    float lit = smoothstep(${TWILIGHT.sun[0].toFixed(2)}, ${TWILIGHT.sun[1].toFixed(2)}, day);
+    float dusk = smoothstep(${TWILIGHT.sky[0].toFixed(2)}, ${TWILIGHT.sky[1].toFixed(2)}, day);
     vec3 sun = vec3(0.0);
     float a = 1.0;
     float b = 1.0;
@@ -183,9 +193,9 @@ void main() {
       b *= 0.5;
       c *= 0.5;
     }
-    sun *= uSunCol;
+    sun *= uSunCol * lit;
     // (the sky's light in the shade, the deck's floor darker than its tops)
-    vec3 sky = uSky * (0.3 + 0.7 * hgt);
+    vec3 sky = uSky * (0.3 + 0.7 * hgt) * dusk;
     float r2 = dot(p - uShip, p - uShip) / (uSize * uSize);
     vec3 glow = uPlasma / (1.0 + r2 * 4.0);
     vec3 S = uAlbedo * (sun + sky + glow) * sigma;
