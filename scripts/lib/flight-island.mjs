@@ -62,6 +62,7 @@ export const ISLAND = {
     'scripts/fixtures/planet-look-sheet.js',
     'scripts/flight-sky-shot.mjs',
     'scripts/flight-shore-shot.mjs',
+    'scripts/flight-sea-shot.mjs',
     'scripts/flight-ground-life-shot.mjs',
     'scripts/flight-survey-shot.mjs',
     // (the flight's height field read beside Astra's own for one seed, and the flight's rows drawn by
@@ -123,6 +124,8 @@ export const ISLAND = {
     // the way back from a generated planet's flight to its orbit, and its cases
     'src/lib/view.js',
     'src/lib/view.test.js',
+    // the green portal's owners: Rick's gun on a flown planet, and its two carriers
+    'src/lib/three/rickPortalOwners.test.js',
     // its corners' look, and its sheets held to the roles
     'src/theme/themes.js',
     'src/styles/corners.test.js',

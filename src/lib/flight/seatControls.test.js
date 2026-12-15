@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REST_PITCH, SIT, seatControls } from './seatControls';
+import { REST_PITCH, SIT, seatControls, seatToe } from './seatControls';
 
 // (the universe's ship, universe/ship.js's SHIP: the parts read here)
 const SHIP = { cruise: 3.3, boost: 12, turn: 2.0, pitch: 2.1, roll: 3.4 };
@@ -48,5 +48,22 @@ describe('the cockpit’s controls, from how the ship is flying (seatControls)',
     expect(SIT.up).toBeGreaterThan(0);
     expect(SIT.up).toBeLessThanOrEqual(0.05);
     expect(SIT.back).toBeLessThanOrEqual(0.08); // (short of the seat's back)
+  });
+});
+
+describe('the cabin turned so its sight is on the nose (seatToe)', () => {
+  it('is nothing with no sight, or one dead ahead of the eye', () => {
+    expect(seatToe([0, 1, 0], null)).toEqual([0, 0]);
+    expect(seatToe([-0.4, 1.2, 0.3], [-0.4, 1.2, -2]).map((v) => v + 0)).toEqual([0, 0]);
+  });
+  it('turns the look to a sight off to the right and above (a turn to the right is a negative yaw, three’s)', () => {
+    const [yaw, pitch] = seatToe([-0.42, 1.16, 0.3], [0, 1.24, -1.86]);
+    expect(yaw).toBeCloseTo(-Math.atan2(0.42, 2.16), 9);
+    expect(pitch).toBeCloseTo(Math.atan2(0.08, Math.hypot(0.42, 2.16)), 9);
+    // (a camera turned so, YXZ, looks straight at the sight)
+    const f = [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
+    const to = [0.42, 0.08, -2.16];
+    const len = Math.hypot(...to);
+    f.forEach((v, i) => expect(v).toBeCloseTo(to[i] / len, 9));
   });
 });

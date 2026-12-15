@@ -1,7 +1,9 @@
 // The Curve's people and ships, drawn (piece 2 of its design): the traffic's
-// trips (traffic.js), each ship or wing coming out of one small green portal
-// and into another; the Council's saucers on their rings round the Citadel;
-// and the Gazorpians' hunting pack with its portal (hunt.js). The ships are
+// trips (traffic.js), each ship or wing coming in and going out its own way
+// (traffic.js's wayOf: one of Rick's green portals for the Council's saucers
+// alone, a fold of its own drive, ./foldDraw.js, for everyone else); the
+// Council's saucers on their rings round the Citadel; and the Gazorpians'
+// hunting pack, which folds in and out too (hunt.js). The ships are
 // the universe map's own, built in code (universe/trafficModels.js:
 // fleetRickmorty*.js's saucers, haulers, Gear People, Gromflomites,
 // Federation patrols and the Council's saucers), but the Gazorpians' ship, a
@@ -22,7 +24,8 @@ import { buildTraffic } from '../universe/shared/foes';
 import { loadGltf } from '../../lib/three/gltf';
 import { RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { createRickPortalMaterial } from '../../lib/three/rickPortalMaterial';
-import { KINDS, RING, crewAt, frameOf, ringAt, tripAt } from './traffic';
+import { KINDS, RING, crewAt, foldColour, frameOf, ringAt, tripAt, wayOf } from './traffic';
+import { createFolds } from './foldDraw';
 import { shownBy } from './hunt';
 
 export const GAZORP = Object.freeze({ url: '/models/c137/rm/gazorp-ship.glb', yaw: 0, standIn: 'gunship' });
@@ -112,6 +115,8 @@ export function createCurveFleet(parent, { renderer } = {}) {
   };
   portal([0, 0, 0], [0, 0, 1], 1, 1); // (one ahead, for its shader)
   portals[0].visible = false;
+  // everyone who is not Rick's comes and goes by a fold of their own drive (./foldDraw.js)
+  const folds = createFolds(root);
 
   const pose = (m, at, dir, size, shown, t) => {
     m.group.visible = shown > 0.02;
@@ -141,6 +146,7 @@ export function createCurveFleet(parent, { renderer } = {}) {
     ready,
     update(t, { trips = [], ringNear = false, hunt = null } = {}) {
       portalsUsed = 0;
+      folds.begin(t);
       mat.uniforms.uTime.value = t;
       // the trips: ships for the new, back to the pool for the done
       const live = new Set();
@@ -158,8 +164,13 @@ export function createCurveFleet(parent, { renderer } = {}) {
           const at = [0, 1, 2].map((j) => s.at[j] + (right[j] * x + up[j] * y) * trip.size);
           pose(m, at, trip.dir, trip.size, s.shown, t);
         });
-        portal(s.inAt, trip.dir, s.r, s.inK);
-        portal(s.outAt, trip.dir, s.r, s.outK);
+        if (wayOf(trip.kind) === 'portal') {
+          portal(s.inAt, trip.dir, s.r, s.inK);
+          portal(s.outAt, trip.dir, s.r, s.outK);
+        } else {
+          folds.at(s.inAt, trip.dir, s.r, s.inK, foldColour(trip.kind));
+          folds.at(s.outAt, trip.dir, s.r, s.outK, foldColour(trip.kind));
+        }
       }
       for (const [id, ships] of flying) {
         if (live.has(id)) continue;
@@ -180,12 +191,14 @@ export function createCurveFleet(parent, { renderer } = {}) {
       while (hunters.length > pack.length) give(hunters.pop());
       while (hunters.length < pack.length) hunters.push(take('gazorp-ship'));
       hunters.forEach((m, i) => pose(m, pack[i].at, pack[i].dir, HUNTER, shownBy(pack[i], hunt.portal), t));
-      if (hunt?.portal) portal(hunt.portal.at, hunt.portal.normal, 2.2, hunt.portal.k);
+      if (hunt?.portal) folds.at(hunt.portal.at, hunt.portal.normal, 2.2, hunt.portal.k, foldColour('gazorp-ship')); // (the Gazorpians' own drive, never a portal)
+      folds.end();
       for (let i = portalsUsed; i < portals.length; i++) portals[i].visible = false;
     },
     dispose() {
       gone = true;
       parent.remove(root);
+      folds.dispose();
       for (const m of made) m.dispose?.();
       made.length = 0;
       free.clear();
