@@ -30,7 +30,10 @@ const turnTo = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(
 // it's seen standing off over the ground), eased in over `driftIn` s, and shows the chase and the
 // engines a share of the speed it came in at (`cruise`), not the crawl it makes. `most`: s a hold
 // lasts at most past its hand-off before it is given up as any dive is (a ground that never came)
-export const HELD = { drift: 0.045, bare: 0.2, driftIn: 1.2, cruise: 0.55, most: 150 };
+// `stall`: s a hold is kept past the last word that its ground is still coming (sceneLanding.js's keep(), the
+// page's, as the world made behind it tells its progress); `frame`: s of the hold's clock one frame may spend, so
+// a frame the browser was held in (a driver compiling the ground's program) is no stall
+export const HELD = { drift: 0.045, bare: 0.2, driftIn: 1.2, cruise: 0.55, most: 150, stall: 20, frame: 1 };
 
 export function createEntryGlide({ way, ship, setShip, model, camera, map, show, holder, roar, rumble, keyWay, keyLight }) {
   const zero = new THREE.Vector3();
