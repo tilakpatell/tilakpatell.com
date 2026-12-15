@@ -8,7 +8,7 @@ import { FOLK, WORLDS } from '../homeCast';
 import { roles } from '../../../../data/roles';
 import { projects } from '../../../../data/projects';
 import { checkRows } from '../homeDo';
-import { CONSOLE, ORR, POSTCARD_AT, toDock } from './station/home/plan';
+import { CONSOLE, ORR, POSTCARD_AT, SCOPE, toDock } from './station/home/plan';
 import home, { POSTCARDS, orreryPlace, postcardsOf } from './home';
 
 const plan = homeInteriorOf('home');
@@ -115,8 +115,8 @@ describe('its things to do', () => {
   const inside = (b, x, z, m) => x > b.x0 + m && x < b.x1 - m && z > b.z0 + m && z < b.z1 - m;
   const clearOf = (sol, x, z) => (sol.circle ? Math.hypot(x - sol.circle.x, z - sol.circle.z) > sol.circle.r : !(x > sol.box.x0 && x < sol.box.x1 && z > sol.box.z0 && z < sol.box.z1));
 
-  it('has four, each a good row: a course, the regulars, the bar, the postcards', () => {
-    expect(things.todo.map((r) => r.id)).toEqual(['course', 'regulars', 'bar', 'postcards']);
+  it('has five, each a good row: a course, the regulars, the bar, the postcards, the telescope (his five, less the screen, which is the dock’s way into the page, with the regulars the site adds)', () => {
+    expect(things.todo.map((r) => r.id)).toEqual(['course', 'regulars', 'bar', 'postcards', 'scope']);
     expect(checkRows(things.todo)).toEqual([]);
     const regulars = things.todo.find((r) => r.id === 'regulars');
     expect(regulars.need).toBeLessThanOrEqual(regulars.of.length);
@@ -131,6 +131,16 @@ describe('its things to do', () => {
     expect([at.px, at.pz]).toEqual([cx, cz]);
     // (stood before its screen: the way it faces)
     expect(Math.hypot(at.x - cx, at.z - cz)).toBeCloseTo(1.4, 9);
+  });
+
+  it('has his telescope to look through, in the gallery, from a step back of its eyepiece', () => {
+    const at = uses.find((s) => s.use === 'scope');
+    expect(at).toMatchObject({ room: 'gallery', verb: 'Look', sheet: null });
+    const [tx, , tz] = toDock([SCOPE.at[0], 0, SCOPE.at[1]]);
+    expect([at.px, at.pz]).toEqual([tx, tz]);
+    expect(Math.hypot(at.x - tx, at.z - tz)).toBeGreaterThan(1);
+    expect(Math.hypot(at.x - tx, at.z - tz)).toBeLessThan(2.2);
+    expect(things.todo.find((r) => r.id === 'scope')).toMatchObject({ by: 'use', of: ['scope'] });
   });
 
   it('lays a postcard from a different world on each of his tables, read from a place you can stand', () => {

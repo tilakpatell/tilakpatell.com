@@ -1218,7 +1218,7 @@ export async function create(canvas, ctx) {
   // E there runs the ship in through its mouth, the lift takes it down, and
   // you walk its rooms; the map hidden meanwhile, the ship lent from it
   const dockCode = createLazy(
-    () => import('./places/dockScene').then(({ createDock }) => createDock({ scene, map, renderer, prepare: (roots, alive) => prepareLanding(roots, alive), tier, reduced, inside: { batch: renderer.extensions?.has?.('WEBGL_multi_draw') ?? false } })), // (the renderer for the hangar's reflections: places/insideLight.js)
+    () => import('./places/dockScene').then(({ createDock }) => createDock({ scene, map, renderer, prepare: (roots, alive) => prepareLanding(roots, alive), tier, detail: device().detail, reduced, inside: { batch: renderer.extensions?.has?.('WEBGL_multi_draw') ?? false } })), // (the renderer for the hangar's reflections: places/insideLight.js)
     (d) => d.dispose(),
   );
   // aboard the Falcon (aboard/falconWalk.js): up out of its pilot's seat and walking the ship, back to the controls at the

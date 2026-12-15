@@ -8,9 +8,16 @@
 // thing the station’s things to do stand a spot at (its `use`) are the plan’s
 // own spots (pure, homePlan.js’s things), and left to them.
 //
-//   createStationScene({ module: () => import(its station.js), stand: { id, TURN, AT, solidsOf }, roomOf(zone), tier, things, add, stage, keep, load?,
-//     models?, stations?, act?, answer? }) → { ready, update(dt, me), view(camera, more), cube(), noAO(), offers(spot), use(spot),
+//   createStationScene({ module: () => import(its station.js), stand: { id, TURN, AT, solidsOf }, roomOf(zone), tier, detail?, things, add, stage, keep, load?,
+//     models?, stations?, act?, answer?, staging? }) → { ready, update(dt, me), view(camera, more), cube(), noAO(), offers(spot), use(spot),
 //     dispose() }
+//   detail: the quality level in force (lib/device’s `detail`: low, mid, high or ultra), whose row of
+//     lib/three/built/roomRules.js the station is built at; `tier` (the renderer’s, where Ultra is high) only where
+//     no level is given.  staging: () => import('./stage'), for a test to hand a stage that builds nothing
+//   The floor’s mirror is sized to what the renderer draws, before the first frame and whenever that changes
+//   (his runner’s resize). A build that fails is said (console.error), what it made is freed and taken out of
+//   the dock, and `ready` still resolves: the dock stands, the station dark. Disposed of, everything under its
+//   root is freed (geometry, materials, their maps, the lamps’ shadow maps), beyond what the stage frees itself.
 //   roomOf: a zone’s name → the plan’s room it is; answer(spot) → what E at one of the plan’s own use spots
 //   says ({ say } | undefined), the station’s; act: what a use asks of the camera and the page, beyond the
 //   reference’s flights (the dock’s camera is yours)
@@ -24,7 +31,28 @@ import { levelOf } from '../../../../../lib/three/built/roomRules';
 // dock you walk up to it
 const reachOf = (range) => Math.max(2.6, Math.min(5, range * 0.45));
 
-export function createStationScene({ module: moduleIn, stand, roomOf, tier, things, add, stage: host, keep, load = null, models = {}, stations = [], act = {}, answer = () => undefined }) {
+// everything a station made under its root, freed: geometry, materials and the maps they hold, the lamps’ shadow maps
+const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap', 'bumpMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap'];
+function freeTree(root) {
+  const done = new Set();
+  const free = (x) => {
+    if (!x || done.has(x)) return;
+    done.add(x);
+    x.dispose?.();
+  };
+  root.traverse((o) => {
+    free(o.geometry);
+    for (const m of [o.material].flat()) {
+      if (!m) continue;
+      for (const k of MAPS) free(m[k]);
+      for (const u of Object.values(m.uniforms ?? {})) if (u?.value?.isTexture) free(u.value);
+      free(m);
+    }
+    if (o.isLight) free(o.shadow?.map), o.dispose?.();
+  });
+}
+
+export function createStationScene({ module: moduleIn, stand, roomOf, tier, detail = tier, things, add, stage: host, keep, load = null, models = {}, stations = [], act = {}, answer = () => undefined, staging = () => import('./stage') }) {
   if (!host?.renderer || !host?.scene) return null;
   const root = new THREE.Group();
   root.name = `${stand.id}-station`;
@@ -33,6 +61,7 @@ export function createStationScene({ module: moduleIn, stand, roomOf, tier, thin
   add(root);
   let station = null;
   let gone = false;
+  let failed = false;
   let time = 0;
   let since = 0;
   const hots = new Map(); // spot id → the thing it uses
@@ -40,14 +69,14 @@ export function createStationScene({ module: moduleIn, stand, roomOf, tier, thin
   let module = null;
   // (the stage and the station’s rooms fetched once there is a renderer to stage them with: the dock’s rules, which
   // read this file, need neither)
-  const ready = Promise.all([import('./stage'), moduleIn()]).then(([{ createStation }, m]) => {
+  const ready = Promise.all([staging(), moduleIn()]).then(([{ createStation }, m]) => {
     module = m.default;
     if (gone) return null;
     return createStation({
     renderer: host.renderer,
     scene: host.scene,
     root,
-    level: levelOf(tier),
+    level: levelOf(detail),
     module,
     load,
     models,
@@ -73,8 +102,29 @@ export function createStationScene({ module: moduleIn, stand, roomOf, tier, thin
       hots.set(id, hot);
       things.spots.push({ id, kind: 'use', room, x: v.x, z: v.z, px: v.x, pz: v.z, reach, slot: null, use: id, verb: 'Use', sign: '', sheet: null });
     });
+  }).catch((e) => {
+    // (a build that threw: said, and what it left half-made is out of the dock and freed)
+    console.error(`[home station] ${stand.id} did not build:`, e);
+    failed = true;
+    freeTree(root);
+    root.clear();
+    root.removeFromParent();
   });
-  keep({ dispose: () => station?.dispose() });
+  keep({
+    dispose: () => {
+      station?.dispose();
+      freeTree(root);
+    },
+  });
+  // the picture’s size as the renderer draws it, handed to the stage when it changes (the mirror’s is a share of it)
+  const drawn = new THREE.Vector2();
+  const sized = new THREE.Vector2(-1, -1);
+  const fit = () => {
+    host.renderer.getDrawingBufferSize(drawn);
+    if (drawn.equals(sized)) return;
+    sized.copy(drawn);
+    station.resize(drawn.x, drawn.y);
+  };
   const signOf = (hot) => (typeof hot.label === 'function' ? hot.label() : hot.label);
   return {
     ready,
@@ -83,8 +133,9 @@ export function createStationScene({ module: moduleIn, stand, roomOf, tier, thin
     },
     // (the frame’s camera once it has its place: the rooms’ clocks, the pool, the lamps’ shadows, the mirror)
     view(camera, more) {
-      if (!station) return;
+      if (!station || failed) return;
       time += since;
+      fit();
       station.frame(Math.min(since, 0.1), time, camera, more);
       since = 0;
     },

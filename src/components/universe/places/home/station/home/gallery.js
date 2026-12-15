@@ -10,8 +10,8 @@
 
 import * as THREE from 'three';
 import { createBuilder, mesh, glow, hot, canvasTex, FONT_D, FONT_M, seeded, TAU, S, P } from '../../../../../../lib/three/built/kit';
-import { ACC, OB, POSTCARD_AT, SB, SCREEN, SHELLS } from './plan';
-import { WORLDS } from './data';
+import { ACC, OB, POSTCARD_AT, SB, SCOPE, SCREEN, SHELLS } from './plan';
+import { SCOPE_SAYS, WORLDS } from './data';
 import { postcard, wallPanel } from './surfaces';
 
 const { room, spot, point } = S;
@@ -49,21 +49,10 @@ export function buildGallery(ctx, M) {
   pair(18.6, 37.2, 0, null);
   pair(23, 31.4, Math.PI / 2, 5);
   P.rug(ctx, Z, M.wineRug, 16, 36.9, 9.4, 3);
-  P.telescope(ctx, Z, 23.3, 37.6, 0.72, { tilt: 0.12 });
-  hot(
-    ctx,
-    'gallery',
-    Z.group,
-    [1.4, 2, 1.4],
-    [23.3, 1.1, 37.6],
-    'Look through the telescope',
-    () => {
-      ctx.act.fly([22.75, 1.56, 36.97], [22.75 + 0.55 * 40, 1.56 - 0.2 * 40, 36.97 + 0.67 * 40]);
-      return `The planet turns below the station. Beyond the home system lie ${WORLDS.length} worlds: ${WORLDS.map((w) => w[1]).join(', ')}.`;
-    },
-    6,
-    [0, 1.3, 0],
-  );
+  P.telescope(ctx, Z, SCOPE.at[0], SCOPE.at[1], 0.72, { tilt: 0.12 });
+  // (his telescope flew the camera to its eyepiece and showed a card; in the dock the camera is yours, so it is one
+  // of the station’s things to do, home/home.js’s `scope` row: the plan stands its spot at SCOPE and E says his line)
+  hot(ctx, 'gallery', Z.group, [1.4, 2, 1.4], [SCOPE.at[0], 1.1, SCOPE.at[1]], 'Look through the telescope', () => SCOPE_SAYS, 6, [0, 1.3, 0]).userData.hot.use = 'scope';
   // the globe of light on its stand
   const gx = 12.3,
     gz = 30.3;

@@ -17,6 +17,7 @@
 import { education, focusAreas, profile, skills } from '../../../../../../data/profile';
 import { fmtMonth, fmtRange, roles } from '../../../../../../data/roles';
 import { UNIVERSES } from '../../../../universes';
+import { homeCards } from '../../../homeWords';
 
 export const PROFILE = Object.freeze({
   name: profile.name,
@@ -51,6 +52,13 @@ export const ROLES = Object.freeze(roles.map((r) => Object.freeze({ id: r.id, or
 export const PAGES = Object.freeze(UNIVERSES.filter((u) => u.kind === 'core').map((u) => Object.freeze({ id: u.id, label: u.label, line: u.sign[1], accent: u.accent })));
 /** The worlds beyond the home system, as the map labels them: [its name, its place, its colour]. */
 export const WORLDS = Object.freeze(UNIVERSES.filter((u) => u.kind === 'fandom').map((u) => Object.freeze([u.label, u.world, u.accent])));
+
+// The orrery’s words: its panel’s line and foot and what turning it says are its card’s (places/homeWords.js), so
+// the wall and the card E opens there say the same thing of what the stations go round.
+const ORRERY_CARD = homeCards('home').orrery;
+export const ORRERY = Object.freeze({ line: ORRERY_CARD.panel.lines[0], foot: ORRERY_CARD.panel.foot, said: ORRERY_CARD.card.lines[0] });
+/** What a look through the gallery’s telescope says: his line, the worlds the map’s. */
+export const SCOPE_SAYS = `The planet turns below the station. Beyond the home system lie ${WORLDS.length} worlds: ${WORLDS.map((w) => w[1]).join(', ')}.`;
 
 // The six postcards: the concourse’s own words (the site’s Home has had them since its postcards were put out),
 // each from a world: [id, its world (places/homeCast.js’s WORLDS), the card’s face, what it says, its colour]

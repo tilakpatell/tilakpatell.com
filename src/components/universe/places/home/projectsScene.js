@@ -12,6 +12,6 @@
 import { createStationScene } from './station/scene';
 import { AT, TURN, solidsOf } from './station/projects/plan';
 
-export function createScene({ tier, things, add, stage, keep }) {
-  return createStationScene({ module: () => import('./station/projects/station'), stand: { id: 'projects', TURN, AT, solidsOf }, roomOf: (zone) => (zone === 'hangar' ? 'bay' : zone), tier, things, add, stage, keep });
+export function createScene({ tier, detail, things, add, stage, keep }) {
+  return createStationScene({ module: () => import('./station/projects/station'), stand: { id: 'projects', TURN, AT, solidsOf }, roomOf: (zone) => (zone === 'hangar' ? 'bay' : zone), tier, detail, things, add, stage, keep });
 }

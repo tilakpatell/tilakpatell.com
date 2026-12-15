@@ -46,8 +46,8 @@ it('builds every room, its things to use and what blocks the walker, each in the
   // (what he made usable: the panels of the site’s words, the things to do, and his own)
   const hots = ctx.hots.map((h) => h.userData.hot);
   expect(hots.filter((h) => h.slot).length).toBe(13);
-  expect(hots.filter((h) => h.use).map((h) => h.use).sort()).toEqual(['bar', 'course', 'postcard-c137', 'postcard-castle', 'postcard-desert', 'postcard-rim', 'postcard-scranton', 'postcard-shire']);
-  expect(hots.filter((h) => !h.slot && !h.use).map((h) => h.label).sort()).toEqual(['Go outside', 'Look through the telescope', 'Turn the orrery']);
+  expect(hots.filter((h) => h.use).map((h) => h.use).sort()).toEqual(['bar', 'course', 'postcard-c137', 'postcard-castle', 'postcard-desert', 'postcard-rim', 'postcard-scranton', 'postcard-shire', 'scope']);
+  expect(hots.filter((h) => !h.slot && !h.use).map((h) => h.label).sort()).toEqual(['Go outside', 'Turn the orrery']);
   for (const h of hots) expect(Object.keys(mod.zones(createZone)), h.label).toContain(h.zone);
 });
 });

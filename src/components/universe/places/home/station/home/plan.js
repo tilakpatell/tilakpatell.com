@@ -23,7 +23,7 @@
 //   PAD, BERTH, HULL: pad 01, where a ship comes in and how (places/hangarRun.js), and the hull as the map meets it
 //   POCKETS: the walls’ own thickness inside the rooms’ boxes, as solids to the walker
 //   solidsOf(blocks) → [{ room, circle }]: his blocks ([x, y, z, r], his frame) as the walker’s
-//   CONSOLE, BAR_AT, POSTCARD_AT, POSTCARD_STAND, BOARD, SCREEN: where the things to do, the board of them and the screen stand, his frame
+//   CONSOLE, BAR_AT, POSTCARD_AT, POSTCARD_STAND, SCOPE, BOARD, SCREEN: where the things to do, the board of them and the screen stand, his frame
 //   PANELS: { [key]: { zone, side, a, y, w, h, slot } } his panels on the walls, each showing the site’s words
 //     (`slot`, places/homeWords.js), his frame (shell.js’s panel(): `a` along its side, `y` its middle’s height)
 //   readSpots() → [spot]: where you stand to read each panel, the dock’s spots (kind 'read'), the dock’s frame
@@ -237,6 +237,8 @@ export const POSTCARD_STAND = Object.freeze([
   Object.freeze([13.4, 35.9]),
   Object.freeze([21.7, 31.4]),
 ]);
+// (the gallery’s telescope, his, and where you stand to look through it: behind its eyepiece, the way his camera flew)
+export const SCOPE = Object.freeze({ at: Object.freeze([23.3, 37.6]), stand: Object.freeze([22.35, 36.25]) });
 export const BOARD = Object.freeze({ x: LB.x1, y: 2.55, z: 5.2, w: 3.1, h: 3.33 });
 // his screen in the screen room, on its far wall facing the way in: its size, its middle’s height, its plane
 export const SCREEN = Object.freeze({ w: 10, h: 6.25, y: 4.45, z: SB.z1 - 0.13 });

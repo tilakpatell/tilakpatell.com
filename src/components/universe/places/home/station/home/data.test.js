@@ -4,7 +4,8 @@ import { education, focusAreas, profile, skills } from '../../../../../../data/p
 import { fmtMonth, fmtRange, roles } from '../../../../../../data/roles';
 import { UNIVERSES } from '../../../../universes';
 import { WORLDS as CAST_WORLDS } from '../../../homeCast';
-import { EDUCATION, FOCUS, PAGES, POSTCARDS, PROFILE, ROLES, SKILLS, WORLDS } from './data';
+import { homeCards } from '../../../homeWords';
+import { EDUCATION, FOCUS, ORRERY, PAGES, POSTCARDS, PROFILE, ROLES, SCOPE_SAYS, SKILLS, WORLDS } from './data';
 
 describe('what the Home station says, each from its record', () => {
   it('the profile: the name, who, what now, the focus, off the clock and the links', () => {
@@ -28,6 +29,14 @@ describe('what the Home station says, each from its record', () => {
     const core = UNIVERSES.filter((u) => u.kind === 'core');
     expect(PAGES.map((p) => [p.id, p.label, p.line, p.accent])).toEqual(core.map((u) => [u.id, u.label, u.sign[1], u.accent]));
     expect(WORLDS).toEqual(UNIVERSES.filter((u) => u.kind === 'fandom').map((u) => [u.label, u.world, u.accent]));
+  });
+  it('the orrery’s panel and what turning it says are the words its card has (places/homeWords.js), so the wall and the card agree on what the stations go round', () => {
+    const { panel, card } = homeCards('home').orrery;
+    expect(ORRERY).toEqual({ line: panel.lines[0], foot: panel.foot, said: card.lines[0] });
+  });
+  it('the telescope names every world beyond the home system, as the map has them', () => {
+    for (const [, place] of WORLDS) expect(SCOPE_SAYS, place).toContain(place);
+    expect(SCOPE_SAYS).toContain(String(WORLDS.length));
   });
   it('the six postcards, each from a world the cast knows, its line its face and its words', () => {
     expect(POSTCARDS).toHaveLength(6);

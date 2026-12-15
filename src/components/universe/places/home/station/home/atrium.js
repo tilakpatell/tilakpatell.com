@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { createBuilder, mesh, glow, screenMat, hot, canvasTex, paintDecal, FONT_D, FONT_M, seeded, TAU, S, P } from '../../../../../../lib/three/built/kit';
 import { ACC, ACCH, AB, DOME, ORR, CONSOLE, POSTCARD_AT, SHELLS } from './plan';
-import { EDUCATION, FOCUS, PAGES, PROFILE, WORLDS } from './data';
+import { EDUCATION, FOCUS, ORRERY, PAGES, PROFILE, WORLDS } from './data';
 import { postcard, wallPanel } from './surfaces';
 
 const { room, nameSign, decal, spot, point, T: WT } = S;
@@ -212,8 +212,10 @@ export function buildAtrium(ctx, M) {
     accent: ACCH,
     bullets: false,
     body: 0.054,
-    lines: [`${PAGES.map((p) => p.label).join(' · ')}: the site’s ${PAGES.length} pages, ${PAGES.length} stations on one ring round the sun.`],
-    foot: 'Going round as they do on the map',
+    // (his line said the stations ring the sun; on the site’s map they go round Earth, and the card this panel opens
+    // says so: the panel takes the card’s own words, ./data.js’s ORRERY)
+    lines: [ORRERY.line],
+    foot: ORRERY.foot,
   });
   wallPanel(ctx, 'study', { kicker: `${EDUCATION.where} · ${EDUCATION.gpa}`, title: EDUCATION.school, sub: `${EDUCATION.degree} · ${EDUCATION.grad}`, accent: '#e0584f', bullets: false, body: 0.05, lines: [EDUCATION.coursework.join(' · ')] });
   wallPanel(ctx, 'focus', { kicker: 'Focus', title: 'What I work on', accent: ACCH, lines: FOCUS.map((f) => f.title), body: 0.062 });
@@ -367,7 +369,7 @@ function buildOrrery(ctx) {
     'Turn the orrery',
     () => {
       boost = 1;
-      return `The site’s ${PAGES.length} pages are ${PAGES.length} stations on one ring round the sun; beyond them, ${WORLDS.length} worlds ride rings of their own.`;
+      return `${ORRERY.said} Beyond them, ${WORLDS.length} worlds ride rings of their own.`;
     },
     16,
     [0, -2.3, 0],

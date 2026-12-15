@@ -14,16 +14,17 @@
 
 import { createStationScene } from './station/scene';
 import { AT, TURN, roomOf, solidsOf } from './station/home/plan';
-import { postcardsOf } from './home';
+import { SCOPE_SAYS, postcardsOf } from './home';
 import { PAGES } from './station/home/data';
 
-export function createScene({ tier, things, add, stage, keep, load, url }) {
+export function createScene({ tier, detail, things, add, stage, keep, load, url }) {
   const lines = new Map(postcardsOf().map((c) => [c.id, c.line]));
   return createStationScene({
     module: () => import('./station/home/station'),
     stand: { id: 'home', TURN, AT, solidsOf },
     roomOf,
     tier,
+    detail,
     things,
     add,
     stage,
@@ -33,6 +34,6 @@ export function createScene({ tier, things, add, stage, keep, load, url }) {
     // (the departures board’s six: every station of the site is open)
     stations: PAGES.map((p) => ({ id: p.id, name: p.label, what: p.line, accent: p.accent, built: true })),
     // (E at a postcard: what it says; the course and the bar open their sheets)
-    answer: (spot) => (lines.has(spot.use) ? { say: lines.get(spot.use) } : undefined),
+    answer: (spot) => (lines.has(spot.use) ? { say: lines.get(spot.use) } : spot.use === 'scope' ? { say: SCOPE_SAYS } : undefined),
   });
 }

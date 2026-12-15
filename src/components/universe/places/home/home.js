@@ -20,16 +20,16 @@
 //   postcardsOf() → [{ id, world, room, line, x, y, z, stand: [x, z] }] where each lies (y its table’s top) and
 //     where you stand to read it, the dock’s frame
 //   (and the station’s `todo`, places/homeDo.js’s shape: set a course at the console, its sheet homeSheets.jsx’s
-//   Course on homeCourse.js; meet five of the regulars; order at the bar, its sheet the Bar; find the postcards)
+//   Course on homeCourse.js; meet five of the regulars; order at the bar, its sheet the Bar; find the postcards; look through the gallery’s telescope)
 //
 // What the dock’s three indoor lights give here is nothing (`grade`): the
 // station has no ambient light, as his has none; each room’s exposure is his zone’s.
 
 import { WORLDS } from '../homeCast';
-import { AB, BAR_AT, BERTH, BOARD, CONSOLE, DOORS, HULL, KINDS, PAD, POCKETS, POSTCARD_AT, POSTCARD_STAND, ROOMS, SCREEN, TURN, AT, readSpots, roomOf, toDock } from './station/home/plan';
-import { POSTCARDS } from './station/home/data';
+import { AB, BAR_AT, BERTH, BOARD, CONSOLE, DOORS, HULL, KINDS, PAD, POCKETS, POSTCARD_AT, POSTCARD_STAND, ROOMS, SCOPE, SCREEN, TURN, AT, readSpots, roomOf, toDock } from './station/home/plan';
+import { POSTCARDS, SCOPE_SAYS } from './station/home/data';
 
-export { POSTCARDS };
+export { POSTCARDS, SCOPE_SAYS };
 
 export function orreryPlace(at, centre, r) {
   const dx = at[0] - centre[0];
@@ -116,11 +116,16 @@ export default Object.freeze({
     usable('bar', 'cantina', [ox, oz], [bx, bz], { verb: 'Order', sign: 'The bar', sheet: 'bar' });
     const cards = postcardsOf();
     for (const c of cards) usable(c.id, c.room, c.stand, [c.x, c.z], { verb: 'Read', sign: `A postcard from ${WORLDS[c.world]}` });
+    // (his telescope in the gallery: E says what is out of the glass)
+    const [tx, , tz] = toDock([SCOPE.at[0], 0, SCOPE.at[1]]);
+    const [ux, , uz] = toDock([SCOPE.stand[0], 0, SCOPE.stand[1]]);
+    usable('scope', 'gallery', [ux, uz], [tx, tz], { verb: 'Look', sign: 'Through the telescope' });
     return [
       { id: 'course', name: 'Set a course at the orrery', where: 'The atrium', blurb: 'The console by the orrery: pick a station or a world', by: 'use', of: 'course-set', via: 'course' },
       { id: 'regulars', name: 'Meet the regulars', where: 'All over the concourse', blurb: 'Talk to five of them', by: 'talk', of: REGULARS, need: 5 },
       { id: 'bar', name: 'Order at the bar', where: 'The cantina', blurb: 'Whatever the worlds are drinking', by: 'use', of: 'bar-order', via: 'bar' },
       { id: 'postcards', name: 'Find the postcards from the worlds', where: 'On the tables', blurb: `${cards.length} of them, one a world`, by: 'use', of: cards.map((c) => c.id), prize: 2 },
+      { id: 'scope', name: 'Look through the telescope', where: 'The observation gallery', blurb: 'The worlds beyond the home system', by: 'use', of: ['scope'] },
     ];
   },
 });
