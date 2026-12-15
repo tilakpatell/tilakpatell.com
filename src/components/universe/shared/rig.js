@@ -18,7 +18,7 @@ export { createDust } from '../belt';
 export { keyFlies, padAxes, readControls, steerInput, throttleMem } from '../controls';
 export { coreStats } from '../ships/profiles';
 export { SHIP, cruiseOf, noseOf, pulsedSpace, spawn, step } from '../ship';
-export { shipEngine } from '../sounds';
+export { boostSound, shipEngine } from '../sounds';
 export { GLANCE, fightSteps, glanceShip } from '../handling';
 export { scrapeK, scrapeSound } from '../scrapeSound';
 export { createSeatProbe, createSeatSky, seatProbeLevel } from '../seatProbe';
