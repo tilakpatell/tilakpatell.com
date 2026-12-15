@@ -1,0 +1,7 @@
+# Middle-earth and Hogwarts on real ground
+
+The owner, 2026-12-15, of the named worlds drawn by Astra: “mainly I want hogwarts nad Middle earth to be like that eventually but middle earht might not work bc of art style unless you can do the same”. Both are eventual, and neither is started. [The named worlds' design](../../specs/2026-12-15-named-worlds-on-astras-ground-design.md) gives each world a row, a switch and, where it has an art style, a style layer. What these two need beyond it:
+
+- **Middle-earth's look** is answered by the style layer: its palette, a rounder relief and its own trees on a real sphere under the real sky is that painted land made physical, lit and shadowed as everything else is.
+- **Middle-earth's geography is not a style.** The Shire beside the Misty Mountains beside Mordor is a map, and no seed makes it. It needs an authored height map laid over Astra's ground: the continent's coast, ranges and rivers drawn by hand at a coarse scale, with Astra's relief supplying the detail under it, and the row's `spot` and each node's place set on it. That is a design of its own, with the question of how the hand-drawn scale meets Astra's with no seam. Every town, model and node that stands in Middle-earth today is the owner's and is carried onto it exactly as made.
+- **Hogwarts is on Earth.** Its ground is the Highlands' real ground (Astra's Earth, with the measured maps the owner asked for), the castle and its grounds the owner's as they are, and a style for the grounds if he wants one. It needs Earth to be flown to and landed on first.

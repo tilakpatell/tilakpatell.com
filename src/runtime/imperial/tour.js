@@ -1,9 +1,10 @@
 import * as T from 'three';
-import { budget, device } from '../../lib/device';
+import { budget, device, holdsSharp, sharpness } from '../../lib/device';
+import { handheld } from '../../lib/handheld';
 import { createPace, RUNTIME_STEPS, RUNTIME_WAIT } from '../../lib/three/pace';
 import { createRenderer, disposeTree, maxRatio } from '../../lib/three/renderer';
 import { modelTexCap } from '../../lib/detail';
-import { DECK_HATCH, destination, smallScans, TRAINING, walk } from './rules';
+import { DECK_HATCH, destination, smallScans, tourRatio, TRAINING, walk } from './rules';
 import { createPicture } from './picture';
 import { createForce, facingOf } from './force';
 import { IN_PLACE, spotOf, stationNear } from './capital/deck';
@@ -41,10 +42,12 @@ function release(room) {
 
 export function create(canvas, ctx) {
   const frame = createRenderer(canvas, { alpha: false, toneMapping: T.ACESFilmicToneMapping, onLost: ctx.onLost });
-  const pace = createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT });
-  const ratio = maxRatio();
+  const pace = createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT, steady: holdsSharp });
+  const level = device().detail;
+  const ratio = () => tourRatio({ w: width, h: height, level, base: maxRatio(), sharp: sharpness(), phone: handheld() });
   const { invalidate, report, onLeave } = ctx;
-  const { aniso, samples } = budget();
+  const { samples } = budget();
+  const aniso = Math.min(budget().aniso, frame.renderer.capabilities.getMaxAnisotropy() || 1);
   // the walked rooms through the one chain (./picture.js); the hull outside
   // and the fighter's cockpit draw straight, under three's ACES as before
   const picture = createPicture(frame.renderer, { level: device().detail, samples: Math.min(samples ?? 0, frame.renderer.capabilities.maxSamples ?? 0) });
@@ -219,7 +222,7 @@ export function create(canvas, ctx) {
       shadows.type = T.PCFShadowMap;
       busy = false;
       pace.reset();
-      frame.setRatio(ratio);
+      frame.setRatio(ratio());
       dress(current);
       sizePicture();
       arm(current);
@@ -345,7 +348,12 @@ export function create(canvas, ctx) {
     resize(w, h) {
       width = Math.max(w, 1);
       height = Math.max(h, 1);
+      // Reduce the ratio before enlarging the box. The other way round
+      // can allocate the new size at the previous, much larger, ratio.
+      const target = ratio() * pace.scale;
+      if (target < frame.ratio) frame.setRatio(target);
       frame.setSize(width, height);
+      if (target !== frame.ratio) frame.setRatio(target);
       sizePicture();
       if (current) fit();
     },
@@ -356,7 +364,7 @@ export function create(canvas, ctx) {
       const key = (name) => Number(keys.has(name));
       const scale = pace.frame(now);
       if (scale) {
-        frame.setRatio(ratio * scale);
+        frame.setRatio(ratio() * scale);
         sizePicture();
       }
       // the ship lives whatever is drawn: stepped once, here

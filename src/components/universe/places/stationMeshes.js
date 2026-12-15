@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { hullGeometry, hullMaterials } from '../../../lib/three/hull/materials';
+import { GRIME, hullGeometry, hullMaterials } from '../../../lib/three/hull/materials';
 import { stone } from '../../../lib/three/stone';
 import { buildStation } from './stationPlans';
 
@@ -78,6 +78,8 @@ export async function stationMeshes(model, { level = 'high', far = false, max = 
     const m = add(hullGeometry(buffers), mats[slot].clone(), `${model}:${slot}`);
     m.castShadow = SHADOW.cast.includes(slot);
     m.receiveShadow = SHADOW.receive.includes(slot);
+    // (weathered as its family is: the worked stations the grubbiest; the material its own, its grime with it)
+    if (m.material.grime) m.material.grime.value = GRIME[model.split('-')[1]] ?? GRIME.own;
     if (slot === 'blink') blink = m;
   }
   if (built.rocks.length && mats.rock) {

@@ -337,14 +337,17 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
   const turning = sun && !Array.isArray(sun) ? sun : null;
   const lit = Boolean(sun) && !spec.hosted && teachShade(material, { horizon: true, sun: turning?.uniform ?? null });
   const biome = Boolean(spec.round);
+  // (a named world on Astra's ground: its scattered models are the owner's and are dressed as on its hand-made
+  // ground, in its own palette and none of Astra's: lib/land/flight/namedSpec.js's `dress`)
+  const worn = spec.dress ? { ...spec, astra: null, hosted: null, round: null, ground: null, palette: spec.dress.palette } : spec;
   // (a generated planet's trees in the accent its ground wears, so they aren't its ground's own
   // high: an ocean's variety accent is its sea, a lava world's its glow; the fifty's in the high)
-  const trunk = biome ? (spec.ground?.palette ?? spec.palette).accent ?? spec.palette.high : spec.palette.high;
-  const colours = { rock: spec.palette.rock, spire: spec.palette.accent, debris: palette[4], trunk, hive: spec.palette.rock, crystal: spec.palette.accent, block: spec.palette.rock };
+  const trunk = biome && !spec.dress ? (spec.ground?.palette ?? spec.palette).accent ?? spec.palette.high : worn.palette.high;
+  const colours = { rock: worn.palette.rock, spire: worn.palette.accent, debris: palette[4], trunk, hive: worn.palette.rock, crystal: worn.palette.accent, block: worn.palette.rock };
   // a pool only for the kinds this planet names: one draw each
   const named = new Set((spec.clutter ?? []).flatMap((c) => c.kinds ?? [c.kind]));
   // (the facades lighter than the floor: Galactic City's pale stone and metal at dusk)
-  const city = [...named].some((k) => SOLID[k]) ? cityMaterial(new THREE.Color(spec.palette.high).lerp(new THREE.Color('#c8bcb0'), 0.6)) : null;
+  const city = [...named].some((k) => SOLID[k]) ? cityMaterial(new THREE.Color(worn.palette.high).lerp(new THREE.Color('#c8bcb0'), 0.6)) : null;
   const cap = (kind) => (tier === 'low' ? CAP[kind] / 2 : CAP[kind]);
   const pools = CLUTTER_KINDS.map((kind) => {
     if (!named.has(kind)) return null;
@@ -357,7 +360,7 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
     return p;
   });
   // the kits' models for the kinds the planet names one for (./kitClutter.js): the rest stay code-built
-  const kits = (!spec.hosted && kitsOf?.(root, { spec, tier, touch: touch ?? touchScreen() })) || null;
+  const kits = ((!spec.hosted || spec.dress) && kitsOf?.(root, { spec: worn, tier, touch: touch ?? touchScreen() })) || null;
   // the film-made tower, once it's in (heroTower): the city's nearest leaves wear it
   let hero = null;
   const boxes = new Map(); // kind → the code-built shape's { r, h }, a row's scale 1

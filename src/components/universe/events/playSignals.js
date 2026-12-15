@@ -43,8 +43,8 @@
 // Its looks, made when first wanted (and made ready then, `prepare`): a
 // beacon for each kind (a sprite of a glow painted once, a fixed size on
 // screen, its colour lifted past the bloom's threshold by hot(), blinking)
-// and the cache (Meshy’s canister if ready when discovered, else a small
-// crate in the palette’s grey). Each is hidden at rest.
+// and the cache (a cargo container built from the hull's kit, the same on every
+// level: things/kitProps.js). Each is hidden at rest.
 //
 // deps: values `group` (the map), `hunters`, `traffic` and `npcs` (the
 // named characters; each null with reduced motion), `pieces` (the set
@@ -66,8 +66,8 @@ import { UNIVERSE, wormholeExit } from '../../expanse/shared/gen';
 import { EVENTS } from '../director';
 import { fadeIn } from '../arrive';
 import { NPC, apart } from '../npcs/brains/common';
-import { paint, parts } from '../kit';
-import { loadProp, propReady, upgrade } from '../meshyProps';
+import { paint } from '../kit';
+import { kitProp } from '../things/kitProps';
 import { NPCS } from '../npcs/index';
 import { PALETTE } from '../palette';
 import { SOLIDS } from '../ship';
@@ -121,11 +121,12 @@ export function createSignalsPlay(deps) {
     b.frustumCulled = false; // (a fixed size on screen: its bounds are no guide)
     return (beacons[kind] = made(b));
   };
+  // the cache: a cargo container built from the hull's kit (things/kitProps.js), the same on every level
+  let cacheKit = null;
   const makeCache = () => {
-    const crate = parts([[new THREE.BoxGeometry(3, 1.9, 1.9)], [new THREE.BoxGeometry(3.2, 0.28, 2.06), [0, 0.55, 0]], [new THREE.BoxGeometry(3.2, 0.28, 2.06), [0, -0.55, 0]]]);
-    const mesh = new THREE.Mesh(crate, new THREE.MeshStandardMaterial({ color: PALETTE.grey.hex, roughness: 0.7, metalness: 0.3 }));
-    mesh.name = 'cache';
-    return made(mesh);
+    cacheKit = kitProp('cache', { level: deps.level ?? device().detail ?? 'mid' });
+    cacheKit.group.name = 'cache';
+    return made(cacheKit.group);
   };
   const show = (o, at) => {
     o.position.set(at[0], at[1], at[2]);
@@ -268,12 +269,6 @@ export function createSignalsPlay(deps) {
         if (!run) return false;
       } else {
         cache ??= makeCache();
-        const tier = deps.tier ?? device().tier;
-        // Choose the look before showing it; a late model is ready for the next cache.
-        if (tier !== 'low' && !cache.userData.prop) {
-          if (propReady('canister')) upgrade(cache, 'canister', { tier, free: true });
-          else loadProp('canister');
-        }
         show(cache, at);
       }
       register(id, ship, at, { side, rule, run, age: 0 });
@@ -351,9 +346,7 @@ export function createSignalsPlay(deps) {
         b.removeFromParent();
         b.material.dispose();
       }
-      cache?.removeFromParent();
-      cache?.geometry.dispose();
-      cache?.material.dispose();
+      cacheKit?.dispose();
     },
   };
 }
