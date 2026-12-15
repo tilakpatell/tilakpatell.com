@@ -28,6 +28,19 @@ export function weatherStep(state, sample, dt) {
   state.runoff = approach(state.runoff, discharge, dt, discharge > state.runoff ? 3 : 16);
   const deposit = kind === 'dust' || kind === 'ash' ? strength : 0;
   state.dust = approach(state.dust, deposit * (1 - state.wet), dt, 22 / (1 + 12 * moisture));
+  // The forecast's own (./forecastLocal.js), for whoever reads the weather: the sea's names (the
+  // 10 m wind and its gust in m/s, the way it blows, the storm's and the cyclone's share 0…1), the
+  // rate it falls at in mm/h, and how far one sees in metres.
+  if (sample.windMs != null) {
+    state.windMs = sample.windMs;
+    state.gust = sample.gust;
+    state.heading = sample.heading;
+    state.storm = sample.storm ?? 0;
+    state.cyclone = sample.cyclone ?? 0;
+    state.rate = sample.precip?.rate ?? 0;
+    state.visibility = sample.visibility;
+    state.conditions = sample.conditions;
+  }
 }
 
 // A moon without gas still fades at the terrain streaming limit. Put
@@ -80,11 +93,25 @@ export function localClimate(look, sky, fog, sun, air = null) {
     air?.low.copy(u.uLow.value).convertLinearToSRGB();
     // The director owns fog and incident light while an event is active.
     if (event) return;
-    const obscured = sat(.82 * Math.max(rain, grit) + .14 * sample.humidity);
-    const transit = 1 / (1 + 6.4 * obscured * obscured);
-    fog.far = approach(fog.far, far * transit, dt, 2.5);
-    fog.near = approach(fog.near, near * transit, dt, 2.5);
+    if (Number.isFinite(sample.visibility)) {
+      // The forecast's visibility is Koschmieder's (2 % contrast left at V): the linear fog is all
+      // but closed there, and begins a twenty-fifth of the way in. Never further than the clear day's.
+      const V = Math.max(30, sample.visibility);
+      fog.far = approach(fog.far, Math.min(far, V), dt, 2.5);
+      fog.near = approach(fog.near, Math.min(near, .04 * V), dt, 2.5);
+    } else {
+      const obscured = sat(.82 * Math.max(rain, grit) + .14 * sample.humidity);
+      const transit = 1 / (1 + 6.4 * obscured * obscured);
+      fog.far = approach(fog.far, far * transit, dt, 2.5);
+      fog.near = approach(fog.near, near * transit, dt, 2.5);
+    }
+    // a lightning stroke lights the land and the cloud deck over it for its few tens of ms
+    const flash = sat(sample.flash ?? 0);
     sun.intensity = light * (1 - dim * .74);
+    if (flash > 0) {
+      u.uLow.value.multiplyScalar(1 + 5 * flash);
+      air?.low.copy(u.uLow.value).convertLinearToSRGB();
+    }
   };
   // The hour has moved (./scene.js's relook): the clear sky's own numbers are the new hour's, and
   // the weather is laid over them again at once, so the light never jumps back to a clear day's.

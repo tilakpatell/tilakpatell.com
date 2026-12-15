@@ -1,0 +1,37 @@
+Weather lane hand-over (2026-12-15, stopped early: the owner's usage ran out)
+
+DONE
+- Step 1, the weather model: PR #2620 (claude/astra-weather), with the captain. src/lib/space/forecast.js,
+  weatherCells.js and weatherPhysics.js (pure, 30 tests), spec docs/research/2026-12-15-weather-model.md,
+  scripts/weather-survey.mjs. All five local checks were green.
+- Neighbours told their hooks: sea (windMs, gust, heading, storm, cyclone on view.skyLook.weathering),
+  clouds, lava, planet flight, Rick and Morty.
+
+IN PROGRESS: step 2, drawing (branch claude/astra-weather-draw, stacked on #2620; NO PR yet, NOT checked)
+- forecastLocal.js (+test): the flight's sample through the forecast at the drawn sphere's size, wall-clock J2000 seconds.
+- precip.js + precipRules.js (+test): rain, snow, sleet, hail, dust and ash as screen-space streaks over a 1/60 s shutter,
+  lit by the scene's sun and sky, with the bow for rain; fewer on lower levels, each more opaque, the same coverage.
+  Two bugs found and fixed: sub-pixel quads drew nothing; one-sided quads were culled (now DoubleSide).
+- lightning.js (+test): branched channel, 2-5 return strokes, continuing current, a point light on the land, a sky flash.
+  Halo just added and not yet seen in a shot.
+- dustWall.js: a haboob's gust-front wall (three noise shells). NOT yet seen in a shot; no test.
+- weather.js, weathering.js, module.js: wired in; the fog closes at the forecast's visibility; dev hooks
+  __FLIGHT__.weather.force/strike/haboob/drawn. weather.test.js updated.
+- scripts/flight-weather-shot.mjs: shots by pinned climate. docs/architecture/planet-flight.md has the entry.
+- Seen in software shots (Low): rain, snow (flakes now draw), a ground stroke, a 315 m whiteout in heavy snow.
+
+LEFT, IN ORDER
+1. On claude/astra-weather-draw: merge main (after #2620 lands), run the five checks, fix what fails.
+2. Look at fog, the haboob wall and the lightning halo; tune flake and drop brightness; check that the sky's deck
+   closes under forced cover on Low (it stayed partly blue in shots: maybe the baked sky, see #2603).
+3. Pictures: before (main, with the climate pinned) and after at the same cameras, Low and High; real photographs
+   in their own group (public domain or CC0 from Wikimedia Commons, found 2026-12-15: NPS rain over Yellowstone Lake,
+   NSSL rain shaft, NOAA lightning (FEMA 2714), Haboob approaching Taji 2006, DoD blizzard 160124-G-KU792-429,
+   "2025-4-11 Foggy Day" (CC0), Blizzard2010Dogwood). Frame cost: count the draws and instances per level.
+4. The landed record, the evidence README, a PR to main; the number to the captain.
+5. Step 3 (wind on the ship by its size and mass, turbulence, lightning hazard, canopy rain, sounds with thunder
+   delayed at the speed of sound, wind and rain on the walker), then step 4 (gas giants' decks and a dive).
+
+BLOCKERS
+- Software GL renders a flight frame in seconds: each shot takes 10-15 minutes; budget pictures accordingly.
+- The route lane's world.js (#2607) is behind its switch; the flight draws a game-sized sphere until it is on.

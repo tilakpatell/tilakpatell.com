@@ -219,7 +219,7 @@ export default {
     const map = createMap({ spec, workers: rt.workers });
     const water = createWater(view.scene, spec, { tier });
     // (a generated planet's standing weather, round the camera all the while: ./weather.js)
-    const weather = createPlanetWeather(view.scene, spec, { small: tier === 'low' });
+    const weather = createPlanetWeather(view.scene, spec, { small: tier === 'low', level: tier });
     let clock = 0; // s, the weather's
     let clockHeld = false; // (the shots' hold on it: `weather.hold`)
     let house = null;
@@ -340,7 +340,7 @@ export default {
       }
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
-      const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
+      const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at, { sun: view.sun, hemi: view.hemi });
       if (climate && view.climate) {
         view.climate(climate, dt, view.eventLight);
         // (the horizon under the weather's cloud is the fog's too: ./weathering.js's overcastLow)
@@ -760,6 +760,11 @@ export default {
         hold(on) {
           clockHeld = Boolean(on);
         },
+        // (./weather.js's: the climate pinned for a picture, a flash called, what is drawn)
+        force: (climate) => weather?.force(climate),
+        strike: (east, north) => weather?.strike(east, north),
+        haboob: (east, north, radius) => weather?.haboob(east, north, radius),
+        drawn: () => ({ ...weather?.precip?.stats(), bolts: weather?.lightning?.bolts ?? 0 }),
       },
       // (the light's state, for the checks: shadows drawn, the sky baked, its gain, the casters)
       light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure }),

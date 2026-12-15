@@ -11,7 +11,11 @@
 //   fallColour(kind, day) → '#rrggbb' | null: what falls, in the light of the hour (day 0…1,
 //     ./skyLook.js's): snow under the moons is not the white it is at noon. null by day, and
 //     for what glows of itself (spores), which keep the galaxy's own colour
-//   createPlanetWeather(root, spec, { small }) → { update(t, camera, ground, height, origin) → climate, dispose() } | null
+//   createPlanetWeather(root, spec, { small, level, epoch }) → { update(t, camera, ground, height, origin, lights) → climate,
+//     precip, dispose() } | null. On a generated planet the sample is the forecast's (./forecastLocal.js:
+//     what falls and as what, visibility, the storms round the ship) and what falls is ./precip.js's,
+//     lit by `lights` ({ sun, hemi }, the scene's). `epoch`: J2000 seconds at the flight clock's
+//     zero, the wall clock's by default, so pilots over the same ground share the storm.
 //   skyOf(spec) → null | { clouds: { cover, colour, drift }, rings: { tilt (the latitude
 //     they're seen from), yaw (the way north), colour } | null, moons: [{ dir, size, colour }] }
 
@@ -21,6 +25,11 @@ import { sphereField } from '../../../lib/land/flight/sphereField';
 import { createWeather } from '../../galaxy/shared/weather';
 import { noonOf, skyLookOf } from './skyLook';
 import { starOf } from './star';
+import { epochOf, localForecast, localStrikes, sampleOf, worldOf } from './forecastLocal';
+import { createLightning } from './lightning';
+import { createDustWall } from './dustWall';
+import { createPrecip } from './precip';
+import { mixOf } from './precipRules';
 
 // (what hangs in the sky is the sky's own file now, with the hour: ./skyLook.js)
 export { skyOf } from './skyLook';
@@ -49,7 +58,7 @@ export function fallColour(kind, day = 1) {
   return `#${[1, 3, 5].map((i, c) => Math.round(parseInt(lit.slice(i, i + 2), 16) * (NIGHT_FALL[c] + (1 - NIGHT_FALL[c]) * k)).toString(16).padStart(2, '0')).join('')}`;
 }
 
-export function createPlanetWeather(root, spec, { small = false } = {}) {
+export function createPlanetWeather(root, spec, { small = false, level = small ? 'low' : 'high', epoch = epochOf(Date.now()) } = {}) {
   if (spec.astra?.air === 0) return null;
   const fall = weatherOf(spec);
   const chart = spec.astra && spec.round && chartOf(spec.round.at, spec.round.radius);
@@ -71,9 +80,17 @@ export function createPlanetWeather(root, spec, { small = false } = {}) {
     return w;
   }
   let active = fall && layer(fall.kind);
+  // what falls on a generated planet with air, from the forecast: ./precip.js
+  const world = chart && worldOf(spec);
+  const precip = world && createPrecip(root, { level, density: 1.225 * (spec.astra.pressure ?? 1), gravity: spec.astra.gravity ?? 9.81 });
+  const lightning = world && createLightning(root);
+  const walls = world && createDustWall(root);
+  // the flashes the forecast strikes, fetched two seconds ahead, kept where they struck (chart metres)
+  let flashes = [], ahead = -Infinity, flashAt = [0, 0], flashDir = null, flashOpts = null;
+  let forced = null, called = [], haboob = null;
   let sample, sampled = -Infinity, last = 0, dx = 0, dz = 0;
   return {
-    update(t, camera, ground, height, origin = [0, 0, 0]) {
+    update(t, camera, ground, height, origin = [0, 0, 0], lights = {}) {
       if (!chart) return active.update(t, camera, ground, height);
       // Sample the actual sphere rather than a streamed tile whose level
       // changes as the ship approaches. The camera is relative to origin.
@@ -86,14 +103,52 @@ export function createPlanetWeather(root, spec, { small = false } = {}) {
         const ridge = Math.max(0, field.heightAt(local.toDir(.009 * upwind, 0)), field.heightAt(local.toDir(.026 * upwind, 0)));
         const altitude = p.y + origin[1] - Math.max(h, sea);
         sample = climateAt(spec.astra, n, { time: t, sun, h, altitude, moist, water: h < sea, ridge, weather: spec.weather, seaAt });
+        // (a world's spores keep their own draw; every other fall, dust and ash too, is the forecast's)
+        const own = spec.weather?.kind === 'spores' && sample?.kind === 'spores';
+        // (the checks' pictures set the climate the forecast is made from: `force`, below)
+        if (sample && forced) sample = { ...sample, ...forced };
+        if (world && sample && !own) sample = sampleOf(localForecast(spec, n, epoch + t, sample, { world, altitude, sun, water: h < sea, moist }), sample);
         sampled = t;
+        flashDir = n;
+        flashOpts = { world, altitude, water: h < sea };
+        flashAt = [p.x + origin[0], p.z + origin[2]];
         if (active) active.group.visible = false;
         const kind = FALLS[sample?.kind];
-        active = kind && layer(kind);
+        active = kind && (!precip || own) ? layer(kind) : null;
       }
       const dt = Math.max(0, t - last);
       last = t;
       if (!sample) return null;
+      if (lightning && sample.forecast) {
+        const T = epoch + t;
+        if (T < ahead - 4) ahead = -Infinity; // (the clock went back: the shots' hold)
+        if (T >= ahead - 0.5) {
+          const from = Math.max(T, ahead);
+          flashes = flashes.filter((f) => f.t > T - 1 && !f.called)
+            .concat(called.filter((f) => f.t > T - 1), localStrikes(spec, flashDir, from, from + 2, sample, flashOpts).map((f) => ({ ...f, x: flashAt[0] + f.east, z: flashAt[1] - f.north })));
+          ahead = from + 2;
+        }
+        const place = (east, north) => {
+          const f = flashes.find((q) => q.east === east && q.north === north);
+          const x = (f ? f.x : flashAt[0] + east) - origin[0], z = (f ? f.z : flashAt[1] - north) - origin[2];
+          return [x, ground ? ground(x, z) : 0, z];
+        };
+        const cloudBase = Math.min(3000, Math.max(400, sample.forecast.cloudBase || 1500));
+        const pixel = (2 * Math.tan(((camera.fov ?? 60) * Math.PI) / 360)) / height;
+        sample.flash = lightning.update(T, flashes, { place, cloudBase, pixel, sun: lights.sun?.intensity ?? 3 });
+      }
+      if (walls) {
+        const place = (east, north) => {
+          const x = flashAt[0] + east - origin[0], z = flashAt[1] - north - origin[2];
+          return [x, ground ? ground(x, z) : 0, z];
+        };
+        const storms = (sample.storms ?? []).concat(haboob ? [{ ...haboob, gustFront: haboob.gustFront + 9 * (t - haboob.t) }] : []);
+        walls.update(storms, { place, sun: lights.sun, hemi: lights.hemi, dt });
+      }
+      precip?.update(sample.forecast ? mixOf(sample) : null, {
+        dt, camera, origin, viewportH: height, sun: lights.sun, hemi: lights.hemi, flash: sample.flash ?? 0,
+        wind: [sample.wind * Math.sin(sample.heading), sample.wind * Math.cos(sample.heading)],
+      });
       // The shared particle shader multiplies uDrop by elapsed seconds.
       // Integrate the wind before dividing by time so gusts never move
       // particles retroactively by the whole duration of the flight.
@@ -109,7 +164,28 @@ export function createPlanetWeather(root, spec, { small = false } = {}) {
       }
       return sample;
     },
+    precip,
+    lightning,
+    // (for the checks: the climate the forecast is made from, pinned — { temp, precipitation,
+    // humidity, cloud, wind, heading }, null to let go — and a ground flash called now at
+    // metres east and north of the camera)
+    force(climate) {
+      forced = climate ? { ...climate } : null;
+      sampled = -Infinity;
+    },
+    // (and a haboob's wall, its gust front's centre at metres east and north, spreading from `radius`)
+    haboob(east = 0, north = 4000, radius = 2500) {
+      haboob = east == null ? null : { kind: 'dry cell', id: 'called', east, north, gustFront: radius, t: last, strength: 0.9, stage: { growth: 1, mature: 1, decay: 0 } };
+    },
+    strike(east = 1500, north = 800) {
+      const T = epoch + last;
+      called = called.filter((f) => f.t > T - 1).concat({ t: T + 0.05, east, north, distance: Math.hypot(east, north), kind: 'cloud to ground', current: 3e4, called: true, x: flashAt[0] + east, z: flashAt[1] - north });
+      ahead = -Infinity;
+    },
     dispose() {
+      precip?.dispose();
+      lightning?.dispose();
+      walls?.dispose();
       for (const w of layers.values()) {
         w.group.removeFromParent();
         w.dispose();

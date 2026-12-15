@@ -8,7 +8,7 @@
 // Pure: no page, no renderer; runs in Node and in a worker.
 // The spec, with its sources: docs/research/2026-12-15-weather-model.md.
 //
-//   forecastAt(world, dir, t, climate, { altitude, sun }) → the weather there (below)
+//   forecastAt(world, dir, t, climate, { altitude, sun, fronts }) → the weather there (below)
 //   strikesBetween(world, dir, t0, t1, climate, { within }) → the lightning flashes in [t0, t1)
 //   windAt(world, dir, t, climate, opts) → the wind this instant, gusts included { east, north, up, speed }
 //
@@ -113,7 +113,8 @@ export function forecastAt(world, dirIn, t, climate, opts = {}) {
 
   // Astra's fronts and cyclones (wet worlds); the bands' wind elsewhere.
   const day = t / 86400;
-  const fronts = regime === 'wet' && world.k === 1 ? weatherAt(world, day, n, undefined, t) : null;
+  // (a caller whose climate already holds the fronts, the flight's, says fronts: false)
+  const fronts = regime === 'wet' && world.k === 1 && opts.fronts !== false ? weatherAt(world, day, n, undefined, t) : null;
   const front = fronts?.front ?? 0;
   let windSpeed = max(climate.wind ?? 0, fronts?.wind ?? 0);
   // Venus: under 1 m/s at the ground, ~100 m/s super-rotation at the cloud tops (Pioneer Venus probes)

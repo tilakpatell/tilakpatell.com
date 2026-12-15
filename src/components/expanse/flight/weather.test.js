@@ -85,8 +85,9 @@ describe('a planet’s weather and its sky', () => {
   it('samples one climate across a floating origin shift and stops the fall above the deck', () => {
     const spec = { ...planetSpecOf('e:1,0:1:1'), weather: { kind: 'none', amount: 0 } };
     const root = new THREE.Group();
-    const w = createPlanetWeather(root, spec);
-    const other = createPlanetWeather(new THREE.Group(), spec);
+    // (the two pilots share the clock: the forecast's storms are the wall clock's)
+    const w = createPlanetWeather(root, spec, { epoch: 8e8 });
+    const other = createPlanetWeather(new THREE.Group(), spec, { epoch: 8e8 });
     const camera = new THREE.PerspectiveCamera();
     const shifted = camera.clone();
     camera.position.set(5100, 1150, -3800);
@@ -97,19 +98,19 @@ describe('a planet’s weather and its sky', () => {
       const c = w.update(t, camera, () => 0, 800);
       expect(other.update(t, shifted, () => -1000, 800, origin)).toEqual(c);
       kinds.add(c.kind);
-      const active = root.children.filter(g => g.visible);
-      expect(active).toHaveLength(c.kind === 'none' ? 0 : 1);
-      if (active.length) {
-        const { uDrop, uAlpha } = active[0].children[0].material.uniforms;
-        expect(uDrop.value.toArray().every(Number.isFinite)).toBe(true);
-        expect(uAlpha.value).toBeGreaterThan(0);
+      // what falls is the forecast's, drawn by ./precip.js: streaks while it falls, none in a dry sky
+      const falling = w.precip.group.children.filter(m => m.visible);
+      expect(falling.length > 0).toBe(c.kind !== 'none');
+      for (const m of falling) {
+        expect(m.geometry.instanceCount).toBeGreaterThan(0);
+        expect(m.material.uniforms.uShift.value.toArray().every(Number.isFinite)).toBe(true);
       }
     }
     expect(kinds.has('none')).toBe(true);
     expect(kinds.has('snow') || kinds.has('rain')).toBe(true);
     camera.position.y = 6000;
     expect(w.update(1201, camera, () => 0, 800).strength).toBe(0);
-    expect(root.children.every(g => !g.visible)).toBe(true);
+    expect(w.precip.group.children.every(m => !m.visible)).toBe(true);
     w.dispose();
     other.dispose();
     expect(root.children).toHaveLength(0);
