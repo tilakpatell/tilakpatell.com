@@ -327,9 +327,10 @@ export function createEcology({mesh,place,rnd,scene,wave,daylight,herbs,hay,bloo
     const z=((b+.12+.76*rnd(a,b,26))*stride-w)/scale
     const range=Math.hypot(x,z)
     if(range>dist||params.landAt&&!params.landAt(x,z))return
-    // Elevation 'plants': a stand thins by density over the outer half of its
-    // reach, so its edge dissolves rather than ending at a line.
-    if(plantsOn&&rnd(a,b,key+5)>clamp((dist-range)/(.5*dist)))return
+    // Elevation 'plants': a stand seen from afar thins by density over the
+    // outer half of its reach, so its edge dissolves rather than ending at a
+    // line. Near ground cover keeps its density; the sward carries it on.
+    if(plantsOn&&dist>60&&rnd(a,b,key+5)>clamp((dist-range)/(.5*dist)))return
     if(params.growth&&!mineralForms.has(name)&&rnd(a,b,907)>=params.growth(step+':'+a+':'+b,x,z))return
     const clear=lo>.4&&step>2?1.94:min(.77,step*.58)
     const blend=clamp((range-clear)/(clear+.41))*clamp((dist-range)/(.28*dist))*clamp(2-alt/reach)
