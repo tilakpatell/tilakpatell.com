@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { BALL8, PLANE } from './shell';
-import { glowSpot } from './lab';
+import { glowSpot } from './glow';
 
 const PORTAL_W = 1.5;
 const PORTAL_H = 2.2;
