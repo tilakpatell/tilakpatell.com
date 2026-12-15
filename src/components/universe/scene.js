@@ -8297,6 +8297,7 @@ export async function create(canvas, ctx) {
     // Escape: the attack sight shut, back from the map view, or stop flying itself. False when
     // there was nothing to undo.
     escape() {
+      if (ride.escape()) return true; // (on the guns, a crewmate's or a well's: up from them, ride/ride.js)
       if (planetPlay.close()) return true; // (the attack sight first: shut, the power left as it is)
       if (stopHops()) return true;
       if (state.view === 'map' && flying()) {

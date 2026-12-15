@@ -181,6 +181,25 @@ describe('the ride, in the scene', () => {
     expect(note).not.toHaveBeenCalledWith('Back in your own ship');
     ride.dispose();
   });
+  it('gets up from the guns on the page’s Esc as on its own, whichever hears the key first, and only once', async () => {
+    const leave = vi.fn();
+    const ride = createRide({ act: vi.fn(() => true) });
+    expect(ride.escape()).toBe(false); // (not on the guns: Esc is the page's)
+    ride.solo('falcon', 'dorsal', { leave });
+    ride.tick(0, null, { flying: true, kind: 'falcon' });
+    await vi.dynamicImportSettled();
+    // the page heard it first (its Esc asks the scene's escape()), and took it: the guns' own keydown then lets it be
+    expect(ride.escape()).toBe(true);
+    const taken = { key: 'Escape', defaultPrevented: true, preventDefault() {} };
+    expect(ride.key(taken, true)).toBe(true);
+    expect(leave).toHaveBeenCalledTimes(1);
+    // the guns heard it first: they take it, and the page's then sees it taken
+    const fresh = { key: 'Escape', defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+    ride.key(fresh, true);
+    expect(fresh.defaultPrevented).toBe(true);
+    expect(leave).toHaveBeenCalledTimes(2);
+    ride.dispose();
+  });
   it('changes seats on C, and flies on from where the ship was once the controls are handed over', async () => {
     const note = vi.fn();
     const act = vi.fn(() => true);

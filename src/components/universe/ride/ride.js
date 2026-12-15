@@ -49,6 +49,7 @@
 //   pilotFrame(model, dt): the pilot's ship's turret turned to the gunner's aim
 //   solo(kind, well, { leave, at }) → whether a ship's gun well is sat in alone, from your own ship (below)
 //   key(e, down) → true when the gunner's seat took the key
+//   escape() → true when Esc, heard by the page first, got you up from the guns (an Esc taken so is not taken twice)
 //   pointer(e, type) → true when it took the pointer
 //   dispose()
 // }
@@ -495,12 +496,22 @@ export function createRide({ renderer, tier = 'mid', reduced = false, coarse = f
       if (role !== 'gunner') return false;
       if (!KEPT.has(key)) return false;
       if (down && e.repeat && key !== 'f') return true;
+      // (an Esc the page heard first has been through escape() below already: up once, not twice)
+      const taken = Boolean(e.defaultPrevented);
       e.preventDefault?.();
       if (key === 'f') trigger.key = down;
       if (key === 'z') zoom.held = down;
       if (key === 't' && down) api.wantPick = true;
       if (key === 'c' && down) tell('swap');
-      if (key === 'escape' && down) leave();
+      if (key === 'escape' && down && !taken) leave();
+      return true;
+    },
+    // Esc as the page hears it (pages/Universe.jsx asks the scene's escape(), and that asks here first): on the guns,
+    // up from them, true; the page's own listener can hear the key before the guns' keydown does, and its menu
+    // would freeze the scene with you left standing in the well
+    escape() {
+      if (role !== 'gunner') return false;
+      leave();
       return true;
     },
     pointer(e, type) {
