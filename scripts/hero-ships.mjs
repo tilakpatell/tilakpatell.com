@@ -16,6 +16,11 @@
 //                 maps (2,048 and 1,024) and its tangents as they came
 //   eta2.lo.glb   the same at TRIS.eta2.lo with 1,024 maps
 //
+//   node scripts/hero-ships.mjs --eta2-lo [master.glb] [out.glb]
+//
+// remakes eta2.lo.glb from the committed eta2.glb alone (no source needed):
+// see eta2Lo below.
+//
 // The X-wing came from an OBJ: only its two colour maps are bound, and every
 // other surface is a flat colour from the MTL, all at roughness 0.6 and no
 // metal. Its materials are given physical values here by name (`XWING`), and
@@ -40,7 +45,9 @@ import { join as path } from 'node:path';
 import sharp from 'sharp';
 import { GENERATOR } from './lib/lighter-cuts.mjs';
 
-export const TRIS = { xwing: { full: 600_000, lo: 50_000 }, eta2: { full: Infinity, lo: 40_000 } };
+export const TRIS = { xwing: { full: 600_000, lo: 50_000 }, eta2: { full: Infinity, lo: 73_798 } };
+// (the Eta-2's light cut, as a share of its master's 369,032 triangles)
+export const ETA2_LO_SHARE = 0.2;
 const LO_MAP = 1024;
 
 // The X-wing's surfaces by their MTL names: what each is, and how it takes
@@ -158,7 +165,43 @@ async function cut(source, file, { tris, max, lo, prep }) {
   return { file, from: before, tris: count(doc), draws: doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).length, bytes: statSync(file).size };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// The Eta-2's light cut. Prune (light() above) tore it: holes in the hull,
+// the wings and the canopy, because its thin panels are pieces of their own.
+// The plain simplifier closes them but smears the shading, since the support
+// loops go. Simplified with its normals as attributes, on the master's own
+// quantized numbers (16-bit positions, 8-bit normals, read as they are
+// stored), welded first and with no error ceiling, it keeps both the panels
+// and the shading at a fifth of the master.
+export async function eta2Lo(master, file, share = ETA2_LO_SHARE) {
+  const nio = await io();
+  const doc = await nio.read(master);
+  await doc.transform(weld());
+  const before = count(doc);
+  for (const mesh of doc.getRoot().listMeshes()) {
+    for (const prim of mesh.listPrimitives()) {
+      const indices = prim.getIndices();
+      const position = prim.getAttribute('POSITION');
+      const normal = prim.getAttribute('NORMAL');
+      if (!indices || !position || !normal) continue;
+      const pos = Float32Array.from(position.getArray());
+      const nrm = Float32Array.from(normal.getArray());
+      const target = Math.max(3, Math.floor((indices.getCount() * share) / 3) * 3);
+      const [out] = MeshoptSimplifier.simplifyWithAttributes(new Uint32Array(indices.getArray()), pos, position.getElementSize(), nrm, normal.getElementSize(), [0.5, 0.5, 0.5], null, target, 1e9);
+      indices.setArray(out.length > 0xffff || position.getCount() > 0xffff ? new Uint32Array(out) : new Uint16Array(out));
+      compactPrimitive(prim);
+    }
+  }
+  await doc.transform(prune());
+  await maps(doc, LO_MAP);
+  doc.getRoot().getAsset().generator = GENERATOR;
+  await nio.write(file, doc);
+  return { file, from: before, tris: count(doc), draws: doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).length, bytes: statSync(file).size };
+}
+
+if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === '--eta2-lo') {
+  const [, master = 'public/models/galaxy/hero/eta2.glb', file = 'public/models/galaxy/hero/eta2.lo.glb'] = process.argv.slice(2);
+  console.log(await eta2Lo(master, file));
+} else if (import.meta.url === `file://${process.argv[1]}`) {
   const [xwing, eta2, out = 'public/models/galaxy/hero'] = process.argv.slice(2);
   if (!xwing || !eta2) throw new Error('usage: node scripts/hero-ships.mjs <xwing-source.glb> <jedi-starfighter-source.glb> [out dir]');
   mkdirSync(out, { recursive: true });

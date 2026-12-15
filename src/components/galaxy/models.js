@@ -153,7 +153,7 @@ export const MODELS = {
   tiedefender: IMPERIAL.tiedefender,
   // (the Eta-2 is Petri Liuhto's Jedi Star Fighter since the hero-ship lane:
   // 369,032 triangles, its 2,048 and 1,024 maps and tangents as they came,
-  // nose to +z; its 39,996-triangle light cut on mid and low, and from
+  // nose to +z; its 73,798-triangle light cut on mid and low, and from
   // MID_REACH on a desktop, docs/assets/hero-ships.md)
   eta2: { url: '/models/galaxy/hero/eta2.glb', nose: 0, asMade: true, mid: '/models/galaxy/hero/eta2.lo.glb' },
   sentinel: { url: '/models/galaxy/sentinel.glb', nose: Math.PI / 2 },
