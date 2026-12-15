@@ -68,6 +68,8 @@ import { adaptOf, albedoOf, easeTo, exposureFor, faceLight, linearOf, lumaOf, sh
 import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
+import { createHostedAstra } from './hosted/astra';
+import { hostedHook } from './hosted/hook';
 import { STRIP } from './look';
 import { createSharedWorld } from './shared';
 import { createFlightOnline } from './online';
@@ -199,6 +201,10 @@ export default {
     const base = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
     const tier = spec.astra && !coarse && rt.quality?.detail === 'ultra' ? 'ultra' : base;
     const view = createFlightScene({ spec, palette: STRIP, tier, renderer });
+    // a hosted planet is Astra's to draw, from orbit to the ground, sky, air, weather and water with it
+    // (./hosted/astra.js: loading from now, as the visitor commits to it); the site draws what is played with
+    const hosted = spec.hosted ? createHostedAstra({ renderer, spec, tier }) : null;
+    if (hosted) view.sky.visible = false;
     // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
     // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
     const plan = shadowPlan(budget(), { coarse });
@@ -217,9 +223,9 @@ export default {
     const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP, sun: !plan ? null : turning ? { ways, uniform: shadeSun } : view.sunDir.toArray(), fronts: view.fronts });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
-    const water = createWater(view.scene, spec, { tier });
+    const water = hosted ? null : createWater(view.scene, spec, { tier });
     // (a generated planet's standing weather, round the camera all the while: ./weather.js)
-    const weather = createPlanetWeather(view.scene, spec, { small: tier === 'low' });
+    const weather = hosted ? null : createPlanetWeather(view.scene, spec, { small: tier === 'low' });
     let clock = 0; // s, the weather's
     let clockHeld = false; // (the shots' hold on it: `weather.hold`)
     let house = null;
@@ -279,7 +285,7 @@ export default {
     // (declared before the models' fetches above resolve; assigned here)
     house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true, air: true, ...PHYSICAL } });
     // (the ground's and the clutter's materials, on no leaf yet: in the look before their first draw)
-    for (const m of [...ground.materials, ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
+    for (const m of [...(hosted ? [] : ground.materials), ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
     // (the fog's sky is the dome's: the planet's two colours, or a generated planet's hour, ./sky.js)
     house.sky(view.air);
     // the air between the eye and the ground (./aerial.js): the planet's own, thinning with height; the
@@ -476,6 +482,17 @@ export default {
       if (y - groundAt(x, z) < 1000) view.occurrences.force('quake', [x, z]);
       else tell('toast', { text: 'Descend below 1 km to simulate an earthquake.' });
     };
+    // a hosted planet's frame: Astra's picture from the camera, the site's scene drawn into it before
+    // Astra's resolve (./hosted/hook.js); before Astra is made, nothing (the world is built behind the descent)
+    const hook = hosted ? hostedHook({ scene: view.scene, camera: view.camera, radius: spec.round.radius, roots: [ground.root] }) : null;
+    let lastHosted = null;
+    const drawHosted = () => {
+      const at = rt.origin?.at ?? [0, 0, 0];
+      const c = view.camera;
+      c.updateMatrixWorld();
+      const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+      lastHosted = hosted.draw({ camera: c, at, ground: groundAt(c.position.x + at[0], c.position.z + at[2]), time: clock, aspect: size.x / Math.max(1, size.y) }, hook) ?? lastHosted;
+    };
     const world = {
       map,
       setPadOverlay(on) { padOverlay = Boolean(on); },
@@ -564,6 +581,15 @@ export default {
         ]);
         if (!on()) return;
         for (let i = 0; i < 200 && ground.stats().stale > 0; i++) ask();
+        // a hosted planet: Astra made and its ground program ready, flown through in the descent's cloud
+        if (hosted) {
+          while (!hosted.loaded() && !hosted.failed() && on()) {
+            onProgress?.(0.6 + 0.1 * hosted.progress(), hosted.stage());
+            await nextFrame();
+          }
+          if (!on()) return;
+          if (hosted.failed()) throw hosted.failed();
+        }
         onProgress?.(0.7, 'first draw');
         await warmDraw(rt.gfx.renderer, () => world.draw(), [view.scene]);
         onProgress?.(1, 'first draw');
@@ -686,6 +712,8 @@ export default {
         wonders.update(out ? { x: foot.x, y: foot.y, z: foot.z } : ship, dt);
         // (an arrival holds the camera while it gives one; let go, the chase is put straight where it sits)
         const held = run?.step(dt, at, landing.arriving(), ship);
+        // (a hosted planet's sun is Astra's star, where it stood over the eye a frame ago)
+        if (hosted?.light) view.sunDir.set(...hosted.light);
         if (held?.look) view.look(held.look);
         else if (held?.snap) view.look(null);
         view.place(ship, at, held?.snap ? 0 : (held?.dt ?? dt), out ? foot : ship);
@@ -719,7 +747,8 @@ export default {
         if (!still.draws()) return;
         renderer = frame?.renderer ?? rt.gfx.renderer;
         shared.draw(rt.origin?.at ?? [0, 0, 0]);
-        renderer.render(view.scene, view.camera);
+        if (hosted) drawHosted();
+        else renderer.render(view.scene, view.camera);
         still.drawn();
       },
       // (every frame; held still, the one it owes and no more, but for a controller's sake: ./still.js)
@@ -765,6 +794,8 @@ export default {
       light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure }),
       // (the checks: the shadows held on whatever the frames, as software GL runs too slow to keep them)
       pinLight: (on) => light.pin(on),
+      // (a hosted planet's Astra, for the checks and the descent: ready, progress(), stage(), drawn())
+      hosted: hosted && { ready: hosted.ready, progress: hosted.progress, stage: hosted.stage, drawn: hosted.drawn, frame: () => lastHosted },
       // the scene, for the checks (scripts/.cache's flights wait on a landmark in it)
       scene: view.scene,
       stats: () => ground.stats(),
@@ -783,6 +814,7 @@ export default {
         },
       ],
       dispose() {
+        hosted?.dispose();
         detachSocial?.();
         gone = true;
         if (typeof window !== 'undefined' && window.__FLIGHT__ === world) delete window.__FLIGHT__;

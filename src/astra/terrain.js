@@ -12,6 +12,7 @@ import {volcanoGLSL,volcanoHeight} from './volcano.js'
 import {photometryGLSL} from './photometry.js'
 import {elevated} from './elevate.js'
 import {plateSet,plateAt,plateBelt,plateVigor,plateGLSL,PLATE_MAX} from './plates.js'
+import {coverGLSL,coverCall} from './cover.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
 // RG stores adjacent slices of 3D noise. B is impact relief and A is stone.
 const SIZE = 512, MASK = SIZE - 1
@@ -1409,7 +1410,7 @@ ${groundlightGLSL}
 ${glacierGLSL}
 ${lavaGLSL}
 ${backwaterGLSL}
-vec3 trShadeSolid(vec3 p,vec3 rd,vec3 sunDir,float dist,vec3 n,vec3 dx,vec3 dy,
+${elevated('cover')?coverGLSL:''}vec3 trShadeSolid(vec3 p,vec3 rd,vec3 sunDir,float dist,vec3 n,vec3 dx,vec3 dy,
                   float mu,float nv,float pixel,vec3 mapped,vec3 sun,float light) {
   float H=trRelief(),h=0.,ridge=-1.,span=H*.014,bank=4.,carved=0.;
   vec4 reach=vec4(0.);
@@ -1504,7 +1505,7 @@ vec3 trShadeSolid(vec3 p,vec3 rd,vec3 sunDir,float dist,vec3 n,vec3 dx,vec3 dy,
         albedo=mix(albedo,vec3(.72,.83,.93),trActive*frost*.54);
       }
       albedo*=mix(vec3(1.),exposed,trActive);
-      float metres=uRadius*1000./trCell;
+${elevated('cover')?coverCall:`      float metres=uRadius*1000./trCell;
       float scale=mix(.316,.5,uSoil);
       float footprint=pixel*uRadius*1000.*4096.*scale;
       scan=trActive*(1.-water)*(1.-.89*ice)*(1.-smoothstep(220.,1150.,footprint));
@@ -1555,7 +1556,7 @@ vec3 trShadeSolid(vec3 p,vec3 rd,vec3 sunDir,float dist,vec3 n,vec3 dx,vec3 dy,
             trEmission+=vec3(.003,.147,.106)*spores*scan*smoothstep(.59,.92,trField(uv*101.));
           }
         }
-      }
+      }`}
     }
   }
 #endif
@@ -1579,7 +1580,7 @@ vec3 trShadeSolid(vec3 p,vec3 rd,vec3 sunDir,float dist,vec3 n,vec3 dx,vec3 dy,
       outcrop=steep*mountain*(1.-.93*earthGrid(n).y);
     }
     float stoneMask=outcrop*(.58+.42*ice);
-    float fault=trN(n*(.65/H)+uSeed*.52);
+${elevated('cover')?'    stoneMask*=1.-scan;\n':''}    float fault=trN(n*(.65/H)+uSeed*.52);
     float bedding=h/H+.047*fault+.0037*drift+.0085*grain.w;
     float stratum=.45+.26*sin(bedding*211.)+.19*sin(bedding*567.+.67*fault);
     stratum=mix(stratum,.45,smoothstep(.025,.144,pixel*uRadius));
@@ -1596,7 +1597,7 @@ vec3 trShadeSolid(vec3 p,vec3 rd,vec3 sunDir,float dist,vec3 n,vec3 dx,vec3 dy,
     float wet=uRegion.z;
     float catchment=1.-smoothstep(.28,.95,length(macro)+rock*.29);
     float cover=smoothstep(.13,.88,snow*(.35+.57*catchment+.19*drift)+.14*grain.w)*(1.-water)*(1.-.83*rock)*(1.-.65*mountain);
-    vec3 powder=vec3(.78,.849,.948)*(.98+.14*grain.w+.033*drift);
+${elevated('cover')?'    cover=clamp(cover+scan*(.5-cvLift)*1.6*min(cover,1.-cover)*2.,0.,1.);\n':''}    vec3 powder=vec3(.78,.849,.948)*(.98+.14*grain.w+.033*drift);
     albedo=mix(albedo,albedo*vec3(.59,.81,.61),.62*uRegion.y);
     albedo*=1.-.35*wet;
     albedo=mix(albedo,powder,cover);
@@ -1659,7 +1660,7 @@ vec3 trShadeSolid(vec3 p,vec3 rd,vec3 sunDir,float dist,vec3 n,vec3 dx,vec3 dy,
     float straw=trN(loc*.33)+.46*trN(loc)+.35*trN(loc*3.8);
     float pasture=uHerbs*(1.-smoothstep(1.1,4.3,dist*uRadius))*smoothstep(.002,.031,dist*uRadius);
     pasture*=(1.-water)*(1.-ice)*(1.-rock*.77)*(1.-smoothstep(.31,.73,length(macro)));
-    vec3 field=mix(vec3(.05,.086,.024),vec3(.253,.183,.069),smoothstep(-.72,.46,straw+.22*grain.w));
+${elevated('cover')?'    pasture*=cvTurf;\n':''}    vec3 field=mix(vec3(.05,.086,.024),vec3(.253,.183,.069),smoothstep(-.72,.46,straw+.22*grain.w));
     albedo=mix(albedo,field,pasture*.79);
   }
   // Distant woodland is a canopy layer, lit by its crown normals. It
