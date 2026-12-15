@@ -8,9 +8,9 @@ import { DONE, saved } from '../../world/saved';
 import { TASKS } from '../../world/rules';
 import { destinationById, isBigPlanet } from '../../world/dimensions/destinations';
 import { MESHY } from '../../portal/meshyCast';
-import { MOONS } from '../../../universe/universes';
+import { MOONS } from '../../../universe/shared/places';
 import { SCANS } from '../../../../lib/three/scans';
-import { standable } from '../../../galaxy/surface/sites/validity';
+import { standable } from '../../../galaxy/shared/surface';
 import { AIR } from '../../air';
 
 const memory = (init = {}) => {
