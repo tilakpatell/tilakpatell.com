@@ -6,6 +6,8 @@
 // container it draws in software and each picture takes minutes.
 //
 //   node scripts/named-world-shots.mjs WORLD=tatooine [LEVELS=ultra,low] [SIZE=3840x2160] [VIEWS=north,east,south,west,ground]
+//     [ELEVATE=cover+relief+air]   Astra's lifted picture for the new world's shots (its switches, src/astra/elevate.js,
+//     joined by +: no level has them on yet), so a world is judged with the ground Astra can already draw
 //   (settings as NAME=value arguments or in the environment; BASE the page's server, OUT the folder, CHROME the browser)
 //
 // Writes <OUT>/<world>-astra.<view>.<level>.png and <OUT>/<world>-old.<view>.<level>.png. Low is shot for the first
@@ -26,6 +28,7 @@ const [width, height] = opt('SIZE', '3840x2160').split('x').map(Number);
 const views = opt('VIEWS', 'north,east,south,west,ground').split(',');
 const base = opt('BASE', 'http://127.0.0.1:5173');
 const out = opt('OUT', 'lab/named-world-shots');
+const elevate = opt('ELEVATE', '').split('+').filter(Boolean);
 mkdirSync(out, { recursive: true });
 
 const BEARING = { north: 0, east: 90, south: 180, west: 270, ground: 0 };
@@ -36,15 +39,15 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--use-gl=an
 let failed = 0;
 for (const [li, level] of levels.entries()) {
   for (const view of li === 0 ? views : views.slice(0, 1)) {
-    for (const kind of ['astra', 'old']) {
+    for (const kind of elevate.length ? ['astra'] : ['astra', 'old']) {
       const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
       await ctx.addInitScript((q) => {
         for (const [k, v] of [['tp-intro', '1'], ['tp-quality', q], ['tp-sound', 'off'], ['tp-tour', 'skipped'], ['tp-worlds', JSON.stringify('load')]]) window.localStorage.setItem(k, v);
       }, level);
       const page = await ctx.newPage();
-      const name = `${world}-${kind}.${view}.${level}`;
+      const name = `${world}-${kind}${kind === 'astra' && elevate.length ? `-${elevate.join('-')}` : ''}.${view}.${level}`;
       try {
-        await page.goto(`${base}/?quality=${level}#/fly/${world}?${kind === 'astra' ? 'named=1&' : ''}${spot(view)}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+        await page.goto(`${base}/?quality=${level}${kind === 'astra' && elevate.length ? `&elevate=${elevate.join(',')}` : ''}#/fly/${world}?${kind === 'astra' ? 'named=1&' : ''}${spot(view)}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
         // (the world up: Astra's planet drawn for the new, the runtime on for both)
         await page.waitForFunction((astra) => window.__RUNTIME__?.status === 'on' && (!astra || window.__FLIGHT__?.hosted?.drawn()), kind === 'astra', { timeout: 1500000, polling: 1000 });
         await page.waitForTimeout(6000);
