@@ -1,7 +1,8 @@
-# The capital ship’s station views in the hull lane’s look
+# The capital ship’s station views at the owner’s bar
 
-2026-12-15, `src/runtime/imperial/capital/outside.js`. The helm’s and the fighter’s views draw the fleet’s hull by `imperialHull` at the device’s level (the 8,192 px master on High and Ultra) under a copy of the lamps `src/runtime/imperial/exterior.js` had on `main` that day. The owner, the same day: “Make sure its ultra high def and textures and accurate also it needs to have the colors and look and reflections be correct.”
+2026-12-15, `src/runtime/imperial/capital/outside.js`. The owner, that day: “Make sure its ultra high def and textures and accurate also it needs to have the colors and look and reflections be correct.” The helm’s and the fighter’s views build and light the hull exactly as the hull lane does for the tour’s exterior (`loadDestroyer`, `lightDestroyer`, the one picture, the sky’s glow as the environment, both shadows), so its material and reflections are that lane’s, here as there.
 
-- When #2699 is on `main`, `outside.js` builds the hull with its `loadDestroyer` and `lightDestroyer` (`src/lib/three/destroyer.js`, owed by #2699) and the picture’s sky as the environment, in place of its own lamps and hemisphere, so the stations show the hull exactly as the hull lane lights it, reflections included. No look is decided in this folder.
-- On Low the hull is the far cut, with no maps: the hull lane’s to change, not a stand-in to add here.
-- A sky of the galaxy’s own (the stars where the ship is) in place of `skyStars`’ even field.
+- The sheet at Ultra, 3,840 px, on the owner’s desktop (`docs/superpowers/evidence/capital-ship/README.md` has the command and what each frame must show), judged against the bar; software frames at Low only steered the work.
+- A sky of the galaxy’s own (the stars where the ship is, the hull lane’s backdrop) in place of `skyStars`’ even field of points.
+- The console (`console.js`) is plain metal and a canvas display: the in-world displays’ look is the deck lane’s, to take over when its `readout` is on `main`.
+- The decks’ `shipState.js` (`setShip(ship)` each step, asked for by the deck lane on #2684) once it is on `main`: one line in `watch.js`’s `step`.

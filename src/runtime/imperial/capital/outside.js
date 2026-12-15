@@ -1,13 +1,16 @@
 // The flown hull seen from its own stations: the one scene the helm's view, a battery's and the
 // fighter's all look into, so what one station does is there from the others. The hull is the
-// fleet's own model at its true 1,600 m, lit as ./exterior.js lights it (the hull lane's look:
-// lib/three/imperial.js); it sits at the watch's pose in space, under a sun that stays where it is
-// as the ship turns, so its own shadow moves down its decks as the helm comes round.
+// fleet's own model at its true 1,600 m, built and lit exactly as the hull lane does it for
+// ../exterior.js (lib/three/destroyer.js's loadDestroyer and lightDestroyer, the one picture with
+// the sky's glow as its environment, the hero shadow and the deck's finer one): no look is decided
+// here. It sits at the watch's pose in space under a key that stays where it is as the ship turns,
+// so its own shadow moves down its decks as the helm comes round.
 //
 //   buildOutside({ renderer, watch }) → Promise<{
 //     scene, hull (the ship's frame: add what rides the ship), sun,
-//     sync()        the hull at the watch's pose, the sun's shadow kept on it
-//     draw(camera)  the frame, through the bloom and the film
+//     sync()        the hull at the watch's pose, the key's shadow kept on it
+//     shade()       the shadow owed again (something small moved by the hull)
+//     draw(camera)  the frame, through the bloom and the picture's film
 //     dispose() }>
 //   skyStars(count, seed) → Float32Array [x, y, z, light] × count   pure: the directions and the
 //     light of a sky's stars (few bright, many faint)
@@ -16,14 +19,18 @@ import * as T from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { device } from '../../../lib/device';
+import { detailLevel } from '../../../lib/detail';
 import { BLOOM } from '../../../lib/three/bloom';
 import { HouseBloomPass } from '../../../lib/three/bloomPass';
-import { cloneScene, loadGLTF } from '../../../lib/three/gltfCache';
-import { imperialHull, lightImperial } from '../../../lib/three/imperial';
+import { lightDestroyer, loadDestroyer } from '../../../lib/three/destroyer';
+import { lightImperial } from '../../../lib/three/imperial';
+import { createDeckShadow } from '../../../lib/three/light/detailShadow';
+import { aoOf, teachFinish } from '../../../lib/three/light/finish';
+import { createHeroShadow, heroSphere, shadowRoles } from '../../../lib/three/light/heroShadow';
+import { joinPicture } from '../../../lib/three/picture';
+import { envSize, shadowPlan } from '../../../lib/three/pictureRules';
+import { fitTexture } from '../../../lib/three/textures';
 
-// the sun's shadow map by detail level: the same shadow, coarser where the chip is small
-export const SHADOW_SIDE = Object.freeze({ low: 1024, mid: 2048, high: 4096, ultra: 4096 });
 // how far the hull turns before its shadow is drawn again (radians): under a texel at the bow
 export const SHADOW_TURN = 0.002;
 
@@ -78,41 +85,42 @@ function sky(count) {
 }
 
 export async function buildOutside({ renderer, watch }) {
-  const level = device().detail;
-  const file = await loadGLTF(imperialHull('destroyer').url);
-  if (!file) throw new Error('Could not load the Imperial hull');
+  const tier = detailLevel();
+  const [model, glow] = await Promise.all([loadDestroyer(), new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'textures/universe/sky-glow-sm.webp')]);
+  if (!model) throw new Error('Could not load the Imperial hull');
+  // (three takes a quarter of an equirect's width for each cube face)
+  fitTexture(glow, 4 * envSize(tier));
+  glow.colorSpace = T.SRGBColorSpace;
+  glow.mapping = T.EquirectangularReflectionMapping;
   const scene = new T.Scene();
   scene.background = new T.Color(0x000000);
   const hull = new T.Group();
   hull.rotation.order = 'YXZ';
-  const model = cloneScene(file);
-  model.traverse((o) => {
-    if (!o.isMesh || o.material.emissiveIntensity > 1) return;
-    o.castShadow = o.receiveShadow = true;
-  });
-  lightImperial('destroyer', model, { studio: true });
   hull.add(model);
-  const stars = sky(level === 'low' ? 2500 : 6000);
-  // the lamps ./exterior.js lights the hull by, kept in space: the ship turns under them
+  const stars = sky(tier === 'low' ? 2500 : 6000);
+  // the key stays in space, carried along with the ship but never turned with it
   const rig = new T.Group();
-  const sun = new T.DirectionalLight(0xfff5e8, 5.15);
+  const sun = new T.DirectionalLight(0xfff5e8);
   sun.position.set(830, 1020, -1190);
-  sun.castShadow = true;
-  Object.assign(sun.shadow.camera, { left: -1000, right: 1000, top: 1000, bottom: -1000, near: 400, far: 3400 });
-  sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.mapSize.setScalar(Math.min(renderer.capabilities.maxTextureSize, SHADOW_SIDE[level] ?? 2048));
-  // (a texel of the map is half a metre to two metres of deck: the bias is a texel and a bit, so a
-  // coarser map does not stripe the plating)
-  sun.shadow.normalBias = (2000 / sun.shadow.mapSize.x) * 1.3;
-  sun.shadow.bias = -0.000095;
-  sun.shadow.autoUpdate = false;
-  sun.shadow.needsUpdate = true;
-  const rim = new T.DirectionalLight(0x9ccfff, 1.52);
-  rim.position.set(560, 360, 1490);
-  const bounce = new T.DirectionalLight(0x98c7ff, 0.64);
-  bounce.position.set(-300, -350, 840);
-  rig.add(sun, sun.target, rim, rim.target, bounce, bounce.target, new T.HemisphereLight(0xc4d7ff, 0x6689c3, 0.49));
+  rig.add(sun, sun.target);
   scene.add(hull, rig, stars);
+  const picture = joinPicture({ renderer, scene, tier, sun, shadows: false, space: true });
+  scene.environment = glow;
+  const size = Math.min(renderer.capabilities.maxTextureSize, shadowPlan(tier).size);
+  const shadow = createHeroShadow(sun, { size });
+  const deck = createDeckShadow(renderer, sun);
+  const plate = model.getObjectByName('Hull');
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    const { cast, receive } = shadowRoles(o.material);
+    o.castShadow = cast;
+    o.receiveShadow = receive;
+    teachFinish(o.material, { ...aoOf(o.geometry), detailShadow: o === plate ? deck : null });
+  });
+  const bounds = heroSphere(model, { at: new T.Vector3() });
+  sun.shadow.autoUpdate = false;
+  lightImperial('destroyer', model);
+  lightDestroyer(model);
 
   const shadows = renderer.shadowMap;
   const original = { enabled: shadows.enabled, type: shadows.type };
@@ -124,7 +132,7 @@ export async function buildOutside({ renderer, watch }) {
   composer.addPass(pass);
   composer.addPass(bloom);
   composer.addPass(output);
-  const size = new T.Vector2();
+  const dim = new T.Vector2(), centre = new T.Vector3();
   let w = 0, h = 0, drawnYaw = NaN, drawnPitch = NaN;
 
   return {
@@ -134,33 +142,38 @@ export async function buildOutside({ renderer, watch }) {
       hull.position.set(at[0], at[1], at[2]);
       hull.rotation.set(pitch, -yaw, 0);
       rig.position.copy(hull.position);
+      hull.updateMatrixWorld(true);
+      rig.updateMatrixWorld(true);
       if (!(Math.abs(yaw - drawnYaw) < SHADOW_TURN && Math.abs(pitch - drawnPitch) < SHADOW_TURN)) {
         drawnYaw = yaw;
         drawnPitch = pitch;
         sun.shadow.needsUpdate = true;
       }
+      // (the map's box follows the hull every frame, so a map drawn a turn ago is still read where it was drawn)
+      shadow.fit(model.localToWorld(centre.copy(bounds.at)), bounds.reach * model.matrixWorld.getMaxScaleOnAxis());
     },
-    // (something small moving by the hull, the fighter leaving its bay: its shadow is owed too)
     shade() { sun.shadow.needsUpdate = true; },
     draw(camera) {
       shadows.enabled = true;
       shadows.type = T.PCFShadowMap;
-      renderer.toneMapping = T.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1;
-      renderer.getDrawingBufferSize(size);
-      if (size.x !== w || size.y !== h) {
-        w = size.x;
-        h = size.y;
+      renderer.getDrawingBufferSize(dim);
+      if (dim.x !== w || dim.y !== h) {
+        w = dim.x;
+        h = dim.y;
         composer.setPixelRatio(1);
         composer.setSize(w, h);
       }
       stars.material.uniforms.ratio.value = Math.max(1, h / 720);
+      if (plate) deck.draw(plate, size);
       pass.camera = camera;
       composer.render();
     },
     dispose() {
       Object.assign(shadows, original);
+      deck.dispose();
       sun.shadow.dispose();
+      picture.dispose();
+      glow.dispose();
       stars.geometry.dispose();
       stars.material.dispose();
       bloom.dispose();
