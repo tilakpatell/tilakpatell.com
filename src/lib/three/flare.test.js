@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PARTS, POINT, flareWeight, occluded, pointLike } from './flare';
+import { PARTS, POINT, WIDE, flareWeight, occluded, pointLike } from './flare';
 
 describe('the sun in the lens', () => {
   it('is full in the frame, gone past the edge', () => {
@@ -95,6 +95,13 @@ describe('the flare’s sprites', () => {
     const drawn = plain.group.children[0];
     expect(drawn.material.uniforms.uSunSize.value).toBe(POINT);
     expect(drawn.geometry.drawRange.count).toBe(6);
+    // (the two wide skirts are a point's: kept for a sun from the ground, gone round a disc on the map, where they
+    // stood as a grey veil; the fall at the limb is not under that fade)
+    expect(POINT).toBeLessThan(WIDE.from);
+    expect(WIDE.from).toBeLessThan(WIDE.to);
+    const frag = drawn.material.fragmentShader;
+    expect(frag).toContain(`float wide = 1. - smoothstep(${WIDE.from.toFixed(3)}, ${WIDE.to.toFixed(3)}, uSunSize);`);
+    expect(frag).toContain('.46*exp(-z*.84) + wide * (.073*exp(-z*.077) + .008*exp(-z*.013))');
     plain.dispose();
     delete globalThis.document;
   });

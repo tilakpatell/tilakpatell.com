@@ -1180,6 +1180,44 @@ describe('the ship’s tiers in flight', () => {
     expect(fly(s, { throttle: 1, boost: true, interdicted: true, tune: { core: { engines: 9 } } }, 5, []).ship.speed).toBeCloseTo(SHIP.boost * CORE_CAP.engines[1], 1);
   });
 
+  it('lets the heaviest hull through its floors: the Star Destroyer’s engines and its turn are not held up to a fighter’s', () => {
+    const heavy = { engines: 0.62, agility: 0.5 }; // (ships/profiles.js's destroyer)
+    expect(CORE_CAP.engines[0]).toBeLessThanOrEqual(heavy.engines);
+    expect(CORE_CAP.agility[0]).toBeLessThanOrEqual(heavy.agility);
+    const s = { ...spawn(null), y: SHIP.ceiling - 6 };
+    expect(fly(s, { throttle: 1, boost: true, interdicted: true, tune: { core: heavy } }, 6, []).ship.speed).toBeCloseTo(SHIP.boost * heavy.engines, 1);
+    expect(fly(s, { throttle: 1, tune: { core: heavy } }, 5, []).ship.speed).toBeCloseTo(SHIP.cruise * heavy.engines, 1);
+    // (slower to gather speed, and it turns half as far in the same time)
+    const light = fly(s, { throttle: 1, turn: 1 }, 1, []).ship;
+    const slow = fly(s, { throttle: 1, turn: 1, tune: { core: heavy } }, 1, []).ship;
+    expect(slow.speed).toBeLessThan(light.speed);
+    expect(Math.abs(slow.heading - s.heading)).toBeLessThan(Math.abs(light.heading - s.heading) * 0.62);
+    // (and junk under the floor is still held to it)
+    expect(fly(s, { throttle: 1, tune: { core: { engines: 0.1 } } }, 6, []).ship.speed).toBeCloseTo(SHIP.cruise * CORE_CAP.engines[0], 1);
+  });
+
+  it('still brings the heaviest hull in on the autopilot: a station along, no bump, in under half a minute', () => {
+    const core = { engines: 0.62, agility: 0.5 };
+    const order = ORDER.filter((id) => byId(id).kind === 'core');
+    for (let i = 0; i < order.length; i++) {
+      const id = order[(i + 1) % order.length];
+      let s = spawn(order[i]);
+      const park = parkAt(id, [s.x, s.z]);
+      let done = false;
+      let bump = null;
+      let t = 0;
+      for (; t < 30 && !done; t += 1 / 60) {
+        const a = autopilot(s, id, park);
+        done = a.done;
+        const r = step(s, { ...a.input, tune: { ...(a.input.tune ?? {}), core } }, 1 / 60);
+        s = r.ship;
+        bump ??= r.events.find((e) => e.type === 'bump' || e.type === 'crash') ?? null;
+      }
+      expect(done, `${order[i]} to ${id}`).toBe(true);
+      expect(bump, id).toBeNull();
+    }
+  });
+
   it('flies as it always did with no core', () => {
     const s = { ...spawn(null), y: SHIP.ceiling - 6 };
     const a = fly(s, { throttle: 1, boost: true, turn: 0.5 }, 3, []).ship;

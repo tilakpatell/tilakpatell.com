@@ -2,13 +2,12 @@
 // systems are only stars in the sky; here, every world, moon and wonder past
 // where it's real (realAt: twenty of its reaches, never under 1,500) is a
 // star on the sky along its true direction, at skyFar (deepspace.js's
-// SKY_FAR, where the background galaxies ride): a tight white-hot core in a
-// glare of its own colour (its swatch, a quarter of the way to white) with a
-// cross of spikes, the Star Wars galaxy's beacon (lib/three/beaconLook.js). Its
-// waver is worded by lib/space/starSky.js's SHIMMER, which is 0 since
-// 2026-12-14: a star in a vacuum is steady, so it and a generated speck hold
-// still (the sums stay, should a sky with air want them). A speck's thin
-// spikes are on only the very brightest. Nearer is brighter and bigger
+// SKY_FAR, where the background galaxies ride): Astra's point, as every star
+// on this sky is (lib/three/starLook.js's profile), in its own colour (its
+// swatch, a quarter of the way to white), steady: no glare, no spikes, no
+// waver (lib/space/starSky.js's SHIMMER is 0; the sums stay, should a sky
+// with air want them). That it is a place is the interface's to say.
+// Nearer is brighter and bigger
 // (brightness: 7 to 20 px sprites), and the one you're aimed at or going to
 // (`focus`) steadily brighter, sky/twinkle.js twinkling over it as the
 // galaxy's picked beacon does. Its real mesh is hidden
@@ -71,7 +70,8 @@ import { MOONS, UNIVERSES } from './universes';
 import { LANDMARK_IDS } from './landmarks';
 import { NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
 import { SHIMMER } from '../../lib/space/starSky';
-import { BEACON_GLSL } from '../../lib/three/beaconLook';
+import { ASTRA_SKY_LIGHT, STAR_PROFILE, starQuad } from '../../lib/three/starLook';
+import { APPARENT, APPARENT_GLSL, apparentOf, phaseOf, pxPerRadian } from '../../lib/space/apparent';
 
 const REAL_REACHES = 20; // a place is real within this many of its reaches
 const REAL_LEAST = 1500; // and never less
@@ -107,9 +107,9 @@ export function starK(dist, real) {
   return t * t * (3 - 2 * t);
 }
 
-// how bright and big a star is, by how far off it is against where it's real
+// how strongly the interface marks a far place, by how far off it is against where it's real (sky/twinkle.js's ring;
+// the light itself is drawn by lib/space/apparent.js, with no floor)
 export const brightness = (dist, real) => Math.min(1, Math.max(DIM_LEAST, (real * BRIGHT_AT) / Math.max(dist, 1e-6)));
-export const starPx = (k) => 7 + 13 * k;
 
 // how a generated speck shows: like a star of the old sky under it (galaxy/sky.js's, most faint,
 // a few bright), not a place's marker. Its brightness by how far off it is (`bright`,
@@ -173,6 +173,8 @@ const VERT = /* glsl */ `
   varying float vSeed;
   varying float vTw;
   varying float vBeacon;
+  varying float vAcross;
+  ${APPARENT_GLSL}
   void main() {
     vec3 p = position;
     vBall = 0.0;
@@ -191,11 +193,12 @@ const VERT = /* glsl */ `
     vDisc = 0.0;
     vLight = vec3(0.0);
     if (aKind < 0.5 && aR > 0.0) {
-      // a world past where it's real: the ball it is, lit by its own star, for as long as
-      // that's bigger than its star (written from the camera at its true distance, then)
-      float d = max(length(position), 1e-3);
-      float ball = aR / d * projectionMatrix[1][1] * uHeight / uDpr;
-      vBall = smoothstep(size * 0.7, size * 1.3, ball);
+      // a world past where it's real: the ball it is at its true size, lit by its own star,
+      // handing over to a point of the same light as it falls under a few pixels
+      // (its true pixels across, from its real distance: lib/space/apparent.js. Past the far plane its place
+      // in the buffer is on the sky's sphere, which says nothing of how far it is)
+      float ball = aBright;
+      vBall = apparentDisc(ball);
       if (vBall > 0.0) {
         float drawn = max(size, ball);
         vStarQ = drawn / size;
@@ -255,8 +258,12 @@ const VERT = /* glsl */ `
     // (never cut by the far plane: on foot it's at the landing's sky,
     // footScene's far(), which the stars are well past)
     gl_Position.z = min(gl_Position.z, gl_Position.w * 0.999999);
-    float pulse = 1.0 + aFocus * 0.25 * (1.0 - vBall); // (the one you're aimed at a touch bigger, steady: sky/twinkle.js throbs over it; a ball is its own size)
-    gl_PointSize = k > 0.0 ? size * uDpr * pulse : 0.0;
+    float pulse = 1.0; // (no light is made bigger for being aimed at: sky/twinkle.js draws its ring over it)
+    // (a star's own width, and its quad: wide enough for the narrowest core the pixels carry, lib/three/starLook.js;
+    // a disc and a ball are their true size)
+    vAcross = size * uDpr * pulse / vStarQ;
+    float quad = vDisc > 0.5 || vBall > 0.0 ? size * uDpr * pulse : ${starQuad('vAcross')};
+    gl_PointSize = k > 0.0 ? quad : 0.0;
     if (k <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // (nothing to draw: off the frame)
     vPx = gl_PointSize;
     vColor = color;
@@ -266,14 +273,14 @@ const VERT = /* glsl */ `
     vFocus = aFocus;
   }
 `;
-// (galaxy/sky.js's beacon: a hot core, a glow in its colour, a cross of
-// spikes, brighter for the brighter stars and the one in focus; a disc a
-// ball lit from one side, or all over for a star's own)
+// (a star: Astra's point, by its light; a disc a ball lit from one side, or
+// all over for a star's own)
 const FRAG = /* glsl */ `
   // (a world's night side lit by the sky, as it is up close: lib/three/nightSide.js; its full sun here is 1)
   ${NIGHT_GLSL}
   const vec3 NIGHT_LIGHT = vec3(${FAR_NIGHT});
-  ${BEACON_GLSL}
+  ${ASTRA_SKY_LIGHT}
+  ${STAR_PROFILE}
   float hsh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p) {
     vec2 i = floor(p);
@@ -299,21 +306,16 @@ const FRAG = /* glsl */ `
   varying float vSeed;
   varying float vTw;
   varying float vBeacon;
-  // a place as the Star Wars galaxy draws another system: its beacon, a hot
-  // point in a glare with a cross of spikes (lib/three/beaconLook.js), its
-  // light twinkling; the aimed-at one brighter, its spikes not turned up
-  // (sky/twinkle.js draws its ring and its star over it). A speck as a lens
-  // sees a star: a tight white-hot core, a soft halo of its colour falling
-  // off fast, and only the very brightest with faint, thin spikes
+  varying float vAcross;
+  // A far place and a speck are Astra's point (lib/three/starLook.js's
+  // starProfile): two Gaussians across the sprite, with no glare, no white
+  // core and no spikes. A place's colour carries its light, worked out from
+  // its true size and how far it is (lib/space/apparent.js); none is made
+  // brighter or bigger for being a place or for being aimed at, which is
+  // the interface's to say (sky/twinkle.js draws its ring over it).
   vec3 starOf(vec2 q) {
-    float r = length(q);
-    if (r > 1.0) return vec3(0.0);
-    if (vBeacon > 0.5) return beaconLight(q, vColor, 0.0) * vLum * vTw * (1.0 + vFocus * 0.3);
-    float core = smoothstep(0.12, 0.0, r);
-    float glow = exp(-r * 8.0) * 0.55 + exp(-r * 3.0) * 0.08;
-    float spikes = (exp(-abs(q.x) * 90.0) + exp(-abs(q.y) * 90.0)) * (1.0 - r) * (1.0 - r) * smoothstep(0.85, 1.0, vBright) * 0.3;
-    vec3 c = (vColor * (glow + spikes) + vec3(1.5 + vFocus * 0.6) * core) * vLum * vTw * (1.0 + vFocus * 0.3);
-    return c * smoothstep(1.0, 0.75, r);
+    if (length(q) > 1.0) return vec3(0.0);
+    return astraSkyLight(vColor * starProfile(q * vPx * 0.5, vAcross) * vLum * vTw);
   }
   void main() {
     if (vK <= 0.0) discard;
@@ -427,7 +429,7 @@ const FRAG = /* glsl */ `
         vec3 sky = dot(vLight, vLight) > 0.0 ? NIGHT_LIGHT * nightOf(sun) : vec3(0.0);
         ball = tone * (0.04 + 0.96 * max(sun, 0.0) + sky) + vColor / max(max(vColor.r, max(vColor.g, vColor.b)), 1e-4) * air * 0.3;
       }
-      gl_FragColor = vec4(ball * cover + starOf(q * vStarQ) * (1.0 - vBall) * vK, cover);
+      gl_FragColor = vec4(ball * cover + starOf(q) * (1.0 - vBall) * vK, cover);
       return;
     }
     gl_FragColor = vec4(starOf(q) * vK, 0.0);
@@ -453,6 +455,15 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
   A.aKind.array.fill(2, discBase, total);
   // a world's ball: its size and its own colours, set once (its light's way is the frame's)
   const world = places.map((p) => Boolean(p.r > 0 && p.tones && !p.station));
+  // how much of its star's light each gives back (its own colours' luminance), and its body's radius: a world's
+  // own, or a place with no body given its reach's share (layout.js's REACH is 1.9 of a body)
+  const lumOf = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const tone = places.map((p, i) => (world[i] ? lumOf(p.tones.a) * p.tones.share + lumOf(p.tones.b) * (1 - p.tones.share) : lumOf(base[i].toArray())));
+  const bodyR = places.map((p, i) => (world[i] ? p.r : (p.reach ?? p.r ?? 0) / 1.9));
+  const tint = base.map((c) => {
+    const top = Math.max(c.r, c.g, c.b, 1e-6);
+    return [c.r, c.g, c.b].map((v) => 0.49 + 0.51 * Math.sqrt(v / top)); // (Astra's companions: a point leans to white)
+  });
   places.forEach((p, i) => {
     if (!world[i]) return;
     A.aR.array[i] = p.r;
@@ -669,6 +680,8 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
       points.position.copy(camAt);
       // (the stations fold into home, the middle of their ring, layout.js's HOME_AT: not into the Sun, wherever it is)
       const sunD = Math.hypot(HOME_AT[0] - camAt.x, HOME_AT[1] - camAt.y, HOME_AT[2] - camAt.z);
+      // (the lens in use, in the page's pixels: a cockpit's or a boost's wider one makes a body smaller)
+      const perRadian = pxPerRadian(camera.projectionMatrix.elements[5], mat.uniforms.uHeight.value / mat.uniforms.uDpr.value);
       for (let i = 0; i < n; i++) {
         const p = places[i];
         const dx = p.at[0] - camAt.x;
@@ -678,21 +691,22 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
         const here = !sector || !p.sector || p.sector === sector;
         // how far it is (0 real … 1 a star), and how much of a star is drawn
         const k = !here ? 1 : p.station ? starK(sunD, real[i]) : starK(dist, real[i]);
-        const shown = here && !p.station ? k : 0;
+        // how it shows from here: its true size, and its light by that size (lib/space/apparent.js)
+        const l = world[i] ? p.light : null;
+        const ll = l ? Math.hypot(l[0], l[1], l[2]) : 0;
+        const phase = ll > 0 && dist > 0 ? phaseOf(-(l[0] * dx + l[1] * dy + l[2] * dz) / (ll * dist)) : 1;
+        const seen = apparentOf({ r: bodyR[i], d: dist, perRadian, brightness: APPARENT.body * tone[i] * phase, solo: !world[i] });
+        const shown = here && !p.station && seen.shown ? k : 0;
         farK[i] = k;
         // (a world's ball at its true distance, within the far plane, so its size is its own)
         const s = dist <= 1e-6 ? 0 : world[i] && dist < farPlane * 0.95 ? 1 : skyFar / dist;
         A.position.setXYZ(i, dx * s, dy * s, dz * s);
-        if (world[i]) {
-          const l = p.light;
-          const ll = l ? Math.hypot(l[0], l[1], l[2]) : 0;
-          A.aLight.setXYZ(i, ll > 0 ? l[0] / ll : 0, ll > 0 ? l[1] / ll : 0, ll > 0 ? l[2] / ll : 0);
-        }
-        const b = brightness(dist, real[i]);
-        A.aSize.setX(i, starPx(b));
-        A.aBright.setX(i, b);
-        const lift = 1.1 + 2 * b;
-        A.aColor.setXYZ(i, base[i].r * lift, base[i].g * lift, base[i].b * lift);
+        if (world[i]) A.aLight.setXYZ(i, ll > 0 ? l[0] / ll : 0, ll > 0 ? l[1] / ll : 0, ll > 0 ? l[2] / ll : 0);
+        // (its point's sprite, its true pixels for its ball, and its point's light in its colour: nothing by a floor)
+        const light = seen.point > 0 ? seen.peak : 0; // (the shader takes the disc's share off a world's)
+        A.aSize.setX(i, seen.across);
+        A.aBright.setX(i, world[i] ? seen.px : 0);
+        A.aColor.setXYZ(i, tint[i][0] * light, tint[i][1] * light, tint[i][2] * light);
         A.aK.setX(i, shown);
         A.aFocus.setX(i, p.id === focus ? 1 : 0);
         // the real thing hidden once it's all star (or nothing, for another

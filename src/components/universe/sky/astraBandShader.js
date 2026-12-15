@@ -18,10 +18,14 @@ uniform float uSurveyGain,uAllSkyGain;
 uniform sampler2D uGalacticDetail;
 float surveyLuma(vec3 c){return dot(c,vec3(.299,.587,.114));}
 vec3 stellarSurvey(vec2 uv,float px){
-  float basePitch=float(textureSize(uStars,0).x)*(.5/PI);
+  float width=float(textureSize(uStars,0).x);
+  float basePitch=width*(.5/PI);
   float mip=log2(max(.001,basePitch*px));
-  vec3 base=textureLod(uStars,uv,clamp(mip-.12,0.,4.)).rgb;
-  vec3 field=textureLod(uStars,uv,max(2.7,mip+1.47)).rgb;
+  // Astra's LODs are counted in the mips of its 8192 plate. A smaller plate
+  // reads the same angular scales, so many mips less.
+  float plate=log2(8192./width);
+  vec3 base=textureLod(uStars,uv,clamp(mip-.12,0.,max(0.,4.-plate))).rgb;
+  vec3 field=textureLod(uStars,uv,max(max(0.,2.7-plate),mip+1.47)).rgb;
   float wide=surveyLuma(field);
   float y=surveyLuma(base);
   float small=y;
@@ -48,7 +52,7 @@ vec3 stellarSurvey(vec2 uv,float px){
   }
   // Recover small dust lanes in luminance only. Local RGB ratios come
   // from the original survey without amplifying WebP chroma fringes.
-  float medium=surveyLuma(textureLod(uStars,uv,max(1.,mip+.45)).rgb);
+  float medium=surveyLuma(textureLod(uStars,uv,max(max(0.,1.-plate),mip+.45)).rgb);
   float detailTone=max(.0,small+.23*(medium-wide)+.14*(y-medium));
   vec3 color=base*.56+field*.44;
   vec3 chroma=(color+.023)/(surveyLuma(color)+.023);
@@ -320,7 +324,8 @@ void main() {
     field=mix(localSky/(1.+.66*localSky),field,home);
   }
   vec3 image=field*uBand+dustLight(d);
-  vec3 col=astraSkyLight(image)+vec3(.0011,.0016,.003);
+  // Astra's black, .005 .007 .011, lies under its sky before the decode.
+  vec3 col=astraSkyLight(vec3(.005,.007,.011)+image);
   if(uGas>0.) {
     vec4 gas=textureCube(uGasB,d);
     if (uGasMix<1.) gas=mix(textureCube(uGasA,d),gas,uGasMix);

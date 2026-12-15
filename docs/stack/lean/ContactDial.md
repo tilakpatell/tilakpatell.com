@@ -1,0 +1,3 @@
+# `proofs/Proofs/ContactDial.lean`
+
+the listening post’s dial in the Contact station (`src/components/universe/places/home/contactDial.js`). How clear a world’s signal comes in, `(max 0 (1 − |d − f| / w))²`, is a share, whole on the signal, nothing from `w` off, the same either side and never less nearer it (`clarity_bounds`, `clarity_on`, `clarity_far`, `clarity_symm`, `clarity_mono`); with the lock at least half the fine knob’s step, some whole number of steps is within the lock of any signal, so the knob can always land on one (`steps_reach`). Built clean on 2026-12-13 (`lake build Proofs.ContactDial`, no warning).
