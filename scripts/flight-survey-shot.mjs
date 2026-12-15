@@ -8,6 +8,7 @@
 //   QUALITY=low|mid|high|ultra …   (the device tier; high by default)
 //   LABEL=<word> …                 (in the file's name: before, after)
 //   FREEZE=<ms> …                  (the page's clock pinned there, so every run meets the same weather)
+//   DEVELOP=1 …                    (the frame developed though the renderer is software: ?develop)
 //
 //   <planet>@t:noon | t:day | t:dusk | t:midnight   (one spot, where the planet spawns you, its
 //                                  day turned to that hour by __FLIGHT__.day: a planet that turns)
@@ -32,6 +33,7 @@ const hours = String(flag('hours', 'noon,dusk')).split(',');
 const out = process.env.OUT ?? 'lab/survey';
 const quality = process.env.QUALITY ?? 'high';
 const base = process.env.BASE ?? 'http://127.0.0.1:5188';
+const dev = process.env.DEVELOP ? '&develop' : '';
 const label = process.env.LABEL ? `-${process.env.LABEL}` : '';
 const size = { width: Number(process.env.WIDTH ?? 1280), height: Number(process.env.HEIGHT ?? 720) };
 mkdirSync(out, { recursive: true });
@@ -67,7 +69,7 @@ for (const arg of asks) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
   const open = async (at) => {
-    await page.goto(`${base}/?quality=${quality}#/fly/${id}${at ? `?at=${at}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    await page.goto(`${base}/?quality=${quality}${dev}#/fly/${id}${at ? `?at=${at}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.waitForFunction(() => window.__FLIGHT__ && window.__RUNTIME__?.status === 'on' && Number.isFinite(window.__FLIGHT__.groundUnder()), null, { timeout: 600000 });
   };
   try {
@@ -76,7 +78,7 @@ for (const arg of asks) {
     const turned = spot?.startsWith('t:') ? spot.slice(2) : null;
     let at = spot && !turned && !(spot in HOURS) ? `${spot},0` : null;
     if (spot in HOURS) {
-      await page.goto(`${base}/?quality=${quality}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      await page.goto(`${base}/?quality=${quality}${dev}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
       // (the spot whose sun is that high: noon turned a part of the way to the far side)
       const ll = await page.evaluate(async ([id, h]) => {
         const { noonOf } = await import('/src/components/expanse/flight/skyLook.js');
@@ -146,13 +148,21 @@ for (const arg of asks) {
       const frame = await page.evaluate(() => new Promise((done) => {
         const gaps = [];
         let last = 0;
+        // (a frame drawn through a chain is several renders, each of which resets the count: the
+        // count is kept whole from one tick to the next, every pass of the frame in it)
+        const info = window.__RUNTIME__?.gfx?.renderer?.info;
+        const auto = info?.autoReset;
+        if (info) info.autoReset = false;
+        let whole = null;
         const tick = (t) => {
           if (last) gaps.push(t - last);
           last = t;
+          if (info && gaps.length === 19) info.reset();
+          if (info && gaps.length === 20) whole = { calls: info.render.calls, tris: info.render.triangles };
           if (gaps.length < 20) return requestAnimationFrame(tick);
-          const i = window.__RUNTIME__?.gfx?.renderer?.info?.render;
+          if (info) info.autoReset = auto;
           gaps.sort((a, b) => a - b);
-          done({ calls: i?.drawCalls ?? i?.calls, tris: i?.triangles, median: Math.round(gaps[10]), light: window.__FLIGHT__.light?.(), phase: window.__FLIGHT__.landing.phase });
+          done({ calls: whole?.calls, tris: whole?.tris, median: Math.round(gaps[10]), light: window.__FLIGHT__.light?.(), phase: window.__FLIGHT__.landing.phase });
         };
         requestAnimationFrame(tick);
       }));

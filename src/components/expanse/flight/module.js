@@ -54,7 +54,7 @@ import { FADE, aerialOf, aerialUniforms } from './aerial';
 import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
-import { LEVELS, budget } from '../../../lib/device';
+import { LEVELS, budget, device } from '../../../lib/device';
 import { SHIP, burning, crashed, hoverOf, settles, stepShip } from './flightRules';
 import { LEAVE } from '../../../lib/land/flight/touchdown';
 import { createFlightFx } from './flightFx';
@@ -64,7 +64,7 @@ import { createGround, heroOf, siteOf } from './ground';
 import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { createFlightLight, meterOf } from './flightLight';
-import { adaptOf, albedoOf, easeTo, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { adaptOf, albedoOf, develops, easeTo, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
@@ -199,8 +199,12 @@ export default {
     // The frame is scene light, developed by the runtime's chain (lib/three/light/develop.js: the
     // lens's veil with no threshold, an exposure opened and closed by the neighbourhood, the tone
     // map, the grade), on every level: the dome and the air write light, not the screen's numbers.
-    // (a backend with no chain, a test's: straight to the canvas, as it was)
-    const hdr = typeof rt.gfx.post === 'function';
+    // (a backend with no chain, a test's, or a software renderer: straight to the canvas, as it
+    // was: ./lightRules.js's develops)
+    // (`?develop` on the dev server's address: developed on a software renderer too, for the
+    // checks' pictures, which are all shot on one)
+    const force = import.meta.env?.DEV && typeof location !== 'undefined' && /[?&]develop\b/.test(location.search);
+    const hdr = develops({ chain: typeof rt.gfx.post === 'function', why: force ? [] : device().why });
     const view = createFlightScene({ spec, palette: STRIP, tier, renderer, hdr });
     // the sun's shadows near the ship and the ground's own shade, High's and Ultra's, never by
     // touch (./flightLight.js; Mid and Low are drawn as they were, with no shadow map)
