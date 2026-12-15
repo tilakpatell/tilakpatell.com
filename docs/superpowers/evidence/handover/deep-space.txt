@@ -1,40 +1,35 @@
-HAND-OVER: the deep-space lane (nebulae, galaxies, quasars, black holes' sky), 2026-12-14
-From session_01HdSkfDr9PVAMY9yNvKZRw7. Orchestrator: session_01HdSkfCu4yof4aLdWVpXt7t. Merge captain: session_01HdSkfDQSaGRStJy86gr7Xx (never merge yourself).
+HAND-OVER: the deep-space lane (nebulae, supernova, black holes, far galaxies), 2026-12-15
+From session_01HdSkfDHEjAWADpgqT9pNVb. Orchestrator: session_01HdSkfCu4yof4aLdWVpXt7t. Merge captain: session_01HdSkfDQSaGRStJy86gr7Xx (never merge yourself; never push a PR again once it is in a train).
 
-WHAT THE LANE IS FOR (the owner's words)
-"fix all of those gaps so it matches astra and goes beyond"; "Give low everything too just make it work"; "make everything on astra level ... (EXACTLY FOR BASELINE unless its better)"; "every iteration has the same as the best but mid and low is just more performant ... visually try's to mimic ultra"; and latest: "Going near and inside the nebula gases causes a few bugs visually and also there should be new stars being made in nebulas and stuff and make sure everything follows space physics".
-Astra = tilakpatell/astra-universe at a9405ee (add_repo, read-only). The mandate: git show origin/claude/wizardly-heisenberg-pmemhp:docs/superpowers/evidence/astra-parity-audit/MANDATE.txt, section DEEP. Open-source order: .../open-source-order/ORDER.txt.
+DONE (on main)
+ - #2534 the nebula march (train 8c).
+ - #2586 flying into the gas, no edge, no wash: fog gone, march from the eye, slots end at scene depth, Astra's thin-emitter light, eye adaptation, nebula-check `edge` (train 11).
+ - #2595 no nebula is a circle: nebula/outline.js (reachOf, shellArcs, outlineDeviation), thin frayed broken shell, nebula-check `round` (train 13; head d0c53148 in train 16).
 
-MERGED: nothing yet.
-OPEN: #2534 "March the nebulae in Astra's steps, lit and shadowed, on every level", branch claude/deep-space-nebula-march, head 4b25cbff, READY, handed to the captain. All five checks, Lean and nebula-check green on that head. ONE conflict with main: docs/architecture/universe-space.md (the nebula's entry). When the captain says you are next: merge main once, keep my nebula entry, rerun the checks, give the new head. Do not push to it otherwise.
-BRANCH claude/deep-space-nebula-faults (this file's branch): cut from 4b25cbff, holds only this file. It is where the next work goes.
+LANDING (2026-12-15, the restart: block 9j): the inside fix, from claude/deep-space-9j-inside (this branch merged into main 05e61316).
+ - What: rules.js ADAPT 1 -> 3 (Weber adaptation: a quarter at the heart), so inside a nebula it is a dim glow with dark lanes, not a bright teal veil. index.js puts inside() on the nebulae group's userData. nebula-check measure 6 `heart`. nebula-look takes --size 3840x2160 and refuses a frame under it.
+ - Measured, Low: main fails heart (2.0 % dark vs 96.9 % bare); the branch passes all six (37.7 %; contrast 0.416 vs rim 0.466). The numbers and the 4K sheet: docs/superpowers/evidence/deep-space/2026-12-15-inside-a-nebula.md.
+ - Since the restart a lane opens and merges its own pull request (docs/SESSION.md, step 7); the captain's line above is the morning's.
 
-IN THE MIDDLE OF: the owner's "visual bugs near and inside the gas". I shot an approach on Low (1.6 to 0.3 radii of the Cradle) and had High running. FAULT LIST so far, none fixed:
- 1. Inside a cloud the near gas is drawn by fog.js's 2 to 6 flat layers, not the march: from 0.85 radii in, a milky white wash covers part of the frame and the gas goes flat (no threads, no fronts). Seen on Low at 0.85 and 0.6 radii.
- 2. The march starts at the fog's end when inside (index.js aStart = fogEnd, up to 3,000 units), and shaders.js halves the gas beyond it (vStart > 0 ? 0.5 : 1): a jump in the picture as the camera crosses the edge. Not yet measured.
- 3. The march never reads the scene's depth: a ship or rock inside a cloud is veiled by the whole chord, or by none of it.
- 4. Hard radii: nebField returns nothing past dot(p,p) >= 1.5 and the envelope past rho 1; the far painting hands over by distance alone (forms 3 and 4).
- 5. A slot changes size when its cloud's steps pass midSteps (rules.js slotShare): a small jump in sharpness.
- 6. Only the nearest nearMax clouds have slots; the rest take 16 steps or fewer and read as soft ellipsoids on High (the owner's eye caught this).
-NEXT THREE STEPS
- a. Shoot the same approach on High (node scripts/nebula-look.mjs --quality high --radii 1.6,1.2,1.05,0.97,0.85,0.6,0.3 --inside no --frames 1) and finish the list above.
- b. Fix 1 to 3 together: for a slotted cloud drop the fog, march from the camera, and end each ray at the scene's depth. The frame's target has a depthTexture (post.js:601); read renderer.getRenderTarget().depthTexture in clouds.onBeforeRender and hand it to the march material (with MSAA it is last frame's resolve, which is fine; holeLens.js depthAt shows the near/far sum). Then the inside quad needs no depth test. Add a test that crosses the edge and checks the picture does not jump.
- c. Then, in the orchestrator's order: supernova, black holes, nebulae by generation with star birth (dense cores, pillars, protostars with jets, young clusters; the new stars belong to the cloud's address), star heat; then every cloud at Astra's steps by its size on screen and Astra's 3,480 stars a cloud. Physics rule: write the physical reason beside each number.
+NEXT, IN ORDER (orchestrator's)
+ 1. The Veil's look (task from the orchestrator, after the inside fix): no clipping, [O III] teal on the shock front and Hα red just behind it as separate thin braided filaments, dark between. Add to `round` the share of the cloud's pixels (diff mask, nebulae on vs off) with any channel >= 250 and the hue spread (circular std of hue, saturation > 0.15). Limits from the photographs, measured this session at 640x360 over pixels with luminance > 30: ESA/Hubble Veil heic1520a white 0.9 %, hue spread 1.26 rad; Orion heic0601a 0.1 %, 0.73; Carina heic0707a 0.2 %, 0.51; ESO Lagoon eso0936a 0.2 %, 0.35. Proposed: Veil white <= 2 %, hue spread >= 0.6. Code: nursery.js nebIonised, form 1 (the shell): emission now mixes bands and astraSkyLight whitens it; shell distance behind the shock is (outer - local rho) with local already frayed by `.16*a.x + .07*b.y`. Left file: docs/superpowers/left/universe-space/the-veils-colour-and-the-sky-gass-outline.md.
+ 2. Contact sheet of every main-universe nebula, far and mid, labelled by method (Veil and Cradle: deep.js WONDERS via landmarks.js NEBULAE, marched by nebula/; the two portal spirals: deepspace.js SPIRALS, forms 3/4, far painting nebSpiral; the Expanse's: nebula/expanse.js nebulaOf; the sky's gas bodies: sky/gasPass.js with the same FIELD) plus the Curve's gas (src/components/curve/sky.js, baked band), under docs/superpowers/evidence/nebula-sheet/; send the path; bring bad ones onto the good method.
+ 3. Far galaxies "vaster": the sky's distant galaxies read src/lib/space/galaxyLattice.js (true positions, many depths, parallax) at the B (Curve) look; take the real-galaxy lane's 32-bit hash fold-in to src/lib/space/galaxies.js from claude/real-galaxy-lattice d1ccf702 as is; wire with the sky lane's seen.js (seenUniforms, SEEN_GLSL, seenAmp/seenLit; draw order in mapSky.js) on claude/universe-sky-emptier, session_01HdSkfDJjHM6CBorLXf1eHQ.
+ 4. Supernova start to remnant (flash saturates briefly and recovers; remnant as faint filaments).
+ 5. Black holes that spawn by rule and pull things in with a proper fall.
+ 6. Nebulae from the galaxy's generation with star birth; remove hand-placed (Veil, Cradle); sparse and mostly faint (owner: the sky "not empty enough").
+ 7. Star heat on the ship. 8. Embedded-star count and Low's flat galaxy disc.
 
-LEARNED THE HARD WAY
- - READ YOUR QUEUE (ReadNotifications) at the start of every step. I missed fourteen messages for two hours.
- - No GPU here. Headless Chromium draws in software GL: High is 4 to 8 s a frame, Low under 1 s. Times compare only with each other. Say so in every pull request.
- - Shooting: scripts/nebula-look.mjs (mine) poses one nebula from outside at chosen radii and from inside, warms up, and times each frame with and without the nebulae. It serves the working tree through Vite, so DO NOT edit src/ while a shot runs (hot reload spoils it). For a "before", keep a second checkout: git worktree add --detach /home/user/tp-main origin/main && cp -al node_modules there.
- - Pairs go in docs/superpowers/evidence/deep-space/<view>[-low]-{before,after}.jpg (JPEG q88, 1280x720), listed in the pull request and sent to the orchestrator.
- - High and Ultra no longer lower anything under load, and skyReflect.js draws the map into a cube face each frame: anything done in onBeforeRender runs there too (I skip slots when target.isWebGLCubeRenderTarget).
- - scripts/nebula-check.mjs must let the sky settle (it does now): the sky's gas arrives over frames after a pose.
- - Running npm test, the build and health in one command got the worker killed (exit 137). Run them one at a time.
- - Lean: elan is not in a fresh container. curl elan-init.sh, then cd proofs && lake exe cache get && lake build. Maths gets a proof (proofs/Proofs/Nebula.lean is this lane's).
- - Commits carry no model name (docs/SESSION.md); keep the Claude-Session line only.
- - `half` is a reserved word in GLSL; index.test.js's reservedIn catches such.
- - The 64-cubed gas volume shows its texel grid through anything thinner than about Astra's fronts halved; smoothstep interpolation of it makes plateaus. Use an analytic field (the gyroid in nursery.js) for fine structure.
+OPEN FAULTS
+ - Low's 32-cubed volume shows its texel grid as fine hatching.
+ - Veil pale/white (item 1). Sky gas bodies took the outline with no measure of their own.
+ - Forms 3 and 4 keep the coupled light and a far painting handed over by distance.
+ - Not this lane's: a soft green rectangle in the Cradle's view on main (Low), stays with the nebulae hidden: another sky layer. Tell its owner.
 
-AGREED WITH OTHER LANES
- - Real Milky Way lane (session_01HdSkfCmnvzT1RMekih3u4W): I take its frame whole (src/lib/space/milkyway.js, Galactic, U = 20,000,000 u a parsec) and Astra's addresses (h<id>, g<label>, q<label>, bh:1, bh:2) through its adapter's lookup; I write no second lookup. My "compressed distance" is withdrawn: galaxies and quasars sit at Astra's true distances. I owe it lib/space/galaxies.js restated in parsecs the day #2495 lands: cells 2.5 Mpc, discs 8 to 25 kpc, the Milky Way at its real place, no generated galaxy in a cell with an OpenNGC one. Astra's `lens:` and `cloud:` addresses are this lane's. Sgr A* and the Maw are one thing: its size and place are that lane's, its lensed sky this lane's.
- - Orchestrator's rulings: this lane holds src/components/universe/nebula/**, budget.js's nebula rows, catalogue/ (new), places/ids.js, resolve.js, scenePlaces.js, lib/space/galaxies.js, things/gargantuans.js, the NavMap search row, and since tonight sky/galaxyField.js (the flat disc on Low, lines 40 and 204), sky/deepField.js:133 and deepScans.js:29. Not this lane's: scale.js, deep.js, layout.js, post.js, scene.js, sun and belt files.
- - Lensing of the sky behind a black hole already exists (holeLens.js) but reads the screen only: the off-screen sky, the star cusp and traced jets are this lane's quasar work.
+TRAPS
+ - Read ReadNotifications at every step; messages arrive while shots run.
+ - New docs process (main 74eaf1bc): never append to landed/<area>.md, the decisions index, proofs/Proofs.lean, stack/lean.md rows, or an evidence README; use scripts/docs-entries.mjs new landed|left, dated evidence files, and `unshare` before handing a branch over.
+ - nebula-look/nebula-check serve the working tree through Vite: never edit src/ while one runs. Run npm test, build and health one at a time.
+ - In the page, deep-<id> groups and the `nebulae` group share the deep-space parent: map coordinates, no worldToLocal.
+ - Since the outline, a cloud's gas reaches about 0.67 of its bounding radius: a frame at 0.85 radii is outside the gas.
+ - Software GL only: times compare only with each other.
