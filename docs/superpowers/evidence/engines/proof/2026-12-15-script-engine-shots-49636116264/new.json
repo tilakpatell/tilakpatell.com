@@ -1,0 +1,803 @@
+{
+ "made": "2026-12-15",
+ "label": "new",
+ "medium": "vacuum",
+ "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "size": [
+  3840,
+  2160
+ ],
+ "ships": [
+  {
+   "info": {
+    "mode": "hero",
+    "kind": "destroyer",
+    "level": "ultra",
+    "model": true,
+    "drive": "ion",
+    "metres": 1600,
+    "nozzles": 7,
+    "shells": 0,
+    "draws": [],
+    "lights": [
+     {
+      "type": "PointLight",
+      "intensity": 0,
+      "distance": 1,
+      "engine": true
+     },
+     {
+      "type": "PointLight",
+      "intensity": 0,
+      "distance": 1,
+      "engine": true
+     },
+     {
+      "type": "PointLight",
+      "intensity": 0,
+      "distance": 1,
+      "engine": true
+     },
+     {
+      "type": "PointLight",
+      "intensity": 0,
+      "distance": 1,
+      "engine": true
+     },
+     {
+      "type": "PointLight",
+      "intensity": 7.6364,
+      "distance": 4.9621,
+      "engine": false
+     },
+     {
+      "type": "PointLight",
+      "intensity": 0.1564,
+      "distance": 1.2405,
+      "engine": false
+     },
+     {
+      "type": "PointLight",
+      "intensity": 0.1564,
+      "distance": 1.2405,
+      "engine": false
+     },
+     {
+      "type": "DirectionalLight",
+      "intensity": 2.35,
+      "distance": 0,
+      "engine": false
+     },
+     {
+      "type": "AmbientLight",
+      "intensity": 0.12,
+      "distance": 0,
+      "engine": false
+     }
+    ],
+    "poolLights": 4,
+    "banks": [
+     {
+      "nozzles": 7,
+      "lights": 7,
+      "unmapped": [],
+      "faces": [
+       704,
+       705,
+       705,
+       704,
+       704,
+       704,
+       704
+      ],
+      "level": 1,
+      "glow": 1
+     }
+    ],
+    "glow": [
+     {
+      "material": "Warm lights",
+      "intensity": 0.1,
+      "colour": "#ffe8bf",
+      "map": false
+     },
+     {
+      "material": "Engine liner",
+      "intensity": 1.2,
+      "colour": "#b8deff",
+      "map": true
+     },
+     {
+      "material": "Engine core",
+      "intensity": 3.6,
+      "colour": "#f7ffff",
+      "map": true
+     },
+     {
+      "material": "Warm lights",
+      "intensity": 0.1,
+      "colour": "#ffe8bf",
+      "map": false
+     },
+     {
+      "material": "Cool lights",
+      "intensity": 0.1,
+      "colour": "#ceebff",
+      "map": false
+     }
+    ],
+    "size": [
+     26.1653,
+     13.1496,
+     43.2
+    ]
+   },
+   "measures": {
+    "idle": {
+     "state": "idle",
+     "lightsOn": 0,
+     "bells": [
+      {
+       "px": {
+        "x": 1230.2,
+        "y": 1080,
+        "r": 163.5
+       },
+       "centre": 0.117,
+       "mid": 0.016,
+       "rim": 0.001,
+       "lip": 0.001,
+       "past": 0.001,
+       "falls": false,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.001,
+        "pixels": 49317
+       },
+       "fiftyMetres": {
+        "px": 163.5,
+        "light": 0.0006,
+        "pixels": 20452
+       }
+      },
+      {
+       "px": {
+        "x": 1920,
+        "y": 1080,
+        "r": 173.2
+       },
+       "centre": 0.127,
+       "mid": 0.014,
+       "rim": 0.001,
+       "lip": 0.001,
+       "past": 0.002,
+       "falls": false,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0017,
+        "pixels": 49422
+       },
+       "fiftyMetres": {
+        "px": 173.2,
+        "light": 0.001,
+        "pixels": 39329
+       }
+      },
+      {
+       "px": {
+        "x": 2609.8,
+        "y": 1080,
+        "r": 163.5
+       },
+       "centre": 0.114,
+       "mid": 0.015,
+       "rim": 0.001,
+       "lip": 0.001,
+       "past": 0.001,
+       "falls": false,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0012,
+        "pixels": 36841
+       },
+       "fiftyMetres": {
+        "px": 163.5,
+        "light": 0.0004,
+        "pixels": 15005
+       }
+      },
+      {
+       "px": {
+        "x": 1571.7,
+        "y": 951.9,
+        "r": 95.2
+       },
+       "centre": 0.127,
+       "mid": 0.015,
+       "rim": 0.001,
+       "lip": 0.001,
+       "past": 0.002,
+       "falls": false,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0022,
+        "pixels": 25822
+       },
+       "fiftyMetres": {
+        "px": 164.3,
+        "light": 0.0015,
+        "pixels": 15303
+       }
+      },
+      {
+       "px": {
+        "x": 1571.7,
+        "y": 1208.2,
+        "r": 95.2
+       },
+       "centre": 0.124,
+       "mid": 0.015,
+       "rim": 0.001,
+       "lip": 0.001,
+       "past": 0.002,
+       "falls": false,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0022,
+        "pixels": 25832
+       },
+       "fiftyMetres": {
+        "px": 164.3,
+        "light": 0.0009,
+        "pixels": 24954
+       }
+      },
+      {
+       "px": {
+        "x": 2268.3,
+        "y": 951.9,
+        "r": 95.2
+       },
+       "centre": 0.121,
+       "mid": 0.015,
+       "rim": 0.001,
+       "lip": 0.001,
+       "past": 0.002,
+       "falls": false,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0021,
+        "pixels": 13810
+       },
+       "fiftyMetres": {
+        "px": 164.3,
+        "light": 0.0015,
+        "pixels": 10740
+       }
+      },
+      {
+       "px": {
+        "x": 2268.3,
+        "y": 1208.2,
+        "r": 95.2
+       },
+       "centre": 0.123,
+       "mid": 0.015,
+       "rim": 0.001,
+       "lip": 0.001,
+       "past": 0.002,
+       "falls": false,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.002,
+        "pixels": 19648
+       },
+       "fiftyMetres": {
+        "px": 164.3,
+        "light": 0.0009,
+        "pixels": 22451
+       }
+      }
+     ],
+     "hull": {
+      "pixels": 1014075,
+      "clippedSunEnginesOn": 0,
+      "clippedSunEnginesOff": 0
+     },
+     "cost": {
+      "lit": {
+       "calls": 25,
+       "triangles": 770901,
+       "ms": 2.6
+      },
+      "out": {
+       "calls": 25,
+       "triangles": 770901,
+       "ms": 2.3
+      }
+     }
+    },
+    "cruise": {
+     "state": "cruise",
+     "lightsOn": 0,
+     "bells": [
+      {
+       "px": {
+        "x": 1230.2,
+        "y": 1080,
+        "r": 163.5
+       },
+       "centre": 0.746,
+       "mid": 0.218,
+       "rim": 0.005,
+       "lip": 0.008,
+       "past": 0.014,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0156,
+        "pixels": 49317
+       },
+       "fiftyMetres": {
+        "px": 163.5,
+        "light": 0.0091,
+        "pixels": 20452
+       }
+      },
+      {
+       "px": {
+        "x": 1920,
+        "y": 1080,
+        "r": 173.2
+       },
+       "centre": 0.773,
+       "mid": 0.205,
+       "rim": 0.004,
+       "lip": 0.008,
+       "past": 0.028,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0274,
+        "pixels": 49422
+       },
+       "fiftyMetres": {
+        "px": 173.2,
+        "light": 0.0146,
+        "pixels": 39329
+       }
+      },
+      {
+       "px": {
+        "x": 2609.8,
+        "y": 1080,
+        "r": 163.5
+       },
+       "centre": 0.747,
+       "mid": 0.222,
+       "rim": 0.005,
+       "lip": 0.009,
+       "past": 0.015,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0196,
+        "pixels": 36841
+       },
+       "fiftyMetres": {
+        "px": 163.5,
+        "light": 0.0062,
+        "pixels": 15005
+       }
+      },
+      {
+       "px": {
+        "x": 1571.7,
+        "y": 951.9,
+        "r": 95.2
+       },
+       "centre": 0.763,
+       "mid": 0.219,
+       "rim": 0.005,
+       "lip": 0.01,
+       "past": 0.034,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0373,
+        "pixels": 25822
+       },
+       "fiftyMetres": {
+        "px": 164.3,
+        "light": 0.0233,
+        "pixels": 15303
+       }
+      },
+      {
+       "px": {
+        "x": 1571.7,
+        "y": 1208.2,
+        "r": 95.2
+       },
+       "centre": 0.766,
+       "mid": 0.217,
+       "rim": 0.005,
+       "lip": 0.01,
+       "past": 0.034,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0366,
+        "pixels": 25832
+       },
+       "fiftyMetres": {
+        "px": 164.3,
+        "light": 0.0144,
+        "pixels": 24954
+       }
+      },
+      {
+       "px": {
+        "x": 2268.3,
+        "y": 951.9,
+        "r": 95.2
+       },
+       "centre": 0.762,
+       "mid": 0.217,
+       "rim": 0.005,
+       "lip": 0.011,
+       "past": 0.034,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0345,
+        "pixels": 13810
+       },
+       "fiftyMetres": {
+        "px": 164.3,
+        "light": 0.0237,
+        "pixels": 10740
+       }
+      },
+      {
+       "px": {
+        "x": 2268.3,
+        "y": 1208.2,
+        "r": 95.2
+       },
+       "centre": 0.773,
+       "mid": 0.218,
+       "rim": 0.005,
+       "lip": 0.01,
+       "past": 0.035,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0347,
+        "pixels": 19648
+       },
+       "fiftyMetres": {
+        "px": 164.3,
+        "light": 0.0133,
+        "pixels": 22451
+       }
+      }
+     ],
+     "hull": {
+      "pixels": 1014075,
+      "clippedSunEnginesOn": 0,
+      "clippedSunEnginesOff": 0
+     },
+     "cost": {
+      "lit": {
+       "calls": 25,
+       "triangles": 770901,
+       "ms": 2.1
+      },
+      "out": {
+       "calls": 25,
+       "triangles": 770901,
+       "ms": 2.1
+      }
+     }
+    },
+    "boost": {
+     "state": "boost",
+     "lightsOn": 0,
+     "bells": [
+      {
+       "px": {
+        "x": 1230.2,
+        "y": 1080,
+        "r": 163.5
+       },
+       "centre": 0.92,
+       "mid": 0.48,
+       "rim": 0.017,
+       "lip": 0.032,
+       "past": 0.059,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.061,
+        "pixels": 49317
+       },
+       "fiftyMetres": {
+        "px": 163.5,
+        "light": 0.0362,
+        "pixels": 20452
+       }
+      },
+      {
+       "px": {
+        "x": 1920,
+        "y": 1080,
+        "r": 173.2
+       },
+       "centre": 0.935,
+       "mid": 0.483,
+       "rim": 0.017,
+       "lip": 0.034,
+       "past": 0.117,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.1117,
+        "pixels": 49422
+       },
+       "fiftyMetres": {
+        "px": 173.2,
+        "light": 0.0599,
+        "pixels": 39329
+       }
+      },
+      {
+       "px": {
+        "x": 2609.8,
+        "y": 1080,
+        "r": 163.5
+       },
+       "centre": 0.922,
+       "mid": 0.483,
+       "rim": 0.02,
+       "lip": 0.037,
+       "past": 0.064,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.0765,
+        "pixels": 36841
+       },
+       "fiftyMetres": {
+        "px": 163.5,
+        "light": 0.0248,
+        "pixels": 15005
+       }
+      },
+      {
+       "px": {
+        "x": 1571.7,
+        "y": 951.9,
+        "r": 95.2
+       },
+       "centre": 0.929,
+       "mid": 0.495,
+       "rim": 0.018,
+       "lip": 0.046,
+       "past": 0.144,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.1479,
+        "pixels": 25822
+       },
+       "fiftyMetres": {
+        "px": 164.3,
+        "light": 0.0945,
+        "pixels": 15303
+       }
+      },
+      {
+       "px": {
+        "x": 1571.7,
+        "y": 1208.2,
+        "r": 95.2
+       },
+       "centre": 0.931,
+       "mid": 0.497,
+       "rim": 0.018,
+       "lip": 0.044,
+       "past": 0.142,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.146,
+        "pixels": 25832
+       },
+       "fiftyMetres": {
+        "px": 164.3,
+        "light": 0.057,
+        "pixels": 24954
+       }
+      },
+      {
+       "px": {
+        "x": 2268.3,
+        "y": 951.9,
+        "r": 95.2
+       },
+       "centre": 0.931,
+       "mid": 0.493,
+       "rim": 0.018,
+       "lip": 0.047,
+       "past": 0.143,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.1391,
+        "pixels": 13810
+       },
+       "fiftyMetres": {
+        "px": 164.3,
+        "light": 0.0956,
+        "pixels": 10740
+       }
+      },
+      {
+       "px": {
+        "x": 2268.3,
+        "y": 1208.2,
+        "r": 95.2
+       },
+       "centre": 0.928,
+       "mid": 0.493,
+       "rim": 0.018,
+       "lip": 0.044,
+       "past": 0.144,
+       "falls": true,
+       "flat": false,
+       "clipsPast": false,
+       "bloom": {
+        "px": 0,
+        "bells": 0
+       },
+       "beside": {
+        "light": 0.1379,
+        "pixels": 19648
+       },
+       "fiftyMetres": {
+        "px": 164.3,
+        "light": 0.053,
+        "pixels": 22451
+       }
+      }
+     ],
+     "hull": {
+      "pixels": 1014075,
+      "clippedSunEnginesOn": 0,
+      "clippedSunEnginesOff": 0
+     },
+     "cost": {
+      "lit": {
+       "calls": 25,
+       "triangles": 770901,
+       "ms": 1.9
+      },
+      "out": {
+       "calls": 25,
+       "triangles": 770901,
+       "ms": 2.1
+      }
+     }
+    }
+   },
+   "wrong": [
+    "idle: no steady falloff from throat to rim",
+    "idle: the hull beside it is no brighter than 50 m off",
+    "idle: the hull beside it takes no light from it"
+   ],
+   "sheet": "new/hero-destroyer-ultra-vacuum.jpg",
+   "errors": []
+  }
+ ]
+}

@@ -1,0 +1,190 @@
+{
+ "_source": "scripts/desktop/proof-run.mjs on the owner’s desktop",
+ "at": "2026-12-15T22:50:53.293Z",
+ "minutes": 1.3,
+ "run": "https://github.com/tilakpatell/tilakpatell.com/actions/runs/49636116264",
+ "commit": "eed8a586fdd96a5aec698858ae4225e371f0c512",
+ "plan": {
+  "ref": "claude/engines-glow",
+  "proof": "script",
+  "levels": [
+   "ultra",
+   "low"
+  ],
+  "width": 3840,
+  "height": 2160,
+  "seconds": 10,
+  "budgetMs": 16.7,
+  "routes": [],
+  "evidence": "engines",
+  "pr": true,
+  "script": {
+   "name": "engine-shots",
+   "file": "scripts/engine-shots.mjs",
+   "serve": "dev",
+   "draws": true,
+   "args": [
+    "new",
+    "ships=hero:destroyer",
+    "levels=ultra",
+    "states=idle,cruise,boost",
+    "tile=1280",
+    "jobs=1",
+    "each=1"
+   ],
+   "env": {
+    "VIEWS": "close,bell,astern,quarter,side,below,far",
+    "W": "3840",
+    "H": "2160"
+   }
+  }
+ },
+ "gpu": {
+  "name": "NVIDIA GeForce RTX 5090",
+  "driver": "621.01",
+  "totalMb": 32607,
+  "usedMb": 22315
+ },
+ "browser": "159.0.4402.55",
+ "rows": [],
+ "renderers": [
+  {
+   "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 (0x00002B85) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "version": "159.0.4402.55",
+   "where": "C:\\Users\\tilak\\actions-runner\\_work\\tilakpatell.com\\tilakpatell.com\\subject\\scripts\\engine-shots.mjs"
+  }
+ ],
+ "exit": 0,
+ "pictures": [
+  {
+   "file": "new-hero-destroyer-ultra-vacuum.jpg",
+   "bytes": 159720,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-astern-boost-ultra.png",
+   "bytes": 39030,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-astern-cruise-ultra.png",
+   "bytes": 37416,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-astern-idle-ultra.png",
+   "bytes": 35936,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-bell-boost-ultra.png",
+   "bytes": 124080,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-bell-cruise-ultra.png",
+   "bytes": 113622,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-bell-idle-ultra.png",
+   "bytes": 106396,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-below-boost-ultra.png",
+   "bytes": 37408,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-below-cruise-ultra.png",
+   "bytes": 35014,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-below-idle-ultra.png",
+   "bytes": 33810,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-close-boost-ultra.png",
+   "bytes": 76898,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-close-cruise-ultra.png",
+   "bytes": 73654,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-close-idle-ultra.png",
+   "bytes": 70902,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-far-boost-ultra.png",
+   "bytes": 5896,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-far-cruise-ultra.png",
+   "bytes": 5860,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-far-idle-ultra.png",
+   "bytes": 5796,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-quarter-boost-ultra.png",
+   "bytes": 56076,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-quarter-cruise-ultra.png",
+   "bytes": 54570,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-quarter-idle-ultra.png",
+   "bytes": 53942,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-side-boost-ultra.png",
+   "bytes": 36022,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-side-cruise-ultra.png",
+   "bytes": 35602,
+   "blank": false
+  },
+  {
+   "file": "new-new-destroyer-hero-side-idle-ultra.png",
+   "bytes": 35568,
+   "blank": false
+  }
+ ],
+ "lost": [],
+ "memory": {
+  "vramTotalMb": 32607,
+  "vramStartMb": 22315,
+  "vramFreeStartMb": 10292,
+  "vramPeakMb": 24723,
+  "hostFreeMinMb": 2683,
+  "hostTotalMb": 194105,
+  "adapterDedicatedPeakMb": 24288,
+  "adapterSharedPeakMb": 499,
+  "browserDedicatedPeakMb": 1958,
+  "browserSharedPeakMb": 463,
+  "vramAddedMb": 2408,
+  "hostUsedMb": 191422
+ },
+ "contextLost": 0,
+ "blank": [],
+ "measurement": "performance",
+ "pass": true,
+ "why": []
+}
