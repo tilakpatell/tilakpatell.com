@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FACED, REAR, ROUNDS, beforeRun, faced, onRun } from './pilot';
+import { EARNED, FACED, REAR, ROUNDS, beforeRun, earnedHit, faced, onRun } from './pilot';
 
 const always = () => 0;
 const never = () => 0.999999;
@@ -7,7 +7,7 @@ const ace = { behind: 1, cross: 1 };
 const rookie = { behind: 0, cross: 0 };
 
 describe('before a run (beforeRun)', () => {
-  const ahead = { front: 0.9, gap: 14, onNose: 1, rounds: 0, own: false };
+  const ahead = { front: 0.9, gap: 14, onNose: 1, rounds: 0, own: false, covered: true };
   it('comes straight in when it is already behind your beam', () => {
     expect(beforeRun({ ...ahead, front: REAR - 0.01 }, ace, always)).toBe('run');
     expect(beforeRun({ ...ahead, front: -1 }, ace, always)).toBe('run');
@@ -21,6 +21,9 @@ describe('before a run (beforeRun)', () => {
     expect(beforeRun(ahead, null, always)).toBe('run');
     expect(beforeRun(ahead, {}, always)).toBe('run');
     expect(beforeRun({ ...ahead, own: true }, ace, always)).toBe('run');
+  });
+  it('comes in when it is alone: nobody else of its pack is on a run at you', () => {
+    expect(beforeRun({ ...ahead, covered: false }, ace, never)).toBe('run');
   });
   it('gives up going round after ROUNDS tries, so nobody circles for ever', () => {
     expect(beforeRun({ ...ahead, rounds: ROUNDS - 1 }, ace, always)).toBe('flank');
@@ -61,5 +64,18 @@ describe('on a run, when you turn onto it (faced, onRun)', () => {
     expect(onRun(onIt, { cross: 7 }, never)).toBe('cross');
     expect(onRun(onIt, { cross: -1 }, always)).toBeNull();
     expect(onRun(onIt, { cross: NaN }, always)).toBeNull();
+  });
+});
+
+describe('a pilot left on your tail (earnedHit)', () => {
+  it('earns nothing until it has sat there a moment, then every EARNED.every-th shot', () => {
+    expect(earnedHit(EARNED.after - 0.01, EARNED.every)).toBe(false);
+    expect(earnedHit(EARNED.after, EARNED.every)).toBe(true);
+    expect(earnedHit(5, EARNED.every + 1)).toBe(EARNED.every === 1);
+    expect(earnedHit(5, EARNED.every * 3)).toBe(true);
+  });
+  it('earns nothing off your tail (no seconds held, no shots from there)', () => {
+    expect(earnedHit(0, 4)).toBe(false);
+    expect(earnedHit(5, 0)).toBe(false);
   });
 });

@@ -93,7 +93,7 @@ import { wellStep } from './wellFall';
 import { belief, createSenses, sense } from '../../lib/ai/perception';
 import { confidence, createTokens } from '../../lib/ai/squad';
 import { consider, pick } from '../../lib/ai/utility';
-import { CROSS, REAR, beforeRun, faced as isFaced, onRun } from '../../lib/combat/flight/pilot';
+import { CROSS, REAR, beforeRun, earnedHit, faced as isFaced, onRun } from '../../lib/combat/flight/pilot';
 
 // who hunts for whom (sides.js: each side's factions, which kinds come and
 // how often each, their ace, their lasers' colour), what each kind is
@@ -425,7 +425,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
   const mDir = [0, 0, 1];
   const incoming = []; // (the missiles after you, `incoming`'s: kept, written over)
   const mTo = [0, 0, 1];
-  const view = { front: 0, gap: 0, onNose: 0, rounds: 0, own: false }; // (what a pilot is asked with: pilot.js)
+  const view = { front: 0, gap: 0, onNose: 0, rounds: 0, own: false, covered: false }; // (what a pilot is asked with: pilot.js)
 
   // a new station for one swinging out: off along the way the target's
   // pointing now (`look`), to the hunter's side, a little above or below
@@ -652,7 +652,11 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
     const budgeted = budget && !toPrey && !missile && !bomb;
     // (a better shot, and a sniper's, waits less: its `k`)
     const you = budgeted ? Object.assign(youNow, motion.state, { distance: Math.sqrt((target.x - pos.x) ** 2 + (target.y - pos.y) ** 2 + (target.z - pos.z) ** 2) }) : null;
-    const lands = budgeted && budget.want(h.id, clock) && budget.shot(h.id, clock, you, (skill?.spread ?? 1) * (sniper ? SNIPER.spread * 2 : 1)) === 'hit';
+    // (and one that has held your tail inside its guns' reach has earned its hits: every EARNED.every-th shot from
+    // there lands by right, whatever the budget says, so a pilot left on your tail by one flying steadily shoots it down: pilot.js)
+    // (never against a pilot who is jinking or boosting: flying it off is the way out, as the budget has it)
+    const earned = budgeted && !you.jinking && !you.boosting && earnedHit(h.mode === 'tail' ? h.clock : 0, (h.tailShots = h.mode === 'tail' ? (h.tailShots || 0) + 1 : 0));
+    const lands = budgeted && (earned || (budget.want(h.id, clock) && budget.shot(h.id, clock, you, (skill?.spread ?? 1) * (sniper ? SNIPER.spread * 2 : 1)) === 'hit'));
     const lead = missile ? 0 : budgeted ? 1 : Math.min(1, (sniper ? SNIPER.lead : (type.lead ?? FIGHT.lead)) * (skill?.lead ?? 1));
     const t = (meet ? meet.t : 0) * lead;
     let ax = target.x + targetVel[0] * t - pos.x;
@@ -990,13 +994,14 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
               // (across your nose and past: now round onto your tail, without waiting its turn out ahead)
               h.toTail = true;
               restation(h, L, 'flank');
-            } else if (d < FIGHT.station || h.clock > FIGHT.setFor) {
+            } else if (d < FIGHT.station || h.clock > (h.toTail ? CROSS.round : FIGHT.setFor)) {
               // (a pilot who knows better goes round behind your beam before its run: pilot.js)
               view.front = gap > 1e-4 ? -(L[0] * tx + L[1] * ty + L[2] * tz) / gap : -1;
               view.gap = gap;
               view.onNose = 1;
               view.rounds = h.rounds || 0;
               view.own = onPrey || keepOff > 0 || has('bomber');
+              view.covered = pack.tokens.count('run') > 0; // (another of the pack is on its run at you now)
               if (h.toTail && view.front < REAR && !view.own && yourSpeed > FIGHT.tailAbove * 0.5 && pack.tokens.claim('tail', h.id)) {
                 // (it broke across you and has come round: onto your tail, one at a time)
                 h.toTail = false;
@@ -1005,6 +1010,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
                 h.tailFor = between(rand, FIGHT.tailFor[0], FIGHT.tailFor[1]);
               } else if (beforeRun(view, h.skill, rand) === 'flank') {
                 h.rounds = view.rounds + 1;
+                h.toTail = true; // (round behind you, and onto your tail if it is free)
                 h.side = -h.side;
                 restation(h, L, 'flank');
               } else if (pack.tokens.claim('run', h.id)) {
@@ -1018,6 +1024,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
                 h.rounds = 0;
                 h.asked = false;
                 h.toTail = false;
+                h.firedRun = false;
               } else {
                 // the others are on theirs: something to do with the wait,
                 // weighed (a flank, a block, or round to the other side)
@@ -1068,7 +1075,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
             view.own = onPrey || ram || keepOff > 0 || has('bomber');
             let crossed = false;
             // (one that broke across last time is committed this time: it comes all the way in)
-            if (!h.asked && !h.committed && !view.own && isFaced(view)) {
+            if (!h.asked && !h.committed && !view.own && isFaced(view) && gap < CROSS.near) {
               h.asked = true;
               crossed = onRun(view, h.skill, rand) === 'cross';
             }
@@ -1286,6 +1293,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
             else {
               h.cool = between(rand, type.fire[0], type.fire[1]) * (h.skill?.fire ?? 1);
               fire(h, c, cVel, onPrey);
+              if (h.mode === 'run') h.firedRun = true; // (it has had its shot on this run: pilot.js's cross)
               if (has('bomber') && h.mode === 'run') h.bombed = true; // (its bomb's away: it breaks off)
             }
           }

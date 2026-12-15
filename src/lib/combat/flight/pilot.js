@@ -4,7 +4,8 @@
 //
 // - before a run (beforeRun): a hunter with its turn to attack came in from wherever its station was, which was
 //   out ahead of you, so the run was nose to nose. A pilot who knows better goes round behind your beam first
-//   ('flank') and comes in from there; after `ROUNDS` tries it comes in anyway, so nobody circles for ever.
+//   ('flank') and comes in from there, while another of its pack holds your nose (a pair: chase one and the
+//   other is your problem); alone, or after `ROUNDS` tries, it comes in anyway, so somebody is always attacking.
 // - on a run, when you turn onto it (onRun): it held its line down your guns until it was past. A pilot who knows
 //   better breaks across your nose ('cross'), which is a deflection shot for you and a way round behind for it;
 //   and having broken once it is committed, its next run flown all the way in (hunterRules.js), so a pilot who
@@ -16,7 +17,8 @@
 // often it thinks of it, hunterRules.js's SKILLS). A pack sent with no skill, and the kinds with ways of their own
 // (a bomber's straight run, a rammer, one that holds off or snipes), fly as they always have.
 //
-//   view: { front, gap, onNose, rounds, own }
+//   view: { front, gap, onNose, rounds, own, covered }
+//     covered: another of its pack is on a run at you now
 //     front: how far round in front of you it is, the cosine of the angle between your nose and the way to it
 //       (1 dead ahead, −1 dead astern)
 //     gap: map units between you
@@ -31,14 +33,22 @@ export const REAR = 0.1;
 export const ROUNDS = 1;
 // you have turned onto it as it comes: inside this range, it this far round in front of you, its nose this nearly on you
 // seconds it flies its break across your nose before it turns for your tail
-export const CROSS = { for: 1.6 };
+export const CROSS = { for: 1.6, near: 8, round: 2.5 }; // (round: seconds, at most, coming round for your tail before it attacks from where it is)
+// A pilot left on your tail shoots you down: once it has sat there `after` seconds, every `every`-th shot it
+// fires from there lands by right, whatever the hit budget (lib/npc/pressure.js) would have said, so being hit is
+// explained by the picture (it was behind you, and you let it stay) and the way out is to turn on it
+export const EARNED = { after: 1, every: 2 };
+// whether a shot from the tail has earned its hit: `held`, the seconds it has been there; `shots`, how many it has fired from there, this one counted
+export const earnedHit = (held, shots) => held >= EARNED.after && shots > 0 && shots % EARNED.every === 0;
 export const FACED = { range: 15, front: 0.6, onNose: 0.5 };
 
 const known = (skill, move) => (skill && Number.isFinite(skill[move]) ? Math.min(1, Math.max(0, skill[move])) : 0);
 
 // with its turn to attack: 'run' (in it comes) or 'flank' (round behind you first)
 export function beforeRun(view, skill, rand = Math.random) {
-  if (view.own || view.front < REAR || view.rounds >= ROUNDS) return 'run';
+  // (only while another of its pack is on a run at you: one holds your nose, the other goes round, so somebody is
+  // always attacking; a pilot alone comes in)
+  if (view.own || !view.covered || view.front < REAR || view.rounds >= ROUNDS) return 'run';
   const p = known(skill, 'behind');
   return p > 0 && rand() < p ? 'flank' : 'run';
 }
