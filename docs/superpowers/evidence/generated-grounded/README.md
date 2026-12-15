@@ -19,3 +19,5 @@ The lane’s numbers, 2026-12-15. The design is in [the decision](../../../decis
 Before, on main (from the code and the flight’s pictures): floating isles and drifting lights over every kind of world (upturned rock spires 120 to 380 m up), every piece of clutter and every tree stood at its middle’s height so its downhill side hung on a slope (up to 3.3 m for a large rock on the steepest ground allowed), and the walker went round nothing but its ship while the ship’s crash read the bare ground only.
 
 The frames (`grounded-forest.jpg`, `grounded-lava.jpg`, `grounded-ice.jpg`, `grounded-desert.jpg`) are the check’s own, the ship in each.
+
+The way out on the same head (`node scripts/fly-exit-check.mjs`, Low, software GL): one flight, the ship drawn at every sample; its four frames are `way-out-1-climb.jpg` to `way-out-4-on-the-map.jpg`.
