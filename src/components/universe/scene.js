@@ -641,7 +641,7 @@ export async function create(canvas, ctx) {
   // (the ship the page's jump takes through a great portal with it: lib/jumpShip.js)
   // (and the sky its metal reflects, for the overlay to make what it reflects again: hyperspace3d/rideLook.js; its lights it finds in the scene)
   // (through the Curve Rift, its portal as it shows, for the crossing to open its mouth right on it: sectorPortals.js's onScreen)
-  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines, look: { sky: T['sky-glow'] }, ...(crossing?.id === 'rmportal' ? { portal: sectorPortals.crossing('rmportal', camera) } : {}) } : null));
+  const unsetJumpShip = setJumpShip(() => (state.model && flying() && !onFoot() ? { object: state.model.pivot, engines: state.model.engines, kind: state.kind, look: { sky: T['sky-glow'] }, ...(crossing?.id === 'rmportal' ? { portal: sectorPortals.crossing('rmportal', camera) } : {}) } : null));
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);
   // (and the way out of a great portal, home from the galaxy or the Curve: the ship out of its mouth, the camera round it: emergeOutScene.js)
@@ -5627,10 +5627,12 @@ export async function create(canvas, ctx) {
     m.group.visible = true;
     m.park?.(foot.phase !== 'land' && foot.phase !== 'lift');
     const lifting = foot.phase === 'land' || foot.phase === 'lift';
-    exhaust.set(lifting ? 0.25 : 0, 0, lifting ? 1 : 0);
+    // (the flame as hard as the landing burns it: footScene.js's burn, what lights the ground under it)
+    const burn = lifting ? Math.max(0.25, foot.burn?.() ?? 0.25) : 0;
+    exhaust.set(burn, 0, lifting ? 1 : 0);
     // (down in a world's air, the plume is the air's: a rocket's diamonds, a tight jet; an airless one's is space's)
     engines.setAir(lifting && !byId(foot.id)?.airless ? 1 : 0);
-    m.setThrottle(lifting ? 0.25 : 0);
+    m.setThrottle(burn);
     engine?.set({ speed: foot.phase === 'land' || foot.phase === 'lift' ? SHIP.cruise * 0.6 : 0, boost: false, on: state.shown && !props.frozen && !document.hidden && (foot.phase === 'land' || foot.phase === 'lift') });
     foot.day(sunInMap[foot.id] ? footSun.set(...sunInMap[foot.id]) : lightInMap());
     // on the way in through the air: shaken by the burn and the clouds (not

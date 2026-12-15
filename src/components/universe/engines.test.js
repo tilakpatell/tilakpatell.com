@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { BURN, ENGINES, ENGINE_CAP, FLAME_CAP, FLAME_HEART, FLAME_STYLES, HERO_ENGINES, MAX_STRETCH, MOUNTED_ENGINES, SHEET_PITCH, burn, capPlume, createEngines, burnHeat, burnReach, enginePeak, enginesFor, flameLength, glowCap, flameStyle, glowSize, guessEngines, plumeLength } from './engines';
-import { plumeIn } from './exhaustSpec';
+import { plumeIn } from '../../lib/flight/exhaustSpec';
 import { LENGTH } from './scale';
 import { engineList } from './ships/looks';
 import { createTrail } from './trail';

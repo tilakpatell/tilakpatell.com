@@ -1,6 +1,6 @@
 // What every ship's exhaust is, by the kind of drive that makes it and how
 // the ship shows it on screen: the one spec every flame and glow on the maps
-// reads (engines.js draws them, shipExhaust.js puts the hero's on its hull,
+// reads (universe/engines.js draws them, shipExhaust.js puts the hero's on its hull,
 // spaceLight.js lights the hull with it). No ship has a flame of its own
 // beside this. Pure, tested. The table, with what each ship shows on screen
 // and what physics says of its drive: docs/research/2026-12-15-exhaust.md.
@@ -26,13 +26,16 @@
 // DRIVES[drive]: { name, style (engines.js's FLAME_STYLES), spool: { up, down } (s),
 //   vacuum, air: { visible, spread, diamonds, ragged, length } (plumeIn's ends),
 //   turbulence (the flicker's depth), light (how much of the flame's heat lights its hull) }
-// SHIPS[kind]: { drive, rim (the colour on screen), screen (what it shows), spool? (× the drive's) }
+// SHIPS[kind]: { drive, rim (the colour on screen), metres (its true length), screen (what it shows) }
+// spoolShare(metres) → how many times a fighter's spool a ship this long takes
 // exhaustOf(kind) → { kind, drive, rim, screen, spool: { up, down }, style, ... }: a kind
 //   not listed is a sublight drive in the guessed engines' colour
 // plumeIn(drive, air) → the plume at an air pressure (0 vacuum … 1 sea level): its
 //   body's brightness past the mouth, its width, diamonds, raggedness and length, each × the drive's own
+// linearOf(rim) → the rim's [r, g, b] as linear light
 // coreOf(rim, heat) → the hottest gas's colour: the rim's taken toward white by how hot it burns
 // flicker(t, seed, depth) → 1 ± depth: the turbulence's flicker at time t (non-periodic)
+// FLICKER_GLSL: flicker's noise for a shader, exhaustFlicker(t, seed) → −1 … 1
 // lightOf(rim, heat, drive) → { colour, strength }: the flame as a light on its hull and what's near
 
 export const DRIVES = Object.freeze({
@@ -49,28 +52,43 @@ export const DRIVES = Object.freeze({
   cruiser: drive('Plasma drive, two cans', 'cruiser', { up: 0.4, down: 0.7 }, plume(0.5, 1.1, 0, 0.6, 0.78), plume(1, 1, 0.65, 1, 1), 0.08, 1),
 });
 
+// How long a drive takes to spool by the size of the ship it drives. The
+// times in DRIVES are a fighter's (FIGHTER metres long, an X-wing). A
+// bigger ship carries the same kind of drive built bigger: its bells, its
+// feed and its reactor grow with its length, and the gas takes as much
+// longer to fill them, so the time grows with the drive's size, the cube
+// root of the ship's mass, which goes as its length cubed: by the length
+// itself would leave a Star Destroyer a minute lighting its engines, and
+// the films show it seconds. (A smaller ship than a fighter is no quicker:
+// its drive is a fighter's, smaller.)
+export const FIGHTER = 12.5;
+export const spoolShare = (metres) => Math.cbrt(Math.max(1, (Number.isFinite(metres) ? metres : FIGHTER) / FIGHTER));
+
 // What each ship shows on screen, and its drive. The hero ships first (the
 // ones a visitor flies), then the traffic and the hunters by their kind.
 export const SHIPS = Object.freeze({
-  xwing: ship('ion', '#ffb0c8', 'Four engine nozzles glowing a hot pinkish orange round a near-white middle; a short haze behind, no flame (A New Hope, the trench run)'),
-  falcon: ship('slot', '#8fd0ff', 'The curved sublight grille across the stern, one band of pale blue-white light; no plume beyond a glow off it (A New Hope, The Empire Strikes Back)'),
-  cruiser: ship('cruiser', '#50dfff', 'Two thruster cans either side of the saucer, cyan-white jets out of them (Rick and Morty, the space cruiser)'),
-  rv: ship('rocket', '#ffb060', 'The home-made rockets under its wings: orange chemical flame with shock diamonds near the ground, faint and wide in space (the site’s own RV)'),
-  tie: ship('ion', '#ff8a6a', 'Twin ion engines behind the cockpit: a dim red-orange glow at the back, no visible plume (A New Hope)', 1),
-  interceptor: ship('ion', '#ff8a6a', 'As the TIE’s: a dim red-orange glow at the back (Return of the Jedi)', 1),
-  tiebomber: ship('ion', '#ff8a6a', 'Two pods’ ion engines: a dim red-orange glow (The Empire Strikes Back)', 1),
-  awing: ship('ion', '#9fd8ff', 'Two big engine pods glowing blue-white (Return of the Jedi, Rebels)', 1),
-  ywing: ship('ion', '#ff9a6a', 'Two nacelles’ ends glowing red-orange (A New Hope)', 1),
-  slave1: ship('ion', '#ffb36a', 'The stern’s engines glowing orange (The Empire Strikes Back)', 1),
-  corvette: ship('ion', '#ff7f6a', 'A bank of eleven engines glowing red-orange across the stern (A New Hope, Rogue One)', 2.5),
-  destroyer: ship('ion', '#9fd8ff', 'Great engine bells glowing blue-white (A New Hope)', 3.5),
-  councilship: ship('cruiser', '#50dfff', 'The Council’s saucer: the cruiser’s two cans, cyan-white (Rick and Morty)', 1.2),
-  saucer: ship('plasma', '#7dff9a', 'A ring of green-white jets round the back of the saucer (Rick and Morty)', 1.2),
-  federation: ship('plasma', '#7dff9a', 'Green-white jets round the back (Rick and Morty, the Galactic Federation)', 1.5),
+  xwing: ship('ion', '#ffb0c8', 12.5, 'Four engine nozzles glowing a hot pinkish orange round a near-white middle; a short haze behind, no flame (A New Hope, the trench run)'),
+  falcon: ship('slot', '#8fd0ff', 34.75, 'The curved sublight grille across the stern, one band of pale blue-white light; no plume beyond a glow off it (A New Hope, The Empire Strikes Back)'),
+  cruiser: ship('cruiser', '#50dfff', 4.5, 'Two thruster cans either side of the saucer, cyan-white jets out of them (Rick and Morty, the space cruiser)'),
+  rv: ship('rocket', '#ffb060', 9, 'The home-made rockets under its wings: orange chemical flame with shock diamonds near the ground, faint and wide in space (the site’s own RV)'),
+  tie: ship('ion', '#ff8a6a', 7.24, 'Twin ion engines behind the cockpit: a dim red-orange glow at the back, no visible plume (A New Hope)'),
+  interceptor: ship('ion', '#ff8a6a', 9.6, 'As the TIE’s: a dim red-orange glow at the back (Return of the Jedi)'),
+  tieadvanced: ship('ion', '#ff8a6a', 9.2, 'Vader’s TIE Advanced: the twin ion engines’ dim red-orange glow at the back (A New Hope)'),
+  tiestriker: ship('ion', '#ff8a6a', 15.2, 'The TIE striker’s ion engines: a dim red-orange glow (Rogue One)'),
+  tiedefender: ship('ion', '#ff8a6a', 9.2, 'The TIE defender’s three pods: a dim red-orange glow (Rebels)'),
+  tiebomber: ship('ion', '#ff8a6a', 7.8, 'Two pods’ ion engines: a dim red-orange glow (The Empire Strikes Back)'),
+  awing: ship('ion', '#9fd8ff', 9.6, 'Two big engine pods glowing blue-white (Return of the Jedi, Rebels)'),
+  ywing: ship('ion', '#ff9a6a', 23.4, 'Two nacelles’ ends glowing red-orange (A New Hope)'),
+  slave1: ship('ion', '#ffb36a', 21.5, 'The stern’s engines glowing orange (The Empire Strikes Back)'),
+  corvette: ship('ion', '#ff7f6a', 150, 'A bank of eleven engines glowing red-orange across the stern (A New Hope, Rogue One)'),
+  destroyer: ship('ion', '#9fd8ff', 1600, 'Great engine bells glowing blue-white (A New Hope)'),
+  councilship: ship('cruiser', '#50dfff', 40, 'The Council’s saucer: the cruiser’s two cans, cyan-white (Rick and Morty)'),
+  saucer: ship('plasma', '#7dff9a', 12, 'A ring of green-white jets round the back of the saucer (Rick and Morty)'),
+  federation: ship('plasma', '#7dff9a', 60, 'Green-white jets round the back (Rick and Morty, the Galactic Federation)'),
 });
 
 // (a guessed engine's colour, engines.js's GUESS: the side's own light)
-const GUESSED = Object.freeze({ drive: 'ion', rim: '#ffc080', screen: 'No engines of its own on screen: one guessed in the middle of its stern, a sublight drive’s', spool: 1 });
+const GUESSED = Object.freeze({ drive: 'ion', rim: '#ffc080', metres: FIGHTER, screen: 'No engines of its own on screen: one guessed in the middle of its stern, a sublight drive’s' });
 
 function drive(name, style, spool, vacuum, air, turbulence, light) {
   return Object.freeze({ name, style, spool: Object.freeze(spool), vacuum, air, turbulence, light });
@@ -78,14 +96,16 @@ function drive(name, style, spool, vacuum, air, turbulence, light) {
 function plume(visible, spread, diamonds, ragged, length) {
   return Object.freeze({ visible, spread, diamonds, ragged, length });
 }
-function ship(driveName, rim, screen, spool = 1) {
-  return Object.freeze({ drive: driveName, rim, screen, spool });
+function ship(driveName, rim, metres, screen) {
+  return Object.freeze({ drive: driveName, rim, metres, screen });
 }
+
 
 export function exhaustOf(kind) {
   const s = (typeof kind === 'string' && Object.hasOwn(SHIPS, kind) ? SHIPS[kind] : null) ?? GUESSED;
   const d = DRIVES[s.drive];
-  return { kind, drive: s.drive, rim: s.rim, screen: s.screen, style: d.style, spool: { up: d.spool.up * s.spool, down: d.spool.down * s.spool }, turbulence: d.turbulence, light: d.light };
+  const k = spoolShare(s.metres);
+  return { kind, drive: s.drive, rim: s.rim, metres: s.metres, screen: s.screen, style: d.style, spool: { up: d.spool.up * k, down: d.spool.down * k }, turbulence: d.turbulence, light: d.light };
 }
 
 const clamp01 = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
@@ -109,6 +129,12 @@ export function coreOf(rim, heat = 1) {
   const [r, g, b] = rgbOf(rim);
   const w = Math.min(0.92, 0.35 + 0.45 * Math.max(0, heat));
   return [mix(r, 1, w), mix(g, 1, w), mix(b, 1, w)];
+}
+
+// a colour as light: the sRGB channel taken to linear (a vertex colour or a
+// material's is linear; the rim is written as it reads on screen)
+export function linearOf(hex) {
+  return rgbOf(hex).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
 }
 
 export function rgbOf(hex) {
@@ -149,3 +175,20 @@ export function flicker(t, seed = 0, depth = 0.05) {
   for (const [f, a] of OCTAVES) v += a * noise1(t * f + seed * 17.13);
   return 1 + depth * Math.max(-1, Math.min(1, v));
 }
+
+// The same turbulence for a shader: exhaustFlicker(t, seed) is flicker's
+// noise, −1 … 1, before its depth (one source for both: the octaves above).
+export const FLICKER_GLSL = /* glsl */ `
+float exhaustHash(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453123); }
+float exhaustNoise(float x) {
+  float i = floor(x);
+  float f = fract(x);
+  float u = f * f * (3.0 - 2.0 * f);
+  return mix(exhaustHash(i), exhaustHash(i + 1.0), u) * 2.0 - 1.0;
+}
+float exhaustFlicker(float t, float seed) {
+  float s = seed * 17.13;
+  float v = ${OCTAVES.map(([f, a]) => `${a.toFixed(2)} * exhaustNoise(t * ${f.toFixed(4)} + s)`).join(' + ')};
+  return clamp(v, -1.0, 1.0);
+}
+`;

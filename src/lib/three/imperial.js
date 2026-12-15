@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { detailLevel } from '../detail';
 import { prefersReducedMotion } from '../hooks';
+import { exhaustOf, flicker, linearOf } from '../flight/exhaustSpec';
 
 const models = {
   destroyer: 'star-destroyer', tie: 'tie-fighter', interceptor: 'tie-interceptor',
@@ -79,11 +80,26 @@ function stream() {
 
 // Concentric layers keep a bright centre from behind and a soft edge
 // from the side. All the engines of a ship share a single transparent draw.
+// Their colours are the exhaust spec's (lib/flight/exhaustSpec.js): the rim
+// the kind shows on screen, as light, and the hottest gas in the middle,
+// that colour taken most of the way to white. HOT and RIM are how bright each
+// burns over the bloom's threshold, as the hand-set colours here were.
+const HOT = 2.3, RIM = 1.4;
+export function exhaustColours(kind) {
+  const spec = exhaustOf(kind);
+  const rim = linearOf(spec.rim);
+  const top = Math.max(...rim);
+  return {
+    cold: rim.map((c) => (c / top) * RIM),
+    hot: rim.map((c) => (0.45 + 0.55 * (c / top)) * HOT),
+    turbulence: spec.turbulence,
+  };
+}
+
 function exhaustGeometry(kind) {
   const positions = [], colours = [], indices = [], uvs = [];
   const capital = kind === 'destroyer', direction = capital ? 1 : -1;
-  const cold = capital ? [0.18, 0.48, 1.2] : [1.4, 0.062, 0.018];
-  const hot = capital ? [1.28, 1.76, 2.3] : [2.1, 0.77, 0.48];
+  const { cold, hot } = exhaustColours(kind);
   const segments = capital ? 40 : 20;
   function shell(engine, phase, rows) {
     const [x, y, z, r] = engine;
@@ -121,10 +137,13 @@ function exhaustGeometry(kind) {
 
 // Object3D.clone copies the mesh but not an assigned callback. A prototype
 // method survives instantiation on both the node and WebGL renderers.
+// Its brightness flickers as the spec's turbulence does: noise over time
+// that never repeats, its seed each copy's own id, so no two ships flicker together.
 class EngineLight extends THREE.Mesh {
   flicker(t) {
+    const turbulence = this.userData.turbulence ?? 0.05;
     this.material.map.offset.y = -(t * 0.82 % 1);
-    this.material.opacity = (this.material.userData.rideFade ?? 1) * (0.87 + 0.055 * Math.sin(t * 6.7) + 0.034 * Math.sin(t * 12.3));
+    this.material.opacity = (this.material.userData.rideFade ?? 1) * 0.9 * flicker(t, this.id * 0.731, turbulence * 1.6);
   }
 
   onBeforeRender(renderer) {
@@ -172,6 +191,7 @@ export function lightImperial(kind, root, { studio = false } = {}) {
   const light = new EngineLight(exhaustGeometry(kind), mat);
   light.name = 'Ion exhaust';
   light.userData.imperialExhaust = true;
+  light.userData.turbulence = exhaustColours(kind).turbulence;
   light.renderOrder = 2;
   root.add(light);
   return light;

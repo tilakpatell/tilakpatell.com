@@ -112,6 +112,8 @@ import { weatherWind } from '../../lib/three/leafSim';
 import { bodyOf } from './landings/bodies';
 import { preload as preloadPhysics } from '../../lib/physics/world';
 import { device } from '../../lib/device';
+import { detailLevel } from '../../lib/detail';
+import { createEngineWash } from './landings/engineWash';
 import { AIR, ENTRY, entryPath, entrySpot, fxAt } from './entry';
 import { createReentry } from './reentry';
 import { PARTY, built, getLoader, loadSharedFigure, rigScene, seedFor, templateIn, warmGameFigure } from './footFigures';
@@ -995,6 +997,12 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   // first landing wants it
   const leaves = createLitter({ level: leafLevel({ tier: device().tier, small }), reduced });
   root.add(leaves.mesh);
+  // what the engines do to the ground coming down and lifting off: the flame's
+  // light on it, the dust blown out from under the ship, the scorch left
+  // (landings/engineWash.js: at true scale, on every level)
+  const wash = createEngineWash({ level: detailLevel(), reduced });
+  const washAt = new V(); // (the ship's place in the root's space, for it)
+  root.add(wash.group);
   (typeof requestIdleCallback === 'function' ? requestIdleCallback : (f) => setTimeout(f, 200))(() => canopy());
 
   // bolts in flight: a white-hot core in a sleeve of the shot's colour,
@@ -1817,6 +1825,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     S.groundTint = new THREE.Color(landing?.ground?.colors?.[1] ?? u.palette?.base ?? u.swatch ?? '#808080').toArray();
     ground.follow(n);
     root.add(ground.mesh);
+    wash.begin({ n, R: S.R, centre: new V(), tint: S.groundTint, air: u.airless ? 0 : 1, kind }); // (in the root's space: the planet's middle its origin)
     if (lp) lp.dispose();
     lp = null;
     physical = false;
@@ -2535,6 +2544,13 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     } else if (S.phase === 'lift') {
       liftFrame();
     }
+    // how hard the engines burn: coming down, enough to hold the ship up as it
+    // settles (most of its thrust, the last of the way slowing it to a stop),
+    // off once it's down; lifting off, all of it
+    S.burn = S.phase === 'lift' ? 1 : S.phase === 'land' && !(S.t >= LAND.down && !S.entry) ? (S.entry ? 0.6 + 0.3 * (S.entry.t / S.entry.path.T) : 0.85) : 0;
+    // (the dust lit by the day round it: dim at night, where only the flame lights it; an airless world's by its sun)
+    if (S.model && S.spot) wash.light(haze ? 0.06 + 0.7 * Math.min(1, Math.max(0, haze.day ?? 1)) : 0.6);
+    if (S.model && S.spot) wash.update(dt, { ship: washAt.copy(S.model.group.position).sub(S.c), height: S.model.group.position.distanceTo(S.c) - S.R, heat: S.burn });
     physicsFrame(dt);
     // the figures where the people are
     if (party && S.phase !== 'land' && S.phase !== 'lift') drawPeople(dt);
@@ -3554,6 +3570,12 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     takeoff() {
       return S.done;
     },
+    // how hard the ship's engines burn on the landing (0 … 1): its flame's throttle
+    burn() {
+      return S.burn ?? 0;
+    },
+    // the engines' wash on the ground, for a check in a browser
+    wash: () => wash.info(),
     // all gone: the ground, the people, the planet turning again
     end() {
       abilities.clear();
@@ -3600,6 +3622,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         x.dispose();
       }
       ground = rocks = haze = sides = null;
+      wash.end();
       leaves.end();
       seeCanopy(null);
       lamps.clear();
@@ -3624,6 +3647,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       partyModels.clear();
       abilities.dispose();
       footHand.dispose();
+      wash.dispose();
       boltGeo.dispose();
       sleeveGeo.dispose();
       fx.dispose();
