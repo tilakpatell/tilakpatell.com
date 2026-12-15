@@ -259,5 +259,4 @@ Why the site works the way it does.
 | 2026-12-14 | [In space, the light probe is a hull’s one diffuse light](2026-12-14-the-probe-is-the-one-diffuse-light-in-space.md) |
 | 2026-12-14 | [Ultra draws Astra’s pixels, or more](2026-12-14-ultra-draws-astras-pixels-or-more.md) |
 | 2026-12-14 | [Rock is lit as airless rock is: its own law, no fill, its measured colours](2026-12-14-rock-is-lit-as-airless-rock-is.md) |
-| 2026-12-15 | [Every hull at its true length, in one metre](2026-12-15-every-hull-at-its-true-length.md) |
 | 2026-12-14 | [Low on a software renderer is not multisampled](2026-12-14-low-on-a-software-renderer-is-not-multisampled.md) |
