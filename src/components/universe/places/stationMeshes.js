@@ -1,0 +1,94 @@
+// A planned station made into meshes: one instanced mesh a slot of its hull
+// (stationPlans.js's buildStation, lib/three/hull's materials) and one for
+// its rocks, so every station of a model in view is the same few draws.
+//
+// DETAIL: { [level]: the plan's detail }; FAR: the far cut's
+// stationMeshes(model, { level, far, max, renderer, materials, build }) → Promise<{ meshes, blink, triangles, dispose() }>
+//   meshes: InstancedMesh[], each with an instanceColor, count 0, hidden, not culled as one (its
+//   instances are a system apart); blink: the running lights' mesh, whose material stationLook.js dims
+//   and lights; materials: a test's stand-in for hullMaterials; build: (model, { detail }) → the plan built,
+//   or a promise of it (stationLook.js's, in a worker; here, on the page)
+
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { hullGeometry, hullMaterials } from '../../../lib/three/hull/materials';
+import { stone } from '../../../lib/three/stone';
+import { buildStation } from './stationPlans';
+
+export const DETAIL = Object.freeze({ low: 0.45, mid: 0.75, high: 1, ultra: 1 });
+export const FAR = 0.3;
+const ROCK = 0x8d857c; // (a grey-brown stone under the hull's pale plates)
+const ROCK_TILE = 22; // (a repeat of the stone's scan, in a station's own units)
+
+// The rocks a station stands on: lib/three/stone's lumps, each face given a flat UV across the way it
+// looks (a tile a `tile` of the station's frame), so the stone's scan lies on it at one size all over.
+function rockGeometry(rocks, far, tile) {
+  const parts = rocks.map((r) => {
+    const g = stone(r.seed, { detail: far ? 3 : 5 }).toNonIndexed();
+    g.deleteAttribute('color');
+    g.scale(r.r, r.r, r.r);
+    g.translate(r.at[0], r.at[1], r.at[2]);
+    const pos = g.attributes.position;
+    const uv = new Float32Array(pos.count * 2);
+    const [a, b, c, n] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    for (let i = 0; i < pos.count; i += 3) {
+      a.fromBufferAttribute(pos, i);
+      b.fromBufferAttribute(pos, i + 1);
+      c.fromBufferAttribute(pos, i + 2);
+      n.copy(b).sub(a).cross(c.sub(a));
+      c.fromBufferAttribute(pos, i + 2);
+      const [ax, ay, az] = [Math.abs(n.x), Math.abs(n.y), Math.abs(n.z)];
+      const [u, v] = ax >= ay && ax >= az ? ['z', 'y'] : ay >= az ? ['x', 'z'] : ['x', 'y'];
+      for (const [k, p] of [a, b, c].entries()) {
+        uv[(i + k) * 2] = p[u] / tile;
+        uv[(i + k) * 2 + 1] = p[v] / tile;
+      }
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return g;
+  });
+  if (parts.length === 1) return parts[0];
+  const merged = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  return merged;
+}
+
+export async function stationMeshes(model, { level = 'high', far = false, max = 8, renderer = null, materials = hullMaterials, build = buildStation } = {}) {
+  const [built, mats] = await Promise.all([build(model, { detail: far ? FAR : (DETAIL[level] ?? 1) }), materials({ renderer, level })]);
+  if (!built) return null;
+  const meshes = [];
+  let blink = null;
+  const add = (geometry, material, name) => {
+    const m = new THREE.InstancedMesh(geometry, material, max);
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3);
+    m.count = 0;
+    m.visible = false;
+    m.frustumCulled = false;
+    m.name = name;
+    meshes.push(m);
+    return m;
+  };
+  for (const [slot, buffers] of Object.entries(built.slots)) {
+    if (!mats[slot] || !buffers.position.length) continue;
+    // (its own material, the maps shared: a station's blink and tint are its model's, not every hull's)
+    const m = add(hullGeometry(buffers), mats[slot].clone(), `${model}:${slot}`);
+    if (slot === 'blink') blink = m;
+  }
+  if (built.rocks.length && mats.rock) {
+    const rock = mats.rock.clone();
+    rock.color.set(ROCK);
+    add(rockGeometry(built.rocks, far, ROCK_TILE * built.scale), rock, `${model}:rock`);
+  }
+  return {
+    meshes,
+    blink,
+    triangles: built.triangles,
+    dispose() {
+      for (const m of meshes) {
+        m.geometry.dispose();
+        m.material.dispose();
+        m.dispose();
+      }
+    },
+  };
+}
