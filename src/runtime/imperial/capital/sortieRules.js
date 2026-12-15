@@ -1,0 +1,79 @@
+// The ship's fighter outside: the TIE Advanced let go from the ventral bay, flown, and brought back
+// up into it. Pure. The release is the site's one carrier launch (lib/land/flight/launch.js's
+// launchAt, the hovering hull's), read in the ship's frame; the bay's rules (when a landing is
+// allowed, how long each takes) are lib/capital/hangar.js's.
+//
+//   MOUTH: the bay's mouth in the ship's frame (hangar.js's shape): under the keel, its axis down
+//   FIGHTER: the TIE Advanced's length and how it flies (src/data/hulls.js's row, metres and seconds)
+//   releaseAt(t) → { at: [x, y, z], pitch, speed, engines, handOver, phase }   in the ship's frame,
+//     t seconds after the launch order: held on its clamps, let go, clear of the keel, away
+//   createFighter(pose, shipPose, shipSpeed) → fighter   the flown state in space, from a release's pose
+//   stepFighter(fighter, input, dt) → fighter
+//     fighter: { at, yaw, pitch, bank, yawRate, pitchRate, speed }; input: { yaw, pitch } −1 … 1,
+//     throttle 0 … 1, boost: bool. Turns build at FIGHTER.snap; the speed holds between FIGHTER.least
+//     and its boost; the bank follows the turn.
+//   velocityOfFighter(fighter) → [x, y, z]
+//   approach(fighter, shipPose, shipMotion) → { mouth, fighter }   the `land` order's facts, the
+//     fighter's place and velocity in the ship's frame (its velocity less the ship's)
+//   dockAt(t, from) → [x, y, z]   the fighter drawn up into the bay over BAY.land, from where it was
+
+import { HULLS } from '../../../data/hulls';
+import { BAY } from '../../../lib/capital/hangar';
+import { LAUNCH, launchAt } from '../../../lib/land/flight/launch';
+import { forwardOf, fromShip, toShip, turnToShip, velocityOf } from './space';
+
+// (the hull's own bay, measured on the model: the docking bay's mouth under the keel, forward of the middle)
+export const MOUTH = Object.freeze({ at: Object.freeze([0, -55, -118]), axis: Object.freeze([0, -1, 0]), width: 150, height: 150 });
+
+const row = HULLS.tieadvanced;
+export const FIGHTER = Object.freeze({ length: row.metres, cruise: row.cruise, boost: row.boost, accel: row.accel, brake: row.brake, turn: row.turn * 0.5, snap: 5, least: 25, pitchMax: 1.5 });
+
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const toward = (now, want, step) => (want > now ? Math.min(want, now + step) : Math.max(want, now - step));
+
+export function releaseAt(t) {
+  const p = launchAt(t, { x: 0, z: 0, heading: 0, keel: MOUTH.at[1] }, { length: FIGHTER.length });
+  // launchAt's bay is LAUNCH.bay aft of its carrier's middle; this hull's is where MOUTH says
+  return { at: [p.x, p.y, p.z - LAUNCH.bay + MOUTH.at[2]], pitch: p.pitch, speed: p.speed, engines: p.engines, handOver: p.handOver, phase: p.phase };
+}
+
+export function createFighter(release, shipPose, shipSpeed = 0) {
+  return {
+    at: fromShip(shipPose, release.at),
+    yaw: shipPose.yaw, pitch: clamp(shipPose.pitch + release.pitch, -FIGHTER.pitchMax, FIGHTER.pitchMax), bank: 0,
+    yawRate: 0, pitchRate: 0, speed: clamp(release.speed + shipSpeed, FIGHTER.least, FIGHTER.boost),
+  };
+}
+
+export function stepFighter(f, input = {}, dt) {
+  const t = Math.max(0, dt);
+  const yawRate = toward(f.yawRate, clamp(input.yaw ?? 0, -1, 1) * FIGHTER.turn, FIGHTER.snap * t);
+  const pitchRate = toward(f.pitchRate, clamp(input.pitch ?? 0, -1, 1) * FIGHTER.turn, FIGHTER.snap * t);
+  const top = input.boost ? FIGHTER.boost : FIGHTER.cruise;
+  const want = FIGHTER.least + clamp(input.throttle ?? 0.5, 0, 1) * (top - FIGHTER.least);
+  const speed = toward(f.speed, want, (want > f.speed ? FIGHTER.accel : FIGHTER.brake) * t);
+  const yaw = f.yaw + yawRate * t;
+  const pitch = clamp(f.pitch + pitchRate * t, -FIGHTER.pitchMax, FIGHTER.pitchMax);
+  const dir = forwardOf({ yaw, pitch });
+  return {
+    at: [f.at[0] + dir[0] * speed * t, f.at[1] + dir[1] * speed * t, f.at[2] + dir[2] * speed * t],
+    yaw, pitch, yawRate, pitchRate, speed,
+    bank: toward(f.bank, -(yawRate / FIGHTER.turn) * 0.9, 3 * t),
+  };
+}
+
+export const velocityOfFighter = (f) => forwardOf(f).map((v) => v * f.speed);
+
+export function approach(fighter, shipPose, shipMotion) {
+  const v = velocityOfFighter(fighter);
+  const sv = velocityOf(shipPose, shipMotion);
+  return { mouth: MOUTH, fighter: { at: toShip(shipPose, fighter.at), velocity: turnToShip(shipPose, [v[0] - sv[0], v[1] - sv[1], v[2] - sv[2]]) } };
+}
+
+const ease = (k) => k * k * (3 - 2 * k);
+
+export function dockAt(t, from) {
+  const k = ease(clamp(t / BAY.land, 0, 1));
+  const to = [MOUTH.at[0], MOUTH.at[1] + FIGHTER.length * 0.6, MOUTH.at[2]];
+  return from.map((v, i) => v + (to[i] - v) * k);
+}

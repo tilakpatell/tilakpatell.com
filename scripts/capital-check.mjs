@@ -1,0 +1,208 @@
+/* global window, document */
+// The Star Destroyer as a capital ship, looked at in a browser (src/runtime/imperial/capital/): a
+// boarding player spawned at each station, the helm taken and put over, the TIE Advanced launched,
+// flown and landed back in its bay. Each step is checked against the ship's own state (the tour's
+// dev hook) and shot. A page error, a step that does not hold, or a view that never loads fails it.
+//
+//   node scripts/capital-check.mjs [--quality high] [--steps stations,helm,sortie] [--out lab/capital]
+//     [--port 5299] [--size 1280x720] [--tag new]
+//
+// Shots are <step>-<what>-<quality>-<tag>.jpg; the rows (the ship's numbers at each) go to report-<quality>-<tag>.json.
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { adapterFor, angleFor, findChromium, launchArgs } from './lib/chromium.mjs';
+
+const HERE = fileURLToPath(new URL('..', import.meta.url));
+const args = {};
+const argv = process.argv.slice(2);
+for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) args[argv[i].slice(2)] = argv[i + 1] === undefined || argv[i + 1].startsWith('--') ? true : argv[++i];
+const quality = String(args.quality ?? 'high');
+const steps = String(args.steps ?? 'stations,helm,sortie,touch').split(',');
+const out = resolve(HERE, String(args.out ?? 'lab/capital'));
+const port = Number(args.port ?? 5299);
+const tag = String(args.tag ?? 'new');
+const [sw, sh] = String(args.size ?? '1280x720').split('x').map(Number);
+const screen = { width: sw || 1280, height: sh || 720 };
+await mkdir(out, { recursive: true });
+
+const { createServer } = await import(join(HERE, 'node_modules/vite/dist/node/index.js'));
+process.chdir(HERE);
+const server = await createServer({ root: HERE, server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
+await server.listen();
+const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), webgpu: false, adapter: adapterFor(), uncapped: false }) });
+const ctx = await browser.newContext({ viewport: screen, screen });
+ctx.setDefaultNavigationTimeout(300000);
+await ctx.addInitScript(() => {
+  const set = (k, v) => window.localStorage.setItem(k, v);
+  set('tp-intro', '1');
+  set('tp-sound', 'off');
+  set('tp-worlds', JSON.stringify('load'));
+  set('tp-software', JSON.stringify('on'));
+  set('tp-tour', 'skipped');
+  window.__tpNoShaderChecks = true;
+});
+const page = await ctx.newPage();
+const errors = [];
+const rows = [];
+const fails = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+
+const open = (query) => page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/deathstar/inside?ship=destroyer&${query}`, { waitUntil: 'domcontentloaded' });
+const ready = () => page.waitForFunction(() => document.querySelector('.imperial-views button') && !document.querySelector('.imperial-status'), null, { timeout: 300000, polling: 250 }).then(() => true, () => false);
+const room = (id) => page.waitForFunction((want) => window.__imperialTour?.room?.()?.id === want && !document.querySelector('.imperial-status'), id, { timeout: 300000, polling: 250 }).then(() => true, () => false);
+const state = () =>
+  page.evaluate(() => {
+    const t = window.__imperialTour;
+    const ship = t.watch.ship();
+    const cam = t.camera();
+    return {
+      room: t.room()?.id, station: t.watch.station, why: t.watch.why,
+      eye: cam ? [cam.position.x, cam.position.z, cam.rotation.y].map((v) => Math.round(v * 100) / 100) : null,
+      motion: ship.motion, course: ship.course, bay: ship.bay.phase, ready: ship.bay.ready, last: ship.last,
+      turnMax: ship.helm.turnMax, speedMax: ship.helm.speedMax, pose: t.watch.pose, fighter: t.watch.fighter,
+      prompt: document.querySelector('.hud-prompt')?.textContent?.trim() ?? null,
+    };
+  });
+const keys = (codes, on) => page.evaluate(([c, o]) => c.forEach((k) => window.__imperialTour.key(k, o)), [codes, on]);
+// the ship's own clock run on by `seconds` (a frame in software can take a second: the watch's clock, not the wall's)
+const run = (seconds) => page.evaluate((s) => new Promise((done) => {
+  const w = window.__imperialTour.watch;
+  const until = w.now + s;
+  const tick = () => (w.now >= until ? done() : setTimeout(tick, 100));
+  tick();
+}), seconds);
+async function shot(step, what, extra = {}) {
+  const file = `${step}-${what}-${quality}-${tag}.jpg`;
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: join(out, file), type: 'jpeg', quality: 84, timeout: 120000 });
+  // (room and view: the names scripts/imperial-tour-sheets.mjs titles a tile by)
+  const row = { room: step, view: what.replace(/-/g, ' '), quality, tag, shot: file, ...extra };
+  rows.push(row);
+  console.log(JSON.stringify(row));
+}
+const hold = (ok, what) => { if (!ok) { fails.push(what); console.error(`FAIL ${what}`); } };
+
+try {
+  if (steps.includes('stations')) {
+    const want = { command: ['bridge', 0, -6.3], gunnery: ['bridge', -0.8, 1.2], hangar: ['hangar', 0, -24] };
+    for (const [id, [where, x, z]] of Object.entries(want)) {
+      await open(`station=${id}`);
+      hold(await ready(), `station ${id} loads`);
+      const s = await state();
+      hold(s.room === where && s.station === id && Math.abs(s.eye[0] - x) < 0.02 && Math.abs(s.eye[1] - z) < 0.02, `spawns at ${id}: ${JSON.stringify(s.eye)} in ${s.room}, standing at ${s.station}`);
+      await shot('station', id, { room: s.room, eye: s.eye, standing: s.station, prompt: s.prompt });
+    }
+  }
+  if (steps.includes('helm')) {
+    await open('station=command');
+    hold(await ready(), 'the bridge loads');
+    hold((await state()).prompt?.includes('Take the helm'), 'the command station offers the helm');
+    await page.evaluate(() => window.__imperialTour.enter());
+    hold(await room('helm'), 'the helm’s view loads');
+    await shot('helm', 'at-rest', { motion: (await state()).motion });
+    await keys(['KeyD', 'KeyW'], true);
+    await run(4);
+    const early = await state();
+    await run(26);
+    const s = await state();
+    await keys(['KeyD', 'KeyW'], false);
+    hold(early.motion.yawRate > 0 && early.motion.yawRate < s.turnMax, `the turn builds: ${early.motion.yawRate} after 4 s`);
+    hold(s.motion.yawRate <= s.turnMax + 1e-9 && s.motion.yawRate > 0.9 * s.turnMax, `the turn holds at its limit: ${s.motion.yawRate} of ${s.turnMax}`);
+    hold(s.motion.speed > 0 && s.motion.speed < 0.4 * s.speedMax, `half a minute is nowhere near full speed: ${s.motion.speed} of ${s.speedMax}`);
+    hold(s.last?.by === 'player' && s.last.type === 'course', 'the course is the player’s order');
+    await shot('helm', 'hard-over', { motion: s.motion, course: s.course, yaw: s.pose.yaw });
+    await page.locator('.imperial-views button', { hasText: 'Console' }).click({ timeout: 240000, noWaitAfter: true });
+    await shot('helm', 'console', {});
+    await page.evaluate(() => window.__imperialTour.enter());
+    hold(await room('bridge'), 'leaving the helm is the bridge again');
+    const back = await state();
+    hold(Math.abs(back.eye[1] + 6.3) < 0.02, `back at the command station: ${JSON.stringify(back.eye)}`);
+  }
+  if (steps.includes('sortie')) {
+    await open('station=hangar');
+    hold(await ready(), 'the hangar loads');
+    hold((await state()).prompt?.includes('Launch in the TIE Advanced'), 'the hangar station offers the launch');
+    await shot('sortie', 'station', {});
+    await page.evaluate(() => window.__imperialTour.enter());
+    hold(await room('sortie'), 'the fighter’s view loads');
+    const s0 = await state();
+    hold(s0.bay === 'launching' && s0.ready === 0, `the bay is launching: ${s0.bay}`);
+    await run(2.2);
+    await shot('sortie', 'release', { bay: (await state()).bay });
+    await page.waitForFunction(() => window.__imperialTour.watch.fighter, null, { timeout: 300000, polling: 200 });
+    await run(3);
+    const s1 = await state();
+    hold(s1.bay === 'flying' && s1.last?.by === 'officer', `out in the fighter the ship is the officer’s: ${JSON.stringify(s1.last)}`);
+    await shot('sortie', 'away', { bay: s1.bay, speed: s1.fighter.speed, last: s1.last });
+    // brought under the bay, slow and climbing: the approach the landing allows
+    await page.evaluate(() => {
+      const w = window.__imperialTour.watch;
+      const p = w.pose;
+      w.fighter = { ...w.fighter, at: [p.at[0] + 118 * Math.sin(p.yaw), p.at[1] - 330, p.at[2] - 118 * Math.cos(p.yaw)], yaw: p.yaw, pitch: 1.5, yawRate: 0, pitchRate: 0, bank: 0, speed: 40 };
+    });
+    // held there, throttled back, until the officer has heaved the ship to for it
+    await keys(['ArrowDown'], true);
+    await page.evaluate(() => new Promise((done) => {
+      const w = window.__imperialTour.watch;
+      const tick = () => {
+        const p = w.pose;
+        if (w.ship().motion.speed < 0.5 && document.querySelector('.hud-prompt')?.textContent?.includes('Land in the bay')) return done();
+        w.fighter = { ...w.fighter, at: [p.at[0] + 118 * Math.sin(p.yaw), p.at[1] - 330, p.at[2] - 118 * Math.cos(p.yaw)], yaw: p.yaw, pitch: 1.5, speed: 30 };
+        setTimeout(tick, 50);
+      };
+      tick();
+      setTimeout(done, 240000);
+    }));
+    const s2 = await state();
+    hold(s2.prompt?.includes('Land in the bay'), `the bay offers the landing: ${s2.prompt}`);
+    await shot('sortie', 'approach', { prompt: s2.prompt });
+    await page.evaluate(() => window.__imperialTour.enter());
+    await keys(['ArrowDown'], false);
+    const s3 = await state();
+    hold(s3.bay === 'landing', `the land order is taken: ${s3.bay}, ${s3.why}`);
+    await run(3);
+    await shot('sortie', 'landing', { bay: (await state()).bay });
+    hold(await room('hangar'), 'the landing ends in the hangar');
+    const s4 = await state();
+    hold(s4.bay === 'docked' && s4.ready === 1 && s4.fighter === null, `the fighter is back in its bay: ${s4.bay}, ${s4.ready}`);
+    await shot('sortie', 'docked', { bay: s4.bay, eye: s4.eye });
+  }
+  if (steps.includes('touch')) {
+    // a supported tablet: a coarse pointer, no keys. The helm's stick and its two engine buttons give the same orders.
+    const tablet = await browser.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: false, deviceScaleFactor: 1 });
+    await tablet.addInitScript(() => {
+      const set = (k, v) => window.localStorage.setItem(k, v);
+      set('tp-intro', '1'); set('tp-sound', 'off'); set('tp-worlds', JSON.stringify('load')); set('tp-software', JSON.stringify('on')); set('tp-tour', 'skipped');
+      window.__tpNoShaderChecks = true;
+      const mm = window.matchMedia.bind(window);
+      window.matchMedia = (q) => (/pointer:\s*coarse/.test(q) ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} } : mm(q));
+    });
+    const pad = await tablet.newPage();
+    pad.on('pageerror', (e) => errors.push(String(e)));
+    await pad.goto(`http://127.0.0.1:${port}/?quality=${quality}#/deathstar/inside?ship=destroyer&view=helm`, { waitUntil: 'domcontentloaded' });
+    const up = await pad.waitForFunction(() => window.__imperialTour?.room?.()?.id === 'helm' && !document.querySelector('.imperial-status'), null, { timeout: 300000, polling: 250 }).then(() => true, () => false);
+    hold(up, 'the helm loads on a tablet');
+    const ahead = pad.locator('button[aria-label="Engines ahead"]');
+    hold((await ahead.count()) === 1 && (await pad.locator('.hud-stick').count()) >= 1, 'the tablet has the stick and the engine buttons');
+    const box = await ahead.boundingBox();
+    hold(box && box.width >= 44 && box.height >= 44, `the engine button is a full touch target: ${box && Math.round(box.width)} px`);
+    await ahead.dispatchEvent('pointerdown', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, bubbles: true });
+    await pad.evaluate(() => new Promise((done) => { const w = window.__imperialTour.watch; const until = w.now + 1.5; const tick = () => (w.now >= until ? done() : setTimeout(tick, 100)); tick(); }));
+    await ahead.dispatchEvent('pointerup', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, bubbles: true });
+    const throttle = await pad.evaluate(() => window.__imperialTour.watch.ship().course.throttle);
+    hold(throttle > 0.3, `holding Ahead opens the throttle: ${throttle}`);
+    const file = `touch-helm-${quality}-${tag}.jpg`;
+    await pad.screenshot({ path: join(out, file), type: 'jpeg', quality: 84, timeout: 120000 });
+    rows.push({ room: 'tablet', view: 'helm by touch', quality, tag, shot: file, throttle });
+    console.log(JSON.stringify(rows.at(-1)));
+    await tablet.close();
+  }
+} finally {
+  await writeFile(join(out, `report-${quality}-${tag}.json`), JSON.stringify({ quality, tag, rows, fails, errors }, null, 2));
+  await browser.close();
+  await server.close();
+}
+if (errors.length) console.error(`FAIL page errors:\n${errors.join('\n')}`);
+process.exit(errors.length || fails.length ? 1 : 0);

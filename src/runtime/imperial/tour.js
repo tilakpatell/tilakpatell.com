@@ -6,6 +6,9 @@ import { modelTexCap } from '../../lib/detail';
 import { DECK_HATCH, destination, smallScans, TRAINING, walk } from './rules';
 import { createPicture } from './picture';
 import { createForce, facingOf } from './force';
+import { spotOf, stationNear } from './capital/deck';
+import { STATION_ROOMS } from './capital/rooms';
+import { createWatch } from './capital/watch';
 
 // The Force's keys (lib/force/powers.js): one press a power; G again throws what the grip holds.
 export const POWER_KEYS = Object.freeze({ KeyQ: 'push', KeyF: 'pull', KeyG: 'grip', KeyR: 'throw', KeyX: 'slam', KeyC: 'sense' });
@@ -17,6 +20,8 @@ const rooms = {
   hangar: [() => import('./hangar'), 'bridge-metal', 'corridor-wear'],
   cockpit: [() => import('./cockpit'), 'bridge-metal', 'cockpit-bay'],
   training: [() => import('./training'), 'corridor-wear'],
+  // the capital ship's stations taken: views that draw themselves (./capital/)
+  ...STATION_ROOMS,
 };
 
 function release(room) {
@@ -49,7 +54,9 @@ export function create(canvas, ctx) {
   const stick = new T.Vector2(), look = new T.Vector3();
   const vertical = new T.Vector3(0, 1, 0);
   const clamp = T.MathUtils.clamp;
-  let viaDeck = false;
+  // the one ship of this hull, and where the player stands on it (./capital/watch.js)
+  const watch = ctx.watch ?? createWatch();
+  let viaDeck = false, pending = null, said;
   let current, busy = false, drag, active = true, door, entering, held, error;
   let width = 1, height = 1;
 
@@ -107,6 +114,7 @@ export function create(canvas, ctx) {
       busy, door, error, entering,
       room: current?.id, spot: current?.spot,
       destinations: current?.destinations,
+      note: current?.note?.() || null,
       spots: current?.spots.map((s) => s.name) ?? [],
     });
   }
@@ -114,7 +122,7 @@ export function create(canvas, ctx) {
     const { id, camera, berths } = current;
     const { x, z } = camera.position;
     if (current.nearby) return current.nearby();
-    const next = destination(id, x, z, camera.rotation.y, berths);
+    const next = destination(id, x, z, camera.rotation.y, berths) ?? stationNear(id, x, z, camera.rotation.y);
     return id === 'hangar' && viaDeck && next === 'corridor' ? 'deck' : next;
   }
   function place(index = 0, from) {
@@ -141,6 +149,15 @@ export function create(canvas, ctx) {
       camera.position.copy(held);
       camera.lookAt(0, 2, held.z - 4);
     }
+    // a station spawned at, or its view left: the camera at the station's own spot
+    const spot = pending?.room === id ? pending : from && spotOf(from)?.room === id ? spotOf(from) : null;
+    if (spot) {
+      camera.position.x = spot.x;
+      camera.position.z = spot.z;
+      camera.rotation.set(0, spot.yaw, 0);
+    }
+    if (!current.draw) watch.stand(pending?.room === id ? pending.station : null);
+    pending = null;
     held = null;
     fit();
     door = nearby();
@@ -170,7 +187,7 @@ export function create(canvas, ctx) {
         else maps.set(name, tex);
       })]);
       if (!active) return;
-      const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, invalidate, reduced: ctx.reduced });
+      const next = await module[id]((name) => maps.get(name), { renderer: frame.renderer, invalidate, reduced: ctx.reduced, watch, go: (to) => change(to, true) });
       if (!active) return release({ ...next, maps });
       maps.forEach((map) => { map.anisotropy = aniso; });
       const from = viaDoor && current?.id;
@@ -204,7 +221,15 @@ export function create(canvas, ctx) {
     }
   }
   function enter() {
-    if (door) change(door, true);
+    // (a view may take the prompt itself: the fighter's landing is an order, not a door)
+    if (door && current.enter?.() !== false) change(door, true);
+  }
+  // a boarding player put at a station (lib/capital/stations.js's spawnAt, by the watch)
+  function spawn(station) {
+    const at = watch.spawn(station);
+    if (!at || busy) return;
+    pending = at;
+    change(at.room);
   }
   function rotate(dx, dy) {
     const rotation = current.camera.rotation;
@@ -256,18 +281,26 @@ export function create(canvas, ctx) {
     e.preventDefault();
     invalidate();
   });
-  change(ctx.entry.room);
+  if (ctx.station && watch.spawn(ctx.station)) spawn(ctx.station);
+  else change(ctx.entry.room);
   if (import.meta.env.DEV && window.__imperialTour) {
     // (the powers, their state and the eye, for scripts/imperial-force-check.mjs)
     Object.assign(window.__imperialTour, {
       power,
       force: () => force,
       camera: () => current?.camera ?? null,
+      // (the ship and where the player stands, for scripts/capital-check.mjs)
+      watch,
+      key: (code, on) => { if (on) keys.add(code); else keys.delete(code); invalidate(); },
+      enter,
+      room: () => current,
     });
   }
 
   return {
-    change, enter, place, power,
+    change, enter, place, power, spawn, watch,
+    // a touch button held as a key is (a station's throttle, a fighter's boost)
+    press(code, on) { if (on) keys.add(code); else keys.delete(code); invalidate(); },
     forceState: () => force?.state(performance.now() / 1000) ?? null,
     drawMap: (ctx, size, target) => current?.drawMap?.(ctx, size, target) ?? null,
     move(x, z) { stick.set(x, z); invalidate(); },
@@ -288,7 +321,17 @@ export function create(canvas, ctx) {
         frame.setRatio(ratio * scale);
         sizePicture();
       }
-      if (current.draw) return current.draw(key, ms / 1000);
+      // the ship lives whatever is drawn: stepped once, here
+      watch.step(ms / 1000);
+      if (current.draw) {
+        const note = current.note?.() || null;
+        if (current.nearby && (door !== (door = nearby()) || note !== said)) {
+          said = note;
+          inform();
+        }
+        return current.draw(key, ms / 1000, stick);
+      }
+      watch.walk(id, camera.position.x, camera.position.z);
       const dx = key('ArrowRight') - key('ArrowLeft');
       const dy = key('ArrowDown') - key('ArrowUp');
       const dt = ms / 1000;
