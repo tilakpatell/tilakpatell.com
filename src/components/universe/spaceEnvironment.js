@@ -45,13 +45,17 @@ export function spaceEnvironment(renderer, sky, opts) {
 //   make({ light, colour, second }) → a PMREM render target (yours to dispose);
 //     second: { light, colour, strength } a second sun's star, where a system has two (its strength the key's share)
 //   setSky(cube | null, gain), again() → make() with the last options, dispose() }
+//   joined: true for a scene in the one picture (lib/three/picture.js: the universe map): no painted star
+//   and no fill in what it makes, the sky alone. The key carries the sun, so a star in the environment
+//   is its light twice, and a rough face turned from the sun took it again through the blur; and the
+//   picture has no fill. The worlds that have not joined keep both until they do.
 // (a star's colour as a tint, half way: its brightest channel kept at the white's; `k` its strength, the key's 1)
 function tint(mesh, colour, k) {
   mesh.material.color.setRGB(9 * k, 8.2 * k, 7.2 * k);
   if (colour) mesh.material.color.multiply(new THREE.Color(...colour.map((c) => 0.5 + (0.5 * c) / Math.max(...colour, 1e-3))));
 }
 
-export function createSpaceEnvironment(renderer, sky) {
+export function createSpaceEnvironment(renderer, sky, { joined = false } = {}) {
   const env = new THREE.Scene();
   const made = [];
   const add = (geo, mat) => {
@@ -62,7 +66,7 @@ export function createSpaceEnvironment(renderer, sky) {
   };
   const picture = add(
     new THREE.SphereGeometry(10, 48, 24),
-    sky ? new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, color: new THREE.Color(3, 3, 3.4) }) : new THREE.MeshBasicMaterial({ color: '#0b0f1c', side: THREE.BackSide }),
+    sky ? new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, color: joined ? new THREE.Color(1, 1, 1) : new THREE.Color(3, 3, 3.4) }) : new THREE.MeshBasicMaterial({ color: '#0b0f1c', side: THREE.BackSide }),
   );
   // (the live sky: its cube read the way out through each point of the sphere, as it was drawn)
   const live = add(
@@ -83,7 +87,9 @@ export function createSpaceEnvironment(renderer, sky) {
   // the same material's program as the first's, so it primes and compiles nothing new, and hidden with none)
   const twin = add(star.geometry, new THREE.MeshBasicMaterial());
   twin.visible = false;
-  add(new THREE.SphereGeometry(2.2, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.45, 1.1) })).position.copy(FILL).multiplyScalar(7);
+  const fill = add(new THREE.SphereGeometry(2.2, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.45, 1.1) }));
+  fill.position.copy(FILL).multiplyScalar(7);
+  fill.visible = !joined;
   const pmrem = new THREE.PMREMGenerator(renderer);
   return {
     async prime({ frame } = {}) {
@@ -120,7 +126,8 @@ export function createSpaceEnvironment(renderer, sky) {
       last = { light, colour, second };
       tint(star, colour, 1);
       star.position.copy(light).normalize().multiplyScalar(7);
-      twin.visible = Boolean(second?.light);
+      star.visible = !joined;
+      twin.visible = !joined && Boolean(second?.light);
       if (twin.visible) {
         tint(twin, second.colour ?? null, Math.max(0, Math.min(1, second.strength ?? 1)));
         twin.position.copy(second.light).normalize().multiplyScalar(7);
