@@ -9,12 +9,11 @@
 // Hangar's page last used: the Shipyard, as tp-hangar-tab says). At
 // 1280 × 720 it shoots desk.webp, checks the showroom drew a ship (the stage
 // with its canvas against the stage without it, and the canvas inspector's
-// colour entropy), earns credits through the dev hook, stages the Flak burst
-// in the list's Secondary, reads the purchase bar's total, applies, and reads
-// tp-pilot and tp-universe-loadout back; then, on the X-wing's own hull,
-// picks a Quad in Engines: the hull stays Stock ("Stock hull · tuned"), the
-// stats change, Apply keeps the X-wing's model and keeps the tune under
-// tp-universe-tune (and no garage hull). Exit 1 on any miss.
+// colour entropy), earns credits and levels through the dev hook, stages
+// the Hutt gold paint in the list's Paint, reads the purchase bar's total,
+// applies, and reads tp-pilot and tp-universe-loadout back; and checks the
+// front door offers the paint alone (a ship flies as it came: no parts, no
+// garage builds). Exit 1 on any miss.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
@@ -158,13 +157,19 @@ try {
     if (d > 0.4 && e > 1) pass(`the showroom drew a ship (entropy ${e} bits, ${d.toFixed(2)} off the empty stage)`);
     else fail(`the showroom looks empty (entropy ${e}, ${d.toFixed(2)} off the empty stage)`);
 
-    // credits, then the Flak burst staged (level 4: ten war wins' xp)
-    await page.evaluate(() => window.__universeDebug.economy.earn('warWin', 10));
-    await openSlot(yard, 'secondary');
-    await yard.locator('.yl-row', { hasText: 'Flak burst' }).click();
+    // the front door: the paint, and nothing to bolt on
+    const cats = await yard.locator('.yl-cat[data-slot]').evaluateAll((els) => els.map((e) => e.dataset.slot));
+    report.categories = cats;
+    if (cats.join() === 'paint') pass('the front door offers the paint alone');
+    else fail(`the front door's categories: ${cats.join(', ')}`);
+
+    // credits and level 8 (ninety war wins), then the Hutt gold staged
+    await page.evaluate(() => window.__universeDebug.economy.earn('warWin', 90));
+    await openSlot(yard, 'paint');
+    await yard.locator('.yl-row', { hasText: 'Hutt gold' }).click();
     const total = await yard.locator('.yc-total b').innerText();
     report.total = total;
-    if (/\d[\d,]* ¢/.test(total) && !/^0 ¢$/.test(total)) pass(`the bar says ${total}`);
+    if (/^[1-9][\d,]* \S+$/.test(total)) pass(`the bar says ${total}`); // (in the ship's money: lib/money.js)
     else fail(`the bar's total reads "${total}"`);
     const apply = yard.getByRole('button', { name: 'Apply and launch' });
     if (await apply.isEnabled()) pass('Apply is ready');
@@ -172,58 +177,21 @@ try {
     await apply.click();
     // (the wallet writes half a second after a change: economy.js's SAVE_AFTER)
     await page
-      .waitForFunction(() => (JSON.parse(localStorage.getItem('tp-pilot') ?? '{}').data?.owned ?? []).includes('part:secondary:flak'), null, { timeout: 5000, polling: 200 })
+      .waitForFunction(() => (JSON.parse(localStorage.getItem('tp-pilot') ?? '{}').data?.owned ?? []).includes('paint:paint:huttgold'), null, { timeout: 5000, polling: 200 })
       .catch(() => {});
     const saved = await page.evaluate(() => ({ pilot: JSON.parse(localStorage.getItem('tp-pilot') ?? 'null'), loadout: JSON.parse(localStorage.getItem('tp-universe-loadout') ?? 'null') }));
     const pilot = saved.pilot?.data ?? saved.pilot; // (saves.js keeps it as { v, data })
     report.owned = pilot?.owned;
-    if (pilot?.owned?.includes('part:secondary:flak')) pass('tp-pilot owns part:secondary:flak');
-    else fail(`tp-pilot doesn't own the flak: ${JSON.stringify(pilot?.owned)}`);
+    if (pilot?.owned?.includes('paint:paint:huttgold')) pass('tp-pilot owns paint:paint:huttgold');
+    else fail(`tp-pilot doesn't own the Hutt gold: ${JSON.stringify(pilot?.owned)}`);
     const l = saved.loadout?.data ?? saved.loadout;
-    if (l?.xwing?.secondary === 'flak') pass('tp-universe-loadout flies the flak on the X-wing');
+    if (l?.xwing?.paint === 'huttgold') pass('tp-universe-loadout paints the X-wing Hutt gold');
     else fail(`tp-universe-loadout's X-wing: ${JSON.stringify(l?.xwing)}`);
+    if (Object.keys(l?.xwing ?? {}).join() === 'paint') pass('the loadout kept holds the paint alone');
+    else fail(`the loadout kept holds ${JSON.stringify(l?.xwing)}`);
     if (!(await yard.isVisible().catch(() => false))) pass('Apply and launch closed the yard');
     else fail('the yard stayed open after Apply');
-    const arms = await page.evaluate(() => {
-      const a = window.__universeDebug.arms();
-      a.select(1);
-      return a.id;
-    });
-    if (arms === 'flak') pass('the armoury fires the flak on line 2');
-    else fail(`the armoury's line 2 is ${arms}`);
-    // ── a module on the crew's own ship: tuning, not a garage build ──
-    await page.evaluate(() => window.__universeDebug.economy.earn('warWin', 10));
-    const was = await page.evaluate(() => ({ ...window.__universeDebug.state.stats }));
-    await page.keyboard.press('h');
-    await yard.waitFor({ timeout: 60000 });
-    await openSlot(yard, 'engines');
-    const hint = await yard.locator('.yl-quiet').first().innerText();
-    if (/tunes it: its numbers, not its looks/.test(hint)) pass('Engines says a module tunes the crew’s own ship');
-    else fail(`Engines' hint reads "${hint}"`);
-    await yard.locator('.yl-row', { hasText: 'Quad' }).click();
-    const caption = await yard.locator('.yard-caption').innerText();
-    if (/Stock hull · tuned/.test(caption)) pass(`the caption reads "${caption.split(' · ').slice(1).join(' · ')}"`);
-    else fail(`the caption reads "${caption}"`);
-    await sharp(await page.screenshot()).webp({ quality: 82 }).toFile(join(OUT, 'tune.webp'));
-    await yard.getByRole('button', { name: 'Apply and launch' }).click();
-    await page.waitForFunction(() => Boolean(JSON.parse(localStorage.getItem('tp-universe-tune') ?? 'null')), null, { timeout: 5000, polling: 200 }).catch(() => {});
-    const tuned = await page.evaluate(() => {
-      const kept = (k) => {
-        const v = JSON.parse(localStorage.getItem(k) ?? 'null');
-        return v?.data ?? v;
-      };
-      const s = window.__universeDebug.state;
-      return { tune: kept('tp-universe-tune'), hull: kept('tp-universe-hull'), kind: s.kind, build: s.build, garageModel: Boolean(s.model?.build), stats: { ...s.stats } };
-    });
-    report.tune = tuned;
-    if (tuned.tune?.xwing?.engines === 'quad') pass('tp-universe-tune keeps the Quad on the X-wing');
-    else fail(`tp-universe-tune: ${JSON.stringify(tuned.tune)}`);
-    if (!tuned.hull?.xwing && !tuned.build && !tuned.garageModel) pass('the hull is still Stock: no garage build kept or flown');
-    else fail(`the hull changed: ${JSON.stringify({ hull: tuned.hull, build: tuned.build, garageModel: tuned.garageModel })}`);
-    if (tuned.kind === 'xwing') pass('Apply kept the X-wing’s model');
-    else fail(`the ship is ${tuned.kind}`);
-    if (tuned.stats.accel > was.accel) pass(`the stats changed (acceleration ${was.accel.toFixed(2)} → ${tuned.stats.accel.toFixed(2)})`);
-    else fail(`the stats didn't change: ${was.accel} → ${tuned.stats.accel}`);
+    await sharp(await page.screenshot()).webp({ quality: 82 }).toFile(join(OUT, 'painted.webp'));
     if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
     await ctx.close();
   }

@@ -1,0 +1,61 @@
+HAND-OVER: the Astra route, lead lane (session_01HdSkfCq6cbGW77WkcXLd8M, 2026-12-15)
+
+OWNER'S ORDERS. Astra is the site's own code ("astra shouldnt be worked on lol tilakpatell.com is main now");
+generated worlds are Astra's alone ("replace tilakpatells logic for astra for world generation completely");
+"every single old site generated gets regenerated next live with new astra world rendering"; "no random floating
+or phase through things"; the planet seen from the map is the same living planet on one clock; the descent does
+the loading, never a cover after. Orchestrator session_01HdSkfCu4yof4aLdWVpXt7t; merge captain
+session_01HdSkfDQSaGRStJy86gr7Xx merges (trains). Do not ask the owner anything.
+
+THE SEQUENCE (written in #2584's description)
+1 #2584 claude/astra-in-site: src/astra = Astra main c34ad4b4 (a9405ee + #2 elevate + #4 air), its suite in
+  npm test (src/astra/tests/suite.test.js), credits, pin/manifest/patch retired. On train 11, after #2559.
+2+3 claude/astra-worlds (this branch, stacked on #2584, real-galaxy's old-ids and astra-rows merged in, and
+  claude/astra-hosted-ground merged in): generated worlds are Astra's, and Astra draws them.
+
+WHAT IS IN claude/astra-worlds
+- src/lib/space/world.js (+test): the one way into a generated world. addressOf (old e: ids via oldIds.js),
+  worldOf (Astra lookup; an old id's index past Astra's count wraps), heightOf (terrainHeight, metres),
+  climateOf (Astra's climateAt on the real-size world: the right wind).
+- src/lib/land/flight/astraSpec.js: astraSpecOf(id) builds the flight spec from Astra's world alone (family,
+  profile, colours from tint/ray, places, hosted ground). planetSpec.js routes every non-wonder generated id
+  and every u1:mw address to it. ?astra=0 is gone.
+- lib/land/flight/hosted.js: hosted field = terrainHeight; placedRound keeps places in metres round the spot.
+- expanse/flight/hosted/: frame.js (site camera -> Astra frame, tested vs nav.js), astra.js (loads Astra on
+  the flight's renderer, ready/progress/stage), depth.js (leaves to depth, bent by the sphere's fall),
+  hook.js (site scene drawn in Astra's beforeResolve), assets.js (Astra names -> explorer files),
+  levels.js (quality and elevate list per level). module.js wires it; ground.js makes no cover for hosted.
+
+IN PROGRESS: 122 test failures in 35 files from the switch (run: npx vitest run src/components/expanse
+src/lib/land src/lib/space src/components/universe). Two kinds:
+ (D) the old generator's drawing of generated worlds, to be deleted with its tests (name them in the PR):
+     lib/land/flight orbitMap(+worker: the MAP's generated planet texture: that is part B, wait), generated.js,
+     sphereField, biomeSets, characters, variety use, astraRelief/Tectonics/Volcano/Climate, drainage,
+     biomeTint, floraLook, tufts; expanse/flight astraSurface, astraAir, astraGiant, astraTrees, astraNight,
+     astraStone, astraGlacier, shore, tuftField/tuftGrass, woodland*, the generated sea in water.js, the
+     generated sky in skyLook.js, weather.js's generated weather. Check each for authored-world use first.
+ (A) readers to adapt to the Astra spec: planets.test, planetSpec.test (TERRAIN_VERSION hash: bump to 9),
+     module.test (generated flights), lifeScene, events/eventTables, landmarkFiles, wonderScene,
+     shared/flight.test (descent air reads spec.astra: profileOf must match lib/space/astra.js's keys order),
+     field.test.
+ Rogue worlds (e:..:w<n>) still use generatedSpecOf: propose their Astra mapping to real-galaxy
+ (session_01HdSkfBttnFsomQxRz4NmJu) before removing generated.js.
+
+FINDING (sent to the orchestrator): A cannot go live before B. The map draws its own generator's planet at an
+old address while the flight opens Astra's world there (E:1,0:0:4: rock on the map, a giant in Astra). So A and
+B land together as one switch. expanse/shared/flight.js (the map's face to the flight) already reads Astra's
+world for landable() and air(); its tests over the map's planets fail until B makes the map's planets Astra's.
+RULING ASKED of the orchestrator: the map's generated systems (components/expanse/gen, ~110 importers) go to
+the real-galaxy lane (part B); this lane does the world and its ground (part A). No answer yet.
+
+READINESS CONTRACT (planet-flight lane, session_01HdSkfCAyAhWLfa8JYqindi; lands as
+src/lib/land/flight/readiness.js): prepare resolves only when ready; progress every 2 s, never back; a 20 s
+stall ends the hold; stats() {leaves, under, holes, stale}; heights from the one CPU function. Astra's ground
+program compiles ~80 s in one blocking call in software GL: split it (KHR_parallel_shader_compile, programs one
+by one across frames, start at commit, cache binaries); measure Low and High.
+
+WIND: the HUD's 30-36 m/s comes from Astra climate without the real radius; climateOf in world.js gives the
+real one: point the HUD's climate line at it.
+
+TRAPS: unshare after merging main wrote landed files duplicating main's lines: compare against origin/main and
+delete what is not yours. public/github.json after a build: check out again. Software GL only here.

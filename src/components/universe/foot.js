@@ -27,9 +27,12 @@
 import { FIRST, lead, scatter } from '../../lib/combat/accuracy';
 import { segCapsule } from '../../lib/combat/bolt';
 import { createPress } from '../../lib/press';
-import { sizeOf } from './scale';
+import { MAP_METRE } from '../../data/hulls';
+import { LENGTH, SHIP_SIZE, sizeOf } from './scale';
 
-export const METRE = 0.027; // map units (the ship's 0.26 long is about an RV's ten metres)
+// map units in a metre: the map's own (src/data/hulls.js), so a ship drawn as
+// long as it flies stands at its true size beside the people on foot
+export const METRE = MAP_METRE;
 
 export const FOOT = {
   walk: 1.8 * METRE, // a second
@@ -88,16 +91,14 @@ export const TROOPS = {
 export const BOLT = { speed: FOOT.bolt, range: FOOT.bolt * FOOT.boltLife };
 const STANDS = 2.2 * METRE; // the least a solid stands (a rock you can't see over); `top` if it says
 
-// how big each ship is parked, against the people who fly it (in flight
-// they're all drawn the same size): a scale on the flying model
-// (the Star Destroyer as it flies, 3.5 ship lengths, about the Falcon's size
-// on the ground: its true length against Vader would be forty times that, a
-// ship no landing has room for)
-export const PARKED = { rv: 1.1, cruiser: 0.55, xwing: 1.35, falcon: 3.2, destroyer: 1 };
-// how long a parked ship is against a fighter's flying length: PARKED on its
-// own size (scale.js's SHIP_SIZE, which the flying model already has in it), for
-// what stands clear of it, walks round it and boards it (`other`: a kind PARKED doesn't know)
-export const parkedSpan = (kind, other = 1) => (PARKED[kind] ?? other) * sizeOf(kind);
+// how long a ship is, flying and parked alike: its true length
+// (src/data/hulls.js, through scale.js's SHIP_SIZE), so it's drawn the same
+// size on foot as in flight. parkedSpan, in the map's ship lengths (scale.js's
+// LENGTH), for what stands clear of it, walks round it and boards it;
+// shipLength in map units. A kind with no row of its own is `other` (a
+// fighter's, one ship length, unless the caller says)
+export const parkedSpan = (kind, other = 1) => (typeof kind === 'string' && Object.hasOwn(SHIP_SIZE, kind) ? sizeOf(kind) : other);
+export const shipLength = (kind) => LENGTH * sizeOf(kind);
 
 // ── vectors (arrays of three) ──
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

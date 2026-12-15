@@ -11,7 +11,7 @@
 //   LOOKS=0.15:0,1:0,1:1            throttle:boost[:seconds], one a column; a
 //                                   look's seconds run on from the last, so
 //                                   1:1:0.1,1:1:0.2 is a boost lighting
-//   STEPS=18 (8 is a small device's), COLS, W, H, PORT, WAIT
+//   STEPS=18 (8 is a small device's), AIR=0 (1: at sea level), COLS, W, H, PORT, WAIT
 import { chromium } from 'playwright-core';
 
 const kind = process.argv[2] ?? 'falcon';
@@ -27,7 +27,7 @@ try {
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(`http://localhost:${PORT}/scripts/preview/exhaust.html?kind=${kind}&w=${W}&h=${H}&steps=${process.env.STEPS ?? 18}`);
+  await page.goto(`http://localhost:${PORT}/scripts/preview/exhaust.html?kind=${kind}&w=${W}&h=${H}&steps=${process.env.STEPS ?? 18}&air=${process.env.AIR ?? 0}`);
   const real = await page.waitForFunction(() => window.__exhaust?.ready, null, { timeout: Number(process.env.WAIT ?? 180000), polling: 250 }).then(
     () => true,
     () => false,

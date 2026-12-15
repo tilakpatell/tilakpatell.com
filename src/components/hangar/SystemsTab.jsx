@@ -11,8 +11,7 @@ import { priced } from '../../lib/money';
 // table (the rows' columns line up, a subgrid): its mark, its name and what
 // it does in a few words, its tier as a track of five (the next one
 // outlined), what it does now and at the next tier, and the one button that
-// fits it. A tier is bought for this crew alone (its ship, or the garage
-// build it flies in its place) and never sold back; Mk III to Mk V take
+// fits it. A tier is bought for this crew's ship alone and never sold back; Mk III to Mk V take
 // some of their price in the system's parts, made at a station's works, and
 // Mk IV and Mk V a rare from far out as well (the rules: universe/ships/).
 // What a tier takes runs under its row: each good's icon, how many, how
@@ -46,12 +45,12 @@ function whyNot(r, credits) {
   return cap(r.pill.text);
 }
 
-export default function SystemsTab({ ship, build = null }) {
+export default function SystemsTab({ ship }) {
   const { economy, market, version } = useEconomy();
   const [said, setSaid] = useState(null);
   // (the wallet's version says its credits or what it owns changed: read here, as useYard reads it)
-  const sign = useMemo(() => signatureLine(ship, build), [ship, build]);
-  const rows = useMemo(() => (version >= 0 ? systemRows({ crew: ship, build, economy, market }) : []), [ship, build, economy, market, version]);
+  const sign = useMemo(() => signatureLine(ship), [ship]);
+  const rows = useMemo(() => (version >= 0 ? systemRows({ crew: ship, economy, market }) : []), [ship, economy, market, version]);
   const buy = (row) => {
     const r = economy?.checkout([row.item]);
     setSaid(r?.ok ? `${row.item.name} fitted` : null);

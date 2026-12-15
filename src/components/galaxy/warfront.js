@@ -741,13 +741,16 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
     // (dev hooks: end the battle now, `winner` the team that wins; a battle
     // here now, whatever the war says, `attacker` a side of the war you fight
     // in (its liberator, unless it's said) or the Hutts, and `kind` a kind of
-    // battle (battles.js's BATTLE_KINDS) or the system's own, for the checks)
+    // battle (battles.js's BATTLE_KINDS) or the system's own, and `seed` the
+    // battle's own (its plan is drawn from it; the second it's forced at,
+    // unless it's given, so a check can pin the plan it fights), for the checks)
     win(winner) {
       battle?.end?.(winner);
     },
-    force(attacker, kind = null) {
+    force(attacker, kind = null, pin = null) {
       if (!sys) return;
       const ms = now();
+      const seed = Number.isInteger(pin) ? pin : Math.floor(ms / 1000);
       const war = warOfSide(attacker) ?? allegiance()?.war ?? DEFAULT_WAR;
       const w = WARS[war];
       const by = attacker === 'hutt' || warOfSide(attacker) ? attacker : w.liberator;
@@ -755,7 +758,7 @@ export function createWarFront(scene, { models, small = false, reduced = false, 
       const sides = teamsOf(by, defender);
       stop();
       forced = true;
-      start({ id: `dev.${war}.${sys.id}.${Math.floor(ms / 1000)}`, war, sys: sys.id, step: campaignAt(ms).step, seed: Math.floor(ms / 1000), attacker: by, defender, sides, attackerTeam: sides.indexOf(by), ...(kind ? { kind } : {}), start: ms, fightEnd: ms + GCW.fight, end: ms + GCW.step, fighting: true }, ms);
+      start({ id: `dev.${war}.${sys.id}.${seed}`, war, sys: sys.id, step: campaignAt(ms).step, seed, attacker: by, defender, sides, attackerTeam: sides.indexOf(by), ...(kind ? { kind } : {}), start: ms, fightEnd: ms + GCW.fight, end: ms + GCW.step, fighting: true }, ms);
     },
     // a space level's Starfighter Assault here, now, in place of the war's
     // battle: `level` (starfighter.js's levelOf), on `side` (the oath's, or

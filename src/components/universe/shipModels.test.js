@@ -8,15 +8,14 @@ import { PAINTABLE } from './shipModelsCore';
 import * as THREE from 'three';
 import { BUILT, DESTROYER_ENGINES, DESTROYER_HULL, ENGINES, LENGTH, SHIP_MODELS, buildShip } from './shipModels';
 import { HERO_ENGINES, MOUNTED_ENGINES } from './engines';
-import { MOUNTS } from './moduleMounts';
 import { sizeOf } from './scale';
 
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
 const onSite = (path) => existsSync(at(path)) || Boolean(PUBLISHED[path.slice(1)]);
 
 describe('the ships you fly', () => {
-  it('has the game’s X-wing, the fleet Falcon, the RV and the site’s own Star Destroyer, each in the site', () => {
-    expect(SHIP_MODELS).toEqual({ xwing: '/models/galaxy/surface/xwing.glb', falcon: '/models/universe/arrivals/falcon-sm.glb', rv: '/models/universe/rv-wings.glb', destroyer: DESTROYER_HULL });
+  it('has charles.woods’s full-resolution X-wing, the fleet Falcon, Meshy’s RV and the site’s own Star Destroyer, each in the site', () => {
+    expect(SHIP_MODELS).toEqual({ xwing: '/models/galaxy/hero/xwing.glb', falcon: '/models/universe/arrivals/falcon-sm.glb', rv: '/models/universe/rv-wings.glb', destroyer: DESTROYER_HULL });
     // (the one constant for the Star Destroyer's hull: the fleet's master, named by lib/three/imperial.js alone,
     // credited as the site's own in the games' credits; the 2017 game's hull went with its credit)
     expect(DESTROYER_HULL).toBe(imperialHull('destroyer', 'near', 'high').url);
@@ -24,7 +23,7 @@ describe('the ships you fly', () => {
     expect(GAMES['imperial/star-destroyer'].authors).toEqual(['Tilak Patel']);
     expect(CREDITS['galaxy-destroyer']).toBeUndefined();
     for (const [kind, url] of Object.entries(SHIP_MODELS)) expect(onSite(url), kind).toBe(true);
-    expect(CREDITS['surface-xwing']?.author).toBe('EA DICE');
+    expect(CREDITS['galaxy-xwinghd']).toMatchObject({ file: SHIP_MODELS.xwing, author: 'charles.woods', license: 'CC-BY-4.0' });
     expect(CREDITS['arrivals-falcon-sm']).toMatchObject({ file: SHIP_MODELS.falcon, license: 'CC-BY-4.0' });
     // (the Sketchfab ones retired with their files)
     for (const name of ['xwing-hd', 'falcon-hd']) {
@@ -34,8 +33,9 @@ describe('the ships you fly', () => {
   });
 
   it('paints the hull materials and leaves its windows as they come', () => {
-    for (const name of ['Mat_XWing_Fuselage_LOD', 'Mat_XWing_Wings_LOD', 'Mat_XWing_LandingGear_LOD']) expect(PAINTABLE.xwing.test(name), name).toBe(true);
-    for (const name of ['Windows', 'Mat_XWing_decal_ca']) expect(PAINTABLE.xwing.test(name), name).toBe(false);
+    // (the hero X-wing's names, scripts/hero-ships.mjs's XWING)
+    for (const name of ['xwing_fuselage', 'xwing_wings', 'xwing_nose']) expect(PAINTABLE.xwing.test(name), name).toBe(true);
+    for (const name of ['xwing_glass', 'xwing_canopy_frame', 'xwing_cockpit_seat', 'xwingEngineGlow']) expect(PAINTABLE.xwing.test(name), name).toBe(false);
     for (const name of ['Main_Shader1', 'Details_Shader1']) expect(PAINTABLE.falcon.test(name), name).toBe(true);
     expect(PAINTABLE.falcon.test('Windows_Shader1')).toBe(false);
     // (the Star Destroyer's painted plating by the file's own name; its galleries, drives, liners and lights left)
@@ -43,22 +43,25 @@ describe('the ships you fly', () => {
     for (const name of ['Service galleries', 'Drive casings', 'Engine liner', 'Engine core', 'Warm lights', 'Cool lights', 'Imperial alloy']) expect(PAINTABLE.destroyer.test(name), name).toBe(false);
   });
 
-  it('fits every ship to one length times its size: a fighter one ship length, the Star Destroyer three and a half', () => {
+  // (its true length since 2026-12-15, src/data/hulls.js through SHIP_SIZE, measured as built: three and a half
+  // ship lengths the Destroyer and one each fighter before, fitted by BUILT rather than measured)
+  it('fits every ship to one length times its size, its true length, the Star Destroyer’s too', () => {
     const d = buildShip('destroyer', {});
     expect(d.size).toBe(sizeOf('destroyer'));
-    expect(d.pivot.scale.x).toBeCloseTo((LENGTH * 3.5) / BUILT, 12);
     // (its stand-in is built to the model's box: BUILT long, a little over half as broad, nose to −z)
     d.group.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(d.group);
     const dims = box.getSize(new THREE.Vector3());
     // (as long as its hull to the bells' station: the model's corners run a little further aft)
-    expect(dims.z / (LENGTH * 3.5)).toBeGreaterThan(0.94);
-    expect(dims.z / (LENGTH * 3.5)).toBeLessThan(1.000001); // (the middle bell's mouth is at the hull's very end)
+    expect(dims.z / (LENGTH * d.size)).toBeGreaterThan(0.94);
+    expect(dims.z / (LENGTH * d.size)).toBeLessThan(1.000001); // (the middle bell's mouth is at the hull's very end)
     expect(dims.x / dims.z).toBeCloseTo(970.2 / 1600, 1);
     d.dispose();
     const rv = buildShip('rv', {});
-    expect(rv.size).toBe(1);
-    expect(rv.pivot.scale.x).toBeCloseTo(LENGTH / BUILT, 12);
+    expect(rv.size).toBe(sizeOf('rv'));
+    rv.group.updateMatrixWorld(true);
+    const rb = new THREE.Box3().setFromObject(rv.group).getSize(new THREE.Vector3());
+    expect(Math.max(rb.x, rb.z)).toBeCloseTo(LENGTH * rv.size, 6);
     rv.dispose();
     // (a garage build is its own size, whoever flies it)
     expect(sizeOf(null)).toBe(1);
@@ -94,9 +97,5 @@ describe('the ships you fly', () => {
     expect(MOUNTED_ENGINES.destroyer).toEqual(HERO_ENGINES.destroyer);
     expect(HERO_ENGINES.destroyer.map((e) => e.r)).toEqual([bigR, bigR, bigR, smallR, smallR, smallR, smallR]);
     for (const e of HERO_ENGINES.destroyer) expect(e.colour).toBe('#bfe4ff');
-    // and the hangar's collars go round the three great ones
-    expect(MOUNTS.destroyer.engines).toEqual(big);
-    expect(MOUNTS.destroyer.ring).toBeGreaterThan(bigR); // (just clear of the mouth)
-    expect(MOUNTS.destroyer.ring).toBeLessThan(bigR * 1.1);
   });
 });

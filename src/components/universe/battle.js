@@ -441,7 +441,12 @@ export function createBattle({ war, attacker = 0, at = [0, 0, 0], axis = [1, 0],
       }
       // you
       if (!done && youOk && o.team !== b.you.team && sweptHit(p0, p1, b.you.prev, b.you.pos, 0.3) !== null) {
-        out.push({ type: 'hurt', damage: BATTLE.youHurt[o.kind], kind: o.kind, from: copy(v3(), p0) }); // (from: where the shot was a frame ago, its side)
+        // (what shoots at you in your own dogfight, the fighters' lasers and point-defence, lands as hard as the
+        // difficulty has it, no harder than at 1: battleDifficulty.js. Since every hull took its true length,
+        // 2026-12-15, a pilot near a 1,600 m flagship has its batteries in reach even when struggling, and fewer
+        // fighters on you no longer meant less hurt by itself; the turbolasers and torpedoes, meant for ships, as they were)
+        const soft = (o.kind === 'flak' || o.kind === 'laser') && b.difficulty !== null ? Math.min(1, b.difficulty) ** 2 : 1; // (squared: a struggling pilot meets more of them one at a time, so the hits alone don't fall)
+        out.push({ type: 'hurt', damage: BATTLE.youHurt[o.kind] * soft, kind: o.kind, from: copy(v3(), p0) }); // (from: where the shot was a frame ago, its side)
         done = true;
       }
       // a battery a fighter's strafing (one of the plan's only lights up: its hp's the director's)

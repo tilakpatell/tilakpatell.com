@@ -10,7 +10,9 @@ import {createEcology,habitat} from './ecology.js'
 import * as T from 'three'
 import {leafShadow} from './penumbra.js'
 import {standVisibility} from './stand.js'
-import {terrainPatch,terrainHeight} from './terrain.js'
+import {terrainPatch,terrainHeight,createTerrainTexture,inlandWater} from './terrain.js'
+import {elevated} from './elevate.js'
+import {coverSampler,coverWeights,coverGrowth} from './cover.js'
 import {surfaceLight} from './photometry.js'
 const V=T.Vector3
 const tau=2*Math.PI, Y=new V(0,1,0)
@@ -457,6 +459,12 @@ export function createGrove(texture){
  const deadwood=createDeadwood(mesh,rnd)
  const cull=standVisibility()
  let lastHabitat=''
+ // With the cover elevation, plants ask the ground's rule table where they
+ // can stand. Answers are kept per planted cell, which never moves.
+ const coverOn=elevated('cover')
+ const fields=coverOn?coverSampler(createTerrainTexture(T).image.data):null
+ const standing=new Map()
+ let standingSite=''
  function prepare(gl,v){
   const patch=terrainPatch(v)
   let {up,height,scale,u,v:w,i,j}=patch
@@ -574,6 +582,23 @@ export function createGrove(texture){
    }
    const seed=Math.floor(v.obj.seed*57)
    const sparse=biome==='wetland'||biome==='coast'
+   const relief=Math.min(.024,(v.obj.k===1?8.5:v.obj.k===2?10:6)/v.obj.r)
+   if(standingSite!==v.obj.id+missing||standing.size>90000){standing.clear();standingSite=v.obj.id+missing}
+   const growth=(key,x,z)=>{
+    let g=standing.get(key)
+    if(g!==undefined)return g
+    const y=point(x,z,0).y,s=Math.hypot(point(x+1.2,z,0).y-y,point(x,z+1.2,0).y-y)/1.2
+    probe[i]=x;probe[j]=z;probe[missing]=-(x*up[i]+z*up[j])/up[missing]
+    const n=probe.multiplyScalar(1/R).add(up).normalize()
+    const zr=(patch.ground+y/R)/relief
+    const c=v.obj.map?{moisture:.6,warmth:.4}:fields.climate(v.obj,n,zr)
+    const bank=inlandWater({obj:v.obj,eye:n})?.edge??4
+    const water=bank<.24?bank*.041*relief*R:flatLand?40:y+shore
+    const [n0,n1,n2]=fields.jitter(u+x*scale,w+z*scale)
+    g=coverGrowth(coverWeights(v.obj.k,{s,z:zr,shore:water,wet:1-clamp01((water-.5)/2.7),wood:fields.wood(c,zr),moisture:c.moisture,warmth:c.warmth},4,n0,n1,n2))
+    standing.set(key,g)
+    return g
+   }
    const grow=(step,reach,grass)=>{
     const stride=step*scale,ix=Math.floor(u/stride),iy=Math.floor(w/stride),R=Math.ceil(reach/step)+1
     // Preserve the site's normal cell identities and jitter across the 8192
@@ -590,6 +615,7 @@ export function createGrove(texture){
       let z=(b*stride+zTile*8192+rnd(b,a,919)*(b===end?last:stride)-w)/scale
       const range=Math.hypot(x,z,grass?0:alt*.68)
       if(range>=reach||landAt&&!landAt(x,z))continue
+      if(coverOn&&!marsh&&rnd(a,b,907)>=growth(step+':'+a+':'+b,x,z))continue
       const k=rnd(a,b,574),q=rnd(a,b,35),f=clamp01((reach-range)/(reach*.22))
       const patch=.50+.26*Math.sin(a*step*.45+b*step*.21+seed)+.24*Math.sin(b*step*.72-a*step*.22)
       const tone=.68+.41*rnd(a,b,53)+.14*patch
@@ -654,7 +680,7 @@ export function createGrove(texture){
       }
     }
    }
-   ecology.plant(biome,{u,w,scale,alt,quality:1,seed,point,shore,v,axes,patch,landAt})
+   ecology.plant(biome,{u,w,scale,alt,quality:1,seed,point,shore,v,axes,patch,landAt,growth:coverOn?growth:null})
    if(sparse&&alt<(marsh?.type==='glades'?406:300))grow(marsh?6.03:8.75,marsh?.type==='glades'?272:marsh?200:158,false)
    if(!biome){
     if(alt<195)grow(5.55,131,false)

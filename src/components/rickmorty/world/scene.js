@@ -532,7 +532,7 @@ export async function createRmWorld(rt, { looks = null, entry = null, planetId =
     if (saucer) {
       hull.add(saucer);
       glassDome(saucer);
-      jets = cruiserPlasma(hull, CANS.map((p) => p.map((v) => v * K)), 3.54 * K / 8.532, -1);
+      jets = cruiserPlasma(hull, CANS.map((p) => p.map((v) => v * K)), 3.54 * K / 8.532, -1, undefined, { light: true });
     } else hull.add(standInSaucer(mats));
     pilot = seatPilot(look);
     eyes = shipEyes(hull, saucer ? EYES : EYES_STANDIN);

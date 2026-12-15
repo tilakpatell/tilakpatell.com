@@ -4,21 +4,20 @@ import { cleanName, randomCallsign } from './names';
 import { isFlight } from './whereKey';
 import { useWallet, useWalletValue } from '../useWallet';
 
-// What your ship is fitted with, its hull and your crew's clothes are read
-// from the Universe's tables (the outfits, the shipyard, the wardrobe, the
-// hull's tiers), which only the link sends: they're fetched once you're
+// Your ship's paint and your crew's clothes are read from the Universe's
+// tables (the paints, the wardrobe, the hull's tiers), which only the link sends: they're fetched once you're
 // online, not with the shell every page sits in.
 let shipTables = null;
 const loadShipTables = () =>
-  Promise.all([import('../outfit'), import('../shipyard/build'), import('../../rickmorty/wardrobe/looks'), import('../ships/tiers')]).then(([outfit, hulls, wardrobe, ships]) => {
-    shipTables = { ...outfit, ...hulls, ...wardrobe, ...ships };
+  Promise.all([import('../outfit'), import('../../rickmorty/wardrobe/looks'), import('../ships/tiers')]).then(([outfit, wardrobe, ships]) => {
+    shipTables = { ...outfit, ...wardrobe, ...ships };
     return shipTables;
   });
 
 // Going online, for the whole site (OnlineProvider.jsx holds it, so the
 // link stays up from page to page): whether you are (asked once on the
 // universe map, then remembered for next time), your callsign and ship (and
-// what's fitted to it in the hangar),
+// its paint, from the hangar),
 // which page you're on, the link to the other pilots while you're on
 // (client.js, loaded only then; the universe scene and Presence.jsx read
 // it), who's here, and a short feed of what's happening (who came online or
@@ -129,8 +128,6 @@ export function useOnlineState(where) {
   // (as it was last fitted; the universe page says what it flies with now: undefined till the
   // tables come, read from storage then unless the page has said already)
   const [loadout, setLoadout] = useState(undefined);
-  // and the hull it flies: its garage build (shipyard/), or null for its stock ship
-  const [build, setBuild] = useState(undefined);
   // and how its Rick and Morty, or its Walt and Jesse, are dressed (the wardrobe’s, wherever it’s changed)
   const [looks, setLooks] = useState(undefined);
   const [tables, setTables] = useState(shipTables);
@@ -151,7 +148,6 @@ export function useOnlineState(where) {
     if (!tables) return;
     const k = firstKind.current;
     setLoadout((l) => (l !== undefined ? l : (k && tables.readLoadouts(local.get(tables.LOADOUT_KEY), [k])[k]) || tables.STOCK_LOADOUT));
-    setBuild((b) => (b !== undefined ? b : (k && tables.readHulls(local.get(tables.HULL_KEY), [k])[k]) || null));
     setLooks((l) => (l !== undefined ? l : tables.readLooks(local.get(tables.LOOK_KEY))));
   }, [tables]);
   useEffect(() => {
@@ -211,9 +207,9 @@ export function useOnlineState(where) {
     if (!on) setFollowing(null);
   }, [on]);
   // (the link waits on the ship's tables, so its hello says what you fly)
-  const ready = Boolean(tables) && loadout !== undefined && build !== undefined && looks !== undefined;
-  const latest = useRef({ name, kind, loadout, build, looks, where, tiers });
-  latest.current = { name, kind, loadout, build, looks, where, tiers };
+  const ready = Boolean(tables) && loadout !== undefined && looks !== undefined;
+  const latest = useRef({ name, kind, loadout, looks, where, tiers });
+  latest.current = { name, kind, loadout, looks, where, tiers };
   // who you are, once you've gone online (the module that has it comes with the link)
   const [me, setMe] = useState(null);
   const [, setMeChanged] = useState(0); // (bumped when it changes, for a render)
@@ -322,10 +318,10 @@ export function useOnlineState(where) {
   // and again at each wallet change, heard here with no render: a war's
   // points paid in may have made a rank)
   useEffect(() => {
-    const tell = () => client?.setProfile({ name, kind, loadout, build, looks, where, level, tiers: wornTiers(worn), marks: marks() });
+    const tell = () => client?.setProfile({ name, kind, loadout, looks, where, level, tiers: wornTiers(worn), marks: marks() });
     tell();
     return changes.subscribe(tell);
-  }, [client, name, kind, loadout, build, looks, where, level, worn, marks, changes, marked]);
+  }, [client, name, kind, loadout, looks, where, level, worn, marks, changes, marked]);
 
   const keepName = (callsign) => {
     const next = cleanName(callsign) ?? name ?? randomCallsign();
@@ -345,8 +341,7 @@ export function useOnlineState(where) {
     inWorld: worlds > 0, // in a walkable world, where the others walk about instead
     enterWorld,
     setKind, // the universe page says which ship you fly
-    setLoadout, // and what's fitted to it
-    setBuild, // and the hull it is: a garage build, or null
+    setLoadout, // and its paint
     suggest: () => name ?? randomCallsign(),
     goOnline(callsign) {
       keepName(callsign);

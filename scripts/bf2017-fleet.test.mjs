@@ -87,7 +87,7 @@ describe('the fleets on the game’s ships', () => {
   it('credits the ship flown on every tier and leaves none of the fleet out', () => {
     const credits = JSON.parse(readFileSync(new URL('../src/data/modelCredits.json', import.meta.url), 'utf8'));
     const byFile = new Map(Object.values(credits).map((c) => [c.file, c]));
-    const ofKind = { ...Object.fromEntries(FLEET.filter((r) => r[3].kind).map((r) => [r[0], r[3].kind])), xwing: 'xwing', falcon: 'falcon', slave1: 'slave1', scimitar: 'scimitar' };
+    const ofKind = { ...Object.fromEntries(FLEET.filter((r) => r[3].kind).map((r) => [r[0], r[3].kind])), falcon: 'falcon', slave1: 'slave1', scimitar: 'scimitar' };
     for (const detail of ['low', 'mid', 'high', 'ultra']) {
       const models = modelsAt(detail);
       for (const kind of Object.keys(ofKind)) {
@@ -105,7 +105,7 @@ describe('the fleets on the game’s ships', () => {
       .map(([k]) => k);
     // (the TIEs but the game's surface rows stay for Battlefront's own levels: in space each is the site's own model)
     const empire = ['tiefighter', 'tiebomber', 'tieinterceptor', 'tieadvanced', 'tiestriker'];
-    expect(crafts.filter((k) => !Object.values(ofKind).includes(k) && !empire.includes(k))).toEqual(['snowspeeder', 'awing', 'laat']); // (the A-wing is the owner's own since 2026-12-14: docs/assets/awing.md)
+    expect(crafts.filter((k) => !Object.values(ofKind).includes(k) && !empire.includes(k))).toEqual(['snowspeeder', 'xwing', 'awing', 'laat']); // (the A-wing is the owner's own since 2026-12-14, docs/assets/awing.md; the X-wing charles.woods's, docs/assets/hero-ships.md)
     expect(empire.filter((k) => !crafts.includes(k))).toEqual([]);
     for (const kind of IMPERIAL) expect(existsSync(at(lodUrl(kind))), `${kind}'s far mesh`).toBe(true);
   });

@@ -19,6 +19,7 @@ import { TRENCH, portZ } from './trench';
 import { CAMERA_BACK, createTieLife, vaderFlight } from './ties';
 import { paintGasGiant, paintPlating, starSprite } from './plating';
 import { imperialHull, lightImperial } from '../../lib/three/imperial';
+import { coreOf, exhaustOf, flicker } from '../../lib/flight/exhaustSpec';
 import { holdsSharp, pixelRatio } from '../../lib/device';
 import { createHouse, houseOn } from '../../lib/three/houseNodes';
 import { loadGltfFile } from '../../lib/three/gltf';
@@ -53,6 +54,12 @@ function texture(canvas, repeatX, repeatY, renderer, srgb = true) {
 
 // Bright colours for things that glow: above 1, so bloom picks them up.
 const hot = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
+// The X-wing's four engines as the exhaust spec has them (lib/flight/exhaustSpec.js):
+// at the run's full throttle, the hottest gas's colour, nearly white with the
+// kind's pinkish orange in it, flickering as its drive's turbulence does.
+const XW_EXHAUST = exhaustOf('xwing');
+const XW_CORE = new THREE.Color().setRGB(...coreOf(XW_EXHAUST.rim, 1), THREE.SRGBColorSpace);
+const XW_GLOW = 3;
 
 // The built X-wing, nose towards -Z: its hull (hidden when the model comes),
 // and the engine glows and cannon tips (which stay, moved onto the model).
@@ -77,7 +84,7 @@ function buildXwing() {
   const droid = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), new MeshStandardNodeMaterial({ color: 0x3a6ad8, roughness: 0.4 }));
   droid.position.set(0, 0.045, 0.08);
   shell.add(droid);
-  const glowMat = new THREE.MeshBasicMaterial({ color: hot(0xff8a5a, 3), toneMapped: false });
+  const glowMat = new THREE.MeshBasicMaterial({ color: XW_CORE.clone().multiplyScalar(XW_GLOW), toneMapped: false });
   const tipMat = new THREE.MeshBasicMaterial({ color: hot(0xff4030, 0.4), toneMapped: false });
   const tips = [];
   const glows = [];
@@ -899,7 +906,7 @@ export function createTrench3D(canvas, { world, onLost } = {}) {
     ship.rotation.set((g.ty - g.py) * 0.5, -(g.tx - g.px) * 0.25, -bank);
     const firing = (g.laserCool ?? 0) > TRENCH.laser.cooldown - 0.05;
     xw.tipMat.color.copy(firing ? hot(0xff4030, 5) : hot(0xff4030, 0.4));
-    xw.glowMat.color.setRGB(1.9 + Math.sin(t * 30) * 0.25, 0.85, 0.55);
+    xw.glowMat.color.copy(XW_CORE).multiplyScalar(XW_GLOW * flicker(t, 0, XW_EXHAUST.turbulence * 2));
 
     // the run's time since the last frame (none for a new run, or one paused)
     if (g !== run) {

@@ -51,7 +51,6 @@
 
 import { PLACES } from '../battleLines';
 import { systemById } from '../systems';
-import { readBuildWire, writeBuild } from '../../universe/shipyard/build';
 import * as THREE from 'three';
 import { disposeTree } from '../../../lib/three/renderer';
 import { looks } from './looks';
@@ -856,8 +855,7 @@ export async function create(canvas, ctx) {
   const shipTilt = new THREE.Group(); // how it's tilted, coming down
   shipHolder.add(shipTilt);
   scene.add(shipHolder);
-  const shipBuild = ctx.build ? readBuildWire(writeBuild(ctx.build)) : null; // (a garage build from the hangar's shipyard)
-  const ship = buildShip(hull, {}, { build: shipBuild });
+  const ship = buildShip(hull, {});
   ship.group.rotation.y = Math.PI; // (built nose to −z: the world's things face +z)
   ship.group.scale.setScalar(S.metres / (LENGTH * (ship.size ?? 1))); // (S.metres is its whole length here, whatever its size on the map: universe/scale.js)
   shipTilt.add(ship.group);
@@ -885,9 +883,7 @@ export async function create(canvas, ctx) {
     shipTilt.rotation.copy(tilt);
   };
   seat();
-  if (shipBuild) {
-    // a garage build is whole as it is
-  } else if (SHIP_MODELS[hull]) {
+  if (SHIP_MODELS[hull]) {
     loadHeroModel(heroFile(hull, SHIP_MODELS[hull], level))
       .then((m) => m && (dropTransmission(m), warm(ship.dress ? ship.dress(m) : m).then(() => m))) // (the Falcon's glass, without its extra pass)
       .then((m) => {

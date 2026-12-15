@@ -38,7 +38,7 @@ const near = new Set(); // the worlds whose first clip has been fetched ahead
 // each can draw: come in so, no film plays, only the cloud held over the page till the world is ready
 // (landingHold.js); a world here plays no film of its own for any other ship either
 const LIVE = { '/hogwarts': ['falcon'], '/middle-earth/shire': ['falcon'], '/dot-matrix': ['falcon'] };
-export const landsLive = (to, dress) => Boolean(!dress?.build && LIVE[to]?.includes(dress?.kind));
+export const landsLive = (to, dress) => Boolean(LIVE[to]?.includes(dress?.kind));
 const liveWorld = (to) => Boolean(LIVE[to]);
 
 export function wayReady(to, { reduced, ask, can, script, dress }) {

@@ -19,6 +19,7 @@
 
 import { CARRY } from '../../lib/arms/carry';
 import * as THREE from 'three';
+import { bodyTries, triedLine } from './bodyTries';
 import { gltfLoader } from '../../lib/three/gltf';
 import { animatorCalls, seedOf } from '../../lib/three/figureCalls';
 import { createAnimator } from '../../lib/three/animator';
@@ -473,7 +474,24 @@ export function figuresWith({ bodyAsset, bodyKind, dress }) {
   // figure, Jesse in the lab’s suit his own) and dressed in it. They keep
   // their own guns, as the cruiser’s two do: a bag of blue in the hand stays
   // in the wardrobe. Anyone else is loaded as they were.
-  async function loadParty(spec, cast, looks = null, { templates = null } = {}) {
+  // each body in turn (./bodyTries.js: their own, the site's figure of them, a trooper), each that does not
+  // arrive said loudly, so the faceless built figure is never drawn for one whose file is missing
+  async function loadParty(spec, cast, looks = null, opts = {}) {
+    let last = null;
+    for (const { spec: s, as } of bodyTries(spec, castSpec)) {
+      if (last) console.error(triedLine(spec, as, last));
+      try {
+        const fig = await loadOne(s, cast, as ? null : looks, opts);
+        if (fig?.model) return fig;
+      } catch {
+        /* the next body */
+      }
+      last = s.src?.url ?? s.src?.meshy ?? null;
+    }
+    if (last) console.error(`[on foot] no body of ${spec?.name ?? spec?.id} arrived (the last tried: ${last}).`);
+    return null;
+  }
+  async function loadOne(spec, cast, looks = null, { templates = null } = {}) {
     const look = spec.src.url ? lookFor(spec.id, looks) : null;
     if (!look) return loadModel(spec, cast, looks, { templates });
     const fig = await loadModel({ ...spec, src: { url: bodyAsset(look) } }, cast, looks, { templates });

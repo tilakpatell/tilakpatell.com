@@ -48,12 +48,12 @@ import { useMoney } from '../../../lib/useMoney';
 // and a pick shuts the menu so the ship's seen coming in.
 // The design: docs/superpowers/specs/2026-11-18-quiet-hud-design.md.
 //
-//   <FlightMenu skin open tab onTab onOpen onClose enabled ship shipName loadout build picks carry fx route where map
-//     controls onControls page onPage hangarTab onHangarTab live lastBuild saves dropped onApply onSell
+//   <FlightMenu skin open tab onTab onOpen onClose enabled ship shipName loadout picks carry fx route where map
+//     controls onControls page onPage hangarTab onHangarTab live onApply
 //     onShip online hold />
 //   skin: the universe's HUD skin (universe/hudSkin.js), worn by the chip, the menu and the view switch; else the crew's dress
 //   page, onPage(p): the Ship tab's page ('overview' or a Hangar tab); hangarTab, onHangarTab(t): the Hangar's tab last used (kept by the page);
-//   live … onSell: the shipyard's (useShipyardPage's), as HangarPanel takes them; onShip(id) | null: change ship;
+//   live, onApply: the shipyard's (useShipyardPage's), as HangarPanel takes them; onShip(id) | null: change ship;
 //   online: useOnline()'s, for the head's count and the Online tab; hold: the ships session's sheet's hold, or null;
 //   here() → the ship's { x, y, z } or null: where the Cargo tab's cards say the nearest area wanting a good is
 //     from (market/wanted.js; the universe page's; none elsewhere, so the cards name the areas without a distance)
@@ -80,7 +80,7 @@ const PAGES = ['overview', ...HANGAR_TABS];
 const PAGE_LABEL = { overview: 'Overview', ...TAB_LABEL };
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'));
 
-export default function FlightMenu({ skin = null, onAid = null, dockMarket = null, here = null, leave = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true, pod = null }) {
+export default function FlightMenu({ skin = null, onAid = null, dockMarket = null, here = null, leave = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, onApply, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true, pod = null }) {
   const money = useMoney(); // (the ship's money, lib/money.js: its name under the head drawn again as it changes)
   const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
@@ -112,7 +112,7 @@ export default function FlightMenu({ skin = null, onAid = null, dockMarket = nul
   // (your cargo pod in this space, from the map: false for none here, null when there's no map to say)
   const podHere = open && tab === 'cargo' ? (pod?.() ?? null) : null;
   const jobs = open && market?.jobs ? market.jobs() : []; // (the deliveries taken on: the market's, version-led as the hold is)
-  const sheet = open && crew ? shipSheet({ crew: ship, build, economy, hold: goods ? { goods } : hold, record }) : null;
+  const sheet = open && crew ? shipSheet({ crew: ship, economy, hold: goods ? { goods } : hold, record }) : null;
   const coming = useShipComing(crew ? ship : null); // (after a change of ship: its own model still on its way in)
   const pilots = online?.on ? (online.room?.peers ?? []).filter((x) => !x.blocked).length + 1 : null; // (as the corner counts them: you too)
   const away = () => onClose?.();
@@ -169,7 +169,7 @@ export default function FlightMenu({ skin = null, onAid = null, dockMarket = nul
         // (the Hangar's own page: the yard's tokens on this box, as the full-page one has them on .yard, in the dress's ink)
         <div className="hangar fm-hangar" data-ship={ship}>
           <div className="hangar-body" data-tab={page}>
-            <HangarPage tab={page} onTab={toPage} ship={ship} shipName={shipName} live={live} lastBuild={lastBuild} saves={saves} dropped={dropped} onSell={onSell} yard={yard} slot={slot} onSlot={setSlot} onApplied={away} />
+            <HangarPage tab={page} onTab={toPage} ship={ship} shipName={shipName} live={live} yard={yard} slot={slot} onSlot={setSlot} onApplied={away} />
           </div>
         </div>
       )}

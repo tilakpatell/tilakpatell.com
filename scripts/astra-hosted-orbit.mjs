@@ -5,7 +5,10 @@
 // picture the owner judges the route by.
 //
 //   node scripts/astra-hosted-orbit.mjs --astra ../astra-universe [--at u1:mw:0:2] [--round 0.45] [--up 0.12] [--off 2.6] [--fov 43] [--no-thing] [--level high] [--out lab/universe/orbit-planet/hosted] [--name hosted]
+//   … --elevate cover   (those switches alone, whatever the level: a pair shot of one switch)
 //   … --ground --km 2 --look -0.3 --wait 40000      (Astra's ground program too: `km` over dry land near that sub-point, pitched `look` radians from level)
+//   … --ground --lon -101.05 --lat -0.32 --heading 1.2   (over that spot, in degrees, facing `heading` radians; without --ground, the orbit camera over it)
+//   … --elevate lava                                  (Astra's switches by name, on top of the level's)
 //
 // What it does. It copies Astra's renderer, the site's own code (src/astra:
 // its render.js takes a host's renderer, does not resize its canvas, stands
@@ -67,11 +70,18 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
 page.on('requestfailed', (r) => errors.push(`failed: ${r.url()}`));
 const query = new URLSearchParams({ at: arg('at', 'u1:mw:0:2'), round: arg('round', '0.45'), up: arg('up', '0.12'), off: arg('off', '2.6'), fov: arg('fov', '43'), thing: process.argv.includes('--no-thing') ? '0' : '1', level: arg('level', 'high') });
+if (arg('elevate', null) !== null) query.set('elevate', arg('elevate', ''));
 if (process.argv.includes('--ground')) {
   query.set('ground', '1');
   query.set('km', arg('km', '2'));
   query.set('look', arg('look', '-0.3'));
+  if (arg('heading') !== undefined) query.set('heading', arg('heading'));
 }
+for (const k of ['lon', 'lat']) if (arg(k) !== undefined) query.set(k, arg(k));
+// --elevate lava,…: Astra's switches by name, on top of the level's (src/astra/elevate.js reads ?elevate=)
+if (arg('elevate')) query.set('elevate', arg('elevate'));
+// --quality 0.22: Astra's render quality (its Eco; 1, the default, is its Ultra)
+if (arg('quality')) query.set('quality', arg('quality'));
 const t0 = Date.now();
 await page.goto(`${base}/lab/astra-host/index.html?${query}`);
 const up = await page.waitForFunction(() => window.hosted?.ready || window.hosted?.errors?.length, null, { timeout: 2400000, polling: 1000 }).then(() => true).catch(() => false);

@@ -322,10 +322,24 @@ export function groundHooks(mat, { clouds, alpha, detail, rough }) {
 // glint where it's glossy (its seas), as the show draws one; and, with `ink`,
 // its limb inked: darkened by pow(1 − n·v, ink) × 0.8, so it's outlined like
 // everything else in the show. Composes after any hook already on it.
-export function celShade(mat, { bands = [0.55, 0.15], levels = [1, 0.72, 0.45], ink = 8 } = {}) {
+// `light: false` (2026-12-14, the owner: the show's worlds keep their drawn design, “cartoon doesn't mean there
+// isn't proper PBR textures or lighting”): the drawing is the surface's, its flat colours and its ink, and the
+// light is the scene's. The bands are left out and three's own light loop stays, for a world lit by its own
+// star (lib/three/bodyLight.js, hooked after this: a terminator by the star's size, a night side by the sky,
+// a highlight where the surface is glossy); only the ink at its limb is kept.
+export function celShade(mat, { bands = [0.55, 0.15], levels = [1, 0.72, 0.45], ink = 8, light = true } = {}) {
   const f = (v) => v.toFixed(3);
   const prev = mat.onBeforeCompile;
   const prevKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
+  const inked = `${ink ? `outgoingLight *= 1.0 - 0.8 * pow(1.0 - saturate(dot(nonPerturbedNormal, normalize(vViewPosition))), ${f(ink)});` : ''}\n#include <opaque_fragment>`;
+  if (!light) {
+    mat.onBeforeCompile = (shader, renderer) => {
+      prev?.call(mat, shader, renderer);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', inked);
+    };
+    mat.customProgramCacheKey = () => `cel-art${ink ? `-ink${ink}` : ''}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
+    return mat;
+  }
   mat.onBeforeCompile = (shader, renderer) => {
     prev?.call(mat, shader, renderer);
     shader.fragmentShader = shader.fragmentShader
@@ -361,7 +375,7 @@ export function celShade(mat, { bands = [0.55, 0.15], levels = [1, 0.72, 0.45], 
         #define RE_IndirectSpecular RE_IndirectSpecular_Cel`,
       )
       .replace('#include <lights_fragment_begin>', 'celEdge = max(length(fwidth(normal)), 1e-4) * 2.0;\n#include <lights_fragment_begin>')
-      .replace('#include <opaque_fragment>', `${ink ? `outgoingLight *= 1.0 - 0.8 * pow(1.0 - saturate(dot(nonPerturbedNormal, normalize(vViewPosition))), ${f(ink)});` : ''}\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', inked);
   };
   mat.customProgramCacheKey = () => `cel${ink ? `-ink${ink}` : ''}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
   return mat;

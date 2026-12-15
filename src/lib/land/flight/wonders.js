@@ -26,6 +26,7 @@
 //     (an arch's two legs and its crown, not the gap under it), heights over its foot
 
 import { seeded } from '../../seeded.js';
+import { seatOn } from './seat.js';
 
 export const CELL = 1400;
 
@@ -45,6 +46,8 @@ export const WONDER_KINDS = {
 
 // the kinds an exotic world always has one of
 const EXOTIC_KIND = { crystal: 'crystal', glowing: 'orb', floating: 'isle', spires: 'needle' };
+// (and on a world with ground, where nothing floats: its strange touch stands instead)
+const GROUNDED_EXOTIC = { glowing: 'crystal', floating: 'arch' };
 
 const SALT = 0x5bd1e995;
 const between = (rnd, [a, b]) => a + rnd() * (b - a);
@@ -101,11 +104,13 @@ export function wondersOf(spec) {
   const family = spec.soft ? (spec.type === 'ringed' ? 'ringed' : 'gas') : spec.type;
   const fits = Object.entries(WONDER_KINDS)
     .map(([k, v]) => [k, v.families[family] ?? 0])
-    .filter(([k, w]) => w > 0 && (!spec.soft || WONDER_KINDS[k].float));
+    // (what floats is a gas giant's alone, cloud heaps and lights in its deck; on a world with
+    // ground nothing hangs in the air with nothing holding it up: the owner, 2026-12-15)
+    .filter(([k, w]) => w > 0 && (spec.soft ? WONDER_KINDS[k].float : !WONDER_KINDS[k].float));
   if (!fits.length) return null;
   const want = spec.soft ? 2 : 3 + Math.floor(rnd() * 2);
   const kinds = [];
-  const must = EXOTIC_KIND[spec.exotic];
+  const must = spec.soft ? EXOTIC_KIND[spec.exotic] : (GROUNDED_EXOTIC[spec.exotic] ?? EXOTIC_KIND[spec.exotic]);
   if (must && fits.some(([k]) => k === must)) kinds.push(must);
   let left = fits.filter(([k]) => !kinds.includes(k));
   while (kinds.length < want && left.length) {
@@ -162,21 +167,14 @@ export const SEAT = { sink: 0.04, slant: 0.25, ring: 8 };
 
 export function seatOf(w, heightAt, sea = -Infinity) {
   const t = WONDER_KINDS[w.kind];
-  const mid = heightAt(w.x, w.z);
-  if (!Number.isFinite(mid)) return null;
-  if (t.float) return Math.max(mid, sea);
-  let low = mid;
-  let high = mid;
-  const r = t.foot * w.size;
-  for (let k = 0; k < SEAT.ring; k++) {
-    const a = (k / SEAT.ring) * Math.PI * 2;
-    const h = heightAt(w.x + Math.cos(a) * r, w.z + Math.sin(a) * r);
-    if (!Number.isFinite(h)) return null;
-    low = Math.min(low, h);
-    high = Math.max(high, h);
+  if (t.float) {
+    const mid = heightAt(w.x, w.z);
+    return Number.isFinite(mid) ? Math.max(mid, sea) : null;
   }
-  if (low < sea + 1 || high - low > SEAT.slant * w.size) return null;
-  return low - SEAT.sink * w.size;
+  // (./seat.js's rule, the one every placed thing keeps)
+  const seat = seatOn(heightAt, w.x, w.z, t.foot * w.size, { ring: SEAT.ring, sink: SEAT.sink * w.size, whole: true });
+  if (!seat || seat.low < sea + 1 || seat.high - seat.low > SEAT.slant * w.size) return null;
+  return seat.y;
 }
 
 // what can be hit, as upright cylinders over the wonder's foot (its lift added)
@@ -203,8 +201,25 @@ export function solidsOf(w) {
       return [one(s * 0.45, -s * 0.5, s * 0.12)];
     case 'orb':
       return [one(s * 0.5, -s * 0.5, s * 0.5)];
+    case 'bones':
+      // (the ribs' cage along the spine, and the skull at its head, as ./wonderScene.js lays them:
+      // a giant's skeleton is walked round, not through)
+      return [one(s * 0.24, 0, s * 0.33, 0, -s * 0.22), one(s * 0.24, 0, s * 0.33, 0, s * 0.12), one(s * 0.1, 0, s * 0.14, 0, s * 0.6)];
+    case 'henge': {
+      // (each of its ten standing stones, its lintels on them: the gaps between are walked through)
+      const out = [];
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        out.push(one(s * 0.05, 0, s * 0.33, Math.cos(a) * s * 0.42, Math.sin(a) * s * 0.42));
+      }
+      return out;
+    }
+    case 'colonnade': {
+      // (its eight columns, each as tall as it stands)
+      const heights = [0.62, 0.3, 0.55, 0.18, 0.6, 0.42, 0.24, 0.58];
+      return heights.map((h, k) => one(s * 0.045, 0, s * (h + 0.03), k % 2 ? s * 0.18 : -s * 0.18, s * (-0.4 + Math.floor(k / 2) * 0.27)));
+    }
     default:
-      // (bones, stones and columns are low and open: flown through or over)
       return [];
   }
 }

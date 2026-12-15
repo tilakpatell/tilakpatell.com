@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createBolts } from '../../lib/combat/bolt';
 import { FIRST } from '../../lib/combat/accuracy';
-import { BOLT, CAM, FOOT, FOOT_FOV, METRE, TROOPS, aimAt, apart, at, bearing, byTrench, chaseView, createJump, easeView, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, motionOf, offset, person, place, rightOf, smooth, solidsOn, squad, vec, velOf, walk, PARKED, parkedSpan } from './foot';
+import { BOLT, CAM, FOOT, FOOT_FOV, METRE, TROOPS, aimAt, apart, at, bearing, byTrench, chaseView, createJump, easeView, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, motionOf, offset, person, place, rightOf, smooth, solidsOn, squad, vec, velOf, walk, parkedSpan } from './foot';
+import { mapLength } from '../../data/hulls';
+import { LENGTH } from './scale';
 
 const R = 18;
 const seeded = (seed = 1) => () => {
@@ -644,9 +646,10 @@ describe('the camera behind you, for any ground', () => {
 });
 
 describe('how long a parked ship is', () => {
-  it('is its parked scale on its own size: a fighter’s as it was, the Star Destroyer’s three and a half times a fighter’s flying length', () => {
-    for (const kind of ['rv', 'cruiser', 'xwing', 'falcon']) expect(parkedSpan(kind), kind).toBe(PARKED[kind]);
-    expect(parkedSpan('destroyer')).toBe(3.5 * PARKED.destroyer);
+  // (a hand scale a kind, PARKED, and the Destroyer 3.5 fighters long till 2026-12-15; the owner: “Star Destroyer
+  // should be scaled correctly”, and the orchestrator's one mechanism, true size: src/data/hulls.js)
+  it('is its parked span on its own true length, the Star Destroyer’s too', () => {
+    for (const kind of ['rv', 'cruiser', 'xwing', 'falcon', 'destroyer']) expect(parkedSpan(kind), kind).toBeCloseTo(mapLength(kind) / LENGTH, 9);
     // (a kind it doesn't know is whatever the caller says, a fighter's by default)
     expect(parkedSpan('nope')).toBe(1);
     expect(parkedSpan('nope', 1.5)).toBe(1.5);

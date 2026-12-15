@@ -1,0 +1,3 @@
+# The key’s shadow takes its size from the device’s own row
+
+**The key’s shadow takes its size from the device’s own row** (2026-12-14, `claude/picture-shadow-row`). `shadowPlan` (`src/lib/three/pictureRules.js`) reads `BUDGETS.shadowMap` in `src/lib/device.js` (4,096, 2,048, 1,024, 512), so the visitor’s video setting and the picture go by one table, agreed with the scaling lane once Low’s row had its shadow (#2501). The squares are the picture’s: 160, 120, 80 and 40 m either way, so Low’s 512 map has a 16 cm texel beside High’s 12 (it was 1,024 over 60 m). `node scripts/picture-check.mjs --tier low` on that plan: both renderers within 1.97% of pixels of each other, the shadows there and a little softer than High’s.
