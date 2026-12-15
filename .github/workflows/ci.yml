@@ -20,6 +20,12 @@ name: CI
 #   anything else everything
 # The deploy runs lint, the suite and the build again on main.
 #
+# On a lane's own pull request the three heavy jobs (Worlds, AI-render,
+# Multiplayer) are left out: its merge train (a branch claude/merge-train-N)
+# runs them on the combination before anything reaches main, and running them
+# twice queued the runners for an hour on 2026-12-15 (docs/decisions/
+# 2026-12-15-heavy-checks-ride-the-trains.md).
+#
 # merge_group: the same jobs on GitHub's merge queue, whole, once the owner
 # switches the queue on (docs/SESSION.md, step 7).
 on:
@@ -183,7 +189,7 @@ jobs:
     runs-on: ubuntu-24.04  # Playwright has no chromium for ubuntu-latest (26.04) yet: run 41052884531, as bf2web.yml
     timeout-minutes: 150
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.site != 'false' }}
+    if: ${{ !cancelled() && needs.scope.outputs.site != 'false' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'claude/merge-train-')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -270,7 +276,7 @@ jobs:
     runs-on: ubuntu-24.04  # Playwright has no chromium for ubuntu-latest (26.04) yet: run 41052884531, as bf2web.yml
     timeout-minutes: 30
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' && needs.scope.outputs.render == 'true' }}
+    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' && needs.scope.outputs.render == 'true' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'claude/merge-train-')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -335,7 +341,7 @@ jobs:
     runs-on: ubuntu-24.04  # Playwright has no chromium for ubuntu-latest (26.04) yet: run 41052884531, as bf2web.yml
     timeout-minutes: 20 # one two-player check with software rendering
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.site != 'false' }}
+    if: ${{ !cancelled() && needs.scope.outputs.site != 'false' && (github.event_name != 'pull_request' || startsWith(github.head_ref, 'claude/merge-train-')) }}
     strategy:
       fail-fast: false
       matrix:

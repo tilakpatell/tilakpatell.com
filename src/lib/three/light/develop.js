@@ -42,6 +42,12 @@
 //   srgbToLinear(c)
 //   DEVELOP_GLSL: `vec3 developLocal(vec3 c, float mean, float exposure)`, `vec3 developGrade(vec3 c)`
 //   LIGHT_GLSL: `vec3 displayLight(vec3 linear, float exposure)`, `vec3 shownLight(vec3 srgb, float exposure)`
+//   the frame meter (./developPass's createVeil draws its cells from the veil's coarsest level,
+//   about 40 × 22 on every level; a world reads them back now and then):
+//   METER_CODE: { lo, hi, spot, edge }: the stops a cell can hold, and its weight in and out of the spot
+//   meterCode(log2) → [r, g] bytes; meterDecode(r, g) → log2; METER_GLSL: `vec4 meterCode(float l)`
+//   meterWeight(u, v) → a cell's weight at (u, v) on the frame
+//   frameLight(bytes, w, h) → the frame's weighted mean light, log2, or null
 //   shownShader({ fragmentShader }) → { fragmentShader, swapped }: a three program's tone map turned
 //     into displayLight at the uniform uLookExposure (lib/three/house's way for an unlit
 //     material kept from the tone map), or as it was where it has none
@@ -186,3 +192,43 @@ export function shownShader({ fragmentShader }) {
   if (!fragmentShader.includes('#include <tonemapping_fragment>') || !fragmentShader.includes('#include <common>')) return { fragmentShader, swapped: false };
   return { fragmentShader: fragmentShader.replace('#include <common>', `#include <common>\nuniform float uLookExposure;\n${LIGHT_GLSL}`).replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = displayLight(gl_FragColor.rgb, uLookExposure);'), swapped: true };
 }
+
+// ── the frame meter ──
+// A cell's light is the luminance of the veil's coarsest level there (a mean of the frame's
+// light over a sixteenth of the screen's height or so, its lone hot pixels already weighed down)
+// in stops, written in two bytes so any browser can read it back: 32 stops across, a stop to a
+// 1/8,000th. The frame's light is the mean of the cells in stops (a log mean, as a camera's
+// meter takes: a sun's disc or a lamp in a cell moves it, never runs away with it), the middle
+// `spot` of the frame weighed whole and the edges at `edge` (the record's spot meter is the
+// middle 0.7 of the screen).
+export const METER_CODE = Object.freeze({ lo: -16, hi: 16, spot: 0.7, edge: 0.25 });
+export function meterCode(l, M = METER_CODE) {
+  const v = clamp((l - M.lo) / (M.hi - M.lo), 0, 1) * 255;
+  const r = Math.min(255, Math.floor(v));
+  return [r, Math.min(255, Math.round((v - r) * 255))];
+}
+export const meterDecode = (r, g, M = METER_CODE) => M.lo + ((r + g / 255) / 255) * (M.hi - M.lo);
+export function meterWeight(u, v, M = METER_CODE) {
+  const d = Math.max(Math.abs(u - 0.5), Math.abs(v - 0.5));
+  return d <= M.spot / 2 ? 1 : M.edge;
+}
+export function frameLight(bytes, w, h, M = METER_CODE) {
+  if (!(w > 0) || !(h > 0) || !bytes || bytes.length < w * h * 4) return null;
+  let sum = 0;
+  let weight = 0;
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const k = meterWeight((i + 0.5) / w, (j + 0.5) / h, M);
+      const at = (j * w + i) * 4;
+      sum += k * meterDecode(bytes[at], bytes[at + 1], M);
+      weight += k;
+    }
+  return sum / weight;
+}
+export const METER_GLSL = /* glsl */ `
+vec4 meterCode(float l) {
+  float v = clamp((l - (${f(METER_CODE.lo)})) / ${f(METER_CODE.hi - METER_CODE.lo)}, 0.0, 1.0) * 255.0;
+  float r = min(255.0, floor(v));
+  return vec4(r / 255.0, min(255.0, floor((v - r) * 255.0 + 0.5)) / 255.0, 0.0, 1.0);
+}`;
+

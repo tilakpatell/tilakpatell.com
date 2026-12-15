@@ -85,6 +85,20 @@ describe('the metered exposure', () => {
     expect(meteredExposure({ key: full, full, last: exposureOf(full) * 1.001, dt: 1 })).toBeCloseTo(exposureOf(full), 6);
   });
 
+  it('takes a world’s own meter and its own base: following a share of the stops the light has fallen, within its bounds', () => {
+    const row = { ...METER, followDown: 0.5, followUp: 0.5, down: 1, up: 2 };
+    // (the light at the base's own key: the base)
+    expect(meteredExposure({ key: 1, full: 1, base: 0.9, meter: row, last: 0.9, dt: 100 })).toBeCloseTo(0.9, 6);
+    // (four stops darker: half of them, two stops open)
+    expect(meteredExposure({ key: 1 / 16, full: 1, base: 0.9, meter: row, last: 0.9, dt: 100 })).toBeCloseTo(0.9 * 4, 6);
+    // (sixty-four times darker: held at its two stops)
+    expect(meteredExposure({ key: 1 / 64, full: 1, base: 0.9, meter: row, last: 0.9, dt: 100 })).toBeCloseTo(0.9 * 4, 6);
+    // (eight times brighter: closed, but no further than a stop)
+    expect(meteredExposure({ key: 8, full: 1, base: 0.9, meter: row, last: 0.9, dt: 100 })).toBeCloseTo(0.45, 6);
+    // (the map's own, with neither: as it was)
+    expect(meteredExposure({ key: full / 4, full, last: 1, dt: 100 })).toBeCloseTo(exposureOf(full), 6);
+  });
+
   it('puts the glare’s line where the film is all but white, whatever the exposure', () => {
     expect(film(glareLine(1))).toBeCloseTo(METER.white, 6);
     expect(glareLine(2)).toBeCloseTo(glareLine(1) / 2, 6);

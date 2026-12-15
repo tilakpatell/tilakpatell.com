@@ -28,8 +28,9 @@ void main() {
   ${RICK_PORTAL_OUTPUT}
 }`;
 
-// The haze: wide and faint, so the portal is found from far off, with a
-// slow turn of rays in it. Added light.
+// The glow: close round the portal, its own light, nothing wide to find it
+// by from far off (the owner's rule, docs/health/RULES.md, 2026-12-15).
+// Added light.
 export const HAZE_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uSeed;
@@ -39,9 +40,7 @@ ${RICK_PORTAL_NOISE}
 void main() {
   vec2 o = vUv * 2.0 - 1.0;
   float r = length(o);
-  float a = atan(o.y, o.x) + uTime * 0.02;
-  float rays = rf_fbm(vec2(cos(a), sin(a)) * 3.0 + uSeed);
-  float k = (exp(-r * r * 8.0) * 0.22 + exp(-r * r * 2.8) * 0.07 * (0.5 + rays)) * (0.9 + 0.1 * sin(uTime * 1.3)) * smoothstep(1.0, 0.7, r) * (1.0 + uSurge * 0.8);
+  float k = exp(-r * r * 8.0) * 0.22 * (0.9 + 0.1 * sin(uTime * 1.3)) * smoothstep(1.0, 0.7, r) * (1.0 + uSurge * 0.8);
   gl_FragColor = vec4(rf_paint(vec3(0.3, 0.9, 0.34)) * k, 1.0);
   #include <colorspace_fragment>
 }`;

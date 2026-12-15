@@ -29,9 +29,9 @@
 //   runs to the lowlands, which is what it would do.
 import {terrainHeight} from './terrain.js'
 import {volcanoesNear,volcanoPoint,volcanoCenterline} from './volcano.js'
-import {LAVA_FAMILIES} from './lavafamilies.js'
+import {LAVA_FAMILIES,CRUST} from './lavafamilies.js'
 import {DataTexture,RGBAFormat,HalfFloatType,LinearFilter,ClampToEdgeWrapping,DataUtils} from 'three'
-export {LAVA_FAMILIES}
+export {LAVA_FAMILIES,CRUST}
 
 const {sin,cos,sqrt,exp,max,min,abs,hypot,floor}=Math
 const SIGMA=5.670374419e-8,RHO=2450,CP=1225,LATENT=3.5e5,EMISSIVITY=.95
@@ -87,6 +87,32 @@ export function lavaEnvironment(o){
  // air: about 25 W/m2/K under one Earth atmosphere of wind, as square root
  // of the column for thinner and thicker air.
  return {T:max(3,o.temp||o.eq||0),h:25*sqrt(min(4,max(0,o.air||0))),g:max(.3,o.g||9.81)}
+}
+
+// Crust on a lava surface (Hon et al. 1994, Geol. Soc. Am. Bull. 106: a
+// pahoehoe crust thickens as 0.0779 sqrt(t) metres, t in hours). Its top
+// is where heat conducted up through the crust from melt at Tc meets what
+// it radiates and loses to the air: k (Tc - Ts) / H = e s (Ts^4 - Te^4)
+// + h (Ts - Te). Solved by bisection; lavashade.js's lavaCrustT is the same
+// solve. One minute old: about 950 K, a dull red glow; one hour: about
+// 650 K, dark (Hon's surveys: about 300 C at an hour).
+export function crustThickness(seconds){return CRUST.MIN+CRUST.GROW*sqrt(max(0,seconds)/3600)}
+export function crustSurfaceT(Tc,seconds,Te,h=0){
+ const H=crustThickness(seconds)
+ let lo=Te,hi=Tc
+ for(let i=0;i<40;i++){
+  const Ts=.5*(lo+hi)
+  if(CRUST.K*(Tc-Ts)/H>EMISSIVITY*SIGMA*(Ts**4-Te**4)+h*(Ts-Te))lo=Ts;else hi=Ts
+ }
+ return .5*(lo+hi)
+}
+// How long the surface at a point of a channel has been crusting: the
+// crust cover grows downstream as 1 - 0.65 exp(-s / 4000 m) (traceFlow), so
+// cover gives the distance the surface has travelled, and the speed the
+// time; the stagnant margins are older by the shear across the channel.
+export function crustAge(cover,speed,across=0){
+ const s=-4000*Math.log(max(1e-3,min(1,(1-min(cover,.999))/.65)))
+ return (s+30)/max(.05,speed)*(1+8*max(0,min(1,(across-.5)/.5))**2)
 }
 
 // A binary heap of [height, key].

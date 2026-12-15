@@ -64,7 +64,7 @@ import { createGround, heroOf, siteOf } from './ground';
 import { createMap } from './map';
 import { createWater, touchScreen } from './water';
 import { createFlightLight, meterOf } from './flightLight';
-import { adaptOf, albedoOf, develops, easeTo, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
+import { FRAME_METER, adaptOf, albedoOf, develops, easeTo, frameExposure, exposureFor, faceLight, linearOf, lumaOf, shadowPlan } from './lightRules';
 import { dayOf, noonAt, sunWays, wayShare } from './skyLook';
 import { SOFT } from './horizon';
 import { createPlanetWeather } from './weather';
@@ -319,6 +319,24 @@ export default {
     const light = createFlightLight({ renderer, view, plan, tier });
     // the day's clock: seconds since the visit began, and the moment the sky was last asked
     let dayT = 0, lookedT = 0, dayHeld = false, goal = renderer.toneMappingExposure;
+    // the developed frame's own meter (./lightRules.js's frameExposure): an eye's adaptation on top
+    // of the prediction above, read back every FRAME_METER.every seconds
+    const metering = post?.composer.passes?.find((p) => p.develop)?.develop ?? null;
+    let meterIn = 0;
+    let frameStops = 0;
+    const meterFrame = (dt) => {
+      if (!metering) return false;
+      meterIn -= dt;
+      if (meterIn <= 0) {
+        meterIn = FRAME_METER.every;
+        metering.meter();
+      }
+      if (metering.light == null) return false;
+      const base = goal;
+      renderer.toneMappingExposure = frameExposure({ light: metering.light, base, last: renderer.toneMappingExposure, dt, reduced: Boolean(props.reduced) });
+      frameStops = Math.log2(renderer.toneMappingExposure / base);
+      return true;
+    };
     const relook = () => {
       lookedT = dayT;
       view.relook(noonAt(spec, dayT));
@@ -356,8 +374,9 @@ export default {
         if (!dayHeld) dayT += dt;
         // (the sky asked again once the sun has moved DAY_STEP; the exposure comes round after it)
         if ((Math.abs(dayT - lookedT) * 2 * Math.PI) / day.period > DAY_STEP) relook();
-        renderer.toneMappingExposure = easeTo(renderer.toneMappingExposure, goal, dt);
+        if (metering?.light == null) renderer.toneMappingExposure = easeTo(renderer.toneMappingExposure, goal, dt);
       }
+      meterFrame(dt);
       // (the air thins from where the eye is: the camera's height over the datum)
       house.air({ eye: view.camera.position.y + at[1] });
       const climate = weather?.update(clock, view.camera, (x, z) => groundAt(x + at[0], z + at[2]) - at[1], typeof window === 'undefined' ? 800 : window.innerHeight, at);
@@ -417,12 +436,24 @@ export default {
     const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null, crew: () => walker.crew(), solidsAt: (x, z, y) => [...(ground.solidsNear?.(x, z, y) ?? []), ...(wonders?.solidsAt?.(x, z, y) ?? []), ...(view.landmarks?.solidsAt(x, z, y) ?? [])] });
     // on foot: X plays the other one of the crew, F fires the portal gun (a portal where the shot
     // lands: through it is the way back to the ship), and the page's harvest is shown by its beam
+    // (with the other one out beside you, the swap is the pair's: you take him from where he stands,
+    // the one you left carries on from there, and the camera eases across: lib/pair.js)
     const swap = () => {
       const who = landing.phase === 'walk' ? walker.swap() : null;
-      if (who) tell('toast', { text: `Playing ${who}.` });
+      if (who) {
+        landing.swapPair();
+        tell('toast', { text: `Playing ${who}.` });
+      }
       return Boolean(who);
     };
-    const fire = () => landing.phase === 'walk' && walker.fire((shot) => arms?.shoot(shot.from, shot.dir));
+    // (each one's own weapon, lib/arms/carry.js: only Rick's opens a portal; its sound, the universe's own)
+    // (the universe's sounds, fetched the first time anyone fires: the flight's chunk carries none)
+    let sounds = null;
+    const gunSound = (kind) => {
+      sounds ??= import('../../universe/shared/sounds').catch(() => null);
+      sounds.then((m) => m?.gunSound?.(kind));
+    };
+    const fire = () => landing.phase === 'walk' && walker.fire((shot) => (arms?.shoot(shot.from, shot.dir, shot), gunSound(shot.kind)));
     const harvest = () => {
       if (landing.phase !== 'walk' || !walker.harvest()) return false;
       arms?.harvest();
@@ -716,7 +747,8 @@ export default {
         shared.step(dt, ship, landing.phase === 'fly' ? snap : QUIET);
         const at = rt.origin?.at ?? [0, 0, 0];
         if (w) {
-          walker.update(dt, w, at, me);
+          walker.update(dt, w, at, me, landing.yaw());
+          walker.mate(dt, landing.mate, at, landing.mateAt(), landing.mateYaw());
           view.look(walker.view(dt, w, at, me, firstNow() || firstPerson(footCam), footCam));
           // (into the open portal: out by the parked ship, where they first got out)
           outAt ??= [me[0], me[2]];
@@ -815,7 +847,7 @@ export default {
         },
       },
       // (the light's state, for the checks: shadows drawn, the sky baked, its gain, the casters)
-      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure, developed: post ? { level: tier, ...post.state } : null }),
+      light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure, developed: post ? { level: tier, ...post.state } : null, metered: metering?.light == null ? null : { light: metering.light, base: goal, stops: frameStops } }),
       // (the checks: the shadows held on whatever the frames, as software GL runs too slow to keep them)
       pinLight: (on) => light.pin(on),
       // (a hosted planet's Astra, for the checks and the descent: ready, progress(), stage(), drawn())

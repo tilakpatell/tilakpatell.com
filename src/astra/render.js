@@ -34,6 +34,7 @@ import {createGalaxy} from './galaxy.js'
 import {elevated} from './elevate.js'
 import {createCover,coverLevel} from './cover.js'
 import {createAirAtlas} from './airatlas.js'
+import {createCloudPass} from './cloudpass.js'
 const V=T.Vector3
 const special={earthdem:'earthdem.gz',glaciers:'glaciers.png',khumbu:'khumbu.png',quasars:'quasars.gz',earth:'earth.jpg',topo:'topo.jpg',rings:'rings.png',hyg:'hyg.gz',galaxies:'galaxies.gz',exoplanets:'exoplanets.gz'}
 const packed=window.ASSETS||{}
@@ -98,6 +99,7 @@ export async function renderer(canvas,host={}){
  // Elevation 'air': the planet's scattering tables, in the ring's sampler unit.
  const airAtlas=elevated('air')?createAirAtlas(T,gl.capabilities.maxTextureSize):null
  if(airAtlas)for(const k of ['uAirTable','uAirAbs','uAirOzone','uAirBase'])u[k]=uniform(0)
+ if(elevated('clouds'))for(const k of ['uAirFrame','uCloudTaps'])u[k]=uniform(k==='uCloudTaps'?2:0)
  const basis=uniform(new T.Matrix3()),planet=uniform(new T.Matrix3())
  u.uInv.value=new T.Matrix3()
  u.uContours.value=new Float32Array([3.1,1,7.4,.46,16.2,.23,41.9,.121,116,.065,234,.031,562,.014])
@@ -116,6 +118,8 @@ export async function renderer(canvas,host={}){
  u.uTerrainNoise.value=createTerrainTexture(T);u.uAirNoise.value=createAirTexture(T)
  const quad=new T.PlaneGeometry(2,2)
  const reflectGrove=createBackwater()
+ // Elevation 'clouds': the air and cloud march in its own target.
+ const cloudPass=elevated('clouds')?createCloudPass(T,u,quad,cam):null
  const resolve=edgeResolve(T,quad,vert,cam)
  const ctx=gl.getContext(),debug=ctx.getExtension('WEBGL_debug_renderer_info')
  const highEnd=!!(debug&&/RTX (?:4090|50[89]0|6000)/i.test(ctx.getParameter(debug.UNMASKED_RENDERER_WEBGL)))
@@ -328,7 +332,8 @@ export async function renderer(canvas,host={}){
  }
  if(v.storm&&surfaceReady&&v.clouds){weather??=createWeather(T,u.uAirNoise.value);weather.begin(gl,v)}
  else {gl.setRenderTarget(null);gl.clear()}
- gl.render(orbital(v)||!surfaceReady?orbit:scene,cam)
+ if(cloudPass){u.uCloudTaps.value=quality>.6?6:quality>.4?3:2;cloudPass.render(gl,v,orbital(v)||!surfaceReady?orbit:scene,planet.value)}
+ else gl.render(orbital(v)||!surfaceReady?orbit:scene,cam)
  if(surfaceReady&&o.k===1)drawIcebergs(gl,v)
  if(woods)grove.draw(gl)
  if(surfaceReady&&v.clearance*o.r<.45&&!(v.marsh?.weight>.2)&&[0,1,2,6].includes(o.k)){rocks??=createRocks(T,texture);rocks.draw(gl,v)}
@@ -346,7 +351,7 @@ export async function renderer(canvas,host={}){
  const warm=['melt','meltgrain','strata','stratanormal','seadetail','relief','forestfloor','forestnormal','bark','barknormal','pine','ash','oak']
  const yieldPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
  async function compile(stage=()=>{}){
-  const programs=Promise.all([gl.compileAsync(orbit,cam),gl.compileAsync(sky,cam)])
+  const programs=Promise.all([gl.compileAsync(orbit,cam),gl.compileAsync(sky,cam),cloudPass?.compile(gl)])
   for(const k of ['earth_nightmap','moon',...warm])if(!(coverOn&&k.startsWith('forest')))texture(k)
   stage('Resolving coastlines and cloud layers')
   await Promise.all([...decoding.values(),programs])

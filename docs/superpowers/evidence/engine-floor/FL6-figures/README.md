@@ -176,3 +176,17 @@ After all three, main `82519e0e` against the branch, interleaved in one run, Low
 At High a software frame takes over 1.5 s in `readPixels`, so 5 s holds three frames, and Chromium’s script time doesn't hold their work: main’s walk alone (16, 12 ms in the profile) is more than its script (4, 1 ms). The script a frame reads 1.3 and 0.3 ms on main, 1.7 and 2.3 on the branch; the profile’s three.js and pose work reads about 17 and 13 ms on main (the walk 16, 12; the mixers 1, 1) and 10–13 on the branch (the walk 4, 5; the mixers 4, 4; the solve 2–4). Three frames settle neither: High on a real GPU is owed.
 
 `createGunplay`’s callers on the universe’s on-foot places (`universe/footScene.js`, `galaxy/surface/peers.js`) pass no `attach` and keep today’s path; `universe/footFigures.js` and `actors.js` aren’t touched.
+
+## FL6 is done
+
+2026-12-15. Two worlds' figures are skinned on the GPU: the Death Star's inside (#2419) and the galaxy surface's crew (#2569). The census picks no third:
+- Rick and Morty: its figures are 58% of a small graph, 480 bones in all, and the walk is 0.6 ms of a 7.0 ms frame (9%), so a batch saves at most about 0.35 ms a frame.
+- Hogwarts, Middle-earth and the road: the figures' bones are under a third of each graph, and the walk is under 2% of the frame.
+- Cybertron has no `animator.js` figures.
+
+So the rest keep their skeletons, as the plan allows. A census after a world's cast grows says otherwise.
+
+Owed, all of them checks rather than work:
+1. **The galaxy surface at High on a real GPU.** In software three frames fit in 5 s, and Chromium's script time doesn't hold their work (above).
+2. **A dressed crew figure under the GPU skin.** No recipe can be loaded in the container. Off with `?gpuskin=off`, or set `surface/crew.js`'s `const skin` to `null`.
+3. **A touch tablet** on both worlds.
