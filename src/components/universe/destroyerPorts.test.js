@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { PORT, dimPorts, portGlow } from '../../lib/three/destroyer';
 import { KEY } from './lighting';
+import { ASTRA } from '../../lib/three/filmTone';
+import { paintGain } from '../../lib/three/hullLevel';
 
 // The Star Destroyer's ports and bridge windows against the paint beside them: lost in the sun, read in the shade.
 const AUTHORED = 2.5; // (the file's strength on both, KHR_materials_emissive_strength)
@@ -35,6 +37,15 @@ describe('the Star Destroyer’s ports, in the same units as its paint', () => {
   it('reads in the shade: over ten times a plate that gets a fiftieth of the key', () => {
     for (const colour of Object.values(COLOURS)) expect(luma(colour) * portGlow(KEY)).toBeGreaterThan(10 * plate(KEY, 0.02));
   });
+  it('keeps its share of the plate when the hull is brightened to the owner’s viewer', () => {
+    const g = paintGain(ASTRA.exposure);
+    expect(portGlow(KEY, g)).toBeCloseTo(g * portGlow(KEY), 12);
+    for (const colour of Object.values(COLOURS)) expect(luma(colour) * portGlow(KEY, g)).toBeLessThan(plate(KEY) * g);
+    expect(portGlow(KEY, 0.5)).toBe(portGlow(KEY)); // (never under his own level)
+    const { root, mats } = ship();
+    dimPorts(root, KEY, g);
+    expect(mats['Warm lights'].emissiveIntensity).toBeCloseTo(portGlow(KEY, g), 12);
+  });
   it('follows the key it is under, and is dark with none', () => {
     expect(portGlow(2 * KEY)).toBeCloseTo(2 * portGlow(KEY), 12);
     expect(portGlow(0)).toBe(0);
@@ -64,6 +75,6 @@ describe('the paint’s layer reaches the flown hull from the map’s own loader
     // (the loader is reached by node scenes, which may reach no GLSL: runtime/shading.test.js)
     expect(src('../../lib/three/destroyer.js')).not.toMatch(/from '\.\/hullSurface'/);
     expect(src('./heroModel.js')).not.toMatch(/hullSurface'/);
-    for (const f of ['./shipLoad.js', './heroShip.js', '../../runtime/imperial/exterior.js']) expect(src(f), f).toMatch(/plate: plateHull, turrets: true/);
+    for (const f of ['./shipLoad.js', './heroShip.js', '../../runtime/imperial/exterior.js']) expect(src(f), f).toMatch(/plate: \(hull\) => plateHull\(hull, \{ white: ASTRA\.exposure \}\), white: ASTRA\.exposure, turrets: true/);
   });
 });
