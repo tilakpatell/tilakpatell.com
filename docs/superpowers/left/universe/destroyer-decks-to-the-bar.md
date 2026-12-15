@@ -4,7 +4,7 @@
 
 - The bridge’s sheet on the owner’s desktop at Ultra 3,840 px and Low, and its frame time: six area lights tripled a software frame, so a real chip’s number decides whether the banks stay six.
 - The windows from the map’s flight: the galaxy’s boarding link now names its system (`&at=<system>`) and the bridge’s windows and sunlight show that system’s world and sun (`outsideOf`); the map’s lift (`aboard/ShipLift.jsx`) does not yet say where the flown ship is, so from flight the windows still show the tour’s standing orbit. The world beyond the glass is drawn by the bridge’s own shader in the system’s colours, not yet by the galaxy’s own body (`bodies.js`’s `buildBody`), and the glass has no reflection of the room.
-- The hangar on the same modules: its blue veil off (floor 19 to 26), its strips as fittings, the field, a fighter being serviced, a control room.
+- The hangar’s sheet on the owner’s desktop. Its lamps are fittings now and its blue veil is off; still to build: the launch aperture’s space from `outsideState.js` (it paints its own blue world), battle lamps at its red wall lamps, the field’s glow, a fighter being serviced, a control room, its consoles on `deckDisplays.js`.
 - The corridors and lifts: the walls off their hand-written lit shader onto standard materials dressed by `deckSurface.js` (detail 2.3 to 6.5 today), doors that open, lifts that move.
 - Crew by the living cast’s rules (the owner’s officer and trooper models under `public/models/galaxy/bf2017/crew/`), at the pits’ consoles and walking the passages; animation through the on-foot lane’s animator.
 - A gunnery station’s room, and `gunnery` listed in `deckStations.js` once it stands.
