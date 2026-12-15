@@ -19,7 +19,6 @@ export const FLOOR = 1024; // the colour map's longest side on a ship's Ultra or
 const SHORT = {
   '/models/universe/death-star.hq.glb': 'no metal-rough: a station, its rough map to bake',
   '/models/universe/death-star.glb': 'no metal-rough: as its .hq',
-  '/models/galaxy/hq/nebulon.glb': 'no metal-rough',
   '/models/galaxy/executor.glb': 'no normal, 512 colour',
   '/models/galaxy/shuttle.glb': 'no maps (Sketchfab)',
   '/models/galaxy/lightcruiser.glb': 'the fleet cut at 256',
