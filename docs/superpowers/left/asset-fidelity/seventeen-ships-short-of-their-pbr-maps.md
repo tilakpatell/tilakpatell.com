@@ -1,3 +1,0 @@
-# Seventeen ships short of their PBR maps, and the picture sheets
-
-2026-12-15. `scripts/ship-audit.test.mjs`'s `SHORT` names 17 ships whose top cut lacks a normal or metal-rough map, or has a colour map under 1,024. Each line gives its fix: the bucket's max cut where the game has the model (the Arquitens, the Lucrehulk, the TIE striker, the Acclamator), and a Meshy PBR remake at 4K where it has none (the B-wing, the shuttle, the gunboat). Take each off the list as it lands. The reference, old and new picture sheets of every ship, lit and in shadow, are still to make (`scripts/glb-shot.mjs`). The shadow cascades and bias per scene are the one picture's, and were not tuned here.

@@ -33,7 +33,7 @@
 
 import { Document, Logger, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, dequantize, flatten, join, mergeDocuments, meshopt, metalRough, prune, textureCompress, unpartition, weld } from '@gltf-transform/functions';
+import { dedup, dequantize, flatten, join, mergeDocuments, meshopt, metalRough, textureCompress, unpartition, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -53,9 +53,10 @@ import { bucketEnv, objectUrl } from './lib/bucket.mjs';
 import { GRAPH_MAPS, SPACE, piecesOf, withMounts } from './lib/bf2017-space.mjs';
 import { channelsOf } from './lib/bf2017-level-tracks.mjs';
 import { atlasUVs } from './lib/bf2017-uv.mjs';
+import { keepingBare, keepingPrune, layersOf, lostLayers } from './lib/bf2017-layers.mjs';
 import { dressed } from './lib/bf2017-dressing.mjs';
 import { writeCredit } from './lib/catalog-write.mjs';
-import { bareWhereUntextured, simplified, triangles, unskinned } from './lib/surface-model.mjs';
+import { simplified, triangles, unskinned } from './lib/surface-model.mjs';
 
 const sharp = createRequire(createRequire(import.meta.url).resolve('ndarray-pixels'))('sharp');
 const ROOT = path(dirname(fileURLToPath(import.meta.url)), '..');
@@ -113,6 +114,9 @@ async function build(reader, model, entries, cut, cap, opts, file = path(ROOT, '
   out.getRoot().setDefaultScene(scene);
   const said = { found: new Set(), missing: new Set() };
   const templates = new Map(); // file → [{ mesh, matrix }]
+  // (the max cut keeps every part's vertex colours and UV sets: lib/bf2017-layers.mjs)
+  const keep = Boolean(opts.max);
+  const read = { prims: 0, color: 0, uv0: 0, uv1: 0 };
   for (const file of new Set(model.parts.map((p) => p.file))) {
     const entry = entries.get(file);
     const lod = lodOf(entry, cut);
@@ -122,7 +126,8 @@ async function build(reader, model, entries, cut, cap, opts, file = path(ROOT, '
     }
     const doc = await readLod(reader, lod.file, { root: opts.root, derived: entry.derived, unpackDir: path(opts.root, 'unpacked'), said, textures: GRAPH_MAPS[model.kit] ?? null });
     for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) if (prim.getMode() !== 4) prim.dispose();
-    await doc.transform(atlasUVs(), dressed({ sharp }), dequantize(), unskinned(), metalRough(), prune(), bareWhereUntextured(), weld(), flatten(), join({ keepNamed: false }));
+    for (const [k, n] of Object.entries(layersOf(doc))) read[k] += n;
+    await doc.transform(atlasUVs(), dressed({ sharp }), dequantize(), unskinned(), metalRough(), keepingPrune(keep), keepingBare(keep), weld(), flatten(), join({ keepNamed: false }));
     const map = mergeDocuments(out, doc);
     const list = [];
     for (const s of doc.getRoot().listScenes()) {
@@ -143,23 +148,27 @@ async function build(reader, model, entries, cut, cap, opts, file = path(ROOT, '
       scene.addChild(node);
     }
   }
-  await out.transform(unpartition(), dedup(), flatten(), join({ keepNamed: false }), weld(), prune());
+  await out.transform(unpartition(), dedup(), flatten(), join({ keepNamed: false }), weld(), keepingPrune(keep));
   if (triangles(out) > cap.tris * 1.1) await out.transform(simplified(cap.tris));
   // (the max cut: every map from the library's native masters, UASTC; else the web tier's KTX2)
   const native = opts.max ? await masterMaps(out, { root: opts.root }) : await nativeMaps(out, { root: opts.root, tex: cap.tex, maps: cap.maps });
   await out.transform(
     textureCompress({ encoder: sharp, targetFormat: 'webp', formats: /png|jpeg|webp/, slots: /baseColor|emissive/, resize: Number.isFinite(cap.tex) ? [cap.tex, cap.tex] : undefined, quality: 82 }),
     textureCompress({ encoder: sharp, targetFormat: 'webp', formats: /png|jpeg|webp/, slots: /normal|occlusion|metallicRoughness/, resize: Number.isFinite(cap.maps) ? [cap.maps, cap.maps] : undefined, quality: 80 }),
-    prune(),
+    keepingPrune(keep),
     meshopt({ encoder: MeshoptEncoder, level: 'high', quantizePosition: 16, quantizeNormal: 12, quantizeTexcoord: 16 }),
   );
+  // (what each part carried as read, against what the cut carries: said, and a max cut that lost one refused)
+  const written = layersOf(out);
+  console.log(`  layers: ${read.color} of ${read.prims} primitives read with vertex colours, ${read.uv0} with UVs, ${read.uv1} with a second set; written ${written.color}, ${written.uv0}, ${written.uv1} of ${written.prims}`);
+  const lost = keep ? lostLayers(read, written) : [];
   // (a max cut is served as it is: refused, not written, with a missing or unbound map; lib/model-faults.mjs)
-  const faults = opts.max ? modelFaults(out, { bare: BARE }) : [];
+  const faults = opts.max ? [...modelFaults(out, { bare: BARE }), ...lost.map((l) => `a layer lost: ${l}`)] : [];
   if (faults.length) throw new Error(`${model.slug}: not fit to serve\n  ${faults.join('\n  ')}`);
   await mkdir(dirname(file), { recursive: true });
   await reader.write(file, out);
   for (const f of said.missing) console.log(`  missing: ${f}`);
-  return { file, bytes: (await stat(file)).size, tris: Math.round(triangles(out)), native, maps: out.getRoot().listTextures().length, draws: out.getRoot().listMeshes().reduce((n, x) => n + x.listPrimitives().length, 0) };
+  return { file, bytes: (await stat(file)).size, tris: Math.round(triangles(out)), native, maps: out.getRoot().listTextures().length, draws: out.getRoot().listMeshes().reduce((n, x) => n + x.listPrimitives().length, 0), layers: { read, written } };
 }
 
 // the max cut's maps, staged where resolveImage looks first (the map's own
