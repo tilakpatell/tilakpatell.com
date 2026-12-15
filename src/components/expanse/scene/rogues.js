@@ -100,7 +100,8 @@ export function createRogues(group, { make, prepare = null, tier = 'mid', most =
 
   const build = (id, r, e) => {
     const look = planetLook(rogueLookRow(r.thing, r.type));
-    const body = make(look, { r: e.size, tier, of: r.of });
+    // (its radius the context's, the one its landing and air read: Astra's world's, within what the entry reserves)
+    const body = make(look, { r: r.thing.size ?? e.size, tier, of: r.of });
     body.group.name = `rogue:${id}`;
     body.group.visible = false;
     group.add(body.group);
@@ -165,7 +166,7 @@ export function createRogues(group, { make, prepare = null, tier = 'mid', most =
         if (spare >= STAND_INS) continue;
         rec ??= bodies.get(e.id) ?? null;
         colour.set(rec?.look.swatch ?? (r ? planetLook(rogueLookRow(r.thing, r.type)).swatch : e.look?.color ?? '#4a3f38'));
-        s.setScalar(e.size * 2);
+        s.setScalar((r?.thing.size ?? e.size) * 2);
         b.setMatrixAt(spare, m4.compose(p.set(e.at[0], e.at[1], e.at[2]), q, s));
         b.setColorAt(spare, colour);
         spare++;

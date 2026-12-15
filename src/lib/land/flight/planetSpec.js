@@ -29,6 +29,7 @@
 //     (an id in either case, its sector with or without its height; a moon is 'e:sx,sz:i:j:k';
 //     a rogue world is 'e:sx,sz:w<n>', flown only from a row that says `rogue: true`)
 
+import { ASTRA_WORLDS } from '../../space/astraWorlds.js';
 import { astraSpecOf } from './astraSpec.js';
 import { fold } from './fnl.js';
 import { canonicalId, expanseLookup } from './expanse.js';
@@ -98,8 +99,9 @@ const specOf = ({ id, name, type, seed }, w) => ({
 
 // Astra's worlds for generated planets, the switch (the orchestrator's ruling, 2026-12-15): off until the
 // map's systems are Astra's too, so the planet seen from the map is the world landed on. It turns on in the
-// same pull request as the map's (the real-galaxy lane's B3); `astra` overrides it for the checks.
-export const ASTRA_WORLDS = false;
+// same pull request as the map's: the switch itself is lib/space/astraWorlds.js, which the map's generator
+// reads too; `astra` overrides it for the checks.
+export { ASTRA_WORLDS };
 
 export function planetSpecOf(planetId, { expanse = null, astra = ASTRA_WORLDS } = {}) {
   if (typeof planetId !== 'string') return null;

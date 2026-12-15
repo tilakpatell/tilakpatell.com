@@ -17,6 +17,7 @@
 //   faction (the system's), seed } | null
 // stationsOf(sector) → the sector's stations, by system (ascending i)
 
+import { ASTRA_WORLDS } from '../../../lib/space/astraWorlds.js';
 import { spaceId } from '../../../lib/space/address.js';
 import { extentOf } from './extent';
 import { hash64, pick, range, rngOf } from './seed';
@@ -31,7 +32,9 @@ const PLANE = 40; // planetsOf keeps every planet within this of its star's heig
 // (for h past PLANE, a planet is never nearer the pole than hypot(orbit, h - PLANE))
 export function poleHeight(system, size) {
   let h = system.star.size + 4 * size;
-  for (const p of system.planets) {
+  // (by the old law's bodies where the row's are Astra's, made when first read: systems.js's astraBodiesOf lays
+  // those within the reach these had)
+  for (const p of system.oldPlanets ?? system.planets) {
     // (by the planet the old law laid in its slot, nearer in than where its planet goes round now, so
     // further from the pole, and its whole extent where that could reach it: the station stays where it was)
     const old = p.slot !== undefined;
@@ -69,7 +72,12 @@ export function stationsOf(sector) {
   const out = [];
   for (const system of sector.systems) {
     const st = stationOf(system, sector);
-    if (st) out.push(st);
+    // (its height over the pole and its size, on the row, so the system's Astra bodies, made when first read on
+    // either side of a worker, keep clear of it: systems.js's astraBodiesOf)
+    if (st) {
+      out.push(st);
+      if (ASTRA_WORLDS) system.pole = { h: Math.abs(st.at[1] - system.at[1]), size: st.size };
+    }
   }
   return out;
 }

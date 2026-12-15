@@ -16,7 +16,11 @@ describe('a generated world, read from Astra', () => {
     // (the site's own spelling of an old id is lower case: the same place)
     expect(addressOf('e:1,0:6:0')).toBe(astraOfOld('E:1,0:6:0'));
     expect(addressOf('e:-3,2,1:17:2:1')).toBe(astraOfOld('E:-3,2,1:17:2:1'));
-    for (const no of ['hoth', 'e:1,0:w3', 'E:1,0:1024', 'u1:mw:', 'nonsense', null, 42]) expect(addressOf(no), String(no)).toBeNull();
+    for (const no of ['hoth', 'E:1,0:1024', 'u1:mw:', 'nonsense', null, 42]) expect(addressOf(no), String(no)).toBeNull();
+    // (a rogue world, a wonder with no star: Astra's lone planet for its id, the same in any case, and a world)
+    expect(addressOf('e:1,0:w3')).toMatch(/^u1:mw:\d+:0$/);
+    expect(addressOf('E:1,0:w3')).toBe(addressOf('e:1,0:w3'));
+    expect(worldOf('e:1,0:w3')).not.toBeNull();
   });
 
   it('opens Astra’s own planet or moon, and nothing that is not one', () => {

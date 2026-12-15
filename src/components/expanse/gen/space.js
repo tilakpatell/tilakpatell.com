@@ -54,11 +54,12 @@ import { CUBE_HALF } from './cube';
 import { ARRIVAL_GARGANTUANS, ARRIVAL_MAX, GARGANTUAN, gargantuanKeeps, gargantuanOf } from './gargantuans';
 import { arrivalClearings } from './arrivalGiant';
 import { SECTOR_EXTRAS } from './extras';
+import { ASTRA_WORLDS } from '../../../lib/space/astraWorlds.js';
 import { clearOfKeepOuts, keepOutsNear } from './keepOuts';
 import { UNIVERSE, hash64, int, range, rngOf, sectorSeedOf, systemSeed } from './seed';
 import { beaconsOf, legacyLead, makeSector } from './sector';
 import { STATION_BASE, stationsOf } from './stations';
-import { addBodies, localFactions, starOf, systemAt } from './systems';
+import { WIDE_MAX, addBodies, localFactions, starOf, systemAt } from './systems';
 import { factionBand } from './tables';
 import { THING_BASE, thingRow, thingsOf } from './things';
 import { regionFor } from './extras/region';
@@ -233,6 +234,7 @@ export function fullSector(universe, sx, sy, sz, { things = true, lattice = thin
   }
   // Keep every ordinary stream, station and slot in its original order.
   appendFamilies(sector, universe);
+  if (ASTRA_WORLDS) roomRound(sector); // (the room Astra's bodies are laid within: only where they are made)
   return sector;
 }
 
@@ -298,4 +300,47 @@ export function placeIn(sector, p) {
   if (p.moon === undefined) return { kind: 'planet', row: planet, sector };
   const moon = planet.moonList?.[p.moon];
   return moon ? { kind: 'moon', row: moon, sector } : null;
+}
+
+// Each system's room (`room`, enumerable, so it goes over from a worker with the row): how far out from its star
+// nothing else stands, everything placed round it in the sector (the lattice's things, the lists' rows, the
+// stations, every other system's star and reach, and no more than half the way to it), less each one's size. Its bodies are Astra's, made when first
+// read, and laid within the further of its old reach and this room (systems.js's astraBodiesOf): nothing in the
+// sector comes near them, and making it reads no Astra. Measured on a grid of the systems, ROOM_CELL a side.
+const ROOM_CELL = 9000;
+function roomRound(sector) {
+  const grid = new Map();
+  const keyOf = (at) => at.map((v) => Math.floor(v / ROOM_CELL)).join(',');
+  for (const s of sector.systems) {
+    s.room = Infinity;
+    const k = keyOf(s.at);
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(s);
+  }
+  // (`half`: another system, which may grow into its own room too: each keeps to its half of the gap)
+  const touch = (at, size, own, half = false) => {
+    const [cx, cy, cz] = at.map((v) => Math.floor(v / ROOM_CELL));
+    for (let x = cx - 1; x <= cx + 1; x++)
+      for (let y = cy - 1; y <= cy + 1; y++)
+        for (let z = cz - 1; z <= cz + 1; z++)
+          for (const s of grid.get(`${x},${y},${z}`) ?? []) {
+            if (s === own) continue;
+            const gap = Math.hypot(at[0] - s.at[0], at[1] - s.at[1], at[2] - s.at[2]);
+            const d = half ? Math.min(gap - size, gap / 2) : gap - size;
+            if (d < s.room) s.room = d;
+          }
+  };
+  const t = sector.things;
+  for (let i = 0; i < (t?.count ?? 0); i++) touch([sector.origin[0] + t.at[i * 3], sector.origin[1] + t.at[i * 3 + 1], sector.origin[2] + t.at[i * 3 + 2]], t.size[i], null);
+  for (const rows of Object.values(sector.extras ?? {})) for (const e of rows) touch(e.at, e.size ?? 0, null);
+  for (const st of sector.stations ?? []) touch(st.at, st.size, null);
+  for (const w of sector.wonders ?? []) touch(w.at, w.size ?? 0, null);
+  for (const o of sector.systems) touch(o.at, Math.max(o.reach ?? 0, o.star.size), o, true);
+  for (const s of sector.systems) {
+    s.room = Math.min(s.room, WIDE_MAX);
+    // (and a row whose bodies are Astra's has `span`, as far as they may go: what looks for its bodies, the places
+    // round the ship, the build and the discs, reads that; its reach and claim, which the sector was placed by, are
+    // the old law's: systems.js's astraBodiesOf)
+    if (Object.prototype.hasOwnProperty.call(s, 'oldPlanets')) s.span = Math.max(s.reach, s.room);
+  }
 }

@@ -50,6 +50,9 @@ import { frameAt, latLonOfDir } from '../../../lib/land/flight/sphere.js';
 import { createOrbitMaps } from '../../../lib/land/flight/orbitMaps.js';
 import { hasFirstMap } from '../../../lib/land/flight/orbitMapSize.js';
 import { varietyOf } from '../../../lib/space/variety.js';
+import { ASTRA_WORLDS } from '../../../lib/space/astraWorlds.js';
+import { landsOn, worldOf } from '../../../lib/space/world.js';
+import { coloursOf, profileOf } from '../../../lib/land/flight/astraSpec.js';
 import { familyOf } from '../../../lib/space/worldTables.js';
 import { parseSpaceId } from '../../../lib/space/address.js';
 import { astraOf } from '../../../lib/space/astra.js';
@@ -104,18 +107,25 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
 
   const rowFor = (of) => entry(of)?.row ?? null;
 
+  // (with Astra's worlds on, a generated world is Astra's at its address, a rogue's too: lib/space/world.js)
+  const astraWorld = (row) => (ASTRA_WORLDS && row ? worldOf(String(row.astra ?? row.id)) : null);
+
   function landable(of) {
     const row = rowFor(of);
     if (!row) return false;
+    const w = astraWorld(row);
+    if (w) return landsOn(w);
     return Boolean(row.parent) || !GIANTS.has(familyOf(row.type));
   }
 
   // the air it is come down through (lib/space/descentAir.js, from Astra's profile of the same row the
-  // ground is made from): what the map's dive plays, and the colour the view goes to at its thickest
+  // ground is made from; with Astra's worlds on, from Astra's own world, the one the ground is made from):
+  // what the map's dive plays, and the colour the view goes to at its thickest
   const air = (of) => {
     const e = entry(of);
     if (!e) return null;
-    e.air ??= descentAir(astraOf(e.row), { cloud: varietyFor(of)?.sky.cloudColour ?? null });
+    const w = astraWorld(e.row);
+    e.air ??= w ? descentAir(profileOf(w), { cloud: coloursOf(w).sky.cloudColour }) : descentAir(astraOf(e.row), { cloud: varietyFor(of)?.sky.cloudColour ?? null });
     return e.air;
   };
   const cover = (of) => air(of)?.cloud ?? null;

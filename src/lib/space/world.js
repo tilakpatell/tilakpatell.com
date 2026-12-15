@@ -9,7 +9,8 @@
 // An address is Astra's (`u1:mw:<n>[:<planet>[:<moon>]]`); an old generated
 // id (`E:sx,sz[,sy]:i[:planet[:moon]]`, any case) is the Astra system it maps
 // to (./oldIds.js, the real-galaxy lane's rule), so a save or a link made
-// before the switch opens an Astra world. A wonder's id is not a generated
+// before the switch opens an Astra world. A rogue world's id (a wonder with no
+// star, `E:sx,sz:w<n>`) is Astra's lone planet for it; any other wonder's id is not a generated
 // system. An old id's planet index past what Astra's system holds wraps round
 // its planets, and a moon index past its planet's moons round its moons (a
 // planet with none stands in for its moon), so every old place is a world;
@@ -38,7 +39,7 @@ import { lookup } from '../../astra/expedition.js';
 import { terrainHeight } from '../../astra/terrain.js';
 import { climateAt } from '../../astra/climate.js';
 import { Vector3 } from 'three';
-import { astraOfOld } from './oldIds.js';
+import { astraOfOld, rogueOfOld } from './oldIds.js';
 import { AIR, jetSpeed, windAt } from './jet.js';
 
 const ASTRA = /^u1:mw:\d+(?::\d+(?::\d+)?)?$/;
@@ -47,7 +48,8 @@ export function addressOf(id) {
   if (typeof id !== 'string') return null;
   if (ASTRA.test(id)) return id;
   if (!/^e:/i.test(id)) return null;
-  return astraOfOld(`E:${id.slice(2)}`);
+  // (a rogue world, a wonder of the old lattice with no star: Astra's lone planet for its id, oldIds.js)
+  return astraOfOld(`E:${id.slice(2)}`) ?? rogueOfOld(id);
 }
 
 // (an old id's indices wrapped onto what Astra's system holds)

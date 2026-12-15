@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OLD_RANGE, astraOfOld, oldOfAstra, unzig, zig } from './oldIds';
+import { OLD_RANGE, astraOfOld, oldOfAstra, rogueOfOld, unzig, zig } from './oldIds';
 import { parseSpaceId, sameSpaceId } from './address.js';
 
 describe('an old generated id, an Astra system for ever', () => {
@@ -46,9 +46,38 @@ describe('an old generated id, an Astra system for ever', () => {
     expect(oldOfAstra('u1:mw:12:3:1')).toBe(oldOfAstra('u1:mw:12') + ':3:1');
   });
 
-  it('a sector out of the range, a system past 1,023, a wonder or a malformed id is no place', () => {
-    for (const id of ['E:256,0:0', 'E:0,-257:0', 'E:0,0,16:0', 'E:0,0,-17:0', 'E:0,0:1024', 'E:0,0:w3', 'E:0,0', 'nowhere', null]) expect(astraOfOld(id), String(id)).toBeNull();
+  it('a system past 1,023, a wonder or a malformed id is no place', () => {
+    for (const id of ['E:0,0:1024', 'E:0,0:w3', 'E:0,0', 'nowhere', null]) expect(astraOfOld(id), String(id)).toBeNull();
     for (const a of ['u1:mw:0', 'u1:mw:' + (2 ** 33 + 1), 'u1:mw:x', 's1:mw:0:0:0:1', 'h12', null]) expect(oldOfAstra(a), String(a)).toBeNull();
     expect(OLD_RANGE).toEqual({ systems: 1024, across: 512, updown: 32 });
+  });
+
+  it('gives a sector past the range a system too, past 2³³ by a hash, the same every time and never one in the range (the map goes on without end)', () => {
+    const seen = new Set();
+    for (const id of ['E:256,0:0', 'E:0,-257:0', 'E:0,0,16:0', 'E:0,0,-17:0', 'E:100000,-3:5', 'E:-99999999,7,40:812', 'E:256,0:1']) {
+      const a = astraOfOld(id);
+      expect(a, id).toMatch(/^u1:mw:\d+$/);
+      const n = Number(a.split(':')[2]);
+      expect(Number.isSafeInteger(n) && n > 2 ** 33 + 2 ** 40, id).toBe(true); // (past the rogues' numbers too)
+      expect(astraOfOld(id)).toBe(a);
+      expect(seen.has(a), id).toBe(false);
+      seen.add(a);
+      expect(oldOfAstra(a), id).toBeNull();
+    }
+    expect(astraOfOld('E:256,0:0:2:1')).toBe(astraOfOld('E:256,0:0') + ':2:1');
+  });
+
+  it('opens a rogue world as planet 0 of a numbered system past 2³³, the same every time and in any case, and nothing else', () => {
+    const a = rogueOfOld('E:3,-2:w51');
+    expect(a).toMatch(/^u1:mw:\d+:0$/);
+    const n = Number(a.split(':')[2]);
+    expect(n).toBeGreaterThan(2 ** 33);
+    expect(n).toBeLessThanOrEqual(2 ** 33 + 2 ** 40);
+    expect(rogueOfOld('e:3,-2:w51')).toBe(a);
+    expect(rogueOfOld('E:3,-2,0:w51')).toBe(a);
+    expect(rogueOfOld('E:3,-2:w52')).not.toBe(a);
+    expect(rogueOfOld('E:3,-2,1:w51')).not.toBe(a);
+    expect(oldOfAstra(a.replace(/:0$/, ''))).toBeNull();
+    for (const id of ['E:3,-2:51', 'E:3,-2', 'nowhere', null]) expect(rogueOfOld(id), String(id)).toBeNull();
   });
 });

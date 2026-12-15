@@ -2,6 +2,7 @@
 // neighbours with the same streams as the rest of the Expanse. The public
 // map owns the sun, the named planet and their solids. Only the remaining
 // planets and moons pass to the Expanse's drawing, survey and flight.
+import { ASTRA_WORLDS } from '../../../lib/space/astraWorlds.js';
 import { FAMILIES, FAMILY_REACH } from '../../../lib/space/families';
 import { WONDERS, systemOf } from '../../universe/shared/space';
 import { UNIVERSE, hash64 } from './seed';
@@ -61,7 +62,8 @@ function makeFamily(universe, f) {
   const base = { id: f.id, i: f.i, name, at, host: f.sun, designation: name, culture, star, faction: { id: 'independent', name: 'Independent' }, hazard: null, traffic: 0.58 };
   for (let attempt = 0; attempt <= 128; attempt++) {
     const seed = attempt === 128 ? hash64(UNIVERSE, 'family', f.sun, f.salt) : hash64(universe, 'family', f.sun, f.salt + attempt);
-    const raw = planetsOf(f.id, seed, at, star, culture);
+    // (with Astra's worlds on, as many as the family is generated as: Astra's planets, wrapped round as world.js wraps an old id's)
+    const raw = planetsOf(f.id, seed, at, star, culture, ASTRA_WORLDS ? { astra: true, count: f.count } : undefined);
     if (raw.length !== f.count) continue;
     const candidate = addBodies({ systems: [{ ...base, seed, planets: raw }] }).systems[0];
     const worlds = candidate.planets;

@@ -27,7 +27,7 @@
 import { SECTOR, sectorCentre } from '../../../lib/space/address.js';
 import { lumOf, starTint } from '../../../lib/space/starSky.js';
 import { LEAD, fullSector, leadSystems } from './space';
-import { moonsOf } from './systems';
+import { moonsOf, withAstraBodies } from './systems';
 import { STAR_CLASSES } from './tables';
 
 const WONDER_SPECK = { nebula: { color: '#b48cff', r: 0.4 }, pulsar: { color: '#b8f4ff', r: 0.4 }, derelict: { color: '#7a808c', r: 0.4 }, rogue: { color: '#6b5a50', r: 0.4 } };
@@ -76,21 +76,36 @@ export function sectorJob({ key, universe, sx, sy, sz }) {
   // (the moons stay behind: made again from each planet on the other side)
   const sector = {
     ...whole,
-    systems: whole.systems.map((s) => ({
-      ...s,
-      planets: s.planets.map((p) => {
-        const rest = { ...p };
-        delete rest.moonList;
-        return rest;
-      }),
-    })),
+    // (a system whose bodies are Astra's, made when first read, goes over without them: withMoons puts the
+    // getter back, and they are made on the other side only for a system something reads: systems.js)
+    systems: whole.systems.map((s) => {
+      if (Object.prototype.hasOwnProperty.call(s, 'oldPlanets')) {
+        const row = {};
+        for (const k of Object.keys(s)) if (k !== 'planets') row[k] = s[k];
+        return row;
+      }
+      return {
+        ...s,
+        planets: s.planets.map((p) => {
+          const rest = { ...p };
+          delete rest.moonList;
+          return rest;
+        }),
+      };
+    }),
   };
   const t = sector.things;
   return { answer: { key, sector, stars }, transfer: [...buffersOf(stars), t.slot.buffer, t.kind.buffer, t.at.buffer, t.size.buffer] };
 }
 
 export function withMoons(sector) {
-  for (const s of sector.systems)
+  for (const s of sector.systems) {
+    if (!('planets' in s)) {
+      withAstraBodies(s);
+      continue;
+    }
+    // (a row whose Astra bodies aren't made yet: they come with their moons when read)
+    if (Object.getOwnPropertyDescriptor(s, 'planets')?.get) continue;
     for (const p of s.planets) {
       if ('moonList' in p) continue;
       Object.defineProperty(p, 'moonList', {
@@ -103,6 +118,7 @@ export function withMoons(sector) {
         configurable: true,
       });
     }
+  }
   return sector;
 }
 
