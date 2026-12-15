@@ -203,7 +203,7 @@ export default {
     // map, the grade), on every level: the dome and the air write light, not the screen's numbers.
     // (a backend with no chain, a test's, or a software renderer: straight to the canvas, as it
     // was: ./lightRules.js's develops)
-    // (`?develop` on the dev server's address: developed on a software renderer too, for the
+    // (`?develop` on the dev server’s address: developed and shadowed on a software renderer too, for the
     // checks' pictures, which are all shot on one)
     const force = import.meta.env?.DEV && typeof location !== 'undefined' && /[?&]develop\b/.test(location.search);
     const hdr = develops({ chain: typeof rt.gfx.post === 'function', why: force ? [] : device().why });
@@ -211,7 +211,7 @@ export default {
     // the sun's shadows round the ship (round the walker on foot) and the ground's own shade, on
     // every level and by touch: the row's map, reaching about as far on each (./flightLight.js,
     // ./lightRules.js's shadowPlan)
-    const plan = shadowPlan(budget());
+    const plan = shadowPlan(budget(), { why: force ? [] : device().why });
     // the day (./skyLook.js): a generated planet turns under its sun, from the hour the visit found.
     // The land keeps its horizon toward the sun's two low ways and the shader the sun's own height
     // (./horizon.js, ./flightShade.js), so nothing is baked again as it goes

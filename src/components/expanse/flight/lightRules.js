@@ -25,7 +25,7 @@
 //
 // The shadow map near the ship (High and Ultra, never by touch):
 //   SHADOW_SPAN: metres each way from its middle, by its size
-//   shadowPlan(row) → { size, span, slow, room } | null
+//   shadowPlan(row, { why }) → { size, span, slow, room } | null
 //   SKY[level] → { size, minMs }: the sky's cube on every level, touch screens too (./flightLight.js's skyLight)
 //   texelOf(span, size), snapTo(v, texel)
 //   shadowReach({ up, sinEl }) → metres the map's box reaches down past the ship, to its shadow
@@ -117,8 +117,12 @@ export const SHADOW_SPAN = { 512: 72, 1024: 96, 2048: 120, 4096: 160 };
 // level's own beat (High's 60 a second, Mid's 45, Low's 30), not High's for all
 const SHADOW_BEAT = { high: { slow: 20, room: 15 }, mid: { slow: 27, room: 20 }, low: { slow: 40, room: 30 } };
 
-export function shadowPlan(row) {
-  if (!row?.shadows || !(row.shadowMap >= 512)) return null;
+// Not on a software renderer (lib/device's why says 'software'): there the map's draws and the
+// ground's baked shade are the processor's, and the shared world's check by two such pages
+// (scripts/online-check.mjs --fly) shot the turret down in 35.5 s against 29.1 without them, the
+// floor under Low its developed frame and its samples keep too (./lightRules.js's develops).
+export function shadowPlan(row, { why = [] } = {}) {
+  if (!row?.shadows || !(row.shadowMap >= 512) || why.includes('software')) return null;
   const size = [4096, 2048, 1024, 512].find((s) => row.shadowMap >= s);
   return { size, span: SHADOW_SPAN[size], ...(SHADOW_BEAT[row.tier] ?? SHADOW_BEAT.high) };
 }

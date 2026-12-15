@@ -57,6 +57,9 @@ describe('the shadow map near the ship', () => {
     // (a row with its shadows turned off, the visitor's choice, or none: none)
     expect(shadowPlan({ ...BUDGETS.high, shadows: false })).toBe(null);
     expect(shadowPlan(null)).toBe(null);
+    // (a software renderer: none, the processor's floor under Low)
+    expect(shadowPlan(BUDGETS.low, { why: ['software'] })).toBe(null);
+    expect(shadowPlan(BUDGETS.low, { why: ['memory'] })).toMatchObject({ size: 512 });
   });
   it('sheds the map when frames run past the level’s own beat, not High’s', () => {
     const [low, mid, high] = ['low', 'mid', 'high'].map((t) => shadowPlan(BUDGETS[t]));
