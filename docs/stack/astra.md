@@ -9,7 +9,7 @@ Astra is the owner’s own planet renderer: a generated world drawn per pixel, f
 ## Where it is used
 
 - `scripts/astra-hosted-orbit.mjs` serves the vendored copy to a host page (`scripts/astra-host/`) and shoots what it draws, from orbit and on the ground.
-- Nothing under `src/` imports it yet. The hosted view in the runtime is the next change ([the orbit planets’ hand-off](../superpowers/HANDOFF-orbit-planets.md), “The hosted orbit view”).
+- `src/lib/land/flight/hosted.js` imports `terrainHeight` from `vendor/astra/src/terrain.js`: a hosted planet’s ground, in the flight’s terrain worker and in Node, is Astra’s own height (the worker’s chunk grew from 112.6 to 134.5 kB with it). Nothing else under `src/` imports the copy yet; the hosted picture in the runtime is next ([the design](../superpowers/specs/2026-12-14-astra-draws-the-site-plays-design.md)).
 - The standalone explorer under `public/astra/explorer/` is a bundled build of the same commit, made by `scripts/astra-explorer.mjs`; it does not read this copy.
 
 ## How the site uses it
