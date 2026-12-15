@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SECTOR } from '../../lib/space/address';
 
 const stub = vi.hoisted(() => ({ setSystem: vi.fn(), setRatio: vi.fn(), setDeep: vi.fn(), prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), dispose: vi.fn(), seed: 17.5, noise: 'NOISE' }));
-const band = vi.hoisted(() => ({ parts: 2, prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), bakeFace: vi.fn(), setVantage: vi.fn(), setGas: vi.fn(), setDeep: vi.fn(), dispose: vi.fn() }));
+const band = vi.hoisted(() => ({ ahead: vi.fn(), parts: 2, prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), bakeFace: vi.fn(), setVantage: vi.fn(), setGas: vi.fn(), setDeep: vi.fn(), dispose: vi.fn() }));
 const stars = vi.hoisted(() => ({ setVantage: vi.fn(), setRatio: vi.fn(), setPlace: vi.fn(), setTime: vi.fn(), setOut: vi.fn(), stepOut: vi.fn(), settled: vi.fn(), version: vi.fn(), targets: vi.fn(), tintOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
-const galaxies = vi.hoisted(() => ({ setPlace: vi.fn(), setTime: vi.fn(), setBand: vi.fn(), rows: vi.fn(), targets: vi.fn(), nameOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
+const galaxies = vi.hoisted(() => ({ ahead: vi.fn(), setPlace: vi.fn(), setTime: vi.fn(), setBand: vi.fn(), rows: vi.fn(), targets: vi.fn(), nameOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
 const deep = vi.hoisted(() => ({ setPlace: vi.fn(), setBand: vi.fn(), hide: vi.fn(), settled: vi.fn(() => true), dispose: vi.fn() }));
 const gas = vi.hoisted(() => ({ key: null, drew: vi.fn(() => false), setSlow: vi.fn(), prepare: vi.fn(() => Promise.resolve()), want: vi.fn(), step: vi.fn(), finish: vi.fn(), shown: vi.fn(), textures: vi.fn(() => ({ a: 'A', b: 'B', mix: 0.5 })), dispose: vi.fn() }));
 vi.mock('../galaxy/sky', () => ({ createSky: vi.fn(() => stub) }));
@@ -70,6 +70,25 @@ beforeEach(() => {
 });
 
 describe('the map’s sky', () => {
+  it('holds the sky step for the volume texture and the survey plates together', async () => {
+    const sky = await made();
+    const plates = Promise.withResolvers();
+    const turbulence = Promise.withResolvers();
+    band.ahead.mockReturnValueOnce(plates.promise);
+    galaxies.ahead.mockReturnValueOnce(turbulence.promise);
+    const ready = vi.fn();
+    const ahead = sky.ahead().then(ready);
+    expect(band.ahead).toHaveBeenCalledOnce();
+    expect(galaxies.ahead).toHaveBeenCalledOnce();
+    plates.resolve();
+    await settle();
+    expect(ready).not.toHaveBeenCalled();
+    turbulence.resolve();
+    await ahead;
+    expect(ready).toHaveBeenCalledOnce();
+    sky.dispose();
+  });
+
   it('borrows the galaxy’s sky with nothing of its own drawn, and has a band, gas, galaxies and stars of the map’s own', async () => {
     const parent = new THREE.Group();
     const prepFrame = vi.fn(() => Promise.resolve());

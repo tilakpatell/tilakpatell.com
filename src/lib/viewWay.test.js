@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { WAY, afterWay, crossing, endWay, glideFrom, goAcross, hostWays, keepScroll, liftAt, mayFetchMap, onViewWay, scrollFor, setWayPhase, takeWay, viewWay, wayLine, wayView } from './viewWay';
+import { WAY, afterWay, crossing, endWay, glideFrom, goAcross, hostWays, keepScroll, liftAt, mayFetchMap, mayProbeMap, onViewWay, scrollFor, setWayPhase, takeWay, viewWay, wayLine, wayView } from './viewWay';
 
 const rect = (left, top, width = 160, height = 34) => ({ left, top, width, height, right: left + width, bottom: top + height });
 const screen = { width: 1280, height: 800 };
@@ -102,6 +102,11 @@ describe('the classic page keeps its scroll', () => {
 
 describe('who has the map’s code fetched ahead on a classic page', () => {
   const ok = { phone: false, three: true, ask: false, view: 'classic' };
+  it('looks up the chip and the world’s cost only for Classic on a bigger screen', () => {
+    expect(mayProbeMap(false, 'classic')).toBe(true);
+    expect(mayProbeMap(true, 'classic')).toBe(false);
+    for (const view of ['world', 'universe']) expect(mayProbeMap(false, view)).toBe(false);
+  });
   it('a bigger screen that may have the map', () => {
     expect(mayFetchMap(ok)).toBe(true);
   });

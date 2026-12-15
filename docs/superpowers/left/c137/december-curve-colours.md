@@ -1,0 +1,3 @@
+# Match Charon’s light and Bird World’s colours to the Curve
+
+In [the December views](../../evidence/sheets-2026-12/rick-and-morty.jpg), compare the 40° view of Pluto and the 64° view of Bird World. At the upper right of Pluto, Charon has a hard step where Pluto’s light falls away gradually. Check the call to wear in charon in rmWorlds.js and use the same lighting for both bodies. Bird World’s water and terrain still read blue and vivid green. Compare the fixed colours in rmWorldsGlsl.js with the olive and amber palette in universes.js. Recheck the same angles on Ultra and Low after the material pass.

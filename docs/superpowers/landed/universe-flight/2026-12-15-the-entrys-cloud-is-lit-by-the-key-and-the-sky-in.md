@@ -1,0 +1,9 @@
+# The entry's cloud is lit by the key and the sky in the picture's unit
+
+**The entry's cloud is lit by the key and the sky in the picture's unit** (2026-12-15, `claude/blissful-albattani-6cxbos`, after #2704). The lighting review of #2704 found the cloud's sun a fixed white (1.15, 1.1, 1.02) and its sky the deck's display colour × 0.45. A dive under an orange star, at dusk or far out lit the hull dim and warm and the cloud round it full white, about twice a white diffuse face under the key.
+
+- `src/components/universe/entryCloud.js`: `update({ light })` takes the key's colour times its strength (`landing/sceneLanding.js` reads it through `scene.js`'s new `keyLight`). `CLOUD_LIGHT.key` scales it to the picture's unit (`src/lib/three/pictureRules.js`: a white face square-on to the key is `SUN / π`), so a thick deck lit square-on shows as that face times a cloud's reflectance, 0.75, its three octaves summing to 1.75 at most. With no key given, it uses `SUN`'s white.
+- The sky's light is the deck's colour undone through the film at the one exposure (`skyLight`, as the picture's domes are), times `CLOUD_LIGHT.sky` (half the sphere round). One tap of the deck straight up lets it down through the cloud above, replacing the stand-in that brightened it with height.
+- The light scattered more than once now goes only where the medium is thick (`1 − e^(−σ ls)`), so thin wisps and edges take single scattering alone, not up to 1.75 times it.
+
+**Seen** (software GL, Low, 1280×720, the RV into `E:1,0:211:1` at 08:50 UTC, `scripts/entry-volume-shots.mjs`): the cloud reads grey-white with its billows seen through the cloud pass and the white-out, darker masses overhead as the deck is met, and the ship's white roof brighter than the cloud round it, where before the cloud was blown out white. Draws and triangles are as #2704's.

@@ -1,7 +1,10 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import { DEFAULT_THEME, THEMES, routeCorners, routeTheme } from './themes';
 import { CUSTOM_DEFAULT, CUSTOM_KEY, customTokens, isHex } from './custom';
+import { handheld } from '../lib/handheld';
+import { categoryAt, isFeedMove } from '../components/feed/feed';
+import { sectionColour } from './scrollTheme';
 import { usePageActive } from '../lib/page';
 import { MODE_KEY, modeChoice, resolveMode } from './mode';
 import { loadThemeFonts } from './themeFonts';
@@ -41,7 +44,9 @@ const ThemeContext = createContext(null);
 const ThemeSetterContext = createContext(() => {});
 
 export function ThemeProvider({ children }) {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
+  const navType = useNavigationType();
   const [scrollTheme, setScrollTheme] = useState(null);
   const [pinned, setPinned] = useState(() => {
     const saved = session.get(PIN_KEY);
@@ -75,9 +80,22 @@ export function ThemeProvider({ children }) {
   // A new page starts from its own theme until one of its sections takes over.
   // (Both this and the attribute below before the page is painted: after it,
   // a new page's first frame wore the last page's colours.)
+  // A long flick through the feed can also change the address. Keep the
+  // pending section across those page boundaries. A click clears it now.
+  const phoneFeed = handheld() && Boolean(categoryAt(pathname));
+  const colours = useRef(null);
+  const follow = useCallback((id) => colours.current?.show(id), []);
   useLayoutEffect(() => {
-    setScrollTheme(null);
-  }, [pathname]);
+    colours.current = sectionColour(setScrollTheme, phoneFeed);
+    return () => colours.current.dispose();
+  }, [phoneFeed]);
+  const previous = useRef(pathname);
+  useLayoutEffect(() => {
+    if (pathname === previous.current) return;
+    previous.current = pathname;
+    if (isFeedMove(location, navType)) follow(null);
+    else colours.current.reset();
+  }, [follow, pathname, location, navType]);
 
   // A game's corners are its character's, whatever the colour (themes.js's
   // ROUTE_CORNERS), on before the page is painted as its colours are.
@@ -207,7 +225,7 @@ export function ThemeProvider({ children }) {
     [active, pinned, pin, seen, mode, modeChoiceNow, setMode, toggleMode, customColor, setCustomColor],
   );
   return (
-    <ThemeSetterContext.Provider value={setScrollTheme}>
+    <ThemeSetterContext.Provider value={follow}>
       <ThemeContext.Provider value={value}>
         {children}
         {switching && (

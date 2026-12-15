@@ -1,0 +1,10 @@
+# The belt's rocks lit by their sun alone
+
+**The belt's rocks lit by their sun alone** (2026-12-15, `claude/asteroids-albedo`). This is the asteroids hand-over's items 0 and 1: one hard sun, a black night side, and no sky fill on the stone.
+
+- `src/components/universe/belt.js`: `BELT_ENV = 0`, set on all three of the belt's materials: the instanced rocks, the baked hero rocks (`frag-a`, Eros, Itokawa, Bennu) and their far batches. `rockMaterial`'s `envMapIntensity` of 0.4 had let the map's environment (the sky's glow, there for the ships' metal) light the stone. It laid a pale pink sheen on the lit side and lifted the night side off black. In space the scene's fill and ambient are already 0 (`scene.js`'s `fillTo`, `ambient.intensity`), so the key star is now the belt's only light. `beltNodes.js` (the node renderer's twin) does the same. `lib/three/rock.js` is unchanged, because a rock on a world's ground is lit by its sky.
+- `scripts/lib/rock-views.mjs`: `belt-rock-p60` and `belt-boulder-p60`, the same two rocks seen at a 60° phase. The angle is measured at the rock between the way to the star that keys it (`lighting.js`'s `lightAt`, as the scene reads it) and the eye. This is how asteroids are photographed: terminator across the rock, relief standing in the low light. The old views put the sun behind the eye and read flat. A first attempt that put the sun at the map's middle drew the rock backlit, because the belt's key star is not there.
+- The belt's base colours (`TONES`) were checked and need no change: `#898277` and `#969084` are about 0.25 linear (S-type, as Eros and Itokawa), and `#454443` and `#434342` about 0.06 (C-type, as Bennu).
+- Tested: `belt.test.js` checks that no rock material in the belt takes an environment fill.
+
+**Not measured here.** The pictures and the lit side's mean reflectance are for a GPU. The owner asked on 2026-12-15 that GPU work wait for his RTX 5090, and that this container write the code and leave the check. The commands are in `docs/superpowers/left/universe-space/asteroids-verify-on-the-gpu.md`.
