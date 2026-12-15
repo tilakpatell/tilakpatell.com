@@ -20,9 +20,12 @@
 // With a build (shipyard/build.js), the ship is that garage build, put
 // together from its modules (shipyard/modules3d.js), whatever crew flies it:
 // no model is mounted over it, and its engines are its own.
-// Every ship points along −z, centred, about LENGTH long (they're built at
-// BUILT long and scaled down as a whole), times its kind's size (scale.js's
-// SHIP_SIZE: 1 for a fighter, 3.5 for the Star Destroyer; `size` on the ship).
+// Every ship points along −z, centred, and as long as it really is: its
+// kind's size (scale.js's SHIP_SIZE, from src/data/hulls.js; `size` on the
+// ship) in ship lengths (LENGTH). Each is measured as built, its bounding
+// box's longer side across the deck, and scaled as a whole to that, and a
+// model mounted over it takes the stand-in's measure.
+
 //
 // The ships are built here with their livery and their parts' ink line
 // handed in, buildShipWith(createLivery, kind, textures, { build }, inkHull):
@@ -43,10 +46,12 @@ import { FALCON_ENGINES, XWING_ENGINES, buildFalcon, buildXwing, panelMaps } fro
 import { assemble } from './shipyard/modules3d';
 import { LENGTH, chaseFitOf, sizeOf } from './scale';
 import { hasCanvas } from '../../lib/canvas';
+import { shipLength } from './foot';
 
 // (small against the planets, and much smaller than the stations: scale.js)
 export { LENGTH };
-export const BUILT = 0.36; // the length the ships below are built at
+export const BUILT = 0.36; // about the length the ships below are built at (each is measured: buildShipWith)
+export { shipLength }; // (how long a crew's ship is, on the map and on foot: foot.js, from hulls.js)
 // the line round Rick and Morty in the cruiser (rickmorty/cruiser3d.js's
 // crewInk, in the saucer's units): drawn as big as the map draws them, the
 // C-137 page's would be wider than their fingers and Rick's spikes of hair
@@ -338,7 +343,11 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
   const engines = build ? ship.engines : (ENGINES[kind] ?? []);
   const size = build ? 1 : sizeOf(kind); // (how many ship lengths long it is: scale.js; a garage build is one)
   const pivot = new THREE.Group(); // banks and bobs inside the group the scene moves
-  pivot.scale.setScalar((LENGTH * size) / BUILT);
+  // (as long as it is: measured as built, its longer side across the deck, and scaled to its size's length)
+  const dims = new THREE.Box3().setFromObject(ship.group).getSize(new THREE.Vector3());
+  const built = Math.max(dims.x, dims.z) || BUILT;
+  pivot.scale.setScalar((LENGTH * size) / built);
+
   pivot.add(ship.group);
   const group = new THREE.Group();
   group.add(pivot);
@@ -367,6 +376,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
     }
   };
   return {
+    length: LENGTH * size, // (map units, nose to tail: its true length, hulls.js through SHIP_SIZE)
     update(t) {
       mounted?.update?.(t);
       ship.update?.(t);
@@ -462,7 +472,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
       model.position.sub(box.getCenter(new THREE.Vector3()));
       const holder = new THREE.Group();
       holder.add(model);
-      holder.scale.setScalar(BUILT / Math.max(dims.x, dims.z, 1e-6));
+      holder.scale.setScalar(built / Math.max(dims.x, dims.z, 1e-6)); // (the stand-in's measure, so it flies at the table's length too)
       holder.rotation.y = NOSE[kind] ?? ship.nose ?? 0; // turned so its nose points along −z
       // paint over metal (lib/three/gltf's SHIP_PROFILE: the paint a satin
       // with no metal in it, the parts named as metal 0.65), the sky round
@@ -488,7 +498,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
       // (its length runs along x if it was turned a quarter)
       if (ship.glowMesh && !ship.glowFixed) {
         const along = Math.abs(Math.sin(holder.rotation.y)) > 0.5 ? dims.x : dims.z;
-        ship.glowMesh.position.z = (along / Math.max(dims.x, dims.z)) * (BUILT / 2) + 0.004;
+        ship.glowMesh.position.z = (along / Math.max(dims.x, dims.z)) * (built / 2) + 0.004;
         if (ship.glowOnModel) ship.glowMesh.scale.set(...ship.glowOnModel, 1);
       }
       glow();

@@ -2,7 +2,7 @@
 // A browser check of the galaxy's wars (galaxy/gcw.js, warfront.js,
 // battles.js; the war table on the holotable). With the dev server up (npx
 // vite --port 5188):
-//   OUT=/tmp/shots SIDE=empire KIND=blockade node scripts/galaxy-war-check.mjs [system] [quality]
+//   OUT=/tmp/shots SIDE=empire KIND=blockade [SEED=12 | WANT=battery] node scripts/galaxy-war-check.mjs [system] [quality]
 // It swears to SIDE (the Rebellion unless it's said; its war is the one
 // fought) through the page's dev hook, finds that war's battle on now (the
 // major order's, unless a system's named), drops in there (KIND: a battle of
@@ -24,6 +24,10 @@ const out = process.env.OUT ?? '.';
 const quality = process.argv[3] ?? 'mid';
 const side = process.env.SIDE ?? 'rebel';
 const kind = process.env.KIND ?? null;
+// SEED: the forced battle's seed, so its plan is the same every run (warfront.js's force; with KIND); WANT: a stage's
+// objective kind to find instead, the first seed from 1 whose first stage is of it (said, to pin with SEED next time)
+const seedPin = process.env.SEED ? Number(process.env.SEED) : null;
+const want = process.env.WANT ?? null;
 const base = process.env.BASE ?? 'http://localhost:5188';
 const chrome = process.env.CHROME ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 mkdirSync(out, { recursive: true });
@@ -77,7 +81,19 @@ await page.waitForFunction((id) => typeof window.__galaxy === 'function' && wind
 await page.waitForFunction(() => !window.__galaxy().jump, null, { timeout: 120000 }).catch(() => {});
 await page.waitForFunction(() => Boolean(window.__galaxy().war?.battle), null, { timeout: kind ? 5000 : 60000 }).catch(() => {});
 if (kind) {
-  await page.evaluate(([s, k]) => window.__galaxyDebug.war.force(s, k), [side, kind]);
+  if (want && seedPin === null) {
+    const found = await page.evaluate(
+      ([s, k, w]) => {
+        for (let n = 1; n <= 200; n++) {
+          window.__galaxyDebug.war.force(s, k, n);
+          if (window.__galaxyDebug.war.director?.plan?.stages?.[0]?.objectives?.some((o) => o.kind === w)) return n;
+        }
+        return null;
+      },
+      [side, kind, want],
+    );
+    console.log(`seed: ${found} (the first whose first stage is ${want})`);
+  } else await page.evaluate(([s, k, n]) => window.__galaxyDebug.war.force(s, k, n), [side, kind, seedPin]);
   check((await page.evaluate(() => window.__galaxy().war?.laid?.kind)) === kind, `a battle of the kind asked for: ${kind}`);
 }
 await page.addStyleTag({ content: '.galaxy-panel, .comms { display: none !important; }' });
