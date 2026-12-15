@@ -20,7 +20,8 @@ const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : fallback;
 };
-const OUT = join(ROOT, arg('out', 'lab/astra-judge/shots'));
+// the desktop proof job (scripts/desktop/proof-run.mjs) names its folder in OUT; its hook moves the browser onto the GPU
+const OUT = arg('out') ? join(ROOT, arg('out')) : process.env.OUT || join(ROOT, 'lab/astra-judge/shots');
 const [W, H] = arg('size', '512x288').split('x').map(Number);
 const JOBS = Number(arg('jobs', '2'));
 const FRAMES = Number(arg('frames', '3')); // frames drawn after a camera is placed (and its ground is ready) before the capture
