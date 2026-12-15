@@ -15,7 +15,7 @@
 // sprite’s quad is clipped instead, so one at the edge shows its half.
 //
 // createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t, viewProjection?, focalPixels?), dispose() }
-// beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure)
+// beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure), none through another (beltSow.js)
 // rock(seed, { craters }) → a lumpy rock’s geometry, about a unit across
 // createDust({ small }) → { points, update(cameraInParent, amount, dpr) }
 
@@ -26,6 +26,7 @@ import { drawBelt } from './beltCells';
 import { beltSurfaces } from './beltDetail';
 import { DUST_BOX, flightDust } from './flightDust';
 import { BELT } from './layout';
+import { apart } from './beltSow';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rockNodes';
 import { smoothRock } from '../../lib/three/stone';
 import { PHASE } from '../../lib/three/phase';
@@ -91,7 +92,8 @@ export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, 
     o.sz *= 2;
     o.r = Math.max(o.sx, o.sy, o.sz) * 0.9;
   }
-  return rocks;
+  // and none through another (beltSow.js)
+  return apart(rocks, { band });
 }
 
 // `tones`: its rocks' colours; `spin`: radians a second round the sun.
