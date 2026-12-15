@@ -283,8 +283,11 @@ machine (a relative one is in the checkout). Publishing stays the job's:
 and gh's token are blanked from anything it is shown.
 
 **Finding the server.** Nothing about it is in the repository, an issue or
-a log. The job reads `QWEN_BASE` (and `QWEN_KEY`) from the runner's
-environment (its `.env`), else finds the running `llama-server` processes,
+a log. The job reads `QWEN_BASE` (and `QWEN_KEY`) from the repository's
+Actions variable and secret of those names (Settings, Secrets and variables,
+Actions), or from the runner's environment (its `.env`); an empty one counts
+as unset. With no `QWEN_KEY` it takes llama-server's own `LLAMA_API_KEY`,
+from its environment or the user's and machine's saved ones. Then it finds the running `llama-server` processes,
 tries each port one really listens on (a port set by `LLAMA_ARG_PORT` is not
 on its command line) and the `--port` its command line names, with the
 `--api-key` (or `--api-key-file`) from there or `QWEN_KEY`, on `127.0.0.1`.

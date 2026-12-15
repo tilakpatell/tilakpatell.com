@@ -103,7 +103,26 @@ const failure = (e) => e.cause?.code ?? e.code ?? e.name ?? 'error';
 
 // → { base, key, model } or throws one line saying what was found and what to set on the runner.
 // Each attempt is logged: address, scheme, what came back (no key is shown).
-export async function find({ env = process.env, processes = serverProcesses, fetcher = reach, log = () => {}, own } = {}) {
+// The key the runner can find without being told: llama-server's own LLAMA_API_KEY, in this
+// environment or (on Windows) the user's and the machine's saved ones. Never printed.
+export function savedKey(env = process.env, platform = process.platform) {
+  if (env.LLAMA_API_KEY) return env.LLAMA_API_KEY;
+  if (platform !== 'win32') return undefined;
+  try {
+    const ps = "foreach ($s in 'User','Machine') { $v = [Environment]::GetEnvironmentVariable('LLAMA_API_KEY', $s); if ($v) { $v; break } }";
+    return execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { encoding: 'utf8', timeout: 15000, windowsHide: true }).trim() || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function find({ env: given = process.env, processes = serverProcesses, fetcher = reach, log = () => {}, own, saved = savedKey } = {}) {
+  // an empty value is no value (a workflow's unset secret arrives as "")
+  const env = Object.fromEntries(Object.entries(given).filter(([, v]) => v !== '' && v != null));
+  if (!env.QWEN_KEY) {
+    const k = saved(env);
+    if (k) env.QWEN_KEY = k;
+  }
   const want = env.QWEN_MODEL ?? MODEL;
   const candidates = [];
   if (env.QWEN_BASE) candidates.push({ base: env.QWEN_BASE.replace(/\/+$/, '').replace(/\/v1$/, ''), key: env.QWEN_KEY, given: true });
@@ -146,7 +165,7 @@ export async function find({ env = process.env, processes = serverProcesses, fet
     }
   }
   const found = procs.length ? `${procs.length} llama-server process${procs.length > 1 ? 'es' : ''} found; ${seen.join('; ')}` : seen.length ? seen.join('; ') : 'no llama-server process visible to the runner';
-  throw new Error(`no server for ${want} answered on this machine (${cap(found, 2500)}): set QWEN_BASE (and QWEN_KEY if it has one) in the runner's environment (the runner's .env file, then restart its service)`);
+  throw new Error(`no server for ${want} answered on this machine (${cap(found, 2500)}): set QWEN_BASE (and QWEN_KEY if it has one) as the repository's Actions variable and secret, or in the runner's .env file`);
 }
 
 // Whether the server has a slot free (llama-server's /slots, when it's on). → true | false | null (can't tell)
