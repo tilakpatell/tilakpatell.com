@@ -9,7 +9,7 @@ import { planetSpecOf } from './planets';
 import { createSky } from './sky';
 import { skyLookOf } from './skyLook';
 
-const world = planetSpecOf('e:1,0:6:0');
+const world = planetSpecOf('e:1,0:0:3');
 const look = skyLookOf(world);
 const renderer = { capabilities: { maxTextureSize: 4096 } };
 const native = () => new Texture({ width: 4096, height: 2048 });
@@ -57,7 +57,7 @@ describe('Astra weather in flight', () => {
   });
 
   it('keeps pressure storms on the same weather field even under clear upper air', async () => {
-    const gas = skyLookOf(planetSpecOf('e:1,0:3:2'));
+    const gas = skyLookOf(planetSpecOf('e:1,0:3:5'));
     gas.clouds.cover = 0;
     const front = weatherFronts(gas, { tier: 'ultra', renderer, load: async () => native() });
     await front.ready;

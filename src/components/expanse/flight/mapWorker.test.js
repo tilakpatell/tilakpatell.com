@@ -2,6 +2,12 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { MAP_N, rasterKey } from '../../../lib/land/flight/mapRaster';
 import { leafOf } from '../../../lib/land/flight/quadtree';
 import { planetSpecOf } from './planets';
+import { rowSpecOf } from '../../../lib/land/flight/fixtures/expanse';
+import { astraSpecOf } from '../../../lib/land/flight/astraSpec';
+import { chartOf } from '../../../lib/land/flight/sphere';
+import { heightOn } from '../../../lib/land/flight/hosted';
+import { createMap } from './map';
+import { biomeColour, biomeRgb } from './mapRules';
 import { roundSpec } from '../../../lib/land/flight/fixtures/generated';
 
 // the terrain worker as the page sees it: a message in, one answer out
@@ -26,6 +32,22 @@ describe('the terrain worker’s raster job', () => {
     expect(out.data.height.length).toBe(MAP_N * MAP_N);
     expect(out.transfer).toEqual([out.data.biome.buffer, out.data.height.buffer]);
     expect(out.data.positions).toBeUndefined();
+  });
+
+  it('keeps the raster of Astra’s ground and shows water at its datum', () => {
+    const world = astraSpecOf('u1:mw:0:2');
+    const key = rasterKey(0, 0);
+    const { data } = ask({ type: 'raster', key, spec: world, leaf: leafOf(3, 0, 0) });
+    const chart = chartOf(world.round.at, world.round.radius);
+    expect(data.height[0]).toBe(Math.fround(heightOn(world.hosted, chart.toDir(32, 32))));
+    const map = createMap({ spec: world });
+    expect(map.put(key, data)).toBe(true);
+    expect(map.has(key)).toBe(true);
+    expect(biomeColour(world, 0, 0)).toBe(world.water.colour);
+    const [, green, blue] = biomeRgb(world, 0, 200);
+    expect(green).toBeGreaterThan(blue); // forest, clear of the planet's blue ocean tint
+    expect(biomeColour(world, 0, 200)).not.toBe(biomeColour(world, 0, 900));
+    map.dispose();
   });
 
   it('answers a leaf as before, with no raster on it', () => {
@@ -63,7 +85,7 @@ describe('the terrain worker on a round planet', () => {
 describe('the terrain worker’s tuft job', () => {
   it('answers a tuft job with its chunk’s rows, handed over, and nothing of a leaf', () => {
     // (Noufou, a forest with ferns for cover)
-    const spec = planetSpecOf('e:-12,0:2:0');
+    const spec = rowSpecOf('e:-12,0:2:0');
     let out = null;
     for (let i = 0; i < 40 && !(out?.data.tufts.length > 0); i++) out = ask({ type: 'tufts', key: `tuft:${i}:0`, spec, chunk: { ix: i * 7, iz: -i * 5 }, tier: 'high', n: 65 });
     expect(out.data.tufts).toBeInstanceOf(Float32Array);
@@ -75,4 +97,12 @@ describe('the terrain worker’s tuft job', () => {
     // (on low, none)
     expect(ask({ type: 'tufts', key: 'tuft:low', spec, chunk: { ix: 0, iz: 0 }, tier: 'low', n: 33 }).data.tufts.length).toBe(0);
   });
+});
+
+it('answers a capital ship’s request on the same field as a terrain leaf', () => {
+  const spec = planetSpecOf('hoth');
+  const out = ask({ type: 'berth', key: 'berth', spec, mode: 'hover', landing: { start: [0, 0], yaw: 0 } });
+  expect(out.data).toMatchObject({ key: 'berth', site: { mode: 'hover', x: 0, z: 0 } });
+  expect(Number.isFinite(out.data.site.keel)).toBe(true);
+  expect(out.data.positions).toBeUndefined();
 });
