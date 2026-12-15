@@ -316,7 +316,9 @@ const LIGHTS = { xwing: /EngineGlow/ };
 // What a ship's bank is told beside its nozzles. The Falcon's file paints its grille's blue in its picture and
 // leaves the material's own emissive white, so the light it throws on the hull takes the colour the grille shows
 // on screen (exhaustSpec.js); and a grille is a sheet of light where a bell has a throat: brighter by `gain`.
-const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4 } };
+// A fighter's cans are a few pixels across from the chase seat: at a bell's radiance its thrust did not read as it
+// flew, cruise and boost alike. Its drive burns hotter for its size than a capital ship's bells: three times.
+const HERO_BANK = { falcon: { colour: '#8fd0ff', gain: 2.4 }, xwing: { gain: 3 } };
 function FALCON_GRILLE() {
   const [R, cz, y, half, sections] = [12.1, -3.8, -0.6, 0.5, 13];
   const arc = Math.asin(9 / R);
