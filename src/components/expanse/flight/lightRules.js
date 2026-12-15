@@ -25,7 +25,7 @@
 //
 // The shadow map near the ship (High and Ultra, never by touch):
 //   SHADOW_SPAN: metres each way from its middle, by its size
-//   shadowPlan(row, { coarse }) → { size, span } | null
+//   shadowPlan(row, { why }) → { size, span, slow, room } | null
 //   SKY[level] → { size, minMs }: the sky's cube on every level, touch screens too (./flightLight.js's skyLight)
 //   texelOf(span, size), snapTo(v, texel)
 //   shadowReach({ up, sinEl }) → metres the map's box reaches down past the ship, to its shadow
@@ -109,13 +109,24 @@ export function exposureFor({ base, albedo, light, key = METER.key }) {
   return Math.min(base, key / lit);
 }
 
-// a 2,048 map's texel is 11.7 cm, a 4,096's 7.8: the ship's shadow keeps its wings
-export const SHADOW_SPAN = { 2048: 120, 4096: 160 };
+// The sun's shadow on every level and by touch (the owner: every level the same picture, made to
+// run). The map is the device row's size (lib/device's BUDGETS.shadowMap, 4,096 down to 512), and
+// its square reaches about as far on each, so a weaker chip gets coarser texels, never a shorter
+// shadow: a ten-metre hull with the sun 8° up throws one 71 m long, and Low's 72 m holds it. A
+// 4,096's texel is 7.8 cm, a 2,048's 11.7, a 1,024's 18.8 and a 512's 28.1.
+export const SHADOW_SPAN = { 512: 72, 1024: 96, 2048: 120, 4096: 160 };
+// the ms a frame over which the ladder sheds the map, and under which it draws it again: the
+// level's own beat (High's 60 a second, Mid's 45, Low's 30), not High's for all
+const SHADOW_BEAT = { high: { slow: 20, room: 15 }, mid: { slow: 27, room: 20 }, low: { slow: 40, room: 30 } };
 
-export function shadowPlan(row, { coarse = false } = {}) {
-  if (coarse || !row?.shadows || row.tier !== 'high' || !(row.shadowMap >= 2048)) return null;
-  const size = row.shadowMap >= 4096 ? 4096 : 2048;
-  return { size, span: SHADOW_SPAN[size] };
+// Not on a software renderer (lib/device's why says 'software'): there the map's draws and the
+// ground's baked shade are the processor's, and the shared world's check by two such pages
+// (scripts/online-check.mjs --fly) shot the turret down in 35.5 s against 29.1 without them, the
+// floor under Low its developed frame and its samples keep too (./lightRules.js's develops).
+export function shadowPlan(row, { why = [] } = {}) {
+  if (!row?.shadows || !(row.shadowMap >= 512) || why.includes('software')) return null;
+  const size = [4096, 2048, 1024, 512].find((s) => row.shadowMap >= s);
+  return { size, span: SHADOW_SPAN[size], ...(SHADOW_BEAT[row.tier] ?? SHADOW_BEAT.high) };
 }
 
 // The sky's cube, baked on every level and by touch (the owner: every level the same picture, made

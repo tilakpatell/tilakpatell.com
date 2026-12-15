@@ -9,8 +9,9 @@
 // set, lowered where the ground is bright enough to clip (lightRules.js's
 // exposureFor). Dark ground keeps the exposure it had.
 //
-// The rest on High and Ultra only, never by touch (the device's row:
-// lightRules.js's shadowPlan); Mid and Low are drawn as they were.
+// The sun's shadows on every level and by touch (the device's row: lightRules.js's shadowPlan): the
+// map the row's size, its square reaching about as far on each, so Low's texels are coarser and its
+// shadows as long; shed by the ladder at the level's own beat.
 //
 // The sun's shadows: one map, a square `span` metres each way in the sun's
 // own frame, centred a little ahead of the ship (the ship's shadow lands
@@ -43,7 +44,8 @@
 //   createFlightLight({ renderer, view, plan, tier }) → {
 //     on (whether High's light is here), cast(root), receive(root), teach(material),
 //     relight() (the hour has moved: the shadow map's frame to the sun, the sky light's share kept),
-//     follow(ship, dt, ground) (`ground`: the height under the ship), level(n), info(),
+//     follow(ship, dt, ground, focus) (`ground`: the height under the ship; `focus`: the walker's
+//     figure, the square round it while it is shown), level(n), info(),
 //     pin(on) (the checks: the shadows drawn whatever the frames, software GL being slow), dispose() }
 //   meterOf({ renderer, view, palette }) → the exposure it set
 
@@ -186,7 +188,8 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
   const centre = new THREE.Vector3();
   const texel = texelOf(plan.span, plan.size);
   let drawn = true;
-  const ladder = createLadder({ rungs: [{ name: 'full', shadows: true }, { name: 'shadows', shadows: false }], slow: 20, room: 15 });
+  // (shed at the level's own beat: plan.slow and plan.room, ./lightRules.js's shadowPlan)
+  const ladder = createLadder({ rungs: [{ name: 'full', shadows: true }, { name: 'shadows', shadows: false }], slow: plan.slow ?? 20, room: plan.room ?? 15 });
   const draw = (yes) => {
     if (yes === drawn) return;
     drawn = yes;
@@ -239,15 +242,20 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
     // a material taught before its first draw (the ground's, with its own shade: `horizon`)
     teach,
     // each frame, after the scene is placed: the square round the ship, the ladder, the sky
-    follow(ship, dt, ground) {
+    follow(ship, dt, ground, focus = null) {
       const ms = dt * 1000;
       const step = ladder.frame(ms);
       if (step && !pinned) draw(level === 0 && ladder.rung.shadows);
       if (drawn) {
-        const p = view.ship.position;
-        // (a little ahead of the ship, along its heading on the ground)
-        const yaw = ship.yaw ?? 0;
-        centre.set(p.x - Math.sin(yaw) * plan.span * 0.35, p.y, p.z - Math.cos(yaw) * plan.span * 0.35);
+        if (focus?.visible) {
+          // (on foot: the square round the walker, so their own shadow and what is near them are in it)
+          focus.getWorldPosition(centre);
+        } else {
+          const p = view.ship.position;
+          // (a little ahead of the ship, along its heading on the ground)
+          const yaw = ship.yaw ?? 0;
+          centre.set(p.x - Math.sin(yaw) * plan.span * 0.35, p.y, p.z - Math.cos(yaw) * plan.span * 0.35);
+        }
         const u = snapTo(centre.dot(right), texel);
         const v = snapTo(centre.dot(up), texel);
         const w = centre.dot(key);

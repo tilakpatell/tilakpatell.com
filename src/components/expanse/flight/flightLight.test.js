@@ -68,4 +68,53 @@ describe('the flight’s light', () => {
     expect(light.info()).toMatchObject({ shadows: false, env: true, size: SKY.low.size });
     light.dispose();
   });
+
+  it('casts the sun’s shadow on every level, the row’s map round the ship, and round the walker on foot', () => {
+    for (const tier of ['low', 'mid', 'high', 'ultra']) {
+      const v = view();
+      v.scene.add(v.ship);
+      const plan = shadowPlan(BUDGETS[tier]);
+      const light = createFlightLight({ renderer: renderer(), view: v, plan, tier });
+      expect(light.on).toBe(true);
+      expect(v.sun.castShadow).toBe(true);
+      expect(v.sun.shadow.mapSize.x).toBe(BUDGETS[tier].shadowMap);
+      light.pin(true);
+      // (flying: the square a little ahead of the ship)
+      v.ship.position.set(0, 50, 0);
+      light.follow({ yaw: 0, y: 50 }, 1 / 60, 0);
+      const flying = v.sun.target.position.clone();
+      // (on foot: the square round the walker, wherever the ship is)
+      const walker = new THREE.Group();
+      walker.position.set(300, 2, -40);
+      v.scene.add(walker);
+      light.follow({ yaw: 0, y: 50 }, 1 / 60, 0, walker);
+      const onFoot = v.sun.target.position;
+      expect(onFoot.distanceTo(flying)).toBeGreaterThan(250);
+      // (the target is the walker's place, snapped to a whole texel across the light's own frame)
+      const texel = (2 * plan.span) / plan.size;
+      const off = onFoot.clone().sub(walker.position);
+      const key = v.sunDir.clone().normalize();
+      expect(off.clone().sub(key.clone().multiplyScalar(off.dot(key))).length()).toBeLessThan(texel);
+      // (a hidden walker, back in the ship: round the ship again)
+      walker.visible = false;
+      light.follow({ yaw: 0, y: 50 }, 1 / 60, 0, walker);
+      expect(v.sun.target.position.distanceTo(flying)).toBeLessThan(texel);
+      light.dispose();
+    }
+  });
+
+  it('sheds the map at the level’s own beat: a Low frame of 35 ms keeps it, a High one does not', () => {
+    const run = (tier) => {
+      const v = view();
+      const shadowMap = {};
+      const light = createFlightLight({ renderer: { ...renderer(), shadowMap, clear() {} }, view: v, plan: shadowPlan(BUDGETS[tier]), tier });
+      for (let i = 0; i < 600; i++) light.follow({ yaw: 0, y: 50 }, 0.035, 0);
+      const kept = shadowMap.autoUpdate;
+      light.dispose();
+      return kept;
+    };
+    expect(run('low')).toBe(true);
+    expect(run('high')).toBe(false);
+  });
 });
+
