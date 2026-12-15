@@ -172,11 +172,16 @@ export function glow(kind, { tint = new T.Color(0.55, 0.78, 1.2), strength = 1, 
   })
 }
 
+// The bloom: only what is brighter than lit paint glows (the slots, the
+// ring, the blades to come), in a tight halo round each light rather than a
+// veil over the walls; the same on every level, drawn smaller below High.
+export const BLOOM_LOOK = { strength: 0.2, radius: 0.18, threshold: 2.4, knee: 0.4, peak: 6 }
+
 // How each level draws the same picture, cheaper.
 export const POST = {
   low: { ao: false, bloom: 0.5, samples: 0 },
   mid: { ao: true, aoScale: 0.5, bloom: 0.5, samples: 0 },
-  high: { ao: true, aoScale: 1, bloom: 0.75, samples: 4 },
+  high: { ao: true, aoScale: 1, bloom: 1, samples: 4 },
   ultra: { ao: true, aoScale: 1, bloom: 1, samples: 4 },
 }
 
@@ -192,7 +197,7 @@ export function roomPost(renderer, scene, camera, { level = 'high' } = {}) {
     ao.blendIntensity = 0.85
     composer.addPass(ao)
   }
-  const bloom = new HouseBloomPass(new T.Vector2(1, 1), 0.38, 0.55, 1.4, { knee: 0.7 })
+  const bloom = new HouseBloomPass(new T.Vector2(1, 1), BLOOM_LOOK.strength, BLOOM_LOOK.radius, BLOOM_LOOK.threshold, { knee: BLOOM_LOOK.knee, peak: BLOOM_LOOK.peak })
   composer.addPass(bloom)
   composer.addPass(new OutputPass())
   return {
