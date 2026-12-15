@@ -12,6 +12,7 @@
 //   page's pixels: { w, h, cx, cy, r, shape: 'box', pad, box } (box the part
 //   left clear: the focus sits in it, a range to its side spans about half
 //   of it, and a pinned mark is held in it)
+// solarFrame(frame, pitch, covers) → fit the full disc of orbits above the chart tools
 // gridSteps(range, r) → { coarse, fine, fineAlpha, sectors }: the squares'
 //   pitch for a range (a sector, a tenth of one and so on down as the chart
 //   closes in; five sectors and up as it pulls out), the finer grid's under
@@ -79,6 +80,23 @@ export function stageFrame({ w = 1000, h = 640 } = {}, { top = 0, right = 0, bot
   const bh = Math.max(1, box.y1 - box.y0);
   const r = Math.max(40, Math.min(bw / 2.1, bh / 1.5));
   return { w, h, cx: box.x0 + bw / 2, cy: box.y0 + bh * 0.56, r, shape: 'box', pad: 16, box };
+}
+
+// At the Solar System's opening range the outer orbit is about 1/1.2 of
+// a range. Leave room for eccentricity and inclination. The near half of
+// the disc takes more space through the tilted camera than the far half.
+// Centre the whole disc above the tools, including when looking straight down.
+export function solarFrame(frame, pitch, covers = []) {
+  const { box, pad } = frame;
+  const bottom = Math.min(box.y1, ...covers.filter((c) => c.y0 > frame.cy && c.x0 < box.x1).map((c) => c.y0));
+  const orbit = 0.87;
+  const depth = orbit * Math.sin(pitch) / CAMERA.lens;
+  const half = orbit * Math.cos(pitch);
+  const near = half / (1 - depth) + 0.04;
+  const far = half / (1 + depth) + 0.04;
+  const r = Math.max(40, Math.min(frame.r, (bottom - box.y0 - pad * 2) / (near + far)));
+  const cy = (box.y0 + bottom - (near - far) * r) / 2;
+  return { ...frame, cy, r, box: { ...box, y1: bottom } };
 }
 
 const STEPS = [SECTOR / 1000, SECTOR / 100, SECTOR / 10, SECTOR, SECTOR * 5, SECTOR * 25, SECTOR * 125, SECTOR * 625];

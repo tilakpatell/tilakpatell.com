@@ -42,7 +42,7 @@
 //   picked, a search, a kind chosen, or the list (a phone's, where the stage
 //   is hidden), each of which speaks only in the panel
 
-import { DRIVES, KINDS, destinationById, findDestinations, tripTime } from '../nav';
+import { CHART_VIEWS, DRIVES, KINDS, destinationById, findDestinations, tripTime } from '../nav';
 import { FAMILY_REACH } from '../../../lib/space/families';
 import { canonicalPlace } from '../places/ids';
 import { CHART_WORDS, PLACE } from '../words';
@@ -86,11 +86,15 @@ export function dimOf(marks, kind, query, { more = [], look = {} } = {}) {
   return new Set(placesOf(marks).filter((m) => !shown.has(m.id)).map((m) => m.id));
 }
 
-export function groupsOf(places, nearby = new Set()) {
+export function groupsOf(places, nearby = new Set(), solar = false) {
   const local = places.filter((d) => nearby.has(d.id));
   const groups = KINDS.filter((g) => g.id !== 'all')
     .map((g) => ({ ...g, places: places.filter((d) => !nearby.has(d.id) && groupOf(d) === g.id) }))
     .filter((g) => g.places.length);
+  if (solar && local.length) {
+    const byId = new Map(local.map((d) => [d.id, d]));
+    return [{ id: 'solar', name: CHART_VIEWS.solar.name, places: [...nearby].map((id) => byId.get(id)).filter(Boolean) }, ...groups];
+  }
   return local.length ? [{ id: 'nearby', name: CHART_WORDS.nearby, places: local }, ...groups] : groups;
 }
 

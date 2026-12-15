@@ -1,29 +1,16 @@
 import {Vector3 as V, Matrix3, Matrix4} from 'three'
-import {GeoMoon,RotationAxis} from './astronomy.js'
-import {elements} from './elements.js'
-export const AU=149597870.7,LY=9460730472580.8,PC=LY*3.261563777,rad=Math.PI/180
-const {cos,sin,pow,max,min,sqrt}=Math
+import {RotationAxis} from './astronomy.js'
+import {AU,base,moonShare,orbitKm,rad} from './ephemeris.js'
+export {AU,rad,DAY,J2000} from './ephemeris.js'
+export const LY=9460730472580.8,PC=LY*3.261563777
+const {cos,sin,pow,max,min}=Math
 export const clamp=(n,a,b)=>min(b,max(a,n))
-export const DAY=86400000,J2000=Date.UTC(2000,0,1,12)
 export const vec=(ra,dec,r=1)=>new V(r*cos(dec*rad)*cos(ra*rad),r*sin(dec*rad),-r*cos(dec*rad)*sin(ra*rad))
 export function hash(s){let n=2166136261;for(let c of s)n=Math.imul(n^c.charCodeAt(0),16777619);return (n>>>0)%65521}
 export function kelvin(t){
  t=clamp(t/100,10,400)
  return [t<=66?1:clamp(1.29294*pow(t-60,-.1332),0,1),clamp(t<=66?.39008*Math.log(t)-.63184:1.1299*pow(t-60,-.07551),0,1),t>=66?1:t<=19?0:clamp(.5432*Math.log(t-10)-1.1963,0,1)]
 }
-const base=[
- // name, mean radius km, gravity, orbit days, rotation days, obliquity, kind, asset, atmospheric height, optical depths, cloudiness
- ['Sun',695700,274,0,25.38,7.25,7,'sun',0,null,0],
- ['Mercury',2439.4,3.7,87.969,58.646,.034,0,'mercury'],
- ['Venus',6051.8,8.87,224.701,-243.025,2.64,5,'venus_atmosphere',.025,[.26,.175,.09],.29],
- ['Earth',6371,9.81,365.256,.99726968,23.44,1,'earth',.015,[.052,.122,.296],.56],
- ['Mars',3389.5,3.71,686.98,1.025957,25.19,2,'mars',.024,[.063,.031,.016],0],
- ['Jupiter',69911,24.79,4332.59,.41354,3.13,3,'jupiter',.006,[.032,.053,.074],0],
- ['Saturn',58232,10.44,10759.22,.44401,26.73,3,'saturn',.009,[.03,.041,.058],0],
- ['Uranus',25362,8.69,30688.5,-.71833,82.23,4,'uranus',.014,[.036,.105,.129],0],
- ['Neptune',24622,11.15,60182,.67125,28.32,4,'neptune',.012,[.044,.101,.234],0],
- ['Moon',1737.4,1.62,27.32166,27.32166,6.68,0,'moon'],
-]
 const moons=[
  // parent, name, radius km, orbit radius km, days, gravity, material, tint
  [4,'Phobos',11.08,9376,.31891,.0057,0,0x998077],[4,'Deimos',6.2,23463,1.2624,.003,0,0x94867e],
@@ -39,26 +26,10 @@ for(let [parent,name,r,axis,period,g,k,tint] of moons){
  solar.push({parent,name,r,axis,period,g,k,tint,spin:period,tilt:0,id:'s'+i,i,seed:hash(name),kind:'Natural satellite',category:'Solar System',air:k===5?.06:0,ray:[.27,.138,.04],cloud:k===5?.3:0})
 }
 export const earth=solar[3],sun=solar[0]
-const tilt0=23.43928*rad
-function ecliptic(x,y,z){return new V(x,y*sin(tilt0)+z*cos(tilt0),z*sin(tilt0)-y*cos(tilt0))}
-function ellipse(a,e,I,L,peri,node,phase){
- let m=phase??(L-peri)*rad%(Math.PI*2),E=m
- for(let i=0;i<6;i++)E-=(E-e*sin(E)-m)/(1-e*cos(E))
- let x=a*(cos(E)-e),y=a*sqrt(1-e*e)*sin(E),w=(peri-node)*rad,o=node*rad
- let u=x*cos(w)-y*sin(w),v=x*sin(w)+y*cos(w)
- return ecliptic(cos(o)*u-sin(o)*v*cos(I*rad),sin(o)*u+cos(o)*v*cos(I*rad),v*sin(I*rad))
-}
 export function orbit(i,days,phase){
- if(i===0)return new V()
- if(i===9){
-   const mv=GeoMoon(days+(phase==null?0:phase*27.32166/(Math.PI*2)))
-   return new V(mv.x,mv.z,-mv.y).multiplyScalar(AU)
- }
- if(i>9){let o=solar[i],t=phase??(days/o.period*2*Math.PI+o.seed)
- return new V(o.axis*cos(t),0,o.axis*sin(t)).applyMatrix3(frame(solar[o.parent],0))}
- let el=elements[i-1],x=el.slice(0,6).map((a,j)=>a+el[j+6]*days/36525)
- x[0]*=AU
- return ellipse(...x,phase)
+ if(i<=9)return new V(...orbitKm(i,days,phase))
+ let o=solar[i],t=phase??(days/o.period*2*Math.PI+o.seed)
+ return new V(o.axis*cos(t),0,o.axis*sin(t)).applyMatrix3(frame(solar[o.parent],0))
 }
 // The sky position belongs to the system. This local orbital model
 // preserves reported semimajor axes and periods, with illustrative phases.
@@ -109,7 +80,7 @@ function completeOrbits(host){
 export function updateSolar(days){
  let moon=orbit(9,days)
  for(let o of solar){o.pos=o.i===9?moon:orbit(o.i,days)
- if(o===earth)o.pos.addScaledVector(moon,-.0121505856)
+ if(o===earth)o.pos.addScaledVector(moon,-moonShare)
  if(o.parent)o.pos.add(solar[o.parent].pos)}
 }
 export function frame(o,days){

@@ -186,9 +186,13 @@ describe('deep space', () => {
     expect(STARS.map((s) => s.id)).toEqual(['sun', 'ember', 'halcyon', 'curvesun', 'vesper', 'chorus', 'schism', 'lodestar', 'brio', 'volt', 'auryn', 'laurel', 'maris', 'solano']);
   });
 
-  it('reads a wonder from a link, and nothing else', () => {
+  it('accepts only wonder and solar body ids from links', () => {
     expect(parseWonder('aurelia')).toBe('aurelia');
     expect(parseWonder('lantern')).toBe('lantern');
+    for (const id of ['sun', 'mercury', 'venus', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune']) {
+      expect(parseWonder(id)).toBe(id);
+      expect(wonderById(id)).toBeNull();
+    }
     for (const bad of ['marvel', 'home', 'AURELIA', '__proto__', 'constructor', '', null, undefined, 3]) expect(parseWonder(bad)).toBeNull();
   });
 

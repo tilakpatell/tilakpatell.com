@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
 import { cover } from '../flight';
+import { spawn } from '../ship';
 import { createFirstMinute } from './firstMinute';
 import { ARRIVAL_ID, arrivalLane, arrivalPark } from './parks';
 
@@ -16,10 +17,10 @@ const THUMBS = { w: 390, h: 844, rect: cover({ w: 390, h: 844, top: 56, sheet: 2
 const xyz = (s) => [s.x, s.y, s.z];
 
 // a first visit (no save, no link) with the traffic's crossings faked, on a view the test moves
-function rig() {
+function rig(view = ONE) {
   const local = new Map();
   const saves = createSaves({ local: { getItem: (k) => local.get(k) ?? null, setItem: (k, v) => local.set(k, String(v)), removeItem: (k) => local.delete(k) } });
-  const env = { view: ONE, wall: 100, now: 1.76e9 };
+  const env = { view, wall: 100, now: 1.76e9 };
   const progress = new Map();
   let ids = 0;
   const traffic = {
@@ -44,7 +45,7 @@ function rig() {
     takeArrival: () => null,
   });
   const state = { clock: 0, ship: null, held: null, flown: false, dive: null, crash: null, jump: null, auto: null, kind: 'falcon', at: null, yaw: 0 };
-  state.ship = { ...first.start(), speed: 0 };
+  state.ship = spawn(null, first.start());
   first.started(state.ship);
   const tick = (n = 1) => {
     for (let i = 0; i < n; i++) {
@@ -58,6 +59,16 @@ function rig() {
 }
 
 describe('the arrival framed for the open part under main’s quiet HUD', () => {
+  it('keeps the Sun above the controls on an already measured tablet and after it turns', () => {
+    const tablet = { w: 768, h: 1024, rect: cover({ w: 768, h: 1024, top: 56, sheet: 260 }) };
+    const r = rig(tablet);
+    expect(r.state.ship.pitch).toBeGreaterThan(0);
+    expect(r.state.ship.pitch).toBe(arrivalPark({ view: tablet }).ship.pitch);
+    r.env.view = { w: 1024, h: 768, rect: cover({ w: 1024, h: 768, top: 56 }) };
+    r.tick();
+    expect(r.state.ship.pitch).toBe(0);
+  });
+
   it('is made again as the open part changes while it is as it was, the thumbs coming in with the canvas shown', () => {
     const r = rig();
     const { turn, near } = r.first.debug.plan().arrival;
