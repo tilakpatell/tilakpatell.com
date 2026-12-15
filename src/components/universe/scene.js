@@ -8391,6 +8391,7 @@ export async function create(canvas, ctx) {
     landSkip: (id) => landing.skip(id),
     landRelease: (id) => landing.release(id),
     landFree: (id) => landing.free(id),
+    landKeep: (id) => landing.keep(id),
     landWorld: (to, st, o) => landing.world(to, st, o),
     // fly into a planet; the page fades to it and goes after `ms`
     dive(id) {
