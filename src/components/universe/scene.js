@@ -3852,7 +3852,7 @@ export async function create(canvas, ctx) {
   // scorch once they're low
   // (and what a hunter's shot does: the bucket, that mark, the shake, the ion hold, who hit you; struck.js, the
   // galaxy's too since lane 2's slice 6)
-  const struck = createStruck({ parent: map, flashes: powerFlashes, reduced, state, hurt: (n, from) => hurt(n, null, false, from), note: (text) => (state.note = { text, until: wall() + 2 }), scars: () => (hullScars ??= createHullScars({ texture: scarTexture() })) });
+  const struck = createStruck({ parent: map, flashes: powerFlashes, reduced, state, reaches: false, hurt: (n, from) => hurt(n, null, false, from), note: (text) => (state.note = { text, until: wall() + 2 }), scars: () => (hullScars ??= createHullScars({ texture: scarTexture() })) });
   const struckOn = struck.mark;
   const sliver = createSliver(); // (one saved sliver a fight, director.js's: in place of the director's old calm)
   // (the last hit's side: where it came from, kept, and when; frame.js draws the arc for incoming.js's HIT_ARC)
@@ -3875,6 +3875,9 @@ export async function create(canvas, ctx) {
     const loss = damage * state.stats.armor * (by ? 1 : state.stats.armorGame); // (less, with plating fitted; and the skill tree's against the game's own)
     state.shield = by ? Math.max(0, state.shield - loss) : sliver.take(state.shield, loss); // (another pilot's hit gets no sliver)
     wear({ damage: before - state.shield }); // (the hull a little worn by it: ships/repairs.js)
+    // (and, the shields low, the system that faced it, whoever's shot it was: a hunter's, another pilot's, a
+    // turbolaser's, a character's bolt, a rock: struck.js, lib/combat/flight/shipDamage.js)
+    struck.reach(from ?? (by ? pilots.at(by) : null), before - state.shield);
     state.hurtNow = (state.hurtNow ?? 0) + damage; // (the director's intensity: what you've taken this frame)
     state.hitAt = state.clock;
     state.hurt = 1;
@@ -4621,6 +4624,10 @@ export async function create(canvas, ctx) {
       cargo.step(dt, { ship: aboard ? state.ship : null, pull: aboard && Math.abs(state.ship.speed ?? 0) <= DRIFT.pullBelow, show: aboard && Boolean(props.market && state.kind) && !docked(), t: state.clock, band: aboard ? thingPlay.band() : null, spaceT: state.spaceT });
       if (cargo.loose() || thingPlay.band()) busy = true;
       // (slower on a worn hull, till it's repaired at a dock: ships/repairs.js)
+      // (a dock's repair, which takes the hull's wear off: the systems whole with it)
+      const worn = wearNow();
+      if (worn < (state.wornWas ?? worn)) struck.repair();
+      state.wornWas = worn;
       struck.mend(dt, state.core?.signature === 'xwing' ? 1.5 : 1); // (the crew bring the systems back, left alone; Artoo quicker)
       if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * regenOf(wearNow()) * struck.worn().regen);
       // (the X-wing's R2 patches them under fire: signatures/)
