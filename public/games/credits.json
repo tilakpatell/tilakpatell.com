@@ -8321,5 +8321,45 @@
     ],
     "license": "From the owner’s own Seven Forms duel game; the owner fills in the licence. Mixamo animations (Adobe), from the owner’s Seven Forms duel game",
     "use": "The training room’s sparring hologram, driven by duelist.anim through src/lib/three/sevenFormsAnim.js."
+  },
+  "gen3d/deck-imperial-operator-seat": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9f-82ae-70ef-84e8-53f6a65c5bdc",
+    "name": "a fixed crew seat on a pedestal, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/deck-imperial-laying-yoke": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9f-ad1f-754e-9ac3-91779de51ea0",
+    "name": "a gun-layer's aiming yoke on a floor column, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/deck-imperial-console-handset": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9f-973a-7497-8ed1-d9ea67383ec1",
+    "name": "a comms handset on a desk cradle, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
+  },
+  "gen3d/deck-imperial-capacitor": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b9f-c0f6-75f6-a5aa-d18edce59a9a",
+    "name": "a tall energy capacitor, generated for this site with Meshy AI (text to 3D, meshy-7.5, 4k geometry, 8k PBR maps); cut for the site by scripts/gen3d",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "derived": "Cut to the site’s four detail levels by scripts/gen3d/web.mjs"
   }
 }
