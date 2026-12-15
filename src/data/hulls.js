@@ -14,7 +14,9 @@
 // walkers were already measured in (0.027) and the wars' fleets were near
 // enough built to (wars.js's Star Destroyer was 38, the table's is 43.2).
 //
-// A row: [metres, source, how it flies]. Where there is no published figure
+// A row: [metres, source, how it flies]; `code: true`, a hull with no model,
+// built in code (fleetBreakingbad.js, fleetRickmorty.js), as the models lane
+// has them (2026-12-15), so it isn't taken for a model to be measured. Where there is no published figure
 // the source says `estimate:` and why the number is what it is; the owner
 // gave Rick's cruiser's (“a car-sized saucer, about 6 m”). Lengths are nose
 // to tail; a traveller who isn't a ship (Mr. Meeseeks, Birdperson, a
@@ -113,12 +115,12 @@ export const HULLS = Object.freeze({
   squanchship: row(10, 'estimate: Squanchy’s ship, a fighter of the show’s size', 'fighter'),
   poopyship: row(8, 'estimate: Mr. Poopybutthole’s little ship, a fighter of the show’s size', 'fighter'),
   zigerion: row(40, 'estimate: a Zigerion scam ship, about a light freighter’s size as the show draws it', 'freighter'),
-  gearship: row(60, 'estimate: a Gearworld ship, half again a light freighter', 'transport'),
+  gearship: row(60, 'estimate: a Gearworld ship, half again a light freighter', 'transport', { code: true }),
   hauler: row(80, 'estimate: a Federation hauler, a medium transport’s size', 'transport'),
-  federation: row(300, 'estimate: a Federation cruiser, a frigate’s size as the show draws it over a city', 'frigate'),
-  fedcruiser: row(600, 'estimate: the Federation’s capital cruiser, twice the everyday one', 'capital', { cruise: 80, boost: 140, turn: 0.1 }),
-  fedbattleship: row(1400, 'estimate: the Federation’s flagship, a Star Destroyer’s class', 'capital'),
-  councildread: row(1200, 'estimate: the Citadel’s dreadnought, a Star Destroyer’s class', 'capital'),
+  federation: row(300, 'estimate: a Federation cruiser, a frigate’s size as the show draws it over a city', 'frigate', { code: true }),
+  fedcruiser: row(600, 'estimate: the Federation’s capital cruiser, twice the everyday one', 'capital', { cruise: 80, boost: 140, turn: 0.1 , code: true }),
+  fedbattleship: row(1400, 'estimate: the Federation’s flagship, a Star Destroyer’s class', 'capital', { code: true }),
+  councildread: row(1200, 'estimate: the Citadel’s dreadnought, a Star Destroyer’s class', 'capital', { code: true }),
   meeseeks: row(1.9, 'estimate: Mr. Meeseeks standing, a little over a person', 'walker'),
   birdperson: row(4, 'estimate: Birdperson’s wingspan, about twice his height', 'walker', { cruise: 120, boost: 220 }),
   phoenixperson: row(4, 'estimate: as Birdperson', 'walker', { cruise: 140, boost: 260 }),
@@ -134,9 +136,9 @@ export const HULLS = Object.freeze({
   pickup: row(5.5, 'estimate: a full-size pickup truck', 'van'),
   pestvan: row(5.7, CAR('Chevrolet Express van'), 'van'),
   pollostruck: row(7.5, 'estimate: a box truck of the Pollos Hermanos’ kind', 'van'),
-  madrigal: row(400, 'estimate: Madrigal’s flying freighter, a frigate’s size', 'frigate'),
-  superlab: row(1000, 'estimate: the flying superlab, a capital ship', 'capital'),
-  hacienda: row(1100, 'estimate: Don Eladio’s flying hacienda, a capital ship', 'capital'),
+  madrigal: row(400, 'estimate: Madrigal’s flying freighter, a frigate’s size', 'frigate', { code: true }),
+  superlab: row(1000, 'estimate: the flying superlab, a capital ship', 'capital', { code: true }),
+  hacienda: row(1100, 'estimate: Don Eladio’s flying hacienda, a capital ship', 'capital', { code: true }),
   balloon: row(20, 'estimate: a fiesta hot-air balloon, about 20 m tall', 'drift'),
 
   // ── a light freighter of no one's in particular, as the traffic flies it ──
