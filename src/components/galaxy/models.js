@@ -15,7 +15,7 @@
 // it has none), and a slot swaps over the moment it is.
 //
 // createModels({ prepare(object) → Promise }) → { slot(kind, size, { tint }) → slot,
-//   want(kinds), prebuild(kinds), hulls, builtCount, update(t), dispose() }
+//   want(kinds), arrivals(), prebuild(kinds), hulls, builtCount, update(t), dispose() }
 // hulls: the kinds’ hit shapes, loaded with their models (hulls.js), and for
 // a kind with no hull file (the Rick and Morty and Breaking Bad fleets, a
 // file that never came) made from the model drawn for it
@@ -265,7 +265,7 @@ export const ULTRA = {
 // simplified, every map the library's native master as UASTC), where High
 // keeps the kit's capped ultra cut above and Mid and Low the fleet's cut.
 // Ultra arrives on the High file and takes this one in place once it lands
-// (createModels' loadMax), so a system's arrival waits on no more than High's.
+// (createModels' loadMax). The first system waits for both behind the veil.
 // (the four whose game maps are larger than the web tier's 2,048 take their
 // `.max.glb`, that ultra cut with those maps at 4,096 from the library:
 // scripts/bf2017-native-up.mjs)
@@ -561,8 +561,8 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     if (cuts.length) return loadImperial(kind, cuts);
     // (the parse is the page's, shared with the fleets and the planets' models: this
     // works on a copy of it, which finishShip and normalise change as they like)
-    loadLod(kind);
-    const p = fetchModel(def.url)
+    const far = loadLod(kind);
+    const near = fetchModel(def.url)
       .then((gltf) => (gltf && !dead ? cloneScene(gltf) : null))
       .then(async (root) => {
         if (!root) return;
@@ -575,11 +575,10 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
         if (dead) return;
         loaded.set(kind, n);
         for (const s of slots) if (s.kind === kind && !s.real) fill(s);
-        fitLod(kind);
-        loadMid(kind);
-        loadMax(kind);
+        await Promise.all([fitLod(kind), loadMid(kind), loadMax(kind)]);
       })
       .catch(() => {});
+    const p = Promise.all([near, far]);
     loading.set(kind, p);
     return p;
   };
@@ -593,7 +592,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     const full = loaded.get(kind);
     if (!url || !full || mids.has(kind)) return;
     mids.set(kind, null); // (coming)
-    fetchModel(url)
+    return fetchModel(url)
       .then(async (gltf) => {
         if (!gltf || dead) return;
         const root = cloneScene(gltf);
@@ -618,7 +617,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     const full = loaded.get(kind);
     if (!url || !full || full.skinned || maxed.has(kind)) return;
     maxed.add(kind);
-    fetchModel(url)
+    return fetchModel(url)
       .then(async (gltf) => {
         if (!gltf || dead) return;
         const root = cloneScene(gltf);
@@ -638,7 +637,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     const url = lodUrl(kind);
     if (!url || lodLoading.has(kind)) return;
     lodLoading.add(kind);
-    fetchModel(url)
+    return fetchModel(url)
       .then((gltf) => {
         if (!gltf || dead) return;
         const root = gltf.scene.clone(true); // (the geometry the cache's; the material swapped on this copy only)
@@ -649,7 +648,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
           o.material = lodMaterial;
         });
         lods.set(kind, root);
-        fitLod(kind);
+        return fitLod(kind);
       })
       .catch(() => {});
   };
@@ -806,6 +805,13 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     want(kinds) {
       for (const k of kinds) if (MODELS[k]) load(k);
       hulls.want(kinds);
+    },
+    // A snapshot for the veil. Each promise includes all the cuts the
+    // slots will take, even those requested once the close model fits.
+    arrivals() {
+      const jobs = [...loading].map(([kind, p]) => [kind, () => p]);
+      jobs.push(['hit shapes', () => hulls.ready()]);
+      return jobs;
     },
     // build these kinds' templates ahead, for the slots of a system about to be
     // built (they flew as the loaded model's stand-in, or are the built ship itself)

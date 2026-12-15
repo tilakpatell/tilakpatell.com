@@ -28,15 +28,17 @@ export default function Nav({ world = false }) {
   const navType = useNavigationType();
   const { pathname } = location;
   const [open, setOpen] = useState(false);
-  const [hidden, setHiddenState] = useState(false);
-  // the scroll handler calls this every few pixels; it only sets state on a change
-  const hiddenNow = useRef(false);
-  const setHidden = useCallback((v) => {
-    if (v === hiddenNow.current) return;
-    hiddenNow.current = v;
-    setHiddenState(v);
-  }, []);
+  // The hide on a scroll moves only the header, with no need to render
+  // all its links again at the start of a flick.
   const header = useRef(null);
+  const setHidden = useCallback((hide) => {
+    const el = header.current;
+    const value = String(hide && !open);
+    if (el && el.dataset.hidden !== value) el.dataset.hidden = value;
+  }, [open]);
+  useLayoutEffect(() => {
+    if (open) setHidden(false);
+  }, [open, setHidden]);
   const bar = useRef(null);
   const menuButton = useRef(null);
   const { mode, toggleMode, active, pinned } = useTheme();
@@ -93,7 +95,8 @@ export default function Nav({ world = false }) {
   useLayoutEffect(refit, [pinned, script, view, start, refit]);
   useLayoutEffect(() => {
     const el = bar.current;
-    if (!el) return;
+    // Only the colour’s name changes width. Below lg the picker is hidden.
+    if (!el || !window.matchMedia('(min-width: 1024px)').matches) return;
     const now = contentWidth();
     const from = refitFrom(fitNow.current, { before: content.current, now, held: held.current.get(`${el.clientWidth}:${active}`) });
     content.current = now;
@@ -232,7 +235,7 @@ export default function Nav({ world = false }) {
   // ⌘K's. It goes as you read down a world's page and comes back, as the bar does.
   if (world)
     return (
-      <header ref={header} className="site-nav world-nav fixed inset-x-0 top-0 z-[var(--z-nav)]" data-hidden={hidden ? 'true' : 'false'} onFocusCapture={() => setHidden(false)}>
+      <header ref={header} className="site-nav world-nav fixed inset-x-0 top-0 z-[var(--z-nav)]" onFocusCapture={() => setHidden(false)}>
         <a href="#main" className="skip-link" onClick={(e) => jumpTo(e, 'main', { focus: true })}>
           Skip to content
         </a>
@@ -246,7 +249,6 @@ export default function Nav({ world = false }) {
     <header
       ref={header}
       className="site-nav fixed inset-x-0 top-0 z-[var(--z-nav)]"
-      data-hidden={hidden && !open ? 'true' : 'false'}
       onFocusCapture={() => setHidden(false)}
     >
       <a href="#main" className="skip-link" onClick={(e) => jumpTo(e, 'main', { focus: true })}>
