@@ -1,6 +1,6 @@
 // The ship's fighter outside: the TIE Advanced let go from the ventral bay, flown, and brought back
-// up into it. Pure. The release is the site's one carrier launch (lib/land/flight/launch.js's
-// launchAt, the hovering hull's), read in the ship's frame; the bay's rules (when a landing is
+// up into it. Pure. The release is the site's one carrier launch (lib/flight/carrierLaunch.js's
+// launchAt, the hovering hull's too), read in the ship's frame; the bay's rules (when a landing is
 // allowed, how long each takes) are lib/capital/hangar.js's.
 //
 //   MOUTH: the bay's mouth in the ship's frame (hangar.js's shape): under the keel, its axis down
@@ -19,7 +19,7 @@
 
 import { HULLS } from '../../../data/hulls';
 import { BAY } from '../../../lib/capital/hangar';
-import { LAUNCH, launchAt } from '../../../lib/land/flight/launch';
+import { LAUNCH, launchAt } from '../../../lib/flight/carrierLaunch';
 import { forwardOf, fromShip, toShip, turnToShip, velocityOf } from './space';
 
 // (the hull's own bay, measured on the model: the docking bay's mouth under the keel, forward of the middle)
