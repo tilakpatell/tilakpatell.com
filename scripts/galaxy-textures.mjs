@@ -98,6 +98,10 @@ export const ROLES = {
   gzdust: { id: 'dry_ground_rocks', keep: 0.25, mean: 0.8, tone: { hex: '#dc9030', amount: 0.35 } },
   gzplaya: { id: 'mud_cracked_dry_riverbed_002', keep: 0.2, mean: 0.84, tone: { hex: '#eb9e32', amount: 0.3 } },
   gzshelf: { id: 'sandstone_cracks', keep: 0.3, mean: 0.76, tone: { hex: '#bd5c27', amount: 0.35 } },
+  // Bird World: the humid forest floor's leaf litter and moss, and the
+  // flooded basin's tannin mud at the water
+  bwfloor: { id: 'forest_leaves_03', keep: 0.25, mean: 0.74, tone: { hex: '#5a5a1c', amount: 0.3 } },
+  bwbank: { id: 'mud_forest', keep: 0.25, mean: 0.72, tone: { hex: '#7a6030', amount: 0.3 } },
 };
 
 // Hogwarts’ castle’s own (hogwarts/world/castle/materials.js): its walls’
