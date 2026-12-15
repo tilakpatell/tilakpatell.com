@@ -39,7 +39,7 @@ And the veil mixes the frame with its own blur, whose levels' weights sum to one
 * `veil_keeps`: a share `v` of a light `e` taken out and the same share of the same light put
   back leaves `e`: the veil moves light about and adds none.
 
-Written where no toolchain could be fetched: `lake build` is owed.
+Built clean on 2026-12-15 (`lake build Proofs.Develop`, no warning).
 -/
 
 namespace Develop
@@ -61,7 +61,8 @@ theorem stops_grey {k up down : ℝ} (hu : 0 ≤ up) (hd : 0 ≤ down) : stops k
 theorem stops_anti {k up down x y : ℝ} (hk : 0 ≤ k) (h : x ≤ y) :
     stops k up down y ≤ stops k up down x := by
   unfold stops
-  exact max_le_max (le_refl _) (min_le_min (le_refl _) (neg_le_neg (mul_le_mul_of_nonneg_left h hk)))
+  exact max_le_max (le_refl _)
+    (min_le_min (le_refl _) (neg_le_neg (mul_le_mul_of_nonneg_left h hk)))
 
 /-- A value held between `−down` and `up` moves no further than the value it holds. -/
 theorem hold_lipschitz {up down a b : ℝ} (h : b ≤ a) :
