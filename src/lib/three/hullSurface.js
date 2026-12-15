@@ -6,10 +6,10 @@
 // them: fields of plates a little lighter and darker and a little warmer and
 // cooler than their neighbours, grime drawn aft along the hull, each field
 // with its own roughness so the sun's glint moves from plate to plate as the
-// ship turns, and the marks a hit leaves. The paint's level is set here too.
+// ship turns, and the marks a hit leaves. The paint's own level and colour
+// are the file's, untouched: every term here is a multiplier round one.
 //
-//   SURFACE                the numbers: the paint's gain and its ceiling, the fields' sizes and depths
-//   paintLevel(albedo)     the file's albedo → the paint's (the gain, eased under the ceiling)
+//   SURFACE                the numbers: the fields' sizes and depths
 //   fieldTone(h)           a field's tone from its hash, 0 … 1 → a multiplier round 1
 //   surfaceShader({ vertexShader, fragmentShader }) → { vertexShader, fragmentShader, swapped }   pure strings
 //   plateHull(root)        teaches the layer to the hull's painted materials, once each → how many
@@ -21,35 +21,22 @@
 // material was taught before and under whatever is taught after: the house
 // look, the picture, the space light's finish). A node material ignores it.
 //
-// The level. The file's albedo is its paint map (0.50 linear) by its factor
-// (0.89, 0.90, 0.95) by its vertex colours (mean 0.58): 0.26, a mid-dark grey.
-// It was made for the viewer's studio key of 5.15; under the map's 2.35 the
-// plate square to the star gives 0.19 and nothing reaches the display's upper
-// half. A pale grey paint is 0.35 to 0.45. The gain takes the mean to 0.40
-// and eases what it lifts under `ceiling`, so no texel is brighter than paint
-// can be.
+// The file's albedo (its paint map by its factor by its vertex colours, 0.26
+// on the mean) is the owner's colour and is not levelled here: a hull too
+// dark under the map's key is the light's to answer, not the paint's.
 import * as THREE from 'three';
 
 export const SCARS = 16;
 export const SURFACE = Object.freeze({
-  gain: 1.54, // 0.26 → 0.40
-  knee: 0.6, // linear below it
-  ceiling: 0.82, // white paint; nothing over it
   field: [96, 64], // a field of plates, metres along the hull and across it
   plate: [24, 16], // a plate in it
   fieldDepth: 0.2, // ±10 % field to field
   plateDepth: 0.1, // ±5 % plate to plate
-  hue: 0.03, // a field's warm or cool lean
   grime: 0.16, // the most the grime takes
   rough: [0.14, 0.06], // a field's and a plate's own roughness, about the map's
   names: /^(Painted alloy|Drive casings)$/,
 });
 
-export function paintLevel(albedo, s = SURFACE) {
-  const a = Math.max(0, albedo) * s.gain;
-  const room = s.ceiling - s.knee;
-  return a <= s.knee ? a : s.knee + room * (1 - Math.exp(-(a - s.knee) / room));
-}
 export const fieldTone = (h, depth = SURFACE.fieldDepth) => 1 + depth * (h - 0.5);
 
 const f = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
@@ -80,10 +67,6 @@ vec3 hsCell( vec2 q, vec2 size ) {
   vec2 w = fwidth( c );
   return vec3( floor( c ), 1.0 - smoothstep( 0.35, 1.0, max( w.x, w.y ) ) );
 }
-float hsPaint( float a ) {
-  a *= ${f(SURFACE.gain)};
-  return a <= ${f(SURFACE.knee)} ? a : ${f(SURFACE.knee)} + ${f(SURFACE.ceiling - SURFACE.knee)} * ( 1.0 - exp( -( a - ${f(SURFACE.knee)} ) / ${f(SURFACE.ceiling - SURFACE.knee)} ) );
-}
 // how charred the paint is here: 0 clean, 1 burnt through
 float hsScar() {
   float s = 0.0;
@@ -105,14 +88,11 @@ if ( uHsOn > 0.5 ) {
   vec3 hsB = hsCell( hsQ + 7.3, vec2( ${f(SURFACE.plate[0])}, ${f(SURFACE.plate[1])} ) );
   float hsFa = hsHash( hsA.xy ), hsFb = hsHash( hsB.xy + 19.7 );
   float hsTone = 1.0 + hsA.z * ${f(SURFACE.fieldDepth)} * ( hsFa - 0.5 ) + hsB.z * ${f(SURFACE.plateDepth)} * ( hsFb - 0.5 );
-  float hsLean = hsA.z * ${f(SURFACE.hue)} * ( hsHash( hsA.xy + 51.1 ) - 0.5 ) * 2.0;
   // grime: broad stains, and streaks drawn aft
   float hsG = 0.6 * hsNoise( hsQ / vec2( 210.0, 130.0 ) ) + 0.4 * hsNoise( hsQ / vec2( 140.0, 9.0 ) + 3.1 );
   hsG = smoothstep( 0.42, 0.85, hsG ) * ${f(SURFACE.grime)};
   vec3 hsC = diffuseColor.rgb;
-  float hsL = max( dot( hsC, vec3( 0.2126, 0.7152, 0.0722 ) ), 1e-5 );
-  hsC *= hsPaint( hsL ) / hsL * hsTone * ( 1.0 - hsG );
-  hsC *= vec3( 1.0 + hsLean, 1.0, 1.0 - hsLean );
+  hsC *= hsTone * ( 1.0 - hsG );
   hsBurn = hsScar();
   hsC = mix( hsC, vec3( 0.022, 0.02, 0.019 ), hsBurn * 0.94 );
   diffuseColor.rgb = hsC;
