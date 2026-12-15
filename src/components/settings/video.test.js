@@ -14,8 +14,8 @@ describe('optionsFor', () => {
   const gi = CONTROLS.find((c) => c.id === 'gi');
   it('disables the values above the ceiling preset’s default and says why', () => {
     const mid = optionsFor(gi, 'mid');
-    expect(mid.map(([v, , off]) => [v, off])).toEqual([['off', false], ['ssao', false], ['low', true], ['medium', true], ['high', true]]);
-    expect(mid[2][3]).toMatch(/Medium stops at SSAO/);
+    expect(mid.map(([v, , off]) => [v, off])).toEqual([['off', false], ['ssao', false], ['least', false], ['low', false], ['medium', true], ['high', true]]);
+    expect(mid[4][3]).toMatch(/Medium stops at SSGI low/);
   });
   it('disables nothing at ultra, and gives a range no options', () => {
     expect(optionsFor(gi, 'ultra').every(([, , off]) => !off)).toBe(true);
