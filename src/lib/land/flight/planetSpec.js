@@ -51,7 +51,9 @@ import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, WORLDS, expand, familyOf } 
 // (6: tectonic margins, volcanic provinces and spillways on generated spheres.)
 // (7: the 13 seeded roster sites now use their generated surfaces and decks.
 // Shared builds keep their local coordinates and resample their height.)
-export const TERRAIN_VERSION = 7;
+// (8: a generated planet with a ground stands on Astra's own height, hosted: expanse/flight/planets.js
+// and ./hosted.js. Its builds keep their chart metres and stand on the ground there is now.)
+export const TERRAIN_VERSION = 8;
 
 export { TYPE_BIOMES };
 

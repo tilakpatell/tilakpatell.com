@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { terrainHeight } from '../../../../vendor/astra/src/terrain.js';
-import { DRY, HOSTED_KINDS, dryLandNear, hostedField, hostedOf, hostedSpecOf, heightOn } from './hosted';
+import { DRY, GENTLE, HOSTED_KINDS, dryLandNear, gentleNear, hostedField, hostedOf, hostedSpecOf, heightOn, placedRound } from './hosted';
 import { planetField, fieldKey } from './field';
 import { makeLeaf } from './leafMesh';
 import { MAX_DEPTH, leafOf, sizeAt } from './quadtree';
 import { chartOf } from './sphere';
-import { generatedSpecOf } from './generated';
+import { chartedAt, generatedSpecOf } from './generated';
 import { randomSystems } from './fixtures/generated';
 
 const rows = randomSystems(26, 84).flat();
@@ -68,6 +68,42 @@ describe('a generated planet on Astra’s own ground', () => {
     // a spot already on dry land is kept where it is
     const rock = hostedSpecOf(generatedSpecOf(rowOf('rock'), 'rock'));
     expect(dryLandNear(rock.hosted, rock.round.at)).toEqual(rock.round.at);
+  });
+
+  it('keeps its places round the spot as far off and the same way as they were, on gentle dry ground', () => {
+    let seen = 0;
+    for (const type of solid) {
+      const spec = generatedSpecOf(rowOf(type), type);
+      const hosted = hostedSpecOf(spec);
+      expect(hosted.pois.map((p) => p.id)).toEqual(spec.pois.map((p) => p.id));
+      const chart = chartOf(hosted.round.at, hosted.round.radius);
+      for (const [i, p] of hosted.pois.entries()) {
+        // (its offset is the one it had on the site's chart, in metres)
+        expect(p.off).toEqual(spec.pois[i].at);
+        // charted where its direction is, within a spiral's reach of that offset
+        const [x, z] = chart.toChart(p.dir);
+        expect(x).toBeCloseTo(p.at[0], 1);
+        expect(z).toBeCloseTo(p.at[1], 1);
+        expect(Math.hypot(p.at[0] - p.off[0], p.at[1] - p.off[1])).toBeLessThanOrEqual(GENTLE.step * Math.sqrt(GENTLE.tries) + 1);
+        if (gentleNear(hosted.hosted, chart, p.off, p.r)) {
+          const h = heightOn(hosted.hosted, p.dir);
+          expect(h).toBeGreaterThanOrEqual(DRY.least);
+          seen++;
+        }
+      }
+      // chartedAt round another spot moves them with it, the same metres off
+      const far = chart.toDir(250000, -90000);
+      const moved = chartedAt(hosted, far);
+      expect(moved).toEqual(placedRound(hosted, far));
+      expect(moved.round.at).toEqual(far);
+      expect(moved.pois.map((p) => p.off)).toEqual(hosted.pois.map((p) => p.off));
+    }
+    expect(seen).toBeGreaterThan(3);
+  });
+
+  it('puts the sea at Astra’s datum', () => {
+    const spec = generatedSpecOf(rowOf('ocean'), 'ocean');
+    expect(hostedSpecOf(spec).water.level).toBe(0);
   });
 
   it('stands on terrainHeight itself: the field’s height is Astra’s for the chart point’s direction, to the bit', () => {

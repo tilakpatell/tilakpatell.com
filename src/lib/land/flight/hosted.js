@@ -18,8 +18,13 @@
 //   hostedOf(astra) → { k, seed, radiusKm, climate } | null (a giant, or no profile)
 //   DRY → what counts as land to come down on: metres over the datum, and how far the search goes
 //   dryLandNear(hosted, dir) → the nearest direction along a spiral whose ground is dry and not a peak | null
-//   hostedSpecOf(spec) → the spec hosted (`hosted`, Astra's radius, charted round dry land, no clutter),
-//     or the spec itself
+//   hostedSpecOf(spec) → the spec hosted (`hosted`, Astra's radius, charted round dry land, its places
+//     round it, no clutter), or the spec itself
+//   GENTLE → what a place stands on: its slope at most, how far it is looked for
+//   gentleNear(hosted, chart, [x, z], r) → the nearest chart point along a spiral round [x, z] that is dry
+//     and gentle across r metres | null
+//   placedRound(spec, dir) → a hosted spec's places round dir: each one as far off and the same way as it
+//     was from the site's spot (`off`, metres), on the gentle dry ground nearest that
 //   heightOn(hosted, dir) → metres over Astra's datum at a direction [x, y, z]
 //   hostedField(spec) → { heightAt(x, z), biomeAt(x, z) → 0 } (cached by planet and spot)
 
@@ -56,7 +61,35 @@ export function hostedSpecOf(spec) {
   if (!hosted) return spec;
   // (a world with no dry land within reach keeps its spot: the ship comes down over its sea)
   const at = dryLandNear(hosted, spec.round.at) ?? spec.round.at;
-  return { ...spec, hosted, round: { ...spec.round, at, radius: hosted.radiusKm * 1000 }, clutter: [] };
+  // the places keep the layout they had round the site's spot, in metres: on Astra's sphere, a hundred
+  // times the site's, the same angles would put them a thousand kilometres apart
+  const pois = (spec.pois ?? []).map(({ at: off, dir, ...p }) => ({ ...p, off }));
+  // (Astra's sea is at its datum: the crash's floor and the landing's shore are there)
+  const water = spec.water ? { ...spec.water, level: 0 } : null;
+  return placedRound({ ...spec, hosted, water, round: { ...spec.round, at, radius: hosted.radiusKm * 1000 }, pois, clutter: [] }, at);
+}
+
+export const GENTLE = { slope: 0.12, step: 40, tries: 400 };
+export function gentleNear(hosted, chart, [x0, z0], r, { slope, step, tries } = GENTLE) {
+  const h = (x, z) => heightOn(hosted, chart.toDir(x, z));
+  for (let i = 0; i < tries; i++) {
+    const d = step * Math.sqrt(i), a = i * 2.4;
+    const x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d;
+    const c = h(x, z);
+    if (c < DRY.least || c > DRY.most) continue;
+    if (Math.max(...[[r, 0], [-r, 0], [0, r], [0, -r]].map(([dx, dz]) => Math.abs(h(x + dx, z + dz) - c))) <= slope * r) return [x, z];
+  }
+  return null;
+}
+
+export function placedRound(spec, dir) {
+  const at = unit(dir);
+  const chart = chartOf(at, spec.round.radius);
+  const pois = spec.pois.map((p) => {
+    const [x, z] = gentleNear(spec.hosted, chart, p.off, p.r) ?? p.off;
+    return { ...p, dir: chart.toDir(x, z), at: [x, z].map((v) => Math.round(v * 100) / 100 + 0) };
+  });
+  return { ...spec, round: { ...spec.round, at }, pois };
 }
 
 export function heightOn({ k, seed, radiusKm, climate }, dir) {

@@ -4,7 +4,7 @@ import flight, { AXES, KEYS, inputOf, modelSources, placeLandmark, settle, spawn
 import { SHARED_KEYS } from './shared';
 import { seeded } from '../../../lib/seeded';
 import { WORLD_MB } from '../../worlds/worlds';
-import { flightRoute, planetSpecOf } from './planets';
+import { flightRoute as hostedRoute, planetSpecOf as hostedSpecOf } from './planets';
 import { netKeyOf } from './flightProtocol';
 import { ARRIVE } from '../../../lib/land/flight/arrival';
 import { planetField } from '../../../lib/land/flight/field';
@@ -67,6 +67,38 @@ vi.mock('./arrive/run', async (importOriginal) => {
 import { createQuality } from '../../../runtime/quality';
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
+// Astra on a hosted planet, as a stand-in: Node has no WebGL (./hosted/astra.js is shot in a browser).
+// It is made, comes up after `loadIn` frames asked, and draws by calling the host's hook with the renderer
+const astraFake = vi.hoisted(() => ({ made: [], loadIn: 3 }));
+vi.mock('./hosted/astra', () => ({
+  createHostedAstra: (opts) => {
+    let asked = 0, frames = 0, done;
+    const ready = new Promise((r) => (done = r));
+    const fake = {
+      opts, draws: [], disposed: false, ready,
+      progress: () => Math.min(1, asked / astraFake.loadIn),
+      stage: () => 'Preparing the ground',
+      failed: () => null,
+      loaded: () => ++asked > astraFake.loadIn,
+      drawn: () => frames > 0,
+      light: [0, 0.6, -0.8],
+      draw(frame, hook) {
+        if (asked <= astraFake.loadIn) return null;
+        fake.draws.push(frame);
+        hook(opts.renderer, {});
+        if (!frames++) done();
+        return { frame: frames };
+      },
+      dispose: () => (fake.disposed = true),
+    };
+    astraFake.made.push(fake);
+    return fake;
+  },
+}));
+// (this file tests the site's own drawing of a generated planet, which stays behind ?astra=0: a hosted
+// planet is Astra's to draw, and ./hosted/ is tested apart)
+const planetSpecOf = (id, o = {}) => hostedSpecOf(id, { astra: false, ...o });
+const flightRoute = (id, { search = '', ...o } = {}) => hostedRoute(id, { search: `${search || '?'}${search.length > 1 ? '&' : ''}astra=0`, ...o });
 
 // `answer`: the pool answers a leaf in process, as the terrain worker makes it
 // (lib/land/flight/leafMesh.js's, one field a planet), so the ground comes in
@@ -76,9 +108,11 @@ import { createEvents } from '../../../runtime/runtime';
 const made = new Map();
 const fields = new Map();
 function fakeRt({ answer = false } = {}) {
-  const renderer = { toneMapping: 0, toneMappingExposure: 1, shadowMap: { enabled: true }, drawn: 0, render() {
+  const renderer = { toneMapping: 0, toneMappingExposure: 1, shadowMap: { enabled: true }, drawn: 0, autoClear: true, depthCleared: 0, render() {
     this.drawn++;
-  } };
+  }, clearDepth() {
+    this.depthCleared++;
+  }, getDrawingBufferSize: (v) => v.set(640, 360) };
   const bound = { keys: null };
   const asked = [];
   const reply = (msg) => {
@@ -831,5 +865,60 @@ describe('landing, walking and taking off', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('a hosted planet', () => {
+  const ID = 'e:9,4:120:0';
+
+  it('is Astra’s to draw: the site draws no sky, water or weather, its leaves to depth alone, its things in Astra’s hook', async () => {
+    const { spec, landing } = hostedRoute(ID, { search: '?at=12,-40,90' });
+    expect(spec.hosted).toBeTruthy();
+    const rt = fakeRt();
+    astraFake.made.length = 0;
+    const world = await flight.create(rt, { spec, landing });
+    // (made as the world is: the moment the visitor commits to the planet)
+    expect(astraFake.made).toHaveLength(1);
+    const astra = astraFake.made[0];
+    expect(astra.opts).toMatchObject({ renderer: rt.renderer, spec, tier: 'mid' });
+    const shown = [];
+    world.scene.traverseVisible((o) => shown.push(o.name));
+    expect(shown.some((n) => /water|weather|sky/i.test(n))).toBe(false);
+    // (the ground's leaves, when they come, wear the depth alone; no cover, scans or tufts are made)
+    expect(world.scene.getObjectByName('flight-ground').children.filter((c) => c.material && c.material.name !== 'flight-ground-hosted')).toEqual([]);
+    // the loader waits on Astra, its progress between the arrival's and the first draw's
+    const said = [];
+    await world.prepare((value, step) => said.push([value, step]), { alive: () => true });
+    const waits = said.filter(([, step]) => step === 'Preparing the ground');
+    expect(waits.length).toBeGreaterThan(0);
+    for (const [v] of waits) expect(v).toBeGreaterThanOrEqual(0.6), expect(v).toBeLessThanOrEqual(0.7);
+    expect(said.at(-1)).toEqual([1, 'first draw']);
+    // drawn: Astra from the camera, the site's scene only inside its hook, over a cleared depth
+    const before = rt.renderer.drawn;
+    world.draw({ renderer: rt.renderer });
+    const frame = astra.draws.at(-1);
+    expect(frame.camera.isPerspectiveCamera).toBe(true);
+    expect(frame.at).toEqual(rt.origin.at);
+    expect(Number.isFinite(frame.ground)).toBe(true);
+    expect(frame.aspect).toBeCloseTo(640 / 360, 9);
+    expect(rt.renderer.drawn).toBe(before + 1);
+    expect(rt.renderer.depthCleared).toBeGreaterThan(0);
+    expect(rt.renderer.autoClear).toBe(true);
+    await expect(world.hosted.ready).resolves.toBeUndefined();
+    expect(world.hosted.drawn()).toBe(true);
+    // (a step with Astra's star as its sun flies on)
+    world.step(1 / 60, {});
+    world.dispose();
+    expect(astra.disposed).toBe(true);
+  }, 30_000);
+
+  it('is the site’s own drawing again behind ?astra=0, with no Astra made', async () => {
+    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
+    expect(spec.hosted).toBeUndefined();
+    astraFake.made.length = 0;
+    const world = await flight.create(fakeRt(), { spec, landing });
+    expect(astraFake.made).toHaveLength(0);
+    expect(world.hosted).toBeNull();
+    world.dispose();
   });
 });

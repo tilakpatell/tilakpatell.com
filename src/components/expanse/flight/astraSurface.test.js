@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ShaderLib } from 'three';
-import { planetSpecOf } from './planets';
+import { planetSpecOf as hostedSpecOf } from './planets';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { astraSurface, localPhase, scanFor, scanReach, surfaceGrain } from './astraSurface';
@@ -14,6 +14,9 @@ import { makeLeaf } from '../../../lib/land/flight/leafMesh';
 import { leafOf } from '../../../lib/land/flight/quadtree';
 import { sphereField } from '../../../lib/land/flight/sphereField';
 import { chartOf } from '../../../lib/land/flight/sphere';
+// (this file tests the site's own drawing of a generated planet, which stays behind ?astra=0: a hosted
+// planet is Astra's to draw, and ./hosted/ is tested apart)
+const planetSpecOf = (id, o = {}) => hostedSpecOf(id, { astra: false, ...o });
 
 const planet = planetSpecOf('e:1,0:6:0');
 function prepare(spec, load, tier = 'high') {

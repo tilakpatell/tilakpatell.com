@@ -11,13 +11,17 @@
 //   moonRowOf(planet, systemRow, k) → the row of a planet's k-th moon (its moonList's), or null
 //     (./rows.js's, lent on)
 //   PLANETS → the fifty, { id, name, type, seed }
-//   planetSpecOf(id, { row = null }) → the planet's spec, or null. `row` is one the universe
+//   planetSpecOf(id, { row = null, astra = true }) → the planet's spec, or null. A generated planet with a
+//     ground (rocky, icy, desert, forest, lava, ocean) is Astra's to draw, hosted (lib/land/flight/hosted.js:
+//     Astra's height, its real size, its places round the spot); a giant keeps its deck and an authored
+//     planet is as it was. `astra: false` is the old drawing, for the checks alone. `row` is one the universe
 //     sent with its route (the history's state): kept, and flown, only when it has a row's
 //     shape (./rows.js's isRow) and names the same place as `id`; anything else is the
 //     generator's. The last few kept (KEPT) answer expanseRow before the generator is
 //     asked, so a planet the universe sent you to is flown, lived on and happened on
 //     without a sector being made.
-//   flightRoute(planet, { search, state }) → { spec, landing } | null: the page's route read,
+//   flightRoute(planet, { search, state }) → { spec, landing } | null: the page's route read (`?astra=0`
+//     the checks' way to the old drawing of a generated planet),
 //     the router's search and state (never the window's: the app is under a HashRouter).
 //     `landing` is where it starts (lib/land/flight/arrival.js's landingOf: null with no
 //     spot it can read), and `spec` the one spec the page flies and shows, charted where it
@@ -37,6 +41,7 @@ import { lifeFor } from '../../../lib/land/flight/lifeTables';
 import { occurrencesFor } from '../../../lib/land/flight/occurrences';
 import { eventsFor } from '../../../lib/land/flight/eventTables';
 import { landingOf, readSpot } from '../../../lib/land/flight/arrival';
+import { hostedSpecOf } from '../../../lib/land/flight/hosted';
 // (the rows are their own light file, which the universe reads through the flight's face)
 import { isRow, moonRowOf, rogueRowOf, rowOf, systemRowOf } from './rows';
 
@@ -85,13 +90,15 @@ function keep(id, row) {
   while (kept.size > KEPT) kept.delete(kept.keys().next().value);
 }
 
-export function planetSpecOf(id, { row = null } = {}) {
+export function planetSpecOf(id, { row = null, astra = true } = {}) {
   if (row !== null) keep(id, row);
-  return specWith(id, { expanse: expanseRow });
+  const spec = specWith(id, { expanse: expanseRow });
+  return spec && astra ? hostedSpecOf(spec) : spec;
 }
 
 export function flightRoute(planet, { search = '', state = null } = {}) {
-  const base = planetSpecOf(planet ?? 'hoth', { row: state?.row ?? null });
+  const astra = new URLSearchParams(search).get('astra') !== '0';
+  const base = planetSpecOf(planet ?? 'hoth', { row: state?.row ?? null, astra });
   if (!base) return null;
   const landing = landingOf(base, readSpot(search));
   return { spec: landing?.spec ?? base, landing };
