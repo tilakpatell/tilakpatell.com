@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ClampToEdgeWrapping, RepeatWrapping, ShaderLib, Texture } from 'three';
-import { groundMaterial } from '../../../lib/three/groundLook';
+import { ClampToEdgeWrapping, RepeatWrapping, Texture } from 'three';
 import { takeAstraMap } from '../../galaxy/shared/astraMaps';
 import { weatherFronts } from './astraAir';
-import { astraSurface } from './astraSurface';
-import { siteOf } from './ground';
 import { planetSpecOf } from './planets';
 import { createSky } from './sky';
 import { skyLookOf } from './skyLook';
@@ -15,38 +12,25 @@ const renderer = { capabilities: { maxTextureSize: 4096 } };
 const native = () => new Texture({ width: 4096, height: 2048 });
 
 describe('Astra weather in flight', () => {
-  it('shares the native orbital field across sky, reflections and ground shadows until the final release', async () => {
+  it('shares the native orbital field across the sky and its reflections until the final release', async () => {
     const map = native();
     const dispose = vi.spyOn(map, 'dispose');
     const load = vi.fn(async () => map);
     const orbit = takeAstraMap('weather', load);
     const sky = createSky(look, { tier: 'high', renderer, load });
-    const site = siteOf(world);
-    site.ground.detail = null;
-    const { material } = groundMaterial(site, { biome: true });
-    const surface = astraSurface(material, world, { tier: 'high', fronts: sky.fronts });
-    const shader = { ...ShaderLib.standard, uniforms: {} };
-    material.onBeforeCompile(shader);
     await orbit.ready;
     expect(load).toHaveBeenCalledTimes(1);
     expect(load.mock.calls[0][0]).toBe('/astra/weather.webp');
     expect(map.wrapS).toBe(RepeatWrapping);
     expect(map.wrapT).toBe(ClampToEdgeWrapping);
-    expect(material.defines.AS_FRONTS).toBe(1);
     expect(sky.mesh.material.defines.AS_FRONTS).toBe(1);
-    expect(shader.uniforms.asFronts).toBe(sky.mesh.material.uniforms.asFronts);
-    expect(shader.uniforms.asFronts).toBe(sky.envMaterial.uniforms.asFronts);
-    expect(shader.uniforms.asFronts.value).toBe(map);
-    expect(shader.fragmentShader).toContain('asCoverage(asBank(uNoise,uv,.9)');
     expect(sky.mesh.material.fragmentShader).toContain('asBank(asAtlas,uv,lod)');
     orbit.dispose();
     sky.tick(2);
     sky.tick(2.5);
-    expect(shader.uniforms.asFrontGain.value).toBeCloseTo(.4);
+    expect(sky.mesh.material.uniforms.asFronts.value).toBe(map);
+    expect(sky.envMaterial.uniforms.asFronts).toBe(sky.mesh.material.uniforms.asFronts);
     sky.tick(4);
-    expect(shader.uniforms.asFrontGain.value).toBe(1);
-    surface.dispose();
-    material.dispose();
     expect(dispose).not.toHaveBeenCalled();
     sky.dispose();
     sky.mesh.geometry.dispose();

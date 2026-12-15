@@ -1,7 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import * as T from 'three';
 import { createWater, FOAM_FROM, waveScale } from './water';
-import { shoreBand } from './shore';
 import { liquidMaps } from './liquidSurface';
 
 const spec = { round: {}, seed: 741, palette: { accent: '#337799', skyLow: '#99aaee', skyHigh: '#224477' } };
@@ -48,10 +47,6 @@ it('keeps hot seams, chilled edges and reflected light separate from water foam'
   expect(sh.uniforms.uHull.value.isVector2).toBe(true);
   expect(sh.fragmentShader).not.toContain('whitecap');
   expect(sh.uniforms.uWaterWeather).toBeUndefined();
-  const bank = new T.MeshStandardMaterial();
-  const shore = shoreBand(bank, lava, { tier: 'ultra', touch: false });
-  shore.set(25, [50000, 16, -50000]);
-  expect(compile(bank).uniforms.uLavaBank.value.x).toBe(-16);
   w.dispose();
   for (const [s, touch] of [[lava, true], [{ ...lava, round: null }, false]]) {
     const plain = createWater(new T.Scene(), s, { tier: 'high', touch });

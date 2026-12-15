@@ -5,14 +5,11 @@
 // one), so a cancel for a queued leaf never reaches here; one for the leaf
 // being made comes after its answer, which the pool then ignores. A job of
 // `type: 'raster'` is the planet map's (lib/land/flight/mapRaster.js): a 2 km
-// square's biomes and heights, asked behind the ground. A job of `type:
-// 'tufts'` is the tuft field's (./tuftField.js, lib/land/flight/tufts.js): a
-// 30 m chunk's ground cover round the eye, asked behind everything.
+// square's biomes and heights, asked behind the ground.
 
 import { makeLeaf } from '../../../lib/land/flight/leafMesh.js';
 import { fieldKey, planetField } from '../../../lib/land/flight/field.js';
 import { rasterFor } from '../../../lib/land/flight/mapRaster.js';
-import { tuftsFor } from '../../../lib/land/flight/tufts.js';
 import { leafLight } from './horizon.js';
 
 // one field a planet (a round one's, a spot): its noises are built once, not once a leaf
@@ -28,13 +25,6 @@ self.onmessage = (e) => {
   if (msg.type === 'raster') {
     const { biome, height } = rasterFor(field, leaf);
     self.postMessage({ key, biome, height }, [biome.buffer, height.buffer]);
-    return;
-  }
-  if (msg.type === 'tufts') {
-    const t0 = performance.now();
-    const tufts = tuftsFor(spec, msg.chunk, { field, tier, n, touch: msg.touch });
-    // (with the job's own time, for the checks)
-    self.postMessage({ key, tufts, ms: performance.now() - t0 }, [tufts.buffer]);
     return;
   }
   const out = makeLeaf(spec, leaf, { n, field, tier });

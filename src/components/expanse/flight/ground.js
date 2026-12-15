@@ -6,8 +6,9 @@
 // (lib/three/groundLook.js), the planet's palette by height and slope, its
 // photo-scanned surface (sand, snow, needles, ash…) close up and seen from
 // the air out to a couple of kilometres, layered on the strong tiers
-// (splat), so the ground round a landing site looks as it does on foot; a generated sea's
-// shore wears foam along its waterline (./shore.js). The clutter is three pools, one draw a
+// (splat), so the ground round a landing site looks as it does on foot. A generated planet's
+// ground is Astra's to draw (./hosted/): its leaves hold Astra's hills in the depth alone, and
+// it has no cover, scans or tufts of the site's. The clutter is three pools, one draw a
 // kind (lib/three/pool.js), its slots taken as a leaf shows and freed as it
 // hides.
 //
@@ -22,7 +23,7 @@
 //     heightUnder(x, z), depthUnder(x, z), clear(shapes) (./groundCore.js's: no clutter in a crash's way),
 //     onClear(fn) → off (another layer told the same shapes, at once with those held),
 //     topUnder(x, z, pad, y) (the ground and its clutter's tops:
-//     ./groundCore.js's), setTime(t, at), kitsIn() → a promise (the kit's
+//     ./groundCore.js's), kitsIn() → a promise (the kit's
 //     models in or given up on: ./kitClutter.js's settled), stats() (groundCore's, and `geometries`: made and
 //     not yet disposed), setTier(tier), materials, dispose() }
 
@@ -32,16 +33,12 @@ import { grain, lumpy } from '../../../lib/three/grain';
 import { groundMaterial as shadeGround } from '../../../lib/three/groundLook';
 import { teachShade } from './flightShade';
 import { codeOf } from './horizon';
-import { astraSurface, scanFor } from './astraSurface';
 import { cloudWorld } from './astraGiant';
 import { CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
-import { WORKER, createGroundCore, gridFor } from './groundCore';
+import { WORKER, createGroundCore } from './groundCore';
 import { createKitClutter } from './kitClutter';
 import { soilPalette } from '../../../lib/land/flight/biomeTint';
-import { grassRadius } from './tuftGrass';
-import { createTuftField } from './tuftField';
-import { shoreBand } from './shore';
 import { touchScreen } from './water';
 import { hostedDepth } from './hosted/depth';
 
@@ -64,21 +61,15 @@ export function siteOf(spec) {
 
 // (a generated planet's round ground leans toward its biomes' tints, each
 // leaf's vertices carrying them: lib/land/flight/biomeTint.js)
-// (and a generated sea's shore, foam along the ground's own waterline: ./shore.js)
-function groundMaterial(spec, tier, touch, fronts) {
+function groundMaterial(spec, tier) {
   const site = siteOf(spec);
-  const scans = scanFor(spec, tier, touch ?? touchScreen());
-  // One scan set per flight. The older surfaces retain their own scans.
-  if (scans) site.ground.detail = null;
   const { material } = shadeGround(site, { small: tier === 'low', splat: tier === 'high' || tier === 'ultra', biome: Boolean(spec.round) });
   material.name = 'flight-ground';
   if (spec.round) material.defines.HOUSE_RADIAL_FOG = 1;
   // A cloud deck has no opaque floor. Keep the leaf and its heights alive
   // for navigation while the sky integrates the gas along the whole ray.
   if (cloudWorld(spec)) material.visible = false;
-  const surface = astraSurface(material, spec, { tier, scans, fronts, grass: grassRadius(tier, touch ?? touchScreen()) });
-  const shore = shoreBand(material, spec, { tier, ...(touch === undefined ? {} : { touch }) });
-  return { material, surface, shore };
+  return { material };
 }
 
 // the clutter's shapes, code-built (a row's scale is 0.7…1.3 of each, times
@@ -325,13 +316,13 @@ function levelLight(count) {
   return out;
 }
 
-function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
+function three(scene, spec, tier, palette, kitsOf, sun = null, touch) {
   const root = new THREE.Group();
   root.name = 'flight-ground';
   scene.add(root);
   // (a hosted planet's leaves hold Astra's hills in the depth and draw nothing: Astra draws its ground, ./hosted/depth.js)
-  const { material, surface, shore } = spec.hosted ? { material: hostedDepth(spec.round.radius), surface: null, shore: null } : groundMaterial(spec, tier, touch, fronts);
-  // (its own shade, and the shadow map's edge, before its first draw: chained after the look and the shore)
+  const { material } = spec.hosted ? { material: hostedDepth(spec.round.radius) } : groundMaterial(spec, tier);
+  // (its own shade, and the shadow map's edge, before its first draw: chained after the look)
   // (a sun that moves, `{ ways, uniform }`: the leaf keeps its horizon and the shader the sun's height)
   const turning = sun && !Array.isArray(sun) ? sun : null;
   const lit = Boolean(sun) && !spec.hosted && teachShade(material, { horizon: true, sun: turning?.uniform ?? null });
@@ -367,8 +358,6 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
   let live = 0; // geometries made and not yet disposed
   return {
     root,
-    shore,
-    surface,
     live: () => live,
     materials: [material, ...new Set(pools.filter(Boolean).map((p) => p.mesh.material))],
     // the film-made tower's geometry and material (heroOf's): from now on the
@@ -388,14 +377,6 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
       // (the biomes' tints, read 0…1, wrapped as they came: a Uint8BufferAttribute would copy
       // them; a leaf that came without leans nowhere, never toward black)
       if (biome) g.setAttribute('aTint', new THREE.BufferAttribute(a.tints ?? new Uint8Array((a.positions.length / 3) * 4), 4, true));
-      if (surface) {
-        let climate = a.climate;
-        if (!climate) {
-          climate = new Uint8Array((a.positions.length / 3) * 4);
-          for (let i=0;i<climate.length;i+=4) climate[i]=climate[i+1]=128;
-        }
-        g.setAttribute('aClimate', new THREE.BufferAttribute(climate, 4, true));
-      }
       // (its own shade, read 0…1; a leaf that came without is in full sun and sky, never black)
       if (lit && turning) g.setAttribute('aLight', new THREE.BufferAttribute(a.light ?? levelLight(a.positions.length / 3), 3, true));
       else if (lit) g.setAttribute('aLight', new THREE.BufferAttribute(a.light ?? new Uint8Array((a.positions.length / 3) * 2).fill(255), 2, true));
@@ -478,11 +459,10 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
       }
       return boxes.get(kind);
     },
-    kitsIn: () => Promise.all([kits?.settled, surface?.ready]),
+    kitsIn: () => Promise.all([kits?.settled]),
     dispose() {
       scene.remove(root);
       kits?.dispose();
-      surface?.dispose();
       for (const p of new Set(pools)) p?.dispose();
       // (the hero's geometry is ours, its material the loaded model's: the asset cache's to free)
       if (hero) hero.mesh.geometry.dispose();
@@ -491,33 +471,25 @@ function three(scene, spec, tier, palette, kitsOf, sun = null, touch, fronts) {
   };
 }
 
-// (a hosted planet's cover is Astra's: no tufts of the site's)
-const noTufts = { update() {}, clear() {}, setWind() {}, stats: () => null, dispose() {} };
-
 // (the kits' maps are read on a canvas: with no page, in Node, the clutter stays code-built)
 const pageKits = (root, opts) => (typeof document === 'undefined' ? null : createKitClutter(root, opts));
 
-export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = null, warn, kits = pageKits, touch, fronts }) {
+export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = null, warn, kits = pageKits, touch }) {
   rt.workers.define(WORKER, () => new Worker(new URL('./terrain.worker.js', import.meta.url), { type: 'module' }));
   const coarse = touch ?? touchScreen();
-  const sink = three(scene, spec, tier, palette, kits, sun, coarse, fronts);
+  const sink = three(scene, spec, tier, palette, kits, sun, coarse);
   // (the worker is asked with the ways alone: the uniform is the page's)
   const core = createGroundCore({ workers: rt.workers, sink, spec, tier, touch: coarse, sun: sun && !Array.isArray(sun) ? { ways: sun.ways } : sun, warn });
   // the clearings (clear()), held for the visit, and every other layer that clears by them (onClear)
   let held = [];
   const clearers = new Set();
   core.origin(rt.origin?.at ?? [0, 0, 0]);
-  // a generated world's cover thick round the eye, from the kit's own model (./tuftField.js)
-  const tufts = spec.hosted ? noTufts : createTuftField(sink.root, { workers: rt.workers, spec, tier, touch: coarse, n: gridFor(tier), kitOf: sink.kitOf, depthUnder: (x, z) => core.depthUnder(x, z), heightUnder: (x, z) => core.heightUnder(x, z) });
-  // (the tufts cleared by a crash's way as the clutter is: one of the layers onClear tells)
-  clearers.add(tufts.clear);
   return {
     root: sink.root,
     materials: sink.materials,
     update: (ship) => {
       core.update(ship);
       sink.tick(ship);
-      tufts.update(ship);
     },
     heightUnder: (x, z) => core.heightUnder(x, z),
     topUnder: (x, z, pad, y) => core.topUnder(x, z, pad, y),
@@ -536,19 +508,12 @@ export function createGround(scene, { rt, spec, tier = 'mid', palette, sun = nul
     },
     depthUnder: (x, z) => core.depthUnder(x, z),
     origin: (at) => core.origin(at),
-    // All three layers follow the same time and floating origin.
-    setTime(t, at, sky) {
-      sink.shore?.set(t, at);
-      sink.surface?.set(t, at, sky);
-      tufts.setWind(t, sky?.weathering?.wind);
-    },
     setTier: (t) => core.setTier(t),
     heroTower: (made) => sink.heroTower(made),
     // the kit's models in, or given up on (none: at once): what prepare waits for, bounded
     kitsIn: () => sink.kitsIn(),
-    stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats(), tufts: tufts.stats() }),
+    stats: () => ({ ...core.stats(), geometries: sink.live(), kit: sink.kitStats() }),
     dispose() {
-      tufts.dispose();
       core.dispose();
       sink.dispose();
     },

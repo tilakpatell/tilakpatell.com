@@ -61,7 +61,6 @@ export const ISLAND = {
     'scripts/fixtures/planet-look-sheet.html',
     'scripts/fixtures/planet-look-sheet.js',
     'scripts/flight-sky-shot.mjs',
-    'scripts/flight-shore-shot.mjs',
     'scripts/flight-ground-life-shot.mjs',
     'scripts/flight-survey-shot.mjs',
     // (the flight's height field read beside Astra's own for one seed, and the flight's rows drawn by
