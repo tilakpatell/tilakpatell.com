@@ -31,7 +31,7 @@ const LEVELS = ['ultra', 'high', 'mid', 'low'];
 const VIEWS = { landed: 'from the landed ship', foot: 'on foot, the walker’s own shadow' };
 const SUNS = { high: 'the sun 55° up', low: 'the sun 11.5° up' };
 // the piece of the frame each view's sheet shows, at the frame's own pixels: [left, top] of 1,920 × 1,080
-const PIECE = { landed: [960, 760], foot: [1500, 1080] };
+const PIECE = { landed: [960, 760], foot: [1150, 1080] };
 const PW = 1920, PH = 1080, BAR = 64, HEAD = 120;
 const MAX = 1000000;
 const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
