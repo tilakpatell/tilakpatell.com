@@ -60,7 +60,7 @@
 //   page's own by default), which never stands still
 
 import * as THREE from 'three';
-import { exhaustOf, plumeIn } from './exhaustSpec';
+import { FLICKER_GLSL, exhaustOf, plumeIn } from '../../lib/flight/exhaustSpec';
 import { FALCON_ENGINES, XWING_ENGINES } from './hulls';
 import { DESTROYER_ENGINES, ENGINES as PLUMES } from './shipModels';
 import { LENGTH } from './scale';
@@ -574,13 +574,7 @@ void main() {
 const FLICK = 0.08;
 const VERT = /* glsl */ `
 uniform float uTime;
-float hash1(float n) { return fract(sin(n * 127.1 + 311.7) * 43758.5453123); }
-float noise1(float x) {
-  float i = floor(x);
-  float f = fract(x);
-  float u = f * f * (3.0 - 2.0 * f);
-  return mix(hash1(i), hash1(i + 1.0), u) * 2.0 - 1.0;
-}
+${FLICKER_GLSL}
 uniform float uMinPx; // the least half-size on the screen, in the drawing's pixels
 uniform float uHalfH; // half the drawing's height, in its pixels
 varying vec2 vUv;
@@ -599,9 +593,7 @@ void main() {
   // a flicker of its own, turbulence (exhaustSpec.js's flicker): value noise
   // in three octaves whose frequencies share no period, so it never repeats
   // (gl_InstanceID: no attribute for its seed)
-  float id = float(gl_InstanceID) * 17.13;
-  float v = 0.55 * noise1(uTime * 7.3 + id) + 0.3 * noise1(uTime * 10.3238 + id) + 0.15 * noise1(uTime * 22.9336 + id);
-  vFlick = 1.0 + ${FLICK.toFixed(2)} * clamp(v, -1.0, 1.0);
+  vFlick = 1.0 + ${FLICK.toFixed(2)} * exhaustFlicker(uTime, float(gl_InstanceID));
   // Project the aperture in its own plane: edge-on the glow narrows and
   // a banking ship carries the long axis of a slot nozzle with it.
   mv.xyz += (nozzle[0].xyz * position.x + nozzle[1].xyz * position.y) * floorScale;
