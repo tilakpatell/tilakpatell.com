@@ -575,20 +575,6 @@
   "owner": "none: not a fault",
   "why": "the empty suit, standing (universe/landings/marvel.js: who !== 'ironman' is alive)"
  },
- "models/sketchfab/minas-tirith.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "world models lane (this list, left)",
-  "why": "no materials at all: Middle-earth draws their geometry with flat stone of its own (road/backdrop.js stoneOf, mapDiorama.js whiteStone, orthancStone), so a skin needs those materials to take maps"
- },
- "models/sketchfab/orthanc.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "world models lane (this list, left)",
-  "why": "no materials at all: Middle-earth draws their geometry with flat stone of its own (road/backdrop.js stoneOf, mapDiorama.js whiteStone, orthancStone), so a skin needs those materials to take maps"
- },
  "models/universe/home/experience/headphones.glb": {
   "faults": [
    "flat"

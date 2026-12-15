@@ -62,6 +62,9 @@ export const SKINS = {
   'models/cybertron/truck-tfp.lo.glb': { res: 128, metres: 1.5, set: 'paint', by: [[(c) => bright(c) < 0.02, 'rubber'], [(c) => sat(c) < 0.15 && bright(c) > 0.3, 'plates']] },
   'models/cybertron/vehicon.glb': { res: 512, metres: 1.2, set: 'paint', by: [[(c, m) => m > 0.5, 'plates']] },
   'models/cybertron/vehicon.lo.glb': { res: 128, metres: 1.2, set: 'paint', by: [[(c, m) => m > 0.5, 'plates']] },
+  // Middle-earth's two built landmarks (no material at all): Minas Tirith's white stone, Orthanc's black
+  'models/sketchfab/minas-tirith.glb': { res: 512, metres: 6, set: 'stone', color: 0xf1ede4 },
+  'models/sketchfab/orthanc.glb': { res: 512, metres: 3, set: 'darkstone', color: 0x2b2523 },
   'models/sketchfab/tumbleweed.glb': { res: 512, metres: 0.4, set: 'bark' },
   'models/sketchfab/earth-plane.glb': { res: 256, metres: 4, set: 'paint', by: [[(c) => bright(c) < 0.03, 'rubber'], [/glass|window/i, 'glass']] },
   'models/dickansh/diya.glb': { res: 512, metres: 0.08, set: 'clay' },
@@ -185,7 +188,9 @@ export async function skin(path, rule, io, meta) {
       const palMr = pal && mat.getMetallicRoughnessTexture() && isPalette(mat.getMetallicRoughnessTexture()) ? await paletteOf(mat.getMetallicRoughnessTexture()) : null;
       const palEm = pal && mat.getEmissiveTexture() && isPalette(mat.getEmissiveTexture()) ? await paletteOf(mat.getEmissiveTexture()) : null;
       const uv = prim.getAttribute('TEXCOORD_0');
-      const f = mat ? mat.getBaseColorFactor() : [1, 1, 1, 1];
+      // (a file with no material takes the colour its world paints it, `color`, so it reads right alone too)
+      const own = rule.color != null ? [16, 8, 0].map((b) => toLin(((rule.color >> b) & 255) / 255)) : [1, 1, 1];
+      const f = mat ? mat.getBaseColorFactor() : [...own, 1];
       for (let t = 0; t < count / 3; t++) {
         let color = f.slice(0, 3), rough = mat ? mat.getRoughnessFactor() : 1, metal = mat ? mat.getMetallicFactor() : 0, emissive = mat ? mat.getEmissiveFactor() : [0, 0, 0];
         if (pal && uv) {
