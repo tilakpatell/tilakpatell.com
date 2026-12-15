@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { seeded } from './seeded';
-import { seeded as shireSeeded } from '../components/middleearth/shire/rules';
+import { seeded } from '../../../lib/seeded';
+import { seeded as shireSeeded } from './rules';
 
 describe('seeded', () => {
   it('draws exactly what the Shire’s draws, seed for seed', () => {
