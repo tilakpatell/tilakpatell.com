@@ -60,6 +60,58 @@ describe('calibrate', () => {
     await calibrate({ renderer: { getContext: () => gl }, draw() {}, setLevel: (l) => tried.push((state.level = l)), frames: 2, frame: now, start: 2 });
     expect(tried).toEqual([2]);
   });
+
+  // (a software renderer draws a frame in seconds: the walk at fourteen frames a step, five steps, held the
+  // loading screen for most of a minute before a world was shown)
+  it('leaves a step after a few frames when they are far over the budget', async () => {
+    const state = { level: -1, timed: [] };
+    const gl = timedGl((l) => {
+      state.timed.push(l);
+      return [60, 40, 10][l];
+    }, state);
+    const level = await calibrate({ renderer: { getContext: () => gl }, draw() {}, setLevel: (l) => (state.level = l), levels: [0, 1, 2], budget: 12, frames: 12, frame: now });
+    expect(level).toBe(2);
+    expect(state.timed.filter((l) => l === 0)).toHaveLength(3);
+    expect(state.timed.filter((l) => l === 1)).toHaveLength(3);
+    expect(state.timed.filter((l) => l === 2)).toHaveLength(12);
+  });
+
+  it('walks every frame of a step that is near the budget, as before', async () => {
+    const state = { level: -1, timed: [] };
+    const gl = timedGl((l) => {
+      state.timed.push(l);
+      return [20, 10][l];
+    }, state);
+    expect(await calibrate({ renderer: { getContext: () => gl }, draw() {}, setLevel: (l) => (state.level = l), levels: [0, 1], budget: 12, frames: 6, frame: now })).toBe(1);
+    expect(state.timed.filter((l) => l === 0)).toHaveLength(6);
+  });
+
+  it('stops at its deadline, and starts at the softest step when nothing measured fits', async () => {
+    const state = { level: -1 };
+    let t = 0;
+    const gl = timedGl(() => 30, state);
+    const tried = [];
+    const level = await calibrate({
+      renderer: { getContext: () => gl },
+      draw: () => (t += 1000),
+      setLevel: (l) => tried.push((state.level = l)),
+      budget: 12,
+      frames: 12,
+      frame: now,
+      clock: () => t,
+      deadline: 6000,
+    });
+    expect(level).toBe(4);
+    expect(tried.length).toBeLessThan(5);
+  });
+
+  it('keeps the sharpest step that fits when its deadline comes after one did', async () => {
+    const state = { level: -1 };
+    let t = 0;
+    const gl = timedGl((l) => [30, 8, 4][l], state);
+    const level = await calibrate({ renderer: { getContext: () => gl }, draw: () => (t += 500), setLevel: (l) => (state.level = l), levels: [0, 1, 2], budget: 12, frames: 4, frame: now, clock: () => t, deadline: 60000 });
+    expect(level).toBe(1);
+  });
 });
 
 // (a level that keeps its sharpness takes no calibrated step, but its frames
