@@ -1,0 +1,3 @@
+# A capital ship’s heavy attacks, as rules
+
+**A capital ship’s heavy attacks, as rules** (2026-12-15, `claude/vibrant-clarke-6z4igt`). The third piece of the capital-ship mode, pure rules in `src/lib/capital/attacks.js` that no scene reads yet: five heavy attacks, each with its cooldown (45 s for a broadside, 60 s for the ion barrage, 90 s for a tractor hold, 120 s to launch squadrons, 240 s for an orbital strike) and the systems it needs alive, read from the systems’ effects as plain values; the orbital strike only while the ship holds over a world. A refused attack stays ready and says why. `orders.js` takes them as its `attack` order, from command or the bridge officer, on the ship’s target, and keeps each one in hand until its time is up (`active`). 8 tests.
