@@ -132,7 +132,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
   // each nozzle's light, carried from the pivot's space into the parent's (its radius and reach by the pivot's scale)
   const mouthAt = new THREE.Vector3();
   function placeMouths(list, power) {
-    const lights = mouthLights(list, power);
+    const lights = mouthLights(list, power, AFT);
     const scale = mouthAt.setFromMatrixColumn(local, 0).length();
     plume.mouths.length = lights.length;
     lights.forEach((l, i) => {

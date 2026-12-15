@@ -612,7 +612,7 @@ void main() {
   // the mouth seen into: the throat hottest, falling off along the bell's inner wall to a dark lip at its edge
   // (no soft disc spilling past the nozzle onto the stern: the light there is the nozzle's own, spaceLight.js)
   float wall = smoothstep(1.0, 0.82, sqrt(d));
-  float glow = wall * (0.28 + 0.72 * exp(-d * 3.0)) * 0.75;
+  float glow = wall * (0.1 + 0.9 * exp(-d * 4.5)) * 0.45; // (the rim the drive's blue, the throat toward white: under the film's white)
   float core = exp(-d * 18.0) * ${CORE.toFixed(2)} * level;
   gl_FragColor = vec4((vColour * glow + vec3(core)) * vFlick, 1.0);
 }`;

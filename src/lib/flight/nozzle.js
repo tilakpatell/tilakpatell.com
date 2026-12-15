@@ -27,9 +27,9 @@
 // hazeRadii(drive, air, throttle, boost, metres) → the haze's length past the exit, in nozzle radii
 // trails(metres) → whether a hull leaves a wake behind it (no capital ship does)
 // LIGHT: { aft, reach, k }: a nozzle's light set this many of its radii
-//   inside its exit, reaching this many, at k × thrust × r² strength
-// mouthLights(list, thrust) → one light per nozzle: { at, r, reach, strength }
-//   in the nozzles' own space (nose +z, so the exit is aft, −z)
+//   past its exit, reaching this many, at k × thrust × r² strength
+// mouthLights(list, thrust, aft = [0, 0, −1]) → one light per nozzle: { at, r, reach, strength }
+//   in the nozzles' own space, LIGHT.aft of its radius past its exit down `aft` (a nozzle's own `aft` first)
 
 export const MOUTH = 0.95;
 export const HAZE = Object.freeze({
@@ -58,10 +58,12 @@ export function hazeRadii(drive, air, throttle, boost, metres) {
 export const trails = (metres) => !isCapital(metres);
 
 export const LIGHT = Object.freeze({ aft: 0.35, reach: 7, k: 2.4 });
-export function mouthLights(list, power) {
+export function mouthLights(list, power, aft = [0, 0, -1]) {
   const p = Math.max(0, Number.isFinite(power) ? power : 0);
   return (list ?? []).map((e) => {
     const r = e.r * (e.heightRatio ?? 1) ** 0.5;
-    return { at: [e.at[0], e.at[1], e.at[2] - LIGHT.aft * r], r, reach: LIGHT.reach * r, strength: LIGHT.k * p * r * r };
+    const [ax, ay, az] = e.aft ?? aft;
+    // (just past its exit, down its own axis: the throat's light falling on its lip and the plates round it)
+    return { at: [e.at[0] + ax * LIGHT.aft * r, e.at[1] + ay * LIGHT.aft * r, e.at[2] + az * LIGHT.aft * r], r, reach: LIGHT.reach * r, strength: LIGHT.k * p * r * r };
   });
 }
