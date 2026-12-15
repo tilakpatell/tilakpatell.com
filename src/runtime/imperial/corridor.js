@@ -121,6 +121,12 @@ function stencil(text,code){
 
 // The air under the passage's lamps: the recessed ceiling lamp of every
 // fourth bay, and the dimmer strip in each cross-frame.
+// The passage's loose things, against its walls so the way stays open.
+export const CORRIDOR_PROPS = Object.freeze([
+  { kind: 'toolchest', x: 1.22, z: -3.6, yaw: -1.57 },
+  { kind: 'barrel', x: -1.25, z: 3 }, { kind: 'barrel', x: -1.2, z: 3.85 },
+  { kind: 'crate', x: 1.25, z: 9.5, yaw: 0.15 }, { kind: 'crate', x: -1.25, z: -11.5, yaw: -0.2 },
+])
 export const CORRIDOR_AIR = Object.freeze({
   beams: [
     ...[-12.75, -6.75, -0.75, 5.25, 11.25].map((z) => ({ at: [0, 3.38, z], size: [0.9, 0.72], drop: 3.38, spread: 0.75, colour: [0.74, 0.86, 1], strength: 1 })),
@@ -434,5 +440,5 @@ export function corridor(texture){
     })
     scene.add(mesh)
   }
-  return {scene,camera,spots,bounds:[-1.65,1.65,-17.3,17.3],air:CORRIDOR_AIR}
+  return {scene,camera,spots,bounds:[-1.65,1.65,-17.3,17.3],air:CORRIDOR_AIR,props:CORRIDOR_PROPS}
 }

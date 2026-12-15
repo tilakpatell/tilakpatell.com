@@ -7,7 +7,7 @@
 //     [--width 1920] [--columns 2]
 //
 // Each sheet is a JPEG under 1 MB (docs/health/RULES.md, “Evidence is pictures on the bucket”: a binary
-// over that goes to the bucket), its name `sheet-<tag>-<level>.jpg`.
+// over that goes to the bucket), its name `sheet-<tag>-<level>.jpg` (the Force check's, `sheet-force-<level>.jpg`).
 import { readdir, readFile, mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,6 +58,16 @@ if (args.reference) await sheet(String(args['reference-title'] ?? 'Reference'), 
 for (const file of (await readdir(from)).filter((f) => /^report-.*\.json$/.test(f)).sort()) {
   const { quality, tag, rows } = JSON.parse(await readFile(join(from, file), 'utf8'));
   if (!rows?.length) continue;
+  // the Force check's report (scripts/imperial-force-check.mjs): a row a power, the grip's throw beside it
+  if (rows[0].name && !rows[0].room) {
+    const tiles = rows.flatMap((r) => {
+      const said = r.ok ? `spent ${r.meter[0] - r.meter[1]}, moved up to ${r.most} m` : `refused: ${r.why}`;
+      const one = { file: join(from, r.shot), label: `${r.name[0].toUpperCase()}${r.name.slice(1)} · ${said}` };
+      return r.thrown ? [one, { file: join(from, `grip-throw-${quality}.jpg`), label: 'Grip · thrown (G again)' }] : [one];
+    });
+    await sheet(`Star Destroyer tour · The Force, mid-effect · ${LEVELS[quality] ?? quality}`, tiles, `sheet-force-${quality}.jpg`);
+    continue;
+  }
   const tiles = rows.map((r) => ({ file: join(from, r.shot), label: `${r.room[0].toUpperCase()}${r.room.slice(1)} · ${r.view}${r.calls ? ` · ${r.calls} calls, ${Math.round(r.triangles / 1000)}k triangles` : ''}` }));
   await sheet(`Star Destroyer tour · ${NAMES[tag] ?? tag} · ${LEVELS[quality] ?? quality}`, tiles, `sheet-${tag}-${quality}.jpg`);
 }
