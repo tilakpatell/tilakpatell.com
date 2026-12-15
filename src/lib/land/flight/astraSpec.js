@@ -22,43 +22,13 @@
 //   PLACES → the places a world may have, and their names
 //   astraSpecOf(id, { id: siteId }) → the spec for an Astra world (or an old generated id), or null
 
+import { coloursOf, familyOf, profileOf, weatherOf } from '../../space/worldProfile.js';
+export { coloursOf, familyOf, profileOf };
 import { landsOn, worldOf } from '../../space/world.js';
+import { PLANE_CLIMATE, TYPE_BIOMES, expand } from './planetTables.js';
 import { DRY, dryLandNear, hostedOf, placedRound } from './hosted.js';
 
 export const PLACES = Object.freeze({ ruins: 'Ruins', wreck: 'A crashed ship', outpost: 'An outpost', monolith: 'A monolith', signal: 'A signal' });
-
-export function familyOf(o) {
-  if (o.k === 3 || o.k === 4) return 'gas';
-  if (o.k === 6) return 'ice';
-  if (o.k === 1) return (o.ocean ?? 0) > 0.8 ? 'ocean' : 'forest';
-  if (o.k === 2) return (o.eq || o.temp || 0) > 1100 ? 'lava' : 'desert';
-  return 'rock';
-}
-
-const WORLD = ['regime', 'condensate', 'haze', 'column', 'jet', 'stellarLock', 'redistribution', 'storage', 'molarMass'];
-const OWN = ['seed', 'k', 'density', 'escape', 'locked', 'spin', 'tilt', 'flux', 'eq', 'internalHeat', 'tidalHeating', 'greenhouse', 'temp', 'pressure', 'albedo', 'geology', 'composition', 'chemistry', 'ocean', 'ice', 'air', 'ray', 'cloud', 'tint', 'scaleHeight', 'atmosphericDensity'];
-export function profileOf(o) {
-  const p = { radiusKm: o.r, gravity: o.g, massEarth: o.m, age: o.star?.age ?? o.age ?? 0 };
-  for (const k of OWN) if (o[k] !== undefined) p[k] = Array.isArray(o[k]) ? [...o[k]] : o[k];
-  for (const k of WORLD) if (o.world?.[k] !== undefined) p[k] = o.world[k];
-  return p;
-}
-
-const hex = (n) => `#${Math.round(Math.max(0, Math.min(0xffffff, n))).toString(16).padStart(6, '0')}`;
-const rgbOf = (n) => [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-const mix = (a, b, t) => hex(rgbOf(a).reduce((s, v, i) => s * 256 + Math.round(v + (rgbOf(b)[i] - v) * t), 0));
-export function coloursOf(o) {
-  const tint = Number.isFinite(o.tint) ? o.tint : 0x8a8580;
-  // (the sky's colour from the air's own Rayleigh depths: the deepest band is the one scattered most)
-  const ray = Array.isArray(o.ray) && o.ray.some((v) => v > 0) ? o.ray : [0, 0, 0];
-  const most = Math.max(...ray, 1e-9);
-  const sky = ray.reduce((s, v) => s * 256 + Math.round(255 * (0.35 + 0.65 * (v / most))), 0);
-  const airless = !o.air;
-  const skyHigh = airless ? '#000000' : mix(sky, 0x000000, 0.35);
-  const skyLow = airless ? '#000000' : mix(sky, 0xffffff, 0.45);
-  const palette = { low: mix(tint, 0x000000, 0.35), high: hex(tint), rock: mix(tint, 0x404040, 0.5), accent: mix(tint, 0xffffff, 0.3), deep: mix(tint, 0x000000, 0.6), skyLow, skyHigh };
-  return { palette, sky: { low: skyLow, high: skyHigh, haze: Math.min(1, o.world?.haze ?? 0), clouds: o.cloud ?? 0, cloudColour: '#f2f4f6', rings: Boolean(o.rings), moons: o.moons?.length ?? 0 } };
-}
 
 // (a world's places: two to four, by its own seed, set out at three to seven kilometres round the spot)
 function placesOf(o) {
@@ -92,7 +62,9 @@ export function astraSpecOf(id, { id: siteId = id } = {}) {
     type: family,
     astra: profileOf(o),
     climate: null,
-    biomes: [],
+    // The flight's survey and life read slot zero from hostedField.
+    // Astra supplies the relief and climate directly, without layer stacks.
+    biomes: [{ id: family, base: 0 }],
     pits: [],
     palette,
     clutter: [],
@@ -105,15 +77,19 @@ export function astraSpecOf(id, { id: siteId = id } = {}) {
     buildable: false,
     character: { kind: 'astra', geology: o.geology ?? null, sea: o.ocean ?? 0 },
     sky,
-    weather: { kind: (o.cloud ?? 0) < 0.2 ? 'clear' : (o.temp ?? 0) < 268 ? 'snow' : 'rain', amount: o.cloud ?? 0 },
+    weather: weatherOf(o),
     flora: life ? { family: wet ? 'forest' : 'scrub', density: o.habitability * 1.5, pick: (o.seed % 1) || 0.5 } : null,
-    fauna: life ? { density: o.habitability, plans: [{ body: 'beast', role: 'herd', tint: palette.accent, group: [3, 7] }] } : null,
+    // Empty plans keep the older biome defaults off a lifeless world.
+    fauna: life ? { density: o.habitability, plans: [{ body: 'beast', role: 'herd', tint: palette.accent, group: [3, 7] }] } : { density: 0, plans: [] },
     exotic: null,
     settled: false,
     fog: { near: Math.round(1500 - 900 * sky.haze), far: Math.round(21000 - 9000 * sky.haze) },
     ground: { palette },
   };
-  if (!landsOn(o)) return { ...common, pois: [], soft: true, water: null, round: null };
+  if (!landsOn(o)) {
+    // Direct links to giants fly over a deck. There is no solid ground.
+    return { ...common, climate: PLANE_CLIMATE, biomes: expand(TYPE_BIOMES.gas, o.seed), pois: [], soft: true, water: null, round: null };
+  }
   const hosted = hostedOf(common.astra);
   // (round dry land near the planet's own north-east, the same spot every visit; a world with none keeps it)
   const north = [0.57735, 0.57735, 0.57735];
