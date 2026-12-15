@@ -268,5 +268,67 @@
     "metres": 3,
     "mean": 0.72,
     "arm": true
+  },
+  "gzdust": {
+    "source": "https://polyhaven.com/a/dry_ground_rocks",
+    "id": "dry_ground_rocks",
+    "name": "Dry Ground Rocks",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0 1.0",
+    "metres": 4,
+    "mean": 0.8,
+    "arm": true
+  },
+  "gzplaya": {
+    "source": "https://polyhaven.com/a/mud_cracked_dry_riverbed_002",
+    "id": "mud_cracked_dry_riverbed_002",
+    "name": "Mud Cracked Dry Riverbed 002",
+    "authors": [
+      "Dario Barresi",
+      "Dimitrios Savva"
+    ],
+    "license": "CC0 1.0",
+    "metres": 2,
+    "mean": 0.84,
+    "arm": true
+  },
+  "gzshelf": {
+    "source": "https://polyhaven.com/a/sandstone_cracks",
+    "id": "sandstone_cracks",
+    "name": "Sandstone Cracks",
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "license": "CC0 1.0",
+    "metres": 2,
+    "mean": 0.76,
+    "arm": true
+  },
+  "bwfloor": {
+    "source": "https://polyhaven.com/a/forest_leaves_03",
+    "id": "forest_leaves_03",
+    "name": "Forest Leaves 03",
+    "authors": [
+      "Rob Tuytel",
+      "Dimitrios Savva"
+    ],
+    "license": "CC0 1.0",
+    "metres": 2.299999952316284,
+    "mean": 0.74,
+    "arm": true
+  },
+  "bwbank": {
+    "source": "https://polyhaven.com/a/mud_forest",
+    "id": "mud_forest",
+    "name": "Mud Forest",
+    "authors": [
+      "eye-candy.xyz"
+    ],
+    "license": "CC0 1.0",
+    "metres": 2.3499999046325684,
+    "mean": 0.72,
+    "arm": true
   }
 }

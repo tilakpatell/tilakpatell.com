@@ -24,6 +24,11 @@ const CELL = 2048;
 const NET_S = 1.5;
 // to Alpha's frame drawing them, both pages' clocks
 const SEEN_S = 2.5;
+// the turret shot to nothing in this much of Bravo's clock, Space held: its
+// thirteen hits are 3.25 s of fire (below) and a bolt's flight to it under
+// 0.1 s; the rest is a margin. (The old 120 s of the wall was, at 1.4 s a
+// frame here, 4.3 s of Bravo's: the same bar, held in the right clock.)
+const DOWN_S = 8;
 const ROOM_TOPIC = 'tilakpatel-portfolio-flight/fly-v1:hoth';
 const hex = (n) => [...Array(n)].map(() => Math.floor(Math.random() * 16).toString(16)).join('');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -198,20 +203,31 @@ export async function flyCheck({ a, b, relays, durable, base, check, waitFor }) 
     }
     return best;
   }, [turret.x, turret.y, turret.z]);
+  // Timed in Bravo's own seconds (the flight's clock, `weather.t`, which
+  // the guns' dt moves too), not round the harness: the runtime steps a
+  // frame 0.05 s at most (runtime.js's MAX_DT) and the guns fire a bolt each
+  // 0.25 s of those (shared.js's FIRE_EVERY), so the thirteen hits a turret
+  // takes (100 hp at 8, turretRules.js) are 3.25 s of Bravo's, 65 frames; in
+  // software at 2.5 s a frame (CI, run 49445953107) that was 160 s of the
+  // wall's, past the 120 it had, and red on a turret going down as it should.
+  // The wall's limit stays only for a page that stops drawing at all.
+  const clock = () => b.evaluate(() => window.__FLIGHT__.weather.t);
   await b.bringToFront();
   await b.keyboard.down('Space');
-  const t3 = Date.now();
+  const t3 = await clock();
   try {
     await waitFor(async () => {
       await b.evaluate((s) => (window.__FLIGHT__.ship = { x: s.x, y: s.y, z: s.z, pitch: s.pitch, roll: 0, yaw: s.yaw, speed: 40 }), spot);
       await hold(a, ...A);
       const [x, y] = [await stats(a), await stats(b)];
-      return x.held === 0 && y.held === 0;
-    }, 120000, 'the turret shot to nothing leaves both');
+      if (x.held === 0 && y.held === 0) return true;
+      if ((await clock()) - t3 > DOWN_S) throw new Error(`timed out: the turret shot to nothing leaves both (${DOWN_S} s of Bravo's fire; Alpha holds ${x.held}, Bravo ${y.held}, the store ${durable.store.rows.size})`);
+      return false;
+    }, 600000, 'the turret shot to nothing leaves both (Bravo stopped drawing)');
   } finally {
     await b.keyboard.up('Space');
   }
-  numbers.down = (Date.now() - t3) / 1000;
-  check(!durable.store.rows.size, `Bravo shot the turret to nothing in ${numbers.down.toFixed(1)} s; it left both worlds and the store`);
+  numbers.down = (await clock()) - t3;
+  check(!durable.store.rows.size, `Bravo shot the turret to nothing in ${numbers.down.toFixed(1)} s of Bravo’s (of ${DOWN_S}); it left both worlds and the store`);
   return numbers;
 }

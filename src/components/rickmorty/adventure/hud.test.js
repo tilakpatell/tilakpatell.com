@@ -71,7 +71,7 @@ describe('what the HUD shows of the story', () => {
     // (dialled from C-137: where he is says which)
     expect(objectiveLine(line, own, { here: 'garage', state: at, ready: 13 })).toEqual(line);
     expect(['birdworld', 'gearworld', 'pluto', 'squanch'].map((here) => objectiveLine(line, own, { here, state: at, ready: 13 }))).toEqual([
-      { text: 'Bird World: pick up the crystals in the grass and on the clay towers’ tops.', to: null },
+      { text: 'Bird World: pick up the crystals round Birdperson’s house, under the giant trees.', to: null },
       { text: 'Gear World: wind the city’s cogs in order while the gear police hunt you.', to: null },
       { text: 'Pluto: tell the king what he wants to hear, and only the true parts.', to: null },
       { text: 'Planet Squanch: raise a glass at the wedding, then get back to the portal in time.', to: null },

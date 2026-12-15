@@ -5,6 +5,7 @@ import { createFlightScene } from './scene';
 import flight from './module';
 import { PLANETS, planetSpecOf } from './planets';
 import { STRIP } from './look';
+import { jetOf, profileWorld } from '../../../lib/space/world';
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 import DOME from './fixtures/skyDome.json';
@@ -113,6 +114,25 @@ describe('a planet’s weather and its sky', () => {
     w.dispose();
     other.dispose();
     expect(root.children).toHaveLength(0);
+  });
+
+  it('blows Astra’s own wind, at the planet’s real size: a breeze near the ground, the jet up high', () => {
+    const spec = planetSpecOf('e:1,0:1:1');
+    const w = createPlanetWeather(new THREE.Group(), spec);
+    const camera = new THREE.PerspectiveCamera();
+    const world = profileWorld(spec.astra);
+    const { jet, top } = jetOf(world);
+    const low = [];
+    for (let t = 0; t < 600; t += 10) {
+      camera.position.set(40 * t, 30, -25 * t);
+      low.push(w.update(t, camera, () => 0, 800).wind);
+    }
+    // (Astra's surface wind: never the site's own sums, which reached 85 m/s)
+    for (const v of low) expect(v).toBeLessThan(25);
+    expect(low.reduce((a, b) => a + b) / low.length).toBeGreaterThan(1);
+    camera.position.set(0, top + 3000, 0);
+    expect(w.update(700, camera, () => 0, 800).wind).toBeCloseTo(jet, 6);
+    w.dispose();
   });
 
   it('puts its clouds, rings and moons in its sky', () => {

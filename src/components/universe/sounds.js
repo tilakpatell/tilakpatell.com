@@ -859,8 +859,8 @@ export function shieldSound() {
 // A shot from a gun on foot (gunplay.js's kinds), `soft` for your crewmate's
 // (a little further off): a powder gun's crack, its thump and the street
 // throwing it back, and the pistol's brass landing; the blasters' recorded
-// shot (Han's DL-44), heavier for Chewie's bowcaster; the portal gun's; and
-// Morty's laser, a quick falling zap.
+// shot (Han's DL-44), heavier for Chewie's bowcaster; the portal gun's;
+// Morty's laser, a quick falling zap; a blade's cut (Luke's) and Artoo's arc.
 export function gunSound(gun, { soft = false } = {}) {
   if (isUniqueGun(gun)) return handSound(gun, { soft }); // (the skill tree's four: uniqueSounds.js)
   const ac = audioContext();
@@ -899,6 +899,19 @@ export function gunSound(gun, { soft = false } = {}) {
     playClip('dl44', { gain: (light ? 0.5 : 0.8) * k });
     if (light) blip(ac, out, { type: 'sawtooth', f: 2600, at: t, dur: 0.08, gain: 0.05 * k, glide: 0.3, filter: 4000 });
     if (gun === 'bowcaster') blip(ac, out, { type: 'sine', f: 95, at: t, dur: 0.25, gain: 0.28 * k, glide: 0.5 }); // a quarrel's weight
+    return;
+  }
+  if (gun === 'saber') {
+    // a blade's cut: its hum swung past, rising and falling as it goes by, and the air it cuts
+    blip(ac, out, { type: 'sawtooth', f: 92, at: t, dur: 0.34, gain: 0.16 * k, glide: 1.6, filter: 900 });
+    blip(ac, out, { type: 'sine', f: 180, at: t + 0.04, dur: 0.28, gain: 0.1 * k, glide: 0.7 });
+    burst(ac, out, { at: t, dur: 0.26, gain: 0.12 * k, type: 'bandpass', f: 1400, q: 1.2 });
+    return;
+  }
+  if (gun === 'arc') {
+    // Artoo's arc: a crackle over a buzz
+    blip(ac, out, { type: 'square', f: 60, at: t, dur: 0.3, gain: 0.08 * k, glide: 1, filter: 1600 });
+    for (let i = 0; i < 5; i++) burst(ac, out, { at: t + i * 0.05, dur: 0.03, gain: 0.18 * k, type: 'highpass', f: 3000 + i * 400 });
     return;
   }
   if (gun === 'portal') {

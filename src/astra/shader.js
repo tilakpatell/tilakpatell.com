@@ -105,7 +105,11 @@ vec3 fusion(vec3 n, vec3 rd){
  return brightness*(uMapped>.5?warm*(.59+textureLod(uMap,globeUV(n),1.).rrr*.7):mix(uTint*uTint,uTint,.33)*1.5);
 }
 void main(){
- gl_FragDepth=1.;
+ gl_FragDepth=1.;${elevated('clouds')?`
+ // Elevation 'clouds': the air is marched in its own pass. This program
+ // leaves the scene before the air and, in alpha, log2 of the distance to
+ // the ground (40: no air to march).
+ float airDepth=40.;`:``}
  vec3 rd=ray(),ro=uEye;
  vec3 bg=texture(uSky,st).rgb${elevated('air')?`*uAirBase.y`:``};
  vec3 col=pow(max(bg,vec3(0.)),vec3(2.2))*.48+bg*.009;
@@ -176,17 +180,17 @@ void main(){
     col=mix(col,(band.rgb*band.rgb*1.45+.055)*illum*uTint,band.a);
    }
   }
-  if(uAir>0.)col=applyAir(col+polarLight(ro,rd,tHit,uLight),ro,rd,uLight,tHit);
-  if(uKind!=7.&&uAir>0.&&b>0.&&tHit>1.e7){
+  ${elevated('clouds')?`if(uAir>0.){col+=polarLight(ro,rd,tHit,uLight);airDepth=log2(clamp(tHit,1.e-9,1.e9));}`:`if(uAir>0.)col=applyAir(col+polarLight(ro,rd,tHit,uLight),ro,rd,uLight,tHit);`}
+  if(uKind!=7.&&uAir>0.&&b>0.&&tHit>1.e7${elevated('clouds')?`&&false`:``}){
    float k=exp(-max(0.,d-1.)/(uAir*1.09));
    col+=k*.031*normalize(uRay)*${elevated('air')?`dot(airTableSun(max(1.,d),dot(normalize(tangent),uLight)),vec3(.3333))`:`smoothstep(-.18,.82,dot(normalize(tangent),uLight))`};
   }
  }
- if(uFlash>0.){
+ if(uFlash>0.${elevated('clouds')?`&&false`:``}){
     float flashReach=smoothstep(-.24,.56,dot(rd,normalize(ro)));
     col+=uFlash*(vec3(.095,.14,.245)*flashReach+col*vec3(.48,.63,.95));
  }
  float vignette=smoothstep(.28,1.4,length(st*2.-1.));
  vec3 rgb=film(col)*mix(1.,.83,vignette);
- frag=vec4(rgb,1.);
+ frag=${elevated('clouds')?`vec4(col,airDepth)`:`vec4(rgb,1.)`};
 }`

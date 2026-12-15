@@ -205,3 +205,29 @@ Optional lifts above the baseline picture, off unless asked for with `?elevate=`
 
 - Plates: mountain belts, island arcs and rifts are placed by an additively weighted Voronoi diagram on the sphere, whose cell edges are small circles. The curved-arc geometry follows [Frank on the curvature of island arcs](https://doi.org/10.1038/220363a0); belt widths follow the textbook sizes of the Andes, Tibet and the East African Rift. No code or constants were taken from another project.
 - The comparison picture `docs/elevate/plates-3up.jpg` includes NASA photograph [ISS072-E-572361](https://images.nasa.gov/details/iss072e572361) of the Andes, taken from the International Space Station on 28 January 2025. NASA imagery is in the public domain.
+
+### Temporal reprojection (Playdead)
+
+The clouds elevation's history clip (`src/cloudpass.js`, `clipRange`) adapts the fast form of `clip_aabb` from Playdead's [temporal](https://github.com/playdeadgames/temporal) (`Assets/Shaders/TemporalReprojection.shader`, by Lasse Jon Fuglsang Pedersen), the ancestor that OpenSpace's `modules/molecule/shaders/temporal_aa_fs.glsl` names. The four-octave cloud scattering and the cloud profiles are written from published descriptions; no other code is taken.
+
+```text
+Copyright (c) 2015 Playdead
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
