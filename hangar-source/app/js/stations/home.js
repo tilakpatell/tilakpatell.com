@@ -4,7 +4,7 @@ import { Builder, mesh, glow, screenMat, hot, TAU } from '../kit.js';
 import { canvasTex, paintDecal, FONT_D, FONT_M, rng } from '../tex.js';
 import '../tex3.js';
 import { buildSky } from '../world.js';
-import { room, hull, field, bay, panel, nameSign, markers, spot, point, decal, T as WT, CLAD } from '../shell.js';
+import { room, hull, field, bay, panel, nameSign, departures, markers, spot, point, decal, T as WT, CLAD } from '../shell.js';
 import * as P from '../props.js';
 import { PROFILE, EDUCATION, FOCUS, PAGES, WORLDS } from '../content.js';
 import { ACC, ACCH, HB, LB, AB, CB, GB, SB, OB, BAY, DOME, ORR, door, hole, surfaces, TODO, mark, todoLines, postcard } from './home_plan.js';
@@ -76,16 +76,7 @@ function buildHangar(ctx, M) {
   for (const [x, z, n] of [[-15.5, -3.2, 3], [15.2, -3.6, 2], [-16.4, -24.2, 2]]) for (let k = 0; k < n; k++) { const s = 1.1 - k * .12; b.box([L.crateSand, L.crateOlive, L.crateGrey][(k + n) % 3], s * 1.3, s, s, x + (R() - .5) * .3, s / 2 + (k ? 1.1 + (k - 1) * .98 : 0) * 1, z + (R() - .5) * .3, { ry: (R() - .5) * .5 }); }
   for (const [x, z] of [[-15.5, -3.2], [15.2, -3.6], [-16.4, -24.2]]) ctx.blocks.push([x, 0, z, 1.25]);
   b.finish();
-  // the departures board: the six stations, and the way to them
-  const rows = ctx.stations.map(s => [s.name, s.what.split(':')[0], s.id === 'home' ? 'DOCKED HERE' : s.built ? 'OPEN' : 'BEING BUILT', s.accent]);
-  const board = canvasTex(1280, 720, (c, w, h) => {
-    c.fillStyle = '#07090c'; c.fillRect(0, 0, w, h); c.fillStyle = ACCH; c.fillRect(0, 0, w, 10); c.font = `700 62px ${FONT_D}`; c.fillStyle = '#f4efe2'; c.fillText('DEPARTURES', 50, 96);
-    c.font = `500 24px ${FONT_M}`; c.fillStyle = ACCH; c.fillText('THE HOME SYSTEM · SIX STATIONS, ONE FOR EACH PAGE', 52, 138);
-    rows.forEach((r, i) => { const y = 214 + i * 82; c.fillStyle = i % 2 ? '#0d1116' : '#11161d'; c.fillRect(40, y - 52, w - 80, 72); c.fillStyle = r[3]; c.fillRect(40, y - 52, 10, 72);
-      c.font = `700 46px ${FONT_D}`; c.fillStyle = '#f4efe2'; c.fillText(r[0].toUpperCase(), 76, y); c.font = `500 24px ${FONT_M}`; c.fillStyle = '#aab4c0'; c.fillText(r[1].toUpperCase(), 470, y - 6);
-      c.textAlign = 'right'; c.fillStyle = r[2] === 'BEING BUILT' ? '#7d8794' : r[3]; c.fillText(r[2], w - 64, y - 6); c.textAlign = 'left'; });
-  });
-  panel(ctx, Z, 'w', HB, -10.5, 5.6, 6.6, 3.7, { title: 'Departures', accent: ACCH }, { tex: board, label: 'Pick a station', fn: () => ctx.act.stations(), range: 22, res: 1280 });
+  departures(ctx, Z, 'w', HB, -10.5, 5.6, ACCH);
   // step outside
   P.consoleStand(ctx, Z, 12.6, -25.3, .3, '#6fd6ff', 'EVA', 'step outside the station', 'Go outside', () => { ctx.act.stop('ext'); });
   Z.rig = {

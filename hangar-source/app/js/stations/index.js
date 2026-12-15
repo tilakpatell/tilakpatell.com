@@ -1,7 +1,7 @@
 // The stations of the home system. `built` ones have a module beside this file.
 export const STATIONS = [
   { id: 'home', name: 'Home', what: 'The concourse: who I am, and what I do', accent: '#ffd27a', built: true },
-  { id: 'experience', name: 'Experience', what: 'The hall of roles: six roles, AWS to SRC', accent: '#6aa8ff', built: false },
+  { id: 'experience', name: 'Experience', what: 'The hall of roles: six roles, AWS to SRC', accent: '#ffa94d', built: true },
   { id: 'projects', name: 'Projects', what: 'The workshop bays: the Game Boy emulator and more', accent: '#9bbc0f', built: true },
   { id: 'resume', name: 'Résumé', what: 'The archive: one page, as a PDF', accent: '#e9e4d6', built: false },
   { id: 'contact', name: 'Contact', what: 'The comms array: say hello', accent: '#5fe0d0', built: false },

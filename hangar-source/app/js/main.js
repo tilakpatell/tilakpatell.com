@@ -53,7 +53,7 @@ async function init() {
   TX.setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
   camera = new THREE.PerspectiveCamera(view.fov, 1, 0.1, 3000); camera.rotation.order = 'YXZ';
-  ctx.scene = scene;
+  ctx.scene = scene; ctx.camera = camera;
 
   await step(.05, 'Loading typefaces');
   await Promise.race([Promise.all(['700 40px "Chakra Petch"', '600 40px "Chakra Petch"', '500 40px "Chakra Petch"', '500 30px "IBM Plex Mono"', '600 30px "IBM Plex Mono"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]).catch(() => { });
@@ -99,7 +99,7 @@ async function init() {
 
 // ------------------------------------------------------------------ models
 // The published page serves models as uploaded assets; a local copy sits beside the scripts.
-const ASSETS = { ship: 'aff869ecd5bc9f3965244f52e40fd838', statue: '5b02bce323db6ca320bf9f9a9348e740' };
+const ASSETS = { ship: 'aff869ecd5bc9f3965244f52e40fd838', statue: '5b02bce323db6ca320bf9f9a9348e740', radar: 'e5378c86bdda87db37211f12a6957dfc', phones: '0e36d6e86d0eb49069e9505e7c5b5793', turbine: '41e8589c12818cf6e71a076a89851cc8' };
 function loadGLB(name) {
   return new Promise((res, rej) => {
     const to = setTimeout(() => rej(new Error('timeout')), 45000), local = new URL(`../assets/${name}.glb`, import.meta.url).href, urls = ASSETS[name] ? ['/_blob/' + ASSETS[name], local] : [local], loader = new GLTFLoader();
@@ -145,13 +145,14 @@ function setupLights() {
     const p = new THREE.PointLight(0xffffff, 0, 12, 2); scene.add(p); pool.points.push(p);
   }
 }
-function applyRig(z) {
+function applyRig(z, rig = z.rigAt ? z.rigAt(camera.position) : z.rig) {
+  pool.rig = rig;
   pool.spots.forEach((s, i) => {
-    const r = z.rig.spots[i]; s.userData.i = r ? r.i : 0;
+    const r = rig.spots[i]; s.userData.i = r ? r.i : 0;
     if (r) { s.position.set(...r.p); s.target.position.set(...r.t); s.color.set(r.c); s.angle = r.a; s.penumbra = r.pen; s.distance = r.d; s.shadow.camera.far = r.d; s.shadow.camera.updateProjectionMatrix(); s.target.updateMatrixWorld(); }
     s.shadow.needsUpdate = true;
   });
-  pool.points.forEach((p, i) => { const r = z.rig.points[i]; p.userData.i = r ? r.i : 0; if (r) { p.position.set(...r.p); p.color.set(r.c); p.distance = r.d; } });
+  pool.points.forEach((p, i) => { const r = rig.points[i]; p.userData.i = r ? r.i : 0; if (r) { p.position.set(...r.p); p.color.set(r.c); p.distance = r.d; } });
   setPoolK(pool.k);
 }
 function setPoolK(k) { pool.k = k; const d = k * ((pool.applied && pool.applied.dim) ?? 1); pool.spots.forEach(s => { s.intensity = s.userData.i * d; }); pool.points.forEach(p => { p.intensity = p.userData.i * d; }); }
@@ -164,7 +165,7 @@ async function captureProbes(progress) {
   for (let pass = 0; pass < passes; pass++) {
     const out = [];
     for (const z of zs) {
-      pool.k = 1; applyRig(z); renderer.shadowMap.needsUpdate = true; pool.sun.shadow.needsUpdate = pass === 0 && z === zs[0];
+      pool.k = 1; applyRig(z, z.rig); renderer.shadowMap.needsUpdate = true; pool.sun.shadow.needsUpdate = pass === 0 && z === zs[0];
       const sky = z.name === 'ext'; if (sky) zs.forEach(o => { o.group.visible = false; });
       cc.position.copy(z.probe); cc.update(renderer, scene);
       if (sky) zs.forEach(o => { o.group.visible = true; });
@@ -317,8 +318,10 @@ function updateCamera(dt) {
     if (flight) flight = null; lastInput = time;
     const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 8.5 : 4.4) * dt, sy = Math.sin(view.yaw), cy = Math.cos(view.yaw);
     const dx = (mx * cy + mz * sy) * sp, dz = (-mx * sy + mz * cy) * sp;
-    if (walkable(view.pos.x + dx, view.pos.z + dz)) { view.pos.x += dx; view.pos.z += dz; } else if (walkable(view.pos.x + dx, view.pos.z)) view.pos.x += dx; else if (walkable(view.pos.x, view.pos.z + dz)) view.pos.z += dz;
-    view.pos.y = lerp(view.pos.y, 1.75, Math.min(1, dt * 4));
+    // a station with more than one deck gives floorY(x, z, feet): you cannot step across a drop, and stairs are ramps
+    const FY = ST.floorY, feet = view.pos.y - 1.75, f0 = FY ? FY(view.pos.x, view.pos.z, feet) : 0, can = (x, z) => walkable(x, z) && (!FY || Math.abs(FY(x, z, feet) - f0) < 1.2);
+    if (can(view.pos.x + dx, view.pos.z + dz)) { view.pos.x += dx; view.pos.z += dz; } else if (can(view.pos.x + dx, view.pos.z)) view.pos.x += dx; else if (can(view.pos.x, view.pos.z + dz)) view.pos.z += dz;
+    view.pos.y = lerp(view.pos.y, (FY ? FY(view.pos.x, view.pos.z, feet) : 0) + 1.75, Math.min(1, dt * (FY ? 9 : 4)));
     const z = zoneAt(view.pos), st = z && STOPS.find(s => s.zone === z.name); if (st && (!activeStop || activeStop.zone !== st.zone)) setActive(st);
     if (view.pos.z < -30.4 && !hintOut) { hintOut = true; toast('You are standing outside the field. Use the EVA console to see the whole hull.'); }
   }
@@ -341,6 +344,7 @@ function frame() {
   const z = zoneAt(cp) || (out ? ctx.zones.ext : pool.applied === ctx.zones.ext ? ctx.zones[ST.hub] : pool.applied);
   if (z !== pool.target) pool.target = z;
   if (pool.target !== pool.applied) { setPoolK(Math.max(0, pool.k - dt / .28)); if (pool.k <= 0) { pool.applied = pool.target; applyRig(pool.applied); } }
+  else if (pool.applied.rigAt && pool.applied.rigAt(cp) !== pool.rig) { setPoolK(Math.max(0, pool.k - dt / .22)); if (pool.k <= 0) applyRig(pool.applied); }   // a room that lights what you stand by
   else setPoolK(Math.min(1, pool.k + dt / .55));
   exposure = lerp(exposure, pool.applied.exposure, Math.min(1, dt * 1.6)); renderer.toneMappingExposure = exposure;
   const outside = pool.applied === ctx.zones.ext;
@@ -415,6 +419,7 @@ function renderCard(s, role, extra) {
     c.append(ol);
   }
   if (extra && extra.go) { const ol = el('ol', 'roles'); extra.go.forEach(([t, sub, id, acc, on]) => { const li = el('li'), b = el('button'); b.type = 'button'; b.style.setProperty('--acc', acc); b.append(el('span', 'org', t), el('span', 'when', on ? 'Open' : id === ST.id ? 'You are here' : 'Being built'), el('span', 'role', sub)); if (on && id !== ST.id) b.addEventListener('click', () => openStation(id)); else b.disabled = true; li.append(b); ol.append(li); }); c.append(ol); }
+  if (extra && extra.pick) { const ol = el('ol', 'roles'); extra.pick.forEach(([t, sub, fn, acc, tag]) => { const li = el('li'), b = el('button'); b.type = 'button'; b.style.setProperty('--acc', acc || info.accent); b.append(el('span', 'org', t), el('span', 'when', tag || ''), el('span', 'role', sub || '')); if (fn) b.addEventListener('click', fn); else b.disabled = true; li.append(b); ol.append(li); }); c.append(ol); }
   if (extra && extra.links) { const p = el('p', 'links'); extra.links.forEach(([t, h]) => { const a = el('a', null, t); a.href = h; a.target = '_blank'; a.rel = 'noopener'; p.append(a); }); c.append(p); }
   if (!role && s === STOPS[0]) { const p = el('p', 'links'); PROFILE.links.forEach(([t, h]) => { const a = el('a', null, t); a.href = h; a.target = '_blank'; a.rel = 'noopener'; p.append(a); }); c.append(p); }
   $('#card-toggle .t').textContent = info.title;

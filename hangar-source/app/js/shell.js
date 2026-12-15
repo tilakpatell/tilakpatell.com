@@ -181,7 +181,7 @@ export function bay(ctx, Z, B, o) {
   const pad = paintDecal(1024, 1024, (c, w) => {
     c.translate(w / 2, w / 2); c.strokeStyle = hx; c.lineWidth = 26; c.beginPath(); c.arc(0, 0, 470, 0, 7); c.stroke(); c.lineWidth = 8; c.beginPath(); c.arc(0, 0, 420, 0, 7); c.stroke();
     c.strokeStyle = '#e8e4da'; c.lineWidth = 10; for (let k = 0; k < 4; k++) { c.save(); c.rotate(k * Math.PI / 2 + Math.PI / 4); c.beginPath(); c.moveTo(0, 300); c.lineTo(0, 405); c.stroke(); c.restore(); }
-    c.fillStyle = '#e8e4da'; c.font = `700 150px ${FONT_D}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.name.toUpperCase(), 0, -10);
+    c.fillStyle = '#e8e4da'; c.textAlign = 'center'; c.textBaseline = 'middle'; let fs = 150; c.font = `700 ${fs}px ${FONT_D}`; while (c.measureText(o.name.toUpperCase()).width > 730 && fs > 60) { fs -= 4; c.font = `700 ${fs}px ${FONT_D}`; } c.fillText(o.name.toUpperCase(), 0, -10);
     c.font = `600 46px ${FONT_M}`; c.fillStyle = hx; c.fillText((o.sub || 'PAD 01').toUpperCase(), 0, 110);
   }, .5, o.seed || 9);
   decal(Z, pad, pr * 2, pr * 2, px, pz, o.padRy || 0);
@@ -206,13 +206,14 @@ export function drawPanel(c, w, h, p) {
   const ac = p.accent || '#ffd27a', dark = p.light ? '#f3efe6' : '#070a0e', ink = p.light ? '#16181c' : '#f2f6fa', soft = p.light ? '#4b4f57' : '#c6d2de', m = Math.round(w * .055);
   c.fillStyle = dark; c.fillRect(0, 0, w, h); c.fillStyle = ac; c.fillRect(0, 0, w, Math.max(8, h * .012));
   let y = m + 44; c.textBaseline = 'alphabetic'; c.textAlign = 'left';
-  if (p.kicker) { c.fillStyle = ac; c.font = `500 ${Math.round(w * .028)}px ${FONT_M}`; c.fillText(p.kicker.toUpperCase(), m, y); y += Math.round(w * .085); }
-  let size = Math.round(w * (p.big || .082)); c.font = `700 ${size}px ${FONT_D}`; c.fillStyle = ink;
+  let size = Math.round(w * (p.big || .082)); c.font = `700 ${size}px ${FONT_D}`;
   while (c.measureText(p.title).width > w - 2 * m && size > 30) { size -= 3; c.font = `700 ${size}px ${FONT_D}`; }
+  if (p.kicker) { c.fillStyle = ac; c.font = `500 ${Math.round(w * .028)}px ${FONT_M}`; c.fillText(p.kicker.toUpperCase(), m, y); y += Math.round(Math.max(w * .085, size * .8 + w * .022)); }
+  c.font = `700 ${size}px ${FONT_D}`; c.fillStyle = ink;
   c.fillText(p.title, m, y); y += Math.round(size * .62);
   if (p.sub) { c.fillStyle = ac; c.font = `600 ${Math.round(w * .036)}px ${FONT_D}`; y = wrapText(c, p.sub, m, y + 12, w - 2 * m, Math.round(w * .046)) + 8; }
   if (p.chips && p.chips.length) {
-    c.font = `500 ${Math.round(w * .027)}px ${FONT_M}`; let x = m; const ch = Math.round(w * .046); y += 14;
+    const cs = p.chip || .027; c.font = `500 ${Math.round(w * cs)}px ${FONT_M}`; let x = m; const ch = Math.round(w * cs * 1.7); y += 14;
     for (const s of p.chips) { const tw = c.measureText(s).width + 26; if (x + tw > w - m) { x = m; y += ch + 10; } c.strokeStyle = ac; c.globalAlpha = .7; c.lineWidth = 2; c.strokeRect(x, y, tw, ch); c.globalAlpha = 1; c.fillStyle = soft; c.fillText(s, x + 13, y + ch * .7); x += tw + 10; }
     y += ch + 30;
   }
@@ -245,6 +246,19 @@ export function nameSign(ctx, Z, x, y, z, ry, w, h, title, sub, accent = '#ffd27
     if (sub) { c.fillStyle = '#d6dde6'; c.font = `500 ${Math.round(ch * .17)}px ${FONT_M}`; c.fillText(sub, cw / 2, ch * .78); }
   });
   return sign(ctx, Z, w, h, x, y, z, ry, tex, 1.4);
+}
+
+/** The departures board every bay carries: the six stations, and the way to them. */
+export function departures(ctx, Z, side, B, a, y, accent, o = {}) {
+  const rows = ctx.stations.map(s => [s.name, s.what.split(':')[0], s.id === ctx.station.id ? 'DOCKED HERE' : s.built ? 'OPEN' : 'BEING BUILT', s.accent]);
+  const board = canvasTex(1280, 720, (c, w, h) => {
+    c.fillStyle = '#07090c'; c.fillRect(0, 0, w, h); c.fillStyle = accent; c.fillRect(0, 0, w, 10); c.font = `700 62px ${FONT_D}`; c.fillStyle = '#f4efe2'; c.fillText('DEPARTURES', 50, 96);
+    c.font = `500 24px ${FONT_M}`; c.fillStyle = accent; c.fillText('THE HOME SYSTEM · SIX STATIONS, ONE FOR EACH PAGE', 52, 138);
+    rows.forEach((r, i) => { const yy = 214 + i * 82; c.fillStyle = i % 2 ? '#0d1116' : '#11161d'; c.fillRect(40, yy - 52, w - 80, 72); c.fillStyle = r[3]; c.fillRect(40, yy - 52, 10, 72);
+      c.font = `700 46px ${FONT_D}`; c.fillStyle = '#f4efe2'; c.fillText(r[0].toUpperCase(), 76, yy); c.font = `500 24px ${FONT_M}`; c.fillStyle = '#aab4c0'; c.fillText(r[1].toUpperCase(), 470, yy - 6);
+      c.textAlign = 'right'; c.fillStyle = r[2] === 'BEING BUILT' ? '#7d8794' : r[3]; c.fillText(r[2], w - 64, yy - 6); c.textAlign = 'left'; });
+  });
+  return panel(ctx, Z, side, B, a, y, o.w || 6.6, (o.w || 6.6) * .5625, { title: 'Departures', accent }, { tex: board, label: 'Pick a station', fn: () => ctx.act.stations(), range: 22, res: 1280, frame: o.frame });
 }
 
 /** Floating ring markers over everything usable. Call once, after every hot() exists. */
