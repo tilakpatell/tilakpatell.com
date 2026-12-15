@@ -300,7 +300,10 @@ export const PAINTABLE = { xwing: /^xwing_(fuselage|wings|nose)$/, falcon: /^(Ma
 // (scripts/hero-ships.mjs: the X-wing's glass, steel, plastics and lamps),
 // which the ship profile's satin and metal would undo: only its paint is
 // finished here
-const AS_MADE = new Set(['xwing']);
+const AS_MADE = new Set(['xwing', 'destroyer']);
+// the sky in its hull as the scene's own, not brighter (lib/three/shipLook.js's dressShip gave it 1): the Star
+// Destroyer is on the one picture, its paint and steel the file's own values (AS_MADE)
+const ENV = { destroyer: 1 };
 // a model's own engine glow, which takes over from the stand-in's (its
 // emissive maps too, as the Falcon's sublight band is): lit with the throttle
 const LIGHTS = { xwing: /EngineGlow/ };
@@ -313,6 +316,10 @@ const SHIFT = { falcon: [0, 0, -0.047] };
 // Falcon's was clay at roughness 1)
 const PAINT = { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1] };
 const FINISH = { xwing: { metalnessMap: null, roughnessMap: null, ...PAINT }, falcon: PAINT };
+// The Star Destroyer you fly carries no light of its own on its hull (#2701, the Photoreal rule): no fill, no
+// exhaust from lib/three/imperial.js's lightImperial, which is not called on it. Its paint and steel are the file's
+// (AS_MADE), its sky the scene's (ENV), its bells their authored strength (`bells` below, #2699), and its lamps
+// lib/three/destroyer.js's lightDestroyer.
 // a model's hull in its finish (before its shaders are made: a map gone is a different shader)
 const finish = (kind, model) =>
   FINISH[kind] &&
@@ -472,14 +479,13 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
           // The viewer's authored materials have their own metal, roughness
           // and emission. A paint map used as a fill here used to become a
           // white engine light on the whole deck as the throttle rose.
-          if (kind === 'destroyer') {
-            if (m.emissiveMap && /^Engine (core|liner)$/.test(m.name)) bells.set(m, m.emissiveIntensity);
-            continue;
-          }
+          // Only the Star Destroyer's bell cores and liners glow, at their own strength; no other of its
+          // materials is taken for an engine light.
+          if (kind === 'destroyer' && m.emissiveMap && /^Engine (core|liner)$/.test(m.name)) bells.set(m, m.emissiveIntensity);
           if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE); // (unless it has its own finish, or was made with one)
-          else if ('envMapIntensity' in m) m.envMapIntensity = SHIP_PROFILE.envMapIntensity;
+          else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? SHIP_PROFILE.envMapIntensity;
           sharpenMaterial(m);
-          if (m.emissive && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);
+          if (kind !== 'destroyer' && m.emissive && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);
         }
       });
       if (kind === 'destroyer' && model.userData.destroyer) {

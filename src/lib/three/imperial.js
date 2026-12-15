@@ -12,21 +12,14 @@ const models = {
   tiedefender: 'tie-defender',
 };
 
-// The kinds with a lower level of their own mesh, <name>.lo.glb: fewer
-// triangles and 1,024-texel maps (scripts/imperial-cuts.mjs). Low and Mid draw
-// it close, so they see the same ship as High does.
-const LEVELLED = new Set(['tie', 'interceptor', 'tieadvanced', 'tiebomber', 'tiedefender']);
-
-// Which file a ship is drawn from. Range 'far' is the single mesh with no
-// maps, for a formation of glints. Close by, High and Ultra take the master.
-// Low and Mid name the master too where the kind has a lower level, and the
-// shared loader fetches its .lo.glb (./lighter.js). Without one, Mid takes
-// the destroyer's own mesh with 1,024-texel maps and the fighters' far mesh,
-// and Low the far mesh of every ship. Neither level fetches a master.
+// At close range, fighters and the Destroyer use their own lighter cut on
+// Mid. Low keeps each fighter's lighter cut but uses the distant Destroyer.
+// Name the master so the shared loader can substitute .lo.glb (lighter.js).
+// Distant glints always use the single mesh without maps.
 export function imperialHull(kind, range = 'near', level = detailLevel()) {
   if (!Object.hasOwn(models, kind)) return null;
   const capital = kind === 'destroyer';
-  const light = !LEVELLED.has(kind) && (level === 'low' || (level === 'mid' && !capital));
+  const light = capital && level === 'low';
   const cut = range === 'far' || light ? '.far' : '';
   return { url: '/models/imperial/' + models[kind] + cut + '.glb', nose: capital ? Math.PI : 0 };
 }
@@ -161,7 +154,9 @@ class EngineLight extends THREE.Mesh {
   }
 }
 
-// Light the hull carries with it. The viewer stands the ship under a strong
+// Light the hull carries with it (`fill`, true unless asked: the Star Destroyer you fly on the universe map
+// takes none, lit as everything on the one picture is by its star and its sky alone: the Photoreal rule).
+// The viewer stands the ship under a strong
 // sun with a rim, a bounce and a sky. A flight scene has one key and a faint
 // ambient, so every face turned from the key went black. The paint map
 // modulates the fill, so panel seams stay dark on the unlit flank. `studio`
@@ -185,12 +180,12 @@ function hullFill(root, studio) {
   });
 }
 
-export function lightImperial(kind, root, { studio = false } = {}) {
+export function lightImperial(kind, root, { studio = false, fill = true } = {}) {
   if (!Object.hasOwn(models, kind) || !root || ![root, ...root.children].some(o => /^Imperial/.test(o.name))) return null;
   const found = root.children.find(o => o.userData.imperialExhaust);
   if (found) return found;
-  // The close Imperial II takes its light from the sky and real lamps.
-  if (!root.userData.destroyer) hullFill(root, studio);
+  // (no fill where asked, #2701; never on the close Imperial II, which takes the sky and its own lamps, #2699)
+  if (fill && !root.userData.destroyer) hullFill(root, studio);
   const mat = new THREE.MeshBasicMaterial({
     map: stream(), vertexColors: true, side: THREE.DoubleSide,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,

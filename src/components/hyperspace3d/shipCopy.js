@@ -269,7 +269,7 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null, k
   const box = new THREE.Box3().setFromObject(root);
   // An exhaust mesh must fade and be freed with its ship but never
   // contribute to the box which sets the length of a pass.
-  const exhaust = kind && lightImperial(kind, root);
+  const exhaust = kind && lightImperial(kind, root, { fill: false }); // (the ship you fly, as the map draws it: no fill on its hull, lib/three/imperial.js)
   if (exhaust) {
     exhaust.renderOrder = GLASS;
     materials.push([fadeable(exhaust.material), exhaust.material.opacity]);

@@ -68,14 +68,16 @@ describe('the captain’s own Imperial II', () => {
         expect(o.instanceColor.getX(1)).toBe(source.instanceColor.getX(stride));
         expect(o.geometry.attributes._ao.getX(1)).toBe(source.geometry.attributes._ao.getX(stride));
         expect(o.instanceColor?.count).toBe(o.count);
-        expect(o.material).toMatchObject({ roughness: 0.64, metalness: 0.31 });
+        // (the file's own factors, whatever its bake: #2697 moved them into packed maps)
+        expect(o.material).toMatchObject({ roughness: source.material.roughness, metalness: source.material.metalness, roughnessMap: expect.anything() });
       }
     });
     // Colour, the key's shadow and the tighter deck cascade.
     expect(2 * triangles + hull.geometry.index.count / 3).toBeLessThan(budget(level).tris);
     expect(lamps).toHaveLength(3);
     expect(lamps.every(l => l.distance > 0 && l.intensity > 0)).toBe(true);
-    expect(root.getObjectByName('Reactor_and_bells').material).toMatchObject({ roughness: 0.69, metalness: 0.22 });
+    const casings = original.scene.getObjectByName('Reactor_and_bells').material;
+    expect(root.getObjectByName('Reactor_and_bells').material).toMatchObject({ roughness: casings.roughness, metalness: casings.metalness });
     for (const power of [0, 1, null]) {
       if (power === null) ship.park(true);
       else ship.setThrottle(power);

@@ -1,11 +1,13 @@
 // The training room off the corridor: its size (metres), its door to the
 // south (+z) and the holo-emitter ring at its centre. training.js draws it.
-export const TRAINING = { radius: 9, height: 11, ring: 2.4, door: { z: 9 * Math.cos(Math.PI / 8) + 0.4, w: 2.4, h: 3.4 }, panel: 4.9 };
+export const TRAINING = { radius: 9, height: 11, ring: 2.4, door: { z: 9 * Math.cos(Math.PI / 8) + 0.4, w: 2.4, h: 3.4 }, panel: 4.5 };
+
+export const DECK_HATCH = -7.5;
 
 // Only named views can select a compartment from the shared link.
 export function entryView(view) {
   if (view === 'engines') return { room: 'exterior', spot: 'Engines' };
-  return { room: ['exterior', 'corridor', 'hangar', 'cockpit', 'training'].includes(view) ? view : 'bridge' };
+  return { room: ['exterior', 'corridor', 'deck', 'hangar', 'cockpit', 'training'].includes(view) ? view : 'bridge' };
 }
 
 // A lift at each end of the passage. A visitor standing by an aft door
@@ -14,6 +16,7 @@ export function destination(room, x, z, yaw, berths = []) {
   if (room === 'cockpit') return 'hangar';
   // the training room's door is the corridor's access panel, on its west wall
   if (room === 'corridor' && x < -1.2 && Math.abs(z - TRAINING.panel) < 1.1 && Math.sin(yaw) > 0.5) return 'training';
+  if (room === 'corridor' && x > 1.2 && Math.abs(z - DECK_HATCH) < 1.1 && Math.sin(yaw) < -0.5) return 'deck';
   if (room === 'training') return z > TRAINING.door.z - 1.6 && Math.abs(x) < TRAINING.door.w / 2 && Math.cos(yaw) < -0.35 ? 'corridor' : null;
   if (room === 'hangar' && berths.some(({ boarding: [a, , b] }) => Math.hypot(x - a, z - b) < 2.78)) return 'cockpit';
   if (Math.abs(x) >= 1.65) return null;
@@ -37,3 +40,13 @@ export function walk({ bounds: [left, right, front, rear], walkable }, p, dx, dz
 // keeps no map over 1,024 (Low and Mid: lib/detail), on data saving, or on a
 // chip that cannot hold the 4,096 px originals.
 export const smallScans = ({ saveData = false, maxTexture = Infinity, cap = Infinity } = {}) => Boolean(saveData) || maxTexture < 4096 || cap <= 1024;
+
+// The walked rooms' share of the one exposure (lib/three/pictureRules'
+// EXPOSURE). The rooms were lit for three's ACES drawn straight to the
+// screen; through the picture's chain (./picture.js) the same lamps measured
+// brighter, and at this share each room with the chain's new passes off
+// lands where it was (the mean of the frame below the HUD, at the room's
+// first view on High: the bridge 35 against 37, the corridor 53 against 56,
+// the hangar 41 against 43, out of 255). What the chain adds is then the
+// occlusion, the air and the bloom alone.
+export const DECK_EXPOSURE = 0.45;

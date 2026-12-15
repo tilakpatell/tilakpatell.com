@@ -44,3 +44,65 @@
   .imperial-tour .hud-btn { padding-inline: 8px; }
   .imperial-hint { display: none; }
 }
+
+.imperial-lift {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  max-width: none;
+  height: 100svh;
+  max-height: none;
+  background: #07080a;
+}
+.imperial-lift .imperial-tour { height: 100%; }
+.imperial-tour .imperial-destination {
+  width: 100%;
+  color-scheme: dark;
+  text-overflow: ellipsis;
+}
+.imperial-tour .imperial-destination option {
+  background: #131a23;
+  color: #fff;
+}
+@media (min-width: 1100px) {
+  .imperial-tour .hud-brand { max-width: min(49rem, 70%); }
+}
+
+/* The Force meter: a label and a bar its fill set by the frame loop (--force, 0…1). */
+.imperial-force {
+  display: flex;
+  width: max-content;
+  justify-self: start;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--hud-fs-label);
+}
+.imperial-force-bar {
+  position: relative;
+  width: 7rem;
+  height: 0.375rem;
+  background: var(--hud-hairline);
+  border-radius: var(--r-chip);
+  overflow: hidden;
+}
+.imperial-force-bar > i {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transform: scaleX(var(--force, 1));
+  background: var(--hud-accent-0);
+}
+
+/* The powers by touch: a row of the kit's small buttons over the right thumb. */
+.imperial-powers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  max-width: 14rem;
+  pointer-events: auto;
+}
+.imperial-powers .hud-touch {
+  font-size: var(--hud-fs-label);
+}

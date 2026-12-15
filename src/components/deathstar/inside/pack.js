@@ -8,6 +8,8 @@ export const PACK = {
     '/models/imperial/star-destroyer.lo.glb',
     '/textures/universe/sky-glow-sm.webp',
     '/models/imperial/orbit.png',
+    '/models/galaxy/kits/venator-corridor.glb',
+    '/models/galaxy/kits/venator-corridor.lo.glb',
     '/models/universe/arrivals/falcon.glb',
     '/models/universe/arrivals/falcon-sm.glb',
     '/models/galaxy/surface/lambda.glb',
