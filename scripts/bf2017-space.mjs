@@ -22,7 +22,9 @@
 //   (FLEET_CUT: the war flies it at every quality level), to <file>, nothing
 //   else written (scripts/bf2017-fleet.mjs's `space` rows); --ultra, the
 //   capital's own cap and the game's 1,024 maps instead (fleetUltra: the
-//   war's ultra cut, to the bucket)
+//   war's high cut, to the bucket); --max, the bucket's best (fleetMax: every
+//   part at LOD 0, no cap, every map at the game's native size: the war's
+//   ultra cut since 2026-12-15, docs/assets/bucket-best.md)
 //
 // The map, its parts and their maps are fetched by scripts/bf2017-fetch.mjs
 // (the keys from the environment, never printed). The import goes through
@@ -41,11 +43,14 @@ import { dirname, join as path, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { parseArgs } from './lib/args.mjs';
-import { PERMISSION, nativeMaps, readLod } from './bf2017-import.mjs';
+import { PERMISSION, nativeMaps, overridePath, readLod } from './bf2017-import.mjs';
 import { readMap } from './lib/bf2017-level.mjs';
 import { readManifest } from './lib/bf2017-manifest.mjs';
-import { inBucket, localPath } from './lib/bf2017-paths.mjs';
-import { GRAPH_MAPS, SPACE, piecesOf } from './lib/bf2017-space.mjs';
+import { imageUris, inBucket, localPath } from './lib/bf2017-paths.mjs';
+import { libraryKey, masterMaps } from './lib/bf2017-masters.mjs';
+import { modelFaults } from './lib/model-faults.mjs';
+import { bucketEnv, objectUrl } from './lib/bucket.mjs';
+import { GRAPH_MAPS, SPACE, piecesOf, withMounts } from './lib/bf2017-space.mjs';
 import { channelsOf } from './lib/bf2017-level-tracks.mjs';
 import { atlasUVs } from './lib/bf2017-uv.mjs';
 import { dressed } from './lib/bf2017-dressing.mjs';
@@ -73,6 +78,9 @@ export const FLEET_CUT = { tris: 24000, tex: 256, maps: 128, far: false };
 // maps are 1,024 in the drop, `_source`: lab/assets/bf2017/web/textures.jsonl,
 // the venator's 31, the imperialcruiser's 25, the mc80's 17)
 export const fleetUltra = (model) => ({ ...capOf(model), tex: 1024, maps: 1024, far: false });
+// and the bucket's best (2026-12-15): the game's LOD 0 of every part, nothing
+// simplified, every map as the game ships it (no level dropped)
+export const fleetMax = () => ({ tris: Infinity, tex: Infinity, maps: Infinity, far: false });
 
 // (a capital's cap by its length: the Star Destroyer's 1,600 m the whole
 // 60,000, a corvette's 130 m no less than 8,000)
@@ -137,18 +145,49 @@ async function build(reader, model, entries, cut, cap, opts, file = path(ROOT, '
   }
   await out.transform(unpartition(), dedup(), flatten(), join({ keepNamed: false }), weld(), prune());
   if (triangles(out) > cap.tris * 1.1) await out.transform(simplified(cap.tris));
-  const native = await nativeMaps(out, { root: opts.root, tex: cap.tex, maps: cap.maps });
+  // (the max cut: every map from the library's native masters, UASTC; else the web tier's KTX2)
+  const native = opts.max ? await masterMaps(out, { root: opts.root }) : await nativeMaps(out, { root: opts.root, tex: cap.tex, maps: cap.maps });
   await out.transform(
-    textureCompress({ encoder: sharp, targetFormat: 'webp', formats: /png|jpeg|webp/, slots: /baseColor|emissive/, resize: [cap.tex, cap.tex], quality: 82 }),
-    textureCompress({ encoder: sharp, targetFormat: 'webp', formats: /png|jpeg|webp/, slots: /normal|occlusion|metallicRoughness/, resize: [cap.maps, cap.maps], quality: 80 }),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', formats: /png|jpeg|webp/, slots: /baseColor|emissive/, resize: Number.isFinite(cap.tex) ? [cap.tex, cap.tex] : undefined, quality: 82 }),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', formats: /png|jpeg|webp/, slots: /normal|occlusion|metallicRoughness/, resize: Number.isFinite(cap.maps) ? [cap.maps, cap.maps] : undefined, quality: 80 }),
     prune(),
     meshopt({ encoder: MeshoptEncoder, level: 'high', quantizePosition: 16, quantizeNormal: 12, quantizeTexcoord: 16 }),
   );
+  // (a max cut is served as it is: refused, not written, with a missing or unbound map; lib/model-faults.mjs)
+  const faults = opts.max ? modelFaults(out, { bare: BARE }) : [];
+  if (faults.length) throw new Error(`${model.slug}: not fit to serve\n  ${faults.join('\n  ')}`);
   await mkdir(dirname(file), { recursive: true });
   await reader.write(file, out);
   for (const f of said.missing) console.log(`  missing: ${f}`);
   return { file, bytes: (await stat(file)).size, tris: Math.round(triangles(out)), native, maps: out.getRoot().listTextures().length, draws: out.getRoot().listMeshes().reduce((n, x) => n + x.listPrimitives().length, 0) };
 }
+
+// the max cut's maps, staged where resolveImage looks first (the map's own
+// PNG beside its KTX2): each the library's native master (library/masters/,
+// or library/derived/textures/ for a `__normal` or `__orm_` map), fetched once
+// with the R2 keys (never printed)
+let r2 = null;
+async function stageMasters(root, glbPath, graph = []) {
+  r2 ??= bucketEnv({ R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID ?? process.env.R2_ACCESS_KEY, R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY ?? process.env.R2_SECRET_KEY });
+  if (!r2) throw new Error('--max: no R2 keys in the environment');
+  // (the GLB's own maps, and the ones the kit's shader graph binds that it never names: GRAPH_MAPS)
+  for (const at of [...imageUris(await readFile(localPath(root, glbPath)), glbPath), ...graph]) {
+    const png = localPath(root, at.replace(/\.ktx2$/, '.png'));
+    if (existsSync(png)) continue;
+    const key = libraryKey(at);
+    const r = await r2.fetch(objectUrl('bf2017-assets', key));
+    if (!r.ok) {
+      console.log(`  no master: ${key} (${r.status})`);
+      continue;
+    }
+    await mkdir(dirname(png), { recursive: true });
+    await writeFile(png, Buffer.from(await r.arrayBuffer()));
+  }
+}
+
+// (the share of a max cut's triangles that may go without a colour map: a
+// hull the export left bare is drawn the game's grey, but not most of a ship)
+const BARE = 0.25;
 
 export async function makeSpace(system, opts) {
   const space = SPACE[system];
@@ -161,16 +200,19 @@ export async function makeSpace(system, opts) {
   console.log(`${system}: ${pieces.length} pieces of ${Object.keys(models).length} models about [${centre}], ${radius} units across the middle; left out ${JSON.stringify(dropped)}`);
   const reader = await io();
   if (opts.fleet) {
-    const model = models[opts.fleet];
+    const found = models[opts.fleet];
+    // (the max cut is LOD 0, where a hull's mounts are vehicles of their own: put back as its prefab places them)
+    const model = found && opts.max ? { ...found, parts: withMounts(found.parts) } : found;
     if (!model) throw new Error(`${opts.fleet}: no such model in ${system}'s level (${Object.keys(models).join(', ')})`);
-    const cap = opts.ultra ? fleetUltra(model) : FLEET_CUT;
+    const cap = opts.max ? fleetMax(model) : opts.ultra ? fleetUltra(model) : FLEET_CUT;
     const { lod } = lodFor(model.parts, entries, cap.tris);
     for (const file of new Set(model.parts.map((p) => p.file))) {
       const l = lodOf(entries.get(file), lod);
       if (l && !existsSync(localPath(opts.root, inBucket(l.file)))) fetch([nameOf(file), '--lod', String(l.lod)]);
+      if (l && opts.max) await stageMasters(opts.root, inBucket(l.file), Object.values(GRAPH_MAPS[model.kit] ?? {}).flat().map(({ slot, name }) => overridePath(name, slot)));
     }
     const made = await build(reader, { ...model, slug: opts.fleet }, entries, lod, cap, opts, resolve(opts.out));
-    console.log(`  ${opts.fleet} at the fleet's ${opts.ultra ? 'ultra' : ''} cut: ${(made.bytes / 1024).toFixed(0)} KB, ${made.tris} triangles, LOD${lod}, ${made.maps} maps → ${opts.out}`);
+    console.log(`  ${opts.fleet} at the fleet's ${opts.max ? 'max' : opts.ultra ? 'ultra' : ''} cut: ${(made.bytes / 1024).toFixed(0)} KB, ${made.tris} triangles, LOD${lod}, ${made.maps} maps → ${opts.out}`);
     return made;
   }
   const rows = {};
@@ -243,5 +285,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const only = args.only ? new Set(String(args.only).split(',')) : null;
   if (!args.dry && !args.fleet) await writeTracks(root);
   if (args.fleet && !args.out) throw new Error('--fleet <slug> --out <file>');
-  for (const system of which) await makeSpace(system, { root, manifest, dry: Boolean(args.dry), only, fleet: args.fleet ? String(args.fleet) : null, out: args.out ? String(args.out) : null, ultra: Boolean(args.ultra) });
+  for (const system of which) await makeSpace(system, { root, manifest, dry: Boolean(args.dry), only, fleet: args.fleet ? String(args.fleet) : null, out: args.out ? String(args.out) : null, ultra: Boolean(args.ultra), max: Boolean(args.max) });
 }
