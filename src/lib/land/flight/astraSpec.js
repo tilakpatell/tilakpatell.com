@@ -22,7 +22,7 @@
 //   PLACES → the places a world may have, and their names
 //   astraSpecOf(id, { id: siteId }) → the spec for an Astra world (or an old generated id), or null
 
-import { addressOf, landsOn, worldOf } from '../../space/world.js';
+import { landsOn, worldOf } from '../../space/world.js';
 import { DRY, dryLandNear, hostedOf, placedRound } from './hosted.js';
 
 export const PLACES = Object.freeze({ ruins: 'Ruins', wreck: 'A crashed ship', outpost: 'An outpost', monolith: 'A monolith', signal: 'A signal' });
@@ -76,9 +76,10 @@ function placesOf(o) {
 }
 
 export function astraSpecOf(id, { id: siteId = id } = {}) {
-  const address = addressOf(id);
-  const o = worldOf(address);
+  // (the world itself, an old id's index wrapped onto what Astra holds: its own address is the spec's)
+  const o = worldOf(id);
   if (!o) return null;
+  const address = o.id;
   const family = familyOf(o);
   const { palette, sky } = coloursOf(o);
   const wet = o.k === 1 || (o.ocean ?? 0) > 0;

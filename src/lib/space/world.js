@@ -10,7 +10,10 @@
 // id (`E:sx,sz[,sy]:i[:planet[:moon]]`, any case) is the Astra system it maps
 // to (./oldIds.js, the real-galaxy lane's rule), so a save or a link made
 // before the switch opens an Astra world. A wonder's id is not a generated
-// system. A planet or moon index past what Astra's system holds is no world.
+// system. An old id's planet index past what Astra's system holds wraps round
+// its planets, and a moon index past its planet's moons round its moons (a
+// planet with none stands in for its moon), so every old place is a world;
+// Astra's own addresses are taken as they are, and one past is no world.
 //
 // Pure: Astra's modules alone, no page; runs in Node and in a worker.
 //
@@ -38,9 +41,23 @@ export function addressOf(id) {
   return astraOfOld(`E:${id.slice(2)}`);
 }
 
+// (an old id's indices wrapped onto what Astra's system holds)
+function heldOf(address) {
+  const [, , n, p, m] = address.split(':');
+  const system = lookup(`u1:mw:${n}`);
+  const count = system?.planets?.length ?? 0;
+  if (!count) return null;
+  const planet = system.planets[Number(p) % count];
+  if (m === undefined) return planet.id;
+  const moons = planet.moons?.length ?? 0;
+  return moons ? `${planet.id}:${Number(m) % moons}` : planet.id;
+}
+
 export function worldOf(id) {
-  const address = addressOf(id);
+  let address = addressOf(id);
   if (!address || address.split(':').length < 4) return null;
+  if (address !== id) address = heldOf(address);
+  if (!address) return null;
   const o = lookup(address);
   // (an index past the system's own resolves to nothing, or to the system: neither is a world)
   if (!o || o.id !== address || o.planets !== undefined || o.star === undefined) return null;

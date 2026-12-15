@@ -41,7 +41,8 @@ describe('a generated world, read from Astra', () => {
           expect(w?.id, `${s}:${i}:${k}`).toBe(`${addressOf(`e:${s}:${i}`)}:${k}`);
           opened++;
         }
-        expect(worldOf(`e:${s}:${i}:${n}`)).toBeNull();
+        // (an old index past what Astra holds wraps round its planets: every old place is a world)
+        expect(worldOf(`e:${s}:${i}:${n}`)?.id).toBe(`${addressOf(`e:${s}:${i}`)}:0`);
       }
     expect(opened).toBeGreaterThan(300);
   });
