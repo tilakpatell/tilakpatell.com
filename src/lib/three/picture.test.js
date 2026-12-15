@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { FILM, film, filmInverse } from './filmTone';
 import { EXPOSURE, SUN, airSigma, keyLevel, shadowPlan } from './pictureRules';
+import { guard, guardOf } from './frameGuard';
 import { PICTURE_AIR_GLSL, PICTURE_LIGHT_GLSL, filmChunk, filmOn, joinPicture, pictureShader } from './picture';
 
 const fakeRenderer = () => ({ toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1.4, shadowMap: { enabled: false, type: THREE.BasicShadowMap } });
@@ -227,6 +228,41 @@ describe('joining the picture', () => {
     renderer.toneMappingExposure = 0.5;
     picture.dispose();
     expect(renderer.toneMappingExposure).toBe(0.5);
+  });
+
+  it('in space marks a material as the picture’s and leaves its shader alone: there is no air to put on it', () => {
+    const renderer = fakeRenderer();
+    const { scene, sun, shared } = world();
+    const before = shared.onBeforeCompile;
+    const picture = joinPicture({ renderer, scene, sun, shadows: false, space: true });
+    expect(shared.userData.picture).toBe(picture.uniforms);
+    expect(shared.onBeforeCompile).toBe(before);
+    expect(picture.info().materials).toBe(2);
+    expect(picture.adopt(scene)).toBe(0);
+  });
+
+  it('adopts what comes late through itself, so a scene that wraps adopt sees it', () => {
+    const renderer = fakeRenderer();
+    const { scene, sun } = world();
+    let late = null;
+    guard(renderer, { frame: () => {} });
+    const held = guardOf(renderer);
+    const real = held.adopt;
+    held.adopt = (scn, fn) => {
+      late = fn;
+      return real.call(held, scn, fn);
+    };
+    const picture = joinPicture({ renderer, scene, sun, shadows: false, space: true });
+    const seen = [];
+    const own = picture.adopt;
+    picture.adopt = (root) => {
+      seen.push(root);
+      return own(root);
+    };
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    late(mesh);
+    expect(seen).toEqual([mesh]);
+    expect(mesh.material.userData.picture).toBe(picture.uniforms);
   });
 });
 
