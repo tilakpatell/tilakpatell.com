@@ -1,0 +1,3 @@
+# The small things throw no shadow on themselves
+
+A mine’s horns, a cache’s ribs, a buoy’s wings and a towed engine’s bells are lit as if nothing stood over them ([the sheet](../../evidence/space-exteriors/2026-12-15-mines-cache-buoy-engine.md)): the map’s one shadow map covers the ship and a planned station by it (`spaceLight.js`, `heroShadow.js`’s `fitOf`). Owed: the things within a few of the ship’s lengths taken into that box as a station is (they are small: a cache 3.2 units, an engine 9), or their own occlusion baked into the kit’s vertex colours where the box cannot reach, at every level; then the four shot again with `node scripts/station-props-shots.mjs`.
