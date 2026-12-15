@@ -22,6 +22,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { FILM_GLSL } from '../../src/lib/three/filmTone.js';
+import { loadGLTF } from '../../src/lib/three/gltfCache.js';
 import { levelOf } from '../../src/lib/three/built/roomRules.js';
 import { createStation } from '../../src/components/universe/places/home/station/stage.js';
 import { DECK_C, ROLES, STOPS, rolePos } from '../../src/components/universe/places/home/station/projects/data.js';
@@ -171,8 +172,7 @@ async function start() {
   const id = opt('station', 'projects');
   if (!STATIONS[id]) throw new Error(`no station called ${id} here`);
   const { module, models } = await STATIONS[id](tier);
-  const gltf = new GLTFLoader();
-  const stage = await createStation({ renderer, scene, root, camera, level, module, models, load: (url) => gltf.loadAsync(url), ship: id === 'projects' ? ship : null, act: { role() {}, stop() {}, fly() {}, card() {}, stations() {}, toast() {} }, now: () => performance.now(), step: () => new Promise((r) => setTimeout(r, 0)) });
+  const stage = await createStation({ renderer, scene, root, camera, level, module, models, load: (url) => loadGLTF(url), ship: id === 'projects' ? ship : null, act: { role() {}, stop() {}, fly() {}, card() {}, stations() {}, toast() {} }, now: () => performance.now(), step: () => new Promise((r) => setTimeout(r, 0)) });
   ms.build = Math.round(performance.now() - t0);
   ms.paint = stage.maps.painted().reduce((s, p) => s + p.ms, 0);
   stage.resize(W, H);

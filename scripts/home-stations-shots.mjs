@@ -178,9 +178,12 @@ async function stepper(page) {
   await cdp.send('Emulation.setVirtualTimePolicy', { policy: 'pause' });
   return {
     async step() {
-      await new Promise((done) => {
-        cdp.once('Emulation.virtualTimeBudgetExpired', done);
-        cdp.send('Emulation.setVirtualTimePolicy', { policy: 'pauseIfNetworkFetchesPending', budget: 1000 / fps });
+      // ('advance', not 'pauseIfNetworkFetchesPending': the page holds fetches open that never end, and the clock
+      // would wait on them for ever; a step that does not come back in five minutes fails the film)
+      await new Promise((done, stuck) => {
+        const late = setTimeout(() => stuck(new Error('the page’s clock did not step')), 300000);
+        cdp.once('Emulation.virtualTimeBudgetExpired', () => (clearTimeout(late), done()));
+        cdp.send('Emulation.setVirtualTimePolicy', { policy: 'advance', budget: 1000 / fps });
       });
       await page.evaluate(() => window.__universe().frames(1));
     },
