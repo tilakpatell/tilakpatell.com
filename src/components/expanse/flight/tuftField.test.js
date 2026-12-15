@@ -3,15 +3,12 @@ import * as THREE from 'three';
 import { createTuftField, TUFT_FAST, TUFT_FLYING, TUFT_PRIORITY } from './tuftField';
 import { WORKER, inClearing } from './groundCore';
 import { MAP_PRIORITY } from './map';
-import { planetSpecOf as hostedSpecOf } from './planets';
+import { planetSpecOf } from './planets';
 import { createWorkerPool } from '../../../runtime/workers';
 import { TUFT, fadeOf } from '../../../lib/land/flight/tufts';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
 import { seeded } from '../../../lib/seeded';
-// (this file tests the site's own drawing of a generated planet, which stays behind ?astra=0: a hosted
-// planet is Astra's to draw, and ./hosted/ is tested apart)
-const planetSpecOf = (id, o = {}) => hostedSpecOf(id, { astra: false, ...o });
 
 const tick = async (n = 4) => {
   for (let i = 0; i < n; i++) await Promise.resolve();

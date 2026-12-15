@@ -1,11 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { MAP_N, rasterKey } from '../../../lib/land/flight/mapRaster';
 import { leafOf } from '../../../lib/land/flight/quadtree';
-import { planetSpecOf as hostedSpecOf } from './planets';
+import { planetSpecOf } from './planets';
 import { roundSpec } from '../../../lib/land/flight/fixtures/generated';
-// (this file tests the site's own drawing of a generated planet, which stays behind ?astra=0: a hosted
-// planet is Astra's to draw, and ./hosted/ is tested apart)
-const planetSpecOf = (id, o = {}) => hostedSpecOf(id, { astra: false, ...o });
 
 // the terrain worker as the page sees it: a message in, one answer out
 const posted = [];

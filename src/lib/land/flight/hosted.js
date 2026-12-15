@@ -63,7 +63,8 @@ export function hostedSpecOf(spec) {
   const at = dryLandNear(hosted, spec.round.at) ?? spec.round.at;
   // the places keep the layout they had round the site's spot, in metres: on Astra's sphere, a hundred
   // times the site's, the same angles would put them a thousand kilometres apart
-  const pois = (spec.pois ?? []).map(({ at: off, dir, ...p }) => ({ ...p, off }));
+  // (a place's old direction and chart point go: it is placed again round the new spot)
+  const pois = (spec.pois ?? []).map(({ at: off, ...p }) => ({ ...p, off, dir: undefined }));
   // (Astra's sea is at its datum: the crash's floor and the landing's shore are there)
   const water = spec.water ? { ...spec.water, level: 0 } : null;
   return placedRound({ ...spec, hosted, water, round: { ...spec.round, at, radius: hosted.radiusKm * 1000 }, pois, clutter: [] }, at);

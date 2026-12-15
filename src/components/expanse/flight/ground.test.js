@@ -7,14 +7,11 @@ import { createHouse } from '../../../lib/three/house';
 import flight from './module';
 import { answerFor, fakeSink, fakeWorkers, flush, settle, spec } from './fixtures/ground';
 import { MAX_DEPTH, keyOf, sizeAt } from '../../../lib/land/flight/quadtree';
-import { planetSpecOf as hostedSpecOf } from './planets';
+import { planetSpecOf } from './planets';
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 import { STRIP } from './look';
 import { CLUTTER_KINDS } from '../../../lib/land/flight/leafMesh';
-// (this file tests the site's own drawing of a generated planet, which stays behind ?astra=0: a hosted
-// planet is Astra's to draw, and ./hosted/ is tested apart)
-const planetSpecOf = (id, o = {}) => hostedSpecOf(id, { astra: false, ...o });
 
 // the leaf under (x, z) at the finest depth, and its parent
 const under = (x, z, d = MAX_DEPTH) => keyOf(d, Math.floor(x / sizeAt(d)), Math.floor(z / sizeAt(d)));

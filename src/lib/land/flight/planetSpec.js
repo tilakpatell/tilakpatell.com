@@ -98,16 +98,21 @@ const specOf = ({ id, name, type, seed }, w) => ({
   suns: w.suns ?? null,
 });
 
-export function planetSpecOf(planetId, { expanse = null } = {}) {
+// Astra's worlds for generated planets, the switch (the orchestrator's ruling, 2026-12-15): off until the
+// map's systems are Astra's too, so the planet seen from the map is the world landed on. It turns on in the
+// same pull request as the map's (the real-galaxy lane's B3); `astra` overrides it for the checks.
+export const ASTRA_WORLDS = false;
+
+export function planetSpecOf(planetId, { expanse = null, astra = ASTRA_WORLDS } = {}) {
   if (typeof planetId !== 'string') return null;
   const named = planetId.toLowerCase();
   const w = WORLDS.find((x) => x.id === named);
   if (w) return { ...specOf({ id: named, name: w.name, type: w.type, seed: seedOf(w) }, w), ...ROSTER_EXTRA };
   // a generated planet or moon is Astra's world at its address (./astraSpec.js), an old id's too
-  if (/^u1:mw:/.test(planetId)) return astraSpecOf(planetId);
+  if (astra && /^u1:/.test(planetId)) return astraSpecOf(planetId);
   const id = canonicalId(planetId);
   if (!id) return null;
-  if (!/:w\d+$/.test(id)) {
+  if (astra && !/:w\d+$/.test(id)) {
     const spec = astraSpecOf(id, { id });
     return spec && SEEDED.has(id) ? { ...spec, buildable: true } : spec;
   }

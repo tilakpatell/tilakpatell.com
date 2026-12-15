@@ -11,15 +11,18 @@
 //   moonRowOf(planet, systemRow, k) → the row of a planet's k-th moon (its moonList's), or null
 //     (./rows.js's, lent on)
 //   PLANETS → the fifty, { id, name, type, seed }
-//   planetSpecOf(id, { row = null }) → the planet's spec, or null. A generated planet or moon is Astra's world
-//     at its address (lib/land/flight/astraSpec.js; an old id through lib/space/oldIds.js), drawn by Astra and
-//     stood on Astra's height (lib/land/flight/hosted.js); an authored planet is as it was. `row` is one the universe
+//   planetSpecOf(id, { row = null, astra }) → the planet's spec, or null. With Astra's worlds on
+//     (lib/land/flight/planetSpec.js's ASTRA_WORLDS, off until the map's systems are Astra's; `astra` for the
+//     checks), a generated planet or moon is Astra's world at its address (lib/land/flight/astraSpec.js; an old
+//     id through lib/space/oldIds.js), drawn by Astra and stood on Astra's height (lib/land/flight/hosted.js);
+//     an authored planet is as it was. `row` is one the universe
 //     sent with its route (the history's state): kept, and flown, only when it has a row's
 //     shape (./rows.js's isRow) and names the same place as `id`; anything else is the
 //     generator's. The last few kept (KEPT) answer expanseRow before the generator is
 //     asked, so a planet the universe sent you to is flown, lived on and happened on
 //     without a sector being made.
-//   flightRoute(planet, { search, state }) → { spec, landing } | null: the page's route read,
+//   flightRoute(planet, { search, state }) → { spec, landing } | null: the page's route read (`?astra=1` Astra's
+//     worlds before the switch is on, for the checks and the shots),
 //     the router's search and state (never the window's: the app is under a HashRouter).
 //     `landing` is where it starts (lib/land/flight/arrival.js's landingOf: null with no
 //     spot it can read), and `spec` the one spec the page flies and shows, charted where it
@@ -34,7 +37,7 @@ import { rogueContext } from '../shared/rogues.js';
 import { parseSpaceId, sameSpaceId } from '../../../lib/space/address.js';
 import { systemAtNumber } from '../../../lib/space/families';
 import { canonicalId } from '../../../lib/land/flight/expanse';
-import { planetSpecOf as specWith, planetsOf } from '../../../lib/land/flight/planetSpec';
+import { ASTRA_WORLDS, planetSpecOf as specWith, planetsOf } from '../../../lib/land/flight/planetSpec';
 import { lifeFor } from '../../../lib/land/flight/lifeTables';
 import { occurrencesFor } from '../../../lib/land/flight/occurrences';
 import { eventsFor } from '../../../lib/land/flight/eventTables';
@@ -87,13 +90,14 @@ function keep(id, row) {
   while (kept.size > KEPT) kept.delete(kept.keys().next().value);
 }
 
-export function planetSpecOf(id, { row = null } = {}) {
+export function planetSpecOf(id, { row = null, astra = ASTRA_WORLDS } = {}) {
   if (row !== null) keep(id, row);
-  return specWith(id, { expanse: expanseRow });
+  return specWith(id, { expanse: expanseRow, astra });
 }
 
 export function flightRoute(planet, { search = '', state = null } = {}) {
-  const base = planetSpecOf(planet ?? 'hoth', { row: state?.row ?? null });
+  const astra = ASTRA_WORLDS || new URLSearchParams(search).get('astra') === '1';
+  const base = planetSpecOf(planet ?? 'hoth', { row: state?.row ?? null, astra });
   if (!base) return null;
   const landing = landingOf(base, readSpot(search));
   return { spec: landing?.spec ?? base, landing };
