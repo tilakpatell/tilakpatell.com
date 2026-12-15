@@ -17,13 +17,17 @@ export const ROCK_VIEWS = Object.freeze({
   'belt-boulder': { field: 'belt', pick: 'boulder', nth: 2, widths: 6.5 },
   // the second largest rock of a deep-space debris stream
   'debris-rock': { field: 'debris', pick: 'any', nth: 1, widths: 9 },
+  // the same two, the eye 60 degrees round from the sun (an asteroid photographed at a 60 degree phase: the
+  // terminator across the rock, its relief standing in the low light, the night side black)
+  'belt-rock-p60': { field: 'belt', pick: 'plain', nth: 2, widths: 6.5, phase: 60 },
+  'belt-boulder-p60': { field: 'belt', pick: 'boulder', nth: 2, widths: 6.5, phase: 60 },
 });
 
 export const rockView = (name) => ROCK_VIEWS[name] ?? null;
 
 // (run in the page: no imports, the scene's own three through the camera's classes)
 function page() {
-  window.__rockView = async ({ field, pick, nth, widths }) => {
+  window.__rockView = async ({ field, pick, nth, widths, phase = null }) => {
     const d = window.__universeDebug;
     const f = d.rockFields.find((x) => x.id === field);
     if (!f) throw new Error(`no rock field ${field}`);
@@ -41,7 +45,17 @@ function page() {
     const len = Math.hypot(x, z);
     const [ux, uz] = [x / len, z / len];
     const back = rock.r * widths;
-    const eye = new V(x - ux * back * 0.8 + uz * back * 0.6, y + back * 0.25, z - uz * back * 0.8 - ux * back * 0.6);
+    let eye = new V(x - ux * back * 0.8 + uz * back * 0.6, y + back * 0.25, z - uz * back * 0.8 - ux * back * 0.6);
+    if (phase !== null) {
+      // (phase: the angle at the rock between the way to the star that keys it, lighting.js's lightAt as the scene
+      // reads it, and the way to the eye, in degrees, turned about the map's up)
+      const { lightAt } = await import('/src/components/universe/lighting.js');
+      const [kx, , kz] = lightAt([x, y, z]).key.dir;
+      const kl = Math.hypot(kx, kz) || 1;
+      const [sx, sz] = [-kx / kl, -kz / kl];
+      const [c, s] = [Math.cos((phase * Math.PI) / 180), Math.sin((phase * Math.PI) / 180)];
+      eye = new V(x + back * (sx * c - sz * s), y + back * 0.1, z + back * (sz * c + sx * s));
+    }
     const look = new V(x, y, z);
     const ship = [x - ux * rock.r * 2.2 - uz * rock.r * 1.2, y - rock.r * 0.6, z - uz * rock.r * 2.2 + ux * rock.r * 1.2];
     d.teleport(ship[0], ship[1], ship[2], Math.atan2(-(x - ship[0]), -(z - ship[2])), 0);

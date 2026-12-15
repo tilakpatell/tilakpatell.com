@@ -18,17 +18,25 @@
 //
 //   SHIP: { speedMin (the slowest a lift-off climbs at: ./landing.js), speedMax, accel,
 //     pitchRate, yawRate, rollRate, clearance, hover, burn, burnAccel, climb, strafe }
-//   stepShip(ship, input, dt) → a new ship ({ x, y, z, pitch, yaw, roll, speed, vy });
+//   driveOf(kind) → SHIP or the Star Destroyer’s own drive for free flight
+//   stepShip(ship, input, dt, drive) → a new ship ({ x, y, z, pitch, yaw, roll, speed, vy });
 //     input: { pitch, yaw, roll, throttle }, each −1…1 (pitch −1: the nose down; hovering, down)
 //     vy: metres a second up, as this step moved it (the HUD's climb rate)
 //   hoverOf(speed) → 0…1: how much the lift jets hold it (1 at a standstill, 0 from SHIP.hover)
-//   burning(ship) → whether it flies past speedMax, on the afterburner
+//   burning(ship, drive) → whether it flies past speedMax, on the afterburner
 //   forwardOf({ pitch, yaw }) → [x, y, z], the way the nose points (yaw 0: −z)
 //   crashed(ship, groundY) → under groundY + clearance (never over NaN: ground not yet in)
 //   settles(ship, groundY?) → slow and level enough to touch the ground rather than hit it (and,
 //     given the ground, no deeper into it than a step's sink: a ship found buried has hit it)
 
+import { HULLS } from '../../../data/hulls';
+
 export const SHIP = { speedMin: 40, speedMax: 320, accel: 60, pitchRate: 1.2, yawRate: 0.9, rollRate: 2.4, clearance: 3, hover: 40, burn: 560, burnAccel: 110, climb: 45, strafe: 35 };
+
+// In the planet’s metres and seconds the capital ship takes the table’s rates directly.
+const hull = HULLS.destroyer;
+const DESTROYER = { ...SHIP, speedMax: hull.cruise, burn: hull.boost, accel: hull.accel, burnAccel: hull.accel, brake: hull.brake, pitchRate: hull.turn, yawRate: hull.turn, rollRate: hull.roll };
+export const driveOf = (kind) => kind === 'destroyer' ? DESTROYER : SHIP;
 
 const MAX_PITCH = 1.45; // rad: short of straight up, so the camera never flips over
 const MAX_ROLL = 1.1; // rad
@@ -43,29 +51,36 @@ const smooth = (k) => k * k * (3 - 2 * k);
 export const forwardOf = ({ pitch, yaw }) => [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
 
 export const hoverOf = (speed) => smooth(clamp(1 - (Number(speed) || 0) / SHIP.hover, 0, 1));
-export const burning = (ship) => (ship?.speed ?? 0) > SHIP.speedMax + 0.5;
+export const burning = (ship, drive = SHIP) => (ship?.speed ?? 0) > drive.speedMax + 0.5;
 
-function speedOf(speed, throttle, dt) {
-  if (throttle > 0 && speed >= SHIP.speedMax - 1e-9) return Math.min(SHIP.burn, speed + throttle * SHIP.burnAccel * dt);
+function speedOf(speed, throttle, dt, drive) {
+  if (throttle > 0 && speed >= drive.speedMax - 1e-9) return Math.min(drive.burn, speed + throttle * drive.burnAccel * dt);
   // (let go past the top, the burn eases back down to it)
-  if (speed > SHIP.speedMax) return Math.max(SHIP.speedMax, speed - SHIP.burnAccel * 0.5 * dt + Math.min(0, throttle) * SHIP.accel * dt);
-  return clamp(speed + throttle * SHIP.accel * dt, 0, SHIP.speedMax);
+  if (speed > drive.speedMax) {
+    const coast = drive.burnAccel * 0.5;
+    const extra = drive.brake == null ? drive.accel : drive.brake - coast;
+    return Math.max(drive.speedMax, speed - coast * dt + Math.min(0, throttle) * extra * dt);
+  }
+  const rate = throttle < 0 ? drive.brake ?? drive.accel : drive.accel;
+  return clamp(speed + throttle * rate * dt, 0, drive.speedMax);
 }
 
-export function stepShip(ship, input, dt) {
-  const speed = speedOf(ship.speed, input.throttle || 0, dt);
+export function stepShip(ship, input, dt, drive = SHIP) {
+  const speed = speedOf(ship.speed, input.throttle || 0, dt, drive);
   const h = hoverOf(speed);
   const plane = 1 - h;
   // the nose: pitched by the stick as a plane, brought level as the jets take it
-  let pitch = clamp(ship.pitch + (input.pitch || 0) * SHIP.pitchRate * plane * dt, -MAX_PITCH, MAX_PITCH);
+  let pitch = clamp(ship.pitch + (input.pitch || 0) * drive.pitchRate * plane * dt, -MAX_PITCH, MAX_PITCH);
   pitch *= Math.exp(-LEVEL * h * dt);
   const maxRoll = MAX_ROLL * plane + HOVER_ROLL * h;
   let roll = ship.roll;
-  if (input.roll) roll = clamp(roll + input.roll * SHIP.rollRate * dt, -maxRoll, maxRoll);
+  if (input.roll) roll = clamp(roll + input.roll * drive.rollRate * dt, -maxRoll, maxRoll);
   else roll *= Math.exp(-LEVEL * dt);
   roll = clamp(roll, -maxRoll, maxRoll);
   // (a bank to the right, roll > 0, turns to the right: yaw down; hovering, it slides instead)
-  const yaw = ship.yaw + ((input.yaw || 0) * SHIP.yawRate * (1 + h) - Math.sin(roll) * BANK_TURN * plane) * dt;
+  // A bank and the hover assist still respect the Destroyer’s turn limit.
+  const turn = (input.yaw || 0) * drive.yawRate * (1 + h) - Math.sin(roll) * Math.min(BANK_TURN, drive.yawRate) * plane;
+  const yaw = ship.yaw + (drive === DESTROYER ? clamp(turn, -drive.yawRate, drive.yawRate) : turn) * dt;
   const [fx, fy, fz] = forwardOf({ pitch, yaw });
   const lift = (input.pitch || 0) * SHIP.climb * h; // (pitch −1, W: down)
   const slide = (input.roll || 0) * SHIP.strafe * h;
