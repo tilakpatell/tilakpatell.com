@@ -19,11 +19,13 @@
 // Astra's hills (the flight's leaves, drawn to depth alone, are made from
 // Astra's own height: lib/land/flight/hosted.js).
 //
+//   warmAstra({ renderer, tier }) → { progress(), stage(), parallel() }: Astra begun before a planet is asked for
 //   createHostedAstra({ renderer, spec, tier }) → {
 //     ready → a promise: Astra's ground program made and a first frame of the planet drawn,
 //     progress() → 0…1, stage() → what it is doing (Astra's own words), failed() → an error or null,
 //     loaded() → Astra made, its ground program ready and this planet's world stood up (a frame can be drawn),
-//     drawn() → whether a frame of this planet has been drawn,
+//     drawn() → whether a frame of this planet has been drawn, parallel() → whether the browser compiles
+//     Astra's programs while the page runs on (./progress.js),
 //     draw({ camera, at, ground, time, aspect }, hook) → the frame Astra drew from, or null before it can
 //       (camera: the site's three camera; at: the floating origin; ground: metres over the datum under it;
 //       hook(gl, v): the host's things, drawn before Astra's resolve),
@@ -35,6 +37,7 @@ import { chartOf } from '../../../../lib/land/flight/sphere';
 import { assetsOf } from './assets';
 import { chartLight, hostedFrame, morningOf } from './frame';
 import { levelOf } from './levels';
+import { BEAT, ahead, nudge } from './progress';
 
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}astra/explorer/`;
 const kept = new WeakMap(); // renderer → its Astra, made once
@@ -57,18 +60,40 @@ async function loadAstra(renderer, tier, stage) {
   ]);
   let hook = null;
   const view = await render.renderer(renderer.domElement, { gl: renderer, noEarth: true, beforeResolve: (gl, v) => hook?.(gl, v) });
-  const at = (text, share) => Object.assign(stage, { text, share });
+  // (where the browser compiles in parallel, the page runs on while a program compiles: ./progress.js)
+  stage.parallel = Boolean(renderer.extensions?.has?.('KHR_parallel_shader_compile'));
+  const at = (text, share) => Object.assign(stage, { text, share: ahead(stage.share, share) });
+  let ceiling = 0.2;
+  const beat = setInterval(() => (stage.share = nudge(stage.share, ceiling)), BEAT);
   const loading = (async () => {
     await catalog.catalogs(render.assets);
     view.addPoints();
     at('Compiling the planet', 0.2);
+    ceiling = 0.44;
     await view.compile((t) => at(t, 0.3));
     at('Preparing the ground', 0.45);
+    ceiling = 0.9;
     let n = 0;
     await view.prepareGround((t) => at(t, Math.min(0.9, 0.45 + 0.03 * ++n)));
     at('Drawing the first frame', 0.92);
-  })();
+  })().finally(() => clearInterval(beat));
   return { view, stage, loading, setHook: (h) => (hook = h), catalog, expedition, generate, tides, meteorology };
+}
+
+// Astra's renderer, programs and ground program begun on a renderer before any planet is asked for: the map
+// calls it as the visitor nears a generated planet, so the descent finds it made or under way. → { progress,
+// stage, parallel } (as a hosted planet's)
+export function warmAstra({ renderer, tier }) {
+  const entry = keep(renderer, tier);
+  return { progress: () => entry.stage.share, stage: () => entry.stage.text, parallel: () => Boolean(entry.stage.parallel) };
+}
+
+function keep(renderer, tier) {
+  if (!kept.has(renderer)) {
+    const stage = { text: 'Starting', share: 0.05, parallel: false };
+    kept.set(renderer, { stage, made: loadAstra(renderer, tier, stage) });
+  }
+  return kept.get(renderer);
 }
 
 export function createHostedAstra({ renderer, spec, tier }) {
@@ -79,11 +104,7 @@ export function createHostedAstra({ renderer, spec, tier }) {
   const ready = new Promise((resolve, reject) => (done = { resolve, reject }));
   ready.catch(() => {});
   const weather = { rate: 1, motion: 'Still', reduced: false };
-  if (!kept.has(renderer)) {
-    const stage = { text: 'Starting', share: 0.05 };
-    kept.set(renderer, { stage, made: loadAstra(renderer, tier, stage) });
-  }
-  const entry = kept.get(renderer);
+  const entry = keep(renderer, tier);
   entry.made
     .then(async (a) => {
       await a.loading;
@@ -102,7 +123,9 @@ export function createHostedAstra({ renderer, spec, tier }) {
 
   return {
     ready,
-    progress: () => (frames ? 1 : astra && o ? 0.95 : entry.stage.share),
+    progress: () => (frames ? 1 : astra && o ? ahead(entry.stage.share, 0.95) : entry.stage.share),
+    // (whether the browser compiles Astra's programs while the page runs on: ./progress.js)
+    parallel: () => Boolean(entry.stage.parallel),
     stage: () => (frames ? 'Drawn' : entry.stage.text),
     failed: () => failure,
     loaded: () => made,
