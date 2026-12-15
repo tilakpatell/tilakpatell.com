@@ -1,0 +1,3 @@
+# Old generated ids, Astra's numbered systems
+
+**Old generated ids, Astra's numbered systems** (2026-12-15, `claude/real-galaxy-old-ids`; the owner, “its much superior in astra and looks better”). `src/lib/space/oldIds.js`: `astraOfOld` maps `E:sx,sz[,sy]:i[:planet[:moon]]` to `u1:mw:<n>` with `n = 1 + i + 1024 · (zig(sx) + 512 · zig(sz) + 512² · zig(sy))` and the planet and moon as Astra's suffix; `oldOfAstra` undoes it. One to one for sectors −256 … 255 across, −16 … 15 up or down and systems 0 … 1,023, n from 1 (never Asterin's 0) to 2³³; out of that, a wonder or a malformed id is no place. For the route lane's swap of the generator to Astra's.
