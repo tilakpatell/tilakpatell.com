@@ -30,3 +30,13 @@ export function walk({ bounds: [left, right, front, rear], walkable }, p, dx, dz
 // keeps no map over 1,024 (Low and Mid: lib/detail), on data saving, or on a
 // chip that cannot hold the 4,096 px originals.
 export const smallScans = ({ saveData = false, maxTexture = Infinity, cap = Infinity } = {}) => Boolean(saveData) || maxTexture < 4096 || cap <= 1024;
+
+// The walked rooms' share of the one exposure (lib/three/pictureRules'
+// EXPOSURE). The rooms were lit for three's ACES drawn straight to the
+// screen; through the picture's chain (./picture.js) the same lamps measured
+// brighter, and at this share each room with the chain's new passes off
+// lands where it was (the mean of the frame below the HUD, at the room's
+// first view on High: the bridge 35 against 37, the corridor 53 against 56,
+// the hangar 41 against 43, out of 255). What the chain adds is then the
+// occlusion, the air and the bloom alone.
+export const DECK_EXPOSURE = 0.45;

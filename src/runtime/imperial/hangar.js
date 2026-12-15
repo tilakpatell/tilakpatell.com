@@ -1,4 +1,5 @@
 import { fighters } from './fighters'
+import { DECK_EXPOSURE } from './rules'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -15,6 +16,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 //
 // The deck is drawn in metres, with the hangar aperture at -Z. All detailing
 // is local geometry, including the cockpit frames and the solar collector mesh.
+// The air under the two banks of strip lamps that run the hangar's length
+// (three strips a side, 5.45 to 7.83 m out, nearly 20 m up), and the haze
+// of a room this size, as far as the launch aperture.
+export const HANGAR_AIR = Object.freeze({
+  beams: [-1, 1].map((s) => ({ at: [s * 6.64, 19.79, 0], size: [2.6, 65.3], drop: 19.8, spread: 3.6, colour: [0.74, 0.85, 1], strength: 0.55 })),
+  haze: [0.02, 0.026, 0.036], sigma: 0.022, reach: 60, exposure: DECK_EXPOSURE,
+})
+
 export function hangar(texture){
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(63, 1, .06, 360)
@@ -606,5 +615,5 @@ export function hangar(texture){
     }
     return true
   }
-  return {scene,camera,spots,berths,bounds:[-18.4,18.4,-29.5,30.8],walkable}
+  return {scene,camera,spots,berths,bounds:[-18.4,18.4,-29.5,30.8],walkable,air:HANGAR_AIR}
 }

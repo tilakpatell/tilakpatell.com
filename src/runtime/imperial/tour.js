@@ -4,6 +4,7 @@ import { createPace, RUNTIME_STEPS, RUNTIME_WAIT } from '../../lib/three/pace';
 import { createRenderer, disposeTree, maxRatio } from '../../lib/three/renderer';
 import { modelTexCap } from '../../lib/detail';
 import { destination, smallScans, walk } from './rules';
+import { createPicture } from './picture';
 
 const rooms = {
   exterior: [() => import('./exterior')],
@@ -30,7 +31,13 @@ export function create(canvas, ctx) {
   const pace = createPace({ steps: RUNTIME_STEPS, wait: RUNTIME_WAIT });
   const ratio = maxRatio();
   const { invalidate, report, onLeave } = ctx;
-  const { aniso } = budget();
+  const { aniso, samples } = budget();
+  // the walked rooms through the one chain (./picture.js); the hull outside
+  // and the fighter's cockpit draw straight, under three's ACES as before
+  const picture = createPicture(frame.renderer, { level: device().detail, samples: Math.min(samples ?? 0, frame.renderer.capabilities.maxSamples ?? 0) });
+  // (dev hook, scripts/imperial-tour-check.mjs: the chain, its passes to
+  // switch off one at a time, and the renderer for a frame's counts)
+  if (import.meta.env.DEV) window.__imperialTour = { picture, renderer: frame.renderer };
   const small = smallScans({ saveData: device().saveData, maxTexture: frame.renderer.capabilities.maxTextureSize, cap: modelTexCap() });
   const signal = new AbortController();
   const keys = new Set();
@@ -44,6 +51,17 @@ export function create(canvas, ctx) {
     keys.clear();
     stick.set(0, 0);
     drag = null;
+  }
+  function sizePicture() {
+    picture.setSize(width, height, frame.renderer.getPixelRatio());
+  }
+  function dress(room) {
+    const r = frame.renderer;
+    if (room.air) picture.room(room.scene, room.camera, room.air);
+    else {
+      r.toneMapping = T.ACESFilmicToneMapping;
+      r.toneMappingExposure = 1;
+    }
   }
   function fit() {
     const { camera, fov } = current;
@@ -123,6 +141,8 @@ export function create(canvas, ctx) {
       busy = false;
       pace.reset();
       frame.setRatio(ratio);
+      dress(current);
+      sizePicture();
       place(Math.max(0, index), from);
       held = berth;
     } catch (err) {
@@ -190,6 +210,7 @@ export function create(canvas, ctx) {
       width = Math.max(w, 1);
       height = Math.max(h, 1);
       frame.setSize(width, height);
+      sizePicture();
       if (current) fit();
     },
     setVisible(on) { if (!on) stop(); },
@@ -198,7 +219,10 @@ export function create(canvas, ctx) {
       const { camera, scene, id } = current;
       const key = (name) => Number(keys.has(name));
       const scale = pace.frame(now);
-      if (scale) frame.setRatio(ratio * scale);
+      if (scale) {
+        frame.setRatio(ratio * scale);
+        sizePicture();
+      }
       if (current.draw) return current.draw(key, ms / 1000);
       const dx = key('ArrowRight') - key('ArrowLeft');
       const dy = key('ArrowDown') - key('ArrowUp');
@@ -217,13 +241,18 @@ export function create(canvas, ctx) {
         door = next;
         inform();
       }
-      frame.renderer.render(scene, camera);
-      return Boolean(moving || dx || dy);
+      if (current.air) {
+        picture.tick(now / 1000);
+        picture.render();
+      } else frame.renderer.render(scene, camera);
+      // (the dust drifts and glints: a walked room is drawn every frame)
+      return Boolean(moving || dx || dy || current.air);
     },
     dispose() {
       active = false;
       signal.abort();
       release(current);
+      picture.dispose();
       frame.dispose();
     },
   };
