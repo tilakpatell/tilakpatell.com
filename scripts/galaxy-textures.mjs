@@ -90,6 +90,14 @@ export const ROLES = {
   moss: { id: 'forrest_ground_01', keep: 0.3, mean: 0.74 },
   swampmud: { id: 'brown_mud_02', keep: 0.25, mean: 0.72 },
   paving: { id: 'concrete_floor_02', keep: 0.1, mean: 0.82 },
+  // the Rick and Morty worlds' own sets (docs/architecture/rickmorty.md's
+  // recipe): a real analogue of each surface its atlas entry names, re-toned
+  // toward the entry's colour (`tone`), so the scan's grain carries the
+  // world's hue before the palette does. Gazorpazorp: the dust plain's desert
+  // pavement, the dry pans' cracked clay, the shelves' bedded sandstone.
+  gzdust: { id: 'dry_ground_rocks', keep: 0.25, mean: 0.8, tone: { hex: '#dc9030', amount: 0.35 } },
+  gzplaya: { id: 'mud_cracked_dry_riverbed_002', keep: 0.2, mean: 0.84, tone: { hex: '#eb9e32', amount: 0.3 } },
+  gzshelf: { id: 'sandstone_cracks', keep: 0.3, mean: 0.76, tone: { hex: '#bd5c27', amount: 0.35 } },
 };
 
 // Hogwarts’ castle’s own (hogwarts/world/castle/materials.js): its walls’
@@ -172,8 +180,11 @@ async function healed(img, size, mask) {
   return sharp(data, { raw: { width: info.width, height: info.height, channels: 3 }, limitInputPixels: false });
 }
 
-// the colour map as a detail map: mostly grey, its mean brightness `mean`
-async function detail(buffer, size, { keep, mean, heal = null }, given = undefined) {
+// the colour map as a detail map: mostly grey, its mean brightness `mean`;
+// `tone` ({ hex, amount }) re-tones it toward a world's own colour (a Rick
+// and Morty world's set, RM_ROLES): each pixel's brightness kept, its hue
+// drawn `amount` of the way to the hex's at that brightness
+async function detail(buffer, size, { keep, mean, heal = null, tone = null }, given = undefined) {
   const mask = given !== undefined ? given : heal ? await healMask(buffer, size, heal) : null;
   const fitted = await healed(sharp(buffer, { limitInputPixels: false }).resize(size, size, { fit: 'fill' }), size, mask);
   const { data, info } = await fitted.removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -182,12 +193,24 @@ async function detail(buffer, size, { keep, mean, heal = null }, given = undefin
   for (let i = 0; i < n; i++) sum += 0.2126 * data[i * 3] + 0.7152 * data[i * 3 + 1] + 0.0722 * data[i * 3 + 2];
   const scale = (mean * 255) / (sum / n);
   const out = Buffer.alloc(n * 3);
+  const hue = tone ? toneOf(tone.hex) : null;
   for (let i = 0; i < n; i++) {
     const [r, g, b] = [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]];
     const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    for (let c = 0; c < 3; c++) out[i * 3 + c] = Math.max(0, Math.min(255, Math.round((y + ([r, g, b][c] - y) * keep) * scale)));
+    for (let c = 0; c < 3; c++) {
+      const own = y + ([r, g, b][c] - y) * keep;
+      const v = hue ? own + (y * hue[c] - own) * tone.amount : own;
+      out[i * 3 + c] = Math.max(0, Math.min(255, Math.round(v * scale)));
+    }
   }
   return sharp(out, { raw: { width: info.width, height: info.height, channels: 3 }, limitInputPixels: false });
+}
+
+// a hex as its colour over its own brightness (so y × it is that hue at brightness y)
+export function toneOf(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const y = Math.max(1, 0.2126 * r + 0.7152 * g + 0.0722 * b);
+  return [r / y, g / y, b / y];
 }
 
 // the 8192 set (--ultra): a map to KTX2 where it's worth it, else WebP;
