@@ -103,6 +103,8 @@ const facts = () =>
     // (the Force's loose things and its flashes are its own: force.js; a light at rest at 0 is not the room's)
     const walk = (o) => {
       if (o.name === 'force-props') return;
+      // (the crew are people, not the room's metal: counted apart)
+      if (o.name === 'deck-crew') { out.crew = o.children.length; return; }
       if (o.isLight && !o.isDirectionalLight && (o.userData.fixture || o.intensity > 0)) o.userData.fixture ? out.lights++ : out.loose++;
       if (o.isMesh && !o.userData.outside) {
         out.things++;
