@@ -10,8 +10,11 @@
 //     scattered by Cornette–Shanks' phase, leaning forward (the silver edge toward the sun) with a
 //     little back-scatter, and the light scattered many times (Wrenninge's octaves: the path's
 //     extinction and the phase's lean halved, the light a half, three times);
+//   - the key's colour and strength, the hull's own light (CLOUD_LIGHT: in the picture's unit, so the cloud
+//     sits under the one exposure with the ship and follows the star, the hour and the distance);
 //   - the sky's, the deck's colour from the air's own scattering (the landing sky's horizon, or the
-//     cover a generated planet wears from orbit), brighter toward the deck's top;
+//     cover a generated planet wears from orbit) undone through the film as the domes' is, let down through
+//     the cloud above;
 //   - none of either past the terminator: the planet's shadow (TWILIGHT), so a dive on the night side
 //     comes down through dark cloud lit only by its own plasma;
 //   - the plasma's, while it burns: the ship's glow lighting the cloud round it, falling off as the
@@ -31,10 +34,12 @@
 //   MARCH → { far: steps by level, near: steps by level }
 //   cloudGrainTexture() → the baked grain (./cloudNoise.js) as a tiling 3D texture
 //   createEntryCloud({ level, small, grain }) → { far, near, start({ colour, sky }), update(o), hide(), dispose() }
-//     update({ ship, size, cam, fx: { cloud, white, murk }, sun, burn, glow, t }), all in the planet's frame, the
+//     update({ ship, size, cam, fx: { cloud, white, murk }, sun, light, burn, glow, t }), all in the planet's frame, the
+//     light the key's colour times its strength (the cloud's sun; SUN's white if not given),
 //     frame of the group the two passes are put in
 
 import * as THREE from 'three';
+import { SUN, skyLight } from '../../lib/three/pictureRules';
 import { CLOUD_GRAIN, bakeCloudNoise } from './cloudNoise';
 
 export const MARCH = Object.freeze({
@@ -50,6 +55,10 @@ export const DECK = Object.freeze({ low: -0.5, high: 0.9, far: 14, freq: 0.34, b
 export const THICK = Object.freeze({ deck: 3.5, murkLengths: 12, whiteLengths: 0.6 });
 // between the eye and the ship: the share of the murk let veil the ship, and of the deck's density
 export const NEAR = Object.freeze({ murk: 0.12, deck: 0.3 });
+// the light, in the picture's unit (pictureRules.js: a white face square-on to the key is SUN / π): the key's
+// share that a thick deck lit from above shows as a white diffuse face times a cloud's reflectance (0.75), its
+// three octaves summing to 1.75 at their most; and the share of the sky's light, from half the sphere round
+export const CLOUD_LIGHT = Object.freeze({ key: 0.75 / (Math.PI * 1.75), sky: 0.5 });
 // the twilight, by the cosine of the sun's height over a point's horizon: where the sun's light goes (the
 // planet's shadow, softened by the air's own scattering round the terminator) and, a little later, the sky's
 export const TWILIGHT = Object.freeze({ sun: Object.freeze([-0.15, 0.1]), sky: Object.freeze([-0.25, 0.15]) });
@@ -184,19 +193,24 @@ void main() {
     float day = dot(normalize(p), uSun);
     float lit = smoothstep(${TWILIGHT.sun[0].toFixed(2)}, ${TWILIGHT.sun[1].toFixed(2)}, day);
     float dusk = smoothstep(${TWILIGHT.sky[0].toFixed(2)}, ${TWILIGHT.sky[1].toFixed(2)}, day);
+    // (the light scattered more than once is only as much as the medium here is thick: a thin wisp or edge
+    // takes the single scattering alone, a deck's inside all three octaves)
+    float thick = 1.0 - exp(-sigma * ls);
     vec3 sun = vec3(0.0);
     float a = 1.0;
     float b = 1.0;
     float c = 1.0;
     for (int k = 0; k < 3; k++) {
-      sun += a * exp(-b * tau) * mix(iso, phase, c);
+      sun += a * exp(-b * tau) * mix(iso, phase, c) * (k == 0 ? 1.0 : thick);
       a *= 0.5;
       b *= 0.5;
       c *= 0.5;
     }
     sun *= uSunCol * lit;
-    // (the sky's light in the shade, the deck's floor darker than its tops)
-    vec3 sky = uSky * (0.3 + 0.7 * hgt) * dusk;
+    // (the sky's light, let down through the cloud above: one tap of the deck straight up, as the sun's are)
+    vec3 up = normalize(p);
+    float over = deck(p + up * ls * 2.0) * ls * 2.0 + evenHere * ls;
+    vec3 sky = uSky * exp(-over) * dusk;
     float r2 = dot(p - uShip, p - uShip) / (uSize * uSize);
     vec3 glow = uPlasma / (1.0 + r2 * 4.0);
     vec3 S = uAlbedo * (sun + sky + glow) * sigma;
@@ -220,7 +234,7 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
     uCover: { value: 0 },
     uDensity: { value: THICK.deck },
     uSun: { value: new THREE.Vector3(0, 1, 0) },
-    uSunCol: { value: new THREE.Color(1.15, 1.1, 1.02) },
+    uSunCol: { value: new THREE.Color(1, 1, 1).multiplyScalar(SUN * CLOUD_LIGHT.key) },
     uSky: { value: new THREE.Color(0.55, 0.62, 0.72) },
     uAlbedo: { value: new THREE.Color(1, 1, 1) },
     uShip: { value: new THREE.Vector3() },
@@ -290,10 +304,12 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
     // colour: the deck's (the air's own, from its scattering); sky: the light in its shade
     start({ colour = '#e9eef4', sky = null } = {}) {
       shared.uAlbedo.value.set(colour);
-      shared.uSky.value.set(sky ?? colour).multiplyScalar(0.45);
+      // (the sky's display colour as light, as the picture's domes are: the film undone at the one exposure)
+      const c = shared.uSky.value.set(sky ?? colour);
+      c.setRGB(skyLight(c.r), skyLight(c.g), skyLight(c.b)).multiplyScalar(CLOUD_LIGHT.sky);
       seeded = false;
     },
-    update({ ship, size, cam, fx, sun = null, burn = 0, glow = null, t = 0 }) {
+    update({ ship, size, cam, fx, sun = null, light = null, burn = 0, glow = null, t = 0 }) {
       const cloud = fx.cloud ?? 0;
       const white = Math.min(1, fx.white ?? 0);
       const murk = Math.min(1, fx.murk ?? 0);
@@ -315,6 +331,8 @@ export function createEntryCloud({ level = 'mid', small = false, grain = null } 
       shared.uSize.value = size;
       shared.uWispFreq.value = 1 / (size * DECK.wisp);
       shared.uTime.value = t;
+      // (the key's colour times its strength, in the picture's unit: what lights the hull lights the cloud)
+      if (light) shared.uSunCol.value.copy(light).multiplyScalar(CLOUD_LIGHT.key);
       if (sun) shared.uSun.value.copy(sun).normalize();
       else shared.uSun.value.copy(ship).normalize();
       if (glow) shared.uPlasma.value.set(glow).multiplyScalar(2.2 * burn);

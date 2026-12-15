@@ -69,7 +69,7 @@ import { byId } from './universes';
 import { sunFor } from './lighting';
 import { planetHeight } from '../../lib/flight/planetArrival';
 import { springStep } from '../../lib/spring';
-import { hullOf, mapSpeed } from '../../data/hulls';
+import { hullOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
 import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
 
 // (the speeds as they were till October 2026, cruise 5.5, boost 20 and the
@@ -148,10 +148,15 @@ const FLOWN = new Map();
 export const hullFlight = (kind) => {
   if (FLOWN.has(kind)) return FLOWN.get(kind);
   const h = hullOf(kind);
-  const out = h && Object.freeze({ cruise: mapSpeed(h.cruise), boost: mapSpeed(h.boost), accel: mapSpeed(h.accel), brake: mapSpeed(h.brake), turn: h.turn, roll: h.roll });
+  const out = h && Object.freeze({ capital: massOf(kind) === 'capital', length: mapLength(kind), cruise: mapSpeed(h.cruise), boost: mapSpeed(h.boost), accel: mapSpeed(h.accel), brake: mapSpeed(h.brake), turn: h.turn, roll: h.roll });
   FLOWN.set(kind, out);
   return out;
 };
+// A capital ship still has its own engines when the drive opens. It takes a
+// smaller share of the extra speed and builds it over a much longer burn.
+// The drive helps it stop at a fifth of a fighter's rate under manual control.
+const CAPITAL = { pulse: 0.4, push: 0.06, stop: 0.2 };
+export const pulseLimit = (pulse, boost, hull) => hull?.capital ? boost + (pulse - boost) * CAPITAL.pulse : pulse;
 export const tuned = (tune) => Object.fromEntries(Object.entries(TUNE).map(([k, [lo, hi]]) => [k, clamp(tune?.[k] ?? 1, lo, hi)]));
 // super speed: how many times the pulse drive's speed, at most
 export const OVERDRIVE = 3;
@@ -575,6 +580,7 @@ function stepOnce(s, input, dt, solids, space) {
   // (the hull flown: its own cruise, boost, push, brakes and turns, from
   // the hulls' table, as shares of the map's SHIP; none, SHIP's own)
   const hull = hullK(input.hull);
+  const capital = input.hull?.capital;
   const boost = SHIP.boost * hull.boost * tune.boost * surge * core.engines;
   const cruise = SHIP.cruise * hull.cruise * tune.cruise * core.engines;
   const accelK = hull.accel * tune.accel * surge * core.engines;
@@ -596,26 +602,28 @@ function stepOnce(s, input, dt, solids, space) {
   const odV = overdriveAt(open, od);
   const odK = odV * odV;
   const aimed = space.homeAimed ? space.homeAimed(s.x, s.y, s.z, f0) : 0; // (at a station or the sun, at home: HOME_PULSE)
-  const limit = space.boostAt(s.x, s.y, s.z, boost, open, aimed) * odV;
+  const limit = pulseLimit(space.boostAt(s.x, s.y, s.z, boost, open, aimed), boost, input.hull) * odV;
   // (the approach to a world only with the throttle all the way on: part throttle is the cruise's share, as anywhere)
-  const near = space.approachAt ? space.approachAt(s.x, s.y, s.z) * clamp((throttle - 0.75) / 0.25, 0, 1) : 0;
+  const near = !capital && space.approachAt ? space.approachAt(s.x, s.y, s.z) * clamp((throttle - 0.75) / 0.25, 0, 1) : 0;
   const top = input.boost && throttle > 0 ? limit : cruise + Math.max(0, SHIP.approach - cruise) * near;
-  const want = throttle > 0 ? throttle * top : throttle * SHIP.reverse;
+  const reverse = capital ? Math.min(SHIP.reverse, cruise * STRAFE.share) : SHIP.reverse;
+  const want = throttle > 0 ? throttle * top : throttle * reverse;
   // what the drive allows a step ahead, where it's going: never more than
   // that (so it eases onto the limit as it closes, rather than overshooting
   // it and being pulled back)
   const [ax, ay, az] = [s.x + f0[0] * s.speed * dt, s.y + f0[1] * s.speed * dt, s.z + f0[2] * s.speed * dt];
   const ahead = openAt(ax, ay, az);
-  const next = space.boostAt(ax, ay, az, boost, ahead, aimed) * overdriveAt(ahead, od);
+  const next = pulseLimit(space.boostAt(ax, ay, az, boost, ahead, aimed), boost, input.hull) * overdriveAt(ahead, od);
   const target = Math.min(want, next);
   const faster = Math.abs(target) > Math.abs(s.speed) && Math.sign(target) !== -Math.sign(s.speed);
   let accel;
   if (faster) {
-    // (boosting toward more than the boost, the pulse drive pushes from the
-    // start, all of it once it's a third of the way open: a hop between two
-    // stations gets going straight away. Boosters fitted push the boost, not
-    // the pulse drive, which is the same for everyone)
-    accel = input.boost ? (SHIP.accel * 1.8 * (1 + space.homeAt(s.x, s.z, s.y)) * accelK + (want > boost + 1 ? SHIP.pulseAccel * (pulse / SHIP.pulse) * Math.min(1, open * 3) : 0)) * odK : SHIP.accel * (1 + near) * accelK; // (and up to the approach quicker)
+    // The short hop's extra thrust and early pulse are for small craft.
+    // A capital ship needs the whole opening to reach its full push.
+    const home = capital ? 0 : space.homeAt(s.x, s.z, s.y);
+    const push = capital ? CAPITAL.push * open : Math.min(1, open * 3);
+    const drive = want > boost + 1 ? SHIP.pulseAccel * (pulse / SHIP.pulse) * push : 0;
+    accel = input.boost ? (SHIP.accel * 1.8 * (1 + home) * accelK + drive) * odK : SHIP.accel * (1 + near) * accelK;
   } else {
     // slowing. What the drive takes off, past what it allows the way it's
     // going (coming up on a place at pulse speed, turning toward one, held
@@ -628,7 +636,12 @@ function stepOnce(s, input, dt, solids, space) {
     const past = Math.max(1, s.speed / pulse) ** 2;
     const closing = dt > 0 ? Math.max(0, limit - next) / dt : 0;
     const drive = over > 0 || want >= next ? Math.min(SHIP.drop * past, over * SHIP.settle * past + 20) + closing : 0;
-    const own = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) * coastOf(assist) : space.brakeAt(s.x, s.y, s.z, open) * hull.brake) * odK;
+    // The autopilot reserves the map's full stopping power (stopFrom).
+    // Under manual control the capital's retros must beat its coasting,
+    // even with the assist all the way up and the pulse drive fully open.
+    const stopping = capital && !input.autopilot ? CAPITAL.stop : 1;
+    const brake = capital ? Math.max(hull.brake, stopping) : hull.brake;
+    const own = want >= next ? 0 : (throttle === 0 ? space.coastAt(s.x, s.y, s.z, open) * coastOf(assist) * stopping : space.brakeAt(s.x, s.y, s.z, open) * brake) * odK;
     accel = Math.max(drive, own);
   }
   const speed = s.speed + clamp(target - s.speed, -accel * dt, accel * dt);
@@ -717,7 +730,11 @@ function stepOnce(s, input, dt, solids, space) {
   const drift = side0 ? [(s.slip?.[0] || 0) - right0[0] * side0, (s.slip?.[1] || 0) - right0[1] * side0, (s.slip?.[2] || 0) - right0[2] * side0] : s.slip;
   const slip = [0, 0, 0];
   const along = slide(drift, f0, f, speed, assist, dt, slip);
-  let strafeV = strafeStep(side0, input.strafe, SHIP.cruise * STRAFE.share * agile, stop, dt);
+  let strafeV = strafeStep(side0, input.strafe, (capital ? cruise : SHIP.cruise) * STRAFE.share * agile, stop, dt);
+  if (capital) {
+    const change = SHIP.accel * accelK * dt;
+    strafeV = side0 + clamp(strafeV - side0, -change, change);
+  }
   if (strafeV) {
     const right = rotate(q, RIGHT);
     for (let i = 0; i < 3; i++) slip[i] += right[i] * strafeV;
@@ -926,8 +943,9 @@ function stickToward(s, dir) {
 // frame's solids past the map's own: a capital that's dropped in, the
 // sector fleet, the big traffic, the Interdictor), steered round as the
 // planets are, and its stop moved out of any that's come down on it
-// (clearPark).
-export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), space = SPACE, od = 1, hold = null, moving = NO_SOLIDS) {
+// (clearPark). A capital ship needs its own length clear of a station
+// (holdOff.js) both to steer away from one and to stop at the next.
+export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), space = SPACE, od = 1, hold = null, moving = NO_SOLIDS, hull = null) {
   const p = space.goals[id];
   if (!p || !park) return { input: { throttle: 0, turn: 0 }, done: true };
   park = clearPark(park, moving);
@@ -953,7 +971,7 @@ export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), spa
     const face = wrap(park.heading - s.heading);
     const [fx, fz] = forward(park.heading);
     const done = Math.abs(face) < 0.08 && Math.abs(s.speed) < 0.25 && Math.abs(ty) < 0.25 && Math.abs(s.vy || 0) < 0.3 && Math.abs(s.pitch || 0) < 0.1 && Math.abs(s.bank || 0) < 0.1;
-    return { input: { throttle: 0, ...stickToward(s, [fx, 0, fz]), hover: clamp(ty * 3 - (s.vy || 0), -1, 1) }, done };
+    return { input: { autopilot: true, throttle: 0, ...stickToward(s, [fx, 0, fz]), hover: clamp(ty * 3 - (s.vy || 0), -1, 1) }, done };
   }
   // toward the parking spot, steering round anything the straight line
   // would clip (further ahead the faster it goes, and harder the closer it
@@ -967,7 +985,8 @@ export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), spa
   const look = 5 + Math.abs(s.speed) * 1;
   const widthAt = (o) => {
     const dy = o.at[1] - s.y;
-    const rr = ((o.berth ?? o.r) + SHIP.radius + 0.5) ** 2 - dy * dy;
+    const clearance = hull?.capital && !o.ship && o.r > 0 ? hull.length : SHIP.radius;
+    const rr = ((o.berth ?? o.r) + clearance + 0.5) ** 2 - dy * dy;
     return rr > 0 ? Math.sqrt(rr) : 0;
   };
   // A solar park is well clear of the target, on its lit side. Coming
@@ -1033,17 +1052,20 @@ export function autopilot(s, id, park = GOALS[id] && parkAt(id, [s.x, s.z]), spa
   // bit); slow for sharp turns, and hard for anything dead ahead within
   // stopping distance (something merely in the way of the straight line is
   // steered round at speed)
-  const far = Math.hypot(dist, ty);
+  const distance = Math.hypot(dist, ty);
+  const far = hull?.capital && p.r > 0 ? clamp(away(s, p) - p.r - hull.length, 0, distance) : distance;
   // (the drive the way it's pointing: a place it's only flying past doesn't slow it)
   const open = (space.driveAlong ? space.driveAlong(s.x, s.y, s.z, nose) : space.driveAt(s.x, s.y, s.z)) * (1 - held);
   const odV = overdriveAt(open, odHeld);
   const vmax = Math.min(stopFrom(s, park, far, space, odFor, hold), (0.9 + 1.5 * space.homeAt(s.x, s.z, s.y)) * odV * far + 0.3);
   const brake = (off > 1.1 ? 0.15 : 1) * (danger ? 0.12 : 1);
-  const limit = space.boostAt(s.x, s.y, s.z, SHIP.boost, open) * odV;
+  const drive = hull?.capital ? hull : SHIP;
+  const aimed = hull?.capital && space.homeAimed ? space.homeAimed(s.x, s.y, s.z, nose) : 0;
+  const limit = pulseLimit(space.boostAt(s.x, s.y, s.z, drive.boost, open, aimed), drive.boost, hull) * odV;
   const top = Math.min(vmax, limit) * brake;
   // flat out (the pulse drive, out in the open) once it's pointed right and
   // nothing's dead ahead
-  const boost = !danger && top > SHIP.cruise && off < 0.25;
-  const throttle = clamp(top / (boost ? limit : SHIP.cruise), 0.12, 1);
-  return { input: { throttle, ...stickToward(s, dir), boost, ...(od > 1 ? { overdrive: od } : {}) }, done: false };
+  const boost = !danger && top > drive.cruise && off < 0.25;
+  const throttle = clamp(top / (boost ? limit : drive.cruise), 0.12, 1);
+  return { input: { autopilot: true, throttle, ...stickToward(s, dir), boost, ...(od > 1 ? { overdrive: od } : {}) }, done: false };
 }
