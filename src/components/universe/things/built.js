@@ -12,12 +12,13 @@
 
 import { createHull } from '../../../lib/three/hull/build';
 import { hullGeometry, hullMaterialsNow } from '../../../lib/three/hull/materials';
-import { LIGHT, PAINT, dish, drum, habBlock, hulk, mast, navLight, pod, solarWing, tank, truss } from '../places/stationParts';
+import { LIGHT, PAINT, dish, drum, habBlock, mast, navLight, pod, solarWing, tank, truss } from '../places/stationParts';
+import { WRECK_SHIPS } from '../places/shipWrecks';
 
 const HALF = Math.PI / 2;
 const DETAIL = { low: 0.45, mid: 0.75, high: 1, ultra: 1 };
 const U = 1 / 40; // (a plan is drawn forty to the part's unit)
-const TILE = 22; // (a repeat of the plating, in a plan's units: half a thing's size)
+export const TILE = 22; // (a repeat of the plating, in a plan's units: half a thing's size, however small the plan is drawn)
 
 // An outpost: a hab at the crossing of two trusses, a pod at each end, a mast and a dish on its roof.
 function outpost(h) {
@@ -105,9 +106,9 @@ function shipyard(h) {
   h.at([-14, 12, -30], null, (q) => habBlock(q, [7, 5, 8], { paint: PAINT.white, accent: PAINT.amber, plate: 2, windowsOn: ['+x', '+z'] }));
 }
 
-// A derelict: one broken hull, a lamp or two still lit.
+// A derelict: a ship one can name, broken (the wreck field's frigate, snapped in two, its stern adrift).
 function derelict(h) {
-  hulk(h, 62, 10.5, { paint: PAINT.bone, lamps: 2 });
+  WRECK_SHIPS.frigate(h);
 }
 
 export const BUILT = Object.freeze({
@@ -122,7 +123,7 @@ export const BUILT = Object.freeze({
 export function buildThing(kind, { detail = 1 } = {}) {
   const b = BUILT[kind];
   if (!b) return null;
-  const hull = createHull({ detail, texel: 1 / TILE, seed: `thing-${kind}` });
+  const hull = createHull({ detail, texel: 1 / (TILE * U), seed: `thing-${kind}` });
   hull.at([0, 0, 0], null, (q) => b.plan(q), U);
   const { slots, triangles } = hull.done();
   // (the running lights do not blink here: the kind's own lamp does; they are the steady light)

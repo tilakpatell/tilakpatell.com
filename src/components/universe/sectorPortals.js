@@ -4,8 +4,8 @@
 // show's own greens (sectorPortalsGlsl.js): goo going down a plughole,
 // three arms on a spiral wound down to the light at the bottom, inked along
 // them, flecks riding in, a pale lip that lumps, ripples and throws drops
-// off; round it a close glow and a wide faint haze so it's found from far
-// off; and gobs of goo falling into it on a tightening spiral, each a drop
+// off; round it a close glow of its own light (nothing wide to find it by);
+// and gobs of goo falling into it on a tightening spiral, each a drop
 // with its tail behind it, in front of the face and behind, so it has depth
 // as you come round it. Each has a show of its own (portalShow.js): it
 // turns all the time, and every so often surges, its swirl spinning up, its
@@ -91,7 +91,7 @@ export function createSectorPortals(parent, { small = false } = {}) {
     const uGoo = { value: 0 };
     layer(shader({ fragmentShader: HAZE_FRAG, uniforms: { uSeed, uSurge }, ...additive }), r * (p.show ? 5 : 8), 1); // (a big one's kept close: it sits in the dark, not lights it)
     const uBurp = { value: 1 }; // (settled)
-    layer(shader({ fragmentShader: FACE_FRAG, uniforms: { uSeed, uReach: { value: RICK_PORTAL_REACH }, uBurp, uSpin, uSurge, uArc, uBolt }, defines: { DROPS: small ? 7 : 12 }, ...premultiplied }), r * 2 * LIP * RICK_PORTAL_REACH, 3);
+    layer(shader({ fragmentShader: FACE_FRAG, uniforms: { uSeed, uReach: { value: RICK_PORTAL_REACH }, uBurp, uSpin, uSurge, uArc, uBolt }, defines: { EMBERS: small ? 7 : 12 }, ...premultiplied }), r * 2 * LIP * RICK_PORTAL_REACH, 3);
 
     // the goo falling in: one ball, drawn once for every gob, each placed by the shader from its seed
     const n = small ? GOBS_SMALL : GOBS;

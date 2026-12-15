@@ -52,7 +52,10 @@
 //
 // A material is the house's Lambert (lib/three/house) when a house is
 // given, a plain one when not, wearing the map, the normal map (where the
-// manifest lists one) and the colour of the first file to carry its name.
+// manifest lists one) and the colour of the first file to carry its name;
+// one whose manifest lists a metal-roughness map (a pack skinned by
+// scripts/model-skins.mjs) is the house's standard one, wearing its
+// roughness, metalness and occlusion maps too.
 // Whatever the manifest says bends in the wind does, bark and leaves alike,
 // scaled by the model's own weight a vertex (three's loader names a GLB's
 // _WIND `_wind`; a part that wears a bending material without one has its
@@ -96,7 +99,9 @@ const DISSOLVE = 0.25; // the last share of a pool's reach its items shrink away
 // (loadKit). `tint`, when given, is its colour.
 export function kitMaterial(def = {}, { house = null, wind = null, tint = null } = {}) {
   const opts = def.leaf ? { alphaTest: CUT, side: THREE.DoubleSide } : {};
-  const m = house ? house.material(opts) : new THREE.MeshLambertMaterial(opts);
+  // (a skinned pack's material, its maps whole: scripts/model-skins.mjs): physically lit, every map worn
+  const full = Boolean(def.maps?.mr);
+  const m = house ? house.material(full ? { standard: true, ...opts } : opts) : full ? new THREE.MeshStandardMaterial(opts) : new THREE.MeshLambertMaterial(opts);
   if (tint?.recolour != null) recolour(m, tint.recolour);
   else if (tint != null) m.color.set(tint);
   if (def.leaf) faceless(m);
@@ -117,6 +122,14 @@ function dress(m, def, src) {
     if (src.normalScale) m.normalScale.copy(src.normalScale);
   }
   if (!def.leaf && src.side != null) m.side = src.side;
+  // a skinned pack's surface: its roughness, metalness and occlusion with their maps
+  if (def.maps?.mr && m.isMeshStandardMaterial) {
+    m.roughness = src.roughness ?? m.roughness;
+    m.metalness = src.metalness ?? m.metalness;
+    m.roughnessMap = src.roughnessMap ?? null;
+    m.metalnessMap = src.metalnessMap ?? null;
+    m.aoMap = src.aoMap ?? null;
+  }
   m.needsUpdate = true;
 }
 

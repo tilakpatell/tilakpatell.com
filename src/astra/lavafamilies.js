@@ -9,3 +9,7 @@ export const LAVA_FAMILIES=Object.freeze([
  {name:'caldera',T0:1395,eta0:700,Q:160,span:24},
  {name:'strato',T0:1310,eta0:2e5,Q:9,span:6}
 ])
+// Crust (lavaflow.js crustSurfaceT, lavashade.js lavaCrustT): conductivity
+// of crusted basalt in W/m/K, Hon et al. 1994's growth in m per sqrt(hour),
+// and the skin a crack's glass has from the first second, in m.
+export const CRUST=Object.freeze({K:1,GROW:.0779,MIN:.002})

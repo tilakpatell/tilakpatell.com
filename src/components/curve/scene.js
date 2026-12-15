@@ -32,7 +32,9 @@
 // What it tells the page (ctx.onEvent): { type: 'ready' }, { type: 'near',
 // id, label } (id null when it's left), { type: 'line', who, text },
 // { type: 'portal', to, open }, { type: 'cross' } (into the goo: the page's
-// flash), { type: 'arrived', id }, { type: 'leave', to } (the page goes).
+// flash), { type: 'drive', to, arrive, home? } (a ship not Rick's going by
+// its own drive: the page plays its jump and calls arrive at the flash),
+// { type: 'arrived', id }, { type: 'leave', to } (the page goes).
 
 import * as THREE from 'three';
 import { FLIGHT_FEEL, FOV, SHIP, camFollowK, catchUp, chaseViewOf, coreStats, createDust, createShipFollow, boostSound, cruiseOf, driveShip, dustToward, fadeFlare, feelSpeed, flareShown, lensOf, newView, readSpeed, rushOf, shakeAtLeast, noseOf, padAxes, poseShip, pulsedSpace, readControls, shipEngine, spawn, step, steerInput, throttleMem } from '../universe/shared/rig';
@@ -84,6 +86,7 @@ const FAR = 30000; // the camera's far plane: the sky is drawn just inside it
 const LAND_AT = 3; // how near a place's middle it offers a landing, in its radii
 const HOME = '/universe/rickmorty'; // out of the Curve: beside Rick and Morty's world on the map
 const CROSS = 0.35; // seconds from into the goo to out the other side (the page's flash covers it)
+const DRIVE_MOST = 6; // seconds at most a hop by the ship's own drive waits for its jump's flash (the page says sooner)
 const RICKS = 'cruiser'; // (the ship flown when none is picked yet: Rick's)
 const RING_NEAR = 900; // how near the Citadel its saucers' rings are drawn
 const GAZORPAZORP = placeById('gazorpazorp'); // (where the Gazorpians hunt)
@@ -96,6 +99,10 @@ export function create(canvas, ctx) {
   // brought them (the owner, 2026-12-15: "it should still be your character"); Rick's cruiser only when none
   // is picked yet. (the page reads and checks it: pages/Curve.jsx's shipOf)
   const KIND = ctx.ship ?? RICKS;
+  // Rick's gun, and his portal home, are the cruiser's alone (the green portal is Rick's:
+  // lib/three/rickPortalOwners.test.js); any other ship goes between the Curve's worlds and home by its own
+  // drive, its own jump played by the page (`drive`), out at the same arrival
+  const GUN = KIND === RICKS;
   const { renderer } = ctx.rt.gfx;
   // (the device's detail: a lighter sky and lighter worlds under 'high', the map's own tiers)
   const detail = device().detail ?? device().tier;
@@ -302,6 +309,18 @@ export function create(canvas, ctx) {
     // (home, the page's crossing takes the ship to the map itself: `home` where)
     emit({ type: 'cross', to, ...(to === 'home' ? { home: HOME } : {}) });
   };
+  // by the ship's own drive: held where it is while the page plays its jump, out at the jump's flash
+  // (`arrive`, which the page hands the jump as its onPeak) or DRIVE_MOST on, whichever is first
+  const byDrive = (to) => {
+    if (state.crossing) return false;
+    const crossing = { to, at: state.t + DRIVE_MOST, drive: true };
+    state.crossing = crossing;
+    const arrive = () => {
+      if (state.crossing === crossing) crossing.at = state.t;
+    };
+    emit({ type: 'drive', to, arrive, ...(to === 'home' ? { home: HOME } : {}) });
+    return true;
+  };
   const out = () => {
     const { to } = state.crossing;
     state.crossing = null;
@@ -392,7 +411,8 @@ export function create(canvas, ctx) {
     const s = state.ship;
     followShip(s, camFollowK(controls().camera, false), dt * state.catchUp, !camQOn || reduced);
     camQOn = true;
-    chaseViewOf(s, camQ, { pace: speedFeel.look.pace, streak: state.streak, surge: state.surge }, view);
+    // (further off a bigger ship, as the map frames it: its true size, scale.js's, and how the chase frames it)
+    chaseViewOf(s, camQ, { pace: speedFeel.look.pace, streak: state.streak, surge: state.surge, size: model.size, ...model.chase }, view);
     if (pose) shotView(pose, s, camQ, view, camera);
     else {
       camera.quaternion.copy(view.quat);
@@ -544,6 +564,7 @@ export function create(canvas, ctx) {
     jump(id) {
       const p = placeById(id);
       if (!p || state.crossing || emerging?.take() === false) return false;
+      if (!GUN) return byDrive(p.id);
       state.portal = openPortal(state.ship, p.id, state.t);
       emit({ type: 'portal', to: p.id, open: true });
       say('portal');
@@ -551,6 +572,7 @@ export function create(canvas, ctx) {
     },
     home() {
       if (state.crossing || emerging?.take() === false) return false;
+      if (!GUN) return byDrive('home');
       state.portal = openPortal(state.ship, 'home', state.t);
       emit({ type: 'portal', to: 'home', open: true });
       say('home');
@@ -572,6 +594,7 @@ export function create(canvas, ctx) {
     window.__CURVE__ = {
       ...api,
       kind: KIND, // (the ship flown: scripts/crossings-check.mjs holds it to the one the visitor came in with)
+      gun: GUN, // (whether J and U open Rick's portal, the cruiser's alone, or the ship's own drive)
       state,
       traffic,
       hunt,

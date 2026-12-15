@@ -21,6 +21,7 @@
 //   one, so the game's 1,600 m Star Destroyer is the site's 16) about the
 //   level's middle; a model's parts in metres in the model's own frame.
 
+import * as THREE from 'three';
 import { isSequel } from './bf2017-manifest.mjs';
 
 export const UNIT = 0.01;
@@ -61,8 +62,19 @@ export const KITS = [
 // colour), so the colour is the hull's own tiling panel map, the game's KTX2
 // as it is (lane S1: drawn white without it)
 const MC80_PANEL = [{ slot: 'color', name: 'gameplay/vehicles/capital/mc80/mc80_paneltile_breakup_02_rgba' }];
+// The Venator's hull is bound the same way (2026-12-15: drawn flat white
+// without it, on every cut): its graph's hull atlas is the shade and masks
+// (t_venatorstardestroyer_hull_01_combine_rgba), its colour the tiling panel
+// map, breakup_02 (grey plates and their seams; breakup_01 is a normal and
+// height detail), on its hull, its control tower and its dorsal decal mesh
+// (material `red`: the game paints its stripes through a mask the export
+// does not carry, and a flat red over the whole mesh is a slab the films
+// never show, so it wears the plates). `_source`: extract/models.jsonl's textures of
+// venatorstardestroyer_hull_01_mesh, and the masters looked at.
+const VENATOR_PANEL = [{ slot: 'color', name: 'gameplay/vehicles/capital/venatorclass_stardestroyer/textures/t_venatorstardestroyer_paneltile_01_breakup_02_rgba' }];
 export const GRAPH_MAPS = {
   mc80: { MC_80_Met: MC80_PANEL, MC_80_Met_lods: MC80_PANEL, MC_80_light_Met: MC80_PANEL },
+  venator: { M_VenatorStarDestroyer_Hull_01: VENATOR_PANEL, M_VenatorStarDestroyer_Hull_01_lods: VENATOR_PANEL, M_VenatorStarDestroyer_ControlTower_01: VENATOR_PANEL, M_VenatorStarDestroyer_ControlTower_01_lods: VENATOR_PANEL, red: VENATOR_PANEL },
 };
 
 // what never draws as itself: the game's collision stand-ins, the shields'
@@ -254,4 +266,41 @@ export function piecesOf(map, { subs = SUBS, kits = KITS, kind = kindOf, system 
   }));
   const radius = out.filter((p) => p.kind !== 'backdrop').reduce((m, p) => Math.max(m, Math.hypot(...p.at) + (models[p.model].size * Math.max(...p.scale.map(Math.abs))) / 2), 0);
   return { centre: centre.map((v) => r(v, 10)), radius: r(radius, 10), models, pieces: out, dropped };
+}
+
+// The mounts a capital's prefab places on its hull and the hull's LOD 0 does
+// not carry (the game's lower LODs bake them in; at LOD 0 each is a vehicle of
+// its own): hull file → [{ file, right, up, forward, at }], in the hull's
+// frame. The max cut adds them (scripts/bf2017-space.mjs --max). `_source`:
+// data/Gameplay/Vehicles/Corvette/CorvetteCR90/PF_CorvetteCR90_01.json.gz,
+// each PF_CorvetteCR90_*Turret* blueprint's BlueprintTransform.
+const CR90 = 'models/gameplay/vehicles/corvette/corvettecr90';
+const TILT = 0.449319;
+const LEAN = 0.8933714;
+export const MOUNTS = {
+  [`${CR90}/corvettecr90_01_mesh.glb`]: [
+    { file: `${CR90}/corvettecr90_largeturrettop_mesh.glb`, right: [1, 0, 0], up: [0, 1, 0], forward: [0, 0, 1], at: [0, 6.80464, 37.76684] },
+    { file: `${CR90}/corvettecr90_largeturretbottom_mesh.glb`, right: [1, 0, 0], up: [0, 1, 0], forward: [0, 0, 1], at: [0, -8.7277, 37.76684] },
+    { file: `${CR90}/corvettecr90_smallturretlefta_mesh.glb`, right: [LEAN, -TILT, 0], up: [TILT, LEAN, 0], forward: [0, 0, 1], at: [7.49706, 2.2119, 26.23438] },
+    { file: `${CR90}/corvettecr90_smallturretleftb_mesh.glb`, right: [LEAN, -TILT, 0], up: [TILT, LEAN, 0], forward: [0, 0, 1], at: [7.49706, 2.2119, 18.07813] },
+    { file: `${CR90}/corvettecr90_smallturretrighta_mesh.glb`, right: [LEAN, TILT, 0], up: [-TILT, LEAN, 0], forward: [0, 0, 1], at: [-7.48522, 2.21197, 26.23434] },
+    { file: `${CR90}/corvettecr90_smallturretrightb_mesh.glb`, right: [LEAN, TILT, 0], up: [-TILT, LEAN, 0], forward: [0, 0, 1], at: [-7.48534, 2.21197, 18.07813] },
+  ],
+};
+
+// a model's parts with the mounts its hulls carry, each placed through its hull's own place
+export function withMounts(parts, mounts = MOUNTS) {
+  const out = [...parts];
+  for (const p of parts) {
+    for (const m of mounts[p.file] ?? []) {
+      const hull = new THREE.Matrix4().compose(new THREE.Vector3(...p.at), new THREE.Quaternion(...p.quaternion), new THREE.Vector3(...p.scale));
+      const own = new THREE.Matrix4().makeBasis(new THREE.Vector3(...m.right), new THREE.Vector3(...m.up), new THREE.Vector3(...m.forward)).setPosition(...m.at);
+      const at = new THREE.Vector3();
+      const q = new THREE.Quaternion();
+      const sc = new THREE.Vector3();
+      hull.multiply(own).decompose(at, q, sc);
+      out.push({ file: m.file, at: at.toArray(), quaternion: q.toArray(), scale: sc.toArray() });
+    }
+  }
+  return out;
 }

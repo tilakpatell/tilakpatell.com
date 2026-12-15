@@ -23,6 +23,8 @@ vi.mock('./ship', async (orig) => {
 const inside = (s) => SOLIDS.some((p) => Math.hypot(s.x - p.at[0], s.y - p.at[1], s.z - p.at[2]) < (inTrench(p, s.x, s.y, s.z) ? p.band.floor : p.r) + SHIP.radius - 1e-6);
 const worlds = [...ORDER.filter((id) => byId(id).kind !== 'core'), ...MOONS.map((m) => m.id)];
 const stations = ORDER.filter((id) => byId(id).kind === 'core');
+// (the worlds a ship travels out to: all but Earth, the travel world, which is home, the middle of the stations' ring)
+const out = worlds.filter((id) => id !== 'travel');
 // (a place in the Rick and Morty sector is flown to from the Citadel: the
 // main map's edge turns the ship back long before it; the portal comes next)
 const inMain = (id) => destinationById(id).sector === 'main';
@@ -87,13 +89,16 @@ describe('where there is to go', () => {
     expect(findDestinations('station', 'nebula')).toEqual([]);
   });
 
-  it('Gazorpazorp’s about says the cruiser sets down, and the walked-into planets’ that Morty goes in by their portal', () => {
-    const about = destinationById('gazorpazorp').about;
-    expect(about).toMatch(/the cruiser sets down/);
-    expect(about).toMatch(/climb out as Rick/);
-    expect(about).toMatch(/take off/);
-    expect(about).not.toMatch(/on foot as Morty|portal/);
-    for (const m of MOONS.filter((x) => x.id !== 'gazorpazorp')) {
+  it('a whole world’s about says the cruiser sets down, and the walked-into planets’ that Morty goes in by their portal', () => {
+    expect(MOONS.filter((x) => x.big).map((x) => x.id)).toEqual(expect.arrayContaining(['gazorpazorp', 'birdworld']));
+    for (const m of MOONS.filter((x) => x.big)) {
+      const about = destinationById(m.id).about;
+      expect(about, m.id).toMatch(/the cruiser sets down/);
+      expect(about, m.id).toMatch(/climb out as Rick/);
+      expect(about, m.id).toMatch(/take off/);
+      expect(about, m.id).not.toMatch(/on foot as Morty|portal/);
+    }
+    for (const m of MOONS.filter((x) => !x.big)) {
       expect(destinationById(m.id).about, m.id).toMatch(/on foot as Morty/);
       expect(destinationById(m.id).about, m.id).toMatch(/portal/);
     }
@@ -181,7 +186,7 @@ describe('the drives', () => {
   });
 
   it('gets to every world on super speed in well under the time cruising takes, without touching anything', () => {
-    for (const id of worlds) {
+    for (const id of out) {
       const cruise = fly(startFor(id), id, 1);
       const quick = fly(startFor(id), id, OVERDRIVE);
       expect(quick.done, id).toBe(true);
@@ -262,8 +267,8 @@ describe('the chart', () => {
   });
 
   it('shows the home system on its own, to scale, with deep space off it', () => {
-    for (const id of stations) expect(onChart(chartAt(POS(id)[0], POS(id)[2], CHART_VIEWS.home)), id).toBe(true);
-    for (const id of worlds) expect(onChart(chartAt(POS(id)[0], POS(id)[2], CHART_VIEWS.home)), id).toBe(false);
+    for (const id of [...stations, 'travel']) expect(onChart(chartAt(POS(id)[0], POS(id)[2], CHART_VIEWS.home)), id).toBe(true);
+    for (const id of out) expect(onChart(chartAt(POS(id)[0], POS(id)[2], CHART_VIEWS.home)), id).toBe(false);
   });
 
   it('points the ship marker the way the nose points, north up', () => {

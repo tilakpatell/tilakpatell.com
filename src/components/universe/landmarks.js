@@ -1,13 +1,14 @@
 // The big things as landmarks: the Maw and the big stars (Ember, Halcyon,
 // the Twins, the Lantern, the home sun, and in the Rick and Morty sector
 // the Curve's sun), drawn on the sky in their true direction at skyFar
-// (deepspace.js's SKY_FAR), so they read from anywhere on the map. Each is
-// drawn at least so big across (`least`: the Maw 4°, a star's glare 4°,
-// the Lantern 2.5°), and as it grows past that on the way in, at its true
-// size; past where it's real (`real`: where its true size meets the least,
-// for the Maw; forty of its radii for a star; twenty of its reach for the
-// Lantern) it's all landmark and the real thing is hidden; inside, the real
-// thing; over a fifth either side they crossfade (landK), so nothing pops.
+// (deepspace.js's SKY_FAR). Each is drawn at its true angle from where the
+// camera is, with no least size (LEAST), and one under a pixel across is not
+// drawn at all (SHOWN, pxAcross): a far sun is a plain disc a pixel or two
+// wide in its own light, never a glare held on the sky. Past where it's
+// real (`real`: forty of its radii for a star; twenty of its reach for the
+// Lantern; HOLE_REAL_MOST for the Maw) it's all landmark and the real thing
+// is hidden; inside, the real thing; over a fifth either side they
+// crossfade (landK), so nothing pops.
 // Each stands upright in the world (quadAxes: its up is the map's, never
 // the screen's), so it rolls with the stars when the ship rolls.
 //
@@ -42,7 +43,18 @@ import { SUN } from './layout';
 import { TILT } from './maw';
 
 const deg = (d) => (d * Math.PI) / 180;
-const LEAST = { hole: deg(4), nebula: deg(14), star: deg(4), pulsar: deg(2.5) };
+// (no least size for a star, the Maw or the Lantern: each is drawn at its true angle, and one under a pixel
+// across is not drawn at all. They were held at 4 and 2.5 degrees from anywhere, a glare a hundred pixels
+// wide for a sun whose true disc is one or two: the owner, 2026-12-14, "I still don't like how we can see
+// the stars/planets glow for our custom planets anywhere"; docs/decisions/2026-12-14-landmarks-at-their-
+// true-size.md. A nebula's row keeps its own: it is never drawn here)
+const LEAST = { hole: 0, nebula: deg(14), star: 0, pulsar: 0 };
+// the least a landmark is across on the screen to be drawn, in pixels, and where its far picture (a plain
+// disc of its own light) has wholly given way to its near one (the disc in its glare), in pixels across
+export const SHOWN = Object.freeze({ least: 1, plain: 8, whole: 40 });
+// how many pixels across an angle is, on a screen `height` pixels high through a lens whose
+// projection's [1][1] is `p11` (1 / tan(half the field of view))
+export const pxAcross = (angle, p11, height) => Math.tan(angle / 2) * p11 * height;
 const KIND = { star: 0, hole: 1, nebula: 2, pulsar: 3 }; // (2: a row, never drawn)
 const STAR_REAL = 40; // a star is real within this many of its radii
 const PULSAR_REAL = 20; // the Lantern within this many of its reach
@@ -55,13 +67,18 @@ export function landK(dist, real) {
   const t = Math.min(1, Math.max(0, (dist - real * (1 - FADE)) / (real * 2 * FADE)));
   return t * t * (3 - 2 * t);
 }
-// where the true size meets the least
-const meets = (r, least) => r / Math.tan(least / 2);
+// where the true size meets the least (nowhere, with no least: the hand-over is then the other bound's)
+const meets = (r, least) => (least > 0 ? r / Math.tan(least / 2) : Infinity);
 // The Maw's disk is so wide that's past the camera's far plane (scene.js's
 // 45000): the real thing would be cut off before the landmark took over. It
 // hands over nearer, where the landmark's drawn at its true size anyway
 // (drawnAngle), so all through the crossfade it's whole and the two agree
 const HOLE_REAL_MOST = 34000;
+
+// The Sun stands a whole orbit from home (layout.js's SUN, the system law's 1 AU), past
+// the far plane too: it hands over as the Maw does, and it is never drawn wider than home
+// sees it (its true size from Earth's orbit, not the 4° a far star is held to: from home
+// the Sun is the Sun's size)
 
 const wonder = (id) => WONDERS.find((w) => w.id === id);
 const star = (w) => ({ id: w.id, kind: 'star', group: w.id, r: w.r, least: LEAST.star, real: w.r * STAR_REAL, colors: [w.color], sector: w.sector ?? 'main' });
@@ -71,7 +88,7 @@ const lantern = wonder('lantern');
 export const LANDMARKS = [
   { id: 'maw', kind: 'hole', group: 'maw', r: maw.disk, least: LEAST.hole, real: Math.min(meets(maw.disk, LEAST.hole), HOLE_REAL_MOST), colors: ['#fff3e0', '#ff6a2a'], sector: 'main' },
   ...['ember', 'halcyon', 'curvesun', 'vesper', 'chorus', 'schism'].map((id) => star(wonder(id))),
-  { id: 'sun', kind: 'star', group: 'sun', r: SUN.r, least: LEAST.star, real: SUN.r * STAR_REAL, colors: ['#ffcf6a'], sector: 'main' },
+  { id: 'sun', kind: 'star', group: 'sun', r: SUN.r, least: LEAST.star, real: Math.min(SUN.r * STAR_REAL, HOLE_REAL_MOST), colors: ['#ffcf6a'], sector: 'main' },
   { id: 'twins', kind: 'star', group: 'twins', part: 0, r: twins.r, least: LEAST.star, real: twins.r * STAR_REAL, colors: [twins.color], sector: 'main' },
   { id: 'twins', kind: 'star', group: 'twins', part: 1, r: twins.pair.r, least: LEAST.star, real: twins.r * STAR_REAL, colors: [twins.pair.color], sector: 'main' },
   { id: 'lantern', kind: 'pulsar', group: 'lantern', r: lantern.r, least: LEAST.pulsar, real: reachOf(lantern) * PULSAR_REAL, colors: [lantern.color], sector: 'main' },
@@ -125,7 +142,9 @@ attribute vec3 aCol1;
 attribute float aK;
 attribute vec3 aAxis;
 uniform float uFar;
+uniform float uHeight;
 uniform vec3 uCam;
+varying float vPx;
 varying vec2 vUv;
 varying float vKind;
 varying vec3 vCol0;
@@ -147,6 +166,8 @@ void main() {
   // the Maw's axis in that square's terms (x across, y up, z toward you)
   vAxis = normalize(vec3(dot(aAxis, right), dot(aAxis, up), -dot(aAxis, f)));
   float extent = uFar * tan(aSize * 0.5);
+  // (how many pixels across it is drawn: pxAcross)
+  vPx = tan(aSize * 0.5) * projectionMatrix[1][1] * uHeight;
   vec3 corner = aCenter + (right * position.x + up * position.y) * extent;
   gl_Position = aK > 0.0 ? projectionMatrix * modelViewMatrix * vec4(corner, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
   // (never cut by the far plane: on foot it's at the landing's sky,
@@ -156,6 +177,7 @@ void main() {
 
 const FRAG = /* glsl */ `
 uniform float uTime;
+varying float vPx;
 varying vec2 vUv;
 varying float vKind;
 varying vec3 vCol0;
@@ -164,14 +186,17 @@ varying float vK;
 varying vec3 vAxis;
 // a big sun, from far off (galaxy/sky.js's, made to carry across the map):
 // a white-hot disc in a close glare of its colour, with short faint rays
+// Far off, where the whole square is a few pixels, it is a plain disc of its own light, its true size, with
+// no glare and no rays (far: 1 under SHOWN.plain pixels across, 0 from SHOWN.whole)
 vec3 sunOf(vec2 uv, vec3 col) {
   float r = length(uv);
-  float disc = smoothstep(0.06, 0.045, r);
+  float far = 1.0 - smoothstep(${SHOWN.plain.toFixed(1)}, ${SHOWN.whole.toFixed(1)}, vPx);
+  float disc = smoothstep(mix(0.06, 1.0, far), mix(0.045, 0.7, far), r);
   // (its glare kept close and its rays faint: a sun seen across space, not a lens flare)
   float glow = exp(-r * 7.0) * 0.95 + exp(-r * 2.6) * 0.12;
   float a = atan(uv.y, uv.x);
   float rays = pow(abs(cos(a * 3.0)), 60.0) * exp(-r * 4.0) * 0.18 + pow(abs(cos(a * 2.0 + 0.6)), 90.0) * exp(-r * 4.5) * 0.1;
-  return (col * 1.6 * (glow + rays) + vec3(6.0) * disc) * smoothstep(1.0, 0.65, r);
+  return (col * 1.6 * (glow + rays) * (1.0 - far) + mix(vec3(6.0), col * 6.0, far * 0.5) * disc) * mix(smoothstep(1.0, 0.65, r), 1.0, far);
 }
 void main() {
   vec2 uv = vUv;
@@ -241,7 +266,7 @@ export function createLandmarks(parent, { skyFar }) {
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uFar: { value: skyFar }, uCam: { value: new THREE.Vector3() }, uTime: { value: 0 } },
+    uniforms: { uFar: { value: skyFar }, uHeight: { value: 1080 }, uCam: { value: new THREE.Vector3() }, uTime: { value: 0 } },
     // premultiplied: light adds, the shadow takes away what's behind
     blending: THREE.CustomBlending,
     blendSrc: THREE.OneFactor,
@@ -265,8 +290,9 @@ export function createLandmarks(parent, { skyFar }) {
   const sphere = new THREE.Sphere();
   return {
     mesh,
-    update(camera, t = 0, { sector = 'main', groups = () => null, orbitT = t } = {}) {
+    update(camera, t = 0, { sector = 'main', groups = () => null, orbitT = t, height = globalThis.innerHeight || 1080 } = {}) {
       mat.uniforms.uTime.value = t;
+      mat.uniforms.uHeight.value = height;
       parent.updateWorldMatrix(true, false);
       parent.worldToLocal(camera.getWorldPosition(camAt));
       mat.uniforms.uCam.value.copy(camAt);
@@ -292,8 +318,10 @@ export function createLandmarks(parent, { skyFar }) {
         const s = dist > 1e-6 ? skyFar / dist : 0;
         A.aCenter.setXYZ(i, camAt.x + dx * s, camAt.y + dy * s, camAt.z + dz * s);
         A.aSize.setX(i, drawnAngle(l.r, dist, l.least));
-        A.aK.setX(i, k);
-        if (k > 0 && !seen) {
+        // (under a pixel across it is not drawn: no speck held on the sky for a thing too far to see)
+        const shown = pxAcross(drawnAngle(l.r, dist, l.least), camera.projectionMatrix.elements[5], height) >= SHOWN.least;
+        A.aK.setX(i, shown ? k : 0);
+        if (k > 0 && shown && !seen) {
           sphere.center.set(camAt.x + dx * s, camAt.y + dy * s, camAt.z + dz * s).applyMatrix4(parent.matrixWorld);
           sphere.radius = skyFar * Math.tan(drawnAngle(l.r, dist, l.least) / 2) * Math.SQRT2;
           seen = frustum.intersectsSphere(sphere);

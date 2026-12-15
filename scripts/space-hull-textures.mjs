@@ -12,7 +12,7 @@
 //                            under MetalPlates014's scratches and smudges: a hull's skin
 //   worn     MetalPlates014  big scratched plates: trim, decks, a used hull
 //   dark     Metal046A       dark pitted steel: trusses, machinery, undersides
-//   rust     MetalPlates013  plates run with rust: wrecks
+//   rust     MetalPlates013  plates run with rust: the weathered stations, wrecks (ETC1S: grain)
 //   rock     Rock030         craggy stone: the rock a station is built on (its colour and normal alone)
 //
 // A set is three pictures a size: <set>-color (sRGB; made a detail map, its
@@ -46,7 +46,7 @@ export const SETS = {
   plating: { bake: { seed: 'space-hull-plating', min: 150, worn: 0.3, tone: 0.07, hatches: 0.16, louvres: 0.1, rivets: 0.28 }, wear: 'MetalPlates014' },
   worn: { id: 'MetalPlates014' },
   dark: { id: 'Metal046A', etc1s: true },
-  rust: { id: 'MetalPlates013', keep: true },
+  rust: { id: 'MetalPlates013', keep: true, etc1s: true },
   rock: { id: 'Rock030', roles: ['color', 'normal'], etc1s: true }, // (matt and no metal throughout: lib/three/hull/materials.js)
 };
 export const SIZES = { 4096: '4k', 2048: '2k', 1024: '1k' };

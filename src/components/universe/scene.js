@@ -119,7 +119,7 @@ import { GLANCE, catchUp, fightSteps, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels, noseClear } from './sceneLabels';
-import { BELT, BODIES, HOME_OUT, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
+import { BELT, BODIES, HOME_OUT, ORDER, POSITIONS, REACH, RIM, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures, orbitSolids } from './planets';
 import { detailLevel } from '../../lib/detail';
@@ -230,7 +230,7 @@ import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
 import { DEEP, DEEP_MOVERS, WONDERS, openness, reachOf, wonderById } from './deep';
-import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, holeLight, lightAt, sunFor } from './lighting';
+import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, SUN_LIGHT, dayYaw, holeLight, lightAt, sunFor } from './lighting';
 import { readSkyLevel } from './skyLevel';
 import { MOVERS, systemOf } from './systems';
 import { rampOf } from './waypoints';
@@ -421,6 +421,9 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const apart = (ax, ay, az, bx, by, bz) => Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
+// a station's big sign shows in flight within this many of its reach (on approach), or picked or aimed at
+const SIGN_NEAR = 10;
+
 export async function create(canvas, ctx) {
   const { reduced } = ctx;
   let props = ctx;
@@ -559,7 +562,7 @@ export async function create(canvas, ctx) {
   // compiled: the ambient's light from a probe with the near worlds' in it,
   // the finish on what the house look takes on, the ship's own shadow, its
   // live reflections and its engines' and the blasts' light, by the detail
-  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() } }); // (each thunk reads a name declared further down)
+  const spaceLit = createSpaceLight({ renderer, scene, map, camera, house, key, ambient, skyLevel, sky: T['sky-glow'], detail: device().detail, hero: () => (footOn() && foot.shade) || state.model?.group || null, hide: () => [dust.points, engines.mesh, engines.flames, ...exhaust.meshes, exhaust.sparks.mesh, sun.group], worlds: { near: () => nearest, sun: (id) => sunInMap[id], lit: (id) => worldLit[id].value, albedo: (id) => byId(id)?.palette?.base, key: keyFull }, engine: () => exhaust, blasts: { glows: (into) => blasts.glows(into) }, reflect: { probe: () => skyReflect, ready: () => mapSky.settled() && !onFoot(), whole: () => reflectWhole() }, station: (out) => places?.nearStation?.(out) ?? null }); // (each thunk reads a name declared further down)
   // (drawn at the most the runtime's quality gives, module.js's 2 at most:
   // the budget's least and the visitor's render resolution over a canvas of
   // the screen's own pixels, module.js's `canvas: 'screen'`, the pace's
@@ -671,11 +674,9 @@ export async function create(canvas, ctx) {
   // the sun in the middle, warming the stations round it
   const sun = buildSun(T);
   map.add(sun.group);
-  // (its strength grown with the ring, so a light falling off as
-  // distance^1.4 is as bright on the stations as it was at the first ring,
-  // 85 out; its reach with the home system, scale.js, and the ring moved out,
-  // layout.js's HOME_OUT, past the belt: the same share of it at the ring)
-  const sunLight = new THREE.PointLight('#ffd6a8', 890 * (RING / 85) ** 1.4, 320 * HOME_SPREAD * SUN_SCALE * HOME_OUT, 1.4);
+  // (from the Sun an orbit off, whole through its system, as bright on the
+  // stations as the home sun's light was on its ring: lighting.js's SUN_LIGHT)
+  const sunLight = new THREE.PointLight('#ffd6a8', SUN_LIGHT.intensity, SUN_LIGHT.range, SUN_LIGHT.decay);
   map.add(sunLight);
   sunLight.position.set(SUN.at[0], SUN.at[1], SUN.at[2]); // (the Sun's light from where the Sun is: it sat at the map's middle unsaid)
 
@@ -2130,7 +2131,10 @@ export async function create(canvas, ctx) {
       }
       // The printed sign takes over when you can read it up close. On the
       // overview its screen-space label does the job at any zoom or DPI.
-      m.visible = state.view !== 'map' && (!overview || (state.sel === g.id && g.x1 - g.x0 >= 96));
+      // In flight a station's sign shows on approach, or picked or aimed at: not across the whole home system
+      // (the owner's rule, docs/health/RULES.md, 2026-12-15; aim.js's nameShows, the names' own).
+      const asked = state.sel === g.id || state.aim?.id === g.id || g.z < (REACH[g.id] ?? 0) * SIGN_NEAR;
+      m.visible = state.view !== 'map' && (overview ? state.sel === g.id && g.x1 - g.x0 >= 96 : asked);
     }
   };
 
@@ -2274,7 +2278,10 @@ export async function create(canvas, ctx) {
   };
 
   const paintStates = () => {
-    for (const p of planets) p.setState({ hover: state.hover === p.id, selected: state.sel === p.id, dim: Boolean(state.sel) && state.sel !== p.id });
+    // (a world's air brightens for the hover and the pick in the map's own view only: in flight nothing is drawn
+    // brighter to be found, the owner's rule, docs/health/RULES.md, 2026-12-15)
+    const mapView = (!flying() && !onFoot()) || state.view === 'map';
+    for (const p of planets) p.setState({ hover: mapView && state.hover === p.id, selected: mapView && state.sel === p.id, dim: Boolean(state.sel) && state.sel !== p.id });
     const els = props.labels?.current;
     if (els) for (const [id, el] of Object.entries(els)) el?.toggleAttribute('data-hover', state.hover === id);
   };
@@ -3525,24 +3532,12 @@ export async function create(canvas, ctx) {
   const podTag = { at: { x: 0, y: 0, z: 0 }, name: '' }; // (your cargo pod's tag in flight: frame.js's pod)
   const navIn = { at: null, reach: 0, way: false, name: '', text: null }; // (the way to go in flight)
   const footBack = { at: [0, 0, 0], reach: 0, way: false, name: '', text: '', dist: 0 }; // (on foot, the way back to the ship)
-  // where you're going: the autopilot's goal, the picked place you're not
-  // yet at, or, out in deep space with nowhere picked, the nearest wonder
-  // ahead (as a waypoint, fainter)
-  const navGoal = (s) => {
+  // where you're going: the autopilot's goal, or the picked place you're not yet at; nothing unasked (a wonder
+  // ahead was shown as a waypoint with nothing picked: the owner's rule, docs/health/RULES.md, 2026-12-15,
+  // "Nothing is drawn to be found")
+  const navGoal = () => {
     const id = state.auto?.id ?? (state.sel && state.sel !== state.at ? state.sel : null);
-    if (id) return { id, way: false };
-    if (openness(s.x, s.y, s.z) < 0.25) return null;
-    let best = null;
-    for (const wd of WONDERS) {
-      const d = apart(s.x, s.y, s.z, wd.at[0], wd.at[1], wd.at[2]);
-      if (d > 6500 || d < reachOf(wd) * 1.3) continue;
-      const [nx, ny, nz] = nose(s);
-      const ahead = ((wd.at[0] - s.x) * nx + (wd.at[1] - s.y) * ny + (wd.at[2] - s.z) * nz) / d;
-      if (ahead < 0.45) continue; // within about 63° of the nose
-      const score = d * (2 - ahead);
-      if (!best || score < best.score) best = { id: wd.id, way: true, score };
-    }
-    return best;
+    return id ? { id, way: false } : null;
   };
   // the goal as the HUD draws it: where it is and how big round it, or
   // null where there's nothing to point at
@@ -6482,7 +6477,9 @@ export async function create(canvas, ctx) {
     const skyOn = skyLight.step(footOn() ? foot.sky : null, { key: keyFull.intensity, ground: foot.sky?.ground, dt });
     setToonSky(scene, skyOn); // (and in a drawn figure's shade: lib/three/toonSky.js; nought off the ground, where the probe lights it)
     // (out in space a fill with no star behind it is no light at all: only a second star's own stays)
-    inSpace = !footOn() && !dock.hides();
+    // (in a station: inside its rooms, hides(), or in its own hangar as a ship lands or launches, indoors(): the
+    // station's light then, its ambient and fill, as spaceLit.frame below reads it)
+    inSpace = !footOn() && !dock.hides() && !dock.indoors();
     const fillTo = inSpace && l.fill.id === null ? 0 : l.fill.strength * (skyOn ? 1 - foot.sky.day : 1);
     fill.intensity += Math.max(-k, Math.min(k, fillTo - fill.intensity));
     // and a world between the ship and its star: its shadow, the key dimmed and
@@ -6933,7 +6930,7 @@ export async function create(canvas, ctx) {
     if (houseFrames++ % 30 === 0) house.adopt(scene);
     deep.update(t, eye, camLocal, { plasmaTime, orbitT: state.worldT, names: footOn() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
     const skySector = mapSectorOf(camLocal.x, camLocal.y, camLocal.z);
-    farStars.update(eye, dt, { focus: state.jump?.id ?? state.aim ?? state.auto?.id ?? null, sector: skySector, live: !reduced });
+    farStars.update(eye, dt, { sector: skySector, live: !reduced });
     mapSky.focus(state.jump?.id ?? state.aim ?? state.auto?.id ?? null); // (and the sky's own, the far stars and galaxies)
     landmarks.update(eye, t, { sector: skySector, groups: landmarkGroup, orbitT: state.worldT });
     aimAt();

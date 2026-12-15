@@ -3,6 +3,7 @@
 The owner’s extraction of EA DICE’s Star Wars Battlefront II (2017), used with permission on this non-commercial fan project ([the decision](../decisions/2026-10-10-battlefront-2017-assets.md)). It lives in two private buckets on the owner’s Supabase project:
 
 - **`bf2017-assets`**: the 2017 game. `web/models/` (one GLB a model a LOD: `<name>_mesh.glb`, `<name>_mesh_lod1.glb` … `_lod5.glb`), `web/collision/` (a collision GLB a model), `web/textures/` (still uploading: KTX2 now, PNG perhaps later), `web/models.jsonl` (the manifest: one line a model, 13,871 of them, with the LOD chain, bounds, rig, textures and the derived maps’ recipe) and `data/` (Frostbite records, reference only).
+- Since 2026-10-24 the same bucket also holds `extract/` (the uncompressed export) and `library/` (every map at its native size, up to 8,192, and the lighting): the max cuts read those ([the bucket’s best](bucket-best.md)).
 - **`bf2-extract`**: the classic (2005) edition. Empty so far; `scripts/battlefront-import.mjs` is its importer if it fills with `.msh` and `.tga`.
 
 The GLBs are `gltfpack` output (meshopt, quantised, metal-rough) whose textures are **not embedded**: each names a KTX2 by a path relative to itself (`../../../../../textures/<path>/<name>_cs.ktx2`). A model fetched without its textures draws nothing.

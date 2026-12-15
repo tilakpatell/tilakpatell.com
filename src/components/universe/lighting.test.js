@@ -7,7 +7,6 @@ import { WONDERS } from './deep';
 
 const len = (a) => Math.hypot(...a);
 const norm = (a) => a.map((v) => v / len(a));
-const neg = (a) => a.map((v) => -v);
 const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
 const close = (want) => ({ asymmetricMatch: (got) => got.every((v, i) => Math.abs(v - want[i]) < 1e-3), toString: () => `close to ${want}` });
 
@@ -20,10 +19,12 @@ describe('which star lights a point', () => {
 
   it('weighs a star by the square of its distance, cut softly past its reach', () => {
     const sun = STARS.find((s) => s.id === 'sun');
-    expect(weightOf(sun, [200, 0, 0]) / weightOf(sun, [400, 0, 0])).toBeCloseTo(4, 3);
-    expect(weightOf(sun, [sun.reach * 1.5 + 1, 0, 0])).toBe(0);
+    // (from where the Sun is: Earth's orbit off, layout.js)
+    const out = (d) => [SUN.at[0] + d, SUN.at[1], SUN.at[2]];
+    expect(weightOf(sun, out(20000)) / weightOf(sun, out(40000))).toBeCloseTo(4, 3);
+    expect(weightOf(sun, out(sun.reach * 1.5 + 1))).toBe(0);
     // (never more than at its own surface)
-    expect(weightOf(sun, [1, 0, 0])).toBeCloseTo(weightOf(sun, [SUN.r, 0, 0]), 9);
+    expect(weightOf(sun, out(1))).toBeCloseTo(weightOf(sun, out(SUN.r)), 9);
   });
 
   it('the home sun lights the home system from where it is', () => {
@@ -66,7 +67,8 @@ describe('which star lights a point', () => {
     const p = POSITIONS.middleearth;
     const vesper = STARS.find((x) => x.id === 'vesper').at;
     expect(dot(d, norm(vesper.map((v, i) => v - p[i])))).toBeCloseTo(1, 9);
-    expect(dot(sunFor('home'), norm(neg(POSITIONS.home)))).toBeCloseTo(1, 9);
+    // (the Sun's own way from the station, wherever the Sun is: not the way to the middle of the ring)
+    expect(dot(sunFor('home'), norm(SUN.at.map((v, i) => v - POSITIONS.home[i])))).toBeCloseTo(1, 9);
     // and every world has one, however far out
     for (const id of Object.keys(POSITIONS)) expect(len(sunFor(id))).toBeCloseTo(1, 6);
   });
@@ -124,20 +126,27 @@ describe('the worlds in their stars’ light', () => {
     // a star's near world and its far one are in different light
     expect(lightAt(POSITIONS.marvel).key.strength).toBe(KEY);
     expect(lightAt(POSITIONS.transformers).key.strength).toBeLessThan(KEY * 0.65);
-    expect(lightAt(POSITIONS.travel).key.strength).toBeLessThan(lightAt(POSITIONS.caribbean).key.strength * 0.8);
+    // Earth is home, in the Sun's whole light
+    expect(lightAt(POSITIONS.travel).key).toMatchObject({ id: 'sun', strength: KEY });
   });
   it('falls away from the home sun by the square: whole across the home system, dusk by two thousand out, the floor past that', () => {
+    // (measured from the Sun, straight up off the plane the neighbourhoods lie on, so no other star is nearer: whole
+    // out to a fifth past Earth's orbit, which takes in home, then the square, down to the floor, the Sun's all the way)
+    const out = (d) => [SUN.at[0], SUN.at[1] + d, SUN.at[2]];
+    expect(FULL.sun).toBeCloseTo(1.2 * len(SUN.at), 6);
     expect(lightAt([HOME_RADIUS, 0, 0]).key.strength).toBe(KEY);
-    expect(lightAt([FULL.sun, 0, 0]).key.strength).toBeCloseTo(KEY, 9);
-    expect(lightAt([FULL.sun * 1.25, 0, 0]).key.strength).toBeCloseTo(KEY / 1.5625, 6);
+    expect(lightAt([0, 0, 0]).key.id).toBe('sun');
+    expect(lightAt(out(FULL.sun)).key.strength).toBeCloseTo(KEY, 9);
+    expect(lightAt(out(FULL.sun * 1.25)).key.strength).toBeCloseTo(KEY / 1.5625, 6);
     let last = Infinity;
-    for (let x = 200; x < 30000; x *= 1.2) {
-      const k = lightAt([x, 0, 0]).key.strength;
+    for (let d = 20000; d < 3000000; d *= 1.2) {
+      const k = lightAt(out(d)).key.strength;
       expect(k).toBeLessThanOrEqual(last);
       last = k;
     }
-    expect(lightAt([2000, 0, 0]).key.strength).toBe(FLOOR);
-    expect(lightAt([2000, 0, 0]).key.id).toBe('sun'); // (dim, and still the sun's, from its way)
+    const dusk = FULL.sun * Math.sqrt(KEY / FLOOR);
+    expect(lightAt(out(dusk * 1.01)).key.strength).toBe(FLOOR);
+    expect(lightAt(out(dusk * 1.01)).key.id).toBe('sun'); // (dim, and still the Sun's, from its way)
   });
   it('a star’s share is 1 out to its full distance, then the square, then nothing past its reach', () => {
     const ember = STARS.find((x) => x.id === 'ember');
@@ -181,7 +190,8 @@ describe('the worlds in their stars’ light', () => {
   it('far out past the stars the light falls toward its floor', () => {
     // (out past the main map's edge on the far side from the Rick and Morty
     // sector, layout.js: past both their suns' reaches since the spread)
-    const l = lightAt([0, 0, 90000]);
+    // (and past the Sun's own, which is its whole system's now: five million out)
+    const l = lightAt([0, 0, 5000000]);
     expect(l.key.strength).toBeLessThan(1.5);
     expect(l.key.strength).toBeGreaterThanOrEqual(0.9);
   });

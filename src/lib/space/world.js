@@ -25,12 +25,21 @@
 //     with the climate its own navigation hands it; the sea's level is the datum)
 //   climateOf(world, dir, { light, local, dayNumber }) → Astra's climate there (°C, m/s, cover, the biome):
 //     its own climateAt, on the world at its real size, so the wind is Astra's own number
+//   AIR → the constants the wind aloft is worked from (./jet.js)
+//   jetOf(world) → { jet (m/s), top (m) }: the jet stream at the tropopause, by the thermal wind (./jet.js)
+//     from the world's real radius, rotation, gravity and temperature; none where there is no air
+//   windOf(world, dir, { height, ...frame }) → { surface, jet, top, speed }: the wind `height` metres over the
+//     ground: Astra's surface wind at 10 m, the jet at the tropopause, a smooth climb between
+//   profileWorld(profile) → the world Astra's climate reads, made from the site's profile of a planet
+//     (lib/space/astra.js's astraOf: the same planet the map draws), at its real radius: the seam the flight's
+//     weather reads its wind through until generated worlds are Astra's own (a weather of its own replaces it)
 
 import { lookup } from '../../astra/expedition.js';
 import { terrainHeight } from '../../astra/terrain.js';
 import { climateAt } from '../../astra/climate.js';
 import { Vector3 } from 'three';
 import { astraOfOld } from './oldIds.js';
+import { AIR, jetSpeed, windAt } from './jet.js';
 
 const ASTRA = /^u1:mw:\d+(?::\d+(?::\d+)?)?$/;
 
@@ -74,4 +83,32 @@ export function heightOf(o, [x, y, z]) {
 
 export function climateOf(o, [x, y, z], { light = null, local = null, dayNumber = 0 } = {}) {
   return climateAt({ obj: o, eye: new Vector3(x, y, z), light, local, dayNumber });
+}
+
+export { AIR };
+
+// (the world's numbers the thermal wind reads; a Solar System body that has none takes Earth's air: AIR's defaults)
+export function jetOf(o) {
+  if (!o?.air) return { jet: 0, top: 0 };
+  const T = o.temp || o.eq || AIR.temp;
+  const g = o.g || AIR.gravity;
+  const molar = (o.world?.molarMass ?? AIR.molar) / 1000;
+  const H = o.scaleHeight ? o.scaleHeight * 1000 : (AIR.R * T) / (molar * g);
+  const redistribution = o.world?.redistribution ?? AIR.redistribution;
+  const day = Math.abs(o.spin || 1) * 86400;
+  return jetSpeed({ g, T, dT: AIR.polar * T * (1 - redistribution), radius: o.r * 1000, omega: (2 * Math.PI) / day, top: AIR.top * H });
+}
+
+export function windOf(o, dir, { height = AIR.ground, ...frame } = {}) {
+  const surface = climateOf(o, dir, frame).wind || 0;
+  const { jet, top } = jetOf(o);
+  return { surface, jet, top, speed: windAt(surface, jet, top, height) };
+}
+
+const WORLD_KEYS = ['regime', 'condensate', 'haze', 'column', 'jet', 'stellarLock', 'redistribution', 'storage', 'molarMass'];
+export function profileWorld(p) {
+  if (!p) return null;
+  const world = {};
+  for (const k of WORLD_KEYS) if (p[k] !== undefined) world[k] = p[k];
+  return { ...p, r: p.radiusKm, g: p.gravity, m: p.massEarth, world };
 }

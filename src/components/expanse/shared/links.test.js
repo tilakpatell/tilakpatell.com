@@ -27,14 +27,18 @@ import { addBodies } from '../gen/systems';
 // system's distances and are the kind their star's light makes: each planet goes round further out on the line it
 // always had, two in three are another kind, so their moons are another number, and a field goes out with its
 // system's edge; no planet or list row is renumbered, and `systems`, `stations`, `things` and `wonders` are main's:
-// decisions/2026-12-08-planets-form-by-their-stars-light.md.)
+// decisions/2026-12-08-planets-form-by-their-stars-light.md. And, 2026-12-14, sector E:-1,0's `things` and `extras`
+// alone: the home system became the Solar System at the owner's word (“Put the home system things around our solar
+// system earth etc”, the placement approved the same day), the Sun went out to Earth's orbit, 150,000 from home in
+// that sector, and the 23 things and 2 fields that lay within the room kept round it (keepOuts.js's SUN_KEEP, as
+// home's) are made no more; no system, planet, moon, station or wonder moved, and no other sector's row changed.)
 // So the arrival's list (w4, lane 4c's Tempest),
 // which main left empty in every sector, is held by its own test below and
 // left out of `extras`: main's list rows hash as they did.
 const MAIN = {
   'E:0,0': { systems: '113:058430df10fc012b', planets: '433:00e4ce8de916cc17', moons: '776:e6a317964e0540ba', stations: '50:187434ea9b7e194d', things: '7877:54e75f4eb64c99bc', extras: '64:67d8794d05471008', wonders: '0:4f53cda18c2baa0c' },
   'E:1,0': { systems: '276:1e83246db3f7c95d', planets: '1091:1f545deb5bb46f27', moons: '2203:4737078e6dd137d2', stations: '87:3183f747b9c06b28', things: '7957:6e23075e67158a66', extras: '256:4026a80a4cfc8cbe', wonders: '0:4f53cda18c2baa0c' },
-  'E:-1,0': { systems: '236:ec7e72a1089645b4', planets: '871:4be68c2414808774', moons: '1844:dfb9ccb4572437e6', stations: '81:72b3f7c7d1dff1cb', things: '7962:041669aab5ec51db', extras: '256:45480c0ee00757c8', wonders: '2:029c8981959f055d' },
+  'E:-1,0': { systems: '236:ec7e72a1089645b4', planets: '871:4be68c2414808774', moons: '1844:dfb9ccb4572437e6', stations: '81:72b3f7c7d1dff1cb', things: '7939:bacec5c1dcca1844', extras: '254:010da073055b8811', wonders: '2:029c8981959f055d' },
   'E:0,1': { systems: '302:b2b115f75fc5c9d7', planets: '1134:84481ac7e693c493', moons: '2309:8808f9268dd7a6a9', stations: '101:1dd6a3386aacc561', things: '7964:a368469751b90869', extras: '296:e435006b190a0cd2', wonders: '0:4f53cda18c2baa0c' },
   'E:0,-1': { systems: '271:a54223419d508dc3', planets: '992:e5081495d6dd8449', moons: '2093:e58af0fc965c0bb8', stations: '90:7630cbf3560bb782', things: '7923:c445da68c56bd4f8', extras: '298:b1d21855f93e9960', wonders: '1:64add61391aa5bab' },
   'E:2,1': { systems: '297:a8e8e92488845ee4', planets: '1149:ddc2b4b5fe8e2ddb', moons: '2441:a772c2ef541cc2b1', stations: '106:bf963fedb5024bdc', things: '7953:c473afa19d122fb0', extras: '307:be9580c0e445046e', wonders: '1:ca78423a69562a0a' },
