@@ -16,7 +16,7 @@
 
 import * as THREE from 'three';
 
-const COLOUR = ['map', 'emissiveMap'];
+const COLOUR = ['map', 'plateColourMap', 'emissiveMap'];
 const DATA = ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'clearcoatNormalMap'];
 export const MAP_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap'];
 const GLOW = /glow|light|engine|thrust|lamp/i;
@@ -57,7 +57,7 @@ export function dressShip(root, { anisotropy = 16, envIntensity = 1, shadows = t
       m.needsUpdate = true;
     }
     if ('envMapIntensity' in m) m.envMapIntensity = envIntensity;
-    if (GLOW.test(m.name ?? '') && m.emissive && m.toneMapped !== false) {
+    if (!m.userData?.hull && GLOW.test(m.name ?? '') && m.emissive && m.toneMapped !== false) {
       if (m.emissive.getHex() === 0) m.emissive.copy(m.color);
       m.emissiveIntensity = Math.max(m.emissiveIntensity ?? 1, 2.5);
     }

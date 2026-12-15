@@ -12,21 +12,14 @@ const models = {
   tiedefender: 'tie-defender',
 };
 
-// The kinds with a lower level of their own mesh, <name>.lo.glb: fewer
-// triangles and 1,024-texel maps (scripts/imperial-cuts.mjs). Low and Mid draw
-// it close, so they see the same ship as High does.
-const LEVELLED = new Set(['tie', 'interceptor', 'tieadvanced', 'tiebomber', 'tiedefender']);
-
-// Which file a ship is drawn from. Range 'far' is the single mesh with no
-// maps, for a formation of glints. Close by, High and Ultra take the master.
-// Low and Mid name the master too where the kind has a lower level, and the
-// shared loader fetches its .lo.glb (./lighter.js). Without one, Mid takes
-// the destroyer's own mesh with 1,024-texel maps and the fighters' far mesh,
-// and Low the far mesh of every ship. Neither level fetches a master.
+// At close range, fighters and the Destroyer use their own lighter cut on
+// Mid. Low keeps each fighter's lighter cut but uses the distant Destroyer.
+// Name the master so the shared loader can substitute .lo.glb (lighter.js).
+// Distant glints always use the single mesh without maps.
 export function imperialHull(kind, range = 'near', level = detailLevel()) {
   if (!Object.hasOwn(models, kind)) return null;
   const capital = kind === 'destroyer';
-  const light = !LEVELLED.has(kind) && (level === 'low' || (level === 'mid' && !capital));
+  const light = capital && level === 'low';
   const cut = range === 'far' || light ? '.far' : '';
   return { url: '/models/imperial/' + models[kind] + cut + '.glb', nose: capital ? Math.PI : 0 };
 }

@@ -1,0 +1,38 @@
+Real-galaxy lane hand-over, 2026-12-15 (session_01HdSkfBttnFsomQxRz4NmJu). Stopped because the usage limit is near.
+
+DONE
+- #2621 claude/real-galaxy-home-system, head 100e48c34: Earth is home at the origin, the Sun one orbit off at true size, with an even sunlight (decay 0).
+  Main is merged in. Fixed the AI check: the fight benches flew from the origin, which is inside Earth now, so they start at ship.test.js's open spot.
+  Local results: lint, test (33,407 passed), build, health, docs and fight-bench (16/16) all green. online-check --fly is ALL OK locally.
+  The Multiplayer (fly) failure was a page.goto 30 s timeout on a cold dev server. Sent to the captain.
+- #2662 claude/real-galaxy-old-ids, head db6c3e8ad: old sector ids map to u1:<galaxy>:<n> one to one. Main is merged in; all five checks green locally.
+  Not yet sent to the captain (see the end).
+- claude/astra-galaxy, head 0d859073e (pushed, no PR, per the route lane): the map's generated planets and moons are Astra's, lazy and memoised.
+  Generation is byte-equal to the old generator. The 600 ms budget is met as written. Only the planets and moons digests were retaken, with an old-link slot test.
+  Rogues use rogueOfOld. The route lane merges it into claude/astra-switch. It was not merged with main.
+- Home-system sheet (old then new; Earth among the stations, the Sun at true size, the system lit):
+  docs/superpowers/evidence/home-system/home-system-sheet.jpg, with its single shots. The orchestrator asked for it after #2621 lands; it is on this branch.
+
+LEFT, IN ORDER
+1. #2621 lands (the captain). If fly times out again, rerun it: it is a cold page load, not the branch.
+2. Square law: claude/real-galaxy-sun-square-law (ff491616e, stacked on the move).
+   Merge main after #2621, then tune SUN_MOST with #2610's meter: near the Sun, a ship must not wash white.
+   Run the five checks, open a PR, send it to the captain.
+3. claude/real-galaxy-lattice (b055d27fb, stacked on the move): the galaxy lattice, 10-Mpc cells.
+   Also has the galaxies.js wide() fix. Merge main, check, PR.
+4. claude/real-galaxy-astra-rows (da4830e99): golden Astra rows. Waits on the route lane's conflicts in astra-in-site.
+5. claude/real-galaxy-expanse-astra (00d5fcb73): the plan docs/superpowers/plans/2026-12-15-the-expanse-is-astras.md, plus starsNear and astraSystem.
+   Merge main, check, PR.
+6. B2.3 real-scale relayout, on the approved terms:
+   - behind the switch, byte-equal while off;
+   - old ids resolve;
+   - multiplayer contents identical by address;
+   - density measured from the arrival;
+   - hooks agreed with the deep-space and sky lanes.
+   Not started.
+7. Rogues: world.js addressOf is wired by the route lane.
+
+BLOCKERS / KNOWN
+- On astra-galaxy, 47 expanse/flight/* tests fail. They belong to the route lane's branch, which takes them.
+- 1.5% of systems (32 of 2,125) still exceed their room under Astra bodies. Intrusions: 93, against the old generator's 91, of 32,938 objects.
+- The Multiplayer (fly) CI check can time out on a cold dev server's first page load.

@@ -1,0 +1,64 @@
+15  The immortality resort
+section: Cities, stations and crossings
+checked by a second reader: yes
+
+KIND: region of a planet
+
+WORTH GENERATING AS A WORLD: yes: the establishing shot gives sky, moons, mountains, a landmark mesa and a distinctive pink-magenta forest, enough for a full surface look.
+
+WHAT THE SCREENSHOTS SHOW: 1) 'The dome on the plateau': a wide landscape seen from within a forested valley looking slightly up. Centre: a flat-topped mesa of violet rock with steep sides that lean inward at roughly 65 to 75 degrees (a trapezoid profile, not vertical), ribbed with irregular gullies and a large arched hollow at the centre base; lit mauve on the right, indigo in shadow on the left. Across the whole summit sits a translucent pale aqua hemisphere (its top just clipped by the frame); inside it are gold-yellow structures (a ribbed shell or fan shape at left, a round pale-gold pavilion with an arched door at right) and thin pale cyan spires. Sky is pale yellow-green, more yellow near the horizon. Two small pale discs in the sky: a pinkish one upper left of the dome and a pale yellow, faintly mottled one at the right edge. Jagged pale lavender-white mountain ranges recede on both sides. Several thin horizontal streaks of blue-violet mist cross the base of the mesa and the far trees. The foreground valley is packed with round-crowned trees in hot pink, magenta and coral on clusters of thin dark stems; dark teal trees with drooping fringed crowns stand on a dark purple rock outcrop at lower right; pale blue-grey spiky rosette plants dot the ground; deep purple silhouetted growth at the bottom; one large pod-like plant with red-orange ribs over a dark body at lower left. The ground between trees is teal-blue, with ripple-like strokes in the foreground that could be ground cover or shallow water. No figures; scale is uncertain, but judged from the buildings under the dome the mesa is on the order of several hundred metres tall and the dome several hundred metres to a kilometre across.
+2) 'Drinks inside the resort': pillarboxed close shot. A man in a green polo at a red-brown bar with a pale cyan front edge, holding an orange cocktail with a green garnish and straws; a white-gloved hand enters from the left. Behind him: aliens at small round cream tables with red-orange seats (two tall pink-headed ones, a red frog-like one with yellow eyes and a hat, a yellow-orange crested one), sweeping arches in dark teal-blue and a lighter steel blue, a deep-blue aquarium-like panel with pink and purple coral shapes at left, a wide window onto a pale mint sky with pale cream spires and a faint lavender peak at right, a pale green floor, an olive ceiling with small yellow downlights.
+
+PALETTE: 
+  - #d8e69a sky at zenith, pale yellow-green
+  - #f1f1b2 sky at horizon, pale yellow
+  - #abf4df dome shell, translucent aqua
+  - #f5d178 gold structures under the dome
+  - #654d7c mesa rock, lit face, violet-mauve
+  - #4a4280 mesa rock in shadow, indigo
+  - #dfc6da distant mountains, pale lavender-white (shaded faces #c3c2f7 lilac-blue)
+  - #8a8cc0 valley mist, blue-violet (sampled #817fb7 to #979bc9)
+  - #d15074 tree canopy, hot pink
+  - #a42d79 tree canopy, magenta
+  - #7f2181 tree canopy, magenta-purple
+  - #de5262 tree canopy, coral red
+  - #269e9f teal trees, lit fringe (shade #0d2c44)
+  - #345e7a ground between trees, teal-blue (to #397488)
+  - #47305a foreground rock and silhouette, dark purple
+  - #d23e38 ribs of the large pod plant, red-orange
+  - #eacdb4 small moon, pinkish
+  - #edeba8 small moon, pale yellow
+  - #1b4867 interior arches, dark teal-blue (lighter arch #57a3b8)
+  - #d2fddf sky through the interior window, pale mint
+  - #8d492f bar top, red-brown
+  - #69947f interior floor, soft green
+
+SKY AND LIGHT: Clear, cloudless sky graded from pale yellow at the horizon to pale yellow-green overhead. No sun disc in frame; light is soft and comes from the upper right (the mesa's right face is lit, left in shadow). Two small pale discs (moons or planets), one pinkish and one pale yellow, each about a tenth of the dome's width. Thin flat streaks of blue-violet mist lie in the valley. Reads as calm morning or late afternoon.
+
+TERRAIN: A single isolated butte or mesa with steep, slightly inward-leaning walls (about 65 to 75 degrees) flaring a little at the base, and a dead-flat top. Around it a broad valley floor, then serrated high ranges with pale faces far behind. The rock is drawn violet to mauve. The ribbing is irregular: curved gullies, buttresses and one large arched hollow rather than regular columns. Valley ground is hidden under forest; visible patches are teal-blue. A dark purple rock outcrop sits in the right foreground.
+
+WATER AND WEATHER: No clearly open water. The teal-blue valley floor in the foreground carries ripple-like strokes and could be read as shallow still water or as blue-green ground cover; the picture does not settle it. Weather: still air with thin low mist streaks across the valley; no clouds, no precipitation. The interior shows a deep-blue aquarium-like panel.
+
+LIFE: Dense forest of round, cauliflower-crowned broadleaf trees in hot pink, magenta and coral, each on a cluster of thin dark stems, roughly uniform in height, filling the valley floor up to the mesa base; a group of dark teal trees with drooping, fringed crowns on a rock outcrop; pale blue-grey spiky rosette plants (agave-like) scattered on the ground; low dark purple undergrowth; one large pod-like plant with red-orange ribs at lower left. No animals in the exterior. Interior shows assorted alien guests: tall pink-headed ones, a red frog-like one, a yellow-orange crested one.
+
+BUILT THINGS: One translucent hemispherical dome sitting exactly on the mesa rim, enclosing gold curved buildings (a ribbed shell-like hall, a round pavilion with an arched door) and slender pale cyan spires. Inside: a bar counter about 1.1 m high with a pale cyan edge, sweeping curved arches about 3 to 4 m tall in dark teal-blue and steel blue, round cafe tables with red-orange seats, a blue aquarium-like wall panel, a wide window onto pale spires. The ride tubes the text mentions are not visible in either picture.
+
+PHOTOREAL TRANSLATION: Ground the mesa in a real volcanic plug: Devils Tower crossed with a tepui such as Roraima, steep ribbed walls of about 70 degrees with gullies, an alcove, a boulder apron at the foot and a level summit. Keep the rock recognisably violet by using purple-grey porphyry or andesite with manganese and iron staining, darker in the joints, pale lichen-like crusts on top. Distant ranges as real glaciated alpine peaks with snow and pale scree, tinted lavender by aerial perspective. Forest: real broadleaf structure (rounded multi-stemmed crowns, like coppiced oak or rain tree) with anthocyanin-rich foliage, the colours of Japanese maple, copper beech and bougainvillea, so pink through magenta reads as leaf pigment with normal translucency and subsurface glow; the teal stand as weeping blue-glaucous conifers or eucalyptus-like foliage; pale blue agave or yucca rosettes on the ground; blue-green moss and groundcover, or shallow tannin-free marsh water, for the teal floor. Air: clean, slightly humid, with real radiation-fog streaks in the valley; sky tint a pale chartreuse from the atmosphere's scattering. Dome: a real pressure or field enclosure, nearly clear with a faint aqua tint, Fresnel reflection at grazing angles and a visible rim where it meets the rock; gold structures as anodised or gilded metal with soft reflections. Stay as shapes: the mesa silhouette, the full-summit hemisphere, the round tree crowns, the two small moons. Become materials: the flat purple and pink fills.
+
+CUSTOM TEXTURES NEEDED: 
+  - Violet-grey volcanic rock, irregular vertical ribbing and gullies, matte with darker joints and pale mineral streaks
+  - Purple-grey talus and scree for the mesa foot, rough
+  - Magenta to hot-pink broadleaf canopy (leaf atlas and ground litter), slightly glossy translucent leaves
+  - Coral-red leaf variant of the same canopy
+  - Dark teal glaucous weeping foliage, waxy, low gloss
+  - Pale blue-grey rosette plant leaves (agave-like), waxy matte
+  - Teal-blue moss and groundcover for the forest floor, soft matte
+  - Dome shell: near-clear aqua-tinted glass or field, very low roughness, faint iridescence at the rim
+  - Brushed gold architectural metal, warm yellow, medium-low roughness
+
+GENERATOR PARAMETERS: World class: rocky, temperate and vegetated. Radius: Earth-like guess, because the scene shows dense forest, standing mist and an open-air breathable setting with ordinary human posture; nothing on the page fixes it. Sea level: no sea pictured; if one is needed keep it low and far from this region, colour unknown (the teal-blue valley floor, about #345e7a, may be shallow water but that is not certain). Atmosphere: moderate thickness, tinted pale yellow-green (#d8e69a) with a pale yellow horizon (#f1f1b2), light haze. Cloud cover: near zero, plus thin low valley fog. Dominant biomes: pink-magenta broadleaf forest on valley floors, bare violet rock on mesas and cliffs, pale snowy or bare alpine ranges at distance. Ring or moons: at least two small moons or companion bodies visible, one pinkish and one pale yellow; no ring. Star: not in frame; soft warm white light suggests a Sun-like star (guess).
+
+TAKEN FROM TEXT ONLY: That a field restores visitors after death and that its boundary is the key feature; the 'Whirly Dirly' ride with tubes that cross the protected perimeter and the stretch of track outside the field; that the planet is not named. The text calls the valley trees purple; the picture shows them hot pink, magenta and coral with only some purple, and the palette follows the picture.
+
+NOT SHOWN: The planet's name, any orbital view, the sun, the ride and its tubes, how visitors reach the summit, the layout inside the dome beyond a bar corner, the forest floor up close, whether the valley floor is water or ground, true scale of the mesa. No text on this page reads as an instruction to the reader.
+

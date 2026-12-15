@@ -1,0 +1,204 @@
+{
+ "area": "deepspace",
+ "findings": [
+  {
+   "feature": "Catalogue stars (HYG) as suns you can visit, with their real or generated planets",
+   "astra": "109,400 HYG rows (assets/hyg.gz, counted) become registered stars with temperature and radius (/home/user/astra-universe/src/catalog.js:206-212). Every one is pickable in the sky (src/picker.js:86-115) and visitable: on arrival it is given its archive planets or a generated disc (src/expedition.js:33-39). 6,449 archive exoplanets are loaded and linked to host stars (catalog.js:206, linkHosts at :152 and :223). Generated discs hold 3 to 9 planets (src/generate.js:306).",
+   "site": "Missing as places. The HYG table is drawn only as sky foreground: 15,167 stars on High, 109,400 on Ultra, none on Mid or Low (/home/user/tilakpatell.com/src/components/universe/sky/catalogSky.js:9, gated by canSurvey at src/components/universe/mapSky.js:65 and sky/survey.js:10-13). They fade out with distance from home (survey.js:20) and are not navigation targets. The exoplanet table is not used by the Universe at all; it exists only inside the separate Astra Explorer page linked from src/components/universe/menu/SiteTab.jsx:46.",
+   "verdict": "missing",
+   "visible": "high",
+   "siteFiles": "src/components/universe/sky/catalogSky.js, sky/catalogDraw.js, sky/stars.js, sky/starField.js, src/components/universe/mapSky.js, src/components/expanse/gen/systems.js, src/components/expanse/gen/space.js, public/astra/sky/ (hyg plates; an exoplanet plate would be new)"
+  },
+  {
+   "feature": "Named black holes, catalogue quasars and per-galaxy dark sites as destinations",
+   "astra": "Sgr A* (4e6 solar masses) and M87* (6.5e9) are registered places (/home/user/astra-universe/src/catalog.js:231). 24,298 quasars (assets/quasars.gz, counted) are registered with redshift distance and lookback time from a cosmology integral (catalog.js:134, :237-240). Each galaxy also gets three generated sites: Silent lens, Accretion disk, Polar jets (src/darksites.js:15). The camera can close to 0.34 of a quasar's radius (src/nav.js:17). The sky panel reports shadow width and clock rate (src/observatory.js:33-34 region).",
+   "site": "No catalogue quasars or named holes in the Universe. It has one hand-made hole, The Maw (r 30, disk 360; /home/user/tilakpatell.com/src/components/universe/deep.js:109-114), plus generated ones: 'hole' is one of 5 gargantuan forms (src/components/expanse/gen/catalogue.js:82) and quasars are catalogue row 25 (catalogue.js:85), built from shared mesh parts (src/components/universe/things/gargantuans.js:42-43). All tiers get them. No physical readout (shadow width, clock rate).",
+   "verdict": "different-and-cheaper",
+   "visible": "high",
+   "siteFiles": "src/components/universe/deep.js, src/components/universe/things/gargantuans.js, src/components/expanse/gen/catalogue.js, src/components/expanse/gen/gargantuans.js, src/components/universe/blackHole.js"
+  },
+  {
+   "feature": "Black-hole and quasar rendering (lensing, disk, jets, lensed sky)",
+   "astra": "RK4 Schwarzschild trace, 65 steps (/home/user/astra-universe/src/render.js:98; loop at src/quasar.js:263, step .213 to .133 by quality at :260). Rays that leave the screen read the all-sky survey map (quasar.js:48), so the lensed sky is complete. A nuclear star cusp adds 3 star layers at 79, 192 and 394 cells (quasar.js:104-106). Disk filaments at sin(lr*114) (quasar.js:162). Jets are traced in the same pass with beaming clamped .12 to 6 (quasar.js:351). Six hole kinds (quasar.js:16-17).",
+   "site": "Own leapfrog trace as a post pass: 160 steps on High and Ultra, 120 on Mid, 90 on Low (/home/user/tilakpatell.com/src/components/universe/holeTrace.js:43; chosen by device tier at src/components/universe/scene.js:4243, and Ultra's tier is 'high' per src/lib/device.js:69). Off when reduced motion is set (scene.js:4246-4249). Active only inside 40 shadow radii; meshes beyond 60 (holeTrace.js:43). The lensed sky is the screen image only: rays that leave it return black (src/components/universe/holeLens.js:169-175). No nuclear star cusp. Disk threads at sin(63*lr) with 4 noise levels (holeLens.js:114-118). Jets are mesh cylinders 13 shadows long (src/components/universe/blackHole.js:49-51), not traced.",
+   "verdict": "different-and-cheaper",
+   "visible": "high",
+   "siteFiles": "src/components/universe/holeLens.js, src/components/universe/holeTrace.js, src/components/universe/blackHole.js, src/components/universe/scene.js, src/components/universe/things/gargantuans.js"
+  },
+  {
+   "feature": "Nebulae (volumetric gas, embedded stars, how many exist)",
+   "astra": "Cloud march of 51 to 146 steps by quality (/home/user/astra-universe/src/nebula.js:97). Noise volume 64 cubed, 4 channels, 5 octaves (nebula.js:4, :9). 3,480 embedded stars (nebula.js:196), each with a 24-step extinction integral (nebula.js:152). Every generated system number has its own emission nebula, radius 12 to 32 ly (src/expedition.js:22); the browser lists 8 at a time (expedition.js:185).",
+   "site": "Same ionisation-front model and the same 64 cubed noise (/home/user/tilakpatell.com/src/components/universe/nebula/nurseryNoise.js:3), but far fewer samples. Near march steps: Low 12, Mid 20, High 32; Ultra uses High's row. Noise volume: Low 32, Mid 48, High/Ultra 64. Embedded stars: 16 / 32 / 64. Clouds drawn at once: 8 / 12 / 16 (src/components/universe/budget.js:49-52). Astra's source model only from volume 48 up, so not on Low (nebula/index.js:46). Star extinction 12 steps (nebula/shaders.js:129). Two hand-made nebulae, The Veil and The Cradle (src/components/universe/deep.js:122-123), plus generated pockets.",
+   "verdict": "lower-resolution",
+   "visible": "high",
+   "siteFiles": "src/components/universe/budget.js, src/components/universe/nebula/index.js, nebula/shaders.js, nebula/nursery.js, nebula/rules.js, nebula/volume.js"
+  },
+  {
+   "feature": "Catalogue galaxies (OpenNGC) as places, and the far galaxy field",
+   "astra": "10,008 galaxies (assets/galaxies.gz, counted) are registered places with type-driven structure; any can be visited and the browser cycles through them (/home/user/astra-universe/src/expedition.js:201). They are drawn as a point layer whose gain rises with distance from home (src/render.js:280) and as a full volume when near (render.js:290). The camera can close to 0.001 of a galaxy's radius (src/nav.js:17).",
+   "site": "OpenNGC is sky decoration only: 1,731 galaxies on High, 10,008 on Ultra, none on Mid or Low (/home/user/tilakpatell.com/src/components/universe/sky/catalogSky.js:10), drawn as analytic ellipses when over 0.75 px across (sky/catalogDraw.js:57). Not visitable. The galaxies you can travel to are the site's own generated ones: 40% of cells 240 sectors wide, disc radius 7 to 15 sectors, 5 kinds (src/lib/space/galaxies.js:30-34). Near ones drawn: Low 20, Mid 32, High/Ultra 48 (sky/galaxies.js:50). Deep field reaches 5 / 7 / 9 / 9 cells each way (sky/deep.js:41), which I compute as about 530 / 1,350 / 2,740 / 2,740 galaxies.",
+   "verdict": "different-and-cheaper",
+   "visible": "high",
+   "siteFiles": "src/components/universe/sky/catalogSky.js, sky/catalogDraw.js, sky/galaxies.js, sky/deep.js, sky/deepField.js, src/lib/space/galaxies.js"
+  },
+  {
+   "feature": "A galaxy seen from outside (volume march and resolved stars)",
+   "astra": "Aperture march of 28 to 98 steps (/home/user/astra-universe/src/galaxy.js:82), a 512 x 512 turbulence map (galaxy.js:149) and 186,000 resolved star points (galaxy.js:238). Drawn for any catalogue or generated galaxy in range (src/render.js:290), and you can fly into it.",
+   "site": "A port of the same march, tiered: 32 steps on Mid, 64 on High, 98 on Ultra (/home/user/tilakpatell.com/src/components/universe/sky/galaxyField.js:40; clamp at sky/galaxyVolume.js:130). Low gets a flat disc with 3-octave noise instead of a volume (galaxyField.js:149-151, :204-209). Turbulence map is Astra's, 512 x 512 (public/astra/galaxy-turbulence.webp, read with identify). Resolved stars: 12,000 Mid, 56,000 High, 186,000 Ultra, and only for the single largest galaxy in view (sky/galaxyStars.js:72, :179). The picture is a sky impostor that fades out as the ship enters the disc (sky/galaxies.js:57).",
+   "verdict": "lower-resolution",
+   "visible": "high",
+   "siteFiles": "src/components/universe/sky/galaxyField.js, sky/galaxyVolume.js, sky/galaxyStars.js, sky/galaxies.js"
+  },
+  {
+   "feature": "Generated neighbour stars around the observer, each a place",
+   "astra": "48,000 points: 5 x 5 x 5 cells of 40 pc with 384 stars each (/home/user/astra-universe/src/skyfield.js:62), fading between 59 and 79 pc (skyfield.js:96). Minimum point size 1.4 px (skyfield.js:103). Each has a stable id and can be picked and visited as a system with planets (src/fieldstars.js:27, :75; src/picker.js:86).",
+   "site": "The same layer ported, but only on High (192 per cell, 24,000) and Ultra (384 per cell, 48,000); none on Mid or Low (/home/user/tilakpatell.com/src/components/universe/sky/starNeighbours.js:96; sky/starField.js:59, :81). Minimum point 3 px, energy capped at .62 (starNeighbours.js:44-46). Explicitly not visitable (starNeighbours.js:3). The visitable stars are the Expanse systems instead: 6 per sector (src/components/expanse/gen/space.js:165) out to 5 / 7 / 8 / 8 sectors (sky/stars.js:54), which is 7,986 Low, 20,250 Mid, 29,478 High and Ultra, with at most 3,000 aimable at once (stars.js:229).",
+   "verdict": "different-and-cheaper",
+   "visible": "medium",
+   "siteFiles": "src/components/universe/sky/starNeighbours.js, sky/starField.js, sky/stars.js, src/components/expanse/gen/space.js"
+  },
+  {
+   "feature": "Gaia survey plates of the Milky Way",
+   "astra": "All-sky plate 8192 x 4096 (assets/stars_milky_way.webp) and a midplane detail atlas 8192 x 5504 (assets/galactic16.webp) that holds 16384 x 8192 pitch within 15.12 degrees of the plane (/home/user/astra-universe/src/starscape.js:3, :22-25). The atlas is used whenever max texture size is 8192 or more (src/render.js:100). The survey blends to the model between 16 and 840 ly from home (src/skyfield.js:37).",
+   "site": "Same two files, byte-identical sizes (public/astra/sky/milky-way-8k.webp 8192 x 4096; public/astra/galactic16.webp 8192 x 5504). The 8K all-sky plate loads only on Ultra with 8 GB or more of memory and max texture 8192; otherwise the 4096 x 2048 copy (/home/user/tilakpatell.com/src/components/universe/sky/survey.js:25-29). The atlas loads on High and Ultra when max texture is 8192 or more (survey.js:28). Mid and Low get no survey, nor do phones, data-saver or under 4 GB (survey.js:10-13). Home galaxy only, fading with drift (survey.js:20).",
+   "verdict": "lower-resolution",
+   "visible": "medium",
+   "siteFiles": "src/components/universe/sky/survey.js, sky/astraBand.js, sky/astraBandShader.js"
+  },
+  {
+   "feature": "Generated star systems, addresses and the system browser",
+   "astra": "Each galaxy holds 1e11 numbered systems reachable by number, next, previous or random (/home/user/astra-universe/src/expedition.js:182, :203-205). Systems have 3 to 9 planets (src/generate.js:306) with moons (generate.js:243). The opening system Asterin is hand-tuned (generate.js:84, :264). Visit log of 220 (expedition.js:99). Twelve systems held at once (expedition.js:7).",
+   "site": "Different model. Systems live at integer sector addresses, sector 120,000 units (/home/user/tilakpatell.com/src/lib/space/address.js:14), 6 lead stars per sector (src/components/expanse/gen/space.js:165), with the site's own planet and moon rules (src/components/expanse/gen/systems.js). You reach them by flying or jumping at an aimed star, not by number. No browse-by-number, no random system button, no nebula list. Same on all tiers except how many are built near you: 1 / 1 / 2 / 3 (src/components/universe/budget.js:56-59).",
+   "verdict": "different-and-cheaper",
+   "visible": "medium",
+   "siteFiles": "src/components/expanse/gen/systems.js, src/components/expanse/gen/space.js, src/components/universe/sky/stars.js, src/components/universe/menu/ (a browser would be new)"
+  },
+  {
+   "feature": "Sky compared from another location (sky panel)",
+   "astra": "A sky panel offers 'Galactic centre' and 'Planet line' aims and 'Same direction, different worlds', which holds the camera direction fixed while you switch viewing site (/home/user/astra-universe/src/observatory.js:33-34). The sky itself is rebuilt from the observer's position: survey fades, model disc takes over (src/skyfield.js:37, :57).",
+   "site": "The sky does follow the ship: the band is computed from the vantage in the galaxy and the survey fades with drift (/home/user/tilakpatell.com/src/components/universe/sky/survey.js:20; BAND_DRIFT 8 sectors at sky/place.js:41). But there is no tool to aim at the galactic centre or compare the same direction from two places. All tiers.",
+   "verdict": "missing",
+   "visible": "medium",
+   "siteFiles": "src/components/universe/sky/place.js, src/components/universe/mapSky.js, src/components/universe/menu/ (a panel would be new)"
+  },
+  {
+   "feature": "Sky from inside a galaxy disc (regional march and dust veils)",
+   "astra": "10-step disc integration (/home/user/astra-universe/src/milieu.js:27) with four nested veil fields, each a 4-octave cloud read.",
+   "site": "Line-for-line port. 10 steps on High and Ultra, 5 on Mid (/home/user/tilakpatell.com/src/components/universe/sky/astraBand.js:33; loop at sky/astraBandShader.js:181; veils at :173-176). Low does not get the shader at all (sky/index.js:50): it gets baked cube faces of 304 px (sky/fields.js:22). The site adds ring and bar terms Astra lacks.",
+   "verdict": "lower-resolution",
+   "visible": "medium",
+   "siteFiles": "src/components/universe/sky/astraBand.js, sky/astraBandShader.js, sky/index.js, sky/fields.js"
+  },
+  {
+   "feature": "Output resolution and anti-aliasing of the deep-space view",
+   "astra": "Render ratio up to a 4096 px long edge (/home/user/astra-universe/src/render.js:192). Ultra forces at least 1.8x pixel ratio; 4K mode renders 3840 on the long edge (src/main.js:76). A 3840 x 2160 photo export (main.js:57, :100). An edge-resolve pass runs above quality .39 (render.js:311).",
+   "site": "Pixel ratio capped at 2 on Ultra and High, 1.5 on Mid, 1 on Low; MSAA 8 / 4 / 2 / 0 samples; anisotropy 16 / 16 / 4 / 1 (/home/user/tilakpatell.com/src/lib/device.js:69-72). No forced supersampling above the display's ratio and no 4K export that I found in this area.",
+   "verdict": "lower-resolution",
+   "visible": "medium",
+   "siteFiles": "src/lib/device.js, src/lib/budgets.js, src/components/universe/scene.js"
+  },
+  {
+   "feature": "How far you can travel and how you get there",
+   "astra": "Zoom runs out to 102e9 ly (/home/user/astra-universe/src/nav.js:83) with five atlas distances from 20 AU to 64e9 ly (nav.js:77). Three extra generated universes sit at 51e9 to 59e9 ly (src/catalog.js:197). Search covers 155,019 records (GUIDE.md:101).",
+   "site": "Unbounded: integer sector addresses (/home/user/tilakpatell.com/src/lib/space/address.js:14), with jumps to any aimed star or galaxy (aim thresholds at sky/stars.js:51 and sky/galaxies.js:34-41). What is drawn at the destination is generated, not catalogued. Same on all tiers; only the reach of what is drawn changes (stars.js:54, sky/deep.js:41). There is no scale atlas or catalogue search.",
+   "verdict": "different-and-cheaper",
+   "visible": "medium",
+   "siteFiles": "src/components/universe/mapSky.js, src/components/universe/sky/stars.js, sky/galaxies.js, src/components/universe/menu/"
+  },
+  {
+   "feature": "Procedural background star layers",
+   "astra": "Three hashed field-star layers at 194, 389 and 739 cells (/home/user/astra-universe/src/night.js:100-102) plus two faint layers at 367 and 748 (src/milieu.js:84-85).",
+   "site": "Identical numbers in the ported shader (/home/user/tilakpatell.com/src/components/universe/sky/astraBandShader.js:149-151, :251-252). Mid, High and Ultra; Low uses the baked cubes (sky/index.js:50).",
+   "verdict": "same",
+   "visible": "low",
+   "siteFiles": "src/components/universe/sky/index.js, sky/fields.js (Low only)"
+  },
+  {
+   "feature": "Zodiacal dust light around a star",
+   "astra": "5-sample dust integration (/home/user/astra-universe/src/dustlight.js:68).",
+   "site": "Same 5-sample loop in the ported band shader (/home/user/tilakpatell.com/src/components/universe/sky/astraBandShader.js:276). Mid, High and Ultra; not on Low (sky/index.js:50).",
+   "verdict": "same",
+   "visible": "low",
+   "siteFiles": "src/components/universe/sky/index.js (Low only)"
+  }
+ ],
+ "siteExtras": "Nothing was changed or run; this is from reading both checkouts, and the deep-field galaxy counts are my arithmetic from the cell reach and the 40% share.\n\nWhat the site has here that Astra lacks:\n- 25 generated catalogue kinds scattered through space, including pulsars and magnetars, supernova remnants, wormholes, nebula pockets, brown dwarfs, and gargantuans in five forms: hole, ringworld arc, hulk, supergiant, Dyson swarm (/home/user/tilakpatell.com/src/components/expanse/gen/catalogue.js:64-85).\n- Hand-made WONDERS with a purpose: The Maw is a black hole that works as a portal, plus The Veil, The Cradle, Ember and Halcyon (src/components/universe/deep.js:85-123).\n- Ring galaxies as a fifth galaxy kind (src/lib/space/galaxies.js:31), and ring and bar terms in the in-disc band shader.\n- A deep field where every far galaxy is a real jump target, and near galaxies whose outside picture hands over to the in-disc band as you enter (src/components/universe/sky/galaxies.js:57).\n- Fog when flying inside a nebula (fog rows in src/components/universe/budget.js:50-52).\n- More trace steps near a black hole than Astra (160 on High and Ultra against 65), though with a simpler integrator and a screen-only sky.\n- Black-hole gameplay: pull on the ship (src/components/universe/scene.js:626).\n- The whole Astra Explorer shipped as a separate page at /astra/explorer/index.html, linked from src/components/universe/menu/SiteTab.jsx:46. That page is where the exoplanet and quasar tables are used today.",
+ "verdicts": [
+  {
+   "feature": "Catalogue stars (HYG) as suns you can visit, with their real or generated planets",
+   "holds": true,
+   "correction": "Confirmed. assets/hyg.gz = 109,400 rows, exoplanets.gz = 6,449 (counted); registration is /home/user/astra-universe/src/catalog.js:207-212 (206 is the fetch), ensureSystem at src/expedition.js:27-41, 3-9 planets at src/generate.js:306. Site: sky/catalogSky.js:9 (15,167 High, 109,400 Ultra; bin sizes 424,676 and 3,063,200 bytes = count x 28), gated at mapSky.js:65 and sky/survey.js:10-13 (none on Mid/Low, phones, data-saver, under 4 GB). No file under src/ mentions exoplanets; exoplanets.bin exists only at public/astra/explorer/assets/. Verdict fair for the Universe map."
+  },
+  {
+   "feature": "Named black holes, catalogue quasars and per-galaxy dark sites as destinations",
+   "holds": true,
+   "correction": "Confirmed (quasars.gz = 24,298 counted; catalog.js:231, :236-240; darksites.js:15; nav.js:17). Small fix: the shadow-width / clock-rate readout is /home/user/astra-universe/src/observatory.js:38 (lines 33-34 are the aim buttons and the 'Same direction' heading); the three dark-site buttons are :42. Site lines (deep.js:109-114, gen/catalogue.js:82 and :85, things/gargantuans.js:42-43) are right. 'All tiers get them' is true but at tiered build detail: gargantuan 'low'/'mid'/'high'/'high' for Low/Mid/High/Ultra (universe/budget.js:56-59; DETAIL .5/.75/1 in things/gargantuans.js:50)."
+  },
+  {
+   "feature": "Black-hole and quasar rendering (lensing, disk, jets, lensed sky)",
+   "holds": true,
+   "correction": "All cited numbers confirmed (uLoops.z = 65 at render.js:98; RK4 qsStep at quasar.js:215-225; h .213 to .133 at :260; off-screen rays read uMap = stars_milky_way for a qso, render.js:270 and quasar.js:44-49; cusp 79/192/394 at :104-106, the third only above quality .38; sin(lr*114) at :162; beaming clamp at :351). Site: TRACE at holeTrace.js:43, leapfrog loop holeLens.js:219-244, hard cap MOST_STEPS 220 (holeLens.js:41), sky() returns black off-screen at holeLens.js:169-177, HOLE.jet 13 at blackHole.js:49. Nuance on 'cheaper': 65 RK4 steps are 260 force evaluations a ray; the site's 160/120/90 leapfrog steps are not the shortfall. The real gaps are the screen-only lensed sky, no star cusp, mesh jets, a 4-level disk (Astra adds a fifth octave at 8.4 above quality .36, quasar.js:161) and the trace being off entirely under reduced motion (scene.js:4246-4249)."
+  },
+  {
+   "feature": "Nebulae (volumetric gas, embedded stars, how many exist)",
+   "holds": true,
+   "correction": "Confirmed (nebula.js:4 n=64, :9 five octaves 4..64, :97 51-146 steps, :152 24-step extinction, :196 n=3480; expedition.js:22 radius 12-32 ly, :185 eight rows). Site rows are universe/budget.js:50-52. Two numbers the reader left out make the gap larger: only nearMax 1 / 1 / 2 / 2 clouds get the near march at once, and every other cloud is marched at farSteps 4 / 5 / 6 / 6 (budget.js:50-52; steps interpolated by nebula/rules.js:132). Near steps also drop an eighth per pace step, to half at step 4 (budget.js nebulaAtStep). The tier passed is the device tier (deepspace.js:661), so Ultra = High's row."
+  },
+  {
+   "feature": "Catalogue galaxies (OpenNGC) as places, and the far galaxy field",
+   "holds": true,
+   "correction": "Confirmed (galaxies.gz = 10,008 counted; expedition.js:201; render.js:280 and :290-291; nav.js:17; site sky/catalogSky.js:10, ngc bins 62,316 and 360,288 bytes = count x 36; catalogDraw.js:57; sky/galaxies.js:50; sky/deep.js:41; counts 532 / 1,350 / 2,744 / 2,744 check out). One error: the site has 4 distinct galaxy kinds, not 5. GALAXY_KINDS at src/lib/space/galaxies.js:31 is ['spiral','spiral','barred','elliptical','ring'], spiral listed twice as a weight; sky/galaxyField.js:37 maps only spiral, barred, elliptical, ring."
+  },
+  {
+   "feature": "A galaxy seen from outside (volume march and resolved stars)",
+   "holds": true,
+   "correction": "Confirmed (galaxy.js:82 clamp 28..98 by path length, not by quality; :149 n=512; :238 n=186000; site sky/galaxyField.js:40 {mid 32, high 64, ultra 98}; galaxyVolume.js:130; galaxyStars.js:72 {12000, 56000, 186000}; galaxy-turbulence.webp is 512x512 by identify). Precision on the verdict: Ultra equals Astra on all three numbers (98 steps, 512 map, 186,000 points); 'lower-resolution' applies to High, Mid and Low. What stays short on every tier is that resolved stars go to one galaxy only, list[0], the biggest on the sky (galaxyField.js:246-247), and the volume is a sky impostor that fades as you enter (sky/galaxies.js:57). Low's disc is three fbm2 reads of 3 octaves each (galaxyField.js:111-113, :149-151)."
+  },
+  {
+   "feature": "Generated neighbour stars around the observer, each a place",
+   "holds": true,
+   "correction": "Confirmed (skyfield.js:62 125*384 = 48,000; fade 59-79 pc; point size floor 1.4; fieldstars.js:27 and :75; site starNeighbours.js:96 384 Ultra / 192 High; starField.js:59 and :81 none on Mid/Low; :44 cap .62, :46 floor 3 px; stars.js:54 reach 5/7/8/8; stars.js:229 max 3000). Wording: LEAD = 6 (gen/space.js:165) is how many systems a sector lends the far sky, not how many systems a sector holds (space.js header: a middle-layer sector has eight to two dozen legacy systems)."
+  },
+  {
+   "feature": "Gaia survey plates of the Milky Way",
+   "holds": true,
+   "correction": "Confirmed; the two files are byte-identical to Astra's (cmp), 8192x4096 and 8192x5504. One gating detail is stricter than stated: the 8K all-sky plate needs device().memory >= 8 (sky/survey.js:27), and memory is null where navigator.deviceMemory is absent (src/lib/device.js:179), so Firefox and Safari on Ultra always get the 4096x2048 copy. canSurvey itself lets a null memory through (survey.js:13). Astra's fade for the survey star layer is 165-1160 ly (skyfield.js:57); 16-840 ly (skyfield.js:37) is the model blend."
+  },
+  {
+   "feature": "Generated star systems, addresses and the system browser",
+   "holds": true,
+   "correction": "Confirmed (expedition.js:7, :99, :182, :185, :203-205; generate.js:243, :306; site address.js:14 SECTOR 120000; budget.js:56-59 systemsBuilt 1/1/2/3). The site does have a place list and search box in its nav map (src/components/universe/NavMap.jsx:516, chart/navList.js listOf), but over its own charted places, not by system number."
+  },
+  {
+   "feature": "Sky compared from another location (sky panel)",
+   "holds": true,
+   "correction": "Confirmed (observatory.js:33-34; skyfield.js:37, :57; site sky/survey.js:16-21, BAND_DRIFT 8 sectors at sky/place.js:41). No Universe file contains a galactic-centre aim or same-direction compare."
+  },
+  {
+   "feature": "Sky from inside a galaxy disc (regional march and dust veils)",
+   "holds": true,
+   "correction": "Confirmed (milieu.js:27 ten steps, veils :18-22; site astraBand.js:33 DISC_STEPS 5 on Mid else 10; astraBandShader.js:173-176, :181; ring term :195-198, bar term :207-210; Low excluded at sky/index.js:50 and gets 304 px cube faces, sky/fields.js:22). One more loss on Mid: Astra's survey-contrast term (milieu.js:68-72, reading the star plate) is compiled only under SKY_SURVEY (astraBandShader.js:227-236), so Mid has contrast fixed at 1, and High/Ultra lose it away from the home galaxy."
+  },
+  {
+   "feature": "Output resolution and anti-aliasing of the deep-space view",
+   "holds": false,
+   "correction": "The Astra side and the tier table are right, but 'No forced supersampling above the display's ratio' is wrong. src/lib/device.js:69-70 sets minRatio 1.5 on Ultra and 1.25 on High, and pixelRatio() draws at max(devicePixelRatio, minRatio) x sharpness, capped at the tier ratio (device.js:337-341); the Universe uses it (universe/module.js:26, scene.js:557). There is also a user Render resolution slider of 0.5-2 (src/components/settings/SettingsContent.jsx:139-140) and an Adaptive/Fixed resolution choice (src/lib/video.js:51). So on a 1920x1080 1x screen the site draws 2880 px wide on Ultra and 2400 on High, against Astra's 3456 on Ultra (max(1.8, 1.25 x dpr), main.js:76) and 3840 in 4K mode; Mid (cap 1.5, no minimum) and Low (cap 1) draw at or below the screen. The hard ceiling is 2x on High/Ultra against Astra's 4096 px long edge (render.js:192). Verdict lower-resolution still stands; no 3840x2160 photo export exists in the Universe."
+  },
+  {
+   "feature": "How far you can travel and how you get there",
+   "holds": false,
+   "correction": "Two errors. (1) Astra's three generated universes are at 55e9, 59e9 and 63e9 ly, not 51e9 to 59e9: dist = (51 + realm*4)*1e9 for realm 1..3 (/home/user/astra-universe/src/catalog.js:196-197). (2) 'No scale atlas or catalogue search' is too strong: the site has a nav map with a search box (src/components/universe/NavMap.jsx:516; chart/navList.js listOf) and a zoomable chart with a scale rule, range 300 to 3,000,000 units, i.e. up to 25 sectors (chart/projection.js:37; chart/NavChart.jsx:347). What is missing is a catalogue to search (Astra: 155,019 records, GUIDE.md:101) and the five fixed atlas scales to 64e9 ly (nav.js:77). The rest (nav.js:83 zoom to 102e9 ly; site address.js:14, stars.js:54, sky/deep.js:41) is right."
+  },
+  {
+   "feature": "Procedural background star layers",
+   "holds": true,
+   "correction": "Confirmed: 194/389/739 at night.js:100-102 and astraBandShader.js:149-151; 367/748 at milieu.js:84-85 and astraBandShader.js:251-252. 'Same' is true for Mid, High and Ultra only; Low never runs this shader (sky/index.js:50)."
+  },
+  {
+   "feature": "Zodiacal dust light around a star",
+   "holds": true,
+   "correction": "Confirmed: 5-sample loop at dustlight.js:68 and astraBandShader.js:276. Mid, High and Ultra only (sky/index.js:50). On the site it is lit only when the system star has a full-light radius, is not a 'glow' star and the ship is within 96 of those radii (sky/astraBand.js:66-71)."
+  }
+ ],
+ "missed": "1. The whole of Astra ships on the site as a separate page, which is the only place its deep-space catalogue is reachable. /home/user/tilakpatell.com/public/astra/explorer/explorer.mjs (1,473,651 bytes) with 63 assets including hyg.bin, exoplanets.bin, galaxies.bin, quasars.bin, and manifest entries for galactic16.webp and stars_milky_way.webp (public/astra/explorer/manifest.json:255, :279, :351, :387); linked from src/components/universe/menu/SiteTab.jsx:46. The reader mentions it only under catalogue stars. Every \"missing\" or \"different\" verdict here is about the Universe map (src/components/universe/), not the site as a whole.\n\n2. Supersampling exists on the site and was denied: minRatio 1.5 Ultra / 1.25 High (src/lib/device.js:69-70, :337-341), plus the 0.5-2 Render resolution slider (src/components/settings/SettingsContent.jsx:139-140). See the correction on output resolution.\n\n3. Astra's own baseline is not fixed either. Its Eco mode runs quality .22 at .73 pixel ratio, and auto mode scales between .59 and 1 (/home/user/astra-universe/src/main.js:70-76). The numbers the reader quotes as \"Astra\" (146 nebula steps, step .133 hole trace, third cusp layer, edge-resolve pass) are Astra at Ultra/4K or quality 1. Astra does not gate the HYG stars, galaxy points, neighbour stars or survey plates by quality at all; the site removes all four on Mid and Low.\n\n4. Nebula near-march limits: only 1 / 1 / 2 / 2 clouds (Low/Mid/High/Ultra) get the near march at once, the rest use 4 / 5 / 6 / 6 far steps (src/components/universe/budget.js:50-52). Astra marches the one nebula you visit at 51-146 steps with 3,480 stars (nebula.js:97, :196).\n\n5. The site's distant-gas sky is a baked cube, not a per-ray march: face size 192 / 384 / 576 / 768 px for Low / Mid / High / Ultra (src/components/universe/sky/gas.js:27), built a strip per frame from at most 16 gas bodies (gas.js:19; sky/gasPass.js:1-12) using the nebula noise volume of 32 / 48 / 64 / 64 (gasPass.js:57). Astra has no equivalent layer; it is the site's own, and its resolution is tier-bound.\n\n6. The 8K all-sky plate never loads on browsers without navigator.deviceMemory (Firefox, Safari), even on Ultra: src/components/universe/sky/survey.js:27 with src/lib/device.js:179.\n\n7. Astra's shadow-width and clock-rate readout and its three dark-site buttons live at /home/user/astra-universe/src/observatory.js:38-42; optics maths at src/darksites.js:20-24. The site has no counterpart file.\n\n8. Hole trace limits on the site not listed: step count is clamped 24 to 220 (src/components/universe/holeLens.js:41, :354) and the trace is skipped whole under reduced motion (scene.js:4246-4249), leaving only the mesh hole."
+}

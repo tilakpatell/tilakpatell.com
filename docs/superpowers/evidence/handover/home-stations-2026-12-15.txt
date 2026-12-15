@@ -1,0 +1,18 @@
+HAND-OVER: the home stations lane, 2026-12-15 (stopped on the owner's word: usage nearly spent). Software GL only here.
+
+DONE
+- #2548 (MERGED): the Projects station is the owner's reference station converted 1:1, its hangar at true scale (72 x 104 x 24 m, door 50 x 16, pad 01 r 21, pads 02/03 r 9; freighter 34.75 m, fighter 13.4 m), its glare, ambient occlusion on every level (post.js occlusion(), roomRules rows), the floor mirror on Low/Mid, cones a crash throws (home/station/cones.js), the RTX chart off its panel, no blink between landing and stepping out (dockScene.js placeNow), a cut lights the room at once (stage.js). Hull lengths match the ships lane's table (src/data/hulls.js, branch claude/ship-hulls).
+- #2605 (OPEN, with the captain, five checks green at e6e459c5): the Projects station's own hull is its bay on the map (universe/homeHull.js; places/homeBays.js ownBay/ownDoorAt/mouthAt own/hullShape/bayMeets boxes; hangarRun.js hangarMouth onto the pad's line; plan.js HULL, BERTH.door.x).
+- #2658 (OPEN, live fix, with the captain): places/dockHangarScene.test.js waits on dock.info().ready, not a count of flushes. 30 runs under load: 27 failed before, 0 after. lint and npm test passed here; build/health/docs-check stopped before finishing (CI runs them).
+- The one-picture lane was told about inSpace/dock.indoors(): their #2629.
+- The wooden mannequin on foot is a live fault, sent to the on-foot lane (session_01HdSkfDLpn7SdPsX1J7Je8t): the crew GLBs /models/galaxy/bf2017/crew/{han,chewie}.glb are git-ignored, not in the assets manifest, 404 on tilakpatell.com, so dockScene.js fetchFigure falls back to footFigures' builtFigure.
+
+LEFT, IN ORDER
+1. claude/home-station-home (pushed at a7e6eb0d, NO PR, UNREVIEWED: written by a sub-agent stopped before its report). The owner's Home station on the kit with a true-size bay, the stage taking a station module, his shell/props in src/lib/three/built/, docs and pictures per its last commit. Review the diff, run the five checks on today's main (it stacks on claude/home-bay-hull = #2605), reshoot if needed, then open its PR. It was told the source is hangar-source at 7cff4296 (runner changes: blocks by floor, walkMask, figure() in props, Zone.rigAt, floorY).
+2. Experience (hangar-source at 7f1c57db: experience.js, _plan, _dioramas, _wings; README and 17 pictures), then Resume, Contact, Terminal (at 7cff4296: hangar-source/resume|contact|terminal/, each a README and pictures), each onto the module stage by the recipe (docs/architecture/universe-home-stations.md, "Porting a station onto the kit"), one at a time (one browser at a time), a PR each when green. All use the true-size bay. Contact's channels: GitHub, LinkedIn, the Contact page only, never an email address. Words from src/data/. For each, one grouped sheet to the orchestrator: the owner's source pictures, then the site after, many angles.
+3. Reshoot the station pictures with the real crew once the on-foot lane's figure fix lands.
+4. Through the hull's door the map shows a dark, flat hangar (H3's list). The node renderer's twin of the room's patches (built/room.js). Read src/data/hulls.js in hangarRun.js hullOf once it is on main.
+5. Owner's rule (2026-12-15): a model of unknown source/licence is brought in anyway, credit row "from <where>; source and licence to be filled in by the owner" plus a left entry; never invent a credit.
+
+BRANCHES: claude/home-bay-hull (#2605), claude/hangar-test-race (#2658), claude/home-station-home (no PR), claude/home-stations-handover (this file). Source to read, never merge: claude/hangar-source.
+BLOCKERS: none in code; usage. The docs process on main: entries are files (node scripts/docs-entries.mjs new landed|left ...), unshare before a PR.

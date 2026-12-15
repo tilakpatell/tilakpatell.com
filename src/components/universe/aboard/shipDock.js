@@ -12,7 +12,7 @@
 
 import { buildLayout } from '../../../lib/rooms/layout';
 import { createHomeLamps } from '../places/homeLamps';
-import { DECK, FIXTURES, GRADE, LIFT_DOOR, LIGHTS, levelOf } from './destroyer';
+import { DECK, FIXTURES, GRADE, HANGAR_DOOR, LIFT_DOOR, LIGHTS, levelOf } from './destroyer';
 import { createDeckLights } from './deckLights';
 import { createFloorMirror } from './floorMirror';
 import { createDeckProbe } from './deckProbe';
@@ -20,7 +20,7 @@ import { DECKS } from './index';
 import { createShipInside } from './kitScene';
 
 export const PLANS = Object.freeze({
-  destroyer: Object.freeze({ deck: DECK, lights: LIGHTS, grade: GRADE, lift: LIFT_DOOR, fixtures: FIXTURES }),
+  destroyer: Object.freeze({ deck: DECK, lights: LIGHTS, grade: GRADE, lift: LIFT_DOOR, fixtures: FIXTURES, hangar: HANGAR_DOOR }),
 });
 
 const SOFT = Object.freeze({ radius: 5, samples: 16, bias: -0.0006, normalBias: 0.02 });
@@ -80,5 +80,7 @@ export function buildShip(station, { tier = 'high', inside: opts = {} } = {}) {
       },
     };
   };
-  return { layout, inside, lamps, spots: [], solids: [], ready: inside.ready, boardAt: ship.lift, stepOut: 0, reflect };
+  const { x, z } = ship.hangar;
+  const stops = [{ id: 'hangar', kind: 'shipLift', room: 'spur', x, z, px: x, pz: z - 0.7, sign: 'Hangar lift' }];
+  return { layout, inside, lamps, spots: stops, solids: [], ready: inside.ready, boardAt: ship.lift, stepOut: 0, reflect };
 }

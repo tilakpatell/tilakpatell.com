@@ -1,5 +1,6 @@
 import { fighters } from './fighters'
 import * as T from 'three'
+import { deckLight } from './deckLight'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -43,8 +44,10 @@ export function hangar(texture){
     const d=new T.DirectionalLight(c,l)
     d.position.set(x,y,z)
     scene.add(d)
+    return d
   }
-  light(3,8,-5,0xbdd8ff,2.35)
+  // Sunlight cuts through the launch aperture, grazing each row in turn.
+  const key=light(7,12,-54,0xc6deff,3.1)
   light(-4,5,4,0xfff7ef,1.06)
   for(const z of [-19,-6,7,20]){
     const p=new T.PointLight(0xd1e2ff,197,24)
@@ -447,9 +450,16 @@ export function hangar(texture){
         vec3 c=min(refl,vec3(2.4))*max(.031,.213-r*.36);
         float rails=length(vec2(abs(tile.x)-4.83,mod(tile.y+2.4,4.8)-2.4));
         c+=vec3(.026,.046,.082)*exp(-3.9*rails);
-        c+=vec3(.006,.011,.017)*(.27+2.75*r+.8*s);
-        vec2 bay=vec2(abs(tile.x)-10., mod(tile.y+9.82,12.8)-6.4);
-        c*=.44+.56*smoothstep(1.,5.,length(bay));
+        vec3 paint=vec3(.006,.011,.017)+vec3(.022,.033,.049)*getShadowMask();
+        c+=paint*(.27+2.75*r+.8*s);
+        // The plane's +Y runs towards -Z. Only the four occupied rows
+        // occlude the strip lights, with tight contact under both skids.
+        vec2 bay=vec2(abs(tile.x)-9.78,mod(-tile.y+3.,12.8)-6.4);
+        vec2 local=abs(mat2(.752,-.66,.66,.752)*bay);
+        float skid=length(max(vec2(abs(local.x-2.88)-.23,local.y-2.14),0.));
+        float parked=step(-28.6,-tile.y)*step(-tile.y,22.6);
+        float ao=.52+.48*smoothstep(1.,5.,length(bay));
+        c*=mix(1.,ao*(.27+.73*smoothstep(.0,.48,skid)),parked);
         gl_FragColor=vec4(c*(1.-.74*seam),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -606,5 +616,5 @@ export function hangar(texture){
     }
     return true
   }
-  return {scene,camera,spots,berths,bounds:[-18.4,18.4,-29.5,30.8],walkable}
+  return {scene,camera,spots,berths,bounds:[-18.4,18.4,-29.5,30.8],walkable,dispose:deckLight(scene,key,34)}
 }
