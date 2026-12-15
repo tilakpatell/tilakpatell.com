@@ -140,8 +140,7 @@ describe('planetSpecOf', () => {
 // (3: the generated planets' ground, which this hash does not read: the fifty's is as it was)
 // (4: the generated planets' biomes and climate their own; the fifty's ground as version 2's)
 // (5: Astra's generated relief. The seeded thirteen keep the same plane as well.)
-// (8: the generated planets hosted on Astra's height, in the flight's composer, which this hash does not read)
-const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc', 8: '31346cfc' };
+const GROUND = { 1: '3ae3a7e7', 2: 'af2cf901', 3: 'af2cf901', 4: 'af2cf901', 5: 'af2cf901', 6: 'af2cf901', 7: '31346cfc' };
 function groundHash() {
   let h = 0x811c9dc5;
   const text = JSON.stringify(PLANETS.map(({ id }) => planetSpecOf(id)).map(({ id, seed, type, climate, biomes, pois, pits, step, soft }) => ({ id, seed, type, climate, biomes, pois, pits, step, soft })));
