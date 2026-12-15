@@ -1,0 +1,43 @@
+HANDOVER, the Imperial fleet lane. Branch codex/imperial-fleet-detail. 2026-12-14.
+
+READ FIRST: #2556 was open at ade886d9 (CI running, Scope and Docs green) when this push was made, so this
+push ADDS the follow-up's commits to #2556. It now carries #2499 too. Captain: merge #2556 only on its new
+head's checks, or reset the PR to ade886d9 and open the rest as a new PR. Close #2499 as replaced either way.
+
+1. #2556 as reviewed (to ade886d9): five TIEs remade to the model bar (fighter, interceptor, Advanced, bomber,
+   defender), masters + .lo + .far under public/models/imperial/, paint lifted, credits, evidence pairs in
+   docs/superpowers/evidence/imperial-fleet/. Five checks + npm run test:ai ran green on e79cf6a0.
+2. Pushed after it, NOT run through the full five checks (lint clean, 18,778 nearby tests pass, docs-check ok
+   before the merges):
+   - 2c52f233: engine ports measured for interceptor/defender/Advanced/bomber (src/lib/three/imperial.js
+     PORTS, test beside it); Advanced re-lifted at 0.2 from origin/claude/tie-classes:public/models/
+     imperial-hd/tie-advanced.glb, now light grey like the fighter (seen in scripts/preview/ships.html, High).
+   - merges of main and of origin/claude/fullres-xwing-eta2 (2bc9ef23, #2499). Arrival ceilings in
+     src/components/galaxy/models.test.js are the two together, measured: 4.35 / 8.49 / 26.65 MB under 5/9/28.
+3. OWED, Low Eta-2 (not done): public/models/galaxy/hero/eta2.lo.glb is torn (holes in hull, wings, canopy):
+   scripts/hero-ships.mjs light() uses meshopt Prune. Plain simplify closes holes but smears shading (support
+   loops go). What works, tried and seen: weld(), then per primitive MeshoptSimplifier.simplifyWithAttributes(
+   idx, pos, 3, normals, 3, [0.5,0.5,0.5], null, target, 1e9) on the RAW quantized arrays (int16 positions,
+   int8 normals), share 0.2 of the master -> 73,798 triangles, 1.89 MB with 1,024 maps, clean but one thin
+   sliver by the port roundel. Give hero-ships.mjs an Eta-2 path that does this from the committed eta2.glb
+   (no source needed), set TRIS.eta2.lo, fix counts in docs/assets/hero-ships.md and the tests, shoot one
+   Low-beside-Ultra pair with scripts/ship-shot.mjs into docs/superpowers/evidence/hero-ships/.
+4. Still to do on the pushed head: npm run lint, npm test, npm run build, node scripts/health.mjs --check
+   --skip build, node scripts/docs-check.mjs, npm run test:ai; then tell the captain.
+5. Fault list left:
+   - Fighter's thin wing frames: a property of tie-fighter.glb; needs another source. Not doable here.
+   - Engine ports: done (2c52f233); check the glow sits on the hull in a battle (galaxy-ships-shot.mjs).
+   - Trench (src/components/deathstar/Trench3D.js) and the universe map close up: never shot with the new
+     hulls. Hangar racks were seen (scripts/deathstar-check.mjs ds1:tiebay) and are fine.
+   - Star Destroyer: galleries have one 1,024 colour map, engine maps are 256. No source; written in
+     HANDOFF-galaxy.md as not doable from a cloud session.
+   - Striker: still the first fleet's tie-striker.glb; waits for the asset lane's hull. Wire as the record's
+     "The TIE fighter in high definition" says, add it to LEVELLED and PORTS in imperial.js.
+6. scripts/imperial-cuts.mjs <name> [--lift gain] [--lo share] [--far tris] [--core radius]: reads
+   public/models/imperial/<name>.glb, writes .lo.glb and .far.glb. --lift rewrites the MASTER's colour maps
+   and is cumulative: restore the master from git before lifting again.
+7. Traps: never scripts/lighter-cuts.mjs --force over models/imperial; after running it, restore
+   'models/universe': ['death-star', 'rv-wings'] in src/lib/three/lighterCuts.js. The credits test runs only
+   under npm run test:ai. A public/... path inside a credits.json entry credits that whole folder.
+   HANDOFF-galaxy.md is ~63.2 KB of 64,000. CREDITS.md conflicts: take theirs, npm run credits.
+   Software GL gates need "Try anyway". Thumbnails lie: judge cuts at full size.
