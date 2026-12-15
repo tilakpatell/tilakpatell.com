@@ -221,6 +221,7 @@ export default {
     // (a generated planet's standing weather, round the camera all the while: ./weather.js)
     const weather = createPlanetWeather(view.scene, spec, { small: tier === 'low' });
     let clock = 0; // s, the weather's
+    let clockHeld = false; // (the shots' hold on it: `weather.hold`)
     let house = null;
     // the planet's models (Coruscant's: the Senate, the Jedi Temple, its
     // nearest towers), fetched behind the first frames; a planet without
@@ -330,7 +331,7 @@ export default {
     let touchThrottle = 0; // the touch buttons' (FlightHud), −1, 0 or 1
     // the weather round the camera, over the ground relative to the origin
     const fall = (at, dt) => {
-      clock += dt;
+      if (!clockHeld) clock += dt;
       if (turning) {
         if (!dayHeld) dayT += dt;
         // (the sky asked again once the sun has moved DAY_STEP; the exposure comes round after it)
@@ -758,6 +759,20 @@ export default {
           dayHeld = Boolean(on);
         },
         sun: () => view.skyLook?.sun ?? null,
+      },
+      // the weather's clock, for the shots: seconds since the visit began, which the weather, the sea and
+      // the ground's time all read. `at(t)` puts it there, so two pages shot at one t meet one sky;
+      // `hold(on)` stops it.
+      weather: {
+        get t() {
+          return clock;
+        },
+        at(t) {
+          if (Number.isFinite(t)) clock = t;
+        },
+        hold(on) {
+          clockHeld = Boolean(on);
+        },
       },
       // (the light's state, for the checks: shadows drawn, the sky baked, its gain, the casters)
       light: () => ({ ...light.info(), exposure: renderer.toneMappingExposure }),

@@ -1,0 +1,60 @@
+HAND-OVER: the sea (water lane), 2026-12-14, from session_01HdSkfB599WzrC3g1zE6zFb
+WHAT THE LANE IS FOR
+The owner: "fix all of those gaps so it matches astra and goes beyond"; "Give low everything too just make it
+work ... just increase performance or lower draw distance"; later "EXACTLY FOR BASELINE unless its better" and
+"Whatever looks visually best". Orchestrator's ruling since: Astra's own renderer will draw generated planets,
+so this sea is for the worlds the site itself draws (authored worlds), held against Astra's own sea as the mark.
+No questions to the owner. The merge captain (session_01HdSkfDQSaGRStJy86gr7Xx) merges; never merge yourself.
+MERGED
+#2473 the sea's rules (ocean/spectrum, seaState, tides, currents, levels; proofs/Proofs/Ocean.lean).
+#2500 docs/research/2026-12-14-open-ocean-renderers.md (licences and what to take).
+OPEN
+#2562, branch claude/photoreal-ocean: the spectral sea drawn on every level, for every sea and lake. All five
+checks green on b55dc586; then main merged in (4 conflicts, both sides kept) and only lint, the flight's tests,
+docs-check and health rerun. Not yet handed to the captain as green: let CI finish, then tell the captain.
+WHERE I STOPPED, AND THE NEXT THREE STEPS
+I was reshooting the "after" pictures with the last two fixes (the High red, the breeze's foam). Landed with
+the fixes: noon-open-eye-high-after, noon-open-low-high-after. NOT reshot with them: beach (High and Low),
+Scarif (shot one fix earlier), noon Low, all dusk afters (oldest). 
+1. Watch #2562's CI; fix what is red; hand the green head to the captain with the pair list in its body.
+2. Reshoot beach, Scarif and noon-Low afters (commands below), look at each, update evidence/ocean/README.md.
+3. Work the fault list below, most visible first, as small pull requests.
+FILES
+src/components/expanse/flight/ocean/: spectrum.js (waves, heightAt, varianceTable), seaState.js (state,
+foamCover, windAtSea, seaOf), waveTiles.js (tiles drawn per frame, foam threshold), seaGrid.js (the sheet),
+seaSurface.js (the shader: SEA_VERTEX, SEA_LIGHT), switches.js (?sea=astra or ?sea=cascades:2,foam:astra,
+fresnel:schlick,glint:astra), levels.js (what each level draws), tides.js, currents.js (rules only, not drawn).
+water.js wires it; shore.js is the ground's foam band; liquidContact.js the 128 m depth/shore chart;
+liquidSurface.js is lava now. Pages: docs/superpowers/HANDOFF-ocean.md, landed/ocean.md, evidence/ocean/.
+HOW PICTURES ARE SHOT HERE
+npx vite --port 5188 in the repo (RESTART it after every edit: its watcher misses edits in this container).
+OUT=docs/superpowers/evidence/ocean QUALITY=high LABEL=after FRAMES=3 FREEZE=1797163200000 \
+  VIEWS=open-eye,open-low node scripts/flight-sea-shot.mjs "e:2,3:7:0@noon"      (also @dusk, "scarif@0,0@scarif")
+  VIEWS=shore-eye,shore-low … "e:2,3:7:0@noon@beach"   (finds a beach on the height field first)
+Before pictures: a second checkout of main with node_modules symlinked, served on 5189, BASE=http://127.0.0.1:5189.
+Astra's own sea: node scripts/flight-sea-astra.mjs (bundled /astra/explorer; its dusk leg hangs in software).
+Software GL only: High is 2.5 to 4 s a frame, about ten minutes a pair. Low is quick; iterate on Low.
+The sheet's userData.sea (state(), tiles, uniforms, switches) is the dev hook, via window.__FLIGHT__.scene.
+TRAPS
+- A backtick inside a GLSL template string ends the string. `${…}` inside it is JS.
+- renderer.info resets per render: waveTiles turns autoReset off round its own three draws.
+- docs/README.md's list of hand-offs conflicts with every other lane's merge; keep both sides, recount.
+- scripts that name the flight must be listed in scripts/lib/flight-island.mjs, and a docs line naming a
+  flight path outside the flight's pages needs <!-- planet flight -->.
+- Never switch the working tree's branch while a shoot is running: the dev server serves the tree.
+- The weather's wind over water is 30 to 36 m/s on ordinary days (astraClimate.js:72, 107); windAtSea caps
+  it at 22 m/s. The weather lane (session_01HdSkfBWFktiAbfPD6NAZer) has the lines; no answer yet.
+FAULT LIST (open)
+1. Beside Astra the sea is flatter: no sideways (choppy) push, so crests do not stand against the horizon.
+   (Choppy displacement, FFT, tides, rivers were given to the Astra-side sea lane; do not start them here.)
+2. The reflected sky is two flat colours (uSkyBand/uSkyTop). Ruling: reflect what src/lib/three/atmosphere.js
+   gives for the direction; the star field lane (session_01HdSkfBwurxnrfXrbs3igJS) offers a skyRadiance chunk.
+3. The bed, the see-through shallows and the shoaling stop where the 128 m contact chart ends: widen it.
+4. A gale's foam at the beach is heavy and grey; the waterline on a steep beach is still a little hard.
+5. A pair's sky can differ (the weather runs on the page's clock); pin it or shoot both from one page.
+6. Cost on High: +3 draws, about +350,000 triangles, about +0.5 s a frame in software. Never timed on a real
+   chip; Ultra (1024 tiles) never drawn here; a tablet's touch never tried. Those three need the owner's machines.
+7. The scaling lane asked for an Ultra-against-Low pair at one camera: not shot.
+AGREED WITH OTHER LANES
+shore.js and liquidContact.js are this lane's (orchestrator). module.js is not edited (other lanes hold it);
+the sea takes its renderer in the sheet's onBeforeRender. Authored worlds' seas are in scope now.

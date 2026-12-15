@@ -119,6 +119,7 @@ import { device } from '../../lib/device';
 import { AIR, ENTRY, entryPath, entrySpot, fxAt } from './entry';
 import { createReentry } from './reentry';
 import { PARTY, built, getLoader, loadSharedFigure, rigScene, seedFor, templateIn, warmGameFigure } from './footFigures';
+import { skyOnFigure } from '../../lib/three/toonSky';
 import { MESHY, crewCast, loadParty, partyUrl } from './crewFigures';
 import { cool as coolGun, footWeapon, handGun, heatView, newTrigger, press, swingHits, ventNow } from './footArms';
 import { createFootAbilities } from './footAbilityPlay';
@@ -1214,13 +1215,16 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     shade.position.fromArray(snapTo(q, grid.x, grid.y, grid.t)).add(grid.from);
   };
   // whatever stands on the ground throws the key's shadow and takes it (its see-through parts neither)
-  const grounded = (object, { cast = true } = {}) =>
+  const grounded = (object, { cast = true } = {}) => {
     object?.traverse((o) => {
       if (!o.isMesh || o.userData.noShadow) return;
       const solid = [].concat(o.material).every((m) => m && !m.transparent && m.depthWrite !== false);
       if (cast) o.castShadow = solid;
       o.receiveShadow = solid;
     });
+    // (and a drawn figure takes the sky's light in its shade, its sourceless rim put out: lib/three/toonSky.js)
+    skyOnFigure(object);
+  };
   const dropShadow = (key) => {
     const m = blobs.get(key);
     if (!m) return;

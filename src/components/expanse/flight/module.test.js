@@ -329,6 +329,26 @@ describe('the flight under its menu', () => {
     world.dispose();
   });
 
+  it('lets the shots set and hold the weather’s clock, so a pair meets one sky', async () => {
+    const rt = fakeRt();
+    const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
+    world.step(1 / 30, snap());
+    world.weather.at(1234);
+    expect(world.weather.t).toBe(1234);
+    world.step(1 / 30, snap());
+    expect(world.weather.t).toBeCloseTo(1234 + 1 / 30, 6);
+    world.weather.hold(true);
+    world.step(1 / 30, snap());
+    world.step(1 / 30, snap());
+    expect(world.weather.t).toBeCloseTo(1234 + 1 / 30, 6);
+    world.weather.at(Number.NaN);
+    expect(world.weather.t).toBeCloseTo(1234 + 1 / 30, 6);
+    world.weather.hold(false);
+    world.step(1 / 30, snap());
+    expect(world.weather.t).toBeCloseTo(1234 + 2 / 30, 6);
+    world.dispose();
+  });
+
   it('flies on from where it was as the menu shuts, the frame on closing the present one', async () => {
     const rt = fakeRt();
     rt.invalidate = vi.fn();

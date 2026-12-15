@@ -151,6 +151,7 @@ export function createFirstMinute({
   note = () => {},
   invalidate = () => {},
   travel = () => {},
+  rise = null,
   crew = () => {},
   bodies = () => [],
   onFoot = () => false,
@@ -404,11 +405,11 @@ export function createFirstMinute({
   };
 
   return {
-    start({ sel = null, link: to = null } = {}) {
+    start({ sel = null, link: to = null, risen = false } = {}) {
       link = to;
       const saved = shared && !sel && !to ? readSaved(saves) : null;
       const v = view();
-      plan = { ...startPlan({ sel, link: to, saved, shared, view: v, rand, places }), settled: null };
+      plan = { ...startPlan({ sel, link: to, risen, saved, shared, view: v, rand, places }), settled: null };
       arrival = plan.arrival ?? null;
       laneView = v;
       kept = false;
@@ -426,7 +427,9 @@ export function createFirstMinute({
     started(ship) {
       if (!plan) return;
       if (ship) crew(mapSectorOf(ship.x, ship.y, ship.z)); // (the scene set it before the spawn, from no ship: the main map's)
-      if (plan.travel) travel(link, 'hyper'); // (a link whose sector hadn't come: by the jump once it does)
+      // (a link whose sector hadn't come: by the jump once it does; back up out of that place's flight, put over its
+      // air once it does, before the map is shown: ./rise.js, the scene's `rise`)
+      if (plan.travel) plan.rise && rise ? rise(link) : travel(link, 'hyper');
       if (!link) events?.arrive?.(); // (a new pilot's first minute: a gentle event, never an ambush)
       if (portal) return; // (the arrival gives way to Rick's portal)
       if (plan.kind === 'arrival') wantLine = naming = crossing = true;

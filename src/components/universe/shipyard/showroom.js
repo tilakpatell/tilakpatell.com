@@ -1,6 +1,7 @@
 // The Shipyard's showroom: the draft's ship on a turntable on a canvas of
-// its own, under a dock's light (a warm key, a blue fill, a rim from
-// behind) on a gridded disc, turning slowly on its own and by a drag. It's
+// its own, under the one picture's light (./shipStage.js: one key, the
+// sky's light in the shade, the key's shadow) on a gridded disc, turning
+// slowly on its own and by a drag. It's
 // built by the same buildShip the map flies, with the iconic ships' own
 // models put over the stand-in as the map and the galaxy do (the X-wing,
 // the Falcon, the RV, the cruiser), so what you see is what you fly. A new
@@ -58,6 +59,7 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
   const R = LENGTH * 1.25;
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.04, LENGTH * 0.04, 64), new THREE.MeshStandardMaterial({ color: 0x141a26, roughness: 0.8, metalness: 0.2 }));
   disc.position.y = -LENGTH * 0.24;
+  disc.receiveShadow = true; // (the key's shadow, the one picture's: ./shipStage.js)
   const grid = new THREE.GridHelper(R * 2, 16, 0x7cc8ff, 0x3a4a66);
   grid.material.transparent = true;
   grid.material.opacity = 0.25;
@@ -343,7 +345,7 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
         turn.add(model.group);
         shownKey = k;
         const wasFalcon = lights.falcon;
-        lights.show(kind, build);
+        lights.show(kind, build, undefined, model.group);
         if (wasFalcon !== lights.falcon) {
           // An unobstructed orbit, including the underside.
           disc.visible = grid.visible = !lights.falcon;
