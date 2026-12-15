@@ -31,8 +31,12 @@ const renames = Object.fromEntries((opt('rename', '') || '').split(',').filter(B
 const doc = await (await io()).read(src);
 for (const m of doc.getRoot().listMaterials()) if (renames[m.getName()]) m.setName(renames[m.getName()]);
 // (--glass-from <source.glb> --glass A,B: a retexture's merged glass given
-// back from the source mesh's own glass faces, ./lib/imperial-hull.mjs)
-if (opt('glass-from')) console.log(`glass: ${glassFrom(doc, await (await io()).read(opt('glass-from')), opt('glass', 'DarkWindow').split(','))} triangles`);
+// back from the source mesh's own glass faces, ./lib/imperial-hull.mjs;
+// with --keep each as its own source material, so a lamp keeps its glow and
+// the name the galaxy lights it by)
+if (opt('glass-from')) console.log(`glass: ${glassFrom(doc, await (await io()).read(opt('glass-from')), opt('glass', 'DarkWindow').split(','), { keep: rest.includes('--keep') })} triangles`);
+// (a retexture's one painted material comes unnamed: it is the hull)
+for (const m of doc.getRoot().listMaterials()) if (!m.getName()) m.setName('hull');
 const { size } = shape(doc, HULLS[name]?.name ?? opt('node', name), name, { yaw: Number(opt('yaw', 0)), length });
 // (--rough lo,hi: the author's roughness remapped so the paint reads matte
 // under the galaxy's light, ./lib/imperial-hull.mjs's painted)

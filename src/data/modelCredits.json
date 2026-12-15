@@ -2515,7 +2515,7 @@
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
     "source": "https://sketchfab.com/3d-models/star-wars-alpha-class-xg-1-star-wing-b07306d348a44991ae7d0bbcff95fe90",
     "where": "galaxy",
-    "as": "the Xg-1 assault gunboats",
+    "as": "the Xg-1 assault gunboats (the mesh; its paint by Meshy’s retexture)",
     "file": "/models/galaxy/gunboat.glb",
     "also": [
       "galaxy"
