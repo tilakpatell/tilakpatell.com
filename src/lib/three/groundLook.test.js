@@ -80,7 +80,9 @@ describe('the ground’s material', () => {
     const none = { ground: { ...site.ground, detailLook: { carry: false } } };
     expect(groundMaterial(none, { carry: true }).material.customProgramCacheKey()).not.toContain('carry');
     // (not asked, layered, or with no scan: the shaders as they were, the strength nothing)
-    for (const [o, st] of [[{}, site], [{ carry: true, splat: true }, site], [{ carry: true, small: true }, site], [{ carry: true }, { ground: { ...site.ground, detail: undefined } }]]) {
+    // (a small ground wears the scan too, its 512 set, and carries it as any other)
+    expect(groundMaterial(site, { carry: true, small: true }).material.customProgramCacheKey()).toContain('carry');
+    for (const [o, st] of [[{}, site], [{ carry: true, splat: true }, site], [{ carry: true }, { ground: { ...site.ground, detail: undefined } }]]) {
       const m = groundMaterial(st, o);
       const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} };
       m.material.onBeforeCompile(sh);

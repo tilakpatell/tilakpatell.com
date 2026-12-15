@@ -35,7 +35,11 @@ export const rock = (seed, options) => smoothRock(shape(seed, options));
 // one rock in this many is a boulder: twice the size, cratered
 const BOULDER = 40;
 
-const TONES = ['#8b857c', '#6f6a63', '#9a8f80', '#7a6a58', '#5b5550', '#a08466'];
+// The kinds a belt's middle holds, each at its measured colour and albedo (the Bus–DeMeo mean spectra through the
+// eye's curves, at the type's geometric albedo: docs/superpowers/specs/2026-12-14-asteroids-design.md): two stony (S,
+// Sq), two carbon-dark (C, Ch), a metal-bearing X and a K. An asteroid is nearly grey, and the dark kinds are a
+// quarter as bright as the stony: the orange-browns these were are no rock's colour.
+const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#726e67'];
 
 // Where each rock of a ring is, as plain numbers, so the belt's mesh and the
 // ship's collider (rockHits.js) read the same rocks. `band`: where it goes

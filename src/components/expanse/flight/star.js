@@ -6,7 +6,7 @@
 //
 // A binary's or trinary's companions (../gen/companions.js) come with it: each
 // where it stands off its star as seen from the planet, at the shared clock's
-// start (the ground's hour does not move, ./skyLook.js).
+// start (they keep their places off the sun as the day turns it, ./skyLook.js).
 //
 //   starOf(spec) → { color: '#rrggbb', size (map units), class, companions } | null
 //   companions: [{ color, class, angle (radians off its star in the planet's sky), side (±1: which
