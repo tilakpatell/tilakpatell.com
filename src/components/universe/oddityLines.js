@@ -201,4 +201,41 @@ export const ODDITY_LINES = {
       ],
     },
   },
+  // (the Star Destroyer: Vader, and Admiral Piett beside him)
+  destroyer: {
+    riftodd: {
+      burp: [
+        ['piett', 'The portal is ejecting debris, my lord. Furniture, chiefly.'],
+        ['vader', 'Another dimension’s refuse. Keep the hull clear of it.'],
+      ],
+      couch: [
+        ['piett', 'A sofa, my lord. It is not on the scope, and yet there it is.'],
+        ['vader', 'Log it. Do not ask me what it means.'],
+      ],
+      telly: [radio(CABLE, 'You’re watching the channel where everyone is a hat. Stay tuned for more hats.'), ['piett', 'A transmission from that box, my lord. I cannot say it is hostile.'], ['vader', 'Turn it off.']],
+      pickle: [
+        ['piett', 'A vegetable, my lord. Adrift. It appears to have a face.'],
+        ['vader', 'I sense a great deal of anger in it.'],
+      ],
+      meeseeks: [radio(MEESEEKS, 'I’m Mr. Meeseeks, look at me!'), ['piett', 'It is blue, my lord, and it wishes to be looked at.'], ['vader', 'I am not looking at it.']],
+      bugs: [radio(BUGS, HALT), ['piett', 'They are ordering us to remain where we are, my lord.'], ['vader', 'No one orders this ship.']],
+      zigerion: [radio(ZIGERION, PRIZE), ['piett', 'We appear to have won a prize, my lord. They want the hyperdrive codes.'], ['vader', 'They will not live to regret asking.']],
+      portals: [
+        ['piett', 'Small portals, my lord, opening on every side of us.'],
+        ['vader', 'This place has no discipline. Take us out of it.'],
+      ],
+    },
+    gateodd: {
+      hail: [radio(PICKET, 'Unidentified vessel, this lane is under Imperial control. Transmit your clearance code.'), ['vader', 'This is Lord Vader. You have my clearance.'], ['piett', 'They have gone very quiet, my lord.']],
+      scan: [
+        ['piett', 'We have been scanned, my lord. By our own picket.'],
+        ['vader', 'They are thorough. I will remember which of them it was.'],
+      ],
+      echo: [radio(LANE, WINGS), ['piett', 'That came through the gate, my lord. Rebel squadrons, calling the roll.'], ['vader', 'Then they are all in one place. Good.']],
+      tide: [
+        ['piett', 'The stars are being drawn into it, my lord.'],
+        ['vader', 'That is the way home. The fleet is waiting on the other side.'],
+      ],
+    },
+  },
 };

@@ -17,13 +17,18 @@ const FULL = [8192, 4096, 2048, 1024];
 // draw one as something it is not: 'ground' is the surface as a camera saw
 // it, 'radar' the ground's radar brightness tinted (Venus, under its
 // clouds: not what an eye would see), 'clouds' the cloud tops as a camera
-// saw them. A body with no entry has no measured map.
+// saw them; 'modelled' the cloud tops made at this size from measurements
+// (colour by latitude, the winds) with the fine detail generated, since no
+// map of them exists (docs/assets/giant-planets.md). A body with no entry
+// has no map.
 export const SOLAR_MAPS = Object.freeze({
   moon: { seen: 'ground', colour: FULL, normal: [4096, 2048, 1024] },
   mercury: { seen: 'ground', colour: FULL, normal: FULL },
   venus: { seen: 'radar', colour: FULL, normal: FULL },
   mars: { seen: 'ground', colour: FULL, normal: FULL },
   jupiter: { seen: 'clouds', colour: [3601, 2048, 1024] },
+  saturn: { seen: 'modelled', colour: FULL, normal: FULL },
+  uranus: { seen: 'modelled', colour: FULL, normal: FULL },
 });
 
 // What a level wears from afar, and near (as Earth does: planetMaps.js).

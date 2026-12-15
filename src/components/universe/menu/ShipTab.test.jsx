@@ -4,7 +4,7 @@ import { CREWS } from '../crews';
 import ShipTab from './ShipTab';
 
 describe('the Ship tab with no ship', () => {
-  it('offers the four to fly, each its portrait, its name and its crew', () => {
+  it('offers the five to fly, each its portrait, its name and its crew', () => {
     const html = renderToStaticMarkup(<ShipTab ship={null} onShip={() => {}} />);
     expect(html).toContain('Pick a ship');
     expect(html.match(/class="fm-btn fm-pick-ship"/g)).toHaveLength(CREWS.length);
@@ -17,7 +17,7 @@ describe('the Ship tab with no ship', () => {
     expect(html).not.toContain('fm-slot');
   });
 
-  it('greys the four out on a page that doesn’t let the ship change', () => {
+  it('greys the five out on a page that doesn’t let the ship change', () => {
     const html = renderToStaticMarkup(<ShipTab ship={null} />);
     expect(html.match(/disabled=""/g)).toHaveLength(CREWS.length);
   });

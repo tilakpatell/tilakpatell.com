@@ -1,0 +1,3 @@
+# `proofs/Proofs/PlanetAir.lean`
+
+the cockpit’s planets (`src/components/cockpit/planetAir.js`). The ground’s light `dayOf` lies in [0, 1] up to the sun overhead and never falls as it climbs (`day_nonneg`, `day_le_one`, `day_mono`); the sunlight’s reddening `duskOf` lies in [0, 1] (`dusk_bounds`); along a ray of unit direction a sphere is a quadratic in how far (`expand`), and `throughAir`’s two answers are on it (`near_on`, `far_on`); the air’s light `1 − e^(−x)` lies in [0, 1), never white (`air_bounds`). Written where no toolchain could be fetched, and built clean elsewhere on 2026-12-12 (`lake build`, no warning).

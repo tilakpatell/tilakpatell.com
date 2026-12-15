@@ -18,7 +18,7 @@
     <!-- One planned station (universe/places/stationPlans.js) as the map draws it: the map's own
          key, fill and probe, its space environment, its post chain and film curve, one instance at
          a station's size, from round it (through the dev server):
-           ?model=st-own-mining&level=high&far=0&w=1280&h=720
+           ?model=st-own-mining&level=high&far=0&w=1280&h=720   or   ?thing=outpost&level=high
          window.__kit = { ready, view({ az, el, dist, sun: [az, el], look: [x, y, z] }), info() }:
          az and el in degrees round the station, dist in its sizes; sun where the star is. -->
     <script type="module">
@@ -29,6 +29,7 @@
       import { FOV } from '/src/components/universe/flight.js';
       import { stationMeshes } from '/src/components/universe/places/stationMeshes.js';
       import { SPAN } from '/src/components/universe/places/stationKit.js';
+      import { builtParts } from '/src/components/universe/things/built.js';
 
       const q = new URLSearchParams(location.search);
       const W = Number(q.get('w') ?? 1280);
@@ -58,8 +59,12 @@
       post.setToe(...MAP_LENS.toe);
       post.contrast(MAP_LENS.contrast);
 
-      const built = await stationMeshes(q.get('model') ?? 'st-own-mining', { level: q.get('level') ?? 'high', far: q.get('far') === '1', renderer, max: 1 });
-      const mat = new THREE.Matrix4().makeScale(SIZE, SIZE, SIZE);
+      // (?thing=outpost: one of the lattice's built things, universe/things/built.js, in a station's place)
+      const thing = q.get('thing');
+      const built = thing
+        ? { triangles: 0, meshes: builtParts(thing, { level: q.get('level') ?? 'high' }).map((p) => Object.assign(new THREE.InstancedMesh(p.geometry, p.material, 1), { name: p.name })) }
+        : await stationMeshes(q.get('model') ?? 'st-own-mining', { level: q.get('level') ?? 'high', far: q.get('far') === '1', renderer, max: 1 });
+      const mat = new THREE.Matrix4().makeScale(thing ? SIZE / 1.7 : SIZE, thing ? SIZE / 1.7 : SIZE, thing ? SIZE / 1.7 : SIZE);
       for (const m of built.meshes) {
         m.setMatrixAt(0, mat);
         m.count = 1;
