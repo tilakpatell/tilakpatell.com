@@ -334,13 +334,13 @@ void main() {
     vec3 localSky=regionalSky(uSpace*d,px);
     field=mix(localSky/(1.+.66*localSky),field,home);
   }
-  vec3 image=(field*uBand+dustLight(d))*uSeenBand;
+  vec3 image=seenChroma(field*uBand+dustLight(d))*uSeenBand;
   // Astra's black, .005 .007 .011, lies under its sky before the decode.
   vec3 col=astraSkyLight(vec3(.005,.007,.011)+image);
   if(uGas>0.) {
     vec4 gas=textureCube(uGasB,d);
     if (uGasMix<1.) gas=mix(textureCube(uGasA,d),gas,uGasMix);
-    col=col*(1.-.5*gas.a)+gas.rgb*uSeenBand;
+    col=col*(1.-.5*gas.a)+seenChroma(gas.rgb)*uSeenBand;
   }
   gl_FragColor=vec4(col*uLit*exp2(-uDeep)*seenLit(),1.);
   #include <colorspace_fragment>

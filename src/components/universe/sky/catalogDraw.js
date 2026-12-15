@@ -21,7 +21,8 @@ void main() {
   float radius = 1.3 + min(7.0, pow(flux, 0.46));
   // Astra's amplitude: min(2.1, flux) at its gain of .66, drawn down to .021.
   float amp = min(2.1, flux) * 0.66 * uGain;
-  vLight = aTint * amp;
+  // (each star's own slow twinkle: sky/seen.js's seenTwinkle, seeded by where it is)
+  vLight = aTint * amp * seenTwinkle(fract(dot(position, vec3(12.9898, 78.233, 37.719)) * 0.1031), amp);
   // Astra's sprite, max(1, uPixel r 2.4).
   float natural = uRatio * radius * 2.4;
   gl_PointSize = ${starQuad('natural')};
