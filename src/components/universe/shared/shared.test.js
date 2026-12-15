@@ -51,7 +51,7 @@ const FACE = [
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'createAidPlay', 'galaxyPort']],
   [rig, ['FLIGHT_FEEL', 'FOV', 'GLANCE', 'HITSTOP', 'SCRAPE_SHAKE', 'SHIP', 'camFollowK', 'catchUp', 'chaseViewOf', 'cockpitViewOf', 'coreStats', 'createSeatProbe', 'createSeatSky', 'createShipFollow', 'driveShip', 'feelSpeed', 'fightSteps', 'glanceShip', 'keyFlies', 'lensOf', 'newView', 'noseOf', 'padAxes', 'poseShip', 'pulsedSpace', 'readControls', 'rushOf', 'scrapeK', 'scrapeSound', 'seatProbeLevel', 'shipEngine', 'spawn', 'steerInput', 'step', 'throttleMem']],
-  [loading, ['ShipBrief', 'crewById']],
+  [loading, ['ShipBrief', 'crewById', 'parseShip']],
   [ride, ['createSpaceEnvironment']],
   [foes, ['buildTraffic']],
   [places, ['MOONS', 'byId']],
