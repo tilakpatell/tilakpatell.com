@@ -7,7 +7,6 @@ animation into the planet is that on the background the world loads if there's a
 after that there's no point"). The site plays on Astra's ground: collision, landing, the walker on
 Astra's CPU height; the site's ship, figures, landmarks in the same frame. A lane never merges:
 the merge captain (session_01HdSkfDQSaGRStJy86gr7Xx) does.
-
 WHAT IS UP
 #2559 claude/astra-vendor (4e03323f), open, with the captain. Step (a): vendor/astra/src is Astra's
   src/ at a9405ee byte for byte (86 files), vendor/astra/host.patch on render.js alone,
@@ -23,12 +22,10 @@ THIS BRANCH claude/astra-hosted-ground (on #2559's), no pull request yet:
   generated spec `hosted`, gives it Astra's real radius, charts it round dry land (dryLandNear);
   field.js's planetField gives a hosted spec vendor/astra's terrainHeight, to the bit. Nothing makes
   a hosted spec yet. A leaf from it: 2.8-8.7 ms (the site's 17.6-24.4). Worker 112.6 -> 134.5 kB.
-
 IN THE MIDDLE OF. The five checks on this head: lint, build, docs, vendor pass; npm test has 2
 failures (32,885 pass), both scripts/flight-island.test.mjs, and health fails on the same thing:
 docs/stack/astra.md line 12 names src/lib/land/flight/hosted.js with no marker. Fix: end that line
 with ` <!-- planet flight -->` (as docs/stack/lean.md's flight rows do).
-
 NEXT THREE STEPS
 1. Fix the marker, run the five once, push, open this branch's pull request.
 2. Part 2: expanse/flight/hosted/frame.js builds Astra's frame from the site's camera (every field
@@ -41,7 +38,6 @@ NEXT THREE STEPS
 3. Part 3 the switch (expanse/flight/planets.js: generated rocky/wet/dry/icy rows -> hostedSpecOf,
    giants keep their deck), re-placing landmarks, places and saved landings (TERRAIN_VERSION, and
    generated.js's chartedAt for the POIs round the moved spot); then part 4, then part 5.
-
 ASSET-NAME GAP. Astra asks for pictures by name (render.js `assets`, window.ASSETS). The host page
 takes them from an Astra checkout's assets/ and the catalogues from public/astra/explorer/assets/
 *.bin. public/astra/ has only strata, stratanormal, forestfloor, forestnormal, melt, meltgrain,
@@ -49,20 +45,16 @@ relief (4096; Astra's own is 2048), seadetail, weather, galactic16, sky/, woodla
 render.js's `warm` list also wants bark, barknormal, pine, ash, oak and more. No name -> file map
 exists: build it from render.js's texture() calls; the explorer's manifest.json (75 assets, pinned)
 is the likeliest single source.
-
 READINESS CONTRACT (part 4). Not received; session_01HdSkfDwkFBDsjD4bQ7E6rN is to send it. Intent:
 hosted.ready(planet) resolves when Astra's ground program has drawn a frame of that planet and the
 leaves under the arrival are in, with a progress number. Software GL: orbit program up in 30 s,
 ground program 99-120 s. No number from a real chip.
-
 PARKED, PUSHED, NOT TO OPEN. claude/flight-ground-erosion (astraErosion.js, Erosion.lean) and, on
 it, claude/flight-ground-relief (astraParallax.js, Parallax.lean, Poly Haven's heights). Lean
 builds here: ~/.elan, `cd proofs && lake build`.
-
 LOW'S COST FROM #2513 (merged 4fa29b90). Software GL, Selimo: Low from 70 m 250 -> 367 ms a frame,
 Low looking down 167 -> 417, Mid 300 -> 717. Lever: expanse/flight/astraSurface.js REACH.low (0.45;
 0.15 ends the scans at 117 m). session_01HdSkfEXdgko5pWcJaThChx has them. Moot once hosted.
-
 TRAPS
 - A record or hand-off line on a page's last line conflicts on GitHub with every landing pull
   request (GitHub ignores the union merge rule): insert two lines up.
