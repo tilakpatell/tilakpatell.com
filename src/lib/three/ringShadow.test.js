@@ -1,13 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { bodyLight } from './bodyLight';
-import { PLANET_SHADE_GLSL, RING_SHADE, installRingShadows, planetOnRing, planetShadeAt, planetUniforms, ringOnBody, ringUniforms } from './ringShadow';
+import { PLANET_SHADE_GLSL, RING_SHADE, RING_THROUGH_GLSL, installRingShadows, planetOnRing, planetShadeAt, planetUniforms, ringOnBody, ringThrough, ringUniforms } from './ringShadow';
 
 const compile = (mat, lib = THREE.ShaderLib.standard) => {
   const shader = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader };
   mat.onBeforeCompile(shader);
   return shader;
 };
+
+describe('the light through a ring, by its slant (ringThrough)', () => {
+  it('straight through, lets 1 − 0.85α through; nothing taken where there is no ring', () => {
+    for (const a of [0, 0.3, 0.7, 1]) expect(ringThrough(a, 1)).toBeCloseTo(1 - RING_SHADE.ring * a, 12);
+    for (const mu of [1, 0.3, 0.05, 0]) expect(ringThrough(0, mu)).toBe(1);
+  });
+  it('deepens as the star nears the ring’s plane, as an optical depth along the way does (Beer–Lambert)', () => {
+    const a = 0.5;
+    const tau = -Math.log(1 - RING_SHADE.ring * a); // (the depth straight through)
+    for (const mu of [1, 0.6, 0.3, 0.1]) expect(ringThrough(a, mu)).toBeCloseTo(Math.exp(-tau / mu), 12);
+    let last = 1;
+    for (const mu of [1, 0.8, 0.5, 0.3, 0.2, 0.1, 0.05]) {
+      expect(ringThrough(a, mu)).toBeLessThan(last);
+      last = ringThrough(a, mu);
+    }
+    // (edge-on, no further than at its grazing cosine; and either side of the ring alike)
+    expect(ringThrough(a, 0)).toBe(ringThrough(a, RING_SHADE.grazing));
+    expect(ringThrough(a, -0.4)).toBe(ringThrough(a, 0.4));
+  });
+  it('is the same sum in GLSL', () => {
+    expect(RING_THROUGH_GLSL).toContain(`pow( max( 1.0 - ${RING_SHADE.ring.toFixed(3)} * alpha, 0.0 ), 1.0 / max( abs( mu ), ${RING_SHADE.grazing.toFixed(3)} ) )`);
+  });
+});
 
 describe('the ring’s shadow on its planet (ringOnBody)', () => {
   it('dims the world’s own star by the ring, inside bodyLight’s light loop and nowhere else', () => {
@@ -22,7 +45,8 @@ describe('the ring’s shadow on its planet (ringOnBody)', () => {
     // (defined before the loop that asks for it)
     expect(fragmentShader.indexOf('#define BODY_SHADE')).toBeLessThan(fragmentShader.indexOf('directLight.color *= bodyShade( uKeySunW );'));
     expect(fragmentShader).toContain('float bodyShade( vec3 toSun )');
-    expect(fragmentShader).toContain(`1.0 - ${RING_SHADE.ring.toFixed(3)} * uRingAlpha * textureLod( uRingMap, vec2( u, 0.5 ), 0.0 ).a`);
+    expect(fragmentShader).toContain('return ringThrough( uRingAlpha * textureLod( uRingMap, vec2( u, 0.5 ), 0.0 ).a, facing );');
+    expect(fragmentShader).toContain('float ringThrough( float alpha, float mu )');
     // (its program told apart, both hooks in its key)
     expect(mat.customProgramCacheKey()).toBe('sun-body-dark-ring-shade');
   });
