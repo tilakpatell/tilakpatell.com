@@ -75,7 +75,8 @@ import { WORLD_SHADOW } from './worldShadow';
 
 // what each level of detail draws
 export const PLAN = {
-  low: { worlds: false, shadow: 512, probe: true, lights: 0, trace: TRACE.tier.low }, // (the ship's shadow on every level, Low's at a quarter of Mid's texels: 1 MB of 32-bit depth against Mid's 4 MB, one draw of the ship into it a frame; and the cube round the ship, small and slow (skyReflect.js's low): with no fill and no ambient in space, what it reflects is most of the light in a hull's shade, and without it Low's ship is a different picture)
+  low: { worlds: false, shadow: 512, probe: true, lights: 1, trace: TRACE.tier.low }, // (one light: the nozzle that shows most, so Low's stern is lit by its engines as Ultra's is, 2026-12-15)
+  // (the ship's shadow on every level, Low's at a quarter of Mid's texels: 1 MB of 32-bit depth against Mid's 4 MB, one draw of the ship into it a frame; and the cube round the ship, small and slow (skyReflect.js's low): with no fill and no ambient in space, what it reflects is most of the light in a hull's shade, and without it Low's ship is a different picture)
   mid: { worlds: true, shadow: 1024, probe: true, lights: 2, trace: TRACE.tier.mid },
   high: { worlds: true, shadow: 2048, probe: true, lights: 4, trace: TRACE.tier.high },
   ultra: { worlds: true, shadow: 4096, probe: true, lights: 4, trace: TRACE.tier.ultra },
@@ -208,6 +209,7 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
   const glows = [];
   const candidates = [];
   const engineLight = { at: new THREE.Vector3(), colour: new THREE.Color(), strength: 0, reach: 1 };
+  const mouthLight = []; // (one a nozzle: the hero's engines, shipExhaust.js's plume.mouths)
 
   // the ship's bounds in its own frame (lib/three/light/heroShadow.js), found
   // again in the frame its meshes change (its model mounted on its stand-in,
@@ -383,7 +385,20 @@ export function createSpaceLight({ renderer, scene, map, camera, house, key, amb
         candidates.length = 0;
         const shining = !indoorsNow && now.lights && on.lights;
         const ex = shining ? engine() : null;
-        if (ex?.plume?.heat > 0 && b) {
+        const mouths = ex?.plume?.mouths;
+        if (mouths?.length) {
+          // (each nozzle a light of its own just inside its mouth, lighting the stern plates and the bells' rims round
+          // it, nozzle.js: till 2026-12-15 one round light for the whole ship, set aft of its middle; the owner,
+          // “proper lighting in the exhaust directly mapped to the model area, not just a round light”)
+          mouths.forEach((m, i) => {
+            const c = (mouthLight[i] ??= { at: new THREE.Vector3(), colour: new THREE.Color(), strength: 0, reach: 1 });
+            c.at.copy(m.at);
+            c.colour.set(ex.colour);
+            c.strength = m.strength;
+            c.reach = m.reach;
+            if (c.strength > 0) candidates.push(c);
+          });
+        } else if (ex?.plume?.heat > 0 && b) {
           const r = b.r * (group?.matrixWorld.getMaxScaleOnAxis() ?? 1);
           // (a little aft of the nozzles, down the flame: not on the hull itself)
           engineLight.at.subVectors(ex.plume.to, ex.plume.from);
