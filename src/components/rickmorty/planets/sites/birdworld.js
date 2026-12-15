@@ -87,7 +87,8 @@ export const SITE = {
   },
   // (the basin's water: still tannin shallows, olive-amber in the low sun)
   water: { level: -2, kind: 'swamp', color: '#ab8a39', deep: '#4a4220' },
-  flora: { biome: 'jungle', density: 0.8, tint: { Leaves_TwistedTree: { recolour: '#7a7a1c' }, Leaves: { recolour: '#6a6a20' } } },
+  // (the giants' bark the entry's dark brown, lit ridges coming from the texture's own furrows)
+  flora: { biome: 'jungle', density: 0.8, tint: { Bark_TwistedTree: { recolour: '#5a3418' }, Leaves_TwistedTree: { recolour: '#7a7a1c' }, Leaves: { recolour: '#6a6a20' } } },
   weather: [],
   land: { at: [0, 0], yaw: Math.PI },
   places: [
