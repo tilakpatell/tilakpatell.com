@@ -68,7 +68,6 @@ import { grazeHit } from '../../../lib/combat/hulls';
 import { drawnPose } from '../../../lib/three/drawnHull';
 import { createPilotHulls } from './pilotHulls';
 import { hitRadius } from '../hunterRules';
-import { PARKED } from '../foot';
 import { WEAPONS, arsenalOf, byCode, fan } from '../weapons';
 import { POSITIONS } from '../layout';
 import { byId } from '../universes';
@@ -95,7 +94,7 @@ const GONE_MS = 2500; // a hunter your shot should have finished stays off the s
 const loader = gltfLoader();
 
 // how far a ship's lowest point is below its middle, flying size (it sits
-// that much off the ground, parked, scaled up by PARKED)
+// that much off the ground, parked)
 const box = new THREE.Box3();
 const part = new THREE.Box3();
 function underside(model) {
@@ -377,7 +376,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
         if (down) {
           busy = true;
           sh.under ??= underside(sh.model);
-          const k = PARKED[sh.kind] ?? 1;
+          const k = 1; // (a ship's as long parked as flying: hulls.js)
           const [cx, cy, cz] = POSITIONS[down.planet];
           const lift = byId(down.planet).size + sh.under * k + 0.001;
           N.set(...down.ship.n);

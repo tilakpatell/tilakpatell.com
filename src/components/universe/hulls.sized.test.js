@@ -1,0 +1,82 @@
+// Every hull is as long as src/data/hulls.js says: the crews' own ships, in
+// flight and on foot. (The traffic's, the wars' and the capital ships' sizes
+// are still their own files': the table's rows for them are ready, and they
+// move to it next.) A size set by hand for a crew's ship fails here.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { HULLS, MAP_METRE, PERSON, bayOf, mapLength, mapSpeed, massOf } from '../../data/hulls';
+import { METRE, shipLength } from './foot';
+import { CREWS } from './crews';
+import { POSITIONS } from './layout';
+
+const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+
+describe('the hulls’ table', () => {
+  it('gives every row a length, a source and how it flies', () => {
+    for (const [id, h] of Object.entries(HULLS)) {
+      expect(h.metres, id).toBeGreaterThan(0);
+      expect(h.source.length, id).toBeGreaterThan(8);
+      for (const k of ['cruise', 'boost', 'accel', 'brake', 'turn', 'roll']) expect(h[k], `${id} ${k}`).toBeGreaterThan(0);
+      expect(h.boost, id).toBeGreaterThan(h.cruise);
+    }
+  });
+
+  it('is one metre with the people on foot: a person is 1.8 m', () => {
+    expect(METRE).toBe(MAP_METRE);
+    expect(PERSON * METRE).toBeCloseTo(0.0486, 4);
+  });
+
+  it('keeps five hulls in their true proportions', () => {
+    const r = (a, b) => mapLength(a) / mapLength(b);
+    expect(r('destroyer', 'falcon')).toBeCloseTo(1600 / 34.75, 6); // about forty-six Falcons
+    expect(r('destroyer', 'falcon')).toBeGreaterThan(45);
+    expect(r('falcon', 'xwing')).toBeCloseTo(34.75 / 13.4, 6);
+    expect(r('xwing', 'tie')).toBeCloseTo(13.4 / 7.24, 6);
+    expect(r('falcon', 'cruiser')).toBeCloseTo(34.75 / 6, 6);
+    expect(mapLength('cruiser') / (PERSON * METRE)).toBeCloseTo(6 / 1.8, 6);
+  });
+
+  it('says which bay each fits and its mass class', () => {
+    expect(bayOf('xwing')).toBe('fighter');
+    expect(bayOf('falcon')).toBe('freighter');
+    expect(bayOf('destroyer')).toBe('none');
+    expect(massOf('tie')).toBe('light');
+    expect(massOf('destroyer')).toBe('capital');
+  });
+
+  it('flies in the order the owner asked for', () => {
+    const h = HULLS;
+    // Rick's cruiser the fastest in normal flight; a Star Destroyer the slowest
+    expect(h.cruiser.boost).toBeGreaterThan(h.xwing.boost);
+    expect(h.xwing.boost).toBeGreaterThan(h.falcon.boost);
+    expect(h.falcon.boost).toBeGreaterThan(h.rv.boost);
+    expect(h.rv.boost).toBeGreaterThan(h.destroyer.boost);
+    // the fighters the nimblest; a Star Destroyer slow to gather way and to turn
+    for (const f of ['xwing', 'tie', 'interceptor', 'awing']) expect(h[f].turn, f).toBeGreaterThan(h.falcon.turn);
+    expect(h.falcon.turn).toBeGreaterThan(h.destroyer.turn * 10);
+    expect(h.falcon.accel).toBeGreaterThan(h.destroyer.accel * 10);
+  });
+
+  it('takes tens of seconds between two of home’s stations, never under eight', () => {
+    // centre to centre, less a station's door each end (the ship parks off it)
+    const hop = Math.hypot(...POSITIONS.home.map((v, i) => v - POSITIONS.experience[i])) - 2 * 36;
+    const t = (id, k) => hop / mapSpeed(HULLS[id][k]);
+    expect(t('falcon', 'cruise')).toBeGreaterThanOrEqual(25);
+    expect(t('falcon', 'cruise')).toBeLessThanOrEqual(40);
+    expect(t('falcon', 'boost')).toBeGreaterThanOrEqual(12);
+    expect(t('falcon', 'boost')).toBeLessThanOrEqual(20);
+    for (const id of ['cruiser', 'xwing', 'falcon', 'rv']) expect(t(id, 'boost'), id).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe('every hull drawn is the table’s length', () => {
+  it('the crews’ own ships, flying and parked', () => {
+    for (const c of CREWS) expect(shipLength(c.id), c.id).toBe(mapLength(c.id));
+  });
+  it('sets no length by hand where a hull is sized', () => {
+    // (a number written as a hull's size, a parked scale, or the flying model's one length for all)
+    expect(src('./foot.js')).not.toMatch(/PARKED = \{/);
+    expect(src('./shipModelsCore.js')).not.toMatch(/setScalar\(LENGTH \/ BUILT\)/);
+    expect(src('./footScene.js')).not.toMatch(/0\.26 \*/);
+  });
+});

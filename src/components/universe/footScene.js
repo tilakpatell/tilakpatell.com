@@ -94,7 +94,7 @@ import { springGroups } from '../../lib/spring';
 import { SIDES, sideFor, squadKinds } from './sides';
 import { ASSIST, aimPoint, friction } from '../../lib/combat/aim';
 import { footAim } from './footAim';
-import { BOLT, CAM, FOOT, METRE, PARKED, TROOPS, aimAt, apart, at, bearing, byTrench, chaseView, createJump, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, motionOf, offset, person, rightOf, smooth, squad, turnToward, vec, walk } from './foot';
+import { BOLT, CAM, FOOT, METRE, TROOPS, shipLength, aimAt, apart, at, bearing, byTrench, chaseView, createJump, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, motionOf, offset, person, rightOf, smooth, squad, turnToward, vec, walk } from './foot';
 import { TRENCH_MODEL, trenchOf } from './deep';
 import { POSITIONS } from './layout';
 import { byId } from './universes';
@@ -1697,7 +1697,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   // f }): alongside it, a ship's length or so off its right, facing the same way
   // (by a trench, their right's toward it: behind them along it instead)
   const beside = (near, kind) => {
-    const gap = 0.26 * 0.62 * ((PARKED[near.kind] ?? 1.5) + (PARKED[kind] ?? 1)) + 8 * METRE;
+    const gap = 0.62 * (shipLength(near.kind) + shipLength(kind)) + 8 * METRE;
     const o = S.band ? offset(person(near.n, near.f), -gap * 1.6, 0, S.R) : offset(person(near.n, near.f), -2 * METRE, gap, S.R);
     return { n: o.n, f: S.band ? near.f : o.f };
   };
@@ -1722,7 +1722,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // beside a friend already down here, or wherever's below, leaning to the
     // day (by a trench: beside it, the door toward it)
     const n0 = landingSpot(from, arr(S.c), light);
-    const clear = 0.62 * 0.26 * (PARKED[kind] ?? 1);
+    const clear = 0.62 * shipLength(kind);
     // (flown in through the air: ahead of where it went in, on its way)
     const ahead = entry && !S.band ? entrySpot({ n: entry.n, track: entry.vel, light, speed: entry.speed, R: S.R }) : null;
     S.spot = near ? beside(near, kind) : S.band ? byTrench(n0, S.band, S.R, clear + 12 * METRE) : (ahead ?? { n: n0, f: facingAlong(n0, fwd3) });
@@ -1764,7 +1764,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     model.pivot.rotation.set(0, 0, 0);
     model.group.quaternion.copy(S.from.q);
     const box = restOf(model);
-    S.rest = -box.min.y * (PARKED[kind] ?? 1) + 0.04 * METRE;
+    S.rest = -box.min.y + 0.04 * METRE;
     S.hover = vec.add(vec.scale(n, S.R + 14 * METRE + S.rest), [0, 0, 0]);
     // down through the air on entry.js's path, onto the spot (the land
     // phase's own last frame holds it parked there after, as before)
@@ -1958,7 +1958,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     const e = ease(k);
     shipAt(e, m.group.position);
     m.group.quaternion.copy(S.from.q).slerp(shipFrame(S.spot.n, S.spot.f), smooth(0, 0.75, k));
-    m.group.scale.setScalar(1 + ((PARKED[S.kind] ?? 1) - 1) * smooth(0.2, 0.9, k));
+    m.group.scale.setScalar(1); // (as long in flight as parked: hulls.js)
     m.pivot.rotation.set(0, 0, 0);
   };
 
@@ -2008,9 +2008,8 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       e.rest ??= shipFrame(S.spot.n, S.spot.f);
       m.group.quaternion.copy(e.glide ?? e.q0).slerp(e.rest, smooth(0, 0.8, (e.t - ENTRY.glide) / ENTRY.settle));
     }
-    // grown to its parked size in the clouds, where it can't be seen to
-    // (fxAt's white-out is thickest from 0.52 to 0.74 of the glide)
-    m.group.scale.setScalar(1 + ((PARKED[S.kind] ?? 1) - 1) * smooth(0.52 * ENTRY.glide, 0.74 * ENTRY.glide, e.t));
+    // (as long in flight as parked, its true length: hulls.js)
+    m.group.scale.setScalar(1);
     // the landing itself (its ground and what stands on it) only from the
     // thick of the clouds (fxAt's white-out peaks at 0.62 of the glide): from
     // higher up it's a patch on the planet's own map, and it's in the clouds
@@ -2057,17 +2056,17 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     entryCam.pos.copy(S.cam.pos).sub(S.c);
     entryCam.look.copy(S.cam.look).sub(S.c);
     entryCam.up.copy(S.cam.up);
-    reentry.update(dt, { ship: entryAt, dir: e.dir, up: e.up, size: 0.26 * S.model.group.scale.x, cam: entryCam, fx: e.fx, t: e.t });
+    reentry.update(dt, { ship: entryAt, dir: e.dir, up: e.up, size: shipLength(S.kind) * S.model.group.scale.x, cam: entryCam, fx: e.fx, t: e.t });
   };
 
   // the people out of the door: beside the ship, on its right
   const doorSpot = (side = 1) => {
-    const half = 0.62 * 0.26 * (PARKED[S.kind] ?? 1);
+    const half = 0.62 * shipLength(S.kind);
     const ship = person(S.spot.n, S.spot.f);
     const out = offset(ship, -half * 0.15, side * (half + 0.8 * METRE), S.R);
     return person(out.n, vec.add(vec.scale(rightOf(ship), side), ship.f, 0.3));
   };
-  const shipObstacle = () => ({ n: S.spot.n, r: 0.62 * 0.26 * (PARKED[S.kind] ?? 1) * 0.55 });
+  const shipObstacle = () => ({ n: S.spot.n, r: 0.62 * shipLength(S.kind) * 0.55 });
 
   const startOut = () => {
     const [a, b] = party;
@@ -2245,7 +2244,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       g.ally = o.ally;
       g.quip = o.quip ?? null;
       g.looks = o.looks ?? null; // (how they dress their Rick and Morty, their Walt and Jesse)
-      g.ship = { n: o.foot.ship.n, r: 0.62 * 0.26 * (PARKED[o.foot.kind] ?? 1) * 0.55 };
+      g.ship = { n: o.foot.ship.n, r: 0.62 * shipLength(o.foot.kind) * 0.55 };
       [o.foot.lead, o.foot.mate].forEach((to, i) => {
         let wk = g.walkers[i];
         if (wk && (!to || to.who !== wk.who)) {
@@ -3044,7 +3043,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     const heading = facing ? Math.atan2(-fx, -fz) : Math.atan2(-nx, -nz);
     const level = new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), heading);
     m.group.quaternion.copy(S.from.q).slerp(level, smooth(0.3, 1, k));
-    m.group.scale.setScalar((PARKED[S.kind] ?? 1) + (1 - (PARKED[S.kind] ?? 1)) * smooth(0, 0.6, k));
+    m.group.scale.setScalar(1); // (as long parked as in flight: hulls.js)
     if (k >= 1) S.done = { x: m.group.position.x, y: m.group.position.y, z: m.group.position.z, heading };
   };
 
@@ -3374,7 +3373,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // G: back in the ship, if you're by it
     board() {
       if (S.phase !== 'walk' && S.phase !== 'out') return false;
-      if (apart(S.me, S.spot, S.R) > FOOT.board + 0.26 * (PARKED[S.kind] ?? 1) * 0.6) return false;
+      if (apart(S.me, S.spot, S.R) > FOOT.board + shipLength(S.kind) * 0.6) return false;
       S.phase = 'board';
       S.t = 0;
       S.troops = S.troops.filter((o) => !o.alive);
@@ -3421,7 +3420,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         gun: Boolean(me?.spec.gun),
         locked: Boolean(S.aimed?.locked),
         landed: S.landed != null ? (S.clock - S.landed) * 1000 : null,
-        ship: { at: new V(...S.spot.n).multiplyScalar(S.R + S.rest).add(S.c), dist: apart(S.me, S.spot, S.R) / METRE, near: apart(S.me, S.spot, S.R) <= FOOT.board + 0.26 * (PARKED[S.kind] ?? 1) * 0.6 },
+        ship: { at: new V(...S.spot.n).multiplyScalar(S.R + S.rest).add(S.c), dist: apart(S.me, S.spot, S.R) / METRE, near: apart(S.me, S.spot, S.R) <= FOOT.board + shipLength(S.kind) * 0.6 },
         health: S.health / FOOT.health,
         hurt: Math.max(0, 1 - (S.clock - S.hitAt) / 0.4),
         who: me?.spec.name ?? null,

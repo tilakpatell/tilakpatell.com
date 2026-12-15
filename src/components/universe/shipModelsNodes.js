@@ -9,6 +9,6 @@ import { inkHull } from '../../lib/three/inkNodes';
 import { createLivery } from './liveryNodes';
 import { buildShipWith } from './shipModelsCore';
 
-export { BUILT, CREW_INK, ENGINES, LENGTH, SHIP_MODELS } from './shipModelsCore';
+export { BUILT, CREW_INK, ENGINES, LENGTH, SHIP_MODELS, shipLength } from './shipModelsCore';
 
 export const buildShip = (kind, T, opts) => buildShipWith(createLivery, kind, T, opts, inkHull);

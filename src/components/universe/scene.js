@@ -1920,15 +1920,18 @@ export async function create(canvas, ctx) {
   // points, further back the faster it goes; sliding out the way it leans
   // into a turn, so you see where it's going, and leaning a little toward
   // whatever the guns are locked on
+  // how many times the map's ship length (LENGTH) the hull flown is: its true length (hulls.js)
+  const hullSize = () => (state.model?.length ?? LENGTH) / LENGTH;
+  const eyeOf = (k) => ({ ahead: EYE.ahead * k, up: EYE.up * k }); // (the pilot's seat, as far in for the hull's size)
   const chaseView = () =>
     // (leaning in on the ship from the frame V is pressed: seatSwap.js's stepLean; and back at the speed
     // eased, speedFeel's pace, so it never turns a corner as the ship's does: every map's, flightRig.js)
-    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean });
+    chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean, size: hullSize() });
 
   // From the pilot's seat: the eye a little ahead of the ship's middle and
   // above it, looking along the nose, the horizon tilting a little more with
   // the lean of a turn
-  const cockpitView = () => cockpitViewOf(state.ship, camQ, EYE);
+  const cockpitView = () => cockpitViewOf(state.ship, camQ, eyeOf(hullSize()));
   const cabFov = () => {
     const a = size.w / size.h;
     const vf = (2 * Math.atan(Math.tan((CAB_HFOV * Math.PI) / 360) / a) * 180) / Math.PI;
@@ -6209,7 +6212,7 @@ export async function create(canvas, ctx) {
     post.aberration(mixPost(ownLook, powerLook, mixedLook).aberration * video.aberration);
     let share = 0;
     const s = state.ship;
-    shipSolid.r = s ? LENGTH * 0.45 : 0;
+    shipSolid.r = s ? (state.model?.length ?? LENGTH) * 0.45 : 0;
     if (s) shipSolid.at = [s.x, s.y, s.z];
     camera.getWorldPosition(eyeAt);
     const eye = map.worldToLocal(eyeAt.clone()).toArray();

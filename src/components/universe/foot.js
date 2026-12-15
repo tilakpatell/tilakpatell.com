@@ -27,8 +27,11 @@
 import { FIRST, lead, scatter } from '../../lib/combat/accuracy';
 import { segCapsule } from '../../lib/combat/bolt';
 import { createPress } from '../../lib/press';
+import { MAP_METRE, hullOf, mapLength } from '../../data/hulls';
 
-export const METRE = 0.027; // map units (the ship's 0.26 long is about an RV's ten metres)
+// map units in a metre: the map's own (src/data/hulls.js), so a ship drawn as
+// long as it flies stands at its true size beside the people on foot
+export const METRE = MAP_METRE;
 
 export const FOOT = {
   walk: 1.8 * METRE, // a second
@@ -82,9 +85,10 @@ export const TROOPS = {
 export const BOLT = { speed: FOOT.bolt, range: FOOT.bolt * FOOT.boltLife };
 const STANDS = 2.2 * METRE; // the least a solid stands (a rock you can't see over); `top` if it says
 
-// how big each ship is parked, against the people who fly it (in flight
-// they're all drawn the same size): a scale on the flying model
-export const PARKED = { rv: 1.1, cruiser: 0.55, xwing: 1.35, falcon: 3.2 };
+// how long a crew's ship is, flying and parked alike (map units): its true
+// length (hulls.js), so it's drawn the same size on foot as in flight; a
+// kind with no row of its own is the cruiser's
+export const shipLength = (kind) => mapLength(hullOf(kind) ? kind : 'cruiser');
 
 // ── vectors (arrays of three) ──
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
