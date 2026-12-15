@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { GLOW, createPortalSpill, glowAt } from './portalSpill';
 import { SHIPS, SPILL, THINGS, shipAt } from './portalSpillPlan';
+import { METRES } from './portalSpillProps';
+import { METRE } from './foot';
 
 const AT = [-3000, 40, 900];
 const R = 55;
@@ -72,7 +74,8 @@ describe('what comes out of the portal, drawn', () => {
         for (const m of out) {
           expect(m.position.dot(new THREE.Vector3(0.6, 0, 0.8))).toBeGreaterThan(0);
           expect(m.position.length()).toBeLessThan(R * 9);
-          expect(m.scale.x).toBeLessThan(R * SPILL.thing.size[1] * 1.35); // (its size, and the pop as it comes out)
+          // (its true size, a metre the map's, and the pop as it comes out: never the portal's size)
+          expect(m.scale.x).toBeLessThan(Math.max(...Object.values(METRES)) * METRE * 1.35);
           kinds.add(m.geometry.uuid);
         }
         seen = Math.max(seen, out.length);
@@ -94,6 +97,13 @@ describe('what comes out of the portal, drawn', () => {
     spill.update(5, from(600));
     expect(couch.material.color.g).toBeCloseTo(1);
     expect(couch.material.vertexColors).toBe(true);
+    // a thing that is there: a physical surface, worn, lit by the scene and the portal, at a couch's length
+    expect(couch.material).toBeInstanceOf(THREE.MeshStandardMaterial);
+    expect(couch.material.toneMapped).toBe(true);
+    expect(couch.material.map).toBeTruthy();
+    expect(couch.material.roughnessMap).toBeTruthy();
+    expect(couch.material.bumpMap).toBe(couch.material.roughnessMap);
+    expect(couch.scale.x / (METRES.couch * METRE)).toBeCloseTo(1, 3);
     spill.update(SPILL.thing.life + 0.5, from(600));
     expect(couch.visible).toBe(false);
   });
@@ -187,12 +197,20 @@ describe('what comes out of the portal, drawn', () => {
       expect(back.dot(m.position.clone().normalize())).toBeCloseTo(-1, 5);
       expect(u.w).toBeCloseTo(glowAt(m.position.length() / R), 6);
       expect(m.material.onBeforeCompile).toBeTypeOf('function');
-      // its shader takes the light on the faces turned that way, over its painted tones, and none on the ink (no normal)
-      const shader = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
+      // its shader takes the portal's green as light on the faces turned that way, reflected by the thing's
+      // colour, and each part's own surface (roughness, metal, its glow from inside) from the geometry
+      const shader = {
+        uniforms: {},
+        vertexShader: '#include <common>\n#include <begin_vertex>',
+        fragmentShader: '#include <common>\n#include <roughnessmap_fragment>\n#include <metalnessmap_fragment>\n#include <emissivemap_fragment>',
+      };
       m.material.onBeforeCompile(shader);
       expect(shader.uniforms.uPortal).toBe(m.material.userData.portal);
       expect(shader.vertexShader).toContain('vPortal = max(dot(normal, uPortal.xyz), 0.0) * uPortal.w;');
-      expect(shader.fragmentShader).toContain('diffuseColor.rgb *= 1.0 + vec3(0.13, 1.00, 0.09) * vPortal;');
+      expect(shader.vertexShader).toContain('vSurface = surface;');
+      expect(shader.fragmentShader).toContain('totalEmissiveRadiance += diffuseColor.rgb * (vSurface.z + vec3(0.13, 1.00, 0.09) * vPortal);');
+      expect(shader.fragmentShader).toContain('float roughnessFactor = vSurface.x;');
+      expect(shader.fragmentShader).toContain('float metalnessFactor = vSurface.y;');
     }
   });
 
