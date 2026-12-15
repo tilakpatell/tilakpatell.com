@@ -1,61 +1,50 @@
-HAND-OVER: the Astra route, lead lane (session_01HdSkfCq6cbGW77WkcXLd8M, 2026-12-15)
+HAND-OVER: the Astra route, lead lane (session_01HdSkfCq6cbGW77WkcXLd8M), stopped 2026-12-15 for usage
+Orchestrator session_01HdSkfCu4yof4aLdWVpXt7t; the captain session_01HdSkfDQSaGRStJy86gr7Xx merges in trains.
 
-OWNER'S ORDERS. Astra is the site's own code ("astra shouldnt be worked on lol tilakpatell.com is main now");
-generated worlds are Astra's alone ("replace tilakpatells logic for astra for world generation completely");
-"every single old site generated gets regenerated next live with new astra world rendering"; "no random floating
-or phase through things"; the planet seen from the map is the same living planet on one clock; the descent does
-the loading, never a cover after. Orchestrator session_01HdSkfCu4yof4aLdWVpXt7t; merge captain
-session_01HdSkfDQSaGRStJy86gr7Xx merges (trains). Do not ask the owner anything.
+DONE
+- #2584 (merged, train 11): Astra is the site's own code, src/astra (a9405ee + elevate + air), its suite in npm test.
+- #2607 claude/astra-worlds, head 977d804e, with the captain: generated worlds are Astra's behind
+  planetSpec.js's ASTRA_WORLDS (off; ?astra=1 shows them); src/lib/space/world.js (addressOf, worldOf,
+  heightOf, climateOf) the one interface; lib/land/flight/astraSpec.js; Astra draws the planet in the flight
+  (components/expanse/flight/hosted/); readiness progress (hosted/progress.js). The last commit (a visit lands
+  where the day comes: astraSpec.js's dayside) had its five checks cut off by the stop: run them once.
+- #2640 claude/astra-wind, head e5da8f18, stacked on #2607, accepted: every flight's wind is Astra's
+  (world.js windOf/jetOf/profileWorld, lib/space/jet.js, proofs/Proofs/AstraWind.lean). Five checks green.
 
-THE SEQUENCE (written in #2584's description)
-1 #2584 claude/astra-in-site: src/astra = Astra main c34ad4b4 (a9405ee + #2 elevate + #4 air), its suite in
-  npm test (src/astra/tests/suite.test.js), credits, pin/manifest/patch retired. On train 11, after #2559.
-2+3 claude/astra-worlds (this branch, stacked on #2584, real-galaxy's old-ids and astra-rows merged in, and
-  claude/astra-hosted-ground merged in): generated worlds are Astra's, and Astra draws them.
+LEFT, IN ORDER
+1 The compile blocker: claude/astra-compile (this branch, from #2607 before 977d804e: merge astra-worlds
+  in). In: Astra's 'variants' elevation (shader.js: uKind/uQuality as compile-time constants; render.js's
+  variant; the hosted loader builds the first planet's variant, a later planet's own);
+  scripts/astra-compile-times.mjs. Measured, software GL (SwiftShader, no KHR_parallel_shader_compile; it
+  builds a shader's code at its first draw), flight to e:2,1:3:0 via ?astra=1, longest frame of the load:
+    Ultra: off 71.7 s, on 20.4 s (ground first drawn at ~88 s, at ~35 s)
+    Low:   off 60.5 s, on 12.1 s
+  Each software frame after the build ~4.3 s at Ultra: draw, not compile. The two pictures are alike.
+  Not measured: an ocean world (u1:mw:5003:2), any GPU-class profile (no chip here). Left: turn 'variants'
+  on in hosted/levels.js for every level once shown equal (both shots matched by eye; a pixel check owed),
+  the compile queue across frames (programs one per frame), warmAstra from the map (real-galaxy's B calls
+  it), the docs (a landed entry, the measure in evidence/), then the five checks and the PR, stacked on #2607.
+2 The switch branch claude/astra-switch (not yet made): from claude/astra-worlds, merge claude/astra-galaxy
+  (real-galaxy's B, head 0d859073e: map bodies are Astra's, lazy; rogueOfOld in oldIds.js; rogues drawn as
+  Astra's), make world.js addressOf call rogueOfOld, ASTRA_WORLDS on, TERRAIN_VERSION 8, restate the 44
+  failing flight tests to the same properties (tuftField, planets, skyLook, astraSurface, landmarkFiles,
+  weather, astraGiant, moonsSeen, ground, mapWorker, lifeScene, landmarks, flightProtocol, events,
+  astraAir), delete the old generator's drawing with the tests that tested only it (the list first cut in
+  8caec1d3, reverted: astraSurface, astraStone, astraGlacier, shore, tuftField, tuftGrass, tufts, the
+  worker's tuft job; then astraClimate.js), version or clear stored old-generator data, the old-address and
+  saves test, the picture pairs (orbit, 2 km, standing). It flips only when the judge lane
+  (session_01HdSkfEt1XyEU1rKMyi1G6N) reports no high fault.
 
-WHAT IS IN claude/astra-worlds
-- src/lib/space/world.js (+test): the one way into a generated world. addressOf (old e: ids via oldIds.js),
-  worldOf (Astra lookup; an old id's index past Astra's count wraps), heightOf (terrainHeight, metres),
-  climateOf (Astra's climateAt on the real-size world: the right wind).
-- src/lib/land/flight/astraSpec.js: astraSpecOf(id) builds the flight spec from Astra's world alone (family,
-  profile, colours from tint/ray, places, hosted ground). planetSpec.js routes every non-wonder generated id
-  and every u1:mw address to it. ?astra=0 is gone.
-- lib/land/flight/hosted.js: hosted field = terrainHeight; placedRound keeps places in metres round the spot.
-- expanse/flight/hosted/: frame.js (site camera -> Astra frame, tested vs nav.js), astra.js (loads Astra on
-  the flight's renderer, ready/progress/stage), depth.js (leaves to depth, bent by the sphere's fall),
-  hook.js (site scene drawn in Astra's beforeResolve), assets.js (Astra names -> explorer files),
-  levels.js (quality and elevate list per level). module.js wires it; ground.js makes no cover for hosted.
+FAULTS OPEN
+- #2607's head 977d804e has not had its five checks (the stop cut them).
+- The hosted picture was seen only at night before 977d804e; a daylight shot of a hosted world is owed.
+- No number from a real chip anywhere on the route.
 
-IN PROGRESS: 122 test failures in 35 files from the switch (run: npx vitest run src/components/expanse
-src/lib/land src/lib/space src/components/universe). Two kinds:
- (D) the old generator's drawing of generated worlds, to be deleted with its tests (name them in the PR):
-     lib/land/flight orbitMap(+worker: the MAP's generated planet texture: that is part B, wait), generated.js,
-     sphereField, biomeSets, characters, variety use, astraRelief/Tectonics/Volcano/Climate, drainage,
-     biomeTint, floraLook, tufts; expanse/flight astraSurface, astraAir, astraGiant, astraTrees, astraNight,
-     astraStone, astraGlacier, shore, tuftField/tuftGrass, woodland*, the generated sea in water.js, the
-     generated sky in skyLook.js, weather.js's generated weather. Check each for authored-world use first.
- (A) readers to adapt to the Astra spec: planets.test, planetSpec.test (TERRAIN_VERSION hash: bump to 9),
-     module.test (generated flights), lifeScene, events/eventTables, landmarkFiles, wonderScene,
-     shared/flight.test (descent air reads spec.astra: profileOf must match lib/space/astra.js's keys order),
-     field.test.
- Rogue worlds (e:..:w<n>) still use generatedSpecOf: propose their Astra mapping to real-galaxy
- (session_01HdSkfBttnFsomQxRz4NmJu) before removing generated.js.
+LANES: real-galaxy session_01HdSkfBttnFsomQxRz4NmJu (B, the map; keeps world.js's signatures);
+planet-flight session_01HdSkfCAyAhWLfa8JYqindi (readiness contract, seatOn placement, the HUD's wind via
+climateOf/windOf); weather session_01HdSkfB3LmHXGNjKa61kbTu (replaces astraClimate's fall behind
+profileWorld/windOf); judge session_01HdSkfEt1XyEU1rKMyi1G6N (entry points: ?astra=1, flight-ground-shots
+SEARCH=astra=1, world.js).
 
-FINDING (sent to the orchestrator): A cannot go live before B. The map draws its own generator's planet at an
-old address while the flight opens Astra's world there (E:1,0:0:4: rock on the map, a giant in Astra). So A and
-B land together as one switch. expanse/shared/flight.js (the map's face to the flight) already reads Astra's
-world for landable() and air(); its tests over the map's planets fail until B makes the map's planets Astra's.
-RULING ASKED of the orchestrator: the map's generated systems (components/expanse/gen, ~110 importers) go to
-the real-galaxy lane (part B); this lane does the world and its ground (part A). No answer yet.
-
-READINESS CONTRACT (planet-flight lane, session_01HdSkfCAyAhWLfa8JYqindi; lands as
-src/lib/land/flight/readiness.js): prepare resolves only when ready; progress every 2 s, never back; a 20 s
-stall ends the hold; stats() {leaves, under, holes, stale}; heights from the one CPU function. Astra's ground
-program compiles ~80 s in one blocking call in software GL: split it (KHR_parallel_shader_compile, programs one
-by one across frames, start at commit, cache binaries); measure Low and High.
-
-WIND: the HUD's 30-36 m/s comes from Astra climate without the real radius; climateOf in world.js gives the
-real one: point the HUD's climate line at it.
-
-TRAPS: unshare after merging main wrote landed files duplicating main's lines: compare against origin/main and
-delete what is not yours. public/github.json after a build: check out again. Software GL only here.
+TRAPS: unshare after merging main can write landed files duplicating main's lines: diff against origin/main.
+public/github.json after a build: check it out again. Software GL only here.
