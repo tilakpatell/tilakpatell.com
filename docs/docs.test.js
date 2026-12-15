@@ -69,9 +69,11 @@ describe('the rules, each on a tree made for it', () => {
     expect(await checks({ 'docs/new.md': 'x' })).toEqual(['docs-map']);
   });
 
-  it('a decision keeps its four sections and its row, and the rows go oldest first', async () => {
-    expect(await checks({ 'docs/decisions/2026-01-02-two.md': '## Context\n## Decision\n' })).toEqual(['decision-shape']);
-    expect(await checks({ 'docs/decisions/2026-01-03-three.md': readFileSync(join(DIR, 'decisions/_template.md'), 'utf8') })).toEqual(['decision-index']);
+  it('a decision keeps its title and its four sections, and needs no row: the index is the folder', async () => {
+    expect(await checks({ 'docs/decisions/2026-01-02-two.md': '# Two\n## Context\n## Decision\n' })).toEqual(['decision-shape']);
+    expect(await checks({ 'docs/decisions/2026-01-02-two.md': '## Context\n\n## Decision\n\n## Consequences\n\n## Revisit when\n' })).toEqual(['decision-shape']);
+    expect(await checks({ 'docs/decisions/2026-01-03-three.md': readFileSync(join(DIR, 'decisions/_template.md'), 'utf8') })).toEqual([]);
+    expect(await checks({ 'docs/decisions/README.md': '| 2026-01-01 | [Gone](2026-01-01-gone.md) |\n' })).toEqual(['decision-index', 'doc-paths']);
     expect(await checks({ 'docs/decisions/README.md': '| 2026-01-02 | [Two](2026-01-02-two.md): y |\n| 2026-01-01 | [One](2026-01-01-one.md): x |\n' })).toEqual(['decision-index']);
   });
 
@@ -92,6 +94,12 @@ describe('the rules, each on a tree made for it', () => {
     const long = 'x'.repeat(ONE_READ + 1);
     expect(await checks({ 'docs/SESSION.md': `${COMMANDS.join('\n')}\n${long}` })).toEqual(['doc-size']);
     expect(await checks({ 'docs/superpowers/landed/pages.md': long, 'docs/superpowers/specs/2026-01-01-long-design.md': long })).toEqual([]);
+  });
+
+  it('an entry that is a file of its own keeps its shape', async () => {
+    expect(await checks({ 'docs/superpowers/landed/pages/2026-01-01-a-thing.md': '# A thing\n' })).toEqual([]);
+    expect(await checks({ 'docs/superpowers/landed/pages/a-thing.md': '# A thing\n' })).toEqual(['entries']);
+    expect(await checks({ 'docs/superpowers/left/pages/x.md': `# X\n\n\`src/gone.js\`` })).toEqual(['entries', 'doc-paths']);
   });
 
   it('a folder of src with no entry is doc-map’s, a path that is gone doc-paths’', async () => {

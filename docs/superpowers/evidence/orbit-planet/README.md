@@ -106,6 +106,26 @@ node scripts/astra-hosted-orbit.mjs --astra <Astra at a9405ee> --ground --km 2 -
 - `astra-ground-2km.jpg`: the same two from 2 km and 2.6 km up.
 
 Said plainly: these are two different worlds and two different cameras (Astra’s is a free eye, the site’s is the ship’s chase camera with its HUD), so the pair shows the kind of ground each draws, not a pixel. The site’s two shots were taken with its ground still streaming after 120 s (the script’s own note) in a container running three other shoots. In software GL the hosted ground was ready 99 to 120 s after the page opened and drew 5 to 7 frames in the next 40 to 60 s; the renderer came back as lent every frame and no page error was raised.
+## No night fill, as Astra has none (the night level’s pull request)
+
+Taken 2026-12-14 on `claude/orbit-planet-night-level`, the before from `claude/orbit-planet-photoreal` at 5a5c9f52 (the first pull request’s head). The rig now puts the HUD away and holds the pace at its whole picture; one panel that holds a canvas of its own still shows. `night` is from the dark side, the star four fifths of the way behind the world.
+
+```
+node scripts/orbit-planet-shots.mjs --quality high --only rocky,giant --views half,night --out lab/universe/orbit-planet/night-after-high
+```
+
+and the same at `--quality low`, once on each branch. Astra lights a surface’s shade with the sky’s share of the sun’s light at the point and a bounce that carries the sun’s height (its `src/terrain.js`, lines 1640 to 1650), so past the terminator a world is black but for what it emits. The site’s orbit shading kept 0.155 of the family shader’s night light and two floors over that; they are gone on Astra-shaded worlds.
+
+| view | High, before and after | Low, before and after |
+| --- | --- | --- |
+| rocky, from the dark side | `night-rocky-night-before.jpg`, `night-rocky-night-after.jpg` | `night-rocky-night-low-before.jpg`, `night-rocky-night-low-after.jpg` |
+| rocky, half phase | `night-rocky-half-before.jpg`, `night-rocky-half-after.jpg` | `night-rocky-half-low-before.jpg`, `night-rocky-half-low-after.jpg` |
+| giant, from the dark side | `night-giant-night-before.jpg`, `night-giant-night-after.jpg` | `night-giant-night-low-before.jpg`, `night-giant-night-low-after.jpg` |
+| giant, half phase | `night-giant-half-before.jpg`, `night-giant-half-after.jpg` | `night-giant-half-low-before.jpg`, `night-giant-half-low-after.jpg` |
+
+Both sides of every pair here were shot again after a first set went wrong: the checkout the before was shot from had stayed on an older `main`, which showed when Low’s before wore the old shader.
+
+What to look at: the dark side. Before, the ground’s own colours show faintly over the whole night hemisphere; after, it is black to the limb, where the air still glows. A painted world (the hand-made ones) keeps its night light: this touches generated worlds alone.
 
 ## Not measured
 

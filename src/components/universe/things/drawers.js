@@ -257,7 +257,18 @@ function createKindDrawer(kind, group, { prepare, tier, budget }) {
   const under = new THREE.Quaternion();
   const Z = new THREE.Vector3(0, 0, 1);
   // (a glow's quad faces the camera, turned `roll` about the way it faces)
+  // (a part built from the hull's kit is several, a material each, `of` the part it stands for: each is put where that was)
+  const kit = new Map();
+  for (const p of parts) if (p.of) kit.set(p.of, [...(kit.get(p.of) ?? []), p.name]);
   const put = (name, at, quat, sx, sy, sz, glow = 1, roll = 0) => {
+    const made = kit.get(name);
+    if (made) {
+      for (const n of made) putOne(n, at, quat, sx, sy, sz, glow, roll);
+      return;
+    }
+    putOne(name, at, quat, sx, sy, sz, glow, roll);
+  };
+  const putOne = (name, at, quat, sx, sy, sz, glow, roll) => {
     const m = meshOf(name, 1);
     if (m.n >= m.cap) return;
     if (m.part.lazy && !m.part.asked) upgrade(m.part);
