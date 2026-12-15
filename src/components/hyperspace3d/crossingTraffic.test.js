@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { bankOf } from '../../lib/three/engineBank';
 import { imperialHull } from '../../lib/three/imperial';
 import { crossingBolts } from './crossingBolts';
 import { TRAFFIC_METAL, TRAFFIC_MODELS, crossingTraffic, warmCrossing } from './crossingTraffic';
@@ -60,10 +61,13 @@ describe('the traffic coming out of the portal', () => {
     expect(hull.parent.scale.z).toBe(TRAFFIC.gate.ships[0].len / 2);
     expect(light.userData.imperialExhaust).toBe(true);
     expect(light.material.opacity).toBe(0);
-    const dispose = vi.spyOn(light.material.map, 'dispose');
+    // (a Star Destroyer's engines are a bank on its own hull, lib/three/engineBank.js: the bank's driver is their
+    // part of the ship, with no picture of its own; the glow is in the hull's materials and fades with them)
+    expect(bankOf(t.holder)?.nozzles).toHaveLength(7);
+    expect(light.material.map).toBeNull();
+    const dispose = vi.spyOn(light.geometry, 'dispose');
     t.update(1, 0);
     expect(light.material.userData.rideFade).toBeGreaterThan(0);
-    expect(t.pictures()).toContain(light.material.map);
     t.dispose();
     expect(dispose).toHaveBeenCalledOnce();
     expect(meshes(source)).toHaveLength(1);

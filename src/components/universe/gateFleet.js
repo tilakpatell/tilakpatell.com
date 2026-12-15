@@ -142,7 +142,7 @@ export function buildGateFleet(r, { small = false } = {}) {
       const exhaust = lightImperial('destroyer', model, { fill: false }); // (on the one picture, as the one you fly: no fill)
       if (exhaust) {
         own(exhaust.geometry);
-        own(exhaust.material.map);
+        if (exhaust.material.map) own(exhaust.material.map);
       }
       unit.add(model);
       const ship = new THREE.Group();
@@ -184,7 +184,7 @@ export function buildGateFleet(r, { small = false } = {}) {
           mesh.renderOrder = exhaust.renderOrder;
           own(exhaust.geometry);
           own(exhaust.material);
-          own(exhaust.material.map);
+          if (exhaust.material.map) own(exhaust.material.map);
         }
         mesh.frustumCulled = false; // (its instances stand all round the gate: the part's own bounds say nothing)
         parts.push({ mesh, base: fit.clone().multiply(o.matrixWorld) });

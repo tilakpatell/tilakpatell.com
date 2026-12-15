@@ -37,6 +37,7 @@ import { seg as segments } from '../../lib/detail';
 import { SHIP_PROFILE, tune } from '../../lib/three/gltf';
 import { sharpenMaterial } from '../../lib/three/textures';
 import { FLEET_FALCON } from '../../lib/heroFile';
+import { bankOf } from '../../lib/three/engineBank';
 import { imperialEngines, imperialHull, lightImperial } from '../../lib/three/imperial';
 import { tiled } from './kit';
 import { buildModules } from './modules';
@@ -321,8 +322,7 @@ const FINISH = { xwing: { metalnessMap: null, roughnessMap: null, ...PAINT }, fa
 // lights, which follow the throttle as every ship's do.
 const lit = (kind, model) => {
   if (kind !== 'destroyer') return;
-  const exhaust = lightImperial(kind, model, { fill: false });
-  if (exhaust) exhaust.visible = false;
+  lightImperial(kind, model, { fill: false }); // (its engines' bank, lib/three/engineBank.js: engines.js gives it the throttle)
 };
 // a model's hull in its finish (before its shaders are made: a map gone is a different shader)
 const finish = (kind, model) =>
@@ -481,13 +481,25 @@ export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
           if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE); // (unless it has its own finish, or was made with one)
           else if ('envMapIntensity' in m) m.envMapIntensity = ENV[kind] ?? SHIP_PROFILE.envMapIntensity;
           sharpenMaterial(m);
-          if (m.emissive && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);
+          // (a model's engine layer that a bank has taken, lib/three/engineBank.js, is the bank's to light, not this glow's)
+          if (m.emissive && !m.userData.engineLayer && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);
         }
       });
       if (SHIFT[kind]) holder.position.set(...SHIFT[kind]);
       if (lights.length) extra = { ...extra, ownGlow: true };
       ship.stand.visible = false;
       ship.group.add(holder);
+      // (the livery copies the materials it paints: the engines' light taught to the copies)
+      const banked = bankOf(holder);
+      banked?.teach();
+      // A model whose engines are a bank glows on its own bells. The stand-in's flat discs across its mouths go
+      // with the stand-in: left drawn, they covered every bell with a white disc at 3.3 times the film's white.
+      if (banked) {
+        extra = { ...extra, ownGlow: true };
+        ship.group.traverse((o) => {
+          if (o.isMesh && !holder.getObjectById(o.id) && ship.glow.some((g) => g.mat === o.material)) o.visible = false;
+        });
+      }
       hull = holder;
       modules?.seat?.(holder); // (the parts, built on the stand-in, settled on the model)
       ownGlow = Boolean(extra.ownGlow);

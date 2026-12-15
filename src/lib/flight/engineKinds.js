@@ -75,7 +75,7 @@ export const ENGINE_KINDS = freeze({
     name: 'Ion and sublight drive',
     plume: false,
     trail: false,
-    glow: { throat: 6, rim: 0.5, lip: 0.04, depth: 1.4 },
+    glow: { throat: 2.9, rim: 0.28, lip: 0.04, depth: 1.4 }, // (the rim: what nozzleGlow.js's falloff gives at 0.88 of the radius)
     haze: { vacuum: 0.6, air: 2.5, alpha: 0.12 },
     plumeIn: null,
     temperature: null,

@@ -274,7 +274,7 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null, k
     exhaust.renderOrder = GLASS;
     materials.push([fadeable(exhaust.material), exhaust.material.opacity]);
     geometries.push(exhaust.geometry);
-    pictures.set(exhaust.material.map, exhaust.material.map);
+    if (exhaust.material.map) pictures.set(exhaust.material.map, exhaust.material.map);
   }
   const size = box.getSize(new THREE.Vector3());
   const length = size.z > 1e-6 ? size.z : Math.max(size.x, size.y, 1e-6);

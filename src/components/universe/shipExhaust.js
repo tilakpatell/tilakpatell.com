@@ -226,7 +226,9 @@ export function createShipExhaust({ parent, engines, small = false }) {
       // (the wake goes by where the flames have got to, not the throttle: it grows with them)
       placePlume(burn * lit);
       plume.heat = main?.list?.length ? drive * (0.7 + 0.3 * burn) * lit : 0;
-      placeMouths(main?.list, thrust(drive, burn) * lit);
+      // (a ship whose engines are a bank lights its own hull, a light a nozzle, in its own shader: none from the pool)
+      plume.banked = Boolean(main?.handle?.bank);
+      placeMouths(plume.banked ? [] : main?.list, thrust(drive, burn) * lit);
       updateWake(main, dt, t, (sculpted ? .08 : 1) * drive * (0.7 + 0.3 * burn) * lit, 1 + 1.3 * burn);
       // the ship's own motion, which its sparks are shed with (none across a jump)
       const shipLength = BUILT * stern.setFromMatrixColumn(local, 0).length();

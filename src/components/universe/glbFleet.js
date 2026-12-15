@@ -36,6 +36,7 @@
 
 import * as THREE from 'three';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
+import { bankOf } from '../../lib/three/engineBank';
 import { imperialHull, lightImperial } from '../../lib/three/imperial';
 import { farCut } from '../galaxy/shared/models';
 import { fitScale } from './shipFit';
@@ -148,6 +149,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
               } else if (m.emissiveMap) m.emissiveIntensity = 2.4;
             });
             dress?.(kind, holder);
+            bankOf(holder)?.teach(); // (whatever the dress copied is taught the engines' light too)
             const ready = () => {
               if (dead) return;
               templates[kind] = { holder, ownExhaust, size: size.multiplyScalar(k) };
@@ -174,12 +176,15 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
         const group = new THREE.Group();
         group.add(t.holder.clone());
         if (t.ownExhaust) group.userData.ownExhaust = true;
+        // (a banked hull's engines, lib/three/engineBank.js: each copy its own materials, so each has its own thrust)
+        const bank = bankOf(t.holder)?.copy(group);
         // The hull and textures are shared. Cloning the Destroyer’s
         // instanced detailing gives each copy its own matrix buffers.
         made = {
           group, size: t.size.clone(), model: true, update() {},
           dispose() {
             group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
+            bank?.dispose();
           },
         };
       } else if (waits(kind)) {
