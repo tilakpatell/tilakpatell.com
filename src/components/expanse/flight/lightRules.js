@@ -22,6 +22,7 @@
 // The shadow map near the ship (High and Ultra, never by touch):
 //   SHADOW_SPAN: metres each way from its middle, by its size
 //   shadowPlan(row, { coarse }) → { size, span } | null
+//   SKY[level] → { size, minMs }: the sky's cube on every level, touch screens too (./flightLight.js's skyLight)
 //   texelOf(span, size), snapTo(v, texel)
 //   shadowReach({ up, sinEl }) → metres the map's box reaches down past the ship, to its shadow
 //
@@ -82,6 +83,15 @@ export function shadowPlan(row, { coarse = false } = {}) {
   return { size, span: SHADOW_SPAN[size] };
 }
 
+// The sky's cube, baked on every level and by touch (the owner: every level the same picture, made
+// to run): its size a face and the least time between two bakes, smaller and rarer lower down, and
+// never tied to whether the sun's shadows are drawn.
+export const SKY = {
+  low: { size: 64, minMs: 8000 },
+  mid: { size: 128, minMs: 5000 },
+  high: { size: 128, minMs: 3000 },
+  ultra: { size: 256, minMs: 3000 },
+};
 export const texelOf = (span, size) => (2 * span) / size;
 export const snapTo = (v, texel) => Math.round(v / texel) * texel;
 

@@ -11,6 +11,7 @@ import {erosionGLSL} from './erosion.js'
 import {volcanoGLSL,volcanoHeight} from './volcano.js'
 import {photometryGLSL} from './photometry.js'
 import {elevated} from './elevate.js'
+import {plateSet,plateAt,plateBelt,plateVigor,plateGLSL,PLATE_MAX} from './plates.js'
 // Planet-local units. The CPU and GPU sample the same continuous height field.
 // RG stores adjacent slices of 3D noise. B is impact relief and A is stone.
 const SIZE = 512, MASK = SIZE - 1
@@ -167,7 +168,7 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
   const N=f=>noise(x*f+s,y*f-s,z*f+2*s)
   const level=tide/(radiusKm*1000)
   const H=Math.min(.024,(kind===1?8.5:kind===2?10:6)/radiusKm)
-  let h=0
+  let h=0,belt=null,strike=0,side=1
   if(kind===1 && mapped) {
     return Math.max(level,earthSample(x,y,z)/(radiusKm*1000))
   } else {
@@ -180,9 +181,25 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
       if(Math.abs(shelf-.13)<.07)shelf+=(1-smooth(.025,.07,Math.abs(shelf-.13)))*
         (.0021*N(1729)+.00087*N(4931)+.00036*N(11403)+.000142*N(27713))
     }
+    // Plates: see plates.js. The belt is read once and shapes the coast,
+    // the height of the land and the run of its ranges.
+    if(elevated('plates')){
+      const p=plateAt(x,y,z,plateSet(seed,radiusKm,kind))
+      strike=p.d/H;side=p.side
+      belt=plateBelt(p,strike,N(11),N(21),kind===1?2.4:5)
+    }
     if(kind===1) {
+      if(belt)shelf+=.8*belt.arc*smooth(-.1,.5,N(38))+.22*belt.lift
       if(shelf<.13) return Math.max(level,H*.25*(shelf-.13))
       h=Math.min(.78,(shelf-.13)*(.25+.73*Math.max(0,1-3*Math.abs(N(6.3)))))
+      if(belt){
+        // Old interiors stand lower than the belts: the land away from a
+        // closing boundary keeps 40% of its height, as cratons do.
+        const land=smooth(0,.035,h)
+        h=h*(.4+.6*belt.lift)+land*(.17*belt.lift-.17*belt.rift+.06*belt.shoulder)
+        // A graben floor stays above the sea: no canal across a continent.
+        h=Math.max(h,.004*land)
+      }
     } else {
       shelf=N(3.1)+.46*N(7.4)+.23*N(16.2)+.11*N(41.9)+.047*N(116)
       h=.21*shelf+.08*N(63)
@@ -190,6 +207,7 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
         const mult=kind===0?1:kind===6?.39:.23
         h+=mult*(1.3*crater(x,y,z,.011/H,s)+.24*crater(x,y,z,.073/H,s))
       }
+      if(belt)h+=plateVigor(kind)*(.26*belt.lift-.34*belt.rift+.05*belt.shoulder)
     }
   }
   const rugged=kind===1?smooth(0,.18,h):(.26+.74*smooth(-.08,.22,h))
@@ -203,7 +221,7 @@ export function terrainHeight(direction,kind,seed,radiusKm,mapped,climate=0,tide
   h+=rugged*(.109*ridge+.018*N(1.63/H)+.0042*N(6.31/H)+.0011*N(24.6/H))
   if(!mapped&&!regional&&h>.092){
     const amount=kind===1?smooth(.092,.365,h):smooth(.092,.34,h)*(kind===2?.78:kind===6?.51:.23)
-    h=mountainRange(x/H,y/H,z/H,H,h,s,amount,noise,smooth)
+    h=belt?mountainRange(x/H,y/H,z/H,H,h,s,amount,noise,smooth,side*strike,belt.lift):mountainRange(x/H,y/H,z/H,H,h,s,amount,noise,smooth)
   }
   if(kind===1&&!mapped&&!regional)h=marshHeight(x,y,z,h,seed,radiusKm)
   if(kind===1&&!mapped&&!dry)h=river(x,y,z,seed,radiusKm,H,h)?.h??h
@@ -401,6 +419,12 @@ function basins(seed,radius) {
   }
   return data
 }
+const noPlates={uPlateSite:new Float32Array(PLATE_MAX*4),uPlateSpin:new Float32Array(PLATE_MAX*3),uPlateCount:0}
+export function plateUniforms(o) {
+  if(!elevated('plates')||!o||o.map||![0,1,2,6].includes(o.k))return noPlates
+  const set=plateSet(o.seed,o.r,o.k)
+  return {uPlateSite:set.site,uPlateSpin:set.spin,uPlateCount:set.count}
+}
 export function drainage(o) {
   return o.k===1&&!o.map?basins(o.seed,o.r):noRiver
 }
@@ -474,7 +498,7 @@ vec3 trWeights(vec3 n) {
 }
 ${erosionGLSL}
 ${rangeGLSL}
-${marshGLSL}
+${elevated('plates')?plateGLSL:``}${marshGLSL}
 vec2 trTri(vec3 w,vec3 uv,float lod) {
   return textureLod(uTerrainNoise,uv.yz,lod).ba*w.x
        + textureLod(uTerrainNoise,uv.zx,lod).ba*w.y
@@ -557,7 +581,8 @@ float trHeight(vec3 n,float H) {
   float seed=fract(uSeed*(35./2048.))*13.;
   vec3 off=seed*vec3(1.,-1.,2.);
   float h=0.,ventActive=0.;
-  bool volcanic=uKind==2.&&uClimate>1100.;
+${elevated('plates')?`  vec4 plate=vec4(0.),belt=vec4(0.);
+`:``}  bool volcanic=uKind==2.&&uClimate>1100.;
   vec4 vent=volcanic?vcVent(n,ventActive):vec4(0.);
   // Each vent completely replaces the old surface in its interior.
   // Avoid evaluating the deep geology again on every ray step there.
@@ -567,14 +592,23 @@ float trHeight(vec3 n,float H) {
     h=max(trTide(),earthGrid(n).x/(1000.*uRadius))/H;
   } else {
     float shelf=trShelf(n,off,uKind);
-    if(uKind==1.) {
+${elevated('plates')?`    plate=trPlate(n,H);
+    belt=trPlateBelt(plate,contour(n*11.+off),contour(n*21.+off),uKind==1.?2.4:5.);
+    if(uKind==1.)shelf+=.8*belt.y*smoothstep(-.1,.5,contour(n*38.+off))+.22*belt.x;
+`:``}    if(uKind==1.) {
       h=shelf<.13?.25*(shelf-.13):clamp((shelf-.13)*(.25+.73*max(0.,1.-3.*abs(trN(n*6.3+off)))),0.,.78);
-    } else {
+${elevated('plates')?`      if(shelf>=.13){
+        float land=smoothstep(0.,.035,h);
+        h=h*(.4+.6*belt.x)+land*(.17*belt.x-.17*belt.z+.06*belt.w);
+        h=max(h,.004*land);
+      }
+`:``}    } else {
       vec3 w=trWeights(n);
       float impact=1.3*(trTri(w,n*(.011/H)+seed,0.).x-128./255.)
                  +.24*(trTri(w,n*(.073/H)+seed,0.).x-128./255.);
       h=.21*shelf+.08*trN(n*63.+off)+impact*(uKind==0.?1.:uKind==6.?.39:.23);
-    }
+${elevated('plates')?`      h+=(uKind==2.?.75:uKind==6.?.4:.15)*(.26*belt.x-.34*belt.z+.05*belt.w);
+`:``}    }
   }
   float rugged=uKind==1.?(uMapped>.5?0.:smoothstep(0.,.18,h)):(.26+.74*smoothstep(-.08,.22,h));
   if(rugged>0.) {
@@ -591,7 +625,7 @@ float trHeight(vec3 n,float H) {
   }
   if(uMapped<.5&&h>.092){
     float amount=uKind==1.?smoothstep(.092,.365,h):smoothstep(.092,.34,h)*(uKind==2.?.78:uKind==6.?.51:.23);
-    h=mountainRange(n.x/H,n.y/H,n.z/H,H,h,seed,amount);
+    h=mountainRange(n.x/H,n.y/H,n.z/H,H,h,seed,amount${elevated('plates')?`,plate.x*plate.z,belt.x`:``});
   }
   if(uKind==1. && uMapped<.5 && h>0.) h=trWatershed(n,H,marshHeight(n,h));
   if(vent.z>0.) { trBaseLand=h; h+=volcanoDisplacement(vent); }
@@ -1158,7 +1192,10 @@ vec3 trLand(vec3 n,float h,float H,float fine,float footprint,vec3 mapped,out fl
       albedo=mix(albedo,mix(albedo*vec3(.42,.44,.39),shallows,near),water);
     } else {
       float shelf=trShelf(n,off,uKind);
-      float warm=uClimate>0.?smoothstep(182.,327.,uClimate):.5;
+${elevated('plates')?`      // The coast the colour reads is the coast the height stands on.
+      vec4 plate=trPlate(n,H),belt=trPlateBelt(plate,contour(n*11.+off),contour(n*21.+off),2.4);
+      shelf+=.8*belt.y*smoothstep(-.1,.5,contour(n*38.+off))+.22*belt.x;
+`:``}      float warm=uClimate>0.?smoothstep(182.,327.,uClimate):.5;
       float warmth=warm+.24-.89*polar*polar-.94*z+.094*geology+.18*trN(6.1*n+off);
       // Prevailing winds move moisture inland. Surface wetness follows
       // shelf distance, a regional rain shadow and the local elevation.
@@ -1197,7 +1234,12 @@ vec3 trLand(vec3 n,float h,float H,float fine,float footprint,vec3 mapped,out fl
       vec3 sea=mix(deep,mineral,shelfEdge*(.19+.81*shelfEdge));
       albedo=mix(land,sea,water);
       float frost=warmth+.043*detail+.126*water-.026*lee;
-      float snowWidth=.067+min(.096,footprint*16.);
+${elevated('plates')?`      // A snow line is a climate line: the broad noise of the lowland's
+      // warmth (1.6 km either way) gives way to it on high ground.
+      // On high ground the line sits where real ones do: near 5 km in the
+      // tropics, 4 to 4.5 km at 35 degrees, 1.5 km at 60 (0.11 is 1 km).
+      frost+=trSnowShift(n,plate,belt.x,arid,detail)+(.06+.12*polar*polar-.13*trN(6.1*n+off))*smoothstep(.12,.35,z);
+`:``}      float snowWidth=.067+min(${elevated('plates')?`.03`:`.096`},footprint*16.);
       ice=1.-smoothstep(-snowWidth,snowWidth,frost);
       albedo=mix(albedo,mix(vec3(.35,.53,.63),vec3(.79,.82,.86),smoothstep(-.31,.11,-frost+geology*.29)),ice);
       water*=1.-ice;
@@ -1241,11 +1283,19 @@ vec3 trLand(vec3 n,float h,float H,float fine,float footprint,vec3 mapped,out fl
         float pool=smoothstep(.159,.32,-z+.105*plate+.061*geology+.031*detail+.22*heat);
         float fault=1.-smoothstep(.004,.045+.031*heat,abs(broken));
         float joint=1.-smoothstep(0.,.024,abs(geology+.23*rift+.054*detail));
-        float molten=max(pool,fault*smoothstep(-.7,.23,.33*rift+plate+.28*geology));
-        molten=max(molten,.53*joint*smoothstep(-.2,.13,-z));
+${elevated('lava')?`        // Cracks glow only where melt lies under them: in the crust of the
+        // lowland lava seas and at their shores, not across solid ground.
+        float sea=smoothstep(.09,.32,-z+.105*plate+.061*geology+.031*detail+.22*heat);
+        float molten=pool*(.42+.58*max(fault,joint));
+        molten=max(molten,sea*fault*smoothstep(-.7,.23,.33*rift+plate+.28*geology));`:`        float molten=max(pool,fault*smoothstep(-.7,.23,.33*rift+plate+.28*geology));
+        molten=max(molten,.53*joint*smoothstep(-.2,.13,-z));`}
         float fire=clamp(molten*(.95+.27*geology+.14*detail),0.,1.);
-        vec3 ember=mix(vec3(1.23,.031,.0012),vec3(3.22,.56,.023),fire*fire*(.66+.34*heat));
-        trEmission=fire*ember +vec3(.23,.008,.001)*exp(-8.*abs(broken))*(.3+heat);
+${elevated('lava')?`        // Open melt at 1395 K in the share fire of the surface, crust cracks
+        // at 1180 K, and the ground's own glow, through the eye's adaptation.
+        float adapt=lavaAdapt(n);
+        trEmission=adapt*(fire*lavaPlanck(1395.)+.3*(.3+heat)*sea*exp(-8.*abs(broken))*lavaPlanck(1180.)
+          +(1.-fire)*lavaPlanck(lavaGround(n)));`:`        vec3 ember=mix(vec3(1.23,.031,.0012),vec3(3.22,.56,.023),fire*fire*(.66+.34*heat));
+        trEmission=fire*ember +vec3(.23,.008,.001)*exp(-8.*abs(broken))*(.3+heat);`}
         albedo=mix(vec3(.022,.017,.016),vec3(.139,.112,.093),smoothstep(-.25,.4,plate+.8*geology+.19*detail));
         albedo*=1.-.87*fire;
         trFire=fire;
