@@ -150,6 +150,8 @@
         ready: true,
         view,
         info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, built: built.triangles, textures: renderer.info.memory.textures, target: drawn.target, buffer: [renderer.getContext().drawingBufferWidth, renderer.getContext().drawingBufferHeight], shadow: SHADOW_MAP }),
+        // (the sky drawn or not: with none, what is not black is the thing itself, for a capture's numbers)
+        sky: (on) => (sky.visible = on),
         scene,
         renderer,
         built,
