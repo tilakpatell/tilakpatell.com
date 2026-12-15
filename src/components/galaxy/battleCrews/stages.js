@@ -1,4 +1,4 @@
-// The four crews’ lines for a galaxy battle’s stages and side objectives
+// The crews’ lines for a galaxy battle’s stages and side objectives
 // (battleLines.js merges them into each crew’s own; warfront.js says them):
 // a group of targets to break (batteries, satellites, platforms, wells), a
 // zone to hold, a ship to board, a bomber wave coming in, an ace joining the
@@ -214,5 +214,57 @@ export default {
         ["jesse", "Respect it from far away, okay?"],
       ],
     },
+  },
+  destroyer: {
+    group: {
+      light: [
+        ["piett", "Several targets, my lord. Batteries and platforms."],
+        ["vader", "Not all of them. Enough to open the line."]
+      ],
+      dark: [
+        ["vader", "Their batteries, one after another. Begin."],
+        ["piett", "Beginning, my lord."]
+      ]
+    },
+    zone: {
+      light: [
+        ["piett", "We are to hold that position, my lord."],
+        ["vader", "This ship does not move until I say."]
+      ],
+      dark: [
+        ["piett", "We hold here, my lord?"],
+        ["vader", "A Star Destroyer is a position, Admiral. Hold it."]
+      ]
+    },
+    board: {
+      light: [
+        ["piett", "A ship is about to be boarded, my lord."],
+        ["vader", "Engines first. Then the shuttle. I will decide how it ends."]
+      ],
+      dark: [
+        ["vader", "Disable it. I am going aboard."],
+        ["piett", "A boarding party is standing by, my lord."]
+      ]
+    },
+    wave: {
+      light: [
+        ["piett", "Bombers, my lord. A whole wave."],
+        ["vader", "Cover ours. Stop theirs."]
+      ],
+      dark: [
+        ["piett", "A bomber wave is going in, my lord."],
+        ["vader", "See that it arrives."]
+      ]
+    },
+    hunt: {
+      light: [
+        ["piett", "An ace has joined them, my lord. A good one."],
+        ["vader", "Leave him to me."]
+      ],
+      dark: [
+        ["piett", "Their ace is on the field, my lord."],
+        ["vader", "I have been waiting for him."]
+      ]
+    }
   },
 };

@@ -368,9 +368,11 @@ describe('the scene’s generated places', () => {
     expect(p.find('E:9,0:1')).toBeNull();
     const [a, b] = await Promise.all([p.fetch('E:9,0:0'), p.fetch('E:9,0:2')]);
     expect([a.id, b.id]).toEqual(['E:9,0:0', 'E:9,0:2']);
-    expect(workers.request).toHaveBeenCalledTimes(1);
-    expect(workers.request.mock.calls[0][0]).toBe('expanse');
-    expect(workers.request.mock.calls[0][1]).toMatchObject({
+    // (the pool also builds a planned station near the ship, as 'station': the sectors are the expanse's asks)
+    const asks = workers.request.mock.calls.filter(([name]) => name === 'expanse');
+    expect(asks).toHaveLength(1);
+    expect(workers.request.mock.calls.every(([name]) => name === 'expanse' || name === 'station')).toBe(true);
+    expect(asks[0][1]).toMatchObject({
       type: 'sector',
       key: 'place|E:9,0',
       universe: UNIVERSE,

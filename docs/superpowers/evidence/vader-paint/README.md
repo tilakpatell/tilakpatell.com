@@ -45,7 +45,7 @@ What is not better:
 
 ## 2026-12-14: the lamps
 
-Found while shooting the pairs above: the chest box’s blue and dim red buttons and the belt’s green lamps were darker in the paint than in the game’s own map, at every cut. The bake deepens the suit’s blacks by how dark the map is round a texel, and a lamp is a few bright texels in a black box. `scripts/vader/lamps.mjs` lays the game’s own lamp texels back over the paint’s colour maps ([the asset page](../../../assets/vader-paint.md), step 5).
+Found while shooting the pairs above: the chest box’s blue and dim red buttons and the belt’s green lamps were darker in the paint than in the game’s own map, at every cut. The bake deepens the suit’s blacks by how dark the map is round a texel, and a lamp is a few bright texels in a black box. `scripts/crew-paint/lamps.mjs` lays the game’s own lamp texels back over the paint’s colour maps ([the asset page](../../../assets/vader-paint.md), step 5).
 
 | Pair | What to look at |
 | --- | --- |

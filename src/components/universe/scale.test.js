@@ -1,6 +1,7 @@
 import { orbitOf, starRadius } from '../../lib/space/milkyway';
 import { describe, expect, it } from 'vitest';
-import { HOME_SCALE, HOME_SPREAD, LENGTH, SPREAD, SUN_SCALE, WORLD_SCALE } from './scale';
+import { CHASE_FIT, HOME_SCALE, HOME_SPREAD, LENGTH, SHIP_SIZE, SPREAD, SUN_SCALE, WORLD_SCALE, chaseFitOf, sizeOf } from './scale';
+import { CREW_IDS } from './crewIds';
 import { LENGTH as SHIP_MODEL_LENGTH } from './shipModels';
 import { POSITIONS, SUN } from './layout';
 import { PLANETS, SHIP } from './ship';
@@ -28,6 +29,27 @@ describe('the home system against the ships (scale.js)', () => {
     // (and WORLD_SCALE: Middle-earth's base size is 0.66; the gate keeps its own, 5.36 × 28)
     expect(UNIVERSES.find((u) => u.id === 'middleearth').size).toBeCloseTo(0.66 * 28 * WORLD_SCALE, 9);
     expect(UNIVERSES.find((u) => u.id === 'starwars').size).toBeCloseTo(5.36 * 28, 9);
+  });
+
+  it('sizes every ship you fly in ship lengths: a fighter one, the Star Destroyer a capital ship beside them', () => {
+    expect(Object.keys(SHIP_SIZE).sort()).toEqual([...CREW_IDS].sort());
+    for (const kind of ['cruiser', 'xwing', 'falcon', 'rv']) expect(sizeOf(kind), kind).toBe(1);
+    expect(sizeOf('destroyer')).toBeGreaterThanOrEqual(3);
+    expect(sizeOf('destroyer')).toBeLessThanOrEqual(4);
+    // (anything else, a garage build's kind or junk, is a fighter's)
+    for (const kind of [null, undefined, 'nope', '__proto__', 'constructor', 3]) expect(sizeOf(kind)).toBe(1);
+    // (the chase camera's framing: a fighter's for every ship but the capital one, which is flown from nearer with
+    // the aim down on its hull, and no row for a ship that isn't flown)
+    for (const kind of Object.keys(CHASE_FIT)) expect(Object.hasOwn(SHIP_SIZE, kind), kind).toBe(true);
+    for (const kind of ['cruiser', 'xwing', 'falcon', 'rv', null, undefined, 'nope', '__proto__', 'constructor', 3]) expect(chaseFitOf(kind), String(kind)).toEqual({ reach: 1, rise: 1 });
+    const fit = chaseFitOf('destroyer');
+    expect(fit.reach).toBeGreaterThan(0.4); // (nearer than a fighter's four lengths, and never inside its own stern)
+    expect(fit.reach).toBeLessThan(1);
+    expect(fit.rise).toBeGreaterThanOrEqual(0);
+    expect(fit.rise).toBeLessThan(1);
+    // and it is still a ship of this map: far smaller than the smallest station it docks at, and than the traffic's own Destroyers
+    expect((LENGTH * sizeOf('destroyer')) / (2 * Math.min(...stations.map((s) => s.r)))).toBeLessThan(0.05);
+    expect(LENGTH * sizeOf('destroyer')).toBeLessThan(TYPES.destroyer.size / 10);
   });
 
   it('keeps the sizes in order: ship, station, world, star', () => {

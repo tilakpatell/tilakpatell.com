@@ -71,12 +71,12 @@ import { ROCK_SCALE } from './scale';
 import { starNoise } from '../../lib/three/astraFusion';
 import { NOISE_GLSL } from './sun';
 import { PULSAR_FRAG } from './supernova';
-import { parts } from './kit';
 import { buildTraffic } from './trafficModels';
 import { sharpen } from '../../lib/three/textures';
 import { smoothRock } from '../../lib/three/stone';
 import { rockHook } from '../../lib/three/rock';
 import { citadelModel } from './citadelModel';
+import { wreckParts } from './wrecks';
 import { NEBULAE } from './landmarks';
 import { SPIRALS } from './pull';
 import { createNebulae } from './nebula';
@@ -465,6 +465,8 @@ export function debrisRocks({ small = false, grow = ROCK_SCALE } = {}) {
 }
 // where the streams have drifted to at `t` (the whole of them together)
 export const DEBRIS_DRIFT = (t) => ({ x: sin(t * 0.004) * 6, y: sin(t * 0.003 + 1) * 1.5, z: cos(t * 0.0035) * 5 });
+
+const WRECK_SIZE = [5, 13]; // (a dead hull's length: from a little over the ship's to four of them; they were 3 to 9, and read as scrap)
 
 export function buildDeepSpace({ small = false, tier = 'high', renderer = null } = {}) {
   const group = new THREE.Group();
@@ -1013,13 +1015,10 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     starGlow(g, w.r, c, 9);
     const field = new THREE.Group();
     g.add(field);
-    const metal = own(new THREE.MeshStandardMaterial({ color: '#3a3d45', roughness: 0.62, metalness: 0.55 })); // (smooth: its hulls are round, not faceted)
-    // a hull with a cone nose, broken open; a cylinder hull with its end torn; a wing slab on a strut
-    const shapes = [
-      own(parts([[new THREE.BoxGeometry(1, 0.3, 0.4), [0, 0, 0]], [new THREE.ConeGeometry(0.2, 0.5, 16), [0.75, 0, 0], [0, 0, -PI / 2]], [new THREE.BoxGeometry(0.3, 0.12, 0.6), [-0.3, 0.2, 0]]])),
-      own(parts([[new THREE.CylinderGeometry(0.2, 0.24, 1.2, 20), [0, 0, 0], [0, 0, PI / 2]], [new THREE.ConeGeometry(0.26, 0.4, 16), [-0.7, 0.05, 0], [0, 0, PI / 2]], [new THREE.BoxGeometry(0.5, 0.05, 0.9), [0.1, 0, 0]]])),
-      own(parts([[new THREE.BoxGeometry(1, 0.05, 0.6), [0, 0, 0]], [new THREE.BoxGeometry(0.08, 0.5, 0.08), [-0.4, 0.2, 0]], [new THREE.BoxGeometry(0.4, 0.25, 0.3), [0.3, 0.1, 0.1]]])),
-    ];
+    // the dead hulls, built from the hull's kit (wrecks.js): a long hull broken open, a stub with its wing torn
+    // off, a raft of scrap on a snapped frame; a mesh a material a wreck, each bigger than the ship that finds it
+    const kit = wreckParts({ level: small ? 'mid' : tier === 'high' ? 'high' : tier });
+    own(kit); // (its geometries and materials, let go with the rest)
     const rand = rng(`${w.id}-hulls`);
     const m4 = new THREE.Matrix4();
     const q = new THREE.Quaternion();
@@ -1027,20 +1026,23 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     const at = new THREE.Vector3();
     const sc = new THREE.Vector3();
     const per = small ? 14 : 20;
-    for (const geo of shapes) {
-      const im = new THREE.InstancedMesh(geo, metal, per);
+    for (const wreck of kit.wrecks) {
+      const meshes = wreck.map(({ geometry, material }) => new THREE.InstancedMesh(geometry, material, per));
       for (let i = 0; i < per; i++) {
         const r = w.r * 2.5 + Math.sqrt(rand()) * (w.field - w.r * 2.5);
         const a = rand() * TAU;
         at.set(cos(a) * r, (rand() - 0.5) * 50, sin(a) * r);
-        const size = 3 + rand() * 6;
+        const size = WRECK_SIZE[0] + rand() * (WRECK_SIZE[1] - WRECK_SIZE[0]);
         sc.set(size, size, size);
         q.setFromEuler(e.set(rand() * TAU, rand() * TAU, rand() * TAU));
-        im.setMatrixAt(i, m4.compose(at, q, sc));
+        m4.compose(at, q, sc);
+        for (const im of meshes) im.setMatrixAt(i, m4);
       }
-      im.instanceMatrix.needsUpdate = true;
-      im.computeBoundingSphere();
-      field.add(im);
+      for (const im of meshes) {
+        im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
+        field.add(im);
+      }
     }
     ticks.push((t) => {
       dwarf.rotation.y = t * 0.02;
