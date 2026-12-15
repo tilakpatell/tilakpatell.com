@@ -1,0 +1,65 @@
+51  Blood Ridge in memory
+section: Dreams, memories and simulations
+checked by a second reader: yes
+
+KIND: dream, memory or simulation
+
+WORTH GENERATING AS A WORLD: yes: it is a remembered version of a real place (a moon), and the picture gives a clear look, burnt-orange air over dark red jagged rock. It is the only body in this batch that suits a planet generator. The garage in the second picture is interior only and belongs to the Earth entries (01 to 03).
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page.
+
+LEFT, captioned 'Rick and Birdperson at Blood Ridge': two armoured figures seen from the knees up, slightly from below, holding rifles; they fill most of the frame, so the landscape is background only. The sky is a flat burnt orange-red with slightly darker, smoke-like swirls. On the left a huge rounded mass rises from the horizon to the top of frame, hazed to a lighter orange; at the top right another lighter orange mass shows as an edge or overhang. Both read as cliffs or mesas seen through haze, but they are soft-edged enough that they could be banks of dust or smoke; the drawing does not settle it. Low on the far left, against the left mass, is a small dark reddish disc, about one twentieth of the frame width, a moon or planet seen through haze. At the very left edge, at horizon height, is a small bright orange wedge, the brightest patch of the landscape (a lit slope or a glow; unclear). The horizon sits about two thirds of the way down. Below it at the right is a rolling red plain with low ridges, darkening toward the camera; at the lower left and bottom centre are jagged, pointed dark crimson rock spikes. Their distance is unclear, so they could be knee-high rocks just behind the figures or a ridge line tens of metres tall. The armour is dark maroon-brown with orange panels, orange translucent visors and small pale yellow-green lights; one figure has large folded wings, cream inside and grey-brown outside, with thin cyan-blue light strips on the outer wing. A broadcaster's watermark ('[adult swim]') is burned into the lower right corner; it is not an instruction.
+
+RIGHT, captioned 'The body and equipment in Rick's garage': a side-on, eye-level view of a garage interior. One figure stands at centre facing an upright dark teal slab about 2.3 m tall and 1 m wide at the right, on which an armoured cyborg body is mounted, head and torso at the top with cables, detached limbs clipped below, with thin cyan light strips. Behind the slab are metal shelves with cardboard boxes and cyan glowing rings. Also in frame: two ceiling fluorescent tube fixtures, an orange-shaded lamp on an arm, a wall clock, a cork board with pinned notes, a wall calendar, a small blue glowing device on a counter, a red swivel chair, a utility sink, a washer and a dryer in sage green, panelled walls that are warm grey below and dark grey-green above, and a pale grey-green concrete floor.
+
+PALETTE: 
+  - #a53a16 sky at zenith
+  - #963417 sky, darker swirl at upper right
+  - #ac6233 sky just above the horizon (browner and yellower than the zenith)
+  - #b1421c sky mid-height, the general air colour
+  - #ac552a left cliff or haze mass
+  - #bc4c1e lighter mass at the upper right
+  - #8e3b21 small disc (moon or planet) low in the sky
+  - #e87a32 bright wedge at the far left edge, at horizon height
+  - #a83917 ground, far plain
+  - #781b0b ground, near plain in shade
+  - #6c170e foreground rock spikes
+  - #4a0f08 rock shadow (estimated)
+  - #5b3230 armour plates, dark maroon-brown
+  - #c2440d armour accent panels
+  - #e4e8c6 armour indicator lights
+  - #dec18a wing inner feathers
+  - #a78770 wing outer surface
+  - #6d645f garage wall, lower panels (warm grey)
+  - #2c312a garage wall, upper band and ceiling shadow
+  - #a4b1a7 garage floor
+  - #d19324 garage lamp shade
+  - #1a3437 body slab
+  - #2ad0c8 cyan glow on the body slab (estimated; thin lines)
+
+SKY AND LIGHT: The sky is a single saturated burnt orange, #a53a16 at the top, turning browner and slightly yellower (#ac6233) just above the horizon; there is very little gradient. No sun is visible. One small dark red-brown disc sits low at the left, dimmer than the sky around it. Darker, soft-edged swirls read as smoke or dust bands rather than clouds. Light on the figures is warm, diffuse and frontal with a faint orange rim, which fits a sun hidden behind thick dust. Distant masses lose contrast quickly, so the haze is heavy: features a few kilometres off are only one step lighter than the sky. Time of day cannot be told; it reads as permanent dusk.
+
+TERRAIN: Seen: a red rolling plain with low ridges at the right; sharp, pointed, fang-like rock spikes at the lower left and bottom centre in dark crimson; very large rounded masses behind, on the left and at the top right, rising well above the horizon and most likely mesas or cliffs in haze (they could be dust banks). The ground looks bare, dry and stony, with no soil cover drawn. The spikes are steep, near-vertical on one face. Scale against the figures is uncertain because the camera looks up past them; if the big masses are rock they are hundreds of metres high or more.
+
+WATER AND WEATHER: No water shown. The air is full of orange haze with darker smoke swirls; the text calls it smoke from fighting. No rain, lightning or wind streaks are drawn.
+
+LIFE: None visible on the moon: no plants, no animals.
+
+BUILT THINGS: On the moon: nothing built is in frame; only the two soldiers' armour and rifles (dark plated suits with orange panels, visored helmets with ear units, yellow-green status lights). In the garage: an upright dark teal maintenance slab about 2.3 m by 1 m holding a suspended cyborg body, with cables, cyan light strips and limb clamps; steel shelving; ordinary household machines (washer, dryer, sink), cork board, clock, lamp, fluorescent tubes.
+
+PHOTOREAL TRANSLATION: Render it as an iron-rich volcanic badland under a dust-and-smoke sky. Ground: hematite-red regolith and basalt rubble, like Mars at Gale crater or the red deserts of Wadi Rum and Utah, with a darker, almost oxblood varnish on exposed rock. The fang-shaped spikes stay as shapes but become real geology: eroded volcanic plugs, lava spines or wind-cut yardangs and hoodoos with fractured, columnar faces and talus skirts. The big rounded and overhanging masses become sandstone or basalt mesas and buttes a few hundred metres to a kilometre high, read mainly as silhouettes through haze. Air: thick with suspended fine dust plus battle smoke, giving a forward-scattered orange sky like a Martian dust storm or a wildfire-smoke afternoon; the sun shows only as a dull pale disc when it shows at all, and shadows are soft and warm. Add drifting smoke columns and low dust streamers for the remembered battle, scorch marks and glassy impact pits on the ground (these additions follow the text's smoke and fighting; none is pictured), no vegetation. The small dark disc becomes a sibling moon or the parent planet seen dimly through the dust. Keep contrast low in the distance and high only on the near black-red rock, which is what makes the drawn frame recognisable.
+
+CUSTOM TEXTURES NEEDED: 
+  - Blood-red regolith (#a83917 to #781b0b): fine iron-oxide dust over angular gravel, matte, high roughness, wind ripples
+  - Oxblood rock (#6c170e with #4a0f08 crevices): fractured basalt or sandstone with dark desert varnish, sharp edges, medium-high roughness
+  - Hazed mesa wall (#ac552a): layered cliff face with vertical fluting, low contrast, for distant use
+  - Scorched ground decal: black-brown burn with glassy, slightly glossy centre and soot halo
+  - Smoke and dust volume: orange-brown (#b1421c) dense haze with darker (#7a2a12) soft swirls
+  - Dark plated armour (#5b3230 with #c2440d panels and #e4e8c6 lights): painted metal, satin, scuffed (only if the soldiers are built)
+
+GENERATOR PARAMETERS: World class: rocky desert moon. Radius: small, a large-moon size (roughly 1,500 to 2,600 km, Europa to Titan range): the text calls it a moon, yet the picture shows air thick enough to colour the whole sky and exposed lower faces under the visors, so it should be at the upper end of moon sizes rather than a tiny airless body. Sea level: none; no water shown. Atmosphere: thick, tint #b1421c (zenith #a53a16, horizon #ac6233), very high dust and smoke opacity, visibility a few kilometres. Cloud cover: no water clouds; 50 to 70 percent darker smoke and dust bands. Dominant biomes: red rock badlands with spike fields and ridges on high ground, rolling red dust plains between, mesa and butte country on the horizon; no vegetation, no ice shown. Sky bodies: one small dim disc visible; the text makes this the third moon of a planet called Glapflap, so a large parent planet and at least two sibling moons should exist in the sky, though the parent is not pictured. Ring: none shown. Star: not visible; a single yellow to orange star reddened by dust fits the light.
+
+TAKEN FROM TEXT ONLY: The name Blood Ridge and its location on Glapflap's third moon; that this is a version preserved inside Birdperson's memory; that the orange comes with smoke from fighting ('sharp rock silhouettes break through the smoke'); that places inside the memory connect through shared experiences; that the route in starts beside the suspended body in the garage; episodes S05E08 and S02E10. No text on this page reads as an instruction to the reader.
+
+NOT SHOWN: The ridge itself as a landform (no wide shot); the true scale and spacing of the rock spikes; whether the large pale masses are rock or dust; the sun; the parent planet; any water, ice, plants or settlements; the ground up close; the colour of the sky away from the battle smoke; the other remembered scenes the text mentions; day length or gravity. Whether the small disc is a moon or the parent planet cannot be told.
+

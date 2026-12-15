@@ -1,0 +1,294 @@
+READ CORRECTIONS.txt BESIDE THIS FILE FIRST. An independent check of this document found 13 of its 25 load-bearing claims wrong or unsupported, and said it is not ready to act on as it stands. Its code citations are sound (about nine in ten confirmed at file and line, and Astra is worse where claimed); what fails is costs, licences in three places, what Low really gets, and the order of work. Where the two files disagree, CORRECTIONS.txt wins. A revised edition will replace this file.
+
+# ELEVATE: what is better than Astra in the listed projects, and how to bring it in
+
+Written to `scratch:elevate/ELEVATE.md` (this text is that file).
+
+14 December 2026. Astra = `/home/user/astra-universe` at a9405ee (paths below as `astra:`). Clones = `repos:` (paths below start at the clone's folder name). Site = `/home/user/tilakpatell.com` at a3612857f.
+
+## 0. Basis and limits
+
+- **Sources.** The six subject readings (planet engines, terrain, atmosphere, clouds, oceans, stars) and their notes in `scratch:elevate/`, the parity mandate, the route verdict and the ground study.
+- **Checked by me in the code for this document:** Astra `terrain.js:195-204, 240-262, 371-375, 554-598, 1383-1412, 1529-1537`, `air.js:44-50, 160-171, 268-346`, `worlds.js:132-142`, `ocean.js:1-60, 80-83, 160-200, 330-447`, `render.js:50-73, 88, 252-260`, `shader.js:95-186`, `main.js:60-76`, `canopy.js:8-12`; Proland `upsampleShader.glsl`, `fractalplanet.xml:27-66`, `oceanBrdf.glsl:33-65`, `DrawOceanFFTTask.cpp:55-76` and the licence headers; kurtkuehnert `functions.wgsl:108-130`, `precision_demo.rs:30-40`; Bruneton `constants.h:47-61`, `functions.glsl:400-422, 550-564`; Celestia `psfstarpoint_frag.glsl`, `psfstarglow_frag.glsl`, `pointstarrenderer.cpp:90-249`, `render.cpp:1222-1227`; FastNoise2 `Fractal.inl:12-37`; skygl `clouds_pass.frag:39-135`; pl-sky `app.c:200-210`; Gaia Sky `star.group.quad.vertex.glsl:98-108`; the GPL planet generator's `v2/js/finish/fine-detail.js:6-40`; rcq `water_drawer.frag:8`. A file and line not in this list was read by the subject reading, not by me; "(reading)" marks the numbers that rest on a reading alone.
+- **Nothing was built, run or rendered.** Every cost is arithmetic or a Node timing on a 4-core container. No frame time on any target machine exists for any item here.
+- **Corrections to the brief.**
+  1. Proland's mirror is not uniformly BSD-3. Its C++ carries BSD-3 headers (`core/sources/proland/terrain/SphericalDeformation.cpp:1-30`, `ocean/sources/proland/ocean/DrawOceanFFTTask.cpp:1-8`); its GLSL and XML carry GPL v3 headers with a dual-licence note (`demo/shaders/elevation/upsampleShader.glsl:1-22`, `demo/shaders/ocean/oceanBrdf.glsl:1-12`). I counted 383 files with the GPL text and 322 with the BSD text. `README-DISTRIB.TXT:13` says BSD3 for the whole. Until Inria is asked, the shaders are method only.
+  2. The erosion filter the GPL generator borrows is published by its author (Rune Skovbo Johansen) under MPL-2.0; his blog says so (fetched today). Method re-implemented, or one file kept under MPL: a decision in section 7.
+  3. NASA SVS 4851 (fetched today) also offers the "bright star foreground" image that Astra's plate leaves out: Hipparcos-2 to magnitude 8.0 and Tycho-2 from 8.0 to 11.5.
+  4. The route verdict's default keeps Astra frozen at a9405ee; the planet-engine reading wants the lift upstream in Astra. Section 3 reconciles the two with two pins.
+
+## 1. The ten changes that would lift the picture most
+
+Ranked by what the eye gains. Each has a switch name used in sections 3 and 4.
+
+**1. Relief that follows the slope, down to a metre (`relief-detail`).**
+- Seen: creased ridges, gullies that run downhill, ledges and scree from 300 m down to 1 m at every distance; a hill 1 km away shaded as a hill, not as the sphere.
+- Today: the last height octaves are three plain value-noise terms at 5.2 km, 1.35 km and 345 m with a fixed amplitude of 2.7% of wavelength (`astra:src/terrain.js:202`, GLSL `:589`); the eroded atlas feeds the normal and colour only (`:1410`; `trHeight` at `:554-598` never reads it); the macro normal comes from screen derivatives and is scaled by `smoothstep(.18 m, 6.7 m, footprint)`, about 4% at a 1 m footprint and 0.7 to 3% on ocean worlds (`:1386, 1395`). Measured on Astra's CPU field (reading, `probe.mjs`): median slope 0.2 / 1.1 / 10.4 degrees on lowland / hill / mountain, roughness at a 10 m baseline 2 mm / 15 mm / 24 cm. Replace the tail with: octaves from 172 m to 0.7 m whose amplitude is scaled by the slope and curvature the coarser octaves left (Proland's rule `max(clamp(4·curvature,0,1.5), clamp(2·slope−0.5,0.1,4))`, `zhongnanshan_proland-git/demo/shaders/elevation/upsampleShader.glsl:168-170`, re-implemented per point); weighted-strength ridged octaves (`Auburn_FastNoise2/include/FastNoise/Generators/Fractal.inl:15-36, 45-66`); gully octaves aligned with the gradient (the erosion filter); the normal taken from the function's own gradient at the hit (`kurtkuehnert_planetary_terrain_renderer/src/shaders/attachments.wgsl:51-107`).
+- Cost: one more evaluation per pixel (about 80 to 170 integer hashes) beside about 60 texture reads a step times 46 to 141 steps today, so about +2% for the shading; 2 to 6 refine steps for true displacement; the CPU twin goes from 1.8 to about 14 microseconds a call with 11 gully octaves (reading, Node).
+
+**2. Ground that is not one texture (`ground-cover`).**
+- Seen: rock on the steep faces, scree under them, soil and litter in the hollows, grass on the flats, snow by height and aspect, wet dark ground along drainage; biome edges are irregular lines on the ground, not a switch as you walk.
+- Today: one scan pair (rock or forest floor, never both) and one plant set chosen per frame from the climate at the camera (`astra:src/render.js:257-260`, `:270` (reading)); strata are colour bands (`astra:src/terrain.js:1531-1534`). Add: a per-pixel rule table of altitude bands and slope boxes with a stochastic edge (`stephen-hqxu_superterrainplus/SuperDemo+/Script/STPBiomeSplatRule.tdl:1-16`, `SuperRealism+/Shader/STPHeightfieldTerrain.frag:209-252`), plant and colour rules from the fields (`weigert_SimpleHydrology/source/vegetation.h:67-85`: none where the normal's y is under 0.8 or discharge is 0.3 or more).
+- Cost: 4 to 6 material layers in one texture array (one sampler unit), 4 to 9 extra taps a pixel inside the patch; texture memory falls if the arrays are compressed (today nine 4096 x 4096 textures are uploaded raw, about 0.8 GB by arithmetic, ground study).
+
+**3. Grass and forest that reach the middle distance (`mid-plants`).**
+- Seen: grass as geometry to 150 m instead of 20 m; forests that hold up from the air with parallax, self-shadow and no canvas-painted look; no line where one representation hands to the next.
+- Today: grass clumps end at 17 to 21 m, then a mottled colour (`astra:src/grove.js:566-651` (ground study)); trees become nine crossed quads from a canvas-drawn atlas to 1,030 / 1,880 / 5,120 m (`astra:src/canopy.js:10-11, 53-118`); tree shadows only within 47 m. Add: one quad a tree with 181 pre-rendered views holding depth, opacity and occlusion, depth-correct and self-shadowed from the sun's view, and a far forest reflectance with the same mean brightness (`zhongnanshan_proland-git/demo/shaders/trees/renderTreeShader3D.glsl:251-327`, `treeBrdf3D.glsl:36-85`, method only), the views rendered at load from Astra's own tree generator. The grass rings are ordinary practice; no cloned project draws grass.
+- Cost: about +0.8 M triangles at Ultra for two grass rings (arithmetic, section 2); one 181-layer array per species; 4 vertices a tree.
+
+**4. Twilight, golden-hour haze and the limb from two small tables (`air-tables`).**
+- Seen: an orange arch, the dark Earth-shadow band and the pink belt above it from sun +5 to −9 degrees; neutral warm haze at low sun instead of bright blue; a thin layered limb from orbit; thick and alien air that glows instead of being capped.
+- Today: single scattering plus a constant-colour stand-in, `daylight*(dR*.10*spectral+dM*.13)` (`astra:src/air.js:312`), and every column capped at 1.65 Earth columns "for the single scattering renderer, which omits multiple scattering" (`astra:src/worlds.js:136-139`). Against a multiple-scattering model (reading's script `air-compare.mjs`): noon is equal (zenith ratio 1.03); at sun −4 degrees the sun-side horizon is 0.034 0.036 0.040 against 0.0103 0.0028 0.0009; haze over 50 km at sun 5 degrees is 2.6 times too bright; the limb 4 degrees past the terminator is 10 to 13 times too bright. Add: a 256 x 64 transmittance table and a 32 x 32 multiple-scattering table per planet (Hillaire's method as in `hoffstadt_pl-sky/shaders/sky_multiscatter_lut.comp`, method only), with Bruneton's table mapping, layered absorber profile and sun-disc terminator (`ebruneton_precomputed_atmospheric_scattering/atmosphere/functions.glsl:402-421, 263-273, 552-563`, BSD-3, adaptable).
+- Cost: two fragment passes when a planet loads (about 2 million evaluations in all, under a frame); 1 or 2 more texture reads per air sample (12 to 36 samples a ray).
+
+**5. Clouds with body (`cloud-pass`).**
+- Seen: dense white towers with dark bases and lit edges, structure toward the horizon, anvils, shafts of light under broken cloud.
+- Today: 26 to 45 samples near the ground, 11 to 30 from orbit, full resolution every frame (`astra:src/air.js:281-286`); 2 fixed sun taps (`:328-333`); peak extinction 8.05 per scale height, about 1.0 per km (`:324`); air in-scatter not shadowed by cloud (`:312`). Add: the air and cloud march in its own target, 1 pixel in 16 a frame on a 4 x 4 pattern with reprojection (Stingray blog and takram three-clouds, both fetched by the clouds reading; no cloned project has it), then 96 to 160 steps, 6 widening sun taps reading coarser mips (`whimSYZ_v-cloud/shaders/sky.frag:263-269`), four-octave scattering (`kotivas_skygl/shaders/clouds_pass.frag:111-134`), type and anvil profiles (`sky.frag:188-190, 233`), light taken from the tables of change 4 (`clouds_pass.frag:218-220`).
+- Cost: by arithmetic cheaper than today: (1/16) x 160 steps x 7 reads = 70 density reads per pixel a frame against 45 x 3 = 135 now. Needs one more render target and a depth channel; Astra's storm pass already works this way (`astra:src/storms.js:359-365`).
+
+**6. Sea glitter and a dark horizon sea (`sea-optics`).**
+- Seen: a glitter path that widens correctly with distance and wind and holds from the deck to orbit; the sea near the horizon 2 to 3 times darker, as in photographs.
+- Today: plain Schlick Fresnel on the filtered normal (`astra:src/ocean.js:410`) and a glint width that keeps only part of the slope variance the mips remove (`:356-361, 431`); by the ocean reading's model the variance falls to about 30% at 10 to 30 m a pixel and is fixed from orbit whatever the wind. Add: Bruneton's variance bookkeeping (roughness = total slope variance minus what is still resolved) and mean Fresnel `pow(1−cosθ, 5·exp(−2.69σ)) / (1 + 22.7·σ^1.5)` (`zhongnanshan_proland-git/demo/shaders/ocean/oceanBrdf.glsl:33-35`; the file is GPL-headed, so the formula is written from the published paper).
+- Cost: nearly none; about 30 shader lines and a 1D variance table rebuilt on the CPU per sea state. Every level.
+
+**7. Stars with real range, and the 2.4 million that are missing (`star-light`, `star-grain`).**
+- Seen: Sirius blazing with a soft halo while a magnitude 6 star is a faint point; a fine grain of faint stars between the bright ones and the Milky Way glow; more stars as you zoom in.
+- Today: flux = 2^((5.7−m)·0.81), which is 0.61 of the true exponent, clamped to 2.1 and written to an 8-bit target (`astra:src/render.js:56-61, 88`); every star above about magnitude 6 has the same peak, Sirius only 3.4 times wider (reading); the plate omits the Hipparcos and Tycho stars and HYG is complete only to about magnitude 8. The site's map uses the same law (`src/components/universe/sky/catalogDraw.js:17`) and draws no catalogue stars on Mid or Low (`sky/catalogSky.js:9`). Add: a flux-conserving cone of radius 1.5 px, and for stars whose peak passes white a halo `((peak^0.4/px − a)·b)^2.5` (`CelestiaProject_Celestia/shaders/psfstarpoint_frag.glsl:36-38`, `psfstarglow_frag.glsl:48-51`, GPL, method only; its origin is MIT per the stars reading); faintest magnitude 8.0·sqrt(90/(fov+45)) (`src/celengine/render.cpp:1222-1227`); Tycho-2 stars from 8.0 to 11.5 splatted into the plates at bake time.
+- Cost: one extra sprite for the few dozen stars above white; the plate bake is free at run time. The site already has the half-float target and bloom (`src/components/universe/post.js:589`).
+
+**8. Rivers that merge (`drainage`).**
+- Seen: valley networks graded to the sea, tributaries joining, wide valleys downstream; water where the land says it goes.
+- Today: six fixed reaches a planet (`astra:src/terrain.js:373`). Add: a drainage graph on a cube-sphere grid: priority flood from the sea, flow accumulation, stream-power height along the tree (`dandrino_terrain-erosion-3-ways/river_network.py:30-65, 84-154`, MIT; the GPL generator does the same at `v2/js/tectonics/step/rivers.js:3-5, 54`, method only).
+- Cost: a worker job per planet: 1.05 M nodes in 0.31 s, 4.2 M in 1.6 s in Node (reading); one cube-face texture read in the height function.
+
+**9. A sea of 262,144 waves, coloured by depth (`sea-spectrum`).**
+- Seen: waves from ripples to 5 km swell with no visible tile, choppy crests, turquoise shallows turning navy with depth, the real sky in the reflection.
+- Today: 128 sine modes in two 512 x 512 maps of 240 m and 24 m (`astra:src/ocean.js:17-25, 80, 167`), 33.5 million sine pairs a frame; water colour mixed from palette colours by a shore mask (`:399-407`); the reflection is a two-term sky model (`:416-418`). Add: four nested 256 x 256 FFT cascades of 5488, 392, 28 and 2 m (`zhongnanshan_proland-git/ocean/sources/proland/ocean/DrawOceanFFTTask.cpp:57-75`, BSD-headed C++), one-stage-per-pass transform (`achalpandeyy_OceanFFT/Source/Shaders/CS_FFTHorizontal.comp:27-49`, MIT), choppy displacement 2.5, absorption 0.45 / 0.064 / 0.0145 per metre (`SandorDeak_rcq/RenderingEngine3.0/shaders/water_drawer/water_drawer.frag:8`, a physical constant).
+- Cost: 4 to 8 million texel writes a frame, fewer than today's sine sums; needs half-float render targets, which Astra already asks for (`astra:src/ocean.js:83`).
+
+**10. A height cache that pays for the rest (`height-cache`).**
+- Seen: nothing new by itself; the frame rate that lets Low and a tablet keep every item above, and crisp far relief.
+- Today: the whole height function is recomputed at every march step, about 60 texture reads (planet-engine reading's count from `astra:src/terrain.js:490-598`). Add: a camera-centred pyramid of height textures (8 levels of 256 x 256, 1 m to 128 m texels), each texel one evaluation of the same function, each storing fine and coarse height so levels blend without a pop (Proland's producers, `ElevationProducer.cpp:260-419`, BSD-headed C++; `upsampleShader.glsl:181-201`, method), addressed with kurtkuehnert's camera-relative coordinates (`functions.wgsl:112-128`, MIT or Apache-2.0).
+- Cost: 2 to 4 MB; a few thousand texel evaluations a frame while moving; the far march falls from about 60 reads a step to 1 or 2. Arithmetic only.
+
+## 2. By subject
+
+Levels follow the mandate: no feature is absent on any level; a level changes counts, not presence. Under the route verdict generated planets stay on the classic WebGL 2 renderer, so the WebGPU notes matter for the site-side items and for a later move.
+
+### 2.1 Terrain shape
+
+| | |
+| --- | --- |
+| Astra today | Continents, ranges and a shipped 2048 erosion atlas (6 m texels, 12.288 km repeat, `astra:src/erosion.js:1, 11`) are good. Below 345 m the far field has no geometry; roughness falls four-fold per halving of scale under 200 m (a natural surface falls about 1.7-fold; reading). Near patch: isotropic value noise with one abs() crest (`terrain.js:247-259`), reach 340 m. Six river reaches. The 512 run-time bake is 28,000 droplets of 26 steps (`terrain.js:56-81`, reading). |
+| Best found | Slope and curvature scaled detail at every level (Proland). Weighted-strength fBm and ridged, progressive domain warp, cellular F2−F1 joints, terrace (FastNoise2 `Fractal.inl:15-66`, `DomainWarpFractal.inl:11-37`, `Cellular.inl`, `Modifiers.inl:133-185`). The erosion filter (per point, no neighbours). River network first (dandrino). Discharge and momentum feedback for the offline bake (`weigert_SimpleHydrology/source/water.h:95-136`). Talus at 34 to 39 degrees (`world.h:90-168`). |
+| Verdict | Augment. Keep Astra's large forms and atlas (equal to FastNoise2 above 3 km; its atlas bake is denser than superterrainplus: 0.34 against 0.078 droplets a texel). Replace the tail octaves and the patch's isotropic ridge. Add the drainage graph. Astra is worse below 345 m by the numbers above. |
+| How | FastNoise2 recipes: adapt (MIT). Proland amplitude rule: re-implement per point with analytic gradients (shader is GPL-headed). Erosion filter: re-implement the method, credit the author (or keep one MPL-2.0 file). River network: adapt dandrino's Python to a JS worker (MIT). GPL generator: method only. Re-bake `relief.webp` offline with stream feedback (SimpleHydrology's method, README says MIT, no licence file: method only to be safe). |
+| Levels | Heights are a property of the world, the same on every level and for every player. Levels change what is drawn: Low: detail in the normal only plus 2 refine steps, gully kernel 2 x 2 cells; Mid: 3 refine steps, 3 x 3; High: 4; Ultra: 6 and detail octaves inside the march where their amplitude exceeds the hit tolerance (`.00024 t`, `terrain.js` far march). The octave count is set by the pixel footprint, so it falls by itself with resolution. |
+| WebGL 2 / WebGPU | All per-point arithmetic with integer hashes (GLSL ES 3.00 has `uint`); ports to TSL unchanged. Float32 cannot hold metre lattices on a planet: send each fine octave's camera phase as a uniform computed in doubles on the CPU and add the camera-relative offset in the shader, the way kurtkuehnert adds an integer tile difference to a fraction (`functions.wgsl:115`) and Astra already sends `uPatchOrigin` (`terrain.js:290-293`, reading). The drainage graph is a worker job on both; its result is a texture. Nothing needs compute, tessellation or doubles on the GPU. |
+
+### 2.2 Ground surface
+
+| | |
+| --- | --- |
+| Astra today | Better than every project read at the eye: traced stones and gravel with a 0.19 mm hit tolerance, a three-corner stochastic scan lattice, a horizon march for stone-scale shadow (ground study). Worse in choice: one scan pair and one plant set per frame from the camera's climate; scans projected planar with no height channel; slope rock only in mountains; strata as colour. |
+| Best found | Rule table per biome (altitude bands, slope boxes) giving one integer region per texel, edge softened by 25 jittered taps (superterrainplus, above); three texture scales by distance (`STPHeightfieldTerrain.frag:270-325`); colour and specular from discharge (`weigert_SimpleHydrology/source/shader/default.vs:50-59` (reading)); ambient aperture per texel (`zhongnanshan_proland-git/demo/shaders/earth/earthShader.glsl:198-203`); quadratic B-spline normals so magnified height data shows no creases (`kurtkuehnert .../attachments.wgsl:74-98`). |
+| Verdict | Augment. Keep Astra's lattice, micro-normals and horizon march. Add per-pixel material choice, height-blended layers, and terraces and joints as real height on steep rock. |
+| How | Rule table and stochastic edge: adapt (MIT), with 4 to 9 taps or thresholds jittered by noise instead of 25 taps. Aperture and B-spline: re-implement (Proland GPL-headed; kurtkuehnert adaptable). Height channel: the CC0 scans Astra already uses are published with displacement maps (from memory, not fetched); pack one into the normal texture's alpha. |
+| Levels | Low: 4 layers at 1024, threshold jitter (no extra taps); Mid: 4 layers at 2048, 4 taps; High: 6 layers at 4096 compressed, 9 taps, height blend; Ultra: the same plus terrace and joint relief traced in the patch. |
+| WebGL 2 / WebGPU | `sampler2DArray` is core in both and costs one sampler unit, which matters: Astra is at the portable limit and already swaps units (`render.js:254-255`). Compressed arrays need the device's format (ASTC, ETC2 or BC7); the site's asset pipeline already transcodes. |
+
+### 2.3 Plants
+
+| | |
+| --- | --- |
+| Astra today | Near trees are better than anything read: generated meshes of 3,370 to 7,990 triangles, seated roots, 18 temperate and 10 jungle forms (ground study). Worse beyond: grass to 17 to 21 m only; cards from a painted atlas; no shadows from card forests; plant counts do not change with quality at all (`grove.js:536, 646`, ground study). |
+| Best found | Proland forests: 8,500 trees a tile to 5 km in one call (`demo/archives/earth/earth-srtm-trees3D.xml:285-286`), 181 views a species (`demo/shaders/trees/treeInfo3D.glsl:37-38`), per-pixel depth and sun self-shadow `exp(−10·d)`, hotspot `1 + 2·exp(−8·angle)`, forest reflectance tables beyond 70% of range. Vegetation rules from fields (SimpleHydrology). |
+| Verdict | Keep the near meshes. Replace the card bands with depth impostors. Add two grass rings and a matching far cover term (the hand-over principle is Proland's; the rings are standard practice, not from a clone). |
+| How | Re-implement the method (Proland's forest shaders are GPL-headed); render the 181 views at load from Astra's own generator, so no asset ships and the look stays photoreal. |
+| Levels | Grass: ring 2 (20 to 60 m, a third of the density, 12 blades) and ring 3 (60 to 150 m, a tenth, 4 blades): 13,400 + 23,750 clumps, about 0.77 M triangles at Ultra; High 0.5 M; Mid reach 100 m; Low reach 60 m at half density. Impostors: Ultra 181 views at 256 px; High 181 at 128; Mid 91; Low 37. Stable-hash thinning as the verdict already allows. |
+| WebGL 2 / WebGPU | Instanced quads. `sampler2DArray` guarantees 256 layers, so one array per species. `gl_FragDepth` is available (Astra's ground already writes it); `gl_SampleMask` is not in WebGL 2: use alpha-to-coverage. TSL has a depth node. |
+
+### 2.4 Atmosphere
+
+| | |
+| --- | --- |
+| Astra today | Equal at noon, on the direct sun's reddening down to 1 degree (within 8% in red) and on sampling (quality 0.22 within 4% of quality 1); all three from the reading's script. Worse at twilight, low-sun haze, the night-side limb and thick air, by the numbers in change 4. Sky light on the ground has a fixed blue-to-red ratio of 3.20 where the model gives 3.33 at 60 degrees and 1.08 at 0 (reading). |
+| Best found | Hillaire's two small tables (pl-sky: transmittance 256 x 256, multiple scattering 64 x 64, `src/app.c:204-205`). Bruneton's mappings, absorber layers (ozone as a tent at 25 km, `atmosphere/demo/demo.cc:218-250`), terminator softening and ground irradiance table 64 x 16 (`functions.glsl:1878-1896`). An aerial-perspective volume 128 x 128 x 32 with a shadow test for shafts (`hoffstadt_pl-sky/shaders/sky_aerial_lut.comp`). Air as a data asset per planet (`Illation_ETEngine/Projects/Demo/resources/assets/atmo_earth.json`). |
+| Verdict | Augment. Keep Astra's march, sample spacing and closed-form sun above 1 degree. Replace the constant-colour term with the multiple-scattering table and add the transmittance table for the low sun. Lift the 1.65-column cap once the table is in. Do not take Bruneton's 4D table. |
+| How | Bruneton: adapt the code (BSD-3, notice kept). pl-sky has no licence and bugs (non-unit sphere directions at `sky_multiscatter_lut.comp:97`, linear transmittance mapping, unattenuated sun disc): write from Hillaire's 2020 paper, which no one here has fetched. |
+| Levels | The tables are the same size on every level (16,384 + 1,024 texels). Low and Mid: build with 20 transmittance samples and 32 directions, read the multiple-scattering table only (+1 read a sample); High and Ultra: 40 samples, 64 directions, both tables (+2 reads), ozone and absorber layers, sky light on the ground from the table. The aerial volume is not needed while Astra marches the air per pixel; it becomes the method for the site's own meshes (ships, structures) later. |
+| WebGL 2 / WebGPU | Two fragment passes into RGBA16F (needs `EXT_color_buffer_half_float` or `_float`; Astra already tests for it). Pack both tables into one texture: one sampler unit. Half floats bottom out near 6e-5, and twilight values per unit irradiance fall below that: store them scaled. TSL: two render passes or one compute node. |
+
+### 2.5 Clouds and weather
+
+| | |
+| --- | --- |
+| Astra today | Better than every cloned project as a whole: one continuous volume from orbit to the ground, moving storm systems shared by orbit and ground, a band-limited march that never aliases, energy-conserving integration (`air.js:343-345`). Worse by number: steps 26 to 45 against 160 (skygl) and 50 to 100 (v-cloud); sun taps 2 against 6 or 7; peak density 1.0 per km against 10 (`kotivas_skygl/src/main.cpp:54`, reading); a 300 km grazing chord gets 6.7 km steps; one weather map for every planet, seed 30789 (`air.js:48`), shifted and flipped by the planet's seed (`:160-170`), knowing nothing of the land; the ground's weather is a second, separate field (`climate.js:60-61`, reading). |
+| Best found | Temporal accumulation at 1/16 (fetched references). Cone sun taps, two-lobe Beer term `max(exp(−2d), 0.7·exp(−0.5d))` (v-cloud `sky.frag:271`). Octave scattering with extinction x0.5, energy x0.6, eccentricity x0.2 (skygl, checked). Type as data: coverage, precipitation, type (`CloudsModel.cpp:75-81`), rain thickening `density^mix(1, 0.5, rain)` (`clouds_pass.frag:106`). Humidity carried downwind, rained out and blocked by mountains (`FreezeDriedMangos_.../src/Generate_Weather.js:435-454, 523-559, 628-633`). Shadow as one lookup at the cloud shell (Proland `clouds.glsl:37-59`). |
+| Verdict | Augment. Keep Astra's volume, storms, band limit and integration. Move the march to its own accumulated pass and spend the saving on steps, taps and density. Give each planet its own weather map from its land. |
+| How | v-cloud and skygl: adapt (MIT). Accumulation: write from the published descriptions (takram is MIT but only its README was read). Weather simulation: method only (no licence); run it a fixed number of steps from a fixed start in a worker so every visitor gets the same map. Proland cloud files: method only. |
+| Levels | Fraction marched a frame / view steps / sun taps: Low 1/16, 48, 2; Mid 1/16, 64, 3; High 1/16, 96, 6; Ultra 1/16, 160, 6 plus cloud shadow inside the air march (shafts). By arithmetic Low is 9 density reads a pixel a frame against about 33 today at quality 0.22. Noise: a 128^3 one-channel volume (2 MB) read with one fetch instead of two from the 2D atlas (`air.js:147-155`). |
+| WebGL 2 / WebGPU | Plain fragment passes. `sampler3D` in R8 is core WebGL 2 and Astra already uses one (`eruption.js`). The pass needs the ground's hit distance as a float attachment (the depth buffer only spans 0.045 to 5,500 m, `shader.js` main). Reprojection needs last frame's camera; from orbit accumulate against the planet's rotation. TSL: `texture3D`, `Loop`, render targets; nothing needs compute. |
+
+### 2.6 Oceans
+
+| | |
+| --- | --- |
+| Astra today | Better than all four ocean projects on sea-state physics (wind, fetch, duration, depth, cyclone, gravity), foam, breakers and swash, currents, tides, lakes and rivers with flow; none of the four has any shore interaction (reading). Worse in five places: far glitter and horizon reflectance, wave count (128 modes, 0.43 to 120 m), depth colour, reflected sky, no horizontal displacement. |
+| Best found | Bruneton's ocean in Proland: variance conservation and mean Fresnel; four disjoint-band cascades; Elfouhaily spectrum whose integrated slope variance matches Cox-Munk (0.0319 at 5 m/s against 0.0286, reading's integration); back-facing normals reflected not clamped; river speed from a stream function (`river/sources/proland/rivers/HydroFlowTile.cpp:382-434`). One-stage-per-pass FFT and accumulated phase (OceanFFT). Row FFT in one compute dispatch with a 256-wide workgroup (`micaalle_Vulkan-Spectral-Ocean/shaders/ifft_rows.comp`). Per-channel absorption (rcq). |
+| Verdict | Augment. Keep all of Astra's sea state, foam and shore code. Replace the Fresnel and glint width (change 6), then the two sine maps with cascades driven by Astra's own sea state (change 9), then the body colour with absorption over the true depth and a refracted ray. |
+| How | Proland C++ (`DrawOceanFFTTask.cpp`, BSD-headed): adapt the spectrum, band limits and variance sums. Proland GLSL: method only; the two BRDF formulas are in the published paper. OceanFFT and Vulkan-Spectral-Ocean: adapt (MIT), avoiding their known faults (one FFT stretched to three sizes gives the wrong wave speed; over 100 fetches a pixel for normals). rcq: no licence; take the coefficients, which are measurements. |
+| Levels | `sea-optics`: every level. Cascades: Low keeps Astra's two sine maps if half-float targets are missing, else 2 x 128; Mid 3 x 256; High and Ultra 4 x 256 with choppy displacement. Depth colour: Low one absorption step from the depth under the hit; High and Ultra a short refracted march. |
+| WebGL 2 / WebGPU | Proland itself runs the FFT in fragment passes (init + 8 + 8 at 256). WebGL 2 has no geometry shader for layered output: use multiple render targets (4 guaranteed) or one draw per layer. WebGPU: the same passes, or two compute dispatches a transform (three 0.186.1 has `workgroupArray` and `workgroupBarrier`, by file listing only, reading). Screen-space refraction needs a scene copy Astra does not have: march the refracted ray. |
+
+### 2.7 Stars and the Milky Way
+
+| | |
+| --- | --- |
+| Astra today | Equal or better on the galaxy march, dust reddening, eclipse penumbra and the specular lobe (reading). Worse on star light: exponent 0.244 against Pogson's 0.4, clamp at 2.1, 8-bit target, no field-of-view or exposure term (`render.js:56-61, 88`; `shader.js:105` decodes with `.48·bg^2.2`). 67,510 points between magnitude 8 and 11.5 where the sky has about 2.4 million (Tycho-2's size is from memory, both the reading's and mine). |
+| Best found | Celestia's two-pass point spread: exact flux in a 1.5 px cone, overflow above white as a bounded halo of radius peak^0.4/a, soft clip at 100, colour normalised to green, a 401-entry blackbody table (`src/celengine/starcolors.cpp:25-38`, reading). Gaia Sky's law for 8-bit targets: opacity for faint stars, area in proportion to flux for bright ones (`gaiasky_gaiasky/assets/shader/star.group.quad.vertex.glsl:100-106`, checked), and its occupancy-brick skipping with full-step jitter for volume marches (`volume.galaxy.fragment.glsl:202-238, 399-401`, reading). OpenSpace's accumulate-then-filter (`modules/gaia/shaders/gaia_point_fs.glsl:72-87`). |
+| Verdict | Replace the star law; keep everything else. Add the missing faint stars to the plates. |
+| How | Celestia is GPL and Gaia Sky is MPL: learn the formulas, write new code. OpenSpace is MIT but its filter pass costs filterSize² taps a pixel: not taken. Tycho-2 from the catalogue itself (its terms were not fetched), splatted with conserved flux by the plate bake script. |
+| Levels | The law and the baked grain on every level. Catalogue points: Low to magnitude 7 (15,034), Mid to 8 (39,535), High all 109,400, Ultra the same plus Tycho-2 points to 11.5 loaded when the field of view is narrow (about 15 MB at 6 bytes a star; arithmetic). Where a level has no half-float target, Gaia Sky's area law gives 12.6 magnitudes of range in 8 bits. |
+| WebGL 2 / WebGPU | `gl_PointSize` is range-limited in WebGL 2 and absent in WebGPU: instanced quads on both for the bright stars, 1 px points for the faint. Additive blending into a half-float target needs `EXT_color_buffer_half_float`. TSL: an instanced sprite node; no compute. |
+
+### 2.8 The planet engine
+
+| | |
+| --- | --- |
+| Astra today | A per-pixel march with a viewer tangent chart that is already a second-order expansion of the sphere (`terrain.js:746-748`, reading) and doubles on the CPU. Metre detail only inside 340 m. No cache: about 60 reads a step. |
+| Best found | Proland holds 0.5 m vertices and 12.6 cm texels at level 20 everywhere by producing each tile once on the GPU from its parent (cache of 1,296 tiles of 101 x 101, 158 MB, `fractalplanet.xml:31-34`). kurtkuehnert's second-order series about the viewer in doubles gives about 1 cm error inside 0.001 R where plain float32 gives 2 m (`examples/precision_demo.rs:37-38`, checked), and normals from the data, never from screen derivatives. ETEngine's near and far planes from the horizon (`PlanetCameraClippingSystem.cpp:48-49`, reading). |
+| Verdict | Keep Astra's march and near patch: no mesh engine read equals a per-pixel march at the eye, and none generates terrain except Proland. Add the cache and the precision method. Astra is better at the eye, worse from 340 m to the horizon. |
+| How | kurtkuehnert: adapt (MIT or Apache-2.0). Proland C++ producers and min/max readback (`TileSamplerZ.cpp:176-237`): adapt (BSD-headed). Proland shaders: method only. The cache holds samples of the same per-point function, not Proland's parent-dependent residuals, so the CPU twin and every player agree. |
+| Levels | Low: 6 levels of 128 (0.4 MB), cache used for every far step; Mid: 8 of 256; High and Ultra: 8 of 256 with a slope and aperture channel. A device without float render targets packs height into two 8-bit channels as Astra's Earth grid does (`earthrelief.js:18`, reading), or keeps today's path. |
+| WebGL 2 / WebGPU | Render into layers with `framebufferTextureLayer`; filter by hand with `texelFetch` where float linear filtering is missing, as Astra already does (`terrain.js:610-620`, reading). Readback through a pixel buffer and `fenceSync`. WebGPU: a compute node writing `r32float`. kurtkuehnert's compute refine with atomics is not needed: there is no tile list, only clip levels. |
+
+## 3. Where each change lands
+
+**The rule.** Under the route verdict Astra's own renderer draws every pixel of a generated planet, including the sky seen from it. So a better planet picture is a change to Astra's shader, made upstream in the owner's repository (tilakpatell/astra-universe), and the site re-pins. The host patch stays wiring only. The site's own code changes only for what the site draws: the map, flight space, authored worlds.
+
+**Two pins, so the reference never moves.**
+- Baseline pin: a9405ee. The explorer page the parity script drives stays on it. It is what "exactly Astra" means and it does not move during this work.
+- Drawn pin: what `vendor/astra` holds. It starts equal to the baseline and moves one elevation at a time.
+- Each elevation is one upstream change behind a compile-time define, off by default. With every define off the assembled shader text must be byte-equal to the baseline's; that is a string test in Astra's own suite, no GPU needed, so the 1:1 proof still compares like with like.
+- Gate 1, parity (unchanged from the verdict): defines off, site against baseline within the measured noise floor.
+- Gate 2, elevation: define on. A three-up picture (baseline Astra, elevated, a real photograph), same world, camera and clock, at all four levels; one named number that must improve; and the parity rows the switch does not claim must stay inside the floor (for example `sea-optics` may not change a land pixel).
+- Each switch is per level and can be turned off by a flag, so the owner can compare on one link.
+- Height is different: a switch that changes the ground (`relief-detail`'s displacement, `drainage`) changes play, saves and what other players stand on. It is a world version, the same on every level and for every player, with a terrain version bump; levels only change how much of it is drawn.
+
+| Change | Lands | Note |
+| --- | --- | --- |
+| `relief-detail`, `ground-cover`, `mid-plants`, `drainage`, `height-cache` | Upstream Astra (`terrain.js`, `ranges.js`, `grove.js`, `canopy.js`, a new worker) | CPU twin changed in the same commit as the GLSL; Astra's continuity and landform tests extended. |
+| `air-tables`, `cloud-pass` | Upstream Astra (`air.js`, `worlds.js`, `render.js`) | The table builder is a pure module; the site's own `src/lib/three/atmosphere.js` can use the same module for authored worlds later. |
+| `sea-optics`, `sea-spectrum` | Upstream Astra (`ocean.js`) | The BRDF functions are pure; the site's `water.js` can take them for authored worlds. |
+| `star-light` | Site side for the map and flight sky (`src/components/universe/sky/catalogDraw.js`, `src/lib/space/starSky.js`); upstream Astra for the sky seen from a planet (`render.js:50-73`, a half-float sky target at `:88`, the decode at `shader.js:105`) | Two homes, one law: write it once as a pure function with a GLSL and a TSL form. |
+| `star-grain` | Site side: the plate bake script and the files under `public/astra/sky`; the same baked plates go upstream | The files stop being byte-identical to Astra's until Astra takes them: record it. |
+| Level tables, extra render targets, the off flag | Host patch | Wiring only; nothing is drawn differently by the patch. |
+| Authored worlds, custom planets | Not touched | Custom planets stay on hold. Authored worlds may adopt `sea-optics`, `air-tables` and `star-light` after generated planets show them. |
+
+**If the owner does not accept the route verdict.** Changes 1, 2, 4, 6, 7 and 8 are per-point functions and small tables with a JS twin; they move into the site's mesh pipeline unchanged. Changes 5, 9 and 10 assume a full-screen march and would need redesign.
+
+**Timing against the verdict's plan.** The verdict's default keeps the drawn pin at the baseline until generated planets flip by default. The elevations can be built and shown upstream on Astra's own page meanwhile (baseline beside elevated, no site involved); the site turns a switch on for a level only after that level has passed 1:1. The site-side items (stars) wait for nothing.
+
+## 4. Order of work
+
+Smallest visible first. "V n" is the route verdict's pull request n.
+
+| # | Pull request | Lane | Needs | Must show (before and after at four levels, and beside a photograph) |
+| --- | --- | --- | --- | --- |
+| 1 | Decision page: two pins, the define mechanism, the shader-text equality test, the level tables | universe-picture | nothing | The equality test passing; nothing drawn. |
+| 2 | `star-light` on the map and flight sky | stars | nothing | Orion and Canis Major at a fixed exposure and field of view beside a wide-field photograph: peak ratio Sirius to a magnitude 6 star (today about 1:1), halo radii, star count against field of view. Classic and node renderers within the twin gate. |
+| 3 | `star-grain`: Tycho-2 magnitude 8.0 to 11.5 baked into the plates | stars, agreed with real Milky Way (it owns the catalogue rows) | 2 | A field off the galactic plane before and after beside the NASA star map of the same field; summed plate light changes only by the added flux. |
+| 4 | `sea-optics` | oceans | V5 for the site; upstream at once | Glitter path at sun 10 and 40 degrees from the deck, 2 km and orbit beside ISS sun-glint photographs; reflectance of the last 3 degrees before the horizon (today 0.78 to 0.91, target 0.27 to 0.36, reading). Land pixels unchanged. |
+| 5 | `air-tables` | weather; orbit checks the limb | V4 | Sun at +5, 0, −4, −6 degrees toward and away from the sun beside twilight photographs; the limb at the terminator from 3 radii beside an ISS limb photograph; horizon blue-to-red ratios against the model table; noon unchanged within 5%. |
+| 6 | `relief-detail`, shading only | ground | V5 | A hill at 1 km and a range at 20 km, low sun, beside aerial photographs of comparable land; roughness of the lit normal by scale; frame time on the four machines. |
+| 7 | `relief-detail`, displaced, with the CPU twin and a terrain version | ground | 6, V7 | Roughness at a 10 m baseline on hills from 15 mm to at least 0.2 m, slope histogram, the CPU-against-GPU ground error by distance band (V7's measure) not worse; plants still seated. |
+| 8 | `ground-cover` | ground, with plants for the plant rules | 6 | A valley side with cliff, scree, grass and wet ground in one frame beside a photograph; a biome edge walked across without a switch in time. |
+| 9 | `mid-plants`: grass rings and matching far cover | plants | V9 | A meadow from eye height and from 30 m up beside a photograph; no visible line at 20, 60 or 150 m; triangle counts per level. |
+| 10 | `mid-plants`: tree impostors and far forest | plants; orbit for the view from the air | 9 | A forest from 100 m, 1 km and 5 km up, sun low, beside aerial photographs; impostor against the mesh it replaces at the hand-over distance. |
+| 11 | `cloud-pass`: own target, accumulation, steps, taps, density | weather; scaling measures it | V11 | Cumulus field at noon and at sun 5 degrees, a storm, the deck from orbit, beside photographs; frame time before and after on the four machines; ghosting test while turning. |
+| 12 | Cloud types and anvils, shadow in the air, table-lit cloud | weather | 5, 11 | Shafts under broken cloud; an anvil; cloud colour at sunset beside a photograph. |
+| 13 | `drainage` | ground; oceans draws the water | 7 | A continent from orbit with its river tree beside a satellite image; river long profiles graded to the sea; the same tree on two browsers. |
+| 14 | `sea-spectrum` and depth colour | oceans | 4 | Open sea in a 5, 10 and 18 m/s wind beside photographs; a shallow bay from above beside a satellite image; no tile visible from 500 m. |
+| 15 | `height-cache` | scaling, with ground | 7 | Frame time on Low and a tablet before and after; the parity rows unchanged with the cache on. |
+| 16 | Weather from the land: one humidity-carried map per planet | weather; ground for wetness | 11, 13 | Wet windward and dry lee sides of a range from orbit; the front seen from orbit is the one over the landing site. |
+| 17 | Deep-space march: occupancy skipping and full-step jitter | deep space | nothing | The same nebula and galaxy picture at fewer steps: a cost item, parity within the twin gate. |
+
+## 5. What not to take
+
+- **Bruneton's 4D scattering table built in the browser.** Several billion fetches a planet and about 8.4 MB a table plus three or four working tables (reading's estimate), four scattering orders only, and the sun limited to 102 degrees from the zenith with half floats (`atmosphere/demo/demo.cc:236-237`, reading). The two small tables give the same gains and serve any star colour.
+- **A planet mesh** (Proland's quadtree, kurtkuehnert's tile list, ETEngine's icosahedron, VulkanLearn's layers). Astra has no mesh and is better at the eye for it. Tessellation and geometry shaders do not exist in the browser.
+- **Streaming pipelines.** kurtkuehnert generates nothing; its planar demo needs over 100 GB on disk (reading). A generated planet has no dataset.
+- **Simulated erosion at run time for a planet.** At 6 m texels the home world is about 1.5e13 texels; a 2048 x 2048 droplet bake took 8.6 s in Node (reading). GPU droplet erosion is a race by its own author's comment (`stephen-hqxu_superterrainplus/.../STPRainDrop.cu:123-127`, reading), so it is not the same for every player. Keep the shipped atlas and the analytic filter. The GAN is not a browser method.
+- **Brute-force clouds.** skygl's 160 x 6 reads with no jitter survive only at 480 x 270; v-cloud aims for 3 frames a second and has a bug that drops its main noise channel (`shaders/sky.frag:228-230`, reading); skygl's weather map repeats every 128 km and its cirrus are photographs.
+- **Proland's cloud shell** (a satellite picture on a displaced shell): useless inside cloud.
+- **Vulkan-Spectral-Ocean's cascades** (one FFT stretched to three sizes: wrong wave speed) and its fog and rim light; **OceanFFT's** 2-million-triangle grid and dispersion bug (reading); screen-space refraction.
+- **OpenSpace's** 1024 x 1024 x 128 galaxy volume (512 MB raw) and external glare textures; **ETEngine's** star flux `3^(−2.512·Δm)`, three times too steep (reading), and its kilometre floats with no floating origin; **Celestia's** sprite galaxies and disc eclipses; **Gaia Sky's** saturate-and-no-tone-map default as the main path.
+- **pl-sky's details** (see 2.4) and its sky-view table, which is valid only from inside the air; Astra must also draw from orbit.
+- **A weather simulation that runs while you watch.** Its picture depends on how long it has run; run it a fixed number of steps at load or take only its rules.
+- **25 taps a pixel a frame** for material edges (superterrainplus): do it in 4 to 9, or once into the cache.
+- **What Astra already does better and must not be replaced:** the traced near ground, sea-state physics, foam and shore, storm systems, the galaxy march and reddening, the eclipse penumbra, the specular lobe (`astra:src/photometry.js:37-58`, reading), visitable catalogue stars.
+
+## 6. Licence ledger
+
+| Source | Licence as read | Taken |
+| --- | --- | --- |
+| ebruneton_precomputed_atmospheric_scattering | BSD-3 (`LICENSE`, checked) | Code adapted: table mappings, density layers, terminator, irradiance. Notice kept in the source and in the credits. |
+| zhongnanshan_proland-git, C++ | BSD-3 headers (checked) | Code adapted: ocean spectrum, band limits and variance sums; elevation producer logic; min/max readback. |
+| zhongnanshan_proland-git, GLSL and XML | GPL v3 headers with a dual-licence note (checked); the distribution says BSD3 | Method only until Inria confirms: upsample rule, ocean BRDF (from the paper), forest impostors, ambient aperture. |
+| kurtkuehnert_planetary_terrain_renderer, kurtkuehnert_terrain_renderer | MIT or Apache-2.0 (README, reading) | Code adapted: the second-order surface series and camera-relative coordinates; data-space normals. |
+| Auburn_FastNoise2 | MIT (`LICENSE`, checked) | Recipes adapted: weighted strength, ridged, progressive warp, cellular distance, terrace. |
+| stephen-hqxu_superterrainplus | MIT (`LICENSE`, checked) | Code adapted: splat rule table and stochastic edge; droplet constants for the offline bake. |
+| dandrino_terrain-erosion-3-ways | MIT (`LICENSE.txt`, checked) | Code adapted: river network. |
+| weigert_SimpleHydrology | README says MIT; no licence file | Method only: discharge and momentum feedback, vegetation rules. |
+| whimSYZ_v-cloud | MIT (`LICENSE`, checked) | Code adapted: cone sun taps, type gradients, anvil, two-lobe Beer. |
+| kotivas_skygl | MIT (`LICENSE`, checked); its atmosphere folder is Bruneton's BSD-3 (reading) | Code adapted: octave scattering, type profiles, table-lit cloud. |
+| achalpandeyy_OceanFFT, micaalle_Vulkan-Spectral-Ocean | MIT (OceanFFT's file checked; the other from the reading) | Code adapted: one-stage FFT pass, accumulated phase, workgroup row FFT (WebGPU). |
+| Illation_ETEngine, enjiushi_VulkanLearn, fachammer_procedural-planets | MIT (reading) | Nothing but the horizon clip-plane formula (ETEngine). |
+| OpenSpace_OpenSpace | MIT (reading) | Nothing. |
+| raguilar011095_planet_heightmap_generation | GPL-3 (`LICENSE`, checked) | Method only: where the gully filter and the drainage solve sit in a pipeline. No code. |
+| CelestiaProject_Celestia | GPL-2.0-or-later (reading) | Method only: the star point spread and the field-of-view limit, written new. |
+| gaiasky_gaiasky | MPL-2.0 (reading) | Method only: area-proportional star law, occupancy skipping. |
+| Erosion filter, Rune Skovbo Johansen (not a clone; blog fetched) | MPL-2.0 by the author's statement | Method re-implemented by default. |
+| hoffstadt_pl-sky, SandorDeak_rcq, lighterbird, FreezeDriedMangos | None stated: all rights reserved | Method only. rcq's absorption coefficients are physical measurements. |
+| takram three-geospatial clouds (README fetched, not cloned) | MIT per the reading | Method only so far; its source was not read. |
+| Tycho-2 catalogue; NASA SVS 4851 | Not fetched (Tycho-2); NASA asks for credit to NASA/GSFC Scientific Visualization Studio | Data for the plate bake. Read the catalogue's terms before the bake lands. |
+
+**Rows for the site's `CREDITS.md`.** The file is generated by `npm run credits`; code lineage sits under "Data and imagery" in `scripts/credits.mjs`, in the form already used for the generated sky ("built on what others worked out and published ... its ideas, re-made here; none of its source is in this repository"). Add, as each change lands, and mirror in Astra's own `CREDITS.md`:
+
+- **The air's scattering tables** adapt Eric Bruneton's [Precomputed Atmospheric Scattering](https://github.com/ebruneton/precomputed_atmospheric_scattering) (BSD 3-Clause, copyright 2017 Eric Bruneton; the licence text is kept with the code) and follow Sébastien Hillaire's 2020 method for multiple scattering.
+- **The ground's fine relief** follows Rune Skovbo Johansen's erosion filter and Proland's slope-scaled detail (Inria; ideas re-made here, none of their source is in this repository), with noise recipes from [FastNoise2](https://github.com/Auburn/FastNoise2) (MIT) and the camera-relative surface series from Kurt Kühnert's [planetary terrain renderer](https://github.com/kurtkuehnert/planetary_terrain_renderer) (MIT or Apache-2.0).
+- **The rivers** adapt Daniel Andrino's [terrain-erosion-3-ways](https://github.com/dandrino/terrain-erosion-3-ways) (MIT). **The ground's materials** adapt the splat rules of [SuperTerrain+](https://github.com/stephen-hqxu/superterrainplus) (MIT).
+- **The sea's light** follows Eric Bruneton, Fabrice Neyret and Nicolas Holzschuch's ocean lighting model; its spectrum and wave bands adapt Proland's ocean library (Inria, BSD 3-Clause); its transform adapts [OceanFFT](https://github.com/achalpandeyy/OceanFFT) (MIT).
+- **The clouds** adapt [v-cloud](https://github.com/whimSYZ/v-cloud) and [skygl](https://github.com/kotivas/skygl) (both MIT).
+- **The forests seen from afar** follow Bruneton and Neyret's forest rendering (ideas re-made here).
+- **The stars' light** follows the point spread worked out for Celestia by Askaniy and Gaia Sky's size law (ideas re-made here; none of their source is in this repository). The faint stars come from the Tycho-2 catalogue (Høg et al. 2000).
+
+Daniel Andrino and Kurt Kühnert are named in their clones (`LICENSE.txt`, `Cargo.toml`); the repository URLs follow the folder names and each must be checked against the clone's remote before the row is committed.
+
+## 7. Risks, and the owner's decisions
+
+**Risks.**
+- **Nothing is measured.** No frame time, compile time or picture exists for any item. The verdict's four-machine table (V6) is the place each switch is measured before it is turned on for a level.
+- **Sampler units.** Astra is at WebGL 2's portable limit (`render.js:254-255`). Each change must bring its own unit: pack the two air tables into one texture, the material scans into one array, the cascades into one array.
+- **Float render targets.** The air tables, the cascades, the cloud pass and the height cache need half-float targets. Astra already falls back when they are missing (`ocean.js:83`); each switch needs the same fallback, and V6 records which machines have them.
+- **The same ground for every player.** Heights must come from one per-point function with a CPU twin. The drainage graph makes discrete choices (which neighbour is lower), and JavaScript's `Math.sin`, `exp` and `pow` are not guaranteed identical across browsers: quantise heights to integers before the flood and break ties by index. The GPL generator verifies its result only within one browser (reading).
+- **CPU twin cost.** 14 microseconds a call with 11 gully octaves against 1.8 today (reading, Node). Seating thousands of plants on a re-plant would stall: the twin should stop at the octaves that matter for seating (amplitude over a few centimetres).
+- **Viewer-relative near ground.** The verdict found Astra's patch height depends on where the viewer stands (0.5 m median at 10 m). Detail fixed to the planet (camera-phase octaves) is a chance to shrink that error; done carelessly it widens it. V7's depth read-back is the test.
+- **Temporal accumulation** ghosts on fast turns and through sparse cloud (takram's README says so, reading). It needs a rejection rule and a test while turning.
+- **Download weight.** Tycho-2 points are about 15 MB (Ultra only, loaded on zoom); six scan layers at 4096 need compression.
+- **Photoreal rule.** Impostor atlases must be rendered from the tree meshes, never painted; grass rings must match the near clumps' colour so no band shows.
+- **Proland's licence** is unsettled inside the mirror; this document treats its shaders as method only.
+- **Not read by anyone:** Hillaire's paper, the Nubis and Frostbite cloud papers, takram's source, Tycho-2's terms, Proland's graph, river and forest C++ in full, any binary.
+
+**Decisions, with defaults.**
+1. Do the elevations go upstream into Astra behind defines, with a fixed baseline pin and a moving drawn pin? Default: yes. The verdict's "Astra stays frozen" then means the baseline pin, not the repository.
+2. May a switch be turned on for a level before generated planets flip to the Astra path by default? Default: not by default on the site; yes on Astra's own page and behind a flag on the site, so the owner can look early.
+3. May the ground itself change (displaced detail, rivers), which moves saved builds and bumps the terrain version, or shading only for now? Default: shading first (pull request 6), displacement and rivers after the 1:1 flip.
+4. The erosion filter: re-implement the method, or keep its file under MPL-2.0? Default: re-implement and credit.
+5. Proland's shaders: ask Inria which licence holds, or stay with method only? Default: method only; ask only if a shader is wanted verbatim.
+6. Which lift first after the two free ones (stars, sea optics): air tables or relief? Default: air tables, because they are small, touch every outdoor frame and feed the cloud work; relief shading next.
+7. The 1.65-column cap on generated air: lift it once the tables are in, changing how thick-air worlds look? Default: yes, as part of `air-tables`, shown world by world.
+8. Tycho-2 as points on Ultra (15 MB), or baked grain only? Default: baked grain on every level now; points later.
+9. Should authored worlds take `sea-optics`, `air-tables` and `star-light`? Default: stars at once (the map is the site's own); the other two after generated planets show them.
+10. If Low or a tablet cannot hold a switch, which gives way? Default: the verdict's order (pixels first, then Astra's own reductions); a switch that still fails stays off on that level until it is fixed, and the owner is told which.

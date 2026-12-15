@@ -131,6 +131,7 @@ import { universeVideo } from '../../lib/videoLook';
 import { grainFor } from '../../lib/three/noise';
 import { createRelativeDraw } from './relative';
 import { orbits } from './stationOrbits';
+import { solarRadius } from './stellarImage';
 import { createLensCover, lensStar } from './stellarLens';
 import { createFlare, flareWeight } from '../../lib/three/flare';
 import { sunShareOf } from '../../lib/three/exposure';
@@ -4281,7 +4282,7 @@ export async function create(canvas, ctx) {
     if (tracedFar && tracedFar !== farId) thingDrawers.traced(tracedFar, 0);
     if (farId) thingDrawers.traced(farId, take);
     tracedFar = farId;
-    deep.traced?.(far ? 0 : take);
+    deep.traced?.(far ? 0 : take, landmarks.kOf('maw'));
     infall?.ringShown(!take);
   };
 
@@ -6334,10 +6335,14 @@ export async function create(canvas, ctx) {
         starAt.project(camera);
         if (starAt.z < 1) {
           ndc = [starAt.x, starAt.y];
-          size = star.r / Math.sqrt(Math.max(1e-6, dist * dist - star.r * star.r)) / halfTan();
-          const hidden = lensCover(eye, star);
+          // Match the disc on the sky. A distant point has no separate lens glare.
+          const radius = star.id === 'sun' ? solarRadius(dist) : star.r;
+          size = radius / Math.sqrt(Math.max(1e-6, dist * dist - radius * radius)) / halfTan();
+          const hidden = lensCover(eye, star, radius);
           // (as strong as its light is here: a far star a glint, not a glare)
-          const k = Math.min(1, light.strength / KEY_FULL);
+          const id = star.id === 'twins-2' ? 'twins' : star.id;
+          const local = id === 'sun' ? 1 : 1 - (landmarks.kOf(id) ?? farStars.kOf(id) ?? 0);
+          const k = Math.min(1, light.strength / KEY_FULL) * local;
           share += sunShareOf({ ndc, size }) * (1 - hidden) * k;
           // (half as strong over the map, which is a chart, not a place you're in)
           weight = post.flareOn ? flareWeight({ ndc, occluded: hidden, size }) * k * (flying() && state.view !== 'map' ? 1 : 0.5) : 0;
@@ -6349,7 +6354,7 @@ export async function create(canvas, ctx) {
             shaft.ndc = ndc;
             shaft.size = size;
             shaft.dist = dist;
-            shaft.radius = star.r;
+            shaft.radius = radius;
           }
         }
       }
@@ -7723,7 +7728,7 @@ export async function create(canvas, ctx) {
     window.__universeDebug.planets = Object.assign([...planets], planetPlay.debug); // (the planets, as the landings' checks find one, and the planet powers: cataclysm/play.js)
     window.__universeDebug.gunner = (kind, aim = null, opts = null) => (kind !== undefined && ride.preview(kind, aim, opts), ctx.invalidate(), ride.debug()); // (a gun station from your own ship, ride/ride.js; null leaves it, { tail: true } a foe closing from behind; nothing reads it)
     window.__universe = () => ({
-      diving: landing.diving(), t: state.spaceT, place: places.here()?.id ?? null, docked: places.docked(),
+      diving: landing.diving(), t: state.spaceT, drawnFrames: houseFrames, place: places.here()?.id ?? null, docked: places.docked(),
       start: first.debug.plan()?.kind ?? null, // (where the ship started: arrival/start.js's plan)
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,

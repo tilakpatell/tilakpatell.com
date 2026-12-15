@@ -73,8 +73,9 @@ export const FLEET = [
   // (lane Q: a capital the space levels assemble from its kit, at the fleet's
   // cut: scripts/bf2017-space.mjs --fleet; `turn` brings the kit's nose, along
   // its −z as the game's capitals are, to +z)
-  ['lucrehulk', 0, 'galaxy-lucrehulk', { space: 'naboo', model: 'naboo-lucrehulk', as: 'the Lucrehulk-class droid control ships', turn: 0 }],
-  ['lightcruiser', -Math.PI / 2, 'galaxy-lightcruiser', { space: 'fondor', model: 'fondor-arquitens', as: 'the Arquitens-class light cruisers', turn: 0 }],
+  // (`max`: their bucket's best too, the refit job's: scripts/desktop/bf2017-refit.mjs, their fleet cut at 256 their top cut till then)
+  ['lucrehulk', 0, 'galaxy-lucrehulk', { space: 'naboo', model: 'naboo-lucrehulk', as: 'the Lucrehulk-class droid control ships', turn: 0, max: true }],
+  ['lightcruiser', -Math.PI / 2, 'galaxy-lightcruiser', { space: 'fondor', model: 'fondor-arquitens', as: 'the Arquitens-class light cruisers', turn: 0, max: true }],
   // (2026-12-15: the Lucrehulk's, the Arquitens' and the MC80's kits come
   // with their bows along +z, as the corvette's: a turn of π flew them stern
   // first, their engine modules leading; the test holds every kit's engines

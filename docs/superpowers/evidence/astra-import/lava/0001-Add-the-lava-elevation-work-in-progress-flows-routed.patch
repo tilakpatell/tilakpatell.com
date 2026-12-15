@@ -1,0 +1,1201 @@
+From dc5f0ddeb09d51fc92faec9470b801b749a26d56 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 15 Dec 2026 00:45:26 +0000
+Subject: [PATCH 1/4] Add the lava elevation, work in progress: flows routed on
+ the ground, blackbody colour
+
+Flows leave each vent's breach and are routed by priority flood on the CPU
+height field (fill to the spill point, fans on flats), with a FLOWGO-style
+heat budget and Jeffreys channel speed. A raster of the traced flows is drawn
+through idle sea samplers and the uBasins frame on lava worlds; lavaAt gives
+the site where lava is and how hot. Lava emission follows Planck's law.
+Off by default; the baseline gate passes. Not yet shot as a three-up.
+
+Claude-Session: https://claude.ai/code/session_01HdSkfC46g45WBbRQLQptaX
+---
+ authoring/capture/elevate.cjs |   7 +-
+ package.json                  |   2 +-
+ src/elevate.js                |   2 +-
+ src/lava.js                   |   6 +-
+ src/lavafamilies.js           |  11 +
+ src/lavaflow.js               | 450 ++++++++++++++++++++++++++++++++++
+ src/lavashade.js              | 384 +++++++++++++++++++++++++++++
+ src/render.js                 |   2 +
+ src/terrain.js                |  16 +-
+ src/volcano.js                |  36 +++
+ tests/elevate-baseline.mjs    |   2 +-
+ tests/lavaflow.mjs            | 115 +++++++++
+ 12 files changed, 1021 insertions(+), 12 deletions(-)
+ create mode 100644 src/lavafamilies.js
+ create mode 100644 src/lavaflow.js
+ create mode 100644 src/lavashade.js
+ create mode 100644 tests/lavaflow.mjs
+
+diff --git a/authoring/capture/elevate.cjs b/authoring/capture/elevate.cjs
+index b30f143..718bfb2 100644
+--- a/authoring/capture/elevate.cjs
++++ b/authoring/capture/elevate.cjs
+@@ -14,7 +14,7 @@ const fs=require('fs'),path=require('path')
+ const {chromium}=require('playwright-core')
+ const [elev,prefix,world,lon,lat,hKm,clouds,...shots]=process.argv.slice(2)
+ ;(async()=>{
+- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-gpu','--ignore-gpu-blocklist']})
++ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-gpu','--ignore-gpu-blocklist',...(process.env.SWIFTSHADER?['--use-angle=swiftshader','--enable-unsafe-swiftshader']:[])]})
+  const page=await browser.newPage({viewport:{width:+(process.env.W||533),height:+(process.env.H||300)}})
+  page.on('pageerror',e=>console.error('PAGEERROR',e.message))
+  page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.error('CONSOLE',m.text().slice(0,600))})
+@@ -54,10 +54,11 @@ const [elev,prefix,world,lon,lat,hKm,clouds,...shots]=process.argv.slice(2)
+    let [m,v]=mus(s.date)
+    const e=v.view.elements,L=v.light
+    const x=L.x*e[0]+L.y*e[1]+L.z*e[2],z=L.x*e[6]+L.y*e[7]+L.z*e[8]
+-   s.heading=Math.atan2(x,z)+az*Math.PI/180;s.look=look*Math.PI/180
++   // az: degrees from the sun's azimuth, or h<deg> for a compass heading.
++   s.heading=String(az).startsWith('h')?+String(az).slice(1)*Math.PI/180:Math.atan2(x,z)+az*Math.PI/180;s.look=look*Math.PI/180
+    v=astra.nav.tick(0)
+    return {sunEl:Math.asin(m)*180/Math.PI,date:new Date(s.date).toISOString(),heading:s.heading,clear:v.clearance*v.obj.r}
+-  },[sunEl,+az,+look,fov])
++  },[sunEl,az,+look,fov])
+   console.log(name,JSON.stringify(info))
+   const t1=Date.now()
+   // let a few frames pass (exposure settles, targets resize), then grab
+diff --git a/package.json b/package.json
+index 17c4254..cd4d909 100644
+--- a/package.json
++++ b/package.json
+@@ -6,7 +6,7 @@
+   "scripts": {
+     "start": "node build.cjs --serve",
+     "build": "node build.cjs",
+-    "test": "node --test tests/air-tables.mjs tests/basalt.mjs tests/biome-edges.mjs tests/biomes.mjs tests/catalog-planets.mjs tests/chart.mjs tests/circulation.mjs tests/climate.mjs tests/companions.mjs tests/continuity.mjs tests/currents.mjs tests/cyclone.mjs tests/dustlight.mjs tests/earth-grid.mjs tests/elevate-baseline.mjs tests/eruption.mjs tests/flight.mjs tests/flowers.mjs tests/generate.test.mjs tests/geology.mjs tests/giant.mjs tests/glacier.mjs tests/icebergs.mjs tests/jungle.mjs tests/lakes.mjs tests/landforms.mjs tests/lavaedge.mjs tests/leaves.mjs tests/lights.mjs tests/marsh.mjs tests/marshplants.mjs tests/mudslide.mjs tests/quasar.mjs tests/rocks.mjs tests/routes.mjs tests/sky-locations.mjs tests/splashes.mjs tests/stand.mjs tests/storms.mjs tests/swell.mjs tests/system-browser.mjs tests/thermal-geology.mjs tests/tides.mjs tests/volcanism.mjs tests/weather-ground.mjs tests/woodforms.mjs tests/woodlands.mjs tests/worlds.mjs",
++    "test": "node --test tests/air-tables.mjs tests/basalt.mjs tests/biome-edges.mjs tests/biomes.mjs tests/catalog-planets.mjs tests/chart.mjs tests/circulation.mjs tests/climate.mjs tests/companions.mjs tests/continuity.mjs tests/currents.mjs tests/cyclone.mjs tests/dustlight.mjs tests/earth-grid.mjs tests/elevate-baseline.mjs tests/eruption.mjs tests/flight.mjs tests/flowers.mjs tests/generate.test.mjs tests/geology.mjs tests/giant.mjs tests/glacier.mjs tests/icebergs.mjs tests/jungle.mjs tests/lakes.mjs tests/landforms.mjs tests/lavaedge.mjs tests/lavaflow.mjs tests/leaves.mjs tests/lights.mjs tests/marsh.mjs tests/marshplants.mjs tests/mudslide.mjs tests/quasar.mjs tests/rocks.mjs tests/routes.mjs tests/sky-locations.mjs tests/splashes.mjs tests/stand.mjs tests/storms.mjs tests/swell.mjs tests/system-browser.mjs tests/thermal-geology.mjs tests/tides.mjs tests/volcanism.mjs tests/weather-ground.mjs tests/woodforms.mjs tests/woodlands.mjs tests/worlds.mjs",
+     "test:erosion": "node tests/erosion.mjs"
+   },
+   "engines": {
+diff --git a/src/elevate.js b/src/elevate.js
+index f310bdd..52fab8e 100644
+--- a/src/elevate.js
++++ b/src/elevate.js
+@@ -19,7 +19,7 @@
+ // Height is a world property. An elevation that moves the ground changes it
+ // on every quality level and in the CPU twin together, and adds its name to
+ // TERRAIN_ELEVATIONS so terrainVersion() names the ground a save stands on.
+-export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars'])
++export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava'])
+ // Elevations that change the height function. A lane adds its name here in
+ // the commit that first moves the ground.
+ export const TERRAIN_ELEVATIONS=[]
+diff --git a/src/lava.js b/src/lava.js
+index 322b38f..e16e099 100644
+--- a/src/lava.js
++++ b/src/lava.js
+@@ -1,5 +1,7 @@
+ import {nearestVolcano,vcShore,vcDrain} from './volcano.js'
+ import {Vector3,Vector4} from 'three'
++import {elevated} from './elevate.js'
++import {lavaLightGLSL,lavaGLSLElevated} from './lavashade.js'
+ 
+ // Double precision at the viewer, short single-precision deltas in the fragment
+ // shader. This keeps a fracture inches wide still when moving over a planet.
+@@ -63,8 +65,8 @@ vec2 lavaSkin(vec2 a){
+  vec2 bend=lavaNoise(a*.066)+.35*lavaNoise(a*.27);
+  return (a+1.48*bend+.125*lavaNoise(a*.78))/9.86;
+ }
+-`
+-export const lavaGLSL=/* glsl */`
++${elevated('lava')?lavaLightGLSL:``}`
++export const lavaGLSL=elevated('lava')?lavaGLSLElevated:/* glsl */`
+ vec3 lavaLight=vec3(0.);
+ float lavaGloss=0.;
+ vec3 lavaSpectrum(float heat){
+diff --git a/src/lavafamilies.js b/src/lavafamilies.js
+new file mode 100644
+index 0000000..e433bee
+--- /dev/null
++++ b/src/lavafamilies.js
+@@ -0,0 +1,11 @@
++// Per vent family (volcano.js order). T0 eruption temperature in K (Kilauea
++// basalt 1420-1440 K, andesite 1270-1370 K); eta0 melt viscosity in Pa s at
++// T0; Q effusion rate in m3/s for a site of scale 1 (Mauna Loa 1984 ran at a
++// few hundred); span the longest flow in km a vent's episode can feed.
++export const LAVA_FAMILIES=Object.freeze([
++ {name:'shield',T0:1425,eta0:150,Q:320,span:46},
++ {name:'scoria',T0:1405,eta0:400,Q:22,span:9},
++ {name:'fissure',T0:1435,eta0:100,Q:520,span:34},
++ {name:'caldera',T0:1395,eta0:700,Q:160,span:24},
++ {name:'strato',T0:1310,eta0:2e5,Q:9,span:6}
++])
+diff --git a/src/lavaflow.js b/src/lavaflow.js
+new file mode 100644
+index 0000000..afbab7e
+--- /dev/null
++++ b/src/lavaflow.js
+@@ -0,0 +1,450 @@
++// Lava that runs on the ground it is given: the `lava` elevation.
++//
++// A vent's breach channel (volcano.js) carries melt to the edge of its own
++// cone. From there each flow is traced on the CPU height field, the same
++// terrainHeight the renderer and the ship stand on, step by step downhill:
++// it follows valleys, fills hollows to their spill point and runs on, widens
++// on flats and stops where it has cooled. The renderer draws a raster of
++// these traced flows (lavaRaster); the site asks lavaAt where lava is and
++// how hot it is. Both read the same traces, so what burns is what is drawn.
++//
++// Physics, written from the papers (constants are this file's own fit):
++// - Channel speed: Jeffreys (1925) for a viscous sheet on a slope,
++//   u = rho g sin(theta) d^2 / (3 eta), with the channel's width a fixed
++//   multiple of its depth, so a known effusion rate Q fixes depth, width and
++//   speed at every step: thin basalt runs, thick andesite creeps and piles.
++// - Heat: a FLOWGO-style budget (Harris and Rowland 2001, J. Geophys. Res.
++//   106, 2001): radiation from crust and from the open hot cracks, forced
++//   convection when there is air, latent heat of crystallisation released as
++//   the melt cools; the crust's share of the surface grows downstream.
++// - Viscosity: an exponential temperature law for the melt (about a decade
++//   per 55 K, Shaw 1972 for basalt) times Einstein-Roscoe for crystals,
++//   (1 - phi/0.6)^-2.5. A flow halts as its crystal fraction nears packing.
++// - Routes: steepest descent with a little inertia; DOWNFLOW (Favalli et
++//   al. 2005, Geophys. Res. Lett. 32) for older flows, which take the routes
++//   the ground offers once it is lifted or lowered by a few metres of
++//   random relief, so the field layers like a real volcano's.
++// - Ground temperature: the flow loses heat to a surface at the world's
++//   own mean temperature; on a world at 1300 K it barely cools at all and
++//   runs to the lowlands, which is what it would do.
++import {terrainHeight} from './terrain.js'
++import {volcanoesNear,volcanoPoint,volcanoCenterline} from './volcano.js'
++import {LAVA_FAMILIES} from './lavafamilies.js'
++import {DataTexture,RGBAFormat,HalfFloatType,LinearFilter,ClampToEdgeWrapping,DataUtils} from 'three'
++export {LAVA_FAMILIES}
++
++const {sin,cos,sqrt,exp,max,min,abs,hypot,floor}=Math
++const SIGMA=5.670374419e-8,RHO=2450,CP=1225,LATENT=3.5e5,EMISSIVITY=.95
++// Width over depth of a channel (Kilauea and Mauna Loa channels: 5 to 20).
++const ASPECT=8
++// Crystals grow over this many kelvin below eruption; packing at 0.6.
++const FREEZE=150,PHI_MAX=.5
++// Older flows beside the active one: count, and their ages in years.
++const EPISODES=[{age:0},{age:14},{age:160},{age:2300}]
++const CELL=30          // metres: the routing grid
++
++function hash(i,j,k){
++ let x=Math.imul(i|0,374761393)^Math.imul(j|0,668265263)^Math.imul(k|0,2147483647)
++ x=Math.imul(x^(x>>>13),1274126177)
++ return ((x^(x>>>16))>>>0)/4294967296
++}
++// Smooth value noise on the sphere at a given cell in metres (DOWNFLOW's
++// random relief); unit amplitude, the same on every machine.
++function relief(p,R,cell,seed){
++ const s=R/cell,x=p.x*s,y=p.y*s,z=p.z*s
++ const i=floor(x),j=floor(y),k=floor(z),fx=x-i,fy=y-j,fz=z-k
++ const u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),w=fz*fz*(3-2*fz)
++ const h=(a,b,c)=>hash(i+a+seed*7919,j+b,k+c)*2-1
++ const l=(a,b)=>a+(b-a)*u
++ const m=(a,b)=>a+(b-a)*v
++ return m(l(h(0,0,0),h(1,0,0)),l(h(0,1,0),h(1,1,0)))*(1-w)+m(l(h(0,0,1),h(1,0,1)),l(h(0,1,1),h(1,1,1)))*w
++}
++const norm=p=>{const l=hypot(p.x,p.y,p.z);return {x:p.x/l,y:p.y/l,z:p.z/l}}
++// East and north at p.
++function basis(p){
++ const e=norm(abs(p.y)>.999?{x:1,y:0,z:0}:{x:-p.z,y:0,z:p.x})
++ return [e,{x:p.y*e.z-p.z*e.y,y:p.z*e.x-p.x*e.z,z:p.x*e.y-p.y*e.x}]
++}
++
++// The world's ground in metres, optionally with DOWNFLOW relief.
++function ground(o){
++ const R=o.r*1000,climate=o.eq||o.temp||0
++ return (p,episode=0)=>{
++  const h=terrainHeight(p,o.k,o.seed,o.r,!!o.map,climate)*R
++  return episode?h+2.6*relief(p,R,180,episode*131+(o.seed*16|0)):h
++ }
++}
++export function lavaEnvironment(o){
++ // The surface the flow radiates to, and forced convection when there is
++ // air: about 25 W/m2/K under one Earth atmosphere of wind, as square root
++ // of the column for thinner and thicker air.
++ return {T:max(3,o.temp||o.eq||0),h:25*sqrt(min(4,max(0,o.air||0))),g:max(.3,o.g||9.81)}
++}
++
++// A binary heap of [height, key].
++function heap(){
++ const a=[]
++ return {
++  get size(){return a.length},
++  push(z,k){a.push([z,k]);let c=a.length-1
++   while(c>0){const u=(c-1)>>1;if(a[u][0]<=a[c][0])break;[a[u],a[c]]=[a[c],a[u]];c=u}},
++  pop(){const top=a[0],last=a.pop()
++   if(a.length){a[0]=last;let c=0
++    for(;;){const l=2*c+1,r=l+1;let m=c
++     if(l<a.length&&a[l][0]<a[m][0])m=l
++     if(r<a.length&&a[r][0]<a[m][0])m=r
++     if(m===c)break;[a[m],a[c]]=[a[c],a[m]];c=m}}
++   return top}
++ }
++}
++
++// One flow from a vent's breach, on episode 0 (the active flow) or an older
++// episode's perturbed ground.
++//
++// Routing is a priority flood from the source (the fill-and-spill order a
++// liquid takes): the lowest ground next to the lava is always the next to be
++// covered. On a slope that is the next cell down the fall line; in a hollow
++// the pool rises cell by cell in height order until it reaches the lowest
++// point of its rim and spills; on a flat the lava spreads in every direction
++// it can, which is a fan. The flood stops when the episode's lava has
++// covered the area its volume can cover. The channel is the chain of cells
++// back from the farthest-run cell to the vent; pools are cells the lava
++// surface stands above.
++export function traceFlow(o,vent,episode=0){
++ const R=o.r*1000,h=ground(o),env=lavaEnvironment(o)
++ const fam=LAVA_FAMILIES[vent.family]
++ const Q=fam.Q*vent.scale*vent.scale*(episode?.6+.8*hash(vent.row,vent.col,episode):1)
++ const span=fam.span*1000*vent.scale*(episode?.55+.6*hash(vent.col,vent.row,episode+9):1)
++ // Leave the cone along its own breach channel.
++ const y=-vent.run,x=volcanoCenterline(y,vent.style)
++ const chart=(x,y)=>{const s=volcanoPoint(o,vent,x,y);return {x:cos(s.a)*cos(s.b),y:sin(s.b),z:sin(s.a)*cos(s.b)}}
++ const origin=chart(x,y)
++ const [e,n]=basis(origin)
++ const cell=CELL
++ const at=(i,j)=>norm({x:origin.x+(i*e.x+j*n.x)*cell/R,y:origin.y+(i*e.y+j*n.y)*cell/R,z:origin.z+(i*e.z+j*n.z)*cell/R})
++ const K=(i,j)=>(i+32768)*65536+(j+32768)
++ const I=k=>floor(k/65536)-32768,J=k=>k%65536-32768
++ const height=new Map(),parent=new Map(),order=[]
++ const zAt=k=>{let z=height.get(k);if(z===undefined){z=h(at(I(k),J(k)),episode);height.set(k,z)}return z}
++ // The breach points the lava out of the cone: start it a few cells down
++ // the breach line, and seal the cells behind, so it cannot run back up
++ // into the vent's own bed.
++ const ahead=chart(volcanoCenterline(y-.02,vent.style),y-.02)
++ const ax=(ahead.x-origin.x)*e.x+(ahead.y-origin.y)*e.y+(ahead.z-origin.z)*e.z
++ const ay=(ahead.x-origin.x)*n.x+(ahead.y-origin.y)*n.y+(ahead.z-origin.z)*n.z
++ const al=hypot(ax,ay)||1,ux=ax/al,uy=ay/al
++ const sealed=(i,j)=>i*ux+j*uy< -.5&&hypot(i,j)<10
++ const q=heap(),start=K(0,0)
++ q.push(zAt(start),start);parent.set(start,-1)
++ // Cells the episode can cover: a channel the length of its run, and
++ // five times as many again for the pools and fans on the way.
++ const budget=floor(6*span/cell)+40
++ let far=start,farDist=0
++ while(q.size&&order.length<budget){
++  const [z,k]=q.pop()
++  order.push(k)
++  const i=I(k),j=J(k),d=hypot(i,j)
++  if(d>farDist){farDist=d;far=k}
++  if(d*cell>span)break
++  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
++   if(!a&&!b)continue
++   const m=K(i+a,j+b)
++   if(parent.has(m)||sealed(i+a,j+b))continue
++   parent.set(m,k)
++   // A pool's surface cannot fall below its rim: a neighbour is reached
++   // at no lower than the lava that reached it.
++   q.push(max(zAt(m),z-1e-3*hypot(a,b)*cell),m)
++  }
++ }
++ // The channel: back from the farthest cell to the vent.
++ const chain=[]
++ for(let k=far;k!==-1;k=parent.get(k))chain.push(k)
++ chain.reverse()
++ // Lava surface along it never rises downstream: a pool's level is the
++ // highest ground still to come (its spill point).
++ const surf=new Float64Array(chain.length)
++ for(let c=chain.length-1,m=-Infinity;c>=0;c--){m=max(m,zAt(chain[c]));surf[c]=m}
++ // Smooth the grid's stair steps out of the line (a running mean over
++ // five cells), keeping the ends.
++ const raw=chain.map(k=>[I(k),J(k)])
++ const line=raw.map((_,c)=>{
++  let x=0,y=0,w=0
++  for(let t=-2;t<=2;t++){const r=raw[min(raw.length-1,max(0,c+t))];x+=r[0];y+=r[1];w++}
++  return [x/w,y/w]
++ })
++ const nodes=[]
++ let T=fam.T0,crust=.35,s=0,stop=order.length>=budget?'volume':'span'
++ for(let c=0;c<line.length;c++){
++  const [i,j]=line[c],p=at(i,j)
++  const step=c?hypot(i-line[c-1][0],j-line[c-1][1])*cell:0
++  s+=step
++  const c2=min(line.length-1,c+4),run=max(cell,hypot(line[c2][0]-i,line[c2][1]-j)*cell)
++  const sinT=max(.004,min(.9,(surf[c]-surf[c2])/run))
++  const cool=max(0,fam.T0-T)
++  const phi=PHI_MAX*min(1,cool/FREEZE)
++  const eta=fam.eta0*exp(.042*cool)*(1-min(.97,phi/.6))**-2.5
++  const d=(3*eta*Q/(RHO*env.g*sinT*ASPECT))**.25
++  const w=ASPECT*d,u=Q/(w*d)
++  crust=min(.97,max(.2,crust+(1-crust)*step/4000-.004*max(0,u-2)*step/cell))
++  const Tc=max(env.T,780)
++  const radiate=EMISSIVITY*SIGMA*(crust*Tc**4+(1-crust)*T**4-env.T**4)
++  const convect=env.h*max(0,crust*Tc+(1-crust)*T-env.T)
++  T-=(radiate+convect)*w*step/(RHO*Q*(CP+LATENT*PHI_MAX/FREEZE))
++  const ahead2=line[min(line.length-1,c+1)],behind=line[max(0,c-1)]
++  const dx=ahead2[0]-behind[0],dy=ahead2[1]-behind[1],dl=hypot(dx,dy)||1
++  const dir=norm({x:(dx*e.x+dy*n.x)/dl,y:(dx*e.y+dy*n.y)/dl,z:(dx*e.z+dy*n.z)/dl})
++  // Ground well below the lava surface: this stretch is a pool the
++  // channel passes through, drawn as the pool and not as a channel.
++  const pooled=surf[c]-zAt(chain[c])>max(.5,.5*d)
++  nodes.push({p,w,d,u,T,s,crust,slope:sinT,dir,surface:surf[c],pool:pooled})
++  if(cool>FREEZE*.92){stop='cooled';break}
++ }
++ // Pools and fans: flooded cells whose ground lies below the lava surface
++ // of the channel cell they were reached from (plus the flow's depth on a
++ // flat, where lava spreads as a sheet).
++ const onChain=new Map(chain.map((k,c)=>[k,c]))
++ const cells=[],levels=[]
++ for(const k of order){
++  if(onChain.has(k)&&!nodes[onChain.get(k)]?.pool)continue
++  let m=k,hops=0
++  while(m!==-1&&!onChain.has(m)&&hops<4000){m=parent.get(m);hops++}
++  if(m===-1||!onChain.has(m))continue
++  const c=onChain.get(m),node=nodes[min(nodes.length-1,c)]
++  if(!node)continue
++  const level=surf[c]+(node.slope<.02?node.d:0)
++  if(zAt(k)<level-.2){cells.push([I(k),J(k)]);levels.push(level)}
++ }
++ const ponds=cells.length?[{origin,e,n,cell,cells,level:levels.reduce((a,b)=>max(a,b),-Infinity),T:nodes.length?nodes[nodes.length-1].T:fam.T0,s}]:[]
++ return {vent,episode,age:EPISODES[episode]?.age??0,nodes,ponds,stop,Q,T0:fam.T0,covered:order.length}
++}
++
++const flowCache=new Map()
++export function ventFlows(o,vent){
++ const key=(o.id??o.seed)+'|'+vent.id
++ let f=flowCache.get(key)
++ if(!f){
++  f=EPISODES.map((_,i)=>traceFlow(o,vent,i))
++  flowCache.set(key,f)
++  if(flowCache.size>48)flowCache.delete(flowCache.keys().next().value)
++ }
++ return f
++}
++export function lavaWorld(o){return !!o&&o.k===2&&(o.eq||o.temp)>1100}
++export function flowsNear(o,n,km){
++ if(!lavaWorld(o))return []
++ const list=[]
++ for(const v of volcanoesNear(o,n,km+60))for(const f of ventFlows(o,v))list.push(f)
++ return list
++}
++
++// The raster the planet program reads. A square of `size` metres around a
++// fixed point c, in the tangent frame (X east, Y north). Two RGBA layers:
++//  active: signed distance to the active flow's centre line (m), its half
++//          width (m), core temperature (K), surface speed (m/s);
++//  history: signed distance to the edge of the nearest older flow (m,
++//          negative inside), its age (years), the active flow's crust
++//          cover, and a pool flag.
++// Signed distance to a centre line interpolates without loss even where a
++// channel is narrower than a texel, which an edge distance would not.
++export const LAVA_RASTER={N:512,size:48000}
++// Signed distance to the edge of a mask (positive inside), in metres, by a
++// two-pass chamfer (weights 1 and the square root of 2).
++function distance(mask,N,texel){
++ const inf=1e9,inside=new Float32Array(N*N),outside=new Float32Array(N*N)
++ for(let i=0;i<N*N;i++){const m=mask[i]>0;inside[i]=m?inf:0;outside[i]=m?0:inf}
++ const D=Math.SQRT2
++ for(const d of [inside,outside]){
++  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;let v=d[i]
++   if(x>0)v=min(v,d[i-1]+1);if(y>0){v=min(v,d[i-N]+1);if(x>0)v=min(v,d[i-N-1]+D);if(x<N-1)v=min(v,d[i-N+1]+D)}
++   d[i]=v}
++  for(let y=N-1;y>=0;y--)for(let x=N-1;x>=0;x--){const i=y*N+x;let v=d[i]
++   if(x<N-1)v=min(v,d[i+1]+1);if(y<N-1){v=min(v,d[i+N]+1);if(x<N-1)v=min(v,d[i+N+1]+D);if(x>0)v=min(v,d[i+N-1]+D)}
++   d[i]=v}
++ }
++ const out=new Float32Array(N*N)
++ for(let i=0;i<N*N;i++)out[i]=(inside[i]>0?inside[i]-.5:.5-outside[i])*texel
++ return out
++}
++export function lavaFrame(o,eye){
++ const R=o.r*1000,step=LAVA_RASTER.size/6
++ // Snap the window's centre to a lattice so the raster is a function of
++ // where you are, not of the path you took to get there.
++ const p=norm(eye),lat=Math.asin(p.y),lon=Math.atan2(p.z,p.x)
++ const k=step/R,b=Math.round(lat/k)*k,cl=max(.05,cos(b)),a=Math.round(lon*cl/k)*k/cl
++ const c={x:cos(a)*cos(b),y:sin(b),z:sin(a)*cos(b)}
++ const [X,Y]=basis(c)
++ return {c,X,Y,R,size:LAVA_RASTER.size,N:LAVA_RASTER.N,key:a.toFixed(9)+','+b.toFixed(9)}
++}
++const toFrame=(F,p)=>[(p.x*F.X.x+p.y*F.X.y+p.z*F.X.z)*F.R,(p.x*F.Y.x+p.y*F.Y.y+p.z*F.Y.z)*F.R]
++export function lavaRaster(o,F){
++ const {N,size}=F,texel=size/N,band=4*texel
++ const A=new Float32Array(N*N*4),B=new Float32Array(N*N*4)
++ const best=new Float32Array(N*N).fill(1e9),old=new Float32Array(N*N).fill(1e9)
++ for(let i=0;i<N*N;i++){A[i*4]=1e4;A[i*4+1]=0;A[i*4+2]=0;A[i*4+3]=0;B[i*4]=1e4;B[i*4+1]=0;B[i*4+2]=0;B[i*4+3]=0}
++ const cell=v=>(v/size+.5)*N-.5
++ const lake=new Uint8Array(N*N),lakeT=new Float32Array(N*N),oldLake=new Float32Array(N*N)
++ const flows=flowsNear(o,F.c,size*.7/1000)
++ for(const f of flows){
++  const active=f.episode===0
++  const pts=f.nodes.map(q=>toFrame(F,q.p))
++  for(let i=0;i+1<pts.length;i++){
++   const [ax,ay]=pts[i],[bx,by]=pts[i+1],na=f.nodes[i],nb=f.nodes[i+1]
++   if(active&&na.pool&&nb.pool)continue
++   const hw=max(na.w,nb.w)*.5
++   // Older flows spread wider than their channel: the whole lobe sets.
++   const lobe=active?hw:hw*(2.2+1.4*hash(i>>4,f.episode,f.vent.row))
++   const reach=lobe+band
++   const x0=max(0,floor(cell(min(ax,bx)-reach))),x1=min(N-1,Math.ceil(cell(max(ax,bx)+reach)))
++   const y0=max(0,floor(cell(min(ay,by)-reach))),y1=min(N-1,Math.ceil(cell(max(ay,by)+reach)))
++   if(x0>x1||y0>y1)continue
++   const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy||1,L=sqrt(L2)
++   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
++    const px=((x+.5)/N-.5)*size,py=((y+.5)/N-.5)*size
++    const t=max(0,min(1,((px-ax)*dx+(py-ay)*dy)/L2))
++    const qx=ax+t*dx-px,qy=ay+t*dy-py,dist=hypot(qx,qy)
++    const id=y*N+x
++    if(active){
++     const edge=dist-hw
++     if(edge<best[id]){
++      best[id]=edge
++      // Sign by side, from the segment's own direction.
++      const side=((px-ax)*dy-(py-ay)*dx)/L
++      // Past a segment's ends the distance is unsigned, so a channel's
++      // tip does not reach on along its own centre line.
++      A[id*4]=t>0&&t<1?side:dist
++      A[id*4+1]=hw
++      A[id*4+2]=na.T+(nb.T-na.T)*t
++      A[id*4+3]=na.u+(nb.u-na.u)*t
++      B[id*4+2]=na.crust
++     }
++    }else{
++     const edge=dist-lobe
++     if(edge<old[id]&&edge<band){old[id]=edge;B[id*4]=edge;B[id*4+1]=f.age}
++    }
++   }
++  }
++  // Pools: mark every texel a flooded cell covers; their shores come from
++  // a distance transform below, so a lake's edge distance is real.
++  for(const pool of f.ponds){
++   if(pool.cells.length<3)continue
++   const r=pool.cell*.75
++   for(const [i,j] of pool.cells){
++    const q=norm({x:pool.origin.x+(i*pool.e.x+j*pool.n.x)*pool.cell/F.R,y:pool.origin.y+(i*pool.e.y+j*pool.n.y)*pool.cell/F.R,z:pool.origin.z+(i*pool.e.z+j*pool.n.z)*pool.cell/F.R})
++    const [cx,cy]=toFrame(F,q)
++    const x0=max(0,floor(cell(cx-r))),x1=min(N-1,Math.ceil(cell(cx+r)))
++    const y0=max(0,floor(cell(cy-r))),y1=min(N-1,Math.ceil(cell(cy+r)))
++    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
++     const px=((x+.5)/N-.5)*size,py=((y+.5)/N-.5)*size,id=y*N+x
++     if(hypot(px-cx,py-cy)>r)continue
++     if(active){lake[id]=1;lakeT[id]=pool.T}
++     else if(!oldLake[id]||f.age<oldLake[id])oldLake[id]=f.age
++    }
++   }
++  }
++ }
++ const shore=distance(lake,N,texel),oldShore=distance(oldLake,N,texel)
++ for(let id=0;id<N*N;id++){
++  const e=-shore[id]
++  if(e<best[id]&&e<band){
++   best[id]=e;A[id*4]=0;A[id*4+1]=shore[id]
++   let T=lakeT[id]
++   if(!T){const y=floor(id/N),x=id%N;for(let k=1;k<6&&!T;k++)for(const [dx,dy] of [[k,0],[-k,0],[0,k],[0,-k]]){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<N&&yy<N&&lakeT[yy*N+xx]){T=lakeT[yy*N+xx];break}}}
++   A[id*4+2]=T||1400;A[id*4+3]=.05;B[id*4+2]=.92;B[id*4+3]=1
++  }
++  const o2=-oldShore[id]
++  if(o2<old[id]&&o2<band){
++   old[id]=o2;B[id*4]=o2
++   let age=oldLake[id]
++   if(!age){const y=floor(id/N),x=id%N;for(let k=1;k<6&&!age;k++)for(const [dx,dy] of [[k,0],[-k,0],[0,k],[0,-k]]){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<N&&yy<N&&oldLake[yy*N+xx]){age=oldLake[yy*N+xx];break}}}
++   B[id*4+1]=age||EPISODES[1].age
++  }
++ }
++ // Where no flow was written, take the sign of a written neighbour, so the
++ // filter never blends +1e4 with a negative distance through zero.
++ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
++  const id=y*N+x
++  if(best[id]<1e9)continue
++  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){
++   const xx=x+dx,yy=y+dy
++   if(xx<0||yy<0||xx>=N||yy>=N)continue
++   const j=yy*N+xx
++   if(best[j]<1e9&&A[j*4]<0){A[id*4]=-1e4;break}
++  }
++ }
++ return {A,B,flows}
++}
++
++// Where lava is and how hot, for the ship and the walker. Reads the traced
++// flows directly, so it agrees with the raster wherever the raster reaches.
++// n: a direction from the planet's centre. Returns null on worlds with no
++// lava, else {inside, edge (m, negative in lava), T (K), speed (m/s),
++// age (years of the nearest older flow, or 0), oldEdge (m)}.
++export function lavaAt(o,n,km=60){
++ if(!lavaWorld(o))return null
++ const p=norm(n),R=o.r*1000
++ const [X,Y]=basis(p),F={X,Y,R}
++ let edge=1e9,T=0,speed=0,oldEdge=1e9,age=0
++ const px=0,py=0
++ for(const f of flowsNear(o,p,km)){
++  const active=f.episode===0
++  const nodes=f.nodes
++  for(let i=0;i+1<nodes.length;i++){
++   const a=nodes[i],b=nodes[i+1]
++   // Quick reject on the sphere before the frame projection.
++   const dot=a.p.x*p.x+a.p.y*p.y+a.p.z*p.z
++   if(dot<1-((a.w*3+2000)/R)**2*.5)continue
++   const local=q=>[((q.x-p.x)*X.x+(q.y-p.y)*X.y+(q.z-p.z)*X.z)*R,((q.x-p.x)*Y.x+(q.y-p.y)*Y.y+(q.z-p.z)*Y.z)*R]
++   const [ax,ay]=local(a.p),[bx,by]=local(b.p)
++   const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy||1
++   const t=max(0,min(1,((px-ax)*dx+(py-ay)*dy)/L2))
++   const dist=hypot(ax+t*dx,ay+t*dy),hw=max(a.w,b.w)*.5
++   if(active){
++    if(dist-hw<edge){edge=dist-hw;T=a.T+(b.T-a.T)*t;speed=a.u+(b.u-a.u)*t}
++   }else{
++    const lobe=hw*(2.2+1.4*hash(i>>4,f.episode,f.vent.row))
++    if(dist-lobe<oldEdge){oldEdge=dist-lobe;age=f.age}
++   }
++  }
++  for(const pool of f.ponds){
++   const o2=pool.origin,d=hypot(p.x-o2.x,p.y-o2.y,p.z-o2.z)*R
++   if(d>pool.cell*(sqrt(pool.cells.length)*2+4))continue
++   for(const [i,j] of pool.cells){
++    const qx=o2.x+(i*pool.e.x+j*pool.n.x)*pool.cell/R,qy=o2.y+(i*pool.e.y+j*pool.n.y)*pool.cell/R,qz=o2.z+(i*pool.e.z+j*pool.n.z)*pool.cell/R
++    const e2=hypot(p.x-qx,p.y-qy,p.z-qz)*R-pool.cell*.75
++    if(active){if(e2<edge){edge=e2;T=pool.T;speed=.05}}
++    else if(e2<oldEdge){oldEdge=e2;age=f.age}
++   }
++  }
++ }
++ void F
++ return {inside:edge<0,edge,T:edge<0?T:0,speed:edge<0?speed:0,age:oldEdge<0?age:0,oldEdge}
++}
++
++// Uniforms for the planet program: the frame in uBasins[0..2] (rivers use
++// them only on ocean worlds) and the raster in uCirculation and uSwell (the
++// sea's samplers; a lava world has no sea). No new uniform or sampler.
++let held=null
++const idle=new Float32Array(24)
++function texture(data,N){
++ const half=new Uint16Array(data.length)
++ for(let i=0;i<data.length;i++)half[i]=DataUtils.toHalfFloat(max(-65000,min(65000,data[i])))
++ const t=new DataTexture(half,N,N,RGBAFormat,HalfFloatType)
++ t.minFilter=t.magFilter=LinearFilter
++ t.wrapS=t.wrapT=ClampToEdgeWrapping
++ t.generateMipmaps=false
++ t.needsUpdate=true
++ return t
++}
++export function lavaUniforms(v){
++ const o=v.obj
++ if(!lavaWorld(o)||!(v.clearance*o.r<300))return {uBasins:idle}
++ const F=lavaFrame(o,v.eye)
++ if(!held||held.key!==F.key||held.o!==o){
++  const r=lavaRaster(o,F)
++  if(held){held.A.dispose();held.B.dispose()}
++  const basins=new Float32Array(24)
++  basins.set([F.c.x,F.c.y,F.c.z,F.size,F.X.x,F.X.y,F.X.z,F.R,F.Y.x,F.Y.y,F.Y.z,1])
++  held={key:F.key,o,A:texture(r.A,F.N),B:texture(r.B,F.N),basins,flows:r.flows}
++ }
++ return {uBasins:held.basins,uCirculation:held.A,uSwell:held.B}
++}
+diff --git a/src/lavashade.js b/src/lavashade.js
+new file mode 100644
+index 0000000..0947830
+--- /dev/null
++++ b/src/lavashade.js
+@@ -0,0 +1,384 @@
++// Shader text of the `lava` elevation (see lavaflow.js for the physics).
++// lava.js and terrain.js take these in place of their baseline text when the
++// switch is on; with it off they are never read.
++import {LAVA_FAMILIES} from './lavafamilies.js'
++
++// Thermal emission of a hot body at T kelvin, in the planet program's units
++// (a unit-reflectance Lambert surface under the reference sun is 1): Planck's
++// law through the CIE 1931 observer into linear sRGB, luminance relative to
++// sunlit white (1400 K: 0.060; 1200 K: 0.0034; 1000 K: 6.7e-5; 900 K: 5e-6),
++// fitted from 900 to 2000 K within 12% in luminance. Below sRGB's red
++// primary, blue is clipped to zero.
++//
++// lavaAdapt is the eye's (or camera's) adaptation: a night photograph of
++// lava is exposed about 5.4 stops above a daylight one, so that 1400 K melt
++// sits at the film curve's shoulder (yellow-white core, orange skin, dull
++// red cracks at 1100 K, nothing by 900 K). Under the star the eye is
++// adapted to the starlight, compressed by surfaceLight's gain like every
++// sunlit surface in Astra: on a world hot enough for lava that is hundreds
++// of Earth suns, and melt in full day hardly shows, as it would not.
++// The ground's own temperature: radiative balance with a quarter of the
++// heat carried round to the night side.
++export const lavaLightGLSL=/* glsl */`
++vec3 lavaPlanck(float T){
++ if(T<650.)return vec3(0.);
++ float x=1000./T;
++ float Y=.0602*exp(23900.*(1./1400.-1./T));
++ return Y*max(vec3(0.),vec3(.63+3.68*x,1.21-1.08*x,0.));
++}
++float lavaAdapt(vec3 n){
++ float irr=pow(max(uClimate,255.)/255.,4.);
++ float day=exp2(.77*tanh(log2(irr)*.11))/irr;
++ float near=1.-smoothstep(8.,80.,uClearance*uRadius);
++ float mu=mix(dot(n,uLight),dot(normalize(uEye),uLight),near);
++ return mix(41.5,day,smoothstep(-.1,.06,mu));
++}
++float lavaGround(vec3 n){
++ return uClimate*pow(max(.0156,4.*max(0.,dot(n,uLight))*.75+.25),.25);
++}
++float vcEruptionT(float m){
++ int f=vcType(m);
++ return f==0?${LAVA_FAMILIES[0].T0}.:f==1?${LAVA_FAMILIES[1].T0}.:f==2?${LAVA_FAMILIES[2].T0}.:f==3?${LAVA_FAMILIES[3].T0}.:${LAVA_FAMILIES[4].T0}.;
++}
++`
++// The planet program's lava, with the switch on.
++export const lavaGLSLElevated=/* glsl */`
++vec3 lavaLight=vec3(0.);
++float lavaGloss=0.;
++vec3 lavaSpectrum(float heat){
++ float j=clamp(heat,0.,1.);
++ float k=j*j;
++ return k*vec3(.98+3.18*k,.009+.39*k*k,.00042+.032*k*k*k);
++}
++// A pressure front travels from the feed toward both tips of the existing
++// fissure. Four seconds on the compressed event clock, fading off the rift.
++// https://pubs.usgs.gov/publication/70034757
++float lavaRiftDelay(float x,float shore){
++ return 4.*min(1.,abs(x)/.44)*(1.-smoothstep(0.,.04,shore));
++}
++#ifndef ASTRA_ORBIT
++float lavaTongue(float rush,float hollow){
++ return rush*smoothstep(.02,.71,hollow+.6*rush);
++}
++// Only the ledge swept by a receding tongue retains incandescent glass.
++// Time since crest approximates exposure age. Crust thickens as sqrt(t),
++// attenuating the glow until the next rise. No history buffer on seeks.
++// https://pubs.usgs.gov/publication/70170402
++float lavaCooling(float edge,float peakEdge,float seconds,float px){
++ float aa=max(.018,px);
++ float exposed=smoothstep(0.,aa,edge)*(1.-smoothstep(-aa,0.,peakEdge));
++ return exposed*(1.-smoothstep(1.55,3.6,seconds))/(1.+1.6*sqrt(max(0.,seconds)));
++}
++#endif
++void lavaMaterial(vec3 n,vec3 rd,float dist,float pixel,inout vec3 albedo,
++ inout vec3 macro,inout vec3 micro,inout float rock,inout float rough){
++ if(uKind!=2.||uClimate<=1100.)return;
++ float pulse;
++ vec4 v=vcVent(n,pulse);
++ float px=max(.0005,1000.*pixel*uRadius);
++ float metres=dist*uRadius*1000.;
++ // Flows traced on the CPU height field near the viewer (lavaflow.js).
++ // The frame is held in uBasins[0..2], which only rivers on ocean worlds
++ // use; the raster in uCirculation and uSwell, the sea's units, idle here.
++ vec4 lfA=vec4(1.e4,0.,0.,0.),lfB=vec4(1.e4,0.,0.,0.);
++ vec2 lfP=vec2(0.),lfUV=vec2(-1.);
++ if(uBasins[2].w>.5){
++   lfP=vec2(dot(n,uBasins[1].xyz),dot(n,uBasins[2].xyz))*uRadius*1000.;
++   lfUV=lfP/uBasins[0].w+.5;
++   if(lfUV.x>0.&&lfUV.y>0.&&lfUV.x<1.&&lfUV.y<1.){
++     lfA=textureLod(uCirculation,lfUV,0.);
++     lfB=textureLod(uSwell,lfUV,0.);
++   }
++ }
++ float lfEdge=abs(lfA.x)-lfA.y;
++ float lfReach=300.;
++ bool lfNear=lfEdge<lfReach||lfB.x<lfReach;
++ if(v.z<=0.&&trFire<.018&&!lfNear)return;
++ bool localVent=v.z>0.;
++ float m=v.w,r=length(v.xy);
++ float coverage=localVent?1.-smoothstep(vcRun(m),vcApron(m),r):0.;
++ float scale=trRelief()*uRadius*v.z*1000.;
++ vec2 p=v.xy;
++ vec2 q=n.xz*uRadius*1000.;
++ float pool=0.,delta=0.,edge=1.e4,haze=0.,stream=0.,flare=0.,surge=0.;
++ float heat=trFire,run=1.,shore=0.,width=1.;
++ float shelf=0.,opening=0.,lip=0.,coldChip=0.;
++ vec2 clinkerN=vec2(0.);
++ int type=vcType(m);
++ bool lfIn=false;
++ float lfT=0.,lfSpeed=0.,lfGlow=0.,lfLevee=0.,lfStream=0.;
++ vec2 lfDir=vec2(0.,1.);
++ if(lfNear&&coverage<.99){
++   float aa=clamp(px*1.1,.35,max(2.,lfA.y));
++   lfT=lfA.z;lfSpeed=lfA.w;
++   // Direction of flow: along the centre line, from the gradient of its
++   // signed distance (positive to the right of the flow).
++   vec2 g=vec2(textureLod(uCirculation,lfUV+vec2(1./512.,0.),0.).x,textureLod(uCirculation,lfUV+vec2(0.,1./512.),0.).x)-lfA.x;
++   lfDir=length(g)>1.e-4?normalize(vec2(-g.y,g.x)):vec2(0.,1.);
++   float w=lfB.w>.5?40.:2.*max(lfA.y,.5);
++   lfStream=(1.-smoothstep(-aa,aa,lfEdge))*(1.-coverage);
++   float stream0=lfStream;
++   // Older flows: black glass when young, then oxidised brown and red,
++   // then weathered grey. Weathering runs faster under thicker air.
++   float old=1.-smoothstep(-aa,aa,lfB.x);
++   if(old>0.&&lfB.y>0.){
++     float years=lfB.y*(.25+min(2.,uAir));
++     float tone=trN(vec3(lfP*.021,3.7))+.5*trN(vec3(lfP*.083,8.1));
++     vec3 young=vec3(.018,.017,.019)*(1.+.35*tone);
++     vec3 rust=mix(vec3(.105,.058,.036),vec3(.16,.07,.04),.5+.5*tone);
++     vec3 grey=vec3(.15,.142,.13)*(1.+.25*tone);
++     vec3 aged=mix(young,rust,smoothstep(20.,260.,years));
++     aged=mix(aged,grey,smoothstep(600.,4000.,years));
++     albedo=mix(albedo,aged,old*(1.-stream0));
++     rough=mix(rough,mix(.42,.86,smoothstep(5.,200.,years)),old*(1.-stream0));
++   }
++   // The levee: chilled glassy rock at the channel's margin, a third of
++   // its width either side, lit by the melt beside it.
++   lfLevee=(1.-smoothstep(0.,.35*w+aa,lfEdge))*smoothstep(-aa,aa,lfEdge)*(1.-coverage);
++   albedo=mix(albedo,vec3(.011,.010,.012),.9*lfLevee);
++   rough=mix(rough,.36,lfLevee);
++   // Lava is a light: the rock beside a channel sees a strip of open melt
++   // (cracks between the crust) with a view factor of about w/2(w+x).
++   lfGlow=lfEdge>0.?.5*w/(w+lfEdge)*(1.-lfB.z)*(1.-smoothstep(150.,300.,lfEdge)):0.;
++ }
++ if(localVent){
++   if(uVentChart.z>0.&&metres<830.){
++     vec2 nearP=uVentChart.xy+vec2(dot(rd,uVentX),dot(rd,uVentY))*(metres/(uVentChart.z*1000.+.001));
++     p=mix(nearP,p,smoothstep(310.,830.,metres));
++   }
++   q=p*scale;
++   run=vcRun(m);width=vcWidth(m)*scale;
++   shore=vcShore(p,m)*scale;
++   delta=vcDrain(p,m)*scale;
++   float age=uEruption.x;
++   if(type==2)age-=lavaRiftDelay(p.x,shore/scale);
++   flare=pulse*smoothstep(.13,1.76,age)*(1.-smoothstep(7.,27.,age));
++   float downstream=type==2?min(0.,p.y):p.y;
++   surge=pulse*smoothstep(.0,2.,age+12.*downstream/run)*(1.-smoothstep(25.,49.,age+6.*downstream/run));
++   float wear=trN(vec3(q*.0123,4.71))+.48*trN(vec3(q*.042,5.31))+.22*trN(vec3(q*.17,8.14));
++   // Stay within the bed cut by volcanoHeight. Vary the contact by metres
++   // rather than shifting a wide channel tens of metres through its levees.
++   float pulseWidth=min(2.6,.082*width);
++   float bank=abs(delta)-width+pulseWidth*(.24-.52*wear-.93*surge);
++   float reach=max(q.y,(-p.y-run)*scale);
++   float channel=max(bank,reach);
++   shore+=pulseWidth*.54*wear;
++   if(type==2)shore-=pulseWidth*.58*surge;
++   edge=min(shore,channel);
++   float wetting=0.,afterglow=0.;
++#ifndef ASTRA_ORBIT
++   if(abs(edge)<24.&&px<2.8){
++     // Ground-fixed clinker. The raised faces and the buried facets use
++     // the same 4K height source, at a finer pitch than the moving floes.
++     vec2 clast=lavaNoise(q*.48)+.48*lavaNoise(q*1.21);
++     vec2 chips=q*.234+.041*clast;
++     float mip=clamp(log2(max(1.,px*961.)),0.,12.);
++     vec3 stone=textureLod(uGroveShadow,chips,mip).rgb;
++     vec3 facets=textureLod(uSeaDetail,chips,mip).rgb;
++     float relief=.63*(stone.r-.46)+.32*clast.x+.2*clast.y;
++     float detail=(1.-smoothstep(.46,2.78,px))*(1.-smoothstep(10.,23.9,abs(edge)));
++     // Viscous fingers enter hollows first. Gas pulses lift small tongues
++     // over the lip. The mottled ledge behind them remains stationary.
++     float phase=dot(q,vec2(.294,-.226))+uTime*1.61+.37*clast.x;
++     float bias=.57*wear+.63*surge+.43*flare;
++     float hollow=.58*clast.y-.54*relief+.18*wear;
++     float rush=smoothstep(.27,.98,sin(phase)+bias);
++     float tongue=lavaTongue(rush,hollow);
++     float amplitude=detail*min(.074*width,1.);
++     float crawl=amplitude*(1.54*relief+.16*clast.y-.59*tongue);
++     shore+=crawl;channel+=crawl;
++     edge=min(shore,channel);
++     if(edge>0.&&edge<.59*amplitude){
++       float peak=lavaTongue(smoothstep(.27,.98,1.+bias),hollow);
++       float seconds=mod(phase-1.5707963,6.2831853)/1.61;
++       afterglow=detail*lavaCooling(edge,edge-.59*amplitude*(peak-tongue),seconds,px);
++     }
++     float extent=min(8.,width*.19+1.);
++     float rind=1.-smoothstep(1.,extent+1.,abs(edge+.32*extent));
++     shelf=clamp(detail*rind*(.75+.49*relief-.47*tongue),0.,1.);
++     coldChip=clamp(.23+.67*stone.r+.29*clast.x+.26*facets.b,0.,1.);
++     clinkerN=(facets.xy-.5)*1.28+.17*clast;
++     float lifted=smoothstep(-.18,.17,relief+.1*clast.x);
++     lip=detail*(.24+.76*lifted)*(1.-smoothstep(1.2,9.3,abs(edge-.86)));
++     float venting=tongue*detail;
++     opening=venting*(1.-smoothstep(.026,.42+min(.17,px),abs(edge+.28+.32*clast.x)));
++     wetting=max(opening,.45*venting*exp(-abs(edge)*1.48));
++   }
++#endif
++   float aa=clamp(px*1.24,.087,max(.32,width*1.8));
++   stream=1.-smoothstep(-aa,aa,channel);
++   pool=1.-smoothstep(-aa,aa,shore);
++   float cooled=smoothstep(-.32*width,0.,edge);
++   heat=mix(trFire,max(pool,stream),coverage);
++   vec2 rad=p/max(.035,r);
++   float rib=trN(vec3(rad*18.,r*2.6))+.43*trN(vec3(rad*39.,r*6.94));
++   float wash=trN(vec3(p*8.4,m*12.))+.55*trN(vec3(p*36.,7.))+.27*wear;
++   float iron=smoothstep(-.44,.68,wash+.75*rib);
++   vec3 scoria=mix(vec3(.021,.019,.021),type==1?vec3(.205,.078,.042):vec3(.139,.084,.062),iron);
++   // Oxidised clinker weathering out at the bank and slumping
++   // lava shelves. A height term keeps strata continuous on cliffs.
++   float bed=trN(vec3(q*.091,m*73.));
++   float code=trN(vec3(q*.32,4.8))+.44*trN(vec3(q*.78,9.));
++   float clinker=(.55*bed+.44*code)*(1.-smoothstep(1.1,4.,px));
++   scoria*=max(.27,1.+clinker*.7);
++   float sulfur=smoothstep(.21,.8,wear+.24*wash)*exp(-abs(edge)/max(6.,width*1.64));
++   scoria=mix(scoria,vec3(.31,.202,.088),.76*sulfur);
++   scoria*=.86+.31*wear;
++   albedo=mix(albedo,scoria*clamp(.39+albedo*6.,.27,1.76),coverage*.81);
++   // Chilled volcanic glass under a broken lighter, oxidised rind.
++   vec3 bankCrust=mix(vec3(.006,.006,.008),vec3(.084,.063,.059),coldChip*coldChip);
++   albedo=mix(albedo,bankCrust,lip*.84);
++   micro=mix(micro,clinkerN.x*uVentX+clinkerN.y*uVentY,lip*.87);
++   rough=mix(rough,.84,lip);
++   rock=max(rock,.72*coverage);
++   trEmission*=1.-coverage;
++   // Solid angle of the near bank, plus the taller incandescent fountain.
++   // A grazing strip illuminates opposing faces far better than flat ground.
++   float fall=max(3.2,min(width*.52,86.));
++   float cache=max(0.,edge);
++   float power=fall/(fall+cache);
++   float airglow=smoothstep(.0,.03,uAir)*exp(-cache/(2.3*fall));
++   vec2 g=vec2(sign(delta),0.);
++   float dh=max(.0001,.9/scale);
++   if(shore<channel)g=vec2(vcShore(p+vec2(dh,0.),m),vcShore(p+vec2(0.,dh),m))-vcShore(p,m);
++   else g.y=sign(delta)*(vcDrain(p+vec2(0.,dh),m)-vcDrain(p,m))/dh;
++   vec3 axis=normalize(uVentX*g.x+uVentY*g.y+1.e-7*n);
++   vec3 L=normalize(n*.245-axis);
++   vec3 normal=normalize(n-macro-micro*rough);
++   float vis=.18+.85*max(0.,dot(normal,L));
++   float gloss=trSpec(normal,-rd,L,.44,.048);
++   float contactGlow=exp(-cache/max(1.4,min(8.,width*.11)));
++   float energy=(.77+.31*wear+.81*surge+.61*wetting+.19*contactGlow)*power*power*coverage;
++   lavaLight=vec3(3.67,.462,.039)*energy*(albedo*vis+.46*min(.33,gloss));
++   lavaLight+=vec3(1.,.142,.012)*contactGlow*lip*vis*(.042+.089*coldChip+.26*wetting);
++   lavaLight+=lavaSpectrum(.86*opening)*.83;
++   lavaLight+=lavaSpectrum(.62)*afterglow*(1.-.55*coldChip);
++   lavaLight+=vec3(.051,.0057,.0005)*airglow*(.87+.22*wear);
++   lavaLight+=vec3(3.16,.463,.058)*flare*exp(-2.97*r)*albedo*(.46+.54*max(dot(n,normal),0.));
++   haze=energy*(.62+.38*cooled);
++   lavaLight*=lavaAdapt(n)/41.5;
++ }
++ // A traced flow takes over wherever it is hotter ground than the vent's
++ // own channel: from the breach onward.
++ lfIn=lfStream>.001&&lfStream>=stream;
++ if(lfIn){
++   // A pool's half width is its distance to shore; it shades as a lake.
++   width=lfB.w>.5?max(300.,2.*lfA.y):2.*max(lfA.y,.5);delta=lfA.x;shore=1.e4;edge=lfEdge;
++   stream=lfStream;q=lfP;
++   heat=max(heat,lfStream);
++ }
++ if(lfGlow>0.)lavaLight+=albedo*lavaPlanck(lfT)*lavaAdapt(n)*lfGlow*(1.-heat);
++ if(heat<=.001){trEmission+=lavaLight;return;}
++ // Hot seams should stay visible at distance without igniting the entire crust.
++ float farHeat=mix(.31,.52,stream)+.145*surge+.154*flare;
++ float molten=farHeat;
++ float crust=.43;
++ vec2 gradient=vec2(0.);
++#ifndef ASTRA_ORBIT
++ if(px<78.){
++    if(!localVent&&!lfIn){
++      vec3 a=abs(n);
++      q=(a.x>a.y&&a.x>a.z?n.zy:a.y>a.z?n.xz:n.xy)*uRadius*1000.;
++      if(trActive>.01)q=trPatchOrigin+trOffset(rd)*dist*trCell;
++    }
++    float outlet=smoothstep(0.,.34*width,shore)*stream;
++    float center=1.-smoothstep(.04,.89,abs(delta)/width);
++    // A traced flow's skin moves down its channel at the flow's own surface
++    // speed, in real time.
++    vec2 lfAcross=vec2(lfDir.y,-lfDir.x);
++    vec2 pos=lfIn?vec2(dot(q,lfAcross),dot(q,lfDir)-lfSpeed*uTime):localVent?lavaFlow(q,m,max(1.,scale)):q+vec2(.033,.118)*uTime;
++    vec2 warped=lavaSkin(pos);
++    vec2 drift=lavaNoise(pos*.0243)+.32*lavaNoise(pos*.073);
++    vec2 fine=lavaNoise(pos*.41+.84*drift);
++    float margin=exp(-abs(edge)/max(1.,width*.047));
++    // 4096² packed PBR maps. Height, cool and hot incandescence, then
++    // tangent normals and roughness. Folds have different scales and
++    // directions where fast melt breaks through an older, rigid raft.
++    float lod=clamp(log2(max(1.,px*336.)),0.,12.);
++    vec3 skin=textureLod(uGroveShadow,warped,lod).rgb;
++    vec3 grain=textureLod(uSeaDetail,warped,lod).rgb;
++    vec2 transverse=mat2(.415,-.91,.91,.415)*(pos+3.9*drift+fine*.33);
++    vec2 deep=transverse*vec2(.022,.045)+vec2(.57,.201);
++    vec3 folds=textureLod(uGroveShadow,deep,max(0.,lod-1.73)).rgb;
++    vec3 corrugation=textureLod(uSeaDetail,deep,max(0.,lod-1.73)).rgb;
++    vec2 circulation=pos*.0057+.092*drift;
++    vec3 basin=textureLod(uGroveShadow,circulation,max(0.,lod-4.15)).rgb;
++    vec2 fracture=(pos+13.8*drift+fine*.63)*vec2(.016,.009);
++    float gap=lavaNoise(fracture).x+.36*drift.x+.12*fine.y+.417*(folds.r-.5);
++    float joint=1.-smoothstep(.006,.054+min(.08,.022*px),abs(gap));
++    joint*=smoothstep(.09,.48,.45*drift.y+basin.r);
++    float turnover=clamp(.48*basin.b+.42*folds.b+.39*skin.b+.227*drift.y+.13*fine.y,0.,1.);
++    // Long rafts share a speed, so their fronts fold around faster
++    // central ribbons and collect on the slower bank. A wide lens of
++    // cooling rock may shelter many smaller tongues of fresh melt.
++    vec2 ribbon=vec2(delta,pos.y);
++    vec2 slow=lavaNoise(mat2(.89,.457,-.457,.89)*pos*.014+drift*.23);
++    vec2 current=lavaNoise(ribbon*vec2(.036,.007)+.43*drift);
++    float tide=outlet*(.19*current.x+.061*fine.y)+(1.-outlet)*(.31*slow.y);
++    float bankCool=outlet*(1.-center)*.147;
++    float activeHeat=tide+outlet*(.23+.177*center)-bankCool+.18*surge+.097*flare+.15*margin;
++    float breakout=smoothstep(.42,.94,turnover+activeHeat-.16*skin.r);
++    float t=clamp(.76*skin.g+.41*folds.g+.26*basin.g,0.,1.);
++    float combined=mix(t,folds.b*.42+skin.b*.58,breakout);
++    float seam=joint*(.26+.49*folds.b+.37*skin.b);
++    molten=clamp(.018+.92*combined+.35*breakout+.18*activeHeat+seam,0.,1.);
++    molten*=1.-.67*smoothstep(.39,.77,skin.r+.56*folds.r-.36*skin.g-.31*folds.g-.19*breakout);
++    float plates=slow.x*.48+.82*drift.y+.32*(folds.r-.53)+.31*basin.x-.43*activeHeat;
++    float cooled=smoothstep(.114,.54,plates+.24*skin.r+.16*bankCool);
++    float split=exp(-19.*abs(plates+.28*skin.r-.103));
++    float film=mix(.11,.56,skin.g)*smoothstep(.18,.56,folds.g);
++    molten=mix(molten,min(molten,film+.27*skin.g),cooled*.90);
++    molten=max(molten,split*(.32+.53*skin.b)+.27*joint*basin.b);
++    molten=max(molten,margin*(.21+.47*folds.b+.22*skin.g));
++    // Wide distant facets preserve the mean heat between bright seams.
++    float mean=clamp(farHeat+.31*(basin.b-.35)+.12*drift.y,.033,.93);
++    molten=mix(molten,mean,smoothstep(1.4,14.,px));
++    crust=clamp(.07+.67*skin.r+.48*(folds.r-.5)+.53*(grain.b-.42),0.,1.);
++    vec2 foldsN=mat2(.415,.91,-.91,.415)*(corrugation.xy-.5);
++    gradient=-1.29*(grain.xy-.5)-1.67*foldsN;
++    gradient*=1.-smoothstep(.28,4.4,px);
++    gradient+=.15*drift*(1.-smoothstep(1.4,9.,px));
++    if((localVent||lfIn)&&px<1.8){
++      // Arcuate pressure ridges advect across the stream. Fine rope folds
++      // fade in the distance before their crests narrow to a screen pixel.
++      float strain=stream*(1.-smoothstep(.12,1.78,px))*smoothstep(.0,.29*width,shore);
++      float bend=delta/width;
++      float ridge=(pos.y-.31*width*bend*bend)*.78+drift.x+.58*folds.r;
++      float foldMask=strain*smoothstep(.25,.86,basin.r+.38*slow.y);
++      float crest=smoothstep(.17,1.,cos(ridge));
++      molten*=1.-.32*foldMask*crest;
++      gradient+=foldMask*.16*sin(ridge)*vec2(-.62*bend,1.);
++      float hinge=1.-smoothstep(.11,.39+min(.46,px),abs(sin(ridge*.5)));
++      molten=max(molten,hinge*foldMask*(.57+.23*basin.b));
++    }
++    // A thin incandescent seam opens as whole plates founder. Dark
++    // fragments stay anchored to the rock even as fresh magma passes by.
++    molten=mix(molten,min(molten,.024+.25*skin.g+.19*joint),shelf);
++    molten=max(molten,.96*opening);
++    gradient=mix(gradient,clinkerN,shelf);
++    crust=mix(crust,coldChip,shelf);
++    molten=mix(molten,farHeat,smoothstep(14.,67.,px));
++ }
++#endif
++ // Fast, steep reaches tear their crust into clinker ('a'a): rough and
++ // dull; slow ones keep a smooth, glassy ropy skin (pahoehoe).
++ float clinker=lfIn?smoothstep(2.5,7.,lfSpeed):0.;
++ crust=mix(crust,.85,.6*clinker);
++ molten*=1.-.45*clinker;
++ lavaGloss=heat*min(.92,.32+.48*molten+.36*crust)*(1.-.56*shelf)*(1.-.7*clinker);
++ micro=mix(micro,gradient.x*uVentX+gradient.y*uVentY,heat*.91);
++ rough=mix(rough,.72,heat);
++ vec3 glass=mix(vec3(.004,.004,.005),vec3(.081,.071,.069),crust);
++ albedo=mix(albedo,glass*(1.-.73*molten),heat);
++ // Emission is added after the stellar extinction and shadow terms.
++ // Emission by temperature: the open melt at the core's temperature, the
++ // crust between at its own, which cannot fall below the ground's.
++ float adapt=lavaAdapt(n);
++ float core=lfIn?lfT:localVent?vcEruptionT(m):1395.;
++ float skin=max(lavaGround(n),780.+120.*(1.-crust));
++ vec3 melt=heat*adapt*(molten*lavaPlanck(core)+(1.-molten)*lavaPlanck(skin));
++ trEmission=mix(trEmission,melt+vec3(.008,.0005,.0001)*haze*adapt/41.5,coverage)
++            +lavaLight*(1.-heat*.89);
++ if(coverage<1.)trEmission=mix(melt,trEmission,coverage);
++}
++`
+diff --git a/src/render.js b/src/render.js
+index 32f2240..a2f8726 100644
+--- a/src/render.js
++++ b/src/render.js
+@@ -10,6 +10,7 @@ import {marshAt,marshFrame} from './marsh.js'
+ import {createBackwater} from './backwater.js'
+ import {giantUniforms} from './giant.js'
+ import {prepareVent} from './lava.js'
++import {lavaUniforms} from './lavaflow.js'
+ import {drawEruption} from './eruption.js'
+ import {waveFields} from './ocean.js'
+ import {ecoCover} from './ecology.js'
+@@ -274,6 +275,7 @@ export async function renderer(canvas){
+  const patch=v.clearance>=0&&v.clearance*o.r<.7&&[0,1,2,6].includes(o.k)?terrainPatch(v):null
+  const marshBasis=v.marsh?marshFrame(v.marsh.type):null
+  let vars={uRelief:o===earth?grids.regional:texture('relief'),...field,...dustUniforms(v),...ventVars,uMarshX:marshBasis?new T.Vector4(...marshBasis.across,v.marsh.x):new T.Vector4(),uMarshY:marshBasis?new T.Vector4(...marshBasis.along,v.marsh.y):new T.Vector4(),uBackwater:new T.Vector2(v.marsh?.weight||0,reflected?v.marsh.weight*(1.-clamp((v.clearance*o.r-.065)/.075,0,1)):0),uSeaDetail:texture(molten?'meltgrain':'seadetail'),uHotEdge:patch?.hotEdge||new V(9999,0,0),...v.waveFields,...tracksUniforms(v),...giantUniforms(v),uIceZone:new T.Vector4(climate?.biomeId==='glacier'?weight:0,climate?.temp??-90,climate?.annual??50,(climate?.biomeId==='tundra'||climate?.biomeId==='taiga')?weight:0),uCirrus:new T.Vector4(o.world?.haze??(o.map==='mars'?.51:.15),o.world?.jet||1,+!!o.world?.stellarLock,+(o.map==='mars'||o.k===2&&o.eq<485&&o.air>0)),uPatchOrigin:new T.Vector3(patch?.u||0,patch?.v||0,patch?.fade||0),uSoak:new T.Vector2(Math.max(sat,damp),v.event?.kind==='mudslide'?sat:0),uUnderfoot:new T.Vector2(eye.length()-1-v.clearance,+(v.clearance*o.r<1&&inlandWater(v)?.edge<0)),uTalusTaps:3,uEruption:vent?new T.Vector4(vent.age,vent.strength,vent.row,vent.col):new T.Vector4(0,0,0,0),uHabitat:habitat,uHerbs:weight*({grassland:.94,savanna:.47,temperate:.75,wetland:.89,tundra:.51}[id]||0),uSoil:soil,uFlash:v.flash,uDesert:(climate?.desert||0)*weight,uStress:v.geology?.activity||0,uRegion:region,uWeather:weatherInfo,uBasinCount:o.k===1&&!o.map?6:0,...drainage(o),...groveVars,...companions(v,v.dayNumber),uForest:v.forest,uForestFloor:texture(soil?'forestfloor':'strata'),uForestNormal:texture(soil?'forestnormal':'stratanormal'),uHole:o.hole||0,uLocalSlope:patch?.slope||new V(),uRidgeTaps:quality>.6?8:4,uNormalTaps:quality<.44?4:8,uContactTaps:quality>.6?14:9,uShadowTaps:quality>.93?5:quality>.48?3:2,uTide:v.tide||0,uTideAxis:v.water?.axis||new V(),uNight:reflected||texture(o===earth||o.i===9?"earth_nightmap":"earth"),uParentMap:texture(o===earth?"moon":o.parent?solar[o.parent]?.map||"earth":"earth"),uClimate:o.eq||o.temp||0,uSky:target.texture,uView:view,uMap:texture(o.qso?'stars_milky_way':map),uEye:eye,uLight:L,uSource:(close||o.star?s:light).clone().normalize().applyMatrix3(local),uTint:tint,uEarth:+(o===earth),uRadius:o.r,uMapped:+!!o.map,uKind:o.k??-1,uSeed:o.seed,uColor:new T.Color(o.tint||0xe2ad7a),uAir:o.air||0,uCloud:v.clouds?(o.cloud||0):0,uRay:o.ray||[0,0,0],uTime:time,uTerrainLo:new V(eye.x-Math.fround(eye.x),eye.y-Math.fround(eye.y),eye.z-Math.fround(eye.z)),uClearance:v.clearance,o,uQuality:quality,uExposure:exposure,uScale:scale,uShift:shift,uRings:+(o.i===6||o.rings===true),uSunSize:close&&o!==sun?Math.min(.23,sun.r/pos.length()):o.star?(Math.min(.3,o.star.r/s.length())):0,uDraw:+(!o.gal&&d<2400),uPx:2*scale.y/H,uPixel:Math.max(.74,sh/1220),uPower:v.starPower,uFade:field.uFade}
++ if(elevated('lava')&&molten)Object.assign(vars,lavaUniforms(v))
+  if(airAtlas)Object.assign(vars,airAtlas.uniforms(v,vars))
+  for(let [k,a] of Object.entries(vars))if(u[k])u[k].value=a
+  basis.value.copy(view);planet.value.multiplyMatrices(local,view);u.uInv.value.copy(view).transpose()
+diff --git a/src/terrain.js b/src/terrain.js
+index f8317e0..b0b37a0 100644
+--- a/src/terrain.js
++++ b/src/terrain.js
+@@ -1241,11 +1241,19 @@ vec3 trLand(vec3 n,float h,float H,float fine,float footprint,vec3 mapped,out fl
+         float pool=smoothstep(.159,.32,-z+.105*plate+.061*geology+.031*detail+.22*heat);
+         float fault=1.-smoothstep(.004,.045+.031*heat,abs(broken));
+         float joint=1.-smoothstep(0.,.024,abs(geology+.23*rift+.054*detail));
+-        float molten=max(pool,fault*smoothstep(-.7,.23,.33*rift+plate+.28*geology));
+-        molten=max(molten,.53*joint*smoothstep(-.2,.13,-z));
++${elevated('lava')?`        // Cracks glow only where melt lies under them: in the crust of the
++        // lowland lava seas and at their shores, not across solid ground.
++        float sea=smoothstep(.09,.32,-z+.105*plate+.061*geology+.031*detail+.22*heat);
++        float molten=pool*(.42+.58*max(fault,joint));
++        molten=max(molten,sea*fault*smoothstep(-.7,.23,.33*rift+plate+.28*geology));`:`        float molten=max(pool,fault*smoothstep(-.7,.23,.33*rift+plate+.28*geology));
++        molten=max(molten,.53*joint*smoothstep(-.2,.13,-z));`}
+         float fire=clamp(molten*(.95+.27*geology+.14*detail),0.,1.);
+-        vec3 ember=mix(vec3(1.23,.031,.0012),vec3(3.22,.56,.023),fire*fire*(.66+.34*heat));
+-        trEmission=fire*ember +vec3(.23,.008,.001)*exp(-8.*abs(broken))*(.3+heat);
++${elevated('lava')?`        // Open melt at 1395 K in the share fire of the surface, crust cracks
++        // at 1180 K, and the ground's own glow, through the eye's adaptation.
++        float adapt=lavaAdapt(n);
++        trEmission=adapt*(fire*lavaPlanck(1395.)+.3*(.3+heat)*sea*exp(-8.*abs(broken))*lavaPlanck(1180.)
++          +(1.-fire)*lavaPlanck(lavaGround(n)));`:`        vec3 ember=mix(vec3(1.23,.031,.0012),vec3(3.22,.56,.023),fire*fire*(.66+.34*heat));
++        trEmission=fire*ember +vec3(.23,.008,.001)*exp(-8.*abs(broken))*(.3+heat);`}
+         albedo=mix(vec3(.022,.017,.016),vec3(.139,.112,.093),smoothstep(-.25,.4,plate+.8*geology+.19*detail));
+         albedo*=1.-.87*fire;
+         trFire=fire;
+diff --git a/src/volcano.js b/src/volcano.js
+index 554bf76..525a33f 100644
+--- a/src/volcano.js
++++ b/src/volcano.js
+@@ -300,3 +300,39 @@ float volcanoDisplacement(vec4 v){
+ 
+ 
+ `
++
++// Every vent whose centre lies within km of the direction n, with the same
++// fields as nearestVolcano. The `lava` elevation traces flows from these.
++export function volcanoesNear(o,n,km){
++  if(!o||o.k!==2||!((o.eq||o.temp)>1100)||!(o.r>0&&Number.isFinite(o.r)))return []
++  const length=hypot(n.x,n.y,n.z)
++  if(!length||!Number.isFinite(length))return []
++  const lat=asin(max(-1,min(1,n.y/length))),lon=atan2(n.z,n.x)
++  const H=min(.024,10/o.r),gap=H*12,pole=floor((1.3467-5*H)/gap)
++  const reach=km/o.r+2.5*H*12
++  const out=[]
++  for(let row=max(-pole,floor((lat-reach)/gap));row<=min(pole,floor((lat+reach)/gap)+1);row++){
++    const cols=columns(row,gap),b0=row*gap
++    const span=Math.ceil(reach/max(.05,cos(min(1.5,abs(b0)+reach)))*cols/TAU)+1
++    const near=floor((lon-pivot)*cols/TAU+.5)
++    const seen=new Set()
++    for(let j=-span;j<=span;j++){
++      const col=wrap(near+j,cols)
++      if(seen.has(col))continue
++      seen.add(col)
++      const v=site(row,col,o.seed)
++      if(!v)continue
++      const a0=pivot+TAU*(col+v.east/12)/cols,b=b0+v.north*H
++      const a=atan2(sin(a0),cos(a0))
++      const d=sin(.5*(b-lat))**2+cos(b)*cos(lat)*sin(.5*(a-lon))**2
++      const distanceKm=2*o.r*asin(min(1,Math.sqrt(d)))
++      if(distanceKm>km)continue
++      const family=vcType(v.style)
++      out.push({a,b,row,col,id:(o.id??o.seed)+'@'+row+':'+col,angle:v.angle,scale:v.scale,
++        normal:{x:cos(a)*cos(b),y:sin(b),z:sin(a)*cos(b)},main:v.main,family,type:names[family],
++        style:v.style,lake:vcLake(v.style),run:vcRun(v.style),width:vcWidth(v.style),distanceKm,
++        elevationKm:vcLevel(v.style)*v.scale*o.r*H})
++    }
++  }
++  return out.sort((p,q)=>p.distanceKm-q.distanceKm)
++}
+diff --git a/tests/elevate-baseline.mjs b/tests/elevate-baseline.mjs
+index 031b64a..ee3a6da 100644
+--- a/tests/elevate-baseline.mjs
++++ b/tests/elevate-baseline.mjs
+@@ -197,7 +197,7 @@ if(record){
+ }else{
+  const base=JSON.parse(fs.readFileSync(store,'utf8'))
+  test('The switch lists the agreed elevations and starts with all of them off',()=>{
+-  assert.deepEqual([...ELEVATIONS],['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars'])
++  assert.deepEqual([...ELEVATIONS],['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava'])
+   assert.deepEqual(elevations(),[])
+   assert.equal(terrainVersion(),0)
+   for(const name of ELEVATIONS)assert.equal(elevated(name),false)
+diff --git a/tests/lavaflow.mjs b/tests/lavaflow.mjs
+new file mode 100644
+index 0000000..970bb40
+--- /dev/null
++++ b/tests/lavaflow.mjs
+@@ -0,0 +1,115 @@
++// The `lava` elevation: flows traced on the ground, their physics, the
++// raster the renderer reads, the CPU answer the site reads, and the colour
++// of hot rock.
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import {lookup} from '../src/expedition.js'
++import {terrainHeight} from '../src/terrain.js'
++import {volcanoesNear,nearestVolcano} from '../src/volcano.js'
++import {traceFlow,ventFlows,lavaFrame,lavaRaster,lavaAt,lavaEnvironment,LAVA_FAMILIES} from '../src/lavaflow.js'
++
++const vey=lookup('u1:mw:0:0')
++const dir=(lon,lat)=>{const a=lon*Math.PI/180,b=lat*Math.PI/180;return {x:Math.cos(a)*Math.cos(b),y:Math.sin(b),z:Math.sin(a)*Math.cos(b)}}
++const ground=(o,p)=>terrainHeight(p,o.k,o.seed,o.r,!!o.map,o.eq||o.temp)*o.r*1000
++const shield=volcanoesNear(vey,dir(-101.09,0),60).find(v=>v.id.endsWith('@0:89'))
++
++test('Vents near a point are the planet\'s own volcanoes, nearest first',()=>{
++ const list=volcanoesNear(vey,dir(150,0),700)
++ assert.ok(list.length>10)
++ assert.equal(list[0].id,nearestVolcano(vey,dir(150,0)).id)
++ for(let i=1;i<list.length;i++)assert.ok(list[i].distanceKm>=list[i-1].distanceKm)
++ assert.deepEqual(volcanoesNear(lookup('s3'),dir(0,0),500),[])
++})
++
++test('A flow runs downhill on the real ground: its surface never rises downstream',()=>{
++ const f=traceFlow(vey,shield,0)
++ assert.ok(f.nodes.length>100,'a long flow')
++ for(let i=1;i<f.nodes.length;i++)assert.ok(f.nodes[i].surface<=f.nodes[i-1].surface+1e-9)
++ // It ends below the surface it left with (which, for a vent in a trench,
++ // is the level of the pool it first had to fill).
++ const last=ground(vey,f.nodes.at(-1).p)
++ assert.ok(last<=f.nodes[0].surface+1e-9,'ends below its source surface')
++ // Where the channel is not pooled, the lava stands on the ground it was
++ // traced on (within one routing cell of smoothing).
++ for(const q of f.nodes.filter(q=>!q.pool))assert.ok(Math.abs(ground(vey,q.p)-q.surface)<40)
++})
++
++test('Hollows fill to their spill point and the flow runs on',()=>{
++ const f=traceFlow(vey,shield,0)
++ assert.ok(f.ponds.length>0)
++ const pool=f.ponds[0]
++ assert.ok(pool.cells.length>10)
++ for(const [i,j] of pool.cells.slice(0,200)){
++  const p={x:pool.origin.x+(i*pool.e.x+j*pool.n.x)*pool.cell/(vey.r*1000),y:pool.origin.y+(i*pool.e.y+j*pool.n.y)*pool.cell/(vey.r*1000),z:pool.origin.z+(i*pool.e.z+j*pool.n.z)*pool.cell/(vey.r*1000)}
++  assert.ok(ground(vey,p)<pool.level+1e-6,'flooded ground lies below the pool\'s level')
++ }
++})
++
++test('Thin basalt runs; thick andesite creeps and piles up (Jeffreys)',()=>{
++ // The same vent and ground, with basalt and with andesite.
++ const basalt=shield,andesite={...shield,family:4,id:shield.id+':andesite'}
++ const a=traceFlow(vey,basalt,0),b=traceFlow(vey,andesite,0)
++ const mean=(f,k)=>f.nodes.reduce((s,q)=>s+q[k],0)/f.nodes.length
++ assert.ok(mean(a,'u')>20*mean(b,'u'),'basalt faster')
++ assert.ok(mean(b,'d')>mean(a,'d'),'andesite thicker')
++ assert.ok(a.nodes.at(-1).s>2*b.nodes.at(-1).s,'basalt runs farther')
++ // Jeffreys: u = rho g sin(theta) d^2 / (3 eta) at the vent.
++ const q=a.nodes[0],env=lavaEnvironment(vey),eta=LAVA_FAMILIES[basalt.family].eta0
++ const u=2450*env.g*q.slope*q.d*q.d/(3*eta)
++ assert.ok(Math.abs(u-q.u)/q.u<1e-6)
++})
++
++test('On a cooler world a flow cools downstream; on a world hotter than its melt it cannot',()=>{
++ const cool={...vey,temp:1120,eq:1120,id:'cool-vey'}
++ const f=traceFlow(cool,shield,0),hot=traceFlow(vey,shield,0)
++ assert.ok(f.nodes.at(-1).T<f.nodes[0].T-2,'cools: '+f.nodes[0].T+' to '+f.nodes.at(-1).T)
++ for(let i=1;i<f.nodes.length;i++)assert.ok(f.nodes[i].T<=f.nodes[i-1].T+1e-9)
++ const drop=t=>t.nodes[0].T-t.nodes.at(-1).T
++ assert.ok(drop(f)>drop(hot),'a hotter world cools its lava less')
++})
++
++test('The same flows whoever asks and wherever they stand',()=>{
++ const a=traceFlow(vey,shield,1),b=traceFlow(vey,{...shield},1)
++ assert.deepEqual(a.nodes.map(q=>q.T),b.nodes.map(q=>q.T))
++ const F1=lavaFrame(vey,dir(-101.05,-.3)),F2=lavaFrame(vey,dir(-101.0501,-.3001))
++ assert.equal(F1.key,F2.key,'the window snaps to a lattice')
++})
++
++test('The raster and lavaAt agree: what burns is what is drawn',()=>{
++ const F=lavaFrame(vey,dir(-101.05357,-.31653)),r=lavaRaster(vey,F),N=F.N
++ let checked=0,agree=0
++ for(let id=0;id<N*N&&checked<60;id+=97){
++  const edge=Math.abs(r.A[id*4])-r.A[id*4+1]
++  if(Math.abs(edge)<F.size/N*1.5||edge>2000)continue
++  const x=id%N,y=Math.floor(id/N)
++  const u=((x+.5)/N-.5)*F.size/F.R,v=((y+.5)/N-.5)*F.size/F.R
++  const p={x:F.c.x+u*F.X.x+v*F.Y.x,y:F.c.y+u*F.X.y+v*F.Y.y,z:F.c.z+u*F.X.z+v*F.Y.z}
++  const here=lavaAt(vey,p)
++  checked++
++  if(here.inside===edge<0)agree++
++ }
++ assert.ok(checked>20)
++ assert.ok(agree>=checked-1,agree+' of '+checked)
++ // Inside the active channel lavaAt reports the core temperature.
++ const f=ventFlows(vey,shield)[0],q=f.nodes.find(q=>!q.pool&&q.w>10)
++ const at=lavaAt(vey,q.p)
++ assert.equal(at.inside,true)
++ assert.ok(at.T>1300&&at.T<1500)
++ assert.equal(lavaAt(lookup('s3'),dir(0,0)),null)
++})
++
++// The shader's fit to Planck's law through the CIE observer.
++const g=(x,m,s1,s2)=>{const t=(x-m)*(x<m?s1:s2);return Math.exp(-.5*t*t)}
++const yBar=l=>.821*g(l,568.8,.0213,.0247)+.286*g(l,530.9,.0613,.0322)
++const planck=(l,T)=>{const m=l*1e-9,h=6.62607015e-34,c=299792458,k=1.380649e-23;return 2*h*c*c/m**5/Math.expm1(h*c/(m*k*T))}
++const luminance=T=>{let Y=0;for(let l=380;l<=780;l++)Y+=planck(l,T)*1e-9*yBar(l);return 683*Y}
++test('Hot rock\'s colour and brightness follow Planck\'s law',()=>{
++ const sunlitWhite=40700 // cd/m2: 128 klx over pi
++ const fit=T=>.0602*Math.exp(23900*(1/1400-1/T))
++ for(const T of [900,1000,1100,1200,1300,1400,1500,1600,1800,2000]){
++  const real=luminance(T)/sunlitWhite
++  assert.ok(Math.abs(fit(T)/real-1)<.12,T+' K: fit '+fit(T)+' against '+real)
++ }
++ // From 1400 K to 900 K the glow falls by four orders of magnitude.
++ assert.ok(fit(1400)/fit(900)>1e4)
++})
+-- 
+2.43.0
+

@@ -1,0 +1,217 @@
+{
+ "area": "pipeline",
+ "findings": [
+  {
+   "feature": "Orbit-to-ground hand-over (one descent vs separate scenes)",
+   "astra": "One renderer, one camera, no cut. /home/user/astra-universe/src/render.js:121 builds three full-screen passes from one mainFrag (sky, orbit = '#define ASTRA_ORBIT', scene). render.js:313 picks the orbit program while clearance >= 0.48 radii and the descent program below; both call the same shadeSurface. Inside the descent program src/terrain.js:812-813 returns the plain sphere above r=1.48 and fades ray-marched relief in between r=1.48 and 1.18, so the program swap is invisible. Further layers key on altitude in km: forest cover < 48 km (render.js:164), weather weight (36-h)/29 (render.js:234), groves < 2.8 km (render.js:252), close terrain patch < 0.7 km (render.js:268), rocks < 0.45 km (render.js:304). tests/continuity.mjs:17-45 asserts the terrain origin moves < 1e-4 chart units between 90 m and 1 m.",
+   "site": "Three separate scenes joined by a white-out and a route change, on every tier. (1) Universe map: /home/user/tilakpatell.com/src/components/universe/scene.js draws the planet as a textured sphere. (2) Dive: src/components/universe/entry.js:269-276 is 2.4 s long, the route changes at 2.1 s behind a cloud white-out, never nearer than 0.06 radius, gives up after 4 s. (3) /fly/:planet is a lazily loaded page (src/App.jsx:106) that comes up under a cover colour and a LoadingVeil 'Coming down over …' (src/pages/Fly.jsx:186), waits for first ground, up to 8 s for kit models, then a warm draw (src/components/expanse/flight/module.js:96, 422-446), and starts 320 m over the ground (src/lib/land/flight/arrival.js:34) or a 6 s seeded arrival out of cloud (flight/arrive/plan.js:59). Leaving is the reverse: climb past 4,000 m (src/lib/land/flight/touchdown.js:42), 0.6 s cover fade (flight/landing.js:65), navigate back to the map (Fly.jsx:174).",
+   "verdict": "different-and-cheaper",
+   "visible": "high",
+   "siteFiles": "/home/user/tilakpatell.com/src/components/universe/landing/sceneLanding.js, src/components/universe/entry.js, src/pages/Universe.jsx, src/pages/Fly.jsx, src/components/expanse/flight/module.js, src/components/expanse/flight/arrive/{plan,run,prepare}.js, src/components/expanse/shared/flight.js, src/lib/land/flight/arrival.js, src/lib/land/flight/touchdown.js"
+  },
+  {
+   "feature": "Altitude range and planet scale covered by one picture",
+   "astra": "A body is drawn at its catalogue radius from 2,400 radii out (uDraw = d<2400, /home/user/astra-universe/src/render.js:270) down to 1 m over the ground (minimum altitude .001 km for solids, src/nav.js:17; tests/continuity.mjs:32 checks views at 90, 35, 20, 10, 5, 2, 1 m). Every altitude in between is drawable.",
+   "site": "Two unrelated scales with a gap. On the map the planet is a sphere of map-unit radius whose air tops at 1.2 radii (/home/user/tilakpatell.com/src/components/universe/entry.js:34) and the ship never goes under 0.06 radius (entry.js:273). In /fly the same planet is a 15-60 km radius sphere (moons 15 km) flown on a local chart (src/lib/land/flight/generated.js:33), streamed only to 24,576 m (Low, Mid, any touch), 32,768 m (High) or 40,960 m (Ultra) from the ship (src/lib/land/flight/quadtree.js:20-23), fogged out by min(38,000, range x 0.93) m (src/components/expanse/flight/scene.js:157-159), with a 4,000 m ceiling (touchdown.js:42). Nothing is drawn for the band between 4 km and orbit on any tier.",
+   "verdict": "different-and-cheaper",
+   "visible": "high",
+   "siteFiles": "/home/user/tilakpatell.com/src/lib/land/flight/generated.js, src/lib/land/flight/quadtree.js, src/lib/land/flight/touchdown.js, src/components/expanse/flight/scene.js, src/components/universe/entry.js"
+  },
+  {
+   "feature": "Generated planet seen from orbit: resolution of the surface",
+   "astra": "No baked planet map. The orbit program evaluates the same procedural surface per screen pixel, so detail scales with the canvas (up to 3840 px long edge, see resolution finding): 7 coastline octaves at frequencies 3.1 to 562 (/home/user/astra-universe/src/render.js:96-97, src/terrain.js:502-512) plus four finer shore terms up to frequency 27,713 (terrain.js:514-515), a 512x512 noise lattice (terrain.js:15), relief.webp 2048x2048 and seadetail.webp 4096x4096 (identify).",
+   "site": "A worker-baked equirectangular map of the ground worn on a sphere, plus procedural FBM under it. Map size by tier (/home/user/tilakpatell.com/src/lib/land/flight/orbitMapSize.js:19-20): Low and Mid 256x128 only; High and Ultra 512x256 first, 2048x1024 once the disc is over 200 px tall (src/components/galaxy/bodies.js:337), and a 4096x2048 close map once over 750 px (bodies.js:530-531), High/Ultra only (src/components/expanse/shared/flight.js:115-117) and not on a small/compact device (src/components/universe/landing/sceneLanding.js:187). Sphere mesh 128x96 segments, 256x192 on Ultra, 64x48 for small bodies and moons (bodies.js:318-322). FBM octaves 9 (Ultra 11, small 5) plus 2 (High) or 4 (Ultra) near octaves above 300 px (bodies.js:323, 331-339). Astra's native relief (site copy is 4096x4096) is read only on High/Ultra above 190 px (src/components/galaxy/astraOrbit.js:89-92).",
+   "verdict": "lower-resolution",
+   "visible": "high",
+   "siteFiles": "/home/user/tilakpatell.com/src/lib/land/flight/orbitMapSize.js, src/lib/land/flight/orbitMaps.js, src/lib/land/flight/orbitMap.js, src/components/galaxy/bodies.js, src/components/galaxy/bodySkin.js, src/components/galaxy/astraOrbit.js, src/components/universe/budget.js (planetMap rows 56-59), src/components/expanse/shared/flight.js"
+  },
+  {
+   "feature": "Terrain in flight (low altitude): per-pixel ray march vs streamed mesh",
+   "astra": "Height field ray-marched per pixel in the descent program. Main march: int(25 + 21q + grazing x (29 + 66q)) steps, so 46 to 141 at quality 1 and 29 to 73 at Eco 0.22, +67 inside a vent, +48 on high Earth ground (/home/user/astra-universe/src/terrain.js:862-864), with 2 secant refinements when q > 0.48 (terrain.js:888-889). Extra samples are concentrated on grazing rays so a distant range is not hidden (terrain.js:859-861). Horizon is the true sphere limb.",
+   "site": "Quadtree of meshes made in a worker: root 16,384 m, depth 6, finest leaf 256 m, split at 1.6 tile widths (/home/user/tilakpatell.com/src/lib/land/flight/quadtree.js:14-16). Grid per leaf 65x65 on High and Ultra (4 m per vertex at the finest), 33x33 on Low and Mid (8 m) (src/components/expanse/flight/groundCore.js:96). Split factor 1.8 High, 2.05 Ultra, 1.6 Low/Mid/touch (quadtree.js:27-30). Uploads per frame 1/2/3/3 (groundCore.js:94). Under load the ground drops one tier at pace level 2 and two at level 4 (flight/module.js:163-166, 594-595). Ground material is three's standard material with Astra-derived GLSL spliced in and no displacement (src/components/expanse/flight/astraStone.js:4-6).",
+   "verdict": "different-and-cheaper",
+   "visible": "high",
+   "siteFiles": "/home/user/tilakpatell.com/src/lib/land/flight/quadtree.js, src/components/expanse/flight/groundCore.js, src/components/expanse/flight/ground.js, src/lib/land/flight/leafMesh.js, src/components/expanse/flight/terrain.worker.js, src/lib/land/flight/astraRelief.js, src/lib/land/flight/sphereField.js"
+  },
+  {
+   "feature": "Detail on the ground (standing or walking height)",
+   "astra": "Below clearance < 2.5% of relief height the shader switches to a close patch anchored in a power-of-two metre cell (/home/user/astra-universe/src/terrain.js:827-835): int(73 + 45q) + 6 steps (124 at quality 1, 88 at Eco) with 2 + 2q secant refinements and a hit tolerance of max(0.00012, t x 0.00017) cells (terrain.js:755-767), blended to the far march between 2.5% and 6.5% (terrain.js:832). Shading taps: ridge 8 (4 below q 0.6), normal 8 (4 below 0.44), contact 14 (9), shadow 5 / 3 / 2 at q > 0.93 / > 0.48 / else (src/render.js:270). 4096x4096 strata, forest floor, melt and bark scans are always resident (render.js:314). Rock meshes under 0.45 km, groves under 2.8 km (render.js:252, 304).",
+   "site": "The same 256 m leaf as in flight: 4 m vertex spacing on High/Ultra, 8 m on Low/Mid (/home/user/tilakpatell.com/src/components/expanse/flight/groundCore.js:96); finer relief is normal/colour only. Astra's 4096x4096 scans (strata, forestfloor, melt pairs; byte-identical copies under public/astra) load only on High and Ultra, never on touch (src/components/expanse/flight/astraSurface.js:10-15), and fade out between 20 m and 120 m (src/components/expanse/flight/ground.js:50). Mid gets the analytic Astra material without scans; Low gets no Astra surface at all (astraSurface.js:25). Sun shadow map only High (2048, +-120 m) and Ultra (4096, +-160 m), never on touch (src/components/expanse/flight/lightRules.js:62-68; src/lib/device.js:69-72). Clutter pools halved on Low (ground.js:326); kit model bands 30/45/70/110 m near and 90/140/220/400 m mid for Low/Mid/High/Ultra (src/lib/budgets.js:55-58).",
+   "verdict": "different-and-cheaper",
+   "visible": "high",
+   "siteFiles": "/home/user/tilakpatell.com/src/components/expanse/flight/groundCore.js, src/components/expanse/flight/ground.js, src/components/expanse/flight/astraSurface.js, src/components/expanse/flight/astraStone.js, src/components/expanse/flight/lightRules.js, src/components/expanse/flight/flightLight.js, src/components/expanse/flight/tuftField.js, src/lib/budgets.js"
+  },
+  {
+   "feature": "Render resolution modes and supersampling",
+   "astra": "Four modes in View settings: Auto, Ultra, 4K, Eco (/home/user/astra-universe/src/panels.js:114). src/main.js:76: 4K = 3840 px long edge whatever the window; Ultra = min(4096/long edge, max(1.8, devicePixelRatio x 1.25)); Eco = 0.73; Auto = min(1.4, dpr) x scale, or 3840 px long edge x scale when the GPU string matches RTX 4090/5080/5090/6000 (src/render.js:114). Hard cap 4096 px per side (render.js:192). On a 1920x1080 window: Ultra 3456x1944, 4K 3840x2160, Eco 1402x788. The star/survey sky is a separate target at full size, dropped to 0.54 only by day under 18 km with air and quality < 1 (render.js:196-199).",
+   "site": "Pixel ratio from the tier row (/home/user/tilakpatell.com/src/lib/device.js:69-72, 337-341): Ultra at least 1.5x a 1x screen, High at least 1.25x, both capped at 2x; Mid capped at 1.5x with no minimum; Low 1x. On 1920x1080 that is 2880x1620 (Ultra), 2400x1350 (High), 1920x1080 (Mid, Low). A Sharpness setting of 0.5 to 2 scales the screen ratio (device.js:250-254), so 3840x2160 is reachable only by hand and never past 2x. The map draws the extra pixels inside its post chain and folds down or FSR-upscales to a screen-sized canvas (src/components/universe/module.js:9-13, 27-28); the flight draws at the runtime ratio (src/runtime/quality.js:144-146). No fixed 3840 long-edge mode and no 4096-side cap of its own; limit is the chip's max side (src/lib/three/renderer.js:22-33).",
+   "verdict": "lower-resolution",
+   "visible": "medium",
+   "siteFiles": "/home/user/tilakpatell.com/src/lib/device.js (BUDGETS, pixelRatio, sharpness), src/runtime/quality.js, src/components/universe/module.js, src/components/universe/scene.js:556-557, src/components/universe/post.js, src/lib/video.js"
+  },
+  {
+   "feature": "Where the site falls back to cheaper versions by tier",
+   "astra": "One code path for every machine; only uQuality and the pixel ratio change (/home/user/astra-universe/src/main.js:75-76). Capability fallbacks are two: the 16384x8192 Earth height grid is halved or quartered by maxTextureSize (src/earthrelief.js:70-71), and the 8192x5504 galactic16 atlas is skipped under an 8192 texture limit (src/render.js:100-101).",
+   "site": "Astra-derived layers are switched off by tier. Orbit clouds/air/relief shell: High and Ultra only (/home/user/tilakpatell.com/src/components/galaxy/bodies.js:591); Low and Mid keep the older body shader. Flight sky air: off on Low except gas giants (src/components/expanse/flight/sky.js:378); cloud octaves 3/4/5/5 and lit clouds off on Low, veil only High/Ultra (sky.js:359). 4096x2048 weather fronts: High/Ultra desktop only, texture limit >= 4096, not phone, not data saver, memory >= 4 GB (src/components/expanse/flight/astraAir.js:25-31). Gas-deck march 8/13/21/29 steps (src/components/expanse/flight/astraGiant.js:9). Water: rich surface High/Ultra non-touch, wave map off on Low and touch (src/components/expanse/flight/water.js:40, 55). Night chart off on Low (flight/scene.js:144); sky survey High/Ultra with 4096 limit, 8192 Milky Way only Ultra with >= 8 GB (src/components/universe/sky/survey.js:11, 25-29); Low and small devices get a baked band (src/components/universe/sky/index.js:50). Systems built whole near the ship: 1/1/2/3 (src/components/universe/budget.js:56-59). Touch always takes the Low/Mid branch for view range, scans, shadows and fronts.",
+   "verdict": "lower-resolution",
+   "visible": "medium",
+   "siteFiles": "/home/user/tilakpatell.com/src/components/galaxy/bodies.js, src/components/expanse/flight/sky.js, src/components/expanse/flight/astraAir.js, src/components/expanse/flight/astraGiant.js, src/components/expanse/flight/water.js, src/components/expanse/flight/astraSurface.js, src/components/universe/sky/survey.js, src/components/universe/sky/index.js, src/components/universe/budget.js, src/lib/budgets.js"
+  },
+  {
+   "feature": "Quality setting: what one level changes (uQuality vs tiers)",
+   "astra": "A single float uQuality: 1 on Ultra, 4K and high-end Auto, 0.22 on Eco, clamp((scale-0.5) x 2, 0.24, 1) on Auto (/home/user/astra-universe/src/main.js:75). It scales ray budgets only: far terrain steps 25+21q (+grazing 29+66q) (src/terrain.js:862), close steps 73+45q (terrain.js:755), refinements 2+2q (terrain.js:767); air samples 7+19q near the ground, 3+8q from orbit, 3+3q high-shell samples, plus min(9+10q, 0.46 x thickness) (src/air.js:281-285); cloud shadow taps 5/3/2 and ridge 8/4, normal 8/4, contact 14/9 (src/render.js:270); cloud self-shadow above 0.4 (air.js:332), terrain shadow test above 0.36 (terrain.js:1368), rock detail above 0.34 (terrain.js:1443), edge resolve above 0.39 (render.js:311). Maps, octave count (7, render.js:97) and content never change.",
+   "site": "Four discrete levels Low/Mid/High/Ultra chosen from a GPU score (/home/user/tilakpatell.com/src/lib/device.js:84-101) or by hand. A level changes assets and counts, not ray budgets: orbit map 256x128 vs 2048x1024 (+4096x2048), leaf grid 33 vs 65, view radius 24.6/24.6/32.8/41 km, scans on or off, shadow map none/none/2048/4096, MSAA 0/2/4/8, anisotropy 1/4/16/16 (device.js:69-72), budgets rows for props 0.5/0.75/1/1.5 and grass 0.25/0.5/1/2 (src/lib/budgets.js:55-58). The only march counts are the gas deck 8/13/21/29 (flight/astraGiant.js:9) and the atmosphere shell 7, more on Ultra (src/components/galaxy/bodies.js:621).",
+   "verdict": "different-and-cheaper",
+   "visible": "medium",
+   "siteFiles": "/home/user/tilakpatell.com/src/lib/device.js, src/lib/budgets.js, src/lib/detail.js, src/components/universe/budget.js, src/lib/land/flight/orbitMapSize.js, src/lib/land/flight/quadtree.js, src/components/expanse/flight/groundCore.js"
+  },
+  {
+   "feature": "Single shader path for planet, air and sky",
+   "astra": "/home/user/astra-universe/src/shader.js:1-11, 51-66 concatenates air, terrain, giant and quasar GLSL into one mainFrag; src/render.js:121 compiles it twice (orbit define, full) plus one sky fragment. Every solid, gas giant, star and quasar goes through the same main() (shader.js:108-186) with one film curve (shader.js:67-71), so the planet looks the same at every distance. Mesh overlays (icebergs, grove, rocks, eruption, weather, craft) are drawn after it into the same depth (render.js:301-310).",
+   "site": "Three unrelated material systems, so the look is re-derived on each side of the scene swap. Orbit: the galaxy body ShaderMaterial with Astra air/cloud code spliced in by string replacement (/home/user/tilakpatell.com/src/components/galaxy/astraOrbit.js:114-148, src/components/galaxy/astraShell.js). Flight ground: MeshStandardMaterial from lib/three/groundLook with Astra-adapted GLSL injected in onBeforeCompile (src/components/expanse/flight/astraSurface.js:56-71). Flight sky: a separate dome shader (src/components/expanse/flight/sky.js). Tone mapping differs too: the map's own shoulder curve in post (src/components/universe/post.js:14-17) vs the flight's renderer tone map with a meter (src/components/expanse/flight/lightRules.js:36). Same on all tiers.",
+   "verdict": "different-and-cheaper",
+   "visible": "medium",
+   "siteFiles": "/home/user/tilakpatell.com/src/components/galaxy/bodyShaders.js, src/components/galaxy/astraOrbit.js, src/components/galaxy/astraShell.js, src/components/expanse/flight/astraSurface.js, src/components/expanse/flight/astraStone.js, src/components/expanse/flight/sky.js, src/lib/three/groundLook.js"
+  },
+  {
+   "feature": "What is ported verbatim and what is re-implemented",
+   "astra": "Source is /home/user/astra-universe/src (29,650 lines; terrain.js 1,707, render.js 338, shader.js 186) at commit a9405eea79a0c5eb35ab15815c33041b133496f2 (git rev-parse HEAD). The picture's core is intersectTerrain/trCloseHit/shadeSurface in terrain.js, applyAir in air.js, the draw loop in render.js and resolve.js.",
+   "site": "Verbatim, whole: the complete Astra build is shipped as a standalone page, /home/user/tilakpatell.com/public/astra/explorer/explorer.mjs (1,473,651 bytes, manifest.json rev a9405ee, 75 assets), linked from the Universe menu (src/components/universe/menu/SiteTab.jsx:46). It is a separate document, not part of the map or /fly; its entry redirects handhelds, sets the Earth grid to 16384/8192/4096 by tier and asks before a 155 MB download (public/astra/explorer/index.html). Verbatim inside src (share of code lines found unchanged in Astra's source, whitespace ignored): universe/sky/astraBandShader.js 77% (166/215), galaxy/astraGiantDeck.js 67% (73/108), universe/sky/galaxyVolume.js 59% (78/131), universe/sky/galaxyStars.js 36%. Adapted: sky/starNeighbours.js 16%, nebula/nursery.js 15%, flight/astraGlacier.js 15%, galaxy/astraShell.js 10%. Re-implemented (0-4% shared lines; headers say 'adapted' or 'scaled to flight metres'): lib/land/flight/astraRelief.js, astraClimate.js, astraTectonics.js, astraVolcano.js, astraQuake.js, lib/space/astra.js, lib/three/astraFusion.js, flight/astraStone.js, astraAir.js, astraGiant.js, astraSurface.js, astraTrees.js, astraEruption.js, astraNight.js. Not ported at all: the terrain ray march, render.js's frame assembly, resolve.js, main.js's graphics modes.",
+   "verdict": "different-and-cheaper",
+   "visible": "medium",
+   "siteFiles": "/home/user/tilakpatell.com/src/lib/land/flight/astra*.js, src/components/expanse/flight/astra*.js, src/components/galaxy/astra*.js, src/lib/space/astra.js, src/components/universe/sky/astraBandShader.js, scripts/astra-explorer.mjs, public/astra/explorer/"
+  },
+  {
+   "feature": "What is loaded lazily, and texture residency",
+   "astra": "Orbit first: sky and orbit programs compile at boot, the descent program compiles in the background (compileAsync) while the view is already in orbit (/home/user/astra-universe/src/render.js:316-336). 13 ground textures are requested at boot and uploaded one per frame (render.js:314, 318, 328-332). A descent asked for early is held with a 'Preparing descent' counter and resumes itself (src/main.js:81-91). After that nothing is evicted: earth.jpg 8192x4096, earth_nightmap 8192x4096, mars 8192x4096, galactic16 8192x5504, 4096x4096 scans all stay resident. Anisotropy 4 (render.js:84).",
+   "site": "Everything is on demand. The /fly page and its module are a lazy chunk (/home/user/tilakpatell.com/src/App.jsx:106). Orbit maps are baked per planet in workers, first map then finer ones as the disc grows, LRU cap 16 with a 2048 map counting 16 (src/lib/land/flight/orbitMaps.js:20-31). Astra weather is read once a disc passes 52 px, relief past 190 px (src/components/galaxy/astraOrbit.js:80-92). Authored-world maps enter within 12 radii and leave at 15, two worlds at most on High/Ultra (docs/assets/astra-resolution.md:42-45). In flight: leaves stream at 1-3 uploads a frame, scans and the weather map fade in when they arrive (flight/astraSurface.js:73-90; flight/astraAir.js:33-45), kit and landmark models arrive behind the first frames (flight/module.js:206-238). Each landing pays the cover and prepare again; Astra pays once. Anisotropy 16 on High/Ultra, 4 Mid, 1 Low (src/lib/device.js:69-72).",
+   "verdict": "same",
+   "visible": "medium",
+   "siteFiles": "/home/user/tilakpatell.com/src/lib/land/flight/orbitMaps.js, src/components/galaxy/astraOrbit.js, src/components/galaxy/shared/astraMaps.js, src/components/universe/nearMaps.js, src/components/universe/planetMaps.js, src/components/expanse/flight/module.js, src/components/expanse/flight/firstGround.js"
+  },
+  {
+   "feature": "Adaptive resolution under load (Auto)",
+   "astra": "Auto measures fps over 35 frames / 600 ms and moves a scale by -0.066 under 33 fps or +0.042 over 54 fps, at most every 1.2 s, floor 0.59 (0.69 on the recognised high-end cards) (/home/user/astra-universe/src/main.js:66-73). Scale lowers both pixel ratio and uQuality together (main.js:75-76). Ultra, 4K and Eco are fixed.",
+   "site": "Runtime pace steps 1, 0.85, 0.78, 0.72, 0.67 with an 8 s clean wait before climbing (/home/user/tilakpatell.com/src/lib/three/pace.js:80-83); the map softens through its post over steps 1, 0.85, 0.72, 0.6, 0.5 without resizing the canvas (pace.js:77; src/components/universe/qualityStep.js:20-33) and has a Fixed/Adaptive choice (src/lib/video.js:51). High and Ultra hold their resolution and never step down (src/lib/device.js:301; src/runtime/index.js:134); only Low and Mid soften. The flight sheds ground tier instead (flight/module.js:163-166). A node-renderer path starts Ultra at 0.77 and High at 0.67 internal scale on a 4K buffer (src/runtime/quality.js:78-82), which does not apply to the 'glsl' map or flight.",
+   "verdict": "same",
+   "visible": "low",
+   "siteFiles": "/home/user/tilakpatell.com/src/lib/three/pace.js, src/runtime/quality.js, src/components/universe/qualityStep.js, src/components/expanse/flight/module.js"
+  },
+  {
+   "feature": "Final edge resolve / antialiasing",
+   "astra": "Canvas MSAA (antialias:true, /home/user/astra-universe/src/render.js:75) does nothing for a full-screen ray-marched quad, so a spatial resolve runs over the finished frame when quality > 0.39 (render.js:311): 5-tap luminance edge detect, directional 4-tap blend, no frame history so nothing ghosts (src/resolve.js:1-3, 54-72). Hot lava adds a 4-level glow cascade at 1/4 to 1/32 size (resolve.js:30-41).",
+   "site": "Geometry-based, so hardware MSAA works: 8 samples Ultra, 4 High, 2 Mid, 0 Low (/home/user/tilakpatell.com/src/lib/device.js:69-72). The map draws into a half-float multisampled target, with SMAA where no samples are taken, FSR 1 upscale, RCAS sharpening and a 13-tap mip-chain bloom (src/components/universe/post.js:1-35, 575-589). The flight has no post chain (shading 'glsl', flight/module.js:178; no composer in src/components/expanse/flight), so it relies on canvas MSAA and supersampling only.",
+   "verdict": "same",
+   "visible": "low",
+   "siteFiles": "/home/user/tilakpatell.com/src/components/universe/post.js, src/lib/three/finish.js, src/runtime/webgl.js, src/components/expanse/flight/module.js"
+  },
+  {
+   "feature": "Precision and anchoring near the ground",
+   "astra": "The eye's low-order bits are passed separately (uTerrainLo, /home/user/astra-universe/src/render.js:270) and the close patch is anchored to a fixed power-of-two cell, not the camera (src/terrain.js:835). tests/continuity.mjs:47-74 allows under 0.01 m of terrain jump across the prime meridian and across a change of tangent projection, on all four solid classes.",
+   "site": "A floating origin moved in 50,000 m cells (/home/user/tilakpatell.com/src/runtime/origin.js:13) with every tiling period dividing 32,768 m so phase survives a rebase (src/components/expanse/flight/astraSurface.js:17-19; src/components/expanse/flight/astraAir.js:10). Terrain is real triangles from the worker, so contact, walking and collision meet the drawn ground exactly. All tiers.",
+   "verdict": "same",
+   "visible": "low",
+   "siteFiles": "/home/user/tilakpatell.com/src/runtime/origin.js, src/components/expanse/flight/astraSurface.js, src/components/expanse/flight/astraAir.js"
+  },
+  {
+   "feature": "4K photograph of the current view",
+   "astra": "Key I renders the current frame once more at 3840x2160, dpr 1, quality 1, 16:9 regardless of window or graphics mode, and saves a PNG (/home/user/astra-universe/src/main.js:45-58, 98-103).",
+   "site": "missing in the Universe map and in /fly: no canvas export in src/components/universe or src/components/expanse apart from a small portrait read-back (/home/user/tilakpatell.com/src/components/universe/places/leadShot.js:1-6). Only the embedded standalone Explorer page offers it (src/components/universe/menu/SiteTab.jsx:46-48). All tiers.",
+   "verdict": "missing",
+   "visible": "low",
+   "siteFiles": "/home/user/tilakpatell.com/src/components/universe/scene.js, src/components/universe/post.js, src/components/expanse/flight/module.js, src/components/universe/menu/"
+  },
+  {
+   "feature": "Shared source maps copied from Astra",
+   "astra": "/home/user/astra-universe/assets (identify): strata, stratanormal, forestfloor, forestnormal, melt, meltgrain, seadetail, bark, barknormal 4096x4096; relief.webp 2048x2048; earth.jpg, earth_nightmap, mars, stars_milky_way 8192x4096; galactic16 8192x5504; jupiter, mercury, moon, neptune 4096x2048; topo.jpg 4096x2048.",
+   "site": "Same files at the same pixel sizes under /home/user/tilakpatell.com/public/astra (strata.webp is byte-identical by cmp; seadetail, stratanormal same byte counts). relief.webp is 4096x4096 on the site against Astra's 2048x2048, and the site adds weather.webp 4096x2048 with a 2048x1024 weather-sm. The files match; the shortfall is who is allowed to load them: scans and weather only High/Ultra desktop, 8192 Earth pair only with an 8192 texture limit and 8 GB or an Ultra rating, Mid/Low/phones get site sizes and flat relief (docs/assets/astra-resolution.md:33-41).",
+   "verdict": "same",
+   "visible": "low",
+   "siteFiles": "/home/user/tilakpatell.com/public/astra/, src/components/universe/planetMaps.js, src/components/universe/nearMaps.js, src/components/universe/deepScans.js, scripts/astra-assets.mjs"
+  }
+ ],
+ "siteExtras": "The site has things in this area that Astra lacks. (1) A four-level device grade (Low/Mid/High/Ultra) chosen automatically from a GPU score with memory, core, phone and data-saver signals, plus a per-chip cap and a hand override (/home/user/tilakpatell.com/src/lib/device.js:84-128); Astra recognises only four GPU names (/home/user/astra-universe/src/render.js:114). (2) Real MSAA (up to 8 samples), SMAA, FSR 1 upscale, RCAS sharpening and an HDR bloom chain on the map (src/components/universe/post.js), and anisotropy 16 against Astra's 4. (3) A Sharpness slider (0.5-2) and a Fixed/Adaptive resolution choice; High and Ultra never drop resolution under load (device.js:301). (4) Collidable, walkable terrain made of real triangles in a worker with a floating origin, sun shadow maps (2048/4096), landing, walking, clutter pools, landmark models and multiplayer in the same scene (src/components/expanse/flight/module.js). (5) Worker-baked orbit maps with an LRU cache, cancellation and a 4096x2048 close refinement baked in 64-row strips on up to 4 workers (src/lib/land/flight/orbitMaps.js:61-63). (6) Near-set texture residency with eviction (docs/assets/astra-resolution.md:42-45), touch-tablet support, download consent for heavy worlds (device.js:361-369). (7) A larger relief field (4096x4096 against Astra's 2048x2048) and a baked 4096x2048 weather volume. (8) The entire Astra viewer is also shipped unchanged as a standalone page at public/astra/explorer, pinned to the same commit as the Astra checkout.",
+ "verdicts": [
+  {
+   "feature": "Orbit-to-ground hand-over (one descent vs separate scenes)",
+   "holds": true,
+   "correction": "Holds; every cited line checked. Two small additions: a /fly page opened directly (not from the map) starts at START.up 300 m, speed 160 (/home/user/tilakpatell.com/src/components/expanse/flight/module.js:160), not ARRIVE.up 320. The 4,000 m climb-out exists only when the flight was entered from the Universe (module.js:304 climbOut, module.js:580 orbit: LEAVE.alt)."
+  },
+  {
+   "feature": "Altitude range and planet scale covered by one picture",
+   "holds": true,
+   "correction": "Holds on scale, streaming radii and the gap. One number is imprecise: min(38,000, range x 0.93) is only the upper limit handed to visibility() (/home/user/tilakpatell.com/src/components/expanse/flight/scene.js:158). Actual fog far (src/components/expanse/flight/weathering.js:35-42): Low/Mid/touch (range 24,576, not 'extended') = spec.fog.far, default 21,000 m x reach; airless bodies = the limit (22,855 m Low/Mid, 30,474 m High, 38,000 m Ultra); High/Ultra with air = min(limit, max(far, limit x (1 - 0.44 x haze) x reach)). The 24,576 m radius also applies to any spec without spec.astra (quadtree.js:21). The 4,000 m ceiling applies only when arriving from the map (module.js:580)."
+  },
+  {
+   "feature": "Generated planet seen from orbit: resolution of the surface",
+   "holds": true,
+   "correction": "Holds. Citation drift only: relief read is astraOrbit.js:87-90 (px > 190 and sharp = high/ultra, astraOrbit.js:43); the close map's 4096x2048 size is set at src/lib/land/flight/orbitMaps.js:66. Astra canvas cap is 4096 px per side (render.js:192), 3840 is the 4K mode. Site relief.webp is 4096x4096 (25.5 MB) and differs from Astra's 2048x2048 file (7.4 MB); the Astra original sits unchanged at public/astra/explorer/assets/relief.webp."
+  },
+  {
+   "feature": "Terrain in flight (low altitude): per-pixel ray march vs streamed mesh",
+   "holds": true,
+   "correction": "Holds; step counts recomputed (46-141 at q=1, 29-73 at q=0.22; +67 vent terrain.js:864; +48 high Earth ground is terrain.js:865). Site citations are off by two lines: gridFor is groundCore.js:94, UPLOADS_PER_FRAME groundCore.js:92. The ground tier shed (module.js:163-166, 594-595) is unreachable on High and Ultra: the runtime pace is created with steady: holdsSharp (src/runtime/index.js:134; src/lib/device.js:301; src/lib/three/pace.js:58-60, 210), so the level never rises there. In practice only Mid drops to Low (grid stays 33x33, uploads 2 to 1 per frame)."
+  },
+  {
+   "feature": "Detail on the ground (standing or walking height)",
+   "holds": true,
+   "correction": "Holds; close-march numbers confirmed (124 / 88 steps, tolerance at terrain.js:771, blend terrain.js:832). Small fixes: uShadowTaps 5/3/2 are cloud-shadow taps in air (src/air.js:236-240), not terrain shadow; site grid line is groundCore.js:94; scan fade constant is ground.js:51 (20 m to 120 m for the ship, 90 m on foot per ground.js:47-48); scans are also withheld on spec.soft worlds and chosen per type: lava melt+meltgrain, forest forestfloor+forestnormal, else strata+stratanormal (astraSurface.js:10-15). Flight sun shadow gating confirmed at lightRules.js:62-68 (Mid's 1024 row in device.js:71 is not used by the flight)."
+  },
+  {
+   "feature": "Render resolution modes and supersampling",
+   "holds": true,
+   "correction": "Holds; 3456x1944 / 3840x2160 / 1402x788 and 2880x1620 / 2400x1350 / 1920x1080 recomputed. Citation fix: the runtime ratio is quality.js:154-156 (get ratio) and src/runtime/runtime.js:353, not quality.js:144-146. Addition: in the runtime, any Sharpness other than 1 replaces the tier minimum instead of scaling it (screen = dpr x k, src/runtime/quality.js:102), so Sharpness 1.1 on a 1x screen at Ultra draws 1.1x, below the default 1.5x; lib/device.js:340 multiplies max(dpr, minRatio) instead. Mid tops out at 1.5x (2880x1620) even at Sharpness 2."
+  },
+  {
+   "feature": "Where the site falls back to cheaper versions by tier",
+   "holds": true,
+   "correction": "Holds; all cited gates confirmed (bodies.js:591, sky.js:359/378, astraAir.js:25-31, astraGiant.js:9, water.js:40/55, flight/scene.js:144, survey.js:10-13 and 25-29, sky/index.js:50, universe/budget.js:56-59). Note the 8K Milky Way needs device().memory >= 8, so a browser that does not report memory gets the 4K one even on Ultra (survey.js:26)."
+  },
+  {
+   "feature": "Quality setting: what one level changes (uQuality vs tiers)",
+   "holds": false,
+   "correction": "Astra side right (cloud-shadow taps are air.js:236-240). Site side has two errors. (1) 'The only march counts are the gas deck and the atmosphere shell' is wrong: the map's nebula march is tiered, near steps 12/20/32 and far 4/5/6 for Low/Mid/High+Ultra, volume 32/48/64 (/home/user/tilakpatell.com/src/components/universe/budget.js:49-53), and flight cloud noise octaves are 3/4/5/5 (flight/sky.js:359). (2) MSAA 0/2/4/8 is only a cap (src/lib/video.js:58): samplesAt returns at most 4, 2 from ratio 1.25, 0 from 1.75 (src/lib/three/finish.js:28-31; src/runtime/chain.js:65), so the map gets 2 samples at Ultra 1.5x and High 1.25x, and the flight draws straight to a canvas with antialias on/off only. Auto also never picks Ultra for an ungraded chip (Firefox, Safari 'Apple GPU'): High (device.js:85-87); iPads and phones are Mid (device.js:105, 113-117)."
+  },
+  {
+   "feature": "Single shader path for planet, air and sky",
+   "holds": true,
+   "correction": "Holds. Citation fixes: astraFragment is astraOrbit.js:117-149; METER is lightRules.js:35; the flight's tone map is the runtime default THREE.NeutralToneMapping (src/runtime/webgl.js:197) with exposure metered in flightLight.js:63. Astra concatenation is shader.js:65, film curve shader.js:66-70."
+  },
+  {
+   "feature": "What is ported verbatim and what is re-implemented",
+   "holds": true,
+   "correction": "Holds in substance. Line counts, commit a9405ee, explorer.mjs 1,473,651 bytes, manifest rev and 75 assets, SiteTab.jsx:46 and the index.html handheld redirect / 16384-8192-4096 grid / 155 MB prompt (index.html:65-73) confirmed. The percentages depend on method: my recount (lines of 14+ characters, whitespace stripped, against all of Astra src) gives astraBandShader 74% (190/257), astraGiantDeck 69% (92/133), galaxyVolume 57% (100/176), galaxyStars 47% (78/167), starNeighbours 15%, nursery 14%, astraGlacier 18%, astraShell 11%, and 0-6% for the files listed as re-implemented. Same ordering and conclusion. public/astra/explorer/assets holds 63 files; the other 12 manifest entries live in public/astra, public/astra/sky and public/astra/woodland."
+  },
+  {
+   "feature": "What is loaded lazily, and texture residency",
+   "holds": false,
+   "correction": "Facts confirmed, verdict not fair. Astra keeps everything resident and pays the descent preparation once (render.js:316-336; 13 warm textures at render.js:314). The site evicts and re-bakes: the orbit-map cache cap is 16 and one 2048x1024 map weighs 16 (/home/user/tilakpatell.com/src/lib/land/flight/orbitMaps.js:25-26, 114, 194), so High/Ultra hold about one fine generated map at a time; the 4096x2048 close map is outside the cache and dropped on release (orbitMaps.js:27-29); weather/relief maps are disposed when the last user goes (src/components/galaxy/shared/astraMaps.js:26-33); every landing repeats cover, first-ground wait, up to 8 s kit wait and warm draw. That is 'different-and-cheaper', not 'same'. Citation fix: the 12/15 radii and two-world rule is docs/assets/astra-resolution.md:41. Astra maps load with anisotropy 4 on the site too (astraMaps.js:12)."
+  },
+  {
+   "feature": "Adaptive resolution under load (Auto)",
+   "holds": true,
+   "correction": "Holds. Fixes: UHD_START 0.77/0.67 is quality.js:70 (headroomAt is 79-84); nothing in src/components/universe or the flight reads quality.internal, confirming it does not apply. Astra's Auto also waits 2.6 s after reaching orbit (main.js:69) and measures over 35 frames/600 ms or 5 frames/1500 ms (main.js:67). 'The flight sheds ground tier instead' applies to Low/Mid only: with steady: holdsSharp (src/runtime/index.js:134; pace.js:210) High and Ultra neither soften nor shed in /fly."
+  },
+  {
+   "feature": "Final edge resolve / antialiasing",
+   "holds": false,
+   "correction": "Astra side right (render.js:75, 311; resolve.js:30-41, 54-72). The site sample counts are wrong as applied. 8/4/2/0 in device.js:69-72 is a cap (the msaa setting, src/lib/video.js:58). The map's target takes samplesAt(ratio) = 4 below ratio 1.25, 2 from 1.25, 0 from 1.75 (src/lib/three/finish.js:28-31; universe/post.js:588), capped by that row: Ultra at 1.5x and High at 1.25x on a 1x screen get 2 samples, Mid at 1x gets 2 (cap), Low 0; at 2x (retina or Sharpness) 0 samples with SMAA on High/Ultra only (post.js:586). The flight has no composer and draws to the canvas, where WebGL offers antialias on or off: on for Mid/High/Ultra, off for Low (device.js:72; src/runtime/webgl.js:198), browser-chosen sample count, never a selected 8. Verdict 'same' is acceptable."
+  },
+  {
+   "feature": "Precision and anchoring near the ground",
+   "holds": true,
+   "correction": ""
+  },
+  {
+   "feature": "4K photograph of the current view",
+   "holds": true,
+   "correction": ""
+  },
+  {
+   "feature": "Shared source maps copied from Astra",
+   "holds": true,
+   "correction": "Holds; sizes read with identify and copies compared with cmp (all byte-identical except relief). Path fix: only the scans, galactic16, relief and weather sit directly in public/astra; earth.jpg, earth_nightmap, mars, jupiter, mercury, moon, neptune, topo.jpg and the 2048 relief are in public/astra/explorer/assets; stars_milky_way is public/astra/sky/milky-way-8k.webp (identical, with a 4096x2048 milky-way-4k beside it); bark/barknormal are in public/astra/woodland. Gating fix: 'Mid gets site sizes' is true only for automatic Mid; Mid chosen by hand on a High/Ultra-class desktop gets the 4096 Sun, Earth day/night/clouds/relief and 4096 KTX2 colours, one nearby world at a time (docs/assets/astra-resolution.md:37-38). The two-world rule is line 41."
+  }
+ ],
+ "missed": "1. High and Ultra never shed anything under load in /fly: the runtime pace is steady for them (/home/user/tilakpatell.com/src/runtime/index.js:134; src/lib/device.js:301; src/lib/three/pace.js:58-60, 210), so tierAt (src/components/expanse/flight/module.js:163-166) only ever moves Mid to Low. Astra's Auto lowers pixel ratio and uQuality together on every machine (/home/user/astra-universe/src/main.js:69-76).\n2. Who actually gets Ultra: Auto gives Ultra only at a GPU score of 280 or more (about an RTX 3060 Ti), Low under 50, High between; a chip whose name gives no score (Firefox, Safari 'Apple GPU') is High, never Ultra (src/lib/device.js:75-87, 95-101; src/lib/gpuGrade.js:28). iPads and other touch devices classify as 'phone' and land on Mid (device.js:105, 113-117), so the supported tablet gets 256x128 orbit maps, 33x33 leaves (8 m), 24,576 m range, no scans, no sun shadow, no weather fronts. Every Ultra-only item (256x192 sphere, 11 octaves, 40,960 m range, 4096 shadow map, 8K Milky Way) is off by default on Safari and Firefox.\n3. Applied MSAA is not the 8/4/2/0 row: the map takes at most 4 samples, 2 at ratio 1.25-1.75, 0 from 1.75 with SMAA on High/Ultra (src/lib/three/finish.js:28-45; src/components/universe/post.js:586-588); the flight has only canvas antialias on/off (src/runtime/webgl.js:198).\n4. Flight fog distance by tier: default 21,000 m on Low/Mid/touch, up to 30,474 m High and 38,000 m Ultra (src/components/expanse/flight/weathering.js:35-42; flight/scene.js:157-158), against Astra's true sphere limb.\n5. Orbit-map residency: cap 16 with a 2048x1024 map weighing 16 means roughly one fine generated-planet map held at a time on High/Ultra, re-baked in a worker on return (src/lib/land/flight/orbitMaps.js:25-26, 114, 194).\n6. Earth height data: Astra reads a 16384x8192 grid, halved or quartered by texture limit (/home/user/astra-universe/src/earthrelief.js:70-72). The site's map uses topo.jpg 4096x2048 as Earth's relief (docs/assets/astra-resolution.md:12); the earthdem-0/1/2.bin files exist only for the standalone Explorer page (no reference in src; only scripts/astra-explorer.mjs).\n7. Sharpness interaction: in the runtime a Sharpness other than 1 drops the tier's minimum supersampling (src/runtime/quality.js:102), so a small change can lower resolution below the default on a 1x screen.\n8. Nebula march is tiered on the map: near steps 12/20/32, far 4/5/6, volume 32/48/64 for Low/Mid/High+Ultra, and each pace step removes an eighth of the near steps (src/components/universe/budget.js:43-53).\n9. Astra's own cheapening that the reader's 'only uQuality and pixel ratio' omits: the sky target drops to 0.54 scale by day under 18 km with air when quality < 1 (/home/user/astra-universe/src/render.js:196-197), and air samples fall to 3+2q when clouds are off (src/air.js:284)."
+}
