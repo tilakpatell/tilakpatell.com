@@ -214,6 +214,8 @@
         const fit = (r) => r / Math.tan(half) / Math.min(1, camera.aspect);
         const VIEWS = {
           close: [aft.clone(), mid, fit(spread * 1.25)],
+          // (a close pass on one bell, a little off its axis so its wall and its throat both show)
+          bell: [aft.clone().addScaledVector(right, 0.35).addScaledVector(up, 0.2), list[0]?.at ?? mid, fit((list[0]?.r ?? spread) * 1.7)],
           astern: [aft.clone(), centre, fit(whole * 0.75)],
           quarter: [aft.clone().addScaledVector(right, 0.85).addScaledVector(up, 0.45), centre, fit(whole * 0.8)],
           side: [right.clone().addScaledVector(aft, 0.12), centre, fit(whole * 0.8)],
