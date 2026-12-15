@@ -9,7 +9,7 @@ Why the site works the way it does.
 - Under 80 lines. Link the spec that holds the long version rather than copying it.
 - Never edited after a week. A change of mind is a new entry that links the old one; the old one stays as it was, so the record shows what was known when.
 - Written when a session makes or touches a choice, not retroactively.
-- Start from `_template.md` and append the new row in date order. `scripts/docs-tree.mjs` (run by `docs/docs.test.js`, CI and the deploy) holds every entry to the four sections, to its row and to that order; the entries older than the test that have other headings are listed in it, and that list only shrinks.
+- Start from `_template.md`. A decision has no row to add: the index is this folder, oldest first by the date in each name, and `node scripts/docs-entries.mjs decisions` prints it with every title ([the decision](2026-12-14-an-entry-is-a-file.md)). The table below is the index as it stood on 2026-12-14 and takes no more rows. `scripts/docs-tree.mjs` (run by `docs/docs.test.js`, CI and the deploy) holds every entry to its title and the four sections; the entries older than the test that have other headings are listed in it, and that list only shrinks.
 
 ## Entries
 
