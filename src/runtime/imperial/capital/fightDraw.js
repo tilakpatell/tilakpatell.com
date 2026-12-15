@@ -31,9 +31,10 @@ import { mountsOf } from './damageRules';
 import { createTurretsAim } from './turretsAim';
 import { fromShip } from './space';
 
-// A bolt is coloured by whose it is, as the films': Imperial fire green, Rebel fire red, and ion fire
+// A bolt is coloured by whose it is, as the films': Imperial fire green, Rebel and Separatist fire red,
+// Republic fire blue (a foe's own side, where the galaxy names it: bolt.side), and ion fire
 // blue-white whoever's (the owner, 2026-12-15: "make sure the actual bullets and stuff are correct").
-export const SIDE_COLOUR = Object.freeze({ empire: Object.freeze([0.35, 6.5, 0.55]), rebel: Object.freeze([6.5, 0.4, 0.3]) });
+export const SIDE_COLOUR = Object.freeze({ empire: Object.freeze([0.35, 6.5, 0.55]), rebel: Object.freeze([6.5, 0.4, 0.3]), republic: Object.freeze([0.45, 1.5, 6.5]), separatist: Object.freeze([6.5, 0.4, 0.3]) });
 export const ION_COLOUR = Object.freeze([1.6, 3.4, 6.5]);
 export const BOLT_LOOK = Object.freeze({
   heavy: Object.freeze({ radius: 1.5, length: 70, max: 192, candela: 90000, reach: 320, blast: 34 }),
@@ -43,7 +44,7 @@ export const BOLT_LOOK = Object.freeze({
   fighter: Object.freeze({ radius: 0.3, length: 14, max: 192, candela: 4000, reach: 60, blast: 5 }),
 });
 // whose a bolt is: the ship's own and her squadron's are hers; the enemy's are the other side's
-export const sideOf = (bolt, { own = 'empire', enemy = 'rebel' } = {}) => (bolt.by === 'ship' || bolt.by === 'strike' ? own : enemy);
+export const sideOf = (bolt, { own = 'empire', enemy = 'rebel' } = {}) => (bolt.by === 'ship' || bolt.by === 'strike' ? own : (bolt.side ?? enemy));
 export const colourOf = (kind, side) => (kind === 'ion' ? ION_COLOUR : SIDE_COLOUR[side] ?? SIDE_COLOUR.empire);
 export const FIRE_EVERY = 0.7;
 export const POOL = Object.freeze({ low: 4, mid: 6, high: 8, ultra: 10 });

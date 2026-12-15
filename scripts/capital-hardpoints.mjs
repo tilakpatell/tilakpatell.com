@@ -3,6 +3,8 @@
 // no vertex position within JOIN of each other), each piece's middle, its top and its size, in the
 // file's own frame and units. No render: the file's geometry alone. A model that names no gun part
 // prints as such, and its guns are placed from pictures instead (scripts/capital-refs.mjs).
+// `--json` also gives the whole model's box, which carries a piece into the fight's frame
+// (src/components/galaxy/capitalHardpoints.js is written from it).
 //
 //   node scripts/capital-hardpoints.mjs [--kinds venator,lucrehulk,…] [--join 0.004] [--json]
 import { NodeIO } from '@gltf-transform/core';
@@ -25,6 +27,7 @@ for (const kind of KINDS) {
   }
   const parts = [];
   let span = 0;
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const node of doc.getRoot().listNodes()) {
     const mesh = node.getMesh();
     if (!mesh) continue;
@@ -38,6 +41,10 @@ for (const kind of KINDS) {
         const [x, y, z] = pos.getElement(i, []);
         P.push([M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]]);
         span = Math.max(span, Math.abs(P[i][2]));
+        for (let k = 0; k < 3; k++) {
+          lo[k] = Math.min(lo[k], P[i][k]);
+          hi[k] = Math.max(hi[k], P[i][k]);
+        }
       }
       if (!GUN.test(name) && !GUN.test(node.getName())) continue;
       parts.push({ name: name || node.getName(), P, idx: idx ? [...idx.getArray()] : P.map((_, i) => i) });
@@ -92,7 +99,7 @@ for (const kind of KINDS) {
     for (const b of list.filter((x) => x.n >= 12)) found.push({ part: part.name, at: b.min.map((v, k) => r((v + b.max[k]) / 2)), top: r(b.max[1]), size: b.min.map((v, k) => r(b.max[k] - v)), vertices: b.n });
   }
   found.sort((a, b) => a.part.localeCompare(b.part) || a.at[2] - b.at[2] || a.at[0] - b.at[0]);
-  out[kind] = { file: true, length: Math.round(length * 100) / 100, named: [...new Set(parts.map((p) => p.name))], parts: found };
+  out[kind] = { file: true, box: { min: lo, max: hi }, length: Math.round(length * 100) / 100, named: [...new Set(parts.map((p) => p.name))], parts: found };
 }
 
 if (args.json) console.log(JSON.stringify(out, null, 1));

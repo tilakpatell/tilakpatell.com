@@ -75,7 +75,8 @@ export function create(canvas, ctx) {
   ctx.loadFoes?.().then((galaxy) => {
     if (!active) return;
     loadFoe = galaxy.loadFoe;
-    fight.arm(galaxy.foeSide(ctx.system));
+    // (which battle and which of its sides: the address may name them, &system=, &war= and &against=)
+    fight.arm(galaxy.foeSide(ctx.system, { war: ctx.war, side: ctx.against }));
   }, () => {});
   let viaDeck = false, pending = null, said, helm = false, aimed = '', rows = '', attacks = null;
   let current, busy = false, drag, active = true, door, entering, held, error;

@@ -25,7 +25,7 @@ const HINTS = {
   battery: ['Stick or drag to lay the gun · Hold Fire · lead the mark', 'Drag or W A S D to lay the gun · Space fire · Tab next battery · lead the mark'],
 };
 
-export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, system, aboard = false }) {
+export default function Interior({ onLeave, way, start, station, loadDeck, loadFoes, system, war, against, aboard = false }) {
   const [target, setTarget] = useState('');
   const [expanded, expand] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
@@ -37,7 +37,7 @@ export default function Interior({ onLeave, way, start, station, loadDeck, loadF
     const el = meter.current;
     if (el) el.style.setProperty('--force', String(Math.max(0, Math.min(1, value / max))));
   };
-  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, aboard, onForce } });
+  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, station, loadDeck, loadFoes, system, war, against, aboard, onForce } });
   const walked = ui.room === 'bridge' || ui.room === 'corridor' || ui.room === 'hangar';
   const outside = ui.room === 'exterior';
   const taken = ui.helm ? HELM_HINT : HINTS[ui.room];

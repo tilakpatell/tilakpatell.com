@@ -17,6 +17,8 @@
 //     it flies to within FRIEND.range of it and fires its own guns (BOLTS.fighter) every FRIEND.every
 //     seconds until the foe is gone, then holds where it is
 //   A foe with `held` set (a point's velocity: () => [x, y, z]) moves as that point does: a tractor's hold.
+//   gunAt(foe, i) → [x, y, z]   where the foe's own gun `i` stands in space (foe.guns: its model's mounts,
+//     a unit-long ship's frame); its middle where it has none
 //   foeById(battle, id) → foe | null; nearest(battle, at, pick) → the nearest foe `pick` allows | null
 
 import { KINDS } from '../../../lib/capital/batteries';
@@ -36,8 +38,8 @@ export function addFriend(battle, { id, kind, at, target }) {
   return friend;
 }
 
-export function addFoe(battle, { id, kind, small = false, at, velocity = [0, 0, 0], radius, hull, shields = 0, orbit = null }) {
-  const foe = { id, kind, small, at: [...at], velocity: [...velocity], radius, hull, hullMax: hull, shields, shieldsMax: shields, orbit };
+export function addFoe(battle, { id, kind, small = false, at, velocity = [0, 0, 0], radius, hull, shields = 0, orbit = null, metres = null, guns = null, fire = null }) {
+  const foe = { id, kind, small, at: [...at], velocity: [...velocity], radius, hull, hullMax: hull, shields, shieldsMax: shields, orbit, metres, guns, fire, shot: 0 };
   battle.foes.push(foe);
   return foe;
 }
@@ -46,6 +48,19 @@ export function spawnBolt(battle, { kind, at, velocity, by = 'ship' }) {
   const bolt = { kind, at: [...at], velocity: [...velocity], by, flown: 0 };
   battle.bolts.push(bolt);
   return bolt;
+}
+
+// where a foe's own gun `i` stands in space: its mount (a unit-long ship's frame, bow −z) at the
+// ship's metres, turned to the way the ship heads (its velocity's, level; bow −z when it lies still)
+export function gunAt(foe, i) {
+  const g = foe.guns?.[i];
+  if (!g) return [...foe.at];
+  const m = foe.metres ?? foe.radius * 3;
+  const still = Math.hypot(foe.velocity[0], foe.velocity[2]) < 1e-6;
+  const yaw = still ? 0 : Math.atan2(foe.velocity[0], -foe.velocity[2]);
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const x = g[0] * m, y = g[1] * m, z = g[2] * m;
+  return [foe.at[0] + x * c - z * s, foe.at[1] + y, foe.at[2] + x * s + z * c];
 }
 
 export const foeById = (battle, id) => battle.foes.find((f) => f.id === id) ?? null;

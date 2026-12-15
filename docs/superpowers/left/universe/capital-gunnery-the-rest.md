@@ -7,6 +7,7 @@
 - The space-combat lane’s needs (#2754): the `target` order takes a `part` now (`ship.targetPart`), and nothing aims by it yet: the ship’s fire and the enemy’s parts are that lane’s grid of shot kinds against shields, hull and parts. Point-defence takes the nearest fighter, not yet the sight’s threat order.
 - The enemy shoots back with the systems and damage (landed since: `docs/superpowers/left/universe/capital-damage-the-rest.md` has what is left of it).
 - The enemy is lit by the key alone outside the hull’s shadow map: its own shadow on itself, and the hull’s on a ship that passes under it, are to come with the fight’s light.
+- The enemy’s own guns: the Venator and the Lucrehulk fire from the turrets their models have (`src/components/galaxy/capitalHardpoints.js`); the other ten capital kinds name no gun part and fire from their middles until their guns are placed from the reference pictures (`scripts/capital-refs.mjs`). A mount is a point: the enemy’s turrets do not turn, and are not yet parts a sight can lock or knock out (the space-combat lane’s table).
 - Which battle: the tour fights Tatooine’s line unless the address names a system (`&system=`); the galaxy’s boarding link is to pass the system boarded in.
 - The fight seen from the bridge’s windows: `fightDraw.js` needs the deck lane’s outside scene to add to (#2731’s real bow); until then the helm chooses targets it cannot see.
 - Multiplayer: what a remote pilot sees of this ship’s bolts through the existing shot messages. The tour is one visitor’s; nothing of the fight is sent today.
