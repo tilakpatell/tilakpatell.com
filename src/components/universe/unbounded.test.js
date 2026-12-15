@@ -4,6 +4,8 @@ import { sectorById } from './layout';
 import { parseSectorKey, sectorAt, sectorCentre, sectorKey } from '../../lib/space/address.js';
 import { UNIVERSE, fullSector } from '../expanse/gen/space';
 import { U } from '../../lib/space/milkyway';
+import { galaxyIn } from '../../lib/space/galaxies';
+import { CELL, galaxiesNear } from '../../lib/space/galaxyLattice';
 
 // The owner, 2026-12-15: "The main universe, make sure it's vaster and infinite obviously." The home system stands
 // in the real Milky Way (layout.js, milkyway.js), and the map past it is unbounded: a ship flies on past the galaxy's
@@ -60,5 +62,28 @@ describe('the main universe is unbounded', () => {
       seen.set(d, `${sx},${sz}`);
       expect(JSON.parse(d).length, `${sx},${sz}`).toBeGreaterThan(0); // and there is something there
     }
+  });
+
+  it('finds galaxies at the real spacing far past Astra’s catalogue, any way (lib/space/galaxyLattice.js)', () => {
+    for (const far of [1e11, 1e12, -1e12]) {
+      for (const at of [[far, 0, 0], [0, 0, far], [far * 0.6, -far * 0.8, far * 0.3]]) {
+        const near = galaxiesNear(at, 1.5 * CELL);
+        expect(near.length, String(at)).toBeGreaterThan(0);
+        expect(near.every((g) => g.generated && g.id.startsWith('g1:'))).toBe(true);
+      }
+    }
+  });
+
+  it('draws a different galaxy in the sky’s cells 2³² apart (lib/space/galaxies.js: its hash wrapped at 32 bits)', () => {
+    let held = 0;
+    for (let c = 0; c < 400 && held < 12; c++) {
+      const a = galaxyIn(c, 1, 2);
+      const b = galaxyIn(c + 2 ** 32, 1, 2);
+      const m = galaxyIn(c - 2 ** 32, 1, 2);
+      if (!a) continue;
+      held++;
+      for (const o of [b, m]) if (o) expect(o.seed).not.toBe(a.seed); // (its own numbers: names are few, and repeat)
+    }
+    expect(held).toBe(12);
   });
 });

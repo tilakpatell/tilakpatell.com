@@ -34,9 +34,12 @@ const SHARE = 0.4; // of cells that hold one
 const REACH = [7, 15]; // sectors: its disc's radius
 const CELL = GALAXY_CELL * SECTOR;
 
-// a cell's own numbers, 0 … 1 (an integer hash: the same everywhere, every time)
+// a cell's own numbers, 0 … 1 (an integer hash: the same everywhere, every time). A cell number past 32 bits folds
+// its high part in (`wide`), so cells 2³² apart are not one galaxy twice: the universe has no wrap (the owner,
+// "infinite obviously"; universe/unbounded.test.js); every cell from −2³¹ to 2³¹ is as it always was
+const wide = (v) => (v | 0) ^ Math.imul(((v - (v | 0)) / 4294967296) | 0, 0x2545f491);
 function rand(cx, cy, cz, salt) {
-  let h = (Math.imul(cx | 0, 0x27d4eb2d) ^ Math.imul(cy | 0, 0x1b873593) ^ Math.imul(cz | 0, 0x165667b1) ^ Math.imul(salt, 0x9e3779b1)) >>> 0;
+  let h = (Math.imul(wide(cx), 0x27d4eb2d) ^ Math.imul(wide(cy), 0x1b873593) ^ Math.imul(wide(cz), 0x165667b1) ^ Math.imul(salt, 0x9e3779b1)) >>> 0;
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b) >>> 0;
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
