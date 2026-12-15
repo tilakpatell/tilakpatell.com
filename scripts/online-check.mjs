@@ -55,6 +55,7 @@ import { crewCheck } from './lib/crew-check.mjs';
 import { duelCheck } from './lib/duel-check.mjs';
 import { GRID_WORLD, gridCheck } from './lib/grid-check.mjs';
 import { DEVICES } from './lib/devices.mjs';
+import { waitInFrames } from './lib/game-wait.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, dflt) => {
@@ -254,6 +255,10 @@ async function warm(path, ready) {
 if (universe || ride || party || crew) await warm('/universe', () => typeof window.__universe === 'function' && Boolean(window.__universe().ship));
 else if (duel) await warm('/hogwarts', () => Boolean(document.querySelector('canvas')));
 else if (grid) await warm(GRID_WORLD, () => Boolean(document.querySelector('.mw')));
+// (the planet flight too: with no world named it had no warm-up, and its first
+// cold load, Vite bundling the page's modules for two browsers at once, ran past
+// page.goto's 30 s on a runner: run 49494043296)
+else if (fly) await warm('/fly/hoth', () => Boolean(window.__FLIGHT__?.shared)); // planet flight
 else if (worlds[0]) await warm(worlds[0], () => Boolean(document.querySelector('canvas')));
 
 // (on the map, Bravo's window small: software drawing is slow, and Bravo's
@@ -304,23 +309,36 @@ const tagOf = (page, who) =>
       inside: r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5,
     };
   }, who);
+// The universe's steps timed in the pages' own frames (./lib/game-wait.mjs):
+// each a budget of the frames both pages draw, with the step's old wall
+// seconds as a floor. Measured locally (software GL, 2026-12-15): Alpha hears
+// Bravo in 4 frames, each sees the other in 2, the ally's ask in 3, a tag in
+// 8; so 60 of each page's frames, seven times the most. On CI (run
+// 49487485188) Bravo's first pose came 149 s in, past the 120 s of the wall
+// the first step had, with the game not yet drawing.
+const F = 60;
+const inFrames = async (fn, floorMs, what) => {
+  const v = await waitInFrames([a, b], fn, F, what, { floorMs });
+  console.log(`note ${what}: ${waitInFrames.last.frames} frames of each, ${waitInFrames.last.wall.toFixed(1)} s`);
+  return v;
+};
 if (universe) {
   await Promise.all([a.goto(BASE + '/universe'), b.goto(BASE + '/universe')]);
   try {
     for (const p of [a, b]) await p.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship, null, { timeout: 180000 });
-    await waitFor(() => a.evaluate(() => [...(window.__universeDebug.net()?.peers.values() ?? [])].some((p) => p.name === 'Bravo' && p.snaps.length)), 120000, 'Alpha hears Bravo on the map');
+    await inFrames(() => a.evaluate(() => [...(window.__universeDebug.net()?.peers.values() ?? [])].some((p) => p.name === 'Bravo' && p.snaps.length)), 120000, 'Alpha hears Bravo on the map');
     console.log('ok   Alpha hears Bravo on the map');
     // (on the fake relay there's nobody else: each sees exactly one other pilot)
     if (relays) {
       const named = (p) => p.evaluate(() => [...(window.__universeDebug.net()?.peers.values() ?? [])].filter((q) => q.name).map((q) => q.name));
-      const seen = await waitFor(async () => {
+      const seen = await inFrames(async () => {
         const [x, y] = [await named(a), await named(b)];
         return x.length && y.length ? [x, y] : null;
       }, 60000, 'each sees the other');
       check(seen[0].join() === 'Bravo' && seen[1].join() === 'Alpha', `exactly one other pilot each: Alpha sees ${JSON.stringify(seen[0])}, Bravo ${JSON.stringify(seen[1])}`);
     }
     await placeBravo(300);
-    const far = await waitFor(async () => {
+    const far = await inFrames(async () => {
       await placeBravo(300);
       const t = await tagOf(a, 'Bravo');
       return t?.mode === 'far' ? t : null;
@@ -336,7 +354,7 @@ if (universe) {
       return box && view?.fullWidth === box.clientWidth && view.fullHeight === box.clientHeight && window.__universe().t;
     }, null, { timeout: 60000 });
     await a.waitForFunction((at) => window.__universe().t > at, await resized.jsonValue(), { timeout: 60000 });
-    const phone = await waitFor(async () => {
+    const phone = await inFrames(async () => {
       await placeBravo(300);
       const t = await tagOf(a, 'Bravo');
       return t?.mode === 'far' ? t : null;
@@ -360,17 +378,17 @@ if (universe) {
     const ids = await Promise.all([a, b].map((p) => p.evaluate(() => window.__universeDebug.net().selfId)));
     await a.evaluate((id) => window.__universeDebug.net().ally(id, 'ask'), ids[1]);
     // (timed out: how Bravo holds Alpha, where the ask went unheard)
-    await waitFor(() => b.evaluate((id) => window.__universeDebug.net().peers.get(id)?.ally === 'got', ids[0]), 60000, 'Bravo is asked').catch(async (e) => {
+    await inFrames(() => b.evaluate((id) => window.__universeDebug.net().peers.get(id)?.ally === 'got', ids[0]), 60000, 'Bravo is asked').catch(async (e) => {
       throw new Error(`${e.message}; Bravo holds Alpha as ${JSON.stringify(await viewOf(b, 'Alpha'))}, Alpha holds Bravo as ${JSON.stringify(await viewOf(a, 'Bravo'))}`);
     });
     await b.evaluate((id) => window.__universeDebug.net().ally(id, 'accept'), ids[0]);
-    await waitFor(() => a.evaluate((id) => window.__universeDebug.net().peers.get(id)?.ally === 'ally', ids[1]), 60000, 'Alpha and Bravo are allies');
+    await inFrames(() => a.evaluate((id) => window.__universeDebug.net().peers.get(id)?.ally === 'ally', ids[1]), 60000, 'Alpha and Bravo are allies');
     console.log('ok   allies');
     // (Bravo isn't always quite where put: the second one is checked to be
     // past TAG.far, 600 units, where a stranger's tag is gone)
     const km = (t) => (/ km$/.test(t.dist) ? parseFloat(t.dist) : parseFloat(t.dist) / 1000);
     for (const [dist, past] of [[300, 0], [1000, 6]]) {
-      const t = await waitFor(async () => {
+      const t = await inFrames(async () => {
         await placeBravo(dist);
         const t = await tagOf(a, 'Bravo');
         return t?.relation === 'ally' && t.mode === 'far' && km(t) > past ? t : null;
@@ -380,14 +398,14 @@ if (universe) {
     // (put 20 off a kilometre away, Bravo comes in over a few frames as his
     // poses arrive, and his tag passes through the near band that shows a
     // distance, 40 to 140 units, on its way: it's read once he's in)
-    const near = await waitFor(async () => {
+    const near = await inFrames(async () => {
       await placeBravo(20);
       const t = await tagOf(a, 'Bravo');
       return t?.mode === 'near' && t.dist === '' ? t : null;
     }, 150000, 'the near tag, Bravo in from where he was');
     check(/^Lv \d+$/.test(near.level ?? '') && near.dist === '', `near tag at 20 units: ${JSON.stringify(near)}`);
     if (out) await a.screenshot({ path: `${out}/tags-near.png`, timeout: 120000 });
-    const mate = await waitFor(async () => {
+    const mate = await inFrames(async () => {
       await placeBravo(-60);
       return a.evaluate(() => [...document.querySelectorAll('.universe-mate[data-on]')].map((m) => ({ name: m.textContent, off: m.hasAttribute('data-off') })).find((m) => m.name === 'Bravo') ?? null);
     }, 150000, 'the ally behind, marked at the edge');
