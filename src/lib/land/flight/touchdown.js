@@ -36,6 +36,11 @@
 //     ground under it in TOUCH seconds, level, stopped
 //   risePath(ship, groundAt) → { T, at(t) → ship }: straight up LIFT.up off the ground and held
 //     there, stopped, for a pilot who'd rather hover than climb away
+//   climbOn(ship, dt, speedMin) → ship: a ship that has left, dt seconds further up its climb: the
+//     nose brought up to the climb's pitch (CLIMB_TURN rad/s, never past it), the wings levelled,
+//     the speed brought up to the climb's (CLIMB_PUSH of it a second, a faster ship kept as it
+//     is), and moved along its nose. It goes on for as long as it is asked: the way out to orbit
+//     is flown while the map is made behind it (expanse/flight/ascent.js), never held still
 
 export const LAND = { alt: 450, speed: 160, reach: 700, step: 25, foot: 9, slope: 0.12, dry: 2, hover: 30, glide: 3.5, settle: 2, rest: 2.5 };
 export const LIFT = { up: 60, rise: 2, climb: 5 };
@@ -46,6 +51,8 @@ export const TOUCH_SLOPE = 0.2; // the steepest a hand landing sets down on (the
 const CLIMB_PITCH = 0.9; // rad: the nose at the climb's end
 const CLIMB_SPEED = 3; // times the slowest the ship flies, at the climb's end
 const TURN = 0.5; // of the glide: the nose is on the spot by then
+const CLIMB_TURN = 0.6; // rad/s: how fast a ship that has left brings its nose up to the climb's pitch
+const CLIMB_PUSH = 0.5; // of the climb's speed, gained a second, by a ship that has left slower than it
 const STEPS = 48; // the climb's path summed in this many steps (Simpson's), whatever its length
 
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -190,4 +197,16 @@ export function touchPath(ship, groundAt) {
 export function risePath(ship, groundAt) {
   const up = liftPath(ship, groundAt, 0);
   return { T: LIFT.rise, at: (t) => ({ ...up.at(Math.max(0, Math.min(LIFT.rise, t))), vy: 0 }) };
+}
+
+export function climbOn(ship, dt, speedMin) {
+  const step = Math.max(0, finite(dt) ? dt : 0);
+  const top = speedMin * CLIMB_SPEED;
+  const was = finite(ship.pitch) ? ship.pitch : 0;
+  const pitch = was < CLIMB_PITCH ? Math.min(CLIMB_PITCH, was + CLIMB_TURN * step) : was;
+  const had = finite(ship.speed) ? ship.speed : 0;
+  const speed = had < top ? Math.min(top, had + top * CLIMB_PUSH * step) : had;
+  const along = speed * Math.cos(pitch) * step;
+  const roll = (finite(ship.roll) ? ship.roll : 0) * Math.max(0, 1 - 2 * step);
+  return { ...ship, x: ship.x - Math.sin(ship.yaw) * along, y: ship.y + speed * Math.sin(pitch) * step, z: ship.z - Math.cos(ship.yaw) * along, pitch, roll, speed, vy: 0 };
 }

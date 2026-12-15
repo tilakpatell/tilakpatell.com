@@ -1,0 +1,47 @@
+HAND-OVER: the home stations lane, 2026-12-14. Branch claude/home-station-projects, PR 2548. Software GL only: nothing was measured on a graphics chip.
+
+WHAT PR 2548 HOLDS
+- src/lib/three/built/: the owner's kit ported (paint.js, surfaces*.js, maps.js, looks.js, library.js, builder.js, room.js, probe.js, mirror.js, roomRules.js, signs.js, kit.js). Classic renderer only.
+- src/components/universe/places/home/station/: his Projects station on it (world*.js, dress.js, exhibits*.js, exterior.js, interact.js, stage.js, plan.js, data.js reading src/data). home/projects.js and home/projectsScene.js stand it in the dock. The foundry and its 18 MB of models are deleted.
+- The landing: places/hangarRun.js (true hull lengths, pads by class, the map's space carried into the station's), dockRun.js (glideAt), bayEntry.js (a bay's own settle and launch measures), dockStates.js (hangar: arrived is inside, boarding is the launch), dockScene.js (staging, hull scale, indoors(), glare(), refuses()), bayFx.js (into()).
+- scene.js and post.js: post.place(k), dock.indoors() for exposure and the space light, dock.glare(), the hold-off note for a hull no pad holds.
+- Docs: three decisions (2026-12-14-the-projects-station-..., -a-station-lands-..., -a-ship-in-a-hangar-is-its-true-size), the spec (specs/2026-12-14-the-home-stations-on-the-built-kit-design.md), docs/architecture/universe-home-stations.md (Projects' section and "Porting a station onto the kit", the full recipe, 13 steps), HANDOFF-home-insides.md (H3's "Left" is the list), landed/home-insides.md, evidence/home-stations/.
+
+STATE OF THE HEAD (a work-in-hand commit)
+- Passing at this head: npx vitest run src/components/universe/places src/lib/three/built (77 + 4 files); eslint on places, built, scene.js, post.js. NOT re-run at this head: the whole npm test, npm run build, health, docs-check --tree. The last full green run (lint, 32,794 tests, build, health) was the head before the glare edits and the hangar rebuild.
+- The hangar rebuilt to true ship sizes: DONE in code (plan.js HANGAR 72 x 104 x 24 m, door 50 x 16, pad 01 r 21, pads 02 and 03 r 9; worldHangar.js, exterior.js, stage.js read it), seen standalone and once in the dock with the Falcon true size on pad 01 beside a person (evidence/home-stations/projects-freighter-pad01-after.jpg and -near-). NOT seen: the fighter on pad 02 (a run was started: lab/scale-xwing.log, not committed), a gentle and a crash landing filmed in the new hangar, the launch, the hull from outside, the promenade's doorway against the moved console (interact.js, BAY LIGHTS now at 12, 20).
+- Stale by the rebuild: every evidence picture but the two freighter ones shows the OLD 44 x 60 m hangar and a 10 m ship; evidence/home-stations/README.md and the PR's body still describe them and the 14 clamp (removed). Rewrite both.
+- Glare: place(k) in; the station says glare 0.08. One High and one Low picture (old hangar) show the pool gone and the ship holding detail; 0.08 is the reference's ratio, not tuned by eye against his pictures.
+- AO: none in the map's chain on any level. The kit's rows carry AO samples for every level but only the standalone fixture draws it. Not started.
+- Low and Mid: Low photographed once beside High in the old hangar (projects-hangar-low-oldbay-after.jpg), looks the same picture; Mid not shot; neither in the new hangar.
+- The cone: cones now ring pad 01 off the landing line (4, at 20 degrees either side of the beam); a crash's sideways slide can still reach one and slides through it.
+- The console text: the deck's RTX console text runs under its roadmap chart (exhibitsDeck.js). Not fixed.
+- The old bay outside: the map still draws the 290 m Meshy bay; homeBay.js/homeBays.js untouched.
+- HULLS in hangarRun.js is a typed stand-in; the ships lane (session_01HdSkfBZ7QdVotuwArbfz8t) was asked for its table and had not answered.
+- Merge hold: do not merge; tell the orchestrator and the captain (session_01HdSkfDQSaGRStJy86gr7Xx) the head when green. PR 2481 also edits dockScene.js and dockStates.js on other lines.
+
+THE RECIPE, SHORT (the long form is in docs/architecture/universe-home-stations.md)
+1. A station module of his exports: id, name, title, code, STOPS, walk, hub, bay, preload, zones(Zone), zoneOrder, sun, orbit, outside(p), door, farZones, build(ctx, step). Source: branch claude/hangar-source at cc577c53, hangar-source/app/js/stations/<id>.js, contract in hangar-source/home/README.md. Home is there now; Experience, Resume, Contact, Terminal are to come.
+2. Once, with Home: port his shared shell.js (room, hull, bay, field, panel, nameSign, markers) and props.js into src/lib/three/built/, his tex3.js painters into surfaces*.js rows and looks.js; make station/stage.js take a module (zones from module.zones(createZone), module.build(ctx, step), module.sun) instead of Projects' calls written in.
+3. Move his code mechanically: imports from built/kit; new Builder( is createBuilder(; rng( is seeded(; keep his numbers and order; split files over 800 lines along his functions.
+4. Rooms: his boxes become plan.js ROOMS in the dock's frame (TURN pi, AT so his mouth is at the bay's far end, +z, and the back wall at z 0); a room's box reaches the middle of a shared wall; DOORS all 'arch'; POCKETS are the walls' thickness as solids; solidsOf(ctx.blocks).
+5. Light rigs: each zone's rig { spots: [4], points: [4] } is handed to the one pool by stage.js as the eye changes room; no ambient light; each room's cube is baked twice and read as its box; exposure per zone goes in the module's grade.rooms. The dock's own key, fill and ambient are graded to 0.
+6. Exhibits and things to use: his hot(ctx, zone, parent, size, pos, label, fn, range) become the dock's 'use' spots in <id>Scene.js, so E, the prompt and touch are the dock's. STOPS are his camera stops: only the fixture uses them.
+7. Words: from src/data, never his content.js; a data.js with a test per record.
+8. BAY and the fly-in: build the bay for ships their true size (HANGAR in plan.js; mouth 50 x 16, 72 x 104 x 24 for a 35 m freighter), from the same parts, nothing scaled. BERTH: door { y, z }, pads largest first (a pad takes a hull no longer than r / 0.55), each pad's line through the mouth and clear to the back wall. The module sets berth, staged: true, plan(), glare. The dock finds it through homeDock.js berthOf(station) and glareOf(station); hangarRun.js padFor/landsOf/hangarMouth/stageOf do the rest.
+9. r186 traps: UnrealBloomPass no longer multiplies by its own strength (his 0.22 is 0.0484); GTAOPass.overrideVisibility is _overrideVisibility; PCFSoftShadowMap is gone; THREE.Clock deprecated; canvas filter blur is not relied on (paint.js blurs in code); his fonts are a font service's (signs.js fontsReady paints with the site's).
+10. Levels: roomRules.js, a row a level, every effect on every row; his runner switches AO and the mirror off on Medium and Low, the site does not.
+
+LEARNED THE HARD WAY
+- A world box round a hull turned on its heading is longer than the hull: measure with its rotation zeroed (dockScene.js sizeOf).
+- readyBuild gives up on a kit after 12 s and says ready: a ship must not enter before the station is built (built.made); it waits short of the field, where the stick still takes it back, and gives up after LIFT.hold.
+- A home station's dress needed a page (document, Image): guarded, so the dock can be played in Node (dockHangarScene.test.js).
+- The run-in's speeds are the map's (185 m/s at the walk's scale): a hangar's approach must slow to a door speed (glideAt) or the landing is a blur.
+- Four browsers at once run out of memory; one at a time. Do not run vitest with --root /.
+- git add -A while helpers edit commits their half-done files; a build rewrites public/github.json (restore it).
+- rm -rf on a relative wildcard is refused here; write to a fresh folder instead.
+
+HOW TO SHOOT HERE (headless Chromium, SwiftShader; a station takes 5 to 8 minutes)
+- Alone: node scripts/station-check.mjs --out lab/x --tier high --views "@12,9,-27,2.55,-0.12;@-14,12,70,0,-0.15" --more "ship=none" (station frame, metres; --against <folder of his pictures> counts pixels apart; do not pass tone=film, the fixture's film pass does not compile).
+- In the dock: node scripts/home-stations-shots.mjs --tag after --station projects --quality high,low --views "" --at "name:x,z,yaw;..." --out lab/y --port 53xx  (dock frame: pad 01 at 0,66; door z 104; yaw 0 looks at the back wall). --third keeps whoever walks in the picture; --ship falcon|xwing; --film [--every 3] photographs the landing; --speed 12 a crash; --launch the way out. Give each run its own --port and --out.
+- Worktree: /home/user/kit in the session that made this; node_modules there was a symlink, which makes the dev server refuse the fonts (403): use a real npm ci.

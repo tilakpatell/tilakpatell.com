@@ -41,10 +41,25 @@ const MEASURED = {
   },
 };
 
+// (shipModelsCore's pivot for a fighter: LENGTH / BUILT, 0.26 / 0.36)
 const PIVOT = 0.26 / 0.36;
 const grow = (v, f) => (typeof v === 'number' ? +(v * f).toFixed(5) : Array.isArray(v) ? v.map((w) => grow(w, f)) : v);
 const AS_THEY_ARE = new Set(['cargoSeat']); // (a way: not a length)
-export const MOUNTS = Object.fromEntries(Object.entries(MEASURED).map(([kind, at]) => [kind, Object.fromEntries(Object.entries(at).map(([key, v]) => [key, AS_THEY_ARE.has(key) ? v : grow(v, 1 / PIVOT)]))]));
+// The Star Destroyer's, set out at BUILT's size straight from its model's box
+// (shipModelsCore.js's DESTROYER, the fleet's hull), not through the fit
+// probe: the seat pass settles each look on the hull it finds. Its hold goes
+// under the wedge beside the keel, its dish on the upper plates.
+const SET_OUT = {
+  destroyer: {
+    u: 0.006,
+    cargo: [0.044, -0.038, 0.062, 0.04, 0.007],
+    scan: [0.05, -0.006, 0.06],
+  },
+};
+export const MOUNTS = Object.fromEntries([
+  ...Object.entries(MEASURED).map(([kind, at]) => [kind, Object.fromEntries(Object.entries(at).map(([key, v]) => [key, AS_THEY_ARE.has(key) ? v : grow(v, 1 / PIVOT)]))]),
+  ...Object.entries(SET_OUT),
+]);
 
 // each ship's skin: the stand-ins' own base (hulls.js), the hull's tone where
 // it has no stand-in skin, its markings' colour for the parts' bands, how
@@ -57,4 +72,6 @@ export const SKINS = {
   rv: { base: '#e1d5c2', trim: '#7d5537', seed: 41, cols: 3, rows: 6, grime: 0.38, mid: 0.62 },
   // (Rick's is drawn as the show draws it: flat paint, its orange stripes, the ink line round it)
   cruiser: { base: '#d3d8de', trim: '#f0a92e', seed: 43, cols: 4, rows: 7, grime: 0.3, mid: 0.6, toon: true },
+  // (the Star Destroyer's pale grey plating, kept clean, its trim the darker grey of its trenches)
+  destroyer: { base: '#c6cbd1', trim: '#6c747e', seed: 47, cols: 6, rows: 10, grime: 0.16, mid: 0.56 },
 };

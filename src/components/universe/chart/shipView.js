@@ -84,10 +84,11 @@ export function createShipView(canvas) {
           model.dispose();
         }
         const shown = buildShip(kind, {});
+        shown.group.scale.setScalar(1 / shown.size); // (the chart's mark is one ship length across, whatever the ship's size on the map)
         model = shown;
         roll.add(shown.group);
         shownKey = k;
-        lights.show(kind);
+        lights.show(kind, undefined, shown.group);
         mountHero(shown, kind, {
           still: () => !gone && model === shown,
           mounted: (hull) => {

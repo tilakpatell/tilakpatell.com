@@ -87,7 +87,7 @@ import { quipEl, quipLine, setQuip } from './quipBubble';
 import { RANKS } from '../../galaxy/ranks';
 import { gltfLoader } from '../../../lib/three/gltf';
 
-const MODELS = { ...SHIP_MODELS, cruiser: '/games/meshy/cruiser.lo.glb' }; // (a pilot is drawn only when near, pilotsRules.js: the cruiser you fly yourself, its lighter cut at every level, no crew aboard)
+const MODELS = { ...SHIP_MODELS, cruiser: '/games/meshy/cruiser.glb' }; // (a pilot is drawn only when near, pilotsRules.js: the cruiser you fly yourself, no crew aboard; the shared loader takes its lighter cut on mid and low)
 export const SIZE = 0.3; // across, for the guns, for hits and for a ram (contact.js's size)
 const HIT_R = 0.22; // how close a bolt must pass to hit
 const BOLTS = 24;

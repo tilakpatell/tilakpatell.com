@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { BUDGETS } from '../device';
 import { ASTRA, GREY, exposureOf, film } from './filmTone';
 import { EXPOSURE, KOSCHMIEDER, MEASURE, SUN, airMass, airSigma, airThrough, envSize, groundLight, keyLevel, measureDir, shadowPlan, skyLight, skyMeasure, snapTo, sunThrough, texelOf } from './pictureRules';
 
@@ -84,17 +85,20 @@ describe('one air', () => {
 });
 
 describe('the same picture on a weaker chip', () => {
-  it('draws a smaller shadow map over a smaller square, its texel near High’s', () => {
+  it('draws the device row’s shadow map over a smaller square, its texel near High’s', () => {
     const high = shadowPlan('high');
     expect(high).toEqual({ size: 2048, span: 120, texel: texelOf(120, 2048) });
     for (const tier of ['ultra', 'high', 'mid', 'low']) {
       const p = shadowPlan(tier);
-      expect(p.size).toBeGreaterThanOrEqual(1024);
+      // (one table for the size: the visitor's video setting and the picture agree)
+      expect(p.size).toBe(BUDGETS[tier].shadowMap);
+      expect(p.size).toBeGreaterThanOrEqual(512);
       expect(p.texel).toBeLessThanOrEqual(high.texel * 1.5);
     }
+    expect(shadowPlan('low')).toEqual({ size: 512, span: 40, texel: texelOf(40, 512) });
     expect(shadowPlan('nonsense')).toEqual(high);
     expect(shadowPlan('high', 40).span).toBe(40);
-    expect(shadowPlan('low', 1e6).span).toBe(240);
+    expect(shadowPlan('low', 1e6).span).toBe(160);
   });
   it('bakes a smaller sky', () => {
     expect([envSize('ultra'), envSize('high'), envSize('mid'), envSize('low')]).toEqual([256, 128, 64, 32]);

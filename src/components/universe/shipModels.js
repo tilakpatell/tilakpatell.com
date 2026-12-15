@@ -10,6 +10,6 @@ import { inkHull } from '../../lib/three/ink';
 import { createLivery } from './livery';
 import { buildShipWith } from './shipModelsCore';
 
-export { BUILT, CREW_INK, ENGINES, LENGTH, SHIP_MODELS } from './shipModelsCore';
+export { BUILT, CREW_INK, DESTROYER_ENGINES, DESTROYER_HULL, ENGINES, LENGTH, SHIP_MODELS } from './shipModelsCore';
 
 export const buildShip = (kind, T) => buildShipWith(createLivery, kind, T, inkHull);

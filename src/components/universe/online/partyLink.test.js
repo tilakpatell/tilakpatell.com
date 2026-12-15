@@ -214,6 +214,8 @@ describe('the chat', () => {
     await flush();
     expect(chats(a)).toEqual([]);
     expect(opened).not.toContain(DELTA);
+    // (each counted by why: Delta's from no mate, Bravo's two blobs that came to nothing; the rest are no line at all)
+    expect(a.link.drops()).toEqual({ notMate: 1, moved: 0, unsealed: 2 });
   });
 
   it('says nothing with no one to read it, no crypt, or no words; and cuts a long line', async () => {

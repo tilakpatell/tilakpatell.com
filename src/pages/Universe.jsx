@@ -130,7 +130,9 @@ const fetchAhead = (to, three) => {
 // there (nav.js: hyperspeed, super speed or cruise; kept between visits),
 // which is how picking a place anywhere else on the page goes too.
 export default function Universe({ ask = false }) {
-  const { pathname, search } = useLocation();
+  const { pathname, search, state: routeState } = useLocation();
+  // (come back up out of a generated planet, from its ground: the ship starts over that planet's air, climbing on)
+  const risen = routeState?.from === 'fly';
   const atRoot = pathname === '/';
   // a pocket universe (/universe?seed=marble): the Expanse past the rim made
   // from its own seed, and kept on /worlds (expanse/pocket.js)
@@ -1040,6 +1042,7 @@ export default function Universe({ ask = false }) {
         onLand={enter}
         onCrash={crashInto}
         startAt={wonder ?? place}
+        risen={risen && Boolean(place)}
         onLive={setMapState}
       />
       {pocket.pocket && !leaving && (

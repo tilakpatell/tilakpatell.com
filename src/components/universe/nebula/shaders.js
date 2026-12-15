@@ -1,16 +1,27 @@
-// The nebula renderer's GLSL (./index.js and ./fog.js make the materials).
-// One field, FIELD, is shared by the clouds and the fog round the ship, so
-// the wisps you fly through are the gas you saw from outside. A sample is
+// The nebula renderer's GLSL (./index.js makes the materials).
+// One field, FIELD, is shared by the clouds and the sky's gas, so the
+// wisps you fly through are the gas you saw from outside. A sample is
 // taken in the map's axes (transpose(mat3(modelViewMatrix)) undoes the
 // view's turn), which is why a cloud rolls with the stars and never with
 // the camera. The light is emission and absorption, integrated per step
 // (Beer–Lambert, step lengths in radii, so the picture doesn't depend on
-// the step count or how far the cloud was pulled in). The gas stays under
-// the bloom's threshold (look.js, 1.7); a young star may go over it.
+// the step count or how far the cloud was pulled in). The steps are packed
+// about the chord's middle, the ray's nearest point to the cloud's heart
+// (rules.js's marchAt, Astra's spacing), and each is as long as the curve
+// says, so they add up to the chord whatever their number. The gas stays
+// under the bloom's threshold (look.js, 1.7); a young star may go over it.
+//
+// A near cloud is not marched in the frame's own pixels. index.js gives it
+// a slot: a target of its own, the budget's share of the screen each way,
+// which CLOUD_FRAG marches into when NEB_MARCH_PASS is defined; the frame's
+// draw then reads the slot back (uMarch0, uMarch1) where the cloud's square
+// is, and blends that over the scene as it blended the march. The far
+// clouds, a few steps each and small on the screen, are marched in the
+// frame as they were.
 
 // the forms' numbers (rules.js's FORMS, as uniforms) and the field: the
 // envelope is rules.js's envelope, line for line
-import { VORTEX } from './rules';
+import { MARCH_CORE, MARCH_NEWTON, VORTEX } from './rules';
 import { NURSERY } from './nursery';
 import { ASTRA_SKY_LIGHT } from '../sky/astraLight';
 
@@ -112,10 +123,17 @@ void nebSample(int form, vec3 p, vec3 seed, float detail, vec3 c0, vec3 c1, vec3
 // interleaved gradient noise: the march's jitter, so too few steps read as
 // grain, not as slices
 float nebJitter(vec2 px) { return fract(52.9829189 * fract(dot(px, vec2(0.06711056, 0.00583715)))); }
+// where a sample at u (−1 … 1 over the chord) lies from the chord's middle,
+// as a share of the half chord, and that curve's slope: rules.js's marchAt
+// and marchSlope
+float nebAt(float u) { return u * (${MARCH_CORE.toFixed(4)} + ${(1 - MARCH_CORE).toFixed(4)} * u * u); }
+float nebSlope(float u) { return ${MARCH_CORE.toFixed(4)} + ${(3 * (1 - MARCH_CORE)).toFixed(4)} * u * u; }
 `;
 
 export const CLOUD_VERT = /* glsl */ `
 #ifdef ASTRA_NURSERY
+// (a star's dimming reads the gas between it and the eye, never its light)
+#undef NEB_LIGHT_STEPS
 ${FIELD}
 // Integrate extinction to the star, never through the gas behind it.
 // Evaluate this per billboard corner as in Astra's point shader. Even a
@@ -123,10 +141,10 @@ ${FIELD}
 vec3 nebStarTransmission(vec3 star, vec3 eye, vec4 key) {
   vec3 ray = eye - star;
   float dist = length(ray);
-  float ds = min(dist, 2.) / 12.;
+  float ds = min(dist, 2.) / float(NEB_STAR_STEPS);
   vec3 stepDir = ray * (ds / max(dist,.0001));
   float tau = 0.;
-  for (int i=0; i<12; i++) {
+  for (int i=0; i<NEB_STAR_STEPS; i++) {
     vec3 field, unused;
     vec3 p = star + stepDir * (float(i)+.5);
     nebIonised(int(key.w+.5), p, key.xyz, vec3(0.), vec3(0.), vec3(0.), field, unused);
@@ -139,13 +157,13 @@ attribute vec3 aCentre;  // its middle less the camera, scaled (map axes)
 attribute float aRadius; // scaled
 attribute float aDist;   // its true distance
 attribute float aDetail; // 0 far … 1 near
-attribute float aStart;  // where the march starts along the ray, scaled (past the fog); 0 outside
 attribute float aKind;   // 0 cloud, 1 young star, 1.5 embedded, 2 ionising source
 attribute vec3 aC0;
 attribute vec3 aC1;
 attribute vec3 aC2;
 attribute vec4 aSeed;    // xyz the seed, w the form
 attribute vec2 aSteps;   // x the steps; y a cloud's scale (under 1: pulled in), a star's size
+attribute float aSlot;   // the target a near cloud is marched in (0, 1), or -1: marched in the frame
 
 uniform vec2 uViewport;
 uniform float uScale;    // pixels a unit is at a distance of one
@@ -153,7 +171,6 @@ uniform float uScale;    // pixels a unit is at a distance of one
 varying vec3 vView;
 varying vec3 vCentre;
 varying float vRadius;
-varying float vStart;
 varying float vDetail;
 varying vec3 vC0;
 varying vec3 vC1;
@@ -161,10 +178,12 @@ varying vec3 vC2;
 varying vec4 vSeed;
 varying float vSteps;
 varying float vKind;
+varying float vSlot;
 varying vec2 vCorner;
 
 void main() {
   vKind = aKind;
+  vSlot = aSlot;
   vC0 = aC0; vC1 = aC1; vC2 = aC2;
   vSeed = aSeed;
   vSteps = aSteps.x;
@@ -175,7 +194,6 @@ void main() {
   float R = aRadius * unit;
   vCentre = c;
   vRadius = R;
-  vStart = aStart * unit;
   float near = projectionMatrix[3][2] / (projectionMatrix[2][2] - 1.0);
   vec2 tanHalf = vec2(1.0 / projectionMatrix[0][0], 1.0 / projectionMatrix[1][1]);
   if (aKind > 0.5) {
@@ -193,9 +211,8 @@ void main() {
   }
   float D = length(c);
   if (D <= 1.02 * R) {
-    // the camera in it (or at its skin): the whole screen, at the depth the march starts
-    float z = max(vStart, 4.0 * near);
-    vec4 at = projectionMatrix * vec4(0.0, 0.0, -z, 1.0);
+    // the camera in it (or at its skin): the whole screen, just past the near plane
+    vec4 at = projectionMatrix * vec4(0.0, 0.0, -4.0 * near, 1.0);
     gl_Position = vec4(position.xy, at.z / at.w, 1.0);
     vView = vec3(position.xy * tanHalf, -1.0);
     return;
@@ -324,7 +341,6 @@ ${PAINT}
 varying vec3 vView;
 varying vec3 vCentre;
 varying float vRadius;
-varying float vStart;
 varying float vDetail;
 varying vec3 vC0;
 varying vec3 vC1;
@@ -332,14 +348,152 @@ varying vec3 vC2;
 varying vec4 vSeed;
 varying float vSteps;
 varying float vKind;
+varying float vSlot;
 varying vec2 vCorner;
+uniform float uStepCap; // the most steps this pass may take (a probe's capture takes fewer)
+uniform float uGain;    // the eye's adaptation to the glow round it (1 far off, a half at a cloud's heart)
+#ifdef NEB_MARCH_PASS
+// The scene's depth (the frame target's), and the slot's own size: a slot's
+// pixel covers several of the frame's, and its march ends at the farthest
+// of them, so at a hull's edge the gas behind runs a slot's pixel over the
+// hull (as all of it used to) and is never cut short against the sky.
+uniform sampler2D uDepth;
+uniform vec2 uNearFar;
+uniform vec2 uSlotSize;
+float nebSceneEnd(vec3 rd) {
+  vec2 uv = gl_FragCoord.xy / uSlotSize;
+  vec2 q = .25 / uSlotSize;
+  float d = max(max(texture2D(uDepth, uv + vec2(-q.x, -q.y)).x, texture2D(uDepth, uv + vec2(q.x, -q.y)).x),
+                max(texture2D(uDepth, uv + vec2(-q.x, q.y)).x, texture2D(uDepth, uv + vec2(q.x, q.y)).x));
+  if (d >= 1.) return 1e30;
+  float n = uNearFar.x, f = uNearFar.y;
+  // (the view's depth from the buffer's, then along this ray)
+  return n * f / max(f - d * (f - n), 1e-6) / max(-rd.z, 1e-4);
+}
+#else
+uniform sampler2D uMarch0;
+uniform sampler2D uMarch1;
+uniform vec2 uViewport;
+uniform float uSlots;   // 0 in a pass that has no slots (a probe's capture): every cloud marched in its pixels
+#endif
 
 const int MAX_STEPS = NEB_MAX_STEPS;
 // (the painting's crossfade, in radii: rules.js's PAINT_IN and PAINT_OUT)
 const float FAR_IN = NEB_FAR_IN;
 const float FAR_OUT = NEB_FAR_OUT;
 
+// The cloud marched through: o and dirMap the ray in radii, the map's axes;
+// middle the chord's middle along the ray and reach half its length (the
+// view's units); t0 and t1 where the march starts and ends (the chord's ends,
+// or the eye inside it, or something in the cloud in the way).
+// Returns the light, premultiplied, and how much of what is behind is hidden.
+// (rules.js's marchStart: where on the curve a distance along the ray falls)
+float nebUAt(float t, float middle, float reach) {
+  float y = clamp((t - middle) / reach, -1., 1.);
+  float u = y;
+  for (int i = 0; i < ${MARCH_NEWTON}; i++) u -= (nebAt(u) - y) / nebSlope(u);
+  return clamp(u, -1., 1.);
+}
+vec4 nebMarch(int form, vec3 o, vec3 dirMap, float middle, float reach, float t0, float t1) {
+  float steps = max(min(floor(vSteps + .5), uStepCap), 1.);
+  float u0 = nebUAt(t0, middle, reach);
+  float u1 = t1 < middle + reach ? nebUAt(t1, middle, reach) : 1.;
+  float du = (u1 - u0) / steps;
+  float jitter = nebJitter(gl_FragCoord.xy);
+  #ifdef ASTRA_NURSERY
+  // Astra centres samples with a small dither. A full-step shift makes
+  // its fine filaments sparkle as the viewer crosses a pixel boundary.
+  if (form <= 2) jitter = .5 + .06 * (jitter - .5);
+  #endif
+  vec3 light = vec3(0.0);
+  float trans = 1.0;
+  float at = nebAt(u0);
+  // (nursery.js's nebFront: each sample is told the front at the one before)
+  nebBefore = 1e9;
+  nebThreadWas = 1e9;
+  for (int i = 0; i < MAX_STEPS; i++) {
+    if (float(i) >= steps || trans < 0.01) break;
+    float u = u0 + du * float(i);
+    float next = nebAt(u + du);
+    // (the step's own length, in radii: the steps add up to the chord)
+    float dtR = (next - at) * reach / vRadius;
+    at = next;
+    vec3 p = o + dirMap * (middle + reach * nebAt(u + du * jitter));
+    vec3 f, c;
+    nebSample(form, p, vSeed.xyz, vDetail, vC0, vC1, vC2, f, c);
+    #ifdef ASTRA_NURSERY
+    if (form <= 2) {
+      nebBefore = f.y;
+      nebThreadWas = nebThread;
+    }
+    #endif
+    c *= uEmit;
+    #ifdef ASTRA_NURSERY
+    if (form <= 2) {
+      // Astra's light, and the physics: ionised gas glows by its density
+      // (recombination lines, optically thin) and hides all but nothing of
+      // what is behind it (Astra's 0.27 a unit at full density, f.x being
+      // half of it); the dust hides (Astra's 3.4). Each step's light is
+      // given at its middle, behind half the step's own extinction. So from
+      // inside a cloud its stars and the old sky show through the glowing
+      // gas, dimmed where the dust is, as they do through Orion's.
+      // (uAbsorb scales the glow alone: the same light as before where the
+      // gas is thin, where the old coupled form agreed with this one)
+      float ext = dtR * (3.4 * f.z + 0.54 * f.x);
+      float halfT = exp(-0.5 * ext);
+      light += trans * halfT * c * f.x * uAbsorb * dtR;
+      trans *= halfT * halfT;
+      continue;
+    }
+    #endif
+    float sigma = f.x * uAbsorb + f.z * 3.0;
+    float a = 1.0 - exp(-sigma * dtR);
+    // emitted light where the gas is, dimmed by the dust in it
+    light += trans * a * c * (f.x / max(sigma, 1e-4)) * uAbsorb;
+    trans *= 1.0 - a;
+  }
+  // (the eye adapted to the glow round it: index.js's uGain, rules.js's adaptGain)
+  light *= uGain;
+  #ifdef ASTRA_NURSERY
+  if (form <= 2) light = astraSkyLight(1. - exp(-1.59*light));
+  #endif
+  return vec4(light, 1.0 - trans);
+}
+
+#ifndef NEB_MARCH_PASS
+// A slot read back where the frame's pixel is: a Catmull-Rom filter over its
+// sixteen nearest texels, in nine linear reads. A slot is smaller than the
+// frame, and a plain linear read of it would facet the gas's edges. Its
+// lobes dip under nothing beside a bright edge: held at nothing, and what is
+// hidden at all of it.
+vec4 nebSlot(sampler2D slot, vec2 uv) {
+  vec2 size = vec2(textureSize(slot, 0));
+  vec2 at = uv * size;
+  vec2 c = floor(at - .5) + .5;
+  vec2 f = at - c;
+  vec2 w0 = f * (-.5 + f * (1. - .5 * f));
+  vec2 w1 = 1. + f * f * (-2.5 + 1.5 * f);
+  vec2 w2 = f * (.5 + f * (2. - 1.5 * f));
+  vec2 w3 = f * f * (-.5 + .5 * f);
+  vec2 w12 = w1 + w2;
+  vec2 t0 = (c - 1.) / size;
+  vec2 t3 = (c + 2.) / size;
+  vec2 t12 = (c + w2 / w12) / size;
+  vec4 sum = textureLod(slot, vec2(t0.x, t0.y), 0.) * (w0.x * w0.y)
+    + textureLod(slot, vec2(t12.x, t0.y), 0.) * (w12.x * w0.y)
+    + textureLod(slot, vec2(t3.x, t0.y), 0.) * (w3.x * w0.y)
+    + textureLod(slot, vec2(t0.x, t12.y), 0.) * (w0.x * w12.y)
+    + textureLod(slot, vec2(t12.x, t12.y), 0.) * (w12.x * w12.y)
+    + textureLod(slot, vec2(t3.x, t12.y), 0.) * (w3.x * w12.y)
+    + textureLod(slot, vec2(t0.x, t3.y), 0.) * (w0.x * w3.y)
+    + textureLod(slot, vec2(t12.x, t3.y), 0.) * (w12.x * w3.y)
+    + textureLod(slot, vec2(t3.x, t3.y), 0.) * (w3.x * w3.y);
+  return vec4(max(sum.rgb, 0.), clamp(sum.a, 0., 1.));
+}
+#endif
+
 void main() {
+  #ifndef NEB_MARCH_PASS
   if (vKind > 0.5) {
     // a young star: light added, nothing dimmed
     float r2 = dot(vCorner, vCorner);
@@ -358,19 +512,30 @@ void main() {
     #include <colorspace_fragment>
     return;
   }
+  #endif
   vec3 rd = normalize(vView);
   float b = dot(rd, vCentre);
   float h2 = b * b - (dot(vCentre, vCentre) - vRadius * vRadius);
   if (h2 <= 0.0) discard;
   float sq = sqrt(h2);
-  float t0 = max(b - sq, vStart);
+  // (from inside, the march starts at the eye)
+  float t0 = max(b - sq, 0.0);
   float t1 = b + sq;
+  #ifdef NEB_MARCH_PASS
+  t1 = min(t1, nebSceneEnd(rd));
+  #endif
   if (t1 <= t0) discard;
   int form = int(vSeed.w + 0.5);
   mat3 toMap = transpose(mat3(modelViewMatrix));
   float s2 = dot(modelViewMatrix[0].xyz, modelViewMatrix[0].xyz);
   // a sample's place in radii, map axes: toMap(rd·t − c) / (s² · r), r = R / s
   float k = 1.0 / (sqrt(s2) * vRadius);
+  vec3 o = toMap * (-vCentre) * k;
+  vec3 dirMap = toMap * rd * k;
+  #ifdef NEB_MARCH_PASS
+  // (a slot's own draw: the march alone, at the slot's pixels)
+  gl_FragColor = nebMarch(form, o, dirMap, b, sq, t0, t1);
+  #else
   // far off, the painting; within FAR_IN radii the volume, crossfaded over
   // the radii between (by distance alone: nothing pops as you come in)
   float far = smoothstep(FAR_IN, FAR_OUT, length(vCentre) / vRadius);
@@ -380,105 +545,27 @@ void main() {
   vec4 painted = vec4(0.0);
   if (far > 0.001) {
     vec3 dir = normalize(vCentre);
-    vec3 dirMap = normalize(toMap * dir);
-    vec3 refMap = abs(dirMap.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-    vec3 rightMap = normalize(cross(dirMap, refMap));
-    vec3 upMap = cross(rightMap, dirMap);
+    vec3 dirTo = normalize(toMap * dir);
+    vec3 refMap = abs(dirTo.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+    vec3 rightMap = normalize(cross(dirTo, refMap));
+    vec3 upMap = cross(rightMap, dirTo);
     // where the ray meets the plane through the middle, square to the line of sight, in radii
     vec3 onPlane = toMap * (rd * (dot(vCentre, dir) / max(dot(rd, dir), 1e-4)) - vCentre) * k;
-    painted = form >= 3 ? nebSpiral(toMap * (-vCentre) * k, normalize(toMap * rd) * k, vC0, vC1, vC2, vSeed.x * 7.0, float(form - 3)) : nebPainted(vec2(dot(onPlane, rightMap), dot(onPlane, upMap)), vC0, vC1, vC2, vSeed.x * 7.0);
+    painted = form >= 3 ? nebSpiral(o, normalize(toMap * rd) * k, vC0, vC1, vC2, vSeed.x * 7.0, float(form - 3)) : nebPainted(vec2(dot(onPlane, rightMap), dot(onPlane, upMap)), vC0, vC1, vC2, vSeed.x * 7.0);
     if (far > 0.999) {
       gl_FragColor = painted;
       #include <colorspace_fragment>
       return;
     }
   }
-  vec3 o = toMap * (-vCentre) * k;
-  vec3 dirMap = toMap * rd * k;
-  float steps = max(floor(vSteps + .5), 1.);
-  float dt = (t1 - t0) / steps;
-  float dtR = dt / vRadius;
-  float jitter = nebJitter(gl_FragCoord.xy);
-  #ifdef ASTRA_NURSERY
-  // Astra centres samples with a small dither. A full-step shift makes
-  // its fine filaments sparkle as the viewer crosses a pixel boundary.
-  if (form <= 2) jitter = .5 + .06 * (jitter - .5);
+  vec4 marched;
+  if (vSlot > -0.5 && uSlots > 0.5) {
+    // (marched already, in its slot: read back where this pixel is)
+    vec2 uv = gl_FragCoord.xy / uViewport;
+    if (vSlot < 0.5) marched = nebSlot(uMarch0, uv);
+    else marched = nebSlot(uMarch1, uv);
+  } else marched = nebMarch(form, o, dirMap, b, sq, t0, t1);
+  gl_FragColor = mix(marched, painted, far);
   #endif
-  float t = t0 + dt * jitter;
-  vec3 light = vec3(0.0);
-  float trans = 1.0;
-  for (int i = 0; i < MAX_STEPS; i++) {
-    if (float(i) >= steps || trans < 0.02) break;
-    vec3 p = o + dirMap * t;
-    vec3 f, c;
-    nebSample(form, p, vSeed.xyz, vDetail, vC0, vC1, vC2, f, c);
-    // (from inside, the gas beyond the fog half as thick: the old sky and its
-    // stars show through it, the owner's ask, rather than a wall of colour)
-    float sigma = (f.x * uAbsorb + f.z * 3.0) * (vStart > 0.0 ? 0.5 : 1.0);
-    float a = 1.0 - exp(-sigma * dtR);
-    c *= uEmit;
-    // emitted light where the gas is, dimmed by the dust in it
-    light += trans * a * c * (f.x / max(sigma, 1e-4)) * uAbsorb;
-    trans *= 1.0 - a;
-    t += dt;
-  }
-  #ifdef ASTRA_NURSERY
-  if (form <= 2) light = astraSkyLight(1. - exp(-1.59*light));
-  #endif
-  gl_FragColor = mix(vec4(light, 1.0 - trans), painted, far);
-  #include <colorspace_fragment>
-}`;
-
-export const FOG_VERT = /* glsl */ `
-attribute vec2 aLayer; // x its radius, y the thickness to the layer inside it
-varying vec3 vView;
-varying vec2 vLayer;
-void main() {
-  vLayer = aLayer;
-  vec2 tanHalf = vec2(1.0 / projectionMatrix[0][0], 1.0 / projectionMatrix[1][1]);
-  vec4 at = projectionMatrix * vec4(0.0, 0.0, -aLayer.x, 1.0);
-  gl_Position = vec4(position.xy, at.z / at.w, 1.0);
-  vView = vec3(position.xy * tanHalf, -1.0) * aLayer.x;
-}`;
-
-export const FOG_FRAG = /* glsl */ `
-uniform mat4 modelViewMatrix; // (three declares it in the vertex stage only)
-uniform vec3 uCentre; // the nebula's middle less the camera (map axes, true units)
-uniform float uRadius;
-uniform vec3 uC0;
-uniform vec3 uC1;
-uniform vec3 uC2;
-uniform vec4 uSeed;
-uniform float uDepth;
-uniform float uAbsorb;
-uniform float uEmit;
-uniform vec3 uGlow;
-${FIELD}
-varying vec3 vView;
-varying vec2 vLayer;
-void main() {
-  int form = int(uSeed.w + 0.5);
-  mat3 toMap = transpose(mat3(modelViewMatrix));
-  float s2 = dot(modelViewMatrix[0].xyz, modelViewMatrix[0].xyz);
-  vec3 centre = (modelViewMatrix * vec4(uCentre, 1.0)).xyz;
-  vec3 p = toMap * (vView - centre) / (s2 * uRadius);
-  vec3 f, c;
-  nebSample(form, p, uSeed.xyz, 1.0, uC0, uC1, uC2, f, c);
-  // wisps at the ship's own scale: the gas tapped again every 350 units of
-  // the world, whatever the cloud's size, so a vast cloud streams past in
-  // threads, not one smooth wash
-  vec3 w = toMap * (vView - centre) / s2;
-  float wisp = texture(uVolume, w / 350.0 + uSeed.zxy + nebFlow(uSeed.xyz) * 4.0).r;
-  // never quite clear inside: a floor of haze, so a gap in the gas is thin, not empty
-  float dens = max(f.x * mix(0.45, 1.3, wisp), 0.04 * nebEnvelope(form, p));
-  float a = (1.0 - exp(-(dens * uAbsorb + f.z * 2.0) * vLayer.y / uRadius)) * uDepth;
-  c *= uEmit;
-  #ifdef ASTRA_NURSERY
-  if (form <= 2) c = astraSkyLight(1. - exp(-1.59*c));
-  #endif
-  // the ship's lights, scattering in the gas just ahead of the eye
-  vec3 ship = vView - vec3(0.0, 0.0, -2.0);
-  c += uGlow * dens * exp(-dot(ship, ship) / 36.0);
-  gl_FragColor = vec4(c * a, a);
   #include <colorspace_fragment>
 }`;

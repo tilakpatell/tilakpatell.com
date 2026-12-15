@@ -21,7 +21,7 @@ import './ride.css';
 // `tp:gunner` window event ({ what: 'fire' | 'zoom' | 'pick' | 'swap' |
 // 'leave', on }), which ride.js hears.
 //
-// Each face the four crews have is drawn once in each place and the crew's
+// Each face the crews have is drawn once in each place and the crew's
 // shown, by the face it is rather than the ship, so a cruiser shows whichever
 // of Rick and Morty is in each seat (pairs.js's pairFor): the pilot's to the
 // gunner, the gunner's to the pilot (Faces.jsx). ride.js writes the face to
@@ -99,6 +99,10 @@ export default function GunnerHud({ hudRef }) {
               <circle r="16" />
               <circle r="9" />
               <circle r="1.6" />
+            </g>
+            <g className="gunner-reticle" data-for="destroyer">
+              <path d="M-24 -24H-12M-24 -24V-12M24 -24H12M24 -24V-12M-24 24H-12M-24 24V12M24 24H12M24 24V12" />
+              <path d="M-10 0H10M0 -10V10" />
             </g>
             <g className="gunner-reticle" data-for="rv">
               <path d="M-26 10H-6V2H6V10H26" />

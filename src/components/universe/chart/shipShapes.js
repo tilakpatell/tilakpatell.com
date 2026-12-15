@@ -1,6 +1,6 @@
 // The ship you fly, as the nav map draws it: seen from above, lying on the
 // chart's plane with its nose the way it's heading. One a crew's ship (the
-// Falcon, the X-wing, Rick's cruiser, the RV: crews.js's ids), and a plain
+// Falcon, the X-wing, Rick's cruiser, the RV, the Star Destroyer: crews.js's ids), and a plain
 // fighter for a ship the chart doesn't know. Each is drawn nose to +x, about
 // 46 units long, about its own middle: `hull` its outline (several closed
 // parts, filled as one), `trim` what's drawn on it a shade darker (the
@@ -17,6 +17,12 @@
 //   plane is tipped
 
 export const SHIP_SHAPES = Object.freeze({
+  // the dagger, as broad at its stern as its model is (884 across to 1,571 long), the stepped deck and the bridge across it, its three great bells
+  destroyer: {
+    hull: 'M24 0 L-21 -12.6 L-22 -11 L-22 11 L-21 12.6 Z',
+    trim: 'M-2 -2.2 L-13 -4.4 L-13 4.4 L-2 2.2 Z M-13.6 -6.4 L-16.2 -6.4 L-16.2 6.4 L-13.6 6.4 Z',
+    engines: [[-22.4, -5.8], [-22.4, 0], [-22.4, 5.8]],
+  },
   // the saucer, the two mandibles ahead of it, the cockpit out on the starboard side
   falcon: {
     hull: 'M11 0 A13 13 0 1 1 -15 0 A13 13 0 1 1 11 0 Z M5 -11.5 L23 -6.2 L23 -2 L9 -2 Z M5 11.5 L23 6.2 L23 2 L9 2 Z M-1 11 L6 16.5 L13 16.5 L13 12.6 L7 9 Z',

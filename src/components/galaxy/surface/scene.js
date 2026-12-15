@@ -176,6 +176,7 @@ import { victoryFor } from '../../../lib/three/walrusSets/emotes';
 import { createFirstView } from './firstView';
 import { rideClip } from '../../../lib/three/walrusSets/vehicles';
 import { richClips } from '../../../lib/three/walrus';
+import { frameWalk } from '../../../lib/three/gpuFigures/figure';
 
 const V = THREE.Vector3;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -183,7 +184,8 @@ const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // the ships you land in: how long they are (m), how high their belly sits
-const SHIPS = { xwing: { metres: 12.5, lift: 0.4 }, falcon: { metres: 34.7, lift: 1.2 }, cruiser: { metres: 6.5, lift: 0.3 }, rv: { metres: 11, lift: 0.3 } };
+// (the Star Destroyer the size it flies at beside the X-wing, 3.5 of its lengths: the pocket ship that lands, not a mile of hull)
+const SHIPS = { xwing: { metres: 12.5, lift: 0.4 }, falcon: { metres: 34.7, lift: 1.2 }, cruiser: { metres: 6.5, lift: 0.3 }, rv: { metres: 11, lift: 0.3 }, destroyer: { metres: 44, lift: 1.4 } };
 const LAND = { descend: 7.5, settle: 1.2, out: 1.6 }; // seconds
 // the crew who have models of their own on the worlds (catalog/people.js), by
 // who they are in the universe's crews (footScene.js's PARTY)
@@ -274,6 +276,8 @@ export async function create(canvas, ctx) {
   renderer.shadowMap.enabled = !small;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
+  // (the frame's walk of it: the crew's bones out of it, skinned on the GPU; a walk the game asks for still makes them, crew.js)
+  frameWalk(scene);
   const camera = new THREE.PerspectiveCamera(60, 1, 0.12, 16000);
   scene.add(camera);
   canvas.setAttribute('aria-hidden', 'true');
@@ -853,7 +857,7 @@ export async function create(canvas, ctx) {
   scene.add(shipHolder);
   const ship = buildShip(hull, {});
   ship.group.rotation.y = Math.PI; // (built nose to −z: the world's things face +z)
-  ship.group.scale.setScalar(S.metres / LENGTH);
+  ship.group.scale.setScalar(S.metres / (LENGTH * (ship.size ?? 1))); // (S.metres is its whole length here, whatever its size on the map: universe/scale.js)
   shipTilt.add(ship.group);
   const loadout = readLoadout(ctx.loadout ?? STOCK_LOADOUT);
   ship.paint?.(paintById(loadout.paint));
