@@ -1,0 +1,3 @@
+# What is near a point, by Astra
+
+**What is near a point, by Astra** (2026-12-15, `claude/real-galaxy-expanse-astra`; step B2.1 of [the plan](../../plans/2026-12-15-the-expanse-is-astras.md)). `src/lib/space/starsNear.js`: `galaxyAt` gives the catalogue's galaxy a point is in (the Milky Way at the Sun), else a lattice galaxy put into Astra's own `all` (`madeGalaxy`), so its numbered systems `u1:<its id>:<n>` (three to nine planets) and its field stars open through Astra's `lookup` unchanged; `starsNear` lists the catalogue's stars by a 40-parsec cell index (equal to a whole read of the catalogue over a 60-parsec sphere) and Astra's field stars of the cells in reach, each by its address, nearest first. Nothing drawn yet: the map reads it in B2.3.
