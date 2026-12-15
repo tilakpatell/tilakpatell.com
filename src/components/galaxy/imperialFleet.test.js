@@ -80,7 +80,7 @@ describe('Imperial ships in flight and over a landing', () => {
     expect(release).toHaveBeenCalledOnce();
   });
 
-  it('gives the fleet’s Star Destroyer the flown one’s ports and paint, its far mesh neither, a fighter neither', async () => {
+  it('gives the fleet’s Star Destroyer the flown one’s ports and no fill, its far mesh and a fighter as they were', async () => {
     const destroyer = () => {
       const scene = new THREE.Group();
       scene.name = 'Imperial Star Destroyer';
@@ -92,7 +92,6 @@ describe('Imperial ships in flight and over a landing', () => {
     const close = await imperialModel('destroyer', { url: 'x', nose: Math.PI, distance: 0 }, async () => file);
     expect(mat(close, 'Warm lights').emissiveIntensity).toBeCloseTo(portGlow(FLEET_KEY), 12);
     expect(mat(close, 'Cool lights').emissiveIntensity).toBeCloseTo(portGlow(FLEET_KEY), 12);
-    expect(mat(close, 'Painted alloy').customProgramCacheKey()).toContain('|hullSurface');
     // no fill on the Destroyer's paint; a fighter's keeps its own
     expect(mat(close, 'Painted alloy').emissiveMap).toBeNull();
     expect(mat(close, 'Painted alloy').emissive.getHex()).toBe(0);
@@ -100,7 +99,6 @@ describe('Imperial ships in flight and over a landing', () => {
     expect(file.scene.children[1].material.emissiveIntensity).toBe(2.5);
     const far = await imperialModel('destroyer', { url: 'x', nose: Math.PI, distance: 90 }, async () => destroyer());
     expect(mat(far, 'Warm lights').emissiveIntensity).toBe(2.5);
-    expect(mat(far, 'Painted alloy').userData.hullSurface).toBeUndefined();
     const tie = await imperialModel('tie', { url: 'x', nose: 0, distance: 0 }, async () => destroyer());
     expect(mat(tie, 'Warm lights').emissiveIntensity).toBe(2.5);
     const painted = () => {

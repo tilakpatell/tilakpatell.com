@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { imperialHull, lightImperial } from '../../lib/three/imperial';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { dimPorts } from '../../lib/three/destroyer';
-import { plateHull } from '../../lib/three/hullSurface';
 
 // The galaxy's key (scene.js's first DirectionalLight): what a Star Destroyer's ports are set against.
 export const FLEET_KEY = 2.2;
@@ -52,11 +51,11 @@ export async function imperialModel(kind, cut, load = loadGLTF, powered = true) 
   // quarter of its sunlit plate, on every face, lit or not. The galaxy's sky (scene.environment) and its ambient
   // light its shade now. The fighters keep theirs till they are looked at.
   if (powered && !cut.distance) lightImperial(kind, root, { fill: kind !== 'destroyer' });
-  // One ship, one look: the fleet's Star Destroyer has the flown one's ports and paint (lib/three/destroyer.js,
-  // hullSurface.js). Its far mesh has neither material, and is left.
+  // One ship, one look: the fleet's Star Destroyer has the flown one's ports (lib/three/destroyer.js). Its far mesh has
+  // no such material, and is left. The paint's layer (hullSurface.js) is GLSL and this file is reached by the
+  // surface's node scene, which may reach none: it is not taught here.
   if (kind === 'destroyer' && !cut.distance) {
     dimPorts(root, FLEET_KEY);
-    plateHull(root);
   }
   turn.position.copy(box.getCenter(new THREE.Vector3())).negate();
   const holder = new THREE.Group();
