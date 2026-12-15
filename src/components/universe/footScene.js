@@ -1001,6 +1001,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   // light on it, the dust blown out from under the ship, the scorch left
   // (landings/engineWash.js: at true scale, on every level)
   const wash = createEngineWash({ level: detailLevel(), reduced });
+  const washAt = new V(); // (the ship's place in the root's space, for it)
   root.add(wash.group);
   (typeof requestIdleCallback === 'function' ? requestIdleCallback : (f) => setTimeout(f, 200))(() => canopy());
 
@@ -1824,7 +1825,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     S.groundTint = new THREE.Color(landing?.ground?.colors?.[1] ?? u.palette?.base ?? u.swatch ?? '#808080').toArray();
     ground.follow(n);
     root.add(ground.mesh);
-    wash.begin({ n, R: S.R, centre: S.c, tint: S.groundTint, air: u.airless ? 0 : 1, kind });
+    wash.begin({ n, R: S.R, centre: new V(), tint: S.groundTint, air: u.airless ? 0 : 1, kind }); // (in the root's space: the planet's middle its origin)
     if (lp) lp.dispose();
     lp = null;
     physical = false;
@@ -2549,7 +2550,9 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // settles (most of its thrust, the last of the way slowing it to a stop),
     // off once it's down; lifting off, all of it
     S.burn = S.phase === 'lift' ? 1 : S.phase === 'land' && !(S.t >= LAND.down && !S.entry) ? (S.entry ? 0.6 + 0.3 * (S.entry.t / S.entry.path.T) : 0.85) : 0;
-    if (S.model && S.spot) wash.update(dt, { ship: S.model.group.position, height: S.model.group.position.distanceTo(S.c) - S.R, heat: S.burn });
+    // (the dust lit by the day round it: dim at night, where only the flame lights it; an airless world's by its sun)
+    if (S.model && S.spot) wash.light(haze ? 0.06 + 0.7 * Math.min(1, Math.max(0, haze.day ?? 1)) : 0.6);
+    if (S.model && S.spot) wash.update(dt, { ship: washAt.copy(S.model.group.position).sub(S.c), height: S.model.group.position.distanceTo(S.c) - S.R, heat: S.burn });
     physicsFrame(dt);
     // the figures where the people are
     if (party && S.phase !== 'land' && S.phase !== 'lift') drawPeople(dt);
