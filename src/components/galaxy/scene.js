@@ -67,7 +67,7 @@ import * as THREE from 'three';
 import { prepareFlightCabin } from '../cockpit/flightCabin';
 import { capturePointer } from '../../lib/pointer';
 import { createFeel, feelGroups } from '../../lib/three/feel';
-import { HITSTOP, MAP_FEEL, atLeast, knockForce } from './mapFeel';
+import { HITSTOP, MAP_FEEL, knockForce } from './mapFeel';
 import { local as remembered } from '../../lib/hooks';
 import { plan as cockpitPlan } from '../cockpit/timeline';
 import { shipLight } from '../cockpit/rigLights';
@@ -91,9 +91,9 @@ import { bloomGroups } from '../../lib/three/bloom';
 import { LOOK } from './look';
 import { followRatio } from './drawnAt';
 import { houseOn } from '../../lib/three/house';
-import { OVERDRIVE, SHIP, TUNE, autopilot, cruiseOf, forward, noseOf, spawn, step } from '../universe/ship';
+import { OVERDRIVE, SHIP, autopilot, cruiseOf, forward, noseOf, spawn, step } from '../universe/ship';
 // (the universe map's flight, every map's: the chase camera, how fast feels, the model on the pose, the hands on the stick, the tiers, a glance)
-import { GLANCE, SCRAPE_SHAKE, catchUp, chaseViewOf, fightSteps, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, rushOf, scrapeK, scrapeSound, seatProbeLevel, steerInput } from '../universe/shared/rig';
+import { GLANCE, SCRAPE_SHAKE, catchUp, chaseViewOf, fightSteps, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, readSpeed, rushOf, scrapeK, scrapeSound, seatProbeLevel, shakeAtLeast, steerInput, boostingAt, dustToward, fadeFlare, fadeKick, flareShown } from '../universe/shared/rig';
 import { REAIM_MS, parkBehind, pilotSpace, reached } from '../universe/pilotGoal';
 import { createHunters } from '../universe/hunters';
 import { createShipHits, solidsWith } from '../universe/shipHits';
@@ -2238,7 +2238,7 @@ export async function create(canvas, ctx) {
     jumpRun.shape(m.group, noseOf(ship)); // (drawn out going into the jump and coming out of it: universe/jumpRun.js)
     if (jumpRun.look.shake > 0 && !reduced) state.shake = Math.max(state.shake, jumpRun.look.shake);
     const spool = state.jump && state.jump.phase !== 'align' ? 1 : 0;
-    driveShip(m, exhaust, engine, ship, input, { spool, dt, boosting: state.streak > 0.3, on: state.shown && !props.frozen && !document.hidden });
+    driveShip(m, exhaust, engine, ship, input, { spool, dt, streak: state.streak, on: state.shown && !props.frozen && !document.hidden });
   };
 
   // ── What goes on round you ──
@@ -2422,9 +2422,7 @@ export async function create(canvas, ctx) {
     vitalsNow.value = state.shield;
     vitalsNow.low = state.shield < 35;
     clusterPart.arms = state.kind ? armsView(arms(), armsNow, state.asleep) : null; // (with a dormant unique's mark, lane 2's slice 9)
-    speedPart.v = Number.isFinite(s?.speed) ? s.speed : 0; // (never a NaN on the HUD)
-    speedPart.top = SHIP.boost * clamp(flightStats().boost ?? 1, TUNE.boost[0], TUNE.boost[1]) * pickups.mods().boost;
-    speedPart.boosting = Boolean(state.keys.boost || state.boostBtn) && speedPart.v > SHIP.cruise;
+    readSpeed(speedPart, s, { held: state.keys.boost || state.boostBtn, tune: flightStats(), mods: pickups.mods().boost }); // (speedLook.js, the universe map's)
     speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(flightStats()) : null; // (the throttle set's mark: only with Set it)
     speedPart.nudging = speedPart.set !== null && throttleSet.nudging; // (the touch stick moving it: the readout says SET)
     frame.cluster = clusterPart;
@@ -2750,10 +2748,10 @@ export async function create(canvas, ctx) {
       camera.updateProjectionMatrix();
       tanHalf = Math.tan((fov * Math.PI) / 360);
     }
-    if (state.kick > 0) state.kick = Math.max(0, state.kick - dt * 1.8);
+    state.kick = fadeKick(state.kick, dt);
     // every shake asked for this frame, as the feel's trauma (held at least
     // that: the map's shakes were a floor, held while a thing goes on)
-    if (state.shake > 0) atLeast(feel, state.shake);
+    if (state.shake > 0) shakeAtLeast(feel, state.shake);
     state.shake = 0;
     feel.setBaseFov(fov);
     feel.update(dt, camera);
@@ -2763,9 +2761,8 @@ export async function create(canvas, ctx) {
     engines.update(t, camera, size.h * post.ratio);
     tanHalf = Math.tan((camera.fov * Math.PI) / 360);
     if (state.flare > 1) {
-      state.flare = 1 + (state.flare - 1) * Math.exp(-dt * 2.5);
-      if (state.flare < 1.01) state.flare = 1;
-      post.flare(war?.on ? Math.min(state.flare, 1.25) : state.flare); // (held lower in a battle: its boosts and hits come often)
+      state.flare = fadeFlare(state.flare, dt);
+      post.flare(flareShown(state.flare, Boolean(war?.on || hunters?.active))); // (held lower in a fight, as on every map: speedLook.js)
     }
 
     // the system: its moment playing out, its light
@@ -2825,8 +2822,7 @@ export async function create(canvas, ctx) {
     const shooting = moveBolts(dt) || rounding;
     armory?.update(dt);
     // the speed: dust streaming past, the picture rushing out from the ship
-    const dustWant = !reduced && flying() && !inTunnel ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
-    dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
+    dustAmount = dustToward(dustAmount, state.ship.speed, !reduced && flying() && !inTunnel, dt);
     dust.update(camera.position, dustAmount, post.ratio);
     // (as much as the visitor's Flight motion blur says, as the universe map's: lib/videoLook.js's flightBlur)
     const flightBlur = !reduced && flying() ? video.flightBlur : 0;
@@ -2845,7 +2841,7 @@ export async function create(canvas, ctx) {
       // (hidden too while the page says you're somewhere you've not got to yet:
       // the pilots there would see you where you are, in the wrong system)
       const elsewhere = Boolean(props.system && state.sys && props.system !== state.sys.id);
-      net.pose(s, { hidden: Boolean(state.crash || (state.jump && state.jump.phase !== 'align') || props.frozen || elsewhere || powers.hidden), boost: state.streak > 0.3, safe: state.clock < state.safeUntil, shield: state.shield });
+      net.pose(s, { hidden: Boolean(state.crash || (state.jump && state.jump.phase !== 'align') || props.frozen || elsewhere || powers.hidden), boost: boostingAt(state.streak), safe: state.clock < state.safeUntil, shield: state.shield });
       net.pack?.(() => (s && !state.crash && !state.jump && !props.frozen && !elsewhere ? (hunters?.wire() ?? []) : []));
     }
     const piloting = pilots.update(dt, now, net, { project: toScreen, tags: props.tags?.current ?? null, locked: state.lockTarget?.peer ?? null, me: flying() ? state.ship : null, factions: net?.factions ?? null });

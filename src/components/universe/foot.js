@@ -339,10 +339,10 @@ const along = (p, a, k) => [p[0] + a[0] * k, p[1] + a[1] * k, p[2] + a[2] * k];
 
 // Where the camera stands on foot, looking at you from `head` (your eyes,
 // `n` up out of the ground, `f` the way you face), `pitch` the way it looks
-// up or down: stepping down from the ship (`down`, the seconds since, a
+// up or down, `dist` metres behind (CAM.dist, or the wheel's: lib/footCamera.js): stepping down from the ship (`down`, the seconds since, a
 // number), up and away looking down on you; in first person, out of your
 // eyes; else over your right shoulder. A shot's kick is the scene's, after.
-export function chaseView({ head, n, f, pitch, first = false, down = null, metre = METRE }) {
+export function chaseView({ head, n, f, pitch, first = false, down = null, metre = METRE, dist = CAM.dist }) {
   let pos;
   let look;
   if (typeof down === 'number') {
@@ -355,7 +355,7 @@ export function chaseView({ head, n, f, pitch, first = false, down = null, metre
   } else {
     look = along(along(head, f, CAM.look * metre), n, -pitch * 0.8 * metre);
     const right = cross(f, n);
-    pos = along(along(along(head, f, -CAM.dist * metre * Math.cos(pitch)), n, CAM.dist * metre * Math.sin(pitch) + CAM.up * metre), right, 0.45 * metre);
+    pos = along(along(along(head, f, -dist * metre * Math.cos(pitch)), n, dist * metre * Math.sin(pitch) + CAM.up * metre), right, 0.45 * metre);
   }
   return { pos, look, up: [...n] };
 }

@@ -5,7 +5,7 @@
 // where the device is; a size is never asked for that the source did not
 // hold (Jupiter's map is 3,601 across, so that is its largest).
 //
-//   SOLAR_MAPS → { body: { seen, colour: [widths], normal?: [widths] } }
+//   SOLAR_MAPS → { body: { seen, colour: [widths], normal?: [widths], clouds?: [widths] } }
 //   solarWidth(level, { near, maxTextureSize, memory }) → the width wanted
 //   solarMap(body, kind, wanted) → { url, width } | null (the largest it has at or under `wanted`)
 
@@ -20,15 +20,17 @@ const FULL = [8192, 4096, 2048, 1024];
 // saw them; 'modelled' the cloud tops made at this size from measurements
 // (colour by latitude, the winds) with the fine detail generated, since no
 // map of them exists (docs/assets/giant-planets.md). A body with no entry
-// has no map.
+// has no map. `clouds`: a deck over the ground (Venus's, which is the face
+// it shows from space; modelled, docs/assets/venus-clouds.md).
 export const SOLAR_MAPS = Object.freeze({
   moon: { seen: 'ground', colour: FULL, normal: [4096, 2048, 1024] },
   mercury: { seen: 'ground', colour: FULL, normal: FULL },
-  venus: { seen: 'radar', colour: FULL, normal: FULL },
+  venus: { seen: 'radar', colour: FULL, normal: FULL, clouds: FULL },
   mars: { seen: 'ground', colour: FULL, normal: FULL },
   jupiter: { seen: 'clouds', colour: [3601, 2048, 1024] },
   saturn: { seen: 'modelled', colour: FULL, normal: FULL },
   uranus: { seen: 'modelled', colour: FULL, normal: FULL },
+  neptune: { seen: 'modelled', colour: FULL, normal: FULL },
 });
 
 // What a level wears from afar, and near (as Earth does: planetMaps.js).
@@ -47,7 +49,7 @@ export function solarMap(body, kind = 'colour', wanted = 2048) {
   const widths = SOLAR_MAPS[body]?.[kind];
   if (!widths) return null;
   const width = widths.find((w) => w <= wanted) ?? widths[widths.length - 1];
-  return { url: `${BASE}${body}${kind === 'normal' ? '-normal' : ''}-${LABEL[width]}.webp`, width };
+  return { url: `${BASE}${body}${kind === 'colour' ? '' : `-${kind}`}-${LABEL[width]}.webp`, width };
 }
 
 // Saturn's rings by radius, measured (scripts/ring-maps.mjs): a strip from

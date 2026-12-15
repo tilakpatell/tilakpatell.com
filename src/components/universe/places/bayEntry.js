@@ -34,7 +34,9 @@
 //     that crashed in is not left standing level: where it stopped is how it is found, on the deck, on the
 //     lift down and on the pad (restOf, liftRest), till the lift squares it on the way back up
 //   settleOf(kind, v0, mouth, side) → { kind, v0, D, T, n, deck, side }: the stop past the mouth for a ship
-//     coming through it at v0; side ±1, the way it slews (the side it came from)
+//     coming through it at v0; side ±1, the way it slews (the side it came from). A mouth with measures of its
+//     own (`mouth.settle[kind]`, any of SETTLE's: a station's own hangar, hangarRun.js) stops by those, and the
+//     stop carries them (`S`)
 //   settleAt(settle, over) → { s, v, drop, across, pitch, yaw, bank, touch, shake }, `over` seconds past the
 //     mouth: s map units in, v its speed, drop under the mouth's middle, across to the side, its nose's
 //     pitch, its yaw off the way in and its bank, whether it is skidding on the deck (touch), the shake
@@ -47,6 +49,7 @@
 //     its middle is lifted so its low side lies on the deck, in its own half-widths (times that, in metres)
 //     (proofs/Proofs/BayLift.lean: `left_start`, `left_squared`, `pose_le`, `off_le`)
 //   wrecked(rest) → 0 … 1: how hard it came in, for what the lift shows (smoke, scorch): 0 a glide, 1 a crash
+//   (a mouth with ways out of its own, `mouth.launch`, a station's own hangar: launchStep's `ways`, and launchPose)
 //   LAUNCH_WAYS = { slow, fast, burst } each { accel, speed, rise }: map units a second², a second, and the
 //     seconds it takes to lift off the deck
 //   launchWay(boost, opening) → 'slow' | 'fast' | 'burst'
@@ -89,7 +92,9 @@ export const entryOf = (speed) => {
 
 export function settleOf(kind, v0, mouth, side = 1) {
   const k = SETTLE[kind] ? kind : 'slow';
-  const S = SETTLE[k];
+  // (a bay of another size has its own measures for some of these: a station's own hangar, hangarRun.js)
+  const own = mouth?.settle?.[k] ?? null;
+  const S = own ? { ...SETTLE[k], ...own } : SETTLE[k];
   const r = mouth?.r ?? 1;
   // (no further than the bay has room for: its back wall, less a ship's length or so)
   const D = Math.min(S.reach * r, mouth?.room ?? Infinity);
@@ -98,11 +103,11 @@ export function settleOf(kind, v0, mouth, side = 1) {
   // (n: how its braking is shaped. Braked evenly it stops in 2D/v seconds, n 1; given longer than that to be
   // seen stopping in, it still crosses the mouth at the speed it came at, loses most of it at once, as a hull
   // on a deck does, and slides out the rest: its speed v·(1 − u)ⁿ, which covers D in T when n is vT/D − 1)
-  return { kind: k, v0: v, D, T, n: D > 0 ? Math.max(1, (v * T) / D - 1) : 1, deck: Math.max(0, mouth?.deck ?? 0), side: side < 0 ? -1 : 1, r };
+  return { kind: k, v0: v, D, T, n: D > 0 ? Math.max(1, (v * T) / D - 1) : 1, deck: Math.max(0, mouth?.deck ?? 0), side: side < 0 ? -1 : 1, r, ...(own ? { S } : null) };
 }
 
 export function settleAt(st, over) {
-  const S = SETTLE[st.kind];
+  const S = st.S ?? SETTLE[st.kind];
   const u = clamp(over / st.T, 0, 1);
   // braking to a stop at D: evenly (n 1), or hard first and sliding out (settleOf's n)
   const n = st.n ?? 1;
@@ -151,10 +156,10 @@ export function liftRest(rest, { phase = 'lift', k = 0, room = 0 } = {}) {
 
 export const launchWay = (boost, opening = false) => (boost ? (opening ? 'burst' : 'fast') : 'slow');
 
-export function launchStep(run, dt, way = run.way) {
+export function launchStep(run, dt, way = run.way, ways = LAUNCH_WAYS) {
   // (the boost pressed mid-taxi: on from where it is, at the boost's pace; never back to a taxi)
   const w = run.way === 'slow' && way !== 'slow' ? way : run.way;
-  const L = LAUNCH_WAYS[w] ?? LAUNCH_WAYS.slow;
+  const L = ways[w] ?? ways.slow;
   const v = Math.min(L.speed, run.v + L.accel * dt);
   return { t: run.t + dt, s: run.s + ((run.v + v) / 2) * dt, v, way: w, rise: run.rise ?? L.rise };
 }
@@ -168,7 +173,8 @@ export function launchPose(from, mouth, run) {
   const along = dot([p[0] - mouth.at[0], p[1] - mouth.at[1], p[2] - mouth.at[2]], f);
   const onLine = [mouth.at[0] + f[0] * along, mouth.at[1] + f[1] * along, mouth.at[2] + f[2] * along];
   const off = [p[0] - onLine[0], p[1] - onLine[1], p[2] - onLine[2]];
-  const rise = run.rise ?? (LAUNCH_WAYS[run.way] ?? LAUNCH_WAYS.slow).rise;
+  const ways = mouth.launch ?? LAUNCH_WAYS;
+  const rise = run.rise ?? (ways[run.way] ?? ways.slow).rise;
   const up = smooth(run.t / rise); // (off the deck)
   const side = smooth(run.t / (rise * 2)); // (back onto the mouth's middle as it goes)
   const keep = [off[0] * (1 - side), off[1] * (1 - up), off[2] * (1 - side)];
@@ -176,8 +182,8 @@ export function launchPose(from, mouth, run) {
   const y = onLine[1] + f[1] * run.s + keep[1];
   const z = onLine[2] + f[2] * run.s + keep[2];
   // (its nose lifted as it comes off the deck, the more the harder it goes)
-  const L = LAUNCH_WAYS[run.way] ?? LAUNCH_WAYS.slow;
-  const pitch = Math.asin(clamp(f[1], -1, 1)) + (L.accel / LAUNCH_WAYS.burst.accel) * 0.12 * Math.sin(Math.PI * clamp(run.t / (rise * 1.5), 0, 1));
+  const L = ways[run.way] ?? ways.slow;
+  const pitch = Math.asin(clamp(f[1], -1, 1)) + (L.accel / ways.burst.accel) * 0.12 * Math.sin(Math.PI * clamp(run.t / (rise * 1.5), 0, 1));
   return { x, y, z, pitch, bank: 0, speed: run.v, vy: f[1] * run.v };
 }
 

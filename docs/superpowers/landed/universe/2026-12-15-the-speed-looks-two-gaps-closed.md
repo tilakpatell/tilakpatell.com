@@ -1,0 +1,3 @@
+# The speed look's two gaps closed
+
+**The speed look's two gaps closed** (2026-12-14, `claude/speed-look-gaps`; [the decision](../../../decisions/2026-12-14-every-map-draws-the-speed-one-way.md)). The Curve's HUD shows the speed as every map does (`runtime/hud/flight/speedShown.js`, which `flightHud.js` now draws its speed by too; `CurveHud.jsx`'s `.curve-speed`): in software GL, SPD 0 at rest, 33 at the cruise, 1200 and the bar full and orange at the boost. The bloom's flare is held to 1.25 in a fight on every map (`speedLook.js`'s `flareShown`, `SPEED_LOOK.flare.fight`): the galaxy's battles and its hunters, the map's hunters, the Curve's Gazorpians; it was the galaxy's battles alone.

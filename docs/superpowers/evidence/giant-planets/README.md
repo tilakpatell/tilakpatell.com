@@ -12,4 +12,21 @@ Pictures for [the generated giants](../../../assets/giant-planets.md), taken 202
 | `uranus-limb-…`, `uranus-terminator-…` | the same views |
 | `saturn-low-disc-after.jpg` | Low’s 1,024 map, to set beside `saturn-disc-after.jpg` |
 
-Neptune is not here: its generated map, a flat blue with one dark spot, did not beat the stand-in on the full disc, and was left out. The spacecraft pictures are NASA/JPL/Space Science Institute (PIA06193) and NASA/JPL-Caltech (PIA18182), reduced to fit. Software rendering says nothing of a graphics chip’s frame time.
+Neptune, added 2026-12-15 on `claude/giant-neptune`, is seen as Voyager 2 saw it: from 25 degrees south (`&lat=-25`), the dark spot turned to the middle (`&turn=-25`), the sun 30 degrees off on the left (`&sun=-30`).
+
+| Pictures | What to look at |
+| --- | --- |
+| `neptune-disc-before.jpg`, `neptune-disc-after.jpg`, beside `neptune-voyager-PIA01492.jpg` | the deep blue and its hue (red a third of the blue, green a half), the dark spot with bright cloud on its southern edge, the Scooter and Dark Spot 2 west of it, the long cirrus streaks, the dark band round the southern pole; the stand-in is a pale sky blue with flecks |
+| `neptune-limb-before.jpg`, `neptune-limb-after.jpg` | from 1.5 radii: the cirrus a bright core in a glow, drawn out along the wind and folded at the spot |
+| `neptune-terminator-before.jpg`, `neptune-terminator-after.jpg` | the terminator; the cirrus stands a little above the blue |
+| `neptune-texels-before.jpg`, `neptune-texels-after.jpg` | the dark spot in the 8,192 map, one texel a pixel (the stand-in at twice its size) |
+| `neptune-low-disc-after.jpg` | Low’s 1,024 map, the same planet |
+
+A first Neptune, a flat blue with one dark spot, did not beat the stand-in and was not shipped. The spacecraft pictures are NASA/JPL/Space Science Institute (PIA06193) and NASA/JPL-Caltech (PIA18182, PIA01492), reduced to fit. Software rendering says nothing of a graphics chip’s frame time.
+
+Saturn’s hexagon, redrawn 2026-12-15 on `claude/saturn-hexagon`. “Before” is the map #2552 baked (its six-sided bend of the band), “after” this branch’s.
+
+| Pictures | What to look at |
+| --- | --- |
+| `saturn-hexagon-before.jpg`, `saturn-hexagon-after.jpg`, beside `saturn-cassini-PIA21611.jpg` (Cassini, 2012 and 2016) | from above the pole (`&lat=89&sun=0&dist=2`): no hexagon before; after, six straight sides, hexagons nested outside, the eye, storms inside |
+| `saturn-pole-disc-before.jpg`, `saturn-pole-disc-after.jpg` | the full disc from 45° north (`&lat=45&sun=-30&dist=4.2`): the hexagon reads at the top |
