@@ -12,6 +12,7 @@ import { SITE as gazorpazorp } from './sites/gazorpazorp';
 import { openRange } from './sites/gazorpRange';
 import { LINES } from './lines';
 import { RM_JOBS } from './jobs';
+import { layersOf, secondsOf, weatherOf } from '../air';
 
 export const PLANET_SITES = { gazorpazorp: openRange(gazorpazorp), birdworld };
 
@@ -33,7 +34,10 @@ export function planetSite(id, { mission = false } = {}) {
   // (Rick and Morty climbing out say the planet's landing lines, ./lines.js, unless the site has its own)
   // (and the cruiser's board of odd jobs in the planets' kinds and words: ./jobs.js)
   const out = raw.lines?.out ?? LINES[id]?.landing;
-  return siteFrom({ ...raw, ...(out ? { lines: { ...raw.lines, out } } : {}), jobs: RM_JOBS }, id, { name: byId(id)?.label ?? id, accent: ACCENT });
+  // (its weather is the forecast's, by the wall clock: ../air.js says what the world wears, the engine's
+  // airNow.js draws it by the hour; a mission keeps the weather it was timed under)
+  const air = mission ? {} : { weather: layersOf(id), air: (ms) => weatherOf(id, secondsOf(ms)) };
+  return siteFrom({ ...raw, ...air, ...(out ? { lines: { ...raw.lines, out } } : {}), jobs: RM_JOBS }, id, { name: byId(id)?.label ?? id, accent: ACCENT });
 }
 
 // a planet's mission (the galaxy's mission shape: missions/index.js), by
