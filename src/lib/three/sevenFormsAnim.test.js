@@ -5,8 +5,8 @@ import { readAnim, rootAt, sampleAnim, toClip } from './sevenFormsAnim';
 import { MOVES } from '../combat/sevenForms';
 
 const load = (name) => readAnim(readFileSync(new URL(`../../../public/models/seven-forms/${name}`, import.meta.url)));
-const glbJson = () => {
-  const b = readFileSync(new URL('../../../public/models/seven-forms/vader.glb', import.meta.url));
+const glbJson = (name = 'vader') => {
+  const b = readFileSync(new URL(`../../../public/models/seven-forms/${name}.glb`, import.meta.url));
   return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
 };
 
@@ -65,5 +65,17 @@ describe('the Seven Forms Vader model', () => {
     const names = [...json.nodes, ...json.meshes, ...json.materials].map((n) => n.name ?? '').join(' ');
     expect(names).not.toMatch(/rifle|gun|blaster|weapon|E-?11/i);
     expect([...joints].filter((n) => /RightForeArm$/.test(n))).toHaveLength(1);
+  });
+});
+
+describe('the Seven Forms duelist model', () => {
+  it('is the game’s own duelist, one skinned figure on the rig its clips drive, with no weapon', () => {
+    const json = glbJson('duelist');
+    expect(json.meshes).toHaveLength(1);
+    expect(json.materials.map((m) => m.name)).toEqual(['duelist']);
+    const joints = new Set(json.skins[0].joints.map((i) => json.nodes[i].name));
+    for (const bone of load('duelist.anim').bones) expect(joints.has(`mixamorig:${bone}`), bone).toBe(true);
+    const names = [...json.nodes, ...json.meshes].map((n) => n.name ?? '').join(' ');
+    expect(names).not.toMatch(/rifle|gun|blaster|weapon/i);
   });
 });

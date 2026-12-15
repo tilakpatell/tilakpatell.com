@@ -6,6 +6,7 @@ The owner’s Seven Forms lightsaber duel game’s figures and clips, copied unc
 | --- | ---: | --- |
 | `vader.glb` | 1,870,540 | Vader, one skinned mesh in five materials (helmet, cape, suit, gloves, robe; WebP maps and an emissive map for the suit) on a Mixamo rig. No weapon of any kind is part of the model. |
 | `vader.anim` | 638,312 | Vader’s clips: 36, at 30 fps, on 22 bones |
+| `duelist.glb` | 4,550,680 | the game’s own duelist, one skinned mesh in its one material (three WebP maps) on the same Mixamo rig, with four cloth bones of its own. No weapon is part of the model. The training room draws it as a hologram. |
 | `duelist.anim` | 638,300 | the duelist’s clips, the same 36 |
 
-The clips are “Mixamo animations (Adobe), from the owner’s Seven Forms duel game”. The format and its reader are `src/lib/three/sevenFormsAnim.js`. The duelist’s own mesh (6 MB) is not here yet: it is read from the owner’s game when the hologram lands. Credit: `public/games/credits.json`, `seven-forms/vader`. The owner fills in the licence.
+The clips are “Mixamo animations (Adobe), from the owner’s Seven Forms duel game”. The format and its reader are `src/lib/three/sevenFormsAnim.js`. The duelist’s mesh came from the owner’s published game (`assets/duelist_glb.txt`, too big for the hand-over copy). Credit: `public/games/credits.json`, `seven-forms/vader`. The owner fills in the licence.
