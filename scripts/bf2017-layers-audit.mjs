@@ -4,23 +4,15 @@
 //   node scripts/bf2017-layers-audit.mjs <served.glb> <source.glb>
 // For a directory, a second directory should mirror the served file names.
 // The JSON report separates unavailable evidence from missing layers.
-import { closeSync, openSync, readSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { glbJson, jsonLength } from './lib/glb-head.mjs';
+import { glbFile } from './lib/glb-file.mjs';
 import { auditLayers } from './lib/model-faults-layers.mjs';
 
 function read(file) {
-  const fd = openSync(file, 'r');
-  try {
-    const head = Buffer.alloc(20);
-    const length = jsonLength(head.subarray(0, readSync(fd, head)));
-    if (!length || length + 20 > statSync(file).size) throw new Error(`Invalid GLB header: ${file}`);
-    const chunk = Buffer.alloc(length);
-    if (readSync(fd, chunk) !== length) throw new Error(`Short GLB header: ${file}`);
-    return glbJson(Buffer.concat([head, chunk])).json;
-  } finally {
-    closeSync(fd);
-  }
+  const model = glbFile(file);
+  if (!model) throw new Error(`Invalid GLB header: ${file}`);
+  return model.json;
 }
 
 const [input = 'public/models/galaxy', source] = process.argv.slice(2);
