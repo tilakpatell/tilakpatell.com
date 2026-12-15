@@ -28,8 +28,9 @@ describe('a desktop proof on the chip', () => {
   });
   it('opens the route at its level, calibration off, and names its picture', () => {
     expect(addressOf('http://127.0.0.1:5174', '/galaxy/hoth/surface', 'ultra')).toBe('http://127.0.0.1:5174/?quality=ultra&calibrate=off#/galaxy/hoth/surface');
-    expect(shotName('/galaxy/hoth/surface', 'low')).toBe('galaxy-hoth-surface.low');
-    expect(shotName('/', 'ultra')).toBe('home.ultra');
+    expect(shotName('/galaxy/yavin/surface', 'low')).toBe('galaxy-yavin-surface.as-opened.low');
+    expect(shotName('/', 'ultra')).toBe('home.as-opened.ultra');
+    expect(shotName('/universe', 'high', 'stern')).toBe('universe.stern.high');
   });
   it('fails a run that drew in software, drew nothing, or broke', () => {
     const chip = { renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5090 Direct3D11, D3D11)' };

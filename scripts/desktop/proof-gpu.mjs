@@ -46,8 +46,11 @@ export function gpuLine(csv) {
 // draws the level's own pixels (galaxy-check does the same).
 export const addressOf = (base, route, level) => `${base}/?quality=${level}&calibrate=off#${route}`;
 
-// "/galaxy/hoth/surface" + "ultra" → "galaxy-hoth-surface.ultra"
-export const shotName = (route, level) => `${route.replace(/^\/+/, '').replace(/[^A-Za-z0-9@.-]+/g, '-') || 'home'}.${level}`;
+// A picture's name says its subject, its view and its level:
+// "/galaxy/yavin/surface" + "ultra" → "galaxy-yavin-surface.as-opened.ultra"
+// (a sheet takes the route as it opens; several angles of a subject are its
+// own shot script's, run as a `script` proof)
+export const shotName = (route, level, view = 'as-opened') => `${route.replace(/^\/+/, '').replace(/[^A-Za-z0-9@.-]+/g, '-') || 'home'}.${view}.${level}`;
 
 // A picture is blank when every channel is one flat value (sharp's stats():
 // each channel's standard deviation under 1.5 of 255): a black, white or

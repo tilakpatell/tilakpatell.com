@@ -233,7 +233,7 @@ node scripts/desktop/proof.mjs <sheet|frames|script> --ref <branch> [the same op
 
 | proof | what it does | what comes back |
 | --- | --- | --- |
-| `sheet` | builds the branch, serves `dist/`, opens each route at each level (`?quality=<level>&calibrate=off`, past the intro, the worlds' gate and the battle menu, with the X-wing, as `galaxy-check.mjs` does) at the size asked, lets it settle, takes the picture | a PNG a route and level at full size; a WebP under 1 MB of each |
+| `sheet` | builds the branch, serves `dist/`, opens each route at each level (`?quality=<level>&calibrate=off`, past the intro, the worlds' gate and the battle menu, with the X-wing, as `galaxy-check.mjs` does) at the size asked, lets it settle, takes the picture | a PNG a route and level at full size, named `<subject>.as-opened.<level>`, nothing hidden (the labels and the HUD as a visitor sees them); a WebP under 1 MB of each. Several angles of a subject are its own shot script's: run that as a `script` proof (its views as `VIEWS=…` in `--args`) |
 | `frames` | the same, then every frame's time over `--seconds`, vsync and the frame cap off so a frame's time is what it cost | median, p95, p99, worst, frames over `--budget-ms`, fps, a route and level |
 | `script` | any `scripts/<name>.mjs` on the ref, with every browser it launches moved onto the chip (`proof-hook.mjs`); `--serve` says what it needs up (dev on 5173 by default; the known ones in `proof-plan.mjs` `SCRIPTS` know their own) | its log, its pictures as WebPs, what it wrote as JSON |
 
@@ -256,8 +256,16 @@ free is `measurement: "not a performance measurement: …"`: the picture is
 the chip's, the frame times are not the card's own. The proof waits for 1 GB
 free, never touches the model server, and keeps one browser and a 4 GB heap.
 
+A sheet's route must land on the site: a Star Wars world the engine plays
+(Hoth) or one it does not play yet (the ten `MAP_WORLDS`) leaves the site for
+`/battlefront/…` or its system (`surfaceTo`, `src/components/galaxy/gameLevels.js`),
+and the row fails as "landed on …". The hand-made worlds land: Yavin,
+Dagobah, Mustafar, Coruscant, Nevarro, Mandalore, Lothal, Sorgan.
+
 A setting a script reads from its environment is `NAME=value` in `--args`,
-only the names in `SCRIPT_ENV`; arguments are tokens of letters, digits and
+any upper-case name but those `ENV_DENIED` holds back (the runtime's, the
+browser's, the proof's, git's, a network's, anything that looks like a
+secret); arguments are tokens of letters, digits and
 `_ . , : = / @ + -`, spawned without a shell, and a script gets a plain
 environment (no token, no key) and 40 minutes. The workflow checks the
 inputs on GitHub's runner first, runs main's tools against the ref, refuses

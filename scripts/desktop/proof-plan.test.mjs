@@ -39,8 +39,8 @@ describe('a desktop proof’s plan', () => {
     expect(() => planOf({ ref: 'x', proof: 'script', script: 'a', serve: 'ssh' })).toThrow(/serve/);
   });
   it('gives a script no way into the shell, the path or a key', () => {
-    expect(() => scriptArgs('NODE_OPTIONS=--require=x')).toThrow(/not a script setting/);
-    expect(() => scriptArgs('PATH=C:/x')).toThrow(/not a script setting/);
+    for (const t of ['NODE_OPTIONS=--require=x', 'PATH=C:/x', 'CHROME=x', 'PROOF_RENDERERS=x', 'GH_TOKEN=x', 'R2_ACCESS_KEY_ID=x', 'MESHY_API_KEY=x', 'HTTPS_PROXY=x', 'OUT=x']) expect(() => scriptArgs(t)).toThrow(/steers/);
+    expect(scriptArgs('SHIPS=destroyer,falcon LEVELS=ultra,low STATES=idle TILE=2 JOBS=1 x').env).toEqual({ SHIPS: 'destroyer,falcon', LEVELS: 'ultra,low', STATES: 'idle', TILE: '2', JOBS: '1' });
     expect(() => scriptArgs('a&&b')).toThrow(/only letters/);
     expect(() => scriptArgs('$(whoami)')).toThrow(/only letters/);
     expect(() => scriptArgs('"quoted"')).toThrow(/only letters/);

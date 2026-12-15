@@ -9,7 +9,7 @@
 // Nothing here is a command line: a proof is a name from PROOFS, a script a
 // name from SCRIPTS, an option a value checked against its own pattern. A
 // script's arguments are tokens of a narrow alphabet, spawned without a
-// shell; its environment is only the names in SCRIPT_ENV.
+// shell; its environment takes only names ENV_DENIED leaves (no secret, no runtime switch).
 
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,9 +43,11 @@ export const SCRIPTS = {
   'hull-turn': { file: 'scripts/bf2017-hull-turn.mjs', serve: 'dev' },
 };
 
-// The environment a lane's script may be given (NAME=value tokens): its own
-// knobs, never PATH, NODE_OPTIONS, a browser's path, a token or a GitHub name.
-export const SCRIPT_ENV = ['SHIP', 'SEAT', 'KIND', 'VIEWS', 'LOOKS', 'STEPS', 'AIR', 'COLS', 'W', 'H', 'WAIT', 'VIEW', 'QUALITY', 'GPU', 'CHECK', 'CPU', 'NET', 'LIVE', 'DISTRICT', 'PHASE_WAIT', 'SHOT_WAIT', 'SETTLE', 'FLY', 'ONLY', 'CAP', 'DIAG', 'BUDGET', 'BUDGET_REPORT', 'JSON', 'PROFILE', 'TRACE', 'SECONDS', 'FRAMES', 'WHO', 'CLIP', 'MOVES', 'CAST'];
+// The environment a lane's script may be given (NAME=value tokens in its
+// arguments): any upper-case name of its own (SHIP, VIEWS, LEVELS, TILE, …),
+// never one that steers the runtime, the browser, the proof itself, git or
+// a network, nor one that looks like a secret.
+export const ENV_DENIED = /^(PATH|PATHEXT|COMSPEC|SYSTEMROOT|WINDIR|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|TEMP|TMP|SHELL|CHROME|CHROMIUM|ANGLE|OUT|BASE|PORT|CI)$|^(NODE|NPM|PROOF|GH|GITHUB|GIT|RUNNER|ACTIONS|R2|AWS|LD|DYLD|PYTHON|HTTPS?|NO|ALL|SSL|PLAYWRIGHT|ELECTRON|VITE)_|TOKEN|KEY|SECRET|PASSWORD|PASS$|CREDENTIAL|AUTH|PROXY/;
 
 const REF = /^(?!-)(?!.*\.\.)(?!refs\/pull\/)[A-Za-z0-9._/-]{1,120}$/;
 const ROUTE = /^\/[A-Za-z0-9/_@.-]{0,100}$/;
@@ -58,7 +60,7 @@ export const SERVES = ['dev', 'dist', 'none'];
 const list = (s) => String(s ?? '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
 
 // The arguments a script is given → { args, env } or throws. NAME=value with
-// an upper-case name is an environment variable from SCRIPT_ENV; anything
+// an upper-case name is an environment variable (not one ENV_DENIED names); anything
 // else is an argument as it is.
 export function scriptArgs(text) {
   const args = [];
@@ -67,7 +69,7 @@ export function scriptArgs(text) {
     if (!TOKEN.test(t)) throw new Error(`argument "${t.slice(0, 40)}": only letters, digits and _ . , : = / @ + - are taken`);
     const m = t.match(/^([A-Z][A-Z0-9_]*)=(.*)$/);
     if (m) {
-      if (!SCRIPT_ENV.includes(m[1])) throw new Error(`${m[1]}= is not a script setting this job passes (proof-plan.mjs SCRIPT_ENV)`);
+      if (ENV_DENIED.test(m[1])) throw new Error(`${m[1]}= steers the runtime, the browser, the proof or a secret: a script is not given it (proof-plan.mjs ENV_DENIED)`);
       env[m[1]] = m[2];
     } else args.push(t);
   }
