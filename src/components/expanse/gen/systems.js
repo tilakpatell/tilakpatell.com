@@ -30,7 +30,7 @@
 // addBodies(sector) → a copy whose systems have reach and claim and whose planets have
 //   centre, revs, moonList and ringBand; nothing it had changes
 
-import { astraSystem, satellitesOf, withProfile } from "./astraSystems.js";
+import { astraSystem, carry, satellitesOf } from "./astraSystems.js";
 export { starOf } from "./astraSystems.js";
 import { SEEDED_EXPANSE } from "../../../lib/space/worldTables.js";
 import { extentOf } from "./extent";
@@ -504,8 +504,8 @@ export function addBodies(sector) {
       const planets = s.planets.map((p) => {
         const made = MADE.get(p);
         MADE.delete(p);
-        return withProfile({
-          ...p,
+        // (carry, not a spread: an Astra planet's colour stays unread, astraSystems.js)
+        return carry(p, {
           centre: s.at,
           revs: revsFor(p.orbit),
           moonList: made ? made.moonList : moonsOf(p),

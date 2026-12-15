@@ -27,7 +27,7 @@
 import { SECTOR, sectorCentre } from '../../../lib/space/address.js';
 import { lumOf, starTint } from '../../../lib/space/starSky.js';
 import { LEAD, fullSector, leadSystems } from './space';
-import { withProfile } from './astraSystems.js';
+import { plain, withProfile } from './astraSystems.js';
 import { moonsOf } from './systems';
 import { STAR_CLASSES } from './tables';
 
@@ -79,11 +79,8 @@ export function sectorJob({ key, universe, sx, sy, sz }) {
     ...whole,
     systems: whole.systems.map((s) => ({
       ...s,
-      planets: s.planets.map((p) => {
-        const rest = { ...p };
-        delete rest.moonList;
-        return rest;
-      }),
+      // (and an Astra planet's colour, where nothing has read it: read on the other side, when it is drawn)
+      planets: s.planets.map((p) => plain(p, 'moonList')),
     })),
   };
   const t = sector.things;

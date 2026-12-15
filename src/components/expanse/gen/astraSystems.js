@@ -5,7 +5,7 @@
 
 import { milky } from '../../../astra/catalog.js';
 import { lookup } from '../../../astra/expedition.js';
-import { generatedStar } from '../../../astra/generate.js';
+import { generatedStar, systemSketch } from '../../../astra/generate.js';
 import { addressOf } from '../../../lib/space/oldIds.js';
 import { POWER } from '../../../lib/space/milkyway.js';
 import { familyOf, profileOf } from '../../../lib/space/worldProfile.js';
@@ -35,9 +35,35 @@ function atmosphere() {
   return value;
 }
 
+// A planet's colour is Astra's tint, which only the whole world has (its air and deck set it). A chart lays out
+// hundreds of systems and shows the colour of few, so it is read from the world when first asked for and kept.
+// It is a row's own enumerable value all the same: a copy, a spread or a digest reads it and gets the colour.
+function colour() {
+  const value = hex(lookup(this.address).tint);
+  Object.defineProperty(this, 'color', { value, enumerable: true, configurable: true, writable: true });
+  return value;
+}
+const lazy = (body, key) => Boolean(Object.getOwnPropertyDescriptor(body, key)?.get);
+
 export function withProfile(body) {
-  if (body.address) Object.defineProperty(body, 'astra', { get: atmosphere, configurable: true });
+  if (!body.address) return body;
+  Object.defineProperty(body, 'astra', { get: atmosphere, configurable: true });
+  // (a planet's alone: a moon's row has no colour of its own)
+  if (!('color' in body) && body.orbit !== undefined && body.k === undefined) Object.defineProperty(body, 'color', { get: colour, set(value) { Object.defineProperty(this, 'color', { value, enumerable: true, configurable: true, writable: true }); }, enumerable: true, configurable: true });
   return body;
+}
+
+// A copy of a row with more on it, its colour still unread: a spread would read it, and so make the world.
+export function carry(body, more = null) {
+  return withProfile(Object.assign(plain(body), more));
+}
+
+// The row as plain values for the wire, with nothing unread on it (a message's copy would read a getter): the
+// other side puts the reading back (job.js's withMoons).
+export function plain(body, drop = null) {
+  const copy = {};
+  for (const key of Object.keys(body)) if (key !== drop && !lazy(body, key)) copy[key] = body[key];
+  return copy;
 }
 
 function moonRows(planet, body) {
@@ -68,14 +94,15 @@ export function satellitesOf(planet) {
 // Even nine planets at the upper bound fit the map’s WIDE_MAX of 6,500.
 function layout(id, seed, ringBandOf) {
   const address = addressOf(id);
-  const host = lookup(address);
+  // (a sketch: the star, the orbits, the sizes and the classes, and no world made)
+  const host = systemSketch(milky, Number(address.split(':')[2]));
   const star = light(host);
   let edge = star.size;
   const planets = host.planets.map((o, j) => {
     const radius = Math.round(clamp(26 * o.er ** POWER, 18, Math.min(54, star.size * 0.6)));
     const p = {
       id: `${id}:${j}`, address: o.id, name: o.name, type: familyOf(o),
-      radius, color: hex(o.tint), moons: o.moons.length, rings: o.rings, seed: planetSeed(seed, j),
+      radius, moons: o.moons.length, rings: o.rings, seed: planetSeed(seed, j),
     };
     const moonList = moonRows(p, o);
     const ringBand = ringBandOf(p);

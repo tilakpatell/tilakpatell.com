@@ -40,3 +40,35 @@ describe('Astra from the sector worker to the orbit and the ground', () => {
     expect(placeIn(sector, parseSpaceId('E:1,0:0:99'))).toBeNull();
   });
 });
+
+describe('a planet’s colour, read when it is first asked for', () => {
+  const unread = (p) => Boolean(Object.getOwnPropertyDescriptor(p, 'color')?.get);
+
+  it('is made with no world behind it, and is Astra’s tint the moment it is read', async () => {
+    const { fullSector } = await import('./space.js');
+    const { lookup } = await import('../../../astra/expedition.js');
+    const { UNIVERSE } = await import('./seed.js');
+    const sector = fullSector(UNIVERSE, 31, 0, 2);
+    const planets = sector.systems.filter((s) => s.address).flatMap((s) => s.planets);
+    expect(planets.length).toBeGreaterThan(500);
+    // (a whole sector laid out, its stations, belts and things placed, and no planet's colour asked for)
+    expect(planets.every(unread)).toBe(true);
+    for (const p of planets.slice(0, 40)) {
+      const tint = '#' + lookup(p.address).tint.toString(16).padStart(6, '0');
+      expect(p.color).toBe(tint);
+      expect(unread(p)).toBe(false);
+      expect({ ...p }.color).toBe(tint);
+    }
+  });
+
+  it('crosses the worker’s wire as a row with no colour on it and is read on the other side', async () => {
+    const { sectorJob, withMoons } = await import('./job.js');
+    const { UNIVERSE } = await import('./seed.js');
+    const { sector } = sectorJob({ key: 'k', universe: UNIVERSE, sx: 32, sy: 0, sz: 2 }).answer;
+    const sent = sector.systems.find((s) => s.address).planets[0];
+    expect('color' in sent).toBe(false);
+    const got = withMoons(structuredClone(sector)).systems.find((s) => s.address).planets[0];
+    expect(unread(got)).toBe(true);
+    expect(got.color).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});
