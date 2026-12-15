@@ -48,7 +48,7 @@
 import { chromium } from 'playwright-core';
 import { fakeRelays } from './lib/fake-relays.mjs';
 import { fakeDurable } from './lib/fake-durable.mjs'; // planet flight
-import { flyCheck } from './lib/fly-check.mjs'; // planet flight
+import { FLY_WORLD, flyCheck } from './lib/fly-check.mjs'; // planet flight
 import { stormCheck } from './lib/storm-check.mjs'; // planet flight
 import { partyCheck, viewOf } from './lib/party-check.mjs';
 import { crewCheck } from './lib/crew-check.mjs';
@@ -254,6 +254,9 @@ async function warm(path, ready) {
 if (universe || ride || party || crew) await warm('/universe', () => typeof window.__universe === 'function' && Boolean(window.__universe().ship));
 else if (duel) await warm('/hogwarts', () => Boolean(document.querySelector('canvas')));
 else if (grid) await warm(GRID_WORLD, () => Boolean(document.querySelector('.mw')));
+// planet flight: begin
+else if (fly) await warm(FLY_WORLD, () => Boolean(window.__FLIGHT__?.ship));
+// planet flight: end
 else if (worlds[0]) await warm(worlds[0], () => Boolean(document.querySelector('canvas')));
 
 // (on the map, Bravo's window small: software drawing is slow, and Bravo's
