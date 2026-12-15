@@ -732,11 +732,14 @@ export function createGrove(texture){
    if(!biome){
     if(alt<195)grow(5.55,131,false)
     if(alt<38)grow(.47,17+3*wood,true)
-    if(sward&&alt<38){
-     const level=swardLevel(v.quality??1),near=17+3*wood
-     spread(.95,near,level.reach[0],level.density)
-     if(level.reach[1]>level.reach[0])spread(1.9,level.reach[0],level.reach[1],level.density)
-    }
+   }
+   // The sward wherever the region is open grass: the near clumps are
+   // grove's own or ecology's, and the tufts carry them on.
+   const grassy=!biome?1:{grassland:1,temperate:.8,savanna:.55,tundra:.55}[biome]||0
+   if(sward&&alt<38&&grassy>0){
+    const level=swardLevel(v.quality??1),near=17+3*wood
+    spread(.95,near,level.reach[0],level.density*grassy)
+    if(level.reach[1]>level.reach[0])spread(1.9,level.reach[0],level.reach[1],level.density*grassy)
    }
    if(tufts){
     // What the sward covers at 5, 20 and 80 m, for the pictures' check.
