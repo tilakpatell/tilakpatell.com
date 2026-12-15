@@ -1,5 +1,4 @@
-// Test-only: pins what makeSector gave on main, so the middle layer can be
-// shown unchanged. Not shipped.
+// Pin the middle layer, including each system’s and planet’s Astra address.
 //
 // PRINTED → the 25 [sx, sz] the fingerprint covers
 // plainSector(sector, { systems?, wonders? }) → today's fields only, bigints
@@ -27,8 +26,8 @@ const plain = (v) =>
 
 const take = (o, keys) => Object.fromEntries(keys.map((k) => [k, plain(o[k])]));
 
-const PLANET = ["id", "name", "type", "radius", "color", "at", "orbit", "moons", "rings", "seed"];
-const SYSTEM = ["id", "i", "name", "designation", "at", "seed", "culture", "star", "faction", "traffic", "hazard"];
+const PLANET = ["id", "address", "name", "type", "radius", "color", "at", "orbit", "moons", "rings", "seed"];
+const SYSTEM = ["id", "address", "i", "name", "designation", "at", "seed", "culture", "star", "faction", "traffic", "hazard"];
 const WONDER = ["id", "kind", "name", "at", "size", "seed"];
 
 export function plainSector(sector, { systems, wonders } = {}) {

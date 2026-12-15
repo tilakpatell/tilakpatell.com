@@ -8,8 +8,8 @@ import { makeLeaf } from './leafMesh';
 import { heightOn } from './sample';
 import { MAX_DEPTH, leafOf, sizeAt } from './quadtree';
 import { planetField } from './field';
-import { planetSpecOf as generatedSpecOf } from './planetSpec';
-import { planetSpecOf } from './fixtures/expanse.js';
+import { rowSpecOf as generatedSpecOf } from './planetSpec';
+import { rowSpecOf as planetSpecOf } from './fixtures/expanse.js';
 import { lookupOf, randomSystems } from './fixtures/generated';
 
 const rows = randomSystems(200, 7).flat();

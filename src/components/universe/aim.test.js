@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIM_HOLD, JUMP, aimFrom, aimTargets, crowded, jumpCoversFlight, jumpLock, jumpPhase, nameShows } from './aim';
+import { AIM_HOLD, JUMP, NAME_NEAR, aimFrom, aimTargets, crowded, jumpCoversFlight, jumpLock, jumpPhase, nameNear, nameShows } from './aim';
 import { NEIGHBOURHOODS } from './neighbourhoods';
 import { HYPER, hyperState } from './nav';
 import { POSITIONS, SUN } from './layout';
@@ -165,12 +165,32 @@ describe('the jump', () => {
 });
 
 describe('whose name shows', () => {
+  // The guard (the owner, 2026-12-15: nothing the site made is highlighted in flight; "If we want to go there we
+  // will see the name or open the map"): flying, off the nose, not picked or aimed at, a world or a station drawn as
+  // itself (k 0: in its 20 reaches, as every home world is from the home system) is named only on approach
+  it('names nothing the site made in flight but on approach, aim, pick or the map', () => {
+    const flying = { k: 0, station: false, picked: false, viewAll: false, onFoot: false, noseDot: 0, aimed: null };
+    for (const station of [false, true])
+      for (const reaches of [NAME_NEAR + 0.5, 12, 19.9]) {
+        const near = nameNear(reaches * 10, 10, 0);
+        expect(near).toBe(false);
+        expect(nameShows({ ...flying, id: 'projects', station, near })).toBe(false);
+        // (on approach, picked, aimed at, or on the map: named)
+        expect(nameShows({ ...flying, id: 'projects', station, near: nameNear((NAME_NEAR - 0.5) * 10, 10, 0) })).toBe(true);
+        expect(nameShows({ ...flying, id: 'projects', station, near, picked: true })).toBe(true);
+        expect(nameShows({ ...flying, id: 'projects', station, near, viewAll: true })).toBe(true);
+      }
+    // (one with no reach known is on approach only once wholly itself)
+    expect(nameNear(1e9, 0, 0)).toBe(true);
+    expect(nameNear(1e9, 0, 0.3)).toBe(false);
+  });
+
   const base = { k: 1, station: false, picked: false, viewAll: false, onFoot: false, noseDot: 0 };
   it('shows every name with the whole map in view, or no ship', () => {
     expect(nameShows({ ...base, viewAll: true })).toBe(true);
   });
-  it('shows a place that is itself (near), picked, aimed at or gone to', () => {
-    expect(nameShows({ ...base, k: 0.5 })).toBe(true);
+  it('shows a place on approach, picked, aimed at or gone to', () => {
+    expect(nameShows({ ...base, near: true })).toBe(true);
     expect(nameShows({ ...base, picked: true })).toBe(true);
   });
   it('shows a far star only within 8° of the nose', () => {
@@ -182,18 +202,18 @@ describe('whose name shows', () => {
     expect(nameShows(nosed)).toBe(true);
     expect(nameShows({ ...nosed, aimed: 'gaming' })).toBe(false);
     expect(nameShows({ ...nosed, aimed: 'lone-star' })).toBe(true);
-    expect(nameShows({ ...nosed, aimed: 'gaming', k: 0.5 })).toBe(true);
+    expect(nameShows({ ...nosed, aimed: 'gaming', near: true })).toBe(true);
     expect(nameShows({ ...nosed, aimed: 'gaming', picked: true })).toBe(true);
     expect(nameShows({ ...nosed, aimed: 'gaming', viewAll: true })).toBe(true);
   });
   it('never names a far station by the nose: out there it is not drawn at all', () => {
     expect(nameShows({ ...base, station: true, noseDot: 1 })).toBe(false);
-    expect(nameShows({ ...base, station: true, k: 0 })).toBe(true);
+    expect(nameShows({ ...base, station: true, k: 0, near: true })).toBe(true);
     expect(nameShows({ ...base, station: true, picked: true })).toBe(true);
   });
   it('on foot, names only what is near or picked', () => {
     expect(nameShows({ ...base, onFoot: true, noseDot: 1 })).toBe(false);
-    expect(nameShows({ ...base, onFoot: true, k: 0 })).toBe(true);
+    expect(nameShows({ ...base, onFoot: true, k: 0, near: true })).toBe(true);
   });
 });
 

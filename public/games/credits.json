@@ -8106,6 +8106,15 @@
     "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
     "use": "The hull and drive casings share 8,192 px paint, 4,096 px relief and packed occlusion, roughness and metalness. The service galleries have their own set at 1,024 px. The lighter cut keeps the mesh with maps up to 1,024 px. The distant cut uses vertex colours."
   },
+  "imperial/turrets/turbolaser": {
+    "source": "https://www.meshy.ai",
+    "id": "01a27b63-65e8-7024-81b7-c59c19e359ae",
+    "name": "a heavy twin-barrel gun house for the Star Destroyer’s turret drums, generated for this site with Meshy AI from the site’s own words, cut into a house and its barrels by the site’s pipeline (scripts/meshy-imperial.mjs, scripts/imperial-turret.mjs); an addition on the owner’s hull, which it does not change",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "imperial/tie-striker": {
     "source": "https://github.com/tilakpatell/tilakpatell.com",
     "name": "the TIE striker, modelled for this site’s Star Destroyer viewer: an original mesh after the film design, with its own hull plating and cockpit graphics; no Battlefront file and no other author’s mesh went into it (public/models/imperial/README.md)",

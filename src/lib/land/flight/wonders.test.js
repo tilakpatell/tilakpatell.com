@@ -35,6 +35,13 @@ describe('a generated planet’s wonders', () => {
     }
   });
 
+  it('leaves natural space between large landmarks on the Astra surface', () => {
+    const planet = planetSpecOf('u1:mw:0:2');
+    const plan = wondersOf(planet);
+    expect(plan.kinds.reduce((sum, k) => sum + k.perCell, 0)).toBeLessThan(0.4);
+    expect(plan.kinds.every(k => k.perCell > 0)).toBe(true);
+  });
+
   it('gives a giant only what floats', () => {
     for (const s of giants) for (const k of wondersOf(s)?.kinds ?? []) expect(WONDER_KINDS[k.kind].float).toBe(true);
   });
@@ -141,8 +148,9 @@ describe('where a wonder stands', () => {
     const sea = s.water ? s.water.level : -Infinity;
     const plan = wondersOf(s);
     let stood = 0;
-    for (let i = -1; i <= 1; i++)
-      for (let j = -1; j <= 1; j++)
+    // Survey a wider region on a sparsely populated Astra surface.
+    for (let i = -9; i <= 9; i++)
+      for (let j = -9; j <= 9; j++)
         for (const w of wondersIn(plan, i, j)) {
           if (WONDER_KINDS[w.kind].float) continue;
           const base = seatOf(w, heightAt, sea);

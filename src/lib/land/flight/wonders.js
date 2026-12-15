@@ -108,6 +108,9 @@ export function wondersOf(spec) {
     // ground nothing hangs in the air with nothing holding it up: the owner, 2026-12-15)
     .filter(([k, w]) => w > 0 && (spec.soft ? WONDER_KINDS[k].float : !WONDER_KINDS[k].float));
   if (!fits.length) return null;
+  // Astra already draws the small geological features. Leave several
+  // kilometres of natural terrain between the larger navigable landmarks.
+  const density = spec.hosted ? 0.08 : 1;
   const want = spec.soft ? 2 : 3 + Math.floor(rnd() * 2);
   const kinds = [];
   const must = spec.soft ? EXOTIC_KIND[spec.exotic] : (GROUNDED_EXOTIC[spec.exotic] ?? EXOTIC_KIND[spec.exotic]);
@@ -125,7 +128,7 @@ export function wondersOf(spec) {
       ...colourOf(kind, spec.palette),
       // (each planet's of a kind its own size, and the first it picked the commonest)
       scale: Math.round(between(rnd, [0.7, 1.5]) * 100) / 100,
-      perCell: Math.round((i === 0 ? between(rnd, [0.9, 1.6]) : between(rnd, [0.35, 0.9])) * (WONDER_KINDS[kind].float ? 1.4 : 1) * 100) / 100,
+      perCell: Math.round(density * (i === 0 ? between(rnd, [0.9, 1.6]) : between(rnd, [0.35, 0.9])) * (WONDER_KINDS[kind].float ? 1.4 : 1) * 100) / 100,
     })),
   };
 }

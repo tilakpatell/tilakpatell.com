@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ShaderLib } from 'three';
-import { planetSpecOf } from './planets';
+import { rowSpecOf as planetSpecOf } from '../../../lib/land/flight/fixtures/expanse.js';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { SOILS, astraSurface, localPhase, scanFor, scanReach, soilFor, surfaceGrain } from './astraSurface';
@@ -60,7 +60,7 @@ describe('Astra generated land', () => {
     }
   });
 
-  it('dresses all eleven solid Expanse roster worlds on their own generated relief', async () => {
+  it('dresses all eleven solid sample worlds on their own generated relief', async () => {
     const heights = new Set();
     for (const [system, count] of [[0, 7], [1, 3], [2, 3]]) {
       for (let i = 0; i < count; i++) {

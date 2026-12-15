@@ -366,6 +366,9 @@ describe('the face stays light', () => {
     expect(files).toEqual([
       'src/components/expanse/flight/rows.js',
       'src/components/expanse/shared/flight.js',
+      'src/data/hulls.js',
+      'src/lib/land/flight/entry.js',
+      'src/lib/land/flight/entryShots.js',
       'src/lib/land/flight/orbitMapSize.js',
       'src/lib/land/flight/orbitMaps.js',
       'src/lib/land/flight/sphere.js',
@@ -377,6 +380,7 @@ describe('the face stays light', () => {
       'src/lib/space/hash64.js',
       'src/lib/space/planetIds.js',
       'src/lib/space/variety.js',
+      'src/lib/space/worldProfile.js',
       'src/lib/space/worldTables.js',
     ]);
   });
@@ -389,7 +393,7 @@ describe('the flight’s world, for the page that makes it behind the dive', () 
     const { to, state } = link.route(of, { dir: [0, 0, 1], track: [1, 0, 0], arrival: 'smooth' });
     const made = await link.world(to, state, { reduced: false });
     expect(made.module.id).toBe('flight');
-    expect(made.props).toMatchObject({ from: 'universe', arrival: 'smooth', reduced: false, cover: state.cover });
+    expect(made.props).toMatchObject({ from: 'universe', arrival: 'smooth', reduced: false, cover: state.cover, capital: null });
     expect(made.props.spec.id).toBe(state.row.id);
     expect(made.props.landing).toBeTruthy();
     const { flightRoute } = await import('../flight/planets');
@@ -397,6 +401,10 @@ describe('the flight’s world, for the page that makes it behind the dive', () 
     const page = flightRoute(decodeURIComponent(path.slice('/fly/'.length)), { search: `?${query}`, state: { row: state.row } });
     expect(made.props.spec).toEqual(page.spec);
     expect(made.props.landing).toEqual(page.landing);
+    for (const capital of ['hover', 'setdown']) {
+      const entry = await link.world(to, { ...state, capital });
+      expect(entry.props).toMatchObject({ arrival: 'smooth', capital });
+    }
   }, 30000);
 
   it('comes down through the same Astra air the ground is made from', async () => {

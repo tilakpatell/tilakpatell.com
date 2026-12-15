@@ -13,6 +13,7 @@ const page = (o = {}) => {
   const handle = {
     host: vi.fn(() => ({ box: true })),
     landHold: vi.fn(() => true),
+    landSkip: vi.fn(() => true),
     landRelease: vi.fn(() => true),
     landFree: vi.fn(() => true),
     landWorld: vi.fn(async () => made),
@@ -61,6 +62,19 @@ describe('the one-shot way down, the page’s half', () => {
     expect(p.go).toHaveBeenCalledWith(BEGIN.to, BEGIN.state);
     expect(p.handle.landFree).not.toHaveBeenCalled();
     expect(p.descent.on()).toBe(false);
+  });
+
+  it('skips to the held view without releasing the gate or navigating', async () => {
+    const p = page();
+    expect(p.descent.skip()).toBe(false);
+    p.descent.heard(BEGIN);
+    await tick();
+    expect(p.descent.skip()).toBe(true);
+    expect(p.handle.landSkip).toHaveBeenCalledWith(BEGIN.id);
+    expect(p.handle.landRelease).not.toHaveBeenCalled();
+    expect(p.go).not.toHaveBeenCalled();
+    p.descent.stop();
+    expect(p.descent.skip()).toBe(false);
   });
 
   it('gives the dive back to its own hand-off when the world can’t be made behind it', async () => {
