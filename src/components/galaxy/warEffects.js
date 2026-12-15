@@ -7,7 +7,7 @@
 // docs/superpowers/specs/2026-10-07-gcw-allegiance-design.md, section 3 and
 // revision 3a.
 //
-// effectsFor(sysId, table, current) → effects | null (a system out of the war):
+// effectsFor(sysId, table, current, { crew }) → effects | null (a system out of the war):
 // {
 //   owner,      // the side that holds it (the Hutts', too)
 //   yours,      // the owner is your side
@@ -22,12 +22,16 @@
 //   heat,       // added to the director's heat: a front 1, an attack 2
 //   troops,     // the trooper kind on the ground (surface/hostiles.js)
 //   deserter,   // you turned your coat from this owner this campaign
+//   kin,        // unsworn, in a ship of the holder's own: Vader's Star Destroyer (`crew` 'destroyer',
+//               // allegiance.js's crewLean 'dark') in the Empire's space. Not hunted, not escorted,
+//               // and no oath: the pilot is never sworn for (roamRules.js's galaxySide)
 // }
 // piecesShown(sys, effects) → [boolean] by sys.pieces: a fleet piece only for
 // its holder, a standing battle only while the system's fought over;
 // garrisonFleet(sys, effects) → [{ kind, size, at, yaw }]: two of the
 // holder's ships in orbit where the system has no fleet of theirs.
 
+import { crewLean } from './allegiance';
 import { SIZE, obstacles } from './battles';
 import { otherSide } from './sides';
 import { systemById } from './systems';
@@ -47,7 +51,7 @@ export const OWNERS = {
 // owner's fly by in their place)
 const WARSHIPS = new Set(['tie', 'interceptor', 'tiebomber', 'tieadvanced', 'xwing', 'ywing', 'awing', 'bwing', 'uwing', 'arc170', 'delta7', 'vulture', 'trifighter', 'n1', 'venator', 'acclamator', 'munificent', 'providence', 'lucrehulk', 'destroyer', 'lightcruiser', 'gozanti', 'corvette', 'nebulon', 'moncal']);
 
-export function effectsFor(sysId, table, current) {
+export function effectsFor(sysId, table, current, { crew = null } = {}) {
   const row = table?.systems?.find((r) => r.id === sysId);
   const sys = systemById(sysId);
   if (!row || !sys) return null;
@@ -57,6 +61,7 @@ export function effectsFor(sysId, table, current) {
   const yours = side !== null && owner === side;
   const hostile = side !== null && !yours;
   const deserter = Boolean(current?.turncoat) && side !== null && owner === otherSide(side);
+  const kin = side === null && owner === 'empire' && crewLean(crew) === 'dark';
   // the shows' worlds the Empire holds keep Gideon's TIEs
   const garrison = owner === 'empire' && sys.faction === 'remnant' ? 'remnant' : o.garrison;
   const civil = (sys.traffic ?? []).filter((k) => !WARSHIPS.has(k));
@@ -74,6 +79,7 @@ export function effectsFor(sysId, table, current) {
     heat: row.attack ? 2 : row.front ? 1 : 0,
     troops: o.troops,
     deserter,
+    kin,
   };
 }
 

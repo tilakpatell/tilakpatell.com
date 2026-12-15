@@ -12,7 +12,7 @@ const tableWith = (war, id, row) => {
   const t = warTable(war, MS);
   return { ...t, systems: t.systems.map((r) => (r.id === id ? { ...r, ...row } : r)) };
 };
-const KEYS = ['owner', 'yours', 'hostile', 'garrison', 'droids', 'hunt', 'escort', 'capital', 'traffic', 'fleet', 'heat', 'troops', 'deserter'];
+const KEYS = ['owner', 'yours', 'hostile', 'garrison', 'droids', 'hunt', 'escort', 'capital', 'traffic', 'fleet', 'heat', 'troops', 'deserter', 'kin'];
 
 describe('effectsFor', () => {
   it('every war system, in every war, sworn either way or not at all, gives the full shape', () => {
@@ -80,6 +80,33 @@ describe('effectsFor', () => {
       expect(o.traffic.length, id).toBeGreaterThan(0);
       expect(o.escorts.length, id).toBeGreaterThan(1);
     }
+  });
+});
+
+describe('Vader’s Star Destroyer, unsworn (kin)', () => {
+  // (shown leaning dark, never sworn for him: allegiance.js)
+  const empires = tableWith('gcw', 'hoth', { owner: 'empire', front: false, attack: null });
+  const rebels = tableWith('gcw', 'hoth', { owner: 'rebel', front: false, attack: null });
+  it('in the Empire’s space: its own, not hunted, not escorted, and no oath taken', () => {
+    const e = effectsFor('hoth', empires, sworn('gcw', null), { crew: 'destroyer' });
+    expect(e).toMatchObject({ kin: true, hunt: false, escort: false, yours: false, hostile: false, garrison: 'empire' });
+  });
+  it('in the Rebellion’s space: as any unsworn ship', () => {
+    const vader = effectsFor('hoth', rebels, sworn('gcw', null), { crew: 'destroyer' });
+    const anyone = effectsFor('hoth', rebels, sworn('gcw', null), { crew: 'falcon' });
+    expect(vader.kin).toBe(false);
+    expect({ ...vader }).toEqual({ ...anyone });
+  });
+  it('sworn, the oath decides as ever, whatever the crew; and only a dark crew is kin', () => {
+    for (const side of ['rebel', 'empire']) {
+      for (const t of [empires, rebels]) {
+        const vader = effectsFor('hoth', t, sworn('gcw', side), { crew: 'destroyer' });
+        const anyone = effectsFor('hoth', t, sworn('gcw', side));
+        expect(vader).toEqual(anyone);
+        expect(vader.kin).toBe(false);
+      }
+    }
+    for (const crew of ['xwing', 'falcon', null, 'nonesuch']) expect(effectsFor('hoth', empires, sworn('gcw', null), { crew }).kin).toBe(false);
   });
 });
 
