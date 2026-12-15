@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { OPEN_SPACE, SOLIDS, spawn, step } from './ship';
 import { sectorById } from './layout';
 import { parseSectorKey, sectorAt, sectorCentre, sectorKey } from '../../lib/space/address.js';
-import { UNIVERSE, fullSector } from '../expanse/gen/space';
+import { UNIVERSE, fullSector } from '../expanse/shared/gen';
 import { U } from '../../lib/space/milkyway';
 
 // The owner, 2026-12-15: "The main universe, make sure it's vaster and infinite obviously." The home system stands
