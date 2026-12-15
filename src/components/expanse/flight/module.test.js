@@ -904,7 +904,8 @@ describe('landing, walking and taking off', () => {
       }
       Object.assign(footing, real);
       expect(world.landing.phase).toBe('walk');
-      expect(read).toEqual({ at: 10, yaw: 10 });
+      // (each of the two out, you and the other one of the crew beside you: lib/pair.js)
+      expect(read).toEqual({ at: 20, yaw: 20 });
       world.dispose();
     } finally {
       vi.useRealTimers();

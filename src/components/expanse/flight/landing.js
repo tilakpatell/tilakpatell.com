@@ -52,6 +52,9 @@
 //         teleport(x, z), at() → [x, y, z] | null, walker, info() → { phase, can: { land, out, in, takeoff, leave, rise, take },
 //         back: { dist } | null, ship } }
 //   turn(yaw): out on foot, the walker turned by the pointer (radians, + right)
+//   yaw() → radians: which way the walker faces, worked out with at() (footing.yaw's)
+//   mate, mateAt() → [x, y, z] | null, mateYaw(): the other one of the crew, out with you, following by the
+//   pair's rules (lib/pair.js); swapPair() → whether you now play him, the one left where you stood
 //   `place` and at() are where the walker is ([x, y, z] in metres, footing.at's,
 //   read-only), worked out once as it's put down or steps, for all that reads
 //   it: the way back, the origin, the ground, the figure and the camera.
@@ -64,6 +67,7 @@ import { SHIP, settles } from './flightRules';
 import { TOUCH_SLOPE, canLand, climbOn, flatSpot, flatUnder, landPath, leaving, liftPath, risePath, touchPath } from '../../../lib/land/flight/touchdown';
 import { LAND_WORDS, createJump } from '../../universe/shared/foot';
 import { turned } from '../../../lib/footCamera';
+import { PAIR, behindOf, clearOfDoors, followPace, pairMode, steerTurn } from '../../../lib/pair';
 
 export const LEAVE_FADE = 0.6;
 export const BOARD = 14;
@@ -120,6 +124,11 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
   let rest = null; // the ship, parked
   let walker = null; // the universe's walker, out of the ship
   let place = null; // where it is, footing.at's: worked out once each time it's put or steps
+  // the other one of the crew, out with you and carrying on by himself (lib/pair.js): set down once the
+  // crew is known (the walker's figure loaded), stepped by the pair's rules, aboard when you are
+  let mate = null;
+  let matePlace = null;
+  let pace = {};
   let left = false;
   let roughAt = -Infinity; // when “too rough” was last said
   let arrival = null; // the way in flown (./arrive/plan.js's), while 'arrive'
@@ -143,9 +152,49 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       tell('leave', {});
     }
   };
+  let facing = 0; // which way it faces, footing.yaw's, worked out with `place`
+  let mateFacing = 0;
   const put = (w) => {
     walker = w;
     place = w ? footing.at(w) : null;
+    facing = w ? footing.yaw(w) : 0;
+  };
+  const putMate = (w) => {
+    mate = w;
+    matePlace = w ? footing.at(w) : null;
+    mateFacing = w ? footing.yaw(w) : 0;
+    if (!w) pace = {};
+  };
+  // the way out of the ship, kept clear: he never stands where you would step out or back in
+  const hatch = () => {
+    const s = Math.sin(rest.yaw);
+    const c = Math.cos(rest.yaw);
+    return { x: rest.x - c * STEP_OUT.side + s * STEP_OUT.back, z: rest.z + s * STEP_OUT.side + c * STEP_OUT.back, r: 1 };
+  };
+  // his step: to his spot behind you (the other side, or further back, where that is the hatch), at the
+  // pair's pace, turned toward it as he goes and toward the way you face once there
+  const stepMate = (dt) => {
+    if (!crew()?.mate) return putMate(null);
+    const yaw = facing;
+    const me = { x: place[0], z: place[2] };
+    if (!mate) {
+      const s = behindOf(me, yaw, 1);
+      putMate(footing.stand(s.x, s.z, yaw));
+    }
+    const at = { x: matePlace[0], z: matePlace[2] };
+    const spot = clearOfDoors([behindOf(me, yaw, -1), behindOf(me, yaw, 1), behindOf({ x: me.x + Math.sin(yaw) * PAIR.behind, z: me.z + Math.cos(yaw) * PAIR.behind }, yaw, -1)], [hatch()]);
+    const gap = Math.hypot(spot.x - at.x, spot.z - at.z);
+    const p = followPace(gap, pace);
+    pace = p.st;
+    // (no foe walks a generated planet: he follows or holds; footScene.js's pair fights and hides)
+    const mode = pairMode({ lead: 'walk', gap });
+    const moving = mode === 'follow' || p.move > 0;
+    const myYaw = mateFacing;
+    const turn = moving ? steerTurn(myYaw, spot.x - at.x, spot.z - at.z) : steerTurn(myYaw, -Math.sin(yaw), -Math.cos(yaw), 1.5);
+    const move = moving ? (Math.abs(turn) >= 0.8 ? Math.min(p.move, 0.3) : p.move) : 0;
+    // (round the ship and you, as you go round the ship)
+    const by = [...around, { x: me.x, z: me.z, r: 0.45 }];
+    putMate(footing.step(mate, { move, turn, strafe: 0, run: p.run, jump: false }, dt, by));
   };
   const dist = () => Math.hypot(place[0] - rest.x, place[2] - rest.z);
   const near = () => Boolean(walker && rest) && dist() <= BOARD;
@@ -174,7 +223,9 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
   };
   const board = () => {
     if (phase !== 'walk' || !near()) return false;
+    // (he goes aboard with you: the ship never leaves one of them behind)
     put(null);
+    putMate(null);
     go('down');
     return true;
   };
@@ -328,7 +379,8 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       s = rest;
       around[0].x = rest.x;
       around[0].z = rest.z;
-      put(footing.step(walker, walkInput(snap, jump), dt, around));
+      put(footing.step(walker, walkInput(snap, jump), dt, mate ? [...around, { x: matePlace[0], z: matePlace[2], r: 0.45 }] : around));
+      stepMate(dt);
       if (pressed(snap, WALK_KEYS.board) || snap?.tapped?.x) board();
     } else s = climbOn(seen ?? ship, dt, SHIP.speedMin); // ('leave': it climbs on, while the page makes the map behind it)
     seen = s;
@@ -378,11 +430,32 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     turn(yaw) {
       if (phase === 'walk' && walker && yaw) put({ ...walker, f: turned(walker.f, walker.n, yaw) });
     },
-    // (the checks': the walker put somewhere else, facing as it was)
+    // (the checks': the walker put somewhere else, facing as it was; he comes with you)
     teleport(x, z) {
-      if (walker) put(footing.stand(x, z, footing.yaw(walker)));
+      if (!walker) return;
+      put(footing.stand(x, z, facing));
+      if (mate) {
+        const s = behindOf({ x, z }, facing, -1);
+        putMate(footing.stand(s.x, s.z, facing));
+      }
+    },
+    // the pair's swap (X): you play the one who was following, from where he stood, and the one you
+    // left carries on from there; ./walker.js swaps the figures, the camera eases across
+    swapPair() {
+      if (phase !== 'walk' || !walker || !mate) return false;
+      const was = walker;
+      put(mate);
+      putMate(was);
+      pace = {};
+      return true;
     },
     at: () => place,
+    yaw: () => facing,
+    mateAt: () => matePlace,
+    mateYaw: () => mateFacing,
+    get mate() {
+      return mate;
+    },
     info,
   };
 }
