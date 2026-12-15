@@ -16,10 +16,14 @@ import { iceFrame } from './astraGlacier';
 
 // the copy a level draws: the master, or its mip (a tablet never the master: its memory is a phone's)
 const COPY = { low: '-sm', mid: '-md', high: '', ultra: '' };
+function scanTag(tier, touch) {
+  const copy = COPY[tier] ?? '-md';
+  return touch && !copy ? '-md' : copy;
+}
+
 export function scanFor(spec, tier, touch) {
   if (!spec.astra || spec.soft) return null;
-  const copy = COPY[tier] ?? '-md';
-  const tag = touch && !copy ? '-md' : copy;
+  const tag = scanTag(tier, touch);
   const pair = spec.type === 'lava' ? ['melt', 'meltgrain'] : spec.type === 'forest' ? ['forestfloor', 'forestnormal'] : ['strata', 'stratanormal'];
   return pair.map((name) => name + tag);
 }
@@ -29,6 +33,20 @@ export function scanFor(spec, tier, touch) {
 // spared the scan's taps.
 const REACH = { low: 0.45, mid: 0.7, high: 1, ultra: 1 };
 export const scanReach = (tier) => REACH[tier] ?? 1;
+
+// The scan a generated planet's flat ground wears where soil lies, by its kind: Poly Haven's,
+// fetched once by scripts/flight-soils.mjs into public/astra/soil/. 2,048 px on High, the 4,096
+// on Ultra. A forest's floor is its own scan already, and molten rock has no soil.
+//   metres: the scan's tile across; rough: its roughness, which the scan's set does not carry
+export const SOILS = { sand: { metres: 1.5, rough: .92 }, snow: { metres: 2, rough: .8 }, gravel: { metres: 2.48, rough: .9 } };
+const SOIL_OF = { desert: 'sand', ice: 'snow', rock: 'gravel', ocean: 'gravel' };
+export function soilFor(spec, tier, touch) {
+  if (!spec.astra || spec.soft) return null;
+  const name = SOIL_OF[spec.type];
+  if (!name) return null;
+  const size = scanTag(tier, touch) || (tier === 'ultra' ? '' : '-2k');
+  return { name, ...SOILS[name], files: [`/astra/soil/${name}${size}.webp`, `/astra/soil/${name}-normal${size}.webp`] };
+}
 
 // All tiling functions have integral periods dividing 32768 m. Integer
 // offsets preserve the local phase across the 50 km origin handover.
@@ -58,7 +76,7 @@ export function surfaceGrain({ seed, type, character }) {
 const profiles = { desert: 'DUNES', forest: 'FOREST', ice: 'ICE', lava: 'LAVA', ocean: 'COAST', rock: 'ROCK' };
 const clamp = (k) => Math.max(0, Math.min(1, k));
 
-export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, load = loadTexture }) {
+export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, soil = null, load = loadTexture }) {
   if (!spec.astra || spec.soft) return null;
   const p = spec.astra;
   const weather = spec.weather;
@@ -84,14 +102,16 @@ export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, l
     asShadow: { value: new Vector4(0, 0, 0, rain) },
     asScan: { value: null },
     asFinish: { value: null },
+    ...(soil ? { asSoil: { value: null }, asSoilN: { value: null }, asSoilK: { value: new Vector4(1 / soil.metres, soil.rough, 0, 0) } } : {}),
   };
   const mode = profiles[spec.type] ?? 'ROCK';
   const before = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
-  material.customProgramCacheKey = () => key + ':astra-' + mode + (scans ? '-scan' : '') + (fronts ? '-fronts' : '') + (ice ? '-ice' : '');
+  material.customProgramCacheKey = () => key + ':astra-' + mode + (scans ? '-scan' : '') + (fronts ? '-fronts' : '') + (ice ? '-ice' : '') + (soil ? '-soil' : '');
   material.defines = {
     ...material.defines, ['AS_' + mode]: 1,
     ...(scans ? { AS_SCANNED: 1 } : {}),
+    ...(scans && soil ? { AS_SOIL: 1 } : {}),
     ...(fronts ? { AS_FRONTS: 1 } : {}),
     ...(ice ? { AS_GLACIER: 1 } : {}),
   };
@@ -125,10 +145,25 @@ export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, l
         if (start < 0) origin.w = 1;
       }).catch(() => {}) // preserve the terrain if the network is unavailable
     : Promise.resolve();
+  // (the soil comes in on its own: the bedrock's scan is the ground until both its maps are here)
+  let soilAt = -1, soilIn = false;
+  const soiled = soil && scans && (load !== loadTexture || typeof document !== 'undefined')
+    ? Promise.all(soil.files.map((url) => load(url, { color: false, wrap: true }))).then(([colour, normal]) => {
+        if (!alive || !colour || !normal) return;
+        uniforms.asSoil.value = colour;
+        uniforms.asSoilN.value = normal;
+        soilIn = true;
+      }).catch(() => {})
+    : Promise.resolve();
 
   return {
     ready,
+    soiled,
     set(t, at, sky) {
+      if (soilIn) {
+        if (soilAt < 0) soilAt = t;
+        uniforms.asSoilK.value.z = clamp((t - soilAt) * 1.8);
+      }
       origin.x = localPhase(at[0]);
       origin.y = localPhase(at[2]);
       if (!installed || start < 0) start = t;

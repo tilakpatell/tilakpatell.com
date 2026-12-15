@@ -18,7 +18,7 @@ describe('the classes a name on the chart is set in', () => {
     for (const kind of ['fight', 'event', 'came', 'pilot', 'traffic']) expect(classOf({ id: `${kind}:1`, kind }), kind).toBe('live');
   });
   it('sets a part of space and an area in capitals, a place as it’s written', () => {
-    expect(shownText(markById('chart:home'))).toBe('HOME SYSTEM');
+    expect(shownText(markById('chart:home'))).toBe('EARTH STATIONS');
     expect(shownText({ id: 'area:R:1,2', kind: 'area', name: 'The Ithira Reef' })).toBe('THE ITHIRA REEF');
     expect(shownText(markById('maw'))).toBe('The Maw');
     expect(shownText({ id: 'x', kind: 'world' })).toBe('');
@@ -26,7 +26,7 @@ describe('the classes a name on the chart is set in', () => {
   it('measures a name in its own type: its letters, their spacing, what’s beside it and its padding', () => {
     const text = (t, type) => t.length * type.rem * 10; // (a stand-in for the browser's measure)
     const home = markById('chart:home');
-    const letters = 'HOME SYSTEM'.length;
+    const letters = 'EARTH STATIONS'.length;
     const bare = widthOf(home, { caption: true, text });
     expect(bare).toBe(Math.ceil(letters * TYPE.group.rem * 10 + letters * TYPE.group.track * TYPE.group.rem * 16) + TYPE.group.pad);
     // (closed, what's in it is beside it; at the stage's edge an arrow instead)
@@ -37,7 +37,7 @@ describe('the classes a name on the chart is set in', () => {
     expect(widthOf({ ...gen, tags: ['ruins'] }, { text })).toBeGreaterThan(widthOf(gen, { text }));
     // (with no canvas to measure by, a guess: wider for a longer name, and for capitals)
     expect(widthOf({ ...gen, name: 'Ledexandria' })).toBeGreaterThan(widthOf(gen));
-    expect(widthOf(home, { caption: true })).toBeGreaterThan(widthOf({ ...gen, name: 'Home system' }));
+    expect(widthOf(home, { caption: true })).toBeGreaterThan(widthOf({ ...gen, name: 'Earth stations' }));
   });
   it('agrees with the stylesheet, class for class: its size, weight, spacing, capitals and padding', () => {
     for (const [cls, type] of Object.entries(TYPE)) {

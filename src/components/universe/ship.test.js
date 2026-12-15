@@ -3,7 +3,7 @@ import { CORE_CAP, EDGE, GOALS, OPEN_SPACE, PULSE_CAP, pulsedSpace, OVERDRIVE, P
 import { DEEP, WONDERS, easeOpen, gapAlong, trenchBand } from './deep';
 import { MAW } from './maw';
 import { NOSE, UP, fromAngles, rotate } from './orient';
-import { HOME_RADIUS, ORDER, POSITIONS, REACH, SECTORS, sectorOf } from './layout';
+import { HOME_RADIUS, ORDER, POSITIONS, REACH, SECTORS, SUN, sectorOf } from './layout';
 
 const inMain = (at) => sectorOf(...at) === 'main';
 // where a trip to a place starts: from the home system's edge for one in the
@@ -28,6 +28,13 @@ import { byId } from './universes';
 import { NEIGHBOURHOODS } from './neighbourhoods';
 import { ENTRY, LANDABLE, airTop } from './entry';
 import { sunFor } from './lighting';
+import { CAB_VFOV } from './cabs';
+import { CHASE, FOV } from './flight';
+import { jumpOrbit } from './jumpOrbit';
+import { parkFor } from './nav';
+import { SOLAR_SOLIDS } from './solarGoals';
+import { SOLAR_RINGS } from './solarMaps';
+import { WORLD_BODIES, besideOf } from './worldCarry';
 
 const fly = (s, input, seconds, solids = SOLIDS) => {
   let ship = s;
@@ -692,6 +699,52 @@ describe('deep space', () => {
 });
 
 describe('arriving on the day side', () => {
+  it('flies round from the night side of a solar planet without hitting it', () => {
+    const { id, at, r } = GOALS.mercury;
+    const angle = Math.atan2(at[2] - SUN.at[2], at[0] - SUN.at[0]);
+    const x = at[0] + 3 * r * Math.cos(angle);
+    const z = at[2] + 3 * r * Math.sin(angle);
+    const stop = parkFor(id, [x, z]);
+    const hits = [];
+    let ship = spawn(null, { x, y: at[1], z, heading: Math.atan2(x - at[0], z - at[2]) });
+    for (let t = 0; t < 60; t += 1 / 30) {
+      const a = autopilot(ship, id, stop, OPEN_SPACE, OVERDRIVE);
+      if (a.done) break;
+      const result = step(ship, a.input, 1 / 30, SOLIDS, OPEN_SPACE);
+      hits.push(...result.events);
+      ship = result.ship;
+    }
+    expect(hits).toEqual([]);
+    expect(autopilot(ship, id, stop, OPEN_SPACE, OVERDRIVE).done).toBe(true);
+    expect(Math.hypot(ship.x - stop.x, ship.y - stop.y, ship.z - stop.z)).toBeLessThan(0.5);
+    expect(Math.abs(ship.pitch)).toBeLessThan(0.1);
+  });
+
+  it('frames the whole Solar System destination from a level ship, including Saturn’s outer rings', () => {
+    const half = FOV * Math.PI / 360;
+    const tablet = Math.atan(Math.tan(half) * 9 / 16);
+    for (const { id, at, r, park } of SOLAR_SOLIDS) {
+      const stop = parkFor(id, [0, 0]);
+      const ship = spawn(null, stop);
+      expect(ship.pitch, id).toBe(0);
+      expect(jumpOrbit(id, stop, null, 0, 9 / 16) ?? stop, id).toEqual(stop);
+      expect(autopilot(ship, id, stop, OPEN_SPACE).done, id).toBe(true);
+      expect(inside(ship), id).toBe(false);
+      if (id !== 'sun') expect(besideOf(ship, WORLD_BODIES, 0), id).toBe(id);
+      const [fx, fz] = forward(ship.heading);
+      const ahead = (at[0] - ship.x) * fx + (at[2] - ship.z) * fz;
+      const height = ship.y - at[1];
+      const distance = Math.hypot(ahead, height);
+      expect(distance, id).toBeCloseTo(park, 6);
+      const ring = SOLAR_RINGS[id];
+      const span = Math.asin((ring ? r * ring.outer / ring.planet : r) / distance);
+      const down = Math.atan2(height, ahead);
+      expect(Math.abs(CHASE.tilt - down) + span, id).toBeLessThan(half);
+      expect(Math.abs(down) + span, id).toBeLessThan(CAB_VFOV[0] * Math.PI / 360);
+      expect(span, id).toBeLessThan(tablet);
+    }
+  });
+
   // a world parked at from its night side would be a black disc: the
   // autopilot comes round to its lit side, as near the way it came as it can
   it('parks at every world on its day side, wherever it comes from', () => {

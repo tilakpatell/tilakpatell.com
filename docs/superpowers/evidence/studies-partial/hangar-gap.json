@@ -1,0 +1,585 @@
+[
+ {
+  "phase": "Read",
+  "label": "reference hangar",
+  "result": {
+   "summary": "Recovered the whole of session_01HdSkfAswTvDaq61agYxxUF's app (project folder /home/user/station there) into /tmp/claude-0/s/470385022829/scratchpad/hangar-ref/. The transcript is 3 pages plus 3 later pages (the session is still running); I read all of it up to 2026-12-14T20:24:24Z. 8 Write calls, 0 Edit/MultiEdit calls. Most changes were made by Bash (python heredocs doing literal find/replace, three sed -i one-liners, one cat >>); those are literal text operations, so I parsed the pairs out of the command text and applied them myself (nothing from the transcript was executed). Replay: 0 errors. Check: the session later re-read its own files, and my copy of main.js matches its Read line for line (385 lines), world.js lines 1-57 and 158-215 and data.js 1-52 match, and all 8 line counts match its `wc -l` (2,489 lines total). All 26 Bash commands are saved as text with their outputs.\n\nTwo states are saved: station/ = files as of 20:24 (mid-change: exterior.js written but not wired in; makeLib now needs T.plating/T.solar/T.foil that main.js does not generate, so this state would throw at load) and _last-rendered-state/station/ = the working state the screenshots came from (7 files, no exterior).\n\nWhat it is: a no-build static page, 7 plain ES modules, three@0.170.0 from jsdelivr via importmap, WebGLRenderer (WebGL2). No React, no bundler, no downloaded textures, no HDRI, no kit models. Everything except the ship is boxes/cylinders placed in code and merged per material; every surface texture is drawn on 2D canvases at load (colour + height->normal + ORM). The ship is ALSO a Meshy text-to-3D model (preview + PBR refine, 2048 maps, 81,876 vertices) - so Meshy is used here too, for one hero prop only.\n\nWhere the look comes from (all in the code, refs in technique): (1) no ambient/hemisphere light at all; fill light is per-room reflection probes baked at load from the actually lit room (CubeCamera 256 -> PMREM, 2 passes) and box-projected (parallax-corrected) by a shader patch; (2) a real planar mirror pass for the floor, blurred by roughness, on a dark metallic floor (roughness .26-.42, metalness .6-.85, polished wear patches at roughness .1); (3) physical-scale lights: sun DirectionalLight 11 through the open door plus 4 shadowed SpotLights of 1300-3400 cd, PCFSoft shadows 2048-4096; (4) light fixtures are unlit HDR emitters (colour x 4.5-9) and bloom threshold is 1.25, so only real emitters glow; (5) HalfFloat pipeline with MSAA, ACES in OutputPass, then mild CA + vignette + grain; (6) explicit glare clamps added after looking at renders; (7) uniform texel density (UVs in metres) and roughness variation everywhere.\n\nHow quality was judged: the human gave one sentence (\"ultrarealistic ... insane PBR reflections shadows graphics and textures ... lighting to be perfect ... show me with html\") plus a resume; no reference image, no rubric, no instruction to self-review. The session on its own built a headless Playwright + Chromium (SwiftShader) harness and looked at its own renders: 4 render-look-fix rounds in about 9 minutes (s1/s2 -> fixes -> s3; a_* x5 -> fixes; b_* x6 -> fixes; c_* x4), 17 screenshots viewed, 4 fix batches of roughly 10-30 numeric tweaks each (exposure/glare, floor albedo and gloss, ship scale/framing, planet shading, exhibit placement). Before writing code it read three's shader chunk and GTAOPass sources so its patches would fit. Timeline: request 19:35, code written 19:48-20:07 (7 files, one Write each), first render 20:07, last viewed render 20:16 - about 41 minutes, one agent.\n\nNote for the comparison: all 15 saved screenshots are the MEDIUM preset on a software rasterizer at device pixel ratio 1 (img01 is 1120x630, the rest 1000x562): MSAA 2x, GTAO off, planar at half resolution, 1024 textures, sun shadow 2048. High was rendered once (before tuning), ultra never, and no real GPU frame rate was ever measured.\n\nThe fourth human message in that session (\"talk ot the orchestrator\", 20:23:41) is recorded in _prompts.md; I did not act on it or contact that session.",
+   "technique": [
+    {
+     "topic": "Libraries and loading",
+     "what": "three@0.170.0 only, loaded by importmap from https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js and .../examples/jsm/ (no bundler, no React/R3F, no pmndrs postprocessing). Addons used: EffectComposer, RenderPass, GTAOPass, UnrealBloomPass, OutputPass, ShaderPass, GLTFLoader, BufferGeometryUtils.mergeGeometries, RoundedBoxGeometry. Fonts from Google Fonts (Chakra Petch, IBM Plex Mono, IBM Plex Sans) used for canvas-drawn signage. 7 ES modules + index.html, 2,489 lines.",
+     "ref": "station/index.html:8-10,168-171; station/js/main.js:2-9; station/js/kit.js:2-4"
+    },
+    {
+     "topic": "Renderer",
+     "what": "THREE.WebGLRenderer (WebGL2), { antialias: false, powerPreference: 'high-performance', stencil: false } - anti-aliasing is MSAA on the composer's render target instead. shadowMap.enabled, type PCFSoftShadowMap, shadowMap.autoUpdate = false (updated by hand). toneMapping ACESFilmicToneMapping, toneMappingExposure 1 (lerped per zone each frame: hangar 1.0, promenade 1.0, front bays 1.0, back bays 1.12, deck 1.0), outputColorSpace SRGBColorSpace. scene.background black. Camera PerspectiveCamera fov 58 (x1.32 in portrait), near 0.1, far 3000. Pixel ratio = min(devicePixelRatio, preset dpr).",
+     "ref": "station/js/main.js:45-52,68-71,208-210,299"
+    },
+    {
+     "topic": "Quality presets",
+     "what": "ultra: dpr 2, sun shadow 4096, spot shadow 2048, msaa 4, gtao on, planar 0.75, tex 1024, deck tex 2048. high: dpr 1.5, 4096, 1024, msaa 4, gtao on, planar 0.5, tex 1024, deck 1024. medium: dpr 1.25, 2048, 1024, msaa 2, gtao off, planar 0.5, tex 1024, deck 1024. low: dpr 1, 2048, 512, msaa 0, gtao off, planar off, tex 512, deck 512. Default high on desktop, medium on coarse pointers; stored in localStorage; steps down one preset automatically if average frame time over 150 frames exceeds 45 ms.",
+     "ref": "station/js/main.js:21-29,310"
+    },
+    {
+     "topic": "Lights",
+     "what": "No AmbientLight or HemisphereLight anywhere. (1) Sun: DirectionalLight 0xfff3e4 intensity 11, direction SUN = normalize(-0.30, 0.30, -0.90) (low sunrise shining in through the bay door), placed 160 units from (39,8,-3); castShadow, mapSize preset (4096/2048), bias -0.0004, normalBias 0.07, ortho shadow camera fitted to the whole station box x[-24,101] y[-1,17.5] z[-38,31.5], shadow.autoUpdate false. (2) Pool of 4 SpotLights (created as 0xffffff, intensity 0, distance 30, angle .8, penumbra .6, decay 2), all castShadow, mapSize preset (2048/1024/512), bias -0.0006, normalBias 0.03, shadow near .6. (3) Pool of 4 PointLights (distance 12, decay 2), no shadows. The pools are re-aimed to whichever room the camera is in, fading out in 0.28 s and in over 0.55 s, so light counts never change (no shader recompiles). Hangar rig: spots 3400 cd (0xfff1de, angle .62, penumbra .65, distance 46, from (9,14.6,9) at the ship), 1700 (0xcfe2ff, angle .6, pen .8), 1500 (angle 1.0, pen .7, d 40), 1300 (0xe6f0ff, angle 1.0, pen .7, d 40); points 70 and 70 at the two work lights (0xffd9a8, d 16), 60 at the control-room window (0xffb878, d 18), 160 at the door header (0x9fd8ff, d 30).",
+     "ref": "station/js/main.js:123-147,295-298; station/js/world.js:6,348-359"
+    },
+    {
+     "topic": "Emissive fixtures",
+     "what": "Visible lamps are not emissive PBR materials: glow(color, intensity) returns a cached MeshBasicMaterial whose colour is multiplied by the intensity, writing values above 1 straight into the HalfFloat buffer for bloom. Hangar ceiling panels glow(0xfff0dc, 4.5) (was 7, lowered after the first render), door strips glow(0xbfe8ff, 6), rib strips glow(0xffb454, 3), apron lights glow(0x9fd8ff, 5), work-light faces glow(0xffe2b8, 9). Screens/signs are MeshBasicMaterial with a canvas map and colour boost 1.25-2.2.",
+     "ref": "station/js/kit.js:213-222; station/js/world.js:170,176,181,189,197,261"
+    },
+    {
+     "topic": "Environment and indirect light",
+     "what": "No HDR file, no RoomEnvironment, no scene.environment. One reflection probe per room (7 zones: hangar, promenade, 4 bays, deck): CubeCamera(0.1, 3000) into a 256 px HalfFloat WebGLCubeRenderTarget at the zone's probe point (hangar (0,7,8)), then PMREMGenerator.fromCubemap. Captured in 2 passes over all zones with that zone's light rig applied, so pass 2 sees pass-1 reflections (one bounce). Ship, exhibits and dust are hidden during capture; the planar term is switched off. Each zone clones the shared materials and sets envMap + envMapIntensity = (material userData.envI or 1) x zone.envIntensity (1). The probe is box-projected: an onBeforeCompile patch adds BOX_ENV with uBoxMin/uBoxMax/uProbePos (hangar box [-22,0,-30]..[22,16,30]) and re-aims reflectVec inside three's envmap_physical_pars_fragment chunk, so reflections line up with the walls instead of looking infinitely far away.",
+     "ref": "station/js/main.js:68-73,83-88,149-167; station/js/kit.js:13-18,20-56,78-121"
+    },
+    {
+     "topic": "Floor reflection",
+     "what": "A true planar mirror pass, not SSR and not env-map only. Planar class (modelled on three's Reflector): camera mirrored about y = 0 with an oblique near clip plane at y = 0.002, rendered every frame into a HalfFloat target with mipmaps (LinearMipmapLinearFilter) at drawing-buffer size x preset planar (0.75/0.5/0.5/off); floor meshes hidden in that pass. Only materials flagged userData.planar (L.deck, L.gloss) get USE_PLANAR. In the fragment shader, before lights_fragment_end: projective UV offset by world normal.xz * 0.035, lod = roughness * 8, 5 taps (weights .4 + 4 x .15) spread (1.5 + lod*2) texels, weight = uPlanarStrength * (1 - smoothstep(0.3, 0.72, roughness)), radiance = mix(radiance, min(sample, 2.6), weight), and directSpecular clamped to 3.5. Floor material: MeshStandardMaterial with canvas deck texture, normalScale 1.1, 4 m tile; texture base roughness .34 / metalness .7 colour #4c5056, plates rgb 70-88 with roughness .26-.42 and metalness .6-.85, 26 'polished traffic wear' blobs at roughness .1, 14 scuffs at .7, oil stains, 260 scratches. The floor is one PlaneGeometry with world-position UVs.",
+     "ref": "station/js/kit.js:7-11,57-75,178-210,232-233; station/js/main.js:85,213,306-307; station/js/tex.js:125-161; station/js/world.js:27-32,160"
+    },
+    {
+     "topic": "Materials",
+     "what": "Textured surfaces: MeshStandardMaterial { map, normalMap, roughnessMap = metalnessMap = aoMap = one ORM canvas, roughness 1, metalness 1 }, tinted variants by colour (paint x9, crate x5, hullLight, panelDark, brushedDark). Plain metals/plastics (chrome r .14, steel r .42, gold r .2, copper r .34, blackMetal, rubber, plastics, pcb) are MeshStandardMaterial with a shared micro-roughness map + normal map at normalScale .25. MeshPhysicalMaterial only for clearcoat props (blackGloss, redGloss, whiteGloss: clearcoat 1, clearcoatRoughness .06-.1) and glass (colour 0x0b1118, roughness .03, transparent, opacity .24, depthWrite false, DoubleSide, envI 1.6; no transmission). Grate uses alphaMap + alphaTest .5 so it casts slotted shadows. Floor paint/lettering are transparent MeshStandardMaterial decals with polygonOffset -4 and noise-worn alpha.",
+     "ref": "station/js/kit.js:224-269; station/js/world.js:33-37,269-287; station/js/tex.js:361-373"
+    },
+    {
+     "topic": "Textures",
+     "what": "All generated on 2D canvas at load, none downloaded. PBR class keeps four same-size canvases (colour, height, roughness, metalness) and every draw call writes all four; build() blurs height 1.1 px, takes central differences x strength (0.6 to 3.4 per surface) for the normal map, and packs ORM as R = min(255, 115 + height*1.1) (cavity AO), G = roughness, B = metalness. Tileable fractal value noise is added per channel. CanvasTexture, RepeatWrapping, anisotropy min(8, max), sRGB only on colour. Sizes with S = preset tex (1024, low 512): deck = preset deck (2048 ultra, 1024, low 512), wall S, gloss S, panel S, hull S/2, brushed S/2, paint S/2, grate S/2, hazard S/2, crate S/2, micro S/2, fabric 256. Tiling is in metres (deck 4 m, wall 4 m, panel/gloss/hull/paint 2 m, brushed/hazard 1 m): boxGeo rewrites box UVs to metres/tile with a per-box offset so every surface has the same texel density (about 256-512 px per metre) and seams do not line up.",
+     "ref": "station/js/tex.js:17-44,46-120,125-336; station/js/main.js:50,58-64; station/js/kit.js:131-139"
+    },
+    {
+     "topic": "Geometry",
+     "what": "No kit pieces and no loaded architecture. Walls, ribs, beams, door frame, fixtures, catwalk, pipes, crane, crates, barrels, fuel bowser, cones are BoxGeometry / CylinderGeometry / TorusGeometry / TubeGeometry primitives placed by coordinates through a Builder that bakes each transform and merges everything per material (and cast/receive flag) with mergeGeometries, so a room is roughly one mesh per material. Hangar interior 44 x 16 x 60 m with 1 m thick wall slabs, door opening 32 x 12 m, 5 ribs each side, 10 ceiling fixtures. InstancedMesh is used once (29 mini stars in an exhibit). Triangle and draw-call counts are not stated anywhere.",
+     "ref": "station/js/kit.js:140-175; station/js/world.js:158-311; station/js/exhibits.js:178"
+    },
+    {
+     "topic": "Ship",
+     "what": "Meshy text-to-3D v2 API: preview (art_style realistic, should_remesh true, topology triangle, target_polycount 120000, symmetry on, 20 credits) then refine (enable_pbr true + texture prompt). Result: 14,705,280-byte GLB, 1 mesh, 1 material with baseColor, metallicRoughness and normal textures, all 2048 x 2048, 81,876 vertices; later re-encoded to JPEG q90 -> 7,162,288 bytes. Loaded with GLTFLoader (no Draco/meshopt/KTX2), scaled so its longest horizontal side is 19 m, at (-2, 0, -3), rotation.y 2.5; castShadow + receiveShadow, side FrontSide, envI 1.15, map anisotropy 8; excluded from probe capture.",
+     "ref": "station/js/main.js:104-120; _commands/02.sh, 03.sh, 07.sh, 16.sh"
+    },
+    {
+     "topic": "Forcefield, planet, stars",
+     "what": "Forcefield: one additive ShaderMaterial plane 30.6 x 11.2 at z = -30.55, hex-grid lines, deliberately faint: (edge * (0.004 + 0.012 * wave^2) + border * 0.35 + 0.004) * (0.35, 0.75, 1.0) * 1.6. Sky: three meshes that follow the camera and are drawn at the far plane (gl_Position.xyww), all procedural GLSL: star dome sphere r 1500 (three hashed star layers, a faint milky band with fbm nebula, sun disc smoothstep(0.99988, 0.99996) * 30 plus three glow lobes); planet sphere r 900 (96 x 64 segments) at 44 degrees angular radius below the door with fbm continents, ocean specular, drifting clouds, night-side city lights, blue limb and orange twilight band; additive atmosphere halo sphere at r x 1.09. The sun disc direction equals the DirectionalLight direction.",
+     "ref": "station/js/world.js:6-8,48-155,313-329"
+    },
+    {
+     "topic": "Post-processing, in order",
+     "what": "EffectComposer on a HalfFloat WebGLRenderTarget with samples = preset msaa (4/4/2/0). 1 RenderPass. 2 ClampShader: min(rgb, 14.0). 3 GTAOPass only on ultra/high: radius .7, distanceExponent 1.3, thickness 1.4, scale 1.2, samples 12, screenSpaceRadius false; denoise lumaPhi 10, depthPhi 2, normalPhi 3, radius 5, rings 2, samples 12; blendIntensity .95; sky, glass, forcefield, dust and holograms hidden from AO via a patched overrideVisibility. 4 UnrealBloomPass strength .22, radius .6, threshold 1.25 (first try .3/.72/1.05). 5 OutputPass (ACES + sRGB). 6 Grade ShaderPass: chromatic aberration offset d * r^2 * 0.010, contrast S-curve mixed 0.16, vignette mix(1, smoothstep(0.95, 0.25, r), 0.42), animated grain amplitude 0.018. No SSR, no depth of field, no FXAA/SMAA, no LUT.",
+     "ref": "station/js/main.js:170-206"
+    },
+    {
+     "topic": "Fog and volumetrics",
+     "what": "No scene.fog and no volumetric light. The only atmosphere is 2,600 additive Points ('dust in the sun shaft') scattered along the sun direction inside the door, point size 16/d px, alpha 0.16, drifting by sine.",
+     "ref": "station/js/world.js:330-346"
+    },
+    {
+     "topic": "Performance measures",
+     "what": "Geometry merged per material; fixed light pool; shadow maps updated by hand (spots every frame at >=1024 else every 3rd frame, sun every 240 frames or every 1-2 frames in the two rooms flagged sunDyn); probes baked once at load; planar pass at 0.5-0.75 scale and off on low; room animation callbacks only run for the active room or rooms within 13 m; live screen canvases redraw at a fixed fps; renderer.compileAsync before the first frame; adaptive preset step-down. Load in headless software GL was about 9 s.",
+     "ref": "station/js/main.js:95,300-310; station/js/exhibits.js:19-26"
+    },
+    {
+     "topic": "What it fixed after looking at its own renders",
+     "what": "Round 1 (white-out through the door): sun disc 90 -> 30, DirectionalLight 16 -> 11, ceiling glow 7 -> 4.5, bloom .3/.72/1.05 -> .22/.6/1.25, planar sample clamp, dust alpha .5 -> .16; floor texture darkened (#70757b -> #4c5056) and made glossier and more metallic; ship scaled 15 -> 19 and camera moved closer. Round 2: planar clamp 5.0 -> 2.6, forcefield hex lines much fainter, ceiling switched to the dark panel material, a floor decal turned the right way. Round 3: glass albedo darkened (milky tube), exhibit spots lowered (620 -> 360), planet shading reworked. Round 4: floor directSpecular clamp 3.5 and global ClampShader 14 (haze from sun specular on gloss floor), planet rim/twilight.",
+     "ref": "_commands/12.sh, 13.sh, 14.sh, 15.sh"
+    },
+    {
+     "topic": "Self-review harness",
+     "what": "node + Playwright Chromium with --use-angle=swiftshader, a tiny static server over the project, jsdelivr three URLs routed to a local node_modules copy, window.__Q to force a preset, window.__station.goTo / view to place the camera, wait for N rendered frames, screenshot with the HUD hidden. Views were chosen per question (top-down to check decals, looking out the door, each room).",
+     "ref": "_dev/shot.mjs; _dev/shots.mjs; station/js/main.js:100"
+    }
+   ],
+   "files": [
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/station/index.html",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/station/js/main.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/station/js/kit.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/station/js/tex.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/station/js/world.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/station/js/exhibits.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/station/js/data.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/station/js/exterior.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/index.html",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/main.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/kit.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/tex.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/world.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/exhibits.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/data.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_dev/shot.mjs",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_dev/shots.mjs",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_dev/meshy_ship.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_prompts.md",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_replay-errors.txt",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_replay-log.txt",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_compaction-summary.txt",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/_index.txt",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/01.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/02.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/03.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/04.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/05.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/06.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/07.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/08.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/09.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/10.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/11.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/12.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/13.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/14.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/15.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/16.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/17.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/18.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/19.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/20.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/21.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/22.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/23.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/24.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/25.sh",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_commands/26.sh"
+   ],
+   "gaps": [
+    "assets/ship.glb (the Meshy ship, 7,162,288 bytes after recompression) is binary and was not recovered; only how it was made, its structure and its load code are on record (_commands/02.sh, 03.sh, 07.sh, 16.sh, _dev/meshy_ship.sh). The transcript holds signed Meshy download URLs; I did not fetch them.",
+    "The session was still running when I stopped reading (last event 2026-12-14T20:24:24Z, when it was asking its user a question). Anything it writes after that is not in the recovery.",
+    "station/ is a mid-change state: exterior.js exists but main.js does not import it, and kit.js makeLib now reads T.plating/T.solar/T.foil that main.js never generates, so it would throw at load. Use _last-rendered-state/station/ for the code behind the screenshots (it also contains one deck-camera change made after the last render).",
+    "Triangle counts, draw calls and frame rate are stated nowhere. Every render was headless Chromium on SwiftShader (software GL) at device pixel ratio 1; no real-GPU run happened. The high preset was rendered once, before tuning (overexposed); ultra and low-in-all-rooms were never rendered. So the GTAO and 4x MSAA paths are in the code but are not what the saved screenshots show.",
+    "The session's own PNG screenshots (s1-s3, a_*, b_*, c_*; 17 viewed) live in its scratch folder and were not recovered by me; I did not map img01-img15 to them one by one beyond size (img01 = 1120x630 = the s3 hangar shot; the other 14 are 1000x562 shots.mjs renders at medium).",
+    "The assistant's thinking blocks are empty in the transcript apart from two short status lines, so its design reasoning is only available through its status texts, the fix commands, and its own compaction summary (_compaction-summary.txt, written by that session, not by the human).",
+    "Verification of the replay is exact for main.js (matched line for line against the session's later Read), partial for world.js (lines 1-57, 158-215), data.js (1-52) and kit.js, and by line count only for exhibits.js, tex.js and index.html.",
+    "Not recovered and not needed for the drawing method: the attached resume PDF, the Meshy task JSON files, the dev node_modules copy of three.",
+    "Nothing had been published as an artifact by the end of what I read, so there is no hosted copy to compare against."
+   ],
+   "pictures": [
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar/img01.jpeg - hangar, 1120x630, medium preset: Meshy interceptor on pad 01, dark plated floor with strong planar reflections of the ceiling panels and work lights, sun glare through the door, tiled wall cladding, yellow crane beam",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar/img13.jpeg - view out the bay door, 1000x562: faint hex forcefield, sun disc, planet limb with orange twilight band and city lights, lit door frame strips, hazard stripes and floor lettering",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar/img14.jpeg - open-source bay: gold star exhibit with orbiting mini stars, cove lighting, window to the planet, glossy dark floor reflections",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar/img15.jpeg - observation deck: ring lights, two window walls with stars and planet, holographic globe, mirror-like floor (camera partly blocked by an exhibit, a framing bug the session noted and changed afterwards)"
+   ]
+  }
+ },
+ {
+  "phase": "Read",
+  "label": "site hangar",
+  "result": {
+   "summary": "The site's \"Meshy hangar\" is the landing bay of each of the six home stations (Home, Experience, Projects, Resume, Contact, Terminal), reached at /#/universe by parking at a home station and pressing E. It is three places in a row: (1) a Meshy-made bay hung under the station that the ship flies into and is sealed in, (2) a code-built lift shaft, (3) a walkable 40 x 28 x 14 m \"Hangar bay\" room where the ship stands on a pad. I mapped how each is drawn and photographed all three at High, full sharpness, 2560x1440; nothing tracked was changed (git status clean) and the dev server on 5199 was left running.\n\nWhy it looks poor, from the code and the pictures:\n- The bay the ship parks in is the INSIDE of one Meshy prop that was prompted as the OUTSIDE of a bay module: 1 mesh, 1 material, 9,000 triangles, one 2048 colour atlas (1024 normal and metal/rough, no occlusion map, no emissive). The 12-unit file is magnified so its tunnel is roughly 290 x 179 x 360 m round a 10 m ship: about 1.4 texels per metre. The ship is a speck and the walls are melted, wobbly frames with smeared paint.\n- That bay casts and receives no shadows, has no lights of its own (its \"lights\" are unlit white boxes and an additive wash plane), is lit through its own roof by the map's sun, reflects the space sky, and has no ambient occlusion, no floor reflection and no contact shadow under the ship. The door is one 8 m, 4,000-triangle leaf stretched across a mouth hundreds of metres wide, with a gap that shows stars when shut.\n- The walkable room is flat-coloured merged boxes (plaster-like walls and ceiling up to 14 m) with one or two rows of a CC0 kit along the bottom, lit by one directional key (2.7), one fill (0.7) and a probe: no lamp lights at all in this room at High, no shadow from the ship, a 256 px synthetic reflection map, no AO, no reflections. The Meshy pad (6,000 triangles, 1024 map) is stretched to 18 m and its markings are blurred.\n- The renderer is classic WebGL (no WebGPU twin for this world); the post chain is bloom + tone/grade + SMAA only.\n- History: five rounds on the home bay in three days (PRs #1958, #1965, an entry-by-speed round, #2106, #2174) plus the home-insides lanes; the first Meshy wall kit was thrown away as \"smeared at any distance\" and replaced by the Quaternius kit, but the bay itself and the pad stayed Meshy.\n\nNot done: the owner's reference session was not opened (not part of this step), only Home at High was photographed, and the browser page ran out of memory before the last three walk views.",
+   "technique": [
+    {
+     "topic": "Which hangars exist, and the main one",
+     "what": "Main (the Meshy one): each home station's landing bay. Route: http://localhost:5199/?quality=high#/universe (live: /#/universe), park at a home station, press E, way 'walk'. Three stages: Meshy bay under the station (run-in and seal), lift shaft, then the inside room 'Hangar bay' BAY = { w: 40, d: 28, h: 14 } where you walk and the ship stands on its pad at (0, 11). Others: trader stations' docks (same dockScene, bay 8-12 by 6-9 cells of 4 m, h 14, kits kit-own/kit-rm/kit-sw); Star Destroyer hangar run in galaxy battles (a tunnel run, not a place to park); Yavin 4, Hoth and Death Star II hangars on the galaxy's surfaces (Battlefront level data); the 'Hangar' panel on H is a menu, not a place.",
+     "ref": "src/components/universe/homeBay.js:41-49; src/components/universe/places/homePlan.js:68; src/components/universe/places/homeBays.js:54; src/components/galaxy/warpieces/hangar.js; src/components/galaxy/surface/sites/yavin.js"
+    },
+    {
+     "topic": "What Meshy generated, and with which settings",
+     "what": "scripts/meshy-home.mjs makes 15 pieces; the bay's prompt asks for 'A compact spaceship landing bay module for the outside of a space station ... a docking mast rising from its roof', 12 units wide, 9,000 triangles; door 8 m / 4,000; beacon 0.5 m / 2,000. Picture first by text-to-image ai_model 'nano-banana-2', then image-to-3D with ai_model 'latest', should_texture true, enable_pbr true, should_remesh true, topology 'triangle', target_polycount = the piece's tris (9000 for the bay), texture_resolution '2k', target_formats ['glb']; 30 credits a model. Afterwards: meshopt simplify to the triangle count, colour to WebP at tex (q84), normal/occlusion/metal-rough at tex/2 (q80). Cuts: hq = 2048 colour, plain = 1024, lo = 0.6x triangles and 512. All three bay cuts come from one Meshy task. Inside pieces: a first Meshy wall/door/pillar kit (1,200-3,000 triangles, 1024 maps) was dropped ('smeared at any distance, and their files are gone') for the Quaternius MegaKit (CC0, KTX2 2048/1024); only pad (6,000 triangles), stall and bar stayed Meshy.",
+     "ref": "scripts/meshy-home.mjs:54; scripts/meshy-galaxy-buildings.mjs:375,401-418,268-291; scripts/meshy-home-tasks.json; scripts/meshy-interiors.mjs; scripts/inside-megakit.mjs"
+    },
+    {
+     "topic": "How many rounds it took",
+     "what": "Five rounds on the home bay in the landed record: #1958 (2026-12-11, bay plus walk/page), #1965 (2026-12-11, doors, air, alarms, hq cuts; 'orange haze became a lit hangar'), 2026-12-12 (entry by speed, solid hull), #2106 (2026-12-13, lift well, shots in the ship's size), #2174 (2026-12-13, lift goes up; owner: 'It needs fixes and just overall needs to look better a lot'). Plus the home-insides lanes (F1-F3, H1-H6, Z) and the docks lanes. Evidence page gives 466 KB bay, 210 KB light cut, and 'inside the hangar: 37 calls and about 27,000 triangles' at mid.",
+     "ref": "docs/superpowers/landed/universe.md:252,266,280,343,385; docs/superpowers/HANDOFF-home-insides.md; docs/superpowers/landed/home-insides.md; docs/superpowers/evidence/home-landing-bays/README.md; docs/health/RULES.md:112-113"
+    },
+    {
+     "topic": "Renderer path",
+     "what": "Classic three.js WebGLRenderer. The universe module is still 'glsl' ('the port to the node renderer is a pull request of its own'); pickBackend returns 'webgl' for any module that is not 'nodes'. There is no WebGPU/TSL twin in use for this world (houseNodes.js exists but the universe does not use it). Measured at run time: backend webgl, pixel ratio 2, shadow map type PCF.",
+     "ref": "src/components/universe/module.js:18; src/runtime/backend.js:20-24"
+    },
+    {
+     "topic": "Tone mapping and exposure",
+     "what": "The renderer is set to NoToneMapping while the map draws; tone mapping happens in the post chain's FinishPass: a shoulder taken from Khronos Neutral without its toe (values under 0.8 pass unchanged), then sRGB, saturation 1.06, contrast 0.07 (the map sets 0.1), vignette 0.3, dither, grain, exposure uniform 1. On foot the exposure is the room's grade (defaults: exposure 1, haze 0.25, strips 1, reflections 1; Home grades its hall, cantina, garden and gallery but not the bay); in flight it is auto exposure.",
+     "ref": "src/components/universe/borrow.js:33-35; src/components/universe/post.js:373-395,425-431,496,168; src/components/universe/scene.js:581-582,6266-6268; src/components/universe/places/homeLights.js:110-122"
+    },
+    {
+     "topic": "House look or PHYSICAL",
+     "what": "PHYSICAL: houseOn({ ..., toneMap: false, look: { fog: false, ...PHYSICAL } }) with PHYSICAL = { physical: true, mix: 0, exposure: 1 }. So materials are plain three.js standard PBR with no house grading mixed in, and no fog.",
+     "ref": "src/components/universe/scene.js:458; src/lib/three/house.js:78"
+    },
+    {
+     "topic": "Lights in the Meshy bay (run-in and seal)",
+     "what": "Only the map's own lights; the bay has none. Key DirectionalLight '#fff8f0' 2.35 (casts, 2048 map at High), fill DirectionalLight '#8497e6' 0.36 (no shadow), ambient replaced by a LightProbe (1), the sun PointLight '#ffd6a8' at 4865 (no shadow). Behind shut doors SHUT = { key: 0.7, roof: 0.35, turn: 0.92 } cuts the key to 0.705 (measured). The bay's 'lights' are unlit MeshBasicMaterial boxes: two roof strips white x2.4, floor lamps x1.25, three back-wall slits x0.5, rim x1.3, plus an additive floor 'pool' plane at x0.22 and a mouth field plane at opacity 0.2. Measured: 21 lights in the scene, 4 lit; of 128-164 visible meshes only 6 cast and 6 receive shadows, all of them the ship's. The bay model casts none and receives none, so the sun lights its inside through its roof.",
+     "ref": "src/components/universe/scene.js:443-447,662; src/components/universe/homeBay.js:183,204-220; src/components/universe/places/dockScene.js:160,1038-1043; src/components/universe/spaceLight.js:202-210"
+    },
+    {
+     "topic": "Lights inside (lift and the walkable room)",
+     "what": "The same three scene lights re-aimed: key direction [0.18, 1, 0.12] '#fff3e4' 2.7, fill [-0.7, 0.18, -0.55] in the station's colour 0.7, ambient '#aab4c4' 0.34 (a probe at run time), rim 0.8. Home's lamp pool allows 2 spots/1 point on low, 3/2 on mid, 5/2 with shadow on high, 8/3 with shadow on ultra, but the bay room has no lamp rows: measured at High in the room, 3 lights lit (directional 2.7 casting, directional 0.7 '#ffdea9', probe), no spot or point light. The ceiling strips are unlit boxes.",
+     "ref": "src/components/universe/places/insideLight.js:40-46; src/components/universe/places/homeLights.js:102-107; src/components/universe/places/homeLamps.js:66,126,132,140-147; src/components/universe/places/dockScene.js:1045-1060"
+    },
+    {
+     "topic": "Shadows, by quality level",
+     "what": "Space plan: low = no shadow, no probe, 0 extra lights; mid = 1024 shadow, probe, 2 lights; high and ultra = 2048, probe, 4 lights. Only the ship's opaque parts cast and receive in space. Indoors the ship's shadow fit is skipped, so the ship on its pad throws no shadow; the key's shadow box is only 2.4 m round your own figure (map 1024, radius 3, bias -0.0006); lamp shadows only on high and ultra and only where a room has lamps. Device table: ultra shadowMap 4096, high 2048, mid 1024, low shadows off.",
+     "ref": "src/components/universe/spaceLight.js:53-58,202-210,244,260; src/components/universe/places/homeLamps.js:66,140-147,326-328,402-410; src/lib/device.js:69-72"
+    },
+    {
+     "topic": "Environment map",
+     "what": "In the Meshy bay: the space environment (Milky Way plus key glow), so the hangar's metal reflects open space even with the doors shut. Indoors: a synthetic box-room PMREM of 256 px (HALL 44 x 16 x 44, strips x7, band x2.2, mouth x3.2), worn per material and re-applied every 30 frames. No captured cube map of the real room.",
+     "ref": "src/components/universe/scene.js:541; src/components/universe/places/insideLight.js:46,64,104-131; src/components/universe/places/dockScene.js:236-239"
+    },
+    {
+     "topic": "Floor reflections, AO",
+     "what": "None. No Reflector, no screen-space reflections, no GTAO/SSAO anywhere in the places, post.js, homeBay.js or house.js (grep). The only reflection is the 256 px PMREM. No model carries an occlusion map either.",
+     "ref": "src/components/universe/post.js; src/components/universe/places/"
+    },
+    {
+     "topic": "GLB materials and maps (measured with gltf-transform)",
+     "what": "Every Meshy file is 1 mesh, 1 primitive, 1 material 'Material_0' (metallicFactor 1, roughnessFactor 1), NORMAL/POSITION/TEXCOORD_0, no occlusion map, no emissive. bayhq.glb (High/Ultra): 1,259 KB, 9,000 triangles, 11.36 x 11.96 x 12 units, colour 2048 WebP, normal 1024, metal-rough 1024. bay.glb (Mid): 467 KB, 9,000 triangles, 1024/512/512. baylo.glb (Low): 210 KB, 5,400 triangles, 512/256/256. doorhq.glb: 754 KB, 4,000 triangles, 8 x 5.72 x 1.43, 2048/1024/1024. beaconhq.glb: 548 KB, 2,000 triangles. own-pad.glb (High/Ultra): 441 KB, 6,000 triangles, 1 x 0.48 x 1 units, 1024/512/512; own-padlo.glb 3,600 triangles, 512/256/256. kit-own.glb (MegaKit, High/Ultra): 7,737 KB, 12 meshes, 3,969 triangles in all, 10 materials (metal 0.35, rough 1), colour and normal 2048 KTX2, metal-rough 1024, one emissive 1024, vertex colours, no occlusion; kit-ownlo.glb 1024/1024/512.",
+     "ref": "public/models/universe/home/bayhq.glb; public/models/universe/inside/own-pad.glb; public/models/universe/inside/kit-own.glb; /tmp/claude-0/s/470385022829/scratchpad/hangar-site/inspect.mjs"
+    },
+    {
+     "topic": "Scale and texel density (the root fault of the Meshy bay)",
+     "what": "METRE = 0.027 map units, the ship is about 0.26 units (10 m). Station size 30.8 x Home's 0.6 = 18.48; bay width BAY.w 0.62 x 18.48 = 11.46 map units, about 424 m at the ship's scale. The 12-unit file is therefore magnified about 35 m per file unit; its tunnel (TUNNEL floor 1.6, roof 6.67, half 4.1, front 5.68, back -4.5, so about 8.2 x 5.07 x 10.18 file units) is about 290 x 179 x 360 m round a 10 m ship. One 2048 atlas covers the whole box inside and out: about 50 texels per file unit, about 1.4 texels per metre. 9,000 triangles for the whole thing means the frames and trusses are a handful of triangles each and visibly wobble.",
+     "ref": "src/components/universe/foot.js:31; src/components/universe/universes.js:37; src/components/universe/places/homeBays.js:54; src/components/universe/homeBay.js:41-44,99-121"
+    },
+    {
+     "topic": "How the Meshy bay is put together",
+     "what": "One GLB scaled by w / 12 and turned 90 degrees, tinted toward the station's palette (lerp to white 0.55); a stand-in box until it loads; a mast cylinder (radius s*0.035 to s*0.05, 10 sides) whose lower end reaches the bay's middle and pokes through the tunnel roof (visible in site-01); doors are one 8 m leaf stretched to the mouth, two leaves; beacons with emissive = base map and halo sprites; nothing drawn past FAR = 9 bay widths. Seal effects (hoist ring, four rails, sparks, smoke) are thin unlit shapes.",
+     "ref": "src/components/universe/homeBay.js:46,88-121,240-300; src/components/universe/places/bayFx.js"
+    },
+    {
+     "topic": "How the walkable room is put together",
+     "what": "Floors, walls and ceilings are merged boxes with MeshStandardMaterial roughness 0.7, metalness 0.35 and a 128 px code-made grain; colours floor '#4b5563', wall '#a7b1bf', ceiling '#6b7380'. Skirting and lamp strips are unlit MeshBasicMaterial (LAMP w 0.35, drop 0.12, every 4, inset 1.2). The open side is a 0.1-opacity additive pane in front of a 600-unit sky sphere (milky-way-4k.webp; sky-sm.webp on low). Kit pieces (base row 3 m, upper row 2.5 m, tall 8 m, unit 4 m, pad up to 18 m, pad height 1.2) drawn as one BatchedMesh per material; no upper row on low. Home's own pieces use cut hq on ultra/high, plain on mid, lo on low. Lift shaft: SHAFT half 13, tall 48, band 4, girder 8, speed 6, five draws of flat boxes, anisotropy 2/4/8/16 by level.",
+     "ref": "src/components/universe/places/insideScene.js:55,100-104,119-127; src/components/universe/places/insideBuild.js; src/components/universe/places/insideKit.js:141; src/components/universe/places/insideDress.js:55; src/components/universe/places/homeDress.js:53-54; src/components/universe/places/liftShaft.js; src/lib/three/grain.js"
+    },
+    {
+     "topic": "Post chain",
+     "what": "HDR target, then RenderPass, ChainBloomPass (CHAIN threshold 1.8, knee 0.6, strength 1.8, veil 0.02, sharpness 0.68, flareMax 2.5), FinishPass (tone shoulder, sRGB, saturation, contrast, vignette, dither, grain, aberration), SMAAPass; FSR1 upscale when the picture is softened. Measured pass list in the hangar: CoverPass(off), RenderPass, ShaftsPass(off), HoleTracePass(off), OverPass(off), ChainBloomPass, FinishPass, SMAAPass. No AO, no SSR, no depth of field.",
+     "ref": "src/components/universe/look.js:17-18,32; src/components/universe/post.js:373-395,496"
+    },
+    {
+     "topic": "Fog",
+     "what": "None (fog: false in houseOn; scene.fog is false at run time). The lamp 'haze' elsewhere in the homes is additive cone meshes, and the bay's haze is one additive plane.",
+     "ref": "src/components/universe/scene.js:458; src/components/universe/homeBay.js:183,216-220"
+    },
+    {
+     "topic": "What each quality level reduces",
+     "what": "device.js: ultra ratio 2 (min 1.5), 8 samples, shadowMap 4096, bloom 1, aniso 16; high ratio 2 (min 1.25), 4 samples, 2048, bloom 1, aniso 16; mid ratio 1.5, 2 samples, 1024, bloom 0.5, aniso 4; low ratio 1, no antialias, shadows off, bloom 0, aniso 1. Models: bayhq on high/ultra, bay on mid, baylo (5,400 triangles, 512 map) on low; kit full cut on high/ultra, lo below; no upper kit row on low; lamp pool 2/1, 3/2, 5/2, 8/3; space plan shadow 0/1024/2048/2048 and probe off on low. Budgets: low 0.8M triangles and 350 calls, mid 1.5M and 500, high and ultra no ceiling.",
+     "ref": "src/lib/device.js:69-72; src/lib/budgets.js; src/lib/detail.js; src/components/universe/places/homeDress.js:53-54; src/components/universe/places/homeLights.js:102-107; src/components/universe/spaceLight.js:53-58"
+    },
+    {
+     "topic": "What the frame-pace governor reduces",
+     "what": "Pace target 1000/60 ms, 2 strikes, steps [1, 0.85, 0.72, 0.6, 0.5] of sharpness; paceTo also steps post level, blasts, rock relief, planets, expanse, places, events, nebulae, sky and space light. Space light sheds: probe off from step 1, shadow map halved at step 2, extra lights 0 at step 3. Post: flare off at step 2 and up, aberration off at step 3 and up; lite() drops bloom; the video floor sets samples to 0. Under software rendering the governor went to 0.5 sharpness within seconds, which is why the first pass of pictures was soft.",
+     "ref": "src/lib/three/pace.js; src/components/universe/scene.js:563-577,6395-6413,7853-7872; src/components/universe/spaceLight.js:63-69; src/components/universe/post.js:933-939,977"
+    },
+    {
+     "topic": "How the pictures were taken",
+     "what": "Playwright chromium.launch() with no options (WebGL2 on SwiftShader, no navigator.gpu), 1280x720 at deviceScaleFactor 2 = 2560x1440, JPEG quality 90, ?quality=high. Before each shot: the visitor's 'Resolution scaling: Fixed' setting, __universeDebug.lowerQuality(0), DOM overlays hidden, 4 frames drawn; every site picture reports sharp 1, ratio 2. Draw counts: bay 61-86 calls and 1.23-1.32M triangles; lift 26-28 calls, 0.59M; room 40-82 calls, 0.63-1.22M.",
+     "ref": "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/shoot2.cjs; /tmp/claude-0/s/470385022829/scratchpad/hangar-site/shoot-full.log"
+    },
+    {
+     "topic": "Picture site-01: inside the Meshy bay during run-in, looking at the back wall",
+     "what": "Weak: the octagonal frames and trusses are wobbly and melted, with smeared low-resolution baked paint; three plain white bars stand for light slits and two flat white strips for roof lights; a faceted grey cylinder (the mast) pokes through the roof at top centre; the ship is a tiny speck with nothing to give scale; a flat grey wash lies over the floor; no shadows, no reflections, no depth in the corners.",
+     "ref": "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/site-01.jpg"
+    },
+    {
+     "topic": "Picture site-02: the sealed bay, doors shut, air at 73 percent",
+     "what": "Weak: the door leaf texture is stretched hugely, so rivets and streaks are metres wide and smeared; a strip of stars still shows under the shut door; the deck is a featureless rippled grey sheet; the ship floats over a flat black disc with no contact shadow; the four hoist rails are thin flat yellow lines; hazard stripes are a blurry, mismatched band.",
+     "ref": "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/site-02.jpg"
+    },
+    {
+     "topic": "Picture site-03: the lift shaft",
+     "what": "Weak: the shaft is flat grey-brown boxes with plain yellow bands, no surface detail, no bevels, no shadowing between girders and wall; the deck is a painted disc with blocky stripe edges; the ship hovers with no shadow under it; lighting is even from every side.",
+     "ref": "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/site-03.jpg"
+    },
+    {
+     "topic": "Picture site-04: the walkable room, from the open side toward the ship and lobby door",
+     "what": "Weak: above the first kit rows the walls are flat blue-grey plaster to the ceiling; one side wall is grey-blue and the other tan, as two flat colours; the pad's markings are blurred and its corner lights are lumpy blobs; the ship throws no shadow on the pad; floor tiles are the only sharp surface and show no reflection of ship or sign; the 'HOME' sign is a flat glowing canvas; lighting is even with no pools, no falloff, no occlusion where walls meet floor.",
+     "ref": "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/site-04.jpg"
+    },
+    {
+     "topic": "Picture site-05: the walkable room, from the lobby door across the pad to the open side",
+     "what": "Weak: the pad's texture near the eye is a heavy blur (a 1024 map over up to 18 m); its lettering is unreadable; the open side is a flat brown pane with a faint sky behind it rather than a lit mouth or door; the ship sits on the pad with no shadow and no ground contact; rail, crew figure and astromech are tiny against a blank backdrop.",
+     "ref": "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/site-05.jpg"
+    }
+   ],
+   "files": [
+    "src/components/universe/homeBay.js",
+    "src/components/universe/places/homeBays.js",
+    "src/components/universe/places/homePlan.js",
+    "src/components/universe/places/dockScene.js",
+    "src/components/universe/places/liftShaft.js",
+    "src/components/universe/places/bayFx.js",
+    "src/components/universe/places/insideScene.js",
+    "src/components/universe/places/insideBuild.js",
+    "src/components/universe/places/insideKit.js",
+    "src/components/universe/places/insideDress.js",
+    "src/components/universe/places/insideLight.js",
+    "src/components/universe/places/interior.js",
+    "src/components/universe/places/homeDress.js",
+    "src/components/universe/places/homeLights.js",
+    "src/components/universe/places/homeLamps.js",
+    "src/components/universe/places/home/home.js",
+    "src/components/universe/scene.js",
+    "src/components/universe/module.js",
+    "src/components/universe/post.js",
+    "src/components/universe/look.js",
+    "src/components/universe/borrow.js",
+    "src/components/universe/spaceLight.js",
+    "src/components/universe/foot.js",
+    "src/components/universe/universes.js",
+    "src/runtime/backend.js",
+    "src/lib/three/house.js",
+    "src/lib/three/houseNodes.js",
+    "src/lib/three/pace.js",
+    "src/lib/three/grain.js",
+    "src/lib/device.js",
+    "src/lib/budgets.js",
+    "src/lib/detail.js",
+    "scripts/meshy-home.mjs",
+    "scripts/meshy-home-tasks.json",
+    "scripts/meshy-galaxy-buildings.mjs",
+    "scripts/meshy-interiors.mjs",
+    "scripts/inside-megakit.mjs",
+    "scripts/meshy-stations.mjs",
+    "public/models/universe/home/bayhq.glb",
+    "public/models/universe/home/bay.glb",
+    "public/models/universe/home/baylo.glb",
+    "public/models/universe/home/doorhq.glb",
+    "public/models/universe/home/door.glb",
+    "public/models/universe/home/beaconhq.glb",
+    "public/models/universe/inside/own-pad.glb",
+    "public/models/universe/inside/own-padlo.glb",
+    "public/models/universe/inside/kit-own.glb",
+    "public/models/universe/inside/kit-ownlo.glb",
+    "docs/architecture/universe-space.md",
+    "docs/architecture/universe-home.md",
+    "docs/superpowers/landed/universe.md",
+    "docs/superpowers/HANDOFF-home-insides.md",
+    "docs/superpowers/landed/home-insides.md",
+    "docs/superpowers/HANDOFF-docks.md",
+    "docs/superpowers/evidence/home-landing-bays/README.md",
+    "docs/health/RULES.md",
+    "src/components/galaxy/warpieces/hangar.js",
+    "src/components/galaxy/surface/sites/yavin.js",
+    "src/components/galaxy/surface/sites/ice.js",
+    "src/components/galaxy/surface/sites/deathstar2.js",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/shoot2.cjs",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/inspect.mjs",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/shoot-full.log"
+   ],
+   "pictures": [
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/site-01.jpg",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/site-02.jpg",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/site-03.jpg",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/site-04.jpg",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/site-05.jpg",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/full-06-seal-shut0-air0-hoist0.jpg",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/full-07-seal-shut44-air0-hoist0.jpg",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/full-10-seal-shut100-air100-hoist1.jpg",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/full-13-inside-arrival-third-person.jpg",
+    "/tmp/claude-0/s/470385022829/scratchpad/hangar-site/full-16-eyes-corner-across-bay.jpg"
+   ],
+   "gaps": [
+    "All pictures are software-rendered (SwiftShader, WebGL2); no real-GPU frame was taken. Geometry, textures, lights and post are the same, but frame pace is not representative.",
+    "The frame-pace governor dropped sharpness to 0.5 within seconds under software rendering, so the site pictures were taken with the visitor's 'Resolution scaling: Fixed' setting and __universeDebug.lowerQuality(0) to hold High at full sharpness; DOM overlays were hidden for the shot. A visitor on a slow machine sees a softer picture than these.",
+    "The browser page ran out of memory (the session's shared limit) after the third walk view, so three planned first-person views were not taken: beside the ship, a wall close-up, and along the floor. The run was not repeated.",
+    "Only the Home station's bay was photographed, and only at High. Mid, Low and Ultra were read from the code, not photographed; the other five home stations use the same bay model with a different tint.",
+    "The lead figure in the third-person picture is a stand-in mannequin, because the real crew figure did not load in this environment; first-person pictures avoid it.",
+    "The first two run-in pictures (full-01, full-02) are blurred by the site's own boost effect; site-01 is from later in the run-in and is clean.",
+    "The picture full-06 still shows the site's 'Bay doors closing' card, which is not a DOM sibling the hide step caught.",
+    "The owner's reference hangar session (session_01HdSkfAswTvDaq61agYxxUF) was not opened: this step was the site's hangar only, so no side-by-side comparison is made here.",
+    "Triangle and call counts at run time (0.6-1.3M triangles) include the ship and, in the bay, the whole map outside; the hangar's own geometry is 9,000 triangles for the bay and about 10,000 for the room's kit and pad.",
+    "No WebGPU path exists for this world, so there is no second renderer to compare."
+   ]
+  }
+ },
+ {
+  "phase": "Diagnose",
+  "label": "diagnose",
+  "result": {
+   "verdict": "The reference looks good because it is a room built to the ship's size out of crisp pieces made in code, every surface carrying its own dense tiled colour, normal and roughness maps, lit only by lamps and a sun you can see, with real shadows, a floor that mirrors the room, reflections captured from the room itself, and a door that opens onto a sun and a planet. The site's hangar is the opposite on each point. The bay you fly into is the inside of one small generated prop (9,000 triangles, one 2048 picture) blown up about 35 times, so its painted detail lands at about 1.5 texels a metre against the reference's 256; it has no lights of its own, casts and takes no shadow, and reflects open space. The room you walk in is flat painted boxes with a 128-pixel grain under two directional lights and an ambient probe, with no lamp, no shadow from the ship, no floor reflection and a brown pane where the door should be. Meshy is not the cause in itself: the reference's ship is a Meshy model too. The site used generation for architecture the camera goes inside, at the wrong scale, and never lit it. The renderer (classic WebGL), the tone curve and the old house look explain almost none of it. Limits of this comparison: I ran neither; both sets of pictures are software-rendered; the reference pictures are its Medium preset; its frame rate on a real graphics card was never measured; and it has faults of its own (the door glare burns out in img01, its Meshy ship is its softest object, and its Low preset switches the floor reflection off, which the site's rules forbid).",
+   "causes": [
+    {
+     "rank": 1,
+     "cause": "ASSET and SCALE. The fly-in bay is one generated prop, prompted as the outside of a module, magnified about 35 times and seen from inside.",
+     "reference_does": "Builds a 44 x 16 x 60 m room round a 19 m ship from boxes placed in metres (ref world.js:162-166, main.js:110). Box UVs are rewritten to metres per tile with a per-box offset, so every surface has the same texel density: the deck is 1024 px on a 4 m tile, 256 px a metre in the pictures (ref kit.js:131-139, 232; tex.js:125). The only generated model is the ship, a hero prop at its true size.",
+     "site_does": "Loads one GLB 12 units wide and scales it by w / 12 (homeBay.js:41, 102). w is BAY.w 0.62 x station size 18.48 = 11.46 map units, about 424 m at METRE 0.027 (homeBays.js:54, universes.js:37 and 53, foot.js:31). The tunnel is about 290 x 179 x 360 m round a 10 m ship. I read the GLB headers myself: bayhq.glb is 1 mesh, 1 material, 9,000 triangles, three WebP images, no occlusion or emissive map; baylo.glb 5,400. One 2048 atlas covers the whole box inside and out, which I work out at about 1.5 texels a metre, roughly 170 times coarser than the reference deck. The prompt asked for 'a landing bay module for the outside of a space station ... a docking mast rising from its roof' (scripts/meshy-home.mjs:54), so the inside was never designed.",
+     "evidence": "site-01.jpg: the ship is a speck against the back wall, the octagonal frames and trusses wobble and their paint is smeared. site-02.jpg: the door's rivets and streaks are metres wide. img01.jpeg: the ship fills a third of the frame and every panel seam on walls and deck is sharp. The reference ship (Meshy, 2048 maps on 19 m) is the softest thing in img01, which shows generation holds for a prop at its own size and no further.",
+     "fix": "Stop using the generated bay as an interior. Build the tunnel in code at the ship's scale from the same hard-surface kit as the room (steps 1 and 7), with tiled maps in metres. Keep a hull only as the far outside shell. Either shrink the tunnel to about 80 x 30 m (still eight ship widths, flyable by hand) or keep its size and dress it at true density; shrinking is the better picture and needs the owner's word because it changes homeBays.js TUNNEL and HULL and the fly-in.",
+     "files": [
+      "src/components/universe/homeBay.js",
+      "src/components/universe/places/homeBays.js",
+      "scripts/meshy-home.mjs",
+      "public/models/universe/home/bayhq.glb",
+      "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/world.js",
+      "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/kit.js"
+     ]
+    },
+    {
+     "rank": 2,
+     "cause": "RENDERING. Light comes from nowhere and almost nothing casts a shadow.",
+     "reference_does": "No ambient or hemisphere light at all. A sun (DirectionalLight 11) shines in through the door and casts over the whole station (2048 to 4096 map); four shadow-casting spots of 1300 to 3400 candela hang at the ceiling fixtures and four points sit at the work lights, the control window and the door header (ref main.js:123-136, world.js:348-359). Every lamp you see is an unlit emitter at 4.5 to 9 times white with a real light beside it (ref world.js:197, 261; kit.js:215-218). The pool is a fixed count, re-aimed per room, so nothing recompiles.",
+     "site_does": "Meshy bay: no lights of its own. Its 'lights' are MeshBasicMaterial boxes and an additive wash plane on the floor (homeBay.js:183, 204-220); the mesh never has castShadow or receiveShadow set, so the map's sun lights the inside through the roof; only the ship's own parts cast (spaceLight.js:202-210). Walk-in room: the scene's three lights re-aimed, key 2.7 straight down, fill 0.7, ambient 0.34 as a probe (insideLight.js:40-44; dockScene.js:1047-1056). Home's lights() has rows for hall, cantina, garden and gallery and none for 'bay', and its grade has no 'bay' (home/home.js:270-305), so the lamp pool gives the hangar nothing. The ceiling strips are unlit boxes (insideScene.js:117). The ship's shadow is skipped indoors (spaceLight.js:260) and the key's shadow box is 2.4 m round your own figure (homeLamps.js:67). Lamp shadows exist on high and ultra only (homeLights.js:102-107) and Low has shadows off (device.js:72).",
+     "evidence": "site-04.jpg and full-16: the ship sits on the pad with no shadow and no contact, walls are evenly bright to the ceiling, no pools or falloff. site-02.jpg: the ship floats over a flat black disc. img01.jpeg: the ship's shadow on the pad, bright pools under each ceiling panel, dark ribs and roof, warm work-light glow on the left wall. img14.jpeg: cove strips light the walls they sit on.",
+     "fix": "Give the hangar its own rig from the existing home lamp pool (homeLamps.js already is a fixed pool): 'bay' rows in each station's lights() for the ceiling fixtures, work lights and door header, each beside an emitter of matching colour and strength; a 'bay' grade with ambient near nought; the sun through the mouth as the shadowed key with a shadow box over the whole room, updated only when something moves; ship, shell and props cast and receive on every level (steps 3 and 7).",
+     "files": [
+      "src/components/universe/places/insideLight.js",
+      "src/components/universe/places/home/home.js",
+      "src/components/universe/places/homeLamps.js",
+      "src/components/universe/places/homeLights.js",
+      "src/components/universe/spaceLight.js",
+      "src/components/universe/places/dockScene.js",
+      "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/main.js"
+     ]
+    },
+    {
+     "rank": 3,
+     "cause": "MATERIALS (asset). Flat paint with a 128-pixel grain against dense tiled PBR; pale matte surfaces against dark metal.",
+     "reference_does": "Every surface is a MeshStandardMaterial with a colour map, a normal map and one packed occlusion/roughness/metalness map, drawn in code and tiled in metres (ref kit.js:224-247). The deck has per-plate roughness 0.26 to 0.42 and metalness 0.6 to 0.85 on a dark base (#4c5056), 26 polished wear patches at roughness 0.1, scuffs, oil stains and 260 scratches, with cavity occlusion from the height map (ref tex.js:125-161). Roughness varies everywhere, so highlights break up.",
+     "site_does": "Walls, floor and ceiling are merged boxes in one flat colour each (floor #4b5563, wall #a7b1bf, ceiling #6b7380) with constant roughness 0.7 to 0.85 and a 'plaster' or 'metal' grain from a 128 px map (insideScene.js:55, 100, 113-115; grain.js:35). The pad is a Meshy model whose single 1024 atlas is shared by its top, sides and underside and stretched to as much as 18 m (insideKit.js:51, 245; own-pad.glb is 6,000 triangles by its header). The Meshy bay has one material with metal and roughness factors of 1 and a 1024 metal/rough map.",
+     "evidence": "site-04.jpg and full-16: the back wall reads as blue-grey plaster and the side wall as tan plaster, two flat colours. site-05.jpg: the pad's markings near the eye are a heavy blur and its lettering cannot be read. img01.jpeg and img13.jpeg: plate seams, bolts, vents and wear are sharp at the camera's feet, and gloss changes plate by plate.",
+     "fix": "A hangar surface set (deck, wall cladding, hull trim, hazard, paint, grate, brushed metal), each colour + normal + ORM, tiled in metres. Port the reference's generator (tex.js) to a build script that writes them as KTX2 once, so nothing is drawn at load. Replace the Meshy pad with clean painted markings laid over the tiled deck, as the reference does (world.js:275-283). Step 1 and 2.",
+     "files": [
+      "src/components/universe/places/insideScene.js",
+      "src/lib/three/grain.js",
+      "src/components/universe/places/insideKit.js",
+      "public/models/universe/inside/own-pad.glb",
+      "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/tex.js",
+      "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/kit.js"
+     ]
+    },
+    {
+     "rank": 4,
+     "cause": "RENDERING. Nothing reflects the room: no floor reflection, and the environment map is not the place.",
+     "reference_does": "A real planar mirror pass for the floor every frame (camera mirrored about y = 0, oblique clip plane, half-float target with mips, at 0.5 of the frame in the pictures), blurred by the deck's roughness, clamped to 2.6 and with direct specular clamped to 3.5 (ref kit.js:57-75, 178-210; main.js:306-307). Indirect light is one reflection probe per room, captured from the lit room itself at load (256 px cube, two passes so the second sees the first's bounce) and box-projected so reflections line up with the walls (ref main.js:149-167; kit.js:13-18, 43-52).",
+     "site_does": "Indoors, a 256 px PMREM of an invented 44 x 16 x 44 box with bright strips, not a capture of the room, read as if infinitely far away (insideLight.js:60-121). It is worn only while the dock hides the map (dockScene.js:236-243, 1030-1031), so in the Meshy bay the metal reflects the space sky even with the doors shut. No planar pass, no screen-space reflection anywhere in the places. The site already owns the parts and does not use them here: src/lib/three/light/boxReflect.js (box-projected cube) and the cockpit's live probe.",
+     "evidence": "img01.jpeg: the ceiling panels, the work light and the door glare are mirrored in the deck, sharper on polished plates. img14.jpeg: the cove strips and the window run across the floor. site-04.jpg and full-16: the deck is dead matte, with no trace of the ship, the sign or the ceiling strips in it.",
+     "fix": "Capture the room into its own probe after it is lit and read it box-projected with boxReflect.js (step 4); add a planar pass for the deck material only (step 5). Each needs a node twin: three's reflector node for the mirror and a TSL form of boxReflect, since the reference's onBeforeCompile patches do not exist on the node renderer.",
+     "files": [
+      "src/components/universe/places/insideLight.js",
+      "src/components/universe/places/dockScene.js",
+      "src/lib/three/light/boxReflect.js",
+      "src/components/cockpit/liveProbe.js",
+      "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/kit.js",
+      "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/main.js"
+     ]
+    },
+    {
+     "rank": 5,
+     "cause": "GEOMETRY (asset). Hard-surface pieces with depth against soft generated shapes and bare slabs.",
+     "reference_does": "About 150 lines place several hundred boxes and cylinders: 1 m wall slabs, five ribs a side with brackets and braces, roof beams and purlins, ten ceiling fixtures on hangers, a door frame with hazard trim and light strips, a catwalk with rail and grating that casts slotted shadows, pipes, an overhead crane, crates, barrels, a fuel bowser with hose, cones, tripod work lights (ref world.js:158-263). All merged per material, so the room is roughly one mesh a material (ref kit.js:140-169). Edges are exact because they are boxes.",
+     "site_does": "Bay: 9,000 triangles for the whole module, so each frame and truss is a handful of triangles. The door is one 4,000-triangle leaf scaled unevenly to the mouth, twice (homeBay.js:254-258). The mast is a 10-sided cylinder whose lower end comes through the tunnel roof (homeBay.js:88-91). Room: wall slabs run flat to 14 m with the CC0 kit only along the bottom rows (insideScene.js; insideKit.js). Lift: five draws of flat boxes (liftShaft.js).",
+     "evidence": "site-01.jpg: melted octagonal frames, and a faceted grey cylinder poking through the roof at top centre. site-02.jpg: a strip of stars under the shut door. site-03.jpg: the lift is plain grey-brown boxes and yellow bands with no depth. site-04.jpg: blank wall above the kit row. img01.jpeg: ribs, beams, crane, catwalk and pipes give the room depth at every distance.",
+     "fix": "One hard-surface builder shared by the room, the lift and the fly-in tunnel (step 1), and the reference's hangar dressing ported onto the site's layout (steps 2, 7, 8). Blast doors built in code as leaves that meet. The Quaternius kit can stay as low wall trim where it already reads well.",
+     "files": [
+      "src/components/universe/homeBay.js",
+      "src/components/universe/places/liftShaft.js",
+      "src/components/universe/places/insideBuild.js",
+      "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/world.js"
+     ]
+    },
+    {
+     "rank": 6,
+     "cause": "COMPOSITION (art and rendering). The view out of the door, and what the frame is built round.",
+     "reference_does": "The door is the subject: a 32 x 12 m opening with a lit frame, a very faint hexagon forcefield, a procedural star dome, a planet limb with a twilight band and city lights, and a sun disc whose direction is the DirectionalLight's, so the light on the floor comes from the thing you see (ref world.js:6-8, 172-181, 314-329). 2,600 dust motes sit in the sun shaft (ref world.js:330-346). The ship stands at an angle between you and the door.",
+     "site_does": "The room's open side is a pane at opacity 0.1 in the station's glow colour in front of a 600 m sphere carrying a Milky Way picture (insideScene.js:120-127, 150-172), and the key light comes straight down from the roof (insideLight.js:41), so the opening neither lights the room nor shows a place. The fly-in bay and the walk-in room are two different rooms of different sizes and kits for the same place.",
+     "evidence": "site-05.jpg: the open side is a flat brown field with a faint smear of sky; nothing outside to look at and no light coming in. img13.jpeg: frame strips, hazard trim, sun, planet and the glare running in across the deck. img01.jpeg: the same door seen past the ship.",
+     "fix": "Build the mouth as a real door frame with a faint field, show the map's own sky, sun and nearest world through it, and make that sun the room's shadowed key so a shaft lies on the deck (step 6). Build both rooms from one kit so they read as one place.",
+     "files": [
+      "src/components/universe/places/insideScene.js",
+      "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/world.js"
+     ]
+    },
+    {
+     "rank": 7,
+     "cause": "RENDERING, small. Post-processing, occlusion and the tone curve.",
+     "reference_does": "Half-float target with MSAA, a clamp at 14, bloom at threshold 1.25 and strength 0.22 so only emitters glow, ACES in the output pass, then mild aberration, an S-curve mixed 0.16, vignette 0.42 and grain (ref main.js:186-206). GTAO is in the code for High and Ultra only and is off in every saved picture; the creases in the pictures come from occlusion packed into each material's ORM map and read with the probe (ref kit.js:226).",
+     "site_does": "HDR target, chain bloom at threshold 1.8, a neutral shoulder with no toe, saturation 1.06, contrast 0.07, vignette 0.3, SMAA (look.js:32; post.js:373-395). No ambient occlusion pass and no occlusion map on any hangar model (GLB headers).",
+     "evidence": "The site pictures are not badly toned; they are low in contrast because the scene is (pale walls, ambient fill, no shadow). ACES's toe adds some of the reference's depth in the blacks, but a room lit like site-04 would still look flat under ACES.",
+     "fix": "Nothing hangar-specific in the tone curve: take the one film curve (filmTone.js, pull request 2458) at fixed exposure 1 for the bay. Occlusion comes with the new materials' ORM maps; add a grounding shadow under the ship and, where the shared post chain offers it, GTAO (step 9). Check after step 3 that only emitters cross the bloom threshold.",
+     "files": [
+      "src/components/universe/post.js",
+      "src/components/universe/look.js",
+      "/tmp/claude-0/s/470385022829/scratchpad/hangar-ref/_last-rendered-state/station/js/main.js"
+     ]
+    },
+    {
+     "rank": 8,
+     "cause": "RENDERING. Quality levels and the governor remove things instead of scaling them. Not what makes High look poor, but it makes weaker machines worse and breaks the owner's rule.",
+     "reference_does": "Four presets scale pixel ratio, shadow sizes, MSAA, planar scale and texture size, and step down once if frames average over 45 ms (ref main.js:21-29, 310). It also removes: GTAO off on Medium and Low, planar off on Low. That part must not be copied.",
+     "site_does": "Low: shadows off, bloom 0, no upper kit row, a 5,400-triangle bay with a 512 map (device.js:72; homeDress.js:53-54). Lamp shadows on high and ultra only (homeLights.js:102-107). The governor turns the probe off at its first step, halves the shadow map at the second and takes the extra lights to nought at the third (spaceLight.js:53-69), and under software rendering dropped sharpness to 0.5 within seconds (site report; pictures were taken with scaling fixed).",
+     "evidence": "All site pictures were taken at High with sharpness held at 1 and still show every fault above, so the levels are not the cause of what the owner saw at High. No Low or Mid picture was taken.",
+     "fix": "In the hangar every level keeps lights, shadows, probe and floor reflection and scales their size, count and update rate (step 10, with the scaling lane and the Low and Mid light lane).",
+     "files": [
+      "src/lib/device.js",
+      "src/components/universe/spaceLight.js",
+      "src/components/universe/places/homeLights.js"
+     ]
+    },
+    {
+     "rank": 9,
+     "cause": "NOT causes: the house look, the classic WebGL renderer, and Meshy as such.",
+     "reference_does": "Plain three.js r170 on WebGL 2, standard PBR materials, no WebGPU. Uses Meshy for its ship (preview plus PBR refine, 2048 maps, 81,876 vertices).",
+     "site_does": "The universe already spreads PHYSICAL (physical true, mix 0, exposure 1) with fog off (scene.js:458; house.js:78), so no house shading is laid over the hangar. It draws with the classic WebGLRenderer (module.js is still 'glsl'; backend.js:20-24). What is left of the house style here is its material habit: one flat colour plus the 128 px grain, counted under cause 3.",
+     "evidence": "Both hangars are WebGL 2 with standard materials; the difference is in what is built and how it is lit, not in the renderer or the look switch.",
+     "fix": "No change to house.js or the backend for this. Write each new piece (probe, mirror, emitters) so its node twin exists from the start, since the reference's shader patches are classic-only.",
+     "files": [
+      "src/lib/three/house.js",
+      "src/components/universe/scene.js",
+      "src/runtime/backend.js"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "step": "0. Fixed cameras and 'before' pictures",
+     "what": "A shoot script for the hangar with five fixed cameras (run-in, sealed bay, lift, room from the mouth, room from the lobby door), using the site's existing debug hooks, with scaling held fixed. Pictures go under docs/superpowers/evidence/. From here on no hangar pull request merges without a before/after pair the author has looked at and one line naming the weakest thing left. Say on each that frames are software-rendered until someone runs a real graphics card.",
+     "low_and_mid": "The same five cameras shot at Low and Mid as well as High, so a level that loses a feature is seen at once."
+    },
+    {
+     "step": "1. The hard-surface builder and the hangar surface set",
+     "what": "Port the reference's Builder (boxes and cylinders with UVs in metres and a per-box offset, merged per material and per cast/receive flag; ref kit.js:124-169) into src/lib/three, and its texture generator (ref tex.js) into a build script that writes deck, wall cladding, hull trim, hazard, paint, grate and brushed metal as colour + normal + ORM KTX2 sets, credited as made in code. Materials are plain MeshStandardMaterial with maps, so the classic and node renderers take them unchanged. Tests for UV density and merge counts; a page in docs for the kit.",
+     "low_and_mid": "Same materials and tiling on every level. Map size scales: 4K High and Ultra, 2K Mid, 1K Low; anisotropy 16, 16, 4 and 2."
+    },
+    {
+     "step": "2. Rebuild the walk-in Hangar bay shell",
+     "what": "For room 'bay' only, replace the flat wall, floor and ceiling slabs with the kit: cladded walls, ribs, roof beams, ceiling fixtures, a framed mouth with hazard trim, catwalk, pipes, crates, and a dark metal deck. Replace the Meshy pad with painted markings laid over the deck. Keep the layout, colliders, doors, the sign's content and the cast. First visible step: pair of pictures from the two room cameras.",
+     "low_and_mid": "The same architecture on every level. Small props (crates, barrels, cones, pipe brackets) scale in count; maps as in step 1."
+    },
+    {
+     "step": "3. Lamps you can see, with their lights and shadows",
+     "what": "Add 'bay' rows to each home station's lights() and a 'bay' grade: four spots at the ceiling fixtures aimed at the ship and deck, points at work lights and the door header, each next to an emitter drawn past white in the same colour; ambient taken near nought. The ship casts and receives indoors (the skip at spaceLight.js:260), the shell and props cast and receive, and the shadow maps update only when something moves. Rewrite the tests that pin the old three-light room to hold the new rig.",
+     "low_and_mid": "Every level gets the same lamps and shadows. Shadowed spots: Low 1 at 512 refreshed every third frame, Mid 2 at 1024, High 4 at 1024, Ultra 4 at 2048; the rest of the pool lights without casting. This needs Low's 'shadows: false' lifted for this place, agreed with the Low and Mid light lane."
+    },
+    {
+     "step": "4. The room's own reflection probe, box-projected",
+     "what": "Replace the invented box room (insideLight.js indoorRoom) with a capture of the lit hangar taken once after step 3's lights are on (ship hidden, two passes), worn by the hangar's materials and read through src/lib/three/light/boxReflect.js so reflections sit on the walls. Add the TSL twin of the box read and a test that both give the same direction for the same input.",
+     "low_and_mid": "Same probe on every level. Cube size 64 Low, 128 Mid, 256 High and Ultra; recaptured when the doors or the alarm change the light, on Low at most once a second."
+    },
+    {
+     "step": "5. The deck mirrors the room",
+     "what": "A planar pass for the deck material only, while the hangar is drawn: mirrored camera, oblique clip, half-float target with mips, blurred by the deck's roughness and clamped as the reference does (ref kit.js:57-75, 178-210). Classic form as a shared function; node form on three's reflector node. State plainly in the pull request that it is a second scene pass and has no real-card timing yet.",
+     "low_and_mid": "Never off. Target scale and rate: Low 0.25 of the frame every third frame drawing only shell, ship and emitters; Mid 0.35 every second frame; High 0.5; Ultra 0.75 every frame."
+    },
+    {
+     "step": "6. The mouth and the view through it",
+     "what": "Replace the 0.1-opacity pane and the flat sky sphere with a framed door, a faint field shader, and the map's own sky, sun and nearest world seen through it. Make that sun the hangar's shadowed key so a shaft crosses the deck, and add dust in the shaft. Fixed exposure 1 under the one film curve.",
+     "low_and_mid": "Same view and same sun on every level. Sky map 1K, 2K, 4K, 4K; dust 600, 1,300, 2,600, 2,600; sun shadow 1024, 2048, 2048, 4096."
+    },
+    {
+     "step": "7. Rebuild the fly-in bay's inside with the same kit",
+     "what": "Retire bayhq, bay, baylo and the door GLBs as an interior. Build the tunnel, its ribs, fixtures and blast doors in code at the ship's scale, lit by the same pool while a ship is near, casting and receiving; the mast ends at the roof; doors meet with no gap; inside the mouth the metal wears the bay's own probe, not the space sky. Keep a hull as the far shell. This touches homeBay.js, homeBays.js TUNNEL and HULL and their tests, which are rewritten to the new measure. The size of the mouth is the owner's call (see cause 1).",
+     "low_and_mid": "Same build and lights. Maps as step 1; rib and fixture counts scale with tunnel length shown; shadow sizes as step 3; the far shell is the only thing simplified with distance."
+    },
+    {
+     "step": "8. The lift shaft in the same kit",
+     "what": "Cladded walls, girders with depth, bands as true emitters with a pair of lights that ride with the deck, and the ship's shadow on the deck, so the three stages read as one place.",
+     "low_and_mid": "Same shaft. Band lights 1, 2, 2, 4; maps and shadow sizes as above."
+    },
+    {
+     "step": "9. Grounding and occlusion",
+     "what": "Occlusion from the new ORM maps is already on after step 1; add a grounding shadow under the ship and feet, and take GTAO from the shared post chain when the one-picture lane lands it. Check with a picture that only emitters cross the bloom threshold.",
+     "low_and_mid": "Every level gets occlusion. GTAO at half resolution with fewer samples on Low and Mid, full on High and Ultra."
+    },
+    {
+     "step": "10. Levels, governor and clean-up",
+     "what": "In the hangar the governor scales resolution, shadow size, mirror scale and update rates and never switches the probe, the lights or the shadows off (spaceLight.js:63-69). Remove the unused Meshy bay, door and pad files and their script entries; update the architecture pages, the hand-off and the landed record. Agree the changes with the scaling lane before touching shared files.",
+     "low_and_mid": "This step is what makes the rule hold: Low and Mid keep every feature added in steps 2 to 9 at the sizes listed there."
+    }
+   ],
+   "port_or_rebuild": "Port the reference's construction and rebuild the hangar with it; do not repair the Meshy bay. The bay's faults are in what it is: a 9,000-triangle generated shell with one picture of detail, prompted as an exterior and magnified 35 times. No light rig, map size or post pass turns 1.5 texels a metre into a surface that holds at arm's length, and five rounds of repair in three days already show where that road goes. What to port, since it is the owner's own code: the Builder and metre UVs (kit.js:124-169), the texture generator (tex.js), the material library, the hangar's dressing and proportions (world.js:158-311), the light rig and emitter convention (world.js:348-359, kit.js:215), the per-room captured probe and the planar floor. What not to copy as it stands: its own renderer, loop and post chain (the runtime owns those here), ACES (the site has one film curve), its onBeforeCompile shader patches (classic-only; each needs a node twin, and the site already has boxReflect.js for the box read), its presets (Low drops the mirror and Medium drops GTAO, against the owner's rule), and drawing textures on canvases at load (about 9 s in its own software run; bake them at build time). What to keep from the site: the dock's sequence (fly in, seal, lift, walk), the collision and fly-in rules, the rooms layout and streaming, the fixed lamp pool in homeLamps.js (the same idea as the reference's pool), the KTX2 pipeline, the ship, and the CC0 kit as low trim. One caution: the reference was never run on a real graphics card, and the site's hangar must also pass tests, docs, two renderers and four levels, so the port is a sequence of small pull requests, not a paste. The brief already in the repository (docs/superpowers/evidence/hangar-reference/BRIEF.txt) says the owner's hangar session builds the home stations' hangars itself, so this plan should go to that session or be agreed with it before another lane starts on the same files.",
+   "process_lesson": "The reference session had one goal and judged it by eye. It built the room in metres out of boxes, gave every surface a tiled material, put lights where the lamps are, then rendered its own page and looked: four render-look-fix rounds in about nine minutes, 17 screenshots viewed, each round fixing the weakest thing in the frame (burnt-out door, pale floor, ship too small, milky glass). About 41 minutes from request to last picture. The site's hangar was made the other way round. A whole place was asked of a generator as one soft mesh with one colour map, then scaled to fit a station; each of the five rounds (pull requests 1958, 1965, the entry-by-speed round, 2106, 2174) added behaviour (doors, air, alarms, lift) and was held to tests and budgets (calls, triangles, kilobytes: 'few draws', 'nothing here adds a light'), not to a picture. The comments in homeBay.js record glare and haze being patched by hand on fake lights one symptom at a time (lines 168-169, 205, 321-322). Cost was optimised before the picture was good, and nobody was asked to say whether the frame looked like a hangar. Part of the reference's speed is also that it had no tests, docs, second renderer, quality levels or game flow to keep, and no frame-rate target it was held to; that does not change the lesson. Rules for the other lanes: (1) one lane, one place, one goal. (2) Never generate architecture or anything the camera goes inside; build it in code or from a hard-surface kit. Generate only props that are seen at their own size. (3) State the texel density before building: no surface the camera can reach under about 250 px a metre on High, and no model scaled past what its maps hold. (4) Light comes from fixtures in the scene with shadows, before any budget is applied; budgets then scale it and never remove it. (5) Every pull request that changes a picture carries before and after from fixed cameras, on High and on Low, that its author has looked at, with one line naming the weakest thing still in the frame; a round nobody looked at is not reported."
+  }
+ }
+]

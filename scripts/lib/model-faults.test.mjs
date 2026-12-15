@@ -8,9 +8,10 @@ function ship() {
   const doc = new Document();
   const buf = doc.createBuffer();
   const pos = doc.createAccessor().setType('VEC3').setArray(new Float32Array(9)).setBuffer(buf);
+  const uv = doc.createAccessor().setType('VEC2').setArray(new Float32Array(6)).setBuffer(buf);
   const t = doc.createTexture('hull_cs').setImage(picture).setMimeType('image/ktx2');
   const m = doc.createMaterial('hull').setBaseColorTexture(t);
-  const mesh = doc.createMesh('hull').addPrimitive(doc.createPrimitive().setAttribute('POSITION', pos).setMaterial(m));
+  const mesh = doc.createMesh('hull').addPrimitive(doc.createPrimitive().setAttribute('POSITION', pos).setAttribute('TEXCOORD_0', uv).setMaterial(m));
   doc.createScene().addChild(doc.createNode('hull').setMesh(mesh));
   return { doc, buf, mesh, m };
 }
@@ -18,6 +19,20 @@ function ship() {
 describe('modelFaults', () => {
   it('passes a model whose every map is bound and has its picture', () => {
     expect(modelFaults(ship().doc)).toEqual([]);
+  });
+
+  it('checks coordinates and vertex colours on each primitive, including a shared material', () => {
+    const { doc, mesh, m } = ship();
+    const first = mesh.listPrimitives()[0];
+    first.setAttribute('COLOR_0', doc.createAccessor().setType('VEC3').setArray(new Float32Array(9)));
+    mesh.addPrimitive(doc.createPrimitive().setAttribute('POSITION', first.getAttribute('POSITION')).setMaterial(m));
+    m.setExtras({ shader: 'DecalVertColor' });
+    expect(modelFaults(doc)).toEqual([
+      'hull primitive 1: hull needs TEXCOORD_0 for colour',
+      'hull primitive 1: hull needs COLOR_0 for vertex colour',
+    ]);
+    m.getBaseColorTextureInfo().setTexCoord(1);
+    expect(modelFaults(doc)[0]).toBe('hull primitive 0: hull needs TEXCOORD_1 for colour');
   });
 
   it('finds a missing map, a stand-in and an unbound one', () => {

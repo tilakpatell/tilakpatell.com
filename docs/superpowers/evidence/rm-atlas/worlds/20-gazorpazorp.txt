@@ -1,0 +1,72 @@
+20  Gazorpazorp
+section: Alien landscapes and societies
+checked by a second reader: yes
+
+KIND: planet
+
+WORTH GENERATING AS A WORLD: yes: a clear desert planet with a single-hue orange sky, a giant neighbouring body on the horizon and one unmistakable landmark (the floating stone head), plus an underground city for a second look.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page.
+
+1. 'A floating stone face above the desert' (left). Wide exterior from near ground level, no figures in frame. Lower 40 percent: an orange dusty plain, paler and flatter in the middle distance, with a tilted rock shelf showing a banded cliff face at right-centre, lower shelves beyond it and faint buttes along the horizon, and a foreground and midground scatter of rounded boulders, orange on top with dark maroon shadowed flanks, the nearest filling the bottom corners. In the middle distance at left-centre lies one flat, streaked, dark olive-brown oval patch, clearly darker than the plain: a stagnant pool, wet mud or a mat of low growth. About a dozen dark spiky plants (rosettes at the base, some with a thin stalk ending in a tuft) stand among the boulders. Upper 60 percent: a sky of horizontal bands, pale yellow in the middle, amber above and below, orange at the horizon, with soft streak clouds. In the top left corner the curved limb of a very large dark red-brown body with crimson and pink streaks fills the corner. Left of centre, hanging in the sky, a carved stone head: grey-tan, squat and frontal, with long wavy hair swept back from a centre parting and falling in thick locks down both sides to the jaw, heavy brows, dark eye sockets with pale ringed pupils, a broad nose, an open mouth showing pointed upper and lower teeth, and a short chin beard; it is cut flat underneath. It spans about a quarter of the frame width. With nothing beside it, its true size cannot be measured from the picture.
+
+2. 'The women's city' (right). Interior of a large orange cavern seen from standing height, four figures in the right foreground (two tall women in ornate dress, each with a second pair of arms raised from the sides of the head, a girl, and a man in a lab coat with bound wrists). Cave walls and ceiling in ochre-orange with drip-like formations at the top and faint diagonal light shafts from the upper right. Floor: glowing mint and aqua ovals, nested and overlapping like a quatrefoil, outlined in thin dark lines, set in pale cream paving, with a saturated green band leading back to the monument. Centre: a cream-white angular slab building or monument with a tall central fin and two peach scallop-shell or wing-shaped reliefs; at its foot a double door reached by steps and a curved ramp. Left: a wall of pale lime translucent gridded panels between cream posts, like a glazed fence or colonnade, about person height or a little more; a pale green cone form and a mossy rock at the far left edge. Centre-right: a giant mushroom form with a salmon-pink stem and underside and a pale cream-green cap, and a yellow-green domed shopfront with lime glowing windows and a curved gold-yellow fascia sign partly hidden by a figure, reading '...PARTMENT' over '... AND CHOCOLATE'; a ribbed pale green duct runs behind it. Far right: a large yellow-green pod-shaped kiosk or vehicle with striped salmon-orange windows and a bowl of green leafy produce on a ledge, above a mottled orange-red surface.
+
+PALETTE: 
+  - #e7b02f sky at zenith (amber)
+  - #e9e37e sky mid band (pale yellow)
+  - #e98e1c sky at horizon (orange)
+  - #a44211 giant body on the sky's edge (dark red-brown)
+  - #dd5346 crimson streaks on the giant body
+  - #dc9030 dusty plain
+  - #eb9e32 paler flat ground in the middle distance
+  - #7f6028 dark olive-brown patch in the middle distance (pool, mud or low growth)
+  - #bd5c27 mesa and shelf rock, lit
+  - #e49133 foreground boulder tops
+  - #632010 boulder and shelf shadows (maroon)
+  - #453732 plants (dark brown-charcoal)
+  - #c1a492 stone head, lit
+  - #8b6c50 stone head, shadow
+  - #d77f29 cavern wall
+  - #eecd76 cavern wall, palest lit areas
+  - #72451d cavern wall, deep shadow
+  - #b6f6d3 mint plaza floor
+  - #53b06f plaza floor, saturated green band
+  - #f2f6d2 pale cream paving
+  - #dedfb5 civic building face (cream-white with a faint green cast)
+  - #cca785 shell-shaped reliefs on the building (peach)
+  - #b1755c mushroom stem and underside (salmon)
+  - #cdd873 shop dome and pod (yellow-green, olive in shade)
+  - #d3c33f shop fascia sign (gold-yellow)
+  - #c4eb7a translucent lime panels and shop windows
+  - #fec091 pod windows (salmon-orange)
+
+SKY AND LIGHT: Outside: a banded sky in one hue family, amber at the top, a broad pale-yellow band across the middle (which reads as the brightest part, so the sun is likely low and out of frame behind haze), deepening to orange at the horizon. Thin horizontal streak clouds, slightly darker orange. No sun disc. The limb of a huge red-brown body with darker and crimson streaks occupies the top left corner, far larger in the sky than any moon seen from Earth. Light is warm and fairly flat, with soft-edged but dark shadows on the boulders, coming from the upper right. Inside the cavern: warm diagonal shafts from openings above right, plus a cool mint glow rising from the floor.
+
+TERRAIN: A broad, nearly level plain of orange dust and fine gravel, paler and smoother in the middle distance (dry lake floor), with one dark olive-brown flat patch that may be a remnant pool or damp mud. Low escarpments and mesas of red-orange layered rock, 10 to 40 m high by proportion, the nearest a slab tilted about 20 degrees with a banded cliff on its upturned edge; a line of faint buttes on the horizon. Boulder fields in the foreground and midground: rounded, weathered blocks from half a metre to several metres, with strong dark undersides. No dunes, no channels visible. Underground: a cavern tens of metres high with smooth, flowing wall forms and drip formations.
+
+WATER AND WEATHER: No clear open water. One dark olive-brown oval in the middle distance of the desert picture could be a shallow stagnant pool or wet mud; the rest of the pale flat ground looks dry. Heavy airborne dust is implied by the sky colour. No wind streaks or storms shown.
+
+LIFE: Outside: very sparse. About a dozen plants in frame: dark spiky rosettes like yucca or agave about knee to waist high, some carrying a thin stalk with a tuft at the tip, 1 to 2 m. Inside: a giant mushroom form (salmon stem, pale cap) that may be grown or built; green moss on a rock at the left edge; a bowl of leafy green produce at the kiosk. The inhabitants in frame are tall humanoid women with a second pair of arms rising from the sides of the head.
+
+BUILT THINGS: The floating head: a monolithic carved stone face, squat and frontal, long wavy hair in thick locks down both sides, heavy brow, dark sockets with pale ringed pupils, open mouth with pointed teeth top and bottom, a short chin beard, flat underside, grey-tan with brown shadow; no visible supports or engines. The women's city: buildings set on the cavern floor. A cream-white stone slab monument with a tall central fin, two peach shell or wing reliefs and a double door at its foot reached by steps and a curved ramp (perhaps 12 to 15 m tall if the door is 3 m; scale against the foreground figures is uncertain). A low wall of pale lime translucent gridded panels between cream posts. A yellow-green domed shop with lime windows and a curved gold-yellow fascia sign in Latin letters, pale green ribbed ducting, and a large yellow-green pod kiosk with striped salmon-orange glazing. Floor of mint and aqua nested ovals in cream paving with a saturated green band. Gold shows on the shop fascia and the women's dress; gold edging on the stone itself is not visible at this size.
+
+PHOTOREAL TRANSLATION: Outside is the Colorado Plateau under a dust-laden sky: Entrada or Navajo sandstone shelves with real bedding planes and desert varnish, iron-oxide dust and desert pavement on the plain, cracked playa clay in the pale flats, spheroidally weathered boulders with dark varnished undersides. The dark patch becomes a shrinking alkaline seep: a film of brown-green algal water and damp mud ringed by a salt line. The sky keeps its single orange family the way a Martian dust sky or a smoke-filtered sunset does: a low sun hidden in haze, the brightest band above the horizon, no blue anywhere. The neighbouring body becomes a real gas giant or close twin planet seen through that dust, banded, with a soft terminator. Plants become real xerophytes: dark agave and yucca rosettes, ocotillo-like stalks. The head stays exactly as a shape but is made of weathered carved granite or limestone, with tool marks, spalling, lichen in the creases and a few hairline seams and soot-darkened ports that hint at machinery inside; it should cast a real shadow on the plain. The cavern becomes a sandstone and flowstone solution cave lit by shafts through roof openings; the mint floor becomes polished green onyx or backlit glass terrazzo with thin brass inlay lines; the buildings become honed travertine or alabaster with restrained brushed-gold trim; the lime panels become frosted glass; the mushroom form becomes a cast or grown canopy with a salmon gilled underside. Shapes kept: tilted shelves, boulder clusters, head, nested floor ovals, domes. Flat colour areas become stone, dust and glass.
+
+CUSTOM TEXTURES NEEDED: 
+  - Carved stone for the head: grey-tan #c1a492 limestone or granite with brown #8b6c50 weathering in recesses, chisel marks, spalled edges, sparse lichen, roughness 0.8 to 0.9
+  - Orange desert pavement and dust: #dc9030 fine silt with scattered darker pebbles, roughness 0.95
+  - Dry pan clay: paler #eb9e32 with polygonal crack pattern at 10 to 30 cm, roughness 0.9
+  - Alkaline seep: dark olive-brown #7f6028 algal mud and shallow film of water with a pale salt rim, roughness 0.2 wet to 0.8 at the drying edge
+  - Red-orange sandstone shelf: #bd5c27 with visible bedding at 5 to 20 cm, cross-bedding, maroon #632010 desert varnish streaks on vertical faces, roughness 0.85
+  - Mint plaza floor: polished green onyx or backlit glass, #b6f6d3 nested ovals with a saturated #53b06f band and cream #f2f6d2 paving between, thin dark inlay lines, roughness 0.1, slight emissive
+  - Pale civic stone: cream-white #dedfb5 honed stone, roughness 0.5, with peach #cca785 carved shell reliefs and thin brushed-gold edging, roughness 0.3, metallic
+  - Frosted lime panel: #c4eb7a translucent glass with a fine grid, roughness 0.6
+  - Cavern flowstone: ochre #d77f29 with paler #eecd76 lit faces and drip curtains, slightly damp sheen, roughness 0.6
+
+GENERATOR PARAMETERS: World class: desert, rocky. Radius: Earth-like, a guess; humans and locals stand and walk normally in the city picture, and the plain shows a flat distant horizon. Sea level: none; dry flats, with at most rare small dark seeps or pools (#7f6028), no sea colour. Atmosphere: thick with dust, tint amber to orange (#e7b02f zenith, #e9e37e mid band, #e98e1c horizon), no blue. Cloud cover: 20 to 30 percent thin horizontal streaks, orange. Dominant biomes: boulder-strewn dust plain with low mesas and tilted rock shelves over the whole visible surface; inhabited caverns below ground. Sky bodies: one very large red-brown banded body (#a44211, crimson streaks #dd5346) filling a corner of the sky, so this world is either a moon of it or half of a close pair. Star: not shown; the page text places the planet in 'the Andromeda system'. A yellow or orange star low behind dust fits the light.
+
+TAKEN FROM TEXT ONLY: That the head is giant, floats over the inhabitants, drops machines and conceals technology controlled by the women. That the population lives in two radically different environments (exposed surface and protected civic spaces). That the planet is 'in the Andromeda system'. That the civic interiors use gold trim (not clearly visible on the stonework in the picture) and curved walls throughout and include retail counters and officials. Episode: S01E07 Raising Gazorpazorp.
+
+NOT SHOWN: The surface inhabitants and anything they have built; the head's size against a person, its underside, back or interior; how the city connects to the surface and whether the cavern is natural; the sun; night; the full disc of the neighbouring body; what the dark patch on the plain is; ground detail at arm's length; the true size of the monument. No text on this page reads as an instruction to the reader.
+

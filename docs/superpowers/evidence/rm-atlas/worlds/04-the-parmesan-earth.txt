@@ -1,0 +1,51 @@
+04  The Parmesan Earth
+section: Earths and their doubles
+checked by a second reader: yes
+
+KIND: region of a planet (the back garden of the same suburban house on another near-identical Earth, at sunset)
+
+WORTH GENERATING AS A WORLD: part of another entry (entry 1, the suburban Earth template) - same house and garden; what this entry adds is a sunset lighting state and a long row of graves across the lawn.
+
+WHAT THE SCREENSHOTS SHOW: One picture, larger than on the other pages (about 657 x 369 px). Eye-level view across a back garden at sunset. Five figures stand in a row, each digging with a spade: a blonde woman in dark clothes and boots, a blonde woman in a red top and jeans, a girl in a pink top and cream trousers, a man in a green shirt, a boy in a yellow shirt. In front of them a row of six rectangular pits with soil heaps at their heads runs across the lawn (the first and last are cut by the frame edges, so the row may continue). Behind the figures is a shoulder-high wall with scattered brick or block outlines, lit deep orange-red. Over the wall: a long house with a red-orange gabled roof with a few shingle patches outlined, a steeper cross-gable at right, a brick chimney, tan walls and one small red-framed two-pane sash window glowing amber in the gable; a sliver of another red roof at the far left edge. Four columnar conifers stand behind the wall at left; rounded tree masses stand behind the roof at centre and at right. Two stacked cardboard boxes sit against the wall at far left. The sky is orange, brightest near the horizon, with one dark red-brown cloud at upper left. The whole frame is washed in warm orange; the lawn reads olive-brown with scattered drawn tufts. No cast shadows are drawn under the figures.
+
+PALETTE: 
+  - #fcb124 sky, brightest near the horizon
+  - #f6a12a sky, low band
+  - #e68929 sky, mid orange
+  - #d47821 sky at the top of the frame (deeper orange)
+  - #9c4b1c the dark cloud at upper left (red-brown)
+  - #ac432b roof in sunset light
+  - #a26829 house wall in sunset light
+  - #cf7f2f lit window
+  - #6c3006 chimney brick
+  - #7e340d boundary wall (red-brown masonry in low sun)
+  - #674c03 lawn (olive-brown under orange light)
+  - #6d5104 lawn, lighter
+  - #5f3a0c turned soil
+  - #744a05 trees, lit side
+  - #463707 trees, silhouette
+
+SKY AND LIGHT: Seen: sunset or late golden hour. Sky graded from bright amber #fcb124 near the horizon to a deeper orange #d47821 at the top of the frame, with one dark red-brown cloud #9c4b1c at upper left. Sun not in frame; the brightest sky is behind the house, so the sun is low on that side, yet the drawing lights the figures and the wall face evenly with a flat warm wash and draws no cast shadows. Trees read as darker olive masses. One lit window signals dusk coming. No moon or stars visible.
+
+TERRAIN: Flat lawn enclosed by a wall. A row of six rectangular graves about 1.8 m long with spoil heaps about 0.3 to 0.4 m high at the wall end of each, evenly spaced about 1 m apart, cut in a line across the garden. Soil dark red-brown under the light. Tufts of grass drawn across the lawn. No relief or rock.
+
+WATER AND WEATHER: No water. Clear evening with one streak of cloud, dry ground.
+
+LIFE: Seen: lawn with small grass tufts; four columnar conifers (cypress-like) at left behind the wall, about 6 m; rounded broadleaf crowns behind the roof at centre and a large rounded mass at right. All olive-brown, the right-hand mass near silhouette. Human figures only.
+
+BUILT THINGS: Boundary wall about 1.6 m with scattered masonry units outlined, red-brown in this light (the same wall type as entry 3; the text calls it a fence). House beyond: long single-storey range with a red-orange gabled shingled or tiled roof, a steeper cross-gable with an attic-level window (red frame, two panes, lit from inside), chimney, tan wall. Five spades; two stacked cardboard boxes. Scale: adults reach about wall-top height at the shoulder.
+
+PHOTOREAL TRANSLATION: Same real suburb as entry 1 under a real golden-hour sky. Light: sun 3 to 5 degrees above the horizon, colour temperature around 2500 to 3000 K, placed low beyond the house and well off to one side (about 60 to 70 degrees from the view axis) so that the sky behind the roof is the bright part, the wall face still takes raking warm light, and the trees go to dark masses with glowing rims; blue-violet fill from the opposite sky (a real scene would show long cool shadows that the drawing flattens to orange). Sky: a few altocumulus or cirrus streaks lit orange and salmon from below, zenith fading toward dusky blue rather than the drawn all-over orange. Ground: mown turf going olive in the warm light, with a line of spade-cut graves, sod edges, damp loam spoil. Wall: real painted block or clay brick, raking light picking out every joint. House: asphalt or clay roof glowing rust-red, one tungsten-lit sash window. Trees: cypress and maple. Kept as shapes: the long rank of graves in perspective, the wall as a horizontal band, the gable with the single lit window, the cypress spires at one side. Become materials: wall, turf, soil, roof. The uniform orange wash becomes physically based sunset lighting.
+
+CUSTOM TEXTURES NEEDED: 
+  - Row-of-graves ground decal set: rectangular cut pits with sod lips and loam spoil heaps, soil #5f3a0c in warm light (neutral albedo about #6f5a40), very rough
+  - Masonry garden wall for raking light: block or brick coursing with strong joint relief so low sun reads; neutral albedo mauve-grey to red-brown, roughness 0.85
+  - Sunset sky dome: horizon #fcb124, low #f6a12a, mid #e68929, top of frame #d47821, one dark streak cloud #9c4b1c, to be graded on to dusk blue at zenith
+  - Lit window emissive: warm amber #cf7f2f behind a two-pane sash with a red frame
+
+GENERATOR PARAMETERS: World class: rocky, Earth twin; reuse entry 1's planet. Radius: Earth-like (it is an Earth). Sea level and colour: not shown; Earth defaults. Atmosphere: Earth-thick; time-of-day preset at sunset with strong orange scattering near the horizon (#fcb124 low to #d47821 higher). Cloud cover: low, about 10 to 30 percent thin streaky cloud (one cloud is in frame). Dominant biome at the site: temperate leafy suburb, flat. Moon: one (default, not shown). Star: single G-type sun, a few degrees above the horizon. Site props: a line of six or more graves across the back lawn, parallel to the boundary wall.
+
+TAKEN FROM TEXT ONLY: That the family relocates here together; that the resident versions of the arriving people had all recently died; that even the two Beths have places in the line (two blonde women are in the row); that the house supports the same domestic routines with no conspicuous architectural clue; the Parmesan pronunciation giveaway; that the boundary is a 'fence' (the picture shows a masonry wall). The 'Look closer' line asks the reader to compare the earthworks with entry 3's two graves; treated as commentary, and the comparison holds (two graves there, six here).
+
+NOT SHOWN: The front of the house, the street, any interior (the text says the interior gives no architectural clue). Any world-scale difference from the other Earths: the only stated difference is how locals pronounce a word, which has no visual form. Exact number of graves (six visible, the row runs out of frame at both ends). Where the sun is. No daytime view of this particular garden.
+

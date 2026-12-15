@@ -19,6 +19,7 @@
 //   → out, emptied and filled with the rows to name, in list's order: read the same frame, kept for none
 
 import { DEEP, WONDERS, reachOf } from './deep';
+import { SOLAR_SOLIDS } from './solarGoals';
 import { sunName } from './finding';
 import { systemOf } from './systems';
 import { UNIVERSES } from './universes';
@@ -33,7 +34,10 @@ export const WORLDS_OF = Object.freeze(
     return by;
   }, {}),
 );
-export const TAGGED = WONDERS.filter((w) => !UNNAMED.has(w.kind)).map((w) => ({ id: w.id, name: sunName(w.name, WORLDS_OF[w.id]), at: w.at, reach: reachOf(w), sector: w.sector ?? 'main', w }));
+export const TAGGED = [
+  ...WONDERS.filter((w) => !UNNAMED.has(w.kind)).map((w) => ({ id: w.id, name: sunName(w.name, WORLDS_OF[w.id]), at: w.at, reach: reachOf(w), sector: w.sector ?? 'main', w })),
+  ...SOLAR_SOLIDS.map((body) => ({ ...body, sector: 'main' })),
+];
 
 export function wonderTags(out, { sector = 'main', cam, focus = [], named = () => false, home = DEEP.system } = {}, list = TAGGED) {
   out.length = 0;
