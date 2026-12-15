@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { GAME_NAMES, MESHY_NAMES, SOURCE_PARENT, SOURCE_REST, STROKE_BONES, parseStrokes, retargetFrame, rigNames, rigTarget, sampleLocal, strokeClip } from './strokes';
+import { GAME_NAMES, MESHY_NAMES, bindRestOf, SOURCE_PARENT, SOURCE_REST, STROKE_BONES, parseStrokes, retargetFrame, rigNames, rigTarget, sampleLocal, strokeClip } from './strokes';
 
 const file = (name) => {
   const b = readFileSync(`public/models/duel/strokes-${name}.bin`);
@@ -103,5 +103,26 @@ describe('a stroke moved onto another rig', () => {
     expect(names).toContain('neck.quaternion');
     expect(names).toContain('Hips.position');
     expect(strokeClip(strokes, 'no such stroke', target)).toBeNull();
+  });
+});
+
+describe('a rig’s rest, from its skin', () => {
+  it('is the pose the skin was bound in, however the bones stand now', () => {
+    const byName = skeleton((b) => new THREE.Quaternion(...SOURCE_REST[b]).normalize());
+    const hips = byName('Hips');
+    const model = hips.parent;
+    const bones = [];
+    model.traverse((o) => o.isBone && bones.push(o));
+    model.updateMatrixWorld(true);
+    const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
+    model.add(mesh);
+    mesh.bind(new THREE.Skeleton(bones));
+    const at = new Map(bones.map((b) => [b, b.quaternion.clone()]));
+    // (then walked: every bone turned off its rest)
+    for (const b of bones) b.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 0.5));
+    const rest = bindRestOf(model);
+    for (const b of bones) expect(Math.abs(rest.get(b).dot(at.get(b))), b.name).toBeCloseTo(1, 5);
+    const target = rigTarget(byName, { rest });
+    expect(Math.abs(target.local.Spine02.dot(at.get(byName('Spine02'))))).toBeCloseTo(1, 5);
   });
 });

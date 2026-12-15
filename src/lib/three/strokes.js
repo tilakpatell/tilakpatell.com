@@ -25,11 +25,13 @@
 //   parseStrokes(buffer) → { fps, bones, clips: { [name]: { name, dur, n, hp, q } } } (copies)
 //   sampleLocal(strokes, clip, frame) → Float32Array of the 22 local rotations at a whole frame
 //   retargetFrame(local, target) → { [target bone]: Quaternion } (target: rigTarget's)
-//   rigTarget(byName, { names, root }) → { bones: [{ name, src, parent, between }], rest: model-space
+//   rigTarget(byName, { names, root, rest }) → { bones: [{ name, src, parent, between }], rest: model-space
 //     rest rotations, local: rest locals, hipsName, hipsAt (the hips' rest position, the target's units) }
 //     from a target skeleton's rest, through its real tree (names: MESHY_NAMES, or GAME_NAMES for the
 //     2017 game's rig, whose roll bones lie between; root: where its model's space begins)
 //   rigNames(byName) → MESHY_NAMES, GAME_NAMES or null: which rig a figure stands on
+//   bindRestOf(model) → Map(bone → its local rotation as the skin was bound), for rigTarget's `rest`:
+//     a figure measured mid-stride is measured from its rest
 //   strokeClip(strokes, name, target, { hipScale }) → a THREE.AnimationClip on the target's bone names, its hips
 //     rising and dropping as the game's do (hipScale: the target's units to the game's metres; by default from
 //     the target's own hips at rest, in its own units, so a rig in centimetres is moved in centimetres)
@@ -116,19 +118,47 @@ const SOURCE_REST_WORLD = (() => {
 })();
 
 // a bone's rotation at rest in the space of `root` (or of the whole tree above it): its own and every
-// parent's, whatever lies between the mapped bones (a game rig's roll bones, an armature's turn)
-const restIn = (bone, root = null) => {
+// parent's, whatever lies between the mapped bones (a game rig's roll bones, an armature's turn); `restOf`
+// a bone's local rest (bindRestOf's), else as it stands
+const restIn = (bone, root = null, restOf = null) => {
   const chain = [];
   for (let o = bone; o && o !== root; o = o.parent) chain.push(o);
   const q = new THREE.Quaternion();
-  for (let i = chain.length - 1; i >= 0; i--) q.multiply(chain[i].quaternion);
+  for (let i = chain.length - 1; i >= 0; i--) q.multiply(restOf?.(chain[i]) ?? chain[i].quaternion);
   return q;
 };
+
+// Each bone's local rotation as the skin was bound (its skeleton's inverses), whatever pose it stands in
+// now: a figure first asked mid-walk is measured from its rest, not its stride. A bone whose parent is no
+// bone of the skeleton (the hips under an armature) is measured under that parent as it stands.
+const _m = new THREE.Matrix4();
+const _p = new THREE.Matrix4();
+const _v = new THREE.Vector3();
+const _s = new THREE.Vector3();
+export function bindRestOf(model) {
+  const rest = new Map();
+  model?.updateMatrixWorld?.(true);
+  model?.traverse?.((o) => {
+    if (!o.isSkinnedMesh || !o.skeleton) return;
+    const sk = o.skeleton;
+    const bind = new Map(sk.bones.map((b, i) => [b, new THREE.Matrix4().copy(sk.boneInverses[i]).invert()]));
+    for (const [b, m] of bind) {
+      if (rest.has(b)) continue;
+      // (in the skin's bind space: under a bone parent, its own bind; under anything else, where that stands)
+      const up = bind.get(b.parent) ?? _p.copy(o.bindMatrix).multiply(_m.copy(o.matrixWorld).invert()).multiply(b.parent?.matrixWorld ?? new THREE.Matrix4());
+      const local = _m.copy(up).invert().multiply(m);
+      const q = new THREE.Quaternion();
+      local.decompose(_v, q, _s);
+      rest.set(b, q);
+    }
+  });
+  return rest;
+}
 
 // a target skeleton at rest: `byName(name)` its bone (its quaternion the rest's), each mapped bone's rest
 // in the model's space, and the turn from the mapped bone above it to its own parent (`between`), so a
 // bone is set under its real parent however many unmapped ones lie between
-export function rigTarget(byName, { names = MESHY_NAMES, root = null } = {}) {
+export function rigTarget(byName, { names = MESHY_NAMES, root = null, rest: bindRest = null } = {}) {
   const bones = [];
   const rest = {};
   const local = {};
@@ -136,13 +166,14 @@ export function rigTarget(byName, { names = MESHY_NAMES, root = null } = {}) {
     const name = names[src];
     const bone = byName(name);
     if (!bone) continue;
-    local[name] = bone.quaternion.clone();
-    rest[name] = restIn(bone, root);
+    const restOf = bindRest ? (b) => bindRest.get(b) ?? null : null;
+    local[name] = (restOf?.(bone) ?? bone.quaternion).clone();
+    rest[name] = restIn(bone, root, restOf);
     // (the nearest mapped bone above it, by the source's tree)
     let pSrc = SOURCE_PARENT[src];
     while (pSrc && !byName(names[pSrc])) pSrc = SOURCE_PARENT[pSrc];
     const parent = pSrc ? names[pSrc] : null;
-    const real = bone.parent && bone.parent !== root ? restIn(bone.parent, root) : new THREE.Quaternion();
+    const real = bone.parent && bone.parent !== root ? restIn(bone.parent, root, restOf) : new THREE.Quaternion();
     // (from the mapped parent's rest to the real parent's; with none mapped, the real parent's own)
     const between = parent ? rest[parent].clone().invert().multiply(real) : real;
     bones.push({ name, src, parent, between });

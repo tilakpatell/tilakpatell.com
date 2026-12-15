@@ -10,6 +10,6 @@ Seen in a browser (software, Low):
 - The site's Luke and Vader figures posed through a slash, a thrust and a charged slash: natural fighting poses, no broken limbs.
 - On Selimo with the X-wing, Luke (in the site's own figure) sweeps his lit blade through the strokes in turn.
 
-Tests: 9 new (`strokes.test.js` 6, `footStrokes.test.js` 3). One retarget test turns every target bone's rest, puts a roll bone under each and turns the armature, and checks that every bone turns in the world as the source's does.
+Tests: 10 new (`strokes.test.js` 7, `footStrokes.test.js` 3). A rig's rest is read from its skin's bind pose (`bindRestOf`), not from where its bones stand when first asked, since a figure is mid-stride when it first swings. One retarget test turns every target bone's rest, puts a roll bone under each and turns the armature, and checks that every bone turns in the world as the source's does.
 
 The game's Vader model is not brought in: its source is unknown, and a ruling on it is asked.

@@ -11,7 +11,7 @@
 //     takes it (gunplay.js's set, the hold on the hilt, is not called), or the arms would be put back
 //     who: 'vader' for his own set, anyone else the duelist's
 
-import { parseStrokes, rigNames, rigTarget, strokeClip } from '../../lib/three/strokes';
+import { bindRestOf, parseStrokes, rigNames, rigTarget, strokeClip } from '../../lib/three/strokes';
 
 export const STROKES = Object.freeze(['Right_Hand_Sword_Slash', 'Left_Slash', 'Thrust_Slash', 'Attack', 'Charged_Slash']);
 const FILE = { duelist: '/models/duel/strokes-duelist.bin', vader: '/models/duel/strokes-vader.bin' };
@@ -38,7 +38,8 @@ export function createFootStrokes({ fetch: get = (url) => fetch(url).then((r) =>
     // (the site's Meshy rig, or the 2017 game's: rigNames knows them apart)
     const names = rigNames(byName);
     if (!strokes || !fig?.anim?.add || !names) return done.set(fig, 'none');
-    const target = rigTarget(byName, { names });
+    // (from its rest as the skin was bound: it is mid-stride as the first swing comes)
+    const target = rigTarget(byName, { names, rest: bindRestOf(fig.model) });
     const played = [];
     const secs = [];
     for (const s of STROKES) {
