@@ -42,3 +42,20 @@ export function sectionColour(wear, phone, page = document) {
     },
   };
 }
+
+// Wear a colour on <html>. A phone (data-handheld) has no colour fades
+// (index.css), so it is one restyle. Elsewhere every colour transition is
+// held off for two frames so the change is still one restyle, not hundreds
+// of animations. Returns what undoes a pending release.
+export function wearColour(root, theme, frame = requestAnimationFrame, cancel = cancelAnimationFrame) {
+  if (root.hasAttribute('data-handheld')) {
+    root.dataset.theme = theme;
+    return () => {};
+  }
+  root.classList.add('theme-switching');
+  root.dataset.theme = theme;
+  let id = frame(() => {
+    id = frame(() => root.classList.remove('theme-switching'));
+  });
+  return () => cancel(id);
+}
