@@ -21,10 +21,16 @@
 // draws is counted in docs/superpowers/landed/orbit-planets/; its frame
 // time is the desktop run's to say.
 //
+// `sea-optics` (2026-12-15, on the owner's instruction, through the
+// orchestrator, that Astra replaces every generated planet and the parity
+// gate yields to that): the sea reflects its own air, a warm horizon at dusk,
+// and clear-to-green water over its bed by depth (src/astra/ocean.js). It
+// changes no height, so it is not a ground switch.
+//
 //   LEVEL → { low, mid, high, ultra }: { quality, elevate }
 //   levelOf(tier) → the row for a site tier (Mid's for one it does not know)
 
-const ELEVATE = Object.freeze(['plants']);
+const ELEVATE = Object.freeze(['plants', 'sea-optics']);
 
 export const LEVEL = Object.freeze({
   low: Object.freeze({ quality: 0.5, elevate: ELEVATE }),
