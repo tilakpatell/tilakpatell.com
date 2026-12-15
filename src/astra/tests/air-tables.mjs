@@ -174,3 +174,25 @@ function Float16ArrayLike(bits){
   const e=(bits>>10)&31,m=bits&1023,s=bits&0x8000?-1:1
   this.value=e===0?s*m*2**-24:e===31?(m?NaN:s*Infinity):s*(1+m/1024)*2**(e-15)
 }
+
+test('Under the air elevation the ground is never erased: visibility follows the aerosol, by weather',async()=>{
+  // Meteorological visibility, 3.912 over the extinction per km at the ground
+  // (2% contrast), from the march's own coefficients: Rayleigh uRay per scale
+  // height, aerosol airMie() x 6.25 per scale height, on Pelara (Earth-like,
+  // 9.94 km scale height, uRay.g .122, haze .15).
+  try{
+    setElevations(['air'])
+    const {airGLSL}=await import('../air.js?visibility')
+    // The mirror below must stay the shader's.
+    assert.ok(airGLSL.includes('(.010+.04*uCirrus.x+.023*uRegion.w+.05*uRegion.z+(.10+.10*uWeather.y)*uDesert+.20*uRegion.z+.03*uRegion.y)'))
+    assert.ok(airGLSL.includes('if(uRegion.z+.3*uRegion.y>0.&&false)')&&airGLSL.includes('if(uDesert>0.&&false)'))
+  }finally{setElevations([])}
+  const mie=({haze=.15,humid=0,rain=0,wind=0,desert=0,jungle=0})=>.010+.04*haze+.023*humid+.05*rain+(.10+.10*wind)*desert+.20*rain+.03*jungle
+  const km=w=>3.912/((.122+6.25*mie(w))/9.94)
+  assert.ok(km({})>100,'a clear day sees past 100 km: '+km({}))
+  assert.ok(km({humid:1,jungle:1})>50,'humid forest air: '+km({humid:1,jungle:1}))
+  const calm=km({desert:1}),windy=km({desert:1,wind:2}),rain=km({rain:1})
+  assert.ok(calm>35&&calm<70,'calm desert dust: '+calm)
+  assert.ok(windy>12&&windy<30,'blowing dust: '+windy)
+  assert.ok(rain>8&&rain<30,'the heaviest local rain: '+rain)
+})

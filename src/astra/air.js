@@ -123,8 +123,11 @@ uniform sampler2D uAirNoise;
 // atmospheres retain their own generated scale height from the gas model.
 float airH() {return uEarth>.5?8./uRadius:max(uAir*.10,1.e-6);}
 const float airAerosol=6.25;
-float airMie() {return (.010+.04*uCirrus.x+.023*uRegion.w+.05*uRegion.z+${elevated('air')?`(.10+.10*uWeather.y)`:`.052`}*uDesert)*sqrt(max(uRay.g,0.)/.122);}${elevated('air')?`
-// Elevation 'air': desert dust is aerosol in the march, 1.6 km deep on an
+float airMie() {return (.010+.04*uCirrus.x+.023*uRegion.w+.05*uRegion.z+${elevated('air')?`(.10+.10*uWeather.y)`:`.052`}*uDesert${elevated('air')?`+.20*uRegion.z+.03*uRegion.y`:``})*sqrt(max(uRay.g,0.)/.122);}${elevated('air')?`
+// Elevation 'air': rain and the humid air over forest are aerosol in the
+// march too (rain about 0.16 per km near the ground, 1.6 km deep), not a
+// blend toward a flat colour, which hid the ground 12 km off.
+// Desert dust is aerosol in the march, 1.6 km deep on an
 // Earth-like world, about 0.07 per km at the ground in calm air and up to
 // 0.2 in wind (visibility 50 to 20 km). Its share of the aerosol scatters
 // less blue than it removes (single-scattering albedo near .97, .93, .82).
@@ -222,7 +225,10 @@ vec2 airWeather(vec3 n,float lod) {
 
 // Local wind advects the detail with the synoptic weather layer. Stay in
 // Cartesian coordinates so the small billows continue across both poles.
-float airDensity(vec3 p,float h,float footprint,bool detail) {
+${elevated('clouds')?`// Elevation 'clouds': billows, rounded lobes with creases between them, in
+// place of smooth noise for the fine octaves; zero-mean, the noise's range.
+vec2 airBillow(vec2 n){return 2.*(.25-abs(n));}
+`:``}float airDensity(vec3 p,float h,float footprint,bool detail) {
   if(h<.035 || h>1.46) return 0.;
   vec3 n=normalize(p);
   vec2 w=airWeather(n,max(0.,log2(1.+footprint*116.)));
@@ -238,14 +244,14 @@ float airDensity(vec3 p,float h,float footprint,bool detail) {
     cells+=dot(medium,vec2(.212,.171))*(1.-smoothstep(.00021,.0013,footprint));
     if(detail && footprint<.00026) {
       vec2 fine=airNoise(q*866.+.058*medium.x);
-      cells+=${elevated('clouds')?`1.8*`:``}dot(fine,vec2(.114,.104))*(1.-smoothstep(.00003,.00026,footprint));
+      cells+=${elevated('clouds')?`1.8*`:``}dot(${elevated('clouds')?`airBillow(fine)`:`fine`},vec2(.114,.104))*(1.-smoothstep(.00003,.00026,footprint));
       if(footprint<.000065) {
         vec2 erosion=airNoise(q*4089.+.061*fine.x);
-        cells+=${elevated('clouds')?`2.2*`:``}dot(erosion,vec2(.058,.069))*(1.-smoothstep(.000012,.000065,footprint));
+        cells+=${elevated('clouds')?`2.2*`:``}dot(${elevated('clouds')?`airBillow(erosion)`:`erosion`},vec2(.058,.069))*(1.-smoothstep(.000012,.000065,footprint));
 ${elevated('clouds')?`        // Elevation 'clouds': puffs of a few hundred metres on the edges.
         if(footprint<.000016) {
           vec2 puff=airNoise(q*16350.+.07*erosion.x);
-          cells+=dot(puff,vec2(.07,.08))*(1.-smoothstep(.000003,.000016,footprint));
+          cells+=dot(airBillow(puff),vec2(.07,.08))*(1.-smoothstep(.000003,.000016,footprint));
         }
 `:``}      }
     }
@@ -470,7 +476,7 @@ bool airClear=false;
   airThrough=trans;`:``}
   // Wind-blown droplets and ice crystals add a low-altitude extinction
   // layer. Use the ray's physical length so nearby objects retain contrast.
-  if(uRegion.z+.3*uRegion.y>0.) {
+  if(uRegion.z+.3*uRegion.y>0.${elevated('air')?`&&false`:``}) {
    float km=min(32.,max(0.,end-start)*uRadius);
    float haze=1.-exp(-km*(.285*uRegion.z+.095*uRegion.y));
    float day=${elevated('air')?`dot(airHour(dot(normalize(ro),sunDir)),vec3(.3333))`:`smoothstep(-.18,.25,dot(normalize(ro),sunDir))`};
