@@ -1,0 +1,3 @@
+# A night side is black
+
+**A night side is black** (2026-12-15, `claude/night-side-black`; [the decision](../../../decisions/2026-12-15-a-night-side-is-black.md)). On the owner’s “space is black”, ruled to this lane by the orchestrator: `src/lib/three/nightSide.js`’s `NIGHT.share` is 0 (it was a fiftieth of the sun), for every world drawn by it, the map’s, the generated, the galaxy’s and the far ones. The grey cloud deck on Middle-earth’s night side, which the map’s fill and ambient going left as it was, was this light. City lights, the twilight band, the backlit ring and traced planetshine stay. The galaxy’s surface shaders moved by the one line `NIGHT_LIGHT`, now zeros, checked line by line before their fingerprints were pinned again.

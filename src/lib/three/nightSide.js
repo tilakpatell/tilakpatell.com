@@ -3,9 +3,12 @@
 // tint (the owner, of a planet from behind: “it looks like a black circle”),
 // which read as a second, violet day; on the owner’s later word (2026-12-14,
 // “photorealistic”, “like astra”) it is dark as a camera exposed for the day
-// side sees it: a fiftieth of the sun, all but neutral, what Astra’s
-// generated worlds already took here (docs/decisions/2026-12-14-the-night-
-// side-is-dark.md). What shows there is what is lit: a city’s lights, the
+// side sees it: a fiftieth of the sun, all but neutral (docs/decisions/
+// 2026-12-14-the-night-side-is-dark.md). On the owner’s word “space is
+// black” (2026-12-15) it is black: starlight is about a hundred-millionth of
+// the sun, nothing a camera exposed for the day side records
+// (docs/decisions/2026-12-15-a-night-side-is-black.md). What shows there is
+// what is lit: a city’s lights, the
 // air’s twilight at the terminator; and a world with its star right
 // behind it glows round its limb, its air lit from behind, so its edge is a
 // ring of light rather than a hole in the sky. The universe map’s planets
@@ -28,7 +31,7 @@
 
 import { linearOf, luma } from '../colour';
 
-export const NIGHT = Object.freeze({ day: 0.12, deep: -0.35, share: 0.02, tint: '#d3dcfb', forward: 6, rim: 1.2 });
+export const NIGHT = Object.freeze({ day: 0.12, deep: -0.35, share: 0, tint: '#d3dcfb', forward: 6, rim: 1.2 });
 
 const ease = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
