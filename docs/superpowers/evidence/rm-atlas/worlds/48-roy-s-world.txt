@@ -1,0 +1,63 @@
+48  Roy's world
+section: Dreams, memories and simulations
+checked by a second reader: yes
+
+KIND: dream, memory or simulation
+
+WORTH GENERATING AS A WORLD: part of another entry - the cabinet stands in Blips and Chitz (entry 16), and the life inside it is an ordinary American town that the Earth entries (01 to 03) already cover; only the carpet store interior is new
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page (small; signage is legible, far background is soft).
+
+LEFT, 'The cabinet at Blips and Chitz': a wide interior view of an arcade hall. Centre: the game station, a red padded reclining chair with small green and orange lights on its back, a cream-tan control console with coloured buttons and a red joystick, and dark teal ribbed hoses running across the floor to a red-and-olive helmet lying at the left; the station sits on a glowing lime-yellow floor disc. Above it an orange-red neon sign reading 'ROY' over a violet ring-shaped sign with pale cyan letters 'A LIFE WELL LIVED', with a cone of light falling from the ring. To the right floats a translucent maroon-brown display panel, bent into two planes with a cyan edge, showing '55 YEARS', a green pie chart, lines of glyphs and a 'STATS' checklist in yellow. An old man in a lab coat and a boy in a yellow shirt stand beside the chair. The hall: massive dark-green pillars that flare upward like tree trunks into branching ribs, studded with glowing mint lozenge-shaped lights; background pillars carry flared collars rimmed in lime-yellow light; a teal floor with thin cyan inlaid lines and a glowing mint-cyan ring around the near pillar's base; teal arches along the back wall; rows of arcade cabinets with bright screens in the background, a purple claw-machine at the far right; a yellow alien inside a booth at the far left, a robed brown alien and a fly-like alien with red compound eyes at the right. Scale: the pillar at left is about 1.5 to 2 m thick at the base against the boy, who stands in front of it; the ceiling is out of frame, at least 8 to 10 m up.
+
+RIGHT, 'Roy at the carpet store': a medium shot of a balding middle-aged man with tired eyes, in a brown jacket, pale green shirt and green tie, standing in front of deep wooden shelving packed with carpet rolls seen end-on and at a slant: mostly olive, khaki and yellow-green, some brown, a few teal, lilac and dusty pink. A small white card with crimson letters reads 'SALE'. On the left hangs a rug with an olive field crossed by a paler green diamond lattice, inside a thin gold line and a wide dark-brown border carrying a mustard-ochre band of zigzags and brown diamonds. The light is dim and flat; the shelf recesses are nearly black. Scale: roll ends are 30 to 45 cm across; shelves about 70 cm apart.
+
+PALETTE: 
+  - #2f6663 arcade floor, teal
+  - #0c3a2d arcade pillars, dark green
+  - #268667 pillar lit faces
+  - #aff8e9 light: mint lozenge lamps on the pillars
+  - #c5fc95 light: lime glow discs on the floor
+  - #ff6a3d light: orange-red 'ROY' neon (estimate; glow averages #e4997b)
+  - #897ac4 light: violet ring sign
+  - #754947 holographic stats panel, translucent maroon-brown
+  - #8a2f25 game chair, red padding (estimate; shaded #5b201d)
+  - #cca597 console casing, cream-tan
+  - #2d2b23 carpet store shelf recess, near black
+  - #8a7753 shelf wood, tan lit edges and uprights
+  - #b4b859 carpet roll ends, yellow-green
+  - #635c2d carpet rolls, olive
+  - #5e3d2a carpet rolls, brown
+  - #656038 hanging rug field, olive
+  - #869358 hanging rug lattice lines, paler green
+  - #482d1a hanging rug border, dark brown (ochre band about #7a5c1c)
+  - #806d5d the man's jacket, brown
+
+SKY AND LIGHT: No sky in either picture. Arcade: dark hall lit entirely by emitters: mint lamps on the pillars, lime floor discs and pillar collars, cyan floor lines, orange-red and violet neon, cabinet screens, and the glow of the floating panel; the overall cast is teal-green. Carpet store: dull, flat, slightly warm interior light with no visible source and no shadows, deliberately muted.
+
+TERRAIN: None pictured. From the text: inside the game is a recognisable American town with school, sports fields, family home and workplace, in muted everyday colours.
+
+WATER AND WEATHER: None. Both are interiors.
+
+LIFE: No plants or animals. Figures: two human visitors and three aliens in the arcade (yellow, robed brown, fly-like); one human man in the carpet store. The arcade pillars are tree-shaped but read as built structure, not living.
+
+BUILT THINGS: Arcade: a very large hall with tree-like dark-green pillars branching into the ceiling, lozenge lamps, lime-lit collars on the far pillars, an inlaid illuminated floor, arches along the back wall, ranks of arcade cabinets and a claw machine, and the Roy station itself (reclining red chair, cream console with joystick and buttons, hoses, red helmet, neon sign, ring sign, floating two-plane stats display). Carpet store: heavy open wooden shelving three or more levels high holding carpet rolls laid horizontally, a small 'SALE' card, a patterned rug hung as a display at the left.
+
+PHOTOREAL TRANSLATION: Keep the contrast the text names: a loud emissive arcade against a dull real life. The arcade (shared with entry 16) becomes a real large-span hall: cast or sprayed-concrete columns formed like buttressed tree trunks and finished in deep green lacquer, lozenge light fittings in frosted glass, a poured resin floor in teal with inset light channels and back-lit discs, real neon glass tubing with visible electrodes for 'ROY', an LED ring sign, and the stats display as a volumetric projection in slightly smoky air so light cones show. The station takes real materials: red vinyl padding with stitched seams, cream moulded plastic console gone slightly yellow, corrugated rubber hoses, a scuffed helmet. Inside the game, render a true small-town American carpet showroom of the 1980s to 1990s: pine racking, rolls of cut-pile and loop carpet in olive, khaki, brown and avocado with kraft-paper cores visible at the ends, fluorescent tubes, a hand-lettered sale card, a machine-woven lattice-pattern rug on a display arm, dusty air, nothing glossy. The town outside is ordinary Earth suburbia in overcast, low-saturation light. Keep as shape: tree-trunk pillars with lozenge lamps, the ring sign over the chair, the wall of roll ends as stacked circles. Turn into material: flat teal floor (resin), flat roll colours (carpet pile with spiral edge), flat neon (glass tube with bloom).
+
+CUSTOM TEXTURES NEEDED: 
+  - Arcade pillar lacquer: deep green (#0c3a2d, lit faces #268667) smooth coated concrete with subtle vertical flutes, satin, picking up mint highlights
+  - Arcade resin floor: teal (#2f6663) poured resin, low roughness, with thin cyan emissive inlay lines and lime (#c5fc95) back-lit discs
+  - Lozenge lamp: frosted glass or acrylic, mint emissive (#aff8e9), soft falloff
+  - Neon tube sign: orange-red (#ff6a3d) glass tubing letters 'ROY' and a violet (#897ac4) ring band with cyan letters 'A LIFE WELL LIVED', emissive with halo
+  - Holographic stats panel: translucent maroon-brown (#754947) plane with yellow and pink glyphs, a green pie chart and '55 YEARS', emissive, slight scan texture
+  - Red station upholstery: red vinyl (#8a2f25) with horizontal padded ribs and stitched seams, medium gloss
+  - Carpet roll end: tight spiral of pile and backing around a kraft core, in yellow-green (#b4b859), olive (#635c2d), brown (#5e3d2a), with rarer teal, lilac and dusty pink; very rough, fully matte
+  - Lattice display rug: paler green diamond lattice lines (#869358) on an olive field (#656038) inside a thin gold line and a dark brown (#482d1a) border with a mustard-ochre band of zigzags and brown diamonds, short woven pile, matte
+
+GENERATOR PARAMETERS: Not a planet: an arcade interior (see entry 16 for the host location) and a shop interior inside a simulated life. World class if a shell is required: artificial for the arcade; the game's town is ordinary Earth (Earth-like radius, temperate, blue sky with light overcast, suburban) and should reuse the Earth entries (01 to 03) with a muted, lower-saturation grade. Sea level, atmosphere, cloud cover, biomes, rings, moons and star: not shown and not applicable to these rooms.
+
+TAKEN FROM TEXT ONLY: That a headset puts the player inside the man's whole life, that a lifetime passes while friends wait by the chair, that the game contains school years, sports, a family and work in an American town, that he returns to the store after surviving cancer, and that in a later episode the game's population is made of fragments of one boy. The helmet on the floor is visible; the rest is not. The text's 'patterned walls' are represented in the picture only by the one hanging rug; no patterned wall surface is in frame.
+
+NOT SHOWN: Any exterior of the town (streets, school, sports field, home), the outside of the carpet store, the store's floor, ceiling, walls and layout, the arcade's ceiling, extent and exterior, and what the player sees while wearing the helmet. The stats panel's small glyphs are not legible at this size beyond '55 YEARS' and 'STATS'. No text on the page reads as an instruction.
+

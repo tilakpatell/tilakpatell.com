@@ -1,0 +1,122 @@
+THE INDEPENDENT CHECK OF PLAN (where they disagree, this wins)
+
+MISSING
+Against the owner's sentence:
+
+- **"implement"**: nothing is built or shown. No before-and-after of any proposed change exists, and no hosted Astra ground frame has ever been taken. The first deliverable should be one real picture of pull requests 1 to 3 on the existing flight.
+- **"how it looks"**: no colour grade anywhere in the classic chain, though the owner's own Photoreal list names "a colour grade" and "slightly punchy, sunlit colour, not dull grey" (docs/health/RULES.md:112-113) and the node chain already has `lut` and grade.js. No local exposure, so a figure under the hull and the sunlit ground beside it share one global exposure. Nothing in section 6 judges the look against a reference photograph; every target is a number off a card.
+- **"on the planets itself"**: the gap table assesses only generated planets. Hand-made worlds' surfaces get one paragraph and "how many run the node stack" is left unverified. The planet from flight height (terminator, cloud shadows from above, night-side lights) is not treated.
+- **"when we are walking"**:
+  - Particles, rain, dust, grass and Astra's weather layers are not lit by lamps, not shadowed and not in the ground attachments.
+  - Walking under an overhang, into a cave or up the ship's ramp has no sky occlusion beyond four boxes, because the tiles are a heightfield.
+  - Ghosting of the temporal passes in motion is listed as an unknown but has no proof row.
+  - Tablets, the only touch device, have no row.
+  - Night towns get 1 shadowed lamp on Mid and Low, so lamps will leak through walls.
+- **Technique most likely to matter that it left out**: mid-range bounce between terrain surfaces. The plan's bounce is a 4 m screen-space pass plus one probe at the walker's chest, applied to all ground in view. A shaded canyon wall 50 m away is never warmed by the sunlit wall opposite, which is what probe grids give the cited games. The sky tile already visits 8 directions x 4 steps of the height tile; summing sunlit albedo at those texels gives one-bounce terrain light for almost no extra cost, on every level and in WebGL 2.
+- **Also absent**: Lean proofs for the new curves and closed forms (required by RULES.md), the compile-time cost of the tile programs, and any statement of who owns the vendored Astra patch when Astra itself moves.
+
+Not checked by me: the node passes actually running on the WebGL 2 backend, WebGPU, any frame time, the lane-only claims about `on-foot-grounding` and `aerial.js`, and Astra's exact sampler count. Nothing was measured on a real graphics chip.
+
+VERDICT
+Does not hold as written: the three.js and site facts are almost all right and the direction is sound, but the Astra-hosted half rests on six statements its code contradicts (one film is two, meshes that map tone themselves, no projection matrix to jitter, a cached shadow map, undefined attachments under meshes, exposure that some passes ignore), the cost sum omits its largest terms, and five sources lack URLs; fix those before it goes to the owner.
+
+HOLDS
+CLAIM: three is 0.186.1, MIT (package.json:89); RenderTarget takes `count` colour attachments (src/core/RenderTarget.js:41); AgX and Neutral at src/constants.js:473,483; three maps tone only when the target is the screen (src/renderers/webgl/WebGLPrograms.js:181)
+NOTE: All four read at those lines in /home/user/tilakpatell.com/node_modules/three.
+
+HOLDS
+CLAIM: L3/L4/L7/L10/L13: SSSNode, GTAONode, SSGINode, SSRNode, TRAANode, TAAUNode, BloomNode, GodraysNode are node-renderer only; classic has GTAOPass, SSRPass, UnrealBloomPass and only TAARenderPass for TAA; nothing classic for contact march or screen-space bounce
+NOTE: Confirmed. SSSNode.js:79,87,109,120,384 as cited and it imports three/webgpu, so the classic pass must be written. SSGINode.js:27-29 presets as cited, no resolutionScale. GTAONode has resolutionScale (:91) but neither it nor GTAOPass has multi-bounce or a bent normal. SSRPass draws its own normals with MeshNormalMaterial (SSRPass.js:379,550), so it cannot see a marched ground. TAARenderPass re-renders the scene per sample (:131-148). GodraysNode reads light.shadow.camera and map (:181-189). Not run by me on either renderer; existence and behaviour read from source only.
+
+DOES NOT HOLD
+CLAIM: L2: three provides cascades for both renderers (CSMShadowNode node, CSM.js classic, SunLight with 2 fixed cascades at SunLightShadow.js:44); no PCSS in the package; a classic PCSS chunk with the node filter's maths is what remains to write
+NOTE: Files and the 2-cascade constant are as cited, and no PCSS exists (grep of src and examples/jsm). Two things the plan does not say. (a) CSM.js replaces ShaderChunk.lights_fragment_begin and lights_pars_begin globally (examples/jsm/csm/CSM.js:417-418) with CSMShader's copy, which has no USE_LIGHT_PROBES_GRID block and no SunLight block (r186's own chunk has them at lights_fragment_begin.glsl.js:155,246): using it on the classic renderer drops LightProbeGridWebGL, which L7 relies on, and collides with the site's own chunk patches. SunLight is the built-in classic route (WebGLLights.js:289,566) but is fixed at 2 cascades. (b) r186's classic PCF path samples sampler2DShadow (shadowmap_pars_fragment.glsl.js:24,53; WebGLShadowMap.js:263), from which a blocker search cannot read depth. PCSS needs the Basic type's plain sampler (compareFunction null, :269) and loses hardware filtering, so Low's 4+8 taps are point compares that only TAA can smooth.
+
+HOLDS
+CLAIM: L6/L7/L8/L12: PMREMGenerator and LightProbeGenerator serve the classic renderer; LightProbeGrid exists for both renderers; ClusteredLighting is node only with unshadowed point lights; MeshPhysicalMaterial on both, MeshSSSNodeMaterial node only; MeshToonMaterial takes light probes
+NOTE: Confirmed. LightProbeGenerator.fromCubeRenderTarget is async and reads six faces back (LightProbeGenerator.js:157,204), half-float supported (:186). LightProbeGrid.bake throws without WebGPURenderer (:459); LightProbeGridWebGL is WebGLRenderer only (:63). ClusteredLightsNode skips shadow-casting lights (:219) and runs renderer.compute (:206,:571): a compute dependency the plan did not name, though its classic substitute (a deferred loop over a fixed pool, and the site's POINT_FALLBACK at placed.js:39) is named.
+
+HOLDS
+CLAIM: Site today (flight): direct render with no chain (module.js:644); shadow plan High and Ultra only, never by touch (module.js:200, lightRules.js:62-68); Low is shadows:false, bloom:0 (device.js:83); classic chain is render, ao, bloom, shader, output, smaa (chain.js:28) with half-size GTAO (webgl.js:71); contact shadows have only Ultra and High rows (contact.js:25-28); the walker is not a caster; Lambert and unlit materials at the cited lines; stations' shadow High and Ultra only (homeLights.js:102-107); foot scene blob (footScene.js:1134-1148)
+NOTE: All confirmed in /tmp/claude-0/s/470385022829/scratchpad/lighting/site-wt at 75c465b2e. The walker is added to view.scene (module.js:315) and casters are the ship, ground.root and landmarks only (module.js:277-281). One gap: lightRules.js:65 also returns null for touch (coarse); the plan's 'every level' list removes the level gate and is silent on whether supported tablets get the shadow. landmarkScene.js:71 is the stand-in block's material only.
+
+DOES NOT HOLD
+CLAIM: Site light library: node chain with cascades, PCSS 256/32/16/8 (shadows.js:70), cadence (sun.js:113), AMOUNT rows (post.js:142-146), one chain per level (post.js:181-182), pools (placed.js:37-46), lumensToCandela (placed.js:58), probe grid (probes.js:75-78), meter interval (apply.js:64), farShadowAt (shadows.js:224), velocity.js, aoBake.js; and `light/meter.js` is new
+NOTE: Every cited line is right. What does not hold is 'new': a frame meter already exists on the node chain (passes.js:172-174 METER_SIZE 32x18, drawn at :277-282; read back in apply.js:183-185 and :423-428; insides only, not on the webgl backend), and filmTone.js already has meteredExposure with METER (filmTone.js:55). L11 should extend those, not add a second meter at 64x36. Also the library already carries the owner's every-level word (sun.js:99-105: Low casts 2 x 512), which the plan's gap table does not credit.
+
+DOES NOT HOLD
+CLAIM: 2b.5: sky visibility comes from the per-vertex horizon the flight already bakes, kept as 8 directions so a turning sun needs no re-bake
+NOTE: horizon.js bakes two bytes a vertex (the sun's share and the sky's), once, for a sun that never moves (src/components/expanse/flight/horizon.js:1-8,18-23; REACH.dirs is 6 and is collapsed to one number, :26). Eight stored directions is new worker work and four times the per-vertex light data, and a sun shadow read from 45-degree bins at vertex spacing will be coarse on a sharp ridge. Not costed.
+
+DOES NOT HOLD
+CLAIM: One film: the shared chain's film is the site's (filmTone.js), which is Astra's fit with Astra's numbers (2.51, 0.03, 2.43, 0.59, 0.14, power 0.46)
+NOTE: Two different curves. Astra: b = 0.03 then pow 0.46 (/home/user/astra-universe/src/shader.js:66-70). Site: FILM b = 0.07 into an sRGB encode (filmTone.js:45), changed on purpose and said so (filmTone.js:4-10). The plan's 2a quotes Astra's numbers and its 2c and L11 call the site's film the same thing. The last pass needs two stated modes, and the 'grey card at 0.18 through the film' target in section 6 differs between them.
+
+HOLDS
+CLAIM: Branches: joinPicture (origin/claude/one-physical-pipeline:src/lib/three/picture.js:1-45) gives film, key, shadow on every level, dome as shade light, air before the tone map; no caller in src; 9 behind. flight-day-moves 52 behind, 48-minute day, 0.086 degrees, exposure 1 to 1.35. Tools exist
+NOTE: Confirmed (9 behind/9 ahead; 52 behind/2 ahead; pictureRules ENV 256/128/64/32 and SHADOW rows for all four levels; a node twin pictureNodes.js exists; callers are tests and scripts/fixtures/picture-check.js only). A day is 48 minutes times the planet's spin (Selimo 99 minutes on that branch), so 0.125 degrees a second is the fastest case. scripts/picture-check.mjs, scripts/flight-survey-shot.mjs and scripts/astra-hosted-orbit.mjs --ground --km exist.
+
+DOES NOT HOLD
+CLAIM: Pull request 2 rewrites RULES.md's 'anything that costs a frame is High's and Ultra's'
+NOTE: That sentence is not in docs/health/RULES.md at origin/main; it is in docs/superpowers/HANDOFF-flight-light.md:43, which attributes it to RULES.md. RULES.md:112 already says a weaker chip gets 'the same kind of picture'. The edit belongs in the hand-off. RULES.md also requires Lean proofs for curves, bounds and blends ('Maths is proved in Lean'): the plan's meter curve, exposure easing, capsule closed forms and unit conversions name Node tests and a Monte Carlo check but no proof item.
+
+HOLDS
+CLAIM: Astra facts: film (shader.js:66-70), gl_FragDepth for 0.045 m and 5500 m (129-131), one 2048 vegetation map over +/-47 m read through uGrove, uGroveProjection, uGroveShadow with a 0.255 floor (shader.js:132-138, grove.js:238-240,666-683), mesh rig scaled by exposure (grove.js:232,474-475), draw order (render.js:299-311), closed draw (render.js:190), aliased sampler (render.js:257), ridge test and 0.36 gate, sky formula (terrain.js:1640-1650), night 0.00024, lava reads the shadow slot (lava.js:146,254-261), surfaceLight (photometry.js:7), no LICENSE, private
+NOTE: All confirmed at HEAD 73fb9e2 (src identical to a9405ee). Three details. The '0.44 concavity gate' is uNormalTaps 4 instead of 8 set on the CPU (render.js:270), which drops the wide basin taps (terrain.js:1326-1333), not a shader switch. The interim sky formula in 2a leaves out two factors the ground has: x smoothstep(-.085,.09,mu) (terrain.js:1696) and x (.77+.23 shadow) (:1645); as written sqrt(mu) is undefined under the horizon and the sky never falls at night. Night constant is at terrain.js:1672.
+
+DOES NOT HOLD
+CLAIM: The hosted-orbit branch proves the joint: a host object is drawn into Astra's frame and a host camera with Astra's planes depth-tests against the marched ground
+NOTE: The branch proves the renderer is lent and returned and that a host mesh can be drawn afterwards. It does not prove depth: host.js calls gl.clearDepth() before its object, uses a 0.1 to 100 m camera, and draws after Astra's resolve (origin/claude/astra-hosted-orbit:scripts/astra-host/host.js; beforeResolve only counts). The depth joint is a sound inference from Astra's own grove camera (grove.js:231, PerspectiveCamera(43,1,.045,5500)) but is untested, and no hosted ground frame has been taken at all (the plan says the tab crashed on software GL).
+
+DOES NOT HOLD
+CLAIM: H1: a three-line hook in grove.prepare's shadow pass lets the host draw its casters into Astra's 2048 map
+NOTE: The uniforms exist and the idea connects, but not in three lines. The map is redrawn only on a rebuild or when the sun moves (grove.js:666); a walker and a ship move every frame, so the hook must force the pass each frame (every tree's depth redrawn each frame) or composite a second depth. The lookup is hard-coded to 2048 texels (penumbra.js:6-13). The map and its frame exist only when the world has woods (render.js:253-257), so on every other world the host builds the map and Astra's patch-frame matrix itself. Casters must be placed in grove's patch frame (grove.js:681-682).
+
+DOES NOT HOLD
+CLAIM: HOST_LINEAR: Astra's meshes need no change to write linear light; only the toneMapped:false passes (weather, splashes, storms, effects, ship light) need the film's inverse; the patch listed (a) to (e) is the whole patch
+NOTE: Three mesh families apply Astra's film inside their own shaders and would be mapped twice: basalt rocks (rocks.js:269-272, replacing tonemapping_fragment), icebergs (icebergs.js:196-198) and eruption (eruption.js:359-360). None uses toneMapped, so the plan's grep missed them. Also not in the listed patch: retargeting render.js:300, resolve.js:42 and storms.js:437 away from setRenderTarget(null); passing sun share, albedo, roughness and normal out of trShadeSolid (terrain.js:1361,1647-1672) and out of the water, lava, glacier and giant paths; and grove's FogExp2 (grove.js:234), which three mixes after its tone map, so trees will not look 'exactly as Astra draws them' once ACES moves to a last pass.
+
+DOES NOT HOLD
+CLAIM: 2a step 4: Astra's meshes follow into attachment 0 and depth; the ground's sun share rides in the colour target's alpha for the deferred pass
+NOTE: With a 3-attachment target bound, a material that writes only location 0 leaves the other attachments undefined, so tree, rock and craft pixels carry stale or garbage ground data. Opaque meshes write alpha 1 and blended layers (weather, splashes) rewrite alpha, so 'sun share' is corrupted wherever anything is drawn over the ground. The share must also be defined on the final colour (after applyAir, emission and the 0.00024 floor), or a host shadow darkens in-scattered air. The plan needs a stated ground mask (a flag attachment or a depth-copy compare) and either per-material extra outputs or a second framebuffer for the mesh draws.
+
+DOES NOT HOLD
+CLAIM: The host's meter drives s.exposure and no Astra shader change is needed for exposure
+NOTE: True for the ground (uExposure) and the mesh rigs (grove.js:474-475, icebergs.js:232, rocks.js:371). Not for the display-colour passes, which do not scale with exposure, nor for eruption, which clamps it (eruption.js:401 min(1.5,exposure); :428 min(1.48,sqrt(exposure))). At the +8 to +17 stops section 4 asks for at night those layers stay at day strength while the ground rises around them.
+
+DOES NOT HOLD
+CLAIM: L13: Halton jitter goes in the projection the host hands both Astra and three, because the ground's ray comes from the same matrices
+NOTE: The ground's ray is normalize(uView*vec3((st*2.-1.-vec2(uShift,0.))*uScale,1.)) (shader.js:20-22): no projection matrix and only a horizontal scalar shift. Grove, rocks, mudslide and craft each build their own camera from v.scale and v.shift. Jitter needs a new vec2 uniform in the ground program and in each family's camera, or a sub-pixel rotation of v.view (which every family already follows). Neither is in the patch list.
+
+HOLDS
+CLAIM: Tiles and sky cube (H3, H8) connect to code that exists: terrainGLSL (terrain.js:440), airGLSL cloud density (air.js:110), a scene-program-to-target function, and JS twins for the ridge test and airLight
+NOTE: They connect: trHeight (terrain.js:554), cloudShadow (air.js:232), airLight (air.js:121-134) and a CPU terrainHeight already exported (terrain.js:160). Unflagged costs: each tile pass is another program that compiles terrainGLSL and airGLSL with their uniforms, on top of a ground program the plan already calls slow to compile; the cube lands in A2, before HOST_LINEAR (A3), so its texels are film-encoded and must be inverted with Astra's numbers, not filmTone's; the scene program reads a screen-space sky target (render.js:194-200), wrong for a cube face; a height tile has no overhangs or caves; the sun tile is one probe-free +/-128 m square refreshed per degree, which at an 8-degree sun moves a 10 m object's shadow tip about 8 m per refresh.
+
+DOES NOT HOLD
+CLAIM: Feasibility: everything that needs compute, 3D storage or WebGPU names its WebGL 2 substitute
+NOTE: Compute (clustered lights), froxels and the paged shadow map do have named substitutes. Not named: an RGBA16F colour target is not a WebGL 2 guarantee (it needs EXT_color_buffer_float or EXT_color_buffer_half_float) and no fallback format is given; TAA's velocity attachment is a fourth colour attachment (the guaranteed maximum, and missing from L1's 20 bytes a pixel); Ultra's deferred ground pass samples about 16 textures (colour, depth, two attachments, four cascades, three tiles, four light maps, noise), the guaranteed limit, uncounted.
+
+DOES NOT HOLD
+CLAIM: Low's frame fits: 21 M taps a frame at 1280x720 with every feature present
+NOTE: The sums are right (I recomputed every line: 442, 150, 60, 21 M; shadow texels, memory, lamp, moon and penumbra figures all check). Against 16 ms on an integrated chip it is optimistic in six ways. (1) The plan's own decision 5 sets Low's floor at 30 a second, so it does not claim 16 ms. (2) The sum leaves out PCSS receiver taps (12 a pixel: 6 to 11 M on Low, and 80 x 8.29 MP = 663 M on Ultra, more than the whole counted chain), the deferred lamp and capsule loops, the forward scene and the moon map. (3) On an Astra planet the ground march itself is 34 to 93 height evaluations a pixel at quality 0.45 (terrain.js:862) plus ridge, normal and contact taps; that dwarfs the chain and has no figure. (4) No per-pass constant: Low still runs about 20 target switches a frame. (5) TAA and bloom are 16 of Low's 21 M taps, so the resolver costs three times what it resolves. (6) The only integrated anchor is an Xe-LPG, a recent chip several times an old one. Nothing here or in the plan was measured on a real graphics chip.
+
+DOES NOT HOLD
+CLAIM: Every level gets every feature, and Low's version is a real version
+NOTE: Mostly real, with four that are marginal. Shadows end 48 m from the camera on Low, yet a 10 m ship at an 8-degree sun throws a 71 m shadow: it will be cut off in plain sight. Bounce at 320x180 with 1 slice x 6 steps is one direction a pixel and depends wholly on accumulation. Reflection at 320x180 with 8 steps over 40 m is 5 m a step. L3 and L4 say Low resolves 'by blur alone' while decision 5 and L13 say temporal reuse is what pays for Low: one of the two is wrong. A5 truePenumbra is High and Ultra only (a sharpness, not a feature, but say so). Tablets are not placed on the table at all.
+
+HOLDS
+CLAIM: Sources opened and as described: Frostbite notes, Unreal auto-exposure, GTAO paper, TLOU2 lighting, Patry 2021, RDR2 2019, visibility bitmask, AC4 GDC, Hillaire 2020, Bend Studio, Sundial (MIT), sebh/UnrealEngineSkyAtmosphere (MIT)
+NOTE: All eleven URLs answered (HTTP 200/206) and the two repositories' pages state MIT. Confirmed in the extracted texts under /tmp/claude-0/s/470385022829/scratchpad/lighting/dl/: GTAO 0.5 ms and 4x4x6 = 96 (gtao2016.txt:25,265-274); RDR2 32x32 probes, 0.22 ms on PS4 (rdr2_bauer.txt:876-886,913); Patry sky visibility SH and 8x8 tiles a frame (patry2021.txt:469-490,945); AC4 1.2 ms on PS3 and fog 1.1 ms; TLOU2 capsules and object id (tlou2_lighting.txt:63-71). Unreal's page states pre-exposure and the compensation curve. Sundial: 7.08 against 3.84 ms are whole-frame times with 4x MSAA on its 'Xe-LPG village' column; WebGPU only; its three adapter reads renderer internals. Bend's page does offer example code with no licence stated, so 'method only' is the right use.
+
+DOES NOT HOLD
+CLAIM: Source attributions and URLs are complete and correct
+NOTE: Five sources have no URL (Cyberpunk shadows, PCSS, Wronski's fog, stochastic screen-space reflections, Jimenez 2014): only local extraction files are named. Three are misdescribed. Cyberpunk: 'each one 4 times bigger' describes the distant shadows' boxes (cp2077shadows.txt, section 2.1); the near cascades are interval-based frustum slices, so camera-centred 4x near cascades are the plan's own design. AC4's probe talk is Wronski's, not Stachowiak's (ac4gdc2014.txt:4). Frostbite: 123,100 is the sun on a face square-on at 1 pm and 25,800 the sun on level ground at 6:30 pm (square-on then is 79,000; frostbite2014.txt:1629-1635), so the '6:1 at noon, 2:1 at a low sun' proof target mixes two card orientations and leaves the sky out of the lit side; level-card ratios are 5.8 and 2.8. 'Table 11' not confirmed by me.
+
+HOLDS
+CLAIM: The four pictures show what the gap table says: no long shadow at dusk, a floating figure, one dim tone at night, flat Low
+NOTE: I looked at the noon, dusk and midnight High frames: as described. Two things the plan does not say: the figure in every frame is the walker's stand-in capsule (walker.js:86), so nothing about skin, eyes or a real figure's grounding has been seen; and the ground reads as a repeating fuzzy texture, which no light change will fix.
+
+HOLDS
+CLAIM: Nothing in the plan recreates a specific game's content or art
+NOTE: Named games are cited for technique and cost only; proof scenes, lamps, moons and figures are the site's own. Bend's downloadable code is not used. Astra has no licence file and is private (package.json:4); the plan flags that.
+

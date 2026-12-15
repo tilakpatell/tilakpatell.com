@@ -1,0 +1,71 @@
+23  Bird World
+section: Alien landscapes and societies
+checked by a second reader: yes
+
+KIND: planet
+
+WORTH GENERATING AS A WORLD: yes: a giant-tree canopy world above water and layered hills is a strong, buildable setting; note that the wide view is a remembered scene and only the room is from a physical visit.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page.
+
+1. 'A treetop home in Birdperson's memories' (left). Wide exterior at sunset, seen from on or beside a huge tree branch, looking out and slightly down. The branch crosses the frame from left-centre to lower right, dark brown with a bright amber lit top edge, looped with vines and patched with moss on its underside; a leafy sprout with five or six large olive leaves grows from it at upper left, and a few more large leaves hang into the top of the frame. A tiny figure in a white coat stands on the branch right of centre with a darker shape at its side (a bag or a second, smaller figure): it is about a quarter of the branch's thickness, which makes the branch 6 to 8 m thick. At right, the trunk, more than 10 m across and cut by the frame, with round gourd-shaped dwellings fixed to it at two levels, cream-yellow walls with round windows and an arched door under thatched roofs (a cone above, a leafy dome below), joined by plank platforms with railings, ladders and a plank stair that wraps the trunk. A string of teal-green glowing bulbs swags down from a limb above. Beyond: a broad sheet of water in olive-amber with pale yellow lobed patches, each with a darker lower rim, then two or three ranges of low hills, the nearer ochre-brown with clumps of orange-gold trees and the farther pale gold with a few pointed, cone-like summits. A pale yellow-white sun, large, sits half-set on the horizon at centre. Sky orange-pink above, yellow near the sun, with mauve-pink cloud streaks and a large faint pale disc with faint curved bands (moon or planet) at upper left, cut by the top of the frame. Below the branch at lower left, the same kind of lobed patches, pink-tan, lie on a dark olive-grey field: the water continuing beneath the branch with sandbanks, floating mats or reflections, or low cloud puffs seen from above; the picture does not settle which. A subtitle is burned into the picture at lower centre: 'Does it ever get any better than this?'
+
+2. 'Inside Birdperson's home during Morty's visit' (right). Interior close-up of a feathered humanoid from the chest up: olive-grey head plumage with cream spots, a dark olive and cream feather ruff, cream robe, holding a grey handheld device with a glowing green vial. Behind at left, a large irregular window opening whose frame follows curved tree limbs, with a pale wooden rail, looking out on pale mint sky and flat-topped, layered green tree canopies. Behind at right, a mustard-ochre wall with a large dark grey-green screen in a dark green-black frame on a brown bracket, a wooden shelf of books with coloured spines, and a carved wooden figurine on a ledge.
+
+PALETTE: 
+  - #e2a370 sunset sky at top of frame (orange-pink; pinker, about #d0887e, at the top left)
+  - #ebb963 sunset sky, mid
+  - #f8dd6c sky near the sun
+  - #fcffb0 sun disc
+  - #c78378 cloud streaks (mauve-pink)
+  - #ce9a6a faint large disc in the sky, upper left
+  - #e1b944 far hills (pale gold)
+  - #ba8734 near hills (ochre brown)
+  - #ab8a39 water in the sun's path (olive-amber)
+  - #fbfd98 water, pale lobed patches
+  - #5a543c field below the branch at lower left (dark olive-grey)
+  - #c18d68 lobed patches below the branch (pink-tan)
+  - #3c2012 branch bark in shadow
+  - #d08f0f branch, lit top edge (amber)
+  - #8e5116 trunk, sunlit
+  - #a29306 leaves (olive, in sunset light)
+  - #d1c340 dwelling walls (cream-yellow to yellow-olive)
+  - #9b8a0f dwelling thatch (olive-gold)
+  - #6fe0b0 string lights (teal-green, estimated by eye)
+  - #343001 moss and vine shadow
+  - #d7f8de daytime sky through the window (pale mint)
+  - #9dc193 daytime tree canopy
+  - #928455 window frame wood
+  - #d0bb60 interior wall (mustard ochre)
+  - #697d75 wall screen (grey-green)
+  - #273027 screen frame (dark green-black)
+  - #f3fcdd the inhabitant's robe (pale cream)
+
+SKY AND LIGHT: Two conditions. Sunset (the remembered view): sky orange-pink at the top grading to bright yellow around a single pale yellow-white sun half below the horizon, with the disc drawn large (about a tenth of frame width); long mauve-pink streak clouds; one large pale disc with faint bands, low-contrast in the upper left sky and cut by the frame, about twice the sun's apparent diameter; strong warm backlight rimming the branch and trunk, deep brown shadow on the near side. Daytime (through the window): flat pale mint-green sky, bright and soft, no clouds visible.
+
+TERRAIN: Seen from height: a wide, flat expanse of water or flooded lowland with irregular lobed pale patches (shoals, floating mats or low mist), backed by two or three ranges of low, smoothly eroded hills fading with distance; the nearer are rounded and tree-covered, the farther carry a few pointed, cone-like summits with gentle slopes of 20 to 30 degrees. No bare rock or cliffs. The trees themselves are the dominant landform: a branch 6 to 8 m thick and a trunk over 10 m across imply trees a few hundred metres tall, standing far above the water.
+
+WATER AND WEATHER: A large calm lake, river plain or shallow sea below the tree, olive-amber in the sunset with bright pale patches, darker olive-grey beneath the branch; its true colour by day is not shown. Humid, hazy air with layered aerial perspective. Scattered streak clouds at sunset; the lobed patches below the branch may be low cloud or mist puffs over the water. No rain or wind shown.
+
+LIFE: Giant trees with thick, furrowed brown bark, hanging vines and moss, and large simple oval leaves 1 m or more long on young sprouts. Clumps of orange-gold trees on the nearer hills. Through the window by day: trees with flat, tiered, umbrella-shaped canopies like acacias, in soft green, filling the view. The inhabitant shown is a tall feathered humanoid with a beak-like nose and a feather ruff; the tiny figure on the branch is too small to identify.
+
+BUILT THINGS: Dwellings: round gourd or pod shaped huts 3 to 4 m across, cream-yellow to yellow-olive, with round windows, thatched conical or domed roofs and arched doors, fixed to the trunk at more than one level. Plank platforms with post-and-rail edges, rope or wood ladders, and a plank stair spiralling round the trunk. A swag of small glowing teal-green bulbs along the edge of the living space. Interior: a room with smooth mustard-ochre walls, an unglazed window framed by natural limbs with a wooden rail, a wall-mounted flat screen about 1.5 m wide in a dark frame, wooden shelves with books, and a carved wooden ornament.
+
+PHOTOREAL TRANSLATION: A humid forest world whose emergent trees are sequoia, kapok and strangler fig scaled up three to five times, standing over a flooded basin like an Okavango or Amazon varzea seen from a mountain; lower gravity or broad buttressed, many-stemmed trunks keep that size believable. Bark: deep fibrous furrows as on coast redwood with fig-like buttress flow, wet moss cushions, ferns and orchids as epiphytes, real lianas hanging in catenaries. Leaves: big leathery oval blades like magnolia or rubber fig, backlit translucent at sunset. Hills: low forested ridges softened by humidity haze, each range a paler step, with a few old volcanic cones behind. Water: still, tannin-brown shallows with sandbanks and floating vegetation mats, mirroring the sky, with patches of evening mist. Sunset: a real low sun through moist haze with crepuscular rays between limbs and gold rim light on bark; the banded disc becomes a large moon or parent planet washed out by the bright sky. By day the same forest under a pale mint-tinted sky with the flat-topped acacia-like canopy seen from the window. Dwellings: woven and plastered like oversized weaverbird nests or gourd huts, wattle and clay with thatch or leaf cones, lashed platforms of split timber, rope ladders; the lights become glass lanterns or bioluminescent seed pods with a soft green-teal emission. Interior: ochre clay-plastered curved walls, raw limb-framed opening, hand-made shelves. Shapes kept: the diagonal branch walkway, pod huts on the trunk, light string, layered hills and half-set sun. Flat browns become bark, moss and timber.
+
+CUSTOM TEXTURES NEEDED: 
+  - Giant-tree bark: dark brown #3c2012 deep fibrous furrows at 20 to 50 cm spacing, lit ridges #8e5116 to amber #d08f0f in low sun, moss in the furrows, roughness 0.9, strong displacement
+  - Moss and epiphyte mat: dark olive #343001 to mid green cushions, roughness 0.95
+  - Giant leaf: olive-green #a29306 leathery blade with a pale midrib, translucent when backlit, roughness 0.4
+  - Pod dwelling wall: cream-yellow to yellow-olive #d1c340 woven fibre under clay plaster, visible weave at about 5 cm, roughness 0.85
+  - Thatch or leaf roof: olive-gold #9b8a0f, layered courses, roughness 0.9
+  - Weathered plank and lashing: grey-brown split timber with rope bindings, roughness 0.8
+  - Tannin lake water: olive-amber #ab8a39 body colour, mirror-smooth, with pale sandbank and floating-mat patches
+  - Interior clay plaster: mustard ochre #d0bb60, soft trowel marks, roughness 0.7
+
+GENERATOR PARAMETERS: World class: rocky, forested and wet. Radius: Earth-like, a guess; a human visitor is described as standing in the home, though trees this large and flying inhabitants would suit somewhat lower gravity or denser air. Sea level: moderately high, with wide shallow lakes or flooded lowland covering perhaps 40 percent of the view; water colour olive-amber #ab8a39 at sunset, daytime colour not shown (a green-teal tannin water fits the mint sky). Atmosphere: moderately thick and humid; tint pale mint #d7f8de by day, orange-pink #e2a370 to yellow #f8dd6c at sunset. Cloud cover: about 20 to 30 percent, streak clouds high, possibly low mist puffs over the water. Dominant biomes: giant-tree forest on lake margins and low hills; flat-topped tiered woodland canopy; forested hill ranges with a few cone-shaped summits. Moons: one large pale banded disc in the sky, about twice the sun's apparent diameter. Star: single yellow-white star.
+
+TAKEN FROM TEXT ONLY: That this is Birdperson's home planet; that the sunset panorama is a remembered scene and the room is the better reference for the home physically visited; that the expanse below the branch is water; that the device in his hand is a portal gun. Episodes: S02E05 Get Schwifty and S05E08 Rickternal Friendshine of the Spotless Mort.
+
+NOT SHOWN: The ground at the foot of the trees; a whole tree from base to crown; the outside of the visited home by day; other dwellings or a settlement; the water's colour and extent by day; what the lobed patches on and below the water are; the tree canopy above the huts; the faint disc at full brightness; night. The subtitle in the left picture ('Does it ever get any better than this?') is a line of dialogue burned into the screenshot, not page text and not an instruction. No text on this page reads as an instruction to the reader.
+

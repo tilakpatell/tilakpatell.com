@@ -1,0 +1,59 @@
+16  Blips and Chitz
+section: Cities, stations and crossings
+checked by a second reader: yes
+
+KIND: interior
+
+WORTH GENERATING AS A WORLD: interior only: both pictures are inside the arcade and the page states the episodes give it no address, so there is no planet or exterior to generate.
+
+WHAT THE SCREENSHOTS SHOW: 1) 'A wall of games beneath the sign': a high wide view down into a multi-level atrium. Centre: a giant orange ringed-planet sign with swirled bands, wrapped by a brown banner with orange-gold letters reading 'BLIPS AND CHITZ' and by a thin pale glowing ring, standing on a turquoise pedestal column with small balls (pink, blue, yellow) on orbit arms and an orange swirl; behind it a pink neon repeat of the name inside a cyan neon frame. Large girders with dark olive bodies, rows of pale yellow lamps and deep red edges cross the frame as tall hexagonal frames and diagonals. Purple walls, banks of cyan-framed screens, upper balconies with shelves of coloured prizes, a yellow ticket-shaped sign on pink at left reading '1 COUPON'. The floor is sage-olive green with coral-orange guide lines, crowded with small alien patrons, round tables with glowing cyan tops and green stools, and a domed booth with lit ribs and screens at the column's base. Figures near the booth are about one twelfth of the frame height, so the visible atrium is roughly 20 to 25 m tall (more is cropped above) and the sign sphere about 8 to 10 m across (rough).
+2) 'On the gaming floor': pillarboxed mid shot at eye level. A boy in yellow, a tall man in a lab coat holding a brown bottle, a translucent lavender slug-like alien with magenta lips at right whose tentacle holds up an orange-red toy mallet between them, and a yellow-orange one-eyed alien on thin legs behind. Background: a dark teal-green hall, cyan oval downlights, glowing yellow-green rings around the flared tops of green columns, teal cylindrical stools and tables with glowing cyan-white tops, game cabinets with a yellow screen and small cyan screens at right, a red-lit area at far left, a dark teal floor.
+
+PALETTE: 
+  - #f87456 planet sign, orange
+  - #975b2e sign banner, brown
+  - #f5b34f banner lettering, orange-gold
+  - #f4eeb0 marquee lamps, pale yellow-white (estimate; lamp cores clip to white)
+  - #6bf9ca pedestal column glow, turquoise
+  - #49bda7 screens, cyan-teal (neon frames #4fd9cc)
+  - #8a59a4 atrium walls, purple (darker panels #5a4075)
+  - #8f2030 girder edges, deep red
+  - #99a76c atrium floor, sage-olive green
+  - #baf4fb table tops, glowing pale cyan
+  - #0f372b gaming floor background, very dark teal-green
+  - #0c5542 gaming floor ceiling, dark green
+  - #c3de50 ring lights, yellow-green
+  - #a9fef9 gaming floor downlights, pale cyan
+  - #2b6962 gaming floor, dark teal
+  - #abbef0 translucent alien, lavender-periwinkle (lips #ac3eb6 magenta)
+  - #d89c17 one-eyed alien, yellow-orange
+  - #ec6b36 toy mallet, orange-red
+  - #ae1227 red-lit zone at far left
+
+SKY AND LIGHT: No sky. All light is artificial: marquee lamps, cyan and pink neon, emissive screens, cyan downlights and yellow-green halo rings in a dark hall. The atrium is bright and saturated; the gaming floor is dim with pools of green and cyan light and one red-lit corner.
+
+TERRAIN: None. Flat interior floors on several levels with balconies.
+
+WATER AND WEATHER: None shown.
+
+LIFE: No plants. A dense crowd of varied alien patrons, mostly too small to describe in the wide shot; close up, one translucent lavender slug-like being about adult human height with tentacles and one yellow-orange one-eyed being on thin legs, plus a small red one-eyed creature at the bottom edge.
+
+BUILT THINGS: A tall atrium with lamp-studded girders forming hexagonal frames, a central pedestal carrying a ringed-planet sign, walls tiled with square game screens and cabinets on several balcony levels, round stools and tables with glowing tops, flared columns with glowing rings round their heads, a domed booth at the pedestal base. The lifetime-simulation game with padded chair and headset mentioned in the text is not visible in these two frames.
+
+PHOTOREAL TRANSLATION: Render as a real large casino or arcade atrium: painted steel box girders in dark olive with red edges and rows of warm incandescent-style marquee lamps, glass-tube neon in cyan and pink with real glow falloff, glossy moulded cabinet plastics, a sage-green resin or terrazzo atrium floor with inlaid coral guide lines, a dark teal gaming floor glossy enough to pick up the table glow, haze in the air so beams and neon bloom naturally. The planet sign as a large internally lit fibreglass sphere with a channel-letter banner and a neon ring. The ring lights as LED halos fixed round flared column heads. Stay as shapes: the ringed-planet sign, the hexagonal girder frames, the wall of square screens, the halo rings. Become materials: flat neon colours (make them emissive with reflections on glossy floors).
+
+CUSTOM TEXTURES NEEDED: 
+  - Gaming-floor surface, dark teal, semi-gloss (no pattern is visible in the picture)
+  - Atrium floor, sage-olive green with inlaid coral-orange guide lines, satin
+  - Painted steel girder, dark olive body, deep red edge, rows of pale yellow lamp sockets, semi-gloss
+  - Internally lit orange fibreglass with swirled darker orange bands, glossy
+  - Purple lacquered wall panel, glossy
+  - Cyan emissive tabletop and stool top, frosted acrylic
+  - Game screen atlas: cyan and green pixel-style displays, emissive
+
+GENERATOR PARAMETERS: Not a generator target: no exterior, sky, ground or host body is shown, and the text says the location is unspecified. World class, radius, sea, atmosphere, clouds, biomes, moons and star are all unknown.
+
+TAKEN FROM TEXT ONLY: That patrons come from many species (partly visible); that some games use handheld controls and others a padded chair and headset; that one machine contains 'Roy's world' and a few minutes there is a lifetime; that no address is given; that the green circles 'hover' (in the picture they sit round column heads).
+
+NOT SHOWN: Any exterior, what planet or station it is on, the entrance from outside, the simulation-game cabinets, the full floor plan, the atrium ceiling. No text on this page reads as an instruction to the reader.
+

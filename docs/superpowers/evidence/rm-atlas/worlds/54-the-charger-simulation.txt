@@ -1,0 +1,63 @@
+54  The charger simulation
+section: Dreams, memories and simulations
+checked by a second reader: yes
+
+KIND: dream, memory or simulation
+
+WORTH GENERATING AS A WORLD: no: the simulated world appears only as one close-up of battlefield mud, too little to build a distinct world from; it is described as an Earth-like setting, and the garage in the other picture is interior only and belongs to the Earth entries (01 to 03).
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 x 318 px on the page.
+
+LEFT, captioned 'A soldier's experience of the simulated war': a close view from above of one figure lying on its back in mud, seen from about the hips up, filling the frame. The figure wears an olive-drab uniform with a shoulder patch and a webbing belt with pouches, and a dark green steel helmet with a black band, white tally marks and a small white drawing of a charger plug; dark maroon stains mark the uniform. All of the ground in frame is mud, drawn as overlapping, swirling lobes in three or four tones of dark grey-green with a few pale grey highlight edges, like churned, waterlogged clay. In the top-left corner is a dark rounded olive shape with stitch marks and red patches (unclear: a sandbag or a body), and another dark rounded shape just enters at the right edge. Floating over the whole frame are roughly thirty small glowing lime-green marks: tiny glyphs and digits, and taller semi-transparent vertical bars with stepped tops, which read as computer code breaking through the scene; the bars tint what lies behind them green and each mark has a small soft halo.
+
+RIGHT, captioned 'The siblings back in the garage': an eye-level view of a garage workshop corner. Two figures sit in swivel chairs with dark maroon seats, metal footrests and five-spoke bases, wearing headsets with green lights and cables. Between and behind them is a tall dark equipment rack, about 1.8 m high, with red display panels, and above it three monitors, one large between two small, showing the word ERROR in red-orange over green screens covered in darker green glyphs. A third figure stands at the left, leaning on a long grey-topped workbench with a maroon chair behind him; a second grey-topped table with a red strap hanging from it stands in the foreground. Around the room: a single fluorescent tube fixture, a wall clock half hidden behind the monitors, a cork board with pinned notes joined by red string, a pegboard of tools, a fire extinguisher, laboratory flasks holding pale purple liquid, a bench grinder or engine part at the far left, a utility sink, and a cream washing machine at the right. The walls are mauve-grey and the floor is pale grey-green concrete.
+
+PALETTE: 
+  - #1e2e2d mud, darkest lobes
+  - #2a3e34 mud, mid tone
+  - #2d403c mud, second mid tone
+  - #40534f mud, lighter lobes
+  - #657e77 mud highlight edges (thin)
+  - #33462b olive uniform
+  - #1c2a1a helmet
+  - #3a0d0a blood stains (estimated; near black-red)
+  - #5c9221 code glyphs, body
+  - #c8e83c code glyphs, bright core (estimated)
+  - #877572 garage wall
+  - #99a098 garage floor
+  - #a1a4ac workbench top
+  - #9a8a6c cork board
+  - #2e3a38 equipment rack
+  - #205010 monitor background, dark parts
+  - #328f46 monitor background, bright green parts
+  - #d8261f red display panels and ERROR lettering
+  - #3f3037 chair seats
+  - #c2c8a2 washing machine
+  - #d1afea purple liquid in the flask
+
+SKY AND LIGHT: No sky in either picture. Battlefield: dull, flat, cold light with no direction, as under heavy overcast or at dusk; the only bright things are the green code marks, which glow with small halos and tint what is directly behind them but do not light the mud. Garage: even, slightly cool fluorescent light from one overhead tube fixture, plus red and green glow from the monitors and panels.
+
+TERRAIN: Seen: only a patch of mud about 2 m across. It is wet, churned and without stones, plants or standing water, drawn in swirling lobes that suggest thick, sticky clay that has been trodden and shelled. No landforms, horizon or relief are visible, so slope and scale beyond the patch are unknown.
+
+WATER AND WEATHER: The mud is saturated but no pools, rain or puddles are drawn. No weather is shown. Garage: none.
+
+LIFE: None shown. No plants in the mud.
+
+BUILT THINGS: Battlefield: none in frame apart from the soldier's kit (steel helmet, olive uniform, webbing with pouches). Garage: two swivel chairs fitted with footrests and arm clamps; two wired headsets; one rack about 1.8 m by 0.7 m with red screens, cabling and a keypad; three wall-mounted monitors, the centre one about 0.9 m wide; workbench about 0.9 m high with drawers; a second work table in the foreground; household machines and shelves.
+
+PHOTOREAL TRANSLATION: If any of the simulated world is built, treat it as a real Earth battlefield in the First World War manner: waterlogged grey-brown clay churned into a slurry, boot prints and shell craters with standing water, splintered tree stumps, wire and sandbags, under a low, featureless overcast with drizzle and ground mist, colours drained to grey-green. The drawn mud swirls become real wet clay with glossy water films in the hollows and matte crumbly ridges. The simulation should be photoreal and unremarkable until it fails: keep the code as the one unreal element, small lime-green glyphs and stepped vertical bars that flicker in the air and on surfaces for a moment, emissive, semi-transparent, slightly out of register with the scene, with no light cast on the world. The surveillance streets, office, prison and launch facility the text lists would be plain, modern Earth architecture. The garage is an ordinary suburban garage workshop: painted drywall, sealed concrete floor with stains, laminate bench top, steel pegboard, glassware, and home-built electronics in a steel rack with CRT-style monitors.
+
+CUSTOM TEXTURES NEEDED: 
+  - Churned battlefield clay (#1e2e2d to #40534f): wet, sticky mud with swirling trodden lobes, glossy in hollows and matte on ridges, no stones
+  - Standing-water film on mud: thin, dark, mirror-smooth patches reflecting a grey sky
+  - Code glitch overlay: emissive lime-green (#5c9221 with #c8e83c cores) glyphs, digits and stepped vertical bars, semi-transparent, animated flicker
+  - Olive-drab cloth (#33462b) with dark maroon (#3a0d0a) soaked stains, matte woven fabric
+  - Garage concrete floor (#99a098): sealed, smooth, with soft oil and scuff marks, medium roughness
+  - ERROR monitor face: green (#205010 to #328f46) screen with scrolling small darker green characters and a red-orange (#d8261f) banner, emissive, slight scanlines
+
+GENERATOR PARAMETERS: Not a distinct planet. The simulation is an Earth-like world by the text's account (army, surveilled streets, prison, office, launch site): class rocky, Earth-like radius because people and buildings are human-scale and familiar, blue sea, normal blue-grey air, heavy overcast for the war zones (cloud cover near 100 percent there), one moon, yellow star. The only biome shown is a mud battlefield, which would be a small region of temperate lowland stripped of vegetation. If a variant of the atlas's Earth is generated for this entry, the only visible differences are the drained grey-green grade over the war region and the momentary green code glitches. None of the wider geography is pictured, so no new world should be generated from this page alone.
+
+TAKEN FROM TEXT ONLY: That the scene is a simulation the two are wired into as a punishment over a phone charger, and that years pass inside it; military service, streets under surveillance, a war-scarred landscape, an office, a launch facility and a prison; that the code flashes are brief; episode S08E01. No text on this page reads as an instruction to the reader.
+
+NOT SHOWN: Any wide view of the battlefield, its sky or horizon; the surveilled streets, Summer's office, the launch facility and the prison; what the simulated world looks like in peace; how large or how Earth-like it is; the equipment that runs it beyond the rack and headsets. The shapes in the top-left corner and at the right edge of the mud picture cannot be identified.
+

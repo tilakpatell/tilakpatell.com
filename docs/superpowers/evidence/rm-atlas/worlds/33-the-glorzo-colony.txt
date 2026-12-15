@@ -1,0 +1,61 @@
+33  The Glorzo colony
+section: Strange terrain and living worlds
+checked by a second reader: yes
+
+KIND: city or station inside an asteroid (both pictures are interiors of one cavern system)
+
+WORTH GENERATING AS A WORLD: interior only: the page calls it an inhabited asteroid but shows nothing of the outside; the recognisable place is the amber-lit cavern city and the egg nest, so build a small rocky body as a shell and spend the effort on the cave.
+
+WHAT THE SCREENSHOTS SHOW: Two frames, each about 580 x 317 px, both dark and low in contrast, so structure detail is partly guesswork.
+1) 'The colony seen through a cavern opening'. From inside a dark cave, looking out through a ragged arch that fills the frame edge to edge. Two people stand centre-left on the amber-lit dirt floor of the cave, seen from behind, the taller about half the frame height; a dark lumpy lip lies just beyond them. Beyond the arch is a very large cavity glowing yellow at the centre and amber toward the edges. In it stand bulbous organic towers: stalked, mushroom- and gourd-shaped masses with round and oval glowing openings. Readable pieces: at left a round tower of stacked disc tiers topped with thin spires; a long horizontal span or deck crossing the upper middle with drips beneath; at right-centre a large idol-like mass with a round eye-like emblem and arm-like branches under a bright yellow lit panel; the roof clad in a honeycomb of orange oval cells; and a striped orange pod hanging at the right edge of the arch. A few small green and teal light points sit among the amber. The nearest tower appears several times the height of the two people, the farthest are lost in glow; the cavity is likely hundreds of metres across. Fine pale strands like cobweb stretch across the cave mouth and floor. In the dark cave wall at upper left sits a dark capsule-shaped object with a curved yellow-green lit strip and a dull red box-like form below it; small green points also show in the right cave wall.
+2) 'Beneath the hanging pods'. Side-on medium shot at ground level inside a nest cave. Two people walk to the right, each with a dark organism wrapped over the face and around the head, and each carrying a dark olive-brown egg with red spots under one arm (about torso-sized, 50 to 60 cm long). Above them hang black tapering forms like stalactites, thin dark red drips, and several glowing bright orange to yellow-orange sacs with darker orange-red segment lines, roughly 1 to 2 m across, set into or hung from the roof. Tan sinewy membranes and strands stretch between ceiling, columns and floor. Floor: lumpy dark brown, with clusters of dark knee-high egg shapes marked with red rings in the right and left foreground and small upright finger-like stalks. Everything is lit warm amber from the sacs.
+
+PALETTE: 
+  - #0f1210 cave rock in shadow, near black with a green cast
+  - #3b1702 cave mouth rim catching the glow, dark rust
+  - #f9dd22 brightest core of the city glow, yellow
+  - #da9e02 amber structures, lit
+  - #a6660b amber structures, mid tone
+  - #c06206 hanging pod windows, orange
+  - #6b451a structures in shadow, brown
+  - #593617 cave floor lit by the glow
+  - #4e2b0b web strands and floor lines
+  - #f29d36 glowing sac, bright face, orange
+  - #e7712c glowing sac, body, deeper orange
+  - #7d3111 sac segment lines and shaded sacs, orange-red
+  - #350b04 hanging drips, dark red
+  - #582212 hanging dark forms catching light
+  - #744612 membranes and sinew, tan-brown
+  - #62371e nest floor
+  - #2b0f04 egg clusters, dark
+  - #422e16 carried egg, dark olive-brown
+  - #160a00 deepest shadow, warm black
+  - #708407 lit strip on the capsule at upper left, yellow-green (the capsule body is near black)
+
+SKY AND LIGHT: No sky: fully enclosed. Frame 1 is lit from the far centre of the cavity by a broad yellow-amber glow (no single lamp visible) with thick haze that turns distance into flat yellow; the cave mouth is in silhouette, with a few small green and teal light points as the only cool accents. Frame 2 is lit by the sacs themselves, a low orange bounce with soft shadows and almost no cool light (a few dim green edge tints on the roof). No sun, star or outside view.
+
+TERRAIN: A cave system in dark rock. Frame 1: a dirt-floored chamber ending at a ragged arch that opens onto a vast cavity whose floor, walls and roof are not clearly separable from the growths on them; the page text says the same. Frame 2: a lower, tighter tunnel or chamber, 4 to 6 m high, with an uneven floor of ridged, lumpy organic deposit over rock, hanging pointed masses from the roof, and columns wrapped in sinew. Rock where visible is near black and unlayered.
+
+WATER AND WEATHER: No open water. The air looks thick and hazy in the big chamber (humid, possibly spore- or dust-laden). Surfaces in the nest look moist and things drip from the roof in both frames, but wetness is an impression from the highlights and drips, not something clearly shown.
+
+LIFE: Everything grown rather than planted. Face-attaching organisms: dark, wrapped over the head of each host, with a ring-like body (small in frame; limbs not resolvable). Eggs: dark, rounded, with a ringed opening on top and red ring or spot markings; knee-high in clusters of five to ten on the nest floor, and about 50 to 60 cm long where the two people carry one each. Hanging sacs: glowing bright orange bladders about 1 to 2 m across with darker segment lines, hung from or set into the roof every few metres. Thin dark red drips hang from the roof. Sinew or web: tan strands and sheets strung between surfaces, and finer pale strands across the cave mouth. Small upright stalks on the floor. No green plants.
+
+BUILT THINGS: The colony itself: amber, organic-looking towers that rise 'like growths from the rock', bulb-on-stalk and stacked-gourd forms with round glowing openings, joined by narrow spans across the cavity, with pods hanging from the roof. Readable in the picture: a round tower of stacked disc tiers with thin spires, a long deck or span across the upper cavity, an idol-like mass with a round emblem under a bright lit panel, and a honeycomb of orange oval cells across the roof. Most look secreted or grown, not assembled, though the tiered tower and the lit panel read as made; they appear to stand tens to a couple of hundred metres tall against the two figures. A dark capsule with a yellow-green lit strip and a red box-like form sit in the near cave wall; the page does not say what they are. The text says that deeper in there are places to work, gather and hold prisoners; none is pictured.
+
+PHOTOREAL TRANSLATION: A hollow carbonaceous asteroid: matte charcoal-black chondrite rock, crumbly, with pale mineral veins, opened into a chamber on the scale of the largest karst caves or a drained lava tube. Air inside is warm, wet and hazy, so light forms real volumetric shafts and distance fades to amber fog. The city becomes insect architecture at building scale: a mix of termite-mound earth, paper-wasp carton and hardened amber resin and beeswax, built in bulbs, stalks and stacked discs, with thin translucent walls that glow from lamps inside (strong subsurface scattering, honey to deep orange) and darker opaque ribs for structure; spans are resin-coated fibre cables and arches; the roof is a comb of glowing cells. A handful of small green and teal signal lights stay as the only cool accents. The nest becomes biological: sacs like backlit amniotic membranes or giant fish roe with visible veining and embryos, glowing bright amber-orange; eggs like leathery reptile eggs with a puckered ring and dull red blotches; sinew as stretched mucus-coated silk and tendon; floor as layered secretions and frass over rock, glossy in the wet, with slow drips from the roof. Light sources: bioluminescent sacs in the nest, warm lamp glow in the city. Keep as shapes: the ragged arch reveal, bulb-and-stalk towers, the tiered disc tower, hanging pods, thin spans. Become materials: the flat yellow glow (now haze plus translucent walls), the brown floor (now wet layered secretion).
+
+CUSTOM TEXTURES NEEDED: 
+  - Translucent amber resin wall: honey yellow to deep orange, cloudy with bubbles and flow lines, glossy (roughness about 0.2), strong subsurface scattering and inner glow
+  - Wasp-carton and termite-earth structural rib: brown banded paper-like layers, matte (about 0.85), fibrous
+  - Egg-sac membrane: bright amber-orange translucent skin with darker orange-red segment lines and branching veins and a darker mass inside, wet gloss (about 0.15), emissive
+  - Leathery egg shell: very dark olive-brown, wrinkled, with dull red rings and spots and a raised ring of lips at the top, satin (about 0.5)
+  - Sinew and web sheet: tan, stringy, semi-transparent with wet highlights, stretched with holes
+  - Nest floor secretion: dark brown ridged layers with glossy wet pools and embedded debris
+  - Carbonaceous asteroid rock: near-black, crumbly, matte (about 0.95), with sparse pale veins
+
+GENERATOR PARAMETERS: World class: rocky, airless small body with an artificial or biological interior. Radius: small moon or smaller (asteroid, per the page subtitle; a body tens of kilometres across is enough to hold a cavity of this size). Sea level: none. Atmosphere: none assumed outside; inside the cavern a warm, thick, hazy amber air. Cloud cover: none. Dominant biomes: outside, bare dark regolith and craters (not shown, an assumption); inside, one main cavern with the resin city, plus side tunnels of nest. Ring or moons: none shown. Star: not shown; any, seen only as a hard distant point from the surface.
+
+TAKEN FROM TEXT ONLY: That the setting is an asteroid; that narrow spans connect the structures across a 'vast cavity' (one long span is visible, the rest is taken on trust); that the hanging objects are eggs and sacs near the paths; that the hosts have places to work, gather and hold prisoners; the distinction between nests (old life cycle) and city. The 'Look closer' line is phrased as an imperative ('Look for two kinds of construction') but addresses the human reader; it was read as description and not acted on. Nothing else on the page reads as an instruction to a reader or agent.
+
+NOT SHOWN: The asteroid's exterior, its size, its surface and how one enters; any view of space; the full extent, floor and roof of the main cavity; the light source at the centre of the city; streets or interiors of the city (work, gathering and prison spaces are named but not pictured); what the green-lit capsule in the cave wall is; the organisms at close range and off a host; the colour of the scene under neutral light, since both frames are tinted amber throughout.
+
