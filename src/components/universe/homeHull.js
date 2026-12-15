@@ -51,7 +51,7 @@ export function buildHomeHull(p, u, own, { tier = 'high', renderer = null } = {}
   const roof = door[1] + (box.y1 - d.y) * METRE;
   const top = -0.5 * s;
   const mastMat = new THREE.MeshStandardMaterial({ color: u.palette.dark, metalness: 0.6, roughness: 0.45 });
-  const mastGeo = new THREE.CylinderGeometry(s * 0.02, s * 0.03, Math.max(0.01, top - roof), 12);
+  const mastGeo = new THREE.CylinderGeometry(s * 0.007, s * 0.01, Math.max(0.01, top - roof), 16);
   const mast = new THREE.Mesh(mastGeo, mastMat);
   mast.position.y = (top + roof) / 2;
   group.add(mast);
