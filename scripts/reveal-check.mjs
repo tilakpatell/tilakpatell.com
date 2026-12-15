@@ -12,6 +12,9 @@
 //   CPU=1 NET=off node scripts/reveal-check.mjs       (no throttle: the machine's own speed)
 //   OUT=lab/reveal.json node scripts/reveal-check.mjs (every frame and request, for a chart)
 //   QUALITY=mid node scripts/reveal-check.mjs         (the detail level pinned, tp-quality; high by default)
+//   QUALITIES=low,mid,high,ultra node scripts/reveal-check.mjs (each journey at each level in turn)
+//   DATA=1 node scripts/reveal-check.mjs              (a line per run: DATA {route, quality, loaderMs, firstFrameMs,
+//                                                      overFirst10, firstViewKB, ...}, for a GPU desktop's run)
 //   SHIP=none node scripts/reveal-check.mjs           (no ship chosen; xwing by default)
 //   ANGLE=metal node scripts/reveal-check.mjs        (a Mac’s GPU, d3d11 on Windows)
 //   CHECK=1 node scripts/reveal-check.mjs             (exit 1 on a frame over BUDGET or a late fetch)
@@ -178,6 +181,7 @@ export function summarise(frames, t0, { budget: b = budget, window: w = after, a
     max: +(sorted.at(-1) ?? 0).toFixed(1),
     over: over.length,
     overFirst5: over.filter((d) => d.t - d.dt < 5000).length,
+    overFirst10: over.filter((d) => d.t - d.dt < 10000).length,
     links: dts.reduce((s, d) => s + d.links, 0),
     tex: dts.reduce((s, d) => s + d.tex, 0),
     worst: [...dts].sort((a, z) => z.dt - a.dt).slice(0, 5).map((d) => ({ t: Math.round(d.t), ms: Math.round(d.dt), links: d.links, tex: d.tex })),
@@ -186,12 +190,33 @@ export function summarise(frames, t0, { budget: b = budget, window: w = after, a
   };
 }
 
+// One run as one line of data (DATA=1): the loader's time, the first
+// frame after it, the frames over the limit that began in the first ten
+// seconds, and what the first view downloaded (every request started
+// before the reveal) against what came after.
+export function datum(r) {
+  const kb = (list) => list.reduce((s, q) => s + (q.kb ?? 0), 0);
+  return {
+    route: r.name, quality: r.quality, view: r.view, loaderMs: r.loadMs,
+    firstFrameMs: r.series?.[0]?.[0] ?? null, overFirst10: r.overFirst10, limitMs: r.limit,
+    firstViewKB: kb(r.all.filter((q) => q.t < 0)), lateKB: kb(r.all.filter((q) => q.t >= 0)), late: r.late.length,
+  };
+}
+
+// QUALITIES=low,ultra: each journey at each detail level, in turn
+const LEVELS = ['low', 'mid', 'high', 'ultra'];
+export function qualities(list, fallback) {
+  const out = (list ?? fallback).split(',').map((q) => q.trim()).filter(Boolean);
+  for (const q of out) if (!LEVELS.includes(q)) throw new Error(`Unknown quality ${q} (${LEVELS.join(', ')})`);
+  return out;
+}
+
 export function failed(run) {
   if (!run.frames || run.over || run.lateFirst5 || run.errors.length || run.log.some(([, m]) => m.includes('timed out'))) return true;
   return run.name === 'classic' && (!run.scroll?.foot || !run.scroll.frames || run.scroll.over50 > 0);
 }
 
-async function run(browser, name, base) {
+async function run(browser, name, base, quality) {
   const phone = name === 'classic';
   const cpu = Number(process.env.CPU ?? (phone || tablet ? 4 : 2));
   if (!(cpu >= 1)) throw new Error('CPU must be at least 1');
@@ -265,7 +290,7 @@ async function run(browser, name, base) {
   const long = (took.reveal.long ?? []).filter(([t]) => t >= t0 && t < t0 + after).map(([t, d]) => [Math.round(t - t0), Math.round(d)]);
   const loaf = took.probe.loaf.filter(({ t }) => t >= t0).map((entry) => ({ ...entry, t: Math.round(entry.t - t0) }));
   const all = reqs.map((r) => ({ type: r.type, status: status.get(r.id), t: Math.round(r.wall - revealWall), done: ends.has(r.id) ? Math.round(r.wall - revealWall + 1000 * (ends.get(r.id).at - r.start)) : null, kb: Math.round((ends.get(r.id)?.bytes ?? 0) / 1024), url: r.url.replace(base, '') }));
-  return { name, view: phone ? 'phone' : tablet ? 'tablet' : 'desktop', cpu, loadMs: Math.round(t0), scroll, cls: took.reveal.cls, all, ...s, late, lateFirst5: late.filter((r) => r.t < 5000).length, long, loaf, log: took.reveal.log.map(([t, m]) => [Math.round(t - t0), m]), errors };
+  return { name, quality: phone ? 'classic' : quality, view: phone ? 'phone' : tablet ? 'tablet' : 'desktop', cpu, loadMs: Math.round(t0), scroll, cls: took.reveal.cls, all, ...s, late, lateFirst5: late.filter((r) => r.t < 5000).length, long, loaf, log: took.reveal.log.map(([t, m]) => [Math.round(t - t0), m]), errors };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -285,16 +310,19 @@ if (isMain) {
   const browsers = new Map();
   const results = [];
   let red = false;
-  for (const name of names.length ? names : Object.keys(JOURNEYS)) {
+  const levels = qualities(process.env.QUALITIES, quality);
+  const jobs = (names.length ? names : Object.keys(JOURNEYS)).flatMap((name) => (name === 'classic' ? [[name, null]] : levels.map((q) => [name, q])));
+  for (const [name, q] of jobs) {
     try {
       const phone = name === 'classic';
       if (!browsers.has(phone)) browsers.set(phone, await chromium.launch({ executablePath, args: phone ? [] : [...launchArgs({ angle }), '--js-flags=--max-old-space-size=4096'] }));
       const browser = browsers.get(phone);
-      const r = await run(browser, name, base);
+      const r = await run(browser, name, base, q);
       results.push(r);
       const bad = failed(r);
       if (bad) red = true;
-      console.log(`${bad ? 'FAIL' : 'ok  '} ${name.padEnd(9)} veil ${(r.loadMs / 1000).toFixed(1)}s · frames ${r.frames} p50 ${r.p50} p95 ${r.p95} max ${r.max} ms (steady ${r.steady ?? 'unavailable'} from ${r.steadyFrames}, limit ${r.limit}) · over ${r.over} (${r.overFirst5} in 5 s) · links ${r.links} tex ${r.tex} · late ${r.late.length} (${r.lateFirst5} in 5 s) · long ${r.long.length}`);
+      if (process.env.DATA) console.log('DATA ' + JSON.stringify(datum(r)));
+      console.log(`${bad ? 'FAIL' : 'ok  '} ${name.padEnd(9)}${q ? ' ' + q.padEnd(5) : ''} veil ${(r.loadMs / 1000).toFixed(1)}s · frames ${r.frames} p50 ${r.p50} p95 ${r.p95} max ${r.max} ms (steady ${r.steady ?? 'unavailable'} from ${r.steadyFrames}, limit ${r.limit}) · over ${r.over} (${r.overFirst5} in 5 s) · links ${r.links} tex ${r.tex} · late ${r.late.length} (${r.lateFirst5} in 5 s) · long ${r.long.length}`);
       if (r.scroll) console.log('       scroll', r.scroll, 'CLS', r.cls);
       for (const [, m] of r.log) console.log('      ', m);
       for (const w of r.worst) console.log(`       worst +${w.t}ms ${w.ms}ms links ${w.links} tex ${w.tex}`);
@@ -303,7 +331,7 @@ if (isMain) {
       if (unavailable.length) console.log('       HTTP errors', unavailable.length, unavailable.slice(0, 3).map(({ url }) => url));
       for (const e of r.errors.slice(0, 3)) console.log(`       error ${e}`);
     } catch (err) {
-      results.push({ name, failure: String(err) });
+      results.push({ name, quality: q, failure: String(err) });
       red = true;
       console.log(`FAIL ${name} ${String(err).slice(0, 200)}`);
     } finally {

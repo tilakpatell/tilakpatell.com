@@ -88,3 +88,20 @@ it('keeps worker requests that the page CDP session misses, even for a repeated 
   expect(workerRequests([], requests)).toEqual(requests);
   expect(workerRequests(page, requests.slice(0, 1))).toEqual([]);
 });
+
+describe('one line of data per route and quality', () => {
+  it('names the loader, the first frame, the misses in ten seconds and the first view’s weight', async () => {
+    const { datum, qualities } = await import('./reveal-check.mjs');
+    const times = [...Array.from({ length: 150 }, (_, i) => 550 + i * 50), 9000, 9050, 12000, 12050, 16000];
+    const s = summarise(frames(times), 500, { absolute: 100 });
+    expect(s.over).toBe(3);
+    expect(s.overFirst10).toBe(2); // the one ending at 12 s began before 10 s; the one ending at 16 s did not
+    const run = { name: 'galaxy', view: 'desktop', quality: 'ultra', loadMs: 61000, ...s, lateFirst5: 0, late: [], all: [
+      { t: -40000, kb: 2048 }, { t: -1, kb: 1024 }, { t: 0, kb: 999 }, { t: 3000, kb: 50 },
+    ] };
+    expect(datum(run)).toEqual({ route: 'galaxy', quality: 'ultra', view: 'desktop', loaderMs: 61000, firstFrameMs: 50, overFirst10: 2, limitMs: 100, firstViewKB: 3072, lateKB: 1049, late: 0 });
+    expect(qualities(undefined, 'high')).toEqual(['high']);
+    expect(qualities('low, ultra', 'high')).toEqual(['low', 'ultra']);
+    expect(() => qualities('max', 'high')).toThrow(/quality/);
+  });
+});
