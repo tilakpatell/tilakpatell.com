@@ -9,8 +9,11 @@ IN FLIGHT (hand heads to the captain; never merge)
 - #2619 claude/gunboat-main @ a260e29b: the B-wing, the map's X-wing traffic, the assault gunboat, the pickups.
   Train 22. The Lambda remake was withdrawn: the game's own shuttle is in the bucket (the asset lane wires it).
 - #2643 claude/peoples-made @ a30ccf6d: the five peoples made with Meshy, drawn in the planet flight.
-- This branch, claude/model-audit: the audit table (evidence/model-audit/) and this note. Its script stays off main
-  (541d558a holds it) until it is folded into the asset lane's scripts/model-faults.mjs (with #2617).
+- This branch, claude/model-audit @ its head: the audit table (evidence/model-audit/) and this note, docs only.
+  NO PR YET and its checks were stopped by the usage limit: run the five checks once, open its PR, send the
+  captain the number. Its script stays off main (541d558a holds it) until folded into the asset lane's
+  scripts/model-faults.mjs (with #2617).
+BLOCKERS: none of mine. Usage stopped the session on 2026-12-15.
 FLAKY, NOT MINE: src/components/universe/places/dockHangarScene.test.js "holds the ship at the door's field"
 fails about half the runs on today's main base (a fixed count of flush()es for the interior); the orchestrator
 has it for the station lane.
