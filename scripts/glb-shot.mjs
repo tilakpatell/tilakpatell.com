@@ -4,7 +4,7 @@
 // sheet): each view a PNG, through the dev server (npx vite --port 5188)
 // and scripts/preview/glb-shot.html, in headless Chromium.
 //
-//   node scripts/glb-shot.mjs <file.glb> <out.png> [three,close,front,side,back,top]
+//   node scripts/glb-shot.mjs <file.glb> <out.png> [three,close,front,side,back,top] [clip [at 0..1]]
 //   shoot(file, views) → [PNG Buffer, …] (one per view), and the model's
 //                        size and triangles as `shoot.last`
 // The file is any GLB under the project (public/ is served at the root).
@@ -25,10 +25,10 @@ const H = 480;
 // render tier draws hundreds); else each shot launches and closes its own.
 // `shoot.last` has the model's size and triangles, and `errors`: every page
 // error and console error the shot saw, for a test to judge.
-export async function shoot(file, views = ['three', 'close'], { bg, look, w = W, h = H, browser: given } = {}) {
+export async function shoot(file, views = ['three', 'close'], { bg, look, clip, at, w = W, h = H, browser: given } = {}) {
   const rel = relative(ROOT, file).split('\\').join('/');
   const url = `/${rel.startsWith('public/') ? rel.slice('public/'.length) : rel}`;
-  const extra = `${bg ? `&bg=${bg}` : ''}${look ? `&look=${look}` : ''}`; // bg=ffffff: a reference picture for scripts/gen3d; look=toon: as the game draws it
+  const extra = `${bg ? `&bg=${bg}` : ''}${look ? `&look=${look}` : ''}${clip ? `&clip=${encodeURIComponent(clip)}&at=${at ?? 0.5}` : ''}`; // clip: posed mid-clip // bg=ffffff: a reference picture for scripts/gen3d; look=toon: as the game draws it
   const browser = given ?? (await shoot.launch());
   const page = await browser.newPage({ viewport: { width: w * views.length, height: h } });
   try {
@@ -51,8 +51,8 @@ export async function shoot(file, views = ['three', 'close'], { bg, look, w = W,
 shoot.launch = () => chromium.launch({ executablePath: CHROME(), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [file, out, views = 'three,close'] = process.argv.slice(2);
-  const shots = await shoot(join(process.cwd(), file), views.split(','));
+  const [file, out, views = 'three,close', clip, at] = process.argv.slice(2); // [clip [at]]: posed at that point of a clip
+  const shots = await shoot(join(process.cwd(), file), views.split(','), { clip, at });
   await sharp({ create: { width: W * shots.length, height: H, channels: 3, background: '#111' } })
     .composite(shots.map((input, i) => ({ input, left: i * W, top: 0 })))
     .png()
