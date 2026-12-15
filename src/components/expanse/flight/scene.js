@@ -35,6 +35,7 @@
 import * as THREE from 'three';
 import { creased, grain } from '../../../lib/three/grain';
 import { forwardOf } from './flightRules';
+import { LAUNCH } from '../../../lib/land/flight/launch';
 import { createLandmarks } from './landmarkScene';
 import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
@@ -195,6 +196,7 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   const wedge = shipModel({ hull: palette[1], wing: palette[2], canopy: palette[4], glow: palette[6] }, tier);
   ship.add(wedge);
   const wedgeReach = reachOf(new THREE.Box3().setFromObject(wedge));
+  let carrier = null;
   let hull = wedgeReach; // m the ship's hull reaches from its place (the boom's nearest, less the near plane)
   scene.add(ship);
   const box = new THREE.Box3();
@@ -313,6 +315,10 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
     place(s, at, dt = 0) {
       const x = s.x - at[0], y = s.y - at[1], z = s.z - at[2];
       ship.position.set(x, y, z);
+      if (carrier) {
+        const { root, site } = carrier;
+        root.position.set(site.x - at[0], site.keel - at[1], site.z - at[2]);
+      }
       euler.set(s.pitch, s.yaw, -s.roll);
       ship.quaternion.setFromEuler(euler);
       // (the seat's blend runs on foot too: back in the ship, the view is the one it was left in;
@@ -387,7 +393,22 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
       }
       landmarks.update(s, at, dt);
     },
-    wear(model, { scale = 1, rest = 0, chase = 1 } = {}) {
+    hideStandIn() {
+      wedge.visible = false;
+    },
+    wear(model, { scale = 1, rest = 0, chase = 1, site = null } = {}) {
+      // A held Destroyer stays on the chart while the fighter has the chase.
+      // The bay light belongs to its keel, independent of the moving pilot.
+      const root = site ? new THREE.Group() : ship;
+      if (site) {
+        root.name = 'flight-carrier';
+        root.rotation.y = site.heading;
+        const lamp = new THREE.PointLight(0xdfe8ff, 320, 45);
+        lamp.position.set(0, LAUNCH.height + 10, LAUNCH.bay);
+        root.add(lamp);
+        carrier = { root, site };
+        scene.add(root);
+      }
       const worn = new THREE.Group();
       worn.name = 'flight-ship-worn';
       worn.scale.setScalar(scale);
@@ -400,28 +421,43 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
         worn.position.set(0, 0, 0);
         worn.updateMatrixWorld(true);
         box.makeEmpty();
-        worn.traverseVisible((o) => {
-          if (!o.isMesh || o.isSkinnedMesh || !o.geometry) return;
+        // (a Destroyer's built frame is hidden until its hull file mounts, heroShip.js: its parts still give
+        // the camera its reach, so the model's own switch is not read, only what is hidden inside it)
+        const shown = (o) => {
+          for (let p = o; p && p !== model; p = p.parent) if (!p.visible) return false;
+          return true;
+        };
+        worn.traverse((o) => {
+          if (!o.isMesh || o.isSkinnedMesh || !o.geometry || !shown(o)) return;
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
           box.union(part.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
         });
         if (Number.isFinite(box.min.y)) {
-          worn.position.y = -rest - box.min.y;
+          worn.position.y = -(site ? 0 : rest) - box.min.y;
           box.translate(new THREE.Vector3(0, worn.position.y, 0));
-          hull = reachOf(box);
-          // A capital ship replacing the wedge would put the old eye inside its hull.
-          if (boom.length() < hull + NEAR.chase) primed = false;
+          if (!site) {
+            hull = reachOf(box);
+            // A capital ship replacing the wedge would put the old eye inside its hull.
+            if (boom.length() < hull + NEAR.chase) primed = false;
+          }
         }
-        ship.add(worn);
+        root.add(worn);
       };
       fit();
-      wedge.visible = false;
-      chaseBy = chase;
+      if (!site) {
+        wedge.visible = false;
+        chaseBy = chase;
+      }
       return {
         fit,
         off() {
           worn.removeFromParent();
           worn.remove(model);
+          if (site) {
+            root.removeFromParent();
+            carrier = null;
+            return;
+          }
           wedge.visible = true;
           chaseBy = 1;
           hull = wedgeReach;

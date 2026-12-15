@@ -477,6 +477,19 @@ describe('createRuntime', () => {
     expect(world.update).toHaveBeenCalledWith({ n: 1 });
   });
 
+  it('keeps the old world when the next world requires a successful first draw', async () => {
+    const { rt, loop } = make();
+    const old = fakeWorld({ wants: () => true });
+    await rt.mount({ id: 'old', create: () => old }, {}, fakeHost());
+    loop.tick(0);
+    const next = fakeWorld({ requirePrepare: true, prepare: async () => { throw new Error('no ground'); } });
+    const onBuilt = vi.fn();
+    expect(await rt.handover({ id: 'next', create: () => next }, {}, fakeHost(), { onBuilt })).toBe(false);
+    expect(next.dispose).toHaveBeenCalledOnce();
+    expect(onBuilt).not.toHaveBeenCalled();
+    expect(rt.current.world).toBe(old);
+  });
+
   it('handover keeps the old world drawing until the new one is ready, then fades it out', async () => {
     const { rt, loop, audio, assets } = make();
     const old = fakeWorld({ wants: () => true, handoff: () => ({ pose: 7 }) });
