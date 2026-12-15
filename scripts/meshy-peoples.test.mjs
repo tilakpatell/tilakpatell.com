@@ -159,3 +159,14 @@ describe('the tint mask', () => {
     expect(castMask(texels, { seed: 1 })).toEqual(castMask(texels, { seed: 1 }));
   });
 });
+
+describe('the swarm far off', () => {
+  it('has a far cut at its plan’s 700 triangles, and the close one is the swarm the simplifier could keep', async () => {
+    const { farCut } = await import('./meshy-peoples-fetch.mjs');
+    expect(PLANS.swarm.far).toBe(700);
+    expect(PLANS.swarm.tris).toBeGreaterThan(PLANS.swarm.far);
+    const { tris } = await farCut('public/models/universe/peoples/swarm.glb', null, PLANS.swarm.far);
+    expect(tris).toBeLessThanOrEqual(700);
+    expect(tris).toBeGreaterThan(350);
+  }, 60000);
+});

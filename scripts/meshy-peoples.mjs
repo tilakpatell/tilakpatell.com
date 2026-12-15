@@ -95,7 +95,10 @@ export const PLANS = {
   },
   swarm: {
     rig: null,
-    tris: 700,
+    // (its thin wings hold the simplifier at about 4,300: that is the close cut, and `far`, a
+    // sloppy cut at the plan's 700, is what a cloud of them draws past arm's length)
+    tris: 4400,
+    far: 700,
     tex: 512,
     length: 1,
     prompt: `A small alien flying insect drone the size of a hand: a hard glossy beetle-like shell, four short stiff translucent wings spread wide, one large round glowing eye at the front, hooked mandibles, three pairs of short legs tucked under. Wings spread, seen from above at an angle. ${ALONE}`,

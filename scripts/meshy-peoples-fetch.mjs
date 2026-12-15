@@ -309,6 +309,61 @@ export async function cut(raw, out, a, { ship = false, pieces = {}, maxBytes, ct
   return { bytes, tris: trianglesOf(doc), size, mask };
 }
 
+// A far cut: the committed model cut to `tris` by meshoptimizer's sloppy simplifier, which a thin
+// part (a swarm's wings) does not hold up as the careful one does; each primitive keeps its share.
+// `out` null: measured, not written. → { tris, bytes }
+export async function farCut(file, out, tris) {
+  const io = await webIo();
+  const doc = await io.read(file);
+  await doc.transform(dequantize());
+  const { MeshoptSimplifier } = await import('meshoptimizer');
+  await MeshoptSimplifier.ready;
+  const total = trianglesOf(doc);
+  // (each vertex keeps its colour from its own place on the colour map, as the galaxy's far copies
+  // do: the sloppy cut joins triangles across the map's seams, which a map would smear)
+  const { default: sharp } = await import('sharp');
+  const pixels = new Map();
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const prim of mesh.listPrimitives()) {
+      const mat = prim.getMaterial();
+      const tex = mat?.getBaseColorTexture();
+      const uv = prim.getAttribute('TEXCOORD_0');
+      if (!tex || !uv) continue;
+      if (!pixels.has(tex)) pixels.set(tex, await sharp(Buffer.from(tex.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true }));
+      const { data, info } = pixels.get(tex);
+      const f = mat.getBaseColorFactor();
+      const n = uv.getCount();
+      const colour = new Float32Array(n * 4);
+      const t = [0, 0];
+      for (let i = 0; i < n; i++) {
+        uv.getElement(i, t);
+        const x = Math.min(info.width - 1, Math.max(0, Math.floor((t[0] - Math.floor(t[0])) * info.width)));
+        const y = Math.min(info.height - 1, Math.max(0, Math.floor((t[1] - Math.floor(t[1])) * info.height)));
+        const o = (y * info.width + x) * 3;
+        // (sRGB bytes to linear, as glTF's vertex colours are)
+        for (let k = 0; k < 3; k++) colour[4 * i + k] = ((data[o + k] / 255) ** 2.2) * f[k];
+        colour[4 * i + 3] = 1;
+      }
+      prim.setAttribute('COLOR_0', doc.createAccessor().setType('VEC4').setArray(colour).setBuffer(uv.getBuffer()));
+      mat.setBaseColorTexture(null).setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null).setEmissiveTexture(null).setBaseColorFactor([1, 1, 1, f[3]]);
+    }
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const prim of mesh.listPrimitives()) {
+      const idx = prim.getIndices();
+      const pos = prim.getAttribute('POSITION');
+      if (!idx || !pos) continue;
+      const target = Math.max(3, Math.floor((idx.getCount() * tris) / total / 3) * 3);
+      const [cut] = MeshoptSimplifier.simplifySloppy(new Uint32Array(idx.getArray()), new Float32Array(pos.getArray()), 3, null, target, 1);
+      idx.setArray(new Uint32Array(cut));
+    }
+  const { prune, weld } = await import('@gltf-transform/functions');
+  await doc.transform(weld(), prune());
+  if (!out) return { tris: trianglesOf(doc), bytes: 0 };
+  await webReady(doc, { tris, tex: 256 });
+  await io.write(out, doc);
+  return { tris: trianglesOf(doc), bytes: (await stat(out)).size };
+}
+
 // a clip file: the skeleton and its one clip, compressed; `pick` { index, name }: the one clip
 // kept of a file that holds several (Meshy's animations task gives every action in one GLB, in
 // the order they were asked), under the plan's name for it
@@ -359,6 +414,11 @@ export async function fetchPeople(n, s, ctx) {
     const r = await cut(raw, join(OUT, `${n}.glb`), a, { pieces, maxBytes: MAX_BYTES, ctx });
     console.log(`fetch    ${n.padEnd(10)} ${r.tris} tris, ${(r.bytes / 1024).toFixed(0)} KB${r.size ? `, ${r.size.join(' × ')}` : ''}`);
     credits[`meshy/peoples/${n}`] = { ...credit(n), id: e.body };
+    // (a plan with `far`: its cut for a crowd past arm's length, beside it; the body's credit covers it)
+    if (a.far) {
+      const f = await farCut(join(OUT, `${n}.glb`), join(OUT, `${n}.far.glb`), a.far);
+      console.log(`fetch    ${`${n}.far`.padEnd(10)} ${f.tris} tris, ${(f.bytes / 1024).toFixed(0)} KB`);
+    }
     // the clips: Meshy's own walk and run with a rig, and the library's by name
     if (rigged) {
       const anim = t.result?.basic_animations ?? t.output?.basic_animations ?? t.basic_animations ?? {};
