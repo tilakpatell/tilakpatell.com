@@ -32,6 +32,28 @@ const drawn = (made) => {
 describe('the fleet’s models, fitted to their size', () => {
   const glb = { xwing: { url: '/x.glb', nose: 0, built: true }, slave1: { url: '/s.glb', nose: 0, built: false } };
 
+  it('waits for the galaxy’s paint on the copy before preparing its shader', async () => {
+    const source = wide();
+    const ready = Promise.withResolvers();
+    const prepare = vi.fn();
+    const finish = vi.fn(async (_kind, root) => {
+      await ready.promise;
+      root.children[0].material.roughness = 0.95;
+    });
+    const fleet = createFleet({ glb, load: async () => source, prepare: async (holder) => prepare(holder), finish });
+    fleet.want(['xwing']);
+    await settle();
+    expect(fleet.loaded('xwing')).toBe(false);
+    expect(prepare).not.toHaveBeenCalled();
+    ready.resolve();
+    await settle();
+    expect(fleet.loaded('xwing')).toBe(true);
+    expect(finish.mock.calls[0][0]).toBe('xwing');
+    expect(source.scene.children[0].material.roughness).toBe(1);
+    expect(prepare.mock.calls[0][0].getObjectByProperty('isMesh', true).material.roughness).toBe(0.95);
+    fleet.dispose();
+  });
+
   it('fits a loaded ship by its length, nose to tail, its wings out past it', async () => {
     const fleet = createFleet({ glb, build: built(2, 0.5), load: async () => wide() });
     fleet.want(['xwing']);

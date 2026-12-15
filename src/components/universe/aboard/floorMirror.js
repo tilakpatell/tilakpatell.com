@@ -21,6 +21,7 @@
 //     target, dispose() }
 
 import * as THREE from 'three';
+import { surfaceLayer } from '../../../lib/three/light/surfaceLayer';
 
 export const MIRROR = Object.freeze({
   scale: Object.freeze({ low: 0.25, mid: 0.4, high: 0.5, ultra: 0.75 }),
@@ -145,11 +146,7 @@ export function createFloorMirror({ y = 0, level = 'high' } = {}) {
     teach(material) {
       if (!material || material.userData.deckMirror) return false;
       material.userData.deckMirror = true;
-      const before = material.onBeforeCompile;
-      const key = Object.prototype.hasOwnProperty.call(material, 'customProgramCacheKey') ? material.customProgramCacheKey : null;
-      const was = key ? null : String(before ?? '');
-      material.onBeforeCompile = (shader, renderer) => {
-        before?.call(material, shader, renderer);
+      surfaceLayer(material, 'deckMirror', (shader) => {
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = shader.vertexShader
           .replace('#include <common>', '#include <common>\nuniform mat4 uMirrorMatrix;\nvarying vec4 vMirrorUv;')
@@ -158,9 +155,7 @@ export function createFloorMirror({ y = 0, level = 'high' } = {}) {
         let f = shader.fragmentShader;
         if (!f.includes('vec3 getIBLRadiance(')) f = f.replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment);
         if (f.includes('vec3 getIBLRadiance(')) shader.fragmentShader = f.replace('vec3 getIBLRadiance(', 'vec3 getIBLRadianceEnv(').replace('void main() {', `${PARS}\nvoid main() {`);
-      };
-      material.customProgramCacheKey = () => `${key ? key.call(material) : was}|deckMirror`;
-      material.needsUpdate = true;
+      });
       return true;
     },
     watch(mesh) {

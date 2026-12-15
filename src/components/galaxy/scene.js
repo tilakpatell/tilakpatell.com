@@ -122,7 +122,8 @@ import { GUARD } from '../universe/online/protocol';
 import { paintById } from '../universe/paint';
 import { FASTEST, STOCK_LOADOUT, readLoadout, statsOf } from '../universe/outfit';
 import { SHIP_INFO, buildGalaxyShip } from './fleet';
-import { ARRIVAL, HUNTER_GLB, createModels } from './models';
+import { createHullShadow } from './hullShadow';
+import { ARRIVAL, HUNTER_GLB, createModels, finishShip } from './models';
 import { hunterModels } from './imperialFleet';
 import { createSky } from './sky';
 import { wildsSeen } from './skyBeacons';
@@ -324,6 +325,7 @@ export async function create(canvas, ctx) {
     k.userData.sun = true;
     scene.add(k, k.target);
   }
+  const hullShadow = createHullShadow(renderer, keys[0], device().detail);
   const ambient = new THREE.AmbientLight('#9fb0d8', 0.32);
   // (inside a level's area of its own, the scene under its light: areaLook.js)
   let areaLook = null;
@@ -364,7 +366,7 @@ export async function create(canvas, ctx) {
   // the system's black hole, if it has one (holes.js): drawn and traced (holeDraw.js), and its hold on you (holeFlight.js)
   const holeDraw = createHoleDraw(scene, { post, small, tier });
   const holeFlight = createHoleFlight({ hum: wellSound });
-  const fleet = createFleet({ build: buildGalaxyShip, glb: hunterModels(HUNTER_GLB) });
+  const fleet = createFleet({ build: buildGalaxyShip, glb: hunterModels(HUNTER_GLB), finish: finishShip });
   fleet.prepare = (o) => warm(o);
   // (a black hole here takes them as it takes you: the map's wells, holes.js)
   const holeWell = (x, y, z) => (state.hole ? pullAt(x, y, z, state.hole.well) : null);
@@ -2597,7 +2599,10 @@ export async function create(canvas, ctx) {
     }
     // (the map open in 3D: the holotable's drawn instead, and the flight waits)
     const held = holo.frame(ms, now, props.holo, size);
-    if (held !== null) return held;
+    if (held !== null) {
+      hullShadow.sleep();
+      return held;
+    }
     // what's sized in screen pixels follows the ratio the scene is drawn at
     // (the runtime's quality softens it: ./drawnAt.js), and the planets'
     // detail follows the sharpness
@@ -2815,6 +2820,10 @@ export async function create(canvas, ctx) {
     house.follow({ adopt: houseFrames++ % 30 === 0 });
     // the system's black hole: its light traced round it close in, its meshes giving way (holeDraw.js)
     holeDraw.frame(camera, t, { shown: Boolean(state.world?.group.visible), reduced });
+    // Fit after the ships and camera have moved. A hidden ship in the
+    // cockpit still sees the shadow on a capital beside it.
+    if (world?.group.visible && flying() && !inTunnel && !state.crash && !state.dive?.done) hullShadow.frame(camera, state.model?.group, models.slots);
+    else hullShadow.sleep();
     renderer.info.reset();
     post.render(size.w, size.h);
     if (first) {
@@ -3346,7 +3355,10 @@ export async function create(canvas, ctx) {
     setVisible(on) {
       state.shown = on;
       syncJumpPause();
-      if (!on) engine?.set({ speed: 0, on: false });
+      if (!on) {
+        hullShadow.sleep();
+        engine?.set({ speed: 0, on: false });
+      }
     },
     // a video control turned in the settings (lib/video.js): the bloom and
     // the multisampling taken live; the rest the panel offers a reload for
@@ -3360,6 +3372,7 @@ export async function create(canvas, ctx) {
     // resize, so no cleared frame and the HUD stays crisp); at the floor
     // (past its last step), the glow and the grade go
     lowerQuality(level = STEPS.length) {
+      hullShadow.setStep(level);
       // (each step the passes less sharp; the canvas keeps its size: module.js's `sharpness`)
       paced = STEPS[Math.min(level, STEPS.length - 1)];
       post.sharpness = video.fixedResolution ? 1 : paced;
@@ -3538,6 +3551,7 @@ export async function create(canvas, ctx) {
       exhaust.dispose();
       engines.dispose();
       shots.dispose();
+      hullShadow.dispose();
       disposeTree(scene);
       post.dispose();
       env?.dispose();

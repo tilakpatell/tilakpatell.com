@@ -28,6 +28,7 @@
 // roughness or outside the box.
 
 import * as THREE from 'three';
+import { surfaceLayer } from './surfaceLayer';
 
 export const BOX_FADE = 0.25;
 
@@ -73,21 +74,12 @@ const BOX = 'reflectVec = boxReflect( transformDirectionByInverseViewMatrix( ref
 
 export function boxed(m, uniforms) {
   m.userData.boxed = true;
-  const before = m.onBeforeCompile;
-  // (only the fragment shader's reflection changes: a material whose depth
-  // ../depthMask.js could draw before still draws the same depth)
-  if (before === THREE.Material.prototype.onBeforeCompile || m.userData.maskSafe) m.userData.maskSafe = true;
-  const ownKey = Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey') ? m.customProgramCacheKey : null;
-  const was = ownKey ? null : String(before ?? '');
-  m.onBeforeCompile = (shader, renderer) => {
-    before?.call(m, shader, renderer);
+  surfaceLayer(m, 'boxed', (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <envmap_physical_pars_fragment>', `${boxReflect}${BOX_VIEW}\n#include <envmap_physical_pars_fragment>`)
       .replace('#include <envmap_physical_pars_fragment>', THREE.ShaderChunk.envmap_physical_pars_fragment.replace(UNBOX, BOX));
-  };
-  m.customProgramCacheKey = () => `${ownKey ? ownKey.call(m) : was}|boxed`;
-  m.needsUpdate = true;
+  });
 }
 
 const smooth01 = (x) => {

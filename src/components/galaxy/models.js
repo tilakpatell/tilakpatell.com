@@ -29,7 +29,7 @@
 
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { device } from '../../lib/device';
+import { budget, device } from '../../lib/device';
 import { FLEET_FALCON, heroFile } from '../../lib/heroFile';
 import { gen3dUrl } from '../../lib/three/gen3d';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
@@ -41,6 +41,8 @@ import { imperialHull } from '../../lib/three/imperial';
 import { freeImperial, imperialCuts, imperialModel } from './imperialFleet';
 import { drawnHull } from '../../lib/three/drawnHull';
 import { dressShip } from '../../lib/three/shipLook';
+import { paintCapital } from '../../lib/three/capitalPaint';
+import { plateShip } from './hullPlates';
 
 // The Star Destroyer and the six TIEs are the site’s own (lib/three/imperial.js),
 // at every level and range: their rows name the masters, and load() below
@@ -93,7 +95,7 @@ export const MODELS = {
   // and 4,096 normal and metal-roughness maps inside), nose to -x as it came;
   // mid and low fetch its 40,000-triangle light cut, awing.lo.glb (lib/three/
   // lighter.js), and every tier's far copy is baked from it. `asMade`: its
-  // maps say how rough and how metal each texel is, so tune() leaves its
+  // maps say how rough and how metal each texel is, so finishShip() leaves its
   // factors at the export's (docs/assets/awing.md)
   // `mid`: its light cut again, drawn on a desktop from MID_REACH lengths
   // out, so a battle's A-wings past a few lengths cost 40,000 triangles each
@@ -412,7 +414,9 @@ const bare = (m) => !m.map && !m.emissiveMap && m.color?.getHex() === 0xffffff;
 // `asMade` keeps its surfaces as they were made, its glow alone turned up:
 // a map is the truth, and the clamp would scale every texel of it; the
 // X-wing's glass, rough 0.04, and its steel are what its cut gave them)
-function tune(root, { asMade = false } = {}) {
+export async function finishShip(kind, root, { asMade = false } = MODELS[kind] ?? {}) {
+  paintCapital(root, kind);
+  await plateShip(root, kind);
   root.traverse((o) => {
     if (!o.isMesh || !o.material) return;
     for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
@@ -421,15 +425,15 @@ function tune(root, { asMade = false } = {}) {
         if ('metalness' in m) m.metalness = Math.max(m.metalness, 0.45);
         if ('roughness' in m) m.roughness = Math.min(m.roughness, 0.6);
       }
-      if ('roughness' in m && !asMade) m.roughness = Math.min(Math.max(m.roughness ?? 1, 0.35), 0.75);
-      if (/glow|light|engine/i.test(m.name) && m.emissive) {
+      if ('roughness' in m && !asMade && !m.userData.plated) m.roughness = Math.min(Math.max(m.roughness ?? 1, 0.35), 0.75);
+      if (!m.userData.hull && /glow|light|engine/i.test(m.name) && m.emissive) {
         if (m.emissive.getHex() === 0) m.emissive.copy(m.color);
         m.emissiveIntensity = 3.2;
-      } else if (m.emissiveMap) m.emissiveIntensity = 2.2;
+      } else if (!m.userData.hull && m.emissiveMap) m.emissiveIntensity = 2.2;
     }
   });
   // (every layer the file holds bound, in its colour space, sharp, in shadow: lib/three/shipLook.js)
-  dressShip(root);
+  dressShip(root, { anisotropy: budget().aniso });
 }
 
 // centred, nose to +z (a turn of `nose` about y), 1 long nose to tail (or 1
@@ -470,7 +474,7 @@ function tinted(root, color) {
     const swap = (m) => {
       if (!swapped.has(m)) {
         const n = m.clone();
-        if (n.color && n.toneMapped !== false && !/glow|light|engine/i.test(n.name)) n.color.multiply(c);
+        if (n.color && n.toneMapped !== false && (n.userData.hull || !/glow|light|engine/i.test(n.name))) n.color.multiply(c);
         swapped.set(m, n);
       }
       return swapped.get(m);
@@ -527,6 +531,9 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       const model = await imperialModel(kind, cut, fetchModel).catch(() => null);
       if (!model) return;
       try {
+        // Only Low uses the single distant mesh as its close ship too.
+        // Retain its vertex colours and share the fleet’s small maps.
+        if (!dead && kind === 'destroyer' && cuts.length === 1) await plateShip(model.holder, kind, { size: 512 });
         if (!dead && prepare) await prepare(model.holder);
       } catch {
         freeImperial(model);
@@ -553,13 +560,14 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     const cuts = imperialCuts(kind, LOD_NEAR);
     if (cuts.length) return loadImperial(kind, cuts);
     // (the parse is the page's, shared with the fleets and the planets' models: this
-    // works on a copy of it, which tune and normalise change as they like)
+    // works on a copy of it, which finishShip and normalise change as they like)
     const far = loadLod(kind);
     const near = fetchModel(def.url)
       .then((gltf) => (gltf && !dead ? cloneScene(gltf) : null))
       .then(async (root) => {
         if (!root) return;
-        tune(root, def);
+        await finishShip(kind, root, def);
+        if (dead) return;
         const n = normalise(root, def.nose, kind);
         // (a skinned one's copies need bones of their own: SkeletonUtils)
         root.traverse((o) => o.isSkinnedMesh && (n.skinned = true));
@@ -588,7 +596,8 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       .then(async (gltf) => {
         if (!gltf || dead) return;
         const root = cloneScene(gltf);
-        tune(root, MODELS[kind]);
+        await finishShip(kind, root);
+        if (dead) return;
         const holder = fitLike(root, full.fit);
         if (prepare) await prepare(holder);
         if (dead) return;
@@ -612,7 +621,8 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       .then(async (gltf) => {
         if (!gltf || dead) return;
         const root = cloneScene(gltf);
-        tune(root, MODELS[kind]);
+        await finishShip(kind, root);
+        if (dead) return;
         const holder = fitLike(root, full.fit);
         if (prepare) await prepare(holder);
         if (dead || loaded.get(kind) !== full) return;
@@ -631,6 +641,7 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
       .then((gltf) => {
         if (!gltf || dead) return;
         const root = gltf.scene.clone(true); // (the geometry the cache's; the material swapped on this copy only)
+        paintCapital(root, kind);
         root.traverse((o) => {
           if (!o.isMesh) return;
           if (!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
@@ -815,6 +826,10 @@ export function createModels({ prepare = null, load: fetchModel = loadGLTF, hull
     },
     // the hit shapes, for the battle (Hull | null by kind)
     hulls: shapes,
+    // The first sun follows the nearest visible capital across slot swaps.
+    get slots() {
+      return slots;
+    },
     // how many templates are built (for the tests)
     get builtCount() {
       return built.size;

@@ -1,0 +1,75 @@
+From cac009957714ce21a662fc8288a192f69b5fb544 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 15 Dec 2026 00:46:46 +0000
+Subject: [PATCH 3/4] Hand over the lava elevation
+
+Claude-Session: https://claude.ai/code/session_01HdSkfC46g45WBbRQLQptaX
+---
+ docs/elevate/handover-lava.txt | 55 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 55 insertions(+)
+ create mode 100644 docs/elevate/handover-lava.txt
+
+diff --git a/docs/elevate/handover-lava.txt b/docs/elevate/handover-lava.txt
+new file mode 100644
+index 0000000..04ef3f5
+--- /dev/null
++++ b/docs/elevate/handover-lava.txt
+@@ -0,0 +1,55 @@
++Hand-over: the `lava` elevation (branch claude/elevate-lava, astra-universe)
++
++WHAT THE SWITCH DOES (off by default; tests/elevate-baseline.mjs passes, json not re-recorded)
++- ELEVATIONS gains 'lava' (src/elevate.js; the list assertion in the baseline test was updated).
++- Flows (src/lavaflow.js). Each vent (volcanoesNear in src/volcano.js) starts its flow at its own
++  breach end, (volcanoCenterline(-run), -run) in its chart. The route is a priority flood on the CPU
++  height terrainHeight over a 30 m tangent grid: the lowest cell next to the lava is covered next, so
++  hollows fill to their spill point and flats fan out. The flood stops at a cell budget (volume) or a
++  span. The channel is the parent chain back from the farthest cell. Its lava surface is the suffix
++  maximum of the ground along the chain, so it never rises downstream. Nodes more than max(.5, d/2)
++  under the surface are pool; pools are the flooded cells below that surface.
++- Physics per node. Jeffreys: u = rho g sin(theta) d^2 / (3 eta). The width is 8 times the depth, so
++  the effusion rate Q fixes d, w and u. Viscosity: eta0 * exp(.042 K^-1 * cooling) times
++  Einstein-Roscoe (1 - phi/.6)^-2.5, with phi = .5 * cooling/150 K. Heat: a FLOWGO-style budget
++  (Harris and Rowland 2001) of radiation from crust (Tc = max(Tenv, 780 K)) and from open melt, plus
++  forced convection (25 W/m2/K x sqrt of the air column), against rho Q (cp + L dphi/dT).
++  Tenv = the world's mean temperature, so on Vey (1332 K) lava barely cools. The family constants
++  (T0, eta0, Q, span) are in src/lavafamilies.js.
++- Older flows: three DOWNFLOW episodes (2.6 m random relief at 180 m) with ages 14, 160 and 2300 yr.
++- Raster: lavaFrame snaps a 48 km window to a lattice; lavaRaster writes 512^2 RGBA half floats.
++  A = (signed distance to the centre line m, half width m, core T K, speed m/s); for pools, A.x = 0
++  and A.y = shore distance from a chamfer transform. B = (older-flow edge m, age yr, crust cover,
++  pool flag). Untouched texels take a negative neighbour's sign so filtering never fakes a zero.
++- Binding (render.js, lava worlds only): lavaUniforms puts the frame in uBasins[0..2] (c, size;
++  X, R; Y, on) and the raster in uCirculation and uSwell, both idle without a sea. No new uniform or
++  sampler. It rebuilds when the snapped window changes; off above 300 km clearance.
++- Shader: src/lavashade.js. lavaGLSLElevated is the old lavaMaterial plus a flow branch that sets
++  edge, width and stream, older-flow albedo by age, a glassy levee band, flow-aligned skin moving at
++  the real speed, clinker when fast, and rock lit with view factor w/2(w+x). lavaLightGLSL is
++  appended to lavaCoordinatesGLSL. terrain.js: under the switch, global cracks glow only over
++  molten lowlands.
++- Colour: lavaPlanck(T) = .0602 exp(23900(1/1400 - 1/T)) x chroma, relative to sunlit white. It is
++  tested within 12% of Planck through CIE 1931 for 900-2000 K. lavaAdapt gives x41.5 at night
++  (1400 K at the film shoulder) and the starlight gain/irradiance by day. lavaGround: radiative
++  balance with 1/4 redistributed.
++- lavaAt(o, n) -> {inside, edge, T, speed, age, oldEdge}, read from the same traces (test: agrees
++  with the raster). This is for the site's ship and walker.
++
++NOT DONE
++- The three-up (baseline, lava, photograph) and its named number. Only working frames exist, in
++  docs/elevations/lava/work/. Suggested places: Vey u1:mw:0:0, shield vent @0:89; ground camera at
++  -101.05357 -0.31653, 0.15 km, heading h-76.8, look -6, sun "keep" (Vey is tidally locked, deep
++  night there). Orbit leg over about -101, 0 on the night side.
++- Full npm test, npm run test:erosion and npm run build: not run on this head. The 8 tests in
++  tests/lavaflow.mjs and tests/elevate-baseline.mjs pass.
++- Levees and channels as height (a terrain version); C, D, E of the brief (steam, sea entry,
++  eruptions, lakes, orbit channels); cover-switch handover of the age field (B.y / lavaAt.age).
++- Ground photograph: USGS pages return 403 here and Commons was rate-limited; none was obtained.
++
++NOTES
++- Container: run authoring/capture/elevate.cjs with SWIFTSHADER=1 (adds --use-angle=swiftshader
++  --enable-unsafe-swiftshader) or WebGL fails. Shot spec az may be h<deg> for a compass heading.
++  Restart the dev server after adding src files (404 otherwise).
++- Io frame: NASA/JPL Galileo PIA00274 "Io Glowing in the Dark", public domain, from
++  https://images-assets.nasa.gov/image/PIA00274/PIA00274~orig.jpg (not committed).
+-- 
+2.43.0
+

@@ -1,0 +1,59 @@
+03  The replacement Earth (commonly called C-131)
+section: Earths and their doubles
+checked by a second reader: yes
+
+KIND: region of a planet (the back garden and garage of the same suburban house on a near-identical Earth)
+
+WORTH GENERATING AS A WORLD: part of another entry (entry 1, the suburban Earth template) - it is deliberately indistinguishable from it; the only landmark to add is two fresh graves in the back lawn by the boundary wall.
+
+WHAT THE SCREENSHOTS SHOW: LEFT ('Two graves behind the house'): eye-level view across a back lawn toward a boundary wall. A tall thin man in a white lab coat stands holding a spade; a shorter boy in a yellow shirt and blue trousers digs. Two shallow, roughly rectangular pits, each about 1.8 m long, lie side by side in the grass with heaps of dark soil beside them. Two bodies lie on the lawn, one at far left and one beside the right-hand pit. The wall behind is plain mauve-grey masonry, roughly shoulder height to the tall figure (about 1.6 to 1.8 m), with patches of running-bond coursing outlined (units drawn about 40 cm long, so block-sized; the text calls it brick) and a plain top edge. Above it: rounded tree and shrub crowns in dark green, two tall bright-green columnar conifers at far right, a neighbour's brown shingle roof with mauve fascia and tan wall at upper left, pale cyan sky with three small flat white clouds. A leafy shrub sits against the wall at far left. Flat midday light with no cast shadows drawn.
+
+RIGHT ('The portal reset in the garage'): eye-level interior of the garage. Six standing figures in a loose row; three of them are entirely bright green and glowing with a soft halo, the other three are normally coloured (one carries a bowl). Room: grey-brown panelled walls, pale grey-green concrete floor, two fluorescent strip fittings on the ceiling, a round wall clock, a pinboard with papers and string at upper left, a wall calendar, a counter with dark cabinets along the left wall carrying bottles and glassware, a pale utility sink and a top-loading washing machine against the back wall, a slotted metal shelving upright at far right, a plain table at left foreground, a bucket with a spray bottle at lower right. A door stands open at right onto a warmer-lit room with yellow-tan cupboards and a counter (the kitchen). The room is about 2.4 m high by the figures.
+
+PALETTE: 
+  - #bde6ea sky (pale cyan, flat)
+  - #eaeaea flat white cloud
+  - #96ba63 lawn in sun
+  - #8bb462 lawn mid
+  - #6f5a40 freshly turned soil
+  - #584732 soil inside the pits (darker)
+  - #928079 boundary wall (mauve-grey)
+  - #8c7b74 boundary wall in slight shade
+  - #40693d dark tree crowns
+  - #8bab78 light tree crowns
+  - #96c569 columnar conifers (bright yellow-green)
+  - #946f50 neighbour's roof
+  - #ae907b neighbour's wall
+  - #68625b garage wall
+  - #a1aea1 garage concrete floor
+  - #404b44 garage cabinets
+  - #87a37d washing machine / pale appliance
+  - #ac995c kitchen cupboards seen through the open door (yellow-tan)
+  - #5bd13e green glow on reset figures, core
+  - #2eb511 green glow, saturated edge
+
+SKY AND LIGHT: Seen (left): pale cyan sky #bde6ea with a few small flat white clouds, sun high and unseen, no cast shadows drawn. Seen (right): interior lit by overhead fluorescent strips, even and slightly green-grey, plus green emissive light from the three glowing figures spilling a little on the floor; warmer light in the room beyond the open door.
+
+TERRAIN: Flat mown back lawn enclosed by a masonry wall. Two fresh, roughly rectangular excavations about 1.8 x 0.7 m and perhaps 0.3 to 0.5 m deep as drawn, with ragged turf edges and loose crumbly soil heaps about 0.4 m high. Soil is mid to dark brown loam. No rock, no relief.
+
+WATER AND WEATHER: No water. Dry, fair weather with a few small clouds. Nothing further stated.
+
+LIFE: Seen: dense short lawn, bright yellow-green, with a few drawn tufts; a row of rounded broadleaf tree and large shrub crowns behind the wall, about 4 to 6 m tall, dark green; two columnar conifers at far right, taller than the broadleaf crowns and a brighter yellow-green; a small leafy shrub at far left by the wall. Human figures only.
+
+BUILT THINGS: Boundary wall about 1.7 m, mauve-grey masonry with running-bond coursing (block-sized units as drawn, 'brick' in the text) and a plain top. Neighbouring house (brown shingle roof, mauve fascia, tan wall) over the wall. Garage interior: fluorescent strip lights, wall clock, pinboard, calendar, counter with base cabinets, utility sink, top-loading washing machine, shelving, table, bucket; an open door to the kitchen with yellow-tan cupboards. Tools: two long-handled spades. Scale: tall figure about 1.85 m, his head clears the wall top by a head and shoulders.
+
+PHOTOREAL TRANSLATION: Same real suburb as entry 1, seen from the back. Ground: a watered, mown turf lawn (rye/bluegrass) in bright spring green; the graves as real spade-cut pits with sod flipped at the edges, damp dark loam with roots and stones in the spoil heaps, lighter subsoil at the bottom. Wall: real painted or bagged brick, or painted concrete block, with mortar joints showing through, slight efflorescence and a rain-stained top course; keep its warm mauve-grey so it reads against the green (the same wall turns red-brown in entry 4's sunset). Plants: maples and a laurel or lilac hedge behind the wall, two Italian cypress or arborvitae spires at one end. Air and light: clear midday sun with a few small cumulus, crisp contact shadows, light haze. Garage: real painted panelling or drywall, sealed concrete slab with oil stains, T8 fluorescent battens giving a slightly green-white cast, a warm-lit kitchen through the open door. The green figures become a volumetric emissive effect (a soft green rim light on bodies and floor), not a surface material. Kept as shapes: two parallel soil scars in a perfect lawn against a blank wall is the whole image. Become materials: wall, turf, soil.
+
+CUSTOM TEXTURES NEEDED: 
+  - Mauve-grey painted masonry garden wall: #928079 base, running-bond coursing with recessed joints (units about 20 x 40 cm as drawn), faint pale efflorescence streaks, roughness 0.85
+  - Freshly dug garden loam: #6f5a40 with darker damp clods and paler dry crumbs, small roots and pebbles, very rough, slightly glossy where wet
+  - Cut-turf edge decal: bright lawn #8bb462 ending in a ragged dark soil lip, for the grave rims
+  - Garage slab under fluorescent light: pale grey-green #a1aea1 sealed concrete, tyre marks and oil blooms, roughness 0.5
+  - Green reset glow (effect, not a surface): emissive #5bd13e core falling to #2eb511, soft halo about 10 cm
+
+GENERATOR PARAMETERS: World class: rocky, Earth twin; reuse entry 1's planet unchanged. Radius: Earth-like (it is an Earth). Sea level and colour: not shown; Earth defaults. Atmosphere: Earth-thick, clear, sky tint toward #bde6ea at the horizon. Cloud cover: low, 10 to 20 percent small fair-weather cloud. Dominant biome at the site: temperate leafy suburb, flat. Moon: one (default). Star: single G-type sun, near overhead. Site props: back lawn bounded by a 1.7 m masonry wall (the lawn's full width is not shown), two fresh graves near the wall.
+
+TAKEN FROM TEXT ONLY: That this is a near-identical reality where the infection was cured and the local counterparts had just died; that it becomes the main home; that the fatal accident happened in the garage; that the green glow marks people being reset as portal travellers; that the family later abandons the house when a creature called Mr. Frundles starts assimilating everything it bites; the designation C-131; that the boundary wall is brick (the picture shows mauve-grey masonry with block-sized units).
+
+NOT SHOWN: The front of the house and the street (the text says they match the familiar one). Anything that distinguishes this planet from entry 1 at world scale: nothing is shown or said. The full size of the garden. The later abandonment of the house and the assimilating creature are mentioned but not pictured. No night, weather or orbit view.
+

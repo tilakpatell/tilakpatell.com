@@ -39,7 +39,9 @@ import { PORTALS, portalById, portalHit, transit } from './portals';
 import { MAW, parkNear } from './maw';
 import { PULLS } from './pull';
 import { WONDERS, reachOf } from './deep';
-import { HOME_RADIUS, ORDER, POSITIONS, REACH, UNIVERSE_RADIUS, mapSectorOf } from './layout';
+import { SOLAR_SOLIDS } from './solarGoals';
+import { orbitOf } from '../../lib/space/milkyway';
+import { SUN, HOME_RADIUS, ORDER, POSITIONS, REACH, UNIVERSE_RADIUS, mapSectorOf } from './layout';
 import { MOONS, byId } from './universes';
 import { moonWay } from './words';
 import { LENGTH } from './scale';
@@ -99,10 +101,10 @@ export function hyperState({ last = null, now = 0, interdicted = false, recharge
 // What each wonder is, in a line (they have no page: the crews have their say as you pass)
 const WONDER_KIND = { portal: 'Portal', 'gas-giant': 'Gas giant', 'ice-giant': 'Ice giant', star: 'Star', 'black-hole': 'Black hole', nebula: 'Nebula', citadel: 'Space station', pulsar: 'Pulsar', binary: 'Binary star', rogue: 'Rogue planet', graveyard: 'Wreck field', vault: 'Sealed pocket' };
 const WONDER_ABOUT = {
-  aurelia: 'A ringed gas giant, bigger than any world on the map. Its rings go a long way out.',
+  aurelia: 'A ringed gas giant. Its rings go a long way out.',
   glacia: 'An ice giant: cold, blue and very quiet.',
   ember: 'An orange sun. A rocky world and an ocean planet circle close in, with the Marvel world farther out.',
-  halcyon: 'A blue sun, hot and young. The travel world takes the long way round it.',
+  halcyon: 'A hot young star with a rocky inner planet and a gas giant.',
   vesper: 'A young violet sun out of the Veil. Middle-earth takes the outermost orbit.',
   brio: 'A pale gold sun in Hero Reach. The Invincible world is its fifth planet.',
   volt: 'A blue-white sun with Cybertron at the dim edge of its light.',
@@ -122,9 +124,20 @@ const WONDER_ABOUT = {
   'rmportal-back': 'The portal home, beside the Citadel. Fly into it and you come out by the Rick and Morty planet.',
   lantern: 'A pulsar: a dead star the size of a city, spinning, two beams of light sweeping round it. Nobody goes near.',
   twins: 'Two suns, one gold and one white, close enough to share a bridge of burning gas.',
-  wanderer: 'A rogue planet the home sun caught: its farthest world, dark and ice-crusted, lit by its auroras and a thin ring of ice more than by the sun. Far out, below the disc.',
+  wanderer: 'A dark, ice-crusted rogue planet, lit by its auroras and a thin ring of ice more than by the sun. Far out, below the disc.',
   graveyard: 'A white dwarf with a field of dead ships drifting round it, from every fleet and none. Quiet.',
   vault: 'A pocket of space sealed shut, a short flight out of the home system, under a beam of amber light: a dark skin bound in three hoops, and a phone hung inside it, still lit. Solid. The phone is the lock, and it wants a password.',
+};
+const SOLAR_ABOUT = {
+  sun: 'The star at the centre of the Solar System. The ship stops well clear of its hot surface.',
+  mercury: 'The smallest planet and the closest to the Sun. Its cratered surface has almost no atmosphere.',
+  venus: 'A bright blanket of sulphuric acid clouds hides the rocky surface. Venus spins backwards.',
+  moon: 'Earth’s natural satellite. Its rotation keeps the same side facing Earth.',
+  mars: 'Iron oxides give Mars its rust colour. Look for the pale polar caps.',
+  jupiter: 'The largest planet. Bands of cloud stream in opposite directions across its face.',
+  saturn: 'An oblate gas giant encircled by thin rings of water ice and rock.',
+  uranus: 'An ice giant tilted so far that it spins on its side.',
+  neptune: 'The outermost planet. One orbit around the Sun takes about 165 Earth years.',
 };
 const wonderColor = (w) => w.color ?? w.colors?.[0] ?? (w.kind === 'black-hole' ? '#ffb070' : '#7fd6ff');
 
@@ -144,7 +157,7 @@ function systemDestination(id, name) {
 }
 const onMap = (d) => ({ ...d, sector: mapSectorOf(...d.at) });
 
-// Everywhere there is to go: the site's pages (stations round the sun), the
+// Everywhere there is to go: the site's pages (stations orbiting Earth), the
 // fandoms' worlds, the wonders out in deep space, and the galaxy's star
 // systems, through the Star Wars gate. Each { id, name, kind ('station',
 // 'world', 'wonder' or 'system'), type (in words), at, reach, color, about,
@@ -189,6 +202,11 @@ export const DESTINATIONS = [
     color: wonderColor(w),
     about: `${WONDER_ABOUT[w.id] ?? ''} ${systemLine(w.id)}`.trim(), // (a giant's system, and the Wanderer's, with the home sun's; no other wonder is a world round a star)
     to: null,
+  })),
+  ...SOLAR_SOLIDS.map(({ id, name, at, reach, color, park }) => ({
+    id, name, at, reach, color, park, kind: 'wonder', solar: true,
+    type: id === 'sun' ? 'Star' : id === 'moon' ? 'Natural satellite' : 'Planet',
+    about: SOLAR_ABOUT[id], to: null,
   })),
   ...Object.entries(SYSTEM_NAMES).map(([id, name]) => systemDestination(id, name)),
 ].map(onMap);
@@ -507,7 +525,8 @@ export function formatDistance(units) {
 export const CHART_VIEWS = {
   // (out to the furthest neighbourhood, neighbourhoods.js: on a 0.3 power, so the home system still opens up)
   all: { id: 'all', name: 'Universe', r: UNIVERSE_RADIUS * 1.08, scale: 'root', power: 0.3, sector: 'main', origin: [0, 0, 0] },
-  home: { id: 'home', name: 'Home system', r: HOME_RADIUS * 1.15, scale: 'linear', sector: 'main', origin: [0, 0, 0] },
+  solar: { id: 'solar', name: 'Solar System', r: orbitOf(30.07) * 1.2, scale: 'linear', sector: 'main', origin: SUN.at },
+  home: { id: 'home', name: 'Earth stations', r: HOME_RADIUS * 1.15, scale: 'linear', sector: 'main', origin: [0, 0, 0] },
 };
 const MARGIN = 0.47; // the chart's radius, of its width (a little room round the edge)
 export function chartRadius(r, view = CHART_VIEWS.all) {

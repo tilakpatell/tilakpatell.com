@@ -1,5 +1,7 @@
 import { fighters } from './fighters'
+import { DECK_EXPOSURE } from './rules'
 import * as T from 'three'
+import { deckLight } from './deckLight'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
@@ -15,6 +17,25 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 //
 // The deck is drawn in metres, with the hangar aperture at -Z. All detailing
 // is local geometry, including the cockpit frames and the solar collector mesh.
+// The air under the two banks of strip lamps that run the hangar's length
+// (three strips a side, 5.45 to 7.83 m out, nearly 20 m up), and the haze
+// of a room this size, as far as the launch aperture.
+// The hangar's loose things, set down by its walls and its aft end: tool
+// chests by the berths, barrels and crates stacked where the deck crews
+// left them (./force.js places the ones that stand on open deck).
+export const HANGAR_PROPS = Object.freeze([
+  { kind: 'toolchest', x: -15.6, z: 24, yaw: 1.57 }, { kind: 'toolchest', x: 15.6, z: 24, yaw: -1.57 },
+  { kind: 'toolchest', x: -15.6, z: -18, yaw: 1.57 }, { kind: 'toolchest', x: 15.6, z: -18, yaw: -1.57 },
+  { kind: 'barrel', x: -14.8, z: 26.2 }, { kind: 'barrel', x: -14, z: 27 }, { kind: 'barrel', x: -15.5, z: 27.3 },
+  { kind: 'barrel', x: 13.8, z: -20 }, { kind: 'barrel', x: 14.6, z: -20.9 },
+  { kind: 'crate', x: 14.6, z: 26, yaw: 0.2 }, { kind: 'crate', x: 15.7, z: 26.4, yaw: -0.3 }, { kind: 'crate', x: 15.1, z: 27.5, yaw: 0.9 },
+  { kind: 'crate', x: -4.6, z: 18.5, yaw: 0.4 }, { kind: 'crate', x: 4.8, z: 6.5, yaw: -0.6 }, { kind: 'barrel', x: 5.4, z: 7.3 },
+])
+export const HANGAR_AIR = Object.freeze({
+  beams: [-1, 1].map((s) => ({ at: [s * 6.64, 19.79, 0], size: [2.6, 65.3], drop: 19.8, spread: 3.6, colour: [0.74, 0.85, 1], strength: 0.55 })),
+  haze: [0.02, 0.026, 0.036], sigma: 0.022, reach: 60, exposure: DECK_EXPOSURE,
+})
+
 export function hangar(texture){
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(63, 1, .06, 360)
@@ -43,8 +64,10 @@ export function hangar(texture){
     const d=new T.DirectionalLight(c,l)
     d.position.set(x,y,z)
     scene.add(d)
+    return d
   }
-  light(3,8,-5,0xbdd8ff,2.35)
+  // Sunlight cuts through the launch aperture, grazing each row in turn.
+  const key=light(7,12,-54,0xc6deff,3.1)
   light(-4,5,4,0xfff7ef,1.06)
   for(const z of [-19,-6,7,20]){
     const p=new T.PointLight(0xd1e2ff,197,24)
@@ -447,9 +470,16 @@ export function hangar(texture){
         vec3 c=min(refl,vec3(2.4))*max(.031,.213-r*.36);
         float rails=length(vec2(abs(tile.x)-4.83,mod(tile.y+2.4,4.8)-2.4));
         c+=vec3(.026,.046,.082)*exp(-3.9*rails);
-        c+=vec3(.006,.011,.017)*(.27+2.75*r+.8*s);
-        vec2 bay=vec2(abs(tile.x)-10., mod(tile.y+9.82,12.8)-6.4);
-        c*=.44+.56*smoothstep(1.,5.,length(bay));
+        vec3 paint=vec3(.006,.011,.017)+vec3(.022,.033,.049)*getShadowMask();
+        c+=paint*(.27+2.75*r+.8*s);
+        // The plane's +Y runs towards -Z. Only the four occupied rows
+        // occlude the strip lights, with tight contact under both skids.
+        vec2 bay=vec2(abs(tile.x)-9.78,mod(-tile.y+3.,12.8)-6.4);
+        vec2 local=abs(mat2(.752,-.66,.66,.752)*bay);
+        float skid=length(max(vec2(abs(local.x-2.88)-.23,local.y-2.14),0.));
+        float parked=step(-28.6,-tile.y)*step(-tile.y,22.6);
+        float ao=.52+.48*smoothstep(1.,5.,length(bay));
+        c*=mix(1.,ao*(.27+.73*smoothstep(.0,.48,skid)),parked);
         gl_FragColor=vec4(c*(1.-.74*seam),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -606,5 +636,5 @@ export function hangar(texture){
     }
     return true
   }
-  return {scene,camera,spots,berths,bounds:[-18.4,18.4,-29.5,30.8],walkable}
+  return {scene,camera,spots,berths,bounds:[-18.4,18.4,-29.5,30.8],walkable,air:HANGAR_AIR,props:HANGAR_PROPS,dispose:deckLight(scene,key,34)}
 }

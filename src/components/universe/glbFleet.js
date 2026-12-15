@@ -23,7 +23,8 @@
 // next one ahead in the page's spare time: a fight's second pack was built in
 // its first frames, the stock having gone to the first.
 //
-// createFleet({ prepare(object) → Promise, build(kind) → model, glb, load, dress(kind, holder), taken(kind) }) → { want(kinds), loaded(kind), isModel(kind), has(kind), make(kind) → model, stock(kind, model), stocked(kind) → how many, prepare (settable), dispose() }
+// createFleet({ prepare(object) → Promise, build(kind) → model, glb, load, finish(kind, root), dress(kind, holder), taken(kind) }) → { want(kinds), loaded(kind), isModel(kind), has(kind), make(kind) → model, stock(kind, model), stocked(kind) → how many, prepare (settable), dispose() }
+// finish: the galaxy’s hunters take their own ship paint before shader preparation
 // dress: anything more a loaded model's materials are taught (the capital
 // ships' light, capitalLight.js), on its template as it comes, before its
 // shaders are made, so every copy of it shares them and none stalls a frame
@@ -133,7 +134,7 @@ function release(holder) {
 // which are models, GLB's unless another fleet has more, as the galaxy's
 // hunters are, galaxy/models.js; and `load` is the page's one parse of a
 // file, gltfCache.js, unless a test hands in its own)
-export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, load = loadGLTF, dress = null, taken = null, pause = spare } = {}) {
+export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, load = loadGLTF, finish = null, dress = null, taken = null, pause = spare } = {}) {
   const templates = {};
   const stocked = {}; // kind → built ones made ahead, handed out first
   const loading = new Set();
@@ -169,6 +170,12 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
             if (sliced) await pause();
             if (dead) return;
             const root = cloneScene(gltf);
+            // Paint and project in the original frame, before centring the hull.
+            const custom = finish && !IMPERIAL_KINDS.includes(kind);
+            if (custom) {
+              await finish(kind, root);
+              if (dead) return;
+            }
             // centred, nose to +z, 1 long nose to tail (or 1 at its biggest
             // side, for the kinds shipFit.js fits that way)
             const turn = new THREE.Group();
@@ -180,7 +187,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
             if (dead) return release(turn);
             // The light belongs to the nozzles in the file’s own frame.
             // Measure the metal alone so exhaust cannot shift the ship.
-            const ownExhaust = Boolean(lightImperial(kind, root));
+            const ownExhaust = Boolean(lightImperial(kind, root, { fill: false })); // (the map's fleet shares the one picture with the ship you fly: no fill)
             root.position.sub(box.getCenter(new THREE.Vector3()).applyAxisAngle(new THREE.Vector3(0, 1, 0), -def.nose));
             const holder = new THREE.Group();
             holder.add(turn);
@@ -189,7 +196,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
             holder.scale.setScalar(k);
             // The exported hulls already carry calibrated emissive
             // strengths. Keep the old material adjustment for older files.
-            if (!ownExhaust) root.traverse((o) => {
+            if (!ownExhaust && !custom) root.traverse((o) => {
               if (!o.isMesh || !o.material || o.userData.imperialExhaust) return;
               const m = o.material;
               if ('roughness' in m) m.roughness = Math.min(m.roughness ?? 1, 0.7);

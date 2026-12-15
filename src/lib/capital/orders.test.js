@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { ATTACKS } from './attacks';
 import { KINDS } from './batteries';
 import { BAY } from './hangar';
-import { STATION_OF, createShip, order, stepShip } from './orders';
+import { STATION_OF, createShip, damage, order, stepShip } from './orders';
 
 const MOUTH = { at: [0, -40, 0], axis: [0, -1, 0], width: 80, height: 30 };
 const IN = { at: [0, -240, 0], velocity: [0, 30, 0] };
@@ -69,5 +70,46 @@ describe('orders to a capital ship', () => {
     const ship = order(createShip({ length: 1600 }), { type: 'target', by: 'player', station: 'command', id: 'cruiser-2' }, 0).ship;
     expect(ship.target).toBe('cruiser-2');
     expect(order(ship, { type: 'target', by: 'officer', id: null }, 1).ship.target).toBeNull();
+  });
+
+  it('ready a capital attack from command on the ship’s target, its cooldown and its systems the attack’s own', () => {
+    let ship = order(createShip({ length: 1600 }), { type: 'target', by: 'officer', id: 'cruiser-3' }, 0).ship;
+    const facts = { side: 'starboard', inArc: { starboard: 3, port: 0 } };
+    expect(order(ship, { type: 'attack', by: 'player', station: 'gunnery', id: 'broadside', facts }, 0)).toMatchObject({ ok: false, why: 'station' });
+    const fired = order(ship, { type: 'attack', by: 'player', station: 'command', id: 'broadside', facts }, 10);
+    expect(fired.ok).toBe(true);
+    ship = fired.ship;
+    expect(ship.active.broadside).toBe(10 + ATTACKS.broadside.lasts);
+    expect(order(ship, { type: 'attack', by: 'officer', id: 'broadside', facts }, 20)).toMatchObject({ ok: false, why: 'cooldown' });
+    // its time up, it is off the active list; its cooldown still holds
+    ship = stepShip(ship, 0.1, 10 + ATTACKS.broadside.lasts);
+    expect(ship.active).toEqual({});
+    // a system it needs, gone
+    const effects = { shields: true, bridge: false, turn: 1, thrust: 1, launches: true, sensors: 1, tractor: false, batteries: [] };
+    expect(order(ship, { type: 'attack', by: 'officer', id: 'tractor' }, 30, { effects })).toMatchObject({ ok: false, why: 'tractor' });
+    expect(order(ship, { type: 'launch', by: 'officer' }, 30, { effects: { ...effects, launches: false } })).toMatchObject({ ok: false, why: 'hangar' });
+    expect(order(ship, { type: 'attack', by: 'officer', id: 'orbitalStrike', facts: { holding: false, ground: 'site-2' } }, 30)).toMatchObject({ ok: false, why: 'hover' });
+  });
+
+  it('lose what a knocked-out system gave, and get it back as the crew repair it', () => {
+    let ship = createShip({ length: 1600 });
+    const gun = heavyStarboard(ship);
+    // the hangar out: no launch
+    ship = damage(ship, 'hangar', 100);
+    expect(order(ship, { type: 'launch', by: 'officer' }, 0)).toMatchObject({ ok: false, why: 'hangar' });
+    // the bridge out: no broadside, no tractor
+    ship = order(ship, { type: 'target', by: 'officer', id: 'cruiser-4' }, 0).ship;
+    const facts = { side: 'starboard', inArc: { starboard: 3, port: 0 } };
+    expect(order(damage(ship, 'bridge', 100), { type: 'attack', by: 'officer', id: 'broadside', facts }, 0)).toMatchObject({ ok: false, why: 'bridge' });
+    // the battery out: it does not fire
+    expect(order(damage(ship, `battery:${gun}`, 999), { type: 'fire', by: 'officer', battery: gun, target: { dir: [1, 0, 0], small: false } }, 0)).toMatchObject({ ok: false, why: 'out' });
+    // the engines half gone: the helm turns slower
+    const slow = damage(order(ship, { type: 'course', by: 'officer', yaw: 1 }, 0).ship, 'engines', 50);
+    let s = slow;
+    for (let t = 0; t < 30; t += 0.1) s = stepShip(s, 0.1, t, { crews: 0 });
+    expect(s.motion.yawRate).toBeLessThan(slow.helm.turnMax * 0.7);
+    // the crews bring the hangar back past its line, and it launches again
+    for (let t = 0; t < 60; t += 0.5) ship = stepShip(ship, 0.5, t, { crews: 6 });
+    expect(order(ship, { type: 'launch', by: 'officer' }, 60).ok).toBe(true);
   });
 });

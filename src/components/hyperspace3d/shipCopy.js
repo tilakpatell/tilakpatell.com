@@ -34,19 +34,24 @@
 
 import * as THREE from 'three';
 import { lightImperial } from '../../lib/three/imperial';
+import { rampOn } from '../../lib/three/picture';
 
 // a model’s metal looks black with nothing round it to reflect (no
 // environment map): kept to where it still takes the light
 export const METAL = 0.45;
 
 // the classic twin of each kind of material a ship is made of (a physical
-// one drawn as standard: clear coat and sheen are lost in a tunnel)
+// one drawn as standard: clear coat and sheen are lost in a tunnel). In the
+// one picture every lit one is standard: a Lambert or Phong one as rough as
+// it was shiny, a toon one with its direct light stepped by its own gradient
+// (lib/three/picture.js's rampOn), so its drawn terminator stays and the
+// light round it reaches its shade
 const CLASSIC = {
   MeshStandardMaterial: THREE.MeshStandardMaterial,
   MeshPhysicalMaterial: THREE.MeshStandardMaterial,
-  MeshLambertMaterial: THREE.MeshLambertMaterial,
-  MeshPhongMaterial: THREE.MeshPhongMaterial,
-  MeshToonMaterial: THREE.MeshToonMaterial,
+  MeshLambertMaterial: THREE.MeshStandardMaterial,
+  MeshPhongMaterial: THREE.MeshStandardMaterial,
+  MeshToonMaterial: THREE.MeshStandardMaterial,
   MeshMatcapMaterial: THREE.MeshMatcapMaterial,
   MeshBasicMaterial: THREE.MeshBasicMaterial,
 };
@@ -108,6 +113,10 @@ export function ownMaterial(m, pictures = new Map(), metal = METAL) {
     else if (v === null || typeof v !== 'object') out[key] = v;
   }
   out.alphaTest = m.alphaTest ?? 0;
+  if (m.isMeshLambertMaterial || m.isMeshToonMaterial) out.roughness = 1;
+  // (Blinn-Phong's exponent as a GGX roughness: √(2 / (n + 2)))
+  if (m.isMeshPhongMaterial) out.roughness = Math.sqrt(2 / ((m.shininess ?? 30) + 2));
+  if (m.isMeshToonMaterial) rampOn(out, m.gradientMap ?? true);
   if ('metalness' in out) out.metalness = Math.min(out.metalness, metal);
   return fadeable(out);
 }
@@ -260,7 +269,7 @@ export function copyShip(object, { metal = METAL, same = false, adjust = null, k
   const box = new THREE.Box3().setFromObject(root);
   // An exhaust mesh must fade and be freed with its ship but never
   // contribute to the box which sets the length of a pass.
-  const exhaust = kind && lightImperial(kind, root);
+  const exhaust = kind && lightImperial(kind, root, { fill: false }); // (the ship you fly, as the map draws it: no fill on its hull, lib/three/imperial.js)
   if (exhaust) {
     exhaust.renderOrder = GLASS;
     materials.push([fadeable(exhaust.material), exhaust.material.opacity]);

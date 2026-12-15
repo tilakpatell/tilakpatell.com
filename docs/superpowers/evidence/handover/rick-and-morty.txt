@@ -1,0 +1,28 @@
+HAND-OVER: THE RICK AND MORTY LANE (2026-12-15)
+A hand-over between sessions; not a living page. Written by the lane that stops here on the owner's word (usage).
+The brief before this one: docs/superpowers/evidence/handover/rick-morty.txt (landed with #2568).
+
+DONE
+- #2568 green portal is Rick's alone: MERGED. #2558 Rick's sounds: MERGED.
+- #2527 Curve globes lit: the pocket lane's, with the captain (its head ccc277c0). planets.js, planetShading.js, rmWorlds.js are this lane's once it lands.
+- #2635 Gazorpazorp as atlas 20 (branch claude/rm-worlds-a, head 622e64f8): sky with no blue, one sun in haze, the giant red-brown neighbour, orange dust plain, dry riverbed kept for the dust-wall mission, dark rosettes, its own scans gzdust/gzplaya/gzshelf (Poly Haven re-toned by galaxy-textures.mjs's new `tone`; bf2017 sources copied from dryground/sand/redrock), globe colours in MOONS, the recipe in docs/architecture/rickmorty.md. Five checks green. With the captain.
+- #2637 Bird World a whole world (branch claude/rm-world-birdworld, head 9ab85564; contains #2635, lands after it): planets/sites/birdworld.js, BIG + MOONS big, dial -> its page, CARRIED quests read by the adventure, world/saved.js keeps retired task ids (old saves keep their story step), birdworld.test.js. Five checks green. With the captain.
+- #2650 the calibration walk bounded (branch claude/curve-loads-software, head 782b2f24): the Curve's software-GL stall (78 s -> 34 s at Ultra). Five checks green on cc8cb0eb; 782b2f24 adds one test (slow real device keeps its level), its file's tests, lint and docs green. With the captain.
+
+LEFT, IN ORDER
+1. The before/after sheets for Gazorpazorp and Bird World (several ground angles and orbit), asked by the orchestrator. Stopped mid-render. The script is easy to remake: scripts/surface-shot.mjs with HASH='#/c-137/<id>' and QUERY=calibrate=off for the ground; for orbit, open /curve and window.__CURVE__.teleport(x+18, y+6, z+22, atan2(18,22), -0.1) near curve/places.js's AT[id]. Before = main; Bird World's before is C-137's cel place at /#/c-137/birdworld (a plain screenshot). Run with nothing else on the CPU.
+2. Earth C-137 (atlas 01; id `cronenberg` kept): a surface site as Bird World was (its task `cronenberg`, the shovel and Beth, carried by CARRIED; the kit has cronhouse, croncar, cronenberg). Its globe (rmWorlds.js's flesh on Earth's coasts) waits for #2527.
+3. The audit faults after #2527: the globes' true sizes (Pluto small), moons, neighbours and suns from each spec's SKY AND LIGHT.
+4. The owner's new scope (orchestrator, 2026-12-15): PBR on everything in the show's colours, real light (the ground-lighting lane's chain), Astra's air/clouds, sea/ground/cover recoloured, weather from the weather lane's forecast (src/lib/space/forecast.js, #2620) per world: Gazorpazorp dust storms, Bird World canopy rain and mist, Earth fair cumulus. No weather code of our own.
+5. The toon loaders' PBR maps (games/kenney x21, quaternius/props x2) once the skins audit (branch claude/world-models-skins, scripts/skin-audit.known.json) is on main; take the fixed rows off it.
+6. Groups B to F per the old brief's order.
+
+KNOWN GAPS IN WHAT'S UP
+- Gazorpazorp: the dark olive pool/mud patch of the spec not drawn; the floating head waits for an owner-approved model.
+- Bird World: far hills and cones faint in the haze; sun and moon out of both shot views; the kit house model small beside the giants; no Phoenixperson (the surface engine has no story condition).
+- No orbit pictures yet for either world.
+
+BLOCKERS AND TRAPS
+- #2527 for any globe change. #2620 for weather. The skins audit for the toon-loader job.
+- Full npm test takes ~10 min and fails flakily under load (dockHangarScene); run checks with nothing else on the CPU, and never docs-entries unshare before a merge's conflicts are resolved (it reads the half-merged tree).
+- A new scan role needs a bf2017 source row and files (scans.test.js), and a test in a world folder must not import another world (health's boundary-breaks budget).

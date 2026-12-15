@@ -1,0 +1,41 @@
+HAND-OVER: Astra cover and plants lane (2026-12-15)
+
+DONE
+- #2608 (claude/astra-cover -> main): the `cover` switch, off by default. Per-pixel ground layers from a
+  rule table over six CC0 scans (rock, scree, soil, grass, snow, sand), height-joined (proved:
+  proofs/Proofs/CoverJoin.lean); snow follows the far ground's frost; desert region gives dune-coloured
+  sand; outcrop and powder respect the layers. Green on main at ad5c4b261; sent to the captain.
+  Evidence docs/superpowers/evidence/astra-cover/. Number: ground layers >2 % of frame 1 -> 4 (grassland).
+- claude/astra-plants (stacked on astra-cover, main merged in, NO PR yet), the `plants` switch:
+  blades to 30/26/22 m by level, past that the grass layer is shading (clumps, wind sheen, tilt) faded in
+  12-28 m; planting loops nearest first (cells.js, tests/cells.mjs) so full pools end at a circle;
+  stands seen from afar thin over the outer half of their reach (dist>60 m); Earth's forest map read
+  across four texels (the clouds lane's straight shrub edge is gone: day-pair.jpg); tree heights true to
+  kind (woodland.js trueToKind, tests/truescale.mjs; verified by the photoreal judge); leaves pass the
+  sky's light to their undersides (not yet re-measured).
+  Evidence so far: docs/superpowers/evidence/astra-plants/day-pair.jpg, meadow-photographs.jpg (20/100/500 m:
+  Yellowstone meadow, Jrmichae, CC BY-SA 4.0; Homestead NHP prairie, Ben1152000, CC BY-SA 4.0; Flint Hills,
+  Mike Blair/KDWP via NARA, public domain). Its README is NOT written yet.
+  Coverage at 5/20/80 m (blades only): baseline-ish near grass .24/.06/0; with the sward .24/.52-.55/0.
+
+LEFT, in order
+1. Black foliage: re-measure the leaf sky-transmission term (grove.js, 'plants') with the judge
+   (session_01HdSkfEt1XyEU1rKMyi1G6N, --src a worktree, --elevate plants); tune if still >0.05 %.
+2. Tree heights: closed for `plants` on (judge verified). Far canopy cards (canopy.js) still use their own
+   sizes: check they match the taller forms at the hand-over distance.
+3. Shimmer at 2 km: the judge re-measures without wind; take it only if it points at foliage.
+4. Plants PR: one final grassland shot with the dist>60 thinning fix (last one was killed for this stop),
+   write evidence/astra-plants/README.md (three-up: base.png | plants | the photograph group; numbers),
+   five checks on today's main, open the PR, send the number to the captain.
+5. Then: variety (clover, broadleaf, flower drifts by region, thatch, shrubs, half-buried stones), litter
+   and small relief at walking distance, alien flora that reads as organisms (subsurface, wax, wear,
+   irregular clusters), biomes for every world kind (read plates: trPlate/trPlateBelt/trSnowShift, and
+   relief slope: trReliefSlope/reliefSlope from the ground lane).
+
+HOW TO SHOOT
+Astra's harness serves a checkout: a worktree of astra-universe (claude/cover) with the site's src/astra
+files copied in, served on its own port (node build.cjs --serve 8081), then authoring/capture/elevate-shot.cjs
+(add sward:globalThis.__ASTRA_SWARD__ to its info line) or the clouds lane's elevate.cjs rig. Keep the
+copied files until the shot finishes. Site host: scripts/astra-hosted-orbit.mjs --elevate cover.
+
+BLOCKERS: none. Software GL only: about 15 min a shot, no real-chip timing.
