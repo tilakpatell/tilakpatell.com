@@ -5,7 +5,7 @@
 // passes, ./picture.js). A page error, or a room that never finishes loading, fails it.
 //
 //   node scripts/imperial-tour-check.mjs [--quality high] [--rooms bridge,corridor,hangar] [--out lab/imperial]
-//     [--port 5298] [--size 1280x720] [--root <a checkout>] [--tag new] [--bare]
+//     [--port 5298] [--size 1280x720] [--root <a checkout>] [--tag new] [--bare] [--settle <seconds>]
 //
 // --root shoots another checkout with this script (a worktree of main, for the pictures before a
 // change); its tour has no hook, so its rows carry no counts. --bare switches the chain's occlusion,
@@ -92,6 +92,8 @@ try {
         for (const k of ['air', 'bloom', 'occlusion']) if (p[k]) p[k].enabled = false;
         if (p.motes) p.motes.visible = false;
       });
+    // (--settle <s>: wait for what a room loads behind it, the training room's hologram)
+    if (args.settle) await page.waitForTimeout(Number(args.settle) * 1000);
     const views = await page.$$eval('.imperial-views button', (b) => b.map((x) => x.textContent.trim()));
     for (let i = 0; i < views.length; i++) {
       // (a frame in software can take seconds: the click waits for one)

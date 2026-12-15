@@ -21,6 +21,11 @@ describe('the training room', () => {
     expect(room.walkable(0, TRAINING.door.z - 0.3)).toBe(true);
     expect(room.emitter.radius).toBe(TRAINING.ring);
     for (const s of room.spots) expect(room.walkable(s.position[0], s.position[2])).toBe(true);
+    // the console's choice: the form of the day at Knight, then what is picked
+    expect(room.spar()).toMatchObject({ level: 1, holo: null });
+    room.choose('level', 2);
+    room.choose('form', 1);
+    expect(room.spar().level).toBe(2);
     room.dispose();
   });
 });

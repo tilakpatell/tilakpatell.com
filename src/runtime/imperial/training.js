@@ -4,6 +4,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { detailLevel } from '../../lib/detail'
 import { glow, panelMaps, roomPost } from './trainingLook'
 import { TRAINING } from './rules'
+import { hologram } from './trainingHolo'
+import { cycle, formOfDay } from './trainingSpar'
+import { FORMS } from '../../lib/combat/sevenForms.js'
+import { LEVELS } from '../../lib/combat/sevenFormsAi.js'
 
 // The training room off the corridor’s access panel: a room of the site’s own
 // design. An eight-sided chamber 18 m across and 11 m high, dark ribbed
@@ -17,7 +21,8 @@ import { TRAINING } from './rules'
 // by the panels it faces; the emitter ring and two key lights are real lights
 // with shadows, which the fight’s blades and hologram join as moving lights.
 //
-//   training(texture, { renderer }) → { scene, camera, spots, bounds, walkable, emitter, dispose }
+//   training(texture, { renderer }) → { scene, camera, spots, bounds, walkable, emitter, spar(), choose(key, dir), dispose }
+//     spar() → { level, form, holo }: the console's choice (trainingSpar.js) and the hologram (trainingHolo.js)
 //     emitter: { position, radius, light } where the hologram stands and its light
 
 const { radius: R, height: H, door: DOOR, ring: RING } = TRAINING
@@ -196,7 +201,7 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
   const cz = -(RING + 1.3)
   add('dark', box(1.4, 1.0, 0.6), 0, 0.5, cz)
   add('plate', box(1.5, 0.08, 0.72), 0, 1.04, cz + 0.05)
-  add('screen', box(1.1, 0.02, 0.4), 0, 1.09, cz + 0.08)
+  // (the console's screen is its own mesh: it shows the spar's choice)
   add('red', box(0.1, 0.02, 0.06), 0.6, 1.09, cz - 0.18)
 
   const group = new T.Group()
@@ -210,6 +215,56 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
     list.forEach((g) => g.dispose())
   }
   scene.add(group, ringMesh)
+
+  // the console: the hologram's level and form, chosen here (, and . the form, 1 2 3 the level)
+  let choice = { level: 1, form: formOfDay() }
+  const face = typeof document === 'undefined' ? { width: 512, height: 192, getContext: () => null } : Object.assign(document.createElement('canvas'), { width: 512, height: 192 })
+  const faceMap = new T.CanvasTexture(face)
+  faceMap.colorSpace = T.SRGBColorSpace
+  const paint = () => {
+    const g = face.getContext('2d')
+    if (!g) return
+    g.fillStyle = '#03070c'
+    g.fillRect(0, 0, 512, 192)
+    g.fillStyle = '#8fd0ff'
+    g.font = '600 30px sans-serif'
+    g.fillText(`FORM ${FORMS[choice.form].id} · ${FORMS[choice.form].name.toUpperCase()}`, 24, 62)
+    g.font = '24px sans-serif'
+    g.fillStyle = '#5c9ccc'
+    g.fillText(`LEVEL · ${LEVELS[choice.level].name.toUpperCase()}`, 24, 112)
+    g.fillText(choice.form === formOfDay() ? 'TODAY’S DRILL' : 'DRILL', 24, 158)
+    faceMap.needsUpdate = true
+  }
+  paint()
+  const faceLook = new T.MeshStandardMaterial({ color: 0x05080c, roughness: 0.15, metalness: 0, emissive: 0xffffff, emissiveMap: faceMap, emissiveIntensity: 1.3 })
+  const faceMesh = new T.Mesh(new T.PlaneGeometry(1.1, 0.4), faceLook)
+  faceMesh.rotation.set(-Math.PI / 2 - 0.35, 0, Math.PI) // (tilted up to whoever stands at the console, north of it)
+  faceMesh.position.set(0, 1.1, cz + 0.08)
+  scene.add(faceMesh)
+
+  // the sparring partner, loaded behind the room: the game's duelist as light on the ring
+  const aborts = new AbortController()
+  let holo = null
+  if (renderer) hologram({ renderer, signal: aborts.signal }).then((h) => {
+    if (!h || aborts.signal.aborted) return h?.dispose()
+    holo = h
+    holo.group.rotation.y = Math.PI
+    scene.add(holo.group)
+    holo.drillForm(choice.form)
+  })
+  const choose = (key, dir) => {
+    choice = key === 'level' ? { ...choice, level: dir } : cycle(choice, key, dir)
+    paint()
+    holo?.drillForm(choice.form)
+  }
+  const onKey = (e) => {
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
+    if (Math.hypot(camera.position.x, camera.position.z - cz) > 3.2) return
+    if (e.code === 'Comma') choose('form', -1)
+    else if (e.code === 'Period') choose('form', 1)
+    else if (/^Digit[123]$/.test(e.code)) choose('level', Number(e.code.slice(5)) - 1)
+  }
+  if (renderer) window.addEventListener('keydown', onKey)
 
   // light in the air: a soft shaft from the well to the ring, and dust hanging in it
   const shaftGeo = new T.CylinderGeometry(2.3, 3.3, H - 0.2, 48, 1, true)
@@ -268,6 +323,7 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
       t += dt
       for (const m of live) m.uniforms.time.value = t
       ringLight.intensity = 14 * (0.96 + 0.04 * Math.sin(t * 2.6))
+      holo?.update(dt)
     },
     // drawn through its post: occlusion, the house bloom, the tone map
     post(r, w, h) {
@@ -278,7 +334,16 @@ export function training(texture, { renderer, level = renderer ? detailLevel() :
       }
       composer.render()
     },
+    // what the console has chosen, and the hologram (null until it has loaded)
+    spar: () => ({ ...choice, holo }),
+    choose,
     dispose() {
+      aborts.abort()
+      if (renderer) window.removeEventListener('keydown', onKey)
+      holo?.dispose()
+      faceMap.dispose()
+      faceLook.dispose()
+      faceMesh.geometry.dispose()
       mirror.dispose()
       env.dispose()
       panel.dispose()

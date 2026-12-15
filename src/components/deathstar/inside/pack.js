@@ -36,6 +36,8 @@ export const PACK = {
     '/models/imperial/tie-fighter.glb', // full-size fighters on the launch racks
     '/models/imperial/tie-advanced.glb',
     '/models/imperial/tie-advanced.far.glb', // Low and Mid draw the single mesh (lib/three/imperial.js)
+    '/models/seven-forms/duelist.glb', // the training room's hologram (trainingHolo.js)
+    '/models/seven-forms/duelist.anim',
     '/models/universe/death-star.glb',
     '/models/universe/death-star.hq.glb',
     '/models/galaxy/deathstar2.glb',
