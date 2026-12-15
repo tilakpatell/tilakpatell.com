@@ -7,7 +7,7 @@
 // to the worker, not handed over: a job still out when the worker fails is
 // made here from them.
 //
-// createHullBuilds({ make }) → { build(positions, indices, { maxTris, name, property }), dispose() }
+// createHullBuilds({ make }) → { warm(), build(positions, indices, { maxTris, name, property }), dispose() }
 //   make() → a Worker, or null (a test hands in its own)
 
 import { hullFromTriangles } from './hulls';
@@ -61,6 +61,10 @@ export function createHullBuilds({ make = makeHullWorker } = {}) {
     return worker;
   };
   return {
+    // (the worker started now: the map's loading page starts it, so its start-up is not in the map's first seconds)
+    warm() {
+      start();
+    },
     build(positions, indices, opts = {}) {
       const w = start();
       if (!w) return here(positions, indices, opts);

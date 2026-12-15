@@ -94,7 +94,7 @@ export function createCurveFleet(parent, { renderer } = {}) {
   for (const kind of Object.keys(KINDS)) give(build(kind));
 
   // the portals: quads of one face, sized for a radius of 1 and scaled to each
-  const mat = createRickPortalMaterial();
+  const mat = createRickPortalMaterial({ light: true });
   const geo = new THREE.PlaneGeometry(2 * 1.08 * RICK_PORTAL_REACH, 2 * 1.08 * RICK_PORTAL_REACH);
   const portals = [];
   let portalsUsed = 0;

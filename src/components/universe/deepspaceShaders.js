@@ -386,8 +386,9 @@ void main() {
   float foot = max(length(dFdx(p)), length(dFdy(p)));
   float mu = clamp(dot(normalize(vNW), normalize(cameraPosition - vW)), 0.0, 1.0);
   vec3 disc = astraFusion(p, mu, foot, uTime, vec3(uSeed, 0.0, 0.0), uColor, -1.0);
-  float far = smoothstep(600.0, 3500.0, length(cameraPosition - vW));
-  gl_FragColor = vec4(mix(disc * 1.5, uColor * 2.3, far), 1.0);
+  // (its own surface and light from every distance: it went to a flat colour 2.3 times over from 600 to 3,500
+  // off, to be found; the owner's rule, docs/health/RULES.md, 2026-12-15, "Nothing is drawn to be found")
+  gl_FragColor = vec4(disc * 1.5, 1.0);
   #include <colorspace_fragment>
 }`;
 

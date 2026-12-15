@@ -9,8 +9,10 @@
 // opens toward where you came out (`place`'s `face`), so seen from off to one
 // side its far end stands off the middle and the mouth has depth.
 //
-// Over it a glint, a small star that keeps its size on the screen, so it's
-// found from across the system; it fades as you come up to the gate. And a
+// Nothing over it marks it from far off: it is seen at its own size, found by
+// its name or the map (the owner, 2026-12-15: "If we want to go there we will
+// see the name or open the map"; a glint that kept its size on the screen
+// across the system was taken off). A
 // gold light from its middle on whatever flies up to it (`light`, kept beside
 // the group and not in it: a light that came and went with the group would
 // change the count of lights and build every lit material again).
@@ -26,11 +28,10 @@
 // galaxy's first frames are drawn under its loading veil and the jump's
 // overlay, and a flare begun there was over before either had gone.
 //
-// createHomeGate({ small, canvasOf }) → { group, light, uniforms, place(at, face), update(t, dt, camera, shown, seen), arrive(), flash(), dispose() }
+// createHomeGate({ small }) → { group, light, uniforms, place(at, face), update(t, dt, camera, shown, seen), arrive(), flash(), dispose() }
 //   face: the way its tunnel opens ([x, y, z]: toward where you came out, or the planet)
 //   shown: false hides it and puts its light out (in a jump's tunnel, inside a level's own area)
 //   seen: false while the view is covered (the loading veil, the jump's overlay): an arrival waits
-//   canvasOf(size): a canvas to paint the glint on (the document's; a test hands its own)
 
 import * as THREE from 'three';
 import { HOME_GATE } from './homeGate';
@@ -57,55 +58,16 @@ export const GOLD_HYPERSPACE = Object.freeze({
 
 const GOLD = new THREE.Color(HOME_GATE.accent);
 const AMBER = new THREE.Color('#ff9a3d');
-const HOT = new THREE.Color('#fff0cf');
 // its light on a ship: this much at one unit off, falling with the distance (not its square: felt from further), gone by `reach`.
 // A warm kiss and no more: a hull in the sun is already near the bloom's threshold, and more would set the whole ship glowing
 const LIGHT = { power: 15, reach: 190 };
-// the glint: full from this far, gone by this near (the mouth itself is seen by then)
-const GLINT = { far: 520, near: 160 };
 // coming out by it, in seconds of it seen: `lead` for the cover's last moment (the jump's
 // overlay clearing), then open from `from` of its size over `open`, its flare gone by `glow`
 export const ARRIVE = Object.freeze({ lead: 0.5, open: 0.9, glow: 2.6, from: 0.12, flare: 1.4 });
 // (out a little past its size and back, as a door bursts open)
 const burst = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 
-const glowDot = (ctx, x, y, r, colour, core = '#ffffff', heart = 0.28) => {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, core);
-  g.addColorStop(heart, colour);
-  g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-};
-
-// the glint: a soft heart, a long streak across and a shorter one up, as a lens draws a far light
-export function paintGlint(ctx, size) {
-  const c = size / 2;
-  ctx.clearRect(0, 0, size, size);
-  ctx.globalCompositeOperation = 'lighter';
-  glowDot(ctx, c, c, c * 0.42, 'rgba(255, 255, 255, 0.4)', 'rgba(255, 255, 255, 1)', 0.22);
-  for (const [sx, sy, a] of [
-    [1, 0.035, 0.85],
-    [0.03, 0.62, 0.7],
-  ]) {
-    ctx.save();
-    ctx.translate(c, c);
-    ctx.scale(sx, sy);
-    glowDot(ctx, 0, 0, c, `rgba(255, 255, 255, ${a * 0.4})`, `rgba(255, 255, 255, ${a})`, 0.3);
-    ctx.restore();
-  }
-  ctx.globalCompositeOperation = 'source-over';
-}
-
-const documentCanvas = (size) => Object.assign(document.createElement('canvas'), { width: size, height: size });
-const smooth = (a, b, x) => {
-  const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
-  return k * k * (3 - 2 * k);
-};
-
-export function createHomeGate({ small = false, canvasOf = documentCanvas } = {}) {
+export function createHomeGate({ small = false } = {}) {
   const group = new THREE.Group();
   group.name = HOME_GATE.id;
   group.visible = false; // (till it's placed)
@@ -114,17 +76,6 @@ export function createHomeGate({ small = false, canvasOf = documentCanvas } = {}
   const mouth = buildMouth(HOME_GATE.r, { small, colours: GOLD_HYPERSPACE });
   group.add(mouth.face);
   const { uT, uPulse } = mouth.uniforms;
-
-  // found from far off: the glint, the same size on the screen wherever you are
-  const canvas = canvasOf(128);
-  paintGlint(canvas.getContext('2d'), 128);
-  const glintTex = new THREE.CanvasTexture(canvas);
-  const glintMat = new THREE.SpriteMaterial({ map: glintTex, toneMapped: false, sizeAttenuation: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-  const glint = new THREE.Sprite(glintMat);
-  glint.name = 'glint';
-  glint.renderOrder = 3; // (over the gate's crackle)
-  glint.scale.setScalar(0.08);
-  group.add(glint);
 
   // and its light on whoever comes up to it (beside the group: see the top of the file)
   const lamp = new THREE.PointLight(GOLD.clone().lerp(AMBER, 0.5), 0, LIGHT.reach, 1);
@@ -176,11 +127,7 @@ export function createHomeGate({ small = false, canvasOf = documentCanvas } = {}
       uT.value = t;
       uPulse.value = pulse + flare * 1.6;
       lamp.intensity = LIGHT.power * (0.85 + pulse * 0.15 + flare * 3);
-      if (!camera) return;
-      const off = mouth.aim(camera, group.position, front);
-      const far = smooth(GLINT.near, GLINT.far, off);
-      glintMat.color.copy(GOLD).lerp(HOT, 0.4).multiplyScalar((1.3 + pulse * 0.4) * far);
-      glint.visible = far > 0.01;
+      if (camera) mouth.aim(camera, group.position, front);
     },
     flash() {
       lit = 1;
@@ -195,8 +142,6 @@ export function createHomeGate({ small = false, canvasOf = documentCanvas } = {}
       lamp.removeFromParent();
       group.clear();
       mouth.dispose();
-      glintTex.dispose();
-      glintMat.dispose();
     },
   };
 }

@@ -70,23 +70,17 @@ void main() {
   float z = vUv.y; // 0 at the mouth, 1 at the far end
   float a = vUv.x * 6.2831853;
   vec2 ring = vec2(cos(a), sin(a));
-  // the bands: wound once round, wobbling as goo does, running away down it
+  // the throat's wall: the portal's gas wound once round and running away down it, glowing by how much of it
+  // there is (the portal's face as light: lib/three/rickPortal.js), hotter the deeper, to the light at its end
   float wob = rf_fbm(ring * 1.4 + vec2(z * 2.6 - uTime * 0.35, uTime * 0.1)) - 0.5;
-  float b = fract(z * 6.5 + vUv.x - uTime * 0.9 + wob * 0.7);
-  vec3 c = rf_paint(RF_ARM);
-  c = mix(c, rf_paint(RF_BODY), step(0.3, b));
-  c = mix(c, rf_paint(RF_LIME), step(0.68, b));
-  c = mix(c, rf_paint(RF_PALE), step(0.86, b) * step(b, 0.91));
-  // inked: a dark line where one band meets the next
-  c = mix(c, rf_paint(RF_PIT), rf_fall(0.055, 0.035, min(b, 1.0 - b)));
-  // in shade further down, in flat steps, then the light at the far end
-  c *= 1.0 - 0.18 * step(0.3, z) - 0.17 * step(0.55, z);
-  c = mix(c, rf_paint(RF_LIME), step(0.74, z));
-  c = mix(c, rf_paint(RF_PALE), step(0.84, z));
-  c = mix(c, rf_paint(RF_CORE) * 1.5, step(0.92, z));
+  float b = 0.5 + 0.5 * sin(6.2831853 * (z * 6.5 + vUv.x - uTime * 0.9 + wob * 0.7));
+  float grain = rf_fbm(vec2(vUv.x * 9.0 + wob, z * 14.0 - uTime * 1.6));
+  float dens = smoothstep(0.25, 0.85, b * 0.6 + grain * 0.4);
+  float heat = dens * dens * (0.35 + 1.6 * z);
+  vec3 c = mix(mix(vec3(0.012, 0.16, 0.02), vec3(0.13, 1.0, 0.09), smoothstep(0.0, 0.45, heat)), vec3(0.72, 1.0, 0.42), smoothstep(0.45, 1.5, heat));
+  vec3 light = c * (0.03 + 2.1 * heat) + vec3(0.8, 1.0, 0.58) * smoothstep(0.78, 1.0, z) * 9.0;
   // over the face’s middle, gone before its lip
-  gl_FragColor = vec4(c, rf_fall(0.86, 0.6, m));
-  #include <colorspace_fragment>
+  gl_FragColor = vec4(light, 1.0) * rf_fall(0.86, 0.6, m);
 }`;
 
 export function createPortalTunnel(lip) {
@@ -100,6 +94,7 @@ export function createPortalTunnel(lip) {
     fragmentShader: FRAG,
     defines: { OCTAVES: 2 },
     transparent: true,
+    premultipliedAlpha: true,
     depthWrite: false,
     side: THREE.DoubleSide,
     toneMapped: false,

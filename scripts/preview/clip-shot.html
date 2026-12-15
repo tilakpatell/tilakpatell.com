@@ -25,14 +25,14 @@
          any file so, its clips left out). -->
     <script type="module">
       import * as THREE from 'three';
-      import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-      import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+      // (the site's own loader: meshopt, and KTX2 when a file has it, as the 2017 game's people's maps are)
+      import { gltfLoader } from '/src/lib/three/gltf.js';
 
       const q = new URLSearchParams(location.search);
       const W = Number(q.get('w') ?? 240);
       const H = Number(q.get('h') ?? 320);
       const STEPS = [0, 0.25, 0.5, 0.75];
-      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+      const loader = gltfLoader();
       const gltf = await loader.loadAsync(q.get('url'));
       if (q.get('pack')) gltf.animations = (await loader.loadAsync(q.get('pack'))).animations;
       const still = !gltf.animations.length || q.has('still');

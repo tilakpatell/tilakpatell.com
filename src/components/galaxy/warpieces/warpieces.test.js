@@ -277,7 +277,7 @@ describe('a hangar run', () => {
     expect(hs.markers(below).some((m) => /Hangar/.test(m.title))).toBe(true);
     // up into it
     const live = { ...below };
-    for (let i = 0; i < 75; i++) {
+    for (let i = 0; i < Math.round(isd.size * 2.5); i++) { // (up the 0.3 of its length it starts below, at its true size)
       live.x += isd.up.x * 0.12;
       live.y += isd.up.y * 0.12;
       live.z += isd.up.z * 0.12;
@@ -291,7 +291,7 @@ describe('a hangar run', () => {
   const into = (k, hs, isd) => {
     const live = { x: isd.pos.x - isd.up.x * isd.size * 0.3, y: isd.pos.y - isd.up.y * isd.size * 0.3, z: isd.pos.z - isd.up.z * isd.size * 0.3 };
     hs.update(0.1, 0, live, []);
-    for (let i = 0; i < 75; i++) {
+    for (let i = 0; i < Math.round(isd.size * 2.5); i++) { // (up the 0.3 of its length it starts below, at its true size)
       live.x += isd.up.x * 0.12;
       live.y += isd.up.y * 0.12;
       live.z += isd.up.z * 0.12;

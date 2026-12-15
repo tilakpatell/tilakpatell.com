@@ -15,6 +15,7 @@
 //
 //   station        the nearest generated station of sector 1,0,0, whole
 //   station-mouth  the same station from in front of its hangar mouth
+//   station-sun    the same station from its sunlit side, its own shadow in the frame
 //   vault          the Vault, from outside its hoops
 //   gate           the Star Wars gate's ring
 //   graveyard      the wreck field, from its star's side
@@ -56,6 +57,25 @@ const stationView = (back, aside, up) => ({
     return { id: st.id, model: st.model, size: st.size };
   })()`,
 });
+// (a station from its sunlit side: the ship `back` of its sizes out toward the key light, `aside` and `up` off that
+// line so what it throws on itself is in the frame, nose on it; the key's way turned from the world into the map's axes)
+const sunView = (back, aside, up) => ({
+  sector: [1, 0, 0],
+  wait: 'station',
+  place: `(() => {
+    const d = window.__universeDebug;
+    const st = d.places.stations()[0];
+    let key = null;
+    d.scene.traverse((o) => { if (o.isDirectionalLight && o.castShadow && !key) key = o; });
+    const w = key.position.clone().sub(key.target.position).normalize();
+    const yaw = d.state.yaw ?? 0;
+    const dir = [w.x * Math.cos(yaw) - w.z * Math.sin(yaw), w.y, w.x * Math.sin(yaw) + w.z * Math.cos(yaw)];
+    const side = [dir[2], 0, -dir[0]];
+    const at = [0, 1, 2].map((i) => st.at[i] + (dir[i] * ${back} + side[i] * ${aside} + (i === 1 ? ${up} : 0)) * st.size);
+    d.teleport(at[0], at[1], at[2], Math.atan2(-(st.at[0] - at[0]), -(st.at[2] - at[2])), 0);
+    return { id: st.id, model: st.model, size: st.size, sun: dir };
+  })()`,
+});
 // (a place's view: the ship `off` from a point `aim` off the place's middle, nose on that point)
 const placeView = (where, off, aim = [0, 0, 0]) => ({
   place: `(async () => {
@@ -71,6 +91,7 @@ const wonder = (id) => `d.wonders.find((w) => w.id === '${id}').at`;
 const VIEWS = {
   station: stationView(3.5, 0.35, 0.3),
   'station-mouth': stationView(1.15, 0.25, 0.12),
+  'station-sun': sunView(2.8, 2, 0.45),
   vault: placeView(wonder('vault'), [330, 60, 560]),
   gate: placeView(`(await import('/src/components/universe/layout.js')).POSITIONS.starwars`, [160, 50, 420]),
   graveyard: placeView(wonder('graveyard'), [50, 25, 50], [300, 0, 300]),

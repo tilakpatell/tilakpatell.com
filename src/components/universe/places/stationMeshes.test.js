@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DETAIL, FAR, stationMeshes } from './stationMeshes';
+import { DETAIL, FAR, SHADOW, stationMeshes } from './stationMeshes';
 
 // (the hull's materials without their maps: a slot each)
 const materials = async () => Object.fromEntries(['plating', 'worn', 'dark', 'bay', 'rock', 'pane'].map((s) => [s, new THREE.MeshStandardMaterial()]).concat(['glow', 'blink'].map((s) => [s, new THREE.MeshBasicMaterial()])));
@@ -22,6 +22,15 @@ describe('a planned station’s meshes', () => {
     expect(again.blink.material).not.toBe(cut.blink.material);
     cut.dispose();
     again.dispose();
+  });
+
+  it('throws the key’s shadow from its hull and its rock and takes it there and in its bay; glass and lamps neither', async () => {
+    const cut = await stationMeshes('st-own-mining', { level: 'high', max: 1, materials });
+    const role = Object.fromEntries(cut.meshes.map((m) => [m.name.split(':')[1], [m.castShadow, m.receiveShadow]]));
+    expect(role).toEqual({ plating: [true, true], worn: [true, true], dark: [true, true], rock: [true, true], bay: [false, true], pane: [false, false], glow: [false, false], blink: [false, false] });
+    expect(SHADOW.cast).not.toContain('room');
+    expect(SHADOW.receive).not.toContain('room');
+    cut.dispose();
   });
 
   it('is the same station lighter at each level down, and lighter still far off', async () => {

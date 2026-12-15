@@ -9,9 +9,9 @@
 //   on the planet. Glacia, the ice giant, is the same made pale: softer
 //   bands under haze, a dark spot with bright clouds by it, a faint ring.
 // - Ember and Halcyon, two more suns: a boiling surface in their own colour,
-//   bright enough to bloom, a corona with streamers round it and a wide glow
-//   that grows stronger the further off you are, so from across the map each
-//   still reads as a star. Their planets orbit, lit by them: rock (craters
+//   bright enough to bloom, at their own size and light from every distance
+//   (nothing grows to be found: the owner's rule, docs/health/RULES.md,
+//   2026-12-15). Their planets orbit, lit by them: rock (craters
 //   pressed into a height map, lit with relief), ocean (seas, coasts, ice
 //   caps, clouds, the sun's glint on the water) and gas.
 // - The Maw, the black hole: a shadow of pure black, a hair-thin white-hot

@@ -59,3 +59,11 @@ The Shipyard’s showroom and the chart’s ship view share one stage (`src/comp
 
 Worse after: the Falcon’s lit side is darker, lit by its key alone. At its exterior’s own 24° it read 104 and blue-grey; the key went to 35° on the PBR review.
 
+## The key's shadow offsets in texels (2026-12-15, `claude/epic-planck-qi89fm`)
+
+The picture's key holds its shadow off a surface by half a texel of its square along the normal and three texels down the ray, at any scale, where it held fixed metres before. Software WebGL throughout.
+
+- `keyoffset-world-unlit-before.jpg`, `keyoffset-world-unlit-after.jpg`: `scripts/picture-check.mjs`'s scene from its unlit side, cropped about the shadows. Look at where each shadow meets the thing that throws it: a pixel or two darker after, nothing else (0.129% of the frame, none lighter, the same on the node renderer).
+- `keyoffset-falcon-unlit-before.jpg`, `keyoffset-falcon-unlit-after.jpg`: the Shipyard's Falcon from its unlit side, magnified, under the stage's own shadow before and the picture's after, a texel and a half along the normal for its hull. The edges are softer after (the picture's filter, radius 3 against the stage's 1.3).
+- `keyoffset-falcon-unlit-half-texel.jpg`: the same at the picture's half texel, without the hull's offset: the mottling across the top is acne, 17.7% of the hull's pixels darker. It is why the stage passes its own.
+

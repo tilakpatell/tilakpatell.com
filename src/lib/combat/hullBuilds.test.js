@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { hullFromTriangles } from './hulls';
 import { createHullBuilds } from './hullBuilds';
 
@@ -41,6 +41,14 @@ describe('hulls made in a worker', () => {
     expect(typeof out.then).toBe('function');
     expect(await out).toEqual(hullFromTriangles(positions, indices, { maxTris: 900, name: 'crate' }));
     expect(worker.posted[0]).toMatchObject({ maxTris: 900, name: 'crate' });
+  });
+
+  it('starts its worker once when warmed, before any hull is asked for', () => {
+    const make = vi.fn(() => ({ postMessage() {}, terminate() {} }));
+    const builds = createHullBuilds({ make });
+    builds.warm();
+    builds.warm();
+    expect(make).toHaveBeenCalledTimes(1);
   });
 
   it('makes it here and now where no worker can be made', () => {

@@ -4,33 +4,44 @@ public import Mathlib
 public import Proofs.Home
 
 /-!
-# The home stations' ring out of the sun's glow, proved
+# The home stations' ring, round Earth, proved
 
 The owner, 2026-12-12: "make it so the home sector is further from the sun". The six stations'
-ring (`src/components/universe/layout.js`'s `RING`) is `RING_OUT` of the sun's radius `r` out,
-by a rule: every station's whole reach, and a ship parked off it, out past where the corona
-starts to fade (`CORONA`, `fade · reach` radii: `sun.js`'s shader), and so past the star's hot
-zone (`starHeat.js`'s `hotEdge`, `edge · r`). The belt and the system's edge move out with the
-ring by `HOME_OUT`, the ring's growth. Stated over the reals, the constants as variables, and
-proved; `homeRing.test.js` holds each on the real numbers:
+ring (`src/components/universe/layout.js`'s `RING`) was set `RING_OUT` of the home sun's radius
+out, by a rule: every station's whole reach, and a ship parked off it, out past where the
+corona starts to fade. On 2026-12-14 the home system became the Solar System ("Put the home
+system things around our solar system earth etc"): Earth stands at the ring's middle, home,
+and the Sun an orbit off. The ring keeps its size, 286, in its old unit (110, `RING_UNIT`), and
+the room it is laid clear of (`RING_CLEAR`, `2.2 · 110`) is now kept round Earth. Stated over
+the reals, the constants as variables, and proved; `homeRing.test.js` holds each on the real
+numbers:
 
 * `park_clear`, `ring_clear`: a point within `reach + park` of a station on a ring `R` out is at
-  least `R − reach − park` from the sun (the triangle inequality), so a ring with
-  `fade · r + reach + park ≤ R` keeps every station, its bay and a parked ship out of the glow,
-  and, the glow past the hot zone, out of the heat by `(fade − edge) · r` more;
-* `ring_numbers`: with `r = 110`, `R = 2.6 r`, the biggest reach `36.96` and a park of `4`,
-  `2.2 r + 36.96 + 4 ≤ R` and the hot zone `1.3 r` is cleared by 102 and more;
+  least `R − reach − park` from the ring's middle (the triangle inequality), so a ring with
+  `clear + reach + park ≤ R` keeps every station, its bay and a parked ship out of the room
+  round Earth, and past anything within `edge < clear` of it;
+* `moon_clear`: the same point is no nearer the Moon, `out` from Earth, than
+  `out − R − reach − park`, so the ring lies inside the Moon's orbit and clear of its body;
+* `ring_numbers`: with the unit `110`, `R = 2.6` of it, the biggest reach `36.96` and a park
+  of `4`, `2.2 · 110 + 36.96 + 4 ≤ R`, Earth's reach (`163` and less) is inside the room by
+  half again, and the ring with a reach and a park is inside the Moon (out `1000` and more,
+  `40` and less across its radius) by `100` and more; and the Sun's hot zone (`1.3` of its
+  radius, under `1,440`) is past the ring by `100,000` and more, an orbit (`150,000`) off;
 * `belt_clear`: the belt's inside `130 · ∛3 · (110 / 75) · (39 / 28)` is past the ring and a
-  station's reach by a reach again;
+  station's reach by a reach again (the belt stays round home until it is rebuilt as the
+  main belt);
 * `chord_six`, `spaced`: six stations evenly round a ring `R` out are `2R sin(π/6) = R` apart,
   more than two reaches, so no two reach each other;
-* `hill_apart`: two bodies of a size `s` and a sun of radius `r` of one density, the Hill sphere
-  `a · (m / 3M)^(1/3) = a · (s / r) / 3^(1/3)` of each, on a ring `a` out, are apart while
-  `2 s < r`, at any ring: the stations are not one another's moons;
+* `hill_apart`: two bodies of a size `s` round a body of radius `r` of one density (Earth,
+  86), the Hill sphere `a · (m / 3M)^(1/3) = a · (s / r) / 3^(1/3)` of each, on a ring `a` out,
+  are apart while `2 s < r`, at any ring: the stations are not one another's moons;
 * `ring_year`, `ring_slower`: by Kepler's 3/2 (`lib/space/year.js`'s `yearAt`), the ring
   `HOME_OUT` wider takes `HOME_OUT ^ 3/2` as long a year, and the stations go round it slower;
-* `lit_same`: the sun's light grown as `(R / 85) ^ 1.4` and falling off as `d ^ 1.4`
-  (`scene.js`'s `sunLight`) is as bright at the ring wherever the ring is.
+* `lit_kept`: the Sun's light (`lighting.js`'s `SUN_LIGHT`, `scene.js`'s `sunLight`) is whole
+  through its system, as its key is, at the strength the home sun's light had on its ring,
+  `890 / 85 ^ 1.4` (that light fell off as `d ^ 1.4` with its strength grown with the ring, so
+  was the same at any ring); so the ring is as bright, and no ship near the Sun is lit hundreds
+  of times brighter than at home.
 -/
 
 open Real
@@ -40,15 +51,15 @@ namespace HomeRing
 public section
 
 /-- `ship.js`'s parked ship, a bay (`places/homeBays.js`) or any point within `reach + park` of
-a station `R` out from the sun is no nearer the sun than `R − reach − park`. -/
+a station `R` out from the ring's middle (Earth) is no nearer it than `R − reach − park`. -/
 theorem park_clear {X : Type*} [MetricSpace X] {sun st p : X} {R reach park : ℝ}
     (hst : dist sun st = R) (hp : dist st p ≤ reach + park) : R - reach - park ≤ dist sun p := by
   have := dist_triangle sun p st
   rw [dist_comm p st] at this
   linarith
 
-/-- The rule the ring is set by: past the glow's fade, and so past the hot zone by
-`(fade − edge) · r` more. -/
+/-- The rule the ring is set by: past the room kept round its middle, `fade · r`, and so past
+anything within `edge · r` of it by `(fade − edge) · r` more. -/
 theorem ring_clear {X : Type*} [MetricSpace X] {sun st p : X}
     {r R reach park fade edge : ℝ} (hr : 0 < r) (hfe : edge < fade)
     (hst : dist sun st = R) (hp : dist st p ≤ reach + park) (h : fade * r + reach + park ≤ R) :
@@ -58,12 +69,28 @@ theorem ring_clear {X : Type*} [MetricSpace X] {sun st p : X}
   have : edge * r < fade * r := mul_lt_mul_of_pos_right hfe hr
   linarith
 
-/-- The numbers: the sun 110, the ring 2.6 of it, the corona fading from `0.55 · 4 = 2.2` of it,
-the hot zone 1.3 of it, the biggest reach 36.96 (Home, 18.48 across, twice) and a park of 4. -/
-theorem ring_numbers :
+/-- Near the Moon: a point within `reach + park` of a station `R` out from Earth is no nearer
+the Moon, `out` from Earth, than `out − R − reach − park`. -/
+theorem moon_clear {X : Type*} [MetricSpace X] {earth moon st p : X} {R reach park out : ℝ}
+    (hst : dist earth st = R) (hm : dist earth moon = out) (hp : dist st p ≤ reach + park) :
+    out - R - reach - park ≤ dist moon p := by
+  have h1 := dist_triangle earth st p
+  have h2 := dist_triangle earth p moon
+  rw [dist_comm p moon] at h2
+  linarith
+
+/-- The numbers: the ring's unit 110, the ring 2.6 of it, the room round Earth `0.55 · 4 = 2.2`
+of it, the biggest reach 36.96 (Home, 18.48 across, twice) and a park of 4; Earth's reach
+`e ≤ 163` inside the room by half again; the Moon `out ≥ 1000` with a radius `rm ≤ 40` clear of
+the ring by 100; the Sun an orbit, 150,000, off, its hot zone `1.3 · rs` with `rs ≤ 1440`, past
+the ring by 100,000. -/
+theorem ring_numbers {e out rm rs : ℝ} (he : e ≤ 163) (hout : 1000 ≤ out) (hrm : rm ≤ 40)
+    (hrs : rs ≤ 1440) :
     (0.55 * 4 : ℝ) * 110 + 36.96 + 4 ≤ 2.6 * 110 ∧
-      (1.3 : ℝ) * 110 + 100 < 2.6 * 110 - 36.96 - 4 := by
-  constructor <;> norm_num
+      e * 1.45 < 0.55 * 4 * 110 ∧
+      (2.6 : ℝ) * 110 + 36.96 + 4 < out - rm - 100 ∧
+      (2.6 : ℝ) * 110 + 36.96 + 1.3 * rs + 100000 < 150000 := by
+  refine ⟨by norm_num, by linarith, by linarith, by linarith⟩
 
 /-- The belt's inside, grown by `∛3` (`scale.js`'s `HOME_SPREAD`), `110 / 75` (`SUN_SCALE`) and
 `39 / 28` (`HOME_OUT`, `286 / (140 · 110 / 75)`), is past the ring and a station's reach by a
@@ -109,14 +136,10 @@ theorem ring_slower {cycle K out : ℝ} (hc : 0 < cycle) (hK : 0 < K) (hout : 0 
     Home.speedAt cycle K ((39 / 28) * out) < Home.speedAt cycle K out :=
   Home.speed_slower hc hK hout (by norm_num)
 
-/-- The sun's light at the ring: `I₀ · (R / d₀) ^ p` falling off as `R ^ p` is `I₀ / d₀ ^ p`,
-whatever the ring. -/
-theorem lit_same {I d R p : ℝ} (hd : 0 < d) (hR : 0 < R) :
-    I * (R / d) ^ p / R ^ p = I / d ^ p := by
-  rw [Real.div_rpow hR.le hd.le]
-  have h1 : 0 < R ^ p := Real.rpow_pos_of_pos hR p
-  have h2 : 0 < d ^ p := Real.rpow_pos_of_pos hd p
-  field_simp
+/-- The Sun's light at home: a light whole through its system, `I · d ^ 0`, is `I` at any
+distance, as bright at the ring as the old light was. -/
+theorem lit_kept (I d : ℝ) : I * d ^ (0 : ℕ) = I := by
+  simp
 
 end
 

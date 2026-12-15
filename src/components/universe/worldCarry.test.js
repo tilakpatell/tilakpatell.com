@@ -138,7 +138,7 @@ describe('a ship carried by a hand-made world', () => {
       for (let s = 0; s <= systemOf(id).year; s += 2) {
         ship = c.step(ship, { here: id, t: T + s, dt: 2 });
         expect(heatAt(ship.x, ship.y, ship.z, sun), id).toBeNull();
-        nearest = Math.min(nearest, Math.hypot(ship.x, ship.y, ship.z));
+        nearest = Math.min(nearest, Math.hypot(ship.x - sun.at[0], ship.y - sun.at[1], ship.z - sun.at[2])); // (from the Sun, where it is)
       }
       expect(nearest - hotEdge(sun.r), id).toBeGreaterThan(SHIP.radius);
       // and it is still on its park when the year is done

@@ -73,8 +73,12 @@ export const FLEET = [
   // (lane Q: a capital the space levels assemble from its kit, at the fleet's
   // cut: scripts/bf2017-space.mjs --fleet; `turn` brings the kit's nose, along
   // its −z as the game's capitals are, to +z)
-  ['lucrehulk', 0, 'galaxy-lucrehulk', { space: 'naboo', model: 'naboo-lucrehulk', as: 'the Lucrehulk-class droid control ships', turn: Math.PI }],
-  ['lightcruiser', -Math.PI / 2, 'galaxy-lightcruiser', { space: 'fondor', model: 'fondor-arquitens', as: 'the Arquitens-class light cruisers', turn: Math.PI }],
+  ['lucrehulk', 0, 'galaxy-lucrehulk', { space: 'naboo', model: 'naboo-lucrehulk', as: 'the Lucrehulk-class droid control ships', turn: 0 }],
+  ['lightcruiser', -Math.PI / 2, 'galaxy-lightcruiser', { space: 'fondor', model: 'fondor-arquitens', as: 'the Arquitens-class light cruisers', turn: 0 }],
+  // (2026-12-15: the Lucrehulk's, the Arquitens' and the MC80's kits come
+  // with their bows along +z, as the corvette's: a turn of π flew them stern
+  // first, their engine modules leading; the test holds every kit's engines
+  // aft of its travel)
   // (lane S1: the war's other capitals from the kits, each with its ultra
   // cut beside it (`ultra`: the capital cap and the game's 1,024 maps, to
   // the bucket), over Daniel Andersson's close-up Star Destroyer and MC80,
@@ -83,7 +87,7 @@ export const FLEET = [
   // and the corvette's along +z, the Venator's along −z, the Providence's
   // along +x, each read off a shot of the written file, 2026-10-11;
   // `turn` brings it to +z)
-  ['moncal', 0, 'galaxy-moncal', { space: 'endor', model: 'endor-mc80', as: 'the Mon Calamari cruisers', turn: Math.PI, ultra: true, max: true }],
+  ['moncal', 0, 'galaxy-moncal', { space: 'endor', model: 'endor-mc80', as: 'the Mon Calamari cruisers', turn: 0, ultra: true, max: true }],
   ['venator', 0, 'galaxy-venator', { space: 'kamino', model: 'kamino-venator', as: 'the Venator-class Star Destroyers', turn: Math.PI, ultra: true, max: true }],
   ['corvette', 0, 'galaxy-corvette', { space: 'endor', model: 'corvettecr90-01', as: 'the CR90 corvettes', turn: 0, ultra: true, max: true }],
   ['providence', 0, 'galaxy-providence', { space: 'kamino', model: 'providenceclassdreadnaught-01', as: 'the Providence-class dreadnoughts', turn: Math.PI / 2, ultra: true }],

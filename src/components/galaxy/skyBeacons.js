@@ -1,23 +1,25 @@
-// The other systems' stars in a system's sky, as sky.js draws them, the
-// scene picks one with the nose (systems.js starAhead, along these) and
-// GalaxyView.jsx names them: every one of the films' and the charted
-// worlds but the one you're in, where it is from here (systems.js
-// courseTo), the nearer the bigger and brighter; and after them the nearest
-// of the uncharted (wilds.js), smaller and dimmer, each in its main star's
-// colour. Pure, tested.
+// The other systems a system's sky can take you to: every one of the films'
+// and the charted worlds but the one you're in, and after them the nearest
+// of the uncharted (wilds.js), each with the way to it from here
+// (systems.js courseTo). The scene picks one with the nose along these
+// (systems.js starAhead) and GalaxyView.jsx names the one aimed at. They are
+// not drawn: each is a star of the sky's own field (skyStars.js), at its true
+// light and colour (the owner, 2026-12-15: "I dont like how the current sky
+// highlights our custom planets ive said to remove that multiple times and
+// make the sky more natural. If we want to go there we will see the name or
+// open the map"). Pure, tested.
 //
 // The uncharted are handed in (wildsSeen, with wilds.js's wildsNear), not
 // looked up here: the sky is borrowed where there's no jumping (the universe
 // map's, the Rick and Morty page's), and wilds.js carries the atlas.
 //
-// SKY_WILDS: { within (grid squares), most }: the uncharted a sky shows
-// BEACON_MOST: how many stars a sky can have (its buffers)
-// wildsSeen(sys, wildsNear) → the uncharted its sky shows, nearest first
-// skyOthers(sys, wilds) → the systems whose stars those are, in order
-// beaconsOf(sys, wilds) → [{ id, dir: [x, y, z], size (pixels), color (hex),
-//   white (how far toward white), gain (brightness), wild }], in that order
+// SKY_WILDS: { within (grid squares), most }: the uncharted a sky can take you to
+// BEACON_MOST: how many systems a sky can take you to
+// wildsSeen(sys, wildsNear) → those uncharted, nearest first
+// skyOthers(sys, wilds) → the systems, in order
+// beaconsOf(sys, wilds) → [{ id, dir: [x, y, z], wild }], in that order: the way to each, nothing drawn
 
-import { SYSTEMS, courseTo, distance } from './systems';
+import { SYSTEMS, courseTo } from './systems';
 
 export const SKY_WILDS = Object.freeze({ within: 2.5, most: 24 });
 export const BEACON_MOST = SYSTEMS.length + SKY_WILDS.most;
@@ -30,15 +32,5 @@ export const wildsSeen = (sys, wildsNear) =>
 export const skyOthers = (sys, wilds = []) => [...SYSTEMS.filter((o) => o.id !== sys.id), ...wilds.filter((o) => o.id !== sys.id).slice(0, SKY_WILDS.most)];
 
 export function beaconsOf(sys, wilds = []) {
-  return skyOthers(sys, wilds).map((o) => {
-    const d = distance(sys, o);
-    const many = o.suns.length > 1;
-    // (an uncharted one: at most a little smaller and dimmer than the farthest of the rest, and its star's own colour)
-    if (o.wild) {
-      const near = 1 / (1 + d);
-      return { id: o.id, dir: courseTo(sys, o), size: 5 + 4 * near + (many ? 1 : 0), color: o.suns[0].color, white: 0.1, gain: 0.5 + 0.7 * near, wild: true };
-    }
-    const near = 1 / (1 + d * 0.35);
-    return { id: o.id, dir: courseTo(sys, o), size: 9 + 16 * near + (many ? 3 : 0), color: o.suns[0].color, white: 0.25, gain: 1.1 + 2.4 * near, wild: false };
-  });
+  return skyOthers(sys, wilds).map((o) => ({ id: o.id, dir: courseTo(sys, o), wild: Boolean(o.wild) }));
 }
