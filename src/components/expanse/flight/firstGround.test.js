@@ -28,6 +28,13 @@ describe('the first ground, waited for before the first frame', () => {
     expect(step).toBe(5);
   });
 
+  it('waits for local collision on a world whose visible terrain is drawn in full by Astra', async () => {
+    let step = 0;
+    const stats = () => ({ leaves: step, holes: 12, under: step >= 3 });
+    expect(await firstGround({ ask: () => step++, stats, frame, now: () => step * 1000, coverWait: 8000, depthOnly: true })).toBe(true);
+    expect(step).toBe(3);
+  });
+
   it('bounds the wait for both silent and partially loaded terrain workers', async () => {
     for (const leaves of [0, 4]) {
       let t = 0;

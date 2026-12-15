@@ -34,6 +34,25 @@ describe('the weather as nodes', () => {
     n.dispose();
   });
 
+  it('a layer takes its share by kind on both: none of it hides the layer, the others keep theirs', () => {
+    for (const W of [glsl, nodes]) {
+      const w = W.createWeather({ weather: [{ kind: 'rain' }, { kind: 'motes' }] }, { small: true });
+      const [rain, motes] = w.group.children;
+      expect([rain.visible, motes.visible]).toEqual([true, true]);
+      w.set('rain', 0);
+      expect([rain.visible, motes.visible]).toEqual([false, true]);
+      w.set('rain', 0.5);
+      w.set('snow', 1); // (a kind the world does not wear: nothing happens)
+      expect([rain.visible, motes.visible]).toEqual([true, true]);
+      // (the classic layer's opacity is its own alpha by its share, once the frame is stepped)
+      const cam = new THREE.PerspectiveCamera();
+      w.update(1, cam, () => 0, 720);
+      const u = rain.material.uniforms?.uAlpha;
+      if (u) expect(u.value).toBeCloseTo((W.KINDS.rain.alpha ?? 1) * 0.5, 5);
+      w.dispose();
+    }
+  });
+
   it('what glints is shy on both: less overhead, none against the lens, never a coin; the rest as it was', () => {
     expect(nodes.KINDS).toEqual(glsl.KINDS);
     expect(nodes.SHY).toEqual(glsl.SHY);

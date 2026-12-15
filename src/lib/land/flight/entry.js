@@ -99,3 +99,10 @@ export function canEnter(kind, hulls, bayOf) {
   if (!h || !(h.cruise > 0)) return [];
   return bayOf(kind) === 'none' ? ['hover', 'setdown'] : ['land'];
 }
+
+// Both ways of making a flight read the same choice from history. A crash
+// or an unrelated visit never launches a fighter or parks a capital ship.
+export function capitalOf(state) {
+  if (state?.from !== 'universe' || state.arrival !== 'smooth') return null;
+  return state.capital === 'hover' || state.capital === 'setdown' ? state.capital : null;
+}

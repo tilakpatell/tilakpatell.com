@@ -16,7 +16,7 @@
 //   namedAddress(id) → 'n1:<id>'
 //   namedWorldOf(row) → Astra's world for a row, registered once, or null when its base is no world
 //   namedAstraSpecOf(w, { row, force }) → the hosted spec for planetTables' row `w`, or null: no row, its
-//     switch off (unless `force`, for the checks and the shots), or its base missing
+//     switch off (unless `force`, for the checks and the shots), its base missing, or a base with no ground
 
 import { all } from '../../../astra/catalog.js';
 import { lookup } from '../../../astra/expedition.js';
@@ -24,6 +24,7 @@ import { landsOn } from '../../space/world.js';
 import { coloursOf, familyOf, profileOf } from './astraSpec.js';
 import { DRY, dryLandNear, hostedOf, placedRound } from './hosted.js';
 import { namedRow } from './namedAstra.js';
+import { chartOf } from './sphere.js';
 
 export const NAMED = 'n1:';
 export const namedAddress = (id) => `${NAMED}${id}`;
@@ -72,8 +73,9 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
     landmarks: w.landmarks ?? [],
     hero: w.hero ?? null,
     suns: w.suns ?? null,
-    kind: 'planet',
-    parent: null,
+    // (a moon where its base is one, Endor's or Yavin 4's: it goes round its base's giant, which hangs in its sky)
+    kind: o.primary ? 'moon' : 'planet',
+    parent: o.primary?.id ?? null,
     buildable: true,
     character: { kind: 'astra', geology: o.geology ?? null, sea: o.ocean ?? 0 },
     sky,
@@ -84,13 +86,21 @@ export function namedAstraSpecOf(w, { row = namedRow(w.id), force = false } = {}
     fog: { near: Math.round(1500 - 900 * sky.haze), far: Math.round(21000 - 9000 * sky.haze) },
     ground: { palette },
   };
-  // (a giant has no ground: its deck stays the site's, Astra's world seen from orbit and in its sky)
-  if (!landsOn(o)) return { ...common, pois: [], soft: true, water: null, round: null };
+  // (a giant has no ground, and its deck with everything that stands on it is the site's: until a deck can wear
+  // Astra's giant round it, a world with no ground keeps its hand-made spec whole)
+  if (!landsOn(o)) return null;
   const hosted = hostedOf(astra);
   const spot = dirOf(row.spot);
-  const at = dryLandNear(hosted, spot, DRY) ?? spot;
   const water = wet ? { kind: 'sea', level: 0, colour: palette.deep } : null;
   // (each place keeps its offset from the world's origin, which stands at the spot now)
   const pois = (w.pois ?? []).map(({ at: off, ...p }) => ({ ...p, off }));
-  return placedRound({ ...common, hosted, water, soft: false, pois, round: { radius: o.r * 1000, at } }, at);
+  const round = { radius: o.r * 1000 };
+  // (a world whose places stand over open water, Kamino's cities on their stilts: its origin is the spot itself
+  // and every place is exactly where it was, none moved to land)
+  if (row.afloat) {
+    const chart = chartOf(spot, round.radius);
+    return { ...common, hosted, water, soft: false, round: { ...round, at: spot }, pois: pois.map((p) => ({ ...p, dir: chart.toDir(p.off[0], p.off[1]), at: [...p.off] })) };
+  }
+  const at = dryLandNear(hosted, spot, DRY) ?? spot;
+  return placedRound({ ...common, hosted, water, soft: false, pois, round: { ...round, at } }, at);
 }

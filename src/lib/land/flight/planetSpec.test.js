@@ -170,7 +170,9 @@ describe('TERRAIN_VERSION', () => {
 // Measured on the 37 authored worlds before routing the thirteen seeded
 // worlds through the spherical generator. Includes five ground samples,
 // the original fields, life and clutter kits for each handcrafted map.
-const ROSTER_LOCK = '081c4df7';
+// (Measured again, 081c4df7 before, when the row `cronenberg` took its atlas
+// name, Earth C-137: its one changed field; no ground, life or kit moved.)
+const ROSTER_LOCK = 'ce7b8115';
 const ROSTER_KEYS = ['id', 'name', 'seed', 'type', 'climate', 'biomes', 'pois', 'pits', 'palette', 'clutter', 'step', 'soft', 'ground', 'water', 'fog', 'landmarks', 'hero'];
 const ROSTER_POINTS = [[0, 0], [1234.5, -987.25], [-15000, 8000], [30000, 30000], [-4321, -27000]];
 function rosterHash() {

@@ -278,6 +278,8 @@ export async function renderer(canvas,host={}){
  coverQuality=quality
  let ratio=Math.min(v.dpr,4096/w,4096/h),W=Math.max(2,Math.round(w*ratio)),H=Math.max(2,Math.round(h*ratio))
  const kept=host.gl?{autoClear:gl.autoClear,toneMapping:gl.toneMapping,target:gl.getRenderTarget()}:null
+ // A failed first draw gives the shared renderer back to the map too.
+ try {
  if(kept){const size=gl.getDrawingBufferSize(new T.Vector2());W=size.x;H=size.y;gl.autoClear=false;gl.toneMapping=T.ACESFilmicToneMapping}
  else if(canvas.width!==W||canvas.height!==H)gl.setSize(W,H,false)
  // The sky target supplies only stars and the survey background. Full
@@ -406,7 +408,9 @@ export async function renderer(canvas,host={}){
  if(v.pilot)drawFlight(gl,v)
  host.beforeResolve?.(gl,v)
  if(v.quality>.39)resolve(gl,W,H,o.k===2&&(o.eq||o.temp)>1100&&v.clearance<.24)
- if(kept){gl.autoClear=kept.autoClear;gl.toneMapping=kept.toneMapping;gl.setRenderTarget(kept.target);gl.resetState()}
+ } finally {
+  if(kept){gl.autoClear=kept.autoClear;gl.toneMapping=kept.toneMapping;gl.resetState();gl.setRenderTarget(kept.target)}
+ }
  }
  const orbital=v=>v.obj.gal||v.obj.qso||[3,4,5,7].includes(v.obj.k)||v.clearance>=.48
  const warm=['melt','meltgrain','strata','stratanormal','seadetail','relief','forestfloor','forestnormal','bark','barknormal','pine','ash','oak']
