@@ -1,7 +1,8 @@
 // The universe map's scale against the ship, in one place.
 //
 // LENGTH: how long a ship is drawn, in map units (shipModels.js builds every
-// hull to it; the HUD's ship-lengths are counted in it).
+// hull to it; the HUD's ship-lengths are counted in it). SHIP_SIZE, below, is
+// how many of it each ship you fly is long.
 //
 // HOME_SCALE: how much bigger the home system's stations are drawn against
 // the ship than they were on 2026-10-05, when Home was 32 ship lengths
@@ -44,11 +45,37 @@
 // themselves, the home system and the Rick and Morty sector's own layout stay
 // as they are (the sector itself moves out with the edge: layout.js).
 //
-// (No imports: everything sized by it imports this, never the other way.
+// (One import, the hulls' table, which imports nothing: everything sized by it imports this, never the other way.
 // universes.js writes HOME_SCALE, SUN_SCALE, WORLD_SCALE and SPREAD out as numbers instead, so
 // the prerender can load it in Node; scale.test.js keeps them the same.)
 
+import { mapLength } from '../../data/hulls';
+
 export const LENGTH = 0.26;
+// SHIP_SIZE: how many of LENGTH each ship you fly is long: its true length
+// from the hulls' table (src/data/hulls.js), so every ship is to one scale
+// (the orchestrator's ruling, 2026-12-15: one mechanism, true size, no
+// exception). Everything sized to the ship reads it (sizeOf): the hull's fit
+// (shipModelsCore.js's pivot), the chase camera's distance and its aim
+// (flightRig.js), the wake behind the engines (shipExhaust.js), the ball that
+// hides a flare behind the hull and where it stands parked (scene.js,
+// foot.js). The Falcon is 3.6, the X-wing 1.4, the RV 0.85, the cruiser
+// 0.62; the Star Destroyer 166, a 1.6 km ship that docks, lands and threads
+// the trench in nothing (it holds off and sends a shuttle: scene.js). It was
+// 1 for the four and 3.5 for the Destroyer till then. A garage build is 1.
+export const SHIP_SIZE = Object.freeze(Object.fromEntries(['cruiser', 'xwing', 'falcon', 'rv', 'destroyer'].map((k) => [k, mapLength(k) / LENGTH])));
+export const sizeOf = (kind) => (typeof kind === 'string' && Object.hasOwn(SHIP_SIZE, kind) ? SHIP_SIZE[kind] : 1);
+// How the chase camera frames a ship beside what its size alone would set (flightRig.js's chaseViewOf): `reach`
+// times as far back, and its aim `rise` times as far over the ship. A fighter is 1 and 1. By its size alone the Star
+// Destroyer was framed as a fighter is, four lengths off with the aim well over it: a small dagger low in the view,
+// its stern behind the flight panel at 720 px high. The owner, 2026-12-14: “Bring the camera closer for driving
+// star destroyer”. So it is flown from 0.62 of that distance, some two and a half lengths, where its stern is
+// about 400 px across, and the aim comes down onto the hull itself (no height over it), which lifts the whole
+// ship into the middle of the view with its bells clear of the panel (at 0.58 and a little height they still
+// stood behind its top edge, seen in a browser).
+export const CHASE_FIT = Object.freeze({ destroyer: Object.freeze({ reach: 0.62, rise: 0 }) });
+const FIGHTER_FIT = Object.freeze({ reach: 1, rise: 1 });
+export const chaseFitOf = (kind) => (typeof kind === 'string' && Object.hasOwn(CHASE_FIT, kind) ? CHASE_FIT[kind] : FIGHTER_FIT);
 export const HOME_SCALE = 3;
 export const HOME_SPREAD = Math.cbrt(HOME_SCALE);
 export const WORLD_SCALE = 4.5;

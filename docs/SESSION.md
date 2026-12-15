@@ -12,12 +12,12 @@ npm ci                                     # also puts the git hook in place (th
 
 - **The branch.** If the harness names a branch (Claude Code on the web does), work on it. Otherwise `claude/<slug>`, `codex/<slug>` or `<tool>/<slug>`, cut from `origin/main` today, not from a checkout of last week. Nothing is committed on `main` itself.
 - **Your own checkout.** A worktree or a clone of your own, never the folder another session is working in.
-- **Continuing a branch or a pull request?** Check it out and `git merge origin/main`. Merge, never rebase: the repository keeps merge commits and nobody force-pushes. The pages that only grow (the records, the evidence READMEs, the decisions’ index, `proofs/Proofs.lean`) merge themselves by `.gitattributes` ([the decision](decisions/2026-12-09-append-only-pages-merge-themselves.md)); a branch that has no `.gitattributes` yet borrows it for that first merge with `git show origin/main:.gitattributes > .git/info/attributes`. GitHub’s merge button does not use it, so a pull request GitHub calls conflicting still gets this merge.
+- **Continuing a branch or a pull request?** Check it out and `git merge origin/main`. Merge, never rebase: the repository keeps merge commits and nobody force-pushes. A branch that added lines to a page that takes no more (a record under `docs/superpowers/landed/`, the decisions’ index, `proofs/Proofs.lean`, the rows of `docs/stack/lean.md`) then runs `node scripts/docs-entries.mjs unshare`, which moves those lines into files of their own and puts the pages back as `main` has them (`docs/DOCUMENTING.md`, “An entry is a file”): GitHub ignores the union merge `.gitattributes` gives those pages, so only a branch that does not touch them stays mergeable as others land.
 
 ## 2. Orient, before any code
 
 1. `docs/README.md`: the map of the docs.
-2. The part you will change: `docs/architecture.md` names its part of the map (`docs/architecture/<part>.md`, read whole); then its hand-off (`docs/superpowers/HANDOFF-*.md`, read whole); then the design the entry links. Whether something was done already is a search of the area’s record (`docs/superpowers/landed/<area>.md`), not a read.
+2. The part you will change: `docs/architecture.md` names its part of the map (`docs/architecture/<part>.md`, read whole); then its hand-off (`docs/superpowers/HANDOFF-*.md`, read whole); then the design the entry links. Whether something was done already is a search of the area’s record (`grep -rn '<a name>' docs/superpowers/landed/`), not a read.
 3. `docs/health/RULES.md`: what may import what, sizes, tests, the UI.
 4. `git log --oneline -15 origin/main`, and the open pull requests with the files each one changes. Those files are another session’s: leave them alone unless the pull request is yours.
 
@@ -38,8 +38,8 @@ Every change leaves its page, in the same pull request as the code. `docs/DOCUME
 | --- | --- |
 | how a part works, where it lives, a save, a dev hook, a check | its entry in its part of the map, `docs/architecture/<part>.md` |
 | a new folder under `src/` | a new entry there (the measure fails without one) |
-| a choice between ways | a new entry in `docs/decisions/` |
-| work finished, or left unfinished, in an area | the area’s hand-off (“Left”) and its record (`docs/superpowers/landed/<area>.md`) |
+| a choice between ways | a new file in `docs/decisions/` (no row: the index is the folder) |
+| work finished, or left unfinished, in an area | a new file in the area’s record (`docs/superpowers/landed/<area>/`); the line out of the hand-off’s “Left”, a new one as a file under `docs/superpowers/left/<area>/` |
 | a dependency added, upgraded or dropped | its page in `docs/stack/` |
 | a rule every session must keep | `docs/health/RULES.md` |
 
@@ -102,7 +102,7 @@ Each gate runs the same script, `scripts/docs-check.mjs`, so a session meets the
 | | before a Bash `git push` | runs the docs gate on the commits being pushed and refuses the push when it fails; refuses `--no-verify` |
 | | a turn ends | once a turn, sends the session back when code changed with no page and no line |
 | git (`.githooks/pre-push`, put in place by `npm ci` through `scripts/hooks/install.mjs`) | before any push, from any tool | the docs gate on the refs being pushed |
-| the `Docs` check (`.github/workflows/docs.yml`) | every pull request, and every edit to its body | the change and its pages, and every page in its shape |
+| the `Docs` check (`.github/workflows/docs.yml`) | every pull request, and every edit to its body | the change and its pages, a line added to a page that takes no more, and every page in its shape |
 | the `CI` job (`.github/workflows/ci.yml`) | every pull request | every page in its shape (`--tree`), the docs’ tests in `npm test` (or, for pages alone, only the tests that read the pages: `scripts/ci-scope.mjs`), `doc-map` and `doc-paths` in the measure |
 | the deploy (`.github/workflows/deploy.yml`) | every push to `main`, before anything is built | the change the push brought and its pages, and every page in its shape; on a failure that deploy stops before the build, and the site stays as it was until a push that passes |
 

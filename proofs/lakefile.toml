@@ -18,3 +18,6 @@ rev = "v4.37.0-rc2"
 
 [[lean_lib]]
 name = "Proofs"
+# every file under Proofs/ is built, so a new proof is a new file and nothing else:
+# no import list that every pull request adds a line to (docs/decisions/2026-12-14-an-entry-is-a-file.md)
+globs = ["Proofs.+"]

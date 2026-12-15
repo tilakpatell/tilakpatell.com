@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { HOME_SCALE, HOME_SPREAD, LENGTH, SPREAD, SUN_SCALE, WORLD_SCALE } from './scale';
+import { mapLength } from '../../data/hulls';
+import { CHASE_FIT, HOME_SCALE, HOME_SPREAD, LENGTH, SHIP_SIZE, SPREAD, SUN_SCALE, WORLD_SCALE, chaseFitOf, sizeOf } from './scale';
+import { CREW_IDS } from './crewIds';
 import { LENGTH as SHIP_MODEL_LENGTH } from './shipModels';
 import { POSITIONS, SUN } from './layout';
 import { PLANETS, SHIP } from './ship';
@@ -27,6 +29,30 @@ describe('the home system against the ships (scale.js)', () => {
     // (and WORLD_SCALE: Middle-earth's base size is 0.66; the gate keeps its own, 5.36 × 28)
     expect(UNIVERSES.find((u) => u.id === 'middleearth').size).toBeCloseTo(0.66 * 28 * WORLD_SCALE, 9);
     expect(UNIVERSES.find((u) => u.id === 'starwars').size).toBeCloseTo(5.36 * 28, 9);
+  });
+
+  it('sizes every ship you fly in ship lengths: a fighter one, the Star Destroyer a capital ship beside them', () => {
+    expect(Object.keys(SHIP_SIZE).sort()).toEqual([...CREW_IDS].sort());
+    // (each its true length, src/data/hulls.js: one ship length each and the Destroyer 3.5 till 2026-12-15, the
+    // owner's “Star Destroyer should be scaled correctly”, one mechanism for all)
+    for (const kind of ['cruiser', 'xwing', 'falcon', 'rv', 'destroyer']) expect(sizeOf(kind), kind).toBeCloseTo(mapLength(kind) / LENGTH, 9);
+    expect(sizeOf('destroyer') / sizeOf('falcon')).toBeCloseTo(1600 / 34.75, 6); // (a capital ship beside them: forty-six Falcons)
+    // (anything else, a garage build's kind or junk, is a fighter's)
+    for (const kind of [null, undefined, 'nope', '__proto__', 'constructor', 3]) expect(sizeOf(kind)).toBe(1);
+    // (the chase camera's framing: a fighter's for every ship but the capital one, which is flown from nearer with
+    // the aim down on its hull, and no row for a ship that isn't flown)
+    for (const kind of Object.keys(CHASE_FIT)) expect(Object.hasOwn(SHIP_SIZE, kind), kind).toBe(true);
+    for (const kind of ['cruiser', 'xwing', 'falcon', 'rv', null, undefined, 'nope', '__proto__', 'constructor', 3]) expect(chaseFitOf(kind), String(kind)).toEqual({ reach: 1, rise: 1 });
+    const fit = chaseFitOf('destroyer');
+    expect(fit.reach).toBeGreaterThan(0.4); // (nearer than a fighter's four lengths, and never inside its own stern)
+    expect(fit.reach).toBeLessThan(1);
+    expect(fit.rise).toBeGreaterThanOrEqual(0);
+    expect(fit.rise).toBeLessThan(1);
+    // and it is one scale with the rest: as long as the traffic's own Destroyers, and longer than every home
+    // station, so it docks at none and holds station outside (till 2026-12-15 it was kept far smaller than the
+    // smallest station so it could dock; the owner: “if we can't dock we can't; we just linger outside”)
+    expect(LENGTH * sizeOf('destroyer')).toBeCloseTo(TYPES.destroyer.size, 9);
+    expect(LENGTH * sizeOf('destroyer')).toBeGreaterThan(2 * Math.max(...stations.map((s) => s.r)));
   });
 
   it('keeps the sizes in order: ship, station, world, star', () => {

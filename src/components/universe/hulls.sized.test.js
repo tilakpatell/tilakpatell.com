@@ -96,7 +96,7 @@ describe('every hull drawn is the table’s length', () => {
     // (a number written as a hull's size, a parked scale, or the flying model's one length for all)
     expect(src('./foot.js')).not.toMatch(/PARKED = \{/);
     expect(src('./shipModelsCore.js')).not.toMatch(/setScalar\(LENGTH \/ BUILT\)/);
-    expect(src('./footScene.js')).not.toMatch(/0\.26 \*/);
+    expect(src('./footScene.js')).not.toMatch(/PARKED\[/);
   });
 });
 

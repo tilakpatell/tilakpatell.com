@@ -97,7 +97,8 @@ export const CAPITAL = {
   bridgeHp: 12,
 };
 // how long each capital ship is, in map units: its true length (src/data/hulls.js)
-export const LENGTH = { destroyer: mapLength('destroyer'), fedcruiser: mapLength('fedcruiser'), madrigal: mapLength('madrigal') };
+// (a blockade runner the smallest: what jumps in on a Star Destroyer you fly yourself, sides.js's imperial side)
+export const LENGTH = { destroyer: mapLength('destroyer'), fedcruiser: mapLength('fedcruiser'), madrigal: mapLength('madrigal'), corvette: mapLength('corvette') };
 
 // where it drops in by your ship: `ahead` in front of you, `aside` off to
 // one side and `below` under you (map units), its nose turned `turn` radians
@@ -209,6 +210,30 @@ export const PARTS = {
       [-0.14, 0.08, -0.2],
       [0.14, 0.08, 0.1],
       [-0.14, 0.08, 0.1],
+    ],
+  },
+  // a Rebel blockade runner (what jumps in on a Star Destroyer you fly
+  // yourself): a long thin hull, its projectors on its spine amidships and
+  // its bridge in the hammerhead at its bow. Set out by a CR90's
+  // proportions and seated on the model by the seat pass; not yet looked at
+  // in a browser as the other three were.
+  corvette: {
+    shields: [
+      { id: 'proj0', name: 'Shield projector', at: [0.035, 0.02, -0.04], r: 0.05, peak: 0.1 },
+      { id: 'proj1', name: 'Shield projector', at: [-0.035, 0.02, -0.04], r: 0.05, peak: 0.1 },
+    ],
+    bridge: { id: 'bridge', name: 'Bridge', at: [0, 0.04, 0.4], r: 0.06 },
+    hull: [
+      [0, 0.08, -0.34, 0.1],
+      [0, 0.08, -0.12, 0.07],
+      [0, 0.08, 0.12, 0.06],
+      [0, 0.08, 0.36, 0.07],
+    ],
+    batteries: [
+      [0.04, 0.05, -0.16],
+      [-0.04, 0.05, -0.16],
+      [0, 0.03, 0.12],
+      [0, 0.12, 0.04],
     ],
   },
 };

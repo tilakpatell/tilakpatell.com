@@ -159,7 +159,12 @@ export function astraFragment(frag, gas = false) {
   astraRelief(P, Gt, s);
   ${clouds}
   vec3 N = normalize(R * normalize(P - Gt));`)
-    .replace('  vec3 nightSky = NIGHT_LIGHT *', '  vec3 nightSky = .155 * NIGHT_LIGHT *')
-    .replace('0.018 + nightSky', '0.0024 + nightSky')
-    .replace('+ 0.012 + nightSky', '+ 0.002 + nightSky');
+    // Astra has no night fill: its ambient is the sky's share of the sun's
+    // light at the point, and its bounce carries max(0, mu) (astra-universe
+    // src/terrain.js:1640-1650). Past the terminator a world is black but
+    // for what it emits. So the family shader's night light and its floors
+    // are taken to nothing here.
+    .replace('  vec3 nightSky = NIGHT_LIGHT *', '  vec3 nightSky = 0. * NIGHT_LIGHT *')
+    .replace('0.018 + nightSky', 'nightSky')
+    .replace('+ 0.012 + nightSky', '+ nightSky');
 }

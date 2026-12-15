@@ -27,7 +27,8 @@
 import { FIRST, lead, scatter } from '../../lib/combat/accuracy';
 import { segCapsule } from '../../lib/combat/bolt';
 import { createPress } from '../../lib/press';
-import { MAP_METRE, hullOf, mapLength } from '../../data/hulls';
+import { MAP_METRE } from '../../data/hulls';
+import { LENGTH, SHIP_SIZE, sizeOf } from './scale';
 
 // map units in a metre: the map's own (src/data/hulls.js), so a ship drawn as
 // long as it flies stands at its true size beside the people on foot
@@ -77,6 +78,11 @@ export const TROOPS = {
   stormtrooper: { name: 'Stormtrooper', tall: 1.83 * METRE, hp: 2, speed: 2.3 * METRE, fire: [0.8, 1.5], range: [9, 14], spread: 0.13, damage: 9 },
   scout: { name: 'Scout trooper', tall: 1.8 * METRE, hp: 2, speed: 3.4 * METRE, fire: [0.9, 1.6], range: [6, 10], spread: 0.09, damage: 8 },
   probe: { name: 'Probe droid', tall: 2.2 * METRE, hp: 3, speed: 2.0 * METRE, fire: null, range: [16, 20], spread: 0, damage: 0, calls: 8 },
+  // the Alliance's, who come at the Empire's own (sides.js's imperial side):
+  // troopers, steadier shots than a stormtrooper's, and pilots shot down
+  // with a sidearm, quick and close
+  rebel: { name: 'Rebel trooper', tall: 1.78 * METRE, hp: 2, speed: 2.5 * METRE, fire: [0.9, 1.6], range: [8, 13], spread: 0.1, damage: 9 },
+  rebelpilot: { name: 'Rebel pilot', tall: 1.78 * METRE, hp: 2, speed: 3.1 * METRE, fire: [1.0, 1.8], range: [6, 10], spread: 0.11, damage: 8 },
   // Evil Morty's guard: Mortys, quick and wild
   mortyguard: { name: 'Morty guard', tall: 1.6 * METRE, hp: 1, speed: 3.0 * METRE, fire: [0.7, 1.3], range: [7, 11], spread: 0.14, damage: 8 },
 };
@@ -85,10 +91,14 @@ export const TROOPS = {
 export const BOLT = { speed: FOOT.bolt, range: FOOT.bolt * FOOT.boltLife };
 const STANDS = 2.2 * METRE; // the least a solid stands (a rock you can't see over); `top` if it says
 
-// how long a crew's ship is, flying and parked alike (map units): its true
-// length (hulls.js), so it's drawn the same size on foot as in flight; a
-// kind with no row of its own is the cruiser's
-export const shipLength = (kind) => mapLength(hullOf(kind) ? kind : 'cruiser');
+// how long a ship is, flying and parked alike: its true length
+// (src/data/hulls.js, through scale.js's SHIP_SIZE), so it's drawn the same
+// size on foot as in flight. parkedSpan, in the map's ship lengths (scale.js's
+// LENGTH), for what stands clear of it, walks round it and boards it;
+// shipLength in map units. A kind with no row of its own is `other` (a
+// fighter's, one ship length, unless the caller says)
+export const parkedSpan = (kind, other = 1) => (typeof kind === 'string' && Object.hasOwn(SHIP_SIZE, kind) ? sizeOf(kind) : other);
+export const shipLength = (kind) => LENGTH * sizeOf(kind);
 
 // ── vectors (arrays of three) ──
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
