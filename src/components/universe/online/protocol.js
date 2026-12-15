@@ -111,6 +111,17 @@ export const ROOM = 'universe-v2';
 export const POSE_MS = 100; // how often a pose goes out
 export const CURSOR_MS = 80; // and a pointer, off the map
 export const STALE_MS = 2500; // a ship with no pose this long is hidden
+// unless its poses come slower than that: a pose goes out once a frame of
+// its page (POSE_MS at most), so a page drawing a frame every few seconds
+// (in software, a slow device, a heavy moment) is heard that seldom, and was
+// hidden between every two, blinking out on everyone's screen while it flew
+// on (CI's Multiplayer job, two pages in SwiftShader a frame every 4.4 s:
+// whether a tag showed was the phase of the two pages' frames). So a ship
+// is hidden once STALE_BEATS of its own beats (the mean gap of the poses
+// kept) have gone unheard, if that's longer, and never later than
+// STALE_MOST_MS: a ship heard ten times a second still goes at STALE_MS
+export const STALE_BEATS = 2;
+export const STALE_MOST_MS = 8000;
 // and a trip to them (Fly to) goes on that long more, to where they were
 // last seen: a frame of yours or theirs a few seconds long (a slow device, a
 // jump's arrival, a busy network) hid them and ended the trip at once, "has
@@ -620,16 +631,26 @@ export function allyStep(state, event) {
   return { state: s, send: null };
 }
 
+// How long a pilot's poses (oldest first, each with `at`) may go unheard
+// before their ship is hidden: STALE_MS, or STALE_BEATS of the gaps they
+// come at, if longer, up to STALE_MOST_MS (above)
+export function staleAfter(snaps) {
+  const n = snaps.length;
+  if (n < 2) return STALE_MS;
+  const beat = (snaps[n - 1].at - snaps[0].at) / (n - 1);
+  return Math.min(STALE_MOST_MS, Math.max(STALE_MS, STALE_BEATS * beat));
+}
+
 // Where a pilot is now, from the poses that came in (oldest first, each
 // with `at`, the ms it arrived): drawn a little in the past (`delay`), between
 // the two poses either side, so the motion is smooth (turned the shortest way
 // from one to the next, so it doesn't spin over the top of a loop); past the
 // newest, a short guess ahead along its nose. null with nothing to go on, or
-// once it's gone quiet (STALE_MS).
+// once it's gone quiet (staleAfter).
 export function sample(snaps, now, delay = 140) {
   if (!snaps.length) return null;
   const newest = snaps[snaps.length - 1];
-  if (now - newest.at > STALE_MS) return null;
+  if (now - newest.at > staleAfter(snaps)) return null;
   const t = now - delay;
   for (let i = snaps.length - 1; i > 0; i--) {
     const a = snaps[i - 1];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAMAGE_MAX, FLAG, FLOOD, GUARD, NAME_MAX, PACK_MAX, PACK_NEAR, PUNCH_MAX, RATES, STALE_MS, aimedAt, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, randomCallsign, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, RAM_MAX, readTiersWire, sample, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot, writeTiersWire } from './protocol';
+import { DAMAGE_MAX, FLAG, FLOOD, GUARD, NAME_MAX, PACK_MAX, PACK_NEAR, PUNCH_MAX, RATES, STALE_BEATS, STALE_MOST_MS, STALE_MS, aimedAt, allyStep, cleanName, createLimiter, hitCounts, hunterHitCounts, randomCallsign, readAlly, readCursor, readFoot, readHello, readHit, readHunterHit, readPack, readPose, readRam, readShot, ramCounts, RAM_MAX, readTiersWire, sample, staleAfter, TRIP_HOLD_MS, writeCursor, writeFactions, writeFoot, writeLooksWire, writePack, writePose, writeShot, writeTiersWire } from './protocol';
 import { STOCK_LOADOUT, writeOutfit } from '../outfit';
 import { CONTACT } from '../../../lib/combat/contact';
 import { STOCK_BUILD, writeBuild } from '../shipyard/build';
@@ -627,6 +627,23 @@ describe('sample', () => {
     expect(s.z).toBeCloseTo(-2.5); // heading 0 is −z; 250 ms at most
     expect(sample([moving], STALE_MS + 1)).toBeNull();
     expect(sample([], 0)).toBeNull();
+  });
+  it('hides a ship heard ten times a second once it has gone quiet STALE_MS', () => {
+    const heard = Array.from({ length: 12 }, (_, i) => snap(i * 100, 0));
+    expect(staleAfter(heard)).toBe(STALE_MS);
+    expect(sample(heard, 1100 + STALE_MS - 1)).not.toBeNull();
+    expect(sample(heard, 1100 + STALE_MS + 1)).toBeNull();
+  });
+  it('keeps a ship whose page draws a frame every few seconds between its poses', () => {
+    // (two pages in software on CI, a pose a frame, a frame every 4.4 s)
+    const slow = Array.from({ length: 6 }, (_, i) => snap(i * 4400, 0));
+    expect(staleAfter(slow)).toBe(Math.min(STALE_MOST_MS, STALE_BEATS * 4400));
+    expect(sample(slow, 22000 + 4400)).not.toBeNull(); // (the next frame's pose not in yet)
+    expect(sample(slow, 22000 + STALE_MOST_MS + 1)).toBeNull(); // (gone quiet for good)
+  });
+  it('never holds a quiet ship longer than STALE_MOST_MS, nor a trip’s hold', () => {
+    expect(staleAfter([snap(0, 0), snap(60000, 0)])).toBe(STALE_MOST_MS);
+    expect(STALE_MOST_MS).toBeLessThan(TRIP_HOLD_MS);
   });
 });
 
