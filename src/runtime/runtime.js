@@ -92,6 +92,12 @@ export function createEvents() {
   };
 }
 
+// How many frames in a row may throw before the world is failed: one that throws is reported (`failure`)
+// and the next drawn, so a single bad frame (a texture swapped mid-draw, a value a frame too early) does not
+// put a page on its flat map for good, while a world that throws every frame still stops within a few.
+// (The owner's report of 2026-12-15: the Universe drew for half a second and then showed its flat map.)
+export const FRAME_TRIES = 3;
+
 export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input, quality, saves = null, store = null, assets, audio, workers = null, video = null, origin = createOrigin(), events = createEvents(), gpu = false, override = null, visible = () => true, calibrate: calibrating = true, debug = createDebug(), gpuClock = null, fps = null, tier: decideTier = null, onLoss = null, onPark = null, lost: startLost = false }) {
   let gfx = null;
   const clocks = new WeakMap(); // a renderer's GPU clock, made once (it turns on its timestamps)
@@ -119,6 +125,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   };
   let last = 0; // the previous frame's time
   let kicked = false;
+  let throwing = 0; // frames thrown in a row (FRAME_TRIES)
   let shown = true; // the host on screen (setVisible)
   let parked = false; // kept under a page that does not show it (./park.js): whole, still, out of the page
   let snap = null; // the old world's last frame, fading out
@@ -234,9 +241,12 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       if (pipes) pipes.holding(stepAndDraw, world, dt, snapshot, t);
       else stepAndDraw(world, dt, snapshot, t);
       cpuMs = clockNow() - began;
+      throwing = 0;
     } catch (err) {
       if (dev) console.error(`[${current.module.id}] frame failed`, err);
       failed(current.module, err);
+      throwing += 1;
+      if (throwing < FRAME_TRIES) return true; // (reported; the next frame is drawn: FRAME_TRIES)
       fail();
       return false;
     }
@@ -369,6 +379,9 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     clearHost();
     letGo(was);
     loop.stop();
+    // (its canvas off the page: left, its last frame stayed frozen under the page's fallback; the next mount
+    // puts it back. The owner's report of 2026-12-15)
+    gfx?.canvas?.remove?.();
     setStatus('failed');
   };
 
@@ -743,6 +756,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       clearHost();
       letGo(was);
       loop.stop();
+      gfx?.canvas?.remove?.(); // (nothing frozen under the fallback: fail's)
       gfx?.dispose();
       gfx = null;
       setStatus('lost');
@@ -756,6 +770,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       const mod = validateModule(module);
       const token = advance();
       making = { module, token };
+      throwing = 0;
       const was = current;
       current = null;
       clearHost();
@@ -813,6 +828,7 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       const mod = validateModule(module);
       const token = advance();
       making = { module, token };
+      throwing = 0;
       const old = current;
       let from = null;
       try {

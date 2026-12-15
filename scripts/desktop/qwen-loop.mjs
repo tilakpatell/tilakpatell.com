@@ -35,43 +35,71 @@ export function fromCommandLine(line) {
   return { port: Number(arg('--port') ?? 8080), host: arg('--host'), key: arg('--api-key'), keyFile: arg('--api-key-file') };
 }
 
-// The command lines of the llama-server processes on this machine.
+// The llama-server processes on this machine: each one's command line and
+// the addresses it really listens on (a port or a host given through
+// llama-server's LLAMA_ARG_* environment is not on its command line).
+// → [{ pid, line, listen: [{ host, port }] }]
+const PS = `$ErrorActionPreference = 'SilentlyContinue'
+$p = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'llama-server*' -or ($_.Name -notmatch '^(powershell|pwsh|cmd|conhost|node)' -and $_.CommandLine -like '*llama-server*') })
+$o = @($p | ForEach-Object { $id = $_.ProcessId; [pscustomobject]@{ pid = $id; line = [string]$_.CommandLine; listen = @(Get-NetTCPConnection -OwningProcess $id -State Listen | ForEach-Object { "$($_.LocalAddress)|$($_.LocalPort)" }) } })
+ConvertTo-Json -InputObject $o -Compress -Depth 3`;
 export function serverProcesses(platform = process.platform) {
   try {
     if (platform === 'win32') {
-      const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process -Filter \"Name like 'llama-server%'\" | ForEach-Object { $_.CommandLine }"], { encoding: 'utf8', timeout: 20000, windowsHide: true });
-      return out.split(/\r?\n/).filter((l) => l.trim());
+      const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', PS], { encoding: 'utf8', timeout: 30000, windowsHide: true }).trim();
+      return [JSON.parse(out || '[]')].flat().map((x) => ({ pid: x.pid, line: x.line ?? '', listen: [x.listen ?? []].flat().map((a) => ({ host: String(a).split('|')[0], port: Number(String(a).split('|')[1]) })) }));
     }
-    return execFileSync('ps', ['-eo', 'args'], { encoding: 'utf8', timeout: 10000 }).split('\n').filter((l) => /llama-server/.test(l) && !/\bps\b/.test(l));
+    return execFileSync('ps', ['-eo', 'args'], { encoding: 'utf8', timeout: 10000 }).split('\n').filter((l) => /llama-server/.test(l) && !/\bps\b/.test(l)).map((line) => ({ line, listen: [] }));
   } catch {
     return [];
   }
 }
 
-const loopback = (host) => (!host || host === '0.0.0.0' || host === '::' || host === 'localhost' ? '127.0.0.1' : host);
+const loopback = (host) => (!host || host === '0.0.0.0' || host === '::' || host === '[::]' || host === 'localhost' ? '127.0.0.1' : host.includes(':') ? `[${host}]` : host);
 
-// → { base, key, model } or throws one line saying what to set on the runner.
+// The addresses to try for one process: where it listens, then what its command line says.
+export function addresses(proc) {
+  const p = typeof proc === 'string' ? { line: proc, listen: [] } : proc;
+  const c = fromCommandLine(p.line);
+  const seen = new Set();
+  const out = [];
+  for (const a of [...(p.listen ?? []), { host: c.host, port: c.port }]) {
+    const base = `http://${loopback(a.host)}:${a.port}`;
+    if (a.port && !seen.has(base)) seen.add(base) && out.push(base);
+  }
+  return { bases: out, key: c.key, keyFile: c.keyFile };
+}
+
+// → { base, key, model } or throws one line saying what was found and what to set on the runner.
 export async function find({ env = process.env, processes = serverProcesses, fetcher = fetch } = {}) {
   const want = env.QWEN_MODEL ?? MODEL;
   const candidates = [];
-  if (env.QWEN_BASE) candidates.push({ base: env.QWEN_BASE.replace(/\/+$/, '').replace(/\/v1$/, ''), key: env.QWEN_KEY });
-  for (const line of processes()) {
-    const c = fromCommandLine(line);
-    let key = c.key;
-    if (!key && c.keyFile && existsSync(c.keyFile)) key = readFileSync(c.keyFile, 'utf8').split(/\r?\n/)[0].trim();
-    candidates.push({ base: `http://${loopback(c.host)}:${c.port}`, key: key ?? env.QWEN_KEY });
+  if (env.QWEN_BASE) candidates.push({ base: env.QWEN_BASE.replace(/\/+$/, '').replace(/\/v1$/, ''), key: env.QWEN_KEY, given: true });
+  const procs = processes();
+  for (const proc of procs) {
+    const a = addresses(proc);
+    let key = a.key;
+    if (!key && a.keyFile && existsSync(a.keyFile)) key = readFileSync(a.keyFile, 'utf8').split(/\r?\n/)[0].trim();
+    for (const base of a.bases) candidates.push({ base, key: key ?? env.QWEN_KEY });
   }
+  const seen = [];
   for (const c of candidates) {
+    const where = c.given ? 'QWEN_BASE' : `a llama-server on port ${new URL(c.base).port}`;
     try {
       const r = await fetcher(`${c.base}/v1/models`, { headers: c.key ? { authorization: `Bearer ${c.key}` } : {}, signal: AbortSignal.timeout(10000) });
-      if (!r.ok) continue;
+      if (!r.ok) {
+        seen.push(`${where} said ${r.status}${r.status === 401 ? (c.key ? ' to the key it was given' : ': it needs a key (QWEN_KEY)') : ''}`);
+        continue;
+      }
       const ids = ((await r.json()).data ?? []).map((m) => m.id);
-      if (ids.includes(want) || (env.QWEN_BASE && c.base === candidates[0].base && ids.length)) return { ...c, model: ids.includes(want) ? want : ids[0] };
-    } catch {
-      /* not this one */
+      if (ids.includes(want) || (c.given && ids.length)) return { base: c.base, key: c.key, model: ids.includes(want) ? want : ids[0] };
+      seen.push(`${where} serves ${ids.join(', ') || 'no model'}`);
+    } catch (e) {
+      seen.push(`${where} did not answer (${e.cause?.code ?? e.name})`);
     }
   }
-  throw new Error(`no server for ${want} answered on this machine: set QWEN_BASE (and QWEN_KEY if it has one) in the runner's environment (the runner's .env file, then restart its service)`);
+  const found = procs.length ? `${procs.length} llama-server process${procs.length > 1 ? 'es' : ''} found; ${seen.join('; ')}` : seen.length ? seen.join('; ') : 'no llama-server process visible to the runner';
+  throw new Error(`no server for ${want} answered on this machine (${found}): set QWEN_BASE (and QWEN_KEY if it has one) in the runner's environment (the runner's .env file, then restart its service)`);
 }
 
 // Whether the server has a slot free (llama-server's /slots, when it's on). → true | false | null (can't tell)
