@@ -2,6 +2,8 @@ import * as T from 'three'
 import {createFlowers} from './flowers.js'
 import {createMarshPlants} from './marshplants.js'
 import {eachCell} from './cells.js'
+import {elevated} from './elevate.js'
+const plantsOn=elevated('plants')
 const {sin,cos,PI,sqrt,pow,max,min}=Math
 const tau=PI*2, gold=2.39996323, V=T.Vector3
 const up=new V(0,1,0)
@@ -325,6 +327,9 @@ export function createEcology({mesh,place,rnd,scene,wave,daylight,herbs,hay,bloo
     const z=((b+.12+.76*rnd(a,b,26))*stride-w)/scale
     const range=Math.hypot(x,z)
     if(range>dist||params.landAt&&!params.landAt(x,z))return
+    // Elevation 'plants': a stand thins by density over the outer half of its
+    // reach, so its edge dissolves rather than ending at a line.
+    if(plantsOn&&rnd(a,b,key+5)>clamp((dist-range)/(.5*dist)))return
     if(params.growth&&!mineralForms.has(name)&&rnd(a,b,907)>=params.growth(step+':'+a+':'+b,x,z))return
     const clear=lo>.4&&step>2?1.94:min(.77,step*.58)
     const blend=clamp((range-clear)/(clear+.41))*clamp((dist-range)/(.28*dist))*clamp(2-alt/reach)
