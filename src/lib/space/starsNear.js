@@ -16,6 +16,9 @@
 // galaxyAt(pc) → Astra's galaxy a point is in, or null between them
 // madeGalaxy(id) → a lattice galaxy by its id, put into Astra's `all`, or null
 // starsNear(pc, radius) → [{ address, pos: [x, y, z] pc, dist, kind: 'catalogue' | 'field', name, star }], nearest first
+// cellAt(pc) → the map's sector there: { key: 's1:<galaxy>:x:y:z', galaxy, cell: [x, y, z], lo, hi } (the 40-parsec
+//   cell an `s1:` address names, its corners in parsecs), or null between galaxies
+// cellStars(key) → every star in that cell, catalogue and field, by address (what the map's sector holds)
 
 import { Vector3 } from 'three';
 import { PC, all, clean, hash } from '../../astra/catalog.js';
@@ -118,4 +121,37 @@ export function starsNear(pc, radius) {
         for (let z = flo[2]; z <= fhi[2]; z++) for (const s of fieldCell(g, x, y, z)) if (dist(s.pos, pc) <= radius) out.push({ ...s, dist: dist(s.pos, pc) });
   }
   return out.sort((a, b) => a.dist - b.dist);
+}
+
+const CELL_KEY = /^s1:([^:]+):(-?\d+):(-?\d+):(-?\d+)$/;
+
+export function cellAt(pc) {
+  const g = galaxyAt(pc);
+  if (!g) return null;
+  const at = pcOf(g.pos);
+  const cell = pc.map((v, i) => Math.floor((v - at[i]) / FIELD_PC) + 0);
+  const lo = cell.map((c, i) => at[i] + c * FIELD_PC);
+  return { key: `s1:${g.id}:${cell.join(':')}`, galaxy: g, cell, lo, hi: lo.map((v) => v + FIELD_PC) };
+}
+
+export function cellStars(key) {
+  const m = typeof key === 'string' && CELL_KEY.exec(key);
+  if (!m) return [];
+  const g = all.get(m[1]) ?? (m[1].startsWith('g1.') ? madeGalaxy(m[1]) : null);
+  if (!g?.gal) return [];
+  const cell = [Number(m[2]), Number(m[3]), Number(m[4])];
+  const at = pcOf(g.pos);
+  const lo = cell.map((c, i) => at[i] + c * FIELD_PC);
+  const inside = (pos) => pos.every((v, i) => v >= lo[i] && v < lo[i] + FIELD_PC);
+  const out = fieldCell(g, ...cell).map((s) => ({ ...s }));
+  if (g.id === 'mw') {
+    // (the catalogue's stars are in the Milky Way, laid by the Sun's own cells: those that fall in this one)
+    const cells = catalogueStars();
+    const clo = lo.map((v) => Math.floor(v / CELL_PC));
+    const chi = lo.map((v) => Math.floor((v + FIELD_PC) / CELL_PC));
+    for (let x = clo[0]; x <= chi[0]; x++)
+      for (let y = clo[1]; y <= chi[1]; y++)
+        for (let z = clo[2]; z <= chi[2]; z++) for (const s of cells.get(`${x},${y},${z}`) ?? []) if (inside(s.pos)) out.push({ ...s });
+  }
+  return out.sort((a, b) => (a.address < b.address ? -1 : a.address > b.address ? 1 : 0));
 }

@@ -1,0 +1,3 @@
+# The map's sector is Astra's 40-parsec cell
+
+**The map's sector is Astra's 40-parsec cell** (2026-12-15, `claude/real-galaxy-expanse-astra`; step B2.3a of [the plan](../../plans/2026-12-15-the-expanse-is-astras.md)). `src/lib/space/starsNear.js`'s `cellAt(pc)` names the sector at a point as the cell an `s1:` address names (`s1:<galaxy>:x:y:z`, 40 parsecs, laid from its galaxy's middle) and `cellStars(key)` holds every star in it, the galaxy's field stars and, in the Milky Way, the catalogue's that fall inside, each by its Astra address, the same every call. A made galaxy's cells hold its own field stars. Nothing drawn yet.

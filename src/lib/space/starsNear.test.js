@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PC, all, catalogs, milky } from '../../astra/catalog.js';
 import { lookup } from '../../astra/expedition.js';
-import { FIELD_PC, MOST_PC, galaxyAt, madeGalaxy, starsNear } from './starsNear';
+import { FIELD_PC, MOST_PC, cellAt, cellStars, galaxyAt, madeGalaxy, starsNear } from './starsNear';
 import { cellGalaxies } from './galaxyLattice';
 
 // Astra's own catalogue, as the explorer bundles it (gzip under another name)
@@ -72,5 +72,26 @@ describe('what is near a point, by Astra', () => {
     // and between galaxies, none
     expect(galaxyAt([g.pos[0] + 4e6, g.pos[1], g.pos[2]])?.id ?? null).not.toBe(id);
     expect(madeGalaxy('g1.0.0.0.999999')).toBeNull();
+  });
+
+  it('names the map’s sector as the 40-parsec cell an s1 address does, and holds every star in it, the same every call', () => {
+    const at = [3, -2, 1];
+    const c = cellAt(at);
+    expect(c.key).toMatch(/^s1:mw:-?\d+:-?\d+:-?\d+$/);
+    expect(c.lo.every((v, i) => v <= at[i] && at[i] < c.hi[i])).toBe(true);
+    const stars = cellStars(c.key);
+    expect(stars).toEqual(cellStars(c.key));
+    // the Sun's own neighbours are among them, and every star in it is inside it
+    const near = starsNear(at, 4).filter((s) => s.pos.every((v, i) => v >= c.lo[i] && v < c.hi[i]));
+    expect(stars.map((s) => s.address)).toEqual(expect.arrayContaining(near.map((s) => s.address)));
+    for (const s of stars) expect(s.pos.every((v, i) => v >= c.lo[i] && v < c.hi[i]), s.address).toBe(true);
+    // a field star's address is its cell's key and an index
+    for (const s of stars.filter((x) => x.kind === 'field')) expect(s.address.startsWith(c.key + ':')).toBe(true);
+    for (const k of ['s1:mw:0:0', 'E:1,2', 's1:nowhere:0:0:0', null]) expect(cellStars(k)).toEqual([]);
+    // at a made galaxy's middle the cell is that galaxy's, with its own field stars in it
+    const g = cellGalaxies([-210, 77, 5])[0];
+    const there = cellAt(g.pos);
+    expect(there.key.startsWith(`s1:${g.id}:`)).toBe(true);
+    expect(cellStars(there.key).length).toBeGreaterThan(0);
   });
 });
