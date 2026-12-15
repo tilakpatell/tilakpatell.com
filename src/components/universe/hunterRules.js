@@ -1482,6 +1482,7 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
         h.target.fleeing = h.pack.gone; // (broken off and flying home: still to be had)
         h.target.held = h.held > 0;
         h.target.threat = h.mode !== 'set' && !h.target.prey && !h.target.held ? 1 : 0;
+        h.target.after = !h.target.prey && !h.target.held && !h.pack.gone; // (of a pack that hunts you, whatever it is doing this second: what the sight takes when nothing is ahead, targeting.js)
         targets.push(h.target);
       }
       return targets;

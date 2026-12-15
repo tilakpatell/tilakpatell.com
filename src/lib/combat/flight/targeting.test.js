@@ -161,6 +161,51 @@ describe('the lock', () => {
   });
 });
 
+describe('the sight is never empty while something is on you (the space combat design, §3.2 and §3.3)', () => {
+  const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0 };
+  const behind = (o = {}) => ({ id: 'b', at: { x: 0, y: 0, z: 20 }, vel: { x: 0, y: 0, z: 0 }, size: 0.3, ...o });
+  it('takes the nearest one after you when nothing is ahead to pick up, as the guns’ own pick', () => {
+    const far = behind({ id: 'far', at: { x: 0, y: 0, z: 40 }, after: true });
+    const near = behind({ id: 'near', at: { x: 5, y: 0, z: 12 }, threat: 1 });
+    const lock = track(ship, [far, near], null, 0.016);
+    expect(lock).toEqual({ id: 'near', out: 0 });
+    expect(lock.manual).toBeUndefined();
+  });
+  it('takes nothing behind that is not after you: a pack after someone else, a friend, a rock', () => {
+    expect(track(ship, [behind()], null, 0.016)).toBeNull();
+    expect(track(ship, [behind({ after: true, side: 'neutral' })], null, 0.016)).toBeNull();
+    expect(track(ship, [behind({ threat: 1, side: 'friend' })], null, 0.016)).toBeNull();
+  });
+  it('still picks up what is ahead first', () => {
+    const ahead = { id: 'a', at: { x: 0, y: 0, z: -30 }, vel: { x: 0, y: 0, z: 0 }, size: 0.3 };
+    expect(track(ship, [behind({ threat: 1 }), ahead], null, 0.016).id).toBe('a');
+  });
+  it('takes nothing after you that is past the look’s range', () => {
+    expect(track(ship, [behind({ after: true, at: { x: 0, y: 0, z: AIM.range * 1.3 + 1 } })], null, 0.016)).toBeNull();
+  });
+  it('keeps one after you behind the ship for as long as it stays after you, and lets go by the old grace once it is not', () => {
+    const b = behind({ after: true });
+    let lock = track(ship, [b], null, 0.016);
+    for (let i = 0; i < 400; i++) lock = track(ship, [b], lock, 0.016); // (over six seconds: three times the grace)
+    expect(lock).toMatchObject({ id: 'b', out: 0 });
+    b.after = false;
+    for (let i = 0; i < 200 && lock; i++) lock = track(ship, [b], lock, 0.016);
+    expect(lock).toBeNull();
+  });
+  it('gives one kept behind up for another squarely ahead, after the swap’s moment', () => {
+    const b = behind({ after: true });
+    const ahead = { id: 'a', at: { x: 0, y: 0, z: -30 }, vel: { x: 0, y: 0, z: 0 }, size: 0.3 };
+    let lock = track(ship, [b], null, 0.016);
+    for (let t = 0; t < AIM.swap + 0.1; t += 0.016) lock = track(ship, [b, ahead], lock, 0.016);
+    expect(lock.id).toBe('a');
+  });
+  it('weighs a near ship that fills the sight over a dot nearer the nose’s line', () => {
+    const big = { id: 'big', at: { x: 1.2, y: 0, z: -4 }, vel: { x: 0, y: 0, z: 0 }, size: 3 };
+    const dot = { id: 'dot', at: { x: 9, y: 0, z: -36 }, vel: { x: 0, y: 0, z: 0 }, size: 0.3 };
+    expect(track(ship, [dot, big], null, 0.016).id).toBe('big');
+  });
+});
+
 describe('the guns', () => {
   it('reach well past where the hunters open fire (16 out)', () => {
     expect(AIM.bolt * AIM.life).toBeGreaterThan(30);
