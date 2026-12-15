@@ -93,7 +93,7 @@ import { followRatio } from './drawnAt';
 import { houseOn } from '../../lib/three/house';
 import { OVERDRIVE, SHIP, autopilot, cruiseOf, forward, noseOf, spawn, step } from '../universe/ship';
 // (the universe map's flight, every map's: the chase camera, how fast feels, the model on the pose, the hands on the stick, the tiers, a glance)
-import { GLANCE, SCRAPE_SHAKE, catchUp, chaseViewOf, fightSteps, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, readSpeed, rushOf, scrapeK, scrapeSound, seatProbeLevel, shakeAtLeast, steerInput, boostingAt, dustToward, fadeFlare, fadeKick } from '../universe/shared/rig';
+import { GLANCE, SCRAPE_SHAKE, catchUp, chaseViewOf, fightSteps, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, readSpeed, rushOf, scrapeK, scrapeSound, seatProbeLevel, shakeAtLeast, steerInput, boostingAt, dustToward, fadeFlare, fadeKick, flareShown } from '../universe/shared/rig';
 import { REAIM_MS, parkBehind, pilotSpace, reached } from '../universe/pilotGoal';
 import { createHunters } from '../universe/hunters';
 import { createShipHits, solidsWith } from '../universe/shipHits';
@@ -2762,7 +2762,7 @@ export async function create(canvas, ctx) {
     tanHalf = Math.tan((camera.fov * Math.PI) / 360);
     if (state.flare > 1) {
       state.flare = fadeFlare(state.flare, dt);
-      post.flare(war?.on ? Math.min(state.flare, 1.25) : state.flare); // (held lower in a battle: its boosts and hits come often)
+      post.flare(flareShown(state.flare, Boolean(war?.on || hunters?.active))); // (held lower in a fight, as on every map: speedLook.js)
     }
 
     // the system: its moment playing out, its light

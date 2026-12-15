@@ -52,7 +52,7 @@ describe('its shape', () => {
   });
   it('leaves a shell hollow and a nursery hot at the heart', () => {
     expect(envelope('shell', [0, 0, 0])).toBe(0);
-    expect(envelope('shell', [0.72, 0, 0])).toBe(1);
+    expect(envelope('shell', [FORMS.shell.peak, 0, 0])).toBe(1);
     expect(FORMS.nursery.core).toBeGreaterThan(1);
     expect(envelope('nebulous?', [0.2, 0, 0])).toBe(envelope('cloud', [0.2, 0, 0]));
   });
