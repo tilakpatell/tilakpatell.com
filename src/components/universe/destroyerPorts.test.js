@@ -56,3 +56,14 @@ describe('the Star Destroyer’s ports, in the same units as its paint', () => {
     expect(src).toContain(`const KEY = ${KEY};`);
   });
 });
+
+describe('the paint’s layer reaches the flown hull from the map’s own loaders', () => {
+  it('is handed in by the classic scenes, never imported by the shared loader', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = (f) => readFileSync(new URL(f, import.meta.url), 'utf8');
+    // (the loader is reached by node scenes, which may reach no GLSL: runtime/shading.test.js)
+    expect(src('../../lib/three/destroyer.js')).not.toMatch(/from '\.\/hullSurface'/);
+    expect(src('./heroModel.js')).not.toMatch(/hullSurface'/);
+    for (const f of ['./shipLoad.js', './heroShip.js', '../../runtime/imperial/exterior.js']) expect(src(f), f).toMatch(/plate: plateHull/);
+  });
+});
