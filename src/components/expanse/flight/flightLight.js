@@ -9,18 +9,16 @@
 // set, lowered where the ground is bright enough to clip (lightRules.js's
 // exposureFor). Dark ground keeps the exposure it had.
 //
-// The sun's shadows on every level and by touch (the device's row: lightRules.js's shadowPlan): the
-// map the row's size, its square reaching about as far on each, so Low's texels are coarser and its
-// shadows as long; shed by the ladder at the level's own beat.
-//
-// The sun's shadows: one map, a square `span` metres each way in the sun's
-// own frame, centred a little ahead of the ship (the ship's shadow lands
-// where the ship is in that frame, however high it flies), snapped to a
-// whole texel so the shadows' edges stand still as it moves, and reaching
-// down the sun's ray as far as the ground under the ship (shadowReach). The
-// ship, the planet's landmarks, its wonders and the ground's clutter cast;
-// the ground takes it, fading out over the square's last 8%. The ground does
-// not cast: its shade from the sun is the worker's bake, over kilometres.
+// The sun's shadows on every level and by touch (the device's row: lightRules.js's shadowPlan):
+// two squares in one map (./flightSun.js: the sun is three's SunLight, made by ./scene.js where
+// there is a plan), a near one over the first metres of the view and a far one out to the same
+// reach on every level, each following the lens, on foot as in the air. The edge is the same
+// width on the ground on each level (./sunShadowRules.js's PENUMBRA, drawn by ./flightShade.js's
+// filter); a weaker chip pays in coarser texels and fewer samples. From high up the far square
+// reaches further (reachOf), so the ship's shadow is kept. The ship, the walker and whoever walks
+// beside them, the planet's landmarks, its wonders and the ground's clutter cast; the ground
+// takes it and casts none: its shade from the sun is the worker's bake, over kilometres. Shed by
+// the ladder at the level's own beat.
 //
 // The sky: the planet's own dome (a generated planet's sky without its
 // sun's disc, ./sky.js's envMaterial; the fifty's gradient, ./dome.js)
@@ -43,23 +41,25 @@
 //
 //   createFlightLight({ renderer, view, plan, tier }) → {
 //     on (whether High's light is here), cast(root), receive(root), teach(material),
-//     relight() (the hour has moved: the shadow map's frame to the sun, the sky light's share kept),
-//     follow(ship, dt, ground, focus) (`ground`: the height under the ship; `focus`: the walker's
-//     figure, the square round it while it is shown), level(n), info(),
+//     relight() (the hour has moved: the sky light's share kept),
+//     follow(ship, dt, ground) (`ground`: the height under the ship), level(n), info(),
 //     pin(on) (the checks: the shadows drawn whatever the frames, software GL being slow), dispose() }
 //   meterOf({ renderer, view, palette }) → the exposure it set
 
 import * as THREE from 'three';
 import { createSkyEnv } from '../../../lib/three/skyEnv';
 import { createLadder } from '../../../lib/three/stageLadder';
-import { SKY, albedoOf, envShare, exposureFor, faceLight, lumaOf, shadowReach, snapTo, texelOf, zenithMean } from './lightRules';
-import { teachShade } from './flightShade';
+import { SKY, albedoOf, envShare, exposureFor, faceLight, lumaOf, zenithMean } from './lightRules';
+import { shadowFilter, teachShade } from './flightShade';
+import { reachOf } from './sunShadowRules';
 
 const lum = (c) => lumaOf([c.r, c.g, c.b]);
 // the measure of the dome: pixels a side, and the lens's half-width (75° from the zenith)
 const MEASURE = { size: 16, fov: 150 };
-// metres the light stands back from the ship along its ray: over the tallest thing near it
-const BACK = 600;
+// the depth a point's look-up is eased toward the sun, in metres, on top of the lift along its
+// face (./flightShade.js's LIFT): enough for the depth's own steps, too little to part a foot
+// from its shadow
+const BIAS = 0.02;
 
 export function meterOf({ renderer, view, palette }) {
   const sunEl = Math.asin(Math.max(-1, Math.min(1, view.sunDir.y)));
@@ -166,27 +166,20 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
   renderer.shadowMap.autoUpdate = true;
   sun.castShadow = true;
   sun.shadow.mapSize.set(plan.size, plan.size);
-  const cam = sun.shadow.camera;
-  cam.left = cam.bottom = -plan.span;
-  cam.right = cam.top = plan.span;
-  cam.near = 1;
-  cam.far = BACK + shadowReach({ up: 0, sinEl: 1 });
-  cam.updateProjectionMatrix();
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.05;
-  sun.shadow.radius = plan.size >= 4096 ? 4 : 3;
-  // the light's own frame, by the way to the sun (again as the day turns it: relight)
-  const key = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
-  const frame = new THREE.Matrix4(), ORIGIN = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-  const aim = () => {
-    key.copy(view.sunDir).normalize();
-    frame.lookAt(key, ORIGIN, UP);
-    right.setFromMatrixColumn(frame, 0);
-    up.setFromMatrixColumn(frame, 1);
+  sun.shadow.penumbra = plan.penumbra;
+  sun.shadow.reach = plan.far;
+  sun.shadow.camera.near = 1;
+  // (what three's own filter is given, for a material this file never taught: about the near
+  // square's disc; the tile's unused edge is the rules')
+  sun.shadow.radius = 2;
+  sun.shadow.normalBias = 0.02;
+  // (the bias is a share of the squares' depth, which is the same for both: ./flightSun.js)
+  const bias = () => {
+    const depth = sun.shadow.getCamera(0).far - sun.shadow.getCamera(0).near;
+    sun.shadow.bias = depth > 0 ? -BIAS / depth : -0.00005;
   };
-  aim();
-  const centre = new THREE.Vector3();
-  const texel = texelOf(plan.span, plan.size);
+  bias();
+  shadowFilter({ taps: plan.taps, penumbra: plan.penumbra });
   let drawn = true;
   // (shed at the level's own beat: plan.slow and plan.room, ./lightRules.js's shadowPlan)
   const ladder = createLadder({ rungs: [{ name: 'full', shadows: true }, { name: 'shadows', shadows: false }], slow: plan.slow ?? 20, room: plan.room ?? 15 });
@@ -241,40 +234,23 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
     },
     // a material taught before its first draw (the ground's, with its own shade: `horizon`)
     teach,
-    // each frame, after the scene is placed: the square round the ship, the ladder, the sky
-    follow(ship, dt, ground, focus = null) {
+    // each frame, after the scene is placed: the ladder, the squares' reach, the sky
+    follow(ship, dt, ground) {
       const ms = dt * 1000;
       const step = ladder.frame(ms);
       if (step && !pinned) draw(level === 0 && ladder.rung.shadows);
       if (drawn) {
-        if (focus?.visible) {
-          // (on foot: the square round the walker, so their own shadow and what is near them are in it)
-          focus.getWorldPosition(centre);
-        } else {
-          const p = view.ship.position;
-          // (a little ahead of the ship, along its heading on the ground)
-          const yaw = ship.yaw ?? 0;
-          centre.set(p.x - Math.sin(yaw) * plan.span * 0.35, p.y, p.z - Math.cos(yaw) * plan.span * 0.35);
-        }
-        const u = snapTo(centre.dot(right), texel);
-        const v = snapTo(centre.dot(up), texel);
-        const w = centre.dot(key);
-        centre.copy(right).multiplyScalar(u).addScaledVector(up, v).addScaledVector(key, w);
-        sun.target.position.copy(centre);
-        sun.position.copy(centre).addScaledVector(key, BACK);
-        const far = BACK + shadowReach({ up: Number.isFinite(ground) ? ship.y - ground : 300, sinEl: key.y });
-        if (Math.abs(cam.far - far) > 50) {
-          cam.far = far;
-          cam.updateProjectionMatrix();
-        }
+        // (from high up the far square reaches further, a whole 20 m at a time so its texels hold still)
+        const reach = Math.ceil(reachOf(Number.isFinite(ground) ? ship.y - ground : 0) / 20) * 20;
+        if (reach !== sun.shadow.reach) sun.shadow.reach = Math.max(plan.far, reach);
+        bias();
       }
       sky.follow(dt);
     },
     // the hour has moved (./scene.js's relook has just set the sun's way and the sky light as the
-    // hour has them): the shadow map's frame turns to the sun, the sky light keeps the share the
-    // last bake left it, and the dome is baked again when it is next due
+    // hour has them; the squares take the sun's way from the light itself each frame): the sky
+    // light keeps the share the last bake left it, and the dome is baked again when it is next due
     relight() {
-      aim();
       sky.relight();
     },
     // the runtime's pace: from its first step on, no shadows; back at 0, the ladder's say
@@ -286,9 +262,11 @@ export function createFlightLight({ renderer, view, plan, tier, sky: skyAt = nul
       pinned = Boolean(yes);
       draw(pinned || (level === 0 && ladder.rung.shadows));
     },
-    info: () => ({ shadows: drawn, map: plan.size, span: plan.span, ...sky.info(), casters, rung: ladder.rung.name }),
+    // (`squares`: the two as last drawn, ./sunShadowRules.js's cascadesOf: where each ends, its texel, its edge)
+    info: () => ({ shadows: drawn, map: plan.size, taps: plan.taps, penumbra: plan.penumbra, reach: sun.shadow.reach, squares: sun.shadow.squares().map((q) => ({ end: q.end, radius: q.radius, texel: q.texel, disc: q.disc, edge: q.edge })), ...sky.info(), casters, rung: ladder.rung.name }),
     dispose() {
       sky.dispose();
+      shadowFilter(null);
       sun.castShadow = false;
       sun.shadow.map?.dispose();
     },

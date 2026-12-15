@@ -24,17 +24,70 @@
 //     edge's softness, and 1 while it is the sun that lights the ground:
 //     the moons' light at night is not held by this horizon).
 //
-//   teachShade(material, { horizon, sun }) → whether the loop took both changes
-//   HORIZON_LINE, SHADOW_LINE: the lines of three's chunk it changes
+//   - the sun's two shadow squares (./flightSun.js, where the sun is three's SunLight): three's
+//     filter blurs an edge by a count of texels, which is 5 cm on Ultra's near square and 80 on
+//     Low's far one. Here each square's edge is the same width on the ground (`filter.penumbra`
+//     metres, ./sunShadowRules.js), its disc worked out from the square's own texel, read off its
+//     matrix; the samples a pixel are the level's (`filter.taps`), turned by a noise so the few
+//     of them dither and never band; and the point is lifted off its face by a share of that
+//     texel before it is looked up, so a coarse square does not shade its own slope (acne).
+//
+//   teachShade(material, { horizon, sun }) → whether the loop took its changes
+//   shadowFilter({ taps, penumbra } | null): the filter every material taught from here on is given
+//   HORIZON_LINE, SHADOW_LINE, SUN_LINE, SUN_SHADOW_LINE: the lines of three's chunk it changes
 
 import * as THREE from 'three';
 import { CODE } from './horizon';
+import { FLOOR } from './sunShadowRules';
 
 export const HORIZON_LINE = 'getDirectionalLightInfo( directionalLight, directLight );';
 export const SHADOW_LINE =
   'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;';
 const SHADOW_FADED =
   'directLight.color *= ( directLight.visible && receiveShadow ) ? mix( 1.0, getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ), flightShadowIn( vDirectionalShadowCoord[ i ] ) ) : 1.0;';
+
+export const SUN_LINE = 'getSunLightInfo( sunLight, directLight );';
+export const SUN_SHADOW_LINE = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getSunShadow( sunShadowMap[ i ], sunLightShadow, UNROLLED_LOOP_INDEX ) : 1.0;';
+const SUN_SHADOW_OURS = 'directLight.color *= ( directLight.visible && receiveShadow ) ? flightSunShadow( sunShadowMap[ i ], sunLightShadow, UNROLLED_LOOP_INDEX ) : 1.0;';
+// texels of its own square a point is lifted along its face's normal before the look-up
+export const LIFT = 1.6;
+
+let filter = null;
+export function shadowFilter(next) {
+  filter = next?.taps > 0 && next?.penumbra > 0 ? { taps: Math.round(next.taps), penumbra: next.penumbra } : null;
+}
+
+// the squares' own filter (after three's shadow chunk, whose noise and disc it uses)
+const sunPars = ({ taps, penumbra }) => /* glsl */ `
+#if defined( USE_SHADOWMAP ) && NUM_SUN_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF )
+float flightSunShadow(sampler2DShadow map, SunLightShadow sh, int index) {
+  float viewDepth = vSunShadowWorldPosition.w;
+  int off = index * SUN_LIGHT_CASCADES;
+  float shadow = 1.0;
+  float phi = interleavedGradientNoise(gl_FragCoord.xy) * PI2;
+  for (int i = SUN_LIGHT_CASCADES - 1; i >= 0; i--) {
+    vec4 cascade = sunShadowCascade[off + i];
+    if (viewDepth >= cascade.x && viewDepth < cascade.y) {
+      mat4 m = sunShadowMatrix[off + i];
+      // (metres a texel of this square: the matrix turns a metre across the light into that much of the map)
+      float texel = 1.0 / (length(vec3(m[0][0], m[1][0], m[2][0])) * sh.shadowMapSize.x);
+      vec4 c = m * vec4(vSunShadowWorldPosition.xyz + vSunShadowWorldNormal * (${LIFT.toFixed(2)} * texel), 1.0);
+      c.xyz /= c.w;
+      c.z += sh.shadowBias;
+      float half_ = 0.5 * texel;
+      float disc = half_ < ${penumbra.toFixed(4)} ? sqrt(${(penumbra * penumbra).toFixed(6)} - half_ * half_) / texel : ${FLOOR.toFixed(2)};
+      float lit = 0.0;
+      for (int k = 0; k < ${taps}; k++) lit += texture(map, vec3(c.xy + vogelDiskSample(k, ${taps}, phi) * disc / sh.shadowMapSize, c.z));
+      lit = c.z <= 1.0 ? lit / ${taps}.0 : 1.0;
+      shadow = mix(mix(1.0, lit, sh.shadowIntensity), shadow, smoothstep(cascade.z, cascade.y, viewDepth));
+    }
+  }
+  return shadow;
+}
+#elif defined( USE_SHADOWMAP ) && NUM_SUN_LIGHT_SHADOWS > 0
+#define flightSunShadow getSunShadow
+#endif
+`;
 
 const PARS = /* glsl */ `
 float flightShadowIn(vec4 sc) {
@@ -77,15 +130,26 @@ export function teachShade(material, { horizon = false, sun = null } = {}) {
   }
   material.userData.flightShade = { ok, horizon };
   if (!ok) return false;
-  const loop = chunk.replace(SHADOW_LINE, SHADOW_FADED).replace(HORIZON_LINE, horizon ? `${HORIZON_LINE}\n\t\t#ifdef FLIGHT_HORIZON\n\t\tdirectLight.color *= FLIGHT_SUN;\n\t\t#endif` : HORIZON_LINE);
+  const shaded = (line) => (horizon ? `${line}\n\t\t#ifdef FLIGHT_HORIZON\n\t\tdirectLight.color *= FLIGHT_SUN;\n\t\t#endif` : line);
+  const sunLoop = chunk.includes(SUN_LINE) && chunk.includes(SUN_SHADOW_LINE);
+  // (the squares' filter is the one set as the program is made, not as the material was taught:
+  // the ground's is taught before the light is)
+  const squaresNow = () => (sunLoop ? filter : null);
+  const loopFor = (squares) => {
+    let loop = chunk.replace(SHADOW_LINE, SHADOW_FADED).replace(HORIZON_LINE, shaded(HORIZON_LINE));
+    if (chunk.includes(SUN_LINE)) loop = loop.replace(SUN_LINE, shaded(SUN_LINE));
+    return squares ? loop.replace(SUN_SHADOW_LINE, SUN_SHADOW_OURS) : loop;
+  };
   if (horizon) material.defines = { ...(material.defines ?? {}), FLIGHT_HORIZON: '', ...(sun ? { FLIGHT_WAYS: '' } : {}) };
   const before = material.onBeforeCompile;
   material.onBeforeCompile = (sh, r) => {
     before?.call(material, sh, r);
     if (horizon && sun) sh.uniforms.uFlightSun = sun;
+    const squares = squaresNow();
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>${PARS}`)
-      .replace('#include <lights_fragment_begin>', loop)
+      .replace('#include <shadowmap_pars_fragment>', squares ? `#include <shadowmap_pars_fragment>${sunPars(squares)}` : '#include <shadowmap_pars_fragment>')
+      .replace('#include <lights_fragment_begin>', loopFor(squares))
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>${SKY}`);
     if (horizon)
       sh.vertexShader = sh.vertexShader
@@ -93,7 +157,10 @@ export function teachShade(material, { horizon = false, sun = null } = {}) {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlightLight = aLight;');
   };
   const key = material.customProgramCacheKey;
-  material.customProgramCacheKey = () => `${key ? key.call(material) : ''}|flightShade${horizon ? ':horizon' : ''}${horizon && sun ? ':ways' : ''}`;
+  material.customProgramCacheKey = () => {
+    const squares = squaresNow();
+    return `${key ? key.call(material) : ''}|flightShade${horizon ? ':horizon' : ''}${horizon && sun ? ':ways' : ''}${squares ? `:squares${squares.taps}:${squares.penumbra}` : ''}`;
+  };
   material.needsUpdate = true;
   return true;
 }

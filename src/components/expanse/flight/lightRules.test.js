@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, SKY, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
+import { METER, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, SKY, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
+import { CASCADE, PENUMBRA, TAPS } from './sunShadowRules';
 import { planetSpecOf } from './planets';
 
 describe('the meter', () => {
@@ -39,19 +40,14 @@ describe('the meter', () => {
   });
 });
 
-describe('the shadow map near the ship', () => {
-  it('is on every level and by touch, the row’s map size, reaching about as far on each: a weaker chip gets coarser texels, never a shorter shadow', () => {
-    expect(shadowPlan(BUDGETS.ultra)).toMatchObject({ size: 4096, span: SHADOW_SPAN[4096] });
-    expect(shadowPlan(BUDGETS.high)).toMatchObject({ size: 2048, span: SHADOW_SPAN[2048] });
-    expect(shadowPlan(BUDGETS.mid)).toMatchObject({ size: 1024, span: SHADOW_SPAN[1024] });
-    expect(shadowPlan(BUDGETS.low)).toMatchObject({ size: 512, span: SHADOW_SPAN[512] });
-    // (a ten-metre hull with the sun 8° up throws its shadow 71 m: Low's square still holds it)
-    expect(SHADOW_SPAN[512]).toBeGreaterThanOrEqual(10 / Math.tan((8 * Math.PI) / 180));
-    // (each texel no coarser than three tenths of a metre)
-    for (const t of ['low', 'mid', 'high', 'ultra']) {
-      const p = shadowPlan(BUDGETS[t]);
-      expect(texelOf(p.span, p.size)).toBeLessThanOrEqual(0.3);
-    }
+describe('the sun’s shadow', () => {
+  it('is on every level and by touch: the row’s map size for each of two squares, reaching as far and as soft at the edge on each; a weaker chip gets coarser texels and fewer samples', () => {
+    const plans = ['ultra', 'high', 'mid', 'low'].map((t) => shadowPlan(BUDGETS[t]));
+    expect(plans.map((p) => p.size)).toEqual([4096, 2048, 1024, 512]);
+    expect(plans.map((p) => p.taps)).toEqual([4096, 2048, 1024, 512].map((s) => TAPS[s]));
+    for (const p of plans) expect(p).toMatchObject({ penumbra: PENUMBRA, split: CASCADE.split, far: CASCADE.far });
+    // (a ten-metre hull with the sun 8° up throws its shadow 71 m: every level's reach holds it)
+    expect(CASCADE.far).toBeGreaterThanOrEqual(10 / Math.tan((8 * Math.PI) / 180));
     // (a touch screen takes its level's: the row is the device's)
     expect(shadowPlan(BUDGETS.mid, { coarse: true })).toEqual(shadowPlan(BUDGETS.mid));
     // (a row with its shadows turned off, the visitor's choice, or none: none)
@@ -78,19 +74,6 @@ describe('the shadow map near the ship', () => {
       expect(order[i].size).toBeGreaterThanOrEqual(order[i - 1].size);
       expect(order[i].minMs).toBeLessThanOrEqual(order[i - 1].minMs);
     }
-  });
-  it('snaps to a whole texel, never more than half of one away', () => {
-    const t = texelOf(120, 2048);
-    expect(t).toBeCloseTo(0.1171875, 9);
-    for (const v of [0, 0.03, -7.77, 12345.678]) {
-      expect(Math.abs(snapTo(v, t) - v)).toBeLessThanOrEqual(t / 2 + 1e-9);
-      expect(Math.abs(snapTo(v, t) / t - Math.round(snapTo(v, t) / t))).toBeLessThan(1e-6);
-    }
-  });
-  it('reaches down to the ship’s shadow, never past a few kilometres', () => {
-    expect(shadowReach({ up: 50, sinEl: 0.5 })).toBe(300);
-    expect(shadowReach({ up: 1e6, sinEl: 0.5 })).toBe(REACH_MAX + 200);
-    expect(shadowReach({ up: 100, sinEl: 0 })).toBe(100 / 0.08 + 200);
   });
 });
 

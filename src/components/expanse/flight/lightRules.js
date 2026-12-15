@@ -23,12 +23,9 @@
 //   develops({ chain, why }) → whether the frame is drawn in scene light and developed by the
 //     runtime's chain (below)
 //
-// The shadow map near the ship (High and Ultra, never by touch):
-//   SHADOW_SPAN: metres each way from its middle, by its size
-//   shadowPlan(row, { why }) → { size, span, slow, room } | null
+// The sun's shadow (every level, and by touch; its squares are ./sunShadowRules.js's):
+//   shadowPlan(row, { why }) → { size, taps, penumbra, split, far, slow, room } | null
 //   SKY[level] → { size, minMs }: the sky's cube on every level, touch screens too (./flightLight.js's skyLight)
-//   texelOf(span, size), snapTo(v, texel)
-//   shadowReach({ up, sinEl }) → metres the map's box reaches down past the ship, to its shadow
 //
 // The sky as a light (./flightLight.js's measure of the dome):
 //   zenithWeights(size, tanHalf) → each pixel's share of a face's light, looking straight up
@@ -39,6 +36,7 @@
 //     paler than its sky, and the dome alone would flood everything in its red)
 
 import { METER as FILM_METER, meteredExposure } from '../../../lib/three/filmTone';
+import { CASCADE, PENUMBRA, TAPS } from './sunShadowRules';
 
 export const METER = { key: 0.62, tilt: 0.35 };
 
@@ -110,11 +108,10 @@ export function exposureFor({ base, albedo, light, key = METER.key }) {
 }
 
 // The sun's shadow on every level and by touch (the owner: every level the same picture, made to
-// run). The map is the device row's size (lib/device's BUDGETS.shadowMap, 4,096 down to 512), and
-// its square reaches about as far on each, so a weaker chip gets coarser texels, never a shorter
-// shadow: a ten-metre hull with the sun 8° up throws one 71 m long, and Low's 72 m holds it. A
-// 4,096's texel is 7.8 cm, a 2,048's 11.7, a 1,024's 18.8 and a 512's 28.1.
-export const SHADOW_SPAN = { 512: 72, 1024: 96, 2048: 120, 4096: 160 };
+// run): two squares in one map (./flightSun.js, ./sunShadowRules.js), each the device row's size
+// (lib/device's BUDGETS.shadowMap, 4,096 down to 512). Every level reaches as far (CASCADE.far)
+// and has the same soft edge on the ground (PENUMBRA metres); a weaker chip pays in coarser texels
+// and fewer samples a pixel (TAPS), never in a shadow left out.
 // the ms a frame over which the ladder sheds the map, and under which it draws it again: the
 // level's own beat (High's 60 a second, Mid's 45, Low's 30), not High's for all
 const SHADOW_BEAT = { high: { slow: 20, room: 15 }, mid: { slow: 27, room: 20 }, low: { slow: 40, room: 30 } };
@@ -126,7 +123,7 @@ const SHADOW_BEAT = { high: { slow: 20, room: 15 }, mid: { slow: 27, room: 20 },
 export function shadowPlan(row, { why = [] } = {}) {
   if (!row?.shadows || !(row.shadowMap >= 512) || why.includes('software')) return null;
   const size = [4096, 2048, 1024, 512].find((s) => row.shadowMap >= s);
-  return { size, span: SHADOW_SPAN[size], ...(SHADOW_BEAT[row.tier] ?? SHADOW_BEAT.high) };
+  return { size, taps: TAPS[size], penumbra: PENUMBRA, split: CASCADE.split, far: CASCADE.far, ...(SHADOW_BEAT[row.tier] ?? SHADOW_BEAT.high) };
 }
 
 // The sky's cube, baked on every level and by touch (the owner: every level the same picture, made
@@ -138,14 +135,6 @@ export const SKY = {
   high: { size: 128, minMs: 3000 },
   ultra: { size: 256, minMs: 3000 },
 };
-export const texelOf = (span, size) => (2 * span) / size;
-export const snapTo = (v, texel) => Math.round(v / texel) * texel;
-
-// (the ship's shadow lands up / sin(el) down the sun's ray; past a few kilometres it is too
-// small to see, and the depth is not spent on it)
-export const REACH_MAX = 3000;
-export const shadowReach = ({ up, sinEl }) => Math.min(REACH_MAX, Math.max(0, up) / Math.max(0.08, sinEl)) + 200;
-
 export function zenithWeights(size, tanHalf) {
   const w = new Float32Array(size * size);
   let sum = 0;
