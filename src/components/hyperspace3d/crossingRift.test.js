@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { REALITIES, RIFT_FRAG } from './crossingRift';
 import { BUBBLE_PALETTES } from '../curve/bubbles';
-import { RICK_PORTAL_GLSL } from '../../lib/three/rickPortal';
+import { RICK_PORTAL_GLSL, RICK_PORTAL_LIGHT, RICK_PORTAL_LIGHT_DISPLAY } from '../../lib/three/rickPortal';
 import { EXIT_GLSL } from './riftExit';
 
 const UNIFORMS = ['uView', 'uTime', 'uMouth', 'uEye', 'uShot', 'uFrameX', 'uFrameY', 'uJoin', 'uSee', 'uIn', 'uOut', 'uHome', 'uSeed', 'uFaceTime', 'uFaceSeed', 'uFaceSpin', 'uFaceEffect'];
@@ -21,10 +21,13 @@ describe('the Rick and Morty crossings’ picture', () => {
   });
 
   it('draws the handed-off face and the far mouth with the map’s shader in both directions', () => {
+    // (the map's shader is the portal as light since 2026-12-14, shown as the map shows it: through its film)
     expect(RIFT_FRAG).toContain(RICK_PORTAL_GLSL);
+    expect(RIFT_FRAG).toContain(RICK_PORTAL_LIGHT);
+    expect(RIFT_FRAG).toContain(RICK_PORTAL_LIGHT_DISPLAY);
     expect(RIFT_FRAG).toContain('vec2 qf = vec2(dot(uFrameX, qh), dot(uFrameY, qh));');
-    expect(RIFT_FRAG).toContain('rickPortalFace(qf, uFaceTime, uFaceSeed');
-    expect(RIFT_FRAG).toContain('rickPortal(exitUV, uFaceTime)');
+    expect(RIFT_FRAG).toContain('rickPortalLightDisplay(rickPortalLightFace(qf, uFaceTime, uFaceSeed');
+    expect(RIFT_FRAG).toContain('rickPortalLightDisplay(rickPortalLight(exitUV, uFaceTime))');
   });
 
   it('rides the flume both ways, the exit down it in the flume’s own perspective', () => {

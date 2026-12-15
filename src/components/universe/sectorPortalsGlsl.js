@@ -1,6 +1,6 @@
 // Extra layers behind the map’s Rick portals: haze and falling drops.
 // The face itself is shared with the ship, the Curve and the crossings.
-import { RICK_PORTAL_GLSL, RICK_PORTAL_NOISE, RICK_PORTAL_OUTPUT } from '../../lib/three/rickPortal';
+import { RICK_PORTAL_LIGHT_GLSL, RICK_PORTAL_NOISE } from '../../lib/three/rickPortal';
 
 export const VERT = /* glsl */ `
 varying vec2 vUv;
@@ -9,8 +9,9 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 
-// The face. o: the point in portal space, the lip near length 1; the quad
-// reaches uReach of those, room for what the lip flings off. Premultiplied.
+// The face, as light (lib/three/rickPortal.js's RICK_PORTAL_LIGHT: hot gas down a throat, in the map's own
+// unit of light, for its lens to expose). o: the point in portal space, the lip near length 1; the quad reaches
+// uReach of those, room for what the lip throws off. Linear and premultiplied: opaque inside the lip, added outside.
 export const FACE_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uSeed;
@@ -21,15 +22,14 @@ uniform float uSurge;
 uniform float uArc;
 uniform float uBolt;
 varying vec2 vUv;
-${RICK_PORTAL_GLSL}
+${RICK_PORTAL_LIGHT_GLSL}
 void main() {
   vec2 p = (vUv * 2.0 - 1.0) * uReach;
-  gl_FragColor = rickPortalFace(p, uTime, uSeed, uReach, uBurp, uSpin, uSurge, uArc, uBolt);
-  ${RICK_PORTAL_OUTPUT}
+  gl_FragColor = rickPortalLightFace(p, uTime, uSeed, uReach, uBurp, uSpin, uSurge, uArc, uBolt);
 }`;
 
-// The haze: wide and faint, so the portal is found from far off, with a
-// slow turn of rays in it. Added light.
+// The haze: the portal's light in the thin dust round it, wide and very faint, so it is found from far off
+// without a fog standing over the sky (the lens's own glare does the rest). Added light.
 export const HAZE_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uSeed;
@@ -41,9 +41,8 @@ void main() {
   float r = length(o);
   float a = atan(o.y, o.x) + uTime * 0.02;
   float rays = rf_fbm(vec2(cos(a), sin(a)) * 3.0 + uSeed);
-  float k = (exp(-r * r * 8.0) * 0.22 + exp(-r * r * 2.8) * 0.07 * (0.5 + rays)) * (0.9 + 0.1 * sin(uTime * 1.3)) * smoothstep(1.0, 0.7, r) * (1.0 + uSurge * 0.8);
-  gl_FragColor = vec4(rf_paint(vec3(0.3, 0.9, 0.34)) * k, 1.0);
-  #include <colorspace_fragment>
+  float k = (exp(-r * r * 9.0) * 0.07 + exp(-r * r * 3.0) * 0.016 * (0.5 + rays)) * (1.0 - smoothstep(0.7, 1.0, r)) * (1.0 + uSurge * 0.8);
+  gl_FragColor = vec4(vec3(0.13, 1.0, 0.09) * k, 1.0);
 }`;
 
 // The goo falling into it: gobs that come in on a tightening spiral, each a
@@ -74,17 +73,12 @@ void main() {
   vNormal = normalize(normalMatrix * vec3(c * normal.x - s * normal.y, s * normal.x + c * normal.y, normal.z));
   gl_Position = projectionMatrix * modelViewMatrix * vec4(local, 1.0);
 }`;
+// (a gob as what it is beside a thing that hot: a clot of the same gas, glowing, brightest at its heart and
+// along the side that faces the eye, its tail cooling)
 export const GOB_FRAG = /* glsl */ `
 varying vec3 vNormal;
-${RICK_PORTAL_NOISE}
 void main() {
-  // three flat tones by how it faces a light up and to the left, and a hot spot
-  float l = dot(normalize(vNormal), normalize(vec3(-0.45, 0.6, 0.66)));
-  vec3 c = mix(rf_paint(RF_ARM), rf_paint(RF_BODY), smoothstep(-0.12, -0.06, l));
-  c = mix(c, rf_paint(RF_LIME), smoothstep(0.34, 0.4, l));
-  c = mix(c, rf_paint(RF_CORE) * 1.3, smoothstep(0.86, 0.9, l));
-  // (and its outline, where it turns away from the eye)
-  c = mix(rf_paint(RF_PIT), c, smoothstep(0.2, 0.3, normalize(vNormal).z));
-  gl_FragColor = vec4(c, 1.0);
-  #include <colorspace_fragment>
+  float face = max(normalize(vNormal).z, 0.0);
+  vec3 c = mix(vec3(0.13, 1.0, 0.09), vec3(0.72, 1.0, 0.42), face * face);
+  gl_FragColor = vec4(c * (0.12 + 0.9 * face * face * face), 1.0);
 }`;
