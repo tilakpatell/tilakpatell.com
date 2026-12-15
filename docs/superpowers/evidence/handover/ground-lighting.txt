@@ -52,8 +52,7 @@ NEXT THREE STEPS
 
 AGREED WITH OTHER LANES: nothing yet. No message was exchanged with one-picture, on-foot or the Multiplayer helper.
 Open questions for them: one-picture (session_01HdSkfDC8uSEUc1JU4aQstf): the flight keeps ACES here; moving it to the film
-is theirs (film at exposure ~0.76 matches ACES mid-grey). On-foot (session_01HdSkfBoKRbdW2qKpn64Soo): grounding module L5.
-INHERITED FAULTS FROM CLOSED LANES: none reached this session.
+is theirs (film at exposure ~0.76 matches ACES mid-grey). On-foot (session_01HdSkfBoKRbdW2qKpn64Soo): grounding module L5. INHERITED FAULTS FROM CLOSED LANES: none reached this session.
 
 MEASURING LOW UNDER SOFTWARE RENDERING: not done yet. Way: the survey script at QUALITY=low prints the median of
 twenty frames, draw calls and triangles; compare main and branch from the same camera. It is a count of work, never
@@ -68,5 +67,4 @@ TRAPS
 - OutputShader is a raw ES 1 shader: no inverse(), no texture(); OutputPass resets material.defines, so use uniforms.
 - three's CSM add-on replaces light chunks globally (drops the probe grid); classic PCF uses a shadow sampler (VERIFY).
 - Shaders of a world's own with toneMapped:false (fire, walker arms' beam) are not turned to light: they map a little dimmer.
-FAULTS: Develop.lean unbuilt; local exposure has no edge-aware filter (halo risk at hull edges, unjudged);
-canvas still asks for MSAA though the chain resolves edges itself; nothing measured on a real chip.
+FAULTS: Develop.lean unbuilt; local exposure has no edge-aware filter (halo risk at hull edges, unjudged); canvas still asks for MSAA though the chain resolves edges itself; nothing measured on a real chip.
