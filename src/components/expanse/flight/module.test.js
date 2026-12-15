@@ -5,6 +5,7 @@ import { SHARED_KEYS } from './shared';
 import { seeded } from '../../../lib/seeded';
 import { WORLD_MB } from '../../worlds/worlds';
 import { flightRoute, planetSpecOf } from './planets';
+import { FRAME_METER } from './lightRules';
 import { netKeyOf } from './flightProtocol';
 import { ARRIVE } from '../../../lib/land/flight/arrival';
 import { planetField } from '../../../lib/land/flight/field';
@@ -300,6 +301,31 @@ describe('the flight module', () => {
     expect(post.setSize).toHaveBeenCalledWith(800, 600);
     world.dispose();
     expect(post.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('meters the developed frame: asks for a reading every fifth of a second and moves the exposure from the prediction by it', async () => {
+    const rt = fakeRt();
+    const metering = { meter: vi.fn(), light: null };
+    const post = { state: {}, composer: { readBuffer: {}, passes: [{}, { develop: metering }] }, render: vi.fn(), setSize: vi.fn(), dispose: vi.fn() };
+    rt.gfx.post = () => post;
+    const world = await flight.create(rt, { spec: planetSpecOf('tatooine') });
+    const before = rt.renderer.toneMappingExposure;
+    // (no reading yet: the prediction's exposure)
+    world.step(1 / 30, snap());
+    expect(metering.meter).toHaveBeenCalledTimes(1);
+    expect(rt.renderer.toneMappingExposure).toBe(before);
+    expect(world.light().metered).toBeNull();
+    for (let i = 0; i < 4; i++) world.step(1 / 30, snap());
+    expect(metering.meter).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 3; i++) world.step(1 / 30, snap());
+    expect(metering.meter).toHaveBeenCalledTimes(2);
+    // (a frame far darker than predicted, a hull over the eye: the exposure opens toward its bound)
+    metering.light = -20;
+    for (let i = 0; i < 90; i++) world.step(1 / 30, snap());
+    const m = world.light().metered;
+    expect(m.stops).toBeCloseTo(FRAME_METER.up, 3);
+    expect(rt.renderer.toneMappingExposure).toBeCloseTo(m.base * 2 ** FRAME_METER.up, 4);
+    world.dispose();
   });
 
   it('follows the origin when the ship goes far', async () => {
