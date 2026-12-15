@@ -1,0 +1,35 @@
+HAND-OVER: the one-picture lane (2026-12-15)
+
+Read first: CLAUDE.md, docs/superpowers/HANDOFF-one-picture.md, "Photoreal" in docs/health/RULES.md, and what landed under docs/superpowers/landed/one-picture/. The orchestrator is session_01HdSkfCu4yof4aLdWVpXt7t; the merge captain (session_01HdSkfDQSaGRStJy86gr7Xx) merges everything. Never merge yourself; never ask the owner.
+
+MERGED THIS SESSION
+- #2547 the key's shadow from the device row; #2544 astra-parity; #2563 the map joins the picture (the owner's grey stations).
+- #2599 Low takes the cube round the ship at 128 texels every 12 s (at 32 the sun filled texels and Low's shade went white); poses stations-sun and middleearth-night in scripts/one-picture-map-shots.mjs; the NASA STS-108 reference.
+- #2600 in space the environment is the sky alone: createSpaceEnvironment(..., { joined: true }) on the map (no painted star, no fill sphere), SKY_REFLECT.gain 1, home sun hidden from the cube. Ship's unlit belly 69 -> 39 on High. The asteroids lane's #2507 rocks are theirs to reshoot.
+- #2609 night sides black (NIGHT.share 0; decision 2026-12-15-a-night-side-is-black).
+- #2610 the meter stops down near a sun (followDown 1, followUp 0, down 10), agreed with the real-galaxy lane (session_01HdSkfBttnFsomQxRz4NmJu), whose square law goes in with or after it.
+
+OPEN, WITH THE CAPTAIN
+- #2629 claude/hangar-is-indoors: inSpace also checks dock.indoors(). The hangar never went black (dock.light() restores the station's lights after lights()); the fix is the run-in washed cold blue by the space light's sky-level probe.
+- #2639 claude/falcon-cabin-no-fill: the Falcon's cabin drops its hemisphere (0.35) and rim fill (0.6). Seated frame 73,66,62 -> 66,62,58.
+
+NEXT STEP: THE CABINS (src/components/cockpit/, then hyperspace3d/)
+1. Before pictures of the cruiser and the RV, one vehicle a run (a run of all four was cut by a 50-minute limit):
+   npx vite --port <port> --strictPort --host 127.0.0.1   (first)
+   OUT=<dir> BASE=http://127.0.0.1:<port> QUALITY=high MOMENTS=tunnel:2500 CHROME=/opt/pw-browsers/chromium node scripts/cockpit-shots.mjs cruiser
+   The Falcon's pair is in docs/superpowers/evidence/one-picture-cabins/ (on #2639); the X-wing's before was shot to scratch only: shoot it again.
+2. Each cabin: drop its HemisphereLight, AmbientLight and fill/rim directional lights (vehicles/xwing.js, cruiser.js, rv.js and their Nodes twins, cruiserStreet.js, rvNodesOutside.js, space.js, spaceNodes.js, planetAir.js); keep the key through the glass, the lamps (practicals), the jump light and the box probe. bindRig takes missing handles. The cruiser is Rick and Morty's (cel paint, cabHemi in rig.js's look): its toon materials go to picture.material({ ramp }) per the hand-off's step 6.
+3. Then the cabin's own grade (grade.js: Neutral, an exposure per vehicle) and envIntensity 0.35 onto the picture's film and exposure (lens.js applies its own shoulder in the last pass: read it first).
+4. hyperspace3d: rideLook.js / rideShip.js (2 hemisphere, 3 ambient, 10 directional). The pocket-universes lane holds crossingRift.js.
+
+OTHER FAULTS LEFT
+- The other scenes that use createSpaceEnvironment (the Curve, the Vault, landings, the ride) still paint a star and a fill in their environment: pass { joined: true } as each joins.
+- lighting.js still carries SPACE.ambient / lift / fill and the far-side fill rule, unused in space.
+- universe/scene.js has a second sun light, a PointLight '#ffd6a8' (decay 1.4) beside the key: the real-galaxy lane's square law (decay 2) touches it; agree with them before changing it.
+- A station shadowing itself is the exteriors-faults lane's (session_01HdSkfAaKoiMRWtQdLEVugU, branch claude/stations-shadow, fitOf in heroShadow.js): build on fitOf.
+- joinPicture: no occlusion of sky light, no cascades or contact shadows, no local bounce, no height fog. The house look's removal is last.
+
+HOW
+- Docs: an entry is a file (node scripts/docs-entries.mjs new landed one-picture "<name>"); before a hand-over: merge main, node scripts/docs-entries.mjs unshare, commit; the five checks once per head.
+- Pinned shader fingerprints (galaxy/bodySkin.test.js, bodies.fixture.json) move when a shared shader constant moves: dump the shader text before and after, check only the intended line changed, then re-pin.
+- Software GL only here; one picture per run; restart vite after editing a page file. Disk is small: remove worktrees once their branch is pushed.
