@@ -2,7 +2,7 @@
 // The background is the generated orbital plate from the standalone viewer.
 import * as T from 'three';
 import { loadGLTF, cloneScene } from '../../lib/three/gltfCache';
-import { imperialEngines, imperialHull, lightImperial } from '../../lib/three/imperial';
+import { imperialHull, lightImperial } from '../../lib/three/imperial';
 
 
 const spots = [
@@ -182,28 +182,6 @@ function compositor(renderer){
   };
 }
 
-// A faint halo behind the bells is visible over the stern from the bow.
-function halos(model) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  const gradient = ctx.createRadialGradient(256, 256, 0, 256, 256, 256);
-  for (const [k, c] of [[0, '#ffffff'], [0.13, '#d1f8ffda'], [0.33, '#5cacffc4'], [0.52, '#4787ff38'], [1, '#3867ff00']]) {
-    gradient.addColorStop(k, c);
-  }
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 512, 512);
-  const map = new T.CanvasTexture(canvas);
-  map.colorSpace = T.SRGBColorSpace;
-  const mat = new T.SpriteMaterial({ map, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, opacity: 0.45 });
-  for (const [x, y, z, r] of imperialEngines('destroyer')) {
-    const sprite = new T.Sprite(mat);
-    sprite.position.set(x, y, z + 0.03 * r);
-    sprite.scale.setScalar(r * 6.1);
-    model.add(sprite);
-  }
-}
-
 export async function exterior(_, { renderer, invalidate, reduced }) {
   const file = await loadGLTF(imperialHull('destroyer').url);
   if (!file) throw new Error('Could not load the Imperial hull');
@@ -219,7 +197,8 @@ export async function exterior(_, { renderer, invalidate, reduced }) {
     o.castShadow = o.receiveShadow = true;
   });
   lightImperial('destroyer', model, { studio: true }); // (this room has its own sun, rim, bounce and sky)
-  halos(model);
+  // (no halo cards behind the bells: till 2026-12-15 seven sprites, each 6.1 bell radii across, shone through the
+  // hull from the bow. The bells' light is the engines' bank's, on their own faces and on the stern round them.)
   const sun = new T.DirectionalLight(0xfff5e8, 5.15);
   sun.position.set(830, 1020, -1190);
   sun.castShadow = true;

@@ -193,11 +193,15 @@ export function teachNozzles(material, uniforms, n, frame, { parts = false } = {
   const keyOwn = Object.hasOwn(material, 'customProgramCacheKey');
   const beforeOwn = Object.hasOwn(material, 'onBeforeCompile');
   const count = Math.max(1, Math.min(MOST, n));
+  const taught = { uniforms, frame, count, parts, before: beforeOwn ? before : null, key: keyOwn ? key : null };
   material.onBeforeCompile = function (sh, r) {
     before?.call(this, sh, r);
-    // (read off the material as it is drawn, not kept from the teaching: a copy has its own bank's, engineBank.js's copy)
-    const mine = this.userData.engineBank;
+    // (read off the material as it is drawn, not kept from the teaching: a copy has its own bank's, engineBank.js's
+    // copy. A copy another teacher made, the livery's, carries this hook and not the mark: it is lit as the
+    // material it was copied from, and if it is then taught again the shader is written once, the later uniforms kept)
+    const mine = this.userData.engineBank ?? taught;
     Object.assign(sh.uniforms, mine.uniforms, mine.frame, { uBankTime: BANK_TIME });
+    if (sh.fragmentShader.includes('uniform vec4 uBankGlow;')) return;
     const out = bankShader(sh, { n: mine.count, parts: mine.parts });
     sh.vertexShader = out.vertexShader;
     sh.fragmentShader = out.fragmentShader;
@@ -206,7 +210,7 @@ export function teachNozzles(material, uniforms, n, frame, { parts = false } = {
     return `${key ? key.call(this) : ''}|bank${count}${parts ? 'p' : ''}`;
   };
   // (not enumerable: Material.copy carries userData through JSON, and a copy isn't taught)
-  Object.defineProperty(material.userData, 'engineBank', { value: { uniforms, frame, count, parts, before: beforeOwn ? before : null, key: keyOwn ? key : null }, enumerable: false, configurable: true });
+  Object.defineProperty(material.userData, 'engineBank', { value: taught, enumerable: false, configurable: true });
   material.needsUpdate = true;
   return true;
 }

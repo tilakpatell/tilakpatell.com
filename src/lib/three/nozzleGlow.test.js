@@ -87,6 +87,20 @@ describe('an engine’s glow and light on the ship’s own faces', () => {
     // (the mark is not copied with the material: a copy is not taught, and is taught again)
     expect(taughtNozzles(m.clone())).toBeNull();
     expect(Object.keys(m.userData)).not.toContain('engineBank');
+    // a copy another teacher made that carries the hook (the livery's) is lit as its source; taught again, the
+    // shader is still written once, with the later bank's uniforms
+    const carried = m.clone();
+    carried.onBeforeCompile = m.onBeforeCompile;
+    const first = { uniforms: {}, ...std() };
+    carried.onBeforeCompile(first, null);
+    expect(first.uniforms.uBankGlow).toBe(uniforms.uBankGlow);
+    const later = { uBankGlow: { value: new THREE.Vector4() } };
+    expect(teachNozzles(carried, later, 7, frame)).toBe(true);
+    const twice = { uniforms: {}, ...std() };
+    carried.onBeforeCompile(twice, null);
+    expect(twice.uniforms.uBankGlow).toBe(later.uBankGlow);
+    expect(twice.fragmentShader.match(/uniform vec4 uBankGlow;/g)).toHaveLength(1);
+    expect(twice.fragmentShader.match(/RE_Direct\(bankLight/g)).toHaveLength(1);
     // an unlit material, or a shader of its own, is left alone; a ship has no more nozzles than MOST
     expect(teachNozzles(new THREE.MeshBasicMaterial(), uniforms, 7, frame)).toBe(false);
     const many = new THREE.MeshStandardMaterial();

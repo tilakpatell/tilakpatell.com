@@ -3,6 +3,7 @@
 // starboard stripes. The file lost their pigment. Tint that part alone and
 // let hullPlates supply the missing relief, metal and paint texture.
 import * as THREE from 'three';
+import { bankOf, createEngineBank } from './engineBank';
 
 const ARMOUR = /^M_VenatorStarDestroyer_(Hull|ControlTower)_01(_lods)?$/;
 const MC80 = /^MC_80_Met(_lods)?$/;
@@ -25,27 +26,9 @@ const BELLS = {
   },
 };
 
-// A hot centre falling to blue at the rim. Black at the border, so even
-// the faces outside the aperture use the same physical material and draw.
-function ionLight() {
-  const side = 128;
-  const data = new Uint8ClampedArray(side * side * 4);
-  for (let y = 0; y < side; y++) {
-    for (let x = 0; x < side; x++) {
-      const r = Math.hypot(x - 63.5, y - 63.5) / 63;
-      const core = Math.max(0, 1 - r * r);
-      data.set([170 * core ** 4, 225 * core ** 2, 255 * core, 255], 4 * (y * side + x));
-    }
-  }
-  const tex = new THREE.DataTexture(new Uint8Array(data.buffer), side, side);
-  tex.channel = 2;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
-  tex.needsUpdate = true;
-  return tex;
-}
+// A kit's bells as the engines' bank takes them (./engineBank.js): each mouth's middle, its exhaust leaving
+// aft (−z here), its radius, and its recess's depth in radii.
+export const capitalNozzles = (kind) => Object.values(BELLS[kind] ?? {}).flatMap((bells) => bells.map(([x, y, z, r, depth]) => ({ at: [x, y, z], aft: [0, 0, -1], r, depth: depth / r })));
 
 // A vertex on the rim or hangar edge belongs to faces either side. Give
 // each triangle its own vertices, leaving the cache and its UVs intact.
@@ -60,22 +43,6 @@ function faces(mesh, visit) {
     visit(i, centre.divideScalar(3), face, g);
   }
   mesh.geometry = g;
-}
-
-// Project from aft into the nozzle recess. Choose a single aperture per
-// face so the light never smears across the metal between two rims.
-function project(mesh, bells) {
-  const geometry = mesh.geometry;
-  const count = geometry.index?.count ?? geometry.attributes.position.count;
-  const uv = new THREE.BufferAttribute(new Float32Array(2 * count), 2);
-  faces(mesh, (i, p, face) => {
-    for (const [x, y, z, r, depth] of bells) {
-      if (p.z < z - 2 || p.z > z + depth || Math.hypot(p.x - x, p.y - y) > 1.25 * r) continue;
-      for (let j = 0; j < 3; j++) uv.setXY(i + j, 0.5 + (face[j].x - x) / (2 * r), 0.5 + (face[j].y - y) / (2 * r));
-      break;
-    }
-  });
-  mesh.geometry.setAttribute('uv2', uv);
 }
 
 // The one-piece, distant mesh has lost the material split. Follow the
@@ -93,7 +60,6 @@ function farStripe(mesh) {
 export function paintCapital(root, kind) {
   if (kind !== 'moncal' && kind !== 'venator') return root;
   root.updateMatrixWorld(true);
-  let ion;
   root.traverse((mesh) => {
     if (!mesh.isMesh || !mesh.material?.isMeshStandardMaterial) return;
     const m = mesh.material;
@@ -119,13 +85,9 @@ export function paintCapital(root, kind) {
     const drive = DRIVE.exec(name);
     if (!drive && !/^M_MC80_Engine_Skirt_/.test(name)) return;
     m.userData.hull = true;
-    if (m.emissiveMap && m.emissiveMap !== ion) return;
-    const bells = drive && BELLS[kind][drive[2]];
-    if (!bells || mesh.geometry.attributes.uv2) return;
-    project(mesh, bells);
-    m.emissive.setHex(0xffffff);
-    m.emissiveMap = ion ??= ionLight();
-    m.emissiveIntensity = 4.5;
   });
+  // The bells' light is the engines' bank's, on the casings' own faces down each recess: a glow from throat to
+  // lip and a light a nozzle (till 2026-12-15 a round picture projected into each bell at 4.5 times white).
+  if (!bankOf(root)) createEngineBank(root, { kind, nozzles: capitalNozzles(kind) });
   return root;
 }
