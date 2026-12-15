@@ -20,6 +20,7 @@ const CREW_WORD = {
   falcon: 'Han and Chewie',
   cruiser: 'Rick and Morty',
   rv: 'Walt and Jesse',
+  destroyer: 'Vader and Piett',
 };
 const KILLS = 5; // (shipPowers.js's CHARGE.kill: a fifth a kill)
 const LOCK = <path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3M5.5 11h13v9.5h-13z" />;

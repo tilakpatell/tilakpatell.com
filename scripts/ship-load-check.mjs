@@ -54,7 +54,7 @@ const NETS = {
 const nets = (typeof args.net === 'string' ? args.net : 'cable,fast3g').split(',').filter(Boolean);
 for (const n of nets) if (!(n in NETS)) throw new Error(`no network ${n} (${Object.keys(NETS).join(', ')})`);
 // the ship's own files: the cruiser's saucer and crew and their clips, its code; the others' models
-const SHIP_FILES = /\/games\/meshy\/(saucer|rick|morty|clips-)[^/]*\.glb|\/assets\/cruiser3d(Core)?-[^/]*\.js|\/models\/galaxy\/(surface\/xwing|falcon)\.glb|\/models\/universe\/rv-wings\.glb/;
+const SHIP_FILES = /\/games\/meshy\/(saucer|rick|morty|clips-)[^/]*\.glb|\/assets\/cruiser3d(Core)?-[^/]*\.js|\/models\/galaxy\/(surface\/xwing|falcon)\.glb|\/models\/universe\/rv-wings(\.hq)?\.glb/;
 
 const serve = async () => {
   if (args.url) return { base: String(args.url).replace(/\/$/, ''), stop: () => {} };

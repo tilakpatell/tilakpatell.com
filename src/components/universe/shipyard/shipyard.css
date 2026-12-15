@@ -21,6 +21,7 @@
 .yard[data-ship='cruiser'] { --engine: #8dff6a; }
 .yard[data-ship='falcon'] { --engine: #7cc8ff; }
 .yard[data-ship='xwing'] { --engine: #ff8a5c; }
+.yard[data-ship='destroyer'] { --engine: #9fd8ff; }
 .yard[data-ship='rv'] { --engine: #ffd36a; }
 
 

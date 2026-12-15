@@ -83,10 +83,6 @@ export const PROPS = {
   concrete: {},
   comet: {},
   mine: {},
-  beacon: {},
-  relay: {},
-  outpost: {},
-  rig: {},
   hauler: { turn: [0, Math.PI / 2, 0] }, // (made nose to -x: brought round to +z, as the built hull's)
   derelict: {}, // (made along x, as the built hulk it stands in for)
   // (the drift whale: made nose to +z)
@@ -112,8 +108,8 @@ export const PROPS = {
 // (each creature's swim, creatureLook.js's SWIM: the drift whale's is the whale's)
 const SWIMS = { purrgil: 'purrgil', creature: 'whale', grazer: 'grazer', ray: 'ray', skitter: 'skitter', jelly: 'jelly' };
 // what's warmed after the first frame, in this order: what an event brings, smallest and most
-// often met first (the lane's beacons, relays, outposts, rigs and haulers stand where they are,
-// fade in as they come near, and are fetched then)
+// often met first (the lane's haulers stand where they are, fade in as they come near, and are
+// fetched then; its outposts, relays, beacons and rigs are built from the hull's kit: things/built.js)
 export const WARM = ['purrgil', 'ray', 'skitter', 'jelly', 'grazer', 'creature', 'asteroid', 'asteroidlo', 'ice', 'icelo', 'ore', 'canister', 'crystal', 'plate', 'mine', 'comet', 'derelict'];
 
 export const propUrl = (name) => `/models/universe/props/${name}.glb`;

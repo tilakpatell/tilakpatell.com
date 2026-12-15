@@ -1,0 +1,406 @@
+import {frontsGLSL} from './fronts.js'
+import {elevated} from './elevate.js'
+import {airTableGLSL,AIR_GRADE} from './airtables.js'
+// A periodic weather map shares one sampler with a small volume of smooth
+// turbulent noise (red) and cellular erosion (green). Each 64x64 slice has
+// a wrapping border for hardware bilinear filtering across tile boundaries.
+function airVolume(dst,byte,rand) {
+  const grid = new Float32Array(32*32*32*3);
+  for(let i=0;i<grid.length;i++) grid[i]=rand()/255;
+  function value(x,y,z,period) {
+    const m=period-1, a=Math.floor(x), b=Math.floor(y), c=Math.floor(z);
+    x-=a; y-=b; z-=c;
+    x=x*x*(3-2*x); y=y*y*(3-2*y); z=z*z*(3-2*z);
+    const l=a&m, r=(a+1)&m, u=(b&m)*32, v=((b+1)&m)*32;
+    const p=(c&m)*1024, q=((c+1)&m)*1024;
+    return (1-z)*((1-y)*((1-x)*grid[p+u+l]+x*grid[p+u+r])+
+                      y*((1-x)*grid[p+v+l]+x*grid[p+v+r]))+
+           z*((1-y)*((1-x)*grid[q+u+l]+x*grid[q+u+r])+
+                  y*((1-x)*grid[q+v+l]+x*grid[q+v+r]))-.5;
+  }
+  function cell(x,y,z,period) {
+    let min=1;
+    const m=period-1, a=Math.floor(x), b=Math.floor(y), c=Math.floor(z);
+    for(let k=c-1;k<=c+1;k++) for(let j=b-1;j<=b+1;j++) {
+      const base=((k&m)*32+(j&m))*32;
+      for(let i=a-1;i<=a+1;i++) {
+        const index=(base+(i&m))*3;
+        const dx=x-i-grid[index], dy=y-j-grid[index+1], dz=z-k-grid[index+2];
+        min=Math.min(min,dx*dx+dy*dy+dz*dz);
+      }
+    }
+    return .538-Math.sqrt(min);
+  }
+  for(let k=0;k<64;++k) {
+    const base=66*((k%15)+Math.floor(k/15)*1024);
+    for(let j=0;j<=64;++j) for(let i=0;i<=64;++i) {
+      const x=(i&63)/16, y=(j&63)/16, z=k/16;
+      const a=value(x,y,z,4)+.66*value(2*x,2*y,2*z,8)+
+        .41*value(4*x,4*y,4*z,16)+.24*value(8*x,8*y,8*z,32);
+      const b=cell(x*2,y*2,z*2,8)+.59*cell(x*4,y*4,z*4,16)+
+        .31*cell(x*8,y*8,z*8,32);
+      const index=4*(base+j*1024+i);
+      dst[index]=byte(.5+a*.88); dst[index+1]=byte(.5+b*.85);
+    }
+  }
+}
+
+export function createAirTexture(THREE) {
+  const w = 1024, h = 512, data = new Uint8Array(4 * w * h);
+  let seed = 30789;
+  const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) >>> 24);
+  for (let i=0; i<data.length; i+=4) data[i] = rand();
+  function noise(x, y) {
+    const a = Math.floor(x), b = Math.floor(y);
+    x -= a; y -= b;
+    x *= x * (3 - 2*x); y *= y * (3 - 2*y);
+    const l = a & 1023, r = (a+1) & 1023;
+    const u = (b & 511) * w, v = ((b+1) & 511) * w;
+    return (((1-x) * data[4*(u+l)] + x * data[4*(u+r)]) * (1-y) +
+      ((1-x) * data[4*(v+l)] + x * data[4*(v+r)]) * y) / 255 - .5;
+  }
+  const fronts = [
+    [61,-17,10,-1], [-38,31,16,1], [2,55,14,1], [-8,-43,19,-1],
+    [137,22,9,1], [-118,16,10,1], [-162,47,17,1], [155,-38,18,-1],
+    [-105,-46,19,-1], [86,-46,13,-1], [-75,59,16,1]
+  ].map(([x,y,r,d])=>[x,y,r,d,Math.cos(y*Math.PI/180)]);
+  const byte = f => Math.max(0, Math.min(255, f*255));
+  for (let j=0; j<h; ++j) {
+    const lat = (j+.5) * 180 / h - 90;
+    const zone = Math.abs(lat);
+    const row = fronts.filter(f => Math.abs(f[1]-lat) < f[2]*1.6);
+    const bands = .041*Math.cos(lat*.145) + .029*Math.cos(lat*.237)
+      - .13*Math.exp(-.01*(zone-25)**2) - .11*Math.exp(-.006*(zone-80)**2);
+    for (let i=0; i<w; ++i) {
+      const k = 4*(j*w+i);
+      let lon = (i+.5) * 360 / w - 180, phi = lat, core = 0;
+      const jitter = noise(lon/5.625,lat/5.625);
+      // Rotate air masses around the local pressure minima. The ring of
+      // highest density surrounds a small, clear cyclone eye.
+      for (let l=0; l<row.length; ++l) {
+        const f=row[l], y=phi-f[1], x=((lon-f[0]+540)%360-180)*f[4];
+        const r2 = (x*x+y*y)/(f[2]*f[2]);
+        if (r2>2.56) continue;
+        const tropical = Math.abs(f[1])<35;
+        const theta = f[3]*((tropical?5.2:3.45)+2.5*jitter)*Math.exp(-2.4*r2);
+        const c = Math.cos(theta), s = Math.sin(theta);
+        lon += ((c-1)*x - s*y) / f[4]; phi += s*x + (c-1)*y;
+        core += (tropical?.245:.09)*Math.exp(-9*r2) - (tropical?.78:.4)*Math.exp(-260*r2);
+      }
+      const x = lon/22.5, y = phi/13.5;
+      const b = x + 1.3*noise(2*x,y+22) + .19*noise(8*x,4*y);
+      const a = y + .87*noise(x+130,1.7*y) + .12*noise(8*x+64,6*y);
+      const front = noise(b,a);
+      const v = noise(b*2,a*2+14)*.26 + noise(4*b,4*a)*.18 +
+        noise(8*b,8*a)*.14 + noise(16*b,16*a)*.11 + noise(28*b,26*a)*.095;
+      const trade = Math.exp(-.008*lat*lat) * (.105+.27*noise(4*x,3*y+7));
+      const streak = noise(b*2,17*a)+.6*noise(b*6,34*a);
+      data[k+2] = byte(.48 + bands + core + .39*front + v + .077*streak - trade);
+      data[k+3] = byte(.5 + noise(b*.5,a*.71)*.65 + .21*front + core + .45*v+.23*streak);
+    }
+  }
+  airVolume(data,byte,rand);
+  const tex = new THREE.DataTexture(data,w,h,THREE.RGBAFormat);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export const airGLSL = /* glsl */ `
+uniform float uAir;
+// Haze optical weight, circulation rate, synchronous climate, fine dust.
+uniform vec4 uCirrus;
+uniform vec3 uRay;
+uniform float uCloud;
+uniform float uTime,uSkyTime;
+uniform sampler2D uAirNoise;
+
+// Earth has 8 km molecular and 1.28 km aerosol scale heights. Other
+// atmospheres retain their own generated scale height from the gas model.
+float airH() {return uEarth>.5?8./uRadius:max(uAir*.10,1.e-6);}
+const float airAerosol=6.25;
+float airMie() {return (.010+.04*uCirrus.x+.023*uRegion.w+.05*uRegion.z+.052*uDesert)*sqrt(max(uRay.g,0.)/.122);}
+
+// Approximate a spherical exponential column along a ray to the sun.
+// For a descending ray subtract the outward half from a tangent column.
+vec3 airLight(float h, float mu) {
+  float H = airH();
+  float r = 1. + H*h;
+  float horizon = sqrt(max(0.,H*h*(r+1.)))/r;
+  if (mu + horizon < -.006) return vec3(0.);
+  vec2 q = vec2(1.,airAerosol);
+  vec2 curvature = .63662*H/(r*q);
+  vec2 tau = exp(-h*q)/(.53*abs(mu) + sqrt(.2209*mu*mu + curvature));
+  if (mu < 0.) {
+    float low = max(0., h-r*mu*mu/(H*(1.+sqrt(max(0.,1.-mu*mu)))));
+    tau = 2.*exp(-low*q)*inversesqrt(curvature)-tau;
+  }
+  return smoothstep(-.006,.006,mu+horizon) * exp(-uRay*tau.x - airMie()*tau.y);
+}
+${elevated('air')?airTableGLSL+`
+// Elevation 'air': the pigment that only absorbs, the absorber layer's
+// column, and the aerosol column the planet's tables were built with.
+uniform vec3 uAirAbs,uAirOzone;
+// x: the aerosol column the tables were built with. y: the sky target's
+// share after the twilight exposure.
+uniform vec2 uAirBase;
+// The sun through the planet's tables. Haze the local weather adds over the
+// planet's own takes the closed-form aerosol column of airLight.
+vec3 airSunAt(float r,float h,float mu) {
+  vec3 sun=airTableSun(r,mu);
+  float more=airMie()-uAirBase.x;
+  if(more>1.e-5) {
+    float H=airH(), curvature=.63662*H/(r*airAerosol);
+    float tau=exp(-h*airAerosol)/(.53*abs(mu)+sqrt(.2209*mu*mu+curvature));
+    if(mu<0.) {
+      float low=max(0.,h-r*mu*mu/(H*(1.+sqrt(max(0.,1.-mu*mu)))));
+      tau=2.*exp(-low*airAerosol)*inversesqrt(curvature)-tau;
+    }
+    sun*=exp(-more*max(0.,tau));
+  }
+  return sun;
+}
+// The hour's sky light against the sky light with the sun overhead.
+vec3 airHour(float mus) {
+  return airSkyLight(mus)/max(airSkyLight(1.),vec3(1.e-6));
+}
+vec3 airSun(vec3 p,vec3 sunDir) {
+  if(uAir<=0.) return vec3(1.);
+  float r = length(p);
+  return airSunAt(r,max(0., (r-1.)/airH()),dot(p,sunDir)/r);
+}
+`:`vec3 airSun(vec3 p,vec3 sunDir) {
+  if(uAir<=0.) return vec3(1.);
+  float r = length(p);
+  return airLight(max(0., (r-1.)/airH()),dot(p,sunDir)/r);
+}`}
+
+vec2 airSlice(vec2 uv, float z) {
+  vec2 tile=vec2(mod(z,15.),floor(z/15.));
+  return textureLod(uAirNoise,(uv+tile*66.+.5)/vec2(1024.,512.),0.).rg;
+}
+vec2 airNoise(vec3 p) {
+  p=fract(p)*64.;
+  float z=floor(p.z);
+  return mix(airSlice(p.xy,z),airSlice(p.xy,mod(z+1.,64.)),fract(p.z))-.5;
+}
+${frontsGLSL}
+vec2 airWeather(vec3 n,float lod) {
+  vec2 uv = vec2(atan(n.z,n.x+.0000001)*.159154943,
+                 asin(clamp(n.y,-1.,1.))*.318309886) + .5;
+  // A mean drift near 12 m/s on Earth. The 3D layer below uses the
+  // same angular velocity as the synoptic chart, at all camera heights.
+  uv.x += uCirrus.y * uSkyTime * .0000003 + (uMapped<.5 ? fract(uSeed*.1732) : 0.);
+  if(uMapped<.5) {
+    // Latitude-dependent shear and planetary waves move synoptic systems
+    // while preserving continuity through the meridian.
+    float phase=fract(uSeed*.03113)*6.2831853, lat=n.y;
+    float flow=sin(phase+lat*6.1+uSkyTime*uCirrus.y*.0000045);
+    uv.x+=.051*flow+.029*sin(phase+4.*n.x+3.*n.z-lat);
+    uv.y+=.037*(1.-lat*lat)*sin(phase+3.2*n.z-2.3*n.x+lat*5.);
+    if(fract(uSeed*.137)>.5)uv.y=1.-uv.y;
+  }
+  uv.y = clamp(uv.y,.001,.999);
+  vec2 w = textureLod(uAirNoise,uv,lod).ba;
+  w = mix(w,vec2(.48,.35),smoothstep(.987,1.,abs(n.y)));
+  w.x += (uCloud-.55)*.91+.56*uWeather.x;
+  if(uCirrus.z>.5&&uKind==1.)w.x+=.37*smoothstep(.0,.96,dot(n,uLight))-.125;
+  return applyFronts(n,w,lod);
+}
+
+// Local wind advects the detail with the synoptic weather layer. Stay in
+// Cartesian coordinates so the small billows continue across both poles.
+float airDensity(vec3 p,float h,float footprint,bool detail) {
+  if(h<.035 || h>1.46) return 0.;
+  vec3 n=normalize(p);
+  vec2 w=airWeather(n,max(0.,log2(1.+footprint*116.)));
+  if(w.x<.12 && h<.92) return 0.;
+  float a=uCirrus.y*uSkyTime*.000001884956;
+  vec3 q=vec3(p.x*cos(a)-p.z*sin(a),p.y,p.z*cos(a)+p.x*sin(a));
+  if(uMapped<.5) q+=fract(vec3(.021,.031,.013)*uSeed);
+  vec3 eddy = sin(q.yzx*31. + q.zxy*11. + 2.*sin(q.zxy*21.));
+  vec2 large=airNoise(q*25.+.32*eddy);
+  float cells=dot(large,vec2(.326,.188))*(1.-.83*smoothstep(.00082,.005,footprint));
+  if(footprint<.0013) {
+    vec2 medium=airNoise(q*148.+vec3(.00010*uTime,0.,0.)+.17*large.x);
+    cells+=dot(medium,vec2(.212,.171))*(1.-smoothstep(.00021,.0013,footprint));
+    if(detail && footprint<.00026) {
+      vec2 fine=airNoise(q*866.+.058*medium.x);
+      cells+=dot(fine,vec2(.114,.104))*(1.-smoothstep(.00003,.00026,footprint));
+      if(footprint<.000065) {
+        vec2 erosion=airNoise(q*4089.+.061*fine.x);
+        cells+=dot(erosion,vec2(.058,.069))*(1.-smoothstep(.000012,.000065,footprint));
+      }
+    }
+  }
+  // The humid boundary layer gives clouds a relatively flat base. The
+  // tops rise with the local cell strength, breaking into rounded towers.
+  float storm=smoothstep(.32,.90,w.y+.53*cells+.21*uRegion.z);
+  float bottom=.116+.036*large.x-.045*uRegion.z-.017*uRegion.w;
+  float top=.37+.82*storm+.21*cells;
+  float rounding=smoothstep(bottom+.066,max(bottom+.081,top),h);
+  float body=smoothstep(.352,.735,w.x+cells-.278*rounding);
+  body*=smoothstep(bottom,bottom+.061,h)*(1.-smoothstep(.67,1.,rounding));
+  // Cold or saturated mountain basins retain a separate middle deck.
+  // Heights stay relative to the planet, so higher ridges pierce the
+  // bank naturally. Ray integration stops at the actual terrain hit.
+  float lift=uRegion.x*(.63+.33*uRegion.w)+.52*uRegion.z;
+  float bank=.506+.132*large.x+.073*storm;
+  float deck=smoothstep(.27,.61,w.x+.67*cells+.093*lift)*min(1.,lift);
+  deck*=smoothstep(.255,.442,h)*(1.-smoothstep(bank,bank+.104,h));
+  // An independently sheared, thin layer, strongest near frontal systems.
+  float cirrus=0.;
+  if(h>.92){
+    vec3 streak=vec3(q.x*.34+q.z*.23,q.y*1.83+.057*eddy.z,q.z*.68-q.x*.56);
+    vec2 filament=airNoise(streak*29.+vec3(uTime*.00011,0.,0.));
+    float ice=mix(w.y,w.x,.34)+dot(filament,vec2(.42,.16))+.19*cells;
+    cirrus=.083*smoothstep(.324,.762,ice)*smoothstep(.92,1.15,h)
+                 *(1.-smoothstep(1.15,1.46,h));
+  }
+  return (max(body,deck)+cirrus)*smoothstep(0.,.27,uCloud);
+}
+
+float cloudShadow(vec3 p,vec3 sunDir) {
+  if(uCloud<=0. || uAir<=0.) return 1.;
+  float H=airH(), h=(length(p)-1.)/H, mu=dot(p,sunDir);
+  if(h>1.44 || mu<0.) return 1.;
+  float stepH=(1.45-h)/float(uShadowTaps);
+  float slant=1./max(.105,mu);
+  float depth=0.;
+  for(int i=0;i<uShadowTaps;++i) {
+    float a=(float(i)+.5)/float(uShadowTaps);
+    float t=(1.45-h)*a*(.72+.28*a);
+    depth+=(.72+.56*a)*airDensity(p+sunDir*(t*H*slant),h+t,.00049,false);
+  }
+  return .21+.79*exp(-depth*stepH*slant*7.8);
+}
+
+// Rayleigh and Henyey-Greenstein phases with incident solar irradiance
+// expressed relative to a white Lambertian surface at local noon.
+float airPhase(float cosine,float g) {
+  float d=1.+g*g-2.*g*cosine;
+  return .25*(1.-g*g)/(d*sqrt(d));
+}
+
+vec3 applyAir(vec3 base,vec3 ro,vec3 rd,vec3 sunDir,float tGround) {
+  if(uAir<=0.) return base;
+  float H=airH(), center=-dot(ro,rd);
+  vec3 tangent=ro+rd*center;
+  float impact2=dot(tangent,tangent);
+  float radius=1.+uAir;
+  float delta=radius*radius-impact2;
+  if(delta<=0.) return base;
+  float halfRay=sqrt(delta);
+  // Work relative to the closest point to avoid cancellation at orbit scale.
+  float start=max(-center,-halfRay), end=min(tGround-center,halfRay);
+  if(end<=start) return base;
+  float layer=1.+H*1.46;
+  float low=sqrt(max(0.,layer*layer-impact2));
+  float enter=clamp(-low,start,end), leave=clamp(low,start,end);
+  float thickness=(leave-enter)/H;
+  float orbit=smoothstep(.008,.6,start+center);
+  float muView=clamp(dot(sunDir,rd),-1.,1.);
+  float phaseR=${elevated('air')?`.1875`:`.28`}*(1.+muView*muView);
+  float phaseM=1.02*airPhase(muView,.84);
+  float phaseC=.68+.68*airPhase(muView,.60)+.22*airPhase(muView,-.31);
+  float mie=airMie();
+  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+  float blue=smoothstep(1.2,4.,uRay.b/max(.001,uRay.r));
+  vec3 spectral=mix(vec3(1.),${elevated('air')?`vec3(${AIR_GRADE.map(c=>c.toFixed(3))})`:`vec3(.64,.87,1.25)`},blue);
+  // Three ordered intervals: thin high atmosphere, dense lower atmosphere,
+  // and the opposite limb. Quadratic spacing resolves the exponential tail.
+  int nHigh=${elevated('air')?`7`:`3`}+int(3.*uQuality);
+  int nFront=enter>start ? nHigh : 0, nBack=end>leave ? nHigh : 0;
+  float samples=mix(7.+19.*uQuality,3.+8.*uQuality,orbit);
+  if(uCloud<=0.) samples=3.+2.*uQuality;
+  samples+=min(9.+10.*uQuality,.46*thickness);
+  int nBody=leave>enter ? int(ceil(samples)) : 0;
+  vec3 trans=vec3(1.), result=vec3(0.);
+  float prev=start;
+  for(int i=0;i<nFront+nBody+nBack;++i) {
+    float nextT;
+    if(i<nFront) {
+      float a=1.-float(i+1)/float(nFront);
+      nextT=mix(enter,start,a*a);
+    } else if(i<nFront+nBody) {
+      nextT=mix(enter,leave,min(1.,float(i+1-nFront)/samples));
+    } else {
+      float a=float(i+1-nFront-nBody)/float(nBack);
+      nextT=mix(leave,end,a*a);
+    }
+    float within=i>=nFront && i<nFront+nBody ? mix(.17,.021,uQuality)*jitter*smoothstep(5.,27.,thickness) : 0.;
+    float t=mix(prev,nextT,.5+within);
+    float dt=(nextT-prev)/H;
+    prev=nextT;
+    vec3 p=tangent+rd*t;
+    float r=length(p),h=max(0.,(r-1.)/H);
+    float mu=dot(p,sunDir)/r;
+    vec3 direct=${elevated('air')?`airSunAt(r,h,mu)`:`airLight(h,mu)`};
+    float daylight=smoothstep(-.19,.14,mu);
+    vec3 dR=uRay*exp(-h);
+    float dM=mie*airAerosol*exp(-airAerosol*h);
+    ${elevated('air')?`
+    // Light scattered once from the sun and, from the planet's table, light
+    // scattered more than once. The grade keeps Astra's noon blue.
+    vec3 extinction=dR+dM+uAirAbs*exp(-h)+uAirOzone*(max(0.,1.-abs(h-3.125)/1.875)/1.875);
+    vec3 source=spectral*(direct*(phaseR*dR+phaseM*dM)+airPsi(r,mu)*(dR+dM));
+`:`vec3 extinction=dR+dM;
+    vec3 source=direct*(phaseR*dR*spectral+phaseM*dM)+daylight*(dR*.10*spectral+dM*.13);`}
+    // Fine suspended dust can forward scatter a blue aureole close to
+    // the setting star, even when the sky far from it is ochre.
+    if(uCirrus.w>.5){
+      float lowSun=1.-smoothstep(.01,.32,abs(mu));
+      float aureole=exp(-max(0.,1.-muView)*53.);
+      source+=vec3(.12,.51,1.1)*aureole*lowSun*(dM*1.7+.24*dR.r)*smoothstep(-.11,.025,mu);
+    }
+    if(uCloud>0. && i>=nFront && i<nFront+nBody) {
+      // Band-limit both across the pixel and along the integration segment.
+      // A grazing ray can cover tens of kilometres between adjacent samples.
+      float footprint=max(dt*H*.18,(t+center)*max(uPx,.0004));
+      float dC=8.05*airDensity(p,h,footprint,uQuality>.28);
+      if(dC>.0001) {
+        // Estimate the solar column through adjacent lobes. Dense towers
+        // receive more diffuse skylight near their sunlit tops.
+        float stepH=.118+.081*min(1.,h);
+        float shadow=.061*dC;
+        if(mu>-.095) {
+          shadow+=2.14*airDensity(p+sunDir*(H*stepH),h+mu*stepH,footprint,false);
+          if(uQuality>.4) shadow+=3.65*airDensity(p+sunDir*(H*.493),h+mu*.493,footprint,false);
+        }
+        vec3 ambient=vec3(.40,.56,.83)*(.142+.31*h)*${elevated('air')?`dot(airHour(mu),vec3(.3333))`:`daylight`}+vec3(.0014,.0019,.0034)${elevated('air')?`*uAirBase.y`:``};
+        // Broad, weak multiple-scattering tail in the dense regions and
+        // brighter narrow forward scattering through the thinner edges.
+        float diffuse=.112+.287*exp(-.265*shadow)+.88*exp(-1.25*shadow);
+        vec3 light=direct*(phaseC*diffuse*(.48+.7*max(0.,mu)))+ambient;
+        source+=dC*light;
+        extinction+=dC;
+      }
+    }
+    vec3 atten=exp(-extinction*dt);
+    result+=trans*(1.-atten)*source/max(extinction,vec3(1.e-7));
+    trans*=atten;
+    if(max(trans.r,max(trans.g,trans.b))<.002) break;
+  }
+  vec3 hdr=result*uTint+trans*base;
+  // Wind-blown droplets and ice crystals add a low-altitude extinction
+  // layer. Use the ray's physical length so nearby objects retain contrast.
+  if(uRegion.z+.3*uRegion.y>0.) {
+   float km=min(32.,max(0.,end-start)*uRadius);
+   float haze=1.-exp(-km*(.285*uRegion.z+.095*uRegion.y));
+   float day=${elevated('air')?`dot(airHour(dot(normalize(ro),sunDir)),vec3(.3333))`:`smoothstep(-.18,.25,dot(normalize(ro),sunDir))`};
+   vec3 diffuse=mix(vec3(.36,.44,.52),vec3(.64,.77,.92),uRegion.x);
+   diffuse=mix(diffuse,vec3(.43,.51,.44),uRegion.y*.73);
+   hdr=mix(hdr,diffuse*(day*.50+.0012)*uTint,min(.87,haze));
+  }
+  if(uDesert>0.){
+    float km=min(16.,max(0.,end-start)*uRadius);
+    float sunlit=${elevated('air')?`dot(airHour(dot(normalize(ro),sunDir)),vec3(.3333))`:`smoothstep(-.1,.31,dot(normalize(ro),sunDir))`};
+    float dust=.48*(1.-exp(-km*(.084+.07*uWeather.y)))*uDesert;
+    hdr=mix(hdr,vec3(.73,.48,.28)*sunlit*uTint,dust);
+  }
+  return hdr;
+}
+`;

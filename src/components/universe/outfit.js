@@ -32,8 +32,8 @@ export const FASTEST = 0.12; // seconds between shots, at the quickest any gun m
 const MASS_K = 0.03; // how much each tonne of parts takes off how quickly it turns
 
 // Each ship's power plant (MW): the Falcon's got it where it counts, the
-// RV's a camper's generator
-export const PLANT = { xwing: 7, falcon: 9, cruiser: 8, rv: 5 };
+// RV's a camper's generator, a Star Destroyer's reactor the biggest by far
+export const PLANT = { xwing: 7, falcon: 9, cruiser: 8, rv: 5, destroyer: 14 };
 
 // A part: { id, slot, name, blurb, mass (t), power (MW), achievement, hint }
 // and what it does: boost, accel, cruise, agility, level (each added on, as
