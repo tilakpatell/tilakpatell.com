@@ -8,6 +8,7 @@ import { PARK_GAP, SHIP, parkAt } from './ship';
 import { bayAt } from './places/homeBays';
 import { byId } from './universes';
 import { yearAt } from '../../lib/space/year';
+import { SUN_LIGHT } from './lighting';
 import { STATION_REAL } from './farStars';
 import { cover, overviewPose } from './flight';
 
@@ -33,12 +34,19 @@ describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)
     expect(readFileSync(new URL('./sunNodes.js', import.meta.url), 'utf8')).toContain(`smoothstep(u.uReach.mul(${CORONA.fade}), u.uReach, r)`);
   });
 
-  it('keeps every station’s reach and a ship parked off it past the glow’s fade, and so past the hot zone (ring_clear, ring_numbers)', () => {
+  it('keeps every station’s reach and a ship parked off it past the room round Earth, inside the Moon, and an orbit from the Sun’s hot zone (ring_clear, moon_clear, ring_numbers)', () => {
     expect(fade).toBeCloseTo(242, 9);
     // past all Earth reaches (its air and where a ship is at it) by half again, and inside the Moon, its body and all
     expect(fade).toBeGreaterThan(REACH[EARTH] * 1.45);
     expect(RING - reach - PARK_GAP.near).toBeGreaterThanOrEqual(fade);
     expect(RING + reach + PARK_GAP.near).toBeLessThan(MOON.out - MOON.r - 100);
+    // (the bounds ring_numbers is proved under: Earth's reach 154, the Moon 1000 out and more and 40 across and less,
+    // the Sun's radius 1,440 and less, its biggest reach 36.96)
+    expect(REACH[EARTH]).toBeCloseTo(154, 9);
+    expect(MOON.out).toBeGreaterThanOrEqual(1000);
+    expect(MOON.r).toBeLessThanOrEqual(40);
+    expect(SUN.r).toBeLessThanOrEqual(1440);
+    expect(reach).toBeCloseTo(36.96, 9);
     // and the Sun's hot zone is an orbit away
     expect(orbitOf(1) - RING - reach - hotEdge(SUN.r)).toBeGreaterThan(100000);
     // (the rule's least ring is 2.57 of the ring's unit: 2.6 the next tenth)
@@ -74,10 +82,12 @@ describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)
       expect(Math.hypot(at[0] - next[0], at[1] - next[1], at[2] - next[2])).toBeGreaterThan(2 * reach);
     });
     // a Hill sphere, a · (s / r) / ∛3 for bodies of one density: each station's, and two of them under the chord
+    // (the ring goes round Earth now, not the home sun, so the body they are weighed against is Earth's: the rule
+    // is as strong, as Earth is smaller than the sun it replaces)
     for (const id of STATIONS) {
       const s = byId(id).size;
-      expect(2 * s).toBeLessThan(SUN.r);
-      expect(2 * ((RING * (s / SUN.r)) / Math.cbrt(3))).toBeLessThan(RING);
+      expect(2 * s).toBeLessThan(EARTH_R);
+      expect(2 * ((RING * (s / EARTH_R)) / Math.cbrt(3))).toBeLessThan(RING);
     }
   });
 
@@ -88,13 +98,23 @@ describe('the stations’ ring, out of the sun’s glow (layout.js’s RING_OUT)
     expect(((2 * Math.PI * RING) / yearAt(RING)) * Math.sqrt(HOME_OUT)).toBeCloseTo((2 * Math.PI * was) / yearAt(was), 9);
   });
 
-  it('lights the stations as brightly wherever the ring is (lit_same: scene.js’s sunLight)', () => {
-    const lit = (ring) => (890 * (ring / 85) ** 1.4) / ring ** 1.4;
-    expect(lit(RING)).toBeCloseTo(lit(RING / HOME_OUT), 9);
-    // and its reach grows with the ring, so its cut-off takes the same share at the ring as before
-    const range = 320 * HOME_SPREAD * SUN_SCALE * HOME_OUT;
-    expect(RING / range).toBeCloseTo(RING / HOME_OUT / (320 * HOME_SPREAD * SUN_SCALE), 12);
-    expect(range).toBeGreaterThan(BELT.outer);
+  it('lights the stations as brightly from the Sun an orbit off as the home sun lit its ring (lit_kept: scene.js’s sunLight, lighting.js’s SUN_LIGHT)', () => {
+    // (rewritten 2026-12-14: the light was the home sun's, at the ring's middle, falling off as d^1.4 with its
+    // strength grown with the ring, so the same at any ring; the Sun is an orbit off now and its light falls off by
+    // the square of the distance, its strength set so the ring is as bright as it was)
+    const was = (ring) => (890 * (ring / 85) ** 1.4) / ring ** 1.4;
+    const d = (at) => Math.hypot(at[0] - SUN.at[0], at[1] - SUN.at[1], at[2] - SUN.at[2]);
+    expect(SUN_LIGHT.decay).toBe(2);
+    expect(SUN_LIGHT.intensity / d(HOME_AT) ** 2).toBeCloseTo(was(RING), 9);
+    expect(d(HOME_AT)).toBeCloseTo(orbitOf(1), 6);
+    // the ring is as bright across, to within the ring's share of an orbit: no station is half lit
+    for (const id of STATIONS) {
+      const lit = SUN_LIGHT.intensity / d(LAID[id]) ** 2;
+      expect(Math.abs(lit / was(RING) - 1), id).toBeLessThan(0.01);
+    }
+    // and it reaches the whole system, out to the heliopause, so no cut-off falls on home
+    expect(SUN_LIGHT.range).toBeCloseTo(orbitOf(120), 6);
+    expect(SUN_LIGHT.range).toBeGreaterThan(d(HOME_AT) + BELT.outer);
   });
 
   it('keeps the stations drawn from the overview that frames the wider system (farStars.js’s STATION_REAL)', () => {

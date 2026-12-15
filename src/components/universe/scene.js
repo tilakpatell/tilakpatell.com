@@ -121,7 +121,7 @@ import { GLANCE, catchUp, fightSteps, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels, noseClear } from './sceneLabels';
-import { BELT, BODIES, HOME_OUT, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
+import { BELT, BODIES, HOME_OUT, ORDER, POSITIONS, REACH, RIM, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD, SUN_SCALE } from './scale';
 import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures, orbitSolids } from './planets';
 import { detailLevel } from '../../lib/detail';
@@ -232,7 +232,7 @@ import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
 import { DEEP, DEEP_MOVERS, WONDERS, openness, reachOf, wonderById } from './deep';
-import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, holeLight, lightAt, sunFor } from './lighting';
+import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, SUN_LIGHT, dayYaw, holeLight, lightAt, sunFor } from './lighting';
 import { MOVERS, systemOf } from './systems';
 import { rampOf } from './waypoints';
 import { claimWorlds, setWorldsTime } from './worldsNow';
@@ -657,11 +657,9 @@ export async function create(canvas, ctx) {
   // the sun in the middle, warming the stations round it
   const sun = buildSun(T);
   map.add(sun.group);
-  // (its strength grown with the ring, so a light falling off as
-  // distance^1.4 is as bright on the stations as it was at the first ring,
-  // 85 out; its reach with the home system, scale.js, and the ring moved out,
-  // layout.js's HOME_OUT, past the belt: the same share of it at the ring)
-  const sunLight = new THREE.PointLight('#ffd6a8', 890 * (RING / 85) ** 1.4, 320 * HOME_SPREAD * SUN_SCALE * HOME_OUT, 1.4);
+  // (from the Sun an orbit off, by the square of the distance, as bright on
+  // the stations as the home sun's light was on its ring: lighting.js's SUN_LIGHT)
+  const sunLight = new THREE.PointLight('#ffd6a8', SUN_LIGHT.intensity, SUN_LIGHT.range, SUN_LIGHT.decay);
   map.add(sunLight);
   sunLight.position.set(SUN.at[0], SUN.at[1], SUN.at[2]); // (the Sun's light from where the Sun is: it sat at the map's middle unsaid)
 
