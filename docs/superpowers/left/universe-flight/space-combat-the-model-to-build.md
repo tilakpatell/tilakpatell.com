@@ -1,6 +1,6 @@
 # Space combat: the one model, designed and measured, not yet built
 
-Start with [the design](../../specs/2026-12-15-space-combat-design.md) (its §10 is the order), [the evidence](../../evidence/space-combat/README.md) and [the research note](../../../research/2026-12-15-space-combat-genre.md). Run `node scripts/dogfight-bot.mjs --json` before and after each piece and put the table in the evidence folder as a dated file. A pull request a piece, rules first with their tests:
+Start with [the design](../../specs/2026-12-15-space-combat-design.md) (its §10 is the order), [the evidence](../../evidence/space-combat/README.md) and [the research note](../../../research/2026-12-15-space-combat-genre.md). Run `node scripts/dogfight-bot.mjs --json` before and after each piece and put the table in the evidence folder as a dated file. Run the living cast’s fight bench too, which the `AI` check runs and which holds the fight to forty seeded fights a row (`npx vitest run --config vitest.ai.config.js scripts/ai-e2e/fight-bench.test.mjs`): it failed the lead’s piece by one fight in two lines before this lane knew it was there. A pull request a piece, rules first with their tests:
 
 1. (Landed: the sight never empty, keeping, the pick by a candidate’s edge.)
 2. (Landed: the lead round a turn, its quality, the help by the target’s apparent size. Its proofs are [a left note](space-combat-rules-proved-in-lean.md). Still open from it: a mouse’s first hit in a duel within a second of a pad’s.)
