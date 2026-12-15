@@ -15,7 +15,7 @@ export const DECK_HATCH = -7.5;
 // Only named views can select a compartment from the shared link.
 export function entryView(view) {
   if (view === 'engines') return { room: 'exterior', spot: 'Engines' };
-  return { room: ['exterior', 'corridor', 'deck', 'hangar', 'cockpit', 'training'].includes(view) ? view : 'bridge' };
+  return { room: ['exterior', 'corridor', 'deck', 'hangar', 'cockpit', 'training', 'gunnery', 'control'].includes(view) ? view : 'bridge' };
 }
 
 // A lift at each end of the passage. A visitor standing by an aft door

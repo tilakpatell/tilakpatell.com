@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BODIES, PACE, WAIT, beatAt, lengthOf } from './deckCrew';
 import { BRIDGE_CREW } from './bridge';
+import { GUNNERY, GUNNERY_CREW } from './gunnery';
+import { CONTROL, CONTROL_CREW } from './control';
 import { CORRIDOR_CREW } from './corridor';
 import { HANGAR_CREW } from './hangar';
 
@@ -69,5 +71,31 @@ describe('the passage’s and the flight deck’s crew', () => {
     const all = [...BRIDGE_CREW, ...CORRIDOR_CREW, ...HANGAR_CREW];
     expect(all.every((p) => p.name === undefined && p.line === undefined && Object.keys(BODIES).includes(p.kind))).toBe(true);
     expect(new Set(all.map((p) => p.id)).size).toBe(all.length);
+  });
+});
+
+describe('the new rooms’ watches', () => {
+  it('stands the gunnery room’s watch inside it, clear of the stations, the plot and the gunnery station’s spot', () => {
+    for (const p of GUNNERY_CREW) {
+      const [x, z] = p.at;
+      expect(Math.abs(x)).toBeLessThan(GUNNERY.half - 0.9);
+      expect(z).toBeGreaterThan(GUNNERY.fore + 1.9);
+      expect(z).toBeLessThan(GUNNERY.aft - 0.5);
+      expect(GUNNERY.stations.some((s) => Math.abs(x - s) < 0.75) && z < GUNNERY.fore + 2.9).toBe(false);
+      expect(Math.hypot(x + 1.1, z + 1.45)).toBeGreaterThan(0.9);
+    }
+  });
+  it('stands flight control’s watch on the booth’s own deck, behind the hangar’s aft wall', () => {
+    for (const p of CONTROL_CREW) {
+      expect(p.y).toBeGreaterThanOrEqual(CONTROL.floor);
+      expect(p.at[1]).toBeGreaterThan(CONTROL.glass + 0.5);
+      expect(p.at[1]).toBeLessThan(CONTROL.glass + CONTROL.depth);
+      expect(Math.abs(p.at[0])).toBeLessThan(CONTROL.half);
+    }
+    // (the glass stands just inside the hangar's aft wall, at 30.8: nothing of the booth is in his room)
+    expect(CONTROL.glass).toBeGreaterThan(30.5);
+  });
+  it('names no one in either', () => {
+    expect([...GUNNERY_CREW, ...CONTROL_CREW].every((p) => p.name === undefined && p.line === undefined)).toBe(true);
   });
 });

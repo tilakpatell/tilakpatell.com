@@ -11,7 +11,10 @@
 //   CLEAR: the room's z (metres) aft of which the hull is not drawn: the model's
 //     own tower stands where the room is, and only what lies forward of the
 //     rearmost window can be seen through the glass
-//   createBow(renderer, roomAt = BRIDGE_AT) → Promise<{ root, triangles, dispose() }>
+//   GUNNERY_AT: the battery control room, behind a forward face of the port terrace
+//     (measured on the model: the faces between x −40 and −100 stand at z 141.6 to 156,
+//     38 m over the deck ahead; the viewport stands just proud of the foremost, at 140.5)
+//   createBow(renderer, roomAt = BRIDGE_AT, clear = CLEAR) → Promise<{ root, triangles, dispose() }>
 //     the hull, its materials its own copies (the room's lamps and
 //     reflections are no part of it: it is lit by the room's sun, in the
 //     hull's own dress), drawn behind everything in the room.
@@ -21,14 +24,15 @@ import { loadDestroyer } from '../../lib/three/destroyer';
 
 export const BRIDGE_AT = Object.freeze([0, 285, 498.5]);
 export const CLEAR = -3.6;
+export const GUNNERY_AT = Object.freeze([-70, 158.5, 145.1]);
 export const offsetOf = (roomAt = BRIDGE_AT) => [-roomAt[0], -roomAt[1], -roomAt[2]];
 
-export async function createBow(renderer, roomAt = BRIDGE_AT) {
+export async function createBow(renderer, roomAt = BRIDGE_AT, clear = CLEAR) {
   const root = await loadDestroyer();
   if (!root) throw new Error('Could not load the Imperial hull');
   root.name = 'Imperial hull outside';
   const own = new Map();
-  const forward = [new Plane(new Vector3(0, 0, -1), CLEAR)];
+  const forward = [new Plane(new Vector3(0, 0, -1), clear)];
   const clipped = renderer.localClippingEnabled;
   renderer.localClippingEnabled = true;
   let triangles = 0;

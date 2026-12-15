@@ -14,6 +14,8 @@ const names = {
   hangar: 'Hangar',
   cockpit: 'TIE cockpit',
   training: 'Training room',
+  gunnery: 'Gunnery',
+  control: 'Flight control',
 };
 
 export default function Interior({ onLeave, way, start, loadDeck, aboard = false }) {

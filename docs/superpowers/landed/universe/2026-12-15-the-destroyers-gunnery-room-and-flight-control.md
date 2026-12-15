@@ -1,0 +1,10 @@
+# The Destroyer’s gunnery room and flight control
+
+**Two new rooms of the Star Destroyer tour** (2026-12-15, `claude/destroyer-decks-rooms`, on the crew’s branch; the owner asked for both the same day). `src/runtime/imperial/gunnery.js`, `control.js`, `deckKit.js`, `deckSky.js` (17 tests more: the kit, the fittings, the watches, the stations), two rows of `tour.js`’s rooms and its shadow list, two names in `Interior.jsx`, two ids in `rules.js`’s `entryView`.
+
+Additions beside the owner’s rooms, for him to refuse; nothing of his bridge, corridor or hangar is changed.
+
+- **Gunnery** (`view=gunnery`): the battery control room, 11.2 by 11.2 m and 3.3 m high, behind a forward face of the port terrace. Four gun-layers’ stations (desk, scope, laying yoke, seat) at an 8.6 m armoured viewport through which the real 1,600 m hull runs down to the bow; charge gauges between them; a railed fire-control dais with its plot table; ten capacitors along the aft wall with their coolant run overhead; racks down both sides; the hatch aft. Light: five louvred banks as area lights, the scopes’, plot’s and racks’ glow, the capacitors’ amber, four battle lamps for the alarm, sunlight through the viewport with its shadow. A watch of four.
+- **Flight control** (`view=control`): a booth 15 by 6.7 m, 9.4 m over the flight deck behind the hangar’s aft wall, its forward side glass. Beyond the glass is the owner’s hangar as his own module builds it. Six controllers’ desks along the glass, four repeaters overhead, the flight director’s railed dais and traffic plot, two status boards and the hatch aft, racks at each end. A watch of five.
+- Every screen in both prints the ship’s live state (`deckDisplays.js`); the capital lane’s gunnery station spawns behind the port gun-layer’s seat (`deckStations.js`).
+- **Looked at** in Low software frames from the rooms’ own angles (no light without a fitting, no bare metal). A software frame at Low: the gunnery room 1.3 to 2.9 s, flight control 1.7 to 3 s (it draws the whole hangar). A real chip’s frame, and the picture at Ultra 3,840 px, are the desktop’s.
