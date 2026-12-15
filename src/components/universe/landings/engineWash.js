@@ -80,27 +80,51 @@ export function washAt({ metres = 12.5, height = 0, heat = 0, drive = 'ion', air
 
 export const DUST_COUNT = Object.freeze({ low: 64, mid: 128, high: 256, ultra: 512 });
 
-// the ground's light: a disc on the ground, the irradiance's falloff
-// across it, added to what's there in the ground's own colour
-const LIGHT_FRAG = /* glsl */ `
-uniform vec3 uColour;
-uniform float uPeak;
-varying vec2 vXY;
-void main() {
-  // (r in heights: E(r) / E(0) = (1 + r²)^(-3/2))
-  float r2 = dot(vXY, vXY);
-  float e = pow(1.0 + r2, -1.5) * (1.0 - smoothstep(0.75, 1.0, sqrt(r2) / ${LIGHT_REACH.toFixed(4)}));
-  gl_FragColor = vec4(uColour * uPeak * e, 1.0);
+// the ground's light: a disc on the ground, the irradiance's falloff across
+// it (baked once: E(r) / E(0) = (1 + r²)^(-3/2), r in heights), added to
+// what's there in the ground's own colour (the material's colour, set each frame)
+const SIDE = 128;
+const smoothstep = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+function dataTexture(px, space) {
+  const tex = new THREE.DataTexture(px, SIDE, SIDE);
+  tex.colorSpace = space;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
 }
-`;
-const LIGHT_VERT = /* glsl */ `
-uniform float uReach;
-varying vec2 vXY;
-void main() {
-  vXY = position.xz * ${LIGHT_REACH.toFixed(4)};
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x * uReach, position.y, position.z * uReach, 1.0);
+function falloffTexture() {
+  const px = new Uint8Array(SIDE * SIDE * 4);
+  for (let y = 0; y < SIDE; y++)
+    for (let x = 0; x < SIDE; x++) {
+      const q = Math.hypot(((x + 0.5) / SIDE) * 2 - 1, ((y + 0.5) / SIDE) * 2 - 1); // (0 … 1 across the disc, LIGHT_REACH heights)
+      const r = q * LIGHT_REACH;
+      const e = Math.max(0, (1 + r * r) ** -1.5 * (1 - smoothstep(0.75, 1, q)));
+      const c = Math.round(255 * e ** (1 / 2.2)); // (stored as sRGB: the texture's colour space)
+      px.set([c, c, c, 255], 4 * (x + y * SIDE));
+    }
+  return dataTexture(px, THREE.SRGBColorSpace);
 }
-`;
+// the scorch: darkest in its middle, its edge ragged, as its alpha
+function scorchTexture() {
+  const px = new Uint8Array(SIDE * SIDE * 4);
+  const rag = seeded(11);
+  const edges = Array.from({ length: 48 }, () => 0.8 + 0.18 * rag());
+  for (let y = 0; y < SIDE; y++)
+    for (let x = 0; x < SIDE; x++) {
+      const u = ((x + 0.5) / SIDE) * 2 - 1;
+      const v = ((y + 0.5) / SIDE) * 2 - 1;
+      const i = (Math.atan2(v, u) / (Math.PI * 2) + 0.5) * edges.length;
+      const k = i - Math.floor(i);
+      const edge = edges[Math.floor(i) % edges.length] * (1 - k) + edges[(Math.floor(i) + 1) % edges.length] * k;
+      const c = Math.round(255 * (1 - smoothstep(0.25 * edge, edge, Math.hypot(u, v))));
+      px.set([c, c, c, 255], 4 * (x + y * SIDE));
+    }
+  return dataTexture(px, THREE.NoColorSpace);
+}
 
 // a mote of dust: a quad turned to the camera, soft and round, its own size and fade
 const DUST_VERT = /* glsl */ `
@@ -140,27 +164,6 @@ void main() {
 }
 `;
 
-// the scorch: a dark disc, darkest in its middle, ragged at its edge
-const SCORCH_FRAG = /* glsl */ `
-uniform float uAmount;
-varying vec2 vXY;
-float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-void main() {
-  float r = length(vXY);
-  float a = atan(vXY.y, vXY.x);
-  float edge = 0.82 + 0.12 * h(vec2(floor(a * 9.0), 1.0)) + 0.06 * h(vec2(floor(a * 23.0), 2.0));
-  float k = (1.0 - smoothstep(0.25 * edge, edge, r)) * uAmount;
-  gl_FragColor = vec4(vec3(0.045, 0.038, 0.032), k);
-}
-`;
-const SCORCH_VERT = /* glsl */ `
-varying vec2 vXY;
-void main() {
-  vXY = position.xz;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`;
-
 // a disc of radius 1 lying in the frame's x–z plane, facing up
 function discGeometry(seg = 48) {
   const g = new THREE.CircleGeometry(1, seg);
@@ -173,10 +176,11 @@ export function createEngineWash({ level = 'high', reduced = false } = {}) {
   group.name = 'Engine wash';
   group.visible = false;
   const disc = discGeometry();
-  const lightMat = new THREE.ShaderMaterial({
-    vertexShader: LIGHT_VERT,
-    fragmentShader: LIGHT_FRAG,
-    uniforms: { uColour: { value: new THREE.Color() }, uPeak: { value: 0 }, uReach: { value: 1 } },
+  const falloff = falloffTexture();
+  const char = scorchTexture();
+  const lightMat = new THREE.MeshBasicMaterial({
+    map: falloff,
+    color: 0x000000,
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
@@ -190,10 +194,10 @@ export function createEngineWash({ level = 'high', reduced = false } = {}) {
   light.name = 'Engine light on the ground';
   light.renderOrder = 2;
   light.frustumCulled = false;
-  const scorchMat = new THREE.ShaderMaterial({
-    vertexShader: SCORCH_VERT,
-    fragmentShader: SCORCH_FRAG,
-    uniforms: { uAmount: { value: 0 } },
+  const scorchMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(0.045, 0.038, 0.032),
+    alphaMap: char,
+    opacity: 0,
     transparent: true,
     depthWrite: false,
     polygonOffset: true,
@@ -235,7 +239,7 @@ export function createEngineWash({ level = 'high', reduced = false } = {}) {
   const rand = seeded(7);
   let next = 0;
   let owed = 0;
-  const S = { ambient: 0.5, on: false, spec: exhaustOf(null), air: 1, metres: 12.5, heat: 0, scorch: 0, t: 0, frame: new THREE.Quaternion(), back: new THREE.Quaternion(), placed: false, ground: new THREE.Vector3(), tint: [0.5, 0.5, 0.5], last: null };
+  const S = { peak: 0, ambient: 0.5, on: false, spec: exhaustOf(null), air: 1, metres: 12.5, heat: 0, scorch: 0, t: 0, frame: new THREE.Quaternion(), back: new THREE.Quaternion(), placed: false, ground: new THREE.Vector3(), tint: [0.5, 0.5, 0.5], last: null };
   const up = new THREE.Vector3(0, 1, 0);
   const local = new THREE.Vector3();
 
@@ -283,14 +287,14 @@ export function createEngineWash({ level = 'high', reduced = false } = {}) {
       const lit = lightOf(S.spec.rim, S.heat, S.spec.drive);
       const [tr, tg, tb] = S.tint;
       const flick = reduced ? 1 : flicker(S.t, 3, S.spec.turbulence);
-      lightMat.uniforms.uColour.value.setRGB(lit.colour[0] * tr, lit.colour[1] * tg, lit.colour[2] * tb, THREE.SRGBColorSpace);
-      lightMat.uniforms.uPeak.value = w.light.peak * lit.strength / Math.max(S.heat, 1e-6) * flick;
-      lightMat.uniforms.uReach.value = w.light.reach;
+      S.peak = (w.light.peak * lit.strength) / Math.max(S.heat, 1e-6) * flick;
+      lightMat.color.setRGB(lit.colour[0] * tr, lit.colour[1] * tg, lit.colour[2] * tb, THREE.SRGBColorSpace).multiplyScalar(S.peak);
+      light.scale.setScalar(w.light.reach);
       light.position.set(ux, 0.03, uz);
       light.visible = w.light.peak > 1e-3;
       // the scorch: charred by heat and time, never cleaned while the landing lasts
       S.scorch = Math.min(0.8, S.scorch + w.scorch.rate * step);
-      scorchMat.uniforms.uAmount.value = S.scorch;
+      scorchMat.opacity = S.scorch;
       scorch.visible = S.scorch > 1e-3;
       if (scorch.visible && !S.placed) {
         S.placed = true; // (where it first chars, and there it stays)
@@ -351,13 +355,15 @@ export function createEngineWash({ level = 'high', reduced = false } = {}) {
       S.on = false;
       group.visible = false;
     },
-    info: () => ({ on: S.on, heat: S.heat, scorch: S.scorch, light: lightMat.uniforms.uPeak.value, dust: P.filter((p) => p.age < p.life).length, count }),
+    info: () => ({ on: S.on, heat: S.heat, scorch: S.scorch, light: S.peak, dust: P.filter((p) => p.age < p.life).length, count }),
     dispose() {
       group.removeFromParent();
       disc.dispose();
       quad.dispose();
       lightMat.dispose();
       scorchMat.dispose();
+      falloff.dispose();
+      char.dispose();
       dustMat.dispose();
     },
   };
