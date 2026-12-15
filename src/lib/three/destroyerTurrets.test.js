@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { existsSync, statSync } from 'node:fs';
-import { HARDPOINTS, TURRET, aimTurret, loadTurrets, mountTurrets, recoilTurret, turretAt, turretFile } from './destroyerTurrets';
+import { HARDPOINTS, HEAVY_BATTERIES, TURRET, aimTurret, muzzleOf, loadTurrets, mountTurrets, recoilTurret, turretAt, turretFile } from './destroyerTurrets';
 
 // The gun house as its file has it: a house and its barrels along −Z, the barrels' pitch axis in the top node's extras.
 function gun() {
@@ -99,6 +99,41 @@ describe('the hull’s eight heavy turrets', () => {
     root.updateMatrixWorld(true);
     expect(m.userData.gun.barrels.getWorldPosition(new THREE.Vector3()).distanceTo(home)).toBeLessThan(1e-9);
     expect(recoilTurret(new THREE.Group(), 1)).toBe(false);
+  });
+  it('gives a bolt the mouth of a barrel to leave from, as the gun is laid', () => {
+    const root = hull();
+    mountTurrets(root, gun());
+    const m = turretAt(root, 'starboard-1');
+    const [hx, hy, hz] = HARDPOINTS['starboard-1'];
+    const k = TURRET.span / 1.4;
+    // at rest, laid to the bow: ahead of the house, above the drum, the pair either side of the turret's middle
+    const a = muzzleOf(m, 0);
+    const b = muzzleOf(m, 1);
+    expect(a.z).toBeCloseTo(hz - 0.95 * k, 6);
+    expect(a.y).toBeCloseTo(hy + 0.34 * k, 6);
+    expect((a.x + b.x) / 2).toBeCloseTo(hx, 6);
+    expect(b.x - a.x).toBeCloseTo(0.25 * k, 6);
+    // laid to starboard, the mouths are outboard of the mount
+    aimTurret(m, -Math.PI / 2, 0);
+    expect(muzzleOf(m, 0).x).toBeGreaterThan(hx + 10);
+    expect(muzzleOf(m, 0).z).toBeCloseTo(hz + (a.x - hx), 4);
+    // raised, higher; run back in recoil, nearer the house
+    aimTurret(m, 0, 0.7);
+    expect(muzzleOf(m, 0).y).toBeGreaterThan(a.y);
+    aimTurret(m, 0, 0);
+    recoilTurret(m, 1);
+    expect(muzzleOf(m, 0).z - a.z).toBeCloseTo(TURRET.recoil, 6);
+    expect(muzzleOf(new THREE.Group(), 0)).toBeNull();
+  });
+  it('tables the hull’s own eight heavy batteries for the capital rules: each at its turret, over its own beam', () => {
+    expect(HEAVY_BATTERIES).toHaveLength(8);
+    for (const b of HEAVY_BATTERIES) {
+      expect(b.kind).toBe('heavy');
+      expect(b.at).toEqual(HARDPOINTS[b.id]);
+      expect(b.facing).toBe(b.id.startsWith('starboard') ? Math.PI / 2 : -Math.PI / 2);
+      expect(b.arc.up).toBe(TURRET.pitch[1]);
+      expect(b.arc.down).toBeGreaterThan(0);
+    }
   });
   it('serves the lighter cut on Low and Mid, both files there and within their weight', () => {
     expect(turretFile('ultra')).toBe('/models/imperial/turrets/turbolaser.glb');

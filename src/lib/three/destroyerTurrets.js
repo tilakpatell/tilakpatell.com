@@ -15,6 +15,10 @@
 //   aimTurret(mount, yaw, pitch)  turns the house and pitches the barrels (radians; yaw 0 to the bow, + to port;
 //                                 pitch held within TURRET.pitch) → the [yaw, pitch] it took
 //   recoilTurret(mount, k)        the barrels run back k · TURRET.recoil metres (k 0 … 1)
+//   muzzleOf(mount, barrel, out) the mouth of barrel 0 (port of the pair) or 1, in the hull's metres, as the gun is
+//                                 laid now: where a bolt leaves, so fire comes off the barrels and not out of the plating
+//   HEAVY_BATTERIES               the hull's own table for the capital rules (lib/capital/batteries.js's createBattery):
+//                                 its eight heavy turbolasers, each at its hardpoint, facing its own beam
 //   loadTurrets(root, level?)     loads the cut and mounts it; a file that will not load leaves the hull as it was
 import * as THREE from 'three';
 import { detailLevel } from '../detail';
@@ -48,6 +52,10 @@ export function mountTurrets(root, gun) {
   const pivot = new THREE.Vector3().fromArray(top.userData?.pivot ?? [0, 0.34, -0.55]);
   const width = new THREE.Box3().setFromObject(house).getSize(new THREE.Vector3()).x || 1;
   const k = TURRET.span / width;
+  // (the barrels' mouths, in the file's frame: the pair's forward end, a quarter of its width either side of the middle)
+  const span = new THREE.Box3().setFromObject(barrels);
+  const mid = span.getCenter(new THREE.Vector3());
+  const mouth = [-1, 1].map((side) => new THREE.Vector3(mid.x + (side * (span.max.x - span.min.x)) / 4, mid.y, span.min.z));
   let n = 0;
   for (const id of Object.keys(HARDPOINTS)) {
     const mount = turretAt(root, id);
@@ -65,11 +73,16 @@ export function mountTurrets(root, gun) {
     yaw.add(h, pitch);
     for (const o of [h, b]) o.castShadow = o.receiveShadow = true;
     mount.add(yaw);
-    mount.userData.gun = { yaw, pitch, barrels: b, rest: b.position.clone(), metre: 1 / k };
+    mount.userData.gun = { yaw, pitch, barrels: b, rest: b.position.clone(), metre: 1 / k, mouth };
     n++;
   }
   return n;
 }
+
+// An Imperial II carries eight heavy turbolaser turrets, four a side of the superstructure: the owner's eight
+// stacks. Each lays its fire over its own beam (yaw 0 the bow, +π/2 starboard), a half circle wide, from just
+// under level to steeply up; it cannot fire down through the deck or across the tower.
+export const HEAVY_BATTERIES = Object.freeze(Object.entries(HARDPOINTS).map(([id, at]) => Object.freeze({ id, kind: 'heavy', at, facing: at[0] > 0 ? Math.PI / 2 : -Math.PI / 2, arc: Object.freeze({ yaw: Math.PI / 2, up: TURRET.pitch[1], down: -TURRET.pitch[0] }) })));
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export function aimTurret(mount, yaw = 0, pitch = 0) {
@@ -86,6 +99,18 @@ export function recoilTurret(mount, k = 0) {
   gun.barrels.position.copy(gun.rest);
   gun.barrels.position.z += clamp(Number.isFinite(k) ? k : 0, 0, 1) * TURRET.recoil * gun.metre;
   return true;
+}
+
+const spot = new THREE.Vector3();
+export function muzzleOf(mount, barrel = 0, out = new THREE.Vector3()) {
+  const gun = mount?.userData?.gun;
+  if (!gun || !mount.parent) return null;
+  // the mouth in the file's frame → the pitch group's (which sits at the pivot) → up through the yaw and the mount
+  spot.copy(gun.mouth[barrel ? 1 : 0]).sub(gun.pitch.position).add(gun.barrels.position).sub(gun.rest);
+  gun.pitch.updateMatrix();
+  gun.yaw.updateMatrix();
+  mount.updateMatrix();
+  return out.copy(spot).applyMatrix4(gun.pitch.matrix).applyMatrix4(gun.yaw.matrix).applyMatrix4(mount.matrix);
 }
 
 export async function loadTurrets(root, level = detailLevel(), load = loadGLTF) {
