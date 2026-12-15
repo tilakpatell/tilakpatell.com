@@ -87,6 +87,9 @@ export const PLANET_POWERS = {
     most: 10, // (u/s² at most, for a world 40 across)
   },
 };
+// (four of the five crews: the Star Destroyer has none, on purpose. Breaking a world is the Death Star's work,
+// not a Destroyer's, and each of these four is a system of its own drawing, which nobody has built for it;
+// B does nothing in it, as in a ship with no crew: planetPowerOf is null, and lines.js has no words for it)
 const BY_CREW = Object.fromEntries(Object.entries(PLANET_POWERS).map(([id, p]) => [p.crew, id]));
 export const planetPowerOf = (crew) => BY_CREW[crew] ?? null;
 

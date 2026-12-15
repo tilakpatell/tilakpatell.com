@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createBolts } from '../../lib/combat/bolt';
 import { FIRST } from '../../lib/combat/accuracy';
-import { BOLT, CAM, FOOT, FOOT_FOV, METRE, TROOPS, aimAt, apart, at, bearing, byTrench, chaseView, createJump, easeView, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, motionOf, offset, person, place, rightOf, smooth, solidsOn, squad, vec, velOf, walk } from './foot';
+import { BOLT, CAM, FOOT, FOOT_FOV, METRE, TROOPS, aimAt, apart, at, bearing, byTrench, chaseView, createJump, easeView, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, motionOf, offset, person, place, rightOf, smooth, solidsOn, squad, vec, velOf, walk, PARKED, parkedSpan } from './foot';
 
 const R = 18;
 const seeded = (seed = 1) => () => {
@@ -640,5 +640,17 @@ describe('the camera behind you, for any ground', () => {
     const { move, motion } = motionOf(running, facing.f, 0.1);
     expect(move).toBe(1);
     expect(motion).toEqual({ speed: FOOT.run, side: 0, turn: 0, air: expect.closeTo(0.5, 12), hurt: 0, knock: 0.5, down: 0 });
+  });
+});
+
+describe('how long a parked ship is', () => {
+  it('is its parked scale on its own size: a fighter’s as it was, the Star Destroyer’s three and a half times a fighter’s flying length', () => {
+    for (const kind of ['rv', 'cruiser', 'xwing', 'falcon']) expect(parkedSpan(kind), kind).toBe(PARKED[kind]);
+    expect(parkedSpan('destroyer')).toBe(3.5 * PARKED.destroyer);
+    // (a kind it doesn't know is whatever the caller says, a fighter's by default)
+    expect(parkedSpan('nope')).toBe(1);
+    expect(parkedSpan('nope', 1.5)).toBe(1.5);
+    // and it is still the biggest thing a crew parks, a little past the Falcon
+    expect(parkedSpan('destroyer')).toBeGreaterThan(parkedSpan('falcon'));
   });
 });

@@ -14,7 +14,10 @@
         …&sun=35                                          degrees from the camera to the sun (85: the terminator)
         …&turn=0                                          the body turned, degrees of longitude
         …&dist=2.6                                        the camera's distance, in radii
+        …&lat=-25                                         the latitude under the camera (a spacecraft's view: Voyager's Neptune is from 25° south)
         …&map=/astra/explorer/assets/moon.webp            another colour file in its place, and no normals (a before)
+        …&normal=/textures/solar/moon-normal-4k.webp      with &map: that file's normals too
+        …&haze=0.6                                        a haze over the limb, this thick (Venus's: a map holds no angle, so its haze is drawn, as a scene's atmosphere would)
         …&rings=20                                        Saturn's measured rings round the body, the camera this many degrees above their plane
         …&ringmap=/astra/explorer/assets/rings.png        another strip in their place (a before: taken to run from the same inner to outer radius)
       window.__solar.ready is true once the maps are on and a frame is drawn;
@@ -55,11 +58,27 @@
         });
       const before = q.get('map');
       const colour = before ? { url: before } : solarMap(body, 'colour', width);
-      const normal = before ? null : solarMap(body, 'normal', width);
+      const normal = q.get('normal') ? { url: q.get('normal') } : before ? null : solarMap(body, 'normal', width);
       const [map, normalMap] = await Promise.all([load(colour.url, true), normal ? load(normal.url, false) : null]);
       const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 256, 128), new THREE.MeshStandardMaterial({ map, normalMap, roughness: 1, metalness: 0 }));
       mesh.rotation.y = -Math.PI / 2 + (Number(q.get('turn') ?? 0) * Math.PI) / 180;
+      mesh.rotation.x = (Number(q.get('lat') ?? 0) * Math.PI) / 180;
       scene.add(mesh);
+      if (q.has('haze')) {
+        // a shell a little above the deck: lit as the deck is, thickest where the line of sight grazes it,
+        // pale blue-grey (the colour of Venus's limb in Mariner 10's natural-colour frame)
+        const haze = new THREE.Mesh(
+          new THREE.SphereGeometry(1.006, 256, 128),
+          new THREE.ShaderMaterial({
+            uniforms: { uSun: { value: light.position.clone().normalize() }, uThick: { value: Number(q.get('haze')) } },
+            vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+            fragmentShader: 'uniform vec3 uSun; uniform float uThick; varying vec3 vN; varying vec3 vV; void main(){ float mu = max(dot(vN, vV), 0.0); float lit = smoothstep(-0.15, 0.35, dot(vN, uSun)); float a = uThick * pow(1.0 - mu, 2.2) * lit * smoothstep(0.02, 0.2, mu); gl_FragColor = vec4(vec3(0.86, 0.88, 0.92) * (0.5 + 0.5 * max(dot(vN, uSun), 0.0)), clamp(a, 0.0, 1.0)); }',
+            transparent: true,
+            depthWrite: false,
+          }),
+        );
+        scene.add(haze);
+      }
       if (q.has('rings')) {
         // a flat ring, its strip looked up by radius; lit by how the strip says it shines, no shadows (the map's own
         // ring shading is the orbit lane's: this only shows the strip)

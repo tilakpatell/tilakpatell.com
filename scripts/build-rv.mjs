@@ -137,8 +137,12 @@ function shell() {
       glass.push(standing(opening(x, y, w, h), s * (HW - 0.012), s));
     }
     out.push(prep(standing(wall, s * HW, s), mapped((p) => sideUv(s)(p), BODY_PX)));
-    // the same wall from inside, a hand in from the skin
-    interior.push(prep(standing(wall, s * (HW - 0.035), -s), sw('inner')));
+    // the same wall from inside, a hand in from the skin, from the floor up (not down into the arches)
+    const lining = new THREE.Shape();
+    whole.forEach((r, i) => (i ? lining.lineTo(r[lo].x, Math.max(r[lo].y, 0.99)) : lining.moveTo(r[lo].x, Math.max(r[lo].y, 0.99))));
+    for (let i = whole.length - 1; i >= 0; i--) lining.lineTo(whole[i][hi].x, Math.max(whole[i][hi].y, 0.995));
+    lining.holes = wall.holes;
+    interior.push(prep(standing(lining, s * (HW - 0.035), -s), sw('inner')));
   }
   // the windscreen: the slope's flat, pane by pane (the post between them is a part of its own)
   const pane = [];
@@ -231,7 +235,15 @@ function wheel() {
   // the rim: its lip, a dished disc, the hub
   const rim = [[0.262, w - 0.012], [0.268, w - 0.002], [0.262, w + 0.006], [0.25, w + 0.004], [0.24, w - 0.02], [0.215, w - 0.05], [0.13, w - 0.062], [0.105, w - 0.05], [0.1, w - 0.01], [0.085, w + 0.012], [0.05, w + 0.02], [0, w + 0.022]];
   const back = [[0, -w + 0.03], [0.262, -w + 0.012]];
-  const g = join([lathe(tyre, 'z', 64), lathe(rim, 'z', 64), lathe(back, 'z', 32)]);
+  const g = join([lathe(tyre, 'z', 96), lathe(rim, 'z', 96), lathe(back, 'z', 32)]);
+  // the tread's blocks, four rows of them round the tyre, each row a half step on from the last
+  const blocks = [];
+  [-0.068, -0.025, 0.025, 0.068].forEach((z, row) => {
+    for (let i = 0; i < 64; i++) {
+      const a = ((i + (row % 2) * 0.5) / 64) * Math.PI * 2;
+      blocks.push(new THREE.BoxGeometry(0.03, 0.012, 0.03).translate(0, TYRE + 0.003, z).rotateZ(a));
+    }
+  });
   const lugs = [];
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + 0.2;
@@ -255,7 +267,7 @@ function wheel() {
     const span = tread.R.w / BODY_PX;
     if (us.every((u) => u >= lo - 1e-6 && u <= lo + span + 1e-6) && Math.max(...us) - Math.min(...us) > span / 2) for (let k = 0; k < 3; k++) if (uv[t + k * 2] < lo + span / 2) uv[t + k * 2] = lo + span;
   }
-  return join([mappedWheel, prep(join(lugs), sw('chrome'))]);
+  return join([mappedWheel, prep(join(lugs), sw('chrome')), prep(join(blocks), sw('rubber'))]);
 }
 
 function bodyParts() {
@@ -270,6 +282,26 @@ function bodyParts() {
       if (w > 1) put(body, at(rbox(0.03, h, 0.02, 0.006), x, y, s * (HW + 0.008)), sw('black'));
       put(body, at(rbox(w + 0.12, 0.022, 0.03, 0.008), x, y + h / 2 + 0.06, s * (HW + 0.012)), sw('alu')); // the drip rail over it
     }
+  // the lower panels' ribs and the skin's rivets, standing off the wall and wearing the paint under them
+  for (const s of [1, -1]) {
+    const G = s > 0 ? A.left : A.right;
+    const paint = mapped((p) => [G.X(p.x), G.Y(p.y)], BODY_PX);
+    const ribs = [];
+    for (let y = 0.458; y < 1.09; y += 0.036)
+      for (const [x0, x1] of [[-4.72, WHEELS[0] - ARCH - 0.05], [WHEELS[0] + ARCH + 0.05, WHEELS[1] - ARCH - 0.05], [WHEELS[1] + ARCH + 0.05, 4.72]]) {
+        if (s < 0 && x0 < DOOR[1] && x1 > DOOR[0]) {
+          // (not across the door)
+          if (DOOR[0] - 0.03 > x0) ribs.push(rod([x0, y, s * (HW + 0.001)], [DOOR[0] - 0.03, y, s * (HW + 0.001)], 0.007, 6));
+          if (x1 > DOOR[1] + 0.03) ribs.push(rod([DOOR[1] + 0.03, y, s * (HW + 0.001)], [x1, y, s * (HW + 0.001)], 0.007, 6));
+        } else ribs.push(rod([x0, y, s * (HW + 0.001)], [x1, y, s * (HW + 0.001)], 0.007, 6));
+      }
+    put(body, join(ribs), paint);
+    const clear = (x, y) => !WINDOWS[s > 0 ? 'left' : 'right'].some(([wx, wy, w, h]) => Math.abs(x - wx) < w / 2 + 0.07 && Math.abs(y - wy) < h / 2 + 0.1) && !(s < 0 && x > DOOR[0] - 0.05 && x < DOOR[1] + 0.05);
+    const rivets = [];
+    for (let x = -4.2; x < 4.8; x += 1.22) for (let y = 1.16; y < 2.98; y += 0.071) if (clear(x, y)) rivets.push(new THREE.SphereGeometry(0.0055, 6, 4).scale(1, 1, 0.6).translate(x + 0.0166, y, s * (HW + 0.001)));
+    for (let x = -4.6; x < 4.7; x += 0.08) if (clear(x, 2.757)) rivets.push(new THREE.SphereGeometry(0.005, 6, 4).scale(1, 1, 0.6).translate(x, 2.757, s * (HW + 0.001)));
+    put(body, join(rivets), paint);
+  }
   // the door: its frame, handle, hinges and the step under it
   const [dx0, dx1, dy0, dy1] = DOOR;
   put(body, at(frame(dx1 - dx0, dy1 - dy0, 0.022, 0.014, 0.03), (dx0 + dx1) / 2, (dy0 + dy1) / 2, -HW - 0.012), sw('alu'));
@@ -534,16 +566,22 @@ const c = all.boundingBox.getCenter(new THREE.Vector3());
 for (const g of [whole, wingsBoth, panes]) g.translate(-c.x, -c.y, -c.z).scale(fly.body.k, fly.body.k, fly.body.k);
 await mkdir(joinPath(OUT, 'universe'), { recursive: true });
 await mkdir(joinPath(OUT, 'cockpit'), { recursive: true });
-const bodyWebp = await webp(bodyMaps);
-const wingWebp = await webp(wingMaps);
-await writeGlb(joinPath(OUT, 'universe', 'rv-wings.glb'), 'RV', [
-  { name: 'RV_Body', geometry: whole, maps: bodyWebp },
-  { name: 'RV_Wings', geometry: wingsBoth, maps: wingWebp },
-  { name: 'RV_Glass', geometry: panes, maps: await glassMaps(), glass: true },
-]);
-console.log('universe/rv-wings.glb', JSON.stringify({ size: fly.body.size, ...fly.body.raw, metres: +(1 / fly.body.k).toFixed(4), tris: (whole.attributes.position.count + wingsBoth.attributes.position.count + panes.attributes.position.count) / 3 }));
+// Two levels of each file from one painting: <name>.hq.glb with every map as painted (8,192: ultra), and
+// <name>.glb with each at half that (4,096: high). The lighter cut (1,024: mid and low) is scripts/lighter-cuts.mjs's.
+const glassWebp = await glassMaps();
+const LEVELS = DRAFT ? [['', 1]] : [['.hq', 1], ['', 2]];
 // the one wing, the right one: its root at +z and its tip at −z, its leading edge at −x
 const right = w.parts.map(mirrorZ);
 const one = fitted(right, { jet: [w.jet[0], w.jet[1], -w.jet[2]], tip: [w.tip[0], w.tip[1], -w.tip[2]], top: [0, w.top, 0] }, 'z');
-await writeGlb(joinPath(OUT, 'cockpit', 'rv-wing.glb'), 'Wing', [{ name: 'RV_Wing', geometry: one.g, maps: wingWebp }]);
+for (const [suffix, down] of LEVELS) {
+  const bodyWebp = await webp(bodyMaps, bodyMaps.size / down);
+  const wingWebp = await webp(wingMaps, wingMaps.size / down);
+  await writeGlb(joinPath(OUT, 'universe', `rv-wings${suffix}.glb`), 'RV', [
+    { name: 'RV_Body', geometry: whole, maps: bodyWebp },
+    { name: 'RV_Wings', geometry: wingsBoth, maps: wingWebp },
+    { name: 'RV_Glass', geometry: panes, maps: glassWebp, glass: true },
+  ]);
+  await writeGlb(joinPath(OUT, 'cockpit', `rv-wing${suffix}.glb`), 'Wing', [{ name: 'RV_Wing', geometry: one.g, maps: wingWebp }]);
+}
+console.log('universe/rv-wings.glb', JSON.stringify({ size: fly.body.size, ...fly.body.raw, metres: +(1 / fly.body.k).toFixed(4), tris: (whole.attributes.position.count + wingsBoth.attributes.position.count + panes.attributes.position.count) / 3 }));
 console.log('cockpit/rv-wing.glb', JSON.stringify({ size: one.size, ...one.raw, tris: one.g.attributes.position.count / 3 }));

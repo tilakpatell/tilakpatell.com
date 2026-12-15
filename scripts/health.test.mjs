@@ -141,6 +141,7 @@ describe('the docs’ two numbers, on a tree made for the test', () => {
   });
 
   it('doc-paths reads backticked paths from the root and links beside the page, and leaves patterns, sites and anchors', () => {
+    expect(namedIn('`src/soon.js` (owed by #12), [a spec](specs/soon.md) (owed by #12) and `src/late.js` (owed)', 'docs/superpowers/HANDOFF-x.md')).toEqual(['src/late.js']);
     const md = 'See `src/a.js`, `scripts/x/`, `src/<world>/pack.js`, `src/*.css`, `npm test`, [the design](specs/one.md), [the top](#top), [a site](https://example.com/a.md), [a shape](specs/….md) and [here](../README.md#where).';
     expect(namedIn(md, 'docs/superpowers/HANDOFF-x.md')).toEqual(['src/a.js', 'scripts/x/', 'docs/superpowers/specs/one.md', 'docs/README.md']);
   });
@@ -152,11 +153,12 @@ describe('the docs’ two numbers, on a tree made for the test', () => {
       'docs/architecture.md': '`src/a.js`, [the map](README.md) and [a spec](superpowers/specs/none.md)',
       'docs/README.md': 'fine',
       'docs/superpowers/HANDOFF-moon.md': '`scripts/gone.mjs`, `scripts/gone.mjs` again',
+      'docs/superpowers/left/moon/far-side.md': '`src/a.js` and `src/soon.js` (owed by #7)',
       'docs/superpowers/specs/2026-01-01-old-design.md': '`src/long-gone.js`',
       'docs/decisions/2026-01-01-old.md': '`src/long-gone.js`',
       'docs/decisions/README.md': 'fine',
     });
-    expect(await living(dir)).toEqual(['README.md', 'docs/README.md', 'docs/architecture.md', 'docs/decisions/README.md', 'docs/superpowers/HANDOFF-moon.md']);
+    expect(await living(dir)).toEqual(['README.md', 'docs/README.md', 'docs/architecture.md', 'docs/decisions/README.md', 'docs/superpowers/HANDOFF-moon.md', 'docs/superpowers/left/moon/far-side.md']);
     const m = await docPaths(await makeContext(dir));
     expect(m.id).toBe('doc-paths');
     expect(m.value).toBe(3);

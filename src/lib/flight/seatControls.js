@@ -24,10 +24,27 @@
 // HUD's panel, and looking about it keeps that). SIT: how far off its rest the head is as you sit down, metres up
 // and back (seatSwap.js's `settle` scales it away).
 
+// seatToe(eye, sight) → [yaw, pitch]: the turn that points a camera at the
+// cabin's `eye` (looking down −z, the cockpits' own frame) at its `sight`,
+// the place in the glass the pilot flies through (three's YXZ: a positive
+// yaw is to the left, a positive pitch up). The seat's cabin is drawn turned
+// by it, so the nose's mark, which is where the ship is going whatever the
+// cabin, sits in that glass and not on the frame beside it: a pilot sat to
+// one side of a canopy's axis (the Falcon's) looks straight down the nose at
+// a ring of its frame otherwise. No sight, no turn.
+
 export const REST_PITCH = 0.6;
 export const SIT = { up: 0.03, back: 0.06 };
 
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+export function seatToe(eye, sight) {
+  if (!eye || !sight) return [0, 0];
+  const dx = sight[0] - eye[0];
+  const dy = sight[1] - eye[1];
+  const dz = sight[2] - eye[2];
+  return [Math.atan2(-dx, -dz), Math.atan2(dy, Math.hypot(dx, dz))];
+}
 
 export function seatControls(ship, SHIP, out = {}) {
   const speed = ship?.speed || 0;

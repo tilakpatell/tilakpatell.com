@@ -19,6 +19,7 @@
 
 import { DORMANT, STOCK, STOCK_LOADOUT, partById } from './outfit';
 import { WEAPONS } from './weaponTable';
+import { batteryOf } from '../../lib/combat/flight/guns';
 
 export { WEAPONS, burstOf, byCode, rackOf } from './weaponTable';
 // (a fan of shots and a homing round's steering: lib/combat/flight/guns.js's, both maps')
@@ -34,7 +35,21 @@ export const ARSENAL = {
   falcon: { names: ['Quad lasers', 'Flak burst', 'Concussion missiles'], heavy: '#ffb347' },
   cruiser: { names: ['Laser', 'Plasma scatter', 'Portal grenades'], heavy: '#5dff4a' },
   rv: { names: ['Pistol', 'Shotgun', 'Fulminated mercury'], heavy: '#dff4ff' },
+  destroyer: { names: ['Turbolasers', 'Ion cannons', 'Assault missiles'], heavy: '#b8ffc0' },
 };
+// Where a ship's own guns fire from with no guns part fitted (a part's barrels
+// are modules.js's): `ahead` of its middle along the nose, and `out` to each
+// side in turn (0: one mouth on the nose), in map units. The X-wing's from
+// each wingtip; the Star Destroyer's from the heavy turbolaser batteries that
+// flank its tower, aft of its middle (measured on its model: 259 of the file's
+// units out and 376 aft, at its size on the map), so its fire leaves the
+// hull from two batteries and not from one point inside it.
+export const MUZZLES = Object.freeze({
+  xwing: Object.freeze({ ahead: 0.16, out: 0.12 }),
+  destroyer: Object.freeze({ ahead: -0.21, out: 0.15 }),
+});
+const NOSE_MOUTH = Object.freeze({ ahead: 0.16, out: 0 });
+export const muzzleOf = (kind) => (typeof kind === 'string' && Object.hasOwn(MUZZLES, kind) ? MUZZLES[kind] : NOSE_MOUTH);
 const DEFAULT = { names: ['Blaster', 'Scatter', 'Missiles'], heavy: '#ffb347' };
 export const arsenalOf = (kind) => ARSENAL[kind] ?? DEFAULT;
 
@@ -63,14 +78,23 @@ function linesOf(kind, loadout, fx) {
 // when there are none (never changed: a copy).
 const NO_FX = {};
 const num = (v, d) => (Number.isFinite(v) ? v : d);
-function tunedWeapon(w, fx) {
+// (and the crew's own battery on its primary, lib/combat/flight/guns.js's
+// BATTERY: a Star Destroyer's blaster is a turbolaser, three times the punch
+// and a bolt most of twice the size; a fighter's is the table's)
+function tunedWeapon(w, fx, kind = null) {
   const ammo = num(fx.ammo, 0);
   const reload = num(fx.reload, 1);
   const shots = num(fx.shots, 0);
   const homing = num(fx.homing, 1);
   const life = num(fx.life, 1);
-  if (!ammo && reload === 1 && !shots && homing === 1 && life === 1) return w;
+  const battery = w.line === 'primary' ? batteryOf(kind) : batteryOf(null);
+  const own = battery.punch !== 1 || battery.bolt !== 1;
+  if (!own && !ammo && reload === 1 && !shots && homing === 1 && life === 1) return w;
   const out = { ...w };
+  if (own) {
+    out.punch = (w.punch ?? 1) * battery.punch;
+    out.scale = (w.scale ?? 1) * battery.bolt;
+  }
   if (w.line === 'secondary') out.count = w.count + shots;
   if (w.heavy) {
     out.ammo = w.ammo + ammo;
@@ -91,7 +115,7 @@ export function nextBarrel(turns, line, n) {
 
 export function createArmory(kind, loadout = STOCK_LOADOUT, fx = NO_FX) {
   let lines = linesOf(kind, loadout, fx);
-  let tuned = lines.map((l) => tunedWeapon(WEAPONS[l.id], fx));
+  let tuned = lines.map((l) => tunedWeapon(WEAPONS[l.id], fx, kind));
   let index = 0;
   const last = [-Infinity, -Infinity, -Infinity]; // (a clock per line: a switch doesn't take on the last line's wait, lane 2's slice 8)
   let rack = tuned[2]; // the ordnance line's weapon, whose rounds these are
@@ -165,7 +189,7 @@ export function createArmory(kind, loadout = STOCK_LOADOUT, fx = NO_FX) {
     refit(next, nextFx = fx) {
       fx = nextFx ?? NO_FX;
       lines = linesOf(kind, next, fx);
-      tuned = lines.map((l) => tunedWeapon(WEAPONS[l.id], fx));
+      tuned = lines.map((l) => tunedWeapon(WEAPONS[l.id], fx, kind));
       rack = tuned[2];
       ammo = Math.min(ammo, rack.ammo);
       if (ammo >= rack.ammo) refill = 0;
