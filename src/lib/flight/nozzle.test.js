@@ -44,3 +44,19 @@ describe('an engine as its nozzle shows it (nozzle.js)', () => {
     expect(isCapital(NaN)).toBe(false);
   });
 });
+
+describe('the light a nozzle throws on the stern round it', () => {
+  // (a stern plate facing aft, its normal down the nozzle's axis, lit by the nozzle's point light as three's PointLight
+  // lights it, decay 2 and cut off smoothly at its reach: the plate beside the lip against one 50 m further out, a
+  // big bell's radius being 50 m on the 1,600 m hull)
+  const onPlate = (x, p) => {
+    const d = Math.hypot(x, LIGHT.aft);
+    const cut = Math.max(0, 1 - (d / LIGHT.reach) ** 4) ** 2;
+    return LIGHT.k * p * (LIGHT.aft / d) / (d * d) * cut;
+  };
+  it('lights the plates beside each bell several times what it lights 50 m further out, and more with thrust', () => {
+    for (const p of [thrust(0, 0), thrust(1, 0), thrust(1, 1)]) expect(onPlate(1.2, p) / onPlate(2.2, p)).toBeGreaterThan(4);
+    expect(onPlate(1.2, thrust(1, 1))).toBeGreaterThan(1); // (boosting, the plates by the bells lit about as a third of the sun's 2.35 and more)
+    expect(onPlate(1.2, thrust(1, 1))).toBeLessThan(2.35); // (never brighter than the sun on them)
+  });
+});

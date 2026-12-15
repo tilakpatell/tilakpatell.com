@@ -57,7 +57,7 @@ export function hazeRadii(drive, air, throttle, boost, metres) {
 
 export const trails = (metres) => !isCapital(metres);
 
-export const LIGHT = Object.freeze({ aft: 0.35, reach: 7, k: 2.4 });
+export const LIGHT = Object.freeze({ aft: 0.6, reach: 7, k: 6 }); // (a stern plate beside a bell's lip, facing aft: 0.30 idle, 0.89 cruising, 1.49 boosting against the key's 2.35, five times what one 50 m further out takes)
 export function mouthLights(list, power, aft = [0, 0, -1]) {
   const p = Math.max(0, Number.isFinite(power) ? power : 0);
   return (list ?? []).map((e) => {
