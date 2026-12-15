@@ -6,7 +6,7 @@ const bell = { at: [10, 0, 100], aft: [0, 0, 1], r: 5 };
 
 describe('the faces of a model inside its nozzles', () => {
   it('places a point in a bell: its radius in mouth radii, its depth down it', () => {
-    expect(placeIn([10, 0, 100], bell)).toEqual({ rho: 0, down: -0 });
+    expect(placeIn([10, 0, 100], bell)).toEqual({ rho: 0, down: -0, span: 0 });
     expect(placeIn([15, 0, 100], bell).rho).toBeCloseTo(1);
     expect(placeIn([10, 0, 95], bell).down).toBeCloseTo(1); // (a radius forward of the mouth: a radius down the bell)
     expect(placeIn([10, 0, 105], bell).down).toBeCloseTo(-1); // (aft of the lip: out of it)
@@ -23,6 +23,16 @@ describe('the faces of a model inside its nozzles', () => {
     expect(inside([10, 0, 100 - 5 * (DEPTH + SLACK.in + 0.05)], bell)).toBe(false);
     // (a nozzle that says how deep it is, is that deep)
     expect(inside([10, 0, 80], { ...bell, depth: 4 })).toBe(true);
+  });
+
+  it('takes a slot by its height across it and its length along it', () => {
+    const slot = { at: [0, 0, 10], aft: [0, 0, 1], r: 0.5, depth: 0.2, side: [1, 0, 0], wide: 3 };
+    expect(placeIn([2, 0.25, 10], slot)).toMatchObject({ rho: 0.5, span: 2 / 3 });
+    expect(inside([2.9, 0.4, 9.95], slot)).toBe(true);
+    expect(inside([3.2, 0, 9.95], slot)).toBe(false); // (past its end)
+    expect(inside([0, 0.6, 9.95], slot)).toBe(false); // (over it)
+    // a round nozzle of its height would not hold a point two units along it
+    expect(inside([2, 0, 9.95], { ...slot, wide: 0 })).toBe(false);
   });
 
   it('finds the triangles whose middle is in a nozzle, each with its nozzle, through a matrix too', () => {

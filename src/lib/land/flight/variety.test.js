@@ -6,7 +6,7 @@ import { SEEDED_DOMINANT } from '../../space/worldTables.js';
 import { fold as sharedFold } from '../../space/hash64.js';
 import { fold } from './fnl.js';
 import { ROGUES, randomSystems } from './fixtures/generated';
-import EXPANSE from './fixtures/expanse.json';
+import { SAMPLE as EXPANSE } from './fixtures/expanse.js';
 
 const templateDominant = (type) => dominantOf(TYPE_LOOK[type].palette);
 
@@ -30,7 +30,7 @@ describe('varietyOf', () => {
     }
   });
 
-  it('also separates the actual palettes of the thirteen buildable Expanse planets within each system', () => {
+  it('also separates the sample palettes of the historical thirteen within each system', () => {
     const host = (row) => row.id.slice(0, row.id.lastIndexOf(':'));
     const colours = EXPANSE.map((row) => varietyOf(row).dominant);
     for (const [i, row] of EXPANSE.entries()) {

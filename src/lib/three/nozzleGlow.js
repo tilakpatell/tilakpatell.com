@@ -99,6 +99,7 @@ const VERT = /* glsl */ `
 const FRAG_PARS = /* glsl */ `
 uniform vec4 uBankAt[BANK_N];   // the mouth's middle, and its radius
 uniform vec4 uBankAft[BANK_N];  // the way its exhaust leaves, and how deep its throat is (radii)
+uniform vec4 uBankSide[BANK_N]; // a slot: the way it runs, and its half-length (0: a round nozzle)
 uniform vec3 uBankColour;       // the drive's colour at the rim, as light
 uniform vec4 uBankGlow;         // the throat's radiance now, the lip's, the hot metal's, the flicker's depth
 uniform vec4 uBankLight;        // the light's strength now, its reach (radii), the flicker's rate, 0
@@ -123,7 +124,12 @@ float bankFlicker(float seed) {
 // (after the material's own emissive: the glow of every nozzle this face is inside)
 const FRAG_GLOW = /* glsl */ `
 float bankInside = 0.0;
-// (the model's own engine layer: its flat emissive, left on the material as exported, gives way here to the glow)
+// (the model's own engine layer: its flat emissive, left on the material as exported, gives way here to the glow,
+// which keeps the picture the file painted on it: a grille's bars, a turbine's vanes)
+vec3 bankPicture = vec3(1.0);
+#ifdef USE_EMISSIVEMAP
+  bankPicture = mix(vec3(1.0), emissiveColor.rgb, uBankLayer);
+#endif
 totalEmissiveRadiance *= 1.0 - uBankLayer;
 {
   #ifdef FLAT_SHADED
@@ -138,6 +144,14 @@ totalEmissiveRadiance *= 1.0 - uBankLayer;
     float depth = uBankAft[i].w;
     float along = dot(d, aft);
     vec3 across = d - along * aft;
+    float wide = uBankSide[i].w;
+    if (wide > 0.0) {
+      float u = dot(across, uBankSide[i].xyz);
+      if (abs(u) > wide * ${(1.02).toFixed(2)}) continue;
+      across -= u * uBankSide[i].xyz; // (a slot's radius is across it alone)
+      // (a slot is a grille: its light is the file's own strip, not the frame in front of it, which the strip lights)
+      if (uBankLayer < 0.5) continue;
+    }
     float rho = length(across) / r;
     float down = -along / r;
     if (rho > ${(1.06).toFixed(2)} || down < ${(-0.12).toFixed(2)} || down > depth + ${(0.25).toFixed(2)}) continue;
@@ -158,7 +172,8 @@ totalEmissiveRadiance *= 1.0 - uBankLayer;
     float spread = ${GLOW.side.toFixed(2)} + ${(1 - GLOW.side).toFixed(2)} * core * smoothstep(${GLOW.plate.toFixed(2)}, 1.0, deep);
     vec3 hot = mix(uBankColour, vec3(1.0), ${GLOW.white.toFixed(2)} * core * core * smoothstep(${GLOW.plate.toFixed(2)}, 1.0, deep));
     float lip = uBankGlow.y * (1.0 - wall) * clamp(1.2 - rho * 0.2, 0.0, 1.0);
-    totalEmissiveRadiance += inner * flick * (hot * uBankGlow.x * spread * wall * mottle + uBankColour * lip);
+    totalEmissiveRadiance += inner * flick * bankPicture * (hot * uBankGlow.x * spread * wall * mottle + uBankColour * lip);
+    if (wide > 0.0) break; // (slots lie end to end: a face is one's)
     // the metal's own heat up the wall from the throat: a dull orange (a blackbody near 1,100 K)
     totalEmissiveRadiance += inner * vec3(1.0, 0.31, 0.06) * uBankGlow.z * wall * (1.0 - core * 0.6);
   }
@@ -171,7 +186,7 @@ if (uBankLight.x > 0.0 && bankInside < 0.5) {
   IncidentLight bankLight;
   for (int i = 0; i < BANK_N; i++) {
     vec3 to = uBankAt[i].xyz - vBankPos;
-    float r = uBankAt[i].w;
+    float r = uBankSide[i].w > 0.0 ? sqrt(uBankAt[i].w * uBankSide[i].w) : uBankAt[i].w; // (a slot's section lights as a disc of its own area)
     float reach = uBankLight.y * r;
     float d2 = dot(to, to);
     if (d2 > reach * reach) continue;

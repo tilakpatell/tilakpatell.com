@@ -40,7 +40,7 @@ import { groundVersionOf } from '../../../lib/land/flight/planetSpec';
 import { gentleNear } from '../../../lib/land/flight/hosted';
 import { chartOf } from '../../../lib/land/flight/sphere';
 import { forwardOf } from './flightRules';
-import { netKeyOf } from './flightProtocol';
+import { netKeyOf, worldKeyOf } from './flightProtocol';
 import { BUILD, canBuild, grounded, nearestOwn, placementFor } from './buildRules';
 import { BOLT, TURRET, aimTurret, boltHits, muzzleOf, newTurret, stepBolt } from './turretRules';
 import { createFlightOnline } from './online';
@@ -62,7 +62,7 @@ const devDurable = () => (import.meta.env?.DEV && typeof window !== 'undefined' 
 export function createSharedWorld({
   parent,
   spec,
-  net = netKeyOf(spec.id),
+  net = netKeyOf(worldKeyOf(spec)),
   palette,
   groundAt,
   tell = () => {},
@@ -75,7 +75,9 @@ export function createSharedWorld({
   makeBolts = createBolts,
   signIn = durableSignIn,
 }) {
-  const planetId = spec.id;
+  // (one ground, one set of builds: flightProtocol.js's worldKeyOf, an old id wrapped onto this world or its
+  // own Astra address open the same)
+  const planetId = worldKeyOf(spec);
   // (the ground its builds are stored on: planetSpec.js's groundVersionOf, a named world's own over the generated one)
   const groundVersion = groundVersionOf(spec);
   // (a named world on Astra's ground: a thing built on its hand-made ground is stood on the nearest gentle dry
