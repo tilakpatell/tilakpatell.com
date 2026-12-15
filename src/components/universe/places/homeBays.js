@@ -23,8 +23,13 @@
 //     under the mouth and its back wall in from the mouth (homeBay.js's TUNNEL, grown: half of 5.07 of the
 //     model's 12 across, and 0.24 + 4.5 of them, at the bay's 0.62)
 //   bayAt(at, size) → [x, y, z]: the bay’s middle, where the map draws it
-//   mouthAt(at, size, yaw) → { at, face, r }: its mouth (dockRun.js’s shape), the bay turned by yaw
-//     about y (facing (sin yaw, 0, cos yaw), as three.js turns a group)
+//   mouthAt(at, size, yaw, own?) → { at, face, r, deck, room, shape? }: its mouth (dockRun.js’s shape), the bay
+//     turned by yaw about y (facing (sin yaw, 0, cos yaw), as three.js turns a group); own: a station with its own
+//     hangar (ownBay), whose door is the mouth, in metres (METRE), and whose hull is met (`shape`, hullShape)
+//   ownBay(id) → the station's module where it has its own hangar (a berth and a hull), else null
+//   ownDoorAt(own, size) → [x, y, z]: that hull's door's middle in the bay's frame before it turns, the hull's middle
+//     under the station's on a mast MAST long; MAST: map units
+//   hullShape(berth, hull) → { s, hull, tunnel }: the hull's boxes in the mouth's frame, what bayMeets meets
 //   screenUrl(id, tier, mode) → the picture of a station’s page (scripts/home-screens.mjs), in the site’s
 //     mode ('light' | 'dark', the page’s html[data-mode]): on its screen inside (homeDress.js), and over
 //     the change into the page (WayCover.jsx)
@@ -43,6 +48,8 @@
 //     its middle, its nose (a unit vector) at least `nose` in along it, and moving
 
 import { isHome } from './homePlan';
+import { stationOf } from './home';
+import { METRE } from '../foot';
 
 export const WAY_KEY = 'tp-home-way';
 export const WAYS = Object.freeze(['walk', 'page']);
@@ -60,19 +67,25 @@ export const TUNNEL = Object.freeze({ half: 0.21, low: -0.131, high: 0.131, back
 
 // (a point in the mouth's frame, in the station's sizes: along its face, across it, up)
 function local(mouth, p) {
-  const s = mouth.r / BAY.r;
+  const s = mouth.shape?.s ?? mouth.r / BAY.r;
   const f = mouth.face;
   const l = Math.hypot(f[0], f[2]) || 1;
   const a = [-f[2] / l, 0, f[0] / l];
   const d = [p[0] - mouth.at[0], p[1] - mouth.at[1], p[2] - mouth.at[2]];
   return [(d[0] * f[0] + d[1] * f[1] + d[2] * f[2]) / s, (d[0] * a[0] + d[2] * a[2]) / s, d[1] / s];
 }
-const inHull = ([u, a, y]) => u >= HULL.back && u <= HULL.front && Math.abs(a) <= HULL.half && y >= HULL.low && y <= HULL.high;
-const inTunnel = ([u, a, y]) => u >= TUNNEL.back && u <= HULL.front + 1e-9 && Math.abs(a) <= TUNNEL.half && y >= TUNNEL.low && y <= TUNNEL.high;
-const solid = (q) => inHull(q) && !inTunnel(q);
+// (a bay's shape as boxes in its mouth's frame { u0, u1, a0, a1, y0, y1 }: what is solid, and what is open in it)
+const OLD_BAY = Object.freeze({
+  hull: Object.freeze([Object.freeze({ u0: HULL.back, u1: HULL.front, a0: -HULL.half, a1: HULL.half, y0: HULL.low, y1: HULL.high })]),
+  tunnel: Object.freeze([Object.freeze({ u0: TUNNEL.back, u1: HULL.front + 1e-9, a0: -TUNNEL.half, a1: TUNNEL.half, y0: TUNNEL.low, y1: TUNNEL.high })]),
+});
+const inBox = (b, [u, a, y]) => u >= b.u0 && u <= b.u1 && a >= b.a0 && a <= b.a1 && y >= b.y0 && y <= b.y1;
+const boxOf = (list, q) => list.find((b) => inBox(b, q)) ?? null;
 
 export function bayMeets(mouth, from, to) {
   if (!mouth || !from || !to) return null;
+  const shape = mouth.shape ?? OLD_BAY;
+  const solid = (x) => Boolean(boxOf(shape.hull, x)) && !boxOf(shape.tunnel, x);
   const q = local(mouth, from);
   const p = local(mouth, to);
   if (solid(q)) return null;
@@ -92,10 +105,14 @@ export function bayMeets(mouth, from, to) {
   const c = at(hi);
   // what it met: the face it is least far through. From outside, the hull's faces, out; from in the tunnel,
   // the tunnel's walls, in
-  const tunnel = inTunnel(q);
+  const room = boxOf(shape.tunnel, q);
+  const tunnel = Boolean(room);
+  const T = room;
+  const H = boxOf(shape.hull, c) ?? shape.hull[0];
+  const mid = (b) => (b.a0 + b.a1) / 2;
   const faces = tunnel
-    ? [[Math.abs(c[1]) - TUNNEL.half, [0, -Math.sign(c[1]) || 1, 0]], [TUNNEL.low - c[2], [0, 0, 1]], [c[2] - TUNNEL.high, [0, 0, -1]], [TUNNEL.back - c[0], [1, 0, 0]]]
-    : [[c[0] - HULL.back, [-1, 0, 0]], [HULL.front - c[0], [1, 0, 0]], [HULL.half - Math.abs(c[1]), [0, Math.sign(c[1]) || 1, 0]], [c[2] - HULL.low, [0, 0, -1]], [HULL.high - c[2], [0, 0, 1]]];
+    ? [[Math.abs(c[1] - mid(T)) - (T.a1 - T.a0) / 2, [0, -Math.sign(c[1] - mid(T)) || 1, 0]], [T.y0 - c[2], [0, 0, 1]], [c[2] - T.y1, [0, 0, -1]], [T.u0 - c[0], [1, 0, 0]]]
+    : [[c[0] - H.u0, [-1, 0, 0]], [H.u1 - c[0], [1, 0, 0]], [(H.a1 - H.a0) / 2 - Math.abs(c[1] - mid(H)), [0, Math.sign(c[1] - mid(H)) || 1, 0]], [c[2] - H.y0, [0, 0, -1]], [H.y1 - c[2], [0, 0, 1]]];
   const best = tunnel ? faces.reduce((m, x) => (x[0] > m[0] ? x : m)) : faces.reduce((m, x) => (x[0] < m[0] ? x : m));
   const [nu, na, ny] = best[1];
   const f = mouth.face;
@@ -109,12 +126,46 @@ export function bayMeets(mouth, from, to) {
 
 export const bayAt = (at, size) => [at[0], at[1] - BAY.drop * size, at[2]];
 
-export function mouthAt(at, size, yaw) {
-  const [x, y, z] = bayAt(at, size);
+// (a station's own hull, as its plan gives it (the dock's frame, metres), in the mouth's frame: out along the face
+// from the door's middle, across it, up; the dock's +x is the mouth's −a)
+export function hullShape(berth, hull) {
+  const d = berth.door;
+  const box = (b) => Object.freeze({ u0: b.z0 - d.z, u1: b.z1 - d.z, a0: d.x - b.x1, a1: d.x - b.x0, y0: b.y0 - d.y, y1: b.y1 - d.y });
+  return Object.freeze({ s: METRE, hull: Object.freeze(hull.solid.map(box)), tunnel: Object.freeze(hull.open.map(box)) });
+}
+
+// A station's own hull hangs under it on a short mast, its middle under the station's: where its door's middle is
+// then, in the bay's frame before it turns (the station's middle the origin, the face +z, the dock's +x +x), map
+// units; homeHull.js draws the hull round it
+export const MAST = 0.6; // map units of mast between the station's underside (half its size down) and the hull's roof
+export function ownDoorAt(own, size) {
+  const d = own.berth.door;
+  const all = own.hull.solid;
+  const x0 = Math.min(...all.map((b) => b.x0));
+  const x1 = Math.max(...all.map((b) => b.x1));
+  const z0 = Math.min(...all.map((b) => b.z0));
+  const z1 = Math.max(...all.map((b) => b.z1));
+  const roof = Math.max(...all.map((b) => b.y1));
+  return [(d.x - (x0 + x1) / 2) * METRE, -0.5 * size - MAST - (roof - d.y) * METRE, (d.z - (z0 + z1) / 2) * METRE];
+}
+
+export function mouthAt(at, size, yaw, own = null) {
   const face = [Math.sin(yaw), 0, Math.cos(yaw)];
+  if (own?.berth && own.hull) {
+    const [dx, dy, dz] = ownDoorAt(own, size);
+    const r = own.berth.reach * METRE;
+    const mid = [at[0] + face[0] * dz + face[2] * dx, at[1] + dy, at[2] + face[2] * dz - face[0] * dx];
+    return { at: mid, face, r, deck: own.berth.door.y * METRE - REST, room: (own.berth.door.z - own.berth.back) * METRE - r * 0.45, shape: hullShape(own.berth, own.hull) };
+  }
+  const [x, y, z] = bayAt(at, size);
   const out = BAY.depth * size;
   return { at: [x + face[0] * out, y - BAY.low * size, z + face[2] * out], face, r: BAY.r * size, deck: BAY.floor * size - REST, room: BAY.back * size - BAY.r * size * 0.45 };
 }
+// a home station's own hangar, by its id (home/index.js's module: its berth and its hull), or null
+export const ownBay = (id) => {
+  const m = stationOf(id);
+  return m?.berth && m.hull ? m : null;
+};
 
 export function fliesIn(mouth, ship, nose) {
   if (!mouth || !ship || !nose || !(Math.abs(ship.speed ?? 0) > FLY_IN.speed)) return false;
@@ -136,6 +187,6 @@ export function homeBerth(u, yaw, at) {
   if (!u || !isHome(u.id) || !at) return null;
   return {
     station: { id: u.id, name: u.place, size: 'middle', seed: seedOf(u.id), type: 'home', family: 'own', home: u.id, sells: [], colour: u.accent, to: u.to },
-    mouth: mouthAt(at, u.size, yaw),
+    mouth: mouthAt(at, u.size, yaw, ownBay(u.id)),
   };
 }
