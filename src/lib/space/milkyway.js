@@ -26,6 +26,8 @@
 //
 // U, PC_LY, AU_PC, POWER, EARTH_R, EARTH_ORBIT, SUNS (a sun in Earth radii)
 // plateOf(raDeg, decDeg, pc) → [x, y, z] parsecs in the frame
+// plateOfAstra([x, y, z], unitsAPc) → the same frame from Astra's (src/astra: J2000 equatorial, +y to the north pole,
+//   −z to RA 6h; kilometres, so unitsAPc is Astra's PC): its places read straight onto the map's
 // mapOf([x, y, z] pc, sunAt = [0, 0, 0]) → map units; pcOf(map, sunAt) → parsecs back
 // bodyRadius(earthRadii) → u; earthRadiiOf(u) → back
 // starRadius(suns) → u
@@ -57,6 +59,12 @@ export function plateOf(raDeg, decDeg, pc) {
   const dec = decDeg * RAD;
   const e = [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)];
   return EQ_TO_PLATE.map((row) => (row[0] * e[0] + row[1] * e[1] + row[2] * e[2]) * pc);
+}
+
+// (Astra's vec(ra, dec, r) is r · (cos δ cos α, sin δ, −cos δ sin α): its x, −z, y are the equatorial x, y, z)
+export function plateOfAstra([x, y, z], unitsAPc) {
+  const e = [x / unitsAPc, -z / unitsAPc, y / unitsAPc];
+  return EQ_TO_PLATE.map((row) => row[0] * e[0] + row[1] * e[1] + row[2] * e[2]);
 }
 
 export const mapOf = (pc, sunAt = [0, 0, 0]) => [sunAt[0] + pc[0] * U, sunAt[1] + pc[1] * U, sunAt[2] + pc[2] * U];
