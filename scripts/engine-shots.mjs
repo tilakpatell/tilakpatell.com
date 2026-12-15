@@ -24,9 +24,17 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { verdict } from './engine-samples.mjs';
 
+// A setting may also be an argument in lower case (ships=hero:destroyer levels=ultra tile=1920): the desktop's proof
+// job passes a script few settings by name (scripts/desktop/proof-plan.mjs), and any argument.
+const plain = [];
+for (const a of process.argv.slice(2)) {
+  const m = a.match(/^([a-z]+)=(.*)$/);
+  if (m) process.env[m[1].toUpperCase()] = m[2];
+  else plain.push(a);
+}
 // (OUT: where a proof on the owner's desktop wants what is written, scripts/desktop/proof-run.mjs; the label is then the one argument)
-const out = process.env.OUT ?? process.argv[2] ?? 'engine-shots';
-const label = (process.env.OUT ? process.argv[2] : process.argv[3]) ?? 'old';
+const out = process.env.OUT ?? plain[0] ?? 'engine-shots';
+const label = (process.env.OUT ? plain[0] : plain[1]) ?? 'old';
 const PORT = process.env.PORT ?? '5173';
 const W = Number(process.env.W ?? 1280);
 const H = Number(process.env.H ?? 720);
