@@ -99,7 +99,7 @@ describe("makeSector", () => {
     for (const b of Object.values(s.beacons))
       expect(Math.abs(b.at[1])).toBeLessThanOrEqual(200);
   });
-  it("gives each system a star, 1 to 7 planets and the rest", () => {
+  it("gives each system a star, its Astra system's planets (3 to 9) and the rest", () => {
     const types = PLANET_TYPES.map((p) => p.type),
       classes = STAR_CLASSES.map((c) => c.class);
     for (const s of sectors.slice(0, 40))
@@ -116,18 +116,19 @@ describe("makeSector", () => {
           id: expect.any(String),
           name: expect.any(String),
         });
-        expect(sys.planets.length).toBeGreaterThanOrEqual(1);
-        expect(sys.planets.length).toBeLessThanOrEqual(7);
+        // (rewritten 2026-12-15: a system had the old law's 1 to 7; its planets are Astra's now, the owner's
+        // “replace tilakpatells logic for astra for world generation completely”, as many as Astra's system holds)
+        expect(sys.planets.length).toBeGreaterThanOrEqual(3);
+        expect(sys.planets.length).toBeLessThanOrEqual(9);
         let last = 0,
           lastR = 0;
         sys.planets.forEach((p, j) => {
           expect(p.id).toBe(`${sys.id}:${j}`);
           expect(types).toContain(p.type);
           expect(p.orbit).toBeGreaterThanOrEqual(sys.star.size * 3);
-          // (how many planets a system has is the old law's: its slot, the orbit that law gave it, inside 2,600;
-          // where it goes round is that or further out, its whole reach clear of its neighbour's: systems.test.js)
-          expect(p.slot ?? p.orbit).toBeLessThanOrEqual(2600);
-          expect(p.orbit).toBeGreaterThanOrEqual(p.slot ?? p.orbit);
+          // (the old law's slots, inside 2,600, are the system's own now: systems.test.js holds them; a planet goes
+          // round where the law lays it, its whole reach clear of its neighbour's)
+          for (const t of sys.slots) expect(t.slot).toBeLessThanOrEqual(2600);
           if (j) expect(p.orbit - last).toBeGreaterThanOrEqual(p.radius + lastR);
           expect(
             Math.hypot(p.at[0] - sys.at[0], p.at[2] - sys.at[2]),

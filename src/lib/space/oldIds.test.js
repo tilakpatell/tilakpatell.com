@@ -46,9 +46,24 @@ describe('an old generated id, an Astra system for ever', () => {
     expect(oldOfAstra('u1:mw:12:3:1')).toBe(oldOfAstra('u1:mw:12') + ':3:1');
   });
 
-  it('a sector out of the range, a system past 1,023, a wonder or a malformed id is no place', () => {
-    for (const id of ['E:256,0:0', 'E:0,-257:0', 'E:0,0,16:0', 'E:0,0,-17:0', 'E:0,0:1024', 'E:0,0:w3', 'E:0,0', 'nowhere', null]) expect(astraOfOld(id), String(id)).toBeNull();
+  it('a system past 1,023, a wonder or a malformed id is no place', () => {
+    for (const id of ['E:0,0:1024', 'E:0,0:w3', 'E:0,0', 'nowhere', null]) expect(astraOfOld(id), String(id)).toBeNull();
     for (const a of ['u1:mw:0', 'u1:mw:' + (2 ** 33 + 1), 'u1:mw:x', 's1:mw:0:0:0:1', 'h12', null]) expect(oldOfAstra(a), String(a)).toBeNull();
     expect(OLD_RANGE).toEqual({ systems: 1024, across: 512, updown: 32 });
+  });
+
+  it('gives a sector past the range a system too, past 2³³ by a hash, the same every time and never one in the range (the map goes on without end)', () => {
+    const seen = new Set();
+    for (const id of ['E:256,0:0', 'E:0,-257:0', 'E:0,0,16:0', 'E:0,0,-17:0', 'E:100000,-3:5', 'E:-99999999,7,40:812', 'E:256,0:1']) {
+      const a = astraOfOld(id);
+      expect(a, id).toMatch(/^u1:mw:\d+$/);
+      const n = Number(a.split(':')[2]);
+      expect(Number.isSafeInteger(n) && n > 2 ** 33, id).toBe(true);
+      expect(astraOfOld(id)).toBe(a);
+      expect(seen.has(a), id).toBe(false);
+      seen.add(a);
+      expect(oldOfAstra(a), id).toBeNull();
+    }
+    expect(astraOfOld('E:256,0:0:2:1')).toBe(astraOfOld('E:256,0:0') + ':2:1');
   });
 });

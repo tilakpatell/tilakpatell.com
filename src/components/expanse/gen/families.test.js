@@ -20,7 +20,8 @@ describe('seeded systems containing a named planet', () => {
         const sector = sectors.get(f.sector);
         const sys = systemAtNumber(sector, f.i);
         expect(sys?.id, f.sun).toBe(f.id);
-        const planets = planetsOf(sys.id, sys.seed, sys.at, sys.star, sys.culture);
+        // (as many as the family's slots, Astra's planets wrapped round: families.js asks planetsOf for that count)
+        const planets = planetsOf(sys.id, sys.seed, sys.at, sys.star, sys.culture, { count: f.slots.length });
         expect(planets).toHaveLength(f.slots.length);
         expect(sys.planets.map((p) => p.id)).toEqual(planets.slice(0, -1).map((p) => p.id));
         expect(sys.replacement).toMatchObject({ id: f.world, slot: planets.at(-1).id, orbit: systemOf(f.world).ring.r });

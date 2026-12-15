@@ -125,6 +125,17 @@ function pathClear(path, k, r, n = 64) {
   return true;
 }
 
+// (the most a path may reach from this system's star and keep off every other system's planets where they stand:
+// their reach, which can be past the claim crowded() keeps off since the bodies are Astra's, 2026-12-15)
+function roomOf(systems, sys) {
+  let room = Infinity;
+  for (const o of systems) {
+    if (o === sys || !(o.reach > (o.claim ?? 0))) continue;
+    room = Math.min(room, Math.hypot(o.at[0] - sys.at[0], o.at[1] - sys.at[1], o.at[2] - sys.at[2]) - o.reach);
+  }
+  return room;
+}
+
 function cometsOf(ctx) {
   const out = [];
   for (const sys of ctx.systems) {
@@ -145,7 +156,7 @@ function cometsOf(ctx) {
     const phase = rng();
     const name = cometName(sys.name);
     const e = (Q - q) / (Q + q);
-    const path = { type: 'kepler', focus: [...sys.at], q, e, peri, normal, period: COMET_PERIOD, phase };
+    let path = { type: 'kepler', focus: [...sys.at], q, e, peri, normal, period: COMET_PERIOD, phase };
     if (!(pathSpeed(path) < COMET.fast)) continue;
     const span = Q + tail;
     if (!clearOfKeepOuts(sys.at, span + 9 * size, SPHERES)) continue;
@@ -157,7 +168,13 @@ function cometsOf(ctx) {
     if (crowded(ctx.systems, sys, span)) continue;
     if ((ctx.keeps ?? []).some((g) => Math.hypot(g.at[0] - sys.at[0], g.at[1] - sys.at[1], g.at[2] - sys.at[2]) < g.r + span + size)) continue;
     if ((ctx.clearings ?? []).some((g) => Math.hypot(g.at[0] - sys.at[0], g.at[1] - sys.at[1], g.at[2] - sys.at[2]) < g.r + span + size && !pathClear(path, g, size + tail))) continue;
-    out.push({ kind: 'comet', name, at: pathAt(path, 0), size, system: sys.id, star: [...sys.at], path, tail, extent: Q, seed });
+    // (one kept as it always was, but where another system's planets stand nearer than its far point and tail, it
+    // goes out no further than clears them: the same comet, by the same draws, kept by the same rules, on a shorter
+    // path, so none is lost and none after it renumbered. Astra's planets, the bodies since 2026-12-15, can stand
+    // past the claim crowded() keeps off)
+    const far = Math.max(q * 1.05, Math.min(Q, roomOf(ctx.systems, sys) - tail - 1));
+    if (far < Q) path = { ...path, e: (far - q) / (far + q) };
+    out.push({ kind: 'comet', name, at: pathAt(path, 0), size, system: sys.id, star: [...sys.at], path, tail, extent: far, seed });
   }
   return out;
 }

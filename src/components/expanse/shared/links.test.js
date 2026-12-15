@@ -30,18 +30,25 @@ import { addBodies } from '../gen/systems';
 // decisions/2026-12-08-planets-form-by-their-stars-light.md.)
 // So the arrival's list (w4, lane 4c's Tempest),
 // which main left empty in every sector, is held by its own test below and
-// left out of `extras`: main's list rows hash as they did.
+// left out of `extras`: main's list rows hash as they did. (And, 2026-12-15, every sector's `planets` and `moons`, and
+// its `extras` where a field, a rig or a comet goes out with its system's new edge, at the owner's word, "replace
+// tilakpatells logic for astra for world generation completely": a generated system's planets and moons are the Astra
+// system its id opens (gen/astraBodies.js), in number, kind, size and name, so the planet a link names is the world
+// the flight opens there; and the Core's `stations`, seven of whose fifty stand a little higher or lower over their
+// pole, which is measured now by the old law's planets in their slots and then clear of the Astra planets there. No
+// system, thing or wonder moved, no station was lost, and no list row was lost, added or renumbered: each field, rig
+// and comet keeps its id and name, a comet held off another system's planets on a shorter path.)
 const MAIN = {
-  'E:0,0': { systems: '113:058430df10fc012b', planets: '433:00e4ce8de916cc17', moons: '776:e6a317964e0540ba', stations: '50:187434ea9b7e194d', things: '7877:54e75f4eb64c99bc', extras: '64:67d8794d05471008', wonders: '0:4f53cda18c2baa0c' },
-  'E:1,0': { systems: '276:1e83246db3f7c95d', planets: '1091:1f545deb5bb46f27', moons: '2203:4737078e6dd137d2', stations: '87:3183f747b9c06b28', things: '7957:6e23075e67158a66', extras: '256:4026a80a4cfc8cbe', wonders: '0:4f53cda18c2baa0c' },
-  'E:-1,0': { systems: '236:ec7e72a1089645b4', planets: '871:4be68c2414808774', moons: '1844:dfb9ccb4572437e6', stations: '81:72b3f7c7d1dff1cb', things: '7962:041669aab5ec51db', extras: '256:45480c0ee00757c8', wonders: '2:029c8981959f055d' },
-  'E:0,1': { systems: '302:b2b115f75fc5c9d7', planets: '1134:84481ac7e693c493', moons: '2309:8808f9268dd7a6a9', stations: '101:1dd6a3386aacc561', things: '7964:a368469751b90869', extras: '296:e435006b190a0cd2', wonders: '0:4f53cda18c2baa0c' },
-  'E:0,-1': { systems: '271:a54223419d508dc3', planets: '992:e5081495d6dd8449', moons: '2093:e58af0fc965c0bb8', stations: '90:7630cbf3560bb782', things: '7923:c445da68c56bd4f8', extras: '298:b1d21855f93e9960', wonders: '1:64add61391aa5bab' },
-  'E:2,1': { systems: '297:a8e8e92488845ee4', planets: '1149:ddc2b4b5fe8e2ddb', moons: '2441:a772c2ef541cc2b1', stations: '106:bf963fedb5024bdc', things: '7953:c473afa19d122fb0', extras: '307:be9580c0e445046e', wonders: '1:ca78423a69562a0a' },
-  'E:1,0,1': { systems: '221:2906ba248fbdb0f3', planets: '858:00eccb8544ad507c', moons: '1842:ef4a0e37dd0af877', stations: '69:f79d44b12fe50d7f', things: '7961:3243414a41ed8d31', extras: '220:0b0645e5cfd9c0f4', wonders: '0:4f53cda18c2baa0c' },
-  'E:-3,2': { systems: '318:d039158540839bba', planets: '1246:419770a1f249173b', moons: '2627:3a5891c3f92366d0', stations: '105:23899f6a0d6fdbd0', things: '7949:e9751f6aff76f08b', extras: '335:f94d2f8d6d867acb', wonders: '2:8d8553754347c183' },
-  'E:5,-3': { systems: '311:cce8929c2be1267b', planets: '1151:5347c9136ba6c2e2', moons: '2282:4fe53d1a82689b12', stations: '104:7c0fac07e3be2d19', things: '7943:1a8c891f374e9923', extras: '120:9d510b696ba6eccc', wonders: '1:92b8f9cff61ea366' },
-  'E:40,-3': { systems: '290:485738c30c27aada', planets: '1114:c7662cf4303106f5', moons: '2297:0c7b0740f9b4526d', stations: '90:1a52a76f0078d3c9', things: '7954:06cb127d8bd9c13a', extras: '285:dbdd9289483f2419', wonders: '3:6b98801a15c5fb96' },
+  'E:0,0': { systems: '113:058430df10fc012b', planets: '688:bf1347869d4163cb', moons: '774:17d213e5391c9f3a', stations: '50:0cf1121caa7fb096', things: '7877:54e75f4eb64c99bc', extras: '64:c94bdec10629f2b6', wonders: '0:4f53cda18c2baa0c' },
+  'E:1,0': { systems: '276:1e83246db3f7c95d', planets: '1677:4a072f3880335197', moons: '1727:8969ce35f397050c', stations: '87:3183f747b9c06b28', things: '7957:6e23075e67158a66', extras: '256:7d92b4a0cf07fcc5', wonders: '0:4f53cda18c2baa0c' },
+  'E:-1,0': { systems: '236:ec7e72a1089645b4', planets: '1420:13c1c017cd12c161', moons: '1353:166318f7285463a0', stations: '81:72b3f7c7d1dff1cb', things: '7962:041669aab5ec51db', extras: '256:0ab94564560fcd84', wonders: '2:029c8981959f055d' },
+  'E:0,1': { systems: '302:b2b115f75fc5c9d7', planets: '1856:0013491e2e22b693', moons: '2034:ae68e541d9288f14', stations: '101:1dd6a3386aacc561', things: '7964:a368469751b90869', extras: '296:7440043ab0187df0', wonders: '0:4f53cda18c2baa0c' },
+  'E:0,-1': { systems: '271:a54223419d508dc3', planets: '1626:0a1ebff3c8b93263', moons: '1635:4eda59071be91259', stations: '90:7630cbf3560bb782', things: '7923:c445da68c56bd4f8', extras: '298:759197422d810863', wonders: '1:64add61391aa5bab' },
+  'E:2,1': { systems: '297:a8e8e92488845ee4', planets: '1802:2d56c2b3daf940a6', moons: '1869:f59dd345b47ecda7', stations: '106:bf963fedb5024bdc', things: '7953:c473afa19d122fb0', extras: '307:776e00aee9cf3309', wonders: '1:ca78423a69562a0a' },
+  'E:1,0,1': { systems: '221:2906ba248fbdb0f3', planets: '1326:c6021c3a2dac80b2', moons: '1352:173cbada7007588c', stations: '69:f79d44b12fe50d7f', things: '7961:3243414a41ed8d31', extras: '220:efa163e35b7f1757', wonders: '0:4f53cda18c2baa0c' },
+  'E:-3,2': { systems: '318:d039158540839bba', planets: '1958:23e897e7a9373118', moons: '1943:e7e84c33a8fc7068', stations: '105:23899f6a0d6fdbd0', things: '7949:e9751f6aff76f08b', extras: '335:09cb9ac67a53ba3a', wonders: '2:8d8553754347c183' },
+  'E:5,-3': { systems: '311:cce8929c2be1267b', planets: '1824:949b080c1a426f50', moons: '1683:4a667e17c1d2c83b', stations: '104:7c0fac07e3be2d19', things: '7943:1a8c891f374e9923', extras: '120:28958f598a007fe6', wonders: '1:92b8f9cff61ea366' },
+  'E:40,-3': { systems: '290:485738c30c27aada', planets: '1758:fe51659c9d20a667', moons: '1844:80e3b91a1bc8af06', stations: '90:1a52a76f0078d3c9', things: '7954:06cb127d8bd9c13a', extras: '285:4ddbce2ef0d42f0d', wonders: '3:6b98801a15c5fb96' },
 };
 
 const r = (a) => (Array.isArray(a) ? a.map((n) => Math.round(n * 1000) / 1000) : (a ?? null));

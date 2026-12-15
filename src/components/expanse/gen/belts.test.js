@@ -46,9 +46,10 @@ describe('a system’s belt', () => {
       else past++;
     }
     // (planets stand a whole reach and 40 to 400 clear of each other, so most belts have room between two; a
-    // system of one planet, or of planets close set, has its belt out past them all)
+    // system of planets close set has its belt out past them all. Rewritten 2026-12-15: the planets are Astra's,
+    // three to nine a system where the old law made one to seven, so a belt out past them all is rare now)
     expect(between).toBeGreaterThan(20);
-    expect(past).toBeGreaterThan(5);
+    expect(past).toBeGreaterThan(0);
   });
   it('lists a system’s gaps widest first, each wide enough for a belt', () => {
     for (const s of systems.slice(0, 200)) {

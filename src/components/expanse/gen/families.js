@@ -5,7 +5,7 @@
 import { FAMILIES, FAMILY_REACH } from '../../../lib/space/families';
 import { WONDERS, systemOf } from '../../universe/shared/space';
 import { UNIVERSE, hash64 } from './seed';
-import { addBodies, archOrbits, LAW, planetsOf } from './systems';
+import { addBodies, archOrbits, LAW, planetsOf, withSlots } from './systems';
 import { revsFor } from './orbits';
 import { extentOf } from './extent';
 import { companionsOf } from './companions';
@@ -61,9 +61,9 @@ function makeFamily(universe, f) {
   const base = { id: f.id, i: f.i, name, at, host: f.sun, designation: name, culture, star, faction: { id: 'independent', name: 'Independent' }, hazard: null, traffic: 0.58 };
   for (let attempt = 0; attempt <= 128; attempt++) {
     const seed = attempt === 128 ? hash64(UNIVERSE, 'family', f.sun, f.salt) : hash64(universe, 'family', f.sun, f.salt + attempt);
-    const raw = planetsOf(f.id, seed, at, star, culture);
+    const raw = planetsOf(f.id, seed, at, star, culture, { count: f.slots.length }); // (as many as the family's slots: Astra's planets, wrapped round as world.js wraps an old id's)
     if (raw.length !== f.slots.length) continue;
-    const candidate = addBodies({ systems: [{ ...base, seed, planets: raw }] }).systems[0];
+    const candidate = addBodies({ systems: [{ ...base, seed, ...withSlots(raw) }] }).systems[0];
     const worlds = candidate.planets;
     if (companionsOf(candidate).length) continue;
     const kept = worlds.slice(0, -1);

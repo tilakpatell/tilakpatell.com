@@ -151,14 +151,17 @@ function appendSystems(sector, outs, { most = Infinity, light = false } = {}) {
       ];
       if (!grid.clear(p) || fixed.some((f) => near(p, f, NEAR))) continue;
       if (outs.length) {
-        if (claim < 0) ({ claim, reach } = built(sSeed, ctx, origin)); // (its claim, the reach it had before its planets were spaced out: systems.js)
+        // (its claim, the reach it had before its planets were spaced out: systems.js. Measured by the old law's own
+        // bodies, as it always was: the bodies are Astra's since 2026-12-15, and one kept by this check is laid within
+        // that reach, below, so the same systems stand and none after it is renumbered)
+        if (claim < 0) ({ claim, reach } = built(sSeed, { ...ctx, lay: { old: true } }, origin));
         if (!clearOfKeepOuts(p, claim, spheres) || (rings.length && !clearOfKeepOuts(p, reach, rings))) continue;
       }
       at = p;
     }
     if (!at) continue;
     grid.add(at);
-    sector.systems.push(light ? { id: `${id}:${i}`, i, at, star: starOf(sSeed, d) } : built(sSeed, ctx, at));
+    sector.systems.push(light ? { id: `${id}:${i}`, i, at, star: starOf(sSeed, d) } : built(sSeed, rings.length && reach > 0 ? { ...ctx, lay: { cap: reach } } : ctx, at));
   }
 }
 
