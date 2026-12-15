@@ -177,6 +177,7 @@ import { victoryFor } from '../../../lib/three/walrusSets/emotes';
 import { createFirstView } from './firstView';
 import { rideClip } from '../../../lib/three/walrusSets/vehicles';
 import { richClips } from '../../../lib/three/walrus';
+import { frameWalk } from '../../../lib/three/gpuFigures/figure';
 
 const V = THREE.Vector3;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -275,6 +276,8 @@ export async function create(canvas, ctx) {
   renderer.shadowMap.enabled = !small;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene();
+  // (the frame's walk of it: the crew's bones out of it, skinned on the GPU; a walk the game asks for still makes them, crew.js)
+  frameWalk(scene);
   const camera = new THREE.PerspectiveCamera(60, 1, 0.12, 16000);
   scene.add(camera);
   canvas.setAttribute('aria-hidden', 'true');
