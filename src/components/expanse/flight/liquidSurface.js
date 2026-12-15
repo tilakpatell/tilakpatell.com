@@ -1,5 +1,7 @@
-// Generated planets on High and Ultra. Keep the standard light, shadow,
-// atmosphere and tone-map passes. All distances below are chart metres.
+// A generated planet's lava on High and Ultra, and what every liquid shares: the bank and bed read
+// from the contact chart (LIQUID_COMMON), and the fine maps (liquidMaps). A sea or lake is
+// ./ocean/seaSurface.js's. Keep the standard light, shadow, atmosphere and tone-map passes. All
+// distances below are chart metres.
 import * as T from 'three';
 import { loadTexture } from '../../../lib/three/textures';
 import { waveMap } from './waveMap';
@@ -8,8 +10,8 @@ import { teachShade } from './flightShade';
 
 const U = value => ({ value });
 const TAU = 2 * Math.PI;
-export function liquidMaps(lava, load = loadTexture) {
-  const urls = lava ? ['/astra/melt.webp', '/astra/meltgrain.webp'] : ['/astra/seadetail.webp'];
+export function liquidMaps(lava, load = loadTexture, detail = '/astra/seadetail.webp') {
+  const urls = lava ? ['/astra/melt.webp', '/astra/meltgrain.webp'] : [detail];
   const uniforms = { uMapsReady: U(0), uLiquidDetail: U(waveMap()), uMeltGrain: U(waveMap()) };
   let closed = false;
   // The terrain and liquid share each decoded texture through the page cache.
@@ -24,40 +26,8 @@ export function liquidMaps(lava, load = loadTexture) {
   return { uniforms, ready, dispose() { closed = true; } };
 }
 
-// Uniform ten-metre grid over the nearby swell. The last flat ring extends
-// to the original fog limit. A kilometre snap is exactly 100 cells.
-function seaGrid(size) {
-  const g = new T.PlaneGeometry(size, size, 162, 162);
-  const { position, uv } = g.attributes;
-  const coord = i => Math.abs(i) === 81 ? Math.sign(i) * size / 2 : i * 10;
-  for (let i = 0; i < position.count; i++) {
-    const x = coord(i % 163 - 81), y = coord(81 - Math.floor(i / 163));
-    position.setXY(i, x, y);
-    uv.setXY(i, x / size + .5, y / size + .5);
-  }
-  return g;
-}
-
-const varying = 'varying vec2 vLiquidMetres;';
-const swell = /* glsl */ `
-uniform vec4 uSwellA, uSwellB, uSwellC;
-uniform vec2 uHull;
-vec3 crestOf(vec4 mode, vec2 metres) {
-  float phase = dot(mode.xy, metres) + mode.z;
-  return mode.w * vec3(mode.xy * cos(phase), sin(phase));
-}
-`;
-const displace = /* glsl */ `
-{
-  vec2 m = position.xy;
-  vec3 train = crestOf(uSwellA, m) + crestOf(uSwellB, m) + crestOf(uSwellC, m);
-  float range = length(m - uHull);
-  float gain = smoothstep(12.0, 36.0, range) * (1.0 - smoothstep(165.0, 295.0, range));
-  transformed.z += gain * train.z;
-  vNormal = normalize(normalMatrix * vec3(-gain * train.xy, 1.0));
-}
-`;
-const common = /* glsl */ `
+export const LIQUID_VARYING = 'varying vec2 vLiquidMetres;';
+export const LIQUID_COMMON = /* glsl */ `
 uniform sampler2D uContact, uLiquidDetail, uLiquidNoise;
 uniform vec2 uPatch, uHull;
 uniform vec4 uAdvection;
@@ -69,73 +39,6 @@ vec3 liquidContactAt(vec2 metres) {
   vec2 sampleRG = texture2D(uContact, uv + .5).rg;
   float metresDeep = (1. - sampleRG.g) * (${BED_LIMIT.toFixed(1)} * 255. / 254.);
   return vec3(sampleRG.r * mask, metresDeep, mask * smoothstep(0., 1. / 255., sampleRG.g));
-}
-`;
-const sea = /* glsl */ `
-uniform vec3 uDeepSea, uSkyBand, uSkyTop;
-uniform float uChop;
-uniform vec4 uWaterWeather; // rain, snow, runoff, dust
-`;
-const oceanLight = /* glsl */ `
-{
-  vec2 m = vLiquidMetres;
-  vec3 contact = liquidContactAt(m);
-  float shore = contact.x;
-  float distanceM = length(vViewPosition);
-  vec2 swellUv = mat2(.8,.6,-.6,.8) * m * .005 + uAdvection.zw;
-  vec4 gust = texture2D(uLiquidNoise, swellUv);
-  vec2 v = m * .125 + uAdvection.xy;
-  vec2 crossUv = mat2(.8,.6,-.6,.8) * m * .34 + uAdvection.zw;
-  vec3 a = texture2D(uLiquidDetail, v).rgb;
-  vec3 b = texture2D(uLiquidDetail, crossUv).rgb;
-  vec2 detail = (a.rg - .5) + .54 * ((b.rg - .5) * mat2(.8,.6,-.6,.8));
-  float wind = (.28 + uChop) * (.68 + .8 * gust.a);
-  // Astra's depth-limited swell. Short ripples survive over a shallow bar.
-  wind *= mix(1., .3 + .7 * smoothstep(0., .12 + uChop, .78 * contact.y), contact.z);
-  vec2 slope = wind * (.36 * (gust.rg - .5) + detail * mix(.24, .68, uMapsReady));
-  slope += .12 * uWaterWeather.x * (1. - uWaterWeather.y) * (b.rg - .5);
-  normal = normalize(normal + mat3(viewMatrix) * vec3(slope.x, 0., -slope.y) * (1. - smoothstep(160., 1100., distanceM)));
-  // Water reflects more of the planet's sky toward a grazing angle.
-  vec3 eye = normalize(vViewPosition);
-  float mu = clamp(dot(normal, eye), 0., 1.);
-  float liquidFresnel = .0204 + .9796 * pow(1. - mu, 5.);
-  float elevation = (vec4(reflect(-eye, normal), 0.) * viewMatrix).y;
-  vec3 sky = mix(uSkyBand, uSkyTop, smoothstep(0., .78, elevation));
-  float runUp = sin(uBeat + 6. * gust.a);
-  float breaker = smoothstep(.12, .97, shore * (1. + .48 * (gust.a - .3) + .2 * runUp));
-  // Short reflected ripples travel away from the obstacle as the foam drains.
-  vec2 bankSlope = vec2(dFdx(shore), dFdy(shore));
-  float ripple = sin(23. * shore + 3. * uBeat) * (1. - .45 * runUp) * shore;
-  normal = normalize(normal + vec3(bankSlope, 0.) * ripple * min(7., .055 / max(.0001, length(bankSlope))));
-  float froth = breaker * smoothstep(.15, .68, .4 * gust.a + .45 * a.b + .26 * b.r);
-  float depthMix = (1. - shore) * (.2 + .64 * smoothstep(16., 340., distanceM));
-  float sediment = 0.;
-  if (contact.z > 0.) {
-    // Runoff entrains sediment close to banks and over shallow bars.
-    float shoal = max(shore, 1. - smoothstep(.25, 6., contact.y));
-    sediment = uWaterWeather.z * shoal * (.58 + .42 * gust.a);
-    // The light path through the water bends toward the normal (index
-    // 1.333). Clear worlds reveal more of the bed than turbid ones.
-    float waterPath = contact.y * inversesqrt(1. - .5625 * (1. - mu * mu));
-    float extinction = mix(.23, .82, smoothstep(.78, .95, diffuseColor.a));
-    float transmittance = exp(-(extinction + 1.65 * sediment) * waterPath);
-    depthMix = mix(depthMix, 1. - transmittance, contact.z);
-    float bedOpacity = 1. - transmittance * (1. - .28 * diffuseColor.a);
-    diffuseColor.a = mix(diffuseColor.a, bedOpacity, contact.z);
-  }
-  float clearPatch = 1. - smoothstep(.5, .85, diffuseColor.g);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uDeepSea, depthMix * clearPatch);
-  vec3 silt = mix(vec3(.16,.123,.072), vec3(.28,.136,.046), uWaterWeather.w);
-  silt = mix(silt, vec3(.185,.23,.202), .65 * uWaterWeather.y);
-  diffuseColor.rgb = mix(diffuseColor.rgb, silt, .72 * sediment * contact.z * clearPatch);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.89,.95,.97), froth);
-  float reflected = liquidFresnel * (1. - .84 * froth);
-  #ifndef USE_ENVMAP
-    diffuseColor.rgb *= 1. - reflected;
-    totalEmissiveRadiance += reflected * sky;
-  #endif
-  diffuseColor.a = mix(diffuseColor.a, 1., max(reflected, froth));
-  roughnessFactor = mix(clamp(roughnessFactor + .055 * gust.a, .065, .45), .55, froth);
 }
 `;
 
@@ -187,72 +90,39 @@ const molten = /* glsl */ `
 }
 `;
 
-export function liquidSurface(scene, spec, mesh, size) {
-  const hot = spec.water.kind === 'lava';
-  const maps = liquidMaps(hot);
-  const field = liquidContact(scene, spec.water.level, { depth: !hot });
+export function liquidSurface(scene, spec, mesh) {
+  const maps = liquidMaps(true);
+  const field = liquidContact(scene, spec.water.level, { depth: false });
   const mat = mesh.material;
-  const heading = (spec.seed ?? 0) * .003 % TAU;
-  const chop = spec.water.chop ?? (spec.water.kind === 'lake' ? .23 : Math.min(.92, .42 + .32 * (spec.astra?.jet ?? .5)));
   const u = {
     ...maps.uniforms, uLiquidNoise: U(waveMap()), uContact: U(field.texture),
     uAdvection: U(new T.Vector4()), uPatch: U(new T.Vector2()), uHull: U(new T.Vector2()), uBeat: U(0),
   };
-  const modes = [];
-  if (!hot) {
-    mesh.geometry.dispose();
-    mesh.geometry = seaGrid(size);
-    u.uChop = U(chop);
-    u.uWaterWeather = U(new T.Vector4(0, 0, 0, 0));
-    u.uDeepSea = U(new T.Color(spec.water.deep ?? spec.water.colour ?? '#165a72'));
-    u.uSkyBand = U(scene.fog?.color ?? new T.Color(spec.palette.skyLow ?? '#98bed8'));
-    u.uSkyTop = U(new T.Color(spec.palette.skyHigh ?? '#39608d'));
-    const mode = (length, angle, gain) => {
-      const k = TAU / length;
-      const wave = new T.Vector4(k * Math.cos(angle), k * Math.sin(angle), 0, gain * (.05 + chop * chop));
-      modes.push({ wave, gain, speed: Math.sqrt((spec.astra?.gravity ?? 9.81) * k) });
-      return U(wave);
-    };
-    u.uSwellA = mode(87, heading, .53);
-    u.uSwellB = mode(56, heading + .52, .26);
-    u.uSwellC = mode(42, heading - .84, .17);
-  }
   const before = mat.onBeforeCompile;
   const key = mat.customProgramCacheKey();
   mat.onBeforeCompile = (sh, renderer) => {
     before.call(mat, sh, renderer);
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\n' + varying + (hot ? '' : swell))
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLiquidMetres = position.xy;\n' + (hot ? '' : displace));
+      .replace('#include <common>', '#include <common>\n' + LIQUID_VARYING)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLiquidMetres = position.xy;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + varying + common + (hot ? lava : sea))
-      .replace('#include <emissivemap_fragment>', (hot ? molten : oceanLight) + '\n#include <emissivemap_fragment>');
+      .replace('#include <common>', '#include <common>\n' + LIQUID_VARYING + LIQUID_COMMON + lava)
+      .replace('#include <emissivemap_fragment>', molten + '\n#include <emissivemap_fragment>');
   };
-  mat.customProgramCacheKey = () => key + (hot ? '|astra-melt' : '|astra-sea');
+  mat.customProgramCacheKey = () => key + '|astra-melt';
   mesh.receiveShadow = true;
   teachShade(mat);
+  const heading = (spec.seed ?? 0) * .003 % TAU;
   const dx = Math.cos(heading), dy = Math.sin(heading);
   return {
-    place(ship, x, z, t, weather) {
+    place(ship, x, z, t) {
       field.update(ship.x, ship.z);
       u.uPatch.value.set(field.centre.x - x, field.centre.y - z);
       u.uHull.value.set(ship.x - x, z - ship.z);
-      if (!hot) {
-        // Change the amplitude, never the phase or advection, as fronts pass.
-        const active = chop + (1 - chop) * .85 * (weather?.wind ?? 0);
-        u.uChop.value = active;
-        u.uWaterWeather.value.set(weather?.rain ?? weather?.wet ?? 0, weather?.snow ?? 0, weather?.runoff ?? 0, weather?.dust ?? 0);
-        for (const { wave, gain, speed } of modes) {
-          wave.z = (wave.x * x - wave.y * z - speed * t) % TAU;
-          wave.w = gain * (.05 + active * active);
-        }
-      }
-      const beat = t * .8 % TAU;
-      u.uBeat.value = beat;
-      const drift = hot ? t * .012 : t * (.024 + .033 * chop) + .025 * Math.sin(beat);
+      u.uBeat.value = t * .8 % TAU;
+      const drift = t * .012;
       u.uAdvection.value.set(-dx * drift % 1, -dy * drift % 1, (.6 * dy - .8 * dx) * drift * .42 % 1, -(.6 * dx + .8 * dy) * drift * .42 % 1);
-      return u.uChop?.value;
     },
     dispose() {
       field.texture.dispose();

@@ -59,7 +59,16 @@ const unit = (v) => {
 const WHITE = [1, 1, 1];
 
 export function createHull({ detail = 1, texel = 1, seed = 'hull', dry = false } = {}) {
-  const rand = seeded(seed);
+  // (the random a part draws from is its own: every frame, fine part and plated face forks the stream, so
+  // what one part draws, or a lighter cut leaves out, never moves the next part's)
+  let stream = seeded(seed);
+  const rand = () => stream();
+  const forked = (fn) => {
+    const was = stream;
+    stream = seeded(was());
+    fn();
+    stream = was;
+  };
   const slots = new Map();
   const bounds = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
   let frame = { m: [1, 0, 0, 0, 1, 0, 0, 0, 1], p: [0, 0, 0], s: 1 };
@@ -163,12 +172,12 @@ export function createHull({ detail = 1, texel = 1, seed = 'hull', dry = false }
       const was = frame;
       const m = rot ? turnOf(rot) : [1, 0, 0, 0, 1, 0, 0, 0, 1];
       frame = { m: mul3(was.m, m), p: place(pos), s: was.s * scale };
-      fn(hull);
+      forked(() => fn(hull));
       frame = was;
       return hull;
     },
     fine(fn) {
-      if (detail >= FINE) fn(hull);
+      forked(() => detail >= FINE && fn(hull));
       return hull;
     },
     quad(slot, a, b, c, d, { color = WHITE } = {}) {
@@ -340,21 +349,23 @@ export function createHull({ detail = 1, texel = 1, seed = 'hull', dry = false }
     },
     plates(slot, w, h, { min = 0.5, lift = 0.02, gap = 0.012, tone = 0.08, color = WHITE, thick = 0.03 } = {}) {
       const todo = [{ x: -w / 2, y: -h / 2, w, h, depth: 0 }];
-      while (todo.length) {
-        const p = todo.pop();
-        const across = p.w >= p.h;
-        const side = across ? p.w : p.h;
-        if (side < min * 2 || (p.depth > 2 && rand() < 0.18 + p.depth * 0.06) || detail < FINE) {
-          const t = 1 - tone + rand() * tone * 2;
-          const up = thick + rand() * lift;
-          hull.at([p.x + p.w / 2, p.y + p.h / 2, up / 2], null, (q) => q.box(slot, [p.w - gap, p.h - gap, up], { bevel: Math.min(gap * 1.2, up * 0.45), color: [color[0] * t, color[1] * t, color[2] * t] }));
-          continue;
+      forked(() => {
+        while (todo.length) {
+          const p = todo.pop();
+          const across = p.w >= p.h;
+          const side = across ? p.w : p.h;
+          if (side < min * 2 || (p.depth > 2 && rand() < 0.18 + p.depth * 0.06) || detail < FINE) {
+            const t = 1 - tone + rand() * tone * 2;
+            const up = thick + rand() * lift;
+            hull.at([p.x + p.w / 2, p.y + p.h / 2, up / 2], null, (q) => q.box(slot, [p.w - gap, p.h - gap, up], { bevel: Math.min(gap * 1.2, up * 0.45), color: [color[0] * t, color[1] * t, color[2] * t] }));
+            continue;
+          }
+          const cut = Math.max(min, Math.min(side - min, side * (0.33 + rand() * 0.34)));
+          const d = p.depth + 1;
+          if (across) todo.push({ x: p.x, y: p.y, w: cut, h: p.h, depth: d }, { x: p.x + cut, y: p.y, w: p.w - cut, h: p.h, depth: d });
+          else todo.push({ x: p.x, y: p.y, w: p.w, h: cut, depth: d }, { x: p.x, y: p.y + cut, w: p.w, h: p.h - cut, depth: d });
         }
-        const cut = Math.max(min, Math.min(side - min, side * (0.33 + rand() * 0.34)));
-        const d = p.depth + 1;
-        if (across) todo.push({ x: p.x, y: p.y, w: cut, h: p.h, depth: d }, { x: p.x + cut, y: p.y, w: p.w - cut, h: p.h, depth: d });
-        else todo.push({ x: p.x, y: p.y, w: p.w, h: cut, depth: d }, { x: p.x, y: p.y + cut, w: p.w, h: p.h - cut, depth: d });
-      }
+      });
       return hull;
     },
     done() {

@@ -110,7 +110,7 @@ export async function loadHeroShip({ kind = heroKind(), saves = readSaves(), tex
   return {
     kind,
     group: model.group,
-    length: LENGTH,
+    length: LENGTH * (model.size ?? 1), // (its true length as built: a Star Destroyer's is 3.5 of a fighter's, scale.js)
     whole,
     update: (t) => model.update?.(t),
     setThrottle: (k) => model.setThrottle?.(k),

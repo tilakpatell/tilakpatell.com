@@ -94,7 +94,7 @@ import { springGroups } from '../../lib/spring';
 import { SIDES, sideFor, squadKinds } from './sides';
 import { ASSIST, aimPoint, friction } from '../../lib/combat/aim';
 import { footAim } from './footAim';
-import { BOLT, CAM, FOOT, METRE, PARKED, TROOPS, aimAt, apart, at, bearing, byTrench, chaseView, createJump, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, motionOf, offset, person, rightOf, smooth, squad, turnToward, vec, walk } from './foot';
+import { BOLT, FOOT, METRE, PARKED, TROOPS, aimAt, apart, at, bearing, byTrench, chaseView, createJump, facingAlong, flat, footBodies, footSkills, footSolids, inTrench, landingSpot, march, motionOf, offset, parkedSpan, person, rightOf, smooth, squad, turnToward, vec, walk } from './foot';
 import { TRENCH_MODEL, trenchOf } from './deep';
 import { POSITIONS } from './layout';
 import { byId } from './universes';
@@ -115,6 +115,7 @@ import { device } from '../../lib/device';
 import { AIR, ENTRY, entryPath, entrySpot, fxAt } from './entry';
 import { createReentry } from './reentry';
 import { PARTY, built, getLoader, loadSharedFigure, rigScene, seedFor, templateIn, warmGameFigure } from './footFigures';
+import { skyOnFigure } from '../../lib/three/toonSky';
 import { MESHY, crewCast, loadParty, partyUrl } from './crewFigures';
 import { cool as coolGun, footWeapon, handGun, heatView, newTrigger, press, ventNow } from './footArms';
 import { createFootAbilities } from './footAbilityPlay';
@@ -123,6 +124,7 @@ import { SHOW_KILLS } from '../../lib/arms/hand';
 import { createFootHand } from './footHand';
 import { CREW_KEY, readCrew, registerCrew, styleOf as crewStyleOf } from '../../lib/crew/crewStyle';
 import { localSaves } from '../../runtime/local';
+import { FOOT_CAMERA, firstPerson, lookPrefs, zoomCamera } from '../../lib/footCamera';
 
 export { PARTY, loadSharedFigure, templateIn };
 
@@ -216,6 +218,8 @@ const VIEW_ARMS = {
   chewie: { sleeve: '#7b5428', hand: '#5c3f24', fur: true },
   han: { sleeve: '#efede6', hand: '#dfae88' },
   luke: { sleeve: '#c9c3b8', hand: '#dfae88' }, // the farmboy's tunic, bare hands
+  vader: { sleeve: '#16171c', hand: '#0d0e12' }, // black, to the gauntlets
+  officer: { sleeve: '#6c7568', hand: '#16171c' }, // the Navy's grey-green tunic, black gloves
 };
 // The forearms and hands for a gun seen out of your own eyes, built in the
 // gun's frame (metres; +z its muzzle, +y its sights, −x its right) so they
@@ -1204,13 +1208,16 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     shade.position.fromArray(snapTo(q, grid.x, grid.y, grid.t)).add(grid.from);
   };
   // whatever stands on the ground throws the key's shadow and takes it (its see-through parts neither)
-  const grounded = (object, { cast = true } = {}) =>
+  const grounded = (object, { cast = true } = {}) => {
     object?.traverse((o) => {
       if (!o.isMesh || o.userData.noShadow) return;
       const solid = [].concat(o.material).every((m) => m && !m.transparent && m.depthWrite !== false);
       if (cast) o.castShadow = solid;
       o.receiveShadow = solid;
     });
+    // (and a drawn figure takes the sky's light in its shade, its sourceless rim put out: lib/three/toonSky.js)
+    skyOnFigure(object);
+  };
   const dropShadow = (key) => {
     const m = blobs.get(key);
     if (!m) return;
@@ -1272,7 +1279,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     lock: null, // the trooper the shot bends to, while it's in the input's cone (footAim.js)
     aimed: null, // where a shot would go now (footAim's), this frame
     landed: null, // when your last shot hit someone (S.clock), for the reticle
-    cam: { pos: null, look: null, pitch: 0.18, first: false, kick: { x: 0, v: 0 } },
+    cam: { pos: null, look: null, pitch: 0.18, dist: FOOT_CAMERA.home, first: false, kick: { x: 0, v: 0 } },
     done: null,
     // the leaves: the ship down on them yet (its blast), the wind's strength
     // here, and how high your jump took you (its landing's blast)
@@ -1687,7 +1694,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     S.aim = 1;
     if (!reduced) {
       S.cam.kick.v += (GUNS[kind]?.kick.up ?? 1.5) * (w.kick ?? 1);
-      if (r.climb) S.cam.pitch = Math.max(CAM.pitch[0], S.cam.pitch - r.climb);
+      if (r.climb) S.cam.pitch = Math.max(FOOT_CAMERA.pitch[0], S.cam.pitch - r.climb);
     }
     return kind;
   };
@@ -1697,7 +1704,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
   // f }): alongside it, a ship's length or so off its right, facing the same way
   // (by a trench, their right's toward it: behind them along it instead)
   const beside = (near, kind) => {
-    const gap = 0.26 * 0.62 * ((PARKED[near.kind] ?? 1.5) + (PARKED[kind] ?? 1)) + 8 * METRE;
+    const gap = 0.26 * 0.62 * (parkedSpan(near.kind, 1.5) + parkedSpan(kind)) + 8 * METRE;
     const o = S.band ? offset(person(near.n, near.f), -gap * 1.6, 0, S.R) : offset(person(near.n, near.f), -2 * METRE, gap, S.R);
     return { n: o.n, f: S.band ? near.f : o.f };
   };
@@ -1722,7 +1729,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // beside a friend already down here, or wherever's below, leaning to the
     // day (by a trench: beside it, the door toward it)
     const n0 = landingSpot(from, arr(S.c), light);
-    const clear = 0.62 * 0.26 * (PARKED[kind] ?? 1);
+    const clear = 0.62 * 0.26 * parkedSpan(kind);
     // (flown in through the air: ahead of where it went in, on its way)
     const ahead = entry && !S.band ? entrySpot({ n: entry.n, track: entry.vel, light, speed: entry.speed, R: S.R }) : null;
     S.spot = near ? beside(near, kind) : S.band ? byTrench(n0, S.band, S.R, clear + 12 * METRE) : (ahead ?? { n: n0, f: facingAlong(n0, fwd3) });
@@ -2062,12 +2069,12 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
 
   // the people out of the door: beside the ship, on its right
   const doorSpot = (side = 1) => {
-    const half = 0.62 * 0.26 * (PARKED[S.kind] ?? 1);
+    const half = 0.62 * 0.26 * parkedSpan(S.kind);
     const ship = person(S.spot.n, S.spot.f);
     const out = offset(ship, -half * 0.15, side * (half + 0.8 * METRE), S.R);
     return person(out.n, vec.add(vec.scale(rightOf(ship), side), ship.f, 0.3));
   };
-  const shipObstacle = () => ({ n: S.spot.n, r: 0.62 * 0.26 * (PARKED[S.kind] ?? 1) * 0.55 });
+  const shipObstacle = () => ({ n: S.spot.n, r: 0.62 * 0.26 * parkedSpan(S.kind) * 0.55 });
 
   const startOut = () => {
     const [a, b] = party;
@@ -2096,14 +2103,17 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
 
   const troopsAlive = () => S.troops.filter((t) => t.alive);
   // a turn round (dx) and up or down (dy), radians: a drag's or a locked pointer's
+  const store = typeof window !== 'undefined' ? window.localStorage : null;
   const turnBy = (dx, dy) => {
     if (!S.me || S.phase !== 'walk') return;
     // (slower over a trooper with a gun in hand: aim.js's friction)
     const k = meP()?.spec.gun ? (S.aimed?.slow ?? 1) : 1;
-    dx *= k;
-    dy *= k;
+    // (and the visitor's own speed and way up, kept for every place: lib/footCamera.js)
+    const { sense, invert } = lookPrefs(store);
+    dx *= k * sense;
+    dy *= k * sense * (invert ? -1 : 1);
     S.me = { ...S.me, f: vec.unit(rotateAbout(S.me.f, S.me.n, -dx)) };
-    S.cam.pitch = Math.min(CAM.pitch[1], Math.max(CAM.pitch[0], S.cam.pitch + dy));
+    S.cam.pitch = Math.min(FOOT_CAMERA.pitch[1], Math.max(FOOT_CAMERA.pitch[0], S.cam.pitch + dy));
   };
 
   // the nearest of the landing's spots you're within reach of (a door, someone to talk to)
@@ -2245,7 +2255,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       g.ally = o.ally;
       g.quip = o.quip ?? null;
       g.looks = o.looks ?? null; // (how they dress their Rick and Morty, their Walt and Jesse)
-      g.ship = { n: o.foot.ship.n, r: 0.62 * 0.26 * (PARKED[o.foot.kind] ?? 1) * 0.55 };
+      g.ship = { n: o.foot.ship.n, r: 0.62 * 0.26 * parkedSpan(o.foot.kind) * 0.55 };
       [o.foot.lead, o.foot.mate].forEach((to, i) => {
         let wk = g.walkers[i];
         if (wk && (!to || to.who !== wk.who)) {
@@ -3127,8 +3137,20 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
       const head = new V(...at(w, S.R)).add(S.c).addScaledVector(n, tall * 0.92);
       // stepping down (up and away, looking down on you), out of your eyes, or
       // over your right shoulder (foot.js's chaseView)
-      const v = chaseView({ head: head.toArray(), n: w.n, f: w.f, pitch: S.cam.pitch, first: S.cam.first, down: S.phase === 'down' ? S.t : null });
+      const v = chaseView({ head: head.toArray(), n: w.n, f: w.f, pitch: S.cam.pitch, first: S.cam.first, down: S.phase === 'down' ? S.t : null, dist: S.cam.dist });
       out.pos.fromArray(v.pos);
+      // (and never through what stands behind you: short of the first rock, wall or hull on the way
+      // back from your head, by the margin; foot.js's footSolids, as a bolt is stopped)
+      if (!S.cam.first && S.phase === 'walk') {
+        const a = head.clone().sub(S.c);
+        const b = out.pos.clone().sub(S.c);
+        const hit = footSolids(obstacles(), S.R)(a.toArray(), b.toArray());
+        if (hit) {
+          const free = a.distanceTo(new V(...hit.at));
+          const span = a.distanceTo(b) || 1;
+          out.pos.copy(head).lerp(out.pos, Math.max(0, free - FOOT_CAMERA.margin * METRE) / span);
+        }
+      }
       out.look.fromArray(v.look);
       out.up.copy(n);
     }
@@ -3374,7 +3396,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // G: back in the ship, if you're by it
     board() {
       if (S.phase !== 'walk' && S.phase !== 'out') return false;
-      if (apart(S.me, S.spot, S.R) > FOOT.board + 0.26 * (PARKED[S.kind] ?? 1) * 0.6) return false;
+      if (apart(S.me, S.spot, S.R) > FOOT.board + 0.26 * parkedSpan(S.kind) * 0.6) return false;
       S.phase = 'board';
       S.t = 0;
       S.troops = S.troops.filter((o) => !o.alive);
@@ -3390,6 +3412,13 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     // V on foot: out of your own eyes, or back over the shoulder
     first() {
       S.cam.first = !S.cam.first;
+      S.cam.dist = S.cam.first ? 0 : FOOT_CAMERA.home;
+      return S.cam.first;
+    },
+    // the wheel: a notch out (+) or in (−), all the way in to your own eyes (lib/footCamera.js)
+    zoom(notches) {
+      zoomCamera(S.cam, notches);
+      S.cam.first = firstPerson(S.cam);
       return S.cam.first;
     },
     // the ?debug panel's groups (lib/debugPanel): the knocks' law, the jump's press and the landing's squash
@@ -3421,7 +3450,7 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
         gun: Boolean(me?.spec.gun),
         locked: Boolean(S.aimed?.locked),
         landed: S.landed != null ? (S.clock - S.landed) * 1000 : null,
-        ship: { at: new V(...S.spot.n).multiplyScalar(S.R + S.rest).add(S.c), dist: apart(S.me, S.spot, S.R) / METRE, near: apart(S.me, S.spot, S.R) <= FOOT.board + 0.26 * (PARKED[S.kind] ?? 1) * 0.6 },
+        ship: { at: new V(...S.spot.n).multiplyScalar(S.R + S.rest).add(S.c), dist: apart(S.me, S.spot, S.R) / METRE, near: apart(S.me, S.spot, S.R) <= FOOT.board + 0.26 * parkedSpan(S.kind) * 0.6 },
         health: S.health / FOOT.health,
         hurt: Math.max(0, 1 - (S.clock - S.hitAt) / 0.4),
         who: me?.spec.name ?? null,

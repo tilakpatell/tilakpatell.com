@@ -1,0 +1,3 @@
+# `proofs/Proofs/BodyLight.lean`
+
+a hand-made world on the universe map lit by its own star (`src/lib/three/bodyLight.js`). Frostbite’s fit for a star of a size, `max(c⁺, a·c·(p − pᵇ) + pᵇ)`, is never under the plain cosine (`wrap_ge`), never over the sun overhead while `|a| ≤ 1` and `b ≥ 1` (`wrap_le_one`), and the sun overhead itself (`wrap_top`); the fit’s own `a` and `b` are such for every star’s size in [0, 1] (`wrapA_bounds`, `wrapB_ge_one`); the relief gives nothing where the ground’s own sun is down (`relief_night`) and its own light where the whole star is up (`relief_day`); a star’s colour over its luminance is at a luminance of one (`hue_luma`). Built clean on 2026-12-13 (`lake build`, no warning).

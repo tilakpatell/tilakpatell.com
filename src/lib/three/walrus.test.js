@@ -165,6 +165,32 @@ describe('a 2017 figure, light first and its full cut swapped in', () => {
     expect(meshes[0].skeleton.bones).toEqual([light.hips, light.head]);
     expect(meshes[0].frustumCulled).toBe(false);
   });
+  it('leaves on a swapped part the name of the node it hung under', () => {
+    const rig = (under) => {
+      const root = new THREE.Group();
+      const hips = new THREE.Bone();
+      hips.name = 'Hips';
+      root.add(hips);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+      geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array(12).fill(0), 4));
+      geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+      const mesh = new THREE.SkinnedMesh(geo, new THREE.MeshStandardMaterial());
+      const node = new THREE.Group();
+      node.name = under;
+      node.add(mesh);
+      root.add(node);
+      root.updateMatrixWorld(true);
+      mesh.bind(new THREE.Skeleton([hips]));
+      return { root, mesh };
+    };
+    const light = rig('hero_01_mesh');
+    const full = rig('hero_01_cape_mesh');
+    swapBody(light.root, full.root);
+    // (hung where the first of the old parts hung, whatever it was itself)
+    expect(full.mesh.parent.name).toBe('hero_01_mesh');
+    expect(full.mesh.userData.node).toBe('hero_01_cape_mesh');
+  });
 });
 
 describe('a 2017 body turned to face along +z', () => {

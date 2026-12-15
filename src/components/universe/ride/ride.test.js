@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { MOUNTS } from '../../../lib/flight/turret';
 import { createLiveProbe } from '../../cockpit/liveProbe';
 import { createRide } from './ride';
-import { crewOf, pairFor, pairOf } from './pairs';
+import { crewOf, hasGunSeat, pairFor, pairOf } from './pairs';
 
 // (a station's live probe, seen from outside: what it was asked to take and fit)
 const { live, freeGenerator } = vi.hoisted(() => ({ live: {}, freeGenerator: () => {} }));
@@ -37,6 +37,15 @@ const clientWith = (s, poses = []) => ({
 const pose = (i, at) => ({ x: 0, y: 0, z: -i * 10, heading: 0, pitch: 0, bank: 0, speed: 100, vy: 0, shield: 80, hidden: false, at });
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const e2 = (key) => ({ key, preventDefault() {} });
+
+describe('who has a gunner’s seat', () => {
+  it('is every ship with a turret’s mount and its station: all but the Star Destroyer, which has its two and no seat built', () => {
+    for (const kind of ['cruiser', 'falcon', 'xwing', 'rv']) expect(hasGunSeat(kind), kind).toBe(true);
+    expect(pairOf('destroyer')).toMatchObject({ pilot: 'Vader', gunner: 'Piett', face: 'piett', pilotFace: 'vader' });
+    expect(hasGunSeat('destroyer')).toBe(false);
+    for (const kind of [null, undefined, 'tie', 'constructor']) expect(hasGunSeat(kind)).toBe(false);
+  });
+});
 
 describe('the ride, in the scene', () => {
   it('tells the pack its kit as it changes, and once a second', () => {

@@ -19,3 +19,15 @@ describe('the file of the ship you fly', () => {
     expect(heroFile('cruiser', undefined, 'ultra')).toBeUndefined();
   });
 });
+
+describe('the RV at each level', () => {
+  it('takes the finest maps on ultra alone, the same model below', async () => {
+    const { finest, heroFile } = await import('./heroFile');
+    const file = '/models/universe/rv-wings.glb';
+    expect(heroFile('rv', file, 'ultra')).toBe('/models/universe/rv-wings.hq.glb');
+    for (const level of ['high', 'mid', 'low', undefined]) expect(heroFile('rv', file, level)).toBe(file);
+    expect(finest('/models/cockpit/rv-wing.glb', 'ultra')).toBe('/models/cockpit/rv-wing.hq.glb');
+    expect(finest('/models/cockpit/rv-wing.glb', 'high')).toBe('/models/cockpit/rv-wing.glb');
+    expect(heroFile('xwing', '/x.glb', 'ultra')).toBe('/x.glb');
+  });
+});

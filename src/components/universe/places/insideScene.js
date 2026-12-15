@@ -29,7 +29,7 @@
 // is in, is that deck too.
 //
 // LOOKS: { [family]: { floor, wall, ceiling, door, glow, lamp } } (hex)
-// createInside(layout, { family, tier, seed, batch?, load?, forget?, look? }) → { root, lift, pieces, kit, dress,
+// createInside(layout, { family, tier, seed, batch?, load?, forget?, look?, shell? }) → { root, lift, pieces, kit, dress,
 //   ready, solids, stream(here, open), shows(room), doors(state), liftAt(dt, lamps, dir), dispose() }
 //   root: the rooms (hidden until shown); lift: the shaft, round the pad;
 //   pieces: insideBuild.js's; kit: insideKit.js's; dress: insideDress.js's; ready: the kit's
@@ -86,9 +86,11 @@ function merged(list) {
   return g;
 }
 
-export function createInside(layout, { family = 'own', tier = 'high', seed = 0, batch = true, load, forget, sky = true, look: over = null } = {}) {
+export function createInside(layout, { family = 'own', tier = 'high', seed = 0, batch = true, load, forget, sky = true, look: over = null, shell = true } = {}) {
   const look = { ...(LOOKS[family] ?? LOOKS.own), ...over };
-  const kit = kitOf(layout, { tier, seed, family });
+  // (shell: false, a station that builds its own rooms: no kit laid, nothing of the shell drawn; the lift, the
+  // pad’s place and the walker’s walls are still the layout’s)
+  const kit = shell ? kitOf(layout, { tier, seed, family }) : { items: [], solids: [], panes: [] };
   const pieces = piecesOf(layout, { panes: kit.panes });
   const own = []; // (geometries and materials made here, freed at dispose)
   const keep = (x) => (own.push(x), x);
@@ -100,7 +102,7 @@ export function createInside(layout, { family = 'own', tier = 'high', seed = 0, 
   const lit = (colour, kind, extra = {}, { repeat = 1, strength = 1 } = {}) => keep(grain(new THREE.MeshStandardMaterial({ color: colour, roughness: 0.7, metalness: 0.35, ...extra }), kind, { repeat, strength, tier }));
   const glow = (colour, extra = {}) => keep(new THREE.MeshBasicMaterial({ color: colour, toneMapped: false, ...extra }));
   const add = (list, material, name) => {
-    const g = merged(list);
+    const g = shell ? merged(list) : null;
     if (!g) return null;
     keep(g);
     const m = new THREE.Mesh(g, material);
@@ -117,7 +119,7 @@ export function createInside(layout, { family = 'own', tier = 'high', seed = 0, 
   add(pieces.lamps, glow(look.lamp), 'inside-lamps');
 
   // the bay's open side: the mouth's field, a pane of its light
-  if (pieces.field) {
+  if (pieces.field && shell) {
     const f = pieces.field;
     const g = keep(new THREE.PlaneGeometry(f.x1 - f.x0, f.y1 - f.y0));
     const m = new THREE.Mesh(g, glow(look.glow, { transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -136,17 +138,18 @@ export function createInside(layout, { family = 'own', tier = 'high', seed = 0, 
   disc.position.set(padAt.x, 0.02, padAt.z);
   disc.name = 'inside-pad';
   root.add(disc);
+  disc.visible = shell;
 
   // the kit, and the sky behind its windows and the bay's open side
   const dress = createDress(kit.items, { family, tier, batch, ...(load ? { load } : {}), ...(forget ? { forget } : {}) });
   root.add(dress.root);
   const ready = dress.ready.then(() => {
-    disc.visible = !dress.has('pad');
+    disc.visible = shell && !dress.has('pad');
     // (the kit's tiles cover the shell's floors and ceilings, room by room: two draws fewer)
     if (floors) floors.visible = !dress.has('floor');
     if (ceilings) ceilings.visible = !dress.has('ceiling');
   });
-  if (sky) {
+  if (sky && shell) {
     const dome = new THREE.Mesh(keep(new THREE.SphereGeometry(SKY, 48, 24)), glow('#ffffff', { side: THREE.BackSide, depthWrite: false }));
     dome.name = 'inside-sky';
     dome.position.set((pieces.box.x0 + pieces.box.x1) / 2, 0, (pieces.box.z0 + pieces.box.z1) / 2);
@@ -222,7 +225,7 @@ export function createInside(layout, { family = 'own', tier = 'high', seed = 0, 
     });
     leaves.instanceMatrix.needsUpdate = true;
     // (the kit's leaf once it's in, the boxes till then)
-    leaves.visible = !dress.leaves(boxes);
+    leaves.visible = shell && !dress.leaves(boxes);
   };
   doors(null);
 

@@ -115,6 +115,8 @@ export function swapBody(model, full) {
     if (mapped.some((b) => !b)) continue;
     const skeleton = new THREE.Skeleton(mapped, m.skeleton.boneInverses.map((x) => x.clone()));
     const bindMatrix = m.bindMatrix.clone();
+    // (the node it hung under, by name, goes with it: what says a part is the cape, capeCloth.js)
+    m.userData.node ??= m.parent?.name || null;
     m.removeFromParent();
     parent.add(m);
     m.bind(skeleton, bindMatrix);
