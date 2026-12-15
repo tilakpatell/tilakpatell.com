@@ -2,6 +2,7 @@
 // budget it never passes, the pieces' fit and the serpent's chain.
 import { describe, expect, it } from 'vitest';
 import { BUDGET, MAX_BYTES, PLANS, SHIPS, afford, bodyBody, castMask, chainWeights, clipsBody, costOf, credit, fitPiece, nearest, pieceBody, rigBody, shipBody } from './meshy-peoples.mjs';
+import { credits, problems } from './lib/meshy-spec.mjs';
 
 const NAMED = /\b(star wars|trek|marvel|halo|xenomorph|warhammer|tyranid|zerg|protoss|covenant|klingon|wookiee)\b/i;
 
@@ -22,7 +23,10 @@ describe('the peoples asked of Meshy', () => {
     // (Meshy's `mode` stops working on 15 March 2027; `meshy-7` stops making shapes on 31 December 2026)
     expect(b).not.toHaveProperty('mode');
     expect(b.ai_model).not.toBe('meshy-7');
-    expect(b).toMatchObject({ should_texture: true, texture_model: 'meshy-7', target_formats: ['glb'] });
+    // (the floor every Meshy job keeps: scripts/lib/meshy-spec.mjs)
+    expect(problems(b)).toEqual([]);
+    expect(problems(shipBody(plan))).toEqual([]);
+    expect(b).toMatchObject({ ai_model: 'meshy-7.5', should_texture: true, texture_model: 'meshy-7', enable_pbr: true, texture_resolution: '4k', should_remesh: false, target_formats: ['glb'] });
     expect(b.prompt.length).toBeLessThanOrEqual(800);
     expect(b.prompt).not.toMatch(NAMED);
     expect(shipBody(plan).prompt).not.toMatch(NAMED);
@@ -68,9 +72,10 @@ describe('the peoples asked of Meshy', () => {
 
 describe('what it costs, and the budget', () => {
   it('prices each step as Meshy’s page does', () => {
-    expect(costOf('body', 'biped')).toBe(30);
-    expect(costOf('body', 'swarm')).toBe(15);
-    expect(costOf('ship', 'biped')).toBe(15);
+    expect(costOf('body', 'biped')).toBe(credits());
+    expect(costOf('body', 'swarm')).toBe(credits());
+    expect(costOf('ship', 'biped')).toBe(credits());
+    expect(costOf('pieces', 'biped')).toBe(3 * credits());
     expect(costOf('check', 'biped')).toBe(1);
     expect(costOf('rig', 'biped')).toBe(5);
     expect(costOf('clips', 'quadruped')).toBe(3 * Object.keys(PLANS.quadruped.clips).length);
