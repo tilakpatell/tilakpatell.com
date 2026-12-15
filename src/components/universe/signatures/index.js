@@ -33,7 +33,7 @@ export const SIGNATURE_LINE = Object.freeze({
   cruiser: 'Portal gun: a jump to any sector you’ve charted, past the range, every few minutes.',
   rv: 'The lab: turns ore, gas and scrap in the hold into goods worth half as much again, as you fly.',
   // (no system of its own behind this one: what is true of the ship already, its profile's shields and the decks aboard/ gives it)
-  destroyer: 'Deflector grid: its shields take two and a half times the fire a fighter’s do. And decks of its own: L goes below to walk them.',
+  destroyer: 'Deflector grid: its shields take four times the fire a fighter’s do. And decks of its own: L goes below to walk them.',
 });
 
 export const rangeOf = (core) => (core?.range ?? 1) + (core?.signature === 'xwing' ? 1 : 0);

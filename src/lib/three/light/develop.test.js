@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEVELOP_GLSL, GRADE, LIGHT_GLSL, LOCAL, ROWS, VEIL, acesFilm, acesLight, contrast, grade, localGain, localStops, rowOf, saturate, srgbToLinear, tapsOf } from './develop';
+import { DEVELOP_GLSL, GRADE, METER_CODE, METER_GLSL, frameLight, meterCode, meterDecode, meterWeight, LIGHT_GLSL, LOCAL, ROWS, VEIL, acesFilm, acesLight, contrast, grade, localGain, localStops, rowOf, saturate, srgbToLinear, tapsOf } from './develop';
 
 const luma = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
@@ -139,3 +139,46 @@ describe('the GLSL', () => {
     for (const word of ['inverse(', 'texture(', 'floatBitsToUint']) expect(DEVELOP_GLSL + LIGHT_GLSL).not.toContain(word);
   });
 });
+
+describe('the frame meter', () => {
+  it('writes a log luminance in two bytes and reads it back to a hundredth of a stop, clamped to its range', () => {
+    for (const l of [-15.9, -6.3, -0.01, 0, 2.5, 11.7]) {
+      const [r, g] = meterCode(l);
+      expect(Number.isInteger(r) && Number.isInteger(g)).toBe(true);
+      expect(Math.abs(meterDecode(r, g) - l)).toBeLessThan(0.01);
+    }
+    expect(meterDecode(...meterCode(-40))).toBeCloseTo(METER_CODE.lo, 1);
+    expect(meterDecode(...meterCode(40))).toBeCloseTo(METER_CODE.hi, 1);
+  });
+
+  it('weighs the middle of the frame most, the edges a quarter, the same either side', () => {
+    expect(meterWeight(0.5, 0.5)).toBe(1);
+    expect(meterWeight(0.2, 0.75)).toBe(1);
+    expect(meterWeight(0.02, 0.5)).toBe(METER_CODE.edge);
+    expect(meterWeight(0.98, 0.98)).toBe(METER_CODE.edge);
+    expect(meterWeight(0.1, 0.3)).toBe(meterWeight(0.9, 0.7));
+  });
+
+  it('reads a frame as its weighted mean in stops: one light everywhere is that light, and it lies between the darkest and brightest cells', () => {
+    const w = 8, h = 6;
+    const bytes = (f) => {
+      const b = new Uint8Array(w * h * 4);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) b.set([...meterCode(f(i, j)), 0, 255], (j * w + i) * 4);
+      return b;
+    };
+    expect(frameLight(bytes(() => -2.5), w, h)).toBeCloseTo(-2.5, 2);
+    const mixed = frameLight(bytes((i, j) => (j < 2 ? 4 : -3)), w, h);
+    expect(mixed).toBeGreaterThan(-3);
+    expect(mixed).toBeLessThan(4);
+    // (the sky across the top counts for less than its share of the cells: its rows are edges)
+    expect(mixed).toBeLessThan(4 * (2 / 6) + -3 * (4 / 6));
+    expect(frameLight(new Uint8Array(0), 0, 0)).toBeNull();
+  });
+
+  it('is written in GLSL ES 1 with the same range', () => {
+    expect(METER_GLSL).toContain('vec4 meterCode(float l)');
+    expect(METER_GLSL).toContain(String(METER_CODE.lo));
+    for (const word of ['texture(', 'inverse(']) expect(METER_GLSL).not.toContain(word);
+  });
+});
+

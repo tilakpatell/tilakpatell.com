@@ -49,7 +49,9 @@ describe('sunNodes, the twin of sun', () => {
       const { radius, widthSegments, heightSegments } = geo.parameters;
       const camera = new THREE.PerspectiveCamera(60, 1280 / 720, 0.1, 50000);
       const draw = (distance) => {
-        camera.position.z = radius * distance;
+        // (from the Sun, where it is: its group stands at layout.js's SUN.at, an orbit from the map's middle)
+        camera.position.copy(sun.group.position);
+        camera.position.z += radius * distance;
         camera.updateMatrixWorld();
         surface.updateWorldMatrix(true, false);
         surface.onBeforeRender(renderer, null, camera);

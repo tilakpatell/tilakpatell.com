@@ -190,7 +190,7 @@ describe('a throttle set with the touch stick', () => {
 
 // the ship flown on it (ship.js's step, out in the open at cruise)
 const fly = (seconds, throttleAt) => {
-  let s = { ...spawn(), x: 0, y: 0, z: 0, speed: 0 };
+  let s = { ...spawn(), x: 350, y: 0, z: 0, speed: 0 }; // (in home's open space: the map's middle is Earth now, where a ship is on its approach)
   let far = 0;
   const speeds = [];
   for (let i = 0; i < Math.round(seconds / DT); i++) {

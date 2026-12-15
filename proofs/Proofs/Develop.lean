@@ -39,6 +39,17 @@ And the veil mixes the frame with its own blur, whose levels' weights sum to one
 * `veil_keeps`: a share `v` of a light `e` taken out and the same share of the same light put
   back leaves `e`: the veil moves light about and adds none.
 
+The frame meter's reading is its cells' light in stops at their weights over the weights
+(`frameMean`, `frameLight`):
+
+* `frame_between`: with weights at or over nought and some weight, the reading lies between the
+  darkest cell and the brightest: no sun's disc in one cell takes it past the light there is;
+* `frame_even`: a frame of one light reads that light.
+
+The exposure it asks for is `lib/three/filmTone.js`'s `meteredExposure` with the flight's row,
+proved in `FilmTone.lean` with the row's numbers as variables (`stops_bounds`, `step_le`,
+`ease_up`, `ease_down`).
+
 Built clean on 2026-12-15 (`lake build Proofs.Develop`, no warning).
 -/
 
@@ -132,6 +143,27 @@ theorem sat_keeps_luma {wr wg wb r g b s : ℝ} (hw : wr + wg + wb = 1) :
   ring
 
 theorem veil_keeps (v e : ℝ) : (1 - v) * e + v * e = e := by ring
+
+/-- `develop.js`'s `frameLight`: the cells' light in stops, each at its weight, over the weights. -/
+noncomputable def frameMean {ι : Type*} (s : Finset ι) (w x : ι → ℝ) : ℝ :=
+  (∑ i ∈ s, w i * x i) / ∑ i ∈ s, w i
+
+theorem frame_between {ι : Type*} {s : Finset ι} {w x : ι → ℝ} {a b : ℝ}
+    (hw : ∀ i ∈ s, 0 ≤ w i) (hpos : 0 < ∑ i ∈ s, w i) (hx : ∀ i ∈ s, a ≤ x i ∧ x i ≤ b) :
+    a ≤ frameMean s w x ∧ frameMean s w x ≤ b := by
+  unfold frameMean
+  constructor
+  · rw [le_div_iff₀ hpos, Finset.mul_sum]
+    exact Finset.sum_le_sum fun i hi => by
+      rw [mul_comm]; exact mul_le_mul_of_nonneg_left (hx i hi).1 (hw i hi)
+  · rw [div_le_iff₀ hpos, Finset.mul_sum]
+    exact Finset.sum_le_sum fun i hi => by
+      rw [mul_comm b]; exact mul_le_mul_of_nonneg_left (hx i hi).2 (hw i hi)
+
+theorem frame_even {ι : Type*} {s : Finset ι} {w : ι → ℝ} (hpos : 0 < ∑ i ∈ s, w i) (c : ℝ) :
+    frameMean s w (fun _ => c) = c := by
+  unfold frameMean
+  rw [← Finset.sum_mul, mul_div_assoc, mul_comm, div_mul_cancel₀ _ hpos.ne']
 
 end
 

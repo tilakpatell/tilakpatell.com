@@ -85,6 +85,18 @@ export async function crewFigure(kind, i = 0) {
     const body = new THREE.Group();
     body.add(model);
     let t = 0;
+    // a rig of its own (scripts/auto-rig.mjs): `idle` looped, and now and then `move`
+    // (a lean, a laugh) played once over it; with none, it breathes by its scale
+    const clip = (name) => gltf.animations?.find((a) => a.name === name);
+    const mixer = clip('idle') ? new THREE.AnimationMixer(model) : null;
+    let move = null, next = 6 + (seed % 1) * 8;
+    if (mixer) {
+      mixer.clipAction(clip('idle')).play().time = (seed % 1) * clip('idle').duration;
+      if (clip('move')) {
+        move = mixer.clipAction(clip('move'));
+        move.setLoop(THREE.LoopOnce, 1);
+      }
+    }
     return {
       model: body,
       tall: c.tall,
@@ -92,11 +104,21 @@ export async function crewFigure(kind, i = 0) {
       // (breathing, at a pace and a place in it of its own)
       update(dt) {
         t += dt;
+        if (mixer) {
+          if (move && t > next) {
+            move.reset().fadeIn(0.4).play();
+            next = t + move.getClip().duration + 8 + ((seed * 7.1 + t) % 1) * 10;
+          }
+          mixer.update(dt);
+          return;
+        }
         const b = breathe(t, seed);
         model.scale.set(1 + b * 0.012, 1 + b * 0.018, 1);
       },
       ...NO_CALLS,
-      dispose() {},
+      dispose() {
+        mixer?.stopAllAction();
+      },
     };
   }
   const how = figureLoaderFor(c, DRESSED.has(kind));

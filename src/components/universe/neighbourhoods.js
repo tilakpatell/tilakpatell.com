@@ -56,7 +56,7 @@ export const NEIGHBOURHOODS = Object.freeze([
     name: 'Earthside',
     about: 'Four nearby suns and the worlds most like home.',
     centre: [124000, -125, 232000],
-    members: { breakingbad: [-14739, 150, 695], office: [-10133, -300, 8471], caribbean: [10656, 175, 7700], travel: [3640, 560, -7280] },
+    members: { breakingbad: [-14739, 150, 695], office: [-10133, -300, 8471], caribbean: [10656, 175, 7700] }, // (Earth, the travel world, was here: it is home now, layout.js)
     landmarks: { halcyon: [0, 0, 0], laurel: [-13991, -375, 9797], maris: [13084, 100, 10979], solano: [-18709, 75, 1637] },
   },
   {

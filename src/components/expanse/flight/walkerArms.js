@@ -14,17 +14,26 @@
 //   landOf(from, dir, floor, { reach, step }) → [x, y, z]: where a line from `from` along `dir`
 //     first goes under the ground (floor(x, z) → metres), or its end at `reach`, set on the ground
 //   opening(age, life) → 0…1: how open a portal is at `age` seconds of `life`
-//   createWalkerArms(root, { footing }) → { shoot(from, dir), harvest(), harvesting,
+// Everyone else's weapon comes out here too (lib/arms/carry.js): a bolt in its
+// colour that flashes where it lands and opens nothing; a blade's cut, a flash
+// of its colour at the blade; Artoo's arc, a line of light to the ground at its
+// reach (universe/footArc.js). Only Rick's portal gun opens a portal.
+//
+//   createWalkerArms(root, { footing }) → { shoot(from, dir, { kind, colour, melee, reach }?), harvest(), harvesting,
 //     step(dt, at, muzzle), portal() → { x, z } | null, close(), dispose() }
 
 import * as THREE from 'three';
 import { PORTAL_PAD, portalDiscMaterial } from '../../../lib/three/portalFx';
+import { createFootArc } from '../../universe/shared/arms';
 
 export const ARMS = { speed: 70, reach: 80, portalR: 1.05, portalLife: 14, opens: 0.35, enter: 0.9, beam: 0.9, ahead: 3.2 };
 const GREEN = '#58ff3a';
 // the light a portal throws, and the harvest's beam (candela: enough to green the ground a few metres round in daylight)
 const GLOW = 48;
 const SPARK = 14;
+// a bolt's landing or a blade's cut: the flash's light (candela) and how long it lasts (s)
+const HIT = 30;
+const FLASH = 0.16;
 
 export function landOf(from, dir, floor, { reach = ARMS.reach, step = 0.5 } = {}) {
   let last = [...from];
@@ -65,6 +74,8 @@ export function createWalkerArms(root, { footing }) {
   // (both lights are in the scene from the start, dark: a light added later would recompile every shader lit)
   const glow = new THREE.PointLight('#6dff3a', 0, 16, 2);
   const spark = new THREE.PointLight('#8dff5a', 0, 5, 2);
+  // where a bolt lands or a blade cuts: a flash of its colour, gone in FLASH seconds
+  const hit = new THREE.PointLight('#ffffff', 0, 7, 2);
   // the harvest: the beam, and what it draws up
   const beam = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.11, 0.014, 1, 20, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5)), lit({ blending: THREE.AdditiveBlending, opacity: 0.22 })); // (narrow at the muzzle, wider where it meets the ground)
   beam.visible = false;
@@ -77,9 +88,12 @@ export function createWalkerArms(root, { footing }) {
     o.userData.off = [Math.sin(i * 2.4) * 0.5, Math.cos(i * 1.7) * 0.5];
     return o;
   });
-  holder.add(bolt, gate, beam, ...motes, glow, spark);
+  holder.add(bolt, gate, beam, ...motes, glow, spark, hit);
+  // (Artoo's arc, last among the holder's)
+  const arc = createFootArc(holder);
 
-  let shot = null; // { p, dir, to, left }
+  let shot = null; // { p, dir, to, left, portal }
+  let flash = null; // { at, left }
   let open = null; // { at, n, age }
   let reap = 0; // seconds of the harvest left
   let clock = 0;
@@ -89,9 +103,18 @@ export function createWalkerArms(root, { footing }) {
     get harvesting() {
       return reap > 0;
     },
-    shoot(from, dir) {
+    shoot(from, dir, { kind = 'portal', colour = GREEN, melee = false, reach = null } = {}) {
+      hit.color.set(colour);
+      if (melee) {
+        // (a cut: the flash at the blade; an arc: its line out to the ground at its reach, the flash there)
+        const far = kind === 'arc' ? landOf(from, dir, footing.floor, { reach: reach ?? 4 }) : [from[0] + dir[0] * 0.6, from[1] + dir[1] * 0.6, from[2] + dir[2] * 0.6];
+        if (kind === 'arc') arc.fire(new THREE.Vector3(...from), new THREE.Vector3(...far), colour);
+        flash = { at: far, left: FLASH, at0: null };
+        return;
+      }
       const to = landOf(from, dir, footing.floor);
-      shot = { p: [...from], dir: [...dir], to, left: Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) };
+      bolt.material.color.set(colour);
+      shot = { p: [...from], dir: [...dir], to, left: Math.hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]), portal: kind === 'portal' };
     },
     harvest() {
       reap = ARMS.beam;
@@ -110,9 +133,11 @@ export function createWalkerArms(root, { footing }) {
         bolt.position.set(shot.p[0] - at[0], shot.p[1] - at[1], shot.p[2] - at[2]);
         bolt.lookAt(_to.set(shot.p[0] + shot.dir[0] - at[0], shot.p[1] + shot.dir[1] - at[1], shot.p[2] + shot.dir[2] - at[2]));
         if (shot.left <= 1e-6) {
-          // (the portal: on the ground there, facing back along the shot's line over the ground)
+          // (the portal: on the ground there, facing back along the shot's line over the ground; any other
+          // bolt flashes where it lands and that is all)
           const flat = Math.hypot(shot.dir[0], shot.dir[2]) || 1;
-          open = { at: [shot.to[0], shot.to[1] + ARMS.portalR + 0.12, shot.to[2]], n: [-shot.dir[0] / flat, 0, -shot.dir[2] / flat], age: 0 };
+          if (shot.portal) open = { at: [shot.to[0], shot.to[1] + ARMS.portalR + 0.12, shot.to[2]], n: [-shot.dir[0] / flat, 0, -shot.dir[2] / flat], age: 0 };
+          else flash = { at: [shot.to[0], shot.to[1] + 0.3, shot.to[2]], left: FLASH };
           shot = null;
           bolt.visible = false;
         }
@@ -135,6 +160,13 @@ export function createWalkerArms(root, { footing }) {
           gate.visible = false;
           glow.intensity = 0;
         }
+      }
+      arc.step(dt);
+      if (flash) {
+        flash.left -= dt;
+        hit.position.set(flash.at[0] - at[0], flash.at[1] - at[1], flash.at[2] - at[2]);
+        hit.intensity = flash.left > 0 ? HIT * (flash.left / FLASH) : 0;
+        if (flash.left <= 0) flash = null;
       }
       const on = reap > 0 && Boolean(muzzle);
       reap = Math.max(0, reap - dt);
@@ -161,6 +193,7 @@ export function createWalkerArms(root, { footing }) {
       }
     },
     dispose() {
+      arc.dispose();
       holder.removeFromParent();
       for (const o of owned) o.dispose?.();
     },

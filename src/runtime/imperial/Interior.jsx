@@ -12,6 +12,7 @@ const names = {
   corridor: 'Corridor',
   hangar: 'Hangar',
   cockpit: 'TIE cockpit',
+  training: 'Training room',
 };
 
 export default function Interior({ onLeave, way, start }) {

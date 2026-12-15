@@ -72,6 +72,16 @@
         renderer.toneMapping = THREE.NoToneMapping;
         scene.environment = null;
       }
+      // &clip=<name>&at=<0..1>: posed at that point of one of its clips (a rig judged in motion)
+      if (q.get('clip')) {
+        const clip = gltf.animations.find((c) => c.name === q.get('clip'));
+        if (clip) {
+          const mixer = new THREE.AnimationMixer(root);
+          const action = mixer.clipAction(clip).play();
+          action.time = clip.duration * Number(q.get('at') ?? 0.5);
+          mixer.update(0);
+        }
+      }
       scene.add(root);
       const box = new THREE.Box3().setFromObject(root);
       const size = box.getSize(new THREE.Vector3());

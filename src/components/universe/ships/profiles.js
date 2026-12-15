@@ -45,10 +45,11 @@ export const PROFILES = Object.freeze({
   xwing: profile('xwing', 'Fighter', { engines: 1.1, agility: 1.12, pulse: 0.95, shields: 1, scan: 1, scanEvery: 8, hold: 6, recharge: 1 }, [2, 4, 8, 14, 24]),
   falcon: profile('falcon', 'Smuggler and runner', { engines: 1, agility: 0.9, pulse: 1.1, shields: 1.1, scan: 1, scanEvery: 8, hold: 12, recharge: 0.9 }, [3, 6, 12, 22, 40], [0, 1, 2, 4, 6]),
   cruiser: profile('cruiser', 'Explorer and scientist', { engines: 1, agility: 1, pulse: 1, shields: 0.9, scan: 1.25, scanEvery: 6, hold: 10, recharge: 0.8 }, [2, 4, 8, 16, 32]),
-  // (Vader's Star Destroyer: three fifths of a fighter's engines and half its turn, its shields two and a half
-  // times as deep, the biggest plant of any and a hold a little over the RV's: as much as the pacing of the
+  // (Vader's Star Destroyer: 0.7 of a fighter's engines and three tenths of its turn, its shields four times as deep
+  // (the owner, 2026-12-15: “heavy shields and health but … harder to manoeuvre”, then “increase the speed a little bit”; till then 0.62, 0.5, 2.5),
+  // the biggest plant of any and a hold a little over the RV's: as much as the pacing of the
   // tiers lets a ship this slow carry, ships/pacing.test.js; ship.js's CORE_CAP lets a hull this heavy through)
-  destroyer: profile('destroyer', 'Capital ship', { engines: 0.62, agility: 0.5, pulse: 0.9, shields: 2.5, scan: 1.3, scanEvery: 7, hold: 17, recharge: 1.2 }, [3, 6, 12, 22, 40], [0, 2, 4, 6, 10]),
+  destroyer: profile('destroyer', 'Capital ship', { engines: 0.7, agility: 0.3, pulse: 0.9, shields: 4, scan: 1.3, scanEvery: 7, hold: 17, recharge: 1.2 }, [3, 6, 12, 22, 40], [0, 2, 4, 6, 10]),
   rv: profile('rv', 'Hauler and cook', { engines: 0.88, agility: 0.88, pulse: 0.95, shields: 1.15, scan: 0.9, scanEvery: 9, hold: 16, recharge: 1.1 }, [2, 4, 7, 13, 24], [0, 1, 3, 5, 8]),
   // (a kind it doesn't know: today's numbers, no signature)
   neutral: profile('neutral', 'Ship', { engines: 1, agility: 1, pulse: 1, shields: 1, scan: 1, scanEvery: 8, hold: 10, recharge: 1 }, [2, 4, 8, 16, 32], REACTOR, null),

@@ -19,7 +19,8 @@ describe('the nav map’s list', () => {
       const gap = (d) => Math.hypot(...d.at.map((x, i) => x - focus[i]));
       expect(levelOf(range)).toBe('system');
       expect(gap(sun) + FAMILY_REACH).toBeLessThan(range);
-      expect(gap(world) + world.reach).toBeLessThan(range);
+      if (world) expect(gap(world) + world.reach).toBeLessThan(range);
+      else expect(focus).toEqual(sun.at); // (Halcyon's, whose named world was Earth: its star in the middle)
       expect(follow).toBe(false);
     }
   });

@@ -334,8 +334,8 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   inside.add((await hullLoad) ?? falconHull({ mat: plated(hullMaps, { color: 0xd6d2ca }), greeble: darkHull, lite: level?.id === 'low' }).group);
 
   // ── light ──
-  const hemi = new THREE.HemisphereLight(0x8fa4c8, 0x2a2018, 0.35);
-  inside.add(hemi);
+  // (no hemisphere and no fill: the one picture's rule, docs/health/RULES.md, "Photoreal". The cabin is lit by
+  // the sun through the glass, its own lamps, the jump's light and what its box probe takes of them)
   // the key: the brighter sun, in through the glass from where it hangs (the
   // same way, four metres off: the flight's cabin rig turns it about that reach)
   const sunDir = new THREE.Vector3(...SUNS[0]).normalize();
@@ -379,9 +379,6 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
   const dome = new THREE.PointLight(0xffe0c0, 1.6, 3.2, 1.4);
   dome.position.set(0, 1.95, 0.6);
   inside.add(dome);
-  const rim = new THREE.DirectionalLight(0x9db8ff, 0.6);
-  rim.position.set(2, 1.5, -2);
-  inside.add(rim);
   const jump = new THREE.DirectionalLight(0x8fb6ff, 0);
   jump.position.set(0, 1.4, -3);
   jump.target.position.set(0, 1, 0);
@@ -433,7 +430,7 @@ export async function build({ rich, level, coarse, renderer, reduced = false, pi
     inside,
     outside,
     // the cabin rig's handles (cockpit/rigLights.js's bindRig): the flight turns and colours these
-    rig: { key, fill: rim, hemi, practicals: [panelGlow, dome] },
+    rig: { key, practicals: [panelGlow, dome] },
     eye: EYE,
     // (the front port, on the canopy's axis: in flight the cabin is turned so the nose's mark is in it, scene.js's seatToe)
     sight: [0, AXIS_Y, Z1],

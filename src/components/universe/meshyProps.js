@@ -172,19 +172,31 @@ export const propReady = (name) => settled.has(name);
 // (what came, once it has: the model, or null for a file that failed; undefined while it's coming)
 export const propNow = (name) => settled.get(name);
 let warming = null;
+let startNow = null; // (a warm waiting for the first frame, started at once when one asks for `now`)
 export function warmProps({ tier = 'mid', loader, names = WARM, now = false } = {}) {
   if (tier === 'low') return Promise.resolve();
-  if (warming) return warming;
+  if (warming) {
+    if (now) startNow?.();
+    return warming;
+  }
   warming = new Promise((done) => {
+    let started = false;
+    let cancel = null;
     const go = async () => {
+      if (started) return;
+      started = true;
+      cancel?.();
+      startNow = null;
       for (const name of names) if (PROPS[name]) await loadProp(name, { loader });
       done();
     };
     // (no page, or a test's stand-in for one that can't be watched: nothing to warm for)
     const page = typeof document !== 'undefined' && typeof document.querySelector === 'function' && typeof MutationObserver === 'function';
     if (now) go();
-    else if (page) afterFirstFrame(go);
-    else done();
+    else if (page) {
+      startNow = go;
+      cancel = afterFirstFrame(go);
+    } else done();
   });
   return warming;
 }
@@ -193,6 +205,7 @@ export const clearProps = () => {
   made.clear();
   settled.clear();
   warming = null;
+  startNow = null;
 };
 
 const turned = new THREE.Euler();

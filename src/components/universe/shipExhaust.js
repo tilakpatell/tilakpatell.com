@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { CRUISER_CAN, FLAME_CAP, HERO_ENGINES, MOUNTED_ENGINES, burnReach, capPlume } from './engines';
 import { exhaustOf, lightOf, plumeIn } from '../../lib/flight/exhaustSpec';
+import { mouthLights, thrust, trails } from '../../lib/flight/nozzle';
 import { BUILT, LENGTH } from './shipModels';
 import { sizeOf } from './scale';
 import { engineList } from './ships/looks';
@@ -54,7 +55,8 @@ export function createShipExhaust({ parent, engines, small = false }) {
   const toEye = new THREE.Vector3();
   const nozzle = new THREE.Vector3();
   const stern = new THREE.Vector3();
-  const plume = { from: new THREE.Vector3(), to: new THREE.Vector3(), radius: 0, k: 0, heat: 0 };
+  // (`mouths`: each nozzle as a light of its own in that space, nozzle.js's mouthLights: { at, r, reach, strength })
+  const plume = { from: new THREE.Vector3(), to: new THREE.Vector3(), radius: 0, k: 0, heat: 0, mouths: [] };
   const lit = new THREE.Color(); // (the flame's light, its colour: `colour`)
   // (half as many sparks on a weak device)
   const sparks = createExhaustSparks({ parent, density: small ? 0.5 : 1 });
@@ -75,8 +77,10 @@ export function createShipExhaust({ parent, engines, small = false }) {
     if (!model || !list.length) return null;
     const handle = engines.add(kind, model.pivot, { list, aft: AFT, size: { z: BUILT } });
     // (a nozzle that's one section of a band, `wake: false`, leaves none: the band's few that do stand for it)
+    // (and a capital ship leaves none at all: the owner, 2026-12-15, “a star destroyer does not have a tail either”: nozzle.js's trails)
+    const tail = trails(exhaustOf(kind).metres);
     const wakes = list.map((e) => {
-      if (e.wake === false) return null;
+      if (e.wake === false || !tail) return null;
       // (as long and as wide as the ship it trails: its kind's size, scale.js, the model's own for a garage build)
       const long = LENGTH * (model.size ?? sizeOf(kind));
       const trail = createTrail(capPlume({ ...look, length: long, width: WAKE_WIDTH * e.r * (e.heightRatio ?? 1) * long / BUILT }, long));
@@ -123,6 +127,21 @@ export function createShipExhaust({ parent, engines, small = false }) {
     plume.from.applyMatrix4(local);
     stern.set(...AFT).transformDirection(local);
     plume.to.copy(plume.from).addScaledVector(stern, FLAME_CAP * BUILT * scale * burnReach(k));
+  }
+
+  // each nozzle's light, carried from the pivot's space into the parent's (its radius and reach by the pivot's scale)
+  const mouthAt = new THREE.Vector3();
+  function placeMouths(list, power) {
+    const lights = mouthLights(list, power, AFT);
+    const scale = mouthAt.setFromMatrixColumn(local, 0).length();
+    plume.mouths.length = lights.length;
+    lights.forEach((l, i) => {
+      const m = (plume.mouths[i] ??= { at: new THREE.Vector3(), r: 0, reach: 0, strength: 0 });
+      m.at.fromArray(l.at).applyMatrix4(local);
+      m.r = l.r * scale;
+      m.reach = l.reach * scale;
+      m.strength = l.strength * scale * scale;
+    });
   }
 
   function updateWake(bank, dt, t, amount, stretch) {
@@ -194,6 +213,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
       if (!lit) {
         plume.k = 0;
         plume.heat = 0;
+        plume.mouths.length = 0;
         if (!cleared) clear();
         return;
       }
@@ -206,6 +226,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
       // (the wake goes by where the flames have got to, not the throttle: it grows with them)
       placePlume(burn * lit);
       plume.heat = main?.list?.length ? drive * (0.7 + 0.3 * burn) * lit : 0;
+      placeMouths(main?.list, thrust(drive, burn) * lit);
       updateWake(main, dt, t, (sculpted ? .08 : 1) * drive * (0.7 + 0.3 * burn) * lit, 1 + 1.3 * burn);
       // the ship's own motion, which its sparks are shed with (none across a jump)
       const shipLength = BUILT * stern.setFromMatrixColumn(local, 0).length();
@@ -216,7 +237,7 @@ export function createShipExhaust({ parent, engines, small = false }) {
       else if (dt > 0) velocity.copy(nozzle).sub(was).divideScalar(dt);
       was.copy(nozzle);
       seen = true;
-      if (main && !sculpted) sparks.shed(main.sparks, dt, { local, throttle: drive, boost: burn, power: lit, lengths: main.handle.lengths, velocity, shipLength, rings: true });
+      if (main && !sculpted && trails(exhaustOf(kind).metres)) sparks.shed(main.sparks, dt, { local, throttle: drive, boost: burn, power: lit, lengths: main.handle.lengths, velocity, shipLength, rings: true });
       sparks.update(dt, t, camera);
     },
     clear,

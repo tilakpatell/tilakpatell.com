@@ -57,4 +57,16 @@ describe('modelFaults', () => {
     expect(modelFaults(doc, { bare: 0.25 })).toEqual(['75% of its triangles have no colour map (over 25%)']);
     expect(modelFaults(doc, { bare: 0.8 })).toEqual([]);
   });
+
+  it('finds hair or a visor with no colour map to cut its edges from', () => {
+    const { doc, buf, mesh } = ship();
+    const pos = doc.createAccessor().setType('VEC3').setArray(new Float32Array(9)).setBuffer(buf);
+    mesh.addPrimitive(doc.createPrimitive().setAttribute('POSITION', pos).setMaterial(doc.createMaterial('braids').setAlphaMode('MASK')));
+    expect(modelFaults(doc)).toEqual(['braids: alpha-tested with no colour map to cut its edges from']);
+    // (glass, blended in one tint with no map, passes)
+    const pane = ship();
+    const p2 = pane.doc.createAccessor().setType('VEC3').setArray(new Float32Array(9)).setBuffer(pane.buf);
+    pane.mesh.addPrimitive(pane.doc.createPrimitive().setAttribute('POSITION', p2).setMaterial(pane.doc.createMaterial('glass').setAlphaMode('BLEND').setBaseColorFactor([0.1, 0.1, 0.12, 0.3])));
+    expect(modelFaults(pane.doc)).toEqual([]);
+  });
 });

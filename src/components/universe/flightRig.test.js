@@ -94,6 +94,15 @@ describe('the flight rig, every map’s', () => {
     expect(m.group.position.toArray()).toEqual([1, 2, 3]);
     expect(m.group.rotation.y).toBeCloseTo(0.5);
     expect(m.pivot.rotation.z).toBeCloseTo(-0.2);
+    // (a capital hull barely nods with the throttle, and eases into it: the Star Destroyer's bow doesn't swing)
+    const sd = { update: () => {}, group: new THREE.Group(), pivot: new THREE.Group(), size: 166 };
+    poseShip(sd, ship({ lean: 0.2 }), { throttle: 0 }, { t: 0 });
+    poseShip(sd, ship({ lean: 0.2 }), { throttle: 1 }, { t: 1 / 60 });
+    expect(Math.abs(sd.pivot.rotation.x)).toBeLessThan(0.06 / 166 ** 0.5);
+    expect(Math.abs(sd.pivot.rotation.x)).toBeGreaterThan(0);
+    for (let i = 2; i < 120; i++) poseShip(sd, ship({ lean: 0.2 }), { throttle: 1 }, { t: i / 60 });
+    expect(sd.pivot.rotation.x).toBeCloseTo(-0.06 / 166 ** 0.5, 4);
+    expect(sd.pivot.rotation.z).toBeCloseTo(-0.2 / 166 ** 0.5, 6);
     const set = [];
     const sound = [];
     const out = driveShip(m, { set: (...a) => set.push(a) }, { set: (o) => sound.push(o) }, ship(), { throttle: 0.5, boost: true }, { streak: 1 });

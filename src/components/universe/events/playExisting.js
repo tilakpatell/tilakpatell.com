@@ -53,6 +53,7 @@
 // and `remover()`, `stars()` (the Expanse's: lighting's and the generated
 // ones lit now; lighting's alone without it).
 
+import { orbitOf } from '../../../lib/space/milkyway';
 import * as THREE from 'three';
 import { EVENTS } from '../director';
 import { bodyAt, eclipseAt, eclipsePlan } from '../eclipse';
@@ -71,6 +72,7 @@ const LONGER = 1.5; // (of the most an event lasts: anything still registered th
 export const FLARE_NEAR = ZONE.near; // the furthest a star's middle can be from you to flare at you
 export const NOVA_OUT = Object.freeze([6000, 40000]); // how far off a generated star goes supernova (inside the far plane)
 
+export const SUN_STORM = 1.2 * orbitOf(1); // how far out the Sun's flares are felt: a fifth past Earth's orbit, as far as its light is whole (lighting.js)
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const posOf = (ship) => [ship.x, ship.y ?? 0, ship.z];
 const systemsOf = (ctx) => (ctx?.zones ?? []).filter((z) => z.what === 'system');
@@ -81,7 +83,9 @@ function starNear(ship, ctx) {
     const d = far(z.at, posOf(ship));
     if (d < dist) [star, dist] = [{ id: z.id, at: z.at, r: z.row?.star?.size ?? 100, color: z.row?.star?.color ?? '#ffffff' }, d];
   }
-  return dist <= FLARE_NEAR ? star : null;
+  // (the Sun's storms reach its whole inner system: home, an orbit off it, is in them as Earth is, though no other
+  // star flares on a ship that far away)
+  return dist <= (star.id === 'sun' ? SUN_STORM : FLARE_NEAR) ? star : null;
 }
 // what lays a lane clear of the frame's solids, with a ctx (nothing more without: the map's own)
 const clearOf = (ctx) => (ctx ? [ctx.rand ?? Math.random, ctx.solids ?? SOLIDS] : []);

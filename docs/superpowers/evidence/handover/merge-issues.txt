@@ -1,0 +1,70 @@
+Merge issues, 2026-12-15 (merge-train captain, session_01HdSkfDQSaGRStJy86gr7Xx)
+Generated 2026-12-15T07:19:12Z from GitHub's own state.
+
+OPEN PULL REQUESTS NOT MERGED, AND WHY
+  #2555 71309562  Give a generated planet's flats their soil, and carry the ground's gra
+      -> conflicts with main: its lane merges main
+  #2618 51262a62  Give the world models skins and the still figures rigs, and gate it
+      -> merged at the end (9d7a54f4)
+  #2636 de856ad3  Astra's relief switch: one detail function from the ground to the hori
+      -> conflicts with main: its lane merges main
+  #2644 caed986c  Astra's drainage switch: a river network per world and the valleys it 
+      -> conflicts with main: its lane merges main
+  #2646 a279495a  Remove the street kit, which nothing draws
+      -> conflicts with main: its lane merges main
+  #2649 a52f582c  Asteroids: a belt's rocks turn, each about an axis of its own
+      -> conflicts with main: its lane merges main
+  #2651 b495cb79  The owner's Seven Forms strokes on every blade swung on foot, retarget
+      -> conflicts with main: its lane merges main
+  #2654 6bb7c83f  Give Minas Tirith and Orthanc stone, and let Middle-earth wear it
+      -> conflicts with main: its lane merges main
+  #2656 997ccbb5  Draw nothing in the Star Wars galaxy to be found
+      -> red outside Multiplayer: Tests (2/4)
+  #2661 ae97155c  Add the restart index for 2026-12-15
+      -> red outside Multiplayer: AI, CI, Tests (1/4)
+  #2662 db6c3e8a  Old generated ids map to Astra's numbered systems
+      -> conflicts with main: its lane merges main
+  #2665 6e3d0eff  Every flyable hull's way in and out, and the Star Destroyer's two ways
+      -> red outside Multiplayer: Tests (2/4)
+  #2667 360703ea  The key's shadow offsets come in texels; the ship stage takes the key
+      -> conflicts with main: its lane merges main
+  #2668 4d21981b  Planet entry: the cinematic shots as the world load (draft: photoreal 
+      -> draft (the owner's or a lane's to finish)
+  #2669 5d88c62e  One picture: hyperspace joins it, the tunnel its light and its heart t
+      -> conflicts with main: its lane merges main
+  #2671 6766e1ba  The Star Destroyer at its true size: galaxy fleets, held over a world'
+      -> red outside Multiplayer: CI
+  #2672 18a562cc  Let the Empire's garrisons leave Vader's Star Destroyer alone
+      -> red outside Multiplayer: CI
+  #2673 1a6cccd5  The boost and the bloom retuned for a photographed flight
+      -> red outside Multiplayer: CI
+  #2674 44d8077b  The Universe's loader lifts on a ready scene
+      -> red outside Multiplayer: CI
+
+MULTIPLAYER FAILURES ON WHAT MERGED (the owner: merge past them, fix in one session after)
+Format: pull request, check, failing step, run.
+  #2612 Multiplayer (fly): FAIL timed out: the turret shot to nothing leaves both;
+      https://github.com/tilakpatell/tilakpatell.com/actions/runs/49447554979/job/152229391347
+  #2613 Multiplayer (fly): FAIL Bravo at 1,1: Alpha’s frame draws their ship 2.7 s after (of 2.5 s; the frame’s leg 0.5 s; Bravo says its cell at 1.9 s, Alpha hears;FAIL timed out: the turret shot to nothing leaves both;
+      https://github.com/tilakpatell/tilakpatell.com/actions/runs/49448277934/job/152229400585
+  #2615 Multiplayer (fly): FAIL Bravo at 1,1: Alpha’s frame draws their ship 2.8 s after (of 2.5 s; the frame’s leg 0.9 s; Bravo says its cell at 1.7 s, Alpha hears;FAIL timed out: the turret shot to nothing leaves both;
+      https://github.com/tilakpatell/tilakpatell.com/actions/runs/49448763466/job/152221857592
+  #2623 Multiplayer (fly): FAIL page.goto: Timeout 30000ms exceeded.;
+      https://github.com/tilakpatell/tilakpatell.com/actions/runs/49449685241/job/152220324445
+  #2623 Multiplayer (party): FAIL timed out: both in one party, Alpha leading; last seen {"members":{"Alpha":[{"name":"Alpha","here":true,"leader":true}],"Bravo":[]},"kep;
+      https://github.com/tilakpatell/tilakpatell.com/actions/runs/49449685241/job/152220324545
+  #2627 Multiplayer (fly): FAIL timed out: the turret shot to nothing leaves both;
+      https://github.com/tilakpatell/tilakpatell.com/actions/runs/49450444001/job/152227401460
+  #2627 Multiplayer (universe): FAIL timed out: the ally's tag at 1000;
+      https://github.com/tilakpatell/tilakpatell.com/actions/runs/49450444001/job/152227401482
+  #2658 Multiplayer (fly): FAIL Bravo at 1,1: Alpha’s frame draws their ship 3.5 s after (of 2.5 s; the frame’s leg 1.1 s; Bravo says its cell at 2.1 s, Alpha hears;FAIL timed out: the turret shot to nothing leaves both;
+      https://github.com/tilakpatell/tilakpatell.com/actions/runs/49456783744/job/152247585715
+  Before the log began: train 12 (#2596) universe "the ally's tag at 300"; train 15 (#2601) universe three times at three steps
+    ("far tag", "near tag, Bravo in from where he was", "Alpha hears Bravo"; warm-up 53 s against 37-41 s); train 20 (#2623) party.
+
+ALREADY ON MAIN AGAINST THEM (check these first):
+  #2660 the fly check's turret step timed in Bravo's own clock (8 s of game time), not wall time;
+  #2659 (train 27) a ship stale by beats, not a fixed 2.5 s (the universe tag timeouts);
+  #2652 (train 25) the planet flight's chase camera sized to the ship (a true-length Falcon filled software GL's frame).
+LOCAL TIMINGS, software GL, the fly check's turret step: train 15 25.2 s, 16 34 s, 17 37.5 s, 20 37.4 s (120 s limit).
+  Every red above passed locally ("ALL OK") on that train's head: the CI runners are slower, and a step's budget is wall time.

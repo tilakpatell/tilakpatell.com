@@ -1,0 +1,16 @@
+HAND-OVER: the skins-and-rigs lane (world models), 2026-12-15
+
+DONE (all pushed; each PR passed lint, npm test, build, health and docs-check on the machine; none merged)
+- PR #2618, claude/world-models-skins: 37 files skinned with tiled CC0 scans (scripts/model-skins.mjs, scripts/model-skin-sets.py); Dex, Jabba, the dementor and Mrs Norris rigged with idle/move clips (scripts/auto-rig.mjs), played in galaxy/surface/crew.js, hogwarts/play/presence.js, grounds/dementorFigure.js; bind-pose tool (scripts/skin-pose-check.mjs, a screen: the worst scores were drawn and none tears); the gate scripts/skin-audit.mjs + skin-audit.test.mjs in npm test, against scripts/skin-audit.known.json (owned rows, only shrinks); Mario 64 decision (keeps its look, full PBR maps).
+- PR #2633, claude/space-kit-skins (stacked on #2618): kit/space's 23 palette files skinned; lib/three/kit.js draws a material whose manifest lists a metal-roughness map as standard PBR; C-137 pack declared 285 -> 289 MB.
+- PR #2646, claude/street-kit-remove (stacked on #2618): public/kit/street removed (nothing loads it).
+- PR #2654, claude/middle-earth-stone (stacked on #2618): Minas Tirith and Orthanc stone, worn by road/backdrop.js stoneOf and mapDiorama.js wear.
+
+MERGE ORDER: #2618 first, then #2633, #2646, #2654 in any order. All three edit scripts/skin-audit.known.json (different rows removed): on a conflict keep every removal.
+
+LEFT, in order
+1. Rick and Morty's set pieces (games/kenney, models/quaternius/props): their toon loaders keep only the colour map; handed to the R&M lane (session_01HdSkfF1gebbaEzzvjLmDmd). Note in docs/superpowers/left/asset-fidelity/.
+2. games/models/*-far (6): drawn with the near model's full maps by the Roll Out runner; bake the near maps into the files or teach the audit the pairing. Note in docs/superpowers/left/asset-fidelity/.
+3. The other lanes' rows in skin-audit.known.json (models lane: bwing, shuttle, gunboat, pickups, saucer; asset lane: galaxy/surface; living cast: universe/peoples).
+
+BLOCKERS: none. Traps: npm ci clears node_modules/.cache/model-skins (rerun python3 scripts/model-skin-sets.py, which downloads the scans again); each world's download test bounds map sizes (Mario 64 2.5 MB, Earth pack 6 MB, Cybertron 28/17 MB, C-137 pack).

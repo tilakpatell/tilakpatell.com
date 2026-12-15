@@ -25,8 +25,8 @@
 // module recolours per person. Credited in public/games/credits.json.
 //
 //   node scripts/meshy-peoples.mjs <step> [plan …]
-//   steps, in order: balance (free), body, ship, pieces (biped), check (1
-//   credit, the rig check), rig, clips (quadruped), fetch (free: the
+//   steps, in order: balance (free), body, ship, pieces (biped), remesh (the
+//   rigged two, under Meshy's rigging limit), check (1 credit, the rig check), rig, clips (quadruped), fetch (free: the
 //   results into the site), look (free: each file's size and triangles)
 //
 // Meshy's v2 routes throughout (v1's stop on 15 March 2027, `mode` with
@@ -42,6 +42,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { seeded } from '../src/lib/seeded.js';
+import { credits, modelBody } from './lib/meshy-spec.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TASKS = join(ROOT, 'scripts', 'meshy-peoples-tasks.json');
@@ -55,13 +56,12 @@ const ALONE = 'One creature, the whole body in frame, no base, no ground, no rid
 const CRAFT = 'One spacecraft alone, the whole craft in frame, no base, no stand, no pilot figure, no text, no logos.';
 const PIECE = 'The armour piece on its own, no body, no head, no mannequin, no stand, no text.';
 
-// plan → { rig: 'biped' | 'quadruped' | 'chain' | null, model, tris, tex,
+// plan → { rig: 'biped' | 'quadruped' | 'chain' | null, tris, tex,
 //   height (m, rigged) | length (m, its longest side), prompt, texture,
 //   pieces?: { name: { bone, bones?, pad, prompt } }, clips?: { name: action id }, bones?: chain joints }
 export const PLANS = {
   biped: {
     rig: 'biped',
-    model: 'latest',
     tris: 14000,
     tex: 1024,
     height: 1.95,
@@ -77,7 +77,6 @@ export const PLANS = {
   },
   quadruped: {
     rig: 'quadruped',
-    model: 'latest',
     tris: 12000,
     tex: 1024,
     height: 1.2,
@@ -88,7 +87,6 @@ export const PLANS = {
   },
   floater: {
     rig: null,
-    model: 'latest',
     tris: 6000,
     tex: 1024,
     length: 1,
@@ -97,8 +95,10 @@ export const PLANS = {
   },
   swarm: {
     rig: null,
-    model: 'meshy-t2.5',
-    tris: 700,
+    // (its thin wings hold the simplifier at about 4,300: that is the close cut, and `far`, a
+    // sloppy cut at the plan's 700, is what a cloud of them draws past arm's length)
+    tris: 4400,
+    far: 700,
     tex: 512,
     length: 1,
     prompt: `A small alien flying insect drone the size of a hand: a hard glossy beetle-like shell, four short stiff translucent wings spread wide, one large round glowing eye at the front, hooked mandibles, three pairs of short legs tucked under. Wings spread, seen from above at an angle. ${ALONE}`,
@@ -106,7 +106,6 @@ export const PLANS = {
   },
   serpent: {
     rig: 'chain',
-    model: 'latest',
     tris: 8000,
     tex: 1024,
     length: 1,
@@ -118,21 +117,19 @@ export const PLANS = {
 
 // plan → its people's ship family's first ship: a prop, painted per pilot
 export const SHIPS = {
-  biped: { model: 'meshy-t2.5', tris: 6000, tex: 1024, length: 1, prompt: `A heavy blunt alien gunship: a thick wedge-shaped hull of riveted dark armour plates, two stubby side wings each carrying a twin cannon, a small armoured cockpit slit near the front, two large round thrusters at the back. ${CRAFT}`, texture: 'Weathered dark olive-grey armour plates, rust-orange stripes on the wings, scorched gunmetal thrusters, a dim amber cockpit slit.' },
-  quadruped: { model: 'meshy-t2.5', tris: 5000, tex: 1024, length: 1, prompt: `A lean predatory alien interceptor: a long narrow needle hull like a stretched arrowhead, four thin forward-swept blade fins in an X at the back, a small dark canopy far forward, a cluster of three thin engines. ${CRAFT}`, texture: 'Smooth dark slate-blue hull, thin glowing teal lines along the fins, ivory leading edges, black canopy.' },
-  floater: { model: 'meshy-t2.5', tris: 5000, tex: 1024, length: 1, prompt: `A slow alien airship-like spacecraft: a large smooth rounded lens-shaped float on top, a small ribbed gondola hanging beneath on thin struts, long thin trailing antennae hanging down below it, soft organic curves. ${CRAFT}`, texture: 'Pale violet translucent-looking float with darker ribs, a mauve gondola, small glowing pink lights, antennae tipped in cyan.' },
-  swarm: { model: 'meshy-t2.5', tris: 5000, tex: 1024, length: 1, prompt: `An alien hive carrier spacecraft: a rounded segmented hull like a beetle's shell with many hexagonal hatches along its sides, short stiff wing vanes, a single large glowing eye-like sensor at the front. ${CRAFT}`, texture: 'Glossy dark bronze hull with an oily green sheen, hatches edged in black, one glowing red sensor.' },
-  serpent: { model: 'meshy-t2.5', tris: 5000, tex: 1024, length: 1, prompt: `A long sinuous alien spacecraft shaped like a sea serpent: a long segmented hull of linked rings tapering to a tail fin, a flat arrow-shaped prow with two pairs of small viewports, a row of short fins along its spine. Lying straight. ${CRAFT}`, texture: 'Iridescent deep teal hull plates shading to gold underneath, dark fins with glowing blue edges, pale gold viewports.' },
+  biped: { tris: 6000, tex: 1024, length: 1, prompt: `A heavy blunt alien gunship: a thick wedge-shaped hull of riveted dark armour plates, two stubby side wings each carrying a twin cannon, a small armoured cockpit slit near the front, two large round thrusters at the back. ${CRAFT}`, texture: 'Weathered dark olive-grey armour plates, rust-orange stripes on the wings, scorched gunmetal thrusters, a dim amber cockpit slit.' },
+  quadruped: { tris: 5000, tex: 1024, length: 1, prompt: `A lean predatory alien interceptor: a long narrow needle hull like a stretched arrowhead, four thin forward-swept blade fins in an X at the back, a small dark canopy far forward, a cluster of three thin engines. ${CRAFT}`, texture: 'Smooth dark slate-blue hull, thin glowing teal lines along the fins, ivory leading edges, black canopy.' },
+  floater: { tris: 5000, tex: 1024, length: 1, prompt: `A slow alien airship-like spacecraft: a large smooth rounded lens-shaped float on top, a small ribbed gondola hanging beneath on thin struts, long thin trailing antennae hanging down below it, soft organic curves. ${CRAFT}`, texture: 'Pale violet translucent-looking float with darker ribs, a mauve gondola, small glowing pink lights, antennae tipped in cyan.' },
+  swarm: { tris: 5000, tex: 1024, length: 1, prompt: `An alien hive carrier spacecraft: a rounded segmented hull like a beetle's shell with many hexagonal hatches along its sides, short stiff wing vanes, a single large glowing eye-like sensor at the front. ${CRAFT}`, texture: 'Glossy dark bronze hull with an oily green sheen, hatches edged in black, one glowing red sensor.' },
+  serpent: { tris: 5000, tex: 1024, length: 1, prompt: `A long sinuous alien spacecraft shaped like a sea serpent: a long segmented hull of linked rings tapering to a tail fin, a flat arrow-shaped prow with two pairs of small viewports, a row of short fins along its spine. Lying straight. ${CRAFT}`, texture: 'Iridescent deep teal hull plates shading to gold underneath, dark fins with glowing blue edges, pale gold viewports.' },
 };
 
-// What a step costs, as Meshy's pricing page lists it (2026-12-13): text-to-3D painted 30 on
-// the latest model and 15 on meshy-t2.5, a rig check 1, a rig 5, a library clip 3. (pure)
-const MODEL_COST = { latest: 30, 'meshy-t2.5': 15 };
+// What a step costs (scripts/lib/meshy-spec.mjs's credits: a model with 4K PBR maps and the 4K
+// geometry pass 35), a rig check 1, a rig 5, a library clip 3. (pure)
 export function costOf(step, plan) {
   const p = PLANS[plan];
-  if (step === 'body') return MODEL_COST[p.model];
-  if (step === 'ship') return MODEL_COST[SHIPS[plan].model];
-  if (step === 'pieces') return Object.values(p.pieces ?? {}).filter((x) => !x.from).length * MODEL_COST['meshy-t2.5'];
+  if (step === 'body' || step === 'ship') return credits();
+  if (step === 'pieces') return Object.values(p.pieces ?? {}).filter((x) => !x.from).length * credits();
   if (step === 'check') return p.rig === 'biped' || p.rig === 'quadruped' ? 1 : 0;
   if (step === 'rig') return p.rig === 'biped' || p.rig === 'quadruped' ? 5 : 0;
   if (step === 'clips') return 3 * Object.keys(p.clips ?? {}).length;
@@ -148,22 +145,30 @@ export function afford({ start, balance, cost, budget = BUDGET }) {
   return { ok: cost <= left && cost <= balance, spent, left };
 }
 
-const PAINT = { should_texture: true, texture_model: 'meshy-7', enable_pbr: false, texture_resolution: '2k', target_formats: ['glb'] };
-const body = (model, tris) => ({ ai_model: model, ...(model === 'latest' ? { should_remesh: true, topology: 'triangle' } : {}), target_polycount: tris });
-
-// What text-to-3D is asked for a body, a ship and a piece: shape and paint in one call. (pure)
+// What text-to-3D is asked for a body, a ship and a piece: shape and paint in one call, through the
+// floor every Meshy job keeps (scripts/lib/meshy-spec.mjs: meshy-7.5, the mesh as made, PBR maps at
+// 4K); the site cuts each to its plan's `tris` and `tex` itself (meshy-peoples-fetch.mjs). (pure)
 export const bodyBody = (plan) => {
   const p = PLANS[plan];
-  return { prompt: p.prompt, texture_prompt: p.texture, ...body(p.model, p.tris), ...(p.rig === 'biped' ? { pose_mode: 'a-pose' } : {}), ...PAINT };
+  return modelBody({ prompt: p.prompt, texture_prompt: p.texture, ...(p.rig === 'biped' ? { pose_mode: 'a-pose' } : {}) });
 };
 export const shipBody = (plan) => {
   const s = SHIPS[plan];
-  return { prompt: s.prompt, texture_prompt: s.texture, ...body(s.model, s.tris), ...PAINT };
+  return modelBody({ prompt: s.prompt, texture_prompt: s.texture });
 };
 export const pieceBody = (plan, name) => {
   const x = PLANS[plan].pieces[name];
-  return { prompt: x.prompt, texture_prompt: 'Dark gunmetal armour plate, scuffed and dented at the edges, dull rivets.', ...body('meshy-t2.5', 2500), ...PAINT };
+  return modelBody({ prompt: x.prompt, texture_prompt: 'Dark gunmetal armour plate, scuffed and dented at the edges, dull rivets.' });
 };
+// What a body Meshy rigs is remeshed to first: the mesh as made at the 4K geometry pass is millions
+// of triangles, and Meshy rigs 380,000 at most (its rig check, 2026-12-15, says remesh to 300,000
+// or fewer). The site still cuts the rigged body to its plan's `tris`. (pure)
+export const RIG_TRIS = 300000;
+export function remeshBody(plan, task) {
+  const p = PLANS[plan];
+  if (p.rig !== 'biped' && p.rig !== 'quadruped') throw new Error(`${plan} is not rigged by Meshy`);
+  return { input_task_id: task, target_polycount: RIG_TRIS, topology: 'triangle', target_formats: ['glb'] };
+}
 // What the rigger is asked: the biped on `meshyrig`, the 24-bone skeleton the clip library was
 // made on (v2's default is another), at its height; a quadruped as one. (pure)
 export function rigBody(plan, task) {
@@ -243,6 +248,22 @@ async function api(method, path, data) {
   return text ? JSON.parse(text) : {};
 }
 const idOf = (t) => t.result ?? t.id;
+// Meshy's v1 routes (the remesh and the rig check have no v2 ones), and a wait on one of their tasks
+async function v1(method, path, data) {
+  const r = await fetch(`${API.replace('/v2', '/v1')}${path}`, { method, headers, body: data ? JSON.stringify(data) : undefined });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`${method} ${path}: ${r.status} ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : {};
+}
+async function waitAt(path, label) {
+  for (let i = 0; ; i++) {
+    const task = await v1('GET', path);
+    if (task.status === 'SUCCEEDED') return task;
+    if (['FAILED', 'CANCELED', 'EXPIRED'].includes(task.status)) throw new Error(`${label}: ${task.status} ${task.task_error?.message ?? ''}`);
+    if (i % 6 === 0) console.log(`  ${label}: ${task.status} ${task.progress ?? 0}%`);
+    await sleep(5000);
+  }
+}
 async function wait(id, label) {
   for (let i = 0; ; i++) {
     const t = await api('GET', `/tasks/${id}`);
@@ -301,32 +322,45 @@ const STEPS = {
       s[n].pieces ??= {};
       for (const [name, x] of Object.entries(PLANS[n].pieces)) {
         if (x.from) continue;
-        s[n].pieces[name] ??= await pay(s, MODEL_COST['meshy-t2.5'], `${n} ${name}`, () => api('POST', '/text-to-3d', pieceBody(n, name)));
+        s[n].pieces[name] ??= await pay(s, credits(), `${n} ${name}`, () => api('POST', '/text-to-3d', pieceBody(n, name)));
         await save(s);
       }
       for (const [name, id] of Object.entries(s[n].pieces)) await thumb(await wait(id, `${n} ${name}`), `${n}-${name}`);
     }
   },
-  // the rig check (1 credit): whether Meshy reads the body as the plan it is, before 5 on a rig
-  // (the v2 check's page was not read on 2026-12-13: this is the v1 route the changelog gives)
+  // the remesh (rigged plans only) under Meshy's rigging limit, on its v1 route
+  async remesh(plans, s) {
+    for (const n of plans.filter((x) => costOf('rig', x))) {
+      if (!s[n].remesh) {
+        const now = await balance();
+        if (!afford({ start: (s._start ??= now), balance: now, cost: 5 }).ok) throw new Error(`${n} remesh: past the budget`);
+        s[n].remesh = idOf(await v1('POST', '/remesh', remeshBody(n, s[n].body)));
+        await save(s);
+        console.log(`${n} remesh asked`);
+      }
+      await waitAt(`/remesh/${s[n].remesh}`, `${n} remesh`);
+    }
+  },
+  // the rig check (1 credit): whether Meshy reads the remeshed body as the plan it is, before 5 on
+  // a rig; a task of its own on the v1 route, waited for
   async check(plans, s) {
     for (const n of plans.filter((x) => costOf('check', x))) {
       if (s[n].checked) continue;
+      if (!s[n].remesh) throw new Error(`${n}: remesh it first`);
       const now = await balance();
       if (!afford({ start: (s._start ??= now), balance: now, cost: 1 }).ok) throw new Error(`${n} check: past the budget`);
-      const r = await fetch(`${API.replace('/v2', '/v1')}/rigging/check`, { method: 'POST', headers, body: JSON.stringify({ input_task_id: s[n].body }) });
-      const out = await r.json();
-      console.log(`${n} check: ${r.status} ${JSON.stringify(out).slice(0, 300)}`);
-      const said = JSON.stringify(out).match(/biped|quadruped|other/i)?.[0]?.toLowerCase();
-      if (said !== PLANS[n].rig) throw new Error(`${n}: the rig check says ${said ?? 'nothing'}, not ${PLANS[n].rig}: make the body again (delete its entry)`);
-      s[n].checked = said;
+      const id = idOf(await v1('POST', '/rigging/check', { input_task_id: s[n].remesh }));
+      const out = (await waitAt(`/rigging/check/${id}`, `${n} check`)).result ?? {};
+      console.log(`${n} check: ${JSON.stringify(out).slice(0, 300)}`);
+      if (!out.riggable || out.animation_type !== PLANS[n].rig) throw new Error(`${n}: the rig check says ${out.animation_type ?? 'nothing'}${out.riggable ? '' : ', not riggable'}: ${(out.reasons ?? []).map((r) => r.code).join(', ')}`);
+      s[n].checked = out.animation_type;
       await save(s);
     }
   },
   async rig(plans, s) {
     for (const n of plans.filter((x) => costOf('rig', x))) {
       if (!s[n]?.checked) throw new Error(`${n}: run the rig check first`);
-      s[n].rig ??= await pay(s, 5, `${n} rig`, () => api('POST', '/rigging', rigBody(n, s[n].body)));
+      s[n].rig ??= await pay(s, 5, `${n} rig`, () => api('POST', '/rigging', rigBody(n, s[n].remesh ?? s[n].body)));
       await save(s);
       await wait(s[n].rig, `${n} rig`);
     }

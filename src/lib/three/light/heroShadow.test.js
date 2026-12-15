@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { SOFT, createHeroShadow, heroSignature, heroSphere, shadowBounds, shadowRoles, softTexels } from './heroShadow';
+import { SOFT, createHeroShadow, heroSignature, heroSphere, shadowBounds, shadowRoles, softTexels, BOTH_SIZE, STATION_REACH, fitOf, sizeFor } from './heroShadow';
 
 // three's own shadow camera, as DirectionalLightShadow.updateMatrices places it
 function shadowCamera(light, b) {
@@ -168,5 +168,24 @@ describe('shadowRoles', () => {
     expect(shadowRoles([hull.material, glass.material])).toEqual({ cast: false, receive: true });
     expect(shadowRoles([hull.material, glow.material])).toEqual({ cast: false, receive: false });
     expect(shadowRoles(null)).toEqual({ cast: false, receive: false });
+  });
+
+  it('frames a station that stands by the ship with it, one sphere round both, and the ship alone otherwise', () => {
+    const ship = { at: [0, 0, 0], r: 2 };
+    expect(fitOf(ship, null)).toEqual({ at: [0, 0, 0], r: 2, both: false });
+    // (far off: the ship alone)
+    expect(fitOf(ship, { at: [0, 0, 100 * STATION_REACH], r: 99 }).both).toBe(false);
+    // (by it: the sphere reaches both far sides, on the line between them)
+    const f = fitOf(ship, { at: [30, 0, 0], r: 20 });
+    expect(f.both).toBe(true);
+    expect(f.r).toBeCloseTo((30 + 2 + 20) / 2, 9);
+    expect(f.at[0] - f.r).toBeCloseTo(-2, 9);
+    expect(f.at[0] + f.r).toBeCloseTo(50, 9);
+    // (in its hangar, inside the station's sphere: the station's)
+    expect(fitOf(ship, { at: [3, 0, 0], r: 20 })).toEqual({ at: [3, 0, 0], r: 20, both: true });
+    // (the map grows on High alone while it frames both)
+    expect(sizeFor(2048, true)).toBe(BOTH_SIZE);
+    expect(sizeFor(2048, false)).toBe(2048);
+    for (const s of [512, 1024, 4096]) expect(sizeFor(s, true)).toBe(s);
   });
 });
