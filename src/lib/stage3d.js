@@ -20,7 +20,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
-import { LEVELS, budget, device, pixelRatio } from './device';
+import { LEVELS, budget, device, holdsSharp, pixelRatio } from './device';
 import { debugOn, debugPanel } from './debugPanel';
 import { guard } from './three/frameGuard';
 import { prepareScene, warmDraw } from './three/gpuWork';
@@ -284,7 +284,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
     if (o.high) u.uHigh.value.setRGB(...o.high);
   };
   // the ladder this scene has: its rungs from what it was given
-  const rungs = stageRungs({ full, occlusion: !!occlusionPass, bloom: !soft && !!fit.bloom, shadows: renderer.shadowMap.enabled, samples, smaa: !!smaaPass });
+  const rungs = stageRungs({ full, occlusion: !!occlusionPass, bloom: !soft && !!fit.bloom, shadows: renderer.shadowMap.enabled, samples, smaa: !!smaaPass, steady: holdsSharp() });
   const ladder = createLadder({ rungs });
   let k = 1; // the world's own sharpness (scale(k), lib/three/pace's step)
 

@@ -21,7 +21,6 @@ import {
 import { CATALOG } from './catalog';
 import { LOADOUT_KEY } from './outfit';
 import { tierItem } from './ships/tiers';
-import { GARAGE_KEY, HULL_KEY } from './shipyard/build';
 
 // a localStorage in memory, the shape saves.js reads and writes
 const memory = (init = {}) => {
@@ -353,14 +352,14 @@ describe('buying', () => {
     const { econ } = fresh();
     econ.earn('killCapital', 5);
     const paint = CATALOG['paint:paint:portal'];
-    const booster = CATALOG['part:booster:portal'];
+    const other = { ...paint, key: 'tier:xwing:engines:2', kind: 'tier', needs: {} }; // (the same id, another thing)
     expect(econ.buy({ ...paint, needs: {} })).toBe(true);
     expect(econ.owns(paint.key)).toBe(true);
-    expect(econ.owns(booster.key)).toBe(false);
-    expect(econ.canBuy({ ...booster, needs: {} }).ok).toBe(true);
+    expect(econ.owns(other.key)).toBe(false);
+    expect(econ.canBuy(other).ok).toBe(true);
     expect(econ.canBuy({ ...paint, needs: {} }).why).toBe('owned');
     // stock is everyone's: never for sale
-    expect(econ.canBuy(CATALOG['part:booster:stock']).why).toBe('owned');
+    expect(econ.canBuy(CATALOG['paint:paint:stock']).why).toBe('owned');
   });
 
   it('grants only strings', () => {
@@ -373,64 +372,32 @@ describe('buying', () => {
 });
 
 describe('the save', () => {
-  it('the migration grants what was fitted', () => {
+  it('the migration grants the paint on every crew’s ship, and nothing of the parts or garage builds an old save holds', () => {
     const init = {
       [LOADOUT_KEY]: {
         xwing: { booster: 'srb', paint: 'jedi' },
-        rv: { guns: 'fusion', shields: 'bogus' },
-        nobody: { booster: 'repulsor' },
+        rv: { guns: 'fusion', shields: 'bogus', paint: 'aws' },
+        nobody: { paint: 'rtx' },
       },
-      [HULL_KEY]: {
-        falcon: {
-          hull: 'hauler',
-          cockpit: 'visor',
-          wings: 'delta',
-          engines: 'quad',
-          tail: 'twinfin',
-          extras: 'dish',
-          seed: 4,
-        },
-        xwing: null,
-      },
-      [GARAGE_KEY]: { cruiser: { hull: 'needle', engines: 'ring' } },
+      'tp-universe-hull': { falcon: { hull: 'hauler', engines: 'quad', seed: 4 } },
+      'tp-universe-garage': { cruiser: { hull: 'needle', engines: 'ring' } },
     };
     const { econ } = fresh(init);
-    for (const key of [
-      'part:booster:srb',
-      'paint:paint:jedi',
-      'part:guns:fusion',
-      'module:hull:hauler',
-      'module:cockpit:visor',
-      'module:wings:delta',
-      'module:engines:quad',
-      'module:tail:twinfin',
-      'module:extras:dish',
-      'module:hull:needle',
-      'module:engines:ring',
-    ]) {
+    for (const key of ['paint:paint:jedi', 'paint:paint:aws']) {
       expect(econ.owns(key), key).toBe(true);
       expect(Object.hasOwn(CATALOG, key), key).toBe(true); // (the catalogue's keys)
     }
-    expect(econ.owns('part:shields:bogus')).toBe(false);
-    expect(econ.owns('part:booster:repulsor')).toBe(false); // (not a crew)
+    expect([...econ.owned].sort()).toEqual(['paint:paint:aws', 'paint:paint:jedi']);
+    expect(econ.owns('paint:paint:rtx')).toBe(false); // (not a crew)
     expect(econ.credits).toBe(0);
     expect(econ.spent).toBe(0);
   });
 
   it('migrateOwned reads the raw saves, and nothing from junk', () => {
-    expect(
-      migrateOwned({
-        loadouts: { xwing: { booster: 'srb' } },
-        hulls: { falcon: { hull: 'hauler' } },
-      }),
-    ).toEqual(expect.arrayContaining(['part:booster:srb', 'module:hull:hauler']));
-    expect(migrateOwned({ loadouts: 'junk', hulls: [1, 2], garage: 7 })).toEqual([]);
+    expect(migrateOwned({ loadouts: { xwing: { booster: 'srb', paint: 'aws' } } })).toEqual(['paint:paint:aws']);
+    expect(migrateOwned({ loadouts: 'junk' })).toEqual([]);
     expect(migrateOwned()).toEqual([]);
-    expect(
-      migrateOwned({
-        loadouts: { xwing: { booster: 'srb' }, rv: { booster: 'srb' } },
-      }).filter((id) => id === 'part:booster:srb'),
-    ).toHaveLength(1);
+    expect(migrateOwned({ loadouts: { xwing: { paint: 'aws' }, rv: { paint: 'aws' } } })).toEqual(['paint:paint:aws']);
   });
 
   it('a corrupt save reads as a fresh wallet', () => {

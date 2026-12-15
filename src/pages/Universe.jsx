@@ -50,7 +50,8 @@ import { createPayLedger } from '../components/universe/earnRules';
 import { pocketOf, registerPocket } from '../components/expanse/pocket';
 import { createRegistry } from '../components/worlds/registry';
 import { useTouring } from '../components/tour/useTouring';
-import { localSaves, worldStore } from '../runtime';
+import { localSaves, runtime, worldStore } from '../runtime';
+import { createDescent } from '../components/universe/landing/descent';
 import FlightBackdrop from '../components/universe/menu/FlightBackdrop';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
@@ -129,7 +130,9 @@ const fetchAhead = (to, three) => {
 // there (nav.js: hyperspeed, super speed or cruise; kept between visits),
 // which is how picking a place anywhere else on the page goes too.
 export default function Universe({ ask = false }) {
-  const { pathname, search } = useLocation();
+  const { pathname, search, state: routeState } = useLocation();
+  // (come back up out of a generated planet, from its ground: the ship starts over that planet's air, climbing on)
+  const risen = routeState?.from === 'fly';
   const atRoot = pathname === '/';
   // a pocket universe (/universe?seed=marble): the Expanse past the rim made
   // from its own seed, and kept on /worlds (expanse/pocket.js)
@@ -184,7 +187,7 @@ export default function Universe({ ask = false }) {
   const [ship, setShip] = useState(() => parseShip(local.get(SHIP_KEY)));
   const crew = crewById(ship);
   const online = useOnline(); // (OnlineProvider, above the pages: the link stays up off the map)
-  const { setKind, setLoadout, setBuild: tellBuild } = online;
+  const { setKind, setLoadout } = online;
   useEffect(() => setKind(ship), [setKind, ship]);
   // (the crew's own jump and Rick's portal, which any ship flies into here, fetched as the map opens: jumps/styles.js)
   useEffect(() => {
@@ -212,14 +215,12 @@ export default function Universe({ ask = false }) {
   // (a level is paid for once a visit: lost and won back with a shot at the
   // law and a hunter down, it's no living)
   const [stood] = useState(createPayLedger);
-  // what each ship's fitted with in the hangar (kept between visits): the
-  // paint job and parts it flies with, while they're still earned
+  // each ship's paint job (kept between visits), while it's still earned
   const { unlocked, unlock } = useAchievements();
-  // (the loadouts, hulls and garage builds, the Shipyard's door and what Apply and a sale do: shipyard/useShipyardPage.js, which the galaxy uses too)
-  const { loadout, build, tune, garage, dropped, yard, setYard, applyDraft, sellPart, yardNote, live, yardSaves } = useShipyardPage({ ship, unlocked });
+  // (the paint jobs, the Shipyard's door and what Apply does: shipyard/useShipyardPage.js, which the galaxy uses too)
+  const { loadout, yard, setYard, applyDraft, yardNote, live } = useShipyardPage({ ship, unlocked });
   const { fx: skillFx, picks: powerPicks } = useSkills(); // (the skill tree's effects and the powers picked, the Hangar's: on the ship as its loadout is)
   useEffect(() => setLoadout(loadout), [setLoadout, loadout]);
-  useEffect(() => tellBuild?.(build), [tellBuild, build]);
   // the Hangar's tab, the one last used (this browser's: hangarRules.js's TAB_KEY)
   const [hangarTab, setHangarTabState] = useState(() => readTab(local.get(TAB_KEY)));
   const setHangarTab = useCallback((t) => {
@@ -656,7 +657,27 @@ export default function Universe({ ask = false }) {
   // through, and a moment on (landPlan's) the route goes, with the planet's row and that cloud in its state. Should the scene
   // give up before the route was asked for (the page never went), the fade lifts and the ship flies on; once asked, the router is
   // on its way to the flight's page and the page stays covered till it comes. A turn-back from a giant is the scene's own line.
+  // The one-shot way down (universe/landing/descent.js): from the dive's first frame the flight's world is made behind it, the dive
+  // holding in its cloud till that is ready; then the world changes under the cloud and the route goes, the flight's page adopting
+  // a world already drawing. No loading card. Where it can't be (less motion, a touch screen, which keeps one world at a time, a
+  // handover that fails), the dive hands off as it always has, below.
+  const descentWith = useRef(null);
+  descentWith.current = { navigate, reduced };
+  const descent = useRef(null);
+  descent.current ??= createDescent({
+    runtime,
+    handle: () => map.current,
+    reduced: () => descentWith.current.reduced,
+    can: () => !window.matchMedia?.('(hover: none) and (pointer: coarse)').matches,
+    ahead: (to) => pageAhead(to),
+    go: (to, state) => {
+      asked.current = true;
+      descentWith.current.navigate(to, { state });
+    },
+  });
+  useEffect(() => () => descent.current?.stop(), []);
   const landed = (e) => {
+    descent.current.heard(e);
     setDiving((was) => divingNow(was, e));
     const a = landAction(e, { asked: asked.current });
     if (a?.leave && !leaving) {
@@ -932,7 +953,7 @@ export default function Universe({ ask = false }) {
           live={map.current.live}
           onTravel={shut((id, d, o) => travel(id, d, o))}
           onHelm={(pose) => Boolean(map.current.moveTo?.(pose))}
-          fit={{ build, loadout }}
+          fit={{ loadout }}
           onEnter={shut(enterDest)}
           onTour={shut(startTour)}
           onWhole={shut(() => {
@@ -967,7 +988,6 @@ export default function Universe({ ask = false }) {
         leaving={Boolean(leaving)}
         ship={ship}
         loadout={loadout}
-        build={build}
         onShip={pickShip}
         onHangar={() => {
           setHangarTab('shipyard');
@@ -1009,8 +1029,6 @@ export default function Universe({ ask = false }) {
         onControls={setControls}
         ship={ship}
         loadout={loadout}
-        build={build}
-        tune={tune}
         skillFx={skillFx}
         powerPicks={powerPicks}
         canFit={Boolean(ship)}
@@ -1024,6 +1042,7 @@ export default function Universe({ ask = false }) {
         onLand={enter}
         onCrash={crashInto}
         startAt={wonder ?? place}
+        risen={risen && Boolean(place)}
         onLive={setMapState}
       />
       {pocket.pocket && !leaving && (
@@ -1054,11 +1073,7 @@ export default function Universe({ ask = false }) {
             ship={ship}
             shipName={crew?.ship ?? ''}
             live={live}
-            lastBuild={garage[ship] || null}
-            saves={yardSaves}
-            dropped={dropped}
             onApply={applyDraft}
-            onSell={sellPart}
           />
         </Suspense>
       )}
@@ -1076,7 +1091,6 @@ export default function Universe({ ask = false }) {
           enabled={menuOk}
           ship={ship}
           loadout={loadout}
-          build={build}
           picks={powerPicks}
           carry={skillFx?.carry}
           fx={skillFx}
@@ -1091,11 +1105,7 @@ export default function Universe({ ask = false }) {
           hangarTab={hangarTab}
           onHangarTab={setHangarTab}
           live={live}
-          lastBuild={garage[ship] || null}
-          saves={yardSaves}
-          dropped={dropped}
           onApply={applyDraft}
-          onSell={sellPart}
           onShip={pickShip}
           onFly={fromMenu((id) => travel(id, drive))}
           dockMarket={dockMarketOf()}

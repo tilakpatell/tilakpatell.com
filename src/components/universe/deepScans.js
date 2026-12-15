@@ -17,6 +17,18 @@ export const DEEP_SCANS = Object.freeze({
 // Exclusively owned textures. Evicting a scan must never free a shared
 // material belonging to another world. At most one body is resident and
 // one file being decoded, even through a run of successive jumps.
+// A scan baked from measured data (scripts/real-maps.mjs: the brightness of
+// the Moon's LROC mosaic, Mars's Viking mosaic and Mercury's MESSENGER one)
+// is read in place of Astra's file of that name.
+const MEASURED = Object.freeze(Object.fromEntries(['moon', 'mars', 'mercury'].map(name => [name, '/textures/universe/scan-' + name + '.webp'])));
+// `size`: the scan's own (4,096, Mars 8,192) for a capable desktop, or a
+// smaller level of the same scan for a lighter one: 2,048 at Mid, 1,024 at
+// Low (public/textures/universe/scans/, cut by scripts/real-maps.mjs), so
+// every level's deep worlds wear their scan.
+export const scanFile = (name, size = 4096) => size < 4096
+  ? '/textures/universe/scans/' + name + (size === 2048 ? '-md' : '-sm') + '.webp'
+  : MEASURED[name] ?? '/astra/explorer/assets/' + name + '.webp';
+
 const read = url => new THREE.TextureLoader().loadAsync(url);
 const release = slot => {
   slot.value?.dispose();
@@ -26,8 +38,12 @@ const release = slot => {
 export function createDeepScans({ renderer, tier, signals = device(), load = read }) {
   const limit = renderer?.capabilities?.maxTextureSize ?? 0;
   const ample = signals.memory == null ? signals.detail === 'ultra' : signals.memory >= 8;
-  const enabled = (tier === 'high' || tier === 'ultra') && (signals.detail === 'high' || signals.detail === 'ultra')
+  const native = (tier === 'high' || tier === 'ultra') && (signals.detail === 'high' || signals.detail === 'ultra')
     && !signals.phone && !signals.saveData && (signals.memory == null || signals.memory >= 4) && limit >= 4096;
+  // A lighter device reads a smaller level of the same scans. One who asked
+  // to save data downloads none, and keeps the worlds' own paint.
+  const light = tier === 'low' || signals.detail === 'low' || limit < 2048 ? 1024 : 2048;
+  const enabled = !signals.saveData && limit >= 1024;
   const bodies = [];
   let current = null;
   let loading = false;
@@ -45,8 +61,8 @@ export function createDeepScans({ renderer, tier, signals = device(), load = rea
   async function request(visit, name, slot) {
     loading = true;
     try {
-      const texture = await load('/astra/explorer/assets/' + name + '.webp');
-      const size = name === 'mars' ? 8192 : 4096;
+      const size = !native ? light : name === 'mars' ? 8192 : 4096;
+      const texture = await load(scanFile(name, size));
       if (current !== visit || texture?.image?.width !== size || texture.image.height !== size / 2) {
         texture?.dispose();
         return;
@@ -66,7 +82,7 @@ export function createDeepScans({ renderer, tier, signals = device(), load = rea
     add(id, material, at) {
       if (gone || !enabled || !Object.hasOwn(DEEP_SCANS, id)) return;
       let name = DEEP_SCANS[id];
-      if (name === 'mars' && (limit < 8192 || !ample)) name = 'mercury';
+      if (native && name === 'mars' && (limit < 8192 || !ample)) name = 'mercury';
       const u = material.uniforms;
       material.defines.ASTRA_SCAN = 1;
       u.uScan = { value: null };

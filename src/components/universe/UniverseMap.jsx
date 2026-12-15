@@ -35,6 +35,7 @@ import SurveyRadar from './explore/SurveyRadar';
 import '../../runtime/hud/hud.css';
 import '../../runtime/hud/cluster.css';
 import Abilities from '../../runtime/hud/Abilities.jsx';
+import LookPad from '../../runtime/hud/LookPad.jsx';
 import FlightHud from '../../runtime/hud/flight/FlightHud.jsx';
 import GunnerHud from './ride/GunnerHud.jsx';
 import Prompt from '../../runtime/hud/Prompt.jsx';
@@ -70,7 +71,7 @@ const FOOT_ABILITIES = [
   { slot: 'second', key: 'V' },
 ];
 
-export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, covered = false, quiet = false, controls, onControls, ship, loadout, build = null, tune = null, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
+export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen, covered = false, quiet = false, controls, onControls, ship, loadout, canFit = false, hangar = false, onHangar, net = null, onEvent, onLand, onCrash, drive = 'super', charting = false, onMap, startAt = null, risen = false, universe = null, pocket = false, pocketName = null, skillFx = null, powerPicks = null, onLive = null }) {
   const labels = useRef({});
   const tags = useRef(null);
   const stick = useRef(null);
@@ -110,6 +111,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [landable, setLandable] = useState(null);
   const [phoneNear, setPhoneNear] = useState(false); // at the phone in the Vault (phone.js): a touch button to pick it up
   const [footHint, setFootHint] = useState(false);
+  const [aboard, setAboard] = useState(false); // (walking your own ship's decks, aboard/: the way back is its turbolift)
   const [stall, setStall] = useState(null); // (a stall's dialog open, walking a station: scene.js's 'stall', { spot, dest, vendor })
   // landing at a home station (places/homeBays.js): the way asked as the ship runs in ('homeWay'), the station walked
   // ({ id, colour }, from 'foot' out) and an exhibit's card open in it ('homeCard', { id, slot }), the walk held
@@ -166,8 +168,6 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       selected,
       ship,
       loadout,
-      build,
-      tune,
       tiers,
       skillFx, // (the skill tree's effects and the powers picked: hangar/skills's, the page's)
       powerPicks,
@@ -194,6 +194,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       drive,
       charting,
       startAt,
+      risen, // (startAt is the way back up out of that planet's flight: the ship over its air, climbing on, arrival/rise.js; read once, at the spawn)
       onPick: onSelect,
       onOpen,
       onLand,
@@ -223,6 +224,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       if (e.type === 'foot' && e.id === 'out') {
         setOnFoot(true);
         setInStation(e.where === 'station');
+        setAboard(Boolean(e.aboard));
         setFootHint(true);
         setHomeIn(e.home ? { id: e.home, colour: e.colour } : null);
       }
@@ -302,10 +304,10 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   }, [on, reduced, ship]);
   // the ship's own model on its way as soon as the ship's known, beside the
   // map's code rather than after it, so the first frame has it (./shipLoad.js;
-  // the scene takes it; a garage build has none)
+  // the scene takes it)
   useEffect(() => {
-    if (meant && ship && !build) import('./shipLoad').then((m) => m.shipAhead(ship), () => {});
-  }, [meant, ship, build]);
+    if (meant && ship) import('./shipLoad').then((m) => m.shipAhead(ship), () => {});
+  }, [meant, ship]);
   // and the one the cockpit seats you in, while you sit there: a replay keeps
   // flying its ship until the flash (pages/Universe's tp:board), and the
   // model it comes out in is ready by then rather than fetched from it
@@ -336,6 +338,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       live: on,
       dive: (id) => view.current?.dive?.(id) ?? 0,
       undive: () => view.current?.undive?.() ?? false, // (back on the map before the world went up: the dive let go, ./dive.js)
+      // (the one-shot way down onto a generated planet: the box its world is made in behind the dive, and the dive held, let go and given back: landing/sceneLanding.js)
+      host: () => host.current,
+      landHold: (id) => view.current?.landHold?.(id) ?? false,
+      landRelease: (id) => view.current?.landRelease?.(id) ?? false,
+      landFree: (id) => view.current?.landFree?.(id) ?? false,
+      landWorld: (to, st, o) => view.current?.landWorld?.(to, st, o) ?? Promise.resolve(null),
       shipDress: () => view.current?.shipDress?.() ?? null, // (what the ship was dressed from: the entry cutscene dresses it the same)
       escape: () => view.current?.escape?.() ?? false,
       whole: () => view.current?.whole?.() ?? false,
@@ -355,7 +363,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       nearby: (max) => view.current?.nearby?.(max) ?? [],
       chart: (q) => view.current?.chart?.(q) ?? null, look: { place: (id) => view.current?.look?.place(id) ?? null, park: (id, from) => view.current?.look?.park(id, from) ?? null }, // (what the nav map's chart shows of them, and lane 3's lookup, which never fetches)
     };
-  }, [handle, on, view]);
+  }, [handle, host, on, view]);
   // whether a scene runs to find a link's place: live, still loading, or flat (3D off, failed or lost)
   useEffect(() => {
     onLive?.(meant ? (on ? 'live' : 'loading') : 'flat');
@@ -374,7 +382,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   // the touch buttons (FlightHud's grid: the held ones keep the finger till it lifts, so a thumb that drifts off doesn't let go)
   // (in a station there's no gun, and the view is your own eyes: the scene's swap() there)
   const buttons = {
-    fire: inStation ? null : (x) => view.current?.fire?.(x),
+    fire: inStation && !aboard ? null : (x) => view.current?.fire?.(x), // (aboard your own ship: a lead's lightsaber, scene.js's fire)
     boost: (x) => view.current?.boost?.(x),
     climb: (x) => view.current?.climb?.(x),
     // (the slide rocker, while the flight settings' A and D is Strafe: controls.js's steerInput)
@@ -483,10 +491,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                       className="universe-prompt"
                       aria-live="polite"
                       onClick={(e) => {
-                        // (a touch screen has no E: there the line of a thing or a planet near enough does what E does, thumbs.css lets a finger at it)
-                        if (e.currentTarget.dataset.key !== 'E') return;
-                        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }));
-                        window.dispatchEvent(new KeyboardEvent('keyup', { key: 'e' }));
+                        // (a touch screen has no E: there the line of a thing or a planet near enough does what E does, thumbs.css lets a finger at it;
+                        // nor an L, a ship with decks' way below: aboard/)
+                        const key = e.currentTarget.dataset.key;
+                        if (key !== 'E' && key !== 'L') return;
+                        window.dispatchEvent(new KeyboardEvent('keydown', { key: key.toLowerCase() }));
+                        window.dispatchEvent(new KeyboardEvent('keyup', { key: key.toLowerCase() }));
                       }}
                     />
                     {/* (hidden until the crew are down on a planet with a world: the scene says when, and what it's called) */}
@@ -507,6 +517,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <>
                     {!onFoot && touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} picks={powerPicks} carry={skillFx?.carry} planet />}
                     {!onFoot && touch && <div ref={aids} className="universe-aids" hidden />}
+                    {/* (on foot, the look pad: the thumb turns you as the mouse does, lib/footCamera.js) */}
+                    {onFoot && touch && <LookPad className="universe-lookpad" onLook={(dx, dy) => view.current?.padLook?.(dx, dy)} />}
                     {onFoot && !inStation && touch && <Abilities slots={FOOT_ABILITIES} rootRef={abilitiesEl} onPress={(slot, down) => view.current?.ability?.(slot, down)} />}
                     {onFoot && (
                       <button type="button" className="universe-out" onPointerDown={(e) => (e.preventDefault(), view.current?.out?.())} onContextMenu={(e) => e.preventDefault()}>
@@ -552,7 +564,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 </div>
               )}
               {onFoot && looking?.mode === 'lock' && !looking.locked && !stall && <Prompt k="" verb={LOOK_PROMPT} className="universe-look" onClick={() => view.current?.lookLock?.()} />}
-              {onFoot && footHint && <FootHint inStation={inStation} pad={pad} />}
+              {onFoot && footHint && <FootHint inStation={inStation} pad={pad} aboard={aboard} />}
               {homeWay && !onFoot && (
                 <Suspense fallback={null}>
                   <HomeWay way={homeWay.way} name={homeWay.name} colour={homeWay.colour} hands={pad ? 'pad' : touch ? 'touch' : 'keys'} onPick={(w) => view.current?.homeWay?.(w)} />

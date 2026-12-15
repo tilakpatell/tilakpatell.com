@@ -83,7 +83,7 @@ export const PICK_A_SHIP = 'Pick a ship to fly out to it.';
 
 // The crew's ships by name, as the scene says them on foot: the parked ship's
 // label, and the prompt to get back in.
-export const SHIP_NAMES = { rv: 'The RV', cruiser: 'The cruiser', xwing: 'The X-wing', falcon: 'The Falcon' };
+export const SHIP_NAMES = { rv: 'The RV', cruiser: 'The cruiser', xwing: 'The X-wing', falcon: 'The Falcon', destroyer: 'The Star Destroyer' };
 
 // flying through a planet's rings (ringScene.js): its line on the HUD
 export const RING_WORDS = {
@@ -117,6 +117,9 @@ export const FOOT_WORDS = {
   back: (ship, m) => `${ship ?? 'The ship'} · ${m}`,
   walk: 'Walk',
   harvest: 'Harvest', // (a generated planet's resources into the hold: useGroundHarvest)
+  // (the planet flight's walk: the other one of the crew, and the portal gun in the hand)
+  swap: (name) => `Play ${name}`,
+  fire: 'Fire the portal gun',
 };
 
 // Docking into a station's bay (places/dockScene.js): E at a station you're
@@ -133,6 +136,16 @@ export const COUNTER = Object.freeze({
   }),
 });
 
+// your own ship's decks (aboard/): down from the bridge by turbolift, and back up to it
+export const ABOARD_WORDS = {
+  below: 'Go below',
+  wait: 'The turbolift is coming',
+  down: (ship) => `Turbolift · ${ship}`,
+  ready: 'Making the deck ready',
+  up: 'Turbolift · the bridge',
+  bridge: 'Take the turbolift to the bridge',
+  failed: 'The turbolift is out: back to the bridge',
+};
 export const DOCK_WORDS = {
   dock: (station) => `Dock · ${station}`,
   docking: (station) => `Docking · ${station}`,

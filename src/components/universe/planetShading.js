@@ -94,9 +94,10 @@ export function halo(radius, color, seg, light = LIGHT) {
 // cities' lights on the night side: both follow the sun. The rim lights up
 // round the whole limb as the sun comes round behind the planet (its air lit
 // from behind), and the night side takes the sky's light: its ground's own
-// colours, a seventh of the full sun's (the key's over π, as three's Lambert
-// has it) in a cool tint, so a planet seen from its dark side is a dim world,
-// not a black disc. Not under Dot Matrix's four greens (ditherShade, already
+// colours at a fiftieth of the full sun's (the key's over π, as three's Lambert
+// has it), all but neutral: dark, as a camera exposed for the day side has it
+// (lib/three/nightSide.js). The rim keeps a thirtieth of itself on the night
+// side, the air's own glow, where it kept a fifth. Not under Dot Matrix's four greens (ditherShade, already
 // on it): its dark side is the darkest green, as a Game Boy draws it.
 export const NIGHT_LIGHT = nightLight(KEY / Math.PI);
 // (`lift`: false where the light on its night side is its ground's own, lib/three/bodyLight.js's `night`)
@@ -128,7 +129,7 @@ export function airGlow(mat, color, { night = null, sun = LIGHT, lift = !mat.use
           float day = dot(nonPerturbedNormal, sunV);
           float rim = pow(1.0 - saturate(dot(nonPerturbedNormal, normalize(vViewPosition))), 3.0);
           float behind = backlitOf(dot(-normalize(vViewPosition), sunV));
-          totalEmissiveRadiance += uRimColor * rim * uRimStrength * (0.2 + 0.8 * smoothstep(-0.3, 0.6, day) + ${NIGHT.rim.toFixed(2)} * behind);
+          totalEmissiveRadiance += uRimColor * rim * uRimStrength * (0.03 + 0.97 * smoothstep(-0.3, 0.6, day) + ${NIGHT.rim.toFixed(2)} * behind);
           ${lift ? 'totalEmissiveRadiance += diffuseColor.rgb * uNightLight * nightOf(day);' : ''}
           ${night ? 'totalEmissiveRadiance += texture2D(uNight, vMapUv).rgb * 1.5 * smoothstep(0.12, -0.3, day);' : ''}
         }`,
@@ -321,10 +322,24 @@ export function groundHooks(mat, { clouds, alpha, detail, rough }) {
 // glint where it's glossy (its seas), as the show draws one; and, with `ink`,
 // its limb inked: darkened by pow(1 − n·v, ink) × 0.8, so it's outlined like
 // everything else in the show. Composes after any hook already on it.
-export function celShade(mat, { bands = [0.55, 0.15], levels = [1, 0.72, 0.45], ink = 8 } = {}) {
+// `light: false` (2026-12-14, the owner: the show's worlds keep their drawn design, “cartoon doesn't mean there
+// isn't proper PBR textures or lighting”): the drawing is the surface's, its flat colours and its ink, and the
+// light is the scene's. The bands are left out and three's own light loop stays, for a world lit by its own
+// star (lib/three/bodyLight.js, hooked after this: a terminator by the star's size, a night side by the sky,
+// a highlight where the surface is glossy); only the ink at its limb is kept.
+export function celShade(mat, { bands = [0.55, 0.15], levels = [1, 0.72, 0.45], ink = 8, light = true } = {}) {
   const f = (v) => v.toFixed(3);
   const prev = mat.onBeforeCompile;
   const prevKey = Object.hasOwn(mat, 'customProgramCacheKey') ? mat.customProgramCacheKey : null;
+  const inked = `${ink ? `outgoingLight *= 1.0 - 0.8 * pow(1.0 - saturate(dot(nonPerturbedNormal, normalize(vViewPosition))), ${f(ink)});` : ''}\n#include <opaque_fragment>`;
+  if (!light) {
+    mat.onBeforeCompile = (shader, renderer) => {
+      prev?.call(mat, shader, renderer);
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', inked);
+    };
+    mat.customProgramCacheKey = () => `cel-art${ink ? `-ink${ink}` : ''}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
+    return mat;
+  }
   mat.onBeforeCompile = (shader, renderer) => {
     prev?.call(mat, shader, renderer);
     shader.fragmentShader = shader.fragmentShader
@@ -360,7 +375,7 @@ export function celShade(mat, { bands = [0.55, 0.15], levels = [1, 0.72, 0.45], 
         #define RE_IndirectSpecular RE_IndirectSpecular_Cel`,
       )
       .replace('#include <lights_fragment_begin>', 'celEdge = max(length(fwidth(normal)), 1e-4) * 2.0;\n#include <lights_fragment_begin>')
-      .replace('#include <opaque_fragment>', `${ink ? `outgoingLight *= 1.0 - 0.8 * pow(1.0 - saturate(dot(nonPerturbedNormal, normalize(vViewPosition))), ${f(ink)});` : ''}\n#include <opaque_fragment>`);
+      .replace('#include <opaque_fragment>', inked);
   };
   mat.customProgramCacheKey = () => `cel${ink ? `-ink${ink}` : ''}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
   return mat;

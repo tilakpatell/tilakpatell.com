@@ -51,9 +51,8 @@
 // renderer (ctx.rt.gfx: the runtime sizes it and sets its sharpness) and
 // returns { ready, resize, render, update, setVisible, lowerQuality, fire,
 // boost, climb, seat, power, escape, jump, goTo, flyTo, dispose }.
-// Props: system (an id), ship (a crew id), loadout (what's fitted to it in
-// the universe map's hangar: outfit.js; its paint and parts, and how they
-// make it fly), controls, net, stick,
+// Props: system (an id), ship (a crew id), loadout (its paint job, from the
+// universe map's hangar: outfit.js), controls, net, stick,
 // shield, hud, powers (the power bar: PowerBar.jsx), tags, labels (refs, as the universe map's), stars (a ref:
 // the other systems' names, by id, moved over their stars), frozen,
 // onArrive(id, from) (a jump's come out at a system), onAt(goal id or null),
@@ -67,7 +66,7 @@ import * as THREE from 'three';
 import { prepareFlightCabin } from '../cockpit/flightCabin';
 import { capturePointer } from '../../lib/pointer';
 import { createFeel, feelGroups } from '../../lib/three/feel';
-import { HITSTOP, MAP_FEEL, atLeast, knockForce } from './mapFeel';
+import { HITSTOP, MAP_FEEL, knockForce } from './mapFeel';
 import { local as remembered } from '../../lib/hooks';
 import { plan as cockpitPlan } from '../cockpit/timeline';
 import { shipLight } from '../cockpit/rigLights';
@@ -91,9 +90,9 @@ import { bloomGroups } from '../../lib/three/bloom';
 import { LOOK } from './look';
 import { followRatio } from './drawnAt';
 import { houseOn } from '../../lib/three/house';
-import { OVERDRIVE, SHIP, TUNE, autopilot, cruiseOf, forward, noseOf, spawn, step } from '../universe/ship';
+import { OVERDRIVE, SHIP, autopilot, cruiseOf, forward, noseOf, spawn, step } from '../universe/ship';
 // (the universe map's flight, every map's: the chase camera, how fast feels, the model on the pose, the hands on the stick, the tiers, a glance)
-import { GLANCE, SCRAPE_SHAKE, catchUp, chaseViewOf, fightSteps, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, rushOf, scrapeK, scrapeSound, seatProbeLevel, steerInput } from '../universe/shared/rig';
+import { GLANCE, SCRAPE_SHAKE, catchUp, chaseViewOf, fightSteps, cockpitViewOf, coreStats, createSeatProbe, createSeatSky, createShipFollow, driveShip, feelSpeed, glanceShip, lensOf, poseShip, pulsedSpace, readSpeed, rushOf, scrapeK, scrapeSound, seatProbeLevel, shakeAtLeast, steerInput, boostingAt, dustToward, fadeFlare, fadeKick, flareShown } from '../universe/shared/rig';
 import { REAIM_MS, parkBehind, pilotSpace, reached } from '../universe/pilotGoal';
 import { createHunters } from '../universe/hunters';
 import { createShipHits, solidsWith } from '../universe/shipHits';
@@ -121,10 +120,10 @@ import { createGalaxyAids } from './aids';
 import { SIZE as PILOT_SIZE, createPilots } from '../universe/online/pilots';
 import { GUARD } from '../universe/online/protocol';
 import { paintById } from '../universe/paint';
-import { FASTEST, STOCK_LOADOUT, dormantLines, liveFx, readLoadout, statsOf } from '../universe/outfit';
-import { readBuildWire, readTune, tuneKey, writeBuild } from '../universe/shipyard/build';
+import { FASTEST, STOCK_LOADOUT, readLoadout, statsOf } from '../universe/outfit';
 import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { ARRIVAL, HUNTER_GLB, createModels } from './models';
+import { hunterModels } from './imperialFleet';
 import { createSky } from './sky';
 import { wildsSeen } from './skyBeacons';
 import { allWilds, wildsNear } from './wilds';
@@ -144,11 +143,11 @@ import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
 import { alignInput, paceOf } from '../../lib/flight/jump';
-import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createStruck, createUniqueArms, difficultyOf, fan, nextBarrel, picksFor, shotLook } from '../universe/shared/flying';
+import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createSliver, createGalaxyPowers, createRounds, createShipExhaust, createShots, createStruck, createUniqueArms, difficultyOf, fan, muzzleOf, picksFor, shotLook } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
 import { effectsFor } from './warEffects';
-import { CABS } from './cabs';
+import { CABS, hasCab, seatFor } from './cabs';
 import { blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
 import { REST_PITCH, SIT, seatControls } from '../../lib/flight/seatControls';
 import { warNow } from './warState';
@@ -358,7 +357,7 @@ export async function create(canvas, ctx) {
   // the system's black hole, if it has one (holes.js): drawn and traced (holeDraw.js), and its hold on you (holeFlight.js)
   const holeDraw = createHoleDraw(scene, { post, small, tier });
   const holeFlight = createHoleFlight({ hum: wellSound });
-  const fleet = createFleet({ build: buildGalaxyShip, glb: HUNTER_GLB });
+  const fleet = createFleet({ build: buildGalaxyShip, glb: hunterModels(HUNTER_GLB) });
   fleet.prepare = (o) => warm(o);
   // (a black hole here takes them as it takes you: the map's wells, holes.js)
   const holeWell = (x, y, z) => (state.hole ? pullAt(x, y, z, state.hole.well) : null);
@@ -463,10 +462,8 @@ export async function create(canvas, ctx) {
     jump: null, // { to, from, phase, age, dir, dur }
     aim: null, // { id, angle }: the star the nose is on, if it's on one
     courseSaid: false,
-    loadout: readLoadout(ctx.loadout ?? STOCK_LOADOUT), // what's fitted in the hangar
-    build: null, // the garage build flown in place of the stock hull (universe/shipyard), or null
-    tune: {}, // the crew's own ship tuned with modules ({ slot: module id }); applies while the hull is the stock one
-    stats: statsOf(null, STOCK_LOADOUT), // and what it does to how it flies
+    loadout: readLoadout(ctx.loadout ?? STOCK_LOADOUT), // its paint job, from the hangar
+    stats: statsOf(null), // and what it does to how it flies
     tiers: {}, // the crew's tiers, Mk I to V (the page's, from the wallet: ships/tiers.js), as on the universe map
     core: coreStats(null), // and what they do (ships/profiles.js's coreStats; setCores): its engines, its agility, its pulse drive's tier
     catchUp: 1, // the ship's step kept on the wall clock on a slow device (handling.js's catchUp), as the universe map's
@@ -530,7 +527,7 @@ export async function create(canvas, ctx) {
   const sightIn = { speed: AIM.bolt, life: AIM.life, help: () => powers.aim(controls()), tracks: (t) => Boolean(hunters?.targets.includes(t) || lockWar.includes(t)) || performance.now() - state.lastShot < TRACK_AFTER_SHOT, ahead: (t) => sightStep.n * sightStep.each * (hunters?.targets.includes(t) ? powers.mods.slow : 1), foes: foeBuf, device: () => aimHand({ pad: padInUse(), coarse }) }; // (the help is the aiming hand's: targeting.js's ASSIST_BY)
   const flying = () => Boolean(state.ship);
   // (the ship the crossing home takes with it, through the gate home: hyperspace3d/rideShip.js, lib/jumpShip.js)
-  const unsetJumpShip = setJumpShip(() => (state.model && flying() ? { object: state.model.pivot, engines: state.model.engines } : null));
+  const unsetJumpShip = setJumpShip(() => (state.model && flying() ? { object: state.model.pivot, engines: state.model.engines, kind: state.kind } : null));
   // come in by the map's great portal, the overlay drops out of hyperspace into the system
   // (hyperspace3d/reversion.js): the first ship waits for it to hand over (lib/emerge.js), and comes
   // out under its flash where its ride ship was, the gate behind it, with no drop out of its own
@@ -673,9 +670,8 @@ export async function create(canvas, ctx) {
     if (!engine) engine = shipEngine(state.kind);
   };
 
-  // What's fitted in the hangar (the universe map's, outfit.js): the paint
-  // job the ship wears (paint.js), on its hull and in its shots; the parts
-  // bolted on, and what they do to how it flies (state.stats, ship.js's tune)
+  // The paint job the ship wears (the universe map's hangar, outfit.js,
+  // paint.js), on its hull and in its shots
   const coat = () => paintById(state.loadout.paint);
   const dress = () => {
     if (!state.kind) return;
@@ -684,12 +680,11 @@ export async function create(canvas, ctx) {
     exhaust.paint(paint.glow ?? null, state.tiers.engines);
     rounds.setColor(arsenalOf(state.kind).heavy);
   };
-  // What the ship does, from what's fitted, the tune, the skills and its
-  // tiers, as on the universe map: the core (its tiers on its own Mk I) and
+  // What the ship does, from the skills and its tiers, as on the universe map: the core (its tiers on its own Mk I) and
   // the space it flies at its pulse drive's tier made again with the stats
   const restat = () => {
-    state.core = coreStats(state.kind, state.tiers, { build: state.build });
-    state.stats = statsOf(state.kind, state.loadout, state.build, state.tune, state.fx, state.core);
+    state.core = coreStats(state.kind, state.tiers);
+    state.stats = statsOf(state.kind, state.fx, state.core);
     respace();
   };
   // The crew's tiers (the page's, from the wallet): only its numbers change
@@ -699,46 +694,19 @@ export async function create(canvas, ctx) {
     if (tiersKey(next) === tiersKey(state.tiers)) return;
     state.tiers = next;
     restat();
-    armory?.refit(state.loadout, armsFx()); // (a bigger reactor: a unique waiting on power may come live)
     exhaust.paint(coat().glow ?? null, state.tiers.engines);
-  };
-  const refit = () => {
-    restat();
-    if (state.kind && state.model) exhaust.fit(state.model.outfit(state.loadout));
   };
   const setLoadout = (raw) => {
     const next = readLoadout(raw ?? STOCK_LOADOUT);
-    const was = state.loadout;
-    if (Object.keys(next).every((k) => next[k] === was[k])) return;
+    if (next.paint === state.loadout.paint) return;
     state.loadout = next;
-    armory?.refit(next, armsFx(next));
-    if (next.paint !== was.paint) dress();
-    refit();
+    dress();
     ctx.invalidate();
-  };
-
-  // The garage build flown in place of the stock hull (or null): the ship
-  // built again when it changes, where it was.
-  const buildKey = (b) => (b ? writeBuild(b).join() : '');
-  const sameBuild = (b) => buildKey(b) === buildKey(state.build);
-  const setBuild = (raw) => {
-    if (sameBuild(raw)) return;
-    state.build = raw ? readBuildWire(writeBuild(raw)) : null;
-    if (state.kind) setShip(state.kind, true);
-  };
-
-  // The tune on the crew's own ship (shipyard/build.js's): only its numbers
-  // change, so the ship is not built again.
-  const setTune = (raw) => {
-    const next = readTune(raw);
-    if (tuneKey(next) === tuneKey(state.tune)) return;
-    state.tune = next;
-    restat();
   };
 
   // The skill tree's effects and the powers picked for each crew (the page's,
   // hangar/skills's useSkills): the ship's numbers, its guns and its powers
-  // made again when either changes (a new loadout's way: the line picked and
+  // made again when either changes (the line picked and
   // the rounds left carry over, and the same crew keeps its charge)
   const skillsKey = (fx, picks) => JSON.stringify([fx ?? {}, picks ?? null]);
   let skillsAt = skillsKey(state.fx, state.picks);
@@ -751,27 +719,22 @@ export async function create(canvas, ctx) {
     if (key === skillsAt) return;
     skillsAt = key;
     restat();
-    armory?.refit(state.loadout, armsFx());
+    armory?.refit(state.fx);
     powers.setCrew(state.kind, crewSkills(state.kind));
   };
 
-  // the ship's own model on its way, till it's mounted (or null: a garage
-  // build, a ship built whole, no ship): the veil stays up till it's in
+  // the ship's own model on its way, till it's mounted (or null: a ship
+  // built whole, no ship): the veil stays up till it's in
   // (prepare), so the galaxy's never shown with its stand-in hull
   let shipIn = null;
   const shipBy = performance.now() + 10000; // (no longer than the universe map waits for its own)
-  // (force: the same crew, built again: its garage build changed)
-  const setShip = (kind, force = false) => {
-    if (kind === state.kind && !force) return;
-    // (forced: the same crew, a new hull: only the model's made again)
-    const same = force && kind === state.kind;
-    if (!same) {
-      cancelJump('ship');
-      engine?.stop();
-      engine = null;
-      scraper?.stop();
-      scraper = null;
-    }
+  const setShip = (kind) => {
+    if (kind === state.kind) return;
+    cancelJump('ship');
+    engine?.stop();
+    engine = null;
+    scraper?.stop();
+    scraper = null;
     if (state.model) {
       exhaust.mount(null, null);
       struck.clear(state.model.pivot); // (the marks on it go with it, before its tree is disposed of: their plate and paint are the marks' own)
@@ -783,15 +746,13 @@ export async function create(canvas, ctx) {
     state.kind = kind;
     shipIn = null;
     powers.setCrew(kind, crewSkills(kind));
-    if (!same) {
-      state.kills = 0; // (a new ship, a new flight)
-      pickups.clear();
-      dropCab();
-      cabWanted = null;
-      if (kind && state.seat === 'cockpit') buildCab(kind);
-      // (else its cockpit's code asked for in an idle moment: the first V then waits on the building alone)
-      else if (kind) idle(() => !disposed && state.kind === kind && CABS[kind]?.().catch(() => {}));
-    }
+    state.kills = 0; // (a new ship, a new flight)
+    pickups.clear();
+    dropCab();
+    cabWanted = null;
+    if (kind && state.seat === 'cockpit') buildCab(kind);
+    // (else its cockpit's code asked for in an idle moment: the first V then waits on the building alone)
+    else if (kind) idle(() => !disposed && state.kind === kind && CABS[kind]?.().catch(() => {}));
     if (!kind) {
       state.ship = null;
       state.auto = null;
@@ -799,14 +760,12 @@ export async function create(canvas, ctx) {
       hunters?.clear();
       return;
     }
-    state.model = buildShip(kind, {}, { build: state.build });
+    state.model = buildShip(kind, {});
     scene.add(state.model.group);
     exhaust.mount(kind, state.model);
-    refit();
+    restat();
     dress();
-    if (state.build) {
-      // a garage build is whole as it is: no model to load over it
-    } else if (SHIP_MODELS[kind]) {
+    if (SHIP_MODELS[kind]) {
       const model = state.model;
       shipIn = loadHeroModel(heroFile(kind, SHIP_MODELS[kind]))
         .then((m) => m && (dropTransmission(m), warm(model.dress ? model.dress(m) : m).then(() => m))) // (the Falcon's glass, without its extra pass; in its paint before its shaders are made)
@@ -890,7 +849,7 @@ export async function create(canvas, ctx) {
   }
   const cabReady = () => Boolean(cab && cab.kind === state.kind);
   const setSeat = (seat) => {
-    if (seat === state.seat) return;
+    if (seat === state.seat || !hasCab(state.kind)) return; // (a ship with no cockpit, the Star Destroyer: V is not answered: cabs.js)
     state.seat = seat;
     remembered.set(SEAT_KEY, seat);
     state.view = seat;
@@ -923,7 +882,7 @@ export async function create(canvas, ctx) {
   // behind the ship, and from its seat: the universe map's (flightRig.js), written into viewTo
   // (leaning in on the ship from the frame V is pressed, seatSwap.js's stepLean; back at the speed eased, speedFeel's pace,
   // in the boost's streak and its surge: the Engine burn's, the ship leaping ahead as the boost lights)
-  const chaseView = () => chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean }, viewTo);
+  const chaseView = () => chaseViewOf(state.ship, camQ, { bias: state.bias, pace: speedFeel.look.pace, streak: state.streak, surge: state.surge ?? 0, lean: state.cabLean, size: state.model?.size, ...state.model?.chase }, viewTo); // (further off a bigger ship by its size: universe/scale.js's SHIP_SIZE)
   const cockpitView = () => cockpitViewOf(state.ship, camQ, EYE, viewTo);
   // after a crash: back and up from where it went in
   const crashView = () => {
@@ -1160,19 +1119,14 @@ export async function create(canvas, ctx) {
 
   // ── The guns ──
   // the universe's armoury (weapons.js, through shared/flying.js), as the
-  // universe map has it: the blaster, and the secondary and ordnance the
-  // loadout fits (stock: the spread and the heavy rack); R (Shift+R back) or
-  // 1 2 3 to change, or the touch screen's Weapon button. Each line fires at
-  // the ship's pace (its guns fitted, a rapid-fire pickup) times its own.
+  // universe map has it: the blaster, and the secondary and ordnance (stock:
+  // the spread and the heavy rack, or the unique the skill tree opened); R
+  // (Shift+R back) or 1 2 3 to change, or the touch screen's Weapon button.
+  // Each line fires at the ship's pace (its skills, a rapid-fire pickup)
+  // times its own.
   let armory = null;
-  // the skill tree's effects as the guns take them: only the live uniques open (outfit.js's liveFx: a unique part
-  // after a skill reset, or with no room on the reactor, is dormant, its line stock's, from the stock mouths)
-  const armsFx = (loadout = state.loadout) => {
-    state.asleep = dormantLines(state.kind, loadout, state.fx, state.build, state.tune, state.core);
-    return liveFx(state.kind, loadout, state.fx, state.build, state.tune, state.core);
-  };
   const arms = () => {
-    if (!armory || armory.kind !== state.kind) armory = Object.assign(createArmory(state.kind, state.loadout, armsFx()), { kind: state.kind });
+    if (!armory || armory.kind !== state.kind) armory = Object.assign(createArmory(state.kind, state.fx), { kind: state.kind });
     return armory;
   };
   const jitter = () => Math.random() * 2 - 1;
@@ -1180,7 +1134,7 @@ export async function create(canvas, ctx) {
   const fire = () => {
     const s = state.ship;
     const now = performance.now();
-    const g = state.stats; // (the guns fitted in the hangar: how fast, how hard; a rapid-fire pickup quicker still, and harder where the quickest they may fire holds it back)
+    const g = state.stats; // (the guns as the skills have them: how fast, how hard; a rapid-fire pickup quicker still, and harder where the quickest they may fire holds it back)
     pace(CADENCE[state.kind] ?? 0.18, g.cadence * pickups.mods().delay, FASTEST, gun);
     if (!s || props.frozen || state.crash || state.jump) return;
     const arm = arms();
@@ -1201,18 +1155,10 @@ export async function create(canvas, ctx) {
     }
     const [fx, fz] = forward(s.heading);
     const dir = sight.aim(nose(s), s, powers.aim(controls()).assist); // (Force Focus's help onto the game's ships only)
-    // from the part fitted for the line (the guns' barrels, the secondary's
-    // pods, the ordnance's launcher), each in turn; or the ship's own
-    const mods = state.model?.modules;
-    const asleep = state.asleep?.has(arm.line); // (a dormant unique's line: the stock shot from the stock mouths)
-    const mouths = (asleep ? null : mods?.muzzlesFor?.(arm.line)) ?? mods?.muzzles;
-    if (mouths?.length) {
-      state.model.pivot.localToWorld(shotAt.set(...mouths[nextBarrel((state.barrels ??= {}), arm.line, mouths.length)])); // (each line its own next mouth: weapons.js's nextBarrel)
-      mods.fire(asleep ? 'primary' : arm.line);
-    } else {
-      const side = state.kind === 'xwing' ? (state.side = -state.side) * 0.12 : 0;
-      shotAt.set(s.x + dir[0] * 0.16 - fz * side, s.y + dir[1] * 0.16, s.z + dir[2] * 0.16 + fx * side);
-    }
+    // from the ship's own guns (universe/weapons.js: the X-wing's wingtips in turn, the Star Destroyer's batteries either side of its tower)
+    const mouth = muzzleOf(state.kind);
+    const side = mouth.out ? (state.side = -state.side) * mouth.out : 0;
+    shotAt.set(s.x + dir[0] * mouth.ahead - fz * side, s.y + dir[1] * mouth.ahead, s.z + dir[2] * mouth.ahead + fx * side);
     const speed = AIM.bolt * w.speed + Math.max(0, s.speed);
     const punch = shotPunch(w, g, gun);
     let v = [dir[0] * speed, dir[1] * speed, dir[2] * speed];
@@ -1221,7 +1167,7 @@ export async function create(canvas, ctx) {
       rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: homingId(state.missile, state.lockTarget && sideOf(state.lockTarget) !== 'friend' ? state.lockTarget.id : null), look: shotLook(state.kind, arm.id) }); // (on a full missile lock only, never on a friend)
       state.kick = Math.max(state.kick, 0.4);
     } else {
-      guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch, damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { guns: state.loadout.guns, paint: coat() }) });
+      guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch, damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { paint: coat() }) });
       showBolts(); // (keys and touch fire between frames)
     }
     net?.shot(shotAt, v, w.code);
@@ -2236,7 +2182,7 @@ export async function create(canvas, ctx) {
     jumpRun.shape(m.group, noseOf(ship)); // (drawn out going into the jump and coming out of it: universe/jumpRun.js)
     if (jumpRun.look.shake > 0 && !reduced) state.shake = Math.max(state.shake, jumpRun.look.shake);
     const spool = state.jump && state.jump.phase !== 'align' ? 1 : 0;
-    driveShip(m, exhaust, engine, ship, input, { spool, dt, boosting: state.streak > 0.3, on: state.shown && !props.frozen && !document.hidden });
+    driveShip(m, exhaust, engine, ship, input, { spool, dt, streak: state.streak, warp: speedFeel.look.warp, on: state.shown && !props.frozen && !document.hidden });
   };
 
   // ── What goes on round you ──
@@ -2412,17 +2358,15 @@ export async function create(canvas, ctx) {
   const vitalsNow = { value: 100, max: 100, low: false };
   const clusterPart = { on: false, vitals: vitalsNow, arms: null, abilities: null };
   const speedPart = { v: 0, top: 1, boosting: false, set: null, nudging: false };
-  const armsNow = { name: '', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0, sleep: '', why: '' }; // (the record the cluster's arms are written into: armsView fills it each frame)
+  const armsNow = { name: '', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0 }; // (the record the cluster's arms are written into: armsView fills it each frame)
   const fillShield = () => {
     const on = flying() && !state.crash && !(state.jump && state.jump.phase !== 'align') && !props.frozen;
     const s = state.ship;
     clusterPart.on = on;
     vitalsNow.value = state.shield;
     vitalsNow.low = state.shield < 35;
-    clusterPart.arms = state.kind ? armsView(arms(), armsNow, state.asleep) : null; // (with a dormant unique's mark, lane 2's slice 9)
-    speedPart.v = Number.isFinite(s?.speed) ? s.speed : 0; // (never a NaN on the HUD)
-    speedPart.top = SHIP.boost * clamp(flightStats().boost ?? 1, TUNE.boost[0], TUNE.boost[1]) * pickups.mods().boost;
-    speedPart.boosting = Boolean(state.keys.boost || state.boostBtn) && speedPart.v > SHIP.cruise;
+    clusterPart.arms = state.kind ? armsView(arms(), armsNow) : null;
+    readSpeed(speedPart, s, { held: state.keys.boost || state.boostBtn, tune: flightStats(), mods: pickups.mods().boost }); // (speedLook.js, the universe map's)
     speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(flightStats()) : null; // (the throttle set's mark: only with Set it)
     speedPart.nudging = speedPart.set !== null && throttleSet.nudging; // (the touch stick moving it: the readout says SET)
     frame.cluster = clusterPart;
@@ -2612,7 +2556,7 @@ export async function create(canvas, ctx) {
     const want = Object.entries(AHEAD[f] ?? {});
     const next = () => {
       if (disposed) return;
-      const job = want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k));
+      const job = want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k) && fleet.builds(k));
       if (!job) return;
       const model = buildGalaxyShip(job[0]);
       singlePass(model.group);
@@ -2719,7 +2663,7 @@ export async function create(canvas, ctx) {
     // out: a crash or a dive takes the camera off at once, the cockpit with it
     // (a view on its way from somewhere else, a respawn's, gets there before you sit down)
     const seatSwaps = flying() && !state.crash && !state.dive;
-    const seatAsked = seatSwaps && state.view === 'cockpit' && (state.cabK > 0 || blendTo.k >= 1);
+    const seatAsked = seatSwaps && seatFor(state.kind, state.view) === 'cockpit' && (state.cabK > 0 || blendTo.k >= 1);
     if (!seatAsked || state.cabK > 0) state.boardAt = null;
     else if (state.boardAt === null) state.boardAt = now;
     const cabWant = seatAsked && (state.cabK > 0 || boardNow({ ready: cabReady(), waitedMs: now - state.boardAt, reduced })) ? 1 : 0;
@@ -2748,10 +2692,10 @@ export async function create(canvas, ctx) {
       camera.updateProjectionMatrix();
       tanHalf = Math.tan((fov * Math.PI) / 360);
     }
-    if (state.kick > 0) state.kick = Math.max(0, state.kick - dt * 1.8);
+    state.kick = fadeKick(state.kick, dt);
     // every shake asked for this frame, as the feel's trauma (held at least
     // that: the map's shakes were a floor, held while a thing goes on)
-    if (state.shake > 0) atLeast(feel, state.shake);
+    if (state.shake > 0) shakeAtLeast(feel, state.shake);
     state.shake = 0;
     feel.setBaseFov(fov);
     feel.update(dt, camera);
@@ -2761,9 +2705,8 @@ export async function create(canvas, ctx) {
     engines.update(t, camera, size.h * post.ratio);
     tanHalf = Math.tan((camera.fov * Math.PI) / 360);
     if (state.flare > 1) {
-      state.flare = 1 + (state.flare - 1) * Math.exp(-dt * 2.5);
-      if (state.flare < 1.01) state.flare = 1;
-      post.flare(war?.on ? Math.min(state.flare, 1.25) : state.flare); // (held lower in a battle: its boosts and hits come often)
+      state.flare = fadeFlare(state.flare, dt);
+      post.flare(flareShown(state.flare, Boolean(war?.on || hunters?.active))); // (held lower in a fight, as on every map: speedLook.js)
     }
 
     // the system: its moment playing out, its light
@@ -2823,8 +2766,7 @@ export async function create(canvas, ctx) {
     const shooting = moveBolts(dt) || rounding;
     armory?.update(dt);
     // the speed: dust streaming past, the picture rushing out from the ship
-    const dustWant = !reduced && flying() && !inTunnel ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
-    dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
+    dustAmount = dustToward(dustAmount, state.ship.speed, !reduced && flying() && !inTunnel, dt);
     dust.update(camera.position, dustAmount, post.ratio);
     // (as much as the visitor's Flight motion blur says, as the universe map's: lib/videoLook.js's flightBlur)
     const flightBlur = !reduced && flying() ? video.flightBlur : 0;
@@ -2843,7 +2785,7 @@ export async function create(canvas, ctx) {
       // (hidden too while the page says you're somewhere you've not got to yet:
       // the pilots there would see you where you are, in the wrong system)
       const elsewhere = Boolean(props.system && state.sys && props.system !== state.sys.id);
-      net.pose(s, { hidden: Boolean(state.crash || (state.jump && state.jump.phase !== 'align') || props.frozen || elsewhere || powers.hidden), boost: state.streak > 0.3, safe: state.clock < state.safeUntil, shield: state.shield });
+      net.pose(s, { hidden: Boolean(state.crash || (state.jump && state.jump.phase !== 'align') || props.frozen || elsewhere || powers.hidden), boost: boostingAt(state.streak), safe: state.clock < state.safeUntil, shield: state.shield });
       net.pack?.(() => (s && !state.crash && !state.jump && !props.frozen && !elsewhere ? (hunters?.wire() ?? []) : []));
     }
     const piloting = pilots.update(dt, now, net, { project: toScreen, tags: props.tags?.current ?? null, locked: state.lockTarget?.peer ?? null, me: flying() ? state.ship : null, factions: net?.factions ?? null });
@@ -3224,6 +3166,7 @@ export async function create(canvas, ctx) {
   const stock = [];
   if (!reduced) {
     for (const k of Object.values(AHEAD[start.faction] ?? {}).length ? Object.keys(AHEAD[start.faction]) : []) {
+      if (!fleet.builds(k)) continue;
       const made = buildGalaxyShip(k);
       spares.add(made.group);
       stock.push([k, made]);
@@ -3292,7 +3235,7 @@ export async function create(canvas, ctx) {
       const [fx, fz] = forward(s.heading);
       return pickups.drop({ x: s.x + fx * gap, y: s.y, z: s.z + fz * gap }, { ace: true, kind, shield: state.shield });
     };
-    window.__galaxyDebug = { throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), skills: (fx) => setSkills(fx, state.picks), asleep: () => [...(state.asleep?.keys() ?? [])], seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), pickups, pieces, drop: dropAhead, THREE, scene, camera, renderer, post, state, models, hunters, pilots, arms, startJump, goTo, flyTo, net: () => net, pin, destroy: () => startDestroyed(), interdiction, finds, interdictor, war, wingmen, effects: () => state.effects, skyStreaks: () => skyStreaks, happen: (id) => state.ship && happen(id, state.ship), powers, power: (slot) => power(slot), charge: () => powers.fill(), ram: (gap = 6, kind = null) => {
+    window.__galaxyDebug = { engine: () => engine, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), skills: (fx) => setSkills(fx, state.picks), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), pickups, pieces, drop: dropAhead, THREE, scene, camera, renderer, post, state, models, hunters, pilots, arms, startJump, goTo, flyTo, net: () => net, pin, destroy: () => startDestroyed(), interdiction, finds, interdictor, war, wingmen, effects: () => state.effects, skyStreaks: () => skyStreaks, happen: (id) => state.ship && happen(id, state.ship), powers, power: (slot) => power(slot), charge: () => powers.fill(), ram: (gap = 6, kind = null) => {
       // one of the system's hunters (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -3349,14 +3292,10 @@ export async function create(canvas, ctx) {
       syncJumpPause();
       aids.place(next.aids?.current ?? null); // (hidden at once under a menu)
       if ((next.ship ?? null) !== state.kind) {
-        state.loadout = readLoadout(next.loadout ?? STOCK_LOADOUT); // (a new ship comes fitted as it was left)
-        state.build = sameBuild(next.build) ? state.build : readBuildWire(next.build ? writeBuild(next.build) : null); // (and on the hull it was left on)
-        state.tune = readTune(next.tune); // (and tuned as it was)
+        state.loadout = readLoadout(next.loadout ?? STOCK_LOADOUT); // (a new ship comes in the paint it was left in)
       }
       setShip(next.ship ?? null);
-      setBuild(next.build ?? null);
       setLoadout(next.loadout);
-      setTune(next.tune);
       setCores(next.tiers); // (the crew's tiers, Mk I to V, as the universe map flies them)
       setSkills(next.skillFx, next.powerPicks);
       setNet(next.net);

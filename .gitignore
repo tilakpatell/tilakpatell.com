@@ -56,6 +56,7 @@ scripts/voices/**/__pycache__/
 scripts/gen3d/cache/
 scripts/motion/cache/
 scripts/motion/__pycache__/
+scripts/asteroid-bake/__pycache__/
 # what the AI tests leave to look at: the render tier's PNGs, the nightly's results (CI keeps them as artifacts)
 scripts/ai-e2e/render/out/
 scripts/ai-e2e/results/
@@ -77117,25 +77118,18 @@ scripts/twin-parity/out/
 /public/models/galaxy/cloudcar.glb
 /public/models/galaxy/corvette.glb
 /public/models/galaxy/corvette.ultra.glb
-/public/models/galaxy/destroyer.glb
-/public/models/galaxy/destroyer.ultra.glb
 /public/models/galaxy/falcon.glb
 /public/models/galaxy/hq/nebulon.glb
 /public/models/galaxy/hulls/arc170.bin
 /public/models/galaxy/hulls/awing.bin
 /public/models/galaxy/hulls/corvette.bin
-/public/models/galaxy/hulls/destroyer.bin
 /public/models/galaxy/hulls/falcon.bin
 /public/models/galaxy/hulls/hyena.bin
-/public/models/galaxy/hulls/interceptor.bin
 /public/models/galaxy/hulls/moncal.bin
 /public/models/galaxy/hulls/n1.bin
 /public/models/galaxy/hulls/nebulon.bin
 /public/models/galaxy/hulls/providence.bin
 /public/models/galaxy/hulls/slave1.bin
-/public/models/galaxy/hulls/tie.bin
-/public/models/galaxy/hulls/tieadvanced.bin
-/public/models/galaxy/hulls/tiebomber.bin
 /public/models/galaxy/hulls/trifighter.bin
 /public/models/galaxy/hulls/uwing.bin
 /public/models/galaxy/hulls/venator.bin
@@ -77532,9 +77526,6 @@ scripts/twin-parity/out/
 /public/models/galaxy/surface/ywing.lod1.glb
 /public/models/galaxy/surface/ywing.ultra.glb
 /public/models/galaxy/surface/ywingcockpit.glb
-/public/models/galaxy/tie.glb
-/public/models/galaxy/tieadvanced.glb
-/public/models/galaxy/tiebomber.glb
 /public/models/galaxy/trifighter.glb
 /public/models/galaxy/uwing.glb
 /public/models/galaxy/venator.glb

@@ -3,6 +3,17 @@
 // Keep that silhouette and move the hot spots down it in nozzle coordinates.
 import * as THREE from 'three';
 import { loadBytes } from '../../lib/assetLoad';
+import { exhaustOf, flicker, lightOf } from '../../lib/flight/exhaustSpec';
+
+// The drawn jets keep their look; their physics is the exhaust spec's
+// (lib/flight/exhaustSpec.js), as every other ship's: the throttle and the
+// boost answer at the drive's spool (unless the caller hands them already
+// spooled, as the flight map's engines do), the brightness flickers as the
+// drive's turbulence does, and with `light` the jets light what's round them
+// in the colour of their hottest gas, by how hard they burn.
+const SPEC = exhaustOf('cruiser');
+// (the lamp's strength at full throttle, in candela per square of the can's size: lights the saucer's rim and what's just behind it)
+const LAMP = 40;
 
 const vertexShader = /* glsl */ `
   uniform float flow;
@@ -78,8 +89,21 @@ function layers(buffer) {
 
 // The ship's hull points +Z, its mounted flight-map pivot points -Z.
 // `unit` converts one metre in the original Blender scene to this frame.
-export function cruiserPlasma(parent, mouths, unit, aft, load = loadBytes) {
+export function cruiserPlasma(parent, mouths, unit, aft, load = loadBytes, { spooled = false, light = false } = {}) {
   const root = new THREE.Group();
+  const now = { throttle: null, boost: 0, t: 0 };
+  const follow = (key, want, dt) => {
+    if (now[key] === null) return (now[key] = want);
+    const tau = want > now[key] ? SPEC.spool.up : SPEC.spool.down;
+    return (now[key] += (want - now[key]) * (1 - Math.exp((-2 * dt) / tau)));
+  };
+  const lamp = light ? new THREE.PointLight(0xffffff, 0, 0, 2) : null;
+  if (lamp) {
+    lamp.name = 'Cruiser exhaust light';
+    lamp.position.fromArray(mouths.reduce((a, m) => a.map((v, i) => v + m[i] / mouths.length), [0, 0, 0]));
+    lamp.position.z += aft * unit * 0.6; // (out behind the cans, where the jets burn)
+    parent.add(lamp);
+  }
   root.name = 'Cruiser exhaust';
   root.visible = false;
   const flow = { value: 0 };
@@ -112,12 +136,21 @@ export function cruiserPlasma(parent, mouths, unit, aft, load = loadBytes) {
   }).catch(() => false);
   return {
     ready,
-    update(dt, throttle, boost, lit, reach = 1, paint = null) {
+    update(dt, wantThrottle, wantBoost, lit, reach = 1, paint = null) {
       if (!root.parent) return false;
+      const step = Math.min(.1, Math.max(0, dt));
+      now.t += step;
+      const throttle = spooled ? wantThrottle : follow('throttle', wantThrottle, step);
+      const boost = spooled ? wantBoost : follow('boost', wantBoost, step);
       root.visible = lit > .01;
+      if (lamp) {
+        const glow = lightOf(SPEC.rim, root.visible ? lit * (throttle + boost) : 0, SPEC.drive);
+        lamp.color.setRGB(...glow.colour, THREE.SRGBColorSpace);
+        lamp.intensity = glow.strength * LAMP * unit * unit * flicker(now.t, 5, SPEC.turbulence);
+      }
       if (!root.visible) return true;
-      flow.value += Math.min(.1, Math.max(0, dt)) * (5 + 8 * throttle + 5 * boost);
-      power.value = lit * (.34 + .66 * throttle + .36 * boost);
+      flow.value += step * (5 + 8 * throttle + 5 * boost);
+      power.value = lit * (.34 + .66 * throttle + .36 * boost) * flicker(now.t, 1, SPEC.turbulence);
       tint.value.set(paint ?? 0xffffff).lerp(white, .44);
       const length = Math.min(1.52, (.21 + .79 * throttle + .42 * boost) * reach);
       const width = unit * (.79 + .21 * throttle + .12 * boost);
@@ -127,6 +160,8 @@ export function cruiserPlasma(parent, mouths, unit, aft, load = loadBytes) {
     dispose() {
       gone = true;
       root.removeFromParent();
+      lamp?.removeFromParent();
+      lamp?.dispose();
       for (const m of root.children) {
         m.geometry.dispose();
         m.material.dispose();

@@ -29,7 +29,7 @@
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { budget, device } from '../../../lib/device';
+import { budget, device, holdsSharp } from '../../../lib/device';
 import { createLoose } from './loose';
 import { sharpnessAt } from './qualityStep';
 import { createPost } from '../../universe/post';
@@ -745,7 +745,7 @@ export async function createGame(gfx, { tier = 'high' } = {}) {
     precompile: () => loading,
     // the runtime's governor: a level, a step softer through the post (./qualityStep.js)
     lowerQuality(level) {
-      post.sharpness = sharpnessAt(level);
+      post.sharpness = sharpnessAt(level, { held: holdsSharp() });
     },
     // the hitstop's clock (GameWorld steps the game by feel.step) and the knocks
     feel,

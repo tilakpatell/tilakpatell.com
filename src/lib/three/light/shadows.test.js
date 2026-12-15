@@ -16,13 +16,18 @@ describe('readPcss', () => {
 });
 
 describe('filterFor', () => {
-  it('PCSS with the record’s 256 on ultra and the site’s 32 on high; three’s PCF on mid; none on low', () => {
+  it('PCSS on every level: the record’s 256 on ultra, 32 on high, 16 on mid, 8 on low with a search of 4', () => {
     const r = readPcss(hoth.sunny);
     expect(filterFor('ultra', r)).toEqual({ kind: 'pcss', initial: 8, max: PCSS_SAMPLES.ultra, threshold: 0.05, angularRadius: 0.29, penumbraSize: 4, filterScale: 1 });
-    expect(PCSS_SAMPLES).toEqual({ ultra: 256, high: 32 });
+    expect(PCSS_SAMPLES).toEqual({ ultra: 256, high: 32, mid: 16, low: 8 });
     expect(filterFor('high', r).max).toBe(32);
-    expect(filterFor('mid', r)).toEqual({ kind: 'pcf' });
-    expect(filterFor('low', r)).toEqual({ kind: 'none' });
+    expect(filterFor('mid', r)).toMatchObject({ kind: 'pcss', initial: 8, max: 16 });
+    expect(filterFor('low', r)).toMatchObject({ kind: 'pcss', initial: 4, max: 8 });
+    // (no level is without a shadow or on a cheaper kind of one: only the visitor's own setting is)
+    for (const tier of ['low', 'mid', 'high', 'ultra']) expect(filterFor(tier, r).kind).toBe('pcss');
+    expect(filterFor('low', r, { video: { shadows: 'off' } })).toEqual({ kind: 'none' });
+    // (a quality the visitor picked on low searches with the record's count)
+    expect(filterFor('low', r, { video: { shadows: 'medium' } })).toMatchObject({ kind: 'pcss', initial: 8, max: 32 });
     // (the record's maximum caps the site's)
     expect(filterFor('ultra', { ...r, max: 64 }).max).toBe(64);
     // the hook is there on r186 (ShadowNode reads shadow.filterNode); without it, VSM
@@ -89,7 +94,9 @@ describe('filterFor with the video settings (lane V1)', () => {
     expect(filterFor('high', undefined, { video: { shadows: 'ultra' } })).toMatchObject({ kind: 'pcss', max: 256 });
     expect(filterFor('ultra', undefined, { video: { shadows: 'high' } })).toMatchObject({ kind: 'pcss', max: 128 });
     expect(filterFor('ultra', undefined, { video: { shadows: 'medium' } })).toMatchObject({ kind: 'pcss', max: 32 });
-    expect(filterFor('ultra', undefined, { video: { shadows: 'low' } })).toEqual({ kind: 'pcf' });
+    // ('low' and 'least' are Mid's and Low's own amounts of the same kernel, never a cheaper kind)
+    expect(filterFor('ultra', undefined, { video: { shadows: 'low' } })).toMatchObject({ kind: 'pcss', initial: 8, max: 16 });
+    expect(filterFor('ultra', undefined, { video: { shadows: 'least' } })).toMatchObject({ kind: 'pcss', initial: 4, max: 8 });
     expect(filterFor('ultra', undefined, { video: { shadows: 'off' } })).toEqual({ kind: 'none' });
     expect(filterFor('high', undefined, { video: {} })).toEqual(filterFor('high'));
   });

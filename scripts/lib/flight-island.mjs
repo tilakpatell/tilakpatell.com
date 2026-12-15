@@ -47,6 +47,12 @@ export const ISLAND = {
     'scripts/lib/fly-steps.test.mjs',
     'scripts/lib/fly-weigh.mjs',
     'scripts/lib/fly-weigh.test.mjs',
+    // (the check that nothing placed on a generated planet floats)
+    'scripts/ground-seat-check.mjs',
+    // (the way out's check, and its judge: one flight up, one ship drawn throughout)
+    'scripts/fly-exit-check.mjs',
+    'scripts/lib/fly-exit.mjs',
+    'scripts/lib/fly-exit.test.mjs',
     // (the generated arrivals' check, and its matrix and gates)
     'scripts/fly-arrival-check.mjs',
     'scripts/lib/fly-arrival.mjs',
@@ -62,6 +68,17 @@ export const ISLAND = {
     'scripts/fixtures/planet-look-sheet.js',
     'scripts/flight-sky-shot.mjs',
     'scripts/flight-shore-shot.mjs',
+    'scripts/flight-sea-shot.mjs',
+    'scripts/flight-ground-life-shot.mjs',
+    'scripts/flight-survey-shot.mjs',
+    // (the flight's height field read beside Astra's own for one seed, and the flight's rows drawn by
+    // Astra's bundled build: both stand on the flight's field and its row maker)
+    'scripts/astra-seed-compare.mjs',
+    'scripts/orbit-planet-astra-side.mjs',
+    // (the ground from high flight, low flight and on foot, at a chosen level: before against after)
+    'scripts/flight-ground-shots.mjs',
+    // (the dive onto a generated planet, filmed: it fails on a loading card)
+    'scripts/descent-film.mjs',
     // (the wonders' Meshy lane, and its tasks)
     'scripts/meshy-wonders.mjs',
     'scripts/meshy-wonders-tasks.json',
@@ -113,11 +130,20 @@ export const ISLAND = {
     // the way back from a generated planet's flight to its orbit, and its cases
     'src/lib/view.js',
     'src/lib/view.test.js',
+    // the green portal's owners: Rick's gun on a flown planet, and its two carriers
+    'src/lib/three/rickPortalOwners.test.js',
     // its corners' look, and its sheets held to the roles
     'src/theme/themes.js',
     'src/styles/corners.test.js',
-    // the flight's light's proof, its row in the Lean page
-    'docs/stack/lean.md',
+    // the flight's proofs, their notes (docs/stack/lean/<Module>.md)
+    'docs/stack/lean/Aerial.md',
+    'docs/stack/lean/ClimbOn.md',
+    'docs/stack/lean/SeatGap.md',
+    'docs/stack/lean/FlightDay.md',
+    'docs/stack/lean/FlightLight.md',
+    'docs/stack/lean/Ocean.md',
+    // the hosted ground's row in Astra's page
+    'docs/stack/astra.md',
     'docs/stack/supabase.md',
   ],
   // what the remover leaves for a hand: prose that names the flight
@@ -182,9 +208,10 @@ export const NAMES = [
 // where references are looked for: the code and config, not the docs (docs
 // are history, and the remover never rewrites them), not what a run writes.
 // The stack pages are the exception: docs/stack/stack.test.js holds the
-// paths they name to the tree, so their flight rows are marked and go too
-const SCANNED = /\.(?:js|jsx|mjs|cjs|json|ya?ml|sql|toml|html|css)$|(?:^|\/)\.env\.example$|^docs\/stack\/[^/]+\.md$/;
-const UNSCANNED = [/^docs\/(?!stack\/[^/]+\.md$)/, /^\.claude\//, /^\.agents\//, /^lab\//, /^public\//, /^dist\//, /^node_modules\//, /^src\/data\/health\//, /^package-lock\.json$/, /^(?!docs\/stack\/).*\.md$/];
+// paths they name to the tree, so their flight rows are marked and go too;
+// so are the Lean page's proof notes (docs/stack/lean/<Module>.md), its rows once
+const SCANNED = /\.(?:js|jsx|mjs|cjs|json|ya?ml|sql|toml|html|css)$|(?:^|\/)\.env\.example$|^docs\/stack\/(?:lean\/)?[^/]+\.md$/;
+const UNSCANNED = [/^docs\/(?!stack\/(?:lean\/)?[^/]+\.md$)/, /^\.claude\//, /^\.agents\//, /^lab\//, /^public\//, /^dist\//, /^node_modules\//, /^src\/data\/health\//, /^package-lock\.json$/, /^(?!docs\/stack\/).*\.md$/];
 
 const DEP_LISTS = ['package.json', 'docs/stack/README.md'];
 const under = (file, dir) => file === dir || file.startsWith(`${dir}/`);

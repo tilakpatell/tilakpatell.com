@@ -1,21 +1,21 @@
 // The Shipyard's showroom: the draft's ship on a turntable on a canvas of
-// its own, under a dock's light (a warm key, a blue fill, a rim from
-// behind) on a gridded disc, turning slowly on its own and by a drag. It's
+// its own, under the one picture's light (./shipStage.js: one key, the
+// sky's light in the shade, the key's shadow) on a gridded disc, turning
+// slowly on its own and by a drag. It's
 // built by the same buildShip the map flies, with the iconic ships' own
 // models put over the stand-in as the map and the galaxy do (the X-wing,
 // the Falcon, the RV, the cruiser), so what you see is what you fly. A new
-// paint or part is a new outfit on the same ship; a new hull or module is a
-// new ship. Pointing at a slot pulses what's bolted there. It draws at
+// paint goes on the same ship; a new crew's is a new ship. It draws at
 // most FPS frames a second, only while the tab is visible and the canvas
 // in view, and stops on dispose. After rickmorty/wardrobe/preview.js.
-// The camera goes to the part being shopped (showroomViews.js: the tail for
-// fins, the flank for boosters), easing there, and turns slowly at the
-// yard's front door; a drag has the ship till the next part is picked. The
+// The camera goes to the view of what's being shopped (showroomViews.js),
+// easing there, and turns slowly at the yard's front door; a drag has the
+// ship till the next thing is picked. The
 // ship is framed close, and `shift` moves it right of the middle, out from
 // under a list over the left of the canvas. The Falcon opens on its
 // exterior overview with an orbit, shift-drag pan and double-click reset.
 //
-// createShowroom(canvas, { reduced, shift }) → { show({ kind, build, loadout }),
+// createShowroom(canvas, { reduced, shift }) → { show({ kind, loadout }),
 //   focus(slot | null), frame({ shift, span }), park(), wake({ reduced, shift }),
 //   lost(), dispose() } | null (no WebGL)
 // The page keeps one (keptShowroom, lib/keptView): `park` as the Shipyard
@@ -31,8 +31,6 @@ import { keptView } from '../../../lib/keptView';
 import { releaseContext } from '../../../lib/three/renderer';
 import { LENGTH, buildShip } from '../shipModels';
 import { paintById } from '../paint';
-import { writeBuild } from './build';
-import { BUILD_SLOTS } from './parts';
 import { FPS, createFling, fitDistance, glowCopy, pulseAt, yawFromDrag } from './showroomRules';
 import { EXTERIOR_UNIT, mountHero as mountOver, stageLighting, stageRenderer } from './shipStage';
 import { HOME_VIEW, easeAngle, easeTo, viewFor } from './showroomViews';
@@ -58,6 +56,7 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
   const R = LENGTH * 1.25;
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.04, LENGTH * 0.04, 64), new THREE.MeshStandardMaterial({ color: 0x141a26, roughness: 0.8, metalness: 0.2 }));
   disc.position.y = -LENGTH * 0.24;
+  disc.receiveShadow = true; // (the key's shadow, the one picture's: ./shipStage.js)
   const grid = new THREE.GridHelper(R * 2, 16, 0x7cc8ff, 0x3a4a66);
   grid.material.transparent = true;
   grid.material.opacity = 0.25;
@@ -67,7 +66,7 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
   scene.add(turn);
 
   let model = null;
-  let shownKey = null; // the kind and build the model is
+  let shownKey = null; // the kind the model is
   let focused = null; // { slot, swaps: [[mesh, material]] }
 
   // the camera where the view has it: `cam` eased toward the view each frame, `zoom` the wheel's
@@ -119,7 +118,6 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
   };
   const holderOf = (slot) => {
     if (!model || !slot) return null;
-    if (BUILD_SLOTS.includes(slot)) return model.build ? model.pivot : null; // (a build's modules are merged by material: the whole hull glows)
     return model.modules?.group.getObjectByName(slot) ?? null;
   };
   const applyFocus = (slot) => {
@@ -138,8 +136,8 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
 
   // the real ship over the stand-in, once it's loaded (only if this is
   // still the ship shown); the stand-in until then, or if it never comes
-  const mountHero = (shown, kind, build) =>
-    mountOver(shown, kind, build, {
+  const mountHero = (shown, kind) =>
+    mountOver(shown, kind, {
       still: () => !gone && model === shown,
       mounted: (hull) => {
         lights.mounted(hull);
@@ -328,32 +326,32 @@ export function createShowroom(canvas, { reduced: reducedAt = false, shift: shif
   };
 
   return {
-    show({ kind, build = null, loadout }) {
+    show({ kind, loadout }) {
       if (!kind || !loadout) return;
-      const k = `${kind}|${build ? writeBuild(build).join(',') : 'stock'}`;
+      const k = kind;
       if (k !== shownKey) {
         unfocus();
         if (model) {
           model.group.removeFromParent();
           model.dispose();
         }
-        model = buildShip(kind, {}, { build });
+        model = buildShip(kind, {});
+        model.group.scale.setScalar(1 / model.size); // (the room frames one ship length: a Star Destroyer is shown at a fighter's, not at its size on the map)
         model.setThrottle?.(0.2);
         turn.add(model.group);
         shownKey = k;
         const wasFalcon = lights.falcon;
-        lights.show(kind, build);
+        lights.show(kind, undefined, model.group);
         if (wasFalcon !== lights.falcon) {
           // An unobstructed orbit, including the underside.
           disc.visible = grid.visible = !lights.falcon;
           resetView();
           fit();
         }
-        mountHero(model, kind, build);
+        mountHero(model, kind);
       }
       model.paint(paintById(loadout.paint));
       unfocus();
-      model.outfit(loadout);
       if (wantFocus) applyFocus(wantFocus);
       dirty = true;
     },

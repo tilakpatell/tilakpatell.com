@@ -27,6 +27,7 @@ import { sphereGeometry } from '../../lib/three/sphere';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { gltfLoader } from '../../lib/three/gltf';
+import { imperialHull } from '../../lib/three/imperial';
 import { RICK_PORTAL_REACH } from '../../lib/three/rickPortal';
 import { createRickPortalMaterial } from '../../lib/three/rickPortalMaterial';
 import { globeData } from '../travel/globe3d/data';
@@ -43,6 +44,7 @@ import { createWar, warZones } from '../cybertron/war';
 import { ringGeometry } from '../middleearth/ringShape';
 import { bossMug, elementTile, shardCluster } from './props';
 import { bodyLight } from '../../lib/three/bodyLight';
+import { installRingShadows } from '../../lib/three/ringShadow';
 import { spinAngle, spinQuat } from '../../lib/space/spin';
 import { fadeStep, mapFade, mapSwapper, mapsOf, nearSet } from './planetMaps';
 import { LIGHT, NIGHT_LIGHT, RIM, airGlow, celShade, cloudShade, ditherShade, duskLight, groundHooks, halo, styleFor, takesDusk } from './planetShading';
@@ -293,7 +295,7 @@ const BUILDERS = {
     // (the mouth flares for each ship that drops out of it, and for yours home through it, `flare`: emergeOutScene.js; on the portals' clock, `flow`, which the floor never parks)
     p.flare = (k) => (p.flared = k);
     p.tick.push((t, camera, flow = t) => {
-      fleet.update(flow);
+      fleet.update(flow, camera);
       gate.update(flow, camera, Math.max(fleet.flash(), p.flared ?? 0));
     });
 
@@ -303,11 +305,11 @@ const BUILDERS = {
     // about too, as traffic (traffic.js)
     const far = orbit(p.group, { radius: r * 2.85, tilt: 0.12, yaw: 0.8, speed: 0.07, phase: 4.1 });
     p.orbits.push(far);
-    // the Star Destroyers are the site owner's model, all of them the one
-    // (`take`: the fleet makes its own instances of it)
+    // Each cut can arrive first. The fleet fits both to the same lanes.
     p.slots = {
       cruiser: { holder: far.holder, size: r * 0.14, turn: [0, -Math.PI / 2, -0.1], sway: 0.08 },
       fleet: { take: (model, how) => fleet.mount(model, how) },
+      fleetMaster: { take: (model, how) => fleet.mountMaster(model, how) },
     };
   },
 
@@ -1034,7 +1036,7 @@ const BUILDERS = {
       const dust = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ map: bands, transparent: true, opacity: DUST_OPACITY, depthWrite: false, side: THREE.DoubleSide }));
       dust.rotation.x = -Math.PI / 2;
       belt.add(dust);
-      p.rings.push({ mesh: dust, inner: IN, outer: OUT, band: 'dust', colours: ['#dc966e', '#9a6a50'] }); // (flown through, its grit rattles off the hull: ringScene.js)
+      p.rings.push({ mesh: dust, inner: IN, outer: OUT, band: 'dust', colours: ['#dc966e', '#9a6a50'], shaded: [rocks] }); // (flown through, its grit rattles off the hull: ringScene.js; its rocks in the planet's shadow with it: ringShadow.js)
     }
 
     // ── a moon, broken: cracks of light through it, and pieces drifting off its side ──
@@ -1167,8 +1169,8 @@ const BUILDERS = {
     p.body.material = new THREE.MeshStandardMaterial({
       map: T.earth ?? null,
       color: T.earth ? '#ffffff' : u.palette.base,
-      bumpMap: T['earth-bump'] ?? null,
-      bumpScale: r * 0.002,
+      // (the land's slopes from measured heights: scripts/real-maps.mjs)
+      normalMap: T['earth-normal'] ?? null,
       roughnessMap: T['earth-rough'] ?? null,
       roughness: T['earth-rough'] ? 1 : 0.85,
       metalness: 0,
@@ -1273,7 +1275,8 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     group.add(shell.mesh);
     haloMesh.visible = false;
   }
-  const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW, solids: null, rings: [] };
+  // (`lit`: lit by its own star, below; said before its builder runs, for one that draws its own light: rmWorlds.js)
+  const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW, solids: null, rings: [], lit: Boolean(key) && !core };
   const sphere = body.geometry;
   BUILDERS[u.id]?.(p, { u, T, tier });
   // a home station's landing bay, under it, turned toward you as it is (homeBay.js; places/homeBays.js)
@@ -1321,6 +1324,8 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   // before it swaps (none where the planet keeps its shape)
   const nearShapes = (level) => (nearGeometry ? [() => make(body, sphere, level), ...(cloudSphere ? [() => make(cloudMesh, cloudSphere, level)] : [])] : []);
   const ground = !core && p.body.material?.isMeshStandardMaterial ? groundHooks(p.body.material, { ...style, clouds: cloudMesh ? style.clouds : null }) : null;
+  // its ring's shadow on it and its clouds (before bodyLight, which dims its star by it), and its own on its ring (lib/three/ringShadow.js)
+  if (p.rings[0]) p.tick.push(installRingShadows({ planet: p.body, lit: lit ? [p.body, cloudMesh] : [], ring: p.rings[0], sun: sunW }));
   // lit by its own star alone, it and its clouds (last of their hooks: it rewrites three's light loop)
   if (lit) {
     const light = { key, sun: sunW, share, fix, hue, air: u.air ?? null };
@@ -1540,7 +1545,8 @@ const MODELS = [
   ['gaming', '/models/universe/piranha.glb', 'plant'],
   ['caribbean', '/games/caribbean/pearl-far.glb'],
   ['starwars', '/models/universe/venator.glb', 'cruiser'],
-  ['starwars', '/models/universe/star-destroyer.glb', 'fleet'],
+  ['starwars', imperialHull('destroyer', 'far').url, 'fleet'],
+  ['starwars', imperialHull('destroyer').url, 'fleetMaster'],
 ];
 
 // the planets that have models of their own
@@ -1552,11 +1558,10 @@ export const MODEL_PLANETS = [...new Set(MODELS.map(([id]) => id))];
 export function loadModels(onModel, ids = null) {
   const loader = gltfLoader();
   return Promise.all(
-    MODELS.filter(([id]) => !ids || ids.includes(id)).map(([id, url, spot]) =>
-      loader
-        .loadAsync(url)
-        .then((g) => onModel(id, g.scene, spot))
-        .catch(() => {}),
-    ),
+    MODELS.filter(([id]) => !ids || ids.includes(id)).map(([id, url, spot]) => {
+      // The gate and a passing Destroyer share the page’s parse and maps.
+      const model = spot === 'fleet' || spot === 'fleetMaster' ? loadModel(url) : loader.loadAsync(url).then((g) => g.scene);
+      return model.then((root) => root && onModel(id, root, spot)).catch(() => {});
+    }),
   );
 }

@@ -48,14 +48,14 @@ const blurLevels = [['off', 'Off'], ['low', 'Low'], ['full', 'Full']];
 const hdrDisplay = (env = globalThis) => Boolean(env?.matchMedia?.('(dynamic-range: high)')?.matches);
 
 export const CONTROLS = Object.freeze([
-  universeChoice('universeResolution', 'Resolution scaling', 'Adaptive lowers resolution as frames slow down. Fixed holds your Render resolution and may lower frame rate.', [['adaptive', 'Adaptive'], ['fixed', 'Fixed']], 'adaptive'),
+  universeChoice('universeResolution', 'Resolution scaling', 'Adaptive lowers resolution as frames slow down, on Low and Medium only: High and Ultra always hold it. Fixed holds your Render resolution and may lower frame rate.', [['adaptive', 'Adaptive'], ['fixed', 'Fixed']], 'adaptive'),
   // (on by default since 2026-12-09: the boost's Edge rush is the owner's pick of its looks, universe/rush.js)
   universeChoice('universeBlur', 'Flight motion blur', 'Pours the edges of the view past during boosts and camera changes when reduced motion is off.', blurLevels, 'full'),
   universeChoice('universeDefocus', 'Corner blur', 'Softens the edges of the view.', blurLevels, 'off'),
   universeChoice('universeBloom', 'Bloom intensity', 'Adjusts the glow around bright lights while Bloom is enabled.', [['off', 'Off'], ['low', 'Subtle'], ['normal', 'Normal'], ['high', 'Strong']], 'normal'),
   { ...choice('hdr', 'Display', 'HDR output', 'The record’s linear tone map and grade on an HDR display, in HDR.', [['off', 'Off'], ['on', 'On']], row('off', 'off', 'off', 'off'), false, 'runtime/webgpu.js', onOff), shown: hdrDisplay },
   choice('aa', 'Anti-aliasing', 'Method', 'TRAA integrates the shadows’ and the fog’s noise over frames; SMAA smooths edges only.', [['off', 'Off'], ['smaa', 'SMAA'], ['traa', 'TRAA']], row('off', 'smaa', 'traa', 'traa'), true, 'light/post.js'),
-  choice('msaa', 'Anti-aliasing', 'Multisampling (classic renderer)', 'Samples a pixel’s edges on the classic renderer; the node renderer’s chain does without.', [['0', 'Off'], ['2', '2×'], ['4', '4×'], ['8', '8×']], row('0', '2', '4', '8'), false, 'lib/device.js'),
+  choice('msaa', 'Anti-aliasing', 'Multisampling (classic renderer)', 'Samples a pixel’s edges on the classic renderer; the node renderer’s chain does without.', [['0', 'Off'], ['2', '2×'], ['4', '4×'], ['8', '8×']], row('2', '2', '4', '8'), false, 'lib/device.js'),
   choice('shadows', 'Shadows', 'Quality', 'How many cascades the sun casts, how big each map is and how soft the edges are filtered.', [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], row('off', 'low', 'medium', 'ultra'), false, 'light/sun.js, light/shadows.js'),
   range('shadowDistance', 'Shadows', 'Distance', 'How far from you the sun’s shadows are drawn, in metres.', { min: 30, max: 140, step: 10, show: (v) => `${v} m` }, row(30, 30, 30, 140), false, 'light/sun.js'),
   choice('contactShadows', 'Shadows', 'Contact shadows', 'Darkens the ground under each figure’s feet.', [['off', 'Off'], ['on', 'On']], row('off', 'off', 'on', 'on'), false, 'light/contact.js', onOff),

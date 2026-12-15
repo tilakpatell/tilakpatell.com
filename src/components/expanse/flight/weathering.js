@@ -41,17 +41,30 @@ export function visibility(spec, reach, limit, extended) {
   return { near: near * 1.5, far: Math.min(limit, Math.max(far, limit * clear * reach)) };
 }
 
-export function localClimate(look, sky, fog, sun) {
+// The horizon under cloud. A clear day's horizon is the brightest part of its sky, but under a deck
+// the far air is lit by the deck's underside, not the sun: the same hue, greyer and darker, the more
+// the sky is closed. Linear colours in and out; `cover` 0…1. The fog takes the same colour, so the
+// far ground still melts into it (./sky.js draws no deck within a few degrees of the horizon).
+export const OVERCAST = { from: .45, to: .9, most: .85, grey: .6, dim: .45 };
+export function overcastLow(low, cover) {
+  const t = sat((cover - OVERCAST.from) / (OVERCAST.to - OVERCAST.from));
+  const k = OVERCAST.most * t * t * (3 - 2 * t);
+  const lum = .2126 * low[0] + .7152 * low[1] + .0722 * low[2];
+  return low.map(v => v + ((v + (lum - v) * OVERCAST.grey) * OVERCAST.dim - v) * k);
+}
+
+export function localClimate(look, sky, fog, sun, air = null) {
   if (!look?.astra?.air) return null;
   const state = look.weathering = surfaceClimate();
-  const near = fog.near, far = fog.far, light = sun.intensity;
+  let near = fog.near, far = fog.far, light = sun.intensity;
   const u = sky.material.uniforms;
   const cloud = u.uCloud.value;
   const cover = look.clouds.cover;
-  const veil = cloud.z;
-  const glare = u.uSun.value.y;
+  let veil = cloud.z;
+  let glare = u.uSun.value.y;
+  let low = u.uLow.value.toArray();
   let dim = 0;
-  return (sample, dt, event) => {
+  const step = (sample, dt, event) => {
     if (!sample || !(dt > 0)) return;
     weatherStep(state, sample, dt);
     const rain = sample.precipitation;
@@ -61,6 +74,10 @@ export function localClimate(look, sky, fog, sun) {
     cloud.z = veil * (1 - .67 * cloud.x);
     dim = approach(dim, sat(.49 * rain + .29 * grit + .26 * closed), dt, 2.4);
     u.uSun.value.y = glare * (1 - dim);
+    // (the horizon greys and darkens under the deck, in the dome and in the fog's sky alike; while an
+    // event holds the sky, ./occurrenceScene.js, the dome's horizon is its own and the fog follows it)
+    if (!event) u.uLow.value.fromArray(overcastLow(low, cloud.x));
+    air?.low.copy(u.uLow.value).convertLinearToSRGB();
     // The director owns fog and incident light while an event is active.
     if (event) return;
     const obscured = sat(.82 * Math.max(rain, grit) + .14 * sample.humidity);
@@ -69,4 +86,16 @@ export function localClimate(look, sky, fog, sun) {
     fog.near = approach(fog.near, near * transit, dt, 2.5);
     sun.intensity = light * (1 - dim * .74);
   };
+  // The hour has moved (./scene.js's relook): the clear sky's own numbers are the new hour's, and
+  // the weather is laid over them again at once, so the light never jumps back to a clear day's.
+  step.rebase = (to) => {
+    ({ near, far, light, glare, veil } = { near, far, light, glare, veil, ...to });
+    low = u.uLow.value.toArray();
+    u.uLow.value.fromArray(overcastLow(low, cloud.x));
+    air?.low.copy(u.uLow.value).convertLinearToSRGB();
+    cloud.z = veil * (1 - .67 * cloud.x);
+    u.uSun.value.y = glare * (1 - dim);
+    sun.intensity = light * (1 - dim * .74);
+  };
+  return step;
 }

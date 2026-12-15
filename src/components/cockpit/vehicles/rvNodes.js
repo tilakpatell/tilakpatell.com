@@ -46,6 +46,9 @@ import { retarget } from '../../rickmorty/portal/clips';
 import { LOOK_KEY, bodyById, readLooks } from '../../rickmorty/wardrobe/looks';
 import { dress } from '../../rickmorty/wardrobe/wearNodes';
 import { local } from '../../../lib/hooks';
+import { detailLevel, modelTexCap } from '../../../lib/detail';
+import { finest } from '../../../lib/heroFile';
+import { lighterUrl } from '../../../lib/three/lighter';
 import { createModels } from '../../../lib/models';
 import { disposeTree } from '../../../lib/three/renderer';
 import { clamp01, due, smooth } from '../timeline';
@@ -60,9 +63,13 @@ import { FENCE_PERIOD, PERIOD } from './rvNodesLand';
 import { buildOutside } from './rvNodesOutside';
 import { CRYSTALS, DOOR, FLYER_URL, LATE, SUV_URL, WING_URL, chaseAt, chaserOf, crystals, flightAt, flyerOf, loadModel, wingPair } from './rvNodesWings';
 
+// the RV's two models at this device's level: every map as painted on ultra, the plain file below (lib/heroFile.js)
+const rvFile = (url) => finest(url, detailLevel());
+
 export function prefetch() {
   prefetchCrew(['jesse', 'jesse-sit', 'walt', 'walt-idle']);
-  for (const url of [WING_URL, FLYER_URL, SUV_URL]) fetch(url).catch(() => {});
+  // (the file the loader will ask for at this level: the lighter cut on mid and low, lib/three/lighter.js)
+  for (const url of [rvFile(WING_URL), rvFile(FLYER_URL), SUV_URL]) fetch(lighterUrl(url, modelTexCap())).catch(() => {});
 }
 
 export async function build({ rich, coarse, renderer, pmrem, say, added, level, reduced = false, pilot = false }) {
@@ -83,8 +90,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added, level, 
   // they're there to be drawn once with everything else before you see the
   // cab), and after that they come when they come (without them the RV just
   // drives off into the night)
-  const wingP = loadModel(WING_URL);
-  const flyerP = loadModel(FLYER_URL);
+  const wingP = loadModel(rvFile(WING_URL));
+  const flyerP = loadModel(rvFile(FLYER_URL));
   const suvP = loadModel(SUV_URL);
   const extras = Promise.race([Promise.all([wingP, flyerP, suvP]), new Promise((done) => setTimeout(done, LATE))]);
   const waltP = loadCrew('walt', { clip: 'idle', height: 1.79, hips: [0.6, 0.98, 0.9], face: Math.PI + 0.6 });

@@ -18,9 +18,8 @@
 // (any pilot here can still clear your hunters for you: that's the point).
 //
 // The wire, by action:
-//   hi    { n: name, k: ship kind or null, p: its paint job, o: its parts
-//           (outfit.js), b: its garage build (shipyard/build.js's ids) or
-//           none, l: [Rick's look, Morty's] (wardrobe/looks.js's ids) or
+//   hi    { n: name, k: ship kind or null, p: its paint job (paint.js's id),
+//           l: [Rick's look, Morty's] (wardrobe/looks.js's ids) or
 //           none, lb: [Walt’s look, Jesse’s] or none, c: kills, w: where
 //           on the site, lv: level (economy.js's, 1 to 11), f: factions
 //           { s: side (sides.js), st: { law, civil, outlaw } standing.js's
@@ -29,6 +28,9 @@
 //           the tiers the hull wears (ships/looks.js's SHOWS_FROM: its cargo pods
 //           and dish), or none at Mk I; a build older than these sends none of
 //           them: level 1, nobody's, Mk I }  on joining, and on any change
+//           (a pilot on a build from before the mods went also sends o, its
+//           parts, and b, its garage build: neither is read, and its ship is
+//           drawn as it came, in its paint)
 //   pose  [x, y, z, heading, pitch, bank, speed, vy, flags, shields, sec?]  ten times a second while flying
 //         (sec: out in the Expanse, its sector, 'E:sx,sz' or, off the middle
 //         layer, 'E:sx,sz,sy', and x, y and z then from that sector's middle;
@@ -80,8 +82,7 @@
 
 import { parseShip } from '../crews';
 import { FOOT, METRE } from '../foot';
-import { readOutfit } from '../outfit';
-import { readBuildWire } from '../shipyard/build';
+import { readLoadout } from '../outfit';
 import { CASTS, defaultLook, readLookWire, writeLook } from '../../rickmorty/wardrobe/looks';
 import { byId } from '../universes';
 import { KINDS as HUNTERS } from '../../galaxy/hunted';
@@ -151,15 +152,13 @@ export const FAST = 5000;
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-// a hello: { name, kind, loadout, build, looks, kills, where, level, factions,
-// tiers }, or null if it
-// isn't one (a loadout is only ever outfit.js's ids, never a colour or a
-// shape: the factory's for anything else, or from a pilot whose site is
-// older than the hangar; a build only ever shipyard/parts.js's modules, or
-// null, the stock ship)
+// a hello: { name, kind, loadout, looks, kills, where, level, factions,
+// tiers }, or null if it isn't one (a loadout is only ever a paint's id,
+// never a colour: the factory's for anything else, or from a pilot whose
+// site is older than the hangar)
 export function readHello(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
-  return { name: cleanName(data.n) ?? 'Pilot', kind: parseShip(data.k), loadout: readOutfit(data.o, data.p), build: readBuildWire(data.b), looks: readLooksWire(data), kills: Math.floor(num(data.c, 0, 9999) ?? 0), where: cleanWhere(data.w), level: Math.floor(num(data.lv, 1, XP_LEVELS.length) ?? 1), factions: readFactions(data.f), tiers: readTiersWire(data.t) };
+  return { name: cleanName(data.n) ?? 'Pilot', kind: parseShip(data.k), loadout: readLoadout({ paint: data.p }), looks: readLooksWire(data), kills: Math.floor(num(data.c, 0, 9999) ?? 0), where: cleanWhere(data.w), level: Math.floor(num(data.lv, 1, XP_LEVELS.length) ?? 1), factions: readFactions(data.f), tiers: readTiersWire(data.t) };
 }
 
 // The tiers a hull wears, for a hello's `t` ([hold, scanner], whole numbers 1
@@ -393,7 +392,7 @@ export function hunterHitCounts(peer, at, now) {
 // ground, both in the map's axes, so it's the same spot for everyone
 // whatever turn their planet was held at when they landed)
 export const FOOT_MS = 100; // how often it goes out, while they're down
-export const WALKERS = ['rick', 'morty', 'walt', 'jesse', 'chewie', 'han', 'luke', 'artoo', 'leia', 'ahsoka', 'bobafett']; // footScene.js's PARTY, and galaxy/heroes.js's heroes
+export const WALKERS = ['rick', 'morty', 'walt', 'jesse', 'chewie', 'han', 'luke', 'artoo', 'vader', 'officer', 'leia', 'ahsoka', 'bobafett']; // footScene.js's PARTY, and galaxy/heroes.js's heroes
 const r5 = (v) => Math.round((v || 0) * 1e5) / 1e5;
 // (then what the body's doing, which an older reader stops before: the
 // emote [id, seconds on] or 0, the flinch and the fall, 0…1: footLife.js's)

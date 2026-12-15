@@ -13,12 +13,12 @@ const SPEC = { id: 'e:1,0:0:1', name: 'Selimo', water: null };
 // the landing on a fake clock, its tells kept; a frame's snapshot is the
 // runtime's, its keys bound as the phase binds them: `held` the codes down,
 // `press` those that went down this frame
-function rig({ field = flat, walkable = true, canLeave = true, climbOut = false, spec = SPEC, who = () => null } = {}) {
+function rig({ field = flat, walkable = true, canLeave = true, climbOut = false, spec = SPEC, who = () => null, crew = () => null, solidsAt } = {}) {
   const told = [];
   let t = 0;
   const groundAt = (x, z) => field.heightAt(x, z);
   const footing = createFooting(spec, { heightAt: groundAt });
-  const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, who, tell: (type, data) => told.push({ type, ...data }), now: () => t });
+  const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, who, crew, solidsAt, tell: (type, data) => told.push({ type, ...data }), now: () => t });
   let ship = { x: 0, y: FLAT + 300, z: 0, pitch: 0, yaw: 0, roll: 0, speed: 100 };
   const r = {
     landing,
@@ -67,7 +67,7 @@ describe('the flight’s landing: its keys', () => {
     expect(flyKeys({ walkable: true, canLeave: false })).toEqual({ ...KEYS, ...SHARED_KEYS, land: ['KeyL'] });
     expect(flyKeys({ walkable: true, canLeave: true })).toEqual({ ...KEYS, ...SHARED_KEYS, land: ['KeyL'], takeoff: ['KeyT'] });
     expect(DOWN_KEYS).toEqual({ out: ['KeyG'], takeoff: ['KeyT'], faster: KEYS.faster, rise: ['KeyS', 'ArrowDown'] });
-    expect(Object.keys(WALK_KEYS).sort()).toEqual(['back', 'board', 'forward', 'jump', 'left', 'right', 'run', 'stepL', 'stepR']);
+    expect(Object.keys(WALK_KEYS).sort()).toEqual(['back', 'board', 'forward', 'jump', 'left', 'right', 'run', 'shoot', 'stepL', 'stepR', 'swap']);
     expect(WALK_AXES).toEqual({ move: ['back', 'forward'], turn: ['left', 'right'], strafe: ['stepL', 'stepR'] });
     expect(LEAVE_FADE).toBe(0.6);
     expect(BOARD).toBe(14);
@@ -161,6 +161,26 @@ describe('the flight’s landing', () => {
     expect(landings()).toBe(was);
     expect(r.landing.info().can.land).toBe(true);
     expect(r.landing.land()).toBeNull();
+  });
+
+  it('walks round what stands on the ground, never through it', () => {
+    // (a tree's trunk 2 m round, 12 m ahead of where the walker steps out, and the walk straight at it)
+    let tree = null;
+    const asked = [];
+    const r = rig({ solidsAt: (x, z, y) => (asked.push([x, z, y]), tree ? [tree] : []) });
+    r.step(0.1, { press: ['KeyL'] });
+    r.until('down');
+    r.step(0.1, { press: ['KeyG'] });
+    const at = r.footing.at(r.walker);
+    const yaw = r.footing.yaw(r.walker);
+    const ahead = [-Math.sin(yaw), -Math.cos(yaw)];
+    tree = { x: at[0] + ahead[0] * 12, z: at[2] + ahead[1] * 12, r: 2 };
+    for (let i = 0; i < 120; i++) r.step(0.1, { held: ['KeyW'] });
+    const now = r.footing.at(r.walker);
+    expect(Math.hypot(now[0] - tree.x, now[2] - tree.z)).toBeGreaterThanOrEqual(tree.r);
+    // (asked where the walker stands, its feet's height with it)
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.at(-1)[2]).toBeCloseTo(FLAT, 6);
   });
 
   it('gets out, walks, and gets back in only by the ship', () => {
@@ -381,6 +401,25 @@ describe('the flight’s landing', () => {
     who = 'Millennium Falcon';
     for (let i = 0; i < 6; i++) walking.step(0.05);
     expect(walking.told.filter((e) => e.type === 'landing').at(-1)).toMatchObject({ phase: 'walk', ship: 'Millennium Falcon' });
+  });
+
+  it('tells the HUD who’s out, and again when the other one is played', () => {
+    let crew = { who: 'Rick', mate: 'Morty', armed: true };
+    const r = rig({ crew: () => crew });
+    expect(r.landing.info().crew).toBeNull(); // (flying: nobody's out)
+    r.step(0.1, { press: ['KeyL'] });
+    r.until('down');
+    r.step(0.1, { press: ['KeyG'] });
+    expect(r.landing.phase).toBe('walk');
+    expect(r.landing.info().crew).toEqual(crew);
+    for (let i = 0; i < 4; i++) r.step(0.3);
+    const before = r.told.filter((e) => e.type === 'landing').length;
+    r.step(0.3);
+    expect(r.told.filter((e) => e.type === 'landing')).toHaveLength(before); // (nothing changed: nothing told)
+    crew = { who: 'Morty', mate: 'Rick', armed: true };
+    r.step(0.3);
+    expect(r.told.filter((e) => e.type === 'landing')).toHaveLength(before + 1);
+    expect(r.told.at(-1).crew).toEqual(crew);
   });
 
   it('walks round the ship with one list of what’s in the way, where the ship is', () => {

@@ -11,7 +11,7 @@ import { usesSoftwareRaster } from './amounts';
 
 const base = fromScene('galaxy-surface', (canvas, ctx) => import('./scene').then((m) => m.create(canvas, ctx)), {
   shading: 'nodes', // (everything it reaches is TSL: the twins, nodes/; the node renderer, on WebGPU or WebGL 2)
-  mb: 32, // (WORLD_MB['/galaxy'], which counts its worlds' surfaces)
+  mb: 35, // (WORLD_MB['/galaxy'], which counts its worlds' surfaces)
   sharpness: 'own', // (the pace's steps are the post's: lowerQuality)
 });
 function surfaceWithBudget(pixels) {

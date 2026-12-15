@@ -17,10 +17,14 @@
 //   faceLight({ sun, sunEl, sky }) → the light on a face turned `tilt` toward the sun,
 //     three's units (a light's luminance × its intensity, over π)
 //   exposureFor({ base, albedo, light, key }) → min(base, key / (albedo × light))
+//   adaptOf, easeTo: the exposure as the day turns (below)
+//   develops({ chain, why }) → whether the frame is drawn in scene light and developed by the
+//     runtime's chain (below)
 //
 // The shadow map near the ship (High and Ultra, never by touch):
 //   SHADOW_SPAN: metres each way from its middle, by its size
 //   shadowPlan(row, { coarse }) → { size, span } | null
+//   SKY[level] → { size, minMs }: the sky's cube on every level, touch screens too (./flightLight.js's skyLight)
 //   texelOf(span, size), snapTo(v, texel)
 //   shadowReach({ up, sinEl }) → metres the map's box reaches down past the ship, to its shadow
 //
@@ -33,6 +37,30 @@
 //     paler than its sky, and the dome alone would flood everything in its red)
 
 export const METER = { key: 0.62, tilt: 0.35 };
+
+// The developed frame (lib/three/light/develop.js) on every level a graphics chip is drawn at.
+// Not on a software renderer (lib/device's why says 'software'): there the frame's half-float
+// target and its last pass are the processor's, and from the flight's high view at Low they cost
+// 400 ms a frame against 175 straight to the canvas (SwiftShader, four cores), so the shared
+// world's check by two such pages (scripts/online-check.mjs --fly) took twice as long. That is
+// the floor under Low for a renderer with no chip, as its samples are
+// (docs/decisions/2026-12-14-low-on-a-software-renderer-is-not-multisampled.md). A backend with
+// no chain (a test's) draws straight to the canvas too.
+export const develops = ({ chain, why = [] }) => Boolean(chain) && !why.includes('software');
+
+// The exposure as the day turns (a generated planet's, ./skyLook.js). A camera opens as the light
+// falls, and so does this, part of the way and within a bound: against the planet's own noon the
+// exposure rises by (noon / now)^gamma, never under 1 (noon itself is the meter's: bright ground
+// held under the key) and never past `most`, so dusk is dimmer than day and night darker still,
+// but neither is lost; and it comes round over `seconds`, as an eye does, never at once.
+//   adaptOf({ noon, now }) → 1…ADAPT.most: what the meter's exposure is multiplied by
+//   easeTo(from, to, dt, seconds) → from, moved toward `to` by the share 1 − e^(−dt / seconds)
+export const ADAPT = { gamma: 0.5, most: 1.35, seconds: 1.5 };
+export function adaptOf({ noon, now, gamma = ADAPT.gamma, most = ADAPT.most }) {
+  if (!(noon > 0) || !(now > 0)) return 1;
+  return Math.min(most, Math.max(1, (noon / now) ** gamma));
+}
+export const easeTo = (from, to, dt, seconds = ADAPT.seconds) => (dt > 0 ? from + (to - from) * -Math.expm1(-dt / seconds) : from);
 
 export const linearOf = (hex) =>
   [1, 3, 5].map((i) => {
@@ -67,6 +95,15 @@ export function shadowPlan(row, { coarse = false } = {}) {
   return { size, span: SHADOW_SPAN[size] };
 }
 
+// The sky's cube, baked on every level and by touch (the owner: every level the same picture, made
+// to run): its size a face and the least time between two bakes, smaller and rarer lower down, and
+// never tied to whether the sun's shadows are drawn.
+export const SKY = {
+  low: { size: 64, minMs: 8000 },
+  mid: { size: 128, minMs: 5000 },
+  high: { size: 128, minMs: 3000 },
+  ultra: { size: 256, minMs: 3000 },
+};
 export const texelOf = (span, size) => (2 * span) / size;
 export const snapTo = (v, texel) => Math.round(v / texel) * texel;
 

@@ -1,6 +1,6 @@
 // Everyone else flying the universe map, drawn: each pilot's ship (the one
-// they picked, the same models as your own, in the paint job and with the
-// parts they fitted in the hangar: outfit.js), moved smoothly between the
+// they picked, the same models as your own, in the paint job they picked
+// in the hangar: outfit.js), moved smoothly between the
 // poses that come in (protocol.js's sample), with their callsign over it
 // (a DOM tag, like the planets' names, set as text only) and their shields
 // under it once they've taken a hit; and their shots, as bolts. Your own
@@ -54,13 +54,12 @@
 // your party are one (mates.js’s isMate): the ally green, spared by the
 // guns, on the HUD’s markers.
 
-import { writeBuild } from '../shipyard/build';
 import * as THREE from 'three';
 import { disposeTree } from '../../../lib/three/renderer';
 import { heroFile } from '../heroModel';
 import { SHIP_MODELS, buildShip } from '../shipModels';
 import { paintById } from '../paint';
-import { PARTS_SLOTS, STOCK, STOCK_LOADOUT, partById } from '../outfit';
+import { STOCK, STOCK_LOADOUT } from '../outfit';
 import { SHIP } from '../ship';
 import { sweptHit } from '../targeting';
 import { grazeRadius } from '../../../lib/combat/contact';
@@ -68,7 +67,6 @@ import { grazeHit } from '../../../lib/combat/hulls';
 import { drawnPose } from '../../../lib/three/drawnHull';
 import { createPilotHulls } from './pilotHulls';
 import { hitRadius } from '../hunterRules';
-import { PARKED } from '../foot';
 import { WEAPONS, arsenalOf, byCode, fan } from '../weapons';
 import { POSITIONS } from '../layout';
 import { byId } from '../universes';
@@ -82,7 +80,7 @@ import { quipEl, quipLine, setQuip } from './quipBubble';
 import { RANKS } from '../../galaxy/ranks';
 import { gltfLoader } from '../../../lib/three/gltf';
 
-const MODELS = { ...SHIP_MODELS, cruiser: '/games/meshy/saucer.glb' }; // (the cruiser the C-137 planet flies; your own is the page's, crew aboard)
+const MODELS = { ...SHIP_MODELS, cruiser: '/games/meshy/cruiser.glb' }; // (a pilot is drawn only when near, pilotsRules.js: the cruiser you fly yourself, no crew aboard; the shared loader takes its lighter cut on mid and low)
 export const SIZE = 0.3; // across, for the guns, for hits and for a ram (contact.js's size)
 const HIT_R = 0.22; // how close a bolt must pass to hit
 const BOLTS = 24;
@@ -95,7 +93,7 @@ const GONE_MS = 2500; // a hunter your shot should have finished stays off the s
 const loader = gltfLoader();
 
 // how far a ship's lowest point is below its middle, flying size (it sits
-// that much off the ground, parked, scaled up by PARKED)
+// that much off the ground, parked)
 const box = new THREE.Box3();
 const part = new THREE.Box3();
 function underside(model) {
@@ -177,13 +175,11 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     sh.tag?.remove();
   };
 
-  // (hull: their garage build, or null for their stock ship)
-  const hullKey = (b) => (b ? writeBuild(b).join() : '');
-  const build = (id, kind, tags, hull = null) => {
-    const model = buildShip(kind, T, { build: hull });
+  const build = (id, kind, tags) => {
+    const model = buildShip(kind, T);
     model.group.visible = false;
     parent.add(model.group);
-    const url = hull ? null : heroFile(kind, MODELS[kind]); // (a garage build is whole as it is; a Falcon drawn as a ship is near, so the size this device flies)
+    const url = heroFile(kind, MODELS[kind]); // (a Falcon drawn as a ship is near, so the size this device flies)
     if (url) {
       modelFor(url).then((scene) => {
         const sh = ships.get(id);
@@ -218,7 +214,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     }
     // (what the tag last showed, so it's written only on a change; its size
     // measured at the start of the next update, before anything's written)
-    return { kind, hull: hullKey(hull), loadout: STOCK_LOADOUT, model, tag, bits, bubble, name: '', at: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), shown: false, pose: null, mode: null, seen: { x: 0, y: 0, z: 0 }, parked: false, under: null, ally: false, safe: false, threat: 0, tagOn: null, tagName: null, tagShown: {}, tagW: 90, tagH: 22, quipW: 0, quipH: 0, measure: true };
+    return { kind, loadout: STOCK_LOADOUT, model, tag, bits, bubble, name: '', at: new THREE.Vector3(), prev: new THREE.Vector3(), vel: new THREE.Vector3(), shown: false, pose: null, mode: null, seen: { x: 0, y: 0, z: 0 }, parked: false, under: null, ally: false, safe: false, threat: 0, tagOn: null, tagName: null, tagShown: {}, tagW: 90, tagH: 22, quipW: 0, quipH: 0, measure: true };
   };
 
   // bolts from the others' guns: only drawn (a hit is the shooter's to call)
@@ -251,7 +247,6 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     b.visible = true;
   };
   const fireBolt = (s) => {
-    const k = partById('guns', s.guns)?.bolt ?? 1; // (a fusion cannon's are bigger)
     const color = boltColor(s.kind, s.paint);
     // (drawn by what the weapon is, not which: a code this build has never
     // heard of is the blaster)
@@ -262,10 +257,10 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
     }
     if (w.count > 1) {
       const speed = Math.hypot(...s.v) || 1;
-      for (const d of fan(s.v.map((x) => x / speed), w.count, w.cone)) one(s, [d[0] * speed, d[1] * speed, d[2] * speed], k * w.scale, BOLT_LIFE * w.life, color);
+      for (const d of fan(s.v.map((x) => x / speed), w.count, w.cone)) one(s, [d[0] * speed, d[1] * speed, d[2] * speed], w.scale, BOLT_LIFE * w.life, color);
       return;
     }
-    one(s, s.v, k, BOLT_LIFE, color);
+    one(s, s.v, 1, BOLT_LIFE, color);
   };
 
   const spot = { x: 0, y: 0, z: 0 };
@@ -322,22 +317,22 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
       for (const p of peers.values()) {
         if (p.blocked || !p.kind || !p.name || away(p)) continue;
         let sh = ships.get(p.id);
-        if (sh && (sh.kind !== p.kind || sh.hull !== hullKey(p.build))) {
+        if (sh && sh.kind !== p.kind) {
           drop(sh);
           sh = null;
         }
         if (!sh) {
-          sh = build(p.id, p.kind, view?.tags ?? null, p.build ?? null);
+          sh = build(p.id, p.kind, view?.tags ?? null);
           ships.set(p.id, sh);
         }
         if (sh.loadout !== p.loadout || sh.tiers !== p.tiers) {
-          // (what they fitted, and the tiers their hull wears: new objects when they change, so only then)
+          // (their paint, and the tiers their hull wears: new objects when they change, so only then)
           const was = sh.loadout;
           const wore = sh.tiers;
           sh.loadout = p.loadout;
           sh.tiers = p.tiers;
           if (was.paint !== p.loadout.paint) sh.model.paint(paintById(p.loadout.paint));
-          if (PARTS_SLOTS.some((slot) => was[slot] !== p.loadout[slot]) || (wore?.hold ?? 1) !== (p.tiers?.hold ?? 1) || (wore?.scanner ?? 1) !== (p.tiers?.scanner ?? 1)) sh.model.outfit(p.loadout, p.tiers ?? null); // (in the paint it wears)
+          if ((wore?.hold ?? 1) !== (p.tiers?.hold ?? 1) || (wore?.scanner ?? 1) !== (p.tiers?.scanner ?? 1)) sh.model.outfit(p.tiers ?? null); // (in the paint it wears)
         }
         const s = sample(p.snaps, now);
         // down on a planet, their crew out: parked where they came down
@@ -377,7 +372,7 @@ export function createPilots(parent, { T = {}, colors = {}, here = UNIVERSE, fle
         if (down) {
           busy = true;
           sh.under ??= underside(sh.model);
-          const k = PARKED[sh.kind] ?? 1;
+          const k = 1; // (a ship's as long parked as flying: hulls.js)
           const [cx, cy, cz] = POSITIONS[down.planet];
           const lift = byId(down.planet).size + sh.under * k + 0.001;
           N.set(...down.ship.n);

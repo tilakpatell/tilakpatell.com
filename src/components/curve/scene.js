@@ -1,14 +1,19 @@
 // The Central Finite Curve, a universe of its own (the design:
 // docs/superpowers/specs/2026-12-09-the-curve-its-own-universe-design.md):
-// Rick's cruiser flown as the universe map flies it (the universe's flight
+// The visitor's own ship flown as the universe map flies it (the universe's flight
 // rig, universe/shared/rig.js: ship.js's step in the Curve's own space,
-// space.js, at the crew's tiers for the cruiser; the visitor's flight
+// space.js, at the crew's tiers for that ship; the visitor's flight
 // settings on the keys and the stick, controls.js's steerInput; the chase
 // camera eased after the ship, the speed's feel, its lens, streaks and
 // shake, the model's pose, its exhaust and its engine's sound, all the
 // map's), inside the Curve's wall, under
-// the show's sky, round the Citadel, the Curve's sun and the ten worlds
-// (drawn by the map's own builders, as the map draws them). Travel is by
+// its own sky, round the Citadel, the Curve's sun and the ten worlds
+// (drawn by the map's own builders, as the map draws them). It is
+// photographed as the universe map is (look.js): drawn through the map's
+// lens (universe/post.js: its bloom chain, one exposure, the tone map last),
+// lit by its sun alone at the map's key, its shade the light its own sky
+// sends (an environment made from the sky's baked band, made again as the
+// sun's way turns round the ship). No light comes from nowhere. Travel is by
 // Rick's portal gun (travel.js): J opens a portal to a place, flown
 // through it the ship comes out beside it. Near a place and slow, E lands
 // (the page goes to its address); U opens a portal home, out to the map.
@@ -20,8 +25,9 @@
 // create(canvas, ctx) → { render(ms, now), resize(w, h), prepare(onProgress, { alive }), dispose(), …the page's calls }
 // ctx.at: the place it opens beside (places.js's startOf); ctx.controls: the
 // visitor's flight settings (universe/useControls.js's); ctx.tiers: the crew's
-// tiers for the cruiser, Mk I to V (ships/tiers.js's tiersOf), both kept up
-// to date by update(next).
+// tiers for the ship, Mk I to V (ships/tiers.js's tiersOf), both kept up
+// to date by update(next); ctx.ship: the visitor's own ship (crews.js's id),
+// the one they flew in with: a crossing never swaps it.
 // the page's calls (runtime's world.scene): jump(id), home(), land(), stick(x, y), press(key, on), where()
 // What it tells the page (ctx.onEvent): { type: 'ready' }, { type: 'near',
 // id, label } (id null when it's left), { type: 'line', who, text },
@@ -29,20 +35,25 @@
 // flash), { type: 'arrived', id }, { type: 'leave', to } (the page goes).
 
 import * as THREE from 'three';
-import { FLIGHT_FEEL, FOV, SHIP, camFollowK, catchUp, chaseViewOf, coreStats, createShipFollow, driveShip, feelSpeed, lensOf, newView, noseOf, padAxes, poseShip, pulsedSpace, readControls, shipEngine, spawn, step, steerInput, throttleMem } from '../universe/shared/rig';
+import { FLIGHT_FEEL, FOV, SHIP, camFollowK, catchUp, chaseViewOf, coreStats, createDust, createShipFollow, boostSound, cruiseOf, driveShip, dustToward, fadeFlare, feelSpeed, flareShown, lensOf, newView, readSpeed, rushOf, shakeAtLeast, noseOf, padAxes, poseShip, pulsedSpace, readControls, shipEngine, spawn, step, steerInput, throttleMem } from '../universe/shared/rig';
 import { createEngines, createShipExhaust } from '../universe/shared/flying';
+import { aberrationFor, createPost } from '../universe/shared/lens';
+import { createSpaceEnvironment } from '../universe/shared/ride';
 import { statsOf } from '../universe/shared/fit';
 import { buildPlanet } from '../universe/planets';
 import { citadelModel } from '../universe/citadelModel';
 import { buildShip } from '../universe/shipModels';
 import { takeShip } from '../universe/shipLoad';
 import { byId } from '../universe/universes';
-import { device } from '../../lib/device';
+import { device, pixelRatio, quality as qualityNow } from '../../lib/device';
+import { universeVideo } from '../../lib/videoLook';
+import { STEPS } from '../../lib/three/pace';
 import { audioContext } from '../../lib/audio';
 import { createFeel } from '../../lib/three/feel';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
-import { createSpeedFx } from '../../lib/three/speedFx';
-import { disposeTree } from '../../lib/three/renderer';
+import { createSpeedFx, hazeFrom, rushFrom } from '../../lib/three/speedFx';
+import { createSpeedReadout } from '../../runtime/hud/flight/speedShown';
+import { disposeTree, precompilePasses } from '../../lib/three/renderer';
 import { setJumpShip } from '../../lib/jumpShip';
 import { takeEmerge } from '../../lib/emerge';
 import { CURVE_EDGE, PLACES, SUN, crashPlace, placeById, startOf } from './places';
@@ -53,7 +64,8 @@ import { arrival, homePull, openPortal, portalGone, portalOpen, throughPortal } 
 import { lineFor } from './lines';
 import { createSky } from './sky';
 import { createWall } from './wall';
-import { createSun } from './sun';
+import { SUN_COLOUR, createSun } from './sun';
+import { EXPOSURE, KEY } from './look';
 import { createPortalDraw } from './portalDraw';
 import { createKeys } from './keys';
 import { createCurveTraffic } from './traffic';
@@ -72,12 +84,18 @@ const FAR = 30000; // the camera's far plane: the sky is drawn just inside it
 const LAND_AT = 3; // how near a place's middle it offers a landing, in its radii
 const HOME = '/universe/rickmorty'; // out of the Curve: beside Rick and Morty's world on the map
 const CROSS = 0.35; // seconds from into the goo to out the other side (the page's flash covers it)
-const KIND = 'cruiser'; // Rick's, whoever's crew is flying it
+const RICKS = 'cruiser'; // (the ship flown when none is picked yet: Rick's)
 const RING_NEAR = 900; // how near the Citadel its saucers' rings are drawn
 const GAZORPAZORP = placeById('gazorpazorp'); // (where the Gazorpians hunt)
 const PLAIN = readControls(null); // (the flight settings as they come, till the page's are in)
+const ENV_TURN = Math.cos((4 * Math.PI) / 180); // the sun's way from the ship turned this far, what metal reflects is made again
+const ENV_GAIN = 1; // the sky's band in what metal reflects, as it is in the sky
 
 export function create(canvas, ctx) {
+  // The ship the Curve is flown in: the visitor's own, as the map and the galaxy fly it, whatever crossing
+  // brought them (the owner, 2026-12-15: "it should still be your character"); Rick's cruiser only when none
+  // is picked yet. (the page reads and checks it: pages/Curve.jsx's shipOf)
+  const KIND = ctx.ship ?? RICKS;
   const { renderer } = ctx.rt.gfx;
   // (the device's detail: a lighter sky and lighter worlds under 'high', the map's own tiers)
   const detail = device().detail ?? device().tier;
@@ -88,7 +106,27 @@ export function create(canvas, ctx) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, FAR);
   scene.add(camera); // (it carries the speed's streaks)
-  // what the cruiser flies like: its own Mk I made over by the crew's tiers
+  const size = { w: 1, h: 1 };
+  // the lens, the universe map's (universe/post.js): the scene drawn into its half-float picture, the bloom chain,
+  // the exposure and the map's film in its last pass (`film`: lib/three/filmTone.js), brought up or folded down
+  // to the canvas by its finish. Drawn at the most the runtime's quality gives, asked each frame; the pace's
+  // steps come off it (lowerQuality)
+  const mostRatio = () => ctx.rt?.quality?.ratioUnder?.(2, { unscaled: true }) ?? pixelRatio(2);
+  const post = createPost(renderer, scene, camera, { small, ratio: mostRatio(), upscale: true, top: mostRatio, chain: true, film: true, hole: false });
+  post.exposure(EXPOSURE);
+  // the visitor's video settings, as the universe map and the galaxy take them (lib/videoLook.js)
+  let video = universeVideo(ctx.rt?.video, qualityNow().level);
+  let floored = false; // (the runtime's floor took the bloom: lowerQuality)
+  let paced = 1;
+  const applyVideo = () => {
+    post.sharpness = video.fixedResolution ? 1 : paced;
+    post.glowing(video.bloom && !floored);
+    post.bloomAmount(video.bloomAmount);
+    post.defocus(video.cornerBlur);
+    post.maxSamples(video.samples);
+  };
+  applyVideo();
+  // what the ship flies like: its own Mk I made over by the crew's tiers
   // for it (ships/profiles.js's coreStats), stock otherwise, as on the map; and
   // the Curve's space at its pulse drive's tier (ship.js's pulsedSpace)
   const plain = curveSpace();
@@ -100,23 +138,39 @@ export function create(canvas, ctx) {
     if (key === tiersAt) return;
     tiersAt = key;
     const core = coreStats(KIND, tiers ?? {});
-    stats = statsOf(KIND, undefined, null, null, undefined, core);
+    stats = statsOf(KIND, undefined, core);
     space = pulsedSpace(plain, core.pulse);
     exhaust.paint(null, tiers?.engines ?? 1);
   };
   const controls = () => props.controls ?? PLAIN;
 
-  // the light: the Curve's sun, from where it stands onto wherever the ship is (a
-  // directional light, as the map's key is: the ships' liveries read one), and a
-  // cool sky and violet ground bounce so the shaded side still shows its form
-  scene.add(new THREE.HemisphereLight('#c5e9e8', '#7470a7', 1.0));
-  const sunLight = new THREE.DirectionalLight('#fff0b6', 2.35);
+  // the light: the Curve's sun and nothing else, from where it stands onto wherever the ship is (a directional
+  // light, as the map's key is: the ships' liveries read one), in the star's own colour at the map's key. The
+  // shaded side is lit by what the sky sends, below: there is no fill
+  const sunLight = new THREE.DirectionalLight(new THREE.Color().setRGB(...SUN_COLOUR), KEY);
   sunLight.position.set(...SUN.at);
   scene.add(sunLight, sunLight.target);
 
-  const sky = createSky(scene, { small });
-  const wall = createWall(scene, bubbles());
-  const sun = createSun(scene);
+  const sky = createSky(scene, { small, level: detail });
+  const wall = createWall(scene, bubbles(), { small });
+  const sun = createSun(scene, { small });
+  // what metal reflects, and what lights a hull's shade: the sky's own band, with its sun where the sun is from
+  // the ship (universe/spaceEnvironment.js, the map's). The Curve is small against its sun's distance, so the
+  // sun's way turns as the ship flies: past ENV_TURN of where it was made for, it is made again
+  const reflect = createSpaceEnvironment(renderer, null);
+  const sunWay = new THREE.Vector3();
+  const envWay = new THREE.Vector3();
+  let env = null;
+  const reflectFrom = (s, force = false) => {
+    sunWay.set(SUN.at[0] - s.x, SUN.at[1] - s.y, SUN.at[2] - s.z).normalize();
+    keyWay.value.copy(sunWay);
+    if (env && !force && sunWay.dot(envWay) > ENV_TURN) return;
+    envWay.copy(sunWay);
+    const next = reflect.make({ light: envWay, colour: SUN_COLOUR });
+    env?.dispose();
+    env = next;
+    scene.environment = env.texture;
+  };
   const portalDraw = createPortalDraw(scene);
   // its people and ships: the traffic through its portals, the Council's rings
   // round the Citadel and the Gazorpians' hunt (traffic.js, hunt.js, fleet.js)
@@ -124,14 +178,18 @@ export function create(canvas, ctx) {
   const hunt = createHunt();
   const fleet = createCurveFleet(scene, { renderer });
 
-  // the worlds, as the map draws them, each lit from the Curve's sun
+  // the worlds, as the map draws them, each lit by the Curve's sun alone, from where the sun is from that
+  // world, not from the ship (lib/three/bodyLight.js, the map's: `key` is the way the scene's own light comes,
+  // written each frame, by which a world finds that light and turns it to its own). So a world has a night
+  // side, lit only by the sky
+  const keyWay = { value: new THREE.Vector3(0, 1, 0) };
   const worlds = [];
   for (const p of PLACES) {
     if (p.id === 'citadel') continue;
     const u = byId(p.id);
     if (!u) continue;
     const toSun = new THREE.Vector3(...SUN.at).sub(new THREE.Vector3(...p.at)).normalize();
-    const w = buildPlanet(u, { small }, { sun: toSun, tier: detail === 'ultra' ? 'high' : detail });
+    const w = buildPlanet(u, { small }, { sun: toSun, tier: detail === 'ultra' ? 'high' : detail, key: keyWay });
     w.group.position.set(...p.at);
     scene.add(w.group);
     worlds.push(w);
@@ -142,14 +200,14 @@ export function create(canvas, ctx) {
   const owned = [];
   const citadelIn = citadelModel(citadel, placeById('citadel').r / 18, owned).then(() => ctx.invalidate()); // (prepare waits on it)
 
-  // the ship: Rick's cruiser, its stand-in until the model's made, its
+  // the ship: the visitor's own, its stand-in until the model's made, its
   // exhaust and its engine's sound as on the map (shipExhaust.js, sounds.js)
   const model = buildShip(KIND, {});
   scene.add(model.group);
   // (the ship the crossing home takes with it, through Rick's portal home: hyperspace3d/rideShip.js, lib/jumpShip.js)
   // (and its portal, where it shows and on its clock, so Rick’s portal home takes it up there and swirls on from it:
   // hyperspace3d/crossingScene.js)
-  const unsetJumpShip = setJumpShip(() => ({ object: model.pivot, engines: model.engines, portal: { t: state.t, frame: portalDraw.onScreen(camera) } }));
+  const unsetJumpShip = setJumpShip(() => ({ object: model.pivot, engines: model.engines, kind: KIND, portal: { t: state.t, frame: portalDraw.onScreen(camera) } }));
   const engines = createEngines({ parent: scene, max: 32, steps: small ? 8 : 18 });
   const exhaust = createShipExhaust({ parent: scene, engines, small });
   exhaust.mount(KIND, model);
@@ -167,6 +225,7 @@ export function create(canvas, ctx) {
     .catch(() => {});
   // (the engine's heard from the visitor's first key or touch: a browser lets no sound start before one)
   let engine = null;
+  let boostHeard = -9;
   const heard = () => {
     audioContext();
     if (!engine && !disposed) engine = shipEngine(KIND);
@@ -209,7 +268,6 @@ export function create(canvas, ctx) {
   const samplePad = createCurvePad();
   let gamepad = null;
 
-  const size = { w: 1, h: 1 };
   // the camera, the speed's feel and the shake, the map's (flightRig.js,
   // lib/flight/speedFeel.js, lib/three/speedFx.js, lib/three/feel.js)
   const camQ = new THREE.Quaternion();
@@ -221,6 +279,14 @@ export function create(canvas, ctx) {
   const speedFx = createSpeedFx({ small });
   camera.add(speedFx.group);
   const travelVelocity = [0, 0, 0];
+  // the dust streaming past the ship, the map's and the galaxy's (belt.js's createDust; how much: speedLook.js)
+  const dust = createDust({ small });
+  scene.add(dust.points);
+  let dustAmount = 0;
+  // the HUD's speed, as every map's (speedLook.js's readSpeed, speedShown.js), written onto the page's HUD (CurveHud.jsx)
+  const speedPart = { v: 0, top: 1, boosting: false, set: null, nudging: false };
+  const writeSpeed = createSpeedReadout();
+  let speedEls = null;
   const feel = createFeel({ calm: reduced, offset: FLIGHT_FEEL.offset });
   feel.set({ decay: FLIGHT_FEEL.decay, roll: FLIGHT_FEEL.roll });
   // the hands on the stick, the map's (controls.js's steerInput): the keys
@@ -301,7 +367,13 @@ export function create(canvas, ctx) {
       }
     }
     // a burst of speed, super speed and the drop back out, as on the map
-    feltBy(feelSpeed(speedFeel, state.ship, input, { pulse: space.pulse ?? SHIP.pulse, dt, reduced, velocity: travelVelocity }), state);
+    const look = feelSpeed(speedFeel, state.ship, input, { pulse: space.pulse ?? SHIP.pulse, dt, reduced, velocity: travelVelocity });
+    feltBy(look, state);
+    // (the boost's burst as it lights, as on the map and in the galaxy, whose crew's panel plays it: sounds.js's boostSound, once in 1.2 s)
+    if (look.lit && engine && state.t - boostHeard > 1.2) {
+      boostHeard = state.t;
+      boostSound(KIND, false);
+    }
     return input;
   };
 
@@ -327,7 +399,7 @@ export function create(canvas, ctx) {
       camera.position.copy(view.target).addScaledVector(back.set(0, 0, 1).applyQuaternion(view.quat), view.dist);
     }
     poseShip(model, s, input, { t: state.t, reduced });
-    driveShip(model, exhaust, engine, s, input, { dt, boosting: state.streak > 0.3, on: !state.crossing && !document.hidden });
+    driveShip(model, exhaust, engine, s, input, { dt, streak: state.streak, warp: speedFeel.look.warp, on: !state.crossing && !document.hidden });
     sunLight.target.position.set(s.x, s.y, s.z);
   };
   const IDLE = Object.freeze({ throttle: 0, turn: 0, climb: 0, boost: false });
@@ -340,12 +412,26 @@ export function create(canvas, ctx) {
   };
 
   let saidReady = false;
-  // (straight to the screen, untoned: the runtime's renderer is shared, so
-  // each frame sets it so, and prepare before its shaders are made for it)
-  const toScreen = () => {
-    renderer.setRenderTarget(null);
+  // (the lens maps the tone, so the renderer maps none: the runtime's renderer is shared, so each frame sets it
+  // so, and prepare before its shaders are made for it)
+  const untoned = () => {
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+  };
+  // the sky's band baked (once) and what metal reflects made from it, before the first frame's shaders
+  const dress = () => {
+    untoned();
+    sky.bake(renderer);
+    wall.setSky(sky.cube);
+    reflect.setSky(sky.cube, ENV_GAIN);
+    reflectFrom(state.ship, true);
+  };
+  // (what is sized in screen pixels follows the ratio the lens draws at: the stars, the engines' sprites)
+  let ratioSeen = null;
+  const followDrawn = () => {
+    const r = post.ratio;
+    if (r !== ratioSeen) sky.setRatio((ratioSeen = r));
+    return r;
   };
   let lastFrame = 0;
   const render = (ms, now = performance.now()) => {
@@ -395,22 +481,43 @@ export function create(canvas, ctx) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    if (state.shake > 0) {
-      const left = feel.state().trauma;
-      if (state.shake > left) feel.trauma(state.shake - left);
-      state.shake = 0;
-    }
+    if (state.shake > 0) shakeAtLeast(feel, state.shake);
+    state.shake = 0;
     if (feel.state().trauma > 0) {
       feel.setBaseFov(camera.fov);
       feel.update(dt, camera);
     }
     camera.updateMatrixWorld();
+    const drawnAt = followDrawn();
     speedFx.update(dt, speedFeel.look, { shown: !state.crossing, velocity: travelVelocity, space: scene, camera });
     exhaust.update(dt, t, camera);
-    engines.update(t, camera, size.h * renderer.getPixelRatio());
+    // the rest of the speed in the picture, as the universe map's and the galaxy's (universe/speedLook.js): the
+    // bloom's flare as the boost lights, the dust streaming past, the Edge rush pouring the picture's edges toward
+    // where the ship is going (as much as the visitor's Flight motion blur says), the engines' heat behind it, and
+    // the edges' red and blue apart with the rush
+    if (state.flare > 1) post.flare(flareShown((state.flare = fadeFlare(state.flare, dt)), hunt.state.ships.length > 0));
+    if (!speedEls?.bar?.isConnected) {
+      const bar = canvas.ownerDocument?.querySelector('.curve-speed .fc-speed');
+      speedEls = bar ? { bar, figure: bar.parentElement.querySelector('.fc-speed-n') } : null;
+    }
+    if (speedEls) {
+      readSpeed(speedPart, state.ship, { held: held.keys.boost || gamepad?.a, tune: stats });
+      speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(stats) : null;
+      speedPart.nudging = speedPart.set !== null && Boolean(throttleSet.nudging);
+      writeSpeed(speedEls.bar, speedEls.figure, speedPart);
+    }
+    dustAmount = dustToward(dustAmount, state.ship.speed, !reduced && !state.crossing, dt);
+    dust.update(camera.position, dustAmount, drawnAt);
+    const rush = state.crossing ? 0 : rushOf(speedFeel.look, reduced ? 0 : video.flightBlur);
+    rushFrom(post, rush, { ship: model.group, camera, heading: speedFx.heading });
+    hazeFrom(post, exhaust.plume, { camera, space: scene, t, shown: rush > 0.001 });
+    post.aberration(aberrationFor({ rush, tier: detail, base: 0 }) * video.aberration);
+    engines.update(t, camera, size.h * drawnAt);
     const s = state.ship;
     const sceneryTime = reduced ? 0 : t;
-    sky.update(camera, sceneryTime);
+    if (!env) dress();
+    else reflectFrom(s);
+    sky.update(camera);
     wall.update(sceneryTime, s, nearness(Math.hypot(s.x, s.y, s.z)), state.flareAt, flare(t - state.flareBorn));
     sun.update(sceneryTime, camera);
     for (const w of worlds) w.update?.(t, camera);
@@ -422,8 +529,8 @@ export function create(canvas, ctx) {
     if (state.portal) portalDraw.show(state.portal, portalOpen(state.portal, t), sceneryTime, state.portal.to === 'home'); // (home: its tunnel down through it)
     else if (shot?.portal && !leftHome) portalDraw.show(shot.portal, shot.k, sceneryTime); // (the rift’s, the ship coming out of it, till it’s the way home)
     else portalDraw.hide();
-    toScreen();
-    renderer.render(scene, camera);
+    untoned();
+    post.render(size.w, size.h);
     if (!saidReady) {
       saidReady = true;
       emit({ type: 'ready' });
@@ -464,6 +571,7 @@ export function create(canvas, ctx) {
   if (import.meta.env?.DEV) {
     window.__CURVE__ = {
       ...api,
+      kind: KIND, // (the ship flown: scripts/crossings-check.mjs holds it to the one the visitor came in with)
       state,
       traffic,
       hunt,
@@ -476,6 +584,11 @@ export function create(canvas, ctx) {
       },
       scene,
       renderer,
+      camera,
+      post,
+      engine: () => engine,
+      sky,
+      THREE,
     };
   }
 
@@ -486,8 +599,27 @@ export function create(canvas, ctx) {
       size.h = Math.max(1, h);
       camera.aspect = size.w / size.h;
       camera.updateProjectionMatrix();
+      followDrawn();
     },
     render,
+    // a video control turned in the settings (lib/video.js): the bloom and the multisampling taken live
+    onVideo(values) {
+      video = universeVideo(values, qualityNow().level);
+      applyVideo();
+      ctx.invalidate();
+    },
+    // the runtime's quality: drawn softer through the lens, a step at a time, over a canvas that keeps its size
+    // (module.js's `sharpness: 'own'`); at the floor, past its last step, the glow goes. A fixed resolution is
+    // the visitor's: the floor doesn't take it, as on the universe map
+    lowerQuality(level = STEPS.length) {
+      paced = STEPS[Math.min(level, STEPS.length - 1)];
+      post.sharpness = video.fixedResolution ? 1 : paced;
+      followDrawn();
+      if (level < STEPS.length || video.fixedResolution) return;
+      floored = true;
+      post.lite();
+      ctx.invalidate();
+    },
     // The veil's stages, as the universe map's (worlds/loadingSteps'
     // flightStages, Curve.jsx's veil): the Curve made, the Citadel's model
     // in (the worlds are drawn on the spot); your ship, the cruiser's own
@@ -504,8 +636,10 @@ export function create(canvas, ctx) {
       await settle(shipIn, Math.max(0, shipBy - performance.now()));
       if (!live()) return;
       step('ship', 1, 'ship');
-      toScreen();
-      await prepareScene({ renderer, roots: [scene], scene, camera, render: () => renderer.render(scene, camera), onProgress: (v, s) => step('prepare', v, s), alive: live });
+      dress();
+      if (post.composer) await precompilePasses(renderer, post.composer, camera);
+      if (!live()) return;
+      await prepareScene({ renderer, roots: [scene], scene, camera, target: post.target, render: () => post.render(64, 64), onProgress: (v, s) => step('prepare', v, s), alive: live });
     },
     // the page's props anew: the visitor's flight settings, read as they're used, and the crew's tiers
     update(next) {
@@ -527,6 +661,10 @@ export function create(canvas, ctx) {
       sky.dispose();
       wall.dispose();
       sun.dispose();
+      scene.environment = null;
+      env?.dispose();
+      reflect.dispose();
+      post.dispose();
       portalDraw.dispose();
       fleet.dispose();
       for (const w of worlds) {
@@ -535,6 +673,7 @@ export function create(canvas, ctx) {
       }
       for (const m of owned) m.dispose?.();
       disposeTree(citadel);
+      disposeTree(dust.points);
       model.dispose?.();
       scene.clear();
       if (import.meta.env?.DEV && window.__CURVE__?.scene === scene) delete window.__CURVE__;

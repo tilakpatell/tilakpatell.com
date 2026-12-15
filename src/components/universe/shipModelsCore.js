@@ -4,26 +4,29 @@
 // of it once it loads (until then, or without it, a camper built from simple
 // shapes with a wing each side and a jet under each); and Rick's space
 // cruiser, the classic saucer from the C-137 page with Rick at the wheel and
-// Morty beside him (rickmorty/cruiser3d.js), once it loads.
+// Morty beside him (rickmorty/cruiser3d.js), once it loads; and Vader's Star
+// Destroyer, the site's own hull (DESTROYER_HULL), over a plain wedge until it loads.
 // Each part of one colour is merged into one mesh, so a ship is a handful of
 // draws.
 //
 // Any of them can wear a paint job (paint.js, put on by livery.js): its
-// hull and markings recoloured, its engines' glow too; and carry the parts
-// fitted in the hangar (outfit.js), bolted on by modules.js.
+// hull and markings recoloured, its engines' glow too; and wear the core
+// systems that show (the Systems tab's tiers: cargo pods, a scanner dish),
+// built by modules.js.
 //
-// buildShip(kind, textures, { build }) → { group, setThrottle(0…1),
-//   paint(paint), rim({ colour, dir, key }), outfit(loadout, tiers) → modules, modules, engines, drive(dt,
+// buildShip(kind, textures) → { group, setThrottle(0…1),
+//   paint(paint), rim({ colour, dir, key }), outfit(tiers) → modules, modules, engines, drive(dt,
 //   motion), dress(model, { clone }), mount(model, extra), update(t),
 //   dispose() }
-// With a build (shipyard/build.js), the ship is that garage build, put
-// together from its modules (shipyard/modules3d.js), whatever crew flies it:
-// no model is mounted over it, and its engines are its own.
-// Every ship points along −z, centred, about LENGTH long (they're built at
-// BUILT long and scaled down as a whole).
+// Every ship points along −z, centred, and as long as it really is: its
+// kind's size (scale.js's SHIP_SIZE, from src/data/hulls.js; `size` on the
+// ship) in ship lengths (LENGTH). Each is measured as built, its bounding
+// box's longer side across the deck, and scaled as a whole to that, and a
+// model mounted over it takes the stand-in's measure.
+
 //
 // The ships are built here with their livery and their parts' ink line
-// handed in, buildShipWith(createLivery, kind, textures, { build }, inkHull):
+// handed in, buildShipWith(createLivery, kind, textures, inkHull):
 // ./shipModels.js builds them in livery.js's and ink.js's GLSL,
 // ./shipModelsNodes.js in liveryNodes.js's and inkNodes.js's nodes, for a
 // world on the node renderer.
@@ -34,16 +37,17 @@ import { seg as segments } from '../../lib/detail';
 import { SHIP_PROFILE, tune } from '../../lib/three/gltf';
 import { sharpenMaterial } from '../../lib/three/textures';
 import { FLEET_FALCON } from '../../lib/heroFile';
+import { imperialEngines, imperialHull, lightImperial } from '../../lib/three/imperial';
 import { tiled } from './kit';
 import { buildModules } from './modules';
-import { FALCON_ENGINES, XWING_ENGINES, buildFalcon, buildXwing, panelMaps } from './hulls';
-import { assemble } from './shipyard/modules3d';
-import { LENGTH } from './scale';
-import { hasCanvas } from '../../lib/canvas';
+import { FALCON_ENGINES, XWING_ENGINES, buildFalcon, buildXwing } from './hulls';
+import { LENGTH, chaseFitOf, sizeOf } from './scale';
+import { shipLength } from './foot';
 
 // (small against the planets, and much smaller than the stations: scale.js)
 export { LENGTH };
-export const BUILT = 0.36; // the length the ships below are built at
+export const BUILT = 0.36; // about the length the ships below are built at (each is measured: buildShipWith)
+export { shipLength }; // (how long a crew's ship is, on the map and on foot: foot.js, from hulls.js)
 // the line round Rick and Morty in the cruiser (rickmorty/cruiser3d.js's
 // crewInk, in the saucer's units): drawn as big as the map draws them, the
 // C-137 page's would be wider than their fingers and Rick's spikes of hair
@@ -108,14 +112,15 @@ function cruiser(T) {
 
 // where the RV model's jets end (either side, low, a little ahead of the
 // middle), measured from the model in the frame it's built in
-const POD = [0.098, -0.0505, -0.029];
+// where the RV's jets leave, in BUILT units (the model's own: scripts/build-rv.mjs prints it)
+const POD = [0.0965, -0.0261, -0.0022];
 
-// Walt and Jesse's RV, until its model comes: a boxy camper (the cab under
-// the cab-over, a dark band of windows, the brown stripe, the wheels) with
-// a straight wing bolted on each side at floor height and a jet hanging
-// under each. Built to the model's own proportions (it's the wingspan that's
-// BUILT across), so the jets' glow sits where the model's exhausts are too
-// and stays put when the model comes.
+// Walt and Jesse's RV, until its model comes: a long flat-nosed motorhome
+// (a dark band of windows, the brown stripe, the wheels) with a straight wing
+// bolted on each side under the stripe and a jet hanging under each. Built
+// to the model's own proportions (it's the wingspan that's BUILT across), so
+// the jets' glow sits where the model's exhausts are too and stays put when
+// the model comes.
 function rv() {
   const group = new THREE.Group();
   const stand = new THREE.Group();
@@ -124,38 +129,117 @@ function rv() {
   const wheels = [];
   const glows = [];
   for (const sx of [-1, 1]) {
-    pods.push([tube(0.0105, 0.0085, 0.05), [sx * POD[0], POD[1] - 0.0025, -0.055], LAY]); // the intake forward
-    pods.push([new THREE.BoxGeometry(0.004, 0.012, 0.02), [sx * POD[0], -0.041, -0.055]]); // the pylon
-    wingStripes.push([new THREE.BoxGeometry(0.014, 0.008, 0.0535), [sx * 0.14, -0.038, -0.05]]);
-    for (const z of [-0.085, 0.062]) wheels.push([tube(0.015, 0.015, 0.014, 12), [sx * 0.048, -0.055, z], [0, 0, Math.PI / 2]]);
-    glows.push([new THREE.CircleGeometry(0.0095, segments(14)), [sx * POD[0], POD[1], POD[2]]]);
+    pods.push([tube(0.0099, 0.0085, 0.0535), [sx * POD[0], POD[1], -0.0303], LAY]); // the pod, its mouth forward
+    pods.push([new THREE.BoxGeometry(0.003, 0.008, 0.03), [sx * POD[0], -0.018, -0.026]]); // the pylon
+    wingStripes.push([new THREE.BoxGeometry(0.011, 0.0056, 0.0425), [sx * 0.0875, -0.0145, -0.019]]);
+    for (const z of [-0.0909, 0.0654]) wheels.push([tube(0.0115, 0.0115, 0.012, 12), [sx * 0.0293, -0.0332, z], [0, 0, Math.PI / 2]]);
+    glows.push([new THREE.CircleGeometry(0.0085, segments(14)), [sx * POD[0], POD[1], POD[2]]]);
   }
   const body = new THREE.Mesh(
     parts([
-      [new THREE.BoxGeometry(0.11, 0.115, 0.19), [0, 0.008, 0.025]], // the living box
-      [new THREE.BoxGeometry(0.106, 0.04, 0.034), [0, 0.042, -0.084]], // the cab-over
-      [new THREE.BoxGeometry(0.104, 0.072, 0.052), [0, -0.014, -0.094]], // the cab
-      [new THREE.BoxGeometry(0.36, 0.007, 0.052), [0, -0.038, -0.05]], // the wings, one plank right across
+      [new THREE.BoxGeometry(0.0669, 0.0718, 0.2632), [0, 0.0022, 0]], // the box, nose to tail
+      [new THREE.BoxGeometry(0.36, 0.005, 0.042), [0, -0.0145, -0.019]], // the wings, one plank right across
     ]),
-    lambert('#ebe2cc'),
+    lambert('#e6dec9'),
   );
-  const brown = new THREE.Mesh(parts([[new THREE.BoxGeometry(0.1126, 0.009, 0.1926), [0, 0, 0.025]], [new THREE.BoxGeometry(0.1066, 0.009, 0.052), [0, 0, -0.094]], ...wingStripes]), lambert('#8a5a34'));
+  const brown = new THREE.Mesh(parts([[new THREE.BoxGeometry(0.0675, 0.007, 0.2638), [0, -0.009, 0]], ...wingStripes]), lambert('#6e4526'));
   const dark = new THREE.Mesh(
     parts([
-      [new THREE.BoxGeometry(0.1124, 0.02, 0.15), [0, 0.034, 0.035]], // the side windows
-      [new THREE.BoxGeometry(0.1064, 0.022, 0.03), [0, 0.005, -0.1]], // the cab's
-      [new THREE.BoxGeometry(0.09, 0.024, 0.004), [0, 0.005, -0.12]], // the windscreen
-      [new THREE.BoxGeometry(0.044, 0.02, 0.004), [0, 0.034, 0.12]], // the back window
-      [new THREE.BoxGeometry(0.112, 0.01, 0.006), [0, -0.047, 0.12]], // the bumper
+      [new THREE.BoxGeometry(0.0673, 0.02, 0.2), [0, 0.0148, 0.005]], // the side windows
+      [new THREE.BoxGeometry(0.06, 0.03, 0.004), [0, 0.0156, -0.13]], // the windscreen
+      [new THREE.BoxGeometry(0.036, 0.017, 0.004), [0, 0.0148, 0.13]], // the back window
+      [new THREE.BoxGeometry(0.069, 0.006, 0.005), [0, -0.0293, -0.134]], // the bumpers
+      [new THREE.BoxGeometry(0.069, 0.004, 0.004), [0, -0.0277, 0.134]],
       ...wheels,
     ]),
     lambert('#2b2d33'),
   );
-  const grey = new THREE.Mesh(parts([...pods, [new THREE.BoxGeometry(0.04, 0.012, 0.04), [0, 0.07, 0.04]]]), lambert('#8d9097', { metalness: 0.3 }));
+  const grey = new THREE.Mesh(parts([...pods, [new THREE.BoxGeometry(0.0214, 0.0071, 0.0296), [0, 0.0415, 0.0174]]]), lambert('#8d9097', { metalness: 0.3 }));
   stand.add(body, brown, dark, grey);
   const glowM = glowMat('#ffa04a');
   group.add(stand, new THREE.Mesh(parts(glows), glowM));
   return { group, glow: [{ mat: glowM, color: new THREE.Color('#ffa04a') }], stand, nose: -Math.PI / 2 }; // its model's cab is −x
+}
+
+// The Star Destroyer's hull, the one file every part of the site that flies it
+// reads (SHIP_MODELS below, and through it the map, the hangar, the chart and
+// the other pilots' ships): the site's own Imperial II, the hull the fleet's
+// Star Destroyers are drawn from (lib/three/imperial.js, the one place that
+// names those files; public/models/imperial/README.md), its master here.
+// A level's own cut of it is heroModel.js's to choose.
+export const DESTROYER_HULL = imperialHull('destroyer', 'near', 'high').url;
+// That model's box and its drives. The box is the file's (README.md's:
+// 1,600 long, bow along −z; 970 across; from 141 under the hull's middle
+// plane to the bridge tower's top 347 over it), and the drives are
+// imperial.js's own, measured at the exported rims: three great bells, the
+// middle one furthest aft, and four small ones in two pairs, over and under
+// the plane. `fit` brings those to BUILT units about the box's middle, as a
+// mounted model is centred.
+const DESTROYER = (() => {
+  const long = 1600;
+  const mid = [0, 103.1, 0];
+  const s = BUILT / long;
+  const fit = ([x, y, z]) => [+(x * s).toFixed(5), +((y - mid[1]) * s).toFixed(5), +((z - mid[2]) * s).toFixed(5)];
+  const byX = (a, b) => a[0] - b[0] || a[1] - b[1];
+  const drives = imperialEngines('destroyer');
+  const big = drives.slice(0, 3).sort(byX);
+  const small = drives.slice(3).sort(byX);
+  return {
+    fit,
+    plane: fit([0, 0, 0])[1],
+    half: [485.1 * s, 0, BUILT / 2],
+    tower: fit([0, 346.9, 532]),
+    big: big.map(fit),
+    bigR: +(big[0][3] * s).toFixed(5),
+    small: small.map(fit),
+    smallR: +(small[0][3] * s).toFixed(5),
+  };
+})();
+// (three large and four small, in that order: engines.js lights them, the hangar's collars go round them)
+export const DESTROYER_ENGINES = Object.freeze({ big: DESTROYER.big, bigR: DESTROYER.bigR, small: DESTROYER.small, smallR: DESTROYER.smallR });
+
+// Vader's Star Destroyer, until its model comes: the wedge alone, a dagger of
+// flat plates with the stepped deck and the bridge tower on it, built to the
+// model's own box (so the drives' glow sits where the model's bells are and
+// stays put when the model comes). A stand-in as the RV's and the cruiser's
+// are, hidden while the model loads (shipSwap.js) and seen only without it.
+function destroyer() {
+  const group = new THREE.Group();
+  const stand = new THREE.Group();
+  const y = DESTROYER.plane;
+  const [hx, , hz] = DESTROYER.half;
+  const aft = DESTROYER.big[0][2] - 0.002; // (the wedge ends at its bells' station: the model's hull runs a little further aft either side of them)
+  // faceted: a Star Destroyer's hull is flat plates meeting at hard edges, a ridge above and a keel below
+  const corners = { nose: [0, y, -hz], port: [-hx, y, aft], starboard: [hx, y, aft], ridge: [0, y + 0.02, aft], keel: [0, y - 0.024, aft] };
+  const faces = [
+    ['nose', 'port', 'ridge'],
+    ['nose', 'ridge', 'starboard'],
+    ['nose', 'keel', 'port'],
+    ['nose', 'starboard', 'keel'],
+    ['port', 'keel', 'ridge'],
+    ['starboard', 'ridge', 'keel'],
+  ];
+  const wedge = new THREE.BufferGeometry();
+  const at = faces.flatMap((f) => f.flatMap((c) => corners[c]));
+  wedge.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  wedge.setAttribute('uv', new THREE.Float32BufferAttribute(faces.flatMap((f) => f.flatMap((c) => [corners[c][0] / (2 * hx) + 0.5, corners[c][2] / (2 * hz) + 0.5])), 2));
+  wedge.computeVertexNormals();
+  const [, ty, tz] = DESTROYER.tower;
+  const hull = new THREE.Mesh(
+    parts([
+      [wedge],
+      [new THREE.BoxGeometry(0.07, 0.012, 0.1), [0, y + 0.018, tz - 0.035]], // the stepped deck
+      [new THREE.BoxGeometry(0.04, 0.012, 0.06), [0, y + 0.03, tz - 0.02]],
+      [new THREE.BoxGeometry(0.016, ty - y - 0.04, 0.02), [0, (ty + y + 0.03) / 2, tz]], // the tower's neck
+      [new THREE.BoxGeometry(0.064, 0.008, 0.016), [0, ty - 0.008, tz]], // the bridge
+    ]),
+    lambert('#aeb4bc', { metalness: 0.3 }),
+  );
+  stand.add(hull);
+  const glowM = glowMat('#bfe4ff');
+  const mouths = [...DESTROYER.big.map((p) => [new THREE.CircleGeometry(DESTROYER.bigR, segments(20)), p]), ...DESTROYER.small.map((p) => [new THREE.CircleGeometry(DESTROYER.smallR, segments(14)), p])];
+  group.add(stand, new THREE.Mesh(parts(mouths), glowM));
+  return { group, glow: [{ mat: glowM, color: new THREE.Color('#bfe4ff') }], stand };
 }
 
 // Where each ship's engines are, inside its pivot (in BUILT units, nose −z):
@@ -173,9 +257,11 @@ export const ENGINES = {
     [-POD[0], POD[1], POD[2]],
     [POD[0], POD[1], POD[2]],
   ],
+  // the Star Destroyer's three great bells, then its four small ones
+  destroyer: [...DESTROYER.big, ...DESTROYER.small],
 };
 
-const BUILD = { xwing: buildXwing, falcon: buildFalcon, cruiser, rv };
+const BUILD = { xwing: buildXwing, falcon: buildFalcon, cruiser, rv, destroyer };
 
 // How a paint job sits on each ship (livery.js), read off its texture: a
 // plain panel's luminance, the saturation its markings stand out by (the
@@ -184,14 +270,15 @@ const BUILD = { xwing: buildXwing, falcon: buildFalcon, cruiser, rv };
 // stripe and trim), and below what it's glass or a vent and left alone.
 // FIT is for each ship's model; HULL_FIT for the X-wing and the Falcon built
 // in code (hulls.js), which stand in while their models load; `built` for
-// the RV's and the cruiser's stand-ins (and the parts bolted on: modules.js).
+// the RV's and the cruiser's stand-ins (and the tiers that show: modules.js).
 const FIT = {
   built: { mid: 0.4, marks: [0.5, 0.7], keep: 0.04 },
-  build: { mid: 0.5, marks: [0.45, 0.65], keep: 0.03 }, // (a garage build: shipyard/modules3d.js's panel skin)
   xwing: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 },
   falcon: { mid: 0.12, marks: [0.6, 0.7], dark: [0.03, 0.05, 0.35], keep: 0.015 },
   rv: { mid: 0.32, marks: [0.58, 0.7], dark: [0.06, 0.1, 0.7], keep: 0.03 },
   cruiser: { mid: 0.28, marks: [0.5, 0.7], keep: 0.05 },
+  // (not yet read off its plates in a browser: the X-wing's numbers, the game's other pale hull)
+  destroyer: { mid: 0.36, marks: [0.62, 0.76], keep: 0.04 },
 };
 const HULL_FIT = {
   xwing: { mid: 0.58, marks: [0.45, 0.65], keep: 0.03 },
@@ -199,12 +286,19 @@ const HULL_FIT = {
 };
 // which way each model's nose points, as a turn about y that brings it to −z
 // (the game's files face +z, as every surface model does)
-const NOSE = { xwing: Math.PI, falcon: Math.PI };
+// (the X-wing's, the hero-ship lane's, comes nose to −z: galaxy/hero/xwing.glb)
+const NOSE = { xwing: 0, falcon: Math.PI, destroyer: 0 }; // (the Star Destroyer's file has its bow to −z already)
 // the materials a model's hull is made of, which take a paint job (its
 // cockpit, glass, lights and engines' glow are left as they come): the
 // game's names, lane V's import keeps them (the X-wing's fuselage, wings and
-// gear; the Falcon's hull and its details, not its windows)
-export const PAINTABLE = { xwing: /^Mat_XWing_(Fuselage|Wings|LandingGear)_LOD$/, falcon: /^(Main|Details)_Shader1$/ };
+// gear; the Falcon's hull and its details, not its windows; the Star
+// Destroyer's hull and its plating, not its windows, its bells or its greebles)
+export const PAINTABLE = { xwing: /^xwing_(fuselage|wings|nose)$/, falcon: /^(Main|Details)_Shader1$/, destroyer: /^Painted alloy$/ };
+// a model whose other surfaces were given their values as it was cut
+// (scripts/hero-ships.mjs: the X-wing's glass, steel, plastics and lamps),
+// which the ship profile's satin and metal would undo: only its paint is
+// finished here
+const AS_MADE = new Set(['xwing']);
 // a model's own engine glow, which takes over from the stand-in's (its
 // emissive maps too, as the Falcon's sublight band is): lit with the throttle
 const LIGHTS = { xwing: /EngineGlow/ };
@@ -217,6 +311,15 @@ const SHIFT = { falcon: [0, 0, -0.047] };
 // Falcon's was clay at roughness 1)
 const PAINT = { metalness: SHIP_PROFILE.metalness.paint, roughness: SHIP_PROFILE.roughness[1] };
 const FINISH = { xwing: { metalnessMap: null, roughnessMap: null, ...PAINT }, falcon: PAINT };
+// The Star Destroyer's hull carries a little light of its own (lib/three/imperial.js's lightImperial: a flight
+// scene has one key, and every face turned from it went black; the fleet's Star Destroyers on this map wear the
+// same). Its own exhaust comes with that and is put out: the ship you fly burns the drives engines.js lights,
+// which follow the throttle as every ship's do.
+const lit = (kind, model) => {
+  if (kind !== 'destroyer') return;
+  const exhaust = lightImperial(kind, model);
+  if (exhaust) exhaust.visible = false;
+};
 // a model's hull in its finish (before its shaders are made: a map gone is a different shader)
 const finish = (kind, model) =>
   FINISH[kind] &&
@@ -227,34 +330,35 @@ const finish = (kind, model) =>
 
 // the models that take over from the built ships, when they load (the
 // cruiser is built by the C-137 page's own code instead; see scene.js): the
-// X-wing and the Falcon are Star Wars Battlefront II (2017)'s, as lane V
-// imported them (surface/, native, credited in data/modelCredits.json; lane
-// S1 put them here over the Sketchfab xwing-hd and falcon-hd), the RV the
-// site owner's Meshy one, and their stand-ins are built whole (hulls.js)
-export const SHIP_MODELS = { xwing: '/models/galaxy/surface/xwing.glb', falcon: FLEET_FALCON, rv: '/models/universe/rv-wings.glb' }; // (the fleet’s gear-up Falcon, also the fallback for the one you fly)
+// X-wing charles.woods's High Poly X-Wing Fighter at 620,145 triangles with
+// its cockpit (galaxy/hero/, scripts/hero-ships.mjs, the hero-ship lane,
+// over the game's), the Falcon the fleet's, the RV built here
+// (scripts/build-rv.mjs), and their stand-ins are built whole (hulls.js)
+export const SHIP_MODELS = { xwing: '/models/galaxy/hero/xwing.glb', falcon: FLEET_FALCON, rv: '/models/universe/rv-wings.glb', destroyer: DESTROYER_HULL }; // (the fleet’s gear-up Falcon, also the fallback for the one you fly)
 
-// the garage builds' panel skin (made once, in the browser)
-const buildMaps = () => (!hasCanvas() ? null : panelMaps('build', { base: '#c4c8ce', seed: 11, cols: 5, rows: 9, grime: 0.18 }));
-
-export function buildShipWith(createLivery, kind, T = {}, { build = null } = {}, inkHull = null) {
-  const ship = build ? assemble(build, { maps: buildMaps() }) : (BUILD[kind] ?? cruiser)(T);
-  const engines = build ? ship.engines : (ENGINES[kind] ?? []);
+export function buildShipWith(createLivery, kind, T = {}, inkHull = null) {
+  const ship = (BUILD[kind] ?? cruiser)(T);
+  const engines = ENGINES[kind] ?? [];
+  const size = sizeOf(kind); // (how many ship lengths long it is: scale.js)
   const pivot = new THREE.Group(); // banks and bobs inside the group the scene moves
-  pivot.scale.setScalar(LENGTH / BUILT);
+  // (as long as it is: measured as built, its longer side across the deck, and scaled to its size's length)
+  const dims = new THREE.Box3().setFromObject(ship.group).getSize(new THREE.Vector3());
+  const built = Math.max(dims.x, dims.z) || BUILT;
+  pivot.scale.setScalar((LENGTH * size) / built);
+
   pivot.add(ship.group);
   const group = new THREE.Group();
   group.add(pivot);
   let mounted = null;
   let ownGlow = false;
   const livery = createLivery();
-  livery.apply(ship.group, build ? FIT.build : (HULL_FIT[kind] ?? FIT.built));
+  livery.apply(ship.group, HULL_FIT[kind] ?? FIT.built);
   for (const g of ship.glow) g.own = g.color.clone();
   let throttle = 0;
   let coat = null; // the paint it wears
-  let modules = null; // the parts bolted on
-  let hull = null; // the model mounted over the stand-in, which the parts sit on
-  let fitted = null; // and the loadout they're from
-  let fittedTiers = null; // (and the tiers that show, as last fitted)
+  let modules = null; // the core systems that show
+  let hull = null; // the model mounted over the stand-in, which they sit on
+  let fittedTiers = null; // (the tiers that show, as last fitted)
   let lights = []; // the model's own engine glow, once it's mounted
   let parked = false;
   const glow = () => {
@@ -269,6 +373,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
     }
   };
   return {
+    length: LENGTH * size, // (map units, nose to tail: its true length, hulls.js through SHIP_SIZE)
     update(t) {
       mounted?.update?.(t);
       ship.update?.(t);
@@ -279,12 +384,12 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
       modules?.dispose();
       livery.dispose();
     },
-    build, // (the garage build it is, or null)
+    size, // (its length in ship lengths: what frames it or stands it somewhere reads this, not its kind)
+    chase: chaseFitOf(kind), // (how the chase camera frames it beside its size's: scale.js's { reach, rise })
     // the wardrobe's looks on a crew its model seats (the cruiser's Rick and Morty)
     setLooks(looks) {
       mounted?.setLooks?.(looks);
     },
-    nozzles: ship.nozzles, // the garage build’s engine mouths and factory colour
     engines, // (where its exhaust leaves, in BUILT units)
     group,
     pivot,
@@ -292,20 +397,19 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
       throttle = k;
       glow();
     },
-    // the parts fitted (outfit.js's loadout): the old ones off, these on, in
-    // the ship's paint
-    outfit(loadout, tiers = null) {
-      // (the parts just fitted swing into place, and the tiers that show just bought; a ship's first fit is just there)
-      const fresh = fitted ? Object.keys(loadout).filter((slot) => loadout[slot] !== fitted[slot]) : [];
+    // the core systems that show (the ship's tiers): the old ones off, these
+    // on, in the ship's paint
+    outfit(tiers = null) {
+      // (the tiers that show just bought swing into place; a ship's first fit is just there)
+      const fresh = [];
       if (fittedTiers && (tiers?.hold ?? 1) !== (fittedTiers.hold ?? 1)) fresh.push('cargo');
       if (fittedTiers && (tiers?.scanner ?? 1) !== (fittedTiers.scanner ?? 1)) fresh.push('scanner');
-      fitted = { ...loadout };
       fittedTiers = { ...(tiers ?? {}) };
       if (modules) {
         modules.group.removeFromParent();
         modules.dispose();
       }
-      modules = buildModules(kind, loadout, engines, { fresh, mounts: ship.mounts ?? null, tiers, ink: inkHull });
+      modules = buildModules(kind, { fresh, tiers, ink: inkHull });
       livery.apply(modules.group, modules.fit ?? FIT.built); // (the parts' skin, read as its own)
       ship.group.add(modules.group);
       modules.seat?.(hull ?? ship.stand ?? null); // (flush on the hull it has: the model's once it's mounted)
@@ -314,10 +418,10 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
     get modules() {
       return modules;
     },
-    // the parts' lights and vanes, as it flies: { throttle, boost, turn, climb }
+    // as it flies: { throttle, boost, turn, climb } (the model's own moving parts; the scanner's dish turning)
     drive(dt, motion) {
       mounted?.drive?.(motion);
-      modules?.update(dt, motion);
+      modules?.update(dt);
     },
     // the light on its edges from the stars that aren't its key (livery.js), each frame
     rim(light) {
@@ -336,6 +440,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
     // materials are shared with others
     dress(model, { clone = false } = {}) {
       if (!model) return model;
+      lit(kind, model);
       livery.apply(model, FIT[kind] ?? FIT.built, { clone, only: PAINTABLE[kind] });
       finish(kind, model);
       return model;
@@ -350,8 +455,9 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
     // `extra` is what a built model brings: update(t) each frame, dispose(),
     // whether it has its own engine glow and tint(color) for it
     mount(model, extra = {}) {
-      if (!ship.stand || !model || build) return false; // (a garage build is its own model)
+      if (!ship.stand || !model) return false;
       mounted = extra;
+      lit(kind, model);
       livery.apply(model, FIT[kind] ?? FIT.built, { only: PAINTABLE[kind] }); // (if it wasn't dressed already)
       finish(kind, model);
       if (coat) extra.tint?.(coat.glow);
@@ -360,7 +466,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
       model.position.sub(box.getCenter(new THREE.Vector3()));
       const holder = new THREE.Group();
       holder.add(model);
-      holder.scale.setScalar(BUILT / Math.max(dims.x, dims.z, 1e-6));
+      holder.scale.setScalar(built / Math.max(dims.x, dims.z, 1e-6)); // (the stand-in's measure, so it flies at the table's length too)
       holder.rotation.y = NOSE[kind] ?? ship.nose ?? 0; // turned so its nose points along −z
       // paint over metal (lib/three/gltf's SHIP_PROFILE: the paint a satin
       // with no metal in it, the parts named as metal 0.65), the sky round
@@ -368,7 +474,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
       model.traverse((o) => {
         if (!o.isMesh) return;
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-          if (!m.userData.finished) tune(m, SHIP_PROFILE); // (unless it has its own finish)
+          if (!m.userData.finished && !AS_MADE.has(kind)) tune(m, SHIP_PROFILE); // (unless it has its own finish, or was made with one)
           else if ('envMapIntensity' in m) m.envMapIntensity = SHIP_PROFILE.envMapIntensity;
           sharpenMaterial(m);
           if (m.emissive && (m.emissiveMap || LIGHTS[kind]?.test(m.name)) && !lights.includes(m)) lights.push(m);
@@ -386,7 +492,7 @@ export function buildShipWith(createLivery, kind, T = {}, { build = null } = {},
       // (its length runs along x if it was turned a quarter)
       if (ship.glowMesh && !ship.glowFixed) {
         const along = Math.abs(Math.sin(holder.rotation.y)) > 0.5 ? dims.x : dims.z;
-        ship.glowMesh.position.z = (along / Math.max(dims.x, dims.z)) * (BUILT / 2) + 0.004;
+        ship.glowMesh.position.z = (along / Math.max(dims.x, dims.z)) * (built / 2) + 0.004;
         if (ship.glowOnModel) ship.glowMesh.scale.set(...ship.glowOnModel, 1);
       }
       glow();

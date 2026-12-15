@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, snapTo, texelOf, zenithMean, zenithWeights } from './lightRules';
+import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, SKY, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
 import { planetSpecOf } from './planets';
 
@@ -48,6 +48,19 @@ describe('the shadow map near the ship', () => {
     expect(shadowPlan(BUDGETS.high, { coarse: true })).toBe(null);
     expect(shadowPlan(null)).toBe(null);
   });
+  it('bakes the sky on every level, smaller and less often lower down, whatever the shadows', () => {
+    const order = ['low', 'mid', 'high', 'ultra'].map((t) => SKY[t]);
+    for (const p of order) {
+      expect(p.size).toBeGreaterThanOrEqual(64);
+      expect(p.minMs).toBeGreaterThan(0);
+    }
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i].size).toBeGreaterThanOrEqual(order[i - 1].size);
+      expect(order[i].minMs).toBeLessThanOrEqual(order[i - 1].minMs);
+    }
+    // (the levels without the sun's shadows still have a sky to bake)
+    for (const tier of ['low', 'mid']) expect(shadowPlan(BUDGETS[tier])).toBe(null);
+  });
   it('snaps to a whole texel, never more than half of one away', () => {
     const t = texelOf(120, 2048);
     expect(t).toBeCloseTo(0.1171875, 9);
@@ -88,5 +101,47 @@ describe('the sky as a light', () => {
     expect(gain).toBe(2);
     // the two together still give an up face what the sky light alone gave it
     expect(gain * skyUp + (rest * hemiUp) / Math.PI).toBeCloseTo(hemiUp / Math.PI, 9);
+  });
+});
+
+describe('the exposure as the day turns', () => {
+  it('opens as the light falls, part of the way, within its bound', () => {
+    expect(adaptOf({ noon: 2, now: 2 })).toBe(1);
+    // (brighter than noon: never under the meter's own)
+    expect(adaptOf({ noon: 2, now: 3 })).toBe(1);
+    expect(adaptOf({ noon: 2, now: 1.5 })).toBeCloseTo((2 / 1.5) ** ADAPT.gamma, 12);
+    expect(adaptOf({ noon: 2, now: 0.01 })).toBe(ADAPT.most);
+    // never less for less light; dusk still dimmer than day once exposed
+    let last = 1;
+    for (let now = 2; now > 0.02; now *= 0.9) {
+      const k = adaptOf({ noon: 2, now });
+      expect(k).toBeGreaterThanOrEqual(last);
+      expect(k * now).toBeLessThanOrEqual(2 + 1e-12);
+      last = k;
+    }
+    expect(adaptOf({ noon: 0, now: 1 })).toBe(1);
+    expect(adaptOf({ noon: 1, now: 0 })).toBe(1);
+  });
+  it('comes round as an eye does: toward the target, never past it, the same at any frame rate', () => {
+    expect(easeTo(1, 2, 0)).toBe(1);
+    const one = easeTo(1, 2, 0.5);
+    expect(one).toBeGreaterThan(1);
+    expect(one).toBeLessThan(2);
+    let a = 1;
+    for (let i = 0; i < 30; i++) a = easeTo(a, 2, 1 / 60);
+    expect(a).toBeCloseTo(one, 9);
+    expect(easeTo(1, 2, 1e3)).toBeCloseTo(2, 9);
+  });
+});
+
+describe('develops', () => {
+  it('develops the frame wherever there is a chain and a graphics chip, on every level', () => {
+    expect(develops({ chain: true, why: [] })).toBe(true);
+    expect(develops({ chain: true, why: ['memory', 'cores'] })).toBe(true);
+  });
+  it('draws straight to the canvas on a software renderer, or with no chain', () => {
+    expect(develops({ chain: true, why: ['software'] })).toBe(false);
+    expect(develops({ chain: false, why: [] })).toBe(false);
+    expect(develops({ chain: true })).toBe(true);
   });
 });

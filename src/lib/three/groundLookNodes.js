@@ -59,7 +59,7 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
     uDeep: uniform(col(p.deep, p.low)),
     uHeights: uniform(new THREE.Vector4(p.hLow ?? 0, p.hHigh ?? 30, p.rockAt ?? 0.42, p.accentCover ?? 0)),
     uRipple: uniform(new THREE.Vector4(p.ripple?.strength ?? 0, p.ripple?.scale ?? 2.4, Math.cos(p.ripple?.wind ?? g.wind ?? 0), Math.sin(p.ripple?.wind ?? g.wind ?? 0))),
-    uGrain: uniform(new THREE.Vector3(p.grain ?? 0.5, small ? 0 : (p.sparkle ?? 0), p.patch ?? 0.5)),
+    uGrain: uniform(new THREE.Vector3(p.grain ?? 0.5, p.sparkle ?? 0, p.patch ?? 0.5)),
     uWet: uniform(new THREE.Vector4(p.wet?.level ?? -1e4, p.wet?.band ?? 1.5, 0, 0)),
     uWetColor: uniform(col(p.wet?.color, '#000000')),
     uMarks: texture(BLACK),
@@ -83,10 +83,12 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
   // (uLayerK was a vec2[3] whose .value the loader wrote by index: kept so)
   uniforms.uLayerK.value = uniforms.uLayerK.map((u) => u.value);
   const look = g.detailLook ?? {};
-  const scan = g.detail && !small && detailLevel() !== 'low' ? scanOf(g.detail) : null;
+  // (the scan underfoot on every level: a small ground and the low level wear its 512 set, scans.js's `small`)
+  const scan = g.detail ? scanOf(g.detail) : null;
+  const little = small || detailLevel() === 'low';
   if (scan) {
     uniforms.uScanFade.value.set(look.near ?? 28, look.far ?? 90);
-    loadScan(g.detail).then((got) => {
+    loadScan(g.detail, { small: little }).then((got) => {
       if (!got) return;
       uniforms.uScan.value = got.map;
       if (got.normalMap) uniforms.uScanN.value = got.normalMap;

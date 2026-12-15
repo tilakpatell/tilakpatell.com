@@ -1,9 +1,18 @@
 // The Vault, as drawn: a pocket of space sealed shut (deep.js's wonder of
-// that kind). A skin, all but clear face-on and amber at its edge, so what
-// hangs inside reads from any side; and three hoops of dark iron bound
-// round it like a gyroscope's, each with a run of small lamps going round
-// it, so the binding is seen to turn. phone.js hangs the handset at its
-// middle and puts the two on the map as one thing.
+// that kind), built and lit as a thing that is there.
+//
+// Its skin is a film: a clear shell that mirrors the sky and the star that
+// lights the map by Fresnel's law, hardest at its edge, in the colours a
+// film that thin interferes in (three's physical material: nothing face-on,
+// so what hangs inside reads from any side), over the seal's own charge, a
+// thin amber light at its rim. Bound round it like a gyroscope's are three
+// hoops of forged iron: plates with seams, collars and rivets, pitted and
+// scuffed (vaultIron.js makes their colour, relief and roughness maps), lit
+// by the map's star, by the sky, and by the lamps that go round them. A lamp
+// is a light: it is drawn as bright as one, and the iron beside it takes its
+// light by the inverse square of how far it is, so a pool of amber travels
+// round each hoop with each lamp and the binding is seen to turn. phone.js
+// hangs the handset at its middle and puts the two on the map as one thing.
 //
 // The plan is pure and tested (vault.test.js): HOOPS, hoopAxis(i) and
 // lampAt(i, j, t, r). The hoops' planes stand still, so two never close on
@@ -11,17 +20,18 @@
 // slowly. With motion reduced phone.js holds its clock at nought, and it
 // stands as it was laid.
 //
-// And a beacon: a column of the same light straight up and down from its
-// two poles, so the place is found by eye from the home system (the owner,
-// 2026-12-13: easy to find, hard to get in). It is drawn from much further
-// off than the hoops are: update's `near` says whether the eye is close
-// enough for those.
+// It has no beacon: till 2026-12-14 a shaft of the same light stood straight
+// up and down from its two poles, to find the place by; the owner had it
+// taken out (docs/decisions/2026-12-14-the-vault-has-no-beacon.md). The
+// place is found by its mark on the chart and by the skin itself, which is
+// drawn from all of the home system: update's `near` says whether the eye
+// is close enough for the hoops.
 //
-// createVault({ r, small }) → { group, hit, update(t, near, off), dispose }
-//   `off`: how far the eye is, for the beacon's light
+// createVault({ r, small }) → { group, hit, update(t, near), dispose }
 //   `r` the skin's radius (the solid's); `hit` what a click is cast against
 
 import * as THREE from 'three';
+import { ironMaps } from './vaultIron';
 
 // Each hoop: the way its axis leans from straight up (`lean`, radians) and
 // which way round (`turn`), how fast its lamps go round it (radians a
@@ -36,13 +46,10 @@ export const HOOPS = Object.freeze([
 // the band: how thick, how far its middle stands off the skin (it hugs it),
 // and how many lamps go round each
 export const BAND = Object.freeze({ tube: 2.4, off: 0.8, lamps: 12, lamp: 1.5 });
-// the beacon: how far it reaches up and down from the Vault's middle (to
-// deep space's ceiling and as far below), how thick (six pixels of a 720 px
-// view from the home sun), how far off it has all of its light (`full`),
-// and how much of it is left right beside the Vault (`dim`), where it
-// would stand in front of what it marks
-export const BEACON = Object.freeze({ half: 1300, r: 9, full: 2600, dim: 0.12 });
 const COME_ABOUT = 0.006; // radians a second the whole cage turns (a turn in seventeen minutes)
+// a lamp's light: its colour and how bright its face is (against a white wall in the map's key, about 0.75),
+// and how many times round a hoop the iron's maps repeat
+export const LAMP = Object.freeze({ colour: [1.0, 0.56, 0.16], heat: 9, plates: 16 });
 
 // the unit axis hoop i turns about: straight up, leant over
 export function hoopAxis(i) {
@@ -85,10 +92,8 @@ void main() {
   vAt = normalize(position);
   gl_Position = projectionMatrix * mv;
 }`;
-// The skin: how edge-on the eye meets it is its light (nothing face-on but
-// a breath of colour, all of it at the rim), in the lock screen's own fire,
-// drifting. The drift is three slow octaves at most, coarse enough to be
-// whole pixels from as far off as the Vault is drawn.
+// The seal's own charge: an amber light only where the eye meets the skin all but edge-on, drifting, a third
+// of what a white wall sends back in the map's light. The shell over it (below) is what mirrors.
 const SKIN_FS = /* glsl */ `
 varying vec3 vNormal;
 varying vec3 vView;
@@ -105,44 +110,11 @@ float noise(vec3 p) {
 }
 void main() {
   float edge = 1.0 - abs(dot(normalize(vNormal), normalize(vView)));
-  float rim = edge * edge * edge;
+  float rim = pow(edge, 5.0);
   vec3 p = vAt * 2.6 + vec3(0.0, time * 0.03, time * 0.017);
   float n = noise(p) * 0.6 + noise(p * 2.1) * 0.28 + noise(p * 4.3) * 0.12;
   vec3 fire = mix(vec3(0.42, 0.08, 0.02), vec3(1.0, 0.56, 0.14), n);
-  vec3 col = fire * (0.05 + 0.75 * rim) + vec3(1.0, 0.82, 0.55) * rim * rim * 0.35;
-  gl_FragColor = vec4(col, 1.0);
-}`;
-
-const BEACON_VS = /* glsl */ `
-varying vec3 vNormal;
-varying vec3 vView;
-varying float vUp;
-void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vNormal = normalize(normalMatrix * normal);
-  vView = normalize(-mv.xyz);
-  vUp = position.y;
-  gl_Position = projectionMatrix * mv;
-}`;
-// The beacon: brightest down its middle and gone at its edges (so it is a
-// shaft of light, not a pipe), fading out to its two ends, with a slow
-// swell going out along it from the Vault.
-const BEACON_FS = /* glsl */ `
-varying vec3 vNormal;
-varying vec3 vView;
-varying float vUp;
-uniform float time;
-uniform float half_;
-uniform float skin;
-uniform float gain;
-void main() {
-  float face = abs(dot(normalize(vNormal), normalize(vView)));
-  float along = clamp(1.0 - abs(vUp) / half_, 0.0, 1.0);
-  // (it leaves the Vault at its two poles: none of it crosses the skin, where the handset is read)
-  float clear = smoothstep(skin, skin * 1.6, abs(vUp));
-  float swell = 0.8 + 0.2 * sin(abs(vUp) * 0.012 - time * 0.9);
-  float k = face * face * face * pow(along, 1.4) * clear * swell * gain;
-  gl_FragColor = vec4(vec3(1.0, 0.6, 0.2) * k, 1.0);
+  gl_FragColor = vec4(fire * rim * 0.28, 1.0);
 }`;
 
 export function createVault({ r, small = false } = {}) {
@@ -157,16 +129,54 @@ export function createVault({ r, small = false } = {}) {
   skin.renderOrder = 3; // (after the handset inside it, and its case)
   group.add(skin);
 
-  // the beacon, one draw: it stands straight, outside the cage's turn
-  const beamMat = keep(new THREE.ShaderMaterial({ vertexShader: BEACON_VS, fragmentShader: BEACON_FS, uniforms: { time: { value: 0 }, half_: { value: BEACON.half }, skin: { value: r }, gain: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-  const beam = new THREE.Mesh(keep(new THREE.CylinderGeometry(BEACON.r, BEACON.r, BEACON.half * 2, small ? 10 : 16, 1, true)), beamMat);
-  beam.renderOrder = 3;
-  group.add(beam);
+  // the shell that mirrors, over the charge: a clear film, so it gives back the sky and the map's star by its
+  // angle and nothing of its own (black, additive: only what it reflects is added to what is behind it). A film
+  // is never still, so it is no perfect mirror: rough enough that the star and the fill the map's metal reflects
+  // (universe/spaceEnvironment.js) spread to a sheen and do not stand in it as discs
+  const shellMat = keep(new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.2, metalness: 0, ior: 1.33, envMapIntensity: 0.7, specularColor: new THREE.Color(1.0, 0.82, 0.6), iridescence: 1, iridescenceIOR: 1.3, iridescenceThicknessRange: [220, 520], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const shell = new THREE.Mesh(skin.geometry, shellMat);
+  shell.renderOrder = 3;
+  cage.add(shell); // (with the hoops: under a pixel of detail from far off, where the charge alone is seen)
 
-  // the three bands, one draw: a torus about +y, turned onto each hoop's axis
-  const band = keep(new THREE.TorusGeometry(r + BAND.off, BAND.tube, small ? 6 : 8, small ? 64 : 96).rotateX(Math.PI / 2));
-  // (dark iron, far from any sun: a little of its own ember, so it is a shape and not a hole in the stars)
-  const iron = keep(new THREE.MeshStandardMaterial({ color: 0x2b2622, metalness: 0.85, roughness: 0.45, emissive: 0x4a2408, emissiveIntensity: 0.55 }));
+  // the three bands, one draw: a torus about +y, turned onto each hoop's axis. Forged iron, its plates laid
+  // LAMP.plates times round (vaultIron.js); no light of its own
+  const band = keep(new THREE.TorusGeometry(r + BAND.off, BAND.tube, small ? 10 : 16, small ? 96 : 192).rotateX(Math.PI / 2));
+  const maps = ironMaps(small ? 256 : 512);
+  for (const t of Object.values(maps)) {
+    keep(t);
+    t.repeat.set(LAMP.plates, 1);
+  }
+  const iron = keep(new THREE.MeshStandardMaterial({ map: maps.color, normalMap: maps.normal, roughnessMap: maps.rough, metalness: 1, roughness: 1, normalScale: new THREE.Vector2(1.4, 1.4) }));
+  // the lamps' light on the iron: each lamp of a hoop, where it is this frame (the cage's own axes), lights the
+  // iron of its own hoop by the inverse square of how far it is, on the side that faces it
+  const lampsAt = { value: Array.from({ length: HOOPS.length * BAND.lamps }, () => new THREE.Vector3()) };
+  const lampLight = { value: new THREE.Vector3(...LAMP.colour).multiplyScalar(LAMP.heat * BAND.lamp * BAND.lamp) };
+  iron.onBeforeCompile = (shader) => {
+    shader.uniforms.uLamps = lampsAt;
+    shader.uniforms.uLampLight = lampLight;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCage;\nvarying vec3 vCageN;\nvarying float vHoop;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n  vCage = (instanceMatrix * vec4(transformed, 1.0)).xyz;\n  vCageN = normalize(mat3(instanceMatrix) * objectNormal);\n  vHoop = float(gl_InstanceID);\n#else\n  vCage = transformed;\n  vCageN = objectNormal;\n  vHoop = 0.0;\n#endif');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nuniform vec3 uLamps[${HOOPS.length * BAND.lamps}];\nuniform vec3 uLampLight;\nvarying vec3 vCage;\nvarying vec3 vCageN;\nvarying float vHoop;`)
+      .replace(
+        '#include <opaque_fragment>',
+        `{
+    // (the light of a small round lamp of radiance L and radius a, at d: L a² / d² on a face square to it; the
+    // iron sends back its own colour of it, a metal's, less as it is rougher)
+    vec3 lamps = vec3(0.0);
+    int first = int(vHoop + 0.5) * ${BAND.lamps};
+    for (int j = 0; j < ${BAND.lamps}; j++) {
+      vec3 to = uLamps[first + j] - vCage;
+      float d2 = dot(to, to);
+      lamps += max(dot(normalize(vCageN), to * inversesqrt(d2)), 0.0) / max(d2, 0.25);
+    }
+    outgoingLight += uLampLight * lamps * diffuseColor.rgb * (1.0 - 0.45 * roughnessFactor);
+  }
+  #include <opaque_fragment>`,
+      );
+  };
+  iron.customProgramCacheKey = () => 'vault-iron';
   const bands = new THREE.InstancedMesh(band, iron, HOOPS.length);
   const up = new THREE.Vector3(0, 1, 0);
   const q = new THREE.Quaternion();
@@ -179,7 +189,8 @@ export function createVault({ r, small = false } = {}) {
 
   // the lamps, one draw: they go round, so their matrices are written a frame
   const lampGeo = keep(new THREE.IcosahedronGeometry(BAND.lamp, 1));
-  const lampMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.56, 0.16), toneMapped: false }));
+  // (a lamp's face, as bright as a lamp is: the lens rounds it off and throws its glare)
+  const lampMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(...LAMP.colour).multiplyScalar(LAMP.heat), toneMapped: false }));
   const lamps = new THREE.InstancedMesh(lampGeo, lampMat, HOOPS.length * BAND.lamps);
   lamps.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   lamps.frustumCulled = false; // (they move: the cage's own sphere is what's in view or not)
@@ -191,6 +202,7 @@ export function createVault({ r, small = false } = {}) {
       for (let j = 0; j < BAND.lamps; j++) {
         lampAt(i, j, t, r + BAND.tube, p); // (on the band's outer face)
         lamps.setMatrixAt(i * BAND.lamps + j, m4.compose(at.fromArray(p), q, one));
+        lampsAt.value[i * BAND.lamps + j].copy(at);
       }
     }
     lamps.instanceMatrix.needsUpdate = true;
@@ -200,12 +212,9 @@ export function createVault({ r, small = false } = {}) {
   return {
     group,
     hit: [skin],
-    update(t, near = true, off = Infinity) {
+    update(t, near = true) {
       skinMat.uniforms.time.value = t;
-      beamMat.uniforms.time.value = t;
-      // (the beacon is for finding the place: all of its light from BEACON.full off and further, a faint shaft from beside it)
-      beamMat.uniforms.gain.value = Math.min(1, Math.max(BEACON.dim, off / BEACON.full));
-      // (from far off the hoops are under a pixel: the skin and the beacon are what is seen)
+      // (from far off the hoops are under a pixel: the skin is what is seen)
       cage.visible = near;
       if (!near) return;
       cage.rotation.y = t * COME_ABOUT;

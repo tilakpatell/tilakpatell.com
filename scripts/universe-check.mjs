@@ -12,6 +12,7 @@
 //       goes round its star is drawn where it is then, and the pose is worked out from there; none: where each was laid)
 //     [--draws] (every object the counted frame draws, by its path in the scene, with its calls
 //       and triangles: the report's `draws`, to say what a change in calls is)
+//     (--poses belt-rock,belt-boulder,debris-rock: one rock a third of the frame, scripts/lib/rock-views.mjs)
 //     [--lock] (a TIE put ahead and locked by hand at each flying pose, scripts/lib/flight-probes.mjs: the bracket,
 //       the lead and the reticle drawn; the overlay's marks in the report and <pose>.hud.webp, the shot with the HUD;
 //       the report's `hud`: what the bracket says of the lock's distance, and how far it is in the map's units, which
@@ -41,6 +42,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { lockSpot, pageScript } from './lib/flight-probes.mjs';
+import { ROCK_VIEWS, rockViewScript } from './lib/rock-views.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const POSES = ['overview', 'falcon-sun', 'middleearth-limb', 'rickmorty', 'gaming', 'caribbean', 'middleearth', 'breakingbad', 'office', 'belt', 'maw', 'landing-middleearth', 'station', 'far-rim'];
@@ -57,11 +59,14 @@ const FIRST = ['arrival'];
 const SKY = ['heartward', 'heart', 'region-edge', 'region-in', 'region-other', 'between', 'galaxy-near'];
 // (and the light's, poses.js's LIGHT_POSES: a fandom's star's nearest world and its farthest, a generated system's inner
 // and outer world, a rogue in the Core's sector and one past the rim, and the Wanderer; named only, likewise)
-const LIGHT = ['marvel', 'travel', 'inner-world', 'outer-world', 'rogue-core', 'rogue-rim', 'wanderer', 'vesper', 'chorus', 'schism'];
+const LIGHT = ['marvel', 'travel', 'travel-day', 'inner-world', 'outer-world', 'rogue-core', 'rogue-rim', 'wanderer', 'vesper', 'chorus', 'schism'];
 // (and the night side's, poses.js's NIGHT_POSES: a fandom's world and a generated one from their dark sides; named only, likewise)
 const NIGHT = ['middleearth-night', 'inner-night'];
 // (and the home stations', poses.js's HOME_STATION_POSES: each of the other five parked at as `station` is; named only, likewise)
 const HOME = ['station-experience', 'station-projects', 'station-resume', 'station-contact', 'station-terminal'];
+// (and one rock in the frame, scripts/lib/rock-views.mjs: the `belt` pose held, its field stopped, the eye put by one
+// chosen rock; named only, likewise)
+const ROCKS = Object.keys(ROCK_VIEWS);
 const TIERS = ['high', 'mid', 'low'];
 
 const args = {};
@@ -85,7 +90,7 @@ const LEVEL = args.level === undefined ? null : Math.max(0, Math.floor(Number(ar
 const AT = args.at === undefined || args.at === 'none' ? null : Number(args.at);
 if (AT !== null && !Number.isFinite(AT)) throw new Error(`--at ${args.at}: seconds on the shared clock, or none`);
 for (const t of tiers) if (!TIERS.includes(t)) throw new Error(`no tier ${t} (high, mid, low or all)`);
-for (const p of poses) if (![POSES, ENDLESS, NEBULA_POSES, FIRST, SKY, LIGHT, NIGHT, HOME].some((l) => l.includes(p))) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES, ...FIRST, ...SKY, ...LIGHT, ...NIGHT, ...HOME].join(', ')})`);
+for (const p of poses) if (![POSES, ENDLESS, NEBULA_POSES, FIRST, SKY, LIGHT, NIGHT, HOME, ROCKS].some((l) => l.includes(p))) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES, ...FIRST, ...SKY, ...LIGHT, ...NIGHT, ...HOME, ...ROCKS].join(', ')})`);
 const outFor = (tier) => (args.baseline ? join(ROOT, 'lab/universe/baseline', tier) : args.out && tiers.length === 1 ? resolve(ROOT, args.out) : join(ROOT, 'lab/universe', tier));
 
 // ── the server: the dev server, as autopilot-check.mjs starts its preview ──
@@ -209,7 +214,11 @@ for (const tier of tiers) {
       // then was a clear canvas over a white page: one colour, at every pose.
       await page.waitForFunction(() => window.__universeDebug?.renderer?.domElement?.parentElement?.dataset.gl === 'on', null, { timeout: 600000, polling: 500 });
       await page.waitForTimeout(2000);
-      await page.evaluate(([n, t]) => window.__universe().pose(n, t === null ? undefined : { t }), [name, AT]);
+      await page.evaluate(([n, t]) => window.__universe().pose(n, t === null ? undefined : { t }), [ROCK_VIEWS[name] ? 'belt' : name, AT]);
+      if (ROCK_VIEWS[name]) {
+        await page.addScriptTag({ content: rockViewScript() });
+        await page.evaluate((v) => window.__rockView(v), ROCK_VIEWS[name]);
+      }
       // (a planet pose: its near maps given a moment to land, unless they're off)
       if (args.near !== 'off') await page.waitForFunction(() => (window.__universe().near ?? []).length > 0, null, { timeout: 15000, polling: 250 }).catch(() => {});
       // (a generated planet's or moon's map from orbit, baked in a worker: every one asked for

@@ -1,14 +1,14 @@
 // The hit shapes of the other pilots’ ships, each made from the ship it is
-// drawn as (lib/three/drawnHull.js): their own hull, in their garage build,
+// drawn as (lib/three/drawnHull.js): their own hull,
 // in the model that has loaded for it. A pilot’s ship is built for them
 // (shipModels.js), not handed out by the fleet, so its hull is made from
-// their own model, once a kind, build and model, in a slice of the page’s
+// their own model, once a kind and model, in a slice of the page’s
 // spare time and never in the frame that asked. Until it is made (and for a
 // ship with nothing solid to make it of) there is none, and the pilot is
 // the ball round their middle they always were.
 //
 // createPilotHulls({ idle, maxTris }) → { of(sh) → Hull | null, dispose() }
-//   sh: pilots.js’s record of a ship ({ kind, hull (its build’s key), mounted,
+//   sh: pilots.js’s record of a ship ({ kind, mounted,
 //   model: { group, pivot } }). The hull is in the frame of the ship’s group
 //   (its own place, turn and scale left out), so it is met at
 //   drawnPose(sh.model.group, sh.model.group.scale.x).
@@ -21,7 +21,7 @@ export function createPilotHulls({ idle = later, maxTris = 900 } = {}) {
   const made = new Map(); // key → Hull | null
   const asked = new Set();
   let dead = false;
-  const keyOf = (sh) => `${sh.kind}|${sh.hull ?? ''}|${sh.mounted ? 1 : 0}`;
+  const keyOf = (sh) => `${sh.kind}|${sh.mounted ? 1 : 0}`;
   return {
     of(sh) {
       const key = keyOf(sh);

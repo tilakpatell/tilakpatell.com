@@ -19,6 +19,7 @@
 //     (the Object3D), sky (the dome), envSky (the dome's material as the light bakes it),
 //     air (the fog's sky: { low, high, sunDir, below?, halo? }),
 //     skyLook (a generated planet’s sky as numbers, ./skyLook.js; null on authored worlds), place(ship, at, dt), look(view | null) (view: { pos, look, up, fov?, near? }),
+//     landmarks: { solidsAt(x, z, y), hit(ship) } (./landmarkScene.js's, the POIs' buildings),
 //     sight() → { boom, ndc, clear, buried, chase, aim } (the checks': the camera against the ship),
 //     setFloor(fn) (the chase camera kept CAM_CLEAR over fn(x, z, y, pad?), the scene's metres: the ground and
 //     what stands on it, and brought in along its boom where they stand between it and the ship, boomIn,
@@ -40,7 +41,7 @@ import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
 import { SKY_R, skyDome, sunDirOf } from './dome';
 import { createSky, shownOf } from './sky';
-import { skyLookOf } from './skyLook';
+import { dayOf, skyLookOf } from './skyLook';
 import { moonsSeen } from './moonsSeen';
 import { terrainView } from '../../../lib/land/flight/quadtree';
 import { touchScreen } from './water';
@@ -130,7 +131,9 @@ export function reachOf(box) {
   return Math.max(-box.min.x, box.max.x, -box.min.y, box.max.y, -box.min.z, box.max.z, 0);
 }
 
-export function createFlightScene({ spec, palette, tier = 'mid', renderer = null }) {
+// (`hdr`: the scene is drawn into a frame of scene light and mapped by a later pass, ./module.js's
+// chain: the dome writes the light that maps to its colours at the exposure in `shown`)
+export function createFlightScene({ spec, palette, tier = 'mid', renderer = null, hdr = false }) {
   const p = spec.palette;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(FOV, 1, NEAR.chase, SKY_R * 1.2);
@@ -140,10 +143,15 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   // drawn by ./sky.js): its air, its light and its fog are that look's. Authored worlds keep the
   // dome, the light and the fog they always had
   const source = starPlace(spec);
-  const skyLook = skyLookOf(spec, { star: starOf(spec, source), moons: moonsSeen(spec) });
+  const star = starOf(spec, source), moons = moonsSeen(spec);
+  // (the sky at an hour: `noon` the spot under the sun then, ./skyLook.js's noonAt; none: the visit's own)
+  const lookFor = (noon) => skyLookOf(spec, { star, moons, noon });
+  const skyLook = lookFor();
   const chart = skyLook && tier !== 'low' ? nightChart(spec, source) : null;
-  const own = skyLook ? createSky(skyLook, { tier, renderer, chart }) : null;
-  const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null);
+  // (a planet that turns will come to its night: its stars are made with the sky, not at dusk)
+  const shown = hdr ? { value: 1 } : null;
+  const own = skyLook ? createSky(skyLook, { tier, renderer, chart, turning: Number.isFinite(dayOf(spec).period), shown }) : null;
+  const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null, shown);
   scene.add(sky);
   // the sky as ./flightLight.js bakes it into the light: a generated planet's without its sun's
   // disc; the authored gradient without its suns, on the dome's own colours (an occurrence's tint
@@ -155,7 +163,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
   // (a planet may have its own haze: Coruscant's dusk closes in sooner)
   const reach = skyLook?.reach ?? 1;
   const range = terrainView(spec.round ? spec : null, tier, touchScreen());
-  const sight = visibility(spec, reach, Math.min(38000, range * .93), range > 24576);
+  const sightFor = (r) => visibility(spec, r, Math.min(38000, range * .93), range > 24576);
+  const sight = sightFor(reach);
   scene.fog = new THREE.Fog(new THREE.Color(skyLook ? skyLook.low : (p.skyLow ?? p.low)), sight.near, sight.far);
   const hemi = skyLook
     ? new THREE.HemisphereLight(new THREE.Color(skyLook.light.sky), new THREE.Color(skyLook.light.ground), skyLook.light.skyStrength)
@@ -221,6 +230,8 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
     camera.updateProjectionMatrix();
   };
 
+  const climate = localClimate(skyLook, sky, scene.fog, sun, air);
+  let clearFar = sight.far; // the hour's own reach, before any weather
   // (the planet's life rides on the view: lifeScene.js; what happens round it: occurrenceScene.js)
   return withOccurrences(spec, withLife(spec, {
     scene,
@@ -230,12 +241,47 @@ export function createFlightScene({ spec, palette, tier = 'mid', renderer = null
     ship,
     sky,
     envSky,
+    // ({ value }: the exposure the dome's light is worked back from, set before each draw; null drawn straight to the canvas)
+    shown,
     fronts: own?.fronts,
-    climate: localClimate(skyLook, sky, scene.fog, sun),
+    climate,
+    lookFor,
+    // (the fog's far on a clear day at this hour: what the air's fog reads the weather's haze against)
+    clearFar: () => clearFar,
+    // The hour has moved (./module.js, as the planet turns): the sky asked again for the spot now
+    // under the sun, and everything that was made from the look takes the new one: the dome, the
+    // sun's and the sky's light, the fog's sky and its reach. The look object stays the one the
+    // rest of the flight holds; its weather (the cover the climate has eased it to) is kept.
+    relook(noon) {
+      if (!own) return null;
+      const now = lookFor(noon);
+      const live = skyLook.clouds.cover;
+      Object.assign(skyLook, now, { weathering: skyLook.weathering, clouds: { ...now.clouds, cover: live } });
+      own.set(skyLook);
+      hemi.color.set(now.light.sky);
+      hemi.groundColor.set(now.light.ground);
+      hemi.intensity = now.light.skyStrength;
+      sun.color.set(now.light.colour);
+      sun.intensity = now.light.strength;
+      sunDir.set(...now.light.dir);
+      if (second && !suns && now.light.second) {
+        second.color.set(now.light.second.colour);
+        second.intensity = now.light.second.strength;
+        secondDir.set(...now.light.second.dir);
+      } else if (second && !suns) second.intensity = 0;
+      scene.fog.color.set(now.low);
+      const far = sightFor(now.reach);
+      clearFar = far.far;
+      climate?.rebase({ near: far.near, far: far.far, light: now.light.strength, glare: now.sun?.glow ?? 0, veil: now.clouds.veil });
+      if (!climate) Object.assign(scene.fog, far);
+      return skyLook;
+    },
     sunDir,
     // the sky as the fog sees it; on a generated planet `skyLook` is its whole sky (./skyLook.js)
     air,
     skyLook,
+    // the POIs' buildings round the ship: what a walker goes round, and whether the ship flies into one
+    landmarks: { solidsAt: (x, z, y) => landmarks.solidsAt(x, z, y), hit: (s) => landmarks.hit(s) },
     // for the checks: the camera as drawn last (the chase's or a view's), how far it is from the ship,
     // where the ship's place falls in the picture (normalised, ±1 at the edges, z under 1 in front),
     // and whether anything `floor` holds stands on the line between them, past the hull's own reach

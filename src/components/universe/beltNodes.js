@@ -15,7 +15,7 @@
 // sprite’s quad is clipped instead, so one at the edge shows its half.
 //
 // createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t, viewProjection?, focalPixels?), dispose() }
-// beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure)
+// beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure), none through another (beltSow.js)
 // rock(seed, { craters }) → a lumpy rock’s geometry, about a unit across
 // createDust({ small }) → { points, update(cameraInParent, amount, dpr) }
 
@@ -26,6 +26,7 @@ import { drawBelt } from './beltCells';
 import { beltSurfaces } from './beltDetail';
 import { DUST_BOX, flightDust } from './flightDust';
 import { BELT } from './layout';
+import { apart } from './beltSow';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rockNodes';
 import { smoothRock } from '../../lib/three/stone';
 import { PHASE } from '../../lib/three/phase';
@@ -35,7 +36,11 @@ export const rock = (seed, options) => smoothRock(shape(seed, options));
 // one rock in this many is a boulder: twice the size, cratered
 const BOULDER = 40;
 
-const TONES = ['#8b857c', '#6f6a63', '#9a8f80', '#7a6a58', '#5b5550', '#a08466'];
+// The kinds a belt's middle holds, each at its measured colour and albedo (the Bus–DeMeo mean spectra through the
+// eye's curves, at the type's geometric albedo: docs/superpowers/specs/2026-12-14-asteroids-design.md): two stony (S,
+// Sq), two carbon-dark (C, Ch), a metal-bearing X and a K. An asteroid is nearly grey, and the dark kinds are a
+// quarter as bright as the stony: the orange-browns these were are no rock's colour.
+const TONES = ['#898277', '#454443', '#969084', '#434342', '#514f4d', '#726e67'];
 
 // Where each rock of a ring is, as plain numbers, so the belt's mesh and the
 // ship's collider (rockHits.js) read the same rocks. `band`: where it goes
@@ -87,7 +92,8 @@ export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, 
     o.sz *= 2;
     o.r = Math.max(o.sx, o.sy, o.sz) * 0.9;
   }
-  return rocks;
+  // and none through another (beltSow.js)
+  return apart(rocks, { band });
 }
 
 // `tones`: its rocks' colours; `spin`: radians a second round the sun.

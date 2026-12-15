@@ -49,7 +49,9 @@ describe('a capital ship’s hull, lit to read in the dark', () => {
       expect(shader.uniforms.paintOn.value).toBe(0); // (no paint: its texture as it is)
       expect(shader.fragmentShader).toContain('uRimColour * uRimStrength * edge');
     }
-    for (const kind of ['xwing', 'corvette', 'tie']) {
+    // (not the fighters, nor a freighter: a corvette is a capital ship now, the blockade runner that jumps in on a Star Destroyer)
+    expect(Object.keys(LENGTH)).toContain('corvette');
+    for (const kind of ['xwing', 'freighter', 'tie']) {
       const { holder, m, mesh } = hull();
       light.dress(kind, holder);
       expect(mesh.material, kind).toBe(m);
@@ -88,7 +90,7 @@ describe('a capital ship’s hull, lit to read in the dark', () => {
     light.dispose();
   });
 
-  it('teaches a capital ship’s built stand-in as it’s built, in place, and no other built ship', () => {
+  it('teaches a capital ship’s built stand-in as it’s built, in place, and no other built ship', async () => {
     const light = createCapitalLight();
     const materials = (model) => {
       const out = new Set();
@@ -115,9 +117,15 @@ describe('a capital ship’s hull, lit to read in the dark', () => {
       light.standIn(kind, m);
       for (const x of materials(m)) expect(x.userData.painted, kind).toBeUndefined();
     }
-    // and the fleet flies it, so, while the model hasn't come
-    const fleet = createFleet({ build: (kind) => light.standIn(kind, buildTraffic(kind)), load: () => new Promise(() => {}) });
+    // while the Star Destroyer's file is coming the fleet draws nothing for it (glbFleet.js)
+    const coming = createFleet({ build: (kind) => light.standIn(kind, buildTraffic(kind)), load: () => new Promise(() => {}) });
+    coming.want(['destroyer']);
+    expect(materials(coming.make('destroyer'))).toEqual([]);
+    coming.dispose();
+    // and flies the built one, taught so, only when the file never comes
+    const fleet = createFleet({ build: (kind) => light.standIn(kind, buildTraffic(kind)), load: async () => null });
     fleet.want(['destroyer']);
+    await new Promise((r) => setTimeout(r, 0));
     expect(materials(fleet.make('destroyer')).some((m) => m.userData.painted)).toBe(true);
     fleet.dispose();
     light.dispose();

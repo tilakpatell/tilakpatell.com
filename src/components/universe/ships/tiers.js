@@ -17,8 +17,8 @@
 // tierOf(owns, crew, system) → 1…5: the unbroken run from Mk II (owns is
 //   economy.owns)
 // tiersOf(owns, crew) → { [system]: tier }
-// coreOf(economy, crew, build) → coreStats at the tiers the wallet owns for the
-//   crew (Mk I everywhere with no wallet yet), for the shipyard's fit checks
+// coreOf(economy, crew) → coreStats at the tiers the wallet owns for the
+//   crew (Mk I everywhere with no wallet yet)
 
 import { MAX_TIER, SYSTEMS, SYSTEM_LABEL, coreStats } from './profiles';
 import { GOODS } from '../market/goods';
@@ -73,4 +73,4 @@ export function tierOf(owns, crew, system) {
 
 export const tiersOf = (owns, crew) => Object.fromEntries(SYSTEMS.map((s) => [s, tierOf(owns, crew, s)]));
 
-export const coreOf = (economy, crew, build = null) => coreStats(crew, tiersOf(economy ? (key) => economy.owns(key) : null, crew), { build });
+export const coreOf = (economy, crew) => coreStats(crew, tiersOf(economy ? (key) => economy.owns(key) : null, crew));

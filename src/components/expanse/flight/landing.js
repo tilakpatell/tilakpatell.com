@@ -10,7 +10,8 @@
 // The phases: 'fly' (the module flies the ship as ever; this only reads L
 // and T), 'land' (landPath on the wall clock), 'down' (parked), 'walk' (out
 // of the ship, on foot), 'lift' (liftPath, bound for 'fly' or 'leave') and
-// 'leave' (held: the page covers itself and goes back to the universe).
+// 'leave' (it climbs on, touchdown.js's climbOn, while the page makes the map behind it and goes
+// back to the universe: ./ascent.js).
 // A pilot may also let the ship down by hand (touch): hovered slow and level
 // onto dry flat ground (flightRules.js's settles, touchdown.js's flatUnder),
 // it settles there (touchPath) through 'land' as L's does, and is parked.
@@ -44,12 +45,14 @@
 //   flyKeys({ walkable, canLeave }), DOWN_KEYS, WALK_KEYS, WALK_AXES: the keys by phase
 //   pressed(snap, codes) → whether one of them went down since the last frame
 //   walkInput(snap, jump) → { move, turn, strafe, run, jump }: the walk's input, the stick added in
-//   createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, tell, who, now })
+//   createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, tell, who, solidsAt, now })
+//   (solidsAt(x, z, y) → [{ x, z, r }]: what stands round a walker there, walked round as the parked ship is)
 //     → { phase, keys() → { keys, axes }, step(ship, snap, dt, touch) → { ship, walker, place },
 //         arrive(arrival) → boolean (begun: 'arrive'), arriving() → { t, beat, camera } | null, parkAt(ship),
 //         land(ship?) → [x, z] | null, touch(ship) → boolean, out(), board(), takeoff(), rise() → boolean,
 //         teleport(x, z), at() → [x, y, z] | null, walker, info() → { phase, can: { land, out, in, takeoff, leave, rise, take },
 //         back: { dist } | null, ship } }
+//   turn(yaw): out on foot, the walker turned by the pointer (radians, + right)
 //   `place` and at() are where the walker is ([x, y, z] in metres, footing.at's,
 //   read-only), worked out once as it's put down or steps, for all that reads
 //   it: the way back, the origin, the ground, the figure and the camera.
@@ -59,10 +62,12 @@
 
 import { AXES, KEYS, SHARED_KEYS } from './keys';
 import { SHIP, settles } from './flightRules';
-import { TOUCH_SLOPE, canLand, flatSpot, flatUnder, landPath, leaving, liftPath, risePath, touchPath } from '../../../lib/land/flight/touchdown';
+import { TOUCH_SLOPE, canLand, climbOn, flatSpot, flatUnder, landPath, leaving, liftPath, risePath, touchPath } from '../../../lib/land/flight/touchdown';
 import { LAND_WORDS, createJump } from '../../universe/shared/foot';
+import { turned } from '../../../lib/footCamera';
 
 export const LEAVE_FADE = 0.6;
+const NONE = [];
 export const BOARD = 14;
 export const STEP_OUT = { side: 9, back: 2 };
 
@@ -85,6 +90,9 @@ export const WALK_KEYS = {
   run: ['ShiftLeft', 'ShiftRight'],
   jump: ['Space'],
   board: ['KeyG'],
+  // (the other one of the crew, and the gun: ./module.js acts on them, ./walker.js's)
+  swap: ['KeyX'],
+  shoot: ['KeyF'],
 };
 export const WALK_AXES = { move: ['back', 'forward'], turn: ['left', 'right'], strafe: ['stepL', 'stepR'] };
 
@@ -105,7 +113,7 @@ export function walkInput(snap, jump) {
   };
 }
 
-export function createFlightLanding({ spec, field, groundAt, footing, walkable = false, canLeave = false, climbOut = false, tell = () => {}, who = () => null, now = () => performance.now() / 1000 }) {
+export function createFlightLanding({ spec, field, groundAt, footing, walkable = false, canLeave = false, climbOut = false, tell = () => {}, who = () => null, crew = () => null, solidsAt = () => NONE, now = () => performance.now() / 1000 }) {
   let phase = 'fly';
   let seen = null; // the ship as last stepped: what the buttons act on
   let path = null; // the landing's or the lift's, begun at `began`
@@ -229,6 +237,8 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       can: { land: Boolean(c & CAN.land), out: Boolean(c & CAN.out), in: Boolean(c & CAN.in), takeoff: Boolean(c & CAN.takeoff), leave: Boolean(c & CAN.leave), rise: Boolean(c & CAN.rise), take: Boolean(c & CAN.take) },
       back: phase === 'walk' && walker ? { dist: dist() } : null,
       ship: who(),
+      // (on foot: who's played, who else came and whether there's a gun in their hand)
+      crew: phase === 'walk' ? crew() : null,
     };
   };
   // what the HUD shows, when it changes: a new phase at once, the rest (the way back's metres)
@@ -238,12 +248,15 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     const can = cans();
     const back = phase === 'walk' && walker ? Math.round(dist() * 10) : null;
     const ship = who();
-    const same = phase === told.phase && can === told.can && back === told.back && ship === told.ship;
+    const c = phase === 'walk' ? crew() : null;
+    const out = c ? `${c.who}|${c.mate}|${c.armed}` : null;
+    const same = phase === told.phase && can === told.can && back === told.back && ship === told.ship && out === told.out;
     if (same || (phase === told.phase && since < TELL_EVERY)) return;
     told.phase = phase;
     told.can = can;
     told.back = back;
     told.ship = ship;
+    told.out = out;
     since = 0;
     tell('landing', info());
   };
@@ -317,9 +330,12 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       s = rest;
       around[0].x = rest.x;
       around[0].z = rest.z;
+      // (and everything standing round the walker: trees, rocks, wonders; nothing is walked through)
+      around.length = 1;
+      if (place) for (const o of solidsAt(place[0], place[2], place[1])) around.push(o);
       put(footing.step(walker, walkInput(snap, jump), dt, around));
       if (pressed(snap, WALK_KEYS.board) || snap?.tapped?.x) board();
-    } else s = seen ?? ship; // ('leave': held where it was)
+    } else s = climbOn(seen ?? ship, dt, SHIP.speedMin); // ('leave': it climbs on, while the page makes the map behind it)
     seen = s;
     touched = touch;
     report(dt);
@@ -363,6 +379,10 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     out,
     board,
     takeoff,
+    // the pointer's turn (radians, + to the right: lib/footCamera.js's turnCamera), out on foot
+    turn(yaw) {
+      if (phase === 'walk' && walker && yaw) put({ ...walker, f: turned(walker.f, walker.n, yaw) });
+    },
     // (the checks': the walker put somewhere else, facing as it was)
     teleport(x, z) {
       if (walker) put(footing.stand(x, z, footing.yaw(walker)));

@@ -4,7 +4,7 @@
       "CLOUDS": "",
       "ATMO": ""
     },
-    "fragment": "8f61159fb7da938be5e45ccfb1eb3bd3fe4cdb20",
+    "fragment": "5f7791ddc0e9aa69b3e7cd4b12086bc9c2b18eed",
     "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
   },
   "mustafar": {
@@ -12,12 +12,12 @@
       "CLOUDS": "",
       "ATMO": ""
     },
-    "fragment": "28da5d82b08011d8bd61deb12a5d7c663b5756c2",
+    "fragment": "e5ad8edf0713853e1e6061ec364f560c71a93418",
     "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
   },
   "moon-grey, small": {
     "defines": {},
-    "fragment": "d6ca4760090e3b312c902ad903177af18f48c93b",
+    "fragment": "c896a65651c3b0f872ac8d07d3c5fa904f92c16a",
     "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
   },
   "bespin": {
@@ -25,7 +25,7 @@
       "ATMO": "",
       "SKIN": ""
     },
-    "fragment": "a9d9ed5817c1bfda4332ec711d5476c712c40eb8",
+    "fragment": "a01fe14cca949f8592e2afdcca570fec80138091",
     "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSkinC uSkinClouds uSkinColor uSkinK uSkinMix uSkinNormal uSunCol uSunDir uSunset uTime"
   },
   "a forest planet": {
@@ -35,25 +35,25 @@
       "CLOUDS": "",
       "ATMO": ""
     },
-    "fragment": "3f72ff0c319bbdfe23b86294966b1ec2fb921bde",
-    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+    "fragment": "0310da4565c0e62dab1419f8827bb7e11d7deb32",
+    "uniforms": "uAstraAir uAstraDetail uAstraDisc uAstraRay uAstraWorld uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRockField uRot uSeed uSunCol uSunDir uSunset uTime uWeatherVolume"
   },
   "a lava planet": {
     "defines": {
       "CLOUDS": "",
       "ATMO": ""
     },
-    "fragment": "28da5d82b08011d8bd61deb12a5d7c663b5756c2",
-    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+    "fragment": "bfa720573a4c82db0c2733dcc0bc0f6c492ef9dd",
+    "uniforms": "uAstraAir uAstraDetail uAstraDisc uAstraRay uAstraWorld uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRockField uRot uSeed uSunCol uSunDir uSunset uTime uWeatherVolume"
   },
   "a rock planet": {
     "defines": {},
-    "fragment": "d6ca4760090e3b312c902ad903177af18f48c93b",
-    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+    "fragment": "4c89669412b5e1a45775ae23c5586aa79c26ca0f",
+    "uniforms": "uAstraAir uAstraDetail uAstraDisc uAstraRay uAstraWorld uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRockField uRot uSeed uSunCol uSunDir uSunset uTime uWeatherVolume"
   },
   "a rocky moon": {
     "defines": {},
-    "fragment": "d6ca4760090e3b312c902ad903177af18f48c93b",
-    "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
+    "fragment": "4c89669412b5e1a45775ae23c5586aa79c26ca0f",
+    "uniforms": "uAstraAir uAstraDetail uAstraDisc uAstraRay uAstraWorld uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRockField uRot uSeed uSunCol uSunDir uSunset uTime uWeatherVolume"
   }
 }

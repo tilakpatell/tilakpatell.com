@@ -3,7 +3,8 @@
 // ground, from a small top-down depth pass blurred in the square's own
 // material (three's webgpu_shadow_contact, one pass a figure). The
 // cascades cannot resolve a foot on the snow at a few centimetres; this
-// grounds it. On ultra and high only.
+// grounds it. On every level, in a smaller pass under fewer figures the
+// lower it is (TIERS).
 //
 // Each frame the nearest `count` tracked figures within `range` of the
 // camera each take a pass: an orthographic camera at the figure's feet
@@ -22,17 +23,26 @@ const CONTACT_HEIGHT = 1; // m: what is within this of the ground darkens it
 const CONTACT_LAYER = 30; // the layer the passes draw (tracked figures only)
 const DARKNESS = 0.6; // the square's darkest, under a foot on the ground
 const BLUR = 1.5; // texels: the blur's step
+// Every level has the shadow (the owner, 2026-12-14: Low and Mid get High's
+// picture, made to run by amount): `target` the pass's side in texels,
+// `count` the figures that take one a frame, `range` how far from the camera,
+// in metres. A figure costs one draw of the tracked figures into target²
+// texels and nine taps over its 2 m square. Low: 2 × 64² = 8,192 texels and
+// two such draws a frame, a sixteenth of high's texels and a quarter of its
+// draws; the square's 3.1 cm texel under the 1.5-texel blur still reads as a
+// soft foot. Not measured on a GPU.
 const TIERS = {
   ultra: { on: true, target: 256, count: 16, range: 30 },
   high: { on: true, target: 128, count: 8, range: 20 },
+  mid: { on: true, target: 64, count: 4, range: 12 },
+  low: { on: true, target: 64, count: 2, range: 8 },
 };
+const NONE = { on: false, target: 0, count: 0, range: 0 };
 
-// (video: lib/video.js's `contactShadows` over the tier's: on takes high's set where the tier has none)
+// (video: lib/video.js's `contactShadows` over the tier's: off none; on the tier's own set, high's for a tier unknown)
 export const contactFor = (tier, video = null) => {
-  const own = TIERS[tier] ?? { on: false, target: 0, count: 0, range: 0 };
-  if (video?.contactShadows === 'off') return { on: false, target: 0, count: 0, range: 0 };
-  if (video?.contactShadows === 'on') return own.on ? own : TIERS.high;
-  return own;
+  if (video?.contactShadows === 'off') return NONE;
+  return TIERS[tier] ?? (video?.contactShadows === 'on' ? TIERS.high : NONE);
 };
 
 export async function createContactShadows(scene, renderer, { tier = 'high', size = CONTACT_SIZE, blur = BLUR, video = null } = {}) {

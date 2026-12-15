@@ -10,6 +10,20 @@ describe('the ships and their systems', () => {
     expect(MAX_TIER).toBe(5);
   });
 
+  it('makes the Star Destroyer heavy on purpose: the slowest and the hardest to turn of the five, with the deepest shields and the biggest plant', () => {
+    const d = coreStats('destroyer');
+    for (const kind of ['xwing', 'falcon', 'cruiser', 'rv']) {
+      const c = coreStats(kind);
+      expect(d.engines, kind).toBeLessThan(c.engines);
+      expect(d.agility, kind).toBeLessThan(c.agility);
+      expect(d.shields, kind).toBeGreaterThan(2 * c.shields);
+      expect(d.hold, kind).toBeGreaterThan(c.hold);
+      expect(atTier('destroyer', 5).reactor, kind).toBeGreaterThan(atTier(kind, 5).reactor);
+    }
+    expect(d).toMatchObject({ engines: 0.62, agility: 0.5, shields: 2.5, hold: 17, range: 3, signature: 'destroyer' });
+    expect(PROFILES.destroyer.role).toBe('Capital ship');
+  });
+
   it('gives the Falcon its own Mk I', () => {
     expect(coreStats('falcon')).toEqual({
       engines: 1,
@@ -57,6 +71,7 @@ describe('the ships and their systems', () => {
     expect(coreStats('cruiser').scanEvery).toBe(6);
   });
 
+  // (the four fighters and freighters: the Star Destroyer is outside it on purpose, the test above)
   it('keeps every ship’s Mk I within 15 % of today’s numbers', () => {
     for (const kind of ['xwing', 'falcon', 'cruiser', 'rv']) {
       const c = coreStats(kind);
@@ -67,14 +82,15 @@ describe('the ships and their systems', () => {
     }
   });
 
-  it('flies a garage build, or a kind it doesn’t know, as a neutral ship', () => {
-    const built = coreStats('falcon', {}, { build: { hull: 'dart' } });
-    expect(built.signature).toBe(null);
-    expect(built.hold).toBe(10);
-    expect(built.range).toBe(2);
-    expect(built.engines).toBe(1);
-    expect(profileOf('nobody', null)).toBe(PROFILES.neutral);
-    expect(profileOf('xwing', { hull: 'dart' })).toBe(PROFILES.neutral);
+  it('flies a kind it doesn’t know as a neutral ship', () => {
+    const neutral = coreStats('nobody', {});
+    expect(neutral.signature).toBe(null);
+    expect(neutral.hold).toBe(10);
+    expect(neutral.range).toBe(2);
+    expect(neutral.engines).toBe(1);
+    expect(profileOf('nobody')).toBe(PROFILES.neutral);
+    expect(profileOf(null)).toBe(PROFILES.neutral);
+    expect(profileOf('xwing')).toBe(PROFILES.xwing);
   });
 
   it('reads junk tiers as the nearest that is', () => {

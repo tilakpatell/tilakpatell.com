@@ -29,7 +29,7 @@
 
 import { STAGE } from './stage';
 import { CHART_VIEWS, DESTINATIONS } from '../nav';
-import { BELT, HOME_RADIUS, SUN } from '../layout';
+import { BELT, HOME_AT, HOME_RADIUS, SUN } from '../layout';
 import { byId } from '../universes';
 import { neighbourhoodById } from '../neighbourhoods';
 import { canonicalPlace } from '../places/ids';
@@ -106,8 +106,8 @@ export const markById = (id) => BY_ID.get(id) ?? null;
 // the rings the chart draws round parts of the map (there's no edge any
 // more: space goes on, so the main map's old dashed edge isn't one)
 export const REGIONS = Object.freeze([
-  { id: 'home', centre: [0, 0, 0], radius: HOME_RADIUS, levels: ['neighbourhood', 'universe'] },
-  { id: 'belt', centre: [0, 0, 0], radius: (BELT.inner + BELT.outer) / 2, levels: ['system'] },
+  { id: 'home', centre: HOME_AT, radius: HOME_RADIUS, levels: ['neighbourhood', 'universe'] },
+  { id: 'belt', centre: BELT.at, radius: (BELT.inner + BELT.outer) / 2, levels: ['system'] }, // (round the Sun, not home)
 ]);
 
 // the scene's where(), each at its own height on its stem: the other pilots

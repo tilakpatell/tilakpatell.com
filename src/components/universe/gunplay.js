@@ -42,6 +42,7 @@ import { handFrame, handPoints } from '../../lib/three/held';
 import { WEAPON_FRAME } from '../../lib/three/walrusRig.js';
 import { stanceFor, weaponClassOf } from '../../lib/three/walrusSets/stance';
 import { kit, mats } from './guns/kit';
+import { buildPortalGun } from './guns/portalGun';
 import { UNIQUE_GUNS } from './guns/unique';
 
 const V = THREE.Vector3;
@@ -121,8 +122,9 @@ export const GUNS = {
       k.point('muzzle', [0, 0.05, 0.165]);
     },
   },
-  // Rick's portal gun: the grey body, the green fluid chamber on top, the
-  // three prongs round the bulb at the front
+  // Rick's portal gun: the pale housing, the glass tube of green fluid
+  // standing on its top, the red display and its dial at the back, the three
+  // prongs round the lens at the front
   portal: {
     hands: 1,
     support: false,
@@ -134,27 +136,8 @@ export const GUNS = {
     kick: { back: 0.6, up: 2.0 },
     casing: false,
     flash: { color: '#7dff4a', size: 0.26 },
-    build(g, owned) {
-      const m = mats(owned);
-      const k = kit(g, owned);
-      const fluid = m.glow('#3dff32', 2.6);
-      k.box(0.062, 0.06, 0.15, m.grey, [0, 0.04, 0.04]); // the body
-      k.box(0.05, 0.02, 0.1, m.gunmetal, [0, 0.005, 0.05]); // its underside
-      k.drum(0.02, 0.085, m.glass('#9dffb0'), [0, 0.095, 0.03], [Math.PI / 2, 0, 0]); // the chamber, a glass tube lying along the top
-      k.drum(0.014, 0.08, fluid, [0, 0.095, 0.03], [Math.PI / 2, 0, 0]); // the fluid in it
-      k.tube(0.022, 0.014, m.grey, [0, 0.095, -0.016]); // its caps
-      k.tube(0.022, 0.014, m.grey, [0, 0.095, 0.076]);
-      k.tube(0.03, 0.03, m.grey, [0, 0.045, 0.125]); // the front housing
-      k.ball(0.019, fluid, [0, 0.045, 0.15]); // the bulb
-      for (const a of [Math.PI / 2, Math.PI / 2 + (Math.PI * 2) / 3, Math.PI / 2 + (Math.PI * 4) / 3]) {
-        // the prongs, round the bulb
-        k.box(0.008, 0.008, 0.05, m.steel, [Math.cos(a) * 0.026, 0.045 + Math.sin(a) * 0.026, 0.15], [0, 0, 0]);
-      }
-      k.box(0.03, 0.085, 0.034, m.grey, [0, -0.03, -0.01], [0.26, 0, 0]).name = 'grip'; // the grip
-      k.box(0.004, 0.02, 0.012, m.black, [0, 0.0, 0.03], [0.3, 0, 0]); // the trigger
-      k.box(0.012, 0.012, 0.02, m.glow('#ff4a4a', 1.5), [0.02, 0.075, -0.02]); // the red button
-      k.point('muzzle', [0, 0.045, 0.172]);
-    },
+    // (modelled part by part, and moving by itself: ./guns/portalGun.js)
+    build: (g, owned) => buildPortalGun(g, owned),
   },
   // Rick's gadgets (B on foot cycles them, from the portal gun): each has
   // its own bolt colour and hits harder than a blaster, because what it
@@ -1313,7 +1296,8 @@ export function createGunplay(fig, kind, { unit = 1, who = null } = {}) {
     // much as holdLeft last had it on the hilt)
     if (curl) {
       const k = 1 - Math.exp(-dt * 18);
-      st.curlR += ((gun.parent === hand ? 1 : LOOSE) - st.curlR) * k;
+      // (closed round it while it's in the hand: on the hand itself, or through a figure's attach on it; never in a socket)
+      st.curlR += ((gun.parent === holder && !socket ? 1 : LOOSE) - st.curlR) * k;
       const wantL = !left ? FREE.at : spec.blade ? LOOSE + (1 - LOOSE) * st.heldL : LOOSE + (1 - LOOSE) * w;
       st.curlL += (wantL - st.curlL) * k;
       curl.set({ R: st.curlR, L: st.curlL });

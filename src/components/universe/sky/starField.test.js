@@ -89,7 +89,7 @@ describe('the star field', () => {
     expect(STAR_VERT).toContain('(aCell - uCamCell) + (position - uCamOff)');
     expect(STAR_VERT).toContain('log2(max(aLook.w * STAR_LIGHT / (d * d), 1e-4))');
     expect(STAR_VERT).toContain('(1.0 - smoothstep(STAR_FAR0, STAR_FAR1, d)) * smoothstep(STAR_NEAR0, STAR_NEAR1, d)');
-    expect(STAR_VERT).toContain('max(vWant, 3.0)');
+    expect(STAR_VERT).toContain('max(1.0, vWant)');
     for (const s of [STAR_VERT, STAR_FRAG]) expect(reservedIn(s)).toEqual([]);
     f.dispose();
   });

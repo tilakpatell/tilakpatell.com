@@ -34,13 +34,18 @@
 //   houseShader(shader, { fog, ground }, chunks) → { vertexShader, fragmentShader, swapped }
 //
 // A look: { shadow, edge: [from, to], mix, form, formFloor, formCap, fogLow, fogHigh, fogBelow, halo,
-// fogMix, exposure, fog (false: leave the world's own fog as it is) }. All the materials of one world share one set of uniforms, so a
+// fogMix, exposure, fog (false: leave the world's own fog as it is), hdr (true, under the physical
+// look: the scene is drawn into a frame of scene light and mapped by a later pass, so the fog's
+// sky, given in the screen's numbers, is turned into the light that maps to them, lib/three/
+// light/develop.js's shownLight, at the exposure in `uniforms.uLookExposure`: the air is then
+// mixed before the tone map) }. All the materials of one world share one set of uniforms, so a
 // frame sets them once. Call adopt() after anything else that patches the
 // world's materials (lib/three/groundwork's groundWorld): its shade then
 // replaces their tints, and one shadow colour reaches everything.
 
 import * as THREE from 'three';
 import { GROUND_GLSL } from './groundmap';
+import { LIGHT_GLSL, shownShader } from './light/develop';
 import { guardOf } from './frameGuard';
 
 export const LOOK = {
@@ -131,6 +136,32 @@ const FOG_SKY = `{
 		gl_FragColor.rgb = mix( gl_FragColor.rgb, mix(fogColor, houseSky(lkDir), uLookFogMix), fogFactor );
 	}`;
 
+// The air's fog (`look.air`, for a world flown over a planet's own ground, which
+// gives it its numbers through air()): what comes through d metres of air that
+// thins with height, a colour at a time, and the sky's own colour put in the
+// place of what does not. The path's optical depth is the density at the eye
+// times its mean along the climb, (1 − e^(−k)) / k for k scale heights, the
+// gas and the haze each on its own scale height; the weather's closing-in
+// (three's fogFar brought nearer than the clear day's, uLookAirMie.w) is more
+// haze; and the last of the ground melts into the sky before the leaves end
+// (from uLookAirMie.z of the way to fogFar).
+const AIR_PARS = /* glsl */ `
+uniform vec4 uLookAirRay; // the gas a metre at the datum (rgb), one over its scale height
+uniform vec4 uLookAirMie; // the haze a metre, one over its scale height, where the last fade starts (a share of fogFar), the clear day's fogFar
+uniform float uLookAirEye; // m: the eye over the datum
+float lookAirPath(float k) { return abs(k) < 1e-3 ? 1.0 - 0.5 * k : (1.0 - exp(-k)) / k; }
+`;
+const FOG_AIR = `{
+		vec3 lkTo = transpose(mat3(viewMatrix)) * -vViewPosition;
+		float lkD = length(lkTo);
+		vec3 lkDir = lkTo / max(lkD, 1e-4);
+		float lkHaze = uLookAirMie.x + 3.912 * max(0.0, 1.0 / max(fogFar, 1.0) - 1.0 / max(uLookAirMie.w, 1.0));
+		vec3 lkDepth = uLookAirRay.rgb * (exp(-max(-2.0, uLookAirEye * uLookAirRay.a)) * lookAirPath(lkTo.y * uLookAirRay.a))
+			+ lkHaze * (exp(-max(-2.0, uLookAirEye * uLookAirMie.y)) * lookAirPath(lkTo.y * uLookAirMie.y));
+		vec3 lkThrough = exp(-lkDepth * lkD) * (1.0 - smoothstep(max(fogNear, fogFar * uLookAirMie.z), fogFar, vFogDepth));
+		gl_FragColor.rgb = mix( mix(fogColor, houseSky(lkDir), uLookFogMix), gl_FragColor.rgb, lkThrough );
+	}`;
+
 // the bounce: the world position and normal of each point (instancing
 // included), and the ground's colour mixed into the albedo before any light
 const BOUNCE_VS = (nrm) => `
@@ -160,7 +191,10 @@ const BOUNCE_FS = /* glsl */ `
 // out, and says so in `swapped`.
 // (`form: false`: the flat shade, for a material whose shade has its form
 // another way: lib/three/light/finish.js's)
-export function houseShader({ vertexShader, fragmentShader }, { fog = true, ground = false, form = true } = {}, chunks = THREE.ShaderChunk) {
+// (`hdr`: the fog's sky as light, for a frame mapped later: HDR_PARS)
+const HDR_PARS = `uniform float uLookExposure;\n${LIGHT_GLSL}`;
+const HDR_SKY = 'shownLight(houseSky(lkDir), uLookExposure)';
+export function houseShader({ vertexShader, fragmentShader, defines }, { fog = true, ground = false, form = true, air = false, hdr = false } = {}, chunks = THREE.ShaderChunk) {
   const swapped = { look: false, fog: false, ground: false };
   if (!fragmentShader.includes('#include <opaque_fragment>')) return { vertexShader, fragmentShader, swapped };
   let vs = vertexShader;
@@ -176,11 +210,23 @@ export function houseShader({ vertexShader, fragmentShader }, { fog = true, grou
   }
   const chunk = chunks.fog_fragment;
   if (fog && typeof chunk === 'string' && chunk.includes(FOG_LINE) && fs.includes('#include <fog_fragment>')) {
-    fs = fs.replace('#include <fog_fragment>', chunk.replace(FOG_LINE, FOG_SKY));
+    // (the air's fog reads three's linear fog's own near and far: not under FogExp2)
+    let fogged = chunk.replace(FOG_LINE, air ? `\n\t#ifdef FOG_EXP2\n\t${FOG_SKY}\n\t#else\n\t${FOG_AIR}\n\t#endif` : FOG_SKY);
+    // A streamed disc can end in plain sight at the sides of a wide view
+    // if only camera depth counts. Measure the radius at the fragment:
+    // a four-corner sea has no vertices anywhere near the camera.
+    if (defines?.HOUSE_RADIAL_FOG) fogged = fogged.replaceAll('vFogDepth', 'length( vViewPosition )');
+    if (hdr) fogged = fogged.replaceAll('houseSky(lkDir)', HDR_SKY);
+    fs = fs.replace('#include <fog_fragment>', fogged);
+    if (air) fs = fs.replace('#include <common>', `#include <common>\n${AIR_PARS}`);
+    if (hdr) fs = fs.replace('#include <common>', `#include <common>\n${HDR_PARS}`);
     swapped.fog = true;
   }
   return { vertexShader: vs, fragmentShader: fs, swapped };
 }
+
+// an unlit material kept from the tone map (./light/develop's shownShader turns it to light)
+const PAINTED = (m) => Boolean(m && m.toneMapped === false && (m.isMeshBasicMaterial || m.isPointsMaterial || m.isSpriteMaterial || m.isLineBasicMaterial));
 
 // the standard variant's finish, where it says none
 const STANDARD = { roughness: 0.6, metalness: 0 };
@@ -197,7 +243,13 @@ export function createHouse(look = {}) {
   // (`fog: false`: a world whose fog is already the sky's, its own way)
   const fog = look.fog !== false;
   const physical = look.physical === true;
+  // (`air: true`: the fog is the planet's air, by its depth: FOG_AIR; air() gives it its numbers)
+  const air = fog && look.air === true;
+  // (`hdr: true`: drawn into a frame of scene light, the fog's sky turned into light)
+  const hdr = fog && physical && look.hdr === true;
   const uniforms = {
+    ...(hdr ? { uLookExposure: { value: look.exposure ?? 1 } } : {}),
+    ...(air ? { uLookAirRay: { value: new THREE.Vector4(0, 0, 0, 1 / 8000) }, uLookAirMie: { value: new THREE.Vector4(0, 1 / 1280, 0.72, 1e9) }, uLookAirEye: { value: 0 } } : {}),
     uLookRef: { value: new THREE.Color(1, 1, 1) },
     uLookShadow: { value: new THREE.Color() },
     uLookEdge: { value: new THREE.Vector2() },
@@ -244,19 +296,51 @@ export function createHouse(look = {}) {
   };
   set({ ...LOOK, ...look });
 
-  // the look onto one material, once
-  const patch = (m) => {
-    if (!LIT(m) || m.userData.house || m.userData.noHouse) return false;
+  // What a world painted in the screen's numbers and kept from the tone map (an engine's glow, a
+  // beam: an unlit material with `toneMapped: false`), in a frame of scene light: the light that
+  // maps back to its colour, so it shows as it was painted and what is white in it glows. A
+  // shader of the world's own is left to the world.
+  // (a material's compile, the house's work after whatever it did already, and its programs named apart)
+  const onCompile = (m, work, name) => {
     const before = m.onBeforeCompile;
     m.onBeforeCompile = (sh, r) => {
       before?.call(m, sh, r);
-      Object.assign(sh.uniforms, uniforms);
-      const out = houseShader(sh, { ground: grounded, fog, form: !ownShade(m) });
-      sh.vertexShader = out.vertexShader;
-      sh.fragmentShader = out.fragmentShader;
+      work(sh);
     };
     const key = m.customProgramCacheKey;
-    m.customProgramCacheKey = () => `${key ? key.call(m) : ''}|house${grounded ? ':ground' : ''}${fog ? '' : ':nofog'}${ownShade(m) ? ':flat' : ''}`;
+    m.customProgramCacheKey = () => `${key ? key.call(m) : ''}|${name()}`;
+  };
+  const paint = (m) => {
+    if (!hdr || !PAINTED(m) || m.userData.house || m.userData.noHouse) return false;
+    onCompile(
+      m,
+      (sh) => {
+        const out = shownShader(sh);
+        if (!out.swapped) return;
+        sh.uniforms.uLookExposure = uniforms.uLookExposure;
+        sh.fragmentShader = out.fragmentShader;
+      },
+      () => 'house:shown',
+    );
+    Object.defineProperty(m.userData, 'house', { value: uniforms, enumerable: false, configurable: true });
+    m.needsUpdate = true;
+    return true;
+  };
+
+  // the look onto one material, once
+  const patch = (m) => {
+    if (paint(m)) return false;
+    if (!LIT(m) || m.userData.house || m.userData.noHouse) return false;
+    onCompile(
+      m,
+      (sh) => {
+        Object.assign(sh.uniforms, uniforms);
+        const out = houseShader(sh, { ground: grounded, fog, air, hdr, form: !ownShade(m) });
+        sh.vertexShader = out.vertexShader;
+        sh.fragmentShader = out.fragmentShader;
+      },
+      () => `house${grounded ? ':ground' : ''}${fog ? '' : ':nofog'}${air ? ':air' : ''}${hdr ? ':hdr' : ''}${ownShade(m) ? ':flat' : ''}`,
+    );
     m.userData.house = uniforms;
     patched.add(m);
     m.needsUpdate = true;
@@ -324,6 +408,19 @@ export function createHouse(look = {}) {
       uniforms.uLookBounce.value.set(height, strength, offset);
       grounded = true;
       for (const m of patched) m.needsUpdate = true;
+    },
+    // the planet's air, for the air's fog (`look.air`): `ray` [r, g, b, 1 / its scale height] and
+    // `mie` [the haze, 1 / its scale height] a metre at the datum, `fade` the share of fogFar the last
+    // fade starts at, `clear` the clear day's fogFar (a nearer fogFar is the weather's haze), and
+    // `eye` the eye's height over the datum (m), each frame
+    air({ ray = null, mie = null, fade = null, clear = null, eye = null } = {}) {
+      if (!air) return;
+      if (ray) uniforms.uLookAirRay.value.fromArray(ray);
+      const m = uniforms.uLookAirMie.value;
+      if (mie) m.set(mie[0], mie[1], m.z, m.w);
+      if (fade != null) m.z = fade;
+      if (clear != null) m.w = clear;
+      if (eye != null) uniforms.uLookAirEye.value = eye;
     },
     // the sky the fog is coloured by: its horizon, its zenith, how the haze
     // below the horizon compares, the direction to the sun and its glow

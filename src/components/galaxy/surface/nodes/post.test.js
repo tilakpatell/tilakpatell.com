@@ -10,9 +10,11 @@ describe('the surface’s post as nodes', () => {
     const grade = () => {};
     const standard = chainPasses('low', null, 'nodes-webgl', {}, { grade });
     const limited = chainPasses('low', null, 'nodes-webgl', {}, { grade, softwareRaster: true });
-    expect(standard.map((p) => p.kind)).toEqual(['render', 'bloom', 'grade', 'output']);
+    expect(standard.map((p) => p.kind)).toEqual(['render', 'ssgi', 'denoise', 'ao', 'bloom', 'lensflare', 'grade', 'smaa', 'output']);
+    expect(standard.find((p) => p.kind === 'ssgi')).toMatchObject({ preset: 'least', slices: 1, steps: 6 });
+    expect(standard.find((p) => p.kind === 'ao').resolutionScale).toBe(0.25);
     expect(standard[0].antialias).toBeUndefined();
-    expect(limited.map((p) => p.kind)).toEqual(['render', 'grade', 'output']);
+    expect(limited.map((p) => p.kind)).toEqual(['render', 'ssgi', 'denoise', 'ao', 'grade', 'smaa', 'output']);
     expect(limited[0].antialias).toBe(false);
     expect(limited.find((p) => p.kind === 'grade').node).toBe(grade);
   });

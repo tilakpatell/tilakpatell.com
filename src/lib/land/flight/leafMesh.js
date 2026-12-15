@@ -5,7 +5,7 @@
 // Heights are sampled on a padded grid, (n + 2)² points a `step` apart with
 // the leaf's own n² inside, so a normal at the edge reads its neighbour's
 // ground by central differences and two leaves agree on the light where they
-// meet (the spec's decision 5). A skirt hangs SKIRT metres under the edge
+// meet (the spec's decision 5). A skirt hangs at least SKIRT metres under the edge
 // ring, so where a coarser leaf meets a finer one the gap between their
 // edges shows skirt, not sky.
 //
@@ -36,6 +36,7 @@ import { seeded } from '../../seeded.js';
 import { noiseFor } from './fnl.js';
 import { MAX_DEPTH, leafOf } from './quadtree.js';
 import { heightOn } from './sample.js';
+import { CLUTTER_FOOT, seatOn } from './seat.js';
 
 export const SKIRT = 12;
 export const CLUTTER_DEPTHS = [5, 6];
@@ -106,7 +107,11 @@ export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
       const len = Math.hypot(dx, 1, dz);
       put(ix * step, y, iz * step, -dx / len, 1 / len, -dz / len);
     }
-  // the skirt: the edge ring again, SKIRT lower; its normals copy the edge's,
+  // The coarser neighbour can miss an entire ravine between samples.
+  // Give generated cliffs four grid steps of overlap, bounded by the
+  // sphere field's floor. Neither the top grid nor contact heights move.
+  const drop = spec.round && spec.astra ? Math.max(SKIRT, 4 * step) : SKIRT;
+  // the skirt: the edge ring again, lower; its normals copy the edge's,
   // so the band that shows in a crack is lit as the ground above it
   const ring = [];
   for (let ix = 0; ix < n; ix++) ring.push([ix, 0]);
@@ -119,7 +124,8 @@ export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
     skirtAt[top] = v;
     if (tints) tints.copyWithin(v * 4, top * 4, top * 4 + 4);
     if (climate) climate.copyWithin(v * 4, top * 4, top * 4 + 4);
-    put(ix * step, heights[top] - SKIRT, iz * step, normals[top * 3], normals[top * 3 + 1], normals[top * 3 + 2]);
+    const bottom = drop === SKIRT ? heights[top] - SKIRT : Math.max(-200 - SKIRT, heights[top] - drop);
+    put(ix * step, bottom, iz * step, normals[top * 3], normals[top * 3 + 1], normals[top * 3 + 2]);
   }
 
   const indices = new Uint32Array((n - 1) * (n - 1) * 6 + ringLength * 6);
@@ -150,11 +156,20 @@ const hashOf = (text) => {
   return x | 0;
 };
 
+// the ground as this leaf draws it, the field's past its edge: what a thing's footprint stands on
+// (./seat.js's seatOn, the one rule: on the lowest ground under it, never hovering on a slope)
+const drawnOn = (leaf, heights, n, field) => (x, z) => {
+  const h = heightOn(leaf, heights, n, x, z);
+  return Number.isFinite(h) ? h : (field?.heightAt?.(x, z) ?? NaN);
+};
+const footOf = (ground, x, z, kindName, scale) => seatOn(ground, x, z, (CLUTTER_FOOT[kindName] ?? 0) * scale)?.y ?? NaN;
+
 // A city's lots: a `grid` of lots `grid` metres a side, the share `cover`
 // built on, each lot's tower one of `kinds`, `scale` a range (its height,
 // in hundreds of metres), a little off the lot's middle. Seeded by the lot,
 // not the leaf, so every leaf that holds a lot builds the same tower there.
-function lotsFor(c, leaf, heights, n, pois, rows) {
+function lotsFor(c, leaf, heights, n, pois, rows, field) {
+  const ground = drawnOn(leaf, heights, n, field);
   const g = c.grid;
   const kinds = c.kinds.map((k) => CLUTTER_KINDS.indexOf(k)).filter((k) => k >= 0);
   if (!kinds.length) return;
@@ -170,7 +185,7 @@ function lotsFor(c, leaf, heights, n, pois, rows) {
       // (a lot whose middle is past the leaf's edge belongs to the next leaf)
       if (x < leaf.x0 || x >= leaf.x0 + leaf.size || z < leaf.z0 || z >= leaf.z0 + leaf.size) continue;
       if (pois.some((p) => Math.hypot(x - p.at[0], z - p.at[1]) < p.r + (p.edge ?? Math.max(8, p.r * 0.6)))) continue;
-      rows.push(x, heightOn(leaf, heights, n, x, z), z, yaw, scale, kind);
+      rows.push(x, footOf(ground, x, z, CLUTTER_KINDS[kind], scale), z, yaw, scale, kind);
     }
 }
 
@@ -189,6 +204,7 @@ function forestFor(spec, c, leaf, heights, n, field, tier, rows) {
   const kind = CLUTTER_KINDS.indexOf('trunk');
   const step = leaf.size / (n - 1);
   const tide = spec.water ? spec.water.level + 1.2 : -Infinity;
+  const ground = drawnOn(leaf, heights, n, field);
   for (let iz = leaf.z0 / 32; iz < (leaf.z0 + leaf.size) / 32; iz++)
     for (let ix = leaf.x0 / 32; ix < (leaf.x0 + leaf.size) / 32; ix++) {
       const rnd = seeded(seed ^ Math.imul(ix, 0x57a84b21) ^ Math.imul(iz, 0x27d4eb2f));
@@ -205,7 +221,8 @@ function forestFor(spec, c, leaf, heights, n, field, tier, rows) {
       const keep = rnd();
       if (c.where && field.biomeAt && keep >= (c.where[spec.biomes?.[field.biomeAt(x, z)]?.id] ?? 0)) continue;
       const size = 0.53 + rnd() ** 1.6 * 0.58 + 0.17 * stand;
-      rows.push(x, y, z, rnd() * Math.PI * 2, size * (c.size ?? 1), kind);
+      const scale = size * (c.size ?? 1);
+      rows.push(x, footOf(ground, x, z, 'trunk', scale), z, rnd() * Math.PI * 2, scale, kind);
     }
 }
 
@@ -213,9 +230,10 @@ function clutterFor(spec, leaf, heights, n, field, tier) {
   if (!spec.clutter?.length) return new Float32Array(0);
   const rows = [];
   const pois = spec.pois ?? [];
+  const ground = drawnOn(leaf, heights, n, field);
   for (const c of spec.clutter) {
     if (c.grid) {
-      if (leaf.d >= Math.max(GRID_DEEPEST, c.depth ?? GRID_DEEPEST)) lotsFor(c, leaf, heights, n, pois, rows);
+      if (leaf.d >= Math.max(GRID_DEEPEST, c.depth ?? GRID_DEEPEST)) lotsFor(c, leaf, heights, n, pois, rows, field);
       continue;
     }
     if (c.kind === 'trunk' && spec.astra && spec.type === 'forest' && !['floating', 'glowing'].includes(spec.exotic)) {
@@ -250,7 +268,8 @@ function clutterFor(spec, leaf, heights, n, field, tier) {
       const y = heightOn(leaf, heights, n, x, z);
       // (a `dry` row, a generated world's ground cover, grows only over its sea: no fern on the seabed)
       if (c.dry && spec.water && y < spec.water.level + DRY) continue;
-      rows.push(x, y, z, yaw, (0.7 + 0.6 * r * r) * (c.size ?? 1), kind);
+      const scale = (0.7 + 0.6 * r * r) * (c.size ?? 1);
+      rows.push(x, footOf(ground, x, z, c.kind, scale), z, yaw, scale, kind);
     }
   }
   return new Float32Array(rows);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { LOOK, PHYSICAL, createHouse, envLevel, houseOn, houseShader, shadowFor } from './house';
+import { shownShader } from './light/develop';
 import { createGroundMap } from './groundmap';
 
 // three's chunks as this version has them (the lines the rewrite looks for)
@@ -46,6 +47,25 @@ describe('the house look in the shader', () => {
     expect(fs).toContain('transpose(mat3(viewMatrix))');
     // (three's own fog factor, linear or exponential, is kept)
     expect(fs).toContain('smoothstep( fogNear, fogFar, vFogDepth )');
+  });
+
+  it('fogs by the air’s depth when the look is the air’s, and keeps the sky’s fog under FogExp2', () => {
+    const out = houseShader(SHADER, { air: true }, CHUNKS);
+    const fs = out.fragmentShader;
+    expect(out.swapped.fog).toBe(true);
+    expect(fs).toContain('uniform vec4 uLookAirRay;');
+    // (what comes through, a colour at a time, and the sky in the place of the rest)
+    expect(fs).toContain('exp(-lkDepth * lkD)');
+    expect(fs).toContain('gl_FragColor.rgb, lkThrough );');
+    expect(fs).toContain('#ifdef FOG_EXP2');
+    // (a look that is not the air's has none of it)
+    expect(houseShader(SHADER, {}, CHUNKS).fragmentShader).not.toContain('uLookAir');
+    const house = createHouse({ air: true });
+    house.air({ ray: [1e-5, 2e-5, 3e-5, 1 / 8000], mie: [2e-5, 1 / 1280], fade: 0.7, clear: 30000, eye: 120 });
+    expect(house.uniforms.uLookAirRay.value.toArray()).toEqual([1e-5, 2e-5, 3e-5, 1 / 8000]);
+    expect(house.uniforms.uLookAirMie.value.toArray()).toEqual([2e-5, 1 / 1280, 0.7, 30000]);
+    expect(house.uniforms.uLookAirEye.value).toBe(120);
+    expect(createHouse({}).uniforms.uLookAirRay).toBeUndefined();
   });
 
   it('leaves the fog alone when asked, or when the chunk isn’t what it expects', () => {
@@ -490,5 +510,51 @@ describe('the physical look', () => {
     houseOn({ renderer, scene: new THREE.Scene(), look: { ...PHYSICAL } });
     expect(renderer.toneMapping).toBe(THREE.ACESFilmicToneMapping);
     expect(renderer.toneMappingExposure).toBeCloseTo(1.2, 6);
+  });
+});
+
+describe('a physical world drawn into a frame of scene light', () => {
+  it('turns the fog’s sky, given in the screen’s numbers, into the light that maps to it: the air before the tone map', () => {
+    const plain = houseShader(SHADER, { air: true }, CHUNKS).fragmentShader;
+    const lit = houseShader(SHADER, { air: true, hdr: true }, CHUNKS).fragmentShader;
+    expect(plain).not.toContain('shownLight');
+    expect(plain).not.toContain('uLookExposure');
+    expect(lit).toContain('uniform float uLookExposure;');
+    expect(lit).toContain('vec3 shownLight(vec3 c, float exposure)');
+    // (both fogs: three's own factor under FogExp2, the air's depth otherwise)
+    expect(lit.split('shownLight(houseSky(lkDir), uLookExposure)').length).toBe(3);
+    expect(lit).not.toContain(', houseSky(lkDir), uLookFogMix)');
+  });
+
+  it('is asked for by the look, under the physical one only, and names its programs apart', () => {
+    const house = createHouse({ ...PHYSICAL, hdr: true, air: true });
+    expect(house.uniforms.uLookExposure.value).toBe(1);
+    const m = new THREE.MeshStandardMaterial();
+    house.adopt(new THREE.Mesh(undefined, m));
+    expect(m.customProgramCacheKey()).toContain(':hdr');
+    expect(compiled(m, 'meshphysical').fragmentShader).toContain('shownLight(houseSky(lkDir), uLookExposure)');
+    // (the illustrated look maps its own tone on the material: nothing to turn back)
+    expect(createHouse({ hdr: true }).uniforms.uLookExposure).toBeUndefined();
+    expect(createHouse({ ...PHYSICAL }).uniforms.uLookExposure).toBeUndefined();
+  });
+
+  it('turns an unlit material kept from the tone map into the light that maps to its colour, and leaves the rest', () => {
+    const house = createHouse({ ...PHYSICAL, hdr: true });
+    const glow = new THREE.MeshBasicMaterial({ toneMapped: false });
+    const mapped = new THREE.MeshBasicMaterial();
+    const own = new THREE.ShaderMaterial({ toneMapped: false });
+    for (const m of [glow, mapped, own]) house.adopt(new THREE.Mesh(undefined, m));
+    const sh = compiled(glow, 'meshbasic');
+    expect(sh.fragmentShader).toContain('gl_FragColor.rgb = displayLight(gl_FragColor.rgb, uLookExposure);');
+    expect(sh.fragmentShader).not.toContain('#include <tonemapping_fragment>');
+    expect(sh.uniforms.uLookExposure).toBe(house.uniforms.uLookExposure);
+    expect(glow.customProgramCacheKey()).toContain('house:shown');
+    expect(mapped.onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+    expect(own.onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+    // (drawn straight to the canvas: left as it was)
+    const direct = new THREE.MeshBasicMaterial({ toneMapped: false });
+    createHouse({ ...PHYSICAL }).adopt(new THREE.Mesh(undefined, direct));
+    expect(direct.onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+    expect(shownShader({ fragmentShader: 'void main() {}' }).swapped).toBe(false);
   });
 });

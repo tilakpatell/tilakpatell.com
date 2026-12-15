@@ -1,0 +1,3 @@
+# `proofs/Proofs/CoverJoin.lean`
+
+how Astra’s ground layers meet (`src/astra/cover.js`’s `coverShade`, behind the `cover` switch). Two layers join by how far each scanned surface rises into a band of width `w > 0` under the higher: the two rises never both vanish (`sum_pos`); the first layer’s share lies in [0, 1] and the second’s is the rest (`weight_mem`, `second_share`); a surface higher than the other by the band or more shows whole, so stones stand through grass and snow fills hollows first (`above_band`); the first shows at least half exactly where it stands at least as high (`half_iff`); and the join does not depend on which layer is named first (`swap`). <!-- astra -->

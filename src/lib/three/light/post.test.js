@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BLOOM } from '../bloom';
-import { antialias, applyVideo, arrange, COC, dofParams, headroom, motionBlurOf, NODE_PASSES, ORDER, passesFor, raysLight, SHARPEN, sharpenFor, shed, SSGI, SSR_ROUGHNESS, temporal, upscaled, upscaleKind } from './post';
+import { AMOUNT, antialias, applyVideo, arrange, COC, dofParams, headroom, motionBlurOf, NODE_PASSES, ORDER, passesFor, raysLight, SHARPEN, sharpenFor, shed, SSGI, SSR_ROUGHNESS, temporal, upscaled, upscaleKind } from './post';
 import hoth from './fixtures/hoth.ve.json';
 import { gradeOf } from './grade';
 
@@ -36,9 +36,28 @@ describe('the order', () => {
 describe('passesFor', () => {
   it('the tiers’ chains, as the design gives them', () => {
     expect(kinds(passesFor('ultra', hoth.sunny, 'webgpu', refs))).toEqual(['render', 'ssgi', 'ao', 'ssr', 'bloom', 'godrays', 'lensflare', 'motionBlur', 'lut', 'traa', 'output']);
-    expect(kinds(passesFor('high', hoth.sunny, 'webgpu', refs))).toEqual(['render', 'ssgi', 'ao', 'ssr', 'bloom', 'motionBlur', 'lut', 'traa', 'output']);
-    expect(kinds(passesFor('mid', hoth.sunny, 'webgpu', refs))).toEqual(['render', 'ao', 'bloom', 'smaa', 'output']);
-    expect(kinds(passesFor('low', hoth.sunny, 'webgpu', refs))).toEqual(['render', 'bloom', 'output']);
+    // (one chain for every level: nothing a level leaves out)
+    for (const tier of ['high', 'mid', 'low']) expect(kinds(passesFor(tier, hoth.sunny, 'webgpu', refs))).toEqual(kinds(passesFor('ultra', hoth.sunny, 'webgpu', refs)));
+  });
+  it('a level differs by amount alone: steps, samples and the share of the screen a buffer takes', () => {
+    const of = (tier, kind) => passesFor(tier, hoth.sunny, 'webgpu', refs).find((p) => p.kind === kind);
+    expect(of('low', 'ssgi')).toMatchObject({ preset: 'least', slices: 1, steps: 6 });
+    expect(of('mid', 'ssgi')).toMatchObject({ preset: 'low', temporal: true, slices: 1, steps: 12 });
+    expect(of('high', 'ssgi')).toMatchObject({ preset: 'medium' });
+    expect(['low', 'mid', 'high', 'ultra'].map((t) => of(t, 'ao').resolutionScale)).toEqual([0.25, 0.5, 0.5, 0.5]);
+    expect(['low', 'mid', 'high', 'ultra'].map((t) => of(t, 'ssr').resolutionScale)).toEqual([0.25, 0.35, 0.5, 0.5]);
+    expect(['low', 'mid', 'high', 'ultra'].map((t) => of(t, 'motionBlur').samples)).toEqual([6, 8, 16, 16]);
+    expect(['low', 'mid', 'high', 'ultra'].map((t) => of(t, 'godrays').steps)).toEqual([16, 24, 40, 60]);
+    expect(['low', 'mid', 'high', 'ultra'].map((t) => of(t, 'godrays').resolutionScale)).toEqual([0.25, 0.35, 0.5, 0.5]);
+    // (a weather with no flare of its own: the level's ghosts; Hoth's day takes its record's)
+    expect(['low', 'mid', 'high', 'ultra'].map((t) => passesFor(t, hoth.interior, 'webgpu', refs).find((p) => p.kind === 'lensflare').ghostSamples)).toEqual([2, 3, 4, 4]);
+    expect(['low', 'mid', 'high', 'ultra'].map((t) => passesFor(t, hoth.interior, 'webgpu', refs).find((p) => p.kind === 'fog').steps)).toEqual([8, 12, 16, 32]);
+    // (no amount is nothing, and none grows as the level falls)
+    for (const k of ['ao', 'ssr', 'fog', 'motion', 'ghosts']) {
+      const row = ['low', 'mid', 'high', 'ultra'].map((t) => AMOUNT[t][k]);
+      expect(Math.min(...row)).toBeGreaterThan(0);
+      expect([...row].sort((a, b) => a - b)).toEqual(row);
+    }
   });
   it('ultra’s SSGI is the high temporal preset; the passes carry the record’s numbers', () => {
     const ultra = passesFor('ultra', hoth.sunny, 'webgpu', refs);
@@ -53,7 +72,7 @@ describe('passesFor', () => {
   });
   it('on the node renderer over WebGL 2: no SSR, SMAA for TRAA, and SSGI denoised in TRAA’s absence', () => {
     expect(kinds(passesFor('ultra', hoth.sunny, 'nodes-webgl', refs))).toEqual(['render', 'ssgi', 'denoise', 'ao', 'bloom', 'godrays', 'lensflare', 'motionBlur', 'lut', 'smaa', 'output']);
-    expect(kinds(passesFor('high', hoth.sunny, 'nodes-webgl', refs))).toEqual(['render', 'ssgi', 'denoise', 'ao', 'bloom', 'motionBlur', 'lut', 'smaa', 'output']);
+    for (const tier of ['high', 'mid', 'low']) expect(kinds(passesFor(tier, hoth.sunny, 'nodes-webgl', refs))).toEqual(['render', 'ssgi', 'denoise', 'ao', 'bloom', 'godrays', 'lensflare', 'motionBlur', 'lut', 'smaa', 'output']);
   });
   it('no light and no LUT given: ultra goes without god rays and the grade', () => {
     expect(kinds(passesFor('ultra', hoth.sunny, 'webgpu', { scene: {}, camera: {} }))).toEqual(['render', 'ssgi', 'ao', 'ssr', 'bloom', 'lensflare', 'motionBlur', 'traa', 'output']);
@@ -61,22 +80,22 @@ describe('passesFor', () => {
 });
 
 describe('volumes', () => {
-  it('on ultra and high after SSR and before the bloom, when a level’s volumetrics are given; never on mid, low or the classic renderer', () => {
+  it('on every level after SSR and before the bloom, when a level’s volumetrics are given; never on the classic renderer', () => {
     const vols = { pass: () => null };
     const with_ = { ...refs, volumetrics: vols };
     expect(kinds(passesFor('ultra', hoth.sunny, 'webgpu', with_))).toEqual(['render', 'ssgi', 'ao', 'ssr', 'volumes', 'bloom', 'godrays', 'lensflare', 'motionBlur', 'lut', 'traa', 'output']);
-    expect(kinds(passesFor('high', hoth.sunny, 'nodes-webgl', with_))).toEqual(['render', 'ssgi', 'denoise', 'ao', 'volumes', 'bloom', 'motionBlur', 'lut', 'smaa', 'output']);
+    expect(kinds(passesFor('high', hoth.sunny, 'nodes-webgl', with_))).toEqual(['render', 'ssgi', 'denoise', 'ao', 'volumes', 'bloom', 'godrays', 'lensflare', 'motionBlur', 'lut', 'smaa', 'output']);
     expect(passesFor('ultra', hoth.sunny, 'webgpu', with_).find((p) => p.kind === 'volumes').volumetrics).toBe(vols);
-    expect(kinds(passesFor('mid', hoth.sunny, 'webgpu', with_))).not.toContain('volumes');
+    for (const tier of ['mid', 'low']) expect(kinds(passesFor(tier, hoth.sunny, 'webgpu', with_))).toContain('volumes');
     expect(kinds(passesFor('ultra', hoth.sunny, 'webgl', with_))).not.toContain('volumes');
   });
 });
 
 describe('fog with media', () => {
-  it('Hoth’s interior and sunset (forward scattering on) take the fog pass on ultra and high after the volumes; its day does not', () => {
+  it('Hoth’s interior and sunset (forward scattering on) take the fog pass on every level after the volumes; its day does not', () => {
     expect(kinds(passesFor('ultra', hoth.interior, 'webgpu', refs))).toEqual(['render', 'ssgi', 'ao', 'ssr', 'fog', 'bloom', 'godrays', 'lensflare', 'lut', 'traa', 'output']);
     expect(kinds(passesFor('high', hoth.sunset, 'nodes-webgl', refs))).toContain('fog');
-    expect(kinds(passesFor('mid', hoth.interior, 'webgpu', refs))).not.toContain('fog');
+    for (const tier of ['mid', 'low']) expect(kinds(passesFor(tier, hoth.interior, 'webgpu', refs))).toContain('fog');
     expect(kinds(passesFor('ultra', hoth.sunny, 'webgpu', refs))).not.toContain('fog');
     const fog = passesFor('high', hoth.interior, 'webgpu', refs).find((p) => p.kind === 'fog');
     expect(fog).toMatchObject({ mode: 'volume', steps: 16 });
@@ -112,10 +131,10 @@ describe('motion blur and depth of field as data', () => {
     // lighting.json's row (MotionBlurEnable not among its numbers)
     expect(motionBlurOf({ motionBlur: { MotionBlurScale: 0.5 } })).toEqual({ enabled: true, scale: 0.5 });
   });
-  it('on ultra and high after the flare, before the grade; never on mid or low', () => {
+  it('on every level after the flare, before the grade, where the record asks for it', () => {
     const ultra = passesFor('ultra', hoth.sunny, 'webgpu', refs);
     expect(ultra.find((p) => p.kind === 'motionBlur')).toMatchObject({ scale: 1, samples: 16 });
-    expect(kinds(passesFor('mid', hoth.sunny, 'webgpu', refs))).not.toContain('motionBlur');
+    for (const tier of ['mid', 'low']) expect(kinds(passesFor(tier, hoth.sunny, 'webgpu', refs))).toContain('motionBlur');
     expect(kinds(passesFor('ultra', hoth.interior, 'webgpu', refs))).not.toContain('motionBlur');
   });
   it('depth of field only when a cinematic camera asks: the thin lens’s range round its focus', () => {
@@ -126,7 +145,7 @@ describe('motion blur and depth of field as data', () => {
     expect(d.range).toBeCloseTo(0.216, 3);
     expect(dofParams({ focus: 0.5, aperture: 1.4, focalLength: 85 }).range).toBe(0.1);
     const cine = passesFor('mid', hoth.sunny, 'webgpu', { ...refs, dof: { focus: 3, aperture: 2, focalLength: 50, maxblur: 4 } });
-    expect(kinds(cine)).toEqual(['render', 'ao', 'bloom', 'dof', 'smaa', 'output']);
+    expect(kinds(cine)).toEqual(['render', 'ssgi', 'ao', 'ssr', 'bloom', 'godrays', 'lensflare', 'dof', 'motionBlur', 'lut', 'traa', 'output']);
     expect(cine.find((p) => p.kind === 'dof')).toMatchObject({ focusDistance: 3, bokehScale: 4 });
   });
 });
@@ -153,9 +172,8 @@ describe('the record’s picture (lane Q6, refs.grade)', () => {
     expect(ultra.indexOf('tonemap')).toBeLessThan(ultra.indexOf('lut'));
     // a chain given with the LUT first is put back in the game's order
     expect(kinds(arrange([{ kind: 'render' }, { kind: 'lut', texture: {} }, { kind: 'tonemap', method: 'linear' }, { kind: 'bloom' }]))).toEqual(['render', 'bloom', 'tonemap', 'lut']);
-    expect(kinds(passesFor('high', hoth.sunny, 'nodes-webgl', { ...refs, grade }))).toEqual(['render', 'ssgi', 'denoise', 'ao', 'bloom', 'motionBlur', 'tonemap', 'lut', 'smaa', 'output']);
-    expect(kinds(passesFor('mid', hoth.sunny, 'webgpu', { ...refs, grade }))).toEqual(['render', 'ao', 'bloom', 'tonemap', 'smaa', 'output']);
-    expect(kinds(passesFor('low', hoth.sunny, 'webgpu', { ...refs, grade }))).toEqual(['render', 'bloom', 'tonemap', 'output']);
+    expect(kinds(passesFor('high', hoth.sunny, 'nodes-webgl', { ...refs, grade }))).toEqual(['render', 'ssgi', 'denoise', 'ao', 'bloom', 'godrays', 'lensflare', 'motionBlur', 'tonemap', 'lut', 'smaa', 'output']);
+    for (const tier of ['mid', 'low']) expect(kinds(passesFor(tier, hoth.sunny, 'webgpu', { ...refs, grade }))).toEqual(ultra);
     // the classic renderer keeps its own
     expect(kinds(passesFor('ultra', hoth.sunny, 'webgl', { ...refs, grade }))).toEqual(['render', 'bloom', 'output']);
     expect(passesFor('ultra', hoth.sunny, 'webgpu', { ...refs, grade }).find((p) => p.kind === 'tonemap').method).toBe('linear');
@@ -249,9 +267,8 @@ describe('sharpen after TAAU, and the samples rule (lane N2)', () => {
     expect(antialias(ultra())).toBe(false);
     expect(antialias(upscaled(ultra(), { scale: 0.77 }))).toBe(false);
     expect(antialias(upscaled(ultra(), { kind: 'fsr1', scale: 0.77 }))).toBe(true);
-    // (high ends in TRAA since lane V1, so it is temporal too; mid is the SMAA tier)
-    expect(antialias(passesFor('high', hoth.sunny, 'webgpu', refs))).toBe(false);
-    expect(antialias(passesFor('mid', hoth.sunny, 'webgpu', refs))).toBe(true);
+    // (every level ends in TRAA, so each is temporal)
+    for (const tier of ['high', 'mid', 'low']) expect(antialias(passesFor(tier, hoth.sunny, 'webgpu', refs))).toBe(false);
     expect(antialias(passesFor('ultra', hoth.sunny, 'nodes-webgl', refs))).toBe(true);
   });
 });
@@ -300,6 +317,16 @@ describe('the video settings (lane V1)', () => {
     expect(none).not.toContain('ssgi');
     expect(none).not.toContain('ao');
     expect(applyVideo(high(), { gi: 'high' }).find((p) => p.kind === 'ssgi')).toMatchObject({ preset: 'high', temporal: true, slices: 3, steps: 16 });
+  });
+  it('Low’s and Mid’s amounts have names a video row can give: least, quarter, third, less', () => {
+    expect(applyVideo(high(), { gi: 'least' }).find((p) => p.kind === 'ssgi')).toMatchObject({ preset: 'least', slices: 1, steps: 6 });
+    expect(applyVideo(high(), { reflections: 'quarter' }).find((p) => p.kind === 'ssr').resolutionScale).toBe(0.25);
+    expect(applyVideo(high(), { reflections: 'third' }).find((p) => p.kind === 'ssr').resolutionScale).toBe(0.35);
+    const fogged = () => passesFor('high', hoth.interior, 'webgpu', refs);
+    expect(applyVideo(fogged(), { fogQuality: 'least' }).find((p) => p.kind === 'fog').steps).toBe(8);
+    expect(applyVideo(fogged(), { fogQuality: 'less' }).find((p) => p.kind === 'fog').steps).toBe(12);
+    expect(applyVideo(fogged(), { fogQuality: 'low' }).find((p) => p.kind === 'fog').steps).toBe(16);
+    expect(applyVideo(fogged(), { fogQuality: 'high' }).find((p) => p.kind === 'fog').steps).toBe(32);
   });
   it('reflections: probes drops ssr; half and full set its scale', () => {
     expect(kinds(applyVideo(high(), { reflections: 'probes' }))).not.toContain('ssr');

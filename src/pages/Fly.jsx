@@ -4,18 +4,20 @@ import { useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks'
 import { PLANETS, flightRoute } from '../components/expanse/flight/planets';
 import { LEAVE_FADE } from '../components/expanse/flight/landing';
 import { universePathFor } from '../lib/view';
-import { WorldHost, useWorld } from '../runtime';
+import { WorldHost, runtime, useWorld } from '../runtime';
 import { useInWorld, useOnline } from '../components/universe/online/useOnline';
 import { useGroundHarvest } from '../components/universe/places/useGroundHarvest';
 import { isMate } from '../components/universe/online/mates';
 import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import { wayOut } from '../components/worlds/worlds';
 import LoadingVeil from '../components/worlds/LoadingVeil';
+import Wisps from '../components/jumps/Wisps';
 import FlightHud from '../components/expanse/flight/FlightHud';
 import { paintHud } from '../components/expanse/flight/hudNumbers';
 import flightModule from '../components/expanse/flight/module';
 import { flightPadUi } from '../components/expanse/flight/padGate';
 import { holdsStill } from '../components/expanse/flight/still';
+import { createAscent } from '../components/expanse/flight/ascent';
 import NotFound from './NotFound';
 import '../components/expanse/flight/flight.css';
 
@@ -34,12 +36,21 @@ const NEXT = NEXT_IDS.map((id) => PLANETS.find((p) => p.id === id));
 // sector is made to find it, and the cloud so the page comes in under it.
 // It may ask for the way in flown (`arrival`, 'smooth' or 'crash'): the
 // flight readies it under that cover, and the ship comes out of the cloud.
+// The universe makes this world behind its dive where it can (the one-shot
+// way down: universe/landing/descent.js), and the page then adopts a world
+// already drawing: no cover, nothing waited for. Where it couldn't (a touch
+// screen, less motion, a handover that failed), the world is made here under
+// the cloud, which goes on falling by; no loading card stands over a way down,
+// only a line once the wait has been a long one.
 //
 // On a generated planet the ship lands, you get out and walk, and take off
 // again: the module tells the page what the HUD offers ('landing') and when
-// the ship has left the air ('leave'). Then the cover comes up, in the
-// cloud's colour or the sky's, and the page goes back to that planet's orbit
-// in the universe (lib/view.js's universePathFor).
+// the ship has left the air ('leave'). It climbs on while the map is made
+// behind it, over that planet's air, and the page hands the canvas over to
+// it: one flight up, the ship drawn all the way (expanse/flight/ascent.js).
+// Where it can't be (a touch screen, less motion, a handover that fails),
+// the cover comes up, in the cloud's colour or the sky's, and the page goes
+// back to that planet's orbit in the universe (lib/view.js's universePathFor).
 export default function Fly() {
   const { planet } = useParams();
   // (the router's location, never the window's: under the HashRouter the window's search is empty)
@@ -87,9 +98,14 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
   // walking a generated planet: H harvests it into the hold, said as a toast
   const ground = useGroundHarvest(row);
   const reaping = offer?.phase === 'walk' && ground.can;
+  // (shown by the portal gun's beam, where whoever's out carries one: the flight's own, module.js's harvest)
+  const beam = useRef(null);
   const reap = useCallback(() => {
     const said = ground.reap();
-    if (said) setToast({ key: Date.now(), text: said });
+    if (said) {
+      beam.current?.();
+      setToast({ key: Date.now(), text: said });
+    }
   }, [ground]);
   const padHarvest = useRef(null);
   padHarvest.current = reaping ? reap : null;
@@ -119,10 +135,37 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
     // (the shared world's prompt: a render only when what it says changes)
     else if (e.type === 'shared') setShared((was) => (was && was.build === e.build && was.unbuild === e.unbuild && was.others === e.others && was.allies === e.allies ? was : e));
     else if (e.type === 'landing') setOffer((was) => (was && JSON.stringify(was) === JSON.stringify(e) ? was : e));
-    else if (e.type === 'leave') setLeaving(true);
+    else if (e.type === 'leave') ascent.current?.start();
   }, []);
   const { host, status, meant, rt, progress } = useWorld(flightModule, { props, onEvent });
+  // the way up: the map made behind the climb and handed the canvas (ascent.js), or the cover and the route
+  const [rising, setRising] = useState(false);
+  const ascentWith = useRef(null);
+  ascentWith.current = { navigate, pathname, reduced, touch };
+  const ascent = useRef(null);
+  // (made in the effect, so React's second run of it in development makes a fresh one, not one stopped)
+  useEffect(() => {
+    const a = createAscent({
+      runtime,
+      host: () => host.current,
+      world: () => {
+        setRising(true);
+        const { pathname: at, reduced: still } = ascentWith.current;
+        return import('../components/universe/shared/mapWorld').then((m) => m.mapWorld(universePathFor(at), { reduced: still }));
+      },
+      reduced: () => ascentWith.current.reduced,
+      can: () => !ascentWith.current.touch,
+      go: () => ascentWith.current.navigate(universePathFor(ascentWith.current.pathname), { state: { from: 'fly' } }),
+      fallback: () => setLeaving(true),
+    });
+    ascent.current = a;
+    return () => {
+      a.stop();
+      if (ascent.current === a) ascent.current = null;
+    };
+  }, [host]);
   const api = useCallback(() => (rt?.current?.module === flightModule ? rt.current.world : null), [rt]);
+  beam.current = () => api()?.landing?.harvest?.();
   const [shared, setShared] = useState(null);
   // the other pilots, while you're online (the site's switch and callsign, as the towns'); the roster's blocks aren't shown
   const online = useOnline();
@@ -149,9 +192,9 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
   const mapProps = useMemo(() => ({ spec, source: api, open: mapOpen, onOpenChange: setMapOpen }), [spec, api, mapOpen]);
   // the menu every world has (universe/shared/menu.js): your crew, your cargo, the ways on. Esc opens it, once
   // nothing else took it (the map's own Esc, on the window's capture, closes the map first; the HUD's Menu its own)
-  const menu = useWorldMenu({ enabled: status === 'on' && !leaving });
+  const menu = useWorldMenu({ enabled: status === 'on' && !leaving && !rising });
   padUi.current = (type) => {
-    if (status !== 'on' || leaving) return;
+    if (status !== 'on' || leaving || rising) return;
     const action = flightPadUi(type, { menu: menu.open, map: mapOpen, other: Boolean(document.querySelector('[aria-modal="true"], [data-pad-menu]')) });
     if (action === 'closeMenu') menu.closeMenu();
     else if (action === 'openMenu') menu.openMenu();
@@ -165,15 +208,18 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
   useEffect(() => { api()?.setStill?.(still); }, [api, status, still]);
   const toMenu = menu.escape;
   useEffect(() => {
-    if (status !== 'on' || leaving) return undefined;
+    if (status !== 'on' || leaving || rising) return undefined;
     window.addEventListener('keydown', toMenu);
     return () => window.removeEventListener('keydown', toMenu);
-  }, [status, leaving, toMenu]);
+  }, [status, leaving, rising, toMenu]);
   useEffect(() => {
     if (!leaving) return undefined;
     const go = setTimeout(() => navigate(universePathFor(pathname), { state: { from: 'fly' } }), reduced ? 0 : LEAVE_FADE * 1000);
     return () => clearTimeout(go);
   }, [leaving, reduced, navigate, pathname]);
+
+  // in from the universe with the world still on its way: under the cloud dived through
+  const down = from === 'universe' && meant && status !== 'on' && !rising; // (and never on the way up: the map is the world then)
 
   return (
     <div className="pt-[var(--nav-h)]">
@@ -181,9 +227,18 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
         {/* (in from the universe, the cloud you dove through until the world is on, and only while it's
             coming: one that failed, was lost or can't be drawn here leaves the page under it seen; up
             again as you leave) */}
-        <div className="fly-cover" aria-hidden="true" style={{ background: cover ?? spec.palette.skyHigh ?? spec.palette.high }} data-on={(from === 'universe' && meant && status !== 'on') || leaving ? '' : undefined} />
-        {/* (the veil every world waits under, while this one is on its way; the line alone where it is not coming) */}
-        <LoadingVeil className="fly-veil" shown={meant && status !== 'on'} progress={progress?.value} step={progress?.step} title={`Coming down over ${spec.name}`} />
+        <div className="fly-cover" aria-hidden="true" style={{ background: cover ?? spec.palette.skyHigh ?? spec.palette.high }} data-on={down || leaving ? '' : undefined}>
+          {down && !reduced && <Wisps />}
+        </div>
+        {/* (come down from the universe, no card stands over the cloud: where it is said for a screen reader
+            from the start, and for the eye only once the wait has been a long one, flight.css's fly-down) */}
+        {down && (
+          <p className="fly-down" role="status">
+            Coming down over {spec.name}
+          </p>
+        )}
+        {/* (the veil every other way in waits under, while the world is on its way; the line alone where it is not coming) */}
+        <LoadingVeil className="fly-veil" shown={meant && status !== 'on' && !down} progress={progress?.value} step={progress?.step} title={`Coming down over ${spec.name}`} />
         {!meant && status !== 'on' && <p className="fly-loading">Coming down over {spec.name}…</p>}
         <FlightHud
           name={spec.name}
@@ -196,6 +251,7 @@ function Flight({ spec, landing, from, cover, row = null, arrival = null }) {
           numbers={numbers}
           touch={touch}
           onStick={(x, y) => rt?.input?.setStick(x, y)}
+          onLook={(dx, dy) => api()?.look?.(dx, dy)}
           onThrottle={(v) => api()?.throttle?.(v)}
           shared={shared}
           onShared={(what) => {

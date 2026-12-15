@@ -21,17 +21,21 @@
 //    blockers' mean times the sun's disc (tan SunAngularRadius 0.29°)
 //    times the record's SunPenumbraSize (4) and SunPcssShadowFilterScale,
 //    filtered with `max` samples: the record's SunPcssMaximumSampleCount
-//    (256) on ultra, the site's 32 on high.
+//    (256) on ultra, the site's 32 on high, 16 on mid and 8 on low (low
+//    searches with 4, not the record's 8).
 // The kernel reads raw depth (the compare sampler cannot give a blocker's
 // depth), so it turns the depth texture's comparison off and filters it
 // nearest; the depth is the shadow camera's orthographic one, so a
 // difference times (far − near) is metres.
 //
-// Mid takes three's own PCF; where the hook is missing (FILTER_HOOK false,
-// not on r186), VSM with the initial count as its blur samples.
+// Every level takes this kernel, with fewer samples the lower it is (and
+// every video quality but Off: 'least' is Low's 8, 'low' Mid's 16); three's
+// own PCF is a world's own ask alone (apply.js's `filter: 'pcf'`). Where the
+// hook is missing (FILTER_HOOK false, not on r186), VSM with the initial
+// count as its blur samples.
 //
 // readPcss(entry) → { initial, max, threshold, angularRadius, penumbraSize, filterScale }   (pure)
-// filterFor(tier, pcss, { hook }) → { kind: 'pcss' | 'pcf' | 'vsm' | 'none', … }            (pure)
+// filterFor(tier, pcss, { hook, video }) → { kind: 'pcss' | 'pcf' | 'vsm' | 'none', … }     (pure; 'none' only by the video setting's Off)
 // vogelDisk(i, n, phi) → [x, y]; earlyOut(blocked, n, threshold); penumbraWidth(metres, pcss) (pure)
 // pcssFilter(filter) → Promise<filterFn for shadow.filterNode>
 // vsmFallback(renderer, light, samples)
@@ -58,9 +62,17 @@ import { decodePng16 } from '../../level/png16.js';
 import { loadThree } from './three.js';
 
 export const FILTER_HOOK = true; // ShadowNode reads shadow.filterNode on r186
-export const PCSS_SAMPLES = { ultra: 256, high: 32 }; // the filter's samples (ultra: the record's maximum)
+// The filter's samples (ultra: the record's maximum). Mid and low keep the
+// kernel and pay less for it: a pixel wholly lit or wholly shadowed stops at
+// the search (8 taps on mid, 4 on low), one in a penumbra adds the filter's
+// (24 and 12 in all), where three's PCF it replaces read 9 everywhere. At
+// low's 1× 1080p that is 8 to 25 M depth taps a frame. Not measured on a GPU.
+export const PCSS_SAMPLES = { ultra: 256, high: 32, mid: 16, low: 8 };
+// the most the blocker search takes on a level (under the record's own count)
+export const PCSS_SEARCH = { low: 4 };
 // the video setting's shadow quality (lib/video.js `shadows`): the filter and its samples
-const VIDEO_SAMPLES = { medium: 32, high: 128, ultra: 256 };
+// ('least' and 'low' are Low's and Mid's amounts; three's PCF is `forced` by a world alone)
+const VIDEO_SAMPLES = { least: PCSS_SAMPLES.low, low: PCSS_SAMPLES.mid, medium: 32, high: 128, ultra: 256 };
 const SEARCH_DEPTH = 20; // m: the tallest blocker above a receiver the search looks for (a walker's legs)
 const MIN_TEXELS = 1.5; // the narrowest penumbra, in texels, so a contact edge is still filtered
 const VSM_SHADOW_MAP = 3; // three's VSMShadowMap
@@ -86,11 +98,12 @@ export function readPcss(entry) {
 
 export function filterFor(tier, pcss = HOTH, { hook = FILTER_HOOK, video = null } = {}) {
   const asked = video?.shadows;
-  if (asked === 'off' || (!asked && tier === 'low')) return { kind: 'none' };
-  if (asked === 'low' || (!asked && (tier === 'mid' || !PCSS_SAMPLES[tier]))) return { kind: 'pcf' };
+  if (asked === 'off') return { kind: 'none' };
   if (!hook) return { kind: 'vsm', samples: pcss.initial };
   const max = asked && VIDEO_SAMPLES[asked] ? VIDEO_SAMPLES[asked] : PCSS_SAMPLES[tier] ?? PCSS_SAMPLES.high;
-  return { kind: 'pcss', ...pcss, max: Math.min(pcss.max, max) };
+  // (the search by the quality asked for, else the level's)
+  const search = PCSS_SEARCH[asked === 'least' ? 'low' : asked ? 'high' : tier] ?? Infinity;
+  return { kind: 'pcss', ...pcss, initial: Math.min(pcss.initial, search), max: Math.min(pcss.max, max) };
 }
 
 // three's vogelDiskSample: the i-th of n points, radius √((i + ½)/n)

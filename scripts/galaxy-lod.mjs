@@ -11,6 +11,9 @@
 //                                          a space level's capital or dock (lane Q:
 //                                          public/models/galaxy/space/, to its own
 //                                          .far.glb beside it, published with it)
+//   node scripts/galaxy-lod.mjs imperial-hd/tie-bomber
+//                                          an Imperial hull made again, its .far.glb
+//                                          beside it (4,000 triangles: Low draws it close)
 //
 // For each kind it reads the GLB (meshopt-compressed, as they all are), puts
 // every primitive where its node puts it, and bakes its look into vertex
@@ -33,7 +36,14 @@ import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer
 import sharp from 'sharp';
 import { FLEET_FALCON } from '../src/lib/heroFile.js';
 
-const FIGHTERS = new Set(['tiedefender', 'tiestriker', 'vwing', 'eta2', 'hyena', 'fang', 'xwing', 'interceptor', 'awing', 'ywing', 'bwing', 'uwing', 'vulture', 'trifighter', 'delta7', 'arc170', 'n1', 'slave1', 'tie', 'tiebomber', 'tieadvanced']);
+// (the X-wing is not one since the hero-ship lane: its hull's engines and
+// foils went at 1,500 triangles, and it bakes whole at the 4,000 of the rest)
+const FIGHTERS = new Set(['tiedefender', 'tiestriker', 'vwing', 'eta2', 'hyena', 'fang', 'interceptor', 'awing', 'ywing', 'bwing', 'uwing', 'vulture', 'trifighter', 'delta7', 'arc170', 'n1', 'slave1', 'tie', 'tiebomber', 'tieadvanced']);
+// the kinds baked from their light cut (galaxy/models.js's `mid`), not their
+// model: the X-wing's 620,145 triangles in 27 parts baked to a shape with no
+// engines; its light cut, the cockpit's insides and the small pieces gone,
+// bakes to an X-wing (the hero-ship lane, 2026-12-14)
+const FROM_LIGHT = new Set(['xwing', 'xwing65']);
 const TARGET = { fighter: 1500, other: 4000, space: 6000 };
 const OUT = 'public/models/galaxy/lod';
 const SAMPLE = 256; // textures are read at this size: a far ship's colour is the average of a patch, not one texel
@@ -47,7 +57,8 @@ function kinds() {
   const models = readFileSync('src/components/galaxy/models.js', 'utf8');
   const at = models.indexOf('export const HQ = {');
   for (const text of [readFileSync('src/components/universe/glbFleet.js', 'utf8'), at < 0 ? models : models.slice(0, at)]) {
-    for (const m of text.matchAll(/^\s+(\w+): \{ url: '([^']+\.glb)'/gm)) list.set(m[1], m[2]);
+    // (FROM_LIGHT's from their row's `mid`, the light cut)
+    for (const m of text.matchAll(/^\s+(\w+): \{ url: '([^']+\.glb)'(?:[^\n]*?mid: '([^']+\.glb)')?/gm)) list.set(m[1], (FROM_LIGHT.has(m[1]) && m[3]) || m[2]);
   }
   // The Falcon shares its URL with the ship you fly, outside the literal rows.
   list.set('falcon', FLEET_FALCON);
@@ -317,9 +328,12 @@ const all = kinds();
 const asked = process.argv.slice(2);
 const made = [];
 for (const kind of asked.length ? asked : [...all.keys()]) {
-  // (a space level's model, by its slug: scripts/bf2017-space.mjs)
-  const url = kind.startsWith('space/') ? `/models/galaxy/${kind}.glb` : all.get(kind);
-  if (!url || (kind.startsWith('space/') && !existsSync(`public${url}`))) {
+  // (a space level's model, by its slug: scripts/bf2017-space.mjs; or an
+  // Imperial hull made again in high definition, scripts/sketchfab-imperial.mjs,
+  // its far cut beside it, drawn close on Low as the fleet's own .far is)
+  const own = kind.startsWith('space/') || kind.startsWith('imperial-hd/');
+  const url = kind.startsWith('space/') ? `/models/galaxy/${kind}.glb` : kind.startsWith('imperial-hd/') ? `/models/${kind}.glb` : all.get(kind);
+  if (!url || (own && !existsSync(`public${url}`))) {
     console.log(`${kind}: not a kind the galaxy loads`);
     process.exitCode = 1;
     continue;
@@ -329,6 +343,6 @@ for (const kind of asked.length ? asked : [...all.keys()]) {
   made.push({ kind, from: baked.idx.length / 3, lod: simplify(weld(baked), target) });
 }
 for (const { kind, from, lod } of made) {
-  const { vertices, bytes } = await write(kind, lod, io, kind.startsWith('space/') ? `public/models/galaxy/${kind}.far.glb` : undefined);
+  const { vertices, bytes } = await write(kind, lod, io, kind.startsWith('space/') ? `public/models/galaxy/${kind}.far.glb` : kind.startsWith('imperial-hd/') ? `public/models/${kind}.far.glb` : undefined);
   console.log(`${kind.padEnd(12)} ${String(from).padStart(7)} → ${String(lod.idx.length / 3).padStart(5)} triangles (${lod.how}), ${String(vertices).padStart(5)} vertices, ${(bytes / 1024).toFixed(1).padStart(6)} KB`);
 }

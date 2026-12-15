@@ -84,6 +84,5 @@ describe('the core a wallet owns', () => {
     expect(coreOf(null, 'rv').reactor).toBe(0);
     const wallet = { owns: (key) => ['tier:rv:reactor:2', 'tier:rv:reactor:3'].includes(key) };
     expect(coreOf(wallet, 'rv').reactor).toBe(3);
-    expect(coreOf(wallet, 'rv', { hull: 'dart' }).reactor).toBe(2);
   });
 });

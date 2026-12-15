@@ -1,0 +1,80 @@
+// Astra's own suite, run as it always ran (node's test runner, one process):
+// what it held in Astra's repository it holds here, now that its source is
+// the site's (docs/stack/astra.md). Among them tests/elevate-baseline.mjs,
+// the gate that with every elevation off Astra is its commit a9405ee, in its
+// shader text and its CPU ground; and tests/air-tables.mjs, the air tables
+// checked against a path-traced sky (tests/air-reference.mjs).
+// (run by hand, as they were: tests/erosion.mjs, `node src/astra/tests/erosion.mjs`; and the flight
+// controller against a solver in another language, `python src/astra/tests/reference.py`, which
+// reads tests/reference.mjs)
+
+import { describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { execPath } from 'node:process';
+
+export const SUITE = [
+  'air-tables.mjs',
+  'basalt.mjs',
+  'biome-edges.mjs',
+  'biomes.mjs',
+  'catalog-planets.mjs',
+  'chart.mjs',
+  'circulation.mjs',
+  'climate.mjs',
+  'companions.mjs',
+  'continuity.mjs',
+  'cover.mjs',
+  'currents.mjs',
+  'cyclone.mjs',
+  'dustlight.mjs',
+  'earth-grid.mjs',
+  'elevate-baseline.mjs',
+  'eruption.mjs',
+  'flight.mjs',
+  'flowers.mjs',
+  'generate.mjs',
+  'geology.mjs',
+  'giant.mjs',
+  'glacier.mjs',
+  'icebergs.mjs',
+  'jungle.mjs',
+  'lakes.mjs',
+  'landforms.mjs',
+  'lavaedge.mjs',
+  'lavaflow.mjs',
+  'leaves.mjs',
+  'lights.mjs',
+  'marsh.mjs',
+  'marshplants.mjs',
+  'mudslide.mjs',
+  'plates.mjs',
+  'quasar.mjs',
+  'rocks.mjs',
+  'routes.mjs',
+  'sky-locations.mjs',
+  'splashes.mjs',
+  'stand.mjs',
+  'storms.mjs',
+  'swell.mjs',
+  'system-browser.mjs',
+  'thermal-geology.mjs',
+  'tides.mjs',
+  'volcanism.mjs',
+  'weather-ground.mjs',
+  'woodforms.mjs',
+  'woodlands.mjs',
+  'worlds.mjs',
+];
+
+describe('Astra’s own suite', () => {
+  it('names every test file but the hand-run ones and the shared reference', () => {
+    const files = readdirSync('src/astra/tests').filter((f) => f.endsWith('.mjs'));
+    expect([...SUITE, 'air-reference.mjs', 'erosion.mjs', 'reference.mjs'].sort()).toEqual(files.sort());
+  });
+
+  it('passes', { timeout: 180_000 }, () => {
+    const out = execFileSync(execPath, ['--test', ...SUITE.map((f) => `src/astra/tests/${f}`)], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    expect(out).toMatch(/# fail 0\b/);
+  });
+});

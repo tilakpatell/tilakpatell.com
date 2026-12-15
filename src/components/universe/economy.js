@@ -20,9 +20,8 @@
 // last LOG_MAX credits in and out, { t, kind: 'earn' | 'buy' | 'sell' |
 // 'spend', what, n }, for the yard's record of where they went.
 //
-// The first time the wallet appears, everything fitted on every crew (its
-// parts and paint, its hull's modules and its garage's) is granted as
-// owned, so nobody loses what they had. Pure (no three.js, no DOM), so it's
+// The first time the wallet appears, the paint on every crew's ship is
+// granted as owned, so nobody loses what they had. Pure (no three.js, no DOM), so it's
 // tested in Node.
 //
 // A ship's tier (ships/tiers.js) is an item too: it needs the tier before it
@@ -48,9 +47,7 @@
 
 import { RANKS } from '../galaxy/ranks';
 import { CREW_IDS } from './crewIds';
-import { LOADOUT_KEY, SLOTS, STOCK, readLoadouts } from './outfit';
-import { BUILD_SLOTS } from './shipyard/parts';
-import { GARAGE_KEY, HULL_KEY, readHulls } from './shipyard/build';
+import { LOADOUT_KEY, STOCK, readLoadouts } from './outfit';
 import { LEVELS as STANDING_LEVELS } from './standing';
 import { priced } from '../../lib/money';
 
@@ -159,18 +156,12 @@ const known = (table, key) => typeof key === 'string' && Object.hasOwn(table, ke
 // the two together)
 const keyOf = (kind, slot, id) => `${kind}:${slot}:${id}`;
 
-// Everything fitted on every crew, from the raw saves (whatever's in
+// The paint on every crew's ship, from the raw saves (whatever's in
 // storage, junk included): the keys to grant when the wallet first appears.
 // Stock is everyone's already, so it isn't listed.
-export function migrateOwned({ loadouts = null, hulls = null, garage = null } = {}) {
-  const crews = CREW_IDS;
+export function migrateOwned({ loadouts = null } = {}) {
   const out = new Set();
-  for (const loadout of Object.values(readLoadouts(loadouts, crews)))
-    for (const slot of SLOTS)
-      if (loadout[slot] !== STOCK) out.add(slot === 'paint' ? keyOf('paint', 'paint', loadout[slot]) : keyOf('part', slot, loadout[slot]));
-  for (const raw of [hulls, garage])
-    for (const build of Object.values(readHulls(raw, crews)))
-      if (build) for (const slot of BUILD_SLOTS) out.add(keyOf('module', slot, build[slot]));
+  for (const loadout of Object.values(readLoadouts(loadouts, CREW_IDS))) if (loadout.paint !== STOCK) out.add(keyOf('paint', 'paint', loadout.paint));
   return [...out];
 }
 
@@ -378,12 +369,7 @@ export function createEconomy({
   // Not created when the save was missing or junk: grant what's fitted, so
   // nothing anyone had is taken away. (Credits stay nought: none spent.)
   if (!good && saves) {
-    for (const id of migrateOwned({
-      loadouts: saves.get(LOADOUT_KEY),
-      hulls: saves.get(HULL_KEY),
-      garage: saves.get(GARAGE_KEY),
-    }))
-      owned.add(id);
+    for (const id of migrateOwned({ loadouts: saves.get(LOADOUT_KEY) })) owned.add(id);
     if (owned.size) changed();
   }
 

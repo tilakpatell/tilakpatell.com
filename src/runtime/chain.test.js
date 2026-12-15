@@ -25,6 +25,11 @@ describe('the classic chain’s vocabulary', () => {
     expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'ao' }])).toThrow('an ao pass needs its scene and camera');
   });
 
+  it('takes an output that develops its frame, and no bloom beside it: the veil is the bloom', () => {
+    expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'ao', scene, camera }, { kind: 'output', develop: { level: 'low' } }, { kind: 'smaa' }])).not.toThrow();
+    expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'bloom' }, { kind: 'output', develop: { level: 'high' } }])).toThrow('a developed output is its own bloom');
+  });
+
   it('wants SMAA after the output, on the encoded picture its edges are found in', () => {
     expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'smaa' }, { kind: 'output' }])).toThrow('an smaa pass follows output');
     expect(() => checkChain([{ kind: 'render', scene, camera }, { kind: 'output' }, { kind: 'smaa' }, { kind: 'smaa' }])).toThrow('one smaa pass');
@@ -46,22 +51,29 @@ describe('what the chain draws at a level', () => {
     expect(chainLook({ row: { tier: 'high', samples: 0 }, ratio: 2 })).toMatchObject({ samples: 0, smaa: false });
   });
 
-  it('leaves Mid and Low as they were: no samples, no SMAA, no occlusion', () => {
+  it('gives Mid and Low the same things by a cheaper means: SMAA at every ratio in place of samples, and the occlusion', () => {
     for (const row of [mid, low]) {
-      for (const ratio of [1, 1.5, 2]) expect(chainLook({ row, ratio, ao: true })).toMatchObject({ samples: 0, smaa: false, ao: false });
+      for (const ratio of [1, 1.5, 2]) expect(chainLook({ row, ratio, ao: true })).toMatchObject({ samples: 0, smaa: true, ao: true });
     }
+    // (a row with no anti-aliasing at all, Low's on a software renderer, lib/device's rowOf: none, on any tier)
+    for (const tier of ['low', 'mid', 'high']) expect(chainLook({ row: { tier, samples: 2, antialias: false }, ratio: 1 })).toMatchObject({ samples: 0, smaa: false });
+    // (Mid with the visitor’s anti-aliasing turned off: none)
+    expect(chainLook({ row: { tier: 'mid', samples: 0 }, ratio: 1.5 })).toMatchObject({ samples: 0, smaa: false });
+    // (no row, nothing)
+    expect(chainLook({ ao: true })).toEqual({ samples: 0, smaa: false, ao: false, dither: false });
   });
 
-  it('draws occlusion only where asked, on High and Ultra, at the sharpest step: the first thing shed', () => {
+  it('draws occlusion only where asked, on every level, at the sharpest step: the first thing shed', () => {
     expect(chainLook({ row: high, ratio: 2, ao: true }).ao).toBe(true);
     expect(chainLook({ row: ultra, ratio: 2, ao: true, level: 0 }).ao).toBe(true);
     expect(chainLook({ row: ultra, ratio: 2, ao: true, level: 1 }).ao).toBe(false);
     expect(chainLook({ row: high, ratio: 2, ao: false }).ao).toBe(false);
+    expect(chainLook({ row: low, ratio: 1, ao: true, level: 1 }).ao).toBe(false);
   });
 
-  it('dithers the output everywhere but Low', () => {
+  it('dithers the output on every level', () => {
     expect(chainLook({ row: ultra, ratio: 2 }).dither).toBe(true);
     expect(chainLook({ row: mid, ratio: 1.5 }).dither).toBe(true);
-    expect(chainLook({ row: low, ratio: 1 }).dither).toBe(false);
+    expect(chainLook({ row: low, ratio: 1 }).dither).toBe(true);
   });
 });

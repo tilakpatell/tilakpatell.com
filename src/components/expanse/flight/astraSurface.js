@@ -1,28 +1,65 @@
 // Astra's near materials on the flight's streamed, collidable terrain.
 // Source scans are shared across flights and the liquid shader. A cold
 // cache or missing scan leaves the analytic material in place.
+//
+// Every level wears the same ground (the owner, 2026-12-14: Low gets
+// everything, scaled by resolution and distance, never a feature left
+// out). High and Ultra draw the 4096 masters; Mid and Low the same maps two
+// and three mips down (`-md` 1024, `-sm` 512: scripts/astra-ground-copies.mjs,
+// lib/detail.js's sizes), their scans fading out sooner (scanReach).
 import { Vector4 } from 'three';
+import { seeded } from '../../../lib/seeded';
 import { loadTexture } from '../../../lib/three/textures';
 import { surfaceFunctions, surfaceLighting, surfacePatch } from './astraStone';
 import { modAir } from './astraAir';
 import { iceFrame } from './astraGlacier';
 
+// the copy a level draws: the master, or its mip (a tablet never the master: its memory is a phone's)
+const COPY = { low: '-sm', mid: '-md', high: '', ultra: '' };
 export function scanFor(spec, tier, touch) {
-  if (!spec.astra || spec.soft || touch || (tier !== 'high' && tier !== 'ultra')) return null;
-  if (spec.type === 'lava') return ['melt', 'meltgrain'];
-  if (spec.type === 'forest') return ['forestfloor', 'forestnormal'];
-  return ['strata', 'stratanormal'];
+  if (!spec.astra || spec.soft) return null;
+  const copy = COPY[tier] ?? '-md';
+  const tag = touch && !copy ? '-md' : copy;
+  const pair = spec.type === 'lava' ? ['melt', 'meltgrain'] : spec.type === 'forest' ? ['forestfloor', 'forestnormal'] : ['strata', 'stratanormal'];
+  return pair.map((name) => name + tag);
 }
+
+// How far the scans reach, against High's 120 to 780 m: a coarser copy has
+// given way to the palette's own grain by then, and the pixels past it are
+// spared the scan's taps.
+const REACH = { low: 0.45, mid: 0.7, high: 1, ultra: 1 };
+export const scanReach = (tier) => REACH[tier] ?? 1;
 
 // All tiling functions have integral periods dividing 32768 m. Integer
 // offsets preserve the local phase across the 50 km origin handover.
 export const localPhase = modAir;
 
+// The two scan channels share the same placement. One step of 1/64
+// tile per metre wraps by 512 tiles, keeping the sheared half-row on
+// the same texel of the 256-wide noise table after an origin shift.
+export function surfaceGrain({ seed, type, character }) {
+  const draw = seeded(seed ^ 0x71f43a25);
+  const x = Math.floor(draw() * 256), z = Math.floor(draw() * 256);
+  const scale = (8 + Math.floor(draw() * 5)) / (type === 'forest' ? 32 : 64);
+  const kind = character?.kind;
+  // Thick shelves in mesas and canyons, tighter bedding on ridges.
+  const beds = kind === 'mesas' || kind === 'canyons' ? .38 : kind === 'ridges' ? .71 : .52;
+  const grain = new Vector4(x, z, scale, beds + .27 * draw());
+  // Cycles per metre and the matching direction for the ripple normal.
+  // Even the broadest noise layer (512 m) wraps at this precision.
+  const angle = draw() * 2 * Math.PI;
+  const rate = 11 + 7 * draw();
+  const u = Math.round(Math.cos(angle) * rate) / 32;
+  const v = Math.round(Math.sin(angle) * rate) / 32;
+  const length = Math.hypot(u, v);
+  return { grain, ripple: new Vector4(u, v, u / length, v / length) };
+}
+
 const profiles = { desert: 'DUNES', forest: 'FOREST', ice: 'ICE', lava: 'LAVA', ocean: 'COAST', rock: 'ROCK' };
 const clamp = (k) => Math.max(0, Math.min(1, k));
 
-export function astraSurface(material, spec, { tier, scans, fronts, load = loadTexture }) {
-  if (!spec.astra || spec.soft || tier === 'low') return null;
+export function astraSurface(material, spec, { tier, scans, fronts, grass = 0, load = loadTexture }) {
+  if (!spec.astra || spec.soft) return null;
   const p = spec.astra;
   const weather = spec.weather;
   const rain = p.air && weather?.kind === 'rain' ? clamp(weather.amount ?? 0) : 0;
@@ -31,11 +68,16 @@ export function astraSurface(material, spec, { tier, scans, fronts, load = loadT
   const cold = clamp((288 - p.temp) / 36);
   const salt = p.seed % 251;
   const origin = new Vector4(0, 0, salt, 0);
+  const { grain, ripple } = surfaceGrain(spec);
   const ice = scans && iceFrame(p);
   const uniforms = {
     ...fronts,
     ...(ice ? { asIce: { value: new Vector4(...ice) } } : {}),
     asChart: { value: origin },
+    asGrass: { value: grass },
+    asReach: { value: scanReach(tier) },
+    asGrain: { value: grain },
+    asRipple: { value: ripple },
     asClimate: { value: new Vector4(cold, p.temp - 273.15, 0, spec.water?.level ?? -10000) },
     asDeposit: { value: new Vector4(rain, snow, 0, dust) },
     asWeather: { value: new Vector4(0, 0, 0, 0) },
@@ -62,10 +104,13 @@ export function astraSurface(material, spec, { tier, scans, fronts, load = loadT
     sh.fragmentShader = sh.fragmentShader
       .replace('void main() {', surfaceFunctions + '\nvoid main() {')
       // Periods on the old palette noise also need to agree at the rebase.
-      .replaceAll('vec2 xz = vGround.xz;', 'vec2 xz = vGround.xz + asChart.xy;')
+      .replaceAll('vec2 xz = vGround.xz;', 'vec2 xz = vGround.xz + asChart.xy + asGrain.xy;')
       .replace('xz / 560.0', 'xz / 512.0').replace('xz / 140.0', 'xz / 128.0')
       .replace('xz / 70.0', 'xz / 64.0').replace('xz / 22.0', 'xz / 32.0').replace('xz / 9.0', 'xz / 8.0')
       .replace('xz.x * 0.004 + xz.y * 0.003', 'xz.x / 256.0 + xz.y * (3.0 / 1024.0)')
+      .replace('vec2 across = vec2(uRipple.z, uRipple.w);', 'vec2 across = asRipple.zw;')
+      .replace('dot(xz, across) * uRipple.y', '6.2831853 * fract(dot(xz, asRipple.xy))')
+      .replace('xz / 40.0', 'xz / 32.0').replaceAll('xz / 7.0', 'xz / 8.0')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + surfacePatch)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + surfaceLighting);
   };

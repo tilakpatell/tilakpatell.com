@@ -64,7 +64,7 @@ function withDestroyer(hulls) {
     if (!solid) continue;
     const model = fleet.made.find((m) => m.kind === 'destroyer' && m.group.parent && m.group.position.distanceTo(new THREE.Vector3(...solid.at)) < 1e-6);
     // (full size: not landing, launching or fading)
-    if (model && model.group.scale.x > 10) return { traffic, model, solid, ship };
+    if (model && model.group.scale.x > 10) return { traffic, model, solid, ship, fleet, t };
   }
   throw new Error('no destroyer came');
 }
@@ -78,6 +78,16 @@ const through = (traffic, model, x, z, reach = 0.4) => traffic.hit(on(model, x, 
 const hulls = { want() {}, get: () => HULL };
 
 describe('the traffic on its own shapes', () => {
+  it('changes a passing Destroyer to its finished hull as soon as it is prepared', () => {
+    const { traffic, fleet, model, ship, t } = withDestroyer(hulls);
+    const lane = model.group.parent;
+    fleet.loaded = (kind) => kind === 'destroyer';
+    traffic.update(DT, t + DT, ship);
+    expect(model.group.parent).toBeNull();
+    expect(fleet.made.some((m) => m.kind === 'destroyer' && m.group.parent === lane)).toBe(true);
+    traffic.dispose();
+  });
+
   it('a shot onto a big ship’s wing lands on its plating, and says where and which way it faces', () => {
     const { traffic, model } = withDestroyer(hulls);
     const hit = through(traffic, model, 0.25, 0.3);

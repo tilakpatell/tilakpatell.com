@@ -16,12 +16,13 @@
 // The first time the ship comes near a kind, `spotted` names it once.
 //
 //   createWonders(root, { spec, heightAt, tier, load, adopt(material) }) → { materials, update(ship, dt),
-//     hit(ship) → name | null, spotted(ship) → name | null, stats() → { kinds, placed }, dispose() }
+//     solidsAt(x, z, y, tall) → [{ x, z, r }]: what a walker there meets, hit(ship) → name | null, spotted(ship) → name | null, stats() → { kinds, placed }, dispose() }
 
 import * as THREE from 'three';
 import { beacon, cloudWorld, plume } from './astraGiant';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased, lumpy } from '../../../lib/three/grain';
+import { stoneDetail } from './stoneDetail';
 import { loadGLTF } from '../../../lib/three/gltfCache';
 import { MODELLED, TURN, fitTo, lightUrl, modelGeometry, tintOf, wonderUrl } from './wonderModels';
 import { CELL, WONDER_KINDS, seatOf, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
@@ -191,7 +192,7 @@ function lookOf(part, k) {
   }
 }
 
-export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadGLTF, adopt = null } = {}) {
+export function createWonders(root, { spec, heightAt, tier = 'mid', touch = false, load = loadGLTF, adopt = null } = {}) {
   const plan = wondersOf(spec);
   const group = new THREE.Group();
   group.name = 'flight-wonders';
@@ -233,7 +234,8 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
   // the models Meshy made, each in place of its kind's shape once it comes
   // (./wonderModels.js), on the shape's footprint so its solids still hold:
   // whole in the cells next to the ship, its light copy past them. The shape
-  // stays only where a file doesn't come (the low tier keeps the shapes).
+  // stays only where a file doesn't come. The low tier draws the light copy near as well as far:
+  // the same rock, lighter, never the code-built stand-in (docs/health/RULES.md, every level the same picture).
   let gone = false;
   const instanced = (geo, mat, name, cap) => {
     const mesh = new THREE.InstancedMesh(geo, mat, cap);
@@ -244,54 +246,71 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
     group.add(mesh);
     return mesh;
   };
-  const swapIn = (kind, gltf, lightGltf) => {
-    const k = kinds.get(kind);
-    const made = modelGeometry(gltf?.scene);
-    if (gone || !k || !made) return;
+  const tintFor = (kind) => tintOf(plan.kinds.find((p) => p.kind === kind).colour);
+  const boxOf = (k) => {
     const box = new THREE.Box3();
     for (const mesh of k.meshes) {
       mesh.geometry.computeBoundingBox();
       box.union(mesh.geometry.boundingBox);
     }
-    const tint = tintOf(plan.kinds.find((p) => p.kind === kind).colour);
+    return box;
+  };
+  // (its light copy, the planet's tint over the colours on its corners: past the near cells, and on
+  // the low tier everywhere, the same rock as the model, made to run)
+  const lightOf = (k, kind, light, box, whole = light.geometry) => {
+    const lightMat = light.material.clone();
+    lightMat.vertexColors = true;
+    lightMat.color = tintFor(kind);
+    stoneDetail(lightMat, { tier, touch, spec });
+    materials.push(lightMat);
+    adopt?.(lightMat);
+    k.light = [instanced(fitTo(light.geometry, box, TURN[kind], whole), lightMat, `wonder-${kind}-light`, k.cap)];
+    // (the shape is wanted no more)
+    for (const mesh of k.meshes) {
+      mesh.geometry.dispose();
+      mesh.removeFromParent();
+    }
+    k.meshes = [];
+  };
+  const swapIn = (kind, gltf, lightGltf) => {
+    const k = kinds.get(kind);
+    const made = modelGeometry(gltf?.scene);
+    if (gone || !k || !made) return;
+    const box = boxOf(k);
     const mat = made.material.clone();
-    mat.color = tint;
+    mat.color = tintFor(kind);
+    stoneDetail(mat, { tier, touch, spec });
     materials.push(mat);
     adopt?.(mat);
     k.whole = [instanced(fitTo(made.geometry, box, TURN[kind]), mat, `wonder-${kind}-model`, k.cap)];
     const light = modelGeometry(lightGltf?.scene);
-    if (light) {
-      // (its colours are on its corners, the planet's tint over them as over the model's maps)
-      const lightMat = light.material.clone();
-      lightMat.vertexColors = true;
-      lightMat.color = tint.clone();
-      materials.push(lightMat);
-      adopt?.(lightMat);
-      k.light = [instanced(fitTo(light.geometry, box, TURN[kind], made.geometry), lightMat, `wonder-${kind}-light`, k.cap)];
-      // (the shape is wanted no more)
-      for (const mesh of k.meshes) {
-        mesh.geometry.dispose();
-        mesh.removeFromParent();
-      }
-      k.meshes = [];
-    }
+    if (light) lightOf(k, kind, light, box, made.geometry);
     fill(kind, clock);
   };
-  if (plan && load && tier !== 'low')
+  // (the low tier: the light copy alone, near and far)
+  const swapLight = (kind, lightGltf) => {
+    const k = kinds.get(kind);
+    const light = modelGeometry(lightGltf?.scene);
+    if (gone || !k || !light) return;
+    lightOf(k, kind, light, boxOf(k));
+    fill(kind, clock);
+  };
+  if (plan && load)
     for (const kind of MODELLED)
       // (a giant's isles stay cloud: the isle's model is rock)
       if (kinds.has(kind) && !cloudy(kind))
         Promise.resolve()
           .then(() =>
-            Promise.all([
-              load(wonderUrl(kind)),
-              // (a light copy that doesn't come leaves the shape past the near cells)
-              Promise.resolve()
-                .then(() => load(lightUrl(kind)))
-                .catch(() => null),
-            ]),
+            tier === 'low'
+              ? load(lightUrl(kind)).then((lightGltf) => swapLight(kind, lightGltf))
+              : Promise.all([
+                  load(wonderUrl(kind)),
+                  // (a light copy that doesn't come leaves the shape past the near cells)
+                  Promise.resolve()
+                    .then(() => load(lightUrl(kind)))
+                    .catch(() => null),
+                ]).then(([gltf, lightGltf]) => swapIn(kind, gltf, lightGltf)),
           )
-          .then(([gltf, lightGltf]) => swapIn(kind, gltf, lightGltf))
           .catch(() => {}); // (the shape stays)
   const cells = new Map(); // "i,j" → its wonders, each with its base height and solids, once
   let centre = null;
@@ -331,7 +350,7 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
   let here = null; // (where the ship was when the line was drawn)
   const fill = (kind, t) => {
     const k = kinds.get(kind);
-    const nearTo = k.whole ?? k.meshes;
+    const nearTo = k.whole ?? k.light ?? k.meshes;
     const farTo = k.light ?? k.meshes;
     const counts = new Map();
     const n = Math.min(k.cap, k.list.length);
@@ -384,6 +403,15 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
       // (what glows breathes)
       const breath = 1 + 0.25 * Math.sin(clock * 1.3);
       for (const m of glows) m.emissiveIntensity = 1.4 * breath;
+    },
+    // what a walker at (x, z), its feet at y, would walk into: each solid its body's height meets,
+    // as the walk's obstacles ({ x, z, r }); an arch's crown or a fungus's cap overhead is walked under
+    solidsAt(x, z, y, tall = 2) {
+      const out = [];
+      if (!plan) return out;
+      for (const w of near({ x, z }))
+        for (const c of cloudy(w.kind) || WONDER_KINDS[w.kind].float ? [] : w.solids) if (c.y0 < y + tall && c.y1 > y && Math.hypot(x - c.x, z - c.z) < c.r + 40) out.push({ x: c.x, z: c.z, r: c.r });
+      return out;
     },
     hit(ship) {
       if (!plan || !ship) return null;

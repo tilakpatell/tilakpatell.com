@@ -9,8 +9,6 @@ import GuideLink from '../guide/GuideLink';
 import { CARDS } from '../interests/cards';
 import { STATION_CARDS } from './stationCards';
 import { CREWS, crewById } from './crews';
-import { hullLine } from './yardRules';
-import { PARTS_SLOTS, STOCK, partById } from './outfit';
 import { paintById } from './paint';
 import { next, prev } from './layout';
 import { byId } from './universes';
@@ -94,24 +92,18 @@ const PAD_KEYMAP = [
 // (and the one way down there's no key for, said under the grid)
 const LANDING = 'Fly down into a planet’s air to go straight into its world.';
 
-const and = (names) => (names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
-
-// What the ship's fitted with (outfit.js), and the way into the shipyard
-// and to another ship
-function Fitted({ loadout, build = null, craft = '', onHangar, onChange }) {
-  const hull = hullLine(build, craft);
+// The ship's paint (outfit.js), and the way into the shipyard and to
+// another ship
+function Fitted({ loadout, onHangar, onChange }) {
   const paint = paintById(loadout.paint);
-  const parts = PARTS_SLOTS.filter((slot) => loadout[slot] !== STOCK).map((slot) => partById(slot, loadout[slot]));
   return (
     <div className="universe-fitted mt-4">
       <p className="universe-fitted-line">
         <span className="universe-fitted-swatch" style={{ background: paint.hull ? `linear-gradient(135deg, ${paint.hull} 50%, ${paint.trim} 50%)` : undefined }} aria-hidden="true" />
         <span>
           {paint.hull ? `${paint.name} paint` : 'Stock paint'}
-          {parts.length ? `, with ${and(parts.map((p) => p.name))}` : ', nothing bolted on'}
         </span>
       </p>
-      {hull && <p className="universe-fitted-hull mt-2 text-sm text-muted">{hull}</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {onHangar && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={onHangar}>
@@ -158,7 +150,7 @@ function Exits({ onClassic }) {
   );
 }
 
-export default function UniversePanel({ universe, wonder = null, docked = null, at = null, onFly = null, onSelect, onEnter, onWhole, leaving, ship, loadout, build = null, onShip, onHangar, onClassic, tucked: tuckedAsked = false, onTuck, onNav }) {
+export default function UniversePanel({ universe, wonder = null, docked = null, at = null, onFly = null, onSelect, onEnter, onWhole, leaving, ship, loadout, onShip, onHangar, onClassic, tucked: tuckedAsked = false, onTuck, onNav }) {
   const pad = useSyncExternalStore(onPadInUse, padInUse, padInUse); // (a controller flying the ship: its buttons in the keymap)
   // (out of hiding while a tour runs: its stops are on it)
   const touring = useTouring();
@@ -300,7 +292,7 @@ export default function UniversePanel({ universe, wonder = null, docked = null, 
               you.
             </p>
             {loadout ? (
-              <Fitted loadout={loadout} build={build} craft={crewById(ship)?.ship ?? ''} onHangar={onHangar} onChange={() => setChanging(true)} />
+              <Fitted loadout={loadout} onHangar={onHangar} onChange={() => setChanging(true)} />
             ) : (
               <button type="button" className="btn btn-ghost btn-sm mt-4" onClick={() => setChanging(true)}>
                 Change ship

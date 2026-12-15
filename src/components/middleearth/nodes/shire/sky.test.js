@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import * as nodes from './sky';
 import { makeWater as nodeWater } from './ground';
+import { createHouse } from '../../../../lib/three/houseNodes';
+import { envShare } from '../../towns/sunlight';
 
 const value = (v) => (v?.toArray ? v.toArray() : v);
 
@@ -141,5 +143,45 @@ describe('nodes/shire/sky, the twin of the Shire’s sky', () => {
       };
     };
     expect(run(nodes, nodeWater().material)).toEqual(BLENDED);
+  });
+});
+
+describe('the sky the house look measures, in a town whose sky is baked', () => {
+  // (../../towns/sunlight.js: the sky light trimmed to its share, the environment the rest)
+  const frame = (K, { trimmed }) => {
+    const sky = K.makeSky(10);
+    const sun = new THREE.DirectionalLight(0xffe2b0, 2.6);
+    const hemi = new THREE.HemisphereLight(0xcfe2ff, 0x6a7a3a, 1.4);
+    const fog = new THREE.Fog(0, 1, 2);
+    const renderer = { toneMappingExposure: 1 };
+    const house = createHouse();
+    const dome = new THREE.Color(0.5, 0.6, 0.8);
+    const luma = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    const s = envShare({ hemiLuma: luma(hemi.color), hemi: 1.4, domeLuma: luma(dome) });
+    hemi.userData.townSky = { hemi: s.hemi, env: { level: dome, intensity: s.env } };
+    // (trimmed: the light as sunlight.js left it, a frame on; else as the town's mood has just set it)
+    if (trimmed) hemi.intensity = s.hemi;
+    K.lookFrom(house, { sky, sun, hemi, fog, renderer });
+    return house.uniforms.uLookRef.value.clone();
+  };
+
+  it('measures the whole sky whether the light was set afresh or still holds its trimmed share', () => {
+    const fresh = frame(nodes, { trimmed: false });
+    const trimmed = frame(nodes, { trimmed: true });
+    // (as bright: envShare keeps the sky's brightness whole; its tint is the dome's for the environment's part)
+    const luma = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    expect(luma(trimmed)).toBeCloseTo(luma(fresh), 5);
+    for (const k of ['r', 'g', 'b']) expect(Math.abs(trimmed[k] - fresh[k]) / fresh[k]).toBeLessThan(0.01);
+  });
+
+  it('measured the trimmed share alone before (the environment’s part left out): less light', () => {
+    const sky = nodes.makeSky(10);
+    const sun = new THREE.DirectionalLight(0xffe2b0, 2.6);
+    const hemi = new THREE.HemisphereLight(0xcfe2ff, 0x6a7a3a, 1.4 * 0.35);
+    const house = createHouse();
+    nodes.lookFrom(house, { sky, sun, hemi, fog: new THREE.Fog(0, 1, 2), renderer: { toneMappingExposure: 1 } });
+    const bare = house.uniforms.uLookRef.value.clone();
+    const whole = frame(nodes, { trimmed: true });
+    expect(whole.g).toBeGreaterThan(bare.g);
   });
 });

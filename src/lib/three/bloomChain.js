@@ -59,7 +59,7 @@ export function bloomWeights(n, sharpness = 0.5) {
   return w.map((v) => v / sum);
 }
 
-const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+export const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
 // NaN and infinity both have every exponent bit set (post.js has why)
 const FINITE = /* glsl */ `
@@ -87,7 +87,7 @@ void boxes(out vec3 b0, out vec3 b1, out vec3 b2, out vec3 b3, out vec3 b4) {
   b4 = (G + H + L + M) * 0.25;
 }`;
 
-const DOWN_FRAG = /* glsl */ `
+export const DOWN_FRAG = /* glsl */ `
 ${FINITE}
 ${THIRTEEN}
 void main() {
@@ -96,7 +96,7 @@ void main() {
   gl_FragColor = vec4(b0 * 0.5 + (b1 + b2 + b3 + b4) * 0.125, 1.0);
 }`;
 
-const FIRST_FRAG = /* glsl */ `
+export const FIRST_FRAG = /* glsl */ `
 uniform float uThreshold;
 uniform float uKnee;
 uniform float uStrength;
@@ -127,7 +127,7 @@ void main() {
 }`;
 
 // a level brought up by the tent, and the one it lands on added at its weight
-const UP_FRAG = /* glsl */ `
+export const UP_FRAG = /* glsl */ `
 uniform sampler2D tDiffuse;
 uniform sampler2D tLevel;
 uniform vec2 uStep;

@@ -10,10 +10,38 @@ const bytes = () => {
 };
 
 describe('the original sculpted exhaust', () => {
+  it('answers the throttle at the drive’s spool, flickers as turbulence, and lights what’s round it by how hard it burns', async () => {
+    const parent = new THREE.Group();
+    const jets = cruiserPlasma(parent, CANS, .415, -1, async () => bytes(), { light: true });
+    await jets.ready;
+    const [root] = parent.children.filter((o) => o.isGroup);
+    const lamp = parent.children.find((o) => o.isPointLight);
+    const jet = root.children[0];
+    jets.update(.016, 0, 0, 1);
+    const idle = jet.scale.y;
+    expect(lamp.intensity).toBe(0); // (no thrust, no light)
+    jets.update(.016, 1, 0, 1);
+    const first = jet.scale.y;
+    expect(first).toBeGreaterThan(idle);
+    expect(first).toBeLessThan(.415 * .9); // (not there at once: the drive spools)
+    for (let i = 0; i < 120; i++) jets.update(.016, 1, 0, 1);
+    expect(jet.scale.y).toBeCloseTo(.415, 3); // (there within two seconds)
+    expect(lamp.intensity).toBeGreaterThan(0);
+    expect(lamp.color.b).toBeGreaterThan(lamp.color.r); // (the cans’ cyan-white)
+    const powers = new Set();
+    for (let i = 0; i < 20; i++) {
+      jets.update(.05, 1, 0, 1);
+      powers.add(jet.material.uniforms.power.value.toFixed(5));
+    }
+    expect(powers.size).toBe(20); // (never steady, never the same twice)
+    jets.dispose();
+    expect(parent.children).toHaveLength(0);
+  });
+
   it('anchors the sheath, core and streaks on both cans and changes their reach with thrust', async () => {
     const parent = new THREE.Group();
     const load = vi.fn(async () => bytes());
-    const jets = cruiserPlasma(parent, CANS, .415, -1, load);
+    const jets = cruiserPlasma(parent, CANS, .415, -1, load, { spooled: true }); // (the thrust as given: the spool's own case is below)
     expect(await jets.ready).toBe(true);
     expect(load).toHaveBeenCalledWith('/games/meshy/cruiser-plasma.bin');
     const [root] = parent.children;

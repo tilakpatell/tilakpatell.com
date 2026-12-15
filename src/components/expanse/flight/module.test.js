@@ -64,8 +64,38 @@ vi.mock('./arrive/run', async (importOriginal) => {
     },
   };
 });
+import { createQuality } from '../../../runtime/quality';
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
+
+// Astra on a hosted planet, as a stand-in: Node has no WebGL (./hosted/astra.js is shot in a browser).
+// It is made, comes up after `loadIn` frames asked, and draws by calling the host's hook with the renderer
+const astraFake = vi.hoisted(() => ({ made: [], loadIn: 3 }));
+vi.mock('./hosted/astra', () => ({
+  createHostedAstra: (opts) => {
+    let asked = 0, frames = 0, done;
+    const ready = new Promise((r) => (done = r));
+    const fake = {
+      opts, draws: [], disposed: false, ready,
+      progress: () => Math.min(1, asked / astraFake.loadIn),
+      stage: () => 'Preparing the ground',
+      failed: () => null,
+      loaded: () => ++asked > astraFake.loadIn,
+      drawn: () => frames > 0,
+      light: [0, 0.6, -0.8],
+      draw(frame, hook) {
+        if (asked <= astraFake.loadIn) return null;
+        fake.draws.push(frame);
+        hook(opts.renderer, {});
+        if (!frames++) done();
+        return { frame: frames };
+      },
+      dispose: () => (fake.disposed = true),
+    };
+    astraFake.made.push(fake);
+    return fake;
+  },
+}));
 
 // `answer`: the pool answers a leaf in process, as the terrain worker makes it
 // (lib/land/flight/leafMesh.js's, one field a planet), so the ground comes in
@@ -75,9 +105,11 @@ import { createEvents } from '../../../runtime/runtime';
 const made = new Map();
 const fields = new Map();
 function fakeRt({ answer = false } = {}) {
-  const renderer = { toneMapping: 0, toneMappingExposure: 1, shadowMap: { enabled: true }, drawn: 0, render() {
+  const renderer = { toneMapping: 0, toneMappingExposure: 1, shadowMap: { enabled: true }, drawn: 0, autoClear: true, depthCleared: 0, render() {
     this.drawn++;
-  } };
+  }, clearDepth() {
+    this.depthCleared++;
+  }, getDrawingBufferSize: (v) => v.set(640, 360) };
   const bound = { keys: null };
   const asked = [];
   const reply = (msg) => {
@@ -141,7 +173,34 @@ describe('the flight module', () => {
     expect(inputOf({ axis: (n) => (n === 'pitch' ? -1 : 0), stick: { x: 0.5, y: -0.5 } })).toEqual({ pitch: -1, roll: 0.5, yaw: 0, throttle: 0 });
   });
 
+  it('uses the Ultra detail on desktop Astra land and keeps the tablet terrain budget', async () => {
+    const rt = fakeRt();
+    rt.quality = createQuality({ detail: 'ultra' });
+    expect(rt.quality.tier).toBe('high');
+    const spec = planetSpecOf('e:1,0:0:1');
+    const firstLeaf = async () => {
+      rt.asked.length = 0;
+      const world = await flight.create(rt, { spec });
+      try {
+        world.step(1 / 30, snap());
+        return rt.asked.find(m => m.leaf)?.tier;
+      } finally {
+        world.dispose();
+      }
+    };
+    expect(await firstLeaf()).toBe('ultra');
+    vi.stubGlobal('navigator', { maxTouchPoints: 5 });
+    vi.stubGlobal('matchMedia', q => ({ matches: q === '(any-pointer: coarse)' }));
+    try {
+      expect(await firstLeaf()).toBe('high');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('sheds a tier as the pace steps down', () => {
+    expect(tierAt('ultra', 0)).toBe('ultra');
+    expect(tierAt('ultra', 2)).toBe('high');
     expect(tierAt('high', 0)).toBe('high');
     expect(tierAt('high', 2)).toBe('mid');
     expect(tierAt('high', 4)).toBe('low');
@@ -214,6 +273,33 @@ describe('the flight module', () => {
     world.dispose();
     expect(rt.renderer).toMatchObject({ toneMapping: 0, toneMappingExposure: 1, shadowMap: { enabled: true } });
     expect(rt.bound.keys).toBeNull();
+  });
+
+  it('draws through the runtime’s chain where there is one: a frame of scene light, developed at the tier’s level', async () => {
+    const rt = fakeRt();
+    const chains = [];
+    const post = { state: { samples: 0, smaa: true }, composer: { readBuffer: {} }, render: vi.fn(), setSize: vi.fn(), dispose: vi.fn() };
+    rt.gfx.post = (passes) => (chains.push(passes), post);
+    rt.gfx.compile = vi.fn(() => Promise.resolve());
+    const world = await flight.create(rt, { spec: planetSpecOf('tatooine') });
+    expect(chains.length).toBe(1);
+    expect(chains[0].map((p) => p.kind)).toEqual(['render', 'output']);
+    expect(chains[0][1].develop).toEqual({ level: 'mid' });
+    // (the dome and the air write light: worked back from this frame's exposure)
+    const { scene } = chains[0][0];
+    const sky = scene.children.find((o) => o.material?.uniforms?.uShown);
+    rt.renderer.toneMappingExposure = 0.8;
+    world.draw({ renderer: rt.renderer });
+    expect(post.render).toHaveBeenCalledTimes(1);
+    expect(rt.renderer.drawn).toBe(0);
+    expect(sky.material.uniforms.uShown.value).toBe(0.8);
+    expect(world.light().developed).toMatchObject({ level: 'mid', smaa: true });
+    // (what is readied behind the frames is readied for the frame it is drawn into)
+    expect(rt.gfx.compile.mock.calls.every((c) => c[3] === post.composer.readBuffer)).toBe(true);
+    world.resize(800, 600);
+    expect(post.setSize).toHaveBeenCalledWith(800, 600);
+    world.dispose();
+    expect(post.dispose).toHaveBeenCalledTimes(1);
   });
 
   it('follows the origin when the ship goes far', async () => {
@@ -298,6 +384,26 @@ describe('the flight under its menu', () => {
     expect(world.wants()).toBe(false);
     expect(frame(world, rt)).toBe(2);
     expect(world.ship).toEqual(at);
+    world.dispose();
+  });
+
+  it('lets the shots set and hold the weather’s clock, so a pair meets one sky', async () => {
+    const rt = fakeRt();
+    const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
+    world.step(1 / 30, snap());
+    world.weather.at(1234);
+    expect(world.weather.t).toBe(1234);
+    world.step(1 / 30, snap());
+    expect(world.weather.t).toBeCloseTo(1234 + 1 / 30, 6);
+    world.weather.hold(true);
+    world.step(1 / 30, snap());
+    world.step(1 / 30, snap());
+    expect(world.weather.t).toBeCloseTo(1234 + 1 / 30, 6);
+    world.weather.at(Number.NaN);
+    expect(world.weather.t).toBeCloseTo(1234 + 1 / 30, 6);
+    world.weather.hold(false);
+    world.step(1 / 30, snap());
+    expect(world.weather.t).toBeCloseTo(1234 + 2 / 30, 6);
     world.dispose();
   });
 
@@ -404,7 +510,7 @@ describe('a flight sent to a spot', () => {
     const world = await flight.create(rt, { spec, landing });
     const first = { ...world.ship };
     const said = [];
-    // (the first ground never comes here: firstGround's three seconds, then the warm draw)
+    // (the first ground never comes here: firstGround's bounded wait, then the warm draw)
     await world.prepare((value, step) => said.push([value, step]), { alive: () => true });
     expect(said).toEqual([[0, 'load'], [0.7, 'first draw'], [1, 'first draw']]);
     expect(world.ship).toEqual(first);
@@ -803,5 +909,62 @@ describe('landing, walking and taking off', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('a hosted planet', () => {
+  // (an old id whose Astra world has a ground: a desert planet; e:9,4:120:0's is a greenhouse world, not landed on)
+  const ID = 'e:2,1:3:0';
+
+  it('is Astra’s to draw: the site draws no sky, water or weather, its leaves to depth alone, its things in Astra’s hook', async () => {
+    // (Astra's worlds, asked for before the switch is on: ?astra=1)
+    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90&astra=1' });
+    expect(spec.hosted).toBeTruthy();
+    const rt = fakeRt();
+    astraFake.made.length = 0;
+    const world = await flight.create(rt, { spec, landing });
+    // (made as the world is: the moment the visitor commits to the planet)
+    expect(astraFake.made).toHaveLength(1);
+    const astra = astraFake.made[0];
+    expect(astra.opts).toMatchObject({ renderer: rt.renderer, spec, tier: 'mid' });
+    const shown = [];
+    world.scene.traverseVisible((o) => shown.push(o.name));
+    expect(shown.some((n) => /water|weather|sky/i.test(n))).toBe(false);
+    // (the ground's leaves, when they come, wear the depth alone; no cover, scans or tufts are made)
+    expect(world.scene.getObjectByName('flight-ground').children.filter((c) => c.material && c.material.name !== 'flight-ground-hosted')).toEqual([]);
+    // the loader waits on Astra, its progress between the arrival's and the first draw's
+    const said = [];
+    await world.prepare((value, step) => said.push([value, step]), { alive: () => true });
+    const waits = said.filter(([, step]) => step === 'Preparing the ground');
+    expect(waits.length).toBeGreaterThan(0);
+    for (const [v] of waits) expect(v).toBeGreaterThanOrEqual(0.6), expect(v).toBeLessThanOrEqual(0.7);
+    expect(said.at(-1)).toEqual([1, 'first draw']);
+    // drawn: Astra from the camera, the site's scene only inside its hook, over a cleared depth
+    const before = rt.renderer.drawn;
+    world.draw({ renderer: rt.renderer });
+    const frame = astra.draws.at(-1);
+    expect(frame.camera.isPerspectiveCamera).toBe(true);
+    expect(frame.at).toEqual(rt.origin.at);
+    expect(Number.isFinite(frame.ground)).toBe(true);
+    expect(frame.aspect).toBeCloseTo(640 / 360, 9);
+    expect(rt.renderer.drawn).toBe(before + 1);
+    expect(rt.renderer.depthCleared).toBeGreaterThan(0);
+    expect(rt.renderer.autoClear).toBe(true);
+    await expect(world.hosted.ready).resolves.toBeUndefined();
+    expect(world.hosted.drawn()).toBe(true);
+    // (a step with Astra's star as its sun flies on)
+    world.step(1 / 60, {});
+    world.dispose();
+    expect(astra.disposed).toBe(true);
+  }, 30_000);
+
+  it('is the site’s own drawing while Astra’s worlds are off, with no Astra made', async () => {
+    const { spec, landing } = flightRoute(ID, { search: '?at=12,-40,90' });
+    expect(spec.hosted).toBeUndefined();
+    astraFake.made.length = 0;
+    const world = await flight.create(fakeRt(), { spec, landing });
+    expect(astraFake.made).toHaveLength(0);
+    expect(world.hosted).toBeNull();
+    world.dispose();
   });
 });

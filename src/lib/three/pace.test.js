@@ -354,25 +354,47 @@ describe('pace with a target (a world that softens through its own passes)', () 
 });
 
 describe('a device that keeps its sharpness', () => {
-  it('never softens, however late the frames, and is never told of a floor', () => {
+  it('never softens, however late the frames: its level walks the steps at a scale of 1', () => {
     let floored = 0;
     const pace = createPace({ steady: true, onFloor: () => (floored += 1) });
     const { t } = run(pace, 1000, 120, 16.7);
-    const slow = run(pace, t, 2000, 50);
-    expect(slow.changes).toEqual([]);
+    const slow = run(pace, t, 200, 50);
+    // (a change is told at each level, for the scene to shed by; the scale is the same)
+    expect(slow.changes).toEqual([1, 1, 1, 1]);
+    expect(pace.level).toBe(STEPS.length - 1);
     expect(pace.scale).toBe(1);
-    expect(floored).toBe(0);
+    // (still late with everything shed: the machine is told, as any other)
+    run(pace, slow.t, 200, 50);
+    expect(floored).toBe(1);
+  });
+
+  it('climbs back a level once frames come on time, still at 1', () => {
+    const pace = createPace({ steady: true, onFloor: () => {} });
+    let { t } = run(pace, 1000, 120, 16.7);
+    ({ t } = run(pace, t, 45, 33.4));
+    const at = pace.level;
+    expect(at).toBeGreaterThan(0);
+    run(pace, t, 2000, 16.7);
+    expect(pace.level).toBeLessThan(at);
+    expect(pace.scale).toBe(1);
   });
 
   it('asks each time, so a device held weak later softens as any other', () => {
     let steady = true;
     const pace = createPace({ steady: () => steady, onFloor: () => {} });
-    let { t } = run(pace, 1000, 120, 16.7);
-    ({ t } = run(pace, t, 45, 33.4));
-    expect(pace.level).toBe(0);
-    steady = false;
+    const { t } = run(pace, 1000, 120, 16.7);
     run(pace, t, 45, 33.4);
     expect(pace.level).toBeGreaterThan(0);
+    expect(pace.scale).toBe(1);
+    steady = false;
+    expect(pace.scale).toBe(STEPS[pace.level]);
+    expect(pace.scale).toBeLessThan(1);
+  });
+
+  it('takes a calibrated step as a level to shed by, at a scale of 1', () => {
+    const pace = createPace({ steady: true });
+    pace.set(3);
+    expect(pace.level).toBe(3);
+    expect(pace.scale).toBe(1);
   });
 });
-

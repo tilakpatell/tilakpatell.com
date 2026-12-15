@@ -2,7 +2,7 @@ import { it, expect, vi } from 'vitest';
 import * as T from 'three';
 import { buildBody } from './bodies';
 import { planetLook } from '../../lib/space/planetLook';
-import { orbitGrade } from './astraOrbit';
+import { ASTRA_MAPS, RELIEF_PX, orbitGrade } from './astraOrbit';
 
 const renderAt = (b, height) => {
   const m = b.group.children[0];
@@ -16,6 +16,34 @@ it('resolves survey detail only when the body covers a substantial part of the f
   expect(orbitGrade(0)).toBe(0);
   expect(orbitGrade(480)).toBeGreaterThan(.4);
   expect(orbitGrade(1080)).toBe(1);
+});
+
+it('wears the orbit shading on every level, each reading the weather and the erosion tile at its own size', async () => {
+  expect(orbitGrade(RELIEF_PX)).toBe(0);
+  expect(orbitGrade(RELIEF_PX + 40)).toBeGreaterThan(0);
+  const high = buildBody(planetLook(row), { tier: 'high', load: async () => new T.Texture() });
+  const shader = high.group.children[0].material.fragmentShader;
+  high.dispose();
+  for (const tier of ['low', 'mid', 'high', 'ultra']) {
+    const load = vi.fn(async () => new T.Texture());
+    const b = buildBody(planetLook(row), { tier, load });
+    const mat = b.group.children[0].material;
+    // (one program for every level: a weaker chip's picture is made by the same code)
+    expect(mat.fragmentShader, tier).toBe(shader);
+    renderAt(b, 60); // (a far disc asks for nothing)
+    expect(load, tier).not.toHaveBeenCalled();
+    renderAt(b, 1800);
+    const asked = load.mock.calls.map(([url]) => url);
+    expect(asked, tier).toEqual([`/astra/${ASTRA_MAPS[tier].weather}.webp`, `/astra/${ASTRA_MAPS[tier].relief}.webp`]);
+    await vi.waitFor(() => expect(mat.uniforms.uRockField.value, tier).toBeTruthy());
+    expect(mat.uniforms.uWeatherVolume.value.wrapT, tier).toBe(T.ClampToEdgeWrapping);
+    b.update(1, null, .05);
+    // (the cloud column's samples are the level's: astraShell.js reads uAstraDetail.w)
+    expect(mat.uniforms.uAstraDetail.value.w, tier).toBe(tier === 'high' || tier === 'ultra' ? 1 : 0);
+    b.dispose();
+  }
+  expect(ASTRA_MAPS.low).toEqual({ weather: 'weather-sm', relief: 'relief-xs' });
+  expect(ASTRA_MAPS.mid).toEqual({ weather: 'weather-sm', relief: 'relief-sm' });
 });
 
 it('installs the same orbital field for seeded pocket planets and keeps painted surfaces untouched', async () => {
@@ -120,11 +148,23 @@ it('uses both stellar discs and clears the absent companion when the system chan
   b.dispose();
 });
 
-it('retains the simpler lighting on lower tiers and painted surfaces', () => {
+it('gives a generated world no night fill, as Astra gives none, and leaves a painted world its own', () => {
+  const made = buildBody(planetLook(row), { tier: 'high' });
+  const painted = buildBody('hoth', { tier: 'high' });
+  const frag = made.surface.material.fragmentShader;
+  expect(frag).toContain('vec3 nightSky = 0. * NIGHT_LIGHT *');
+  expect(frag).toContain('col += s.alb * (nightSky);');
+  expect(frag).not.toMatch(/0\.018 \+ nightSky|0\.012 \+ nightSky|0\.0024|\.155 \* NIGHT_LIGHT/);
+  expect(painted.surface.material.fragmentShader).toContain('col += s.alb * (0.018 + nightSky);');
+  made.dispose();
+  painted.dispose();
+});
+
+it('lights a generated world the same way on every level and leaves painted surfaces alone', () => {
   for (const tier of ['low', 'mid', 'high', 'ultra']) {
     for (const look of ['hoth', planetLook(row)]) {
       const b = buildBody(look, { tier });
-      const enhanced = typeof look !== 'string' && (tier === 'high' || tier === 'ultra');
+      const enhanced = typeof look !== 'string';
       expect(Boolean(b.surface.material.uniforms.uAstraDisc)).toBe(enhanced);
       expect(b.surface.material.fragmentShader.includes('astraDiffuse(')).toBe(enhanced);
       b.dispose();

@@ -14,7 +14,10 @@
 // does). The tone map is the shoulder of Khronos' neutral one without
 // its toe: everything under 0.8 stays exactly as drawn (the faint Milky Way,
 // the planets' night sides, the signs' colours) and only what's brighter is
-// rounded off toward white. While frames run long (lib/three/pace) the scene
+// rounded off toward white; or, for a scene that asks (createPost's `film`,
+// the universe map's), a film's curve (lib/three/filmTone.js: a toe that
+// keeps the faint sky, a shoulder that goes to white), with the glare's
+// line moved to where that film runs out at the exposure held. While frames run long (lib/three/pace) the scene
 // and its passes are drawn less sharp, a step at a time, and the last pass
 // spreads them over the whole canvas (which keeps its size, so the names and
 // the HUD over it stay crisp); still too slow at the softest, the scene
@@ -121,6 +124,8 @@ import { HoleTracePass, aimHole } from './holeLens';
 import { ShaftsPass, tapsAt } from '../../lib/three/light/shafts';
 import { createDepthMask } from '../../lib/three/depthMask';
 import { RUSH, RUSH_GLSL, rushUniforms } from './rush';
+import { FILM_GLSL, glareLine } from '../../lib/three/filmTone';
+import { createOcclusion } from '../../lib/three/stageOcclusion';
 
 // (the key's and the fill's ways, and what metal reflects: spaceEnvironment.js,
 // which the jump's overlay takes without this file's passes)
@@ -429,6 +434,9 @@ const FINAL = {
       c *= top / peak;
       return mix(c, vec3(top), 1.0 - 1.0 / (0.15 * (peak - top) + 1.0));
     }
+    #ifdef MAP_FILM
+    ${FILM_GLSL}
+    #endif
     vec3 srgb(vec3 c) {
       return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     }
@@ -493,7 +501,12 @@ const FINAL = {
       if (uGrain > 0.0) lin *= 1.0 + (noise(uFrame) - 0.5) * 2.0 * uGrain;
       // the toe: the colour scaled by its luminance's share, so its hue holds
       if (uToe.y > 0.0) lin *= smoothstep(uToe.x, uToe.y, dot(lin, vec3(0.2126, 0.7152, 0.0722)));
+      #ifdef MAP_FILM
+      // the map's film (lib/three/filmTone.js): a toe, a straight middle and a shoulder that goes to white
+      vec3 c = srgb(film(lin));
+      #else
       vec3 c = srgb(clamp(shoulder(lin), 0.0, 1.0));
+      #endif
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = max(mix(vec3(l), c, uSat), 0.0);
       c = mix(c, c * c * (3.0 - 2.0 * c), uContrast);
@@ -570,7 +583,7 @@ class OverPass extends Pass {
 // (FSR 1 up to the canvas, the multisampling by the sharpness drawn at),
 // with top() the most the scene may be drawn at, the canvas's own ratio
 // where it gives none.
-export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), smaa: smaaAsked = Boolean(chain), shafts = false } = {}) {
+export function createPost(renderer, scene, camera, { small = false, bloom: look = null, ratio = renderer.getPixelRatio(), upscale = false, top = null, chain = null, hole = Boolean(chain), smaa: smaaAsked = Boolean(chain), shafts = false, film = false } = {}) {
   // multisampled below a pixel ratio of about 2; at 2 the pixels are too
   // small for jagged edges to show, and on a half-float target four samples
   // a pixel cost more than the rest of the frame put together. (With its
@@ -598,6 +611,14 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   composer.addPass(covered);
   const main = new RenderPass(scene, camera);
   composer.addPass(main);
+  // a room's contact shade, for a place that asks (occlusion(): a station's own rooms, places/dockScene.js's
+  // occlusion()): lib/three/stageOcclusion over the scene as drawn, made the first time it is asked for, off
+  // in space and while another scene is drawn in the first's place
+  let occlusion = null;
+  let occluding = false;
+  const syncOcclusion = () => {
+    if (occlusion) occlusion.enabled = occluding && !viewing;
+  };
   // the key star's light in the dust (lib/three/light/shafts.js), for a scene that asks: marched small off
   // the scene's own depth, straight after it is drawn (the hole's trace and the cockpit each leave a depth of
   // their own behind), into a picture of its own the last pass adds; off, and no draw, until it is aimed
@@ -633,6 +654,9 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   const coverageResolve = upscale && CH;
   if (coverageResolve) grade.material.defines.UNIVERSE_FOLD = 1;
   grade.material.defines.RUSH_TAPS = small ? RUSH.taps.small : RUSH.taps.high;
+  // (`film`, the universe map's: the last pass maps light through lib/three/filmTone.js's curve in place of the
+  // shoulder, and the lens's glare starts where that film is all but white at the exposure it is held at)
+  if (film) grade.material.defines.MAP_FILM = 1;
   composer.addPass(grade);
   // (a smaller tile on a small screen: made once, in a few ms rather than tens)
   const noiseSize = small ? 32 : 64;
@@ -674,8 +698,9 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   let glow = true; // bloom, until lite() takes it off
   let glowAmount = 1;
   let flareScale = 1;
+  let placeGlow = 1; // (a place's own share of the glare: place())
   const syncBloom = () => {
-    const scale = glowAmount * flareScale;
+    const scale = glowAmount * flareScale * placeGlow;
     if (CH) bloom.scale = scale;
     else bloom.strength = BLOOM.strength * scale;
   };
@@ -794,6 +819,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       main.scene = s ?? scene;
       main.camera = cam ?? camera;
       viewing = Boolean(s);
+      syncOcclusion();
     },
     // a scene drawn over the first, from `cam` (null: nothing)
     overlay(s, cam) {
@@ -858,6 +884,25 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       glowAmount = Number.isFinite(amount) ? Math.max(0, amount) : 1;
       if (glow) syncBloom();
     },
+    // A place's own glare, a share of the map's (1: the map's). Space is black with a few hot points, and its
+    // glare is set for that; a lit room exposed for its lamps has a sun's patch on its floor many times over the
+    // line, and under the map's glare that patch is a white pool (a home station's own hangar: places/dockScene.js's glare()).
+    place(k = 1) {
+      const to = Number.isFinite(k) ? Math.max(0, k) : 1;
+      if (to === placeGlow) return;
+      placeGlow = to;
+      if (glow) syncBloom();
+    },
+    // A place's own contact shade (lib/three/stageOcclusion's numbers, `share` its size against the frame's,
+    // `hide` what it leaves out), or null for none: space has no corners. The same object again is no change.
+    occlusion(opts = null) {
+      if (opts && opts !== occluding) {
+        if (!occlusion) composer.insertPass((occlusion = createOcclusion(scene, camera, opts)), composer.passes.indexOf(main) + 1);
+        else occlusion.tune(opts);
+      }
+      occluding = opts || false;
+      syncOcclusion();
+    },
     // the boost's rush, 0…1 (./rush.js): still round (x, y) on the canvas
     // (0…1, y up), poured back toward (vx, vy), where the flight heads
     rush(k, x = 0.5, y = 0.5, vx = x, vy = y) {
@@ -893,6 +938,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // the exposure, a multiplier before the tone map (lib/three/exposure)
     exposure(k) {
       grade.uniforms.uExposure.value = k;
+      if (film && CH) bloom.threshold = glareLine(k);
     },
     // a game's grade: its LUT (a Data3DTexture of size³, sRGB in and out)
     // over the finished colour; the house's own contrast and saturation
@@ -1027,6 +1073,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       cover.dispose();
       holePass?.dispose();
       shaftsPass?.dispose();
+      occlusion?.dispose();
       smaaPass?.dispose();
       bloom.dispose();
       grade.material.dispose();

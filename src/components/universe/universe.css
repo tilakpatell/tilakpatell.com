@@ -563,8 +563,6 @@ body:has(.universe-panel) .guide-btn { display: none; }
 }
 .universe-weapon:active,
 .universe-target:active { background: rgb(255 179 71 / 0.25); }
-/* (a dormant unique's mark by touch: thumbs.css shows it; a desk has the arms' block) */
-.universe-weapon-sleep { display: none; }
 @keyframes universe-shield-blink { 50% { opacity: 0.45; } }
 /* the law (wanted.js): its stars, what it's doing, and the bounty on you;
    up under the comms, where a glance finds it */
@@ -668,6 +666,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-map[data-ship='cruiser'] { --engine: #8dff6a; }
 .universe-map[data-ship='falcon'] { --engine: #7cc8ff; }
 .universe-map[data-ship='xwing'] { --engine: #ff8a5c; }
+.universe-map[data-ship='destroyer'] { --engine: #ff3b3b; } /* (Vader's: the panel in his blade's red, not his drives' blue) */
 .universe-climbs {
   z-index: 1;
   display: none;

@@ -1,15 +1,14 @@
-// The ship on the nav map: the one you fly, as you've fitted it. The same
+// The ship on the nav map: the one you fly, in your paint. The same
 // buildShip the map flies and the Shipyard's showroom shows (the crew's own
-// model over its stand-in, or your garage build, in your paint, with your
-// parts bolted on: shipyard/shipStage.js), on a small clear canvas of its
+// model over its stand-in: shipyard/shipStage.js), on a small clear canvas of its
 // own over the chart, under the dock's light, seen from where the chart's
 // camera is. Drawn again only when it has turned, leaned, changed size or
-// been refitted: never on a frame of its own.
+// been repainted: never on a frame of its own.
 //
-// createShipView(canvas) → { show({ kind, build, loadout }), pose({ angle,
+// createShipView(canvas) → { show({ kind, loadout }), pose({ angle,
 //   pitch, bank, driving }), size(px), dispose() } | null (no WebGL)
-//   show: the ship and what's fitted to it (a new hull or build is a new
-//     ship, a new paint or part a new outfit on the same one)
+//   show: the ship and its paint (a new crew is a new ship, a new paint
+//     goes on the same one)
 //   pose: `angle` the way its nose points on the page before the chart is
 //     tipped, in radians from across it round toward down it
 //     (shipShapes.js's planeAngle), `pitch` the chart's own (0 straight
@@ -29,7 +28,6 @@ import { pixelRatio } from '../../../lib/device';
 import { releaseContext } from '../../../lib/three/renderer';
 import { LENGTH, buildShip } from '../shipModels';
 import { paintById } from '../paint';
-import { writeBuild } from '../shipyard/build';
 import { mountHero, stageLighting, stageRenderer } from '../shipyard/shipStage';
 
 export const SPAN = 0.5;
@@ -77,20 +75,21 @@ export function createShipView(canvas) {
   };
 
   return {
-    show({ kind, build = null, loadout = null }) {
+    show({ kind, loadout = null }) {
       if (gone || !kind) return;
-      const k = `${kind}|${build ? writeBuild(build).join(',') : 'stock'}`;
+      const k = kind;
       if (k !== shownKey) {
         if (model) {
           model.group.removeFromParent();
           model.dispose();
         }
-        const shown = buildShip(kind, {}, { build });
+        const shown = buildShip(kind, {});
+        shown.group.scale.setScalar(1 / shown.size); // (the chart's mark is one ship length across, whatever the ship's size on the map)
         model = shown;
         roll.add(shown.group);
         shownKey = k;
-        lights.show(kind, build);
-        mountHero(shown, kind, build, {
+        lights.show(kind, undefined, shown.group);
+        mountHero(shown, kind, {
           still: () => !gone && model === shown,
           mounted: (hull) => {
             lights.mounted(hull);
@@ -98,10 +97,7 @@ export function createShipView(canvas) {
           },
         });
       }
-      if (loadout) {
-        model.paint(paintById(loadout.paint));
-        model.outfit(loadout);
-      }
+      if (loadout) model.paint(paintById(loadout.paint));
       draw();
     },
     pose(next) {
