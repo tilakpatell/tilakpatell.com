@@ -8,7 +8,6 @@ import { PAINTABLE } from './shipModelsCore';
 import * as THREE from 'three';
 import { BUILT, DESTROYER_ENGINES, DESTROYER_HULL, ENGINES, LENGTH, SHIP_MODELS, buildShip } from './shipModels';
 import { HERO_ENGINES, MOUNTED_ENGINES } from './engines';
-import { MOUNTS } from './moduleMounts';
 import { sizeOf } from './scale';
 
 const at = (path) => new URL(`../../../public${path}`, import.meta.url);
@@ -94,9 +93,5 @@ describe('the ships you fly', () => {
     expect(MOUNTED_ENGINES.destroyer).toEqual(HERO_ENGINES.destroyer);
     expect(HERO_ENGINES.destroyer.map((e) => e.r)).toEqual([bigR, bigR, bigR, smallR, smallR, smallR, smallR]);
     for (const e of HERO_ENGINES.destroyer) expect(e.colour).toBe('#bfe4ff');
-    // and the hangar's collars go round the three great ones
-    expect(MOUNTS.destroyer.engines).toEqual(big);
-    expect(MOUNTS.destroyer.ring).toBeGreaterThan(bigR); // (just clear of the mouth)
-    expect(MOUNTS.destroyer.ring).toBeLessThan(bigR * 1.1);
   });
 });

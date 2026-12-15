@@ -106,7 +106,7 @@ export function stageLighting(scene, renderer, { chart = false } = {}) {
     picture.adopt(scene);
     if (key.castShadow && !falcon) cast(root);
   };
-  show(null, null);
+  show(null);
   return {
     get falcon() {
       return falcon;
