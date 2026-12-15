@@ -72,7 +72,7 @@ Before is `claude/stations-own` at 83abd9c4, the same fixed camera.
 | pair | what changed, and what did not |
 | --- | --- |
 | `gate-plating-before.jpg`, `gate-plating-after.jpg` (High) | the plating was laid flat across each face at a repeat of a third of the mouth’s radius, a chequer of small squares; it is laid round the ring along its arc at a repeat of about two sections, so its panels are a third of a section, under raised plates with darker ribs over their seams and a band between their rows. The field’s light on it is as it was |
-| `gate-plating-low-before.jpg`, `gate-plating-low-after.jpg` (Low) | the twelve plainer sections were smooth grey from here; they carry the same panels and ribs, at 1,024 |
+| `gate-plating-low-before.jpg`, `gate-plating-low-after.jpg` (Low) | the same chequer at 1,024 on the plainer sections; they carry the same panels and ribs |
 | `gate-plating-close-after.jpg` | the ring at a station’s size from close by, in `scripts/preview/station-kit.html?gate=1`: the plates, ribs and the plating’s louvres hold, the plating’s relief read again five times finer over it |
 
-The ring (sections and pylons, every instance): 10,112 triangles before and 13,568 after on High and Mid, 2,288 and 3,584 on Low; draws unchanged (four). The whole frame: High 104 draw calls and 2,994,936 triangles before, 107 and 2,998,780 after (the traffic passing differs); Low 56 and 358,271 before, 56 and 359,567 after. Software GL only.
+The ring (sections and pylons, every instance): 10,112 triangles before and 13,568 after on High and Mid, 2,288 and 3,584 on Low; draws unchanged (four). The whole frame: High 104 draw calls and 2,994,936 triangles before, 107 and 2,998,780 after (the traffic passing differs); Low 56 and 359,567 after (the before was shot again with its maps in, its numbers not kept). Software GL only.
