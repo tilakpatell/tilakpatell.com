@@ -61,6 +61,12 @@ describe('the system’s card', () => {
     expect(panel('tatooine', { onBoard: null })).not.toContain(label);
     expect(panel('tatooine', { tucked: true })).not.toContain(label);
   });
+  it('offers the Star Destroyer’s training room as a station to start at, beside the boarding', () => {
+    const label = 'Start in its training room';
+    for (const id of ['tatooine', 'hoth']) expect(panel(id, { ship: 'xwing' }).split(label), id).toHaveLength(2);
+    expect(panel('coruscant', { ship: 'xwing' })).not.toContain(label);
+    expect(panel('tatooine', { onBoard: null })).not.toContain(label);
+  });
   it('makes an uncharted system’s card in the same words and shapes, without the films: where it is, what it is, its stars', () => {
     const esc = (t) => t.replace(/&/g, '&amp;').replace(/'/g, '&#x27;').replace(/"/g, '&quot;');
     const wilds = allWilds();
