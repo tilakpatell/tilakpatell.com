@@ -1,0 +1,9 @@
+# Vader’s training room: what is left
+
+The room is drawn (PR “Vader’s training room, the room”). Left, in order, each its own pull request (brief: `docs/superpowers/evidence/handover/vader-training-room.md` on `claude/wizardly-heisenberg-pmemhp`):
+
+1. **The room to the bar.** Software GL shots are dark: the hangar picture (`home-landing-bays/14-the-hangar-lit.jpg`) is lighter in its fill and wear. Shoot on a real chip; the Low shot did not draw (`tp-quality=low` showed “3D switched off”: find the Low key the tour reads). A spawn station for it in the galaxy’s “Board a Star Destroyer” menu.
+2. **Vader and the clips.** Decode the owner’s Seven Forms Vader (`assets/vader_glb.txt` + `vader_bin.txt`, base64; the `.bin` is an `ANIM` block: JSON header with bones and clips, then quantised tracks) into `public/models/`, rigged, full PBR, credited “Mixamo animations (Adobe), from the owner’s Seven Forms duel game”. Port the clip decoder from `source/game.js` so each `MOVES[*].clip` plays; a test for every entry; a test that no rifle arms are bound. Play the owner’s clips as recorded: no hand-made motion.
+3. **The hologram.** The duelist’s mesh (`assets/duelist_glb.txt`, 6 MB, not copied: read it from the owner’s artifact 7b904add-…, path `assets/duelist_glb.txt`) with `duelist_bin.txt`’s clips, under a blue-white emissive scanline shader with flicker, a moving light, breaking up on a hit; level and form chosen at the console and reaching `sevenFormsAi.js` (test).
+4. **The fight** on `sevenFormsFight.js`: blades as emissive cores with bloom and moving lights, hum and swing sound, lock-on, hit reactions, lit sparks, the push, kill cam and dissolve; rounds, score, form-of-the-day drill, the bolt remote; mouse and keys, gamepad, tablet touch; a seeded scripted duel on Low and High; frame time mid-fight within budget.
+5. **Picture sheets** for each: the room, Vader against the hologram, a blade lock, the push, the break-up, at Ultra and Low.

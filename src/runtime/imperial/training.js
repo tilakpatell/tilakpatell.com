@@ -1,0 +1,225 @@
+import * as T from 'three'
+import { Reflector } from 'three/addons/objects/Reflector.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { TRAINING } from './rules'
+
+// The training room off the corridor’s access panel: a room of the site’s own
+// design. An eight-sided chamber 18 m across and 11 m high, dark ribbed
+// plate between tall light slots, a gallery ring at 6 m and a ceiling well.
+// The floor is polished deck plate that mirrors the room (a Reflector, its
+// wear from the corridor’s scan), with the holo-emitter ring set into it at
+// the centre and its console on the north side.
+//
+// The light is the room’s own: the slots and the ceiling well are baked into
+// an equirectangular radiance map (`radiance`), so every PBR surface is lit
+// by the panels it faces; the emitter ring and two key lights are real lights
+// with shadows, which the fight’s blades and hologram join as moving lights.
+//
+//   training(texture, { renderer }) → { scene, camera, spots, bounds, walkable, emitter, dispose }
+//     emitter: { position, radius, light } where the hologram stands and its light
+
+const { radius: R, height: H, door: DOOR, ring: RING } = TRAINING
+
+// The slots’ light as radiance: eight tall warm-white columns round the
+// horizon, the ceiling well overhead and the ring’s cold glow below.
+export function radiance(width = 256, height = 128) {
+  const data = new Uint16Array(width * height * 4)
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const v = y / (height - 1) // 0 at the top (up), 1 at the bottom
+    const u = x / width
+    const slot = Math.abs(((u * 8) % 1) - 0.5) < 0.045 && v > 0.2 && v < 0.62
+    const well = v < 0.08
+    const ring = v > 0.82 && v < 0.9
+    const l = slot ? 5.2 : well ? 3.4 : ring ? 1.1 : v > 0.6 ? 0.05 : 0.022
+    const tint = ring ? [0.55, 0.8, 1.25] : slot ? [1.02, 0.97, 0.9] : [0.82, 0.9, 1.05]
+    const i = (y * width + x) * 4
+    tint.forEach((c, j) => { data[i + j] = T.DataUtils.toHalfFloat(l * c) })
+    data[i + 3] = T.DataUtils.toHalfFloat(1)
+  }
+  const env = new T.DataTexture(data, width, height, T.RGBAFormat, T.HalfFloatType)
+  env.mapping = T.EquirectangularReflectionMapping
+  env.needsUpdate = true
+  return env
+}
+
+function floor(scene, wear, high) {
+  const shader = {
+    ...Reflector.ReflectorShader,
+    uniforms: { ...Reflector.ReflectorShader.uniforms, wear: { value: wear } },
+    vertexShader: Reflector.ReflectorShader.vertexShader.replace('void main() {', 'varying vec2 pos; void main() { pos=position.xy;'),
+    fragmentShader: `
+      varying vec4 vUv;
+      varying vec2 pos;
+      uniform sampler2D tDiffuse, wear;
+      void main(){
+        float a=texture2D(wear,pos*.21).g;
+        float b=texture2D(wear,pos*.33+vec2(.37,.61)).g;
+        vec2 t=vUv.xy/vUv.w;
+        vec2 uv=t+vec2(a-.45,b-.45)*.009;
+        vec2 d=vec2(.0009,.0017)*(.5+2.2*a);
+        vec3 c=texture2D(tDiffuse,uv).rgb*2.;
+        c+=texture2D(tDiffuse,uv+d).rgb+texture2D(tDiffuse,uv-d).rgb;
+        c+=texture2D(tDiffuse,uv+d*vec2(-1.,1.)).rgb+texture2D(tDiffuse,uv+d*vec2(1.,-1.)).rgb;
+        float r=length(pos);
+        // plate seams: radial spokes every 22.5 degrees and rings every 1.5 m
+        float ang=atan(pos.y,pos.x)/6.2831853*16.;
+        float spoke=smoothstep(.012,0.,abs(fract(ang)-.5)-.488)*step(${RING.toFixed(2)}+.4,r);
+        float band=smoothstep(.02,0.,abs(fract(r/1.5)-.5)-.48);
+        float seam=max(spoke,band);
+        float fresnel=pow(clamp(1.-1.4/vUv.w,0.,1.),3.);
+        vec3 base=vec3(.010,.012,.016)*(.55+1.3*b);
+        c=base*(1.-.6*seam)+c*(.11+fresnel*.4)*(.55+.45*a)*(1.-.75*seam)/6.;
+        gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }
+  const size = high ? 1536 : 896
+  const mirror = new Reflector(new T.CircleGeometry(R, 96), { shader, textureWidth: size, textureHeight: size, multisample: 0, clipBias: 0.001 })
+  mirror.rotation.x = -Math.PI / 2
+  scene.add(mirror)
+  return mirror
+}
+
+export function training(texture, { renderer } = {}) {
+  const high = (renderer?.capabilities?.maxTextureSize ?? 0) >= 8192
+  const scene = new T.Scene()
+  scene.background = new T.Color(0x020306)
+  scene.fog = new T.FogExp2(0x0b1018, 0.018)
+  const env = radiance()
+  scene.environment = env
+  scene.environmentIntensity = 1.05
+  const camera = new T.PerspectiveCamera(64, 1, 0.05, 80)
+  const spots = [
+    { name: 'Entrance', position: [0, 1.7, DOOR.z - 1.2], target: [0, 1.4, 0] },
+    { name: 'Emitter ring', position: [3.6, 1.7, 3.4], target: [0, 1.2, 0] },
+    { name: 'Console', position: [-1.3, 1.7, -RING - 2.4], target: [0, 1.3, 2] },
+    { name: 'Gallery view', position: [-6.4, 1.7, 2.6], target: [0, 1.5, 0] },
+  ]
+
+  const wear = texture('corridor-wear')
+  wear.wrapS = wear.wrapT = T.RepeatWrapping
+  wear.repeat.set(2, 3)
+  const mirror = floor(scene, wear, high)
+
+  const plate = new T.MeshStandardMaterial({ color: 0x3a414b, metalness: 0.72, roughness: 0.5, roughnessMap: wear, envMapIntensity: 1 })
+  const dark = new T.MeshStandardMaterial({ color: 0x0c0e12, metalness: 0.6, roughness: 0.62, roughnessMap: wear })
+  const trim = new T.MeshStandardMaterial({ color: 0x7c838d, metalness: 0.92, roughness: 0.24 })
+  const slotLight = new T.MeshStandardMaterial({ color: 0x000000, emissive: new T.Color(1, 0.95, 0.86), emissiveIntensity: 6 })
+  const cold = new T.MeshStandardMaterial({ color: 0x000000, emissive: new T.Color(0.5, 0.78, 1.25), emissiveIntensity: 5 })
+  const red = new T.MeshStandardMaterial({ color: 0x000000, emissive: new T.Color(2.4, 0.03, 0.01), emissiveIntensity: 2 })
+  const parts = { plate: [], dark: [], trim: [], slotLight: [], cold: [], red: [] }
+  const add = (kind, geometry, x, y, z, ry = 0) => {
+    const g = geometry.clone()
+    g.rotateY(ry)
+    g.translate(x, y, z)
+    parts[kind].push(g)
+  }
+  const box = (w, h, d) => new T.BoxGeometry(w, h, d)
+
+  // Eight walls, each a bay of three ribbed panels; a light slot at each corner.
+  const apothem = R * Math.cos(Math.PI / 8)
+  const side = 2 * R * Math.sin(Math.PI / 8)
+  for (let k = 0; k < 8; k++) {
+    const a = (k + 0.5) * (Math.PI / 4) // wall facing; k = 1.5 → the door wall (south, +z) at a = π/2
+    const nx = Math.cos(a), nz = Math.sin(a), ry = -a + Math.PI / 2
+    const at = (r, y, along = 0) => [nx * r - nz * along, y, nz * r + nx * along]
+    const isDoor = k === 1
+    for (let p = -1; p <= 1; p++) {
+      const along = p * side / 3
+      if (isDoor && p === 0) {
+        add('plate', box(side / 3 - 0.06, H - DOOR.h, 0.4), ...at(apothem + 0.2, DOOR.h + (H - DOOR.h) / 2, along), ry)
+        add('red', box(DOOR.w, 0.05, 0.05), ...at(apothem - 0.02, DOOR.h + 0.12, along), ry)
+        continue
+      }
+      add('plate', box(side / 3 - 0.06, H, 0.4), ...at(apothem + 0.2, H / 2, along), ry)
+      for (let r = 0; r < 7; r++) add('dark', box(side / 3 - 0.5, 0.05, 0.08), ...at(apothem - 0.02, 1.3 + r * 0.62, along), ry)
+      add('trim', box(side / 3 - 0.2, 0.08, 0.12), ...at(apothem - 0.06, 0.38, along), ry)
+    }
+    add('dark', box(side, 0.6, 0.7), ...at(apothem - 0.1, 0.3, 0), ry)
+    // the gallery ring and its rail at 6 m
+    add('dark', box(side, 0.25, 1.4), ...at(apothem - 0.7, 6, 0), ry)
+    add('trim', box(side, 0.05, 0.05), ...at(apothem - 1.35, 7.05, 0), ry)
+    add('cold', box(side - 0.4, 0.035, 0.035), ...at(apothem - 1.36, 5.86, 0), ry)
+    // the corner slot, a tall diffuser in a deep frame
+    const c = (k + 1) * (Math.PI / 4)
+    const cx = Math.cos(c) * (R - 0.25), cz = Math.sin(c) * (R - 0.25), cr = -c + Math.PI / 2
+    add('slotLight', box(0.18, H - 3.4, 0.06), cx, 1.6 + (H - 3.4) / 2, cz, cr)
+    add('dark', box(0.62, H, 0.3), cx * 1.02, H / 2, cz * 1.02, cr)
+  }
+  // ceiling: a dark lid with a lit well over the ring
+  const lid = new T.RingGeometry(2.6, R + 0.6, 8, 1)
+  lid.rotateX(Math.PI / 2)
+  lid.rotateY(Math.PI / 8)
+  lid.translate(0, H, 0)
+  parts.dark.push(lid)
+  const well = new T.CylinderGeometry(2.6, 2.6, 0.12, 48, 1, true)
+  well.translate(0, H - 0.06, 0)
+  parts.trim.push(well)
+  const disc = new T.CircleGeometry(2.4, 48)
+  disc.rotateX(Math.PI / 2)
+  disc.translate(0, H + 0.4, 0)
+  parts.slotLight.push(disc)
+
+  // the emitter ring set into the floor, and its console to the north
+  const ringBase = new T.TorusGeometry(RING, 0.12, 12, 96)
+  ringBase.rotateX(Math.PI / 2)
+  ringBase.translate(0, 0.02, 0)
+  parts.trim.push(ringBase)
+  const ringGlow = new T.TorusGeometry(RING, 0.035, 8, 128)
+  ringGlow.rotateX(Math.PI / 2)
+  ringGlow.translate(0, 0.11, 0)
+  parts.cold.push(ringGlow)
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2
+    add('dark', box(0.3, 0.09, 0.42), Math.cos(a) * RING, 0.045, Math.sin(a) * RING, -a)
+    add('cold', box(0.16, 0.02, 0.08), Math.cos(a) * RING, 0.1, Math.sin(a) * RING, -a)
+  }
+  const cz = -(RING + 1.3)
+  add('dark', box(1.4, 1.0, 0.6), 0, 0.5, cz)
+  add('plate', box(1.5, 0.08, 0.72), 0, 1.04, cz + 0.05)
+  add('cold', box(1.1, 0.02, 0.4), 0, 1.09, cz + 0.08)
+  add('red', box(0.1, 0.02, 0.06), 0.6, 1.09, cz - 0.18)
+
+  const group = new T.Group()
+  const materials = { plate, dark, trim, slotLight, cold, red }
+  for (const [kind, list] of Object.entries(parts)) {
+    if (!list.length) continue
+    const mesh = new T.Mesh(mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g))), materials[kind])
+    mesh.castShadow = kind === 'plate' || kind === 'dark'
+    mesh.receiveShadow = true
+    group.add(mesh)
+    list.forEach((g) => g.dispose())
+  }
+  scene.add(group)
+
+  // real light: two cool keys from the well, the ring’s glow, a warm fill
+  const keyLight = new T.SpotLight(0xdfe8ff, 260, 26, 0.62, 0.6, 2)
+  keyLight.position.set(1.2, H - 0.2, -0.8)
+  keyLight.target.position.set(0, 0, 0)
+  keyLight.castShadow = Boolean(renderer)
+  keyLight.shadow.mapSize.set(high ? 2048 : 1024, high ? 2048 : 1024)
+  keyLight.shadow.bias = -0.0004
+  keyLight.shadow.radius = 4
+  scene.add(keyLight, keyLight.target)
+  const ringLight = new T.PointLight(0x9fd0ff, 14, 9, 2)
+  ringLight.position.set(0, 0.6, 0)
+  scene.add(ringLight)
+  scene.add(new T.HemisphereLight(0x8aa0c4, 0x10141c, 0.32))
+  if (renderer) {
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = T.PCFSoftShadowMap
+  }
+
+  const walkable = (x, z) => Math.hypot(x, z) < R - 1.05 || (Math.abs(x) < DOOR.w / 2 - 0.2 && z > 0 && z < DOOR.z)
+  return {
+    scene, camera, spots,
+    bounds: [-R, R, -R, DOOR.z],
+    walkable,
+    emitter: { position: new T.Vector3(0, 0, 0), radius: RING, light: ringLight },
+    dispose() {
+      mirror.dispose()
+      env.dispose()
+    },
+  }
+}
