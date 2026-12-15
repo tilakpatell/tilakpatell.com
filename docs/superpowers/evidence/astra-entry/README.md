@@ -26,7 +26,7 @@ Both WebP frames are 3840 × 2160. The [orbital shot](orbit-4k.webp) uses the fu
 
 [Watch the three-second orbital camera move](orbit-4k.mp4). The camera pulls back from the hull. The offline render uses the 770,887 triangles of the instanced ship, with light baked from the orbital shot and a separate sky. FFprobe reports 72 silent H.264 frames at 3840 × 2160 and 24 fps in 907,995 bytes. These staged shots show the source assets and framing. They do not measure gameplay frame rate.
 
-For an in-game film, run the development server and use `OUT=/tmp/astra-film node scripts/descent-film.mjs --4k --ship destroyer --capital hover`. Use `--capital setdown` to request the full landing, or omit the two ship options for the standard descent. The script checks the drawing buffer and writes full-size PNGs and a silent H.264 film in a new folder per take. It requires Chromium and FFmpeg.
+For an in-game film, run the development server and use `OUT=/tmp/astra-film node scripts/descent-film.mjs --4k --ship destroyer --capital hover`. Use `--capital setdown` to request the full landing, or omit the two ship options for the standard descent. The script checks the drawing buffer, all three entry shots, the first Astra draw on generated planets and the actual arrival mode. A setdown that becomes a hover stops the export. A successful take writes full-size PNGs and a silent H.264 film in a new folder per take. It requires Chromium and FFmpeg.
 
 ## Hull and lighting
 

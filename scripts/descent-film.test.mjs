@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertPicture, capturePlan, encodeArgs, frameTime } from './descent-film.mjs';
+import { assertArrival, assertPicture, capturePlan, encodeArgs, frameTime } from './descent-film.mjs';
 
 describe('the descent film', () => {
   it('keeps the diagnostic run at its original size and pace', () => {
@@ -28,6 +28,17 @@ describe('the descent film', () => {
     expect(() => assertPicture({ ...full, height: 1080 })).toThrow();
     expect(() => assertPicture({ ...full, ratio: 0.7 })).toThrow();
     expect(() => assertPicture(null)).toThrow();
+  });
+
+  it('checks the three camera angles, first draw and actual landing before encoding', () => {
+    const shots = new Set(['wide', 'cloud', 'site']);
+    const plan = { capital: 'setdown', kind: 'rock', film: true };
+    const landed = { arrival: { kind: 'setdown' }, drawn: true };
+    expect(() => assertArrival(plan, shots, landed)).not.toThrow();
+    expect(() => assertArrival(plan, shots, { ...landed, arrival: { kind: 'hover' } })).toThrow(/hover/);
+    expect(() => assertArrival(plan, shots, { ...landed, drawn: false })).toThrow(/draw/);
+    expect(() => assertArrival(plan, new Set(['site']), landed)).toThrow(/wide/);
+    expect(() => assertArrival({ film: true, kind: 'rogue' }, shots, { drawn: null })).not.toThrow();
   });
 
   it('encodes the numbered frames at the same rate, in BT.709 for web playback', () => {

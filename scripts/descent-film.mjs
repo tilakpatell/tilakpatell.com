@@ -108,11 +108,25 @@ function readFrame() {
     way: shown(document.querySelector('.way-cover')),
     gl: document.querySelector('main [data-gl]')?.dataset.gl ?? null,
     picture: canvas && { width: Math.min(canvas.width, canvas.clientWidth), height: Math.min(canvas.height, canvas.clientHeight), ratio: rt.current?.world?.drawnRatio?.() ?? rt.gfx.ratio },
-    flight: f ? { phase: f.landing?.phase ?? null, arriving: f.landing?.arriving?.() ?? null, arrival: f.landing?.arrival?.() ?? null, alt: f.ship ? Math.round(f.ship.alt ?? f.ship.y ?? 0) : null } : null,
+    flight: f ? { drawn: f.hosted?.drawn?.() ?? null, phase: f.landing?.phase ?? null, arriving: f.landing?.arriving?.() ?? null, arrival: f.landing?.arrival?.() ?? null, alt: f.ship ? Math.round(f.ship.alt ?? f.ship.y ?? 0) : null } : null,
   };
 }
 
-async function capture(page, { film, span, capital }, out) {
+// A berth can be unsafe. Check what actually flew, even if the router
+// still holds the original request. A cold start can also lose the shots.
+export function assertArrival({ capital, kind, film }, shots, flight) {
+  const actual = flight.arrival?.kind;
+  if (capital && actual !== capital) throw new Error(`Requested ${capital}, got ${actual ?? 'no arrival'}`);
+  if (!film) return;
+  for (const name of ['wide', 'cloud', 'site']) {
+    if (!shots.has(name)) throw new Error(`Missing ${name} shot`);
+  }
+  if (kind === 'rock' && !flight.drawn) throw new Error('No first Astra draw');
+}
+
+async function capture(page, plan, out) {
+  const { film, span, capital } = plan;
+  const shots = new Set();
   if (film) {
     // The flight normally leaves room for the navigation bar. Give it the full
     // frame and retain the runtime’s fading snapshot through the handover.
@@ -131,7 +145,9 @@ async function capture(page, { film, span, capital }, out) {
     if (film && n) await page.clock.fastForward(at - frameTime(n - 1));
     const s = await page.evaluate(readFrame);
     if (s.card) card++;
+    if (s.dive?.shot) shots.add(s.dive.shot);
     if (flew === null && /#\/fly\//.test(s.hash) && s.gl === 'on' && !s.veil && !s.cover && s.flight) {
+      assertArrival(plan, shots, s.flight);
       flew = at;
       if (capital && !(await page.evaluate((mode) => window.history.state?.usr?.capital === mode, capital))) throw new Error('The chosen destroyer entry was lost');
     }
