@@ -82,6 +82,14 @@ export function planOf(station) {
   const room = (rid, kind, name, x0, z0, w, d, h, more = {}) => rooms.push({ id: rid, kind, name, section: 'deck', x: x0 + w / 2, z: z0 + d / 2, w, d, y: 0, h, ...more });
   const door = (did, a, b, x, z, w = DOOR.wide, more = {}) => doors.push({ id: did, a, b, x, z, axis: 'x', w, h: DOOR.h, kind: 'slide', ...more });
   const names = HALLS[id];
+  // (a station whose rooms are all its own, home/index.js’s `plan`: no spine under it)
+  const own = station.plan?.() ?? null;
+  if (own) {
+    for (const r of own.rooms) room(r.id, r.kind, r.name, r.x0, r.z0, r.w, r.d, r.h, r.more ?? {});
+    for (const d of own.doors) doors.push({ id: d.id, a: d.a, b: d.b, x: d.x, z: d.z, axis: d.axis ?? 'x', w: d.w, h: d.h ?? DOOR.h, kind: d.kind ?? 'slide' });
+  }
+  if (!own) spine();
+  function spine() {
   room('bay', 'bay', 'Hangar bay', -BAY.w / 2, 0, BAY.w, BAY.d, BAY.h);
   room('lobby', 'lobby', 'Lift lobby', -LOBBY.w / 2, -LOBBY.d, LOBBY.w, LOBBY.d, LOBBY.h);
   door('bay-lobby', 'bay', 'lobby', 0, 0);
@@ -99,7 +107,8 @@ export function planOf(station) {
     at: Object.freeze({ bay: box(-BAY.w / 2, 0, BAY.w, BAY.d, BAY.h), lobby: box(-LOBBY.w / 2, -LOBBY.d, LOBBY.w, LOBBY.d, LOBBY.h), hall: box(-hall.w / 2, hz, hall.w, hall.d, hall.h), screen: box(-ROOM.w / 2, hz - ROOM.d, ROOM.w, ROOM.d, ROOM.h) }),
     GRID,
   });
-  const pad = { room: 'bay', x: 0, z: BAY.d / 4 + GRID, yaw: Math.PI };
+  }
+  const pad = own?.pad ?? { room: 'bay', x: 0, z: BAY.d / 4 + GRID, yaw: Math.PI };
   const spots = { pad: { room: 'bay', x: pad.x, z: pad.z } };
   for (const r of rooms) if (r.id !== 'bay') spots[r.id] = { room: r.id, x: r.x, z: r.z };
   return {
@@ -183,13 +192,18 @@ export function homeThingsOf(id, plan = homeInteriorOf(id), station = stationOf(
     return { x, z, yaw };
   };
 
-  // ── the bay: the station’s sign over the lobby’s door, the light along the floor to it ──
-  panels.push({ id: 'bay-sign', style: 'sign', room: 'bay', x: 0, y: 8.2, z: B.bay.z0 + outOf(B.bay), yaw: 0, w: 18, h: 4.5, slot: 'sign' });
-  const pad = plan.starts.rebel;
-  const guide = [{ x0: -0.25, z0: B.bay.z0 + 0.6, x1: 0.25, z1: pad.z - 7.5 }];
-  // ── the lobby: the way on, over the hall’s door ──
-  panels.push({ id: 'lobby-way', style: 'way', room: 'lobby', x: 0, y: 3.95, z: B.lobby.z0 + outOf(B.lobby), yaw: 0, w: 7, h: 1.4, slot: 'way' });
-  guide.push({ x0: -0.25, z0: B.lobby.z0 + 0.6, x1: 0.25, z1: B.lobby.z1 - 0.6 });
+  // (a station with a plan of its own stands on no spine: what the spine hangs in its rooms is not hung)
+  const spine = !station.plan;
+  const guide = [];
+  if (spine) {
+    // ── the bay: the station’s sign over the lobby’s door, the light along the floor to it ──
+    panels.push({ id: 'bay-sign', style: 'sign', room: 'bay', x: 0, y: 8.2, z: B.bay.z0 + outOf(B.bay), yaw: 0, w: 18, h: 4.5, slot: 'sign' });
+    const pad = plan.starts.rebel;
+    guide.push({ x0: -0.25, z0: B.bay.z0 + 0.6, x1: 0.25, z1: pad.z - 7.5 });
+    // ── the lobby: the way on, over the hall’s door ──
+    panels.push({ id: 'lobby-way', style: 'way', room: 'lobby', x: 0, y: 3.95, z: B.lobby.z0 + outOf(B.lobby), yaw: 0, w: 7, h: 1.4, slot: 'way' });
+    guide.push({ x0: -0.25, z0: B.lobby.z0 + 0.6, x1: 0.25, z1: B.lobby.z1 - 0.6 });
+  }
 
   // ── the hall, the station’s own ──
   // (a thing to use, homeDo.js: where you stand, what you face, what the prompt says E does there)
@@ -202,17 +216,26 @@ export function homeThingsOf(id, plan = homeInteriorOf(id), station = stationOf(
   station.things(tools);
   // ── the lobby’s directory of the site’s pages, each a step away (the design’s part G, 5): on its west wall, where
   // the station has not hung its own (homeWords.js’s `directory`, every station’s) ──
-  if (!panels.some((p) => p.slot === 'directory')) panel('directory', 'lobby', 'w', (B.lobby.z0 + B.lobby.z1) / 2, { y: 2.5, w: 3.4, h: 2.6 });
+  if (spine && !panels.some((p) => p.slot === 'directory')) panel('directory', 'lobby', 'w', (B.lobby.z0 + B.lobby.z1) / 2, { y: 2.5, w: 3.4, h: 2.6 });
   // ── its things to do (homeDo.js), and their board on the lobby’s east wall (not the bay’s: by the
   // ship E is the way back aboard, dockScene.js’s BOARD) ──
   const todo = station.todo?.(tools) ?? [];
   let board = null;
-  if (todo.length) {
+  if (todo.length && spine) {
     const [x, z] = onWall(B.lobby, 'e', B.lobby.z0 + BOARD.z, outOf(B.lobby));
     board = { room: 'lobby', x, y: BOARD.y, z, yaw: YAW.e, w: BOARD.w, h: BOARD.h };
     usable('board', 'lobby', [x - BOARD.stand, z], [x, z], { verb: 'Read', sign: 'Things to do' });
   }
 
+  if (!spine) {
+    // (its own way into its page: where it says its screen is, a wall it faces north to, homePlan.js’s SCREEN’s size)
+    const s = station.screen;
+    if (s) {
+      panels.push({ id: 'screen', style: 'screen', room: s.room, x: s.x, y: s.y, z: s.z, yaw: 0, w: SCREEN.w, h: SCREEN.h, slot: 'screen' });
+      spots.push({ id: 'screen', kind: 'page', room: s.room, x: s.x, z: s.z + SCREEN.stand, px: s.x, pz: s.z, reach: SCREEN.reach, slot: 'screen' });
+    }
+    return { props, panels, spots, solids, guide, todo, board };
+  }
   // ── the screen room: the page on its north wall, two seats before it ──
   const S = B.screen;
   const sz = S.z0 + outOf(S);

@@ -148,6 +148,18 @@ it('uses both stellar discs and clears the absent companion when the system chan
   b.dispose();
 });
 
+it('gives a generated world no night fill, as Astra gives none, and leaves a painted world its own', () => {
+  const made = buildBody(planetLook(row), { tier: 'high' });
+  const painted = buildBody('hoth', { tier: 'high' });
+  const frag = made.surface.material.fragmentShader;
+  expect(frag).toContain('vec3 nightSky = 0. * NIGHT_LIGHT *');
+  expect(frag).toContain('col += s.alb * (nightSky);');
+  expect(frag).not.toMatch(/0\.018 \+ nightSky|0\.012 \+ nightSky|0\.0024|\.155 \* NIGHT_LIGHT/);
+  expect(painted.surface.material.fragmentShader).toContain('col += s.alb * (0.018 + nightSky);');
+  made.dispose();
+  painted.dispose();
+});
+
 it('lights a generated world the same way on every level and leaves painted surfaces alone', () => {
   for (const tier of ['low', 'mid', 'high', 'ultra']) {
     for (const look of ['hoth', planetLook(row)]) {

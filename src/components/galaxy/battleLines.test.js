@@ -15,7 +15,7 @@ const exchangesOf = (crew) => {
 };
 
 describe('the crews’ battle lines', () => {
-  it('are the four crews’', () => {
+  it('are the five crews’', () => {
     expect(Object.keys(BATTLE_LINES).sort()).toEqual(CREWS.map((c) => c.id).sort());
   });
   it('have every battle key for both sides in every crew, the ask for either, and the Hutts’ for a front, a win and a loss', () => {

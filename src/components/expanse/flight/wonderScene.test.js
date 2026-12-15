@@ -99,13 +99,34 @@ describe('the wonders drawn', () => {
     expect(m.count + meshes[1].count).toBeGreaterThan(0);
     expect(adopted).toContain(meshes[1].material);
     expect(meshes[1].material.vertexColors).toBe(true);
-    // (the low tier, and a load that fails, keep the shapes)
-    const low = createWonders(new THREE.Group(), { spec, heightAt: () => FLAT, tier: 'low', load: () => { throw new Error('asked'); } });
+    // (a load that fails keeps the shape)
     const failed = createWonders(new THREE.Group(), { spec, heightAt: () => FLAT, tier: 'mid', load: () => Promise.reject(new Error('404')) });
     await new Promise((r) => setTimeout(r, 0));
     w.dispose();
-    low.dispose();
     failed.dispose();
+  });
+
+  it('draws the light copy near and far on the low tier, never the code-built shape', async () => {
+    const plan = wondersOf(spec);
+    const kind = plan.kinds.map((k) => k.kind).find((k) => MODELLED.includes(k));
+    if (!kind) return;
+    const scene = new THREE.Group();
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(4, 2, 1), new THREE.MeshStandardMaterial()));
+    const asked = [];
+    const root = new THREE.Group();
+    const low = createWonders(root, { spec, heightAt: () => FLAT, tier: 'low', load: (url) => (asked.push(url), Promise.resolve({ scene })) });
+    low.update({ x: 0, y: 300, z: 0 }, 0.016);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).toContain(lightUrl(kind));
+    expect(asked).not.toContain(`/models/flight/wonders/${kind}.glb`);
+    const names = [];
+    root.traverse((o) => o.isInstancedMesh && o.name.startsWith(`wonder-${kind}-`) && names.push(o.name));
+    expect(names).toEqual([`wonder-${kind}-light`]);
+    low.update({ x: 1, y: 300, z: 0 }, 0.016);
+    let drawn = 0;
+    root.traverse((o) => o.name === `wonder-${kind}-light` && (drawn = o.count));
+    expect(drawn).toBeGreaterThan(0);
+    low.dispose();
   });
 });
 

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { Hud, Menu, MenuItem, Objective, PlayersChip, Prompt, Stick, Toast, TouchButton, ViewItem, far } from '../../../runtime/hud';
+import { Hud, LookPad, Menu, MenuItem, Objective, PlayersChip, Prompt, Stick, Toast, TouchButton, ViewItem, far } from '../../../runtime/hud';
 import { WorldMenuItem } from '../../universe/shared/afoot';
 import { SEAT_WORDS, VIEW_WORDS } from '../../../lib/viewMode';
 import { firstNow, listen as onView, turn as turnView } from './viewNews';
@@ -42,7 +42,7 @@ import { TOUCH_WORDS } from './landing';
 // the one store (./viewNews.js), read in a part of its own (ViewSwitch) so
 // the HUD itself keeps no state.
 //
-//   <FlightHud name way planets onPlanet toast numbers touch onStick onThrottle map shared onShared online landing onLanding />
+//   <FlightHud name way planets onPlanet toast numbers touch onStick onLook onThrottle map shared onShared online landing onLanding />
 //   shared: { build, unbuild, others, allies } | null; onShared('build' | 'unbuild'); online: { on, onJoin }
 //   landing: { phase, can: { land, out, in, takeoff, leave }, back: { dist } | null, ship,
 //     crew: { who, mate, armed } | null (on foot: X Play the other one, F Fire the portal gun) } | null;
@@ -54,7 +54,7 @@ function ViewSwitch({ walking }) {
   return <ViewItem view={first ? 'first' : 'third'} onToggle={turnView} words={walking ? VIEW_WORDS : SEAT_WORDS} />;
 }
 
-export default function FlightHud({ name, way, planets = [], onPlanet, toast, contact = null, numbers, touch = false, onStick, onThrottle, map = null, shared = null, onShared, online = null, landing = null, onLanding, harvest = null, menu = null, seismic = false }) {
+export default function FlightHud({ name, way, planets = [], onPlanet, toast, contact = null, numbers, touch = false, onStick, onLook = null, onThrottle, map = null, shared = null, onShared, online = null, landing = null, onLanding, harvest = null, menu = null, seismic = false }) {
   const phase = landing?.phase ?? 'fly';
   const can = landing?.can ?? {};
   const take = shared?.unbuild ? <Prompt k="X" verb="Take down" thing="your turret" touch={touch} onClick={() => onShared('unbuild')} /> : null;
@@ -130,6 +130,8 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, co
         arriving ? null : (
         <div className="fly-thumbs">
           <Stick className="fly-stick" label={phase === 'walk' ? FOOT_WORDS.walk : 'Fly'} onMove={onStick} />
+          {/* (on foot, the look pad beside the stick: the thumb turns you as the mouse does, lib/footCamera.js) */}
+          {phase === 'walk' && onLook && <LookPad className="fly-lookpad" onLook={onLook} />}
           {/* (gone on foot: a button held as you step out lets go as it goes) */}
           {phase !== 'walk' && (
             <div className="fly-throttle">

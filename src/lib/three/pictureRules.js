@@ -1,7 +1,8 @@
 // The one picture's numbers (docs/decisions/2026-12-14-one-picture-every-world.md):
 // what every world that joins the picture (./picture.js, ./pictureNodes.js)
 // is lit and exposed by, so no world sets a brightness of its own. Pure: no
-// three, so the numbers are pinned in tests and proved in
+// three (the device's table is its one import beside the film), so the
+// numbers are pinned in tests and proved in
 // proofs/Proofs/Picture.lean.
 //
 // One exposure. SUN is the key's full strength, the universe map's own
@@ -45,6 +46,7 @@
 //     level face (its irradiance over π), its mean round the horizon, and the horizon toward the
 //     sun (a lobe of cos^LOBE of the bearing off it)
 
+import { BUDGETS } from '../device';
 import { exposureOf, filmInverse } from './filmTone';
 
 export const SUN = 2.35;
@@ -77,16 +79,19 @@ export function groundLight({ albedo = 0.2, key = 0, sinEl = 0, skyUp = 0 } = {}
 export const airSigma = (visibility) => (visibility > 0 && Number.isFinite(visibility) ? KOSCHMIEDER / visibility : 0);
 export const airThrough = (d, sigma) => Math.exp(-Math.max(0, sigma) * Math.max(0, d));
 
-// The key's shadow: one map round what the camera follows. A weaker chip
-// gets a smaller map over a smaller square, so its texel stays near High's:
-// the same shadow, less of it.
-const SHADOW = { ultra: { size: 4096, span: 160 }, high: { size: 2048, span: 120 }, mid: { size: 1024, span: 80 }, low: { size: 1024, span: 60 } };
+// The key's shadow: one map round what the camera follows. Its size is the
+// device row's (lib/device.js's BUDGETS.shadowMap: what the visitor's video
+// setting and every other reader go by, 4,096 down to 512); the square it
+// covers is the picture's, and shrinks with it so a texel stays near High's
+// 12 cm: the same shadow, less of it. Low's 512 over 40 m is 16 cm.
+const SPAN = { ultra: 160, high: 120, mid: 80, low: 40 };
 export const texelOf = (span, size) => (2 * span) / size;
 export const snapTo = (v, texel) => Math.round(v / texel) * texel;
 export function shadowPlan(tier, span = null) {
-  const row = SHADOW[tier] ?? SHADOW.high;
-  const s = span > 0 ? Math.min(span, row.span * 4) : row.span;
-  return { size: row.size, span: s, texel: texelOf(s, row.size) };
+  const level = SPAN[tier] ? tier : 'high';
+  const size = BUDGETS[level].shadowMap;
+  const s = span > 0 ? Math.min(span, SPAN[level] * 4) : SPAN[level];
+  return { size, span: s, texel: texelOf(s, size) };
 }
 
 const ENV = { ultra: 256, high: 128, mid: 64, low: 32 };
