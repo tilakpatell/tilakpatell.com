@@ -136,7 +136,9 @@ export function urlIn(value) {
 export const TRUSTED = ['OWNER', 'MEMBER', 'COLLABORATOR'];
 export const trusted = (issue) => TRUSTED.includes(issue.author_association ?? issue.authorAssociation) || /^github-actions(\[bot\])?$/.test(issue.user?.login ?? issue.author?.login ?? '');
 
-export const repoName = () => process.env.GITHUB_REPOSITORY ?? gh('repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner');
+// owner/name: the Actions run's, else this checkout's origin (no GraphQL: a cloud session's gh has none), else gh's
+export const ownerName = (url) => String(url ?? '').trim().match(/github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/)?.[1] ?? null;
+export const repoName = () => process.env.GITHUB_REPOSITORY ?? quietly(() => ownerName(git(REPO, 'remote', 'get-url', 'origin')), 'origin') ?? gh('repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner');
 
 // The open issues with a label, through the REST API (it has author_association).
 export function labelled(label, repo = repoName()) {
