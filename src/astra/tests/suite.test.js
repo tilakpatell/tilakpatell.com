@@ -34,6 +34,7 @@ export const SUITE = [
   'drainage.mjs',
   'dustlight.mjs',
   'earth-grid.mjs',
+  'dunes.mjs',
   'elevate-baseline.mjs',
   'eruption.mjs',
   'flight.mjs',

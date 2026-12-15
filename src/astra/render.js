@@ -100,6 +100,8 @@ export async function renderer(canvas,host={}){
  const airAtlas=elevated('air')?createAirAtlas(T,gl.capabilities.maxTextureSize):null
  if(airAtlas)for(const k of ['uAirTable','uAirAbs','uAirOzone','uAirBase'])u[k]=uniform(0)
  if(elevated('clouds'))for(const k of ['uAirFrame','uCloudTaps'])u[k]=uniform(k==='uCloudTaps'?2:0)
+ // Elevation 'dunes': the world's share of sand sea (terrain.js's reliefUniforms).
+ if(elevated('dunes'))u.uReliefSand=uniform(0)
  const basis=uniform(new T.Matrix3()),planet=uniform(new T.Matrix3())
  u.uInv.value=new T.Matrix3()
  u.uContours.value=new Float32Array([3.1,1,7.4,.46,16.2,.23,41.9,.121,116,.065,234,.031,562,.014])
