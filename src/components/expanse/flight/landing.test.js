@@ -704,3 +704,21 @@ describe('the pair out on foot: the other one of the crew beside you (lib/pair.j
     expect(r.landing.mateAt()).toEqual(me);
   });
 });
+
+describe('the Star Destroyer on a dry site', () => {
+  it('disembarks and reboards by the hull’s side and can only lift to orbit', () => {
+    const r = rig();
+    r.landing.parkAt({ ...r.ship, y: FLAT + LAND.rest, capital: true });
+    expect(r.landing.info().can).toMatchObject({ rise: false, takeoff: true, out: true });
+    r.step(0.1, { press: ['KeyS', 'KeyR'], touch: 1 });
+    expect(r.landing.phase).toBe('down');
+    expect(r.landing.rise()).toBe(false);
+    expect(r.landing.out()).toBe(true);
+    r.step(0.1);
+    expect(Math.abs(r.landing.at()[0])).toBeGreaterThan(480);
+    expect(r.landing.board()).toBe(true);
+    expect(r.landing.takeoff()).toBe(true);
+    expect(r.until('leave')).toBe('leave');
+    expect(r.ship.y).toBeGreaterThan(FLAT + 800);
+  });
+});
