@@ -1,13 +1,21 @@
 // A 128 m neighbourhood in the flight's chart, independent of render origin.
 // Stamp the waterline itself, including vertical sides of instanced rocks.
 // Terrain skirts close cracks between leaves and aren't actual banks.
+// A sea also keeps a wider, coarser chart of its bed alone (FAR: 512 m at 2 m a texel), so the
+// shallows and their colour reach the whole beach in view, not only the water round the ship.
+//
+//   liquidContact(scene, level, { depth, width, n, bank }?) → { texture, centre, width, update(x, z) }
 import * as T from 'three';
 
-const N = 256, WIDTH = 128, STEP = WIDTH / N;
-const PAD = WIDTH / 2 + 4;
 export const BED_LIMIT = 12; // metres. Below this the deep pigment dominates.
+export const NEAR = { width: 128, n: 256 };
+export const FAR = { width: 512, n: 256 };
 
-export function liquidContact(scene, level, { depth = false } = {}) {
+export function liquidContact(scene, level, { depth = false, width: WIDTH = NEAR.width, n: N = NEAR.n, bank = true } = {}) {
+  const STEP = WIDTH / N;
+  const PAD = WIDTH / 2 + 4;
+  // (the chart is redrawn when the ship has crossed an eighth of it: 16 m for the near one)
+  const SNAP = WIDTH / 8;
   const stride = depth ? 2 : 1;
   const data = new Uint8Array(stride * N * N);
   const texture = new T.DataTexture(data, N, N, depth ? T.RGFormat : T.RedFormat);
@@ -37,6 +45,7 @@ export function liquidContact(scene, level, { depth = false } = {}) {
     }
   }
   function cut(u, v, w) {
+    if (!bank) return;
     p.lerpVectors(u, v, (level - u.y) / (v.y - u.y));
     q.lerpVectors(u, w, (level - u.y) / (w.y - u.y));
     stamp(p, q);
@@ -98,15 +107,17 @@ export function liquidContact(scene, level, { depth = false } = {}) {
     }
   }
   return {
-    texture, centre,
+    texture, centre, width: WIDTH,
     update(x, z) {
-      const cx = Math.round(x / 16) * 16, cz = Math.round(z / 16) * 16;
+      const cx = Math.round(x / SNAP) * SNAP, cz = Math.round(z / SNAP) * SNAP;
       const root = scene.children.find(o => o.name === 'flight-ground');
       const parts = [];
       let key = cx + '/' + cz;
       for (const o of root?.children ?? []) {
         if (!o.visible) continue;
         if (o.isInstancedMesh && o.name === 'flight-rock') {
+          // (a rock stands in the bank's chart alone: the bed's is the ground's)
+          if (!bank) continue;
           key += '/r' + o.id + ':' + o.instanceMatrix.version;
         } else {
           if (o.material?.name !== 'flight-ground') continue;

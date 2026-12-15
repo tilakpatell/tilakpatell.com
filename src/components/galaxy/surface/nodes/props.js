@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, cameraPosition, clamp, dot, float, floor, fract, length, modelWorldMatrix, normalWorldGeometry, normalize, positionGeometry, pow, select, sin, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, cameraPosition, mix, normalView, positionViewDirection, clamp, dot, float, floor, fract, length, modelWorldMatrix, normalWorldGeometry, normalize, positionGeometry, pow, select, sin, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { asNode, instanceMatrixOf, onLight, wrap } from '../../../../lib/three/hookNodes';
 
 // ── the towers' windows ──
@@ -113,4 +113,21 @@ export function shaftMaterial(color, strength) {
   material.colorNode = u.uColor.mul(edge).mul(along).mul(fade).mul(u.uK);
   material.opacityNode = float(1);
   return shown(material, u);
+}
+
+// a flame's own look, for an open cone: yellow-white at its root, its colour
+// up it and gone at its tip, and soft where its side turns from the eye (a
+// flat colour three times over with a hard outline read as a cone of orange
+// card, not fire); `heat` its colour's multiple, enough for the bloom and no
+// more: the fire's real light, beside it, lights what is round it
+// (the node renderer's kit's `flame`; the classic renderer's, the same sums in GLSL, is
+// ../props/shaders.js's)
+export function flameMaterial(color, heat = 1.5) {
+  const m = new MeshBasicNodeMaterial({ toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const up = uv().y; // (0 at the cone's root, 1 at its tip)
+  const along = smoothstep(0, 0.12, up).mul(pow(up.oneMinus(), 1.4));
+  const edge = pow(abs(dot(normalView, positionViewDirection)), 1.5);
+  const tint = mix(vec3(new THREE.Color(color)), vec3(1, 0.86, 0.6), pow(up.oneMinus(), 3).mul(0.6));
+  m.colorNode = tint.mul(along).mul(edge).mul(heat);
+  return m;
 }

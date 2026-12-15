@@ -22,7 +22,4 @@ export function knockForce(e, crash) {
   return Math.max(0, speed) * KNOCK_MASS;
 }
 
-export function atLeast(feel, k) {
-  const has = feel.state().trauma;
-  if (k > has) feel.trauma(k - has);
-}
+export { shakeAtLeast as atLeast } from '../universe/shared/rig'; // (every map's: universe/speedLook.js)

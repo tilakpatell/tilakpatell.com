@@ -1,0 +1,63 @@
+// Elevations: optional lifts above Astra's baseline picture. Every one is off
+// unless the page asks for it, and with all off the assembled shader text and
+// the CPU height function are those of the baseline commit (a9405ee); the
+// test tests/elevate-baseline.mjs holds that.
+//
+// Asking: the page's ?elevate=plates,relief (or ?elevate=all), or a host that
+// sets globalThis.__ASTRA_ELEVATE__ (a comma list or an array) before Astra's
+// modules load. Both are read once, here, when this module is first imported.
+//
+// Using: choose text or a code path in JavaScript,
+//   elevated('relief') ? NEW : OLD
+// never with a preprocessor switch, so the off text stays byte-equal.
+// Shader strings built when a module loads see the switches as they stood at
+// that moment: a test that wants a module's elevated text sets
+// globalThis.__ASTRA_ELEVATE__ before its first import of that module (or
+// imports it again under a new query string). setElevations() changes what
+// elevated() answers from then on, which is enough for per-call CPU paths.
+//
+// Height is a world property. An elevation that moves the ground changes it
+// on every quality level and in the CPU twin together, and adds its name to
+// TERRAIN_ELEVATIONS so terrainVersion() names the ground a save stands on.
+export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars'])
+// Elevations that change the height function. A lane adds its name here in
+// the commit that first moves the ground.
+export const TERRAIN_ELEVATIONS=[]
+const on=Object.create(null)
+for(const name of ELEVATIONS)on[name]=false
+function names(value){
+ if(value==null||value===false)return []
+ const list=(Array.isArray(value)?value:String(value).split(',')).map(v=>String(v).trim().toLowerCase()).filter(Boolean)
+ if(list.includes('all'))return [...ELEVATIONS]
+ const known=list.filter(v=>ELEVATIONS.includes(v))
+ if(known.length<list.length&&globalThis.console)console.warn('Astra: unknown elevation ignored: '+list.filter(v=>!ELEVATIONS.includes(v)).join(', '))
+ return known
+}
+export function setElevations(list){
+ const next=names(list)
+ for(const name of ELEVATIONS)on[name]=next.includes(name)
+ return elevations()
+}
+export function elevated(name){
+ const state=on[name]
+ if(state===undefined)throw new Error('Unknown elevation: '+name)
+ return state
+}
+export function elevations(){return ELEVATIONS.filter(name=>on[name])}
+// 0 is the baseline ground. Any other value names the set of ground-moving
+// elevations in force, so two players compare one number.
+export function terrainVersion(){
+ let version=0
+ for(const name of TERRAIN_ELEVATIONS)if(on[name])version|=1<<ELEVATIONS.indexOf(name)
+ return version
+}
+function requested(){
+ const out=[]
+ try{out.push(...names(globalThis.__ASTRA_ELEVATE__))}catch{}
+ try{
+  const search=globalThis.location&&globalThis.location.search
+  if(search)for(const v of new URLSearchParams(search).getAll('elevate'))out.push(...names(v))
+ }catch{}
+ return out
+}
+setElevations(requested())

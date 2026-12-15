@@ -36,6 +36,8 @@
 //     starts (sizes)
 //   createBayFx({ map, reduced }) → {
 //     carry(d): the root moved by how far the bay has gone ([x, y, z])
+//     into(parent | null): the root under another holder than the map (a station's own space, hangarRun.js's
+//       stage: what is thrown in the map's units is drawn there), or back under the map
 //     skid({ at, dir, speed, size, floor, k }, dt): sparks thrown this frame (nothing with less motion)
 //     hoist({ at, size, up, lit, colour } | null): the deck plate under a ship whose seat is at `at` (the
 //       floor), `up` of the way up (0 … 1), ringed `lit` (0 … 1) in `colour`
@@ -211,6 +213,10 @@ export function createBayFx({ map, reduced = false }) {
   return {
     carry(d) {
       root.position.set(d[0], d[1], d[2]);
+    },
+    into(parent) {
+      const to = parent ?? map;
+      if (root.parent !== to) to.add(root);
     },
     skid(o, dt) {
       if (reduced || !o) return;

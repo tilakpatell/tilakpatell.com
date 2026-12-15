@@ -49,6 +49,10 @@ export const ISLAND = {
     'scripts/lib/fly-weigh.test.mjs',
     // (the check that nothing placed on a generated planet floats)
     'scripts/ground-seat-check.mjs',
+    // (the way out's check, and its judge: one flight up, one ship drawn throughout)
+    'scripts/fly-exit-check.mjs',
+    'scripts/lib/fly-exit.mjs',
+    'scripts/lib/fly-exit.test.mjs',
     // (the generated arrivals' check, and its matrix and gates)
     'scripts/fly-arrival-check.mjs',
     'scripts/lib/fly-arrival.mjs',
@@ -64,6 +68,7 @@ export const ISLAND = {
     'scripts/fixtures/planet-look-sheet.js',
     'scripts/flight-sky-shot.mjs',
     'scripts/flight-shore-shot.mjs',
+    'scripts/flight-sea-shot.mjs',
     'scripts/flight-ground-life-shot.mjs',
     'scripts/flight-survey-shot.mjs',
     // (the flight's height field read beside Astra's own for one seed, and the flight's rows drawn by
@@ -125,11 +130,14 @@ export const ISLAND = {
     // the way back from a generated planet's flight to its orbit, and its cases
     'src/lib/view.js',
     'src/lib/view.test.js',
+    // the green portal's owners: Rick's gun on a flown planet, and its two carriers
+    'src/lib/three/rickPortalOwners.test.js',
     // its corners' look, and its sheets held to the roles
     'src/theme/themes.js',
     'src/styles/corners.test.js',
     // the flight's proofs, their notes (docs/stack/lean/<Module>.md)
     'docs/stack/lean/Aerial.md',
+    'docs/stack/lean/ClimbOn.md',
     'docs/stack/lean/SeatGap.md',
     'docs/stack/lean/FlightDay.md',
     'docs/stack/lean/FlightLight.md',
