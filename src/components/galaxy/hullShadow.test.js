@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { HULL_SHADOW, createHullShadow } from './hullShadow';
+import { HULL_SHADOW, OPEN, createHullShadow, openShare } from './hullShadow';
 
 const fakeRenderer = () => ({ shadowMap: { enabled: false } });
 
@@ -60,5 +60,23 @@ describe('the galaxy’s hull shadow', () => {
     s.dispose();
     expect(renderer.shadowMap.enabled).toBe(false);
     expect(light.castShadow).toBe(false);
+  });
+
+  it('tells an open sheet from a closed hull, its seams welded', () => {
+    expect(openShare(new THREE.PlaneGeometry(3, 3, 8, 8))).toBeGreaterThan(OPEN);
+    expect(openShare(new THREE.BoxGeometry(1, 1, 1, 4, 4, 4))).toBe(0);
+    expect(openShare(new THREE.SphereGeometry(1, 32, 16))).toBe(0);
+    expect(openShare(new THREE.BoxGeometry(1, 1, 1).toNonIndexed())).toBe(0);
+  });
+
+  it('lets a material only open parts wear cast from both sides, and leaves a closed hull’s alone', () => {
+    const { group, hull } = ship();
+    const fin = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 4, 4), new THREE.MeshStandardMaterial());
+    // (a sheet sharing the hull's material: that material stays one-sided)
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), hull.material);
+    group.add(fin, plate);
+    createHullShadow(fakeRenderer(), key()).follow(group);
+    expect(fin.material.shadowSide).toBe(THREE.DoubleSide);
+    expect(hull.material.shadowSide).toBeNull();
   });
 });

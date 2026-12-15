@@ -10,18 +10,70 @@
 // scene puts it; with no ship to follow the map keeps its last frame, so the
 // shaders the shadow compiled into are never made again.
 //
+// A part modelled as one open sheet (a fin, a wing's skin, a greeble panel)
+// casts nothing under three's default, which draws a one-sided material's back
+// faces into the map: its front is toward the sun. So a material only open
+// parts wear casts from both sides (openShare: the welded edges one triangle
+// owns, OPEN of them or more); a closed hull keeps the back faces, and the acne
+// they spare it. Measured: a 3 m sheet over a slab darkened no pixel by
+// default and 6 to 27% of the frame from both sides (scripts/hull-acne.mjs).
+//
 // The map's size is the level's (HULL_SHADOW, as the map's: 512 on Low to 4,096
 // on Ultra). Measured on a smooth hull and a creased one at those sizes and
 // three sun heights, the framing acnes nowhere and needs no depth offset of a
 // hull's own (scripts/hull-acne.mjs; docs/superpowers/evidence/ship-pbr/).
 //
 //   HULL_SHADOW: the map's size by detail level
+//   openShare(geometry) → the share of its edges (vertices welded by place) that one triangle alone owns
 //   createHullShadow(renderer, key, level) → { follow(group) → framed?, dispose() }
 
 import * as THREE from 'three';
 import { createHeroShadow, heroSignature, heroSphere, shadowRoles } from '../../lib/three/light/heroShadow';
 
 export const HULL_SHADOW = { low: 512, mid: 1024, high: 2048, ultra: 4096 };
+// (a sheet's border is a large share of its edges; a closed hull's few holes, a nozzle's mouth, a tenth of a per cent)
+export const OPEN = 0.02;
+
+const shares = new WeakMap();
+export function openShare(geometry) {
+  if (shares.has(geometry)) return shares.get(geometry);
+  const pos = geometry.attributes.position;
+  const index = geometry.index;
+  const n = index ? index.count : pos.count;
+  // (vertices welded by place, so a UV or normal seam is not a border)
+  const ids = new Map();
+  const id = (i) => {
+    const k = `${Math.round(pos.getX(i) * 1e4)},${Math.round(pos.getY(i) * 1e4)},${Math.round(pos.getZ(i) * 1e4)}`;
+    if (!ids.has(k)) ids.set(k, ids.size);
+    return ids.get(k);
+  };
+  const edges = new Map();
+  for (let t = 0; t + 2 < n; t += 3) {
+    const v = [0, 1, 2].map((j) => id(index ? index.getX(t + j) : t + j));
+    for (let j = 0; j < 3; j++) {
+      const a = v[j];
+      const b = v[(j + 1) % 3];
+      const k = a < b ? `${a}_${b}` : `${b}_${a}`;
+      edges.set(k, (edges.get(k) ?? 0) + 1);
+    }
+  }
+  let alone = 0;
+  for (const c of edges.values()) if (c === 1) alone++;
+  const share = edges.size ? alone / edges.size : 0;
+  shares.set(geometry, share);
+  return share;
+}
+
+// a one-sided material that only open parts wear casts from both sides (once a material is seen on a closed part, never)
+function castBothSides(group) {
+  const open = new Map();
+  group.traverse((o) => {
+    if (!o.isMesh || !o.castShadow) return;
+    const isOpen = openShare(o.geometry) >= OPEN;
+    for (const m of [].concat(o.material)) if (m.side === THREE.FrontSide && m.shadowSide == null) open.set(m, (open.get(m) ?? true) && isOpen);
+  });
+  for (const [m, only] of open) if (only) m.shadowSide = THREE.DoubleSide;
+}
 // (frames between two measures of the same ship: a part still settling, a cloak's glass)
 const AGAIN = 240;
 
@@ -49,6 +101,7 @@ export function createHullShadow(renderer, key, level = 'high') {
           o.castShadow = cast;
           o.receiveShadow = receive;
         });
+        castBothSides(group);
       }
       bounds.frames += 1;
       if (!(bounds.r > 0)) return false;

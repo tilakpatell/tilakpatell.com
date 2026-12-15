@@ -52,6 +52,15 @@ function scene(kind) {
     const g = mergeVertices(new THREE.BoxGeometry(6, 1.2, 1.6, 120, 24, 32).deleteAttribute('normal').deleteAttribute('uv'));
     g.computeVertexNormals();
     root.add(new THREE.Mesh(g, lit()));
+  } else if (kind === 'sheet' || kind === 'sheet-double') {
+    // (a fin or a panel modelled as one sheet over a hull: its front to the sun,
+    // so three's default, the material's back faces into the map, has nothing
+    // of it to draw; 'sheet-double' casts both sides)
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(8, 0.4, 8, 64, 1, 64), lit());
+    const m = lit();
+    if (kind === 'sheet-double') m.shadowSide = THREE.DoubleSide;
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(3, 3).rotateX(-Math.PI / 2).translate(0, 1.5, 0), m);
+    root.add(slab, sheet);
   } else {
     const slab = new THREE.Mesh(new THREE.BoxGeometry(8, 0.4, 8, 64, 1, 64), lit());
     const block = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1, 16, 32, 16).translate(0, 1.2, 0), lit());
@@ -142,7 +151,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await page.waitForFunction(() => globalThis.ready === true);
   const rows = [['shape', 'sun', 'map', 'factor', 'units', 'lit px', 'darkened px', 'share'].join('\t')];
   // the slab's foot: what the shadow covers with no offset, and how much of that each offset leaves lit
-  for (const kind of ['capsule', 'creased', 'block']) {
+  for (const kind of ['capsule', 'creased', 'block', 'sheet', 'sheet-double']) {
     for (const sun of SUNS) {
       for (const size of SIZES) {
         for (const o of OFFSETS) {
