@@ -21,6 +21,33 @@ function held() {
 const quick = (fetch, rest = {}) => createAssetFetch({ fetch, sleep: async () => {}, ...rest });
 
 describe('the site’s asset pool', () => {
+  it('reports each file’s own bytes while it streams and detaches a finished watcher', async () => {
+    let stream;
+    const body = new ReadableStream({ start(c) { stream = c; } });
+    const pool = quick(async () => new Response(body, { headers: { 'content-length': '10' } }));
+    const progress = vi.fn();
+    const p = pool.fetch('/map');
+    const stop = pool.watch(progress);
+    stream.enqueue(new Uint8Array(3));
+    await tick();
+    stream.enqueue(new Uint8Array(4));
+    await tick();
+    expect(progress.mock.calls).toEqual([['/map', 3, 10], ['/map', 7, 10]]);
+    stop();
+    stream.enqueue(new Uint8Array(3));
+    stream.close();
+    expect((await p).byteLength).toBe(10);
+    expect(progress).toHaveBeenCalledTimes(2);
+  });
+
+  it('a broken progress watcher cannot interrupt the download or ask for it again', async () => {
+    const fetch = vi.fn(async () => bytes(5));
+    const pool = quick(fetch);
+    pool.watch(() => { throw new Error('gone'); });
+    expect((await pool.fetch('/map')).byteLength).toBe(5);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it('holds a third request until one of two in flight is done', async () => {
     const h = held();
     const pool = quick(h.fetch, { size: 2 });
