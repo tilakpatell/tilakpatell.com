@@ -25,10 +25,11 @@ The shared world’s check (`RELAY=fake node scripts/online-check.mjs --fly`, tw
 ## What the pictures show
 
 - **High.** The far ground fades into the dome’s own horizon, where before a pale haze met a bluer sky in a band; the rocks below are blued by the 2.5 km of air between, as in a photograph from that height; the sky is deeper. The sand keeps its ripples.
+- **Tatooine** (an authored planet, its painted dome: `dome.js`; `--views low`, 220 m up where it spawns, High; `2026-12-15-developed-tatooine-{before,after}.jpg`; 409 to 421 calls). The dome keeps the colours it was painted in; the sand reads as sand where before it was a washed, near-white cream, and the far dunes meet the sky with no band. The two runs’ heights differ by 18 m (the survey puts the ship at its spawn’s own height).
 - **Low.** A dust event is up in both runs (the same weather): the developed frame is warmer and deeper in the dust, the ship the same.
 
 The landed views (`--views landed,low`) were shot too at noon and dusk, High and Low, and are not kept: landing puts the ship down a little differently each run, and at dusk a sandstorm came up in one run and not the other, so the cameras and the weather did not match.
 
 ## Owed
 
-A graphics chip: nothing here is a chip’s time. The local exposure has no edge-aware filter; a halo at a hull against the sky is to be looked for on a real screen. An authored planet (`/fly/tatooine`, `/fly/hoth`: `dome.js`) is drawn through the chain by the module’s tests only, not yet shot.
+A graphics chip: nothing here is a chip’s time. The local exposure has no edge-aware filter; a halo at a hull against the sky is to be looked for on a real screen. Hoth, and the other authored planets, are not shot.
