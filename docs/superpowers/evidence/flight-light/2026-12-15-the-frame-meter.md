@@ -37,7 +37,11 @@ Made by a scratch script that sets `window.__FLIGHT__.ship` to each view, waits 
 | mustafar | sun | -6.09 | +1.44 |
 | mustafar | anti | -4.39 | +0.93 |
 
-The stops are `FRAME_METER`’s: 0.3 of the distance from −1.3 (a daylit frame: the mean of the noon views level with the horizon over Vaemalo, Selimo, Tatooine and Hoth, −1.26), within −1 and +1.5.
+The stops are `FRAME_METER`’s: 0.3 of the distance from −1.3 (a daylit frame: the mean of the noon views level with the horizon over Vaemalo, Selimo, Tatooine and Hoth, −1.26), within −1 and +1.5 as first set; the table’s stops are those. The meter as it landed opens at most half a stop (below).
+
+## Mustafar, opened a stop and then half
+
+Mustafar, `--views low`, High, `?develop`: the chain alone (`mustafar-before`) and the meter at +1.5 stops’ bound (exposure 2.36, +1.24 stops). Opened that far its black rock read as tan sandstone, and the world’s dark lost: basalt sends back a tenth of the light or less, and a photograph of a lava field keeps it near black. The bound up is half a stop since (`FRAME_METER.up`), the bound down a stop: a dark world and a dark hour lift a little, haze is closed for as a camera would. The pictures were looked at and not kept.
 
 ## What was tried first, and why not
 

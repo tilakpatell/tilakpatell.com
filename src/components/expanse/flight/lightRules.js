@@ -48,12 +48,13 @@ export const METER = { key: 0.62, tilt: 0.35 };
 // Selimo, Tatooine and Hoth at noon, level with the horizon) opens the exposure by `follow` of
 // the stops between, a brighter one closes it, within `down` and `up`, eased in stops as
 // lib/three/filmTone's meter is (its `meteredExposure`, proved in proofs/Proofs/FilmTone.lean
-// with these as variables). Measured from those frames (docs/superpowers/evidence/flight-light/
-// 2026-12-15-the-frame-meter.md): noon moves under a sixth of a stop, dusk opens a third,
-// Mustafar's black rock a stop, a hull over the walker most of one; from 2,600 m over the haze
-// it closes a little over half a stop, as a camera would. Only a share is followed, so a dark
-// world and a dark hour stay darker than day.
-export const FRAME_METER = Object.freeze({ ...FILM_METER, follow: 0.3, down: 1, up: 1.5, every: 0.2, key: 2 ** -1.3 });
+// with these as variables). It opens at most half a stop: a dark world's rock is dark (basalt
+// sends back a tenth of the light or less), and opened a stop Mustafar's read as sandstone
+// (docs/superpowers/evidence/flight-light/2026-12-15-the-frame-meter.md), so a dark world and a
+// dark hour stay darker than day and only lift a little, as an engine's exposure compensation
+// lifts a dark scene less than a bright one is lowered. It closes up to a stop: from 2,600 m over
+// the haze a little over half of one, as a camera would. Noon moves under a sixth of a stop.
+export const FRAME_METER = Object.freeze({ ...FILM_METER, follow: 0.3, down: 1, up: 0.5, every: 0.2, key: 2 ** -1.3 });
 export const frameExposure = ({ light, base, last, dt, reduced = false, meter = FRAME_METER }) =>
   meteredExposure({ key: 2 ** light, full: meter.key, base, last, dt, reduced, meter });
 

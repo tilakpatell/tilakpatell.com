@@ -140,12 +140,15 @@ describe('the frame meter', () => {
     expect(at(0)).toBeCloseTo(0.8, 6);
   });
   it('follows a share of the stops a frame stands from a day’s, darker opening and brighter closing, within its bounds', () => {
-    expect(at(-2)).toBeCloseTo(0.8 * 2 ** (2 * FRAME_METER.follow), 6);
+    expect(at(-1)).toBeCloseTo(0.8 * 2 ** (1 * FRAME_METER.follow), 6);
     expect(at(2)).toBeCloseTo(0.8 * 2 ** (-2 * FRAME_METER.follow), 6);
     expect(at(-40)).toBeCloseTo(0.8 * 2 ** FRAME_METER.up, 6);
     expect(at(40)).toBeCloseTo(0.8 * 2 ** -FRAME_METER.down, 6);
-    // (a dark world stays darker than day: only a share is followed)
+    // (a dark world stays darker than day: only a share is followed, and it lifts at most half a
+    // stop, less than a bright frame is lowered: Mustafar's rock opened a stop read as sandstone)
     expect(FRAME_METER.follow).toBeLessThan(1);
+    expect(FRAME_METER.up).toBeLessThanOrEqual(0.5);
+    expect(FRAME_METER.up).toBeLessThan(FRAME_METER.down);
   });
   it('eases in stops, as the film’s meter does', () => {
     const e = frameExposure({ light: -40, base: 0.8, last: 0.8, dt: 0.1 });
