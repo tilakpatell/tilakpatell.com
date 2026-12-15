@@ -4,6 +4,8 @@ What was looked at and measured as the tour’s walked rooms (`src/runtime/imper
 
 ## The pass criteria
 
+(Written before the owner’s rule of the same day that what he made keeps its colours and designs. The rooms are his, and their blue-white lamps are his: the two lines below about grey and `cast` no longer bind, and the bridge’s paints, lamp colour, scopes and glows are back as he made them.)
+
 A room is done when its sheet, at Ultra 3,840 px and at Low from the same cameras, shows all of these, and `node scripts/imperial-picture-measure.mjs <shots>` agrees:
 
 - Grey and black metal under hard white light: `cast` (blue less red over luma) under 0.25 in a view with no planet in it.
@@ -14,6 +16,8 @@ A room is done when its sheet, at Ultra 3,840 px and at Low from the same camera
 - The consoles print the ship (hit a system and its bar falls), the lamps go red on its alarm, and the bow is beyond the glass at its true size.
 
 ## The bridge, before and after (2026-12-15)
+
+(The “after” rows were measured with greyed paints and white lamps, since put back to the owner’s own; they are kept as what was measured, not as how the room now looks.)
 
 Software GL (SwiftShader, no GPU) in this container, 1,280 × 720, the frame’s middle band. Before is `main` at `05e61316`; after is this branch before `main`’s #2699 was merged in.
 
