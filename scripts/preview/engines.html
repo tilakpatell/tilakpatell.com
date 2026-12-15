@@ -361,12 +361,18 @@
         const p = new THREE.Vector3();
         const e = new THREE.Vector3();
         const camRight = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-        const bells = list.map((n) => {
+        const discs = list.map((n) => {
           p.copy(n.at).project(camera);
           e.copy(n.at).addScaledVector(camRight, n.r).project(camera);
-          const cx = (p.x * 0.5 + 0.5) * W;
-          const cy = (p.y * 0.5 + 0.5) * H;
-          const rpx = Math.abs(e.x - p.x) * 0.5 * W;
+          return { cx: (p.x * 0.5 + 0.5) * W, cy: (p.y * 0.5 + 0.5) * H, rpx: Math.abs(e.x - p.x) * 0.5 * W };
+        });
+        // (hull, and inside no bell: a ring round one bell crosses its neighbours' mouths, whose glow is not the hull's light)
+        const plate = new Uint8Array(mask);
+        for (const d of discs)
+          for (let y = Math.max(0, Math.floor(d.cy - d.rpx * 1.12)); y <= Math.min(H - 1, Math.ceil(d.cy + d.rpx * 1.12)); y++)
+            for (let x = Math.max(0, Math.floor(d.cx - d.rpx * 1.12)); x <= Math.min(W - 1, Math.ceil(d.cx + d.rpx * 1.12)); x++) if (Math.hypot(x - d.cx, y - d.cy) <= d.rpx * 1.12) plate[y * W + x] = 0;
+        const bells = list.map((n, i) => {
+          const { cx, cy, rpx } = discs[i];
           const fifty = (50 * unit * rpx) / Math.max(n.r, 1e-9); // (50 m on the screen, at the bell's depth)
           const lum = profile(dark.px, W, H, cx, cy, rpx);
           const reach = bloomReach(dark.px, darkFlat.px, W, H, cx, cy, rpx);
@@ -377,20 +383,20 @@
             for (let y = Math.max(0, Math.floor(cy - r1)); y <= Math.min(H - 1, Math.ceil(cy + r1)); y++)
               for (let x = Math.max(0, Math.floor(cx - r1)); x <= Math.min(W - 1, Math.ceil(cx + r1)); x++) {
                 const d = Math.hypot(x - cx, y - cy);
-                if (d < r0 || d > r1 || !mask[y * W + x]) continue;
+                if (d < r0 || d > r1 || !plate[y * W + x]) continue;
                 const i = (y * W + x) * 4;
                 sum += luminance(darkFlat.px, i) - luminance(blackOff.px, i);
                 n2++;
               }
             return n2 >= 12 ? { light: +(sum / n2).toFixed(4), pixels: n2 } : { light: null, pixels: n2 };
           };
-          // (beside: from just past the lip out a third of a bell, 12 m at the most; then the same hull 50 m past the lip)
+          // (beside: from just past the bell's casing out a third of a bell, 12 m at the most; then the same hull 50 m past the lip)
           const near = Math.min(rpx * 0.35, fifty * 0.24);
-          return { px: { x: +cx.toFixed(1), y: +cy.toFixed(1), r: +rpx.toFixed(1) }, ...lum, bloom: reach, beside: lightAt(rpx * 1.08, rpx * 1.08 + Math.max(near, 2)), fiftyMetres: { px: +fifty.toFixed(1), ...lightAt(rpx + fifty * 0.9, rpx + fifty * 1.1) } };
+          return { px: { x: +cx.toFixed(1), y: +cy.toFixed(1), r: +rpx.toFixed(1) }, ...lum, bloom: reach, beside: lightAt(rpx * 1.12, rpx * 1.12 + Math.max(near, 2)), fiftyMetres: { px: +fifty.toFixed(1), ...lightAt(rpx + fifty * 0.9, rpx + fifty * 1.1) } };
         });
         // (the frame with the engines lit beside the same frame with them out: what the engines cost, on this renderer)
         const cost = { lit: sunOn.cost, out: sunOff.cost };
-        return { state: name, lightsOn: dark.lightsOn, bells, hull: { pixels: mask.reduce((a, b) => a + b, 0), clippedSunEnginesOn: clippedShare(sunOn.px, mask), clippedSunEnginesOff: clippedShare(sunOff.px, mask) }, cost };
+        return { state: name, lightsOn: dark.lightsOn, bells, hull: { pixels: plate.reduce((a, b) => a + b, 0), clippedSunEnginesOn: clippedShare(sunOn.px, plate), clippedSunEnginesOff: clippedShare(sunOff.px, plate) }, cost };
       }
 
       window.__engines = { state, info, shot, measure, kinds: { hero: Object.keys(SHIP_SIZE), fleet: [...new Set([...Object.keys(GLB), ...BUILT_KINDS])] }, engines, scene, camera, renderer, post };

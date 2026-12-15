@@ -60,8 +60,8 @@
 // temperatureAt(kind, thrust) → kelvin at a thrust, or null
 // cooled(kind, seconds) → the glow's share left that long after shutdown (Newton's cooling)
 
-import { SHIPS } from './exhaustSpec';
-import { thrust } from './nozzle';
+import { SHIPS } from './exhaustSpec.js';
+import { thrust } from './nozzle.js';
 
 const freeze = (o) => {
   for (const v of Object.values(o)) if (v && typeof v === 'object') freeze(v);
