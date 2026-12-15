@@ -14,7 +14,7 @@
 //
 // With no durable layer (no Supabase in the build) building still works,
 // for the visit only, and says so once. A thing built on an older ground
-// (planetSpec.js's TERRAIN_VERSION) is drawn on the ground there is now.
+// (planetSpec.js's groundVersionOf) is drawn on the ground there is now.
 //
 // A world nothing may be built on (spec.buildable false: every generated
 // planet but the fifty) is read-only: no sign-in and no durable write, B says
@@ -36,7 +36,7 @@
 import { client as durableClient, signIn as durableSignIn } from '../../../lib/durable/supabase';
 import { createEntityLoader } from '../../../lib/durable/entityLoader';
 import { cellOf } from '../../../lib/durable/entities';
-import { TERRAIN_VERSION } from '../../../lib/land/flight/planetSpec';
+import { groundVersionOf } from '../../../lib/land/flight/planetSpec';
 import { forwardOf } from './flightRules';
 import { netKeyOf } from './flightProtocol';
 import { BUILD, canBuild, grounded, nearestOwn, placementFor } from './buildRules';
@@ -74,6 +74,8 @@ export function createSharedWorld({
   signIn = durableSignIn,
 }) {
   const planetId = spec.id;
+  // (the ground its builds are stored on: planetSpec.js's groundVersionOf, a named world's own over the generated one)
+  const groundVersion = groundVersionOf(spec);
   const readOnly = spec.buildable === false;
   const db = durable === undefined ? (devDurable() ?? durableClient()) : durable;
   const loader = db ? makeLoader({ client: db, planetId }) : null;
@@ -103,7 +105,7 @@ export function createSharedWorld({
 
   // what a held entity is, drawn and aimed
   const show = (e) => {
-    const g = grounded(e, TERRAIN_VERSION, groundAt);
+    const g = grounded(e, groundVersion, groundAt);
     structures.set(g);
     if (g.type !== 'turret') return;
     const was = turrets.get(g.id);
@@ -156,7 +158,7 @@ export function createSharedWorld({
     const at = placementFor(ship, ground);
     if (!db) {
       const id = `local-${++localN}`;
-      local.set(id, { id, type: 'turret', owner, ...at, hp: 100, metadata: { pilot: name, by: online?.selfId() ?? null }, terrainVersion: TERRAIN_VERSION });
+      local.set(id, { id, type: 'turret', owner, ...at, hp: 100, metadata: { pilot: name, by: online?.selfId() ?? null }, terrainVersion: groundVersion });
       show(local.get(id));
       if (toldLocal) toast('Turret built.');
       else toast('Nothing is kept on this build.');
@@ -166,7 +168,7 @@ export function createSharedWorld({
     busy = true;
     try {
       if (!(await signedIn())) return toast('Building is off: the sign-in was turned away.');
-      const placed = await loader.place({ type: 'turret', ...at, hp: 100, terrainVersion: TERRAIN_VERSION, metadata: { pilot: name, by: online?.selfId() ?? null } });
+      const placed = await loader.place({ type: 'turret', ...at, hp: 100, terrainVersion: groundVersion, metadata: { pilot: name, by: online?.selfId() ?? null } });
       if (!placed || disposed) return;
       toast('Turret built.');
       online?.built(placed.id, `${net}/${cellOf(placed.x, placed.z).join(',')}`);
