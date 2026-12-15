@@ -7,7 +7,7 @@ import { createHouse } from '../../../lib/three/house';
 import flight from './module';
 import { answerFor, fakeSink, fakeWorkers, flush, settle, spec } from './fixtures/ground';
 import { MAX_DEPTH, keyOf, sizeAt } from '../../../lib/land/flight/quadtree';
-import { planetSpecOf } from './planets';
+import { rowSpecOf as planetSpecOf } from '../../../lib/land/flight/fixtures/expanse.js';
 import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 import { STRIP } from './look';

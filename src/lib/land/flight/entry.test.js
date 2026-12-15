@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENTRY, canEnter, entryAt } from './entry';
+import { ENTRY, canEnter, capitalOf, entryAt } from './entry';
 import { HULLS, bayOf } from '../../../data/hulls';
 
 const flyable = Object.keys(HULLS).filter((k) => HULLS[k].cruise > 0);
@@ -88,5 +88,15 @@ describe('canEnter: every flyable ship can enter and leave', () => {
       for (let h = 0; h <= ENTRY.air + 1000; h += 250) out.push(entryAt(h, { hull, leaving: true }).phase);
       expect(out.at(-1), k).toBe('space');
     }
+  });
+});
+
+describe('a capital ship on the incoming route', () => {
+  it('only accepts the choice made on a smooth approach from the universe', () => {
+    const state = { from: 'universe', arrival: 'smooth', capital: 'hover' };
+    expect(capitalOf(state)).toBe('hover');
+    expect(capitalOf({ ...state, capital: 'setdown' })).toBe('setdown');
+    for (const patch of [{ capital: 'land' }, { capital: 'junk' }, { arrival: 'crash' }, { from: null }]) expect(capitalOf({ ...state, ...patch })).toBeNull();
+    expect(capitalOf(null)).toBeNull();
   });
 });

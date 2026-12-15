@@ -14,7 +14,8 @@
 // clear), set as it is first planned, before the finest leaves there come in, and again as it is
 // made again.
 // A smooth arrival streams round the ship as the flight does, its first pose's ground (none of it
-// missing: groundCore's `holes`) in before the cover lifts.
+// missing: groundCore's `holes`) in before the cover lifts. On Astra, where distant leaves are only for
+// depth, only collision at the ship and its landing needs to be ready.
 //
 //   createArrivalRun({ want, spec, landing, ground, groundAt, flown, renderer, scene, tier, reduced,
 //     cover, view, compile }) → {   (compile(object): its shaders made, the module's renderer's)
@@ -35,7 +36,10 @@
 import * as THREE from 'three';
 import { arrivalOf, clearingOf } from './plan';
 import { lookOf } from './look';
-import { givenUp, readyArrival } from './prepare';
+import { WITHIN, givenUp, readyArrival } from './prepare';
+import { CAPITAL, arrivalSite, capitalArrival, capitalDust } from './capital';
+import { keelShade } from './keelShade';
+import { WORKER } from '../groundCore';
 import { classicWith } from '../../../../lib/three/landingClassic';
 import { drawLandingWith, puffsWith } from '../../../../lib/three/landing';
 import { SPRAY, sprayAt, sprayCap } from './spray';
@@ -56,9 +60,14 @@ export const FURROW_ACROSS = 9;
 // that, or once the ship is this far from it
 export const LET_GO = { s: 100, m: 5000 };
 
-export function createArrivalRun({ want, spec, landing, ground, groundAt, flown, renderer, scene, tier = 'mid', reduced = false, cover = null, view = CHASE_VIEW, compile = null }) {
-  if (want !== 'smooth' && want !== 'crash') return null;
-  if (!landing?.start) return null;
+export function createArrivalRun({ want, capital = null, workers = null, tell = () => {}, spec, landing, ground, groundAt, flown, renderer, scene, tier = 'mid', reduced = false, cover = null, view = CHASE_VIEW, compile = null }) {
+  const big = !spec.soft && (capital === 'hover' || capital === 'setdown');
+  if (!big && ((!landing?.start) || (want !== 'smooth' && want !== 'crash'))) return null;
+  let site = null;
+  let deployed = null;
+  let dust = null;
+  let shade = null;
+  let announce = false;
   let arrival = null;
   let drawn = null; // the puffs and the furrow (lib/three/landing.js's), a crash's
   const group = new THREE.Group();
@@ -88,8 +97,32 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
     return true;
   };
 
+  // The hull may load before the worker picks a site, or after. Start
+  // fitting the fighter as soon as the decision is in, alongside the ground.
+  const deploy = (berth) => {
+    if (!berth) return null;
+    site = berth;
+    deployed = flown.deploy(site);
+    announce = capital === 'setdown' && site.mode === 'hover';
+    if (site.mode === 'setdown') ground.clear?.([{ a: [site.x, site.z], r: CAPITAL.length * 0.6 }]);
+    return capitalArrival(site, reduced, flown.chase);
+  };
+  const berth = async (_, signal) => {
+    const key = 'berth';
+    const place = { start: landing?.start ?? [0, 0], yaw: landing?.yaw ?? 0 };
+    if (!workers) return deploy(arrivalSite(capital, place, groundAt, spec.water, spec.pois));
+    const cancel = () => workers.cancel?.(WORKER, key);
+    signal.addEventListener('abort', cancel, { once: true });
+    try {
+      const reply = await workers.request(WORKER, { key, type: 'berth', spec, landing: place, mode: capital, priority: -3 });
+      return !signal.aborted && reply?.site ? deploy(reply.site) : null;
+    } finally {
+      signal.removeEventListener('abort', cancel);
+    }
+  };
+
   const steps = [
-    { name: 'plan', run: () => make() },
+    { name: 'plan', run: big ? berth : () => make() },
     {
       // the ground in round where the arrival is watched from: a crash's strike, its finest leaves under
       // it and its plough, or a set-down's site; a smooth one flown on, its first pose, 900 m up, with
@@ -104,7 +137,13 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
         if (crash) ground.clear?.(clearingOf(a));
         const first = a.at(0).ship;
         const at = crash ? { x: a.hit[0], y: first.y, z: a.hit[1] } : first;
-        while (!(crash ? groundIn(a) : true) || ground.stats().holes > 0 || ground.stats().leaves <= 0) {
+        // Astra already draws the landscape. Its distant depth meshes can
+        // finish streaming in flight once collision at the focus is ready.
+        const ready = () => {
+          const { holes, leaves, under } = ground.stats();
+          return leaves > 0 && (spec.hosted ? under : holes === 0) && (!crash || groundIn(a));
+        };
+        while (!ready()) {
           if (signal?.aborted) return null;
           ground.update(at);
           await nextFrame();
@@ -121,14 +160,21 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
     {
       name: 'hull',
       run: async (a) => {
-        await flown.ready;
-        return a;
+        await Promise.all([flown.ready, deployed]);
+        return big ? capitalArrival(site, reduced, flown.chase) : a;
       },
     },
   ];
 
   // the puffs and the furrow: in a group the origin moves, the planet's colours
   const dress = (a) => {
+    if (a.kind === 'setdown') {
+      shade = keelShade(group, a.site, spec.hosted ? spec.round?.radius : null);
+      if (!reduced) dust = puffsWith(classicWith(lookOf(spec, { cover })), { scene: group, tier });
+      scene.add(group);
+      compile?.(group);
+      return;
+    }
     if (a.kind === 'skim' && spec.water && !reduced) {
       const look = lookOf(spec, { cover });
       // (the spray as the puffs' 'dust' kind in the water's colour, not a kind of its own: the same
@@ -140,7 +186,9 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
     }
     if ((a.kind !== 'crash' && a.kind !== 'land') || !a.landing) return;
     let paint = null;
-    if (spec.round) {
+    // Astra supplies its own surface palette. Only the site's layered
+    // terrain has a sphereField for the biome paint sampler.
+    if (spec.round && !spec.hosted) {
       const chart = chartOf(spec.round.at, spec.round.radius);
       paint = paintAt(spec, chart.toDir(a.hit[0], a.hit[1]));
     }
@@ -172,7 +220,13 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
       return arrival;
     },
     async ready({ alive = () => true, progress = null, from = 0, to = 0.7, wait } = {}) {
-      const got = await readyArrival(steps, { alive, progress, from, to, ...(wait ? { wait } : {}) });
+      const within = spec.hosted || big ? 30000 : WITHIN;
+      let got = await readyArrival(steps, { alive, within, progress, from, to, ...(wait ? { wait } : {}) });
+      // A missed worker deadline must never put a 1,600 m hull into the
+      // ordinary free-flight start. Keep an already checked berth or hold.
+      if (!got && big && alive()) {
+        got = site ? capitalArrival(site, reduced, flown.chase) : deploy(arrivalSite('hover', landing, groundAt, spec.water));
+      }
       arrival = got;
       if (got) dress(got);
       return got;
@@ -183,6 +237,19 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
     },
     step(dt, at, arriving, ship = null) {
       group.position.set(-at[0], -at[1], -at[2]);
+      // The warm-up draw is still behind the cover. Wait for a live frame.
+      if (announce && dt > 0) {
+        announce = false;
+        tell('toast', { text: 'No flat site in reach, so the ship is holding above the ground and launching a fighter.' });
+      }
+      if (shade && ship) shade.set(ship.y - arrival.end.ship.y);
+      if (dust) {
+        if (!arriving) since += dt;
+        if (since >= 3) {
+          dust.dispose();
+          dust = null;
+        } else dust.set(capitalDust(arrival, arriving?.t ?? arrival.T + since, dust.count));
+      }
       if (drawn) {
         if (arriving) {
           since = 0;
@@ -219,14 +286,21 @@ export function createArrivalRun({ want, spec, landing, ground, groundAt, flown,
       const cam = arriving?.camera;
       if (cam) {
         held = true;
-        return { dt: span, look: { pos: [cam.at[0] - at[0], cam.at[1] - at[1], cam.at[2] - at[2]], look: [cam.look[0] - at[0], cam.look[1] - at[1], cam.look[2] - at[2]], up: [0, 1, 0], fov: cam.fov ?? view.fov, near: view.near }, snap: false };
+        // Keep the wide lens clear of a mountain beyond the ship's footprint.
+        const floor = big ? Math.max(groundAt(cam.at[0], cam.at[2]), spec.water?.level ?? -Infinity) : NaN;
+        const y = Number.isFinite(floor) ? Math.max(cam.at[1], floor + 4) : cam.at[1];
+        return { dt: span, look: { pos: [cam.at[0] - at[0], y - at[1], cam.at[2] - at[2]], look: [cam.look[0] - at[0], cam.look[1] - at[1], cam.look[2] - at[2]], up: [0, 1, 0], fov: cam.fov ?? view.fov, near: view.near }, snap: false };
       }
       const snap = held;
       held = false;
       return { dt: span, look: null, snap };
     },
-    info: () => ({ want, kind: arrival?.kind ?? null, given: givenUp(), hit: arrival?.hit ?? null, T: arrival?.T ?? null, still: arrival?.still ?? null, drawn: Boolean(drawn || spray) }),
+    info: () => ({ want, kind: arrival?.kind ?? null, given: givenUp(), hit: arrival?.hit ?? null, T: arrival?.T ?? null, still: arrival?.still ?? null, drawn: Boolean(drawn || spray || dust) }),
     dispose() {
+      shade?.dispose();
+      shade = null;
+      dust?.dispose();
+      dust = null;
       drawn?.dispose();
       drawn = null;
       spray?.dispose();

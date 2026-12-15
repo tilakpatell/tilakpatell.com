@@ -9,7 +9,8 @@ What a trace of that scroll shows (390 × 844 phone, 4× CPU slowdown, Chromium 
 - Neither restyle has one costly rule to remove. Chromium's selector statistics for one colour change spread 221 ms of matching over 873 selectors, each matched against about 3,480 elements; the most expensive took 9 ms. Hiding the 2,099 elements the feed already skips did not make the restyle cheaper.
 - Letting the colour transitions start and finishing them straight away (`getAnimations()`) was measured as the alternative: 190–455 ms to start about 320 transitions, then 69–112 ms to finish them. That is worse, so the class stays. The transitions that start belong to a long list of elements (route nodes, project tiles, dock buttons, skills, quiet links, ghost buttons), so they cannot be listed away one by one. Keeping the class on through a run of flicks was ruled out because it also stops the reveal fades and the header's hide.
 
-Left:
+Left, after [a phone snaps its colours](../../../decisions/2026-12-15-a-phone-snaps-its-colours.md) made a colour one restyle (34 → 20 scroll frames over 50 ms):
 
-- Make a colour cost one restyle of what is on screen, not two of the whole feed. Two ways remain untried: scope the colour tokens to the section being read rather than `<html>`, or keep the phone's colour transitions off for good (`html[data-handheld]`) so no switching class is needed. Either one changes how colours look, so it needs the owner's rule on phone colours (`docs/decisions/2026-12-15-a-phone-follows-the-last-colour-of-a-flick.md`) checked first.
-- Then run `CHECK=1 node scripts/reveal-check.mjs classic` again and keep all scroll frames under 50 ms through the footer.
+- The largest remaining cost is mounting the next feed page. In a trace, React commits there forced restyles of 540–750 ms. Mount a page's sections a few at a time ahead of the reader, or mount them before the reader gets close.
+- Scoping the colour tokens to the section being read was not tried. It would make a colour cheaper still but changes what is coloured, so it needs an old and new sheet at phone size.
+- Then run `CHECK=1 node scripts/reveal-check.mjs classic` again and keep every scroll frame under 50 ms through the footer.

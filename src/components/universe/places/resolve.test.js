@@ -35,9 +35,19 @@ describe('the resolver', () => {
     const thing = thingRow(s, 0);
     expect(resolvePlace(thing.id, { t: 0 })).toMatchObject({ place: 'thing', name: thing.name, at: thing.at });
   });
+  it('parks an old link by the planet or moon the slot now reaches', () => {
+    const opts = { sectors: [s], t: 4321, build: false };
+    for (const [alias, id, place] of [['E:1,0:0:4:0', 'E:1,0:0:0', 'planet'], ['E:1,0:2:5:4', 'E:1,0:2:0:0', 'moon']]) {
+      const target = resolvePlace(id, opts);
+      const old = resolvePlace(alias, opts);
+      expect(old).toMatchObject({ id, place, at: target.at });
+      expect(atTime(old, 5678)).toEqual(atTime(target, 5678));
+      expect(lookupOf(opts).park(alias, [0, 0])).toEqual(parkPlace(target, [0, 0], opts.t));
+    }
+  });
   it('is nothing for what isn’t there, and never throws', () => {
     expect(s.stations.some((st) => st.i === 3)).toBe(false); // (so w10003 is a system with no station)
-    for (const id of [`E:1,0:${s.systems.length}`, `${sys.id}:${sys.planets.length}`, `${p.id}:${p.moonList.length}`, 'E:1,0:0:99', 'E:1,0:w60', 'E:1,0:w9999', 'E:1,0:w10003', 'nonsense', undefined]) {
+    for (const id of [`E:1,0:${s.systems.length}`, `${sys.id}:7`, `${p.id}:9`, 'E:1,0:0:99', 'E:1,0:w60', 'E:1,0:w9999', 'E:1,0:w10003', 'nonsense', undefined]) {
       expect(resolvePlace(id, { t: 0 }), String(id)).toBeNull();
     }
   });
