@@ -5,11 +5,14 @@
 // passes, ./picture.js). A page error, or a room that never finishes loading, fails it.
 //
 //   node scripts/imperial-tour-check.mjs [--quality high] [--rooms bridge,corridor,hangar] [--out lab/imperial]
-//     [--port 5298] [--size 1280x720] [--root <a checkout>] [--tag new] [--bare] [--against <a report>]
+//     [--port 5298] [--size 1280x720] [--root <a checkout>] [--tag new] [--bare] [--against <a report>] [--at <a galaxy system>]
 //
 // --root shoots another checkout with this script (a worktree of main, for the pictures before a
 // change); its tour has no hook, so its rows carry no counts. --bare switches the chain's occlusion,
 // air and bloom off (the hook), to see what they give. --tag names the shots: <room>-<view>-<quality>-<tag>.jpg.
+//
+// --at boards in a system of the galaxy, as its panel's link does, so the windows show that system's
+// world and sun (runtime/imperial/outsideState.js).
 //
 // Each row also carries what the room holds (the hook's scene): its lights by their fittings
 // (deckLamps.js), the metal meshes dressed with the scan and those left bare (deckSurface.js), the
@@ -110,7 +113,7 @@ const against = args.against ? JSON.parse(await readFile(resolve(String(args.aga
 let failed = false;
 try {
   for (const room of rooms) {
-    await page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/deathstar/inside?ship=destroyer&view=${room}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`http://127.0.0.1:${port}/?quality=${quality}#/deathstar/inside?ship=destroyer&view=${room}${args.at ? `&at=${args.at}` : ''}`, { waitUntil: 'domcontentloaded' });
     if (!(await ready())) {
       failed = true;
       console.error(`FAIL ${room} never loaded`);

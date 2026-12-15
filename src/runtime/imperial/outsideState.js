@@ -12,6 +12,11 @@
 //     radius seen from the ship (the sine of it); colours are linear RGB
 //   setOutside(outside | null)   a partial is laid over STANDING; a world of null is open space
 //   normal(v) → the unit vector (pure)
+//   outsideOf({ ship: { at, yaw }, body: { r }, sun, swatch, air }) → an outside for setOutside (pure)
+//     a system as the galaxy keeps it: its world of radius r at the origin,
+//     the ship at `at` turned by `yaw` about +y (both in the system's units),
+//     the way to its sun, the world's overall colour and its air's ('#rrggbb').
+//     The world is then where it truly lies from the ship, at its true angular size.
 
 export const normal = ([x, y, z]) => {
   const l = Math.hypot(x, y, z) || 1;
@@ -42,4 +47,32 @@ export function setOutside(outside) {
   }
   const world = outside.world === null ? null : { ...STANDING.world, ...outside.world, dir: normal(outside.world?.dir ?? STANDING.world.dir) };
   given = { sun: normal(outside.sun ?? STANDING.sun), world };
+}
+
+const linear = (hex) => {
+  const n = parseInt(String(hex).replace('#', ''), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => (c / 255) ** 2.2);
+};
+// a direction of the system's frame in the ship's: the ship's yaw undone
+const aboard = ([x, y, z], yaw) => {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return [x * c - z * s, y, x * s + z * c];
+};
+
+export function outsideOf({ ship, body, sun, swatch, air } = {}) {
+  const yaw = ship?.yaw ?? 0;
+  const out = { sun: sun ? normal(aboard(sun, yaw)) : STANDING.sun, world: null };
+  const at = ship?.at;
+  const far = at ? Math.hypot(...at) : 0;
+  if (!body?.r || !(far > body.r)) return out;
+  const ground = swatch ? linear(swatch) : STANDING.world.sea;
+  out.world = {
+    dir: normal(aboard([-at[0], -at[1], -at[2]], yaw)),
+    radius: body.r / far,
+    // (the world's own colour in its shade and its lit bands; its air at the limb)
+    sea: ground.map((c) => c * 0.55),
+    cloud: ground.map((c) => Math.min(1, c * 1.5 + 0.08)),
+    air: air ? linear(air) : STANDING.world.air,
+  };
+  return out;
 }

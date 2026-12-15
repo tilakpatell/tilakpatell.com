@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { STANDING, normal, outsideNow, setOutside } from './outsideState';
+import { STANDING, normal, outsideNow, outsideOf, setOutside } from './outsideState';
 
 afterEach(() => setOutside(null));
 
@@ -26,5 +26,32 @@ describe('what is outside the ship', () => {
   });
   it('never divides by a zero vector', () => {
     expect(normal([0, 0, 0])).toEqual([0, 0, 0]);
+  });
+});
+
+describe('a system as the galaxy keeps it, seen from the ship', () => {
+  const system = { body: { r: 40 }, sun: [1, 0, 0], swatch: '#d9b680', air: '#ffe0b8' };
+  it('puts the world where it lies from the ship, at its true angular size', () => {
+    const o = outsideOf({ ...system, ship: { at: [0, 0, 100], yaw: 0 } });
+    // the ship is 100 off on +z, bow along −z: the world is dead ahead, 40 across 100
+    expect(o.world.dir[2]).toBeCloseTo(-1);
+    expect(o.world.radius).toBeCloseTo(0.4);
+    expect(o.sun[0]).toBeCloseTo(1);
+  });
+  it('turns with the ship: a quarter turn puts the world on the beam', () => {
+    const o = outsideOf({ ...system, ship: { at: [0, 0, 100], yaw: Math.PI / 2 } });
+    expect(Math.abs(o.world.dir[0])).toBeCloseTo(1);
+    expect(o.world.dir[2]).toBeCloseTo(0);
+    expect(Math.hypot(...o.sun)).toBeCloseTo(1);
+  });
+  it('colours the world by its own swatch and air, not the tour’s blue', () => {
+    const o = outsideOf({ ...system, ship: { at: [0, 30, 120], yaw: 0 } });
+    expect(o.world.sea[0]).toBeGreaterThan(o.world.sea[2]);
+    expect(o.world.air[0]).toBeGreaterThan(o.world.air[2]);
+  });
+  it('shows open space with no world, or with the ship inside one', () => {
+    expect(outsideOf({ sun: [0, 1, 0], ship: { at: [0, 0, 50] } }).world).toBe(null);
+    expect(outsideOf({ ...system, ship: { at: [0, 0, 10] } }).world).toBe(null);
+    expect(outsideOf().sun).toEqual(STANDING.sun);
   });
 });
