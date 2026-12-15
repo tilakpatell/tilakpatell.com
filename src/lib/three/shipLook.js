@@ -3,14 +3,14 @@
 // by the scene's own sky. It invents nothing: a layer the file lacks stays
 // missing, and shipRow says so (docs/superpowers/evidence/ship-pbr/).
 //
-//   dressShip(root, { anisotropy = 16, envIntensity = 1, shadows = true }) → root
+//   dressShip(root, { anisotropy = 16, envIntensity = 1, shadows = true, authoredLights = false }) → root
 //     castShadow and receiveShadow on every mesh; colour and emissive maps sRGB, the
 //     data maps (normal, roughness, metalness, occlusion) linear; every map's
 //     anisotropy raised to `anisotropy` (the renderer's max: maxAnisotropy) and
 //     mipmapped where it can be; the glTF ORM map bound as occlusion too when
 //     the file packs it (red = occlusion) and binds no other; vertex colours
-//     (COLOR_0) the file holds switched on; running lights (a glow, light or
-//     engine material) emissive; the sky's light at `envIntensity`
+//     (COLOR_0) the file holds switched on; running lights emissive (authoredLights
+//     keeps the file’s own colours and strengths); the sky's light at `envIntensity`
 //   shipRow(root) → { meshes, maps: { slot: px }, vertexColors, uv, shadows, envIntensity, missing: [slot] }
 //   MAP_SLOTS: the slots a ship is held to (normal, roughness, metalness, base colour)
 
@@ -43,7 +43,7 @@ function sharpen(t, space, anisotropy) {
   }
 }
 
-export function dressShip(root, { anisotropy = 16, envIntensity = 1, shadows = true } = {}) {
+export function dressShip(root, { anisotropy = 16, envIntensity = 1, shadows = true, authoredLights = false } = {}) {
   if (!root?.isObject3D) return root;
   root.userData.shipLook = { envIntensity, shadows };
   each(root, (m, o) => {
@@ -57,7 +57,7 @@ export function dressShip(root, { anisotropy = 16, envIntensity = 1, shadows = t
       m.needsUpdate = true;
     }
     if ('envMapIntensity' in m) m.envMapIntensity = envIntensity;
-    if (!m.userData?.hull && GLOW.test(m.name ?? '') && m.emissive && m.toneMapped !== false) {
+    if (!authoredLights && !m.userData?.hull && GLOW.test(m.name ?? '') && m.emissive && m.toneMapped !== false) {
       if (m.emissive.getHex() === 0) m.emissive.copy(m.color);
       m.emissiveIntensity = Math.max(m.emissiveIntensity ?? 1, 2.5);
     }

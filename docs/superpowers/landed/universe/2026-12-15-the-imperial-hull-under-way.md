@@ -1,0 +1,3 @@
+# The Imperial hull under way
+
+On 2026-12-15, `codex/destroyer-hull-light` separated the pilot’s nozzle throttle from the Imperial II’s plating. The ship and its exterior tour keep the six viewer images, their factors and the tints down to Low. The sky lights the metal. A second shadow box follows the tower, with contact shade from the mesh and local lamps at the ports and ventral bay. The [sheets and full mesh readings](../../evidence/destroyer-hull/README.md) include the extra cost on Low. See the [decision](../../../decisions/2026-12-15-light-the-imperial-hull.md) for the source and trade-offs.
