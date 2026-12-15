@@ -1,0 +1,3 @@
+# The exteriors’ sheets and film on a graphics chip
+
+The grime sheet, its film and the small things’ sheet were drawn at native 3,840 × 2,160 at Ultra in software GL ([grime](../../evidence/space-exteriors/2026-12-15-grime.md), [the small things](../../evidence/space-exteriors/2026-12-15-mines-cache-buoy-engine.md)): the pictures are whole, but no frame time is known, and the film (24.7 MB) is on no bucket, its keys not being bound where it was made. Owed, once the desktop’s proof job is on `main`: `node scripts/station-grime-shots.mjs` and `node scripts/station-props-shots.mjs` run there, a frame time for a weathered station whole and close at Ultra and Low beside the unweathered one (`&grime=0`), and the film put on the bucket and linked from the grime sheet.

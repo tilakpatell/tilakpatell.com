@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, SKY, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
+import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, SKY, skyOf, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
 import { planetSpecOf } from './planets';
 
@@ -60,6 +60,16 @@ describe('the shadow map near the ship', () => {
     }
     // (the levels without the sun's shadows still have a sky to bake)
     for (const tier of ['low', 'mid']) expect(shadowPlan(BUDGETS[tier])).toBe(null);
+  });
+  it('keeps the sky on a software renderer at Low, baked small and seldom, and every chip’s level as it is', () => {
+    for (const tier of ['low', 'mid', 'high', 'ultra']) expect(skyOf(tier)).toEqual(SKY[tier]);
+    expect(skyOf('low', ['software'])).toEqual(SKY.software);
+    // (a level the visitor pinned on a software renderer keeps its own row, as its samples do)
+    expect(skyOf('high', ['software'])).toEqual(SKY.high);
+    expect(SKY.software.size).toBeLessThan(SKY.low.size);
+    expect(SKY.software.minMs).toBeGreaterThan(SKY.low.minMs);
+    expect(Number.isFinite(SKY.software.minMs)).toBe(true);
+    expect(skyOf('nonsense')).toEqual(SKY.low);
   });
   it('snaps to a whole texel, never more than half of one away', () => {
     const t = texelOf(120, 2048);

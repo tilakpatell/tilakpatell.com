@@ -19,7 +19,7 @@ import { addFoe, createBattle, stepBattle } from './battle';
 import { lineFrom } from './foeLine';
 import { stepAttacks } from './attackRules';
 import { enemyFire, sensorReach, strikes } from './damageRules';
-import { shipFire } from './gunnery';
+import { bearingOf, shipFire } from './gunnery';
 import { turnToShip } from './space';
 
 export const KEEP = 64;
@@ -34,6 +34,8 @@ export function createFight(watch) {
     battle,
     manned: null,
     mounts: null,
+    // what each battery last reported (./gunnery.js's bearing): read every frame, never remade
+    bearing: bearingOf(watch.ship()),
     // a world the ship stands off (its way in the ship's frame), and a ground target marked on it
     world: null,
     ground: null,
@@ -50,7 +52,7 @@ export function createFight(watch) {
       if (fight.standing) fight.world = { dir: turnToShip({ at: [0, 0, 0], yaw: watch.pose.yaw, pitch: watch.pose.pitch }, fight.standing.dir) };
       stepAttacks(watch, fight);
       // (blind, the ship's own batteries have nothing to lay on: only a gun laid by hand still fires)
-      if (sensorReach(watch.ship()) > 0) cursor = shipFire(watch, battle, cursor, { manned: fight.manned, mounts: fight.mounts });
+      if (sensorReach(watch.ship()) > 0) cursor = shipFire(watch, battle, cursor, { manned: fight.manned, mounts: fight.mounts, bearing: fight.bearing });
       foeCursor = enemyFire(watch, fight, foeCursor);
       for (const e of stepBattle(battle, Math.min(Math.max(0, dt), 0.1))) events.push(e);
       for (const e of strikes(watch, fight)) events.push(e);

@@ -144,7 +144,7 @@ describe('the universe’s props', () => {
   it('keeps the built shape when the file fails', async () => {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
     const was = mesh.geometry;
-    expect(await upgrade(mesh, 'mine', { loader: { loadAsync: async () => Promise.reject(new Error('404')) } })).toBe(false);
+    expect(await upgrade(mesh, 'comet', { loader: { loadAsync: async () => Promise.reject(new Error('404')) } })).toBe(false);
     expect(mesh.geometry).toBe(was);
   });
 

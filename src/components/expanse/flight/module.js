@@ -187,6 +187,7 @@ export function spawnOf(spec, groundAt) {
 
 export default {
   id: 'flight',
+  ultra4k: true,
   shading: 'glsl',
   mb: 24, // (WORLD_MB['/fly']: the scans a planet wears, Coruscant's models, the heaviest planet's landmarks, the wonders' models)
   label: 'A ship flying low over an endless planet',

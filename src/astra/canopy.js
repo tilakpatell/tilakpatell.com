@@ -3,7 +3,8 @@
 import * as T from 'three'
 import {terrainHeight} from './terrain.js'
 import {marshAt} from './marsh.js'
-import {marshForm} from './woodland.js'
+import {marshForm,KIND_LIFT} from './woodland.js'
+import {elevated} from './elevate.js'
 // Nested subsets of one planet-fixed lattice. A quarter of the stands
 // survive to the middle distance, a sixteenth reach the outer foothills.
 // Each site is submitted once. All bands share an atlas and a program.
@@ -161,7 +162,14 @@ export function woodland(stream,rnd) {
       fade*=smoothstep(.043,.21,standCover);
       transformed.y*=groveClimate.w*(.77+.42*crownTint+.27*groveClimate.y*step(0.,groveRegion.w)+.13*(1.-broad)
                     +1.26*tall-.24*frond-.28*tropical*groveRegion.x);
-      transformed.xz*=(.89+.18*broad+.12*groveClimate.y+.27*tall-.34*frond);
+      transformed.xz*=(.89+.18*broad+.12*groveClimate.y+.27*tall-.34*frond);${elevated('plants')?`
+      // Elevation 'plants': the near trees stand at their kind's true height
+      // (woodland.js), and a card stands for them at the hand-over, so it
+      // rises by the share its kind of stand rose; the tropical forms were
+      // not changed.
+      float kindLift=mix(groveRegion.w<0.?${KIND_LIFT.swamp.toFixed(3)}:mix(${KIND_LIFT.needle.toFixed(3)},${KIND_LIFT.broad.toFixed(3)},broad),1.,tropical);
+      transformed.y*=kindLift;
+      transformed.xz*=pow(kindLift,.7);`:``}
       if(family==4.){transformed.y*=1.29;transformed.xz*=.78;}
       if(family==5.)transformed.y*=1.33+.32*pattern;
       if(family==6.){transformed.y*=1.21+.31*variety;transformed.xz*=1.07+.22*crownTint;}

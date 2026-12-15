@@ -1,0 +1,16 @@
+# Astra photoreal judge
+
+The independent eye on Astra's generated worlds (`src/astra/`): each world shot from the same cameras every run and measured against real photographs of its type and view, with numbers. It finds, measures and routes; it fixes nothing.
+
+## How it is made (2026-12-15)
+
+- `node scripts/astra-judge-refs.mjs`: the photographs in `references/`, from `scripts/astra-judge/references.json`, at 768 pixels, each with its title, centre, date, source and licence in `references/sources.json`. All are NASA's (public domain, used as references only; never shipped in the site). Wikimedia Commons, Openverse and USGS refused this survey's network on the day.
+- `node scripts/astra-judge.mjs [--jobs 1] [--keep]`: the survey, the worlds in `scripts/astra-judge/worlds.json` (Astra's own Pelara biome sites and Vey, and a world of every other kind it makes), each from orbit, 60 km, 2 km and on foot, at dawn, noon, dusk and night on Ultra; the four views at noon on Low; and at 2 km noon the shimmer triple: a frame, the same camera a few frames later and a 0.23 degree turn. 23 shots a solid world, 10 a giant. Software GL. Pictures go to `lab/astra-judge/shots/` and are remade, not committed.
+- **The survey's size, 512 x 288, is a diagnostic size**: small enough for software GL to draw 690 shots, and what the measures' thresholds are tuned to. It is a measurement, never a proof frame, and every sheet and list made from it says so. `--size 3840x2160` draws the same cameras at the owner's proof size (name the shots: minutes a frame here).
+- A camera is settled before its capture: the frames asked for (`--frames`, 3) drawn since it was placed and, over the ground, the terrain's tiles ready (`scripts/lib/judge-run.mjs`'s `isSettled`, tested, sent into the page with its numbers written in). A shot that did not settle is marked in `shots.json` and left out of the measures.
+- `--src <a checkout>/src/astra --elevate a,b` judges a lane's branch and its switches (`src/astra/elevate.js`) from the same cameras.
+- `node scripts/astra-judge-measure.mjs`: every measure in `scripts/lib/photoreal.mjs` (pure, tested in `photoreal.test.mjs`) on every shot and photograph; `faults.json` and `faults.md` here, ranked, each with its world, camera, picture, measure, threshold and owning lane (ground, cover, clouds and air, sea, lava, weather), and the verdict: which worlds were measured whole, and whether the visitor switch (`ASTRA_WORLDS`) may flip, which is only on a complete survey with no high fault.
+- Shimmer is the fine detail that changes across the turn, less what changes with the camera still, the two frames aligned block by block to an eighth of a pixel and only detail over two levels counted. Both were the judge's own faults on 2026-12-15: a whole-pixel alignment read a perfectly stable picture as 13 to 51% changed (3 to 17% now), and one-level rounding in a flat hazy frame read as 76% shimmer (not measurable now, and said so).
+- `node scripts/astra-judge-sheet.mjs`: grouped sheets a type ("Reference photographs: desert", "Astra today: desert", and "Astra after" on a re-run), each of Astra's groups titled with the size it was drawn at.
+
+The run's numbers and the ranked list are in the dated notes beside this README.
