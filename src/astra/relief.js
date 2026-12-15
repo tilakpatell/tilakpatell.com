@@ -46,11 +46,14 @@ const turn=(p,o)=>{
  o[0]=R[0]*x+R[1]*y+R[2]*z;o[1]=R[3]*x+R[4]*y+R[5]*z;o[2]=R[6]*x+R[7]*y+R[8]*z
 }
 // Lattice position of each octave at a world point (metres), modulo the
-// lattice's 512-cell period. Computed in doubles.
+// lattice's 512-cell period. Computed in doubles, and centred on zero
+// (-256..256) before it becomes the shader's floats: a float carries twice
+// the fraction of a cell at 128 that it does at 384, and the lattice reads
+// the same a whole period away.
 export function reliefPhase(x,y,z,out=new Float32Array(RELIEF_OCTAVES*3)){
  const p=[x/RELIEF_TOP,y/RELIEF_TOP,z/RELIEF_TOP],q=[0,0,0]
  for(let k=0;k<RELIEF_OCTAVES;k++){
-  for(let j=0;j<3;j++)out[k*3+j]=p[j]-512*floor(p[j]/512)
+  for(let j=0;j<3;j++)out[k*3+j]=p[j]-512*floor(p[j]/512+.5)
   turn(p,q);p[0]=2*q[0];p[1]=2*q[1];p[2]=2*q[2]
  }
  return out
