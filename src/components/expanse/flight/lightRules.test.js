@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, SKY, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo } from './lightRules';
+import { METER, REACH_MAX, SHADOW_SPAN, albedoOf, envShare, exposureFor, faceLight, linearOf, lumaOf, shadowPlan, shadowReach, SKY, snapTo, texelOf, zenithMean, zenithWeights, ADAPT, adaptOf, easeTo, develops, FRAME_METER, frameExposure } from './lightRules';
 import { BUDGETS } from '../../../lib/device';
 import { planetSpecOf } from './planets';
 
@@ -131,5 +131,40 @@ describe('the exposure as the day turns', () => {
     for (let i = 0; i < 30; i++) a = easeTo(a, 2, 1 / 60);
     expect(a).toBeCloseTo(one, 9);
     expect(easeTo(1, 2, 1e3)).toBeCloseTo(2, 9);
+  });
+});
+
+describe('develops', () => {
+  it('develops the frame wherever there is a chain and a graphics chip, on every level', () => {
+    expect(develops({ chain: true, why: [] })).toBe(true);
+    expect(develops({ chain: true, why: ['memory', 'cores'] })).toBe(true);
+  });
+  it('draws straight to the canvas on a software renderer, or with no chain', () => {
+    expect(develops({ chain: true, why: ['software'] })).toBe(false);
+    expect(develops({ chain: false, why: [] })).toBe(false);
+    expect(develops({ chain: true })).toBe(true);
+  });
+});
+
+describe('the frame meter', () => {
+  const settle = { last: 1, dt: 100 };
+  const at = (stops) => frameExposure({ light: Math.log2(FRAME_METER.key) + stops, base: 0.8, ...settle });
+  it('keeps the prediction where the frame measures a day’s light', () => {
+    expect(at(0)).toBeCloseTo(0.8, 6);
+  });
+  it('follows a share of the stops a frame stands from a day’s, darker opening and brighter closing, within its bounds', () => {
+    expect(at(-1)).toBeCloseTo(0.8 * 2 ** (1 * FRAME_METER.follow), 6);
+    expect(at(2)).toBeCloseTo(0.8 * 2 ** (-2 * FRAME_METER.follow), 6);
+    expect(at(-40)).toBeCloseTo(0.8 * 2 ** FRAME_METER.up, 6);
+    expect(at(40)).toBeCloseTo(0.8 * 2 ** -FRAME_METER.down, 6);
+    // (a dark world stays darker than day: only a share is followed, and it lifts at most half a
+    // stop, less than a bright frame is lowered: Mustafar's rock opened a stop read as sandstone)
+    expect(FRAME_METER.follow).toBeLessThan(1);
+    expect(FRAME_METER.up).toBeLessThanOrEqual(0.5);
+    expect(FRAME_METER.up).toBeLessThan(FRAME_METER.down);
+  });
+  it('eases in stops, as the film’s meter does', () => {
+    const e = frameExposure({ light: -40, base: 0.8, last: 0.8, dt: 0.1 });
+    expect(e).toBeCloseTo(0.8 * 2 ** (FRAME_METER.rise * 0.1), 6);
   });
 });
