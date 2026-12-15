@@ -52,7 +52,7 @@ The sea’s state in the afters, by the planet’s own weather as the sea reads 
 
 ## The beach, foam as lace and the shallows to 200 m (2026-12-15)
 
-`lace-shore-eye-high-three.jpg`, `lace-shore-low-high-three.jpg` and their `-low-` twins: each is before (#2562’s head, 7442f3aa), after (`claude/sea-beach`) and Astra’s own sea (its open-sea frames above; it has no beach), the same pose and pinned clock, shot once by the commands above with `VIEWS=shore-eye,shore-low … e:2,3:7:0@noon@beach`, the before from a checkout of #2562 on port 5189.
+`lace-shore-eye-high-three.jpg`, `lace-shore-low-high-three.jpg` and their `-low-` twins: each is before (this branch at 7442f3aa, before the change), after (the change) and Astra’s own sea (its open-sea frames above; it has no beach), the same pose and pinned clock, shot once by the commands above with `VIEWS=shore-eye,shore-low … e:2,3:7:0@noon@beach`, the before from a checkout of #2562 on port 5189.
 
 - From 12 m up: the foam that lay in flat, hard-edged sheets like ice floes is torn patches and streaks; the brown streaks in the water are gone; the water over the sand shoals green-blue to the beach, where before it stopped 55 m from the ship.
 - At the waterline: the dark band where the near chart ended is gone; the sand shows through clear shallows and the water deepens to blue.
