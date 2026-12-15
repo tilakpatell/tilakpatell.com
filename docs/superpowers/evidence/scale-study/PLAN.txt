@@ -1,0 +1,90 @@
+FAR THINGS AT THEIR TRUE SIZE: the scale study's verdict and plan
+========================================================================
+
+The owner, 14 December 2026: "I dont like how we can see our custom planets in the distance too. It looks so bad".
+The study (eight agents: four readers, three designs, one judge; nothing rendered, every number computed from the repo's own modules at 1080p and the map's 34 degree lens) found the cause: two far-drawing layers enforce least sizes. universe/farStars.js draws every fandom world and wonder as a spiked beacon of 8.6 to 20 px from anywhere (true size from home: 0.7 to 1.3 px), and universe/landmarks.js draws the Maw and nine stars at no less than 4 degrees (true: 0.03 to 0.09 degrees for the far suns).
+The full readings and the three designs are in study.json beside this file.
+
+VERDICT
+
+Scores (realism x3, play x2, change/risk x1, photoreal on every tier x1; total out of 70):
+- A, True-scale (SPACE = 5): 8 / 6 / 3 / 8 = 47. Best final picture, but stage B moves every place, needs a second drive gear, and retakes six fixtures.
+- B, Perceptual (one camera law): 6 / 9 / 9 / 8 = 53. Winner. Fixes what is seen "in the distance" without changing any gameplay number.
+- C, Layered lens: 7 / 5 / 5 / 7 = 43. Good angles on paper, but each body gets its own drawn distance, so parallax and occlusion are wrong, the approach reads as a zoom, and traffic and fights sit at map scale beside shrunken worlds.
+
+I re-read two load-bearing spots: farStars.js:684 (past 0.95 x far plane a world is placed at 24,000, and :197-201 sizes its ball from that) and landmarks.js:45,52 (LEAST 4 degrees, drawnAngle = max). Both are as the readers said. Nothing was run or rendered.
+
+PLAN (B, with grafts from A and C)
+
+Step 0. Shoot "before" at 1080p on Low, Mid and Ultra:
+- home toward the Maw, toward Ember, and toward Tempest
+- Marvel toward Invincible, toward its own sun, and toward the Maw
+- Middle-earth toward Vesper; Star Wars toward Lodestar
+- one supported tablet by touch
+
+Re-shoot the same set after steps 2, 3 and 4.
+
+Step 1. The law, pure, tests first.
+- Files: new src/lib/space/apparent.js and apparent.test.js; proofs/Proofs/Apparent.lean.
+- Size: px = 2·atan(r/d) / pixel angle, taken from projectionMatrix[1][1].
+- Light: flux = B x (pi/4) x px². B = 40 for a photosphere; B = 0.8 x tone x phase x lit/2.35 for a lit body.
+- Hand-over (Astra's, from A): disc to point between 5.2 and 0.68 px, weights summing to 1.
+- Point: radius 4.7 + 3.1·sqrt(min(peak, 3.15)) px; peak capped at 12, lowered if bloom spreads past about 10 px.
+- Cut: 0.007 on High and Ultra, 0.012 on Mid, 0.02 on Low.
+- Tests: drawn never exceeds true angle; flux falls by the square; a table over every hand-made place from home and from each neighbourhood.
+
+Step 2. Far worlds and wonders.
+- Files: farStars.js:80-81, 112-113, 191, 197-201, 684, 690-701; beaconLook.js:19-37 dropped for places.
+- Size the ball from real distance; remove max(size, ball); remove DIM_LEAST, starPx and the spikes for places.
+- Keep realAt and WORLD_HOLD 1.5, so the 2026-12-07 blur fix holds.
+- Aurelia, Glacia, the Wanderer, the Citadel, the Vault and the Graveyard use the existing disc kind (:224-243) in place of a beacon.
+- Numbers: fandom worlds from home go from 10.4-13 px balls to 0.7-1.3 px points; a world of r 80 is 6.8 px at 43,000, with no pop at 42,750.
+- Tests: farStars.test.js:35-39 rewritten; :99-101 gains "r 80 at 250,000 is 1.16 px".
+
+Step 3. Suns and landmarks.
+- Files: landmarks.js:45, 52, 67-77, 167-175, 292-309; deepspace.js:593-603; deepspaceShaders.js:387-411; sun.js:112-136; flare.js:31-41.
+- LEAST hole, star and pulsar go to 0; the nebula row stays.
+- All sixteen suns take one path: a true limb-darkened disc, then a point.
+- Glow quad 13 radii to 2.5; home corona 4 to 2.5; flare weighted by flux.
+- Numbers: far suns from home go from 123 px glares to 1-2.7 px points; a world's own sun becomes its true 58-164 px disc.
+- Tests: landmarks.test.js:27-44 and :83; deepspaceShaders, sun and flare tests.
+
+Step 4. The Maw far off.
+- Files: landmarks.js:60-64, 72, 183-208; blackHole.js:49-77; scene.js:4245-4276.
+- Shadow in the far picture 0.15 to 0.083 of the disk; emission 12 at the inner edge falling as r^-3; jets x0.25.
+- HOLE_REAL_MOST 34,000 kept; mesh and far picture share one brightness profile.
+- maw.js, MAW_ROAM and HOLE_SCALE untouched.
+- From home: the bright part goes from 229 px to about 78 px, shadow 19 px. From the fandoms: 123 px held becomes 30 px true.
+- Bent stars behind it: High and Ultra only, as a follow-up.
+
+Step 5. Finding (from A).
+- Files: aim.js:48-52 unchanged; scene.js:2105-2168; wonderTags.js; HUD kit.
+- A 3 px tick at the true spot when a target's peak is under 0.05.
+- A sun's name lists its worlds.
+- Bracket markers with name and distance, on one key and one touch button: Route (default), All, Off. A marker fades once its body passes 24 px.
+
+Step 6. Generated bodies onto the same law (from C).
+- Files: expanse/scene/levels.js:29-54; farStars.js:122-126, 224-243.
+- Removes the 0.06 speck floor and the 2.6x sun sprite.
+
+Step 7. Docs in the same commits.
+- New decision "far things are drawn at their true size", superseding the 2026-10-08 least sizes on the Photoreal rule (docs/health/RULES.md:112).
+- docs/architecture/universe.md:33, HANDOFF-universe.md, landed/universe.md.
+
+Expected green and untouched: scale.test.js, the nodes, lanes and fingerprint fixtures, links.test.js, maw.test.js, ship.test.js (landing under 8.5 s), Home.lean, HomeRing.lean and Grown.lean. Before each merge: lint, test, build, health, docs-check, lake build.
+
+Step 8. Only on the owner's yes: distances. A's SPACE = 5 with a deep gear of 1,500, a save migration and a protocol bump. It is deferred because it fails 80+ tests and moves every place.
+
+What stays unreal after steps 1-7:
+- The Maw's dust lane is still 7.4 degrees from home.
+- Tempest is 11.6 degrees from home.
+- The home sun is 42 degrees from a station.
+- Worlds are 0.45-0.63 of their suns.
+
+OWNER QUESTIONS
+
+1. The Maw is 33,400 from home, so its true disk is 7.4 degrees. Is dimming the outer disk (bright part 2.5 degrees) enough, or should it move out to its own sector at about 250,000 (1 degree, changes the generated Core)? Default: dim only, then decide from the shots.
+
+2. Tempest, the arrival's backdrop giant (r 5,500, 50 home suns, 11.6 degrees from home): keep it? Default: keep it for now and show it in the shots.
+
+3. Near-field proportions: reverse the 2026-12-09 and 2026-12-12 rulings and widen space (step 8)? Default: no; ship steps 1-7 first.

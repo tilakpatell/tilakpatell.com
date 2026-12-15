@@ -353,7 +353,7 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
       g.fill();
       continue;
     }
-    if (!poly(g, r.points, true)) continue;
+    if (!poly(g, r.points, r.id !== 'orbit')) continue;
     if (r.id === 'home') {
       g.fillStyle = 'rgba(255, 200, 120, 0.055)';
       g.fill();
@@ -367,6 +367,10 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
       g.strokeStyle = `rgba(${WARM}, 0.34)`;
       g.lineWidth = 1;
       g.setLineDash([2, 4]);
+    } else if (r.id === 'orbit') {
+      g.strokeStyle = `rgba(${INK.major}, 0.36)`;
+      g.lineWidth = 1;
+      g.setLineDash([]);
     } else if (r.id === 'belt') {
       g.strokeStyle = 'rgba(190, 176, 150, 0.26)';
       g.lineWidth = 5;
@@ -624,7 +628,7 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor, captions = null
     g.globalAlpha = shine(p);
     if (shape === 'sun') {
       // (the home sun: its own size once the chart is close enough to show it, a warm light before)
-      const r = Math.max(26 * far, p.size * 3.2);
+      const r = Math.max(view.solar ? 38 : 26 * far, p.size * 3.2);
       g.globalCompositeOperation = 'lighter';
       g.drawImage(sprite('sun', '#ffb347'), x - r, y - r, r * 2, r * 2);
       g.globalCompositeOperation = 'source-over';

@@ -634,16 +634,26 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   const lensAt = { at: new THREE.Vector3(...(maw?.at ?? [0, 0, 0])), r: maw?.r ?? 0, disk: maw?.disk ?? 0 };
   let mawHole = null;
   let mawShown = -1;
+  let mawNear = -1;
   // how much of it the meshes draw, 1 … 0, as the trace takes it over close in (holeLens.js): their light by
   // its blend, and its disk where it is in depth only when it's whole; the shadow's sphere gone once the trace has it
-  const showHole = (k) => {
-    if (!mawHole || k === mawShown) return;
+  const showHole = (k, near = 1) => {
+    if (!mawHole || (k === mawShown && near === mawNear)) return;
     mawShown = k;
-    for (const m of mawHole.traced) {
-      fadeLight(m, k);
-      if (m.userData.depthWhole) m.depthWrite = k >= 1;
+    mawNear = near;
+    // Jets survive the close trace, but recede with the disc on departure.
+    for (const m of mawHole.lit) {
+      fadeLight(m, mawHole.traced.includes(m) ? k * near : near);
+      if (m.userData.depthWhole) m.depthWrite = k * near >= 1;
     }
-    mawHole.shadow.visible = k > 0.5;
+    mawHole.shadow.visible = k > 0.5 && near > 0;
+    // Three compiles opaque materials with a fixed alpha of one.
+    if (mawHole.shadow.transparent !== (near < 1)) {
+      mawHole.shadow.transparent = near < 1;
+      mawHole.shadow.needsUpdate = true;
+    }
+    mawHole.shadow.opacity = near;
+    mawHole.shadow.depthWrite = near >= 1;
   };
   const blackHole = (w) => {
     const g = place(w);
@@ -1240,8 +1250,8 @@ mat3 tumble(float id) {
     lens() {
       return lensAt;
     },
-    traced(take) {
-      showHole(1 - take);
+    traced(take, distant = 0) {
+      showHole(1 - take, 1 - distant);
     },
     dispose() {
       scans.dispose();

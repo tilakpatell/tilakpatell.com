@@ -1,0 +1,3 @@
+# The command deck opens and the fleet gains its missing paint
+
+2026-12-15, `codex/imperial-decks`. The [tour](../../../architecture/runtime.md#star-destroyer-tour) and the [deck](../../../assets/venator-corridor.md) share eight furnished rooms, thirteen moving doors and the same collisions, lights and reflections. The [walk check](../../evidence/imperial-decks/README.md) covers 16 return walks and 468 rays. The [fleet](../../../assets/imperial-fleet.md) keeps the 8K hull colour and gains 4K surface detail. `src/components/galaxy/hullPlates.js` supplies missing plates on existing meshes. `src/lib/three/capitalPaint.js` restores the Venator’s markings and separates the glow from the metal on both capital ships.

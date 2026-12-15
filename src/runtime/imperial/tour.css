@@ -44,3 +44,27 @@
   .imperial-tour .hud-btn { padding-inline: 8px; }
   .imperial-hint { display: none; }
 }
+
+.imperial-lift {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  max-width: none;
+  height: 100svh;
+  max-height: none;
+  background: #07080a;
+}
+.imperial-lift .imperial-tour { height: 100%; }
+.imperial-tour .imperial-destination {
+  width: 100%;
+  color-scheme: dark;
+  text-overflow: ellipsis;
+}
+.imperial-tour .imperial-destination option {
+  background: #131a23;
+  color: #fff;
+}
+@media (min-width: 1100px) {
+  .imperial-tour .hud-brand { max-width: min(49rem, 70%); }
+}

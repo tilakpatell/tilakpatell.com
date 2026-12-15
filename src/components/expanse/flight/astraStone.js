@@ -22,17 +22,26 @@ vec3 asGlow = vec3(0.);
 
 #ifdef AS_SCANNED
 uniform sampler2D asScan, asFinish;
+#ifdef AS_SOIL
+// The flat ground's own scan (sand, snow, gravel: Poly Haven's, under
+// public/astra/soil/): x one over the metres its tile is across, y its
+// roughness, z how much of it is in (0 until both maps are, then eased up).
+uniform sampler2D asSoil, asSoilN;
+uniform vec4 asSoilK;
+#endif
 // A rotated scan per triangular-lattice corner. Centre each sample on its
 // vertex before rotating, so the tangent-space normal can be transformed
 // back and the 32 km origin wrap is exact. Derivatives bypass tile edges.
-void asStone(vec2 tile, vec2 dx, vec2 dy, out vec3 pigment, out vec2 gradient, out float finish) {
+// xyz: the relief map is a whole normal (Poly Haven's), not slope XY with
+// a measured roughness in its last channel.
+void asLattice(sampler2D asColour, sampler2D asRelief, bool xyz, vec2 tile, vec2 dx, vec2 dy, out vec3 pigment, out vec2 gradient, out float finish) {
   vec2 g = vec2(tile.x - .5 * tile.y, tile.y);
   vec2 f = fract(g);
   bool low = f.x + f.y < 1.;
   vec3 w = low ? vec3(1. - f.x - f.y, f) : vec3(f.x + f.y - 1., 1. - f.x, 1. - f.y);
   w = w*w*(3.-2.*w);
   w /= max(.0001, w.x+w.y+w.z);
-  vec3 mean = textureLod(asScan, vec2(.5), 12.).rgb;
+  vec3 mean = textureLod(asColour, vec2(.5), 12.).rgb;
   pigment = vec3(0.);
   gradient = vec2(0.);
   finish = 0.;
@@ -46,18 +55,16 @@ void asStone(vec2 tile, vec2 dx, vec2 dy, out vec3 pigment, out vec2 gradient, o
     mat2 turn = mat2(a,b,-b,a);
     vec2 uv = turn * ((tile - vec2(cell.x + .5*cell.y,cell.y)) * k) + seed.ba * 13.4;
     vec2 gx = turn * (dx*k), gy = turn * (dy*k);
-    vec3 mineral = textureGrad(asScan, uv, gx, gy).rgb;
-    vec3 facet = textureGrad(asFinish, uv, gx, gy).rgb;
+    vec3 mineral = textureGrad(asColour, uv, gx, gy).rgb;
+    vec3 facet = textureGrad(asRelief, uv, gx, gy).rgb;
     pigment += w[j] * (mineral - mean);
     vec2 tangent = facet.xy*2.-1.;
-    #ifdef AS_FOREST
-      // Poly Haven's forest normal is XYZ. The other two material sets
-      // store slope XY and a measured roughness in their last channel.
+    // Poly Haven's normals are XYZ. The other two material sets store
+    // slope XY and a measured roughness in their last channel.
+    if (xyz) {
       tangent /= max(.45,facet.z*2.-1.);
       finish += w[j] * .84;
-    #else
-      finish += w[j] * facet.z;
-    #endif
+    } else finish += w[j] * facet.z;
     gradient += w[j] * (tangent * turn);
   }
   float correction = inversesqrt(max(.333, dot(w,w)));
@@ -67,6 +74,13 @@ void asStone(vec2 tile, vec2 dx, vec2 dy, out vec3 pigment, out vec2 gradient, o
     // Preserve this planet's albedo. Each scan supplies relative reflectance.
     pigment = clamp(pigment / max(mean,vec3(.08)), .27, 2.);
     pigment *= pigment;
+  #endif
+}
+void asStone(vec2 tile, vec2 dx, vec2 dy, out vec3 pigment, out vec2 gradient, out float finish) {
+  #ifdef AS_FOREST
+    asLattice(asScan, asFinish, true, tile, dx, dy, pigment, gradient, finish);
+  #else
+    asLattice(asScan, asFinish, false, tile, dx, dy, pigment, gradient, finish);
   #endif
 }
 #endif
@@ -137,10 +151,23 @@ export const surfacePatch = /* glsl */ `
       w = max(vec3(0.), w*w*w-.009);
       w /= w.x+w.y+w.z;
       vec3 paint; vec2 grad; float gloss;
+      float soilLay = 0.;
       chips = vec3(0.);
       finish = 0.;
       if (w.y>0.) {
         asStone(place*scale,dx*scale,dz*scale,paint,grad,gloss);
+        #ifdef AS_SOIL
+          // Where soil lies the ground is its own scan, not the bedrock's: a dune is sand to the
+          // grain, a snowfield snow. The rock keeps the ridges and whatever the soil has not covered.
+          soilLay = asSoilK.z * soil;
+          if (soilLay > .01) {
+            vec3 paint2; vec2 grad2; float gloss2;
+            asLattice(asSoil, asSoilN, true, place*asSoilK.x, dx*asSoilK.x, dz*asSoilK.x, paint2, grad2, gloss2);
+            paint = mix(paint, paint2, soilLay);
+            grad = mix(grad, grad2, soilLay);
+            gloss = mix(gloss, asSoilK.y, soilLay);
+          }
+        #endif
         chips += paint*w.y;
         asSlope += vec3(grad.x,0.,grad.y)*w.y;
         finish += gloss*w.y;
@@ -168,11 +195,63 @@ export const surfacePatch = /* glsl */ `
         #ifdef AS_ICE
           strength *= .28 + .72*ridge;
         #endif
+        // (the soil's own grain is not held back as the bedrock's is on a dune or a drift)
+        strength = mix(strength, scan*.62, soilLay*w.y);
         base *= mix(vec3(1.), chips, strength);
         asAmbient *= 1.-strength*.31*(1.-smoothstep(.22,.96,dot(chips,vec3(.21,.72,.07))));
       #endif
       roughnessFactor = mix(roughnessFactor, clamp(finish,.24,.96), scan*.68);
     }
+    #ifndef AS_LAVA
+    {
+      // The same ground carried on past the footprint its fine tiling is drawn to (Astra shades
+      // every distance from one erosion field; a mesh has only what its material reads): about
+      // nine times the size from where a pixel is a hand across to where it is a stride, then
+      // seventy times out to the haze. Each band is read twice, turned, and the two are mixed by
+      // the region's own noise, so neither repeats as a grid from the air. The soil's scan where
+      // soil lies, the bedrock's on the ridges; reflectance against the scan's mean again, so the
+      // planet's albedo stays the palette's.
+      float carryNear = asChart.w * smoothstep(.12,.7,px) * (1.-smoothstep(2.4,9.,px));
+      float carryFar = asChart.w * smoothstep(1.6,7.,px) * (1.-smoothstep(22.,70.,px));
+      float lay = 0.;
+      #ifdef AS_SOIL
+        lay = asSoilK.z * soil;
+      #endif
+      // (bedrock blown up is slabs the size of a house: only where rock shows, unless it is all there is)
+      float rockBy = (.5 + .3*ridge) * (1.-lay);
+      #if defined(AS_SOIL) || defined(AS_DUNES) || defined(AS_ICE)
+        rockBy *= smoothstep(.12,.6,ridge);
+      #endif
+      if (carryNear + carryFar > .001 && rockBy > .01) {
+        vec3 mean = max(textureLod(asScan, vec2(.5), 12.).rgb, vec3(.08));
+        vec2 q = place*scale*.125;
+        vec3 a = texture2D(asScan, mat2(.8,-.6,.6,.8)*q + phase).rgb;
+        vec3 b = texture2D(asScan, mat2(-.28,.96,-.96,-.28)*q*.83 + phase.yx).rgb;
+        vec3 rel = mix(a, b, smoothstep(-.16,.16,seams.r)) / mean;
+        base *= mix(vec3(1.), clamp(rel*rel,.3,2.2), rockBy*carryNear);
+        q = place*scale*.015625;
+        a = texture2D(asScan, mat2(.6,.8,-.8,.6)*q + phase.yx).rgb;
+        b = texture2D(asScan, mat2(.96,.28,-.28,.96)*q*.71 + phase).rgb;
+        rel = mix(a, b, smoothstep(-.14,.14,region.g)) / mean;
+        base *= mix(vec3(1.), clamp(rel*rel,.35,2.), .8*rockBy*carryFar);
+      }
+      #ifdef AS_SOIL
+      if (carryNear + carryFar > .001 && lay > .01) {
+        vec3 mean = max(textureLod(asSoil, vec2(.5), 12.).rgb, vec3(.08));
+        vec2 q = place*asSoilK.x*.11;
+        vec3 a = texture2D(asSoil, mat2(.8,-.6,.6,.8)*q + phase).rgb;
+        vec3 b = texture2D(asSoil, mat2(-.28,.96,-.96,-.28)*q*.83 + phase.yx).rgb;
+        vec3 rel = mix(a, b, smoothstep(-.16,.16,seams.r)) / mean;
+        base *= mix(vec3(1.), clamp(rel*rel,.4,1.9), .6*lay*carryNear);
+        q = place*asSoilK.x*.014;
+        a = texture2D(asSoil, mat2(.6,.8,-.8,.6)*q + phase.yx).rgb;
+        b = texture2D(asSoil, mat2(.96,.28,-.28,.96)*q*.71 + phase).rgb;
+        rel = mix(a, b, smoothstep(-.14,.14,region.g)) / mean;
+        base *= mix(vec3(1.), clamp(rel*rel,.45,1.8), .5*lay*carryFar);
+      }
+      #endif
+    }
+    #endif
   #endif
   vec2 tilt = vec2(0.);
   float shadow = smoothstep(.14,.45,-seams.y-.72*grains.z-.13*bands);

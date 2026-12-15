@@ -2,10 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { SECTOR } from '../../../lib/space/address';
 import { CAMERA } from './camera';
 import { project, toFrame } from './projection';
-import { STAGE, gridSteps, horizonAt, lightAt, northOf, roundDown, scaleBar, shipRings, stageDust, stageFrame, stageGrid, stageView } from './stage';
+import { STAGE, gridSteps, horizonAt, lightAt, northOf, roundDown, scaleBar, shipRings, solarFrame, stageDust, stageFrame, stageGrid, stageView } from './stage';
 import { LENGTH } from '../scale';
 
 describe('the nav map’s stage', () => {
+  it('keeps Neptune in view through a full orbit, including over the controls on a short screen', () => {
+    const base = stageFrame({ w: 1440, h: 700 }, { top: 90, right: 320 });
+    const bar = { x0: 0, x1: 1100, y0: 637, y1: 684 };
+    for (const pitch of [0, 0.4, STAGE.pitch, CAMERA.pitchMax]) {
+      const view = stageView({ range: 1.2, pitch });
+      const frame = solarFrame(base, pitch, [bar]);
+      expect(frame.box.y1).toBe(bar.y0);
+      for (let i = 0; i < Math.PI * 2; i += 0.02) {
+        const { u, v } = project(view, [1.02 * Math.cos(i), -0.03, 1.02 * Math.sin(i)]);
+        expect(toFrame(frame, [u, v]).edge).toBe(false);
+      }
+    }
+  });
   it('opens through the camera, at the stage’s tilt', () => {
     expect(stageView({ focus: [1, 2, 3], range: 5000, follow: true })).toEqual({ focus: [1, 2, 3], range: 5000, yaw: 0, pitch: STAGE.pitch, follow: true, lens: 'camera' });
     expect(stageView({ pitch: 9 }).pitch).toBe(CAMERA.pitchMax);

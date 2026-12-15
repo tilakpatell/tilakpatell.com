@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMediaQuery } from '../../lib/hooks';
 import { useScene } from '../../lib/three/useScene';
-import { Hud, Stick, Prompt, Exit, Menu } from '../hud';
+import { Hud, Stick, Prompt, Exit, Menu, MiniMap } from '../hud';
 import { entryView } from './rules';
 import './tour.css';
 
@@ -10,16 +10,19 @@ const names = {
   exterior: 'Exterior',
   bridge: 'Bridge',
   corridor: 'Corridor',
+  deck: 'Command deck',
   hangar: 'Hangar',
   cockpit: 'TIE cockpit',
   training: 'Training room',
 };
 
-export default function Interior({ onLeave, way, start }) {
+export default function Interior({ onLeave, way, start, loadDeck, aboard = false }) {
+  const [target, setTarget] = useState('');
+  const [expanded, expand] = useState(false);
   const touch = useMediaQuery('(pointer: coarse)');
   const entry = entryView(start);
   const [ui, report] = useState({ busy: true, entering: entry.room, spots: [] });
-  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry } });
+  const { wrap, view, status } = useScene(load, { id: 'imperial-tour', props: { report, onLeave, entry, loadDeck, aboard } });
   const outside = ui.room === 'exterior';
   const orbitHint = touch ? 'Drag to orbit · Pinch to zoom · Two fingers to pan' : 'Drag to orbit · Scroll to zoom · Shift-drag to pan';
   const failed = status === 'failed' || status === 'lost';
@@ -42,8 +45,8 @@ export default function Interior({ onLeave, way, start }) {
           )}
         </>}
         tools={<>
-          <Exit className="hud-btn" touch={touch} onLeave={onLeave} />
-          <Menu way={way} controls={false} voices={false} renderer={false} />
+          <Exit label={aboard ? 'Back to command deck' : 'Leave'} className="hud-btn" touch={touch} onLeave={onLeave} />
+          {!aboard && <Menu way={way} controls={false} voices={false} renderer={false} />}
         </>}
         thumbs={ui.room && !outside && ui.room !== 'cockpit' && <Stick onMove={(x, y) => view.current?.move(x, y)} />}
         foot={<>
@@ -56,6 +59,17 @@ export default function Interior({ onLeave, way, start }) {
           {ui.door && !ui.busy && <Prompt touch={touch} verb={ui.door === 'cockpit' ? 'Board TIE fighter' : 'Go to ' + names[ui.door].toLowerCase()} onClick={() => view.current?.enter()} />}
         </>}
       >
+        {ui.room === 'deck' && !ui.busy && (
+          <MiniMap size={expanded ? 272 : 156} onOpen={() => expand(!expanded)}
+            label={expanded ? 'Shrink deck plan' : 'Enlarge deck plan'}
+            draw={(ctx, size) => view.current?.drawMap(ctx, size, target) ?? null}>
+            <select className="hud-btn imperial-destination" value={target} aria-label="Find a room"
+              onChange={(event) => { setTarget(event.target.value); event.target.blur(); }}>
+              <option value="">Find a room</option>
+              {ui.destinations.map(({ id, name }) => <option value={id} key={id}>{name}</option>)}
+            </select>
+          </MiniMap>
+        )}
         {failed || ui.error ? (
           <div className="imperial-status hud-chip" role="alert">
             {failed ? 'The 3D view is unavailable.' : 'The view couldn’t load.'}

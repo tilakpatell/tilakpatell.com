@@ -2,7 +2,8 @@
 // place of hyperspace’s streaks, glow, flash and tunnel: the portal’s
 // picture full screen (crossingGate.js’s for the gates, crossingRift.js’s
 // for the Rift and Rick’s portal home), the traffic coming out of it
-// (crossingTraffic.js), and the map’s lights for that. Through the Star
+// (crossingTraffic.js), and the map’s key for that, in the one picture
+// (`key`, `rim`: scene.js joins it, ./ridePicture.js). Through the Star
 // Wars gates, once the gate’s mouth has swallowed the view, it is
 // hyperspace’s own tunnel inside (scene.js’s, the films’: `hyper`, and how
 // much of its streaks show, `hyperAt`), the gate’s picture gone under it;
@@ -21,11 +22,12 @@
 // flicking its roll toward a bolt as the deflector goes up, knocked aside
 // by one let through.
 //
-// crossingScene(look, { from, view, aspect }) → { objects, look, hyper, end,
+// crossingScene(look, { from, view, aspect }) → { objects, key, rim, look, hyper, end,
 //   pictures(), shipAmount(t), covered(t), hyperAt(t), reversion(t), shipAt(t),
 //   aim(fn, ship), shake(), update(t, clock), dispose() }
 //   `look` the ride ship’s (its engines’ colour), `view` the drawing
-//   buffer’s size (scene.js keeps it), `aspect()` the camera’s now.
+//   buffer’s size (scene.js keeps it), `aspect()` the camera’s now; `key` the
+//   map’s light, `rim` the portal’s colour ([r, g, b]), its light in the dome.
 
 import * as THREE from 'three';
 import { GATE_FRAG } from './crossingGate';
@@ -100,12 +102,12 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
   const frag = sideOf(look) === 'rickmorty' ? RIFT_FRAG : GATE_FRAG;
-  const pass = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SCREEN_VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false, transparent: true, ...over }));
+  const pass = new THREE.Mesh(geo, new THREE.ShaderMaterial({ vertexShader: SCREEN_VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false, transparent: true, toneMapped: false, ...over }));
   pass.frustumCulled = false;
   pass.renderOrder = -1; // (under the traffic and the ship)
 
   const own = LOOK[look] ?? LOOK.gate;
-  const lights = mapLights(own.rim);
+  const lights = mapLights(); // (its key: the one picture's, ./ridePicture.js, with the portal's light in its dome)
   let traffic = null;
   try {
     traffic = crossingTraffic(look);
@@ -151,6 +153,8 @@ export function crossingScene(look, { from = 0, view, aspect, portal }) {
   let lastRev = null; // (the drop out of hyperspace as it was this frame)
 
   return {
+    key: lights[0],
+    rim: own.rim,
     objects: [pass, ...lights, ...(traffic ? [traffic.holder] : []), ...(fire ? [fire.holder] : [])],
     look: own,
     hyper,

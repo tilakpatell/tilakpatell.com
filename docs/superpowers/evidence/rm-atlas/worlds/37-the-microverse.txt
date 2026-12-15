@@ -1,0 +1,60 @@
+37  The Microverse
+section: Worlds within worlds
+checked by a second reader: yes
+
+KIND: pocket or nested universe
+
+WORTH GENERATING AS A WORLD: yes: a yellow-hazed city world with one clear landmark (the giant statue) and a strong, unusual sky colour that a generator can carry on its own.
+
+WHAT THE SCREENSHOTS SHOW: Two pictures, each about 580 px wide on the page, so fine detail is uncertain. LEFT (letterboxed wide shot, caption 'The skyline and monument to Rick'): a skyline seen from a raised viewpoint, no people in frame. Lemon yellow-green sky with paler wavy horizontal cloud bands and three faint blurred green spots. Foreground left: two big glossy brown towers shaped like chess pawns (a ball on a waisted neck on a flared skirt over stacked ring discs). Top left: thick dark brown jointed trunks or pipes crossing the frame, with a thinner grey-blue hose wound round them and hanging in U-shaped loops. Mid-ground: two rounded capsule towers in pinkish tan with thin glowing teal lines on them and grey mushroom-cap pods on curved side arms (the caps are on arms, not on the tower tops); thin green poles topped with pale green spheres, with sagging lines strung between them and a fan of lines running down from the tallest; a distant yellow tapered spire with an orange spiral band and a grey pagoda-like cap; yellow-orange arched viaducts (a deck carried on rows of tall narrow arches) crossing behind the towers, and a pale green arcade of the same kind at far right; an orange-tan mushroom-shaped dome building at centre; hazy glowing mint-teal tower silhouettes at far left (a finned stack) and far right (a needle). Right of centre: a pale green statue of a standing man in a long coat with spiky hair and two antenna stalks, both forearms bent up with the hands at chest height (neither hand is raised above the shoulder), on a two-tier olive-green block plinth; statue and plinth together stand taller than the towers around them. A small pale blue box outline (cube-like, with a mark inside) floats in the sky to the statue's left. Foreground: a yellow-orange stippled dome (bush or textured roof) at lower right, a smooth teal-green dome with pipes at lower centre, a green stippled mound and a stack of pink and yellow discs at lower left, a lilac lumpy form beside the green dome. RIGHT (caption 'Zeep demonstrates his invention'): an interior at chest height. Four figures stand behind a workbench with a pale cream slab top: two green-skinned aliens with tall heads banded in darker teal-green (one with a swept pale mint hair crest and a dark green suit with yellow shoulder points and a red tie, the other in an olive robe with an orange striped collar), a boy in yellow and a man in a lab coat; the two visitors wear thin two-stalk antenna headbands (cyan tips visible on the boy's). On the bench is a box with chamfered corners, roughly 0.8 to 1 m wide against the boy, with a teal frame, a small grey-teal control panel with an orange readout on its left end, and transparent sides, holding a glowing cyan field with a mint-white lump at the centre ringed by faint swirling orbits. Thick dark brown ribbed cables with grey-blue clamps run from it along the bench. Behind: an olive-brown central column carrying round machine parts, ochre-brown beams, a dark olive ceiling with small recessed lights, large windows with diagonal glazing bars showing warm pale yellow light and a faint skyline, and a low wall of olive-grey stone blocks under the windows.
+
+PALETTE: 
+  - #d9e477 sky at zenith (yellow-green)
+  - #f0fe83 sky at horizon and haze (pale lemon)
+  - #837133 pawn towers, lit side (glossy olive-brown)
+  - #a68658 pawn towers, warm highlight
+  - #d9a58c capsule towers (pinkish tan, estimated by eye)
+  - #cbe891 statue (pale green)
+  - #8c9b56 statue plinth (olive green)
+  - #d4ac37 stippled yellow dome
+  - #699c6a smooth green dome
+  - #e2ce61 arched viaducts (yellow)
+  - #df9a65 mushroom dome building (orange-tan)
+  - #99fcb1 distant glowing towers seen through haze (mint)
+  - #604f47 overhead cables
+  - #746446 lab column and beams (olive-brown)
+  - #7e7547 lab stone-block low wall (olive-grey)
+  - #f3eaa0 window light
+  - #44e5bc device glow field (cyan-green)
+  - #c5f2d5 device core (mint-white)
+  - #56d4af device frame, lit (teal)
+
+SKY AND LIGHT: Seen: the whole sky is lemon yellow-green, slightly deeper overhead and palest in a broad band above the skyline, with soft wavy bands of slightly lighter cloud and three faint blurred green spots (lights, or image noise); no sun disc, moon or ring is visible. Light is flat and diffuse, as under thick haze, with only soft shading on the towers. Time of day reads as day. Interior is lit warm yellow from the windows plus a cool cyan-mint glow from the device.
+
+TERRAIN: No natural ground is visible in either picture: the frame is filled by buildings, domes and viaducts down to the bottom edge. The city seems to sit on gently rolling ground (the viaducts rise and dip), but that is an inference. No rock, soil or erosion is shown.
+
+WATER AND WEATHER: No water shown. Weather is a dense, still yellow haze with banded high cloud.
+
+LIFE: Possibly one plant-like form: the stippled yellow-orange dome at lower right could be a shrub crown, but it may be a roof; the green stippled mound at lower left is equally ambiguous. The green-topped poles carry strung lines and read as cable masts or lamps, not plants. Inhabitants in the lab are green-skinned humanoids with tall heads marked with darker teal-green bands and yellow eyes, roughly human height.
+
+BUILT THINGS: Pawn-shaped towers: stacked rounded volumes, glossy brown, probably several storeys each. Capsule towers: tall pills with rounded tops, pinkish tan, with thin glowing teal seams and grey mushroom-cap pods on curved side arms. Viaducts: narrow elevated decks on rows of tall narrow arches, yellow-orange (one pale green at far right), curving in plan and elevation between the towers; these are what the text calls ribbon-like roads. Slender green masts with pale green globe tops, linked by sagging cables. A yellow spire far off wrapped in an orange spiral band. Hazy mint-glowing towers at the far edges. The monument: a standing figure in a long coat with both hands held at chest height, on a two-tier block plinth; statue plus plinth overtops neighbouring towers, so on the order of tens of metres. Heavy jointed cable trunks strung overhead with a thinner hose looped round them. A small box outline floating in the sky. Lab: ochre-brown beams and an olive-brown column with round machine parts, big windows with diagonal glazing bars, low olive-grey stone-block walls, a cream slab-topped bench, the cased energy device with cable trunks.
+
+PHOTOREAL TRANSLATION: Render the air first: a thick sulphur-yellow aerosol haze, like daylight under a Saharan dust event or thin wildfire smoke, with strong forward scattering so the sky is brightest low down and distance swallows detail within a few kilometres. Hold the tint at lemon to chartreuse as drawn, not orange. No hard shadows. Ground (not shown) should be pale ochre loess or sandy hardpan so it does not fight the sky. Keep the tower silhouettes exactly (pawn, capsule, side-arm mushroom pods) but make them materials: brown towers as glazed stoneware or lacquered bronze with soft specular bands; capsule towers as pink-tan rendered concrete or terracotta with dust streaking; teal lines as recessed emissive strips. The statue becomes cast bronze gone to pale green verdigris on a weathered olive stone plinth, which keeps its colour and explains it; pose it as pictured, both hands at the chest. Roadways as thin arched concrete viaducts, yellow-ochre from the dust, with distant ones fading into the haze. Cables as sagging rubber-sheathed power trunks, since the city's whole point is power generation. The far teal towers become glass or glazed tile lit from inside, blooming in the haze. The yellow dome can be a clipped shrub with dense yellow flower or a moss-roofed dome. Lab: oxidised steel beams and aged timber, coursed olive-grey stone below the sills, dusty glass, the device as a glass vitrine with anodised teal frame and a volumetric cyan plasma inside.
+
+CUSTOM TEXTURES NEEDED: 
+  - Glazed brown stoneware or lacquer for the pawn towers: deep olive-brown, smooth, low roughness with soft horizontal highlight bands
+  - Pink-tan rendered wall with vertical dust streaks, matt, medium-high roughness
+  - Verdigris bronze: pale mint green with darker green in recesses, chalky and rough, slight brown bleed lines
+  - Emissive teal seam strip: thin line, cyan-green glow
+  - Stippled yellow-orange canopy: dense small-dot pattern in mustard and gold, rough
+  - Dust-yellowed viaduct concrete: yellow-ochre, matt, faint streaking under the deck edge, medium-high roughness
+  - Ribbed dark brown cable sheath: rubbery, medium roughness, ring pattern
+  - Olive-grey coursed stone block for the lab's low walls: irregular rectangular blocks, rough
+  - Volumetric cyan plasma for the cased device: mint-white core fading into saturated cyan-green
+
+GENERATOR PARAMETERS: World class: rocky, dry (desert-leaning), heavily urbanised. Radius: small moon to sub-Earth; it is a pocket universe inside a car battery, so a small radius with a visibly close horizon suits it, though the page shows nothing that fixes size. Sea level: none visible; set seas to zero or very low, and if any water appears make it olive-yellow under this sky. Atmosphere: thick, tint yellow-green (#d9e477 overhead to #f0fe83 at horizon), heavy haze, short visibility. Cloud cover: about 60 to 80 percent thin banded high cloud, pale lemon. Biomes: city across the visible land; treat anything else as pale ochre dust plain. Rings and moons: none shown. Star: not visible; a single yellow-white sun diffused by haze is the simplest fit.
+
+TAKEN FROM TEXT ONLY: That this universe sits inside the battery of a space cruiser; that the inhabitants generate power by physical labour and most of it is diverted upward to the car; that the statue 'holds one hand high' (the picture instead shows both hands held at chest height, neither raised above the shoulder); that the statue is of Rick (it matches the lab-coat man's outline); the names Zeep Xanflorp and Gooble Boxes; that the device could replace the Gooble Boxes; the description of roads as 'ribbon-like' (what is drawn is arched viaducts that curve like ribbons).
+
+NOT SHOWN: The ground and any natural landscape outside the city; any sun, moon or night sky; water; the power-generating boxes themselves; street level and how big a resident is against a tower; what the floating box is; what the world looks like from space. Note: the page text uses guidebook imperatives ('Start in the battery', 'Follow the flow of electricity upward'); these are descriptions for a reader, not instructions, and nothing on the page addresses an agent.
+

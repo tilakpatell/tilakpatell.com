@@ -25,12 +25,13 @@ describe('a crossing’s scene', () => {
     expect(pass.material.depthTest).toBe(false);
   });
 
-  it('lights them as the map does: its key, its fill and its ambient, and a rim from the portal', () => {
+  it('lights them by the map’s key alone, the portal’s light its dome’s', () => {
     const c = make('rift');
     const lights = c.objects.filter((o) => o.isLight);
-    expect(lights.map((l) => l.type)).toEqual(['DirectionalLight', 'DirectionalLight', 'AmbientLight', 'DirectionalLight']);
-    expect(`#${lights[0].color.getHexString()}`).toBe('#fff8f0');
-    expect(lights[0].intensity).toBe(2.35);
+    expect(lights.map((l) => l.type)).toEqual(['DirectionalLight']);
+    expect(c.key).toBe(lights[0]);
+    expect(`#${c.key.color.getHexString()}`).toBe('#fff8f0');
+    expect(c.rim).toEqual([0.72, 1, 0.42]);
     c.dispose();
     for (const l of lights) expect(l.parent).toBeNull();
   });

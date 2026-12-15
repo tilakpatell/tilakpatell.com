@@ -8114,7 +8114,7 @@
       "Tilak Patel"
     ],
     "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
-    "use": "Its master carries an 8,192 px hull colour map, 2,048 px normal and roughness maps and a 1,024 px machinery map. star-destroyer.lo.glb is the same mesh with every map at 1,024 px (scripts/lighter-cuts.mjs) and star-destroyer.far.glb one vertex-coloured mesh with no maps."
+    "use": "The hull and drive casings share 8,192 px paint, 4,096 px relief and packed occlusion, roughness and metalness. The service galleries have their own set at 1,024 px. The lighter cut keeps the mesh with maps up to 1,024 px. The distant cut uses vertex colours."
   },
   "imperial/tie-striker": {
     "source": "https://github.com/tilakpatell/tilakpatell.com",
@@ -8123,7 +8123,7 @@
       "Tilak Patel"
     ],
     "license": "Made for this site; Star Wars and its ship designs belong to Lucasfilm",
-    "use": "tie-striker.glb is the whole fighter with two 512 px maps; tie-striker.far.glb is one vertex-coloured mesh with no maps, drawn far off and on the Low and Mid levels."
+    "use": "The hull and solar sheets have 4,096 px colour, 2,048 px relief and packed occlusion, roughness and metalness. Low and Mid take tie-striker.lo.glb with maps up to 1,024 px. The distant cut uses vertex colours."
   },
   "meshy/peoples/biped": {
     "source": "https://www.meshy.ai",

@@ -8,6 +8,8 @@
 // counts Alpha as on their side and Alpha's quip floats over the ghost
 // (the shot, OUT, is the evidence of that: it's drawn in the 3D).
 
+import { waitInFrames } from './game-wait.mjs';
+
 const press = (loc) => loc.evaluate((el) => el.click(), null, { timeout: 120000 });
 
 // the dialog, opened from the corner's Party button (the door a visitor
@@ -106,7 +108,8 @@ export async function partyCheck({ a, b, base, check, waitFor, chipText, start, 
   const shot = async (page, name) => out && page.screenshot({ path: `${out}/party-${name}.png`, timeout: 120000 }).catch(() => {});
   await Promise.all([a.goto(base + '/universe'), b.goto(base + '/universe')]);
   for (const p of [a, b]) await p.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship, null, { timeout: 240000 });
-  await waitFor(() => a.evaluate(() => [...(window.__universeDebug.net()?.peers.values() ?? [])].some((p) => p.name === 'Bravo' && p.snaps.length)), 120000, 'Alpha hears Bravo on the map');
+  // (in both pages' frames, the old 120 s a floor: ./game-wait.mjs, as the universe check's)
+  await waitInFrames([a, b], () => a.evaluate(() => [...(window.__universeDebug.net()?.peers.values() ?? [])].some((p) => p.name === 'Bravo' && p.snaps.length)), 60, 'Alpha hears Bravo on the map', { floorMs: 120000 });
   console.log('ok   Alpha hears Bravo on the map');
   // (both held still where they came in, for the quip over the tag later)
   const from = await b.evaluate(() => {
