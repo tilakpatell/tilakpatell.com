@@ -41,6 +41,7 @@ import { kill, sleep, waitForGpu } from './lib.mjs';
 import { checkout, gpuNow, memoryWatch } from './proof-desk.mjs';
 import { addressOf, frameStats, gpuArgs, isBlank, isSoftware, measurementOf, shotName, verdict } from './proof-gpu.mjs';
 import { inputsFrom, planMarkdown, planOf } from './proof-plan.mjs';
+import { nodeResolve, preflight, report } from './proof-preflight.mjs';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const GATE = /Walk the tribute/;
@@ -274,6 +275,12 @@ export async function prove(opts = {}) {
   const chrome = process.env.PROOF_CHROME || WIN_BROWSERS.find(existsSync);
   if (!chrome) throw new Error('no Chrome or Edge on this machine (PROOF_CHROME)');
   const subject = opts.subject ? resolve(opts.subject) : checkout(plan.ref, { log });
+  // (a script that cannot start on Windows fails here, in seconds, before the build and the GPU's wait)
+  if (plan.proof === 'script') {
+    const pf = preflight(subject, plan.script.file, { resolveFrom: nodeResolve });
+    log(report(pf, subject));
+    if (!pf.ok) throw new Error(`preflight: ${pf.problems.filter((p) => p.fatal).map((p) => `${p.file.slice(subject.length + 1)}${p.line ? `:${p.line}` : ''} ${p.problem}`).join('; ')}`);
+  }
   const need = Number(process.env.PROOF_VRAM_MB) || 1024;
   if (!(await waitForGpu(need, { minutes: 45, log }))) throw new Error(`the GPU never had ${need} MB free in 45 min: another job holds it`);
   const gpu = gpuNow();

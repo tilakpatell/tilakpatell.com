@@ -262,6 +262,22 @@ A sheet's route must land on the site: a Star Wars world the engine plays
 and the row fails as "landed on …". The hand-made worlds land: Yavin,
 Dagobah, Mustafar, Coruscant, Nevarro, Mandalore, Lothal, Sorgan.
 
+**A shot script that runs on the desktop runs on Windows.** The lanes write
+on Linux; three things break there, and the preflight (`proof-preflight.mjs`,
+on GitHub's `windows-latest` before the GPU slot is taken, and again on the
+desktop before the build) fails the first two in minutes:
+
+1. **A dynamic `import()` of a path.** Windows refuses `import('C:\\…')`
+   (`ERR_UNSUPPORTED_ESM_URL_SCHEME`): import `pathToFileURL(path).href`,
+   or `new URL('./x.mjs', import.meta.url)`. A static import is fine.
+2. **A POSIX shell or path.** There is no `bash`, `sh -c`, `/tmp` or `/dev/null`:
+   spawn the tool itself with an argument array, and build paths with
+   `path.join` and `os.tmpdir()`. (A browser's Linux default such as
+   `/opt/pw-browsers/…` is harmless: the proof replaces the browser; the
+   preflight only warns on it.)
+3. **Quoting `--args`.** It is split on spaces with no shell and no quotes:
+   one token per argument, `NAME=a,b` for a list, never a space inside one.
+
 A setting a script reads from its environment is `NAME=value` in `--args`,
 any upper-case name but those `ENV_DENIED` holds back (the runtime's, the
 browser's, the proof's, git's, a network's, anything that looks like a
@@ -290,7 +306,7 @@ proves the plumbing: it runs every route and is red at the end, which is the poi
 | `../../.github/ISSUE_TEMPLATE/gen3d.yml`, `voices.yml`, `motion.yml` | the issue forms |
 | `bf2017-desk.mjs`, `bf2017-<job>.mjs` | lane W’s picture jobs (above) and what they share |
 | `../../.github/workflows/bf2017-desktop.yml` | their workflow, started by hand |
-| `proof-run.mjs`, `proof-desk.mjs`, `proof-gpu.mjs`, `proof-hook.mjs`, `proof-plan.mjs`, `proof.mjs` | a real-GPU proof of a branch: the run on the desktop, what it needs of the machine (checkout, memory), its pure half, the browser moved onto the chip, the inputs and their checks, the ask from anywhere (above) |
+| `proof-run.mjs`, `proof-desk.mjs`, `proof-gpu.mjs`, `proof-hook.mjs`, `proof-plan.mjs`, `proof-preflight.mjs`, `proof.mjs` | a real-GPU proof of a branch: the run on the desktop, what it needs of the machine (checkout, memory), its pure half, the browser moved onto the chip, the inputs and their checks, a lane script looked over for Windows, the ask from anywhere (above) |
 | `../../.github/workflows/desktop-proof.yml` | their workflow |
 
 ## bf2-web's play site

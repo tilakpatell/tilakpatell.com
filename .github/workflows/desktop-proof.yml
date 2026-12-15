@@ -121,9 +121,54 @@ jobs:
           { echo '### The plan'; echo '```json'; cat plan.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           cat plan.json
 
+  # a lane's script, looked over on Windows (GitHub's, not the owner's) before
+  # the GPU slot is taken: a script written on Linux that cannot start on the
+  # desktop fails here in minutes, not after holding the GPU
+  # (scripts/desktop/proof-preflight.mjs)
+  preflight:
+    needs: plan
+    if: inputs.proof == 'script'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: The tools (this workflow's commit)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: tools
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: The subject (the ref)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          path: subject
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: subject/package-lock.json
+      - name: Install the subject
+        working-directory: subject
+        shell: pwsh
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Look it over
+        shell: pwsh
+        run: |
+          $name = $env:PROOF_SCRIPT -replace '\.mjs$', ''
+          $out = node tools/scripts/desktop/proof-preflight.mjs subject "scripts/$name.mjs"
+          $code = $LASTEXITCODE
+          $out
+          "``````" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          $out | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          "``````" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          exit $code
+
   # the proof, on the desktop's GPU
   proof:
-    needs: plan
+    needs: [plan, preflight]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped') }}
     runs-on: [self-hosted, gpu]
     timeout-minutes: 120
     # (the runner takes one job at a time; this only folds a lane's repeated
