@@ -16,7 +16,7 @@
 
 import * as THREE from 'three';
 
-const COLOUR = ['map', 'emissiveMap'];
+const COLOUR = ['map', 'plateColourMap', 'emissiveMap'];
 const DATA = ['normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'clearcoatNormalMap'];
 export const MAP_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap'];
 const GLOW = /glow|light|engine|thrust|lamp/i;

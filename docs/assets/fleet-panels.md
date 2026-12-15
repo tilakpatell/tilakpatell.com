@@ -8,7 +8,7 @@ The [Lambda](https://www.starwars.com/databank/imperial-shuttle) gets off-white 
 
 The [Arquitens](https://www.starwars.com/databank/imperial-light-cruiser) and [Lucrehulk](https://www.starwars.com/databank/trade-federation-battleship) get cool grey plates on the bare main hulls. The engine housings and the hatch named LightCruiser no longer light up as lamps. The Naboo kit has lights and antennae suspended over five gaps in the ring. [lucrehulk.js](../../src/components/galaxy/lucrehulk.js) continues the profile of the surviving deck and its recessed belt through those five bays. The forward opening remains clear.
 
-The [Acclamator](https://sketchfab.com/3d-models/acclamator-class-assault-ship-e6a2171be5c34bb68a05aba657fd8fa8) and core ship get new paint on their bare metal only. Their own colour maps stay, as do the IG-2000’s, [Delta-7’s](https://www.starwars.com/databank/delta-7-jedi-starfighter) and [Nebulon-B’s](https://www.starwars.com/databank/nebulon-b-frigate). All twelve get the plate relief and metal finish. The [Venator and MC80](bucket-best.md) use the same set where their hulls lack layers.
+The [Acclamator](https://sketchfab.com/3d-models/acclamator-class-assault-ship-e6a2171be5c34bb68a05aba657fd8fa8) and core ship use the plate colour directly on their bare metal. Their own colour maps stay, as do the IG-2000’s, [Delta-7’s](https://www.starwars.com/databank/delta-7-jedi-starfighter) and [Nebulon-B’s](https://www.starwars.com/databank/nebulon-b-frigate). All twelve get the plate relief and metal finish. The [Venator and MC80](bucket-best.md) use the same set where their hulls lack layers.
 
 The linked images guide the choice of paint. The meshes retain [their credits](../../src/data/modelCredits.json). The new texture is original, drawn at 4,096 pixels square by [fleet-panels.mjs](../../scripts/fleet-panels.mjs). The ships share that tile. A source marking at 512 pixels stays at 512.
 
@@ -16,9 +16,11 @@ The linked images guide the choice of paint. The meshes retain [their credits](.
 
 Each plate, inspection cover, screw and louvre contributes to one height field. Its gradient gives the tangent-space normal. A chip exposes smoother, more reflective metal. Dust collects at the seams. The colour map is sRGB. The normal and the packed map are linear. Red carries occlusion, green roughness and blue metalness.
 
-Each triangle projects along the largest component of its face normal, in ship coordinates after the mesh transforms. A second set of UVs holds the plates. The original UVs keep the markings aligned. The projection can change at a crease. This avoids stretching along thin edges and also works where the file has no UVs at all.
+Each triangle projects along the largest component of its face normal, in ship coordinates after the mesh transforms. The plates use `uv3`. Both original sets stay in place, including the Nebulon-B’s rear markings on `uv1`. The lit nozzles keep `uv2`. The projection can change at a crease. This avoids stretching along thin edges and also works where the file has no UVs at all.
 
-The first near ship needing a map loads it through the shared texture cache. A painted hull skips the extra colour request. With all three maps on a device using BC7 or ASTC 4×4, the figures below include the full mip chain.
+On High and Ultra, a painted hull with a smaller colour map samples the 4K plate colour once over the original markings. The shader varies their reflectance in linear RGB before lighting. It centres the change on the tile’s last mip, sRGB 199 or 0.571 in linear space. A distant ship keeps its original brightness. The material’s `map` still reports the source artwork. `shipRow(root).maps.plateColourMap` reports the extra layer, including on tinted copies.
+
+The first near ship needing a map loads it through the shared texture cache. Low, Mid, data saver and hulls with their own 4K paint skip the secondary colour sample. A capital with all its relief and metal maps can load the colour alone. With all three maps on a device using BC7 or ASTC 4×4, the figures below include the full mip chain.
 
 | Detail | Side | Download | Graphics memory |
 | --- | ---: | ---: | ---: |
@@ -28,6 +30,6 @@ The first near ship needing a map loads it through the shared texture cache. A p
 
 ## Bake and check
 
-Run `node scripts/fleet-panels.mjs` with the site’s Basis encoder installed. The smaller files take the tail of the 4K mip chain. Test the file dimensions, shipped material names, projections and bow gap with `npx vitest run src/components/galaxy/hullPlates.test.js scripts/ship-audit.test.mjs`.
+Run `node scripts/fleet-panels.mjs` with the site’s Basis encoder installed. The smaller files take the tail of the 4K mip chain. Test the file dimensions, shipped material names, projections, colour layering, tint copies and bow gap with `npx vitest run src/components/galaxy/hullPlates.test.js scripts/ship-audit.test.mjs`.
 
 For a close check in the galaxy, run `CHROME=/usr/bin/chromium node scripts/ship-shot.mjs lab/plates --kind lightcruiser --quality ultra` against the dev server. Repeat with `--side unlit --name shade` for the shaded side.

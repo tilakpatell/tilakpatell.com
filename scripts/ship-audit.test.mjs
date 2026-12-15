@@ -61,7 +61,7 @@ describe('every ship is served with its PBR maps', () => {
         root.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name, map })));
       }
       bindPlates(root, kind, plates);
-      const clad = root.children.filter((o) => o.geometry.attributes.uv1);
+      const clad = root.children.filter((o) => o.geometry.attributes.uv3);
       expect(clad.length).toBeGreaterThan(0);
       for (const { material: m } of clad) {
         expect(m.map).toBeTruthy();

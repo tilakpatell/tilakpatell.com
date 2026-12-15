@@ -34,7 +34,7 @@ Each one is its artist's, used under the Creative Commons licence it's published
 | [Millennium Falcon](https://sketchfab.com/3d-models/millennium-falcon-bd3e54ac20ff4ade8ddd8043db75c1d1) | [Johnson Martin](https://sketchfab.com/Johnson-Martin) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | the Millennium Falcon in flight, the Shipyard and arrivals. Adapted geometry, baked occlusion, new paint, surface maps and lighting at reduced detail |
 | [Star Wars; X-wing Fighter](https://sketchfab.com/3d-models/star-wars-x-wing-fighter-e6b85951f85940c1b26505eda7d73ef9) | [Heataker](https://sketchfab.com/Heataker) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the X-wings crossing the universe map |
 | [Star Wars: CR-90](https://sketchfab.com/3d-models/star-wars-cr-90-60e26a508ca84126b30f01461f60086e) | [Daniel](https://sketchfab.com/DanielAndersson) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the Corellian corvettes |
-| [Star Wars: The Clone Wars: Venator Prefab](https://sketchfab.com/3d-models/star-wars-the-clone-wars-venator-prefab-8a1e1760391c4ac6a50373c2bf5efa2e) | [ShineyFX](https://sketchfab.com/ShineyFX) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the Star Destroyer’s deck, walked: its walls, doors, lights and floor |
+| [Star Wars: The Clone Wars: Venator Prefab](https://sketchfab.com/3d-models/star-wars-the-clone-wars-venator-prefab-8a1e1760391c4ac6a50373c2bf5efa2e) | [ShineyFX](https://sketchfab.com/ShineyFX) | [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/) | the Star Destroyer’s walls, doors, lights and floor, with a new 4K finish |
 
 ### A galaxy far, far away: in space
 

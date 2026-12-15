@@ -19,11 +19,20 @@ These frames use the real room builders in headless Chromium with software WebGL
 
 ## Beyond the doors
 
-These three views show High detail just inside the rooms. They use the first-person camera, floor reflection and the deck’s contact shading. A visitor can reach each from the junction. Turn toward the forward passage for briefing and navigation, or follow the hangar passage for engineering.
+These eight views show High detail just inside the rooms. They use the first-person camera, floor reflection and the deck’s contact shading. A visitor can reach each from the junction. Turn toward the forward passage for briefing and navigation, or follow the hangar passage for engineering.
+
+The four 4,096 px colour maps on the High kit add brushed grain to the walls and scuff marks to the floor. The numbered signs match the room plaques.
+
+![Junction on leaving the bridge lift](deck-junction.jpg)
 
 ![Briefing room with a projection table and wall display](deck-briefing-high.jpg)
 ![Navigation consoles and instrument panels](deck-navigation-high.jpg)
 ![Engineering from the threshold](deck-engineering-high.jpg)
+![Medical bay](deck-medbay-high.jpg)
+![Communications](deck-comms-high.jpg)
+![Crew barracks](deck-barracks-high.jpg)
+![Mess](deck-mess-high.jpg)
+![Quarters](deck-quarters-high.jpg)
 
 ## A light cruiser under the same lamp
 
@@ -43,21 +52,23 @@ The fighters use 4,096 px colour with 2,048 px relief and material maps in these
 | --- | --- |
 | ![Striker’s angled wings and collector panels](striker.jpg) | ![Advanced’s hull and wing finish](advanced.jpg) |
 
-## Twelve hulls in light and shade
+## Fourteen hulls in light and shade
 
-These are 560 × 350 Chromium captures from two directions with a fixed sky and a directional light. The close models use the galaxy’s own material loader. Each has a 4,096 px normal map and a 4,096 px map of occlusion, roughness and metalness on Ultra. The last column records the largest colour map on the ship. The [asset notes](../../../assets/fleet-panels.md) distinguish original markings from projected plate colour.
+These are 560 × 350 Chromium captures from two directions with a fixed sky and a directional light. The local close models use the galaxy’s own material loader. Each has a 4,096 px normal map and a 4,096 px map of occlusion, roughness and metalness on Ultra. The two colour columns give the largest base colour map and the size of any separate plate colour layer. The latter adds fine detail over the original painted markings. The [asset notes](../../../assets/fleet-panels.md) distinguish original markings from projected plate colour.
 
-| Ship | Lit side | Shaded side | Colour |
-| --- | --- | --- | ---: |
-| Lucrehulk | ![Lucrehulk under direct light](lucrehulk-main.jpg) | ![Lucrehulk in shade](lucrehulk-shade.jpg) | 4,096 px |
-| Arquitens | ![Arquitens under direct light](lightcruiser-main.jpg) | ![Arquitens in shade](lightcruiser-shade.jpg) | 4,096 px |
-| Executor | ![Executor under direct light](executor-main.jpg) | ![Executor in shade](executor-shade.jpg) | 4,096 px |
-| Lambda shuttle | ![Lambda shuttle under direct light](shuttle-main.jpg) | ![Lambda shuttle in shade](shuttle-shade.jpg) | 4,096 px |
-| Gozanti | ![Gozanti under direct light](gozanti-main.jpg) | ![Gozanti in shade](gozanti-shade.jpg) | 4,096 px |
-| Light freighter | ![Light freighter under direct light](freighter-main.jpg) | ![Light freighter in shade](freighter-shade.jpg) | 4,096 px |
-| GR-75 | ![GR-75 under direct light](transport-main.jpg) | ![GR-75 in shade](transport-shade.jpg) | 4,096 px |
-| IG-2000 | ![IG-2000 under direct light](ig2000-main.jpg) | ![IG-2000 in shade](ig2000-shade.jpg) | 4,096 px |
-| Acclamator | ![Acclamator under direct light](acclamator-main.jpg) | ![Acclamator in shade](acclamator-shade.jpg) | 4,096 px |
-| Core ship | ![Core ship under direct light](coreship-main.jpg) | ![Core ship in shade](coreship-shade.jpg) | 4,096 px |
-| Delta-7 | ![Delta-7 under direct light](delta7-main.jpg) | ![Delta-7 in shade](delta7-shade.jpg) | 512 px |
-| Nebulon-B | ![Nebulon-B under direct light](nebulon-main.jpg) | ![Nebulon-B in shade](nebulon-shade.jpg) | 1,024 px |
+| Ship | Lit side | Shaded side | Base colour | Added layer |
+| --- | --- | --- | ---: | ---: |
+| Lucrehulk | ![Lucrehulk under direct light](lucrehulk-main.jpg) | ![Lucrehulk in shade](lucrehulk-shade.jpg) | 4,096 px | — |
+| Arquitens | ![Arquitens under direct light](lightcruiser-main.jpg) | ![Arquitens in shade](lightcruiser-shade.jpg) | 4,096 px | — |
+| Executor | ![Executor under direct light](executor-main.jpg) | ![Executor in shade](executor-shade.jpg) | 4,096 px | — |
+| Lambda shuttle | ![Lambda shuttle under direct light](shuttle-main.jpg) | ![Lambda shuttle in shade](shuttle-shade.jpg) | 4,096 px | — |
+| Gozanti | ![Gozanti under direct light](gozanti-main.jpg) | ![Gozanti in shade](gozanti-shade.jpg) | 4,096 px | — |
+| Light freighter | ![Light freighter under direct light](freighter-main.jpg) | ![Light freighter in shade](freighter-shade.jpg) | 4,096 px | — |
+| GR-75 | ![GR-75 under direct light](transport-main.jpg) | ![GR-75 in shade](transport-shade.jpg) | 4,096 px | — |
+| IG-2000 | ![IG-2000 under direct light](ig2000-main.jpg) | ![IG-2000 in shade](ig2000-shade.jpg) | 4,096 px | 4,096 px |
+| Acclamator | ![Acclamator under direct light](acclamator-main.jpg) | ![Acclamator in shade](acclamator-shade.jpg) | 4,096 px | 4,096 px |
+| Core ship | ![Core ship under direct light](coreship-main.jpg) | ![Core ship in shade](coreship-shade.jpg) | 4,096 px | 4,096 px |
+| Delta-7 | ![Delta-7 under direct light](delta7-main.jpg) | ![Delta-7 in shade](delta7-shade.jpg) | 512 px | 4,096 px |
+| Nebulon-B | ![Nebulon-B under direct light](nebulon-main.jpg) | ![Nebulon-B in shade](nebulon-shade.jpg) | 1,024 px | 4,096 px |
+| MC80 | ![MC80 under direct light](moncal-main.jpg) | ![MC80 in shade](moncal-shade.jpg) | 256 px | 4,096 px |
+| Venator | ![Venator under direct light](venator-main.jpg) | ![Venator in shade](venator-shade.jpg) | 4,096 px | — |

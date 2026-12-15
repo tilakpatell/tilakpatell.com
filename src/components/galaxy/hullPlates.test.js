@@ -2,10 +2,21 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { ktx2Info } from '../../../scripts/lib/ktx2-mips.mjs';
-import { bindPlates, plateSize, plateUrls, loadPlates } from './hullPlates';
+import { bindPlates, plateSize, plateUrls, plateShip, loadPlates } from './hullPlates';
 import { completeRing } from './lucrehulk';
+import { dressShip, shipRow } from '../../lib/three/shipLook';
+import { paintCapital } from '../../lib/three/capitalPaint';
+import { createLivery } from '../universe/livery';
 
 const mesh = (name, geometry = new THREE.BoxGeometry(3, 4, 6)) => new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ name }));
+const texture = (size) => new THREE.Texture({ width: size, height: size });
+const fetchMap = () => vi.fn(async (url) => texture(Number(url.match(/-(\d+)\.ktx2$/)[1])));
+const compile = (m) => {
+  const { vertexShader, fragmentShader } = THREE.ShaderLib.standard;
+  const shader = { vertexShader, fragmentShader, uniforms: {} };
+  m.onBeforeCompile(shader);
+  return shader;
+};
 const maps = () => ({ colour: new THREE.Texture(), normal: new THREE.Texture(), orm: new THREE.Texture() });
 
 describe('the galaxy’s hull plates', () => {
@@ -32,15 +43,86 @@ describe('the galaxy’s hull plates', () => {
 
   it('requests colour only for a hull that needs paint, preserving the markings channel', async () => {
     const fetch = vi.fn(async () => new THREE.Texture());
-    const { colour, normal, orm } = await loadPlates('nebulon', fetch, false);
+    const { colour, normal, orm } = await loadPlates('nebulon', fetch, { colour: false });
     expect(fetch).toHaveBeenCalledTimes(2);
     for (const [, options] of fetch.mock.calls) expect(options).toMatchObject({ color: false, wrap: true });
     expect(colour).toBeNull();
-    expect(normal.channel).toBe(1);
-    expect(orm.channel).toBe(1);
+    expect(normal.channel).toBe(3);
+    expect(orm.channel).toBe(3);
     const shuttle = await loadPlates('shuttle', fetch);
     expect(fetch.mock.calls[2][1]).toMatchObject({ color: true, wrap: true });
-    expect(shuttle.colour.channel).toBe(1);
+    expect(shuttle.colour.channel).toBe(3);
+  });
+
+  it('preserves the Nebulon’s second paint channel, shader hooks and tint copies', async () => {
+    const rear = mesh('Rear');
+    const m = rear.material;
+    const original = m.map = texture(1024);
+    original.channel = 1;
+    const uv = rear.geometry.attributes.uv.clone();
+    rear.geometry.setAttribute('uv1', uv);
+    m.onBeforeCompile = (shader) => { shader.uniforms.existing = { value: 7 }; };
+    m.customProgramCacheKey = () => 'existing';
+    const load = fetchMap();
+    await plateShip(rear, 'nebulon', { load, size: 4096 });
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(rear.geometry.attributes.uv1.getX(0)).toBe(uv.getX(0));
+    expect(rear.geometry.attributes.uv3).toBeTruthy();
+    expect(m.map).toBe(original);
+    expect(m.map.channel).toBe(1);
+    expect(shipRow(dressShip(rear)).maps).toMatchObject({ map: 1024, plateColourMap: 4096 });
+    expect(m.plateColourMap.colorSpace).toBe(THREE.SRGBColorSpace);
+    for (const part of [m, m.clone(), m.clone().clone()]) {
+      expect(part.plateColourMap).toBe(m.plateColourMap);
+      expect(part.customProgramCacheKey()).toBe('existing|hull-plates');
+      const shader = compile(part);
+      expect(shader.uniforms.existing.value).toBe(7);
+      expect(shader.uniforms.uHullPaint.value).toBe(m.plateColourMap);
+      expect(shader.vertexShader).toContain('vHullUv = uv3');
+      expect(shader.fragmentShader).toContain('#include <map_fragment>');
+      expect(shader.fragmentShader.match(/texture2D\( uHullPaint/g)).toHaveLength(1);
+      expect(shader.fragmentShader).toContain('diffuseColor.rgb *=');
+    }
+  });
+
+  it('keeps a complete MC80’s native PBR maps and composes with the fleet’s lighting hook', async () => {
+    const mc = mesh('MC_80_Met');
+    const m = mc.material;
+    m.map = texture(1024);
+    const normal = m.normalMap = texture(4096);
+    const orm = m.roughnessMap = m.metalnessMap = texture(4096);
+    const load = fetchMap();
+    paintCapital(mc, 'moncal');
+    await plateShip(mc, 'moncal', { load, size: 4096 });
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(load.mock.calls[0][0]).toMatch(/colour-4096/);
+    expect(m.normalMap).toBe(normal);
+    expect(m.metalnessMap).toBe(orm);
+    const light = createLivery();
+    light.apply(mc, { mid: 0.5, marks: [0.5, 0.6], keep: 0 }, { clone: true });
+    expect(mc.material).not.toBe(m);
+    expect(mc.material.customProgramCacheKey()).toContain('|hull-plates|paint|bias');
+    const shader = compile(mc.material);
+    expect(shader.fragmentShader).toContain('texture2D( uHullPaint');
+    expect(shader.fragmentShader).toContain('uMipBias');
+    light.dispose();
+  });
+
+  it('adds one colour sample to the Delta-7 only on a 4K device and leaves existing 4K paint alone', async () => {
+    for (const [size, paint, requests] of [[512, 512, 2], [1024, 512, 2], [4096, 512, 3], [4096, 4096, 2]]) {
+      const hull = mesh('Delta7_hull');
+      const sister = hull.clone();
+      hull.material.map = texture(paint);
+      const glass = mesh('ARC_cockpitGlass');
+      const load = fetchMap();
+      await plateShip(new THREE.Group().add(hull, sister, glass), 'delta7', { load, size });
+      expect(load).toHaveBeenCalledTimes(requests);
+      expect(Boolean(hull.material.plateColourMap)).toBe(requests === 3);
+      expect(hull.material.normalMap.channel).toBe(3);
+      expect(hull.material.normalMap.image.width).toBe(size);
+      expect(glass.material.plateColourMap).toBeUndefined();
+      if (requests === 3) expect(compile(hull.material).fragmentShader.match(/texture2D\( uHullPaint/g)).toHaveLength(1);
+    }
   });
 
   it('covers both instances of a capital material that needs only some layers', () => {
@@ -52,9 +134,9 @@ describe('the galaxy’s hull plates', () => {
     const normal = m.normalMap = new THREE.Texture();
     const set = maps();
     bindPlates(new THREE.Group().add(a, b), 'venator', set);
-    expect(a.geometry.attributes.uv1).toBeTruthy();
-    expect(b.geometry.attributes.uv1).toBeTruthy();
-    expect(original.attributes.uv1).toBeUndefined();
+    expect(a.geometry.attributes.uv3).toBeTruthy();
+    expect(b.geometry.attributes.uv3).toBeTruthy();
+    expect(original.attributes.uv3).toBeUndefined();
     expect(m.normalMap).toBe(normal);
     expect(m.map).toBe(set.colour);
     expect(m.roughnessMap).toBe(set.orm);
@@ -91,9 +173,9 @@ describe('the galaxy’s hull plates', () => {
     const set = maps();
     bindPlates(root, 'shuttle', set);
     expect(cockpit.material.map).toBeNull();
-    expect(original.attributes.uv1).toBeUndefined();
+    expect(original.attributes.uv3).toBeUndefined();
     expect(hull.geometry).not.toBe(original);
-    const uv = hull.geometry.attributes.uv1;
+    const uv = hull.geometry.attributes.uv3;
     const a = new THREE.Vector2(), b = a.clone(), c = a.clone();
     for (let i = 0; i < uv.count; i += 3) {
       a.fromBufferAttribute(uv, i);
