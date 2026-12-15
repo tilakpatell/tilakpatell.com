@@ -61,6 +61,21 @@ The [separate diagnostic](../../landed/universe/2026-12-15-the-phone-scrolls-the
 isolated repeated theme changes, forced title layouts and work on hidden
 sections. Its duration and scroll count differ from this check.
 
+## Additional checks
+
+A second Galaxy visit with the actual HUD mounted under the veil issued
+one speed-dial request, instead of two. The purrgil and Luke’s question
+both finished over 140 s before reveal. The first 15 s had no scene
+requests, links or uploads. This run shared the CPUs with the test suite
+and failed the frame gate. The loader took 202.7 s. One 52.79 s interval
+covered the entire steady window. Eleven unavailable asset URLs took
+their fallback paths. This run does not reproduce the first run’s ratio.
+
+`CHECK=1 node scripts/reveal-check.mjs invincible minecraft` also caught
+four and eight early requests respectively. Invincible had 11 intervals
+over its relative limit and Minecraft had none. The [world record](../../landed/worlds/2026-12-15-the-first-frame-of-the-tribute.md)
+identifies the files and their loading paths.
+
 ## How to read the plots
 
 The clock starts when the veil changes to done, or on the first animation
