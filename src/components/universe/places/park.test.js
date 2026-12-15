@@ -55,14 +55,16 @@ describe('parking at a generated place', () => {
     }
     expect(day / planets.length).toBeGreaterThan(0.8);
   });
-  it('parks a planet just past its furthest moon when no way in is clear, about one in thirty', () => {
+  it('parks a planet just past its furthest moon when no way in is clear, about one in eight', () => {
     const mooned = s.systems.flatMap((x) => x.planets).filter((p) => p.moonList.length);
     const past = mooned.filter((p) => {
       const d = resolvePlace(p.id, { t: 0 });
       return parkDistance(d) > d.reach + PARK_GAP.near + 1e-9;
     });
     expect(past.length).toBeGreaterThan(0);
-    expect(past.length / mooned.length).toBeLessThan(0.08);
+    // (rewritten 2026-12-15: about one in thirty when the moons were the old law's; they are Astra's now, laid in a
+    // span drawn in where a system is packed close, and one in eight, measured 0.135, has no way in between them)
+    expect(past.length / mooned.length).toBeLessThan(0.18);
     for (const p of past) {
       const d = resolvePlace(p.id, { t: 0 });
       expect(parkDistance(d)).toBeCloseTo(Math.max(d.reach + PARK_GAP.near, ...p.moonList.map((m) => m.orbit + clearOf(m.radius))), 9);

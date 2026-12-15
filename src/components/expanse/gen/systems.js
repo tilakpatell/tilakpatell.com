@@ -488,6 +488,7 @@ export function systemAt(sSeed, { id, i, at, d, band, local }) {
     culture,
     star,
     planets: planetsOf(sysId, sSeed, at, star, culture),
+    astra: true, // (its bodies are Astra's, made when first read once addBodies has it: astraLazy)
     faction,
     traffic: clamp(0.9 - 0.08 * d + range(sr, -0.15, 0.15), 0.05, 1),
     hazard: weighted(sr, hazardWeights(d), ([, w]) => w)[0],
@@ -653,23 +654,30 @@ export function astraBodiesOf(row) {
   // (within the further of the reach its old law's bodies had and the room round it: space.js's roomRound)
   const room = Math.max(row.reach, row.room ?? 0);
   const key = `${row.id}|${row.seed}|${room}|${pole?.h ?? ""}|${pole?.size ?? ""}`;
-  let planets = astraMade.get(key);
-  if (planets) return planets;
+  const kept = astraMade.get(key);
+  if (kept) {
+    row.span = Math.max(row.span ?? room, kept.out);
+    return kept.planets;
+  }
   const astra = astraPlanets(row.id);
   if (!astra?.length) return row.oldPlanets ?? [];
   const near = pole ? (out) => Math.sqrt(Math.max(0, (out + 3 * pole.size) ** 2 - (pole.h - PLANE) ** 2)) + 1e-6 : () => 0;
-  planets = astraLaid(row.id, row.seed, row.star, row.culture, astra, astra.length, row.at, room, near).map((p) => {
+  const planets = astraLaid(row.id, row.seed, row.star, row.culture, astra, astra.length, row.at, room, near).map((p) => {
     const made = MADE.get(p);
     MADE.delete(p);
     return { ...p, centre: row.at, revs: revsFor(p.orbit), moonList: made.moonList, ringBand: made.ringBand };
   });
   if (keptOld(row)) archOrbits(planets);
-  astraMade.set(key, planets);
+  // (how far they go, `span`: the few that reach past even the room they were held to raise it)
+  const out = Math.max(0, ...planets.map((p) => p.orbit + extentOf(p)));
+  row.span = Math.max(row.span ?? room, out);
+  astraMade.set(key, { planets, out });
   if (astraMade.size > ASTRA_KEPT) astraMade.delete(astraMade.keys().next().value);
   return planets;
 }
 export function astraLazy(row) {
-  if (row.host || Object.prototype.hasOwnProperty.call(row, "oldPlanets") || !addressOf(String(row.id))) return row;
+  // (a row the generator made, systemAt's: one made by hand, a test's or a family's, keeps the bodies it has)
+  if (row.astra !== true || row.host || Object.prototype.hasOwnProperty.call(row, "oldPlanets") || !addressOf(String(row.id))) return row;
   Object.defineProperty(row, "oldPlanets", { value: row.planets, enumerable: false });
   return withAstraBodies(row);
 }

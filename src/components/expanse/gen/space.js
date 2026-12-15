@@ -335,5 +335,11 @@ function roomRound(sector) {
   for (const st of sector.stations ?? []) touch(st.at, st.size, null);
   for (const w of sector.wonders ?? []) touch(w.at, w.size ?? 0, null);
   for (const o of sector.systems) touch(o.at, Math.max(o.reach ?? 0, o.star.size), o, true);
-  for (const s of sector.systems) s.room = Math.min(s.room, WIDE_MAX);
+  for (const s of sector.systems) {
+    s.room = Math.min(s.room, WIDE_MAX);
+    // (and a row whose bodies are Astra's has `span`, as far as they may go: what looks for its bodies, the places
+    // round the ship, the build and the discs, reads that; its reach and claim, which the sector was placed by, are
+    // the old law's: systems.js's astraBodiesOf)
+    if (Object.prototype.hasOwnProperty.call(s, 'oldPlanets')) s.span = Math.max(s.reach, s.room);
+  }
 }

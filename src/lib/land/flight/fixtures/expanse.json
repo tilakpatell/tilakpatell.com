@@ -1,11 +1,11 @@
 [
   {
     "id": "e:1,0:0:0",
-    "name": "Zerelir",
-    "type": "rock",
+    "name": "Lithialsur",
+    "type": "gas",
     "seed": "9214131500749537690",
-    "radius": 27.361542079791256,
-    "moons": 0,
+    "radius": 87,
+    "moons": 3,
     "rings": false,
     "system": {
       "faction": {
@@ -17,10 +17,10 @@
   },
   {
     "id": "e:1,0:0:1",
-    "name": "Talovar",
-    "type": "desert",
+    "name": "Selimo",
+    "type": "forest",
     "seed": "9214132600261165901",
-    "radius": 24.198695203808526,
+    "radius": 33,
     "moons": 0,
     "rings": false,
     "system": {
@@ -33,10 +33,10 @@
   },
   {
     "id": "e:1,0:0:2",
-    "name": "Orolyn",
-    "type": "desert",
+    "name": "Ramsaex",
+    "type": "lava",
     "seed": "9214129301726281268",
-    "radius": 27.99525465019032,
+    "radius": 33,
     "moons": 0,
     "rings": false,
     "system": {
@@ -49,10 +49,58 @@
   },
   {
     "id": "e:1,0:0:3",
-    "name": "Taverith",
-    "type": "forest",
+    "name": "Taecle",
+    "type": "ice",
     "seed": "9214130401237909479",
-    "radius": 29.952480963641026,
+    "radius": 29,
+    "moons": 1,
+    "rings": false,
+    "system": {
+      "faction": {
+        "id": "dea"
+      },
+      "traffic": 0.8047664006179988,
+      "hazard": null
+    }
+  },
+  {
+    "id": "e:1,0:0:4",
+    "name": "Taedixa",
+    "type": "rock",
+    "seed": "9214127102703024846",
+    "radius": 21,
+    "moons": 2,
+    "rings": false,
+    "system": {
+      "faction": {
+        "id": "dea"
+      },
+      "traffic": 0.8047664006179988,
+      "hazard": null
+    }
+  },
+  {
+    "id": "e:1,0:0:5",
+    "name": "Deapho",
+    "type": "ice",
+    "seed": "9214128202214653057",
+    "radius": 24,
+    "moons": 0,
+    "rings": false,
+    "system": {
+      "faction": {
+        "id": "dea"
+      },
+      "traffic": 0.8047664006179988,
+      "hazard": null
+    }
+  },
+  {
+    "id": "e:1,0:0:6",
+    "name": "Vaemalo",
+    "type": "desert",
+    "seed": "9214124903679768424",
+    "radius": 50,
     "moons": 1,
     "rings": false,
     "system": {
@@ -65,11 +113,11 @@
   },
   {
     "id": "e:1,0:1:0",
-    "name": "Edesalum",
+    "name": "Miace",
     "type": "desert",
     "seed": "5034333057882641216",
-    "radius": 23.92973209874928,
-    "moons": 0,
+    "radius": 37,
+    "moons": 1,
     "rings": false,
     "system": {
       "faction": {
@@ -81,11 +129,11 @@
   },
   {
     "id": "e:1,0:1:1",
-    "name": "Zelavon",
-    "type": "desert",
+    "name": "Seritiai",
+    "type": "ocean",
     "seed": "5034334157394269427",
-    "radius": 18.582647980672878,
-    "moons": 0,
+    "radius": 65,
+    "moons": 3,
     "rings": false,
     "system": {
       "faction": {
@@ -97,59 +145,11 @@
   },
   {
     "id": "e:1,0:1:2",
-    "name": "Anolyn",
-    "type": "desert",
+    "name": "Tephaemom",
+    "type": "rock",
     "seed": "5034335256905897638",
-    "radius": 20.749377765215044,
-    "moons": 0,
-    "rings": false,
-    "system": {
-      "faction": {
-        "id": "dea"
-      },
-      "traffic": 0.8586168136895715,
-      "hazard": null
-    }
-  },
-  {
-    "id": "e:1,0:1:3",
-    "name": "Amonus",
-    "type": "gas",
-    "seed": "5034336356417525849",
-    "radius": 54.297457740921296,
-    "moons": 0,
-    "rings": false,
-    "system": {
-      "faction": {
-        "id": "dea"
-      },
-      "traffic": 0.8586168136895715,
-      "hazard": null
-    }
-  },
-  {
-    "id": "e:1,0:1:4",
-    "name": "Mironion",
-    "type": "desert",
-    "seed": "5034337455929154060",
-    "radius": 25.602022257941123,
-    "moons": 0,
-    "rings": false,
-    "system": {
-      "faction": {
-        "id": "dea"
-      },
-      "traffic": 0.8586168136895715,
-      "hazard": null
-    }
-  },
-  {
-    "id": "e:1,0:1:5",
-    "name": "Caroneth",
-    "type": "ringed",
-    "seed": "5034338555440782271",
-    "radius": 93.50561112225589,
-    "moons": 2,
+    "radius": 40,
+    "moons": 1,
     "rings": true,
     "system": {
       "faction": {
@@ -161,12 +161,12 @@
   },
   {
     "id": "e:1,0:2:0",
-    "name": "Cevyn",
-    "type": "ringed",
+    "name": "Cunano",
+    "type": "gas",
     "seed": "9427996514885272807",
-    "radius": 60.21784069593883,
-    "moons": 2,
-    "rings": true,
+    "radius": 83,
+    "moons": 6,
+    "rings": false,
     "system": {
       "faction": {
         "id": "empire"
@@ -177,10 +177,10 @@
   },
   {
     "id": "e:1,0:2:1",
-    "name": "Solasanis",
-    "type": "desert",
+    "name": "Nole",
+    "type": "ocean",
     "seed": "9427995415373644596",
-    "radius": 22.592892318702823,
+    "radius": 67,
     "moons": 0,
     "rings": false,
     "system": {
@@ -193,11 +193,11 @@
   },
   {
     "id": "e:1,0:2:2",
-    "name": "Navinin",
-    "type": "forest",
+    "name": "Niathia",
+    "type": "rock",
     "seed": "9427998713908529229",
-    "radius": 23.68554754562899,
-    "moons": 0,
+    "radius": 45,
+    "moons": 1,
     "rings": false,
     "system": {
       "faction": {

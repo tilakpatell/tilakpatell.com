@@ -104,6 +104,8 @@ export function withMoons(sector) {
       withAstraBodies(s);
       continue;
     }
+    // (a row whose Astra bodies aren't made yet: they come with their moons when read)
+    if (Object.getOwnPropertyDescriptor(s, 'planets')?.get) continue;
     for (const p of s.planets) {
       if ('moonList' in p) continue;
       Object.defineProperty(p, 'moonList', {

@@ -315,7 +315,7 @@ export function placesAround(sectors, cam, t, { far = AROUND.far, inside = AROUN
       const dy = sys.at[1] - cam[1];
       const dz = sys.at[2] - cam[2];
       const dS = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (dS <= sys.reach + inside) {
+      if (dS <= (sys.span ?? sys.reach) + inside) { // (span: as far as its bodies go, where they are Astra's)
         nearRows(out, sector, sys, cam, t);
         continue;
       }
@@ -323,7 +323,7 @@ export function placesAround(sectors, cam, t, { far = AROUND.far, inside = AROUN
       if (!sys.host && dS - rs <= far) add(SYSTEM, si, j, 0, 0, sys.at[0], sys.at[1], sys.at[2], dS);
       // (everything of a system is within its reach of its star; the disc
       // layer looks at a system's bodies within twice that, so this does)
-      if (!(dS <= far + 2 * sys.reach)) continue;
+      if (!(dS <= far + 2 * (sys.span ?? sys.reach))) continue;
       const { planets } = sys;
       for (let k = 0; k < planets.length; k++) {
         const p = planets[k];

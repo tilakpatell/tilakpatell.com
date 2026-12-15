@@ -18,6 +18,9 @@
 // zig(k), unzig(z); OLD_RANGE
 // astraOfOld(id) → 'u1:mw:<n>[:<planet>[:<moon>]]' or null
 // oldOfAstra(address) → the old id it came from ('E:…'), or null for a number no old id makes
+// rogueOfOld(id) → a rogue world's old id ('E:sx,sz[,sy]:w<n>', any case) as Astra's: planet 0 of a numbered system
+//   past 2³³ by a hash of the id, 'u1:mw:<n>:0' (Astra has no world without a star: a lone planet far out on its
+//   own), or null for anything else. lib/space/world.js's addressOf asks it for a wonder that is a rogue
 
 import { parseSpaceId, sectorKey } from './address.js';
 import { hash64 } from './hash64.js';
@@ -25,8 +28,11 @@ import { hash64 } from './hash64.js';
 export const OLD_RANGE = Object.freeze({ systems: 1024, across: 512, updown: 32 });
 const MOST = OLD_RANGE.systems * OLD_RANGE.across * OLD_RANGE.across * OLD_RANGE.updown; // 2³³
 
-// (past the range: from just past its most, 2³³, to the last safe integer)
-const FAR_FROM = 2 ** 33 + 1;
+// (a rogue world's: the 2⁴⁰ numbers just past the range's most, 2³³; past the range: from past those to the last
+// safe integer, so neither meets the other or an old id's)
+const ROGUE_FROM = 2 ** 33 + 1;
+const ROGUE_SPAN = 2 ** 40;
+const FAR_FROM = ROGUE_FROM + ROGUE_SPAN;
 const FAR_SPAN = Number.MAX_SAFE_INTEGER - FAR_FROM;
 
 export const zig = (k) => (k < 0 ? -2 * k - 1 : 2 * k);
@@ -57,4 +63,13 @@ export function oldOfAstra(address) {
   const z = rest % OLD_RANGE.across;
   const y = (rest - z) / OLD_RANGE.across;
   return [sectorKey(unzig(x) + 0, unzig(y) + 0, unzig(z) + 0), system, ...(m[2] !== undefined ? [Number(m[2])] : []), ...(m[3] !== undefined ? [Number(m[3])] : [])].join(':');
+}
+
+const WONDER = /^e:(-?\d+),(-?\d+)(?:,(-?\d+))?:w(\d+)$/i;
+
+export function rogueOfOld(id) {
+  const m = typeof id === 'string' && WONDER.exec(id);
+  if (!m) return null;
+  const key = `E:${m[1]},${m[2]}${m[3] !== undefined && Number(m[3]) !== 0 ? `,${m[3]}` : ''}:w${Number(m[4])}`;
+  return `u1:mw:${ROGUE_FROM + Number(hash64('rogue:' + key) % BigInt(ROGUE_SPAN))}:0`;
 }

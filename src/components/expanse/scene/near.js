@@ -81,7 +81,7 @@ export const AHEAD = 7; // (radii: a ball r across is 512 px at 7 r on a 1,080 p
 export const buildReach = (s) => {
   let most = s.star.size;
   for (const p of s.planets) most = Math.max(most, p.radius);
-  return s.reach + AHEAD * most;
+  return (s.span ?? s.reach) + AHEAD * most; // (span: as far as its bodies go, where they are Astra's)
 };
 const STAR_GLOW = 3; // (over the bloom's threshold: a star is the brightest thing near it; its surface is lib/three/starSurface.js's)
 const COMPANION_LIGHT = 0.6; // (as in flight/skyLook.js, for the same apparent radius as the primary)

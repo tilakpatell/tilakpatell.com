@@ -401,6 +401,8 @@ export function createSceneChart({ places, sectors, workers = null, universe = U
       return;
     }
     const t0 = performance.now();
+    // (its moons, and a system's Astra bodies, made when read: the worker sends neither, expanse/gen/job.js)
+    withMoons(answer.sector);
     if (asking() && previewOf(last.q)?.key === g.key) keepPreview(g.key, answer.sector);
     if (!g.ids.length) {
       timed(chunkMs, performance.now() - t0);
