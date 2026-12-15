@@ -41,6 +41,10 @@ src/lib/land src/lib/space src/components/universe). Two kinds:
  Rogue worlds (e:..:w<n>) still use generatedSpecOf: propose their Astra mapping to real-galaxy
  (session_01HdSkfBttnFsomQxRz4NmJu) before removing generated.js.
 
+FINDING (sent to the orchestrator): A cannot go live before B. The map draws its own generator's planet at an
+old address while the flight opens Astra's world there (E:1,0:0:4: rock on the map, a giant in Astra). So A and
+B land together as one switch. expanse/shared/flight.js (the map's face to the flight) already reads Astra's
+world for landable() and air(); its tests over the map's planets fail until B makes the map's planets Astra's.
 RULING ASKED of the orchestrator: the map's generated systems (components/expanse/gen, ~110 importers) go to
 the real-galaxy lane (part B); this lane does the world and its ground (part A). No answer yet.
 

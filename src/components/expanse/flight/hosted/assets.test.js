@@ -5,7 +5,7 @@ import { assetsOf } from './assets';
 
 const DIR = 'public/astra/explorer';
 const manifest = JSON.parse(readFileSync(join(DIR, 'manifest.json'), 'utf8'));
-const src = readdirSync('src/astra').map((f) => readFileSync(join('src/astra', f), 'utf8')).join('\n');
+const src = readdirSync('src/astra').filter((f) => f.endsWith('.js')).map((f) => readFileSync(join('src/astra', f), 'utf8')).join('\n');
 
 describe('Astra’s pictures by name, on the site’s files', () => {
   const map = assetsOf(manifest, '/astra/explorer/');

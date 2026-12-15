@@ -53,6 +53,8 @@ import { varietyOf } from '../../../lib/space/variety.js';
 import { familyOf } from '../../../lib/space/worldTables.js';
 import { parseSpaceId } from '../../../lib/space/address.js';
 import { astraOf } from '../../../lib/space/astra.js';
+import { landsOn, worldOf } from '../../../lib/space/world.js';
+import { coloursOf, profileOf } from '../../../lib/land/flight/astraSpec.js';
 import { descentAir } from '../../../lib/space/descentAir.js';
 
 const KEEP = 128;
@@ -104,18 +106,22 @@ export function createFlightLink({ workers = null, tier = 'mid', maps = workers 
 
   const rowFor = (of) => entry(of)?.row ?? null;
 
+  // (a generated world is Astra's at its address: lib/space/world.js; a rogue keeps its row's word until it maps)
+  const astraWorld = (row) => (row && !row.rogue ? worldOf(String(row.id)) : null);
   function landable(of) {
     const row = rowFor(of);
     if (!row) return false;
+    if (!row.rogue) return landsOn(astraWorld(row));
     return Boolean(row.parent) || !GIANTS.has(familyOf(row.type));
   }
 
-  // the air it is come down through (lib/space/descentAir.js, from Astra's profile of the same row the
-  // ground is made from): what the map's dive plays, and the colour the view goes to at its thickest
+  // the air it is come down through (lib/space/descentAir.js, from Astra's own world, the one the ground is
+  // made from): what the map's dive plays, and the colour the view goes to at its thickest
   const air = (of) => {
     const e = entry(of);
     if (!e) return null;
-    e.air ??= descentAir(astraOf(e.row), { cloud: varietyFor(of)?.sky.cloudColour ?? null });
+    const w = astraWorld(e.row);
+    e.air ??= w ? descentAir(profileOf(w), { cloud: coloursOf(w).sky.cloudColour }) : descentAir(astraOf(e.row), { cloud: varietyFor(of)?.sky.cloudColour ?? null });
     return e.air;
   };
   const cover = (of) => air(of)?.cloud ?? null;

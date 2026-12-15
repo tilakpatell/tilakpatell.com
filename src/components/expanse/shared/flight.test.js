@@ -1,3 +1,5 @@
+import { profileOf } from '../../../lib/land/flight/astraSpec';
+import { worldOf } from '../../../lib/space/world';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -404,9 +406,8 @@ describe('the flight’s world, for the page that makes it behind the dive', () 
     const of = PLANETS.find((o) => link.landable(o));
     const { to, state } = link.route(of, { dir: [0, 0, 1], track: [1, 0, 0], arrival: 'smooth' });
     const made = await link.world(to, state, { reduced: false });
-    // (one profile: the dive's burn, deck and gusts are read off what the flight's sky, weather and
-    // plates are built on)
-    expect(made.props.spec.astra).toEqual(astraOf(state.row));
+    // (one world: the dive's burn, deck and gusts are read off Astra's world the flight's ground is made from)
+    expect(made.props.spec.astra).toEqual(profileOf(worldOf(state.row.id)));
     expect(link.air(of)).toEqual(descentAir(made.props.spec.astra, { cloud: link.air(of).airless ? undefined : link.cover(of) }));
   }, 30000);
 
