@@ -405,26 +405,12 @@
   "owner": "none: not a fault",
   "why": "panelled and lit close up (model audit, Not faults: galaxy-ships-shot.mjs, High)"
  },
- "models/galaxy/bwing.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "models lane",
-  "why": "retexture held by the freeze or waiting on the asset lane (model audit table)"
- },
  "models/galaxy/coreship.glb": {
   "faults": [
    "flat"
   ],
   "owner": "none: not a fault",
   "why": "panelled and lit close up (model audit, Not faults: galaxy-ships-shot.mjs, High)"
- },
- "models/galaxy/gunboat.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "models lane",
-  "why": "retexture held by the freeze or waiting on the asset lane (model audit table)"
  },
  "models/galaxy/hero/xwing.glb": {
   "faults": [
@@ -439,20 +425,6 @@
   ],
   "owner": "models lane (session_01HdSkfFFxtTQ86HFHbCF5L6)",
   "why": "The full-resolution hero X-wing (#2499, with its light cut) and this audit (#2618) came in beside each other in one merge train: a rigid hull with no bones, flagged unbound. The models lane binds it or confirms it rigid and takes it off this list."
- },
- "models/galaxy/pickups.glb": {
-  "faults": [
-   "palette"
-  ],
-  "owner": "models lane",
-  "why": "retexture held by the freeze or waiting on the asset lane (model audit table)"
- },
- "models/galaxy/shuttle.glb": {
-  "faults": [
-   "flat"
-  ],
-  "owner": "models lane",
-  "why": "retexture held by the freeze or waiting on the asset lane (model audit table)"
  },
  "models/galaxy/surface/dockingbay.glb": {
   "faults": [
