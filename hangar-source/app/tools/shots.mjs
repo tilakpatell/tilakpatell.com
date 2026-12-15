@@ -2,7 +2,7 @@
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
 import http from 'http'; import fs from 'fs'; import path from 'path';
 const specs = process.argv.slice(2), q = process.env.Q || 'medium', W = +(process.env.W || 1120), H = +(process.env.H || 630);
-const ROOT='/home/user/station', NM='/tmp/claude-0/s/840375354751/scratchpad/dev/node_modules/three';
+const ROOT = process.env.ROOT || path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), NM = process.env.THREE_DIR || path.resolve(ROOT, 'node_modules/three');   // THREE_DIR: a local three r170 (npm i three@0.170.0)
 const types={'.html':'text/html','.js':'text/javascript','.glb':'model/gltf-binary','.css':'text/css'};
 const srv=http.createServer((req,res)=>{ const f=path.join(ROOT, decodeURIComponent(req.url.split('?')[0].replace(/\/$/,'/index.html'))); fs.readFile(f,(e,d)=>{ if(e){res.writeHead(404);res.end();return;} res.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}); res.end(d); }); }).listen(0);
 const port=srv.address().port;
@@ -15,6 +15,7 @@ const t0=Date.now();
 await pg.goto(`http://localhost:${port}/`);
 try { await pg.waitForFunction('window.__station && window.__station.ready', null, {timeout: 300000}); } catch(e){ logs.push('TIMEOUT; step='+await pg.evaluate(()=>document.querySelector('#loader-step').textContent)); }
 console.log(`load ${(Date.now()-t0)/1000}s`);
+if(process.env.PRE) await pg.evaluate(pre => { const s = window.__station; s.hots.forEach((h, i) => { if (new RegExp(pre).test((h.userData.hot || h).label)) s.use(i); }); }, process.env.PRE);   // PRE: use every hot whose label matches, first
 if(process.env.NOHUD) await pg.addStyleTag({content:'.hud{display:none!important}'});
 for (const sp of specs) {
   const [name, arg] = sp.split('=');

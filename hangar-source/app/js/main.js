@@ -94,12 +94,13 @@ async function init() {
   window.addEventListener('resize', resize);
   renderer.setAnimationLoop(frame);
   requestAnimationFrame(() => { loadEl.classList.add('done'); document.body.classList.add('ready'); });
-  window.__station = { ready: true, id: ST.id, walkable, stops: STOPS, orbit, hots: ctx.hots, use: i => useHot(ctx.hots[i]), goTo: (id, inst) => goTo(STOPS.find(s => s.id === id) || roleStop(ROLES.find(r => r.id === id)), inst), setQuality, view, renderer, get frames() { return frames; } };
+  window.__station = { ready: true, id: ST.id, walkable, floorY: ST.floorY, stops: STOPS, orbit, hots: ctx.hots, use: i => useHot(ctx.hots[i]), goTo: (id, inst) => goTo(STOPS.find(s => s.id === id) || roleStop(ROLES.find(r => r.id === id)), inst), setQuality, view, renderer, get frames() { return frames; } };
 }
 
 // ------------------------------------------------------------------ models
 // The published page serves models as uploaded assets; a local copy sits beside the scripts.
-const ASSETS = { ship: 'aff869ecd5bc9f3965244f52e40fd838', statue: '5b02bce323db6ca320bf9f9a9348e740', radar: 'e5378c86bdda87db37211f12a6957dfc', phones: '0e36d6e86d0eb49069e9505e7c5b5793', turbine: '41e8589c12818cf6e71a076a89851cc8' };
+const ASSETS = { ship: 'aff869ecd5bc9f3965244f52e40fd838', statue: '5b02bce323db6ca320bf9f9a9348e740', radar: 'e5378c86bdda87db37211f12a6957dfc', phones: '0e36d6e86d0eb49069e9505e7c5b5793', turbine: '41e8589c12818cf6e71a076a89851cc8',
+  globe: '46e73c1991dd8db1ea2d23e43671138a', owl: 'dbee24183d6b780f751226a710913a41', press: 'd8107b51bcf684d6c627f1bbd24ad160', telescope: 'f470eaf7753ff4084a3a5fadbaf9297b', drone: '7b615b5bd084d51c4d981dc43ddd20f0', chiller: '5523d5cd75542e192ae3e380b94ef8be', crt: 'b5fb1344949f63a3151f07fd3a827fee' };
 function loadGLB(name) {
   return new Promise((res, rej) => {
     const to = setTimeout(() => rej(new Error('timeout')), 45000), local = new URL(`../assets/${name}.glb`, import.meta.url).href, urls = ASSETS[name] ? ['/_blob/' + ASSETS[name], local] : [local], loader = new GLTFLoader();
@@ -260,6 +261,7 @@ function route(a, b) {
 function setOrbit(on) { orbit.on = on; document.body.classList.toggle('orbit', on); }
 function goTo(stop, instant) {
   if (!stop) return;
+  if (stop.redirect) { const r = stop.redirect(); if (r) { if (r.msg) toast(r.msg); stop = r; } }   // a room that is shut sends you to the view of its door
   const wasOut = orbit.on || (activeStop && activeStop.id === 'ext' && !zoneAt(view.pos)), ext = stop.id === 'ext'; setOrbit(false);
   setActive(stop);
   const to = v3(stop.p);
@@ -281,10 +283,11 @@ function flyTo(p, look) {
   flight = { curve, t: 0, dur: clamp(curve.getLength() / 9, 1.4, 4), yaw0: view.yaw, pitch0: view.pitch, look: v3(look), free: false, end: null };
 }
 let idleT0 = 0; function idleBase() { idleT0 = time; }
-function walkable(x, z) {
+// feet: the height of the floor being stood on there; a block stands on a floor (its [1]) and stops only a walker on that floor
+function walkable(x, z, feet = view.pos.y - 1.75) {
   let ok = false; for (const r of WALK) if (x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3]) { ok = true; break; }
-  if (!ok) return false;
-  for (const b of ctx.blocks) { const dx = x - b[0], dz = z - b[2]; if (dx * dx + dz * dz < b[3] * b[3]) return false; }
+  if (!ok || (ST.walkMask && !ST.walkMask(x, z))) return false;   // a station may cut shapes out of its rooms: a round wall, a well
+  for (const b of ctx.blocks) { const dx = x - b[0], dz = z - b[2]; if (dx * dx + dz * dz < b[3] * b[3] && Math.abs(feet - b[1]) < 1.5) return false; }
   return true;
 }
 const keys = new Set(); let hintOut = false, locked = false;
@@ -319,7 +322,7 @@ function updateCamera(dt) {
     const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 8.5 : 4.4) * dt, sy = Math.sin(view.yaw), cy = Math.cos(view.yaw);
     const dx = (mx * cy + mz * sy) * sp, dz = (-mx * sy + mz * cy) * sp;
     // a station with more than one deck gives floorY(x, z, feet): you cannot step across a drop, and stairs are ramps
-    const FY = ST.floorY, feet = view.pos.y - 1.75, f0 = FY ? FY(view.pos.x, view.pos.z, feet) : 0, can = (x, z) => walkable(x, z) && (!FY || Math.abs(FY(x, z, feet) - f0) < 1.2);
+    const FY = ST.floorY, feet = view.pos.y - 1.75, f0 = FY ? FY(view.pos.x, view.pos.z, feet) : 0, can = (x, z) => { const f = FY ? FY(x, z, feet) : 0; return walkable(x, z, f) && Math.abs(f - f0) < 1.2; };
     if (can(view.pos.x + dx, view.pos.z + dz)) { view.pos.x += dx; view.pos.z += dz; } else if (can(view.pos.x + dx, view.pos.z)) view.pos.x += dx; else if (can(view.pos.x, view.pos.z + dz)) view.pos.z += dz;
     view.pos.y = lerp(view.pos.y, (FY ? FY(view.pos.x, view.pos.z, feet) : 0) + 1.75, Math.min(1, dt * (FY ? 9 : 4)));
     const z = zoneAt(view.pos), st = z && STOPS.find(s => s.zone === z.name); if (st && (!activeStop || activeStop.zone !== st.zone)) setActive(st);

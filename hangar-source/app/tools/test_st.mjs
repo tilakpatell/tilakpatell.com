@@ -2,7 +2,7 @@
 import { createRequire } from 'module'; const { chromium } = createRequire(import.meta.url)('playwright');
 import http from 'http'; import fs from 'fs'; import path from 'path';
 const q = process.env.Q || 'medium', W = +(process.env.W || 1440), H = +(process.env.H || 810), ST = process.env.ST || 'home';
-const ROOT='/home/user/station', NM='/tmp/claude-0/s/840375354751/scratchpad/dev/node_modules/three';
+const ROOT = process.env.ROOT || path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), NM = process.env.THREE_DIR || path.resolve(ROOT, 'node_modules/three');   // THREE_DIR: a local three r170 (npm i three@0.170.0)
 const types={'.html':'text/html','.js':'text/javascript','.glb':'model/gltf-binary','.css':'text/css'};
 const srv=http.createServer((req,res)=>{ const f=path.join(ROOT, decodeURIComponent(req.url.split('?')[0].replace(/\/$/,'/index.html'))); fs.readFile(f,(e,d)=>{ if(e){res.writeHead(404);res.end();return;} res.writeHead(200,{'content-type':types[path.extname(f)]||'application/octet-stream'}); res.end(d); }); }).listen(0);
 const port=srv.address().port;
@@ -18,8 +18,10 @@ let bad = 0; const fail = m => { bad++; console.log('FAIL', m); };
 console.log('station', await pg.evaluate(()=>window.__station.id), 'title', await pg.title(), 'hash', await pg.evaluate(()=>location.hash));
 // stops and ways
 const walk = await pg.evaluate(() => { const s = window.__station, out = [], hub = s.stops[0];
-  for (const st of s.stops) { if (st.id === 'ext') continue; if (!s.walkable(st.p[0], st.p[2])) out.push('stop off the floor: ' + st.id);
-    const pts = [st.p, ...st.via]; for (let i = 0; i + 1 < pts.length; i++) for (let k = 0; k <= 20; k++) { const x = pts[i][0] + (pts[i+1][0] - pts[i][0]) * k / 20, z = pts[i][2] + (pts[i+1][2] - pts[i][2]) * k / 20; if (!s.walkable(x, z)) { out.push(`way blocked: ${st.id} leg ${i} at ${x.toFixed(1)},${z.toFixed(1)}`); break; } } }
+  for (const st0 of s.stops) { if (st0.id === 'ext') continue; const rd = st0.redirect && st0.redirect(), st = rd || st0;
+    if (!s.walkable(st.p[0], st.p[2], st.p[1] - 1.75)) out.push('stop off the floor: ' + st.id);
+    const FY = s.floorY; if (FY && Math.abs(FY(st.p[0], st.p[2], st.p[1] - 1.75) + 1.75 - st.p[1]) > .3) out.push(`stop at the wrong height: ${st.id} y ${st.p[1]} floor ${FY(st.p[0], st.p[2], st.p[1] - 1.75)}`);
+    const pts = [st.p, ...(rd ? st0.via.slice(2) : st.via)]; for (let i = 0; i + 1 < pts.length; i++) { let feet = pts[i][1] - 1.75; for (let k = 0; k <= 40; k++) { const x = pts[i][0] + (pts[i+1][0] - pts[i][0]) * k / 40, z = pts[i][2] + (pts[i+1][2] - pts[i][2]) * k / 40; const fz = s.floorY ? s.floorY(x, z, feet) : 0; if (!s.walkable(x, z, fz)) { out.push(`way blocked: ${st.id} leg ${i} at ${x.toFixed(1)},${z.toFixed(1)}`); break; } if (FY) { const f = FY(x, z, feet); if (Math.abs(f - feet) > 1.2) { out.push(`way drops a deck: ${st.id} leg ${i} at ${x.toFixed(1)},${z.toFixed(1)} (${feet.toFixed(1)} to ${f.toFixed(1)})`); break; } feet = f; } } } }
   return out; });
 walk.forEach(fail); console.log('stops', await pg.evaluate(()=>window.__station.stops.map(s=>s.id).join(' ')));
 // every usable thing

@@ -218,3 +218,10 @@ export function telescope(ctx, Z, x, z, ry, o = {}) {
 export function urn(b, mat, x, y, z, s = 1) { b.geo(mat, lathe([[.0, 0], [.11, 0], [.12, .02], [.06, .06], [.16, .2], [.2, .36], [.16, .5], [.09, .56], [.12, .62], [.1, .62], [.07, .56]].map(p => [p[0] * s, p[1] * s]), 24), x, y, z); }
 /** A small stack of books; adds to builder b. */
 export function books(ctx, b, R, x, y, z, n = 3) { const L = ctx.L, cols = [L.pBlue, L.pRed, L.pOlive, L.pSand, L.pDark, L.pGreen]; let yy = y; for (let i = 0; i < n; i++) { const h = .025 + R() * .02; b.box(cols[Math.floor(R() * cols.length)], .2 + R() * .05, h, .14 + R() * .03, x, yy + h / 2, z, { ry: (R() - .5) * .5 }); yy += h; } return yy; }
+/** A 1.8 m figure in a pressure suit, for scale; o.vest colours the vest. */
+export function figure(ctx, parent, x, z, ry, o = {}) {
+  const L = ctx.L, g = grp(parent, x, 0, z, ry), b = new Builder(g), suit = L.plain({ color: 0xd8d4e6, metalness: 0, roughness: .62 }, 1), vest = L.plain({ color: o.vest ?? 0xc7b8ff, metalness: 0, roughness: .5, emissive: o.vest ?? 0xc7b8ff, emissiveIntensity: .08 }, 1);
+  for (const s of [-1, 1]) b.cyl(suit, .085, .86, s * .11, .43, 0, { r2: .07, seg: 12 }).box(L.blackMetal, .13, .08, .28, s * .11, .04, .04, { round: .03 }).cyl(suit, .055, .62, s * .25, 1.12, 0, { rz: s * .12, seg: 10 }).geo(L.blackMetal, new THREE.SphereGeometry(.06, 10, 8), s * .29, .8, 0);
+  b.box(suit, .4, .62, .24, 0, 1.18, 0, { round: .09 }).box(vest, .42, .42, .26, 0, 1.24, 0, { round: .08 }).cyl(suit, .05, .08, 0, 1.53, 0, { seg: 10 }).geo(L.whiteGloss, new THREE.SphereGeometry(.13, 20, 14), 0, 1.66, 0).box(L.blackGloss, .2, .08, .06, 0, 1.68, .1, { round: .03 });
+  b.finish(); ctx.blocks.push([x, 0, z, .4]); return g;
+}

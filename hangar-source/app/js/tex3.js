@@ -176,6 +176,53 @@ export function texCloth(S, o = {}) {
 }
 register({ cloth: () => texCloth(512) });
 
+/** A wall of books: shelves of spines in leather and cloth, gold bands and labels, a few leaning, the boards between them. One tile is `rows` shelves tall. */
+export function texBooks(S, o = {}) {
+  const p = new PBR(S), R = rng(o.seed || 331), u = S / 1024, rows = o.rows || 4, wood = o.wood || '#3a2214', rh = S / rows, board = 26 * u;
+  const cols = o.cols || ['#5c1a1a', '#1d2c4a', '#1f3d2e', '#6b4a2a', '#2a2422', '#c9b896', '#3d2a4a', '#7a2f1f', '#16323a', '#8a6a3a'];
+  p.base('#0a0604', .04, .9, 0);
+  for (let j = 0; j < rows; j++) {
+    const y0 = j * rh, top = y0 + board, bot = y0 + rh; let x = 0;
+    while (x < S - 1) {
+      let w = (16 + R() * 34) * u; if (S - x - w < 14 * u) w = S - x;
+      if (R() < .04 && S - x > 80 * u) { x += (10 + R() * 26) * u; continue; }                    // a gap where one is out on loan
+      const h = (rh - board) * (.7 + R() * .27), c = cols[Math.floor(R() * cols.length)], k = .75 + R() * .5, y = bot - h, lift = .55 + R() * .2, rr = c === '#c9b896' ? .7 : .38 + R() * .25;
+      p.rect(x + .6 * u, y, w - 1.2 * u, h, { c: tone(c, k), h: lift, r: rr, m: 0 });
+      p.rect(x + .6 * u, y, 2.2 * u, h, { c: '#000', a: .35, h: lift - .12 }); p.rect(x + w - 2.8 * u, y, 2.2 * u, h, { c: '#000', a: .3, h: lift - .12 }); p.rect(x + w * .3, y, w * .25, h, { c: '#fff', a: .07 });
+      p.rect(x + .6 * u, y, w - 1.2 * u, 2 * u, { c: '#fff', a: .14, h: lift - .06 });
+      const gold = R() < .7, gc = gold ? '#c9a14a' : tone(c, 1.9, 20), nb = 1 + Math.floor(R() * 3);
+      for (let q = 0; q < nb; q++) { const by = y + h * (.08 + q * .07 + (q ? R() * .02 : 0)); p.rect(x + 1.4 * u, by, w - 2.8 * u, 2.4 * u, { c: gc, h: lift + .05, r: gold ? .3 : .5, m: gold ? 1 : 0 }); p.rect(x + 1.4 * u, y + h - (by - y) - 2.4 * u, w - 2.8 * u, 2.4 * u, { c: gc, h: lift + .05, r: gold ? .3 : .5, m: gold ? 1 : 0 }); }
+      if (w > 24 * u && R() < .75) { const ly = y + h * (.3 + R() * .12), lh = h * (.1 + R() * .12); p.rect(x + 3.5 * u, ly, w - 7 * u, lh, { c: R() < .5 ? '#1a1210' : tone(c, .5), h: lift + .03, r: .5 }); for (let q = 0; q < 3; q++) p.rect(x + 6 * u, ly + lh * (.22 + q * .26), (w - 12 * u) * (.5 + R() * .5), 1.6 * u, { c: gc, a: .9, m: gold ? 1 : 0, r: .35 }); }
+      x += w;
+    }
+    p.rect(0, y0, S, board, { c: tone(wood, 1.1), h: .86, r: .42 }); p.rect(0, y0, S, 3 * u, { c: '#fff', a: .1 }); p.rect(0, top, S, 16 * u, { c: '#000', a: .55, h: .2 }); p.rect(0, top - 4 * u, S, 4 * u, { c: o.trim || '#b78d45', h: .9, r: .28, m: 1 });
+  }
+  p.noise({ c: .02, r: .05, h: .012 }, noiseField(S, o.seed || 331, 32, 4, .6));
+  return p.build({ normal: o.normal ?? 3.2 });
+}
+
+/** Wood panelling: raised fields in rails and stiles, with grain. One tile is cols x rows panels. */
+export function texWainscot(S, o = {}) {
+  const p = new PBR(S), R = rng(o.seed || 341), u = S / 1024, cols = o.cols || 2, rows = o.rows || 2, base = o.base || '#4a2c17', rough = o.rough ?? .36, pw = S / cols, ph = S / rows, st = (o.stile || 52) * u;
+  p.base(base, .5, rough, 0);
+  const grain = (x, y, w, h, vert, k) => { const n = Math.round((vert ? w : h) / (2.2 * u)); for (let i = 0; i < n; i++) { const t = R(), a = .05 + R() * .16, c = R() < .6 ? '#000' : tone(base, 1.7, 14), wob = (R() - .5) * 10 * u;
+    if (vert) { const gx = x + t * w; p.line(q => { q.moveTo(gx, y); q.bezierCurveTo(gx + wob, y + h * .33, gx - wob, y + h * .66, gx + wob * .4, y + h); }, (.8 + R() * 1.8) * u, { c, a: a * k }); } else { const gy = y + t * h; p.line(q => { q.moveTo(x, gy); q.bezierCurveTo(x + w * .33, gy + wob, x + w * .66, gy - wob, x + w, gy + wob * .4); }, (.8 + R() * 1.8) * u, { c, a: a * k }); } } };
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const x = i * pw, y = j * ph, k = .9 + R() * .2;
+    p.rect(x, y, pw, ph, { c: tone(base, k * .92), h: .6, r: rough + .04 }); grain(x, y, pw, st, false, 1); grain(x, y + ph - st, pw, st, false, 1); grain(x, y + st, st, ph - 2 * st, true, 1); grain(x + pw - st, y + st, st, ph - 2 * st, true, 1);
+    p.rect(x + st, y + st, pw - 2 * st, ph - 2 * st, { c: tone(base, .5), h: .3, r: rough + .1 });
+    for (let s2 = 0; s2 < 6; s2++) { const e = st + (5 + s2 * 4.5) * u; p.rect(x + e, y + e, pw - 2 * e, ph - 2 * e, { c: s2 === 5 ? tone(base, k * 1.06) : undefined, h: .36 + s2 * .05, r: s2 === 5 ? rough - .04 : undefined }); }
+    const e = st + 28 * u; grain(x + e, y + e, pw - 2 * e, ph - 2 * e, true, 1.3);
+    if (R() < .5) { const kx = x + e + R() * (pw - 2 * e), ky = y + e + R() * (ph - 2 * e); for (let q = 0; q < 5; q++) p.line(c => c.ellipse(kx, ky, (6 + q * 7) * u, (14 + q * 16) * u, 0, 0, 7), 1.4 * u, { c: '#000', a: .16 }); }
+    p.line(c => c.rect(x + .5 * u, y + .5 * u, pw - u, ph - u), 2.5 * u, { c: '#000', a: .5, h: .25 });
+  }
+  if (o.trim) for (const y of o.trimAt || [.5]) { p.rect(0, S * y - 6 * u, S, 12 * u, { c: o.trim, h: .78, r: .26, m: 1 }); p.rect(0, S * y + 6 * u, S, 3 * u, { c: '#000', a: .5, h: .3 }); }
+  for (let k = 0; k < 16; k++) p.blob('R', R() * S, R() * S, (60 + R() * 200) * u, R() < .5 ? rough * .5 : rough + .25, .18);
+  for (let k = 0; k < 10; k++) p.blob('C', R() * S, R() * S, (80 + R() * 260) * u, R() < .5 ? '#000' : '#fff', .05);
+  p.noise({ c: .012, r: .04, h: .008 }, noiseField(S, o.seed || 341, 16, 5));
+  return p.build({ normal: o.normal ?? 2.6 });
+}
+
 // ------------------------------------------------------------------ the Home station's surfaces
 register({
   // hangar: cream ceramic hull panels with a brass rail, a honed slate deck with brass joints

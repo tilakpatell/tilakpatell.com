@@ -44,7 +44,8 @@ export const faceIn = side => side === 'n' ? 0 : side === 's' ? Math.PI : side =
  *   ceil: false to leave the top open (the station builds its own), cove: colour of the perimeter light slot,
  *   skirt: material of the skirting, frame: material of door and window frames, walk: false to keep it out of the walk map.
  */
-export function room(ctx, Z, M, B, o = {}) {
+export function room(ctx, Z0, M, B, o = {}) {
+  let Z = Z0; if (B.y) { const g = new THREE.Group(); g.position.y = B.y; Z0.group.add(g); Z = { name: Z0.name, group: g }; }   // a room on an upper deck: B.y is its floor
   const L = ctx.L, b = new Builder(Z.group), H = B.h, open = o.open || {}, fr = o.frame || L.brushedDark;
   floor(ctx, Z, M.floor, B.x0, B.x1, B.z0, B.z1);
   for (const side of SIDES) {
@@ -79,8 +80,8 @@ export function room(ctx, Z, M, B, o = {}) {
   b.finish();
   if (o.walk !== false) ctx.station.walk.push([B.x0 + .7, B.x1 - .7, B.z0 + .7, B.z1 - .7]);
   B.open = open;
-  (ctx.rooms || (ctx.rooms = [])).push({ Z, B, open, roof: o.roof !== false });
-  return B;
+  (ctx.rooms || (ctx.rooms = [])).push({ Z: Z0, B, open, roof: o.roof !== false });
+  B.group = Z.group; return B;
 }
 
 /** Hull cladding round every room that `room()` built: plating on each face that is not against another room, cut for windows and the bay mouth. */
@@ -88,17 +89,17 @@ export function hull(ctx, o = {}) {
   const { L } = ctx, G = ctx.zones.ext.group, b = new Builder(G), P = o.plate || L.plating, D = o.dark || L.platingDark, R = rng(o.seed || 77), rooms = ctx.rooms, port = glow(o.port ?? 0xffe1b0, 2.6);
   const ext = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, y1: 0 }, O = T + CLAD;
   for (const r of rooms) {
-    const B = r.B, top = B.h + O;
+    const B = r.B, by = B.y || 0, top = by + B.h + O;                 // a room on an upper deck gives B.y; it is clad from the keel up
     ext.x0 = Math.min(ext.x0, B.x0 - O); ext.x1 = Math.max(ext.x1, B.x1 + O); ext.z0 = Math.min(ext.z0, B.z0 - O); ext.z1 = Math.max(ext.z1, B.z1 + O); ext.y1 = Math.max(ext.y1, top);
     for (const side of SIDES) {
       const ns = NS(side), a0 = (ns ? B.x0 : B.z0) - O, a1 = (ns ? B.x1 : B.z1) + O;
-      const holes = (r.open[side] || []).filter(h => h.kind === 'window' || h.kind === 'mouth').map(h => ({ a: h.a, b: h.b, y0: h.y0 || 0, y1: h.y1, own: h }));
+      const holes = (r.open[side] || []).filter(h => h.kind === 'window' || h.kind === 'mouth').map(h => ({ a: h.a, b: h.b, y0: by + (h.y0 || 0), y1: by + h.y1, own: h }));
       for (const n of rooms) {
         if (n === r) continue; const N = n.B;
         const face = side === 'n' ? B.z0 - N.z1 : side === 's' ? N.z0 - B.z1 : side === 'w' ? B.x0 - N.x1 : N.x0 - B.x1;
         if (face < -.01 || face > 2 * T + .15) continue;
         const na = (ns ? N.x0 : N.z0) - O, nb = (ns ? N.x1 : N.z1) + O; if (nb <= a0 || na >= a1) continue;
-        holes.push({ a: na, b: nb, y0: Y0 - 1, y1: N.h + O });
+        holes.push({ a: na, b: nb, y0: Y0 - 1, y1: (N.y || 0) + N.h + O });
       }
       holes.sort((p, q) => p.a - q.a); const flat = [];           // neighbours may overlap one another: merge by taking the tallest cover
       for (const h of holes) { const l = flat[flat.length - 1]; if (l && h.a < l.b - .01) { if (h.own || l.own) { if (h.b > l.b) flat.push({ ...h, a: l.b }); } else { l.y1 = Math.max(l.y1, h.y1); l.b = Math.max(l.b, h.b); } } else flat.push({ ...h }); }
@@ -108,8 +109,8 @@ export function hull(ctx, o = {}) {
         if (o.ribs !== false && e - a > 9) for (let q = a + 4.5; q < e - 2; q += 9) slab(b, D, side, B, O, O + .4, q - .3, q + .3, ya, yb);
       }
       for (const h of r.open[side] || []) {
-        const y0 = h.y0 || 0;
-        if (h.kind === 'window') { slab(b, D, side, B, O, O + .3, h.a - .5, h.b + .5, y0 - .5, y0 - .1); slab(b, D, side, B, O, O + .3, h.a - .5, h.b + .5, h.y1 + .1, h.y1 + .5); }
+        const y0 = by + (h.y0 || 0);
+        if (h.kind === 'window') { slab(b, D, side, B, O, O + .3, h.a - .5, h.b + .5, y0 - .5, y0 - .1); slab(b, D, side, B, O, O + .3, h.a - .5, h.b + .5, by + h.y1 + .1, by + h.y1 + .5); }
         if (h.kind === 'mouth') {
           for (const q of [h.a - 1.6, h.b + .1]) slab(b, D, side, B, O, O + .8, q, q + 1.5, Y0, h.y1 + 1.6);
           slab(b, D, side, B, O, O + .8, h.a - .9, h.b + .9, h.y1 + .6, h.y1 + 2.2);
@@ -120,7 +121,7 @@ export function hull(ctx, o = {}) {
       }
     }
     if (r.roof) {
-      b.bb(P, B.x0 - O, B.x1 + O, B.h + T, top, B.z0 - O, B.z1 + O);
+      b.bb(P, B.x0 - O, B.x1 + O, by + B.h + T, top, B.z0 - O, B.z1 + O);
       const n = Math.round((B.x1 - B.x0) * (B.z1 - B.z0) / 36 * (o.greeble ?? 1));
       for (let i = 0; i < n; i++) {
         const w = 1 + R() * 3.2, d = 1 + R() * 3.2, h = .18 + R() * .7, x = B.x0 + w / 2 + R() * (B.x1 - B.x0 - w), z = B.z0 + d / 2 + R() * (B.z1 - B.z0 - d), t = R();
@@ -166,26 +167,31 @@ export function field(ctx, Z, side, B, h, colour = [.35, .75, 1]) {
 export function bay(ctx, Z, B, o) {
   const L = ctx.L, b = new Builder(Z.group), acc = o.accent ?? 0xffb454, H = B.h, cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2, W = B.x1 - B.x0, Dp = B.z1 - B.z0;
   const truss = o.truss || L.hull, pier = o.pier || L.hull, lamp = glow(o.lamp ?? 0xfff0dc, 5);
-  // trusses across x every ~7 m, each carrying two light bars
-  const n = Math.max(2, Math.round(Dp / 7)), lamps = [];
+  // trusses across x every ~7 m (or o.pitch), each carrying two light bars; a wide bay carries more bars, not bigger ones
+  const n = Math.max(2, Math.round(Dp / (o.pitch || 7))), lamps = [], bars = Math.max(1, Math.round(W / 36));
   for (let k = 0; k < n; k++) {
     const z = B.z0 + Dp * (k + .5) / n;
     b.box(truss, W, .5, .4, cx, H - .55, z).box(truss, W, .16, .7, cx, H - .26, z).box(truss, W, .16, .7, cx, H - .86, z);
     for (let x = B.x0 + 2; x < B.x1 - 1; x += 4) b.box(truss, .12, .7, .12, x, H - .56, z + .2, { rz: (Math.round(x) % 8 ? 1 : -1) * .5 });
-    for (const s of [-1, 1]) { const x = cx + s * W * .22; b.box(L.blackMetal, 5.2, .22, 1.5, x, H - 1.06, z).box(lamp, 4.8, .04, 1.2, x, H - 1.19, z); lamps.push([x, H - 1.2, z]); }
+    for (let q = 0; q < 2 * bars; q++) { const x = cx + W * ((q + .5) / (2 * bars) - .5) * .88; b.box(L.blackMetal, 5.2, .22, 1.5, x, H - 1.06, z).box(lamp, 4.8, .04, 1.2, x, H - 1.19, z); lamps.push([x, H - 1.2, z]); }
   }
   for (const s of [-1, 1]) for (let k = 0; k <= n; k++) { const z = B.z0 + Dp * k / n; if (k > 0 && k < n) b.box(pier, .7, H, .9, cx + s * (W / 2 - .35), H / 2, z); }
   for (const s of [-1, 1]) b.box(L.brushedDark, .5, .5, Dp, cx + s * (W / 2 - 1), H - 1.6, cz);
-  // pad: a painted ring with the bay's name, lit studs round it
-  const [px, pz] = o.pad, pr = o.padR || 9, hx = '#' + new THREE.Color(acc).getHexString();
+  // pads: a painted ring with the bay's name (or the pad's number), lit studs round it. o.pads = [{ id, centre, radius }], largest first
+  const pads = o.pads || [{ id: '01', centre: o.pad, radius: o.padR || 9 }], hx = '#' + new THREE.Color(acc).getHexString();
+  pads.forEach((P, pi) => {
+  const [px, pz] = P.centre, pr = P.radius, nm = pi ? `PAD ${P.id}` : o.name, sb = pi ? P.sub || `${Math.round(pr / .55)} M HULLS AND UNDER` : o.sub;
   const pad = paintDecal(1024, 1024, (c, w) => {
     c.translate(w / 2, w / 2); c.strokeStyle = hx; c.lineWidth = 26; c.beginPath(); c.arc(0, 0, 470, 0, 7); c.stroke(); c.lineWidth = 8; c.beginPath(); c.arc(0, 0, 420, 0, 7); c.stroke();
     c.strokeStyle = '#e8e4da'; c.lineWidth = 10; for (let k = 0; k < 4; k++) { c.save(); c.rotate(k * Math.PI / 2 + Math.PI / 4); c.beginPath(); c.moveTo(0, 300); c.lineTo(0, 405); c.stroke(); c.restore(); }
-    c.fillStyle = '#e8e4da'; c.textAlign = 'center'; c.textBaseline = 'middle'; let fs = 150; c.font = `700 ${fs}px ${FONT_D}`; while (c.measureText(o.name.toUpperCase()).width > 730 && fs > 60) { fs -= 4; c.font = `700 ${fs}px ${FONT_D}`; } c.fillText(o.name.toUpperCase(), 0, -10);
-    c.font = `600 46px ${FONT_M}`; c.fillStyle = hx; c.fillText((o.sub || 'PAD 01').toUpperCase(), 0, 110);
-  }, .5, o.seed || 9);
+    c.fillStyle = '#e8e4da'; c.textAlign = 'center'; c.textBaseline = 'middle'; let fs = 150; c.font = `700 ${fs}px ${FONT_D}`; while (c.measureText(nm.toUpperCase()).width > 730 && fs > 60) { fs -= 4; c.font = `700 ${fs}px ${FONT_D}`; } c.fillText(nm.toUpperCase(), 0, -10);
+    c.font = `600 46px ${FONT_M}`; c.fillStyle = hx; c.fillText((sb || 'PAD 01').toUpperCase(), 0, 110);
+  }, .5, (o.seed || 9) + pi);
   decal(Z, pad, pr * 2, pr * 2, px, pz, o.padRy || 0);
-  for (let k = 0; k < 16; k++) { const a = k * TAU / 16; b.cyl(L.blackMetal, .16, .04, px + Math.cos(a) * (pr + .5), .02, pz + Math.sin(a) * (pr + .5), { seg: 12 }); b.cyl(glow(acc, 4), .09, .02, px + Math.cos(a) * (pr + .5), .045, pz + Math.sin(a) * (pr + .5), { seg: 12, cast: false }); }
+  const ns = Math.max(16, Math.round(pr * TAU / 3));
+  for (let k = 0; k < ns; k++) { const a = k * TAU / ns; b.cyl(L.blackMetal, .16, .04, px + Math.cos(a) * (pr + .5), .02, pz + Math.sin(a) * (pr + .5), { seg: 12 }); b.cyl(glow(acc, 4), .09, .02, px + Math.cos(a) * (pr + .5), .045, pz + Math.sin(a) * (pr + .5), { seg: 12, cast: false }); }
+  });
+  const [px, pz] = pads[0].centre, pr = pads[0].radius;
   // guide line: dashes from the pad's edge to the way in
   const way = (B.open && B.open[o.way] || []).find(h => h.kind === 'door' || h.kind === 'hole'), wa = way ? (way.a + way.b) / 2 : cx, [wx, wz] = at(o.way, B, wa, -1.2), dx = wx - px, dz = wz - pz, len = Math.hypot(dx, dz), ry = Math.atan2(dx, dz);
   for (let d = pr + 1.6; d < len; d += 1.5) b.box(glow(acc, 3), .14, .012, .8, px + dx / len * d, .008, pz + dz / len * d, { ry, cast: false });
