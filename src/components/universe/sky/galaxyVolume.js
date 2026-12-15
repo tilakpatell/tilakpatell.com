@@ -197,31 +197,30 @@ export const GALAXY_VOLUME_FRAG = /* glsl */ `
 `;
 
 // The neutral field gives the bulge, disc, spiral and extinction immediately.
-// TextureLoader’s WebP starts on the first draw, never in the Classic site.
+// The map waits for the WebP with the survey plates. If it fails the neutral field stays.
 export function createGalaxyTurbulence() {
   const neutral = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
   neutral.needsUpdate = true;
   const uniform = { value: neutral };
-  let requested = false;
+  let requested = null;
   let disposed = false;
+  const fetchMap = async () => {
+    const texture = await new THREE.TextureLoader().loadAsync('/astra/galaxy-turbulence.webp').catch(() => null);
+    if (!texture) return;
+    if (disposed) {
+      texture.dispose();
+      return;
+    }
+    // DataTexture stores its first row at v=0. Match the source bake.
+    texture.flipY = false;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    uniform.value = texture;
+    neutral.dispose();
+  };
   return {
     uniform,
-    load() {
-      if (requested || disposed) return;
-      requested = true;
-      new THREE.TextureLoader().load('/astra/galaxy-turbulence.webp', (texture) => {
-        if (disposed) {
-          texture.dispose();
-          return;
-        }
-        // DataTexture stores its first row at v=0. Match the source bake.
-        texture.flipY = false;
-        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-        texture.minFilter = THREE.LinearMipmapLinearFilter;
-        uniform.value = texture;
-        neutral.dispose();
-      });
-    },
+    load: () => (disposed ? Promise.resolve() : (requested ??= fetchMap())),
     dispose() {
       disposed = true;
       uniform.value.dispose();

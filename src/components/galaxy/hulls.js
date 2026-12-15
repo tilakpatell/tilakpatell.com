@@ -12,7 +12,7 @@
 // and it hasn't failed): models.js makes a hull from what it draws for a kind
 // with none, and for one whose file never came.
 //
-// createHulls({ load, models }) → { want(kinds), get(kind) → Hull | null, has(kind), dispose() }
+// createHulls({ load, models }) → { want(kinds), ready(), get(kind) → Hull | null, has(kind), dispose() }
 //   load: loadBytes’s shape (path, { signal }) → Promise<ArrayBuffer>;
 //   models: kind → row, the rows’ `hq` picking the key (models.js hands in MODELS)
 
@@ -23,12 +23,11 @@ import { hullOf } from '../../lib/combat/hulls';
 export function createHulls({ load = loadBytes, models = {} } = {}) {
   const keyOf = (kind) => (models[kind]?.hq ? `hq/${kind}` : kind);
   const made = new Map(); // key → Hull
-  const asked = new Set(); // keys fetched (or being), failures too: once each
+  const asked = new Map(); // keys fetched (or being), failures too: once each
   const failed = new Set(); // keys whose file never came, or wasn't a hull
   const ctrl = new AbortController();
 
   const fetchKey = (key) => {
-    asked.add(key);
     // (load may throw as well as reject: both are a failed fetch)
     let p;
     try {
@@ -36,7 +35,7 @@ export function createHulls({ load = loadBytes, models = {} } = {}) {
     } catch (e) {
       p = Promise.reject(e);
     }
-    p.then((bin) => {
+    const done = p.then((bin) => {
       const hull = hullOf(bin); // (throws on a malformed hull)
       if (!ctrl.signal.aborted) made.set(key, hull);
     }).catch((e) => {
@@ -44,9 +43,11 @@ export function createHulls({ load = loadBytes, models = {} } = {}) {
       failed.add(key);
       console.warn(`galaxy hull ${key}: not loaded, the ship keeps its sphere (${e?.missing ? 'missing' : (e?.message ?? e)})`);
     });
+    asked.set(key, done);
   };
 
   return {
+    ready: () => Promise.all(asked.values()),
     want(kinds) {
       if (ctrl.signal.aborted) return;
       for (const kind of kinds) {

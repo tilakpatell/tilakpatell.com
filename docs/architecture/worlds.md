@@ -4,6 +4,14 @@ The fandoms’ worlds, each a page of its own (Rick and Morty’s, in [a part of
 
 ## Where things live
 
+### Checking the opening frame
+
+- `scripts/lib/reveal-worlds.mjs` — the public worlds visited by `CHECK=1 node scripts/reveal-check.mjs` after a build. Pass journey names to measure just those, for example `hogwarts minecraft yavin`. The test beside it checks the list against `WORLDS`, the open Star Wars surfaces, the moons and Middle-earth’s towns. Tatooine’s surface address redirects to orbit, so `surface` uses Yavin. In Middle-earth, `middleEarth` goes to Bilbo’s desk, `shire` to the town and `middleEarthMap` to the map. The runner remembers “Always load” and “Try anyway” (`tp-worlds` and `tp-software`) on these desktop and tablet journeys. Each waits for the world’s stage to draw and its loading screen to lift. Cybertron and the Caribbean start through their play buttons, the 64 and Minecraft through the public tributes. Password-protected games, local ROMs and the separate Battlefront engine are outside this run.
+
+### Opening a world
+
+- `src/components/worlds/WorldGate.jsx` — the gate’s pack lookup. `packFor` in `usePack.js` (tested) skips the index when “Always load” (`tp-worlds`) has removed the install offer and no card needs it. “Open once” still leaves the install pill available. Check a light page and a game together with `CHECK=1 node scripts/reveal-check.mjs invincible minecraft`.
+
 ### The worlds
 
 One a fandom, each a page of its own. Cybertron and Albuquerque have sections below; [Minecraft](minecraft.md) and [Dickansh’s world](dickansh.md) have their own parts.
