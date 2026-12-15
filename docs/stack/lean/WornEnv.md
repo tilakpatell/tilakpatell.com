@@ -1,0 +1,3 @@
+# `proofs/Proofs/WornEnv.lean`
+
+what a metal reflects where the environment is not its own (`src/lib/three/light/wornEnv.js`, `src/components/hogwarts/world/hogsmeade/env.js`). The light on a face turned up and on a ring of walls is never below black (`ground_nonneg`, `side_nonneg`), a key from below lights a face turned up not at all (`ground_below`) and a wall takes no more of a key than a face square to it (`side_key_le`); Lambert’s `a·e/π` is never below black nor less for a paler surface (`lambert_nonneg`, `lambert_mono`); the street’s albedo by the snow lies between the setts’ and the snow’s (`albedo_between`); and two hours round the clock are at most twelve apart (`gap_mem`).

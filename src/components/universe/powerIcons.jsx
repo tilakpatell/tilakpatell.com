@@ -44,4 +44,19 @@ export const POWER_ICONS = {
       <ellipse cx="12" cy="15" rx="9.5" ry="2.6" />
     </>
   ),
+  // a tractor beam: a cone from the hull, closing on what it holds
+  tractor: (
+    <>
+      <path d="M3 4.5h6M6 4.5l5.5 11M6 4.5l10.5 6.5" />
+      <circle cx="16" cy="16" r="3.4" />
+      <circle cx="16" cy="16" r="0.9" fill="currentColor" />
+    </>
+  ),
+  // a Destroyer's wedge, its batteries firing either side
+  barrage: (
+    <>
+      <path d="M12 3.5l6.5 16h-13z" />
+      <path d="M4 9.5L1.5 7M4.5 14l-3-1M20 9.5L22.5 7M19.5 14l3-1" opacity="0.75" />
+    </>
+  ),
 };

@@ -26,8 +26,19 @@
 //     from → to when the shot has none
 
 // seconds between shots with the trigger held (the X-wing's four cannons
-// fire in turn, so it's quickest; the RV is a man with a gun out of the window)
-export const CADENCE = { xwing: 0.12, falcon: 0.16, cruiser: 0.19, rv: 0.2 };
+// fire in turn, so it's quickest; the RV is a man with a gun out of the window;
+// a Star Destroyer's turbolaser batteries are the slowest, and hit the hardest:
+// PUNCH, below)
+export const CADENCE = { xwing: 0.12, falcon: 0.16, cruiser: 0.19, rv: 0.2, destroyer: 0.34 };
+// A ship's own guns against a fighter's, where they aren't a fighter's:
+// { punch, bolt }, how hard each shot of its primary lands on the game's ships
+// and how big it's drawn (universe/weapons.js's armoury gives its blaster
+// these; what's fitted in the hangar multiplies on top, outfit.js's statsOf,
+// which stays 1 as the ship comes). A turbolaser lands three shots' worth at
+// under half the Falcon's rate, about two fifths more a second.
+export const BATTERY = Object.freeze({ destroyer: Object.freeze({ punch: 3, bolt: 1.8 }) });
+const FIGHTER = Object.freeze({ punch: 1, bolt: 1 });
+export const batteryOf = (kind) => (typeof kind === 'string' && Object.hasOwn(BATTERY, kind) ? BATTERY[kind] : FIGHTER);
 
 // the directions of a fan of `count` shots about `dir` (a unit [x, y, z]),
 // `cone` radians apart, spread across the view (side to side, one a little

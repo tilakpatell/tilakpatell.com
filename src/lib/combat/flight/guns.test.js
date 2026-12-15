@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CADENCE, RAPID_PUNCH_CAP, createGuns, gunsUnder, pace } from './guns';
+import { BATTERY, CADENCE, RAPID_PUNCH_CAP, batteryOf, createGuns, gunsUnder, pace } from './guns';
 import { aimAngles } from './targeting';
 
 const FASTEST = 0.12;
@@ -13,7 +13,7 @@ const before = (base, delay, fastest, out = { gap: 0, punch: 1 }) => {
 
 describe('the flight core’s guns', () => {
   it('has one pace table, and paces as gunsUnder did', () => {
-    expect(CADENCE).toEqual({ xwing: 0.12, falcon: 0.16, cruiser: 0.19, rv: 0.2 });
+    expect(CADENCE).toEqual({ xwing: 0.12, falcon: 0.16, cruiser: 0.19, rv: 0.2, destroyer: 0.34 });
     for (const base of [0.06, 0.084, 0.12, 0.16, 0.19, 0.2, 0.3, 0.4, 0.5])
       for (const delay of [0.2, 0.6, 1]) {
         expect(pace(Math.max(FASTEST, base), delay, FASTEST)).toEqual(before(base, delay, FASTEST));
@@ -22,6 +22,17 @@ describe('the flight core’s guns', () => {
     const out = { gap: 0, punch: 0 };
     expect(pace(0.12, 0.6, FASTEST, out)).toBe(out);
     expect(out).toEqual({ gap: 0.12, punch: 1.5 });
+  });
+  it('gives the Star Destroyer a battery of its own: slower than any fighter’s guns, each shot worth more, more in a second than the Falcon’s', () => {
+    expect(Object.keys(BATTERY)).toEqual(['destroyer']);
+    for (const kind of ['xwing', 'falcon', 'cruiser', 'rv', null, undefined, 'nope', 'constructor']) expect(batteryOf(kind)).toEqual({ punch: 1, bolt: 1 });
+    const d = batteryOf('destroyer');
+    for (const kind of ['xwing', 'falcon', 'cruiser', 'rv']) expect(CADENCE.destroyer).toBeGreaterThan(CADENCE[kind]);
+    expect(d.punch).toBeGreaterThan(1);
+    expect(d.bolt).toBeGreaterThan(1);
+    // (punch a second: over the Falcon's, under twice it)
+    expect(d.punch / CADENCE.destroyer).toBeGreaterThan(1 / CADENCE.falcon);
+    expect(d.punch / CADENCE.destroyer).toBeLessThan(2 / CADENCE.falcon);
   });
   it('pace: Incom on the X-wing, then the cap (B8)', () => {
     expect(pace(CADENCE.xwing, 0.7, FASTEST).punch).toBeCloseTo(0.12 / 0.084, 12);

@@ -1,0 +1,3 @@
+# `proofs/Proofs/Nova.lean`
+
+a star’s death (`src/components/universe/cataclysm/stars.js`). `frontAt` is never behind the star or past its reach, nowhere before it blows, only runs outward, and meets a world inside its reach `d / speed` after; `doomOf` only lightens outward (boiled, broken, thrown); the reach covers the shatter line; the vapour line is inside the shatter line, and a supernova’s lines, front and blow are past a nova’s; `blastKick` is positive, falls outward, is at most the blow at the line times the biggest share, and a world’s share (`sizeK`) is in bounds and less for a bigger one; `starBoil` is within its bounds and longer for a bigger star.

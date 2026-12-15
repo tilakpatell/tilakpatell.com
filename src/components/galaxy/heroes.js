@@ -131,7 +131,7 @@ export const leanText = (lean) => (lean === 'light' ? 'Fights for the Republic a
 
 // who flies which ship, as the party has it: you walk in as them until you
 // pick someone else
-const LEADS = { xwing: 'luke', falcon: 'han', cruiser: 'rick', rv: 'walt' };
+const LEADS = { xwing: 'luke', falcon: 'han', cruiser: 'rick', rv: 'walt', destroyer: 'vader' };
 export const defaultHeroId = (ship) => LEADS[ship] ?? 'luke';
 
 // the choice, from what's kept (a JSON string, an object, or nothing)
