@@ -35,6 +35,19 @@ describe('the calls a figure on an animator answers', () => {
     expect(fromCast.SEAT).toBe(SEAT);
   });
 
+  it('play: a clip added to the animator after the calls were made, as its own (the strokes, a stance’s pack)', async () => {
+    const anim = fakeAnim();
+    const added = new Set();
+    anim.has = (name) => added.has(name);
+    const c = animatorCalls(anim, { own: ['idle', 'walk', 'run'], library: false, loader });
+    expect(await c.play('stroke.Left_Slash', { layer: 'upper' })).toBe(false);
+    added.add('stroke.Left_Slash');
+    expect(await c.play('stroke.Left_Slash', { layer: 'upper', fade: 0.06 })).toBe(true);
+    expect(anim.playing('upper')).toBe('stroke.Left_Slash');
+    expect(anim.play).toHaveBeenLastCalledWith('stroke.Left_Slash', expect.objectContaining({ layer: 'upper', fade: 0.06 }));
+    expect(loader.loadAsync).not.toHaveBeenCalledWith(expect.stringContaining('Left_Slash'));
+  });
+
   it('play: its own clips and the library’s, on a layer; anything else is false and plays nothing', async () => {
     const anim = fakeAnim();
     const act = {};

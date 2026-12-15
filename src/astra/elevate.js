@@ -19,7 +19,9 @@
 // Height is a world property. An elevation that moves the ground changes it
 // on every quality level and in the CPU twin together, and adds its name to
 // TERRAIN_ELEVATIONS so terrainVersion() names the ground a save stands on.
-export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava'])
+// 'variants' changes no picture: the ground program compiled for one world's kind and one level's
+// quality (render.js's variant), so a world builds only the shader it draws.
+export const ELEVATIONS=Object.freeze(['plates','relief','drainage','cache','cover','plants','air','clouds','sea-optics','sea-spectrum','stars','lava','variants'])
 // Elevations that change the height function. A lane adds its name here in
 // the commit that first moves the ground.
 export const TERRAIN_ELEVATIONS=['plates','relief','drainage']

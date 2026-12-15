@@ -87,7 +87,8 @@ export function scrollFor(path, topNow = 0) {
 // Whether the map's code is fetched ahead while a classic page is read: on a
 // device that may have the map and would not be asked first. Never a phone
 // (it has no map: docs/decisions/2026-12-05-phones-stay-on-the-classic-site.md).
-export const mayFetchMap = ({ phone, three, ask, view }) => !phone && Boolean(three) && !ask && view === 'classic';
+export const mayProbeMap = (phone, view) => !phone && view === 'classic';
+export const mayFetchMap = ({ phone, three, ask, view }) => mayProbeMap(phone, view) && Boolean(three) && !ask;
 
 // How far off its new place the switch starts, so it is seen to come from
 // where it was pressed: lined up by the left edge (its first face, the

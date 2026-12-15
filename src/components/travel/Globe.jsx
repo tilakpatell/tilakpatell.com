@@ -136,7 +136,7 @@ export default function Globe({ selected, onSelect, onHover, label }) {
     const view = { lon: -38, lat: 24, scale: 1 };
     const size = { w: 0, h: 0, dpr: 1 };
     const state = {
-      colors: readColors(wrap),
+      colors: null,
       inView: false,
       dragging: null, // { id, x, y, lon, lat, moved, t }
       velocity: { lon: 0, lat: 0 },
@@ -429,6 +429,7 @@ export default function Globe({ selected, onSelect, onHover, label }) {
     const draw = (now) => {
       const { w, h, dpr } = size;
       if (!w || !h) return;
+      state.colors ??= readColors(wrap);
       const { colors } = state;
       const p = paintFor(state.selected >= 0);
       setRotation();
@@ -657,7 +658,11 @@ export default function Globe({ selected, onSelect, onHover, label }) {
     // ── Sizing, visibility, theme ──────────────────────────────────────────
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      size.dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      // The observer also reports the initial size and a skipped section
+      // coming back. Setting either canvas dimension clears the whole image.
+      if (!rect.width || !rect.height || (size.w === rect.width && size.h === rect.height && size.dpr === dpr)) return;
+      size.dpr = dpr;
       size.w = rect.width;
       size.h = rect.height;
       canvas.width = Math.round(rect.width * size.dpr);
@@ -665,7 +670,7 @@ export default function Globe({ selected, onSelect, onHover, label }) {
       ctx.lineCap = 'round'; // for the routes; resizing a canvas resets its state
       // Resizing clears the canvas; repaint now so it never shows blank.
       draw(performance.now());
-      wake();
+      dirty = false;
     };
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     ro?.observe(canvas);
@@ -686,7 +691,9 @@ export default function Globe({ selected, onSelect, onHover, label }) {
     }
 
     const mo = new MutationObserver(() => {
-      state.colors = readColors(wrap);
+      // Reading computed colours in the mutation callback forces a synchronous
+      // restyle, even for the globe several pages behind the reader.
+      state.colors = null;
       wake();
     });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-mode'] });
